@@ -63,6 +63,7 @@ INSTALL_PATCHES="$SCRIPT_DIR/install-patches.sh"
 MODEL_PATCHES="$SCRIPT_DIR/model-patches.sh"
 CHARON_PATCH="$SCRIPT_DIR/patches/charon-repeat-optional-trait.patch"
 AENEAS_PATCH="$SCRIPT_DIR/patches/aeneas-array-repeat.patch"
+IDENTITY_SH="$SCRIPT_DIR/translator-identity.sh"
 
 # Pinned public artifacts. The archive digest is the sha256 GitHub publishes for the asset; the
 # source revisions and patch digests come from proof/patches/PINS.
@@ -123,13 +124,17 @@ fi
 [ -f "$MODEL_PATCHES" ] || die "missing model driver: $MODEL_PATCHES"
 [ -f "$CHARON_PATCH" ] || die "missing patch: $CHARON_PATCH"
 [ -f "$AENEAS_PATCH" ] || die "missing patch: $AENEAS_PATCH"
+[ -f "$IDENTITY_SH" ] || die "missing identity table driver: $IDENTITY_SH"
 
 # shellcheck source=patches/PINS
 . "$PINS"
+# shellcheck source=translator-identity.sh
+. "$IDENTITY_SH"
 [ -n "${AENEAS_TRANSLATOR_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_SHA256"
 [ -n "${CHARON_SHA256:-}" ] || die "$PINS has no CHARON_SHA256"
 [ -n "${CHARON_DRIVER_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_SHA256"
 [ -n "${AENEAS_TRANSLATOR_CANON_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_CANON_SHA256"
+[ -n "${AENEAS_TRANSLATOR_IDENTITIES:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_IDENTITIES"
 [ -n "${CHARON_CANON_SHA256:-}" ] || die "$PINS has no CHARON_CANON_SHA256"
 [ -n "${CHARON_DRIVER_CANON_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_CANON_SHA256"
 [ -n "${AENEAS_COMMIT:-}" ] || die "$PINS has no AENEAS_COMMIT"
@@ -158,8 +163,23 @@ ARCHIVE_CACHE=$(resolve_path "$ARCHIVE_CACHE")
 verify_home() {
     [ -f "$AENEAS_HOME/aeneas" ] || die "missing $AENEAS_HOME/aeneas"
     got=$(sha256 "$AENEAS_HOME/aeneas")
-    { [ "$got" = "$AENEAS_TRANSLATOR_SHA256" ] || [ "$got" = "$AENEAS_TRANSLATOR_CANON_SHA256" ]; } \
-        || die "translator digest $got != pinned $AENEAS_TRANSLATOR_SHA256 or canonical $AENEAS_TRANSLATOR_CANON_SHA256"
+    # Every recorded identity is accepted: the two pins above and each entry of the identity
+    # table, which binds a translator to the OCaml stdlib path it was built at.
+    aeneas_rc=1
+    if [ "$got" = "$AENEAS_TRANSLATOR_SHA256" ] || [ "$got" = "$AENEAS_TRANSLATOR_CANON_SHA256" ]; then
+        aeneas_rc=0
+    else
+        contains_rc=0
+        translator_identity_contains "$AENEAS_TRANSLATOR_IDENTITIES" "$got" || contains_rc=$?
+        if [ "$contains_rc" -eq 2 ]; then
+            die "the aeneas identity table in $PINS is malformed; refusing it rather than accepting a subset"
+        fi
+        if [ "$contains_rc" -eq 0 ]; then
+            aeneas_rc=0
+        fi
+    fi
+    [ "$aeneas_rc" -eq 0 ] \
+        || die "translator digest $got != a pinned one ($AENEAS_TRANSLATOR_SHA256, $AENEAS_TRANSLATOR_CANON_SHA256, or an entry of AENEAS_TRANSLATOR_IDENTITIES)"
     [ -x "$AENEAS_HOME/charon" ] || die "missing executable $AENEAS_HOME/charon"
     got_c=$(sha256 "$AENEAS_HOME/charon")
     { [ "$got_c" = "$CHARON_SHA256" ] || [ "$got_c" = "$CHARON_CANON_SHA256" ]; } \
@@ -278,9 +298,14 @@ verify_applied "$BUILD_ROOT/charon" "$CHARON_PATCH_DIGEST" "charon"
 # --- 3. build aeneas (OCaml) --------------------------------------------------------------------
 AENEAS_PRODUCT="$BUILD_ROOT/aeneas/src/_build/default/main.exe"
 AENEAS_IDENTITY="$BUILD_ROOT/identity/aeneas"
+# The stdlib path the product was built against, kept beside the product so a later run that
+# reuses the product still knows which recorded identity it must match.
+AENEAS_STDLIB_FILE="$BUILD_ROOT/identity/aeneas.stdlib"
 mkdir -p "$BUILD_ROOT/identity"
 if [ -f "$AENEAS_PRODUCT" ]; then
     log "aeneas: reusing product $AENEAS_PRODUCT"
+    [ -f "$AENEAS_STDLIB_FILE" ] \
+        || die "reused aeneas product $AENEAS_PRODUCT has no recorded OCaml stdlib path ($AENEAS_STDLIB_FILE); its identity cannot be checked against a recorded one"
 else
     command -v opam >/dev/null 2>&1 || die "missing opam (needed to build aeneas)"
     [ -d "$OPAMROOT_DIR" ] || die "missing opam root $OPAMROOT_DIR; set --opamroot to the pinned OCaml closure"
@@ -292,13 +317,24 @@ else
     log "aeneas: dune build -j $JOBS (timeout ${STEP_TIMEOUT}s) at $BUILD_ROOT/aeneas"
     ( cd "$BUILD_ROOT/aeneas/src" && timeout "$STEP_TIMEOUT" dune build -j "$JOBS" ) \
         || die "aeneas dune build failed or timed out after ${STEP_TIMEOUT}s"
+    # The stdlib path is a build input of the identity: the compiler bakes it into the binary (the
+    # runtime's CAML_LIBRARY_DIR and the stdlib's `Config.standard_library`), so the same sources
+    # and closure at another root give another digest. Record the path this build used.
+    AENEAS_STDLIB=$(command -v ocamlc >/dev/null 2>&1 && ocamlc -where || true)
+    [ -n "$AENEAS_STDLIB" ] || die "cannot read the OCaml stdlib path (ocamlc -where) in $OPAMROOT_DIR/$OPAM_SWITCH"
+    printf '%s\n' "$AENEAS_STDLIB" > "$AENEAS_STDLIB_FILE"
 fi
 [ -f "$AENEAS_PRODUCT" ] || die "aeneas build produced no $AENEAS_PRODUCT"
 strip_identity "$AENEAS_PRODUCT" "$AENEAS_IDENTITY"
 built_aeneas=$(sha256 "$AENEAS_IDENTITY")
-[ "$built_aeneas" = "$AENEAS_TRANSLATOR_CANON_SHA256" ] \
-    || die "stripped aeneas $built_aeneas != canonical $AENEAS_TRANSLATOR_CANON_SHA256 (opam root $OPAMROOT_DIR; the canonical identity needs /tmp/apeiron-opam)"
-log "aeneas: $built_aeneas == pinned (stripped identity)"
+AENEAS_STDLIB=$(cat "$AENEAS_STDLIB_FILE")
+# The recorded identity for the stdlib path this build used. The lookup is strict: a path with no
+# entry is a refusal, and a malformed table refuses the whole table (no partial acceptance, no
+# fallback). A refusal may print the measured digest and its path as a CANDIDATE for
+# investigation; it never appends to the table and never accepts an unrecorded identity.
+translator_identity_check "$AENEAS_TRANSLATOR_IDENTITIES" "$AENEAS_STDLIB" "$built_aeneas" \
+    || die "the translator identity check failed for $AENEAS_STDLIB (see the diagnostic above; the canonical identity $AENEAS_TRANSLATOR_CANON_SHA256 belongs to /tmp/apeiron-opam/default/lib/ocaml)"
+log "aeneas: $built_aeneas == pinned for $AENEAS_STDLIB (stripped identity)"
 
 # --- 4. build charon / charon-driver (Rust) ------------------------------------------------------
 # find_bin NAME — the release binary, first in the crate target dir, then the target directory cargo

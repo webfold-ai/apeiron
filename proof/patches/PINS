@@ -61,3 +61,18 @@ CHARON_DRIVER_SHA256=3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1c
 AENEAS_TRANSLATOR_CANON_SHA256=93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce
 CHARON_CANON_SHA256=fe5a5a2caa3a20ee70c9d322752d983b823cf8688e0943a87770100a9a1b3809
 CHARON_DRIVER_CANON_SHA256=0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91b27904c3689
+
+# The translator's identity is a function of the OCaml standard-library directory that its
+# compiler bakes into the binary (the runtime's CAML_LIBRARY_DIR and the stdlib's
+# `Config.standard_library`), so that absolute path is a build input of the identity and not an
+# incidental detail of where the build ran. `AENEAS_TRANSLATOR_IDENTITIES` records each accepted
+# translator identity together with the stdlib path that produced it, as
+# `<sha256>:<ocaml stdlib path>`. `bootstrap.sh` accepts a build only when the digest is the one
+# recorded for the stdlib path of the switch it used, and it refuses a build at an unrecorded
+# path with the measured digest and the exact line to add; `bootstrap.sh --check` and `regen.sh`
+# accept any recorded identity.
+# The first entry is the canonical build, the opam switch at /tmp/apeiron-opam. A build at another
+# root needs its own entry, taken from that build's measured digest; the charon binaries carry no
+# such path (their Cargo and rustup source paths are remapped at build time), so they keep one
+# identity each.
+AENEAS_TRANSLATOR_IDENTITIES="93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce:/tmp/apeiron-opam/default/lib/ocaml"

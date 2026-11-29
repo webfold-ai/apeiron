@@ -544,7 +544,7 @@ populated, `target/aeneas-sysroot/nightly-2026-08-18` built), 32 threads, each p
 
 | phase | wall (s) | exit |
 | --- | ---: | ---: |
-| Charon `cargo --preset aeneas` (511 `--start-from` roots), warm `target/apeiron-extract` | 6.9 | 0 |
+| Charon `cargo --preset aeneas` (511 `--start-from` roots at that measurement; the script has 508 now, after `7531c28d` removed three roots), warm `target/apeiron-extract` | 6.9 | 0 |
 | Aeneas `-backend lean` on the 250 MB `.llbc` | 510 (peak RSS 13.7 GB) | 0 |
 | audit + `diff -u` | < 1 | 0 |
 | full `--check`, run 1 | 537.2 | 1 |

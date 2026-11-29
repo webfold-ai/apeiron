@@ -9,7 +9,7 @@
 //! requantisation) is outside the ported domain: [`FoldFitError::Unsupported`].
 //!
 //! 1. `Hl = metric(H, ridge)`: `H` with `ridge · mean(diag(H))` added to its diagonal.
-//! 2. `gptq_e8(fwht128(Ws), had_gram(H), beam, damp, act_order, wscale)` gives the code plane
+//! 2. `gptq_e8(fwht128(Ws), had_syrk(H), beam, damp, act_order, wscale)` gives the code plane
 //!    `S_rot`, the group scale `r` and the candidate `compose(fwht128(S_rot), r, ones)`; its `J`
 //!    is `trace[0]`.
 //! 3. One `refit0` candidate from `inner_iters` passes of `c_step → mean-|c| normalisation →
@@ -25,7 +25,7 @@
 //! Every quantity between [`fold_fit`]'s arguments and its result fields is a Q32.32 `i64` word
 //! `round(x·2³²)`; products are `i128` rounded once by [`round_q32_even`]. The step helpers
 //! ([`c_step_wshl`], [`r_step_wshl`], [`d_step_wshl`], [`compose`], [`objective`], [`fwht_words`],
-//! [`had_gram`], [`mul_metric`], [`e8_icm_step`]) take and return words, and so do [`fold_fit`]'s
+//! [`had_syrk`], [`mul_metric`], [`e8_icm_step`]) take and return words, and so do [`fold_fit`]'s
 //! `ws`, `h` and `g_row` inputs, its [`FoldFit`]/[`PackOut`] outputs and [`FoldFitConfig`]'s
 //! `ridge`/`damp`/`icm_ridge`: the code plane is carried as words from [`gptq_e8`] through the
 //! alternation with no grid round trip, and nothing in this file reads an `f64`.
@@ -73,7 +73,7 @@ use crate::learn::fold::fit::gptq_e8::{gptq_e8, GptqE8Error};
 use crate::learn::fold::fit::icm::{e8_icm_step, IcmError, PlaneRef};
 use crate::learn::fold::fit::quant::{quant_c_u8, quant_r_hier, QuantError};
 use crate::learn::fold::fit::steps::{
-    c_step_wshl, compose, d_step_wshl, fwht_words, had_gram, mul_metric, objective, r_step_wshl,
+    c_step_wshl, compose, d_step_wshl, fwht_words, had_syrk, mul_metric, objective, r_step_wshl,
     StepsError,
 };
 use crate::learn::solve::q32::round_q32_even;
@@ -610,7 +610,7 @@ pub fn fold_fit(
 
     // Step 2: the `gptq_e8` candidate (lines 843–860), words in and out.
     let ws_rot_q = rotate(ws.to_vec())?;
-    let h_syrk_q = had_gram(&hlq, n)?;
+    let h_syrk_q = had_syrk(&hlq, n)?;
     let q = gptq_e8(&ws_rot_q, &h_syrk_q, o, n, damp_q, true, true, cfg.e8_beam)?;
     let s_rot0 = q.s;
     let r0 = q.scale;

@@ -8,7 +8,7 @@
 //! `rank = min(o, n)` recovers `ΔW` to each mode's precision. The agreement test compares the
 //! migrated Q32.32 pipeline against the pre-migration `f64` body copied in as [`ref_corrector`]
 //! within the bound derived there. The rounded carriers' eigenstage ([`eigen_parts`] →
-//! [`eigen_gram`] + [`top_eigh`]) matches the scalar `f64` loops plus [`eigh`] to `1e-6` relative on
+//! [`eigen_syrk`] + [`top_eigh`]) matches the scalar `f64` loops plus [`eigh`] to `1e-6` relative on
 //! random `ΔW`/PSD `Hl` at three shapes. Boundary: the shape and rank refusals. Grade `tested`.
 
 #![allow(
@@ -29,7 +29,7 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use apeiron::learn::fold::fit::corrector::{eigen_parts, lowrank_corrector, CorrectorError, Mode};
-use apeiron::learn::fold::fit::eigh::{eigen_gram, eigh, gram_scale, lowrank_corrector_exact};
+use apeiron::learn::fold::fit::eigh::{eigen_syrk, eigh, lowrank_corrector_exact, syrk_scale};
 use apeiron::learn::fold::fit::quant::{f16r, quant_c_u8};
 use apeiron::learn::solve::eig::{top_eigh, EigError, MAX_ITERS};
 use apeiron::learn::solve::q32::{
@@ -525,8 +525,8 @@ fn eigen_stage_matches_f64_reference() {
             );
 
             // The `top_eigh` stage directly: each returned eigenvalue against the reference.
-            let (m, km) = eigen_gram(&dwq, &hlq, o, n).expect("eigen_gram");
-            let e = gram_scale(&m);
+            let (m, km) = eigen_syrk(&dwq, &hlq, o, n).expect("eigen_syrk");
+            let e = syrk_scale(&m);
             let m_q: Vec<i64> = m.iter().map(|&x| word_shift(x, -e)).collect();
             let top = top_eigh(&m_q, o, rank).expect("top_eigh");
             for k in 0..rank {
@@ -545,7 +545,7 @@ fn eigen_stage_matches_f64_reference() {
 /// The Gram against the scalar `f64` oracle within the derived panel-rounding bound, exactly
 /// symmetric.
 #[test]
-fn eigen_gram_agrees_with_f64_oracle() {
+fn eigen_syrk_agrees_with_f64_oracle() {
     let q = 2f64.powi(-32);
     // One grid half-quantum in real units at a panel whose largest entry is `max`: the pooled
     // kernels and [`panel`] shift by `2⁻ᵏ` with `k = panel_shift(max)`, so the step is `q·2ᵏ`.
@@ -563,7 +563,7 @@ fn eigen_gram_agrees_with_f64_oracle() {
         let (ed, eh) = (half(dd), half(dh));
         let e1 = (n as f64) * (dh * ed + dd * eh) + half(dw1);
         let e = half(max_abs(&m_ref)) + (n as f64) * (dw1 * ed + dd * e1);
-        let m = eigen_gram(&qv(&dw), &qv(&hl), o, n).expect("eigen_gram");
+        let m = eigen_syrk(&qv(&dw), &qv(&hl), o, n).expect("eigen_syrk");
         let (mw, km) = m;
         let back = 2f64.powi(km);
         let mut worst = 0.0f64;
@@ -678,8 +678,8 @@ fn corrector_words_are_bit_identical_to_the_recorded_wrapper() {
 
 // ---- the pre-migration `f64` body, copied verbatim as the agreement oracle -------------------
 
-/// The old `eigen_parts`: the pre-migration `eigen_gram` value read back to the reals, the old
-/// [`gram_scale`] (`fill_scale` fill `2³¹` times `2⁻²⁸`) and [`top_eigh`].
+/// The old `eigen_parts`: the pre-migration `eigen_syrk` value read back to the reals, the old
+/// [`syrk_scale`] (`fill_scale` fill `2³¹` times `2⁻²⁸`) and [`top_eigh`].
 fn ref_eigen_parts(
     delta_w: &[i64],
     hl: &[i64],
@@ -687,7 +687,7 @@ fn ref_eigen_parts(
     n: usize,
     rank: usize,
 ) -> (Vec<f64>, f64) {
-    let (m, km) = eigen_gram(delta_w, hl, o, n).expect("eigen_gram");
+    let (m, km) = eigen_syrk(delta_w, hl, o, n).expect("eigen_syrk");
     let m: Vec<f64> = m.iter().map(|&w| from_grid(w) * 2f64.powi(km)).collect();
     let mmax = m.iter().fold(0.0f64, |a, &x| a.max(x.abs()));
     if mmax <= 0.0 {
@@ -868,25 +868,25 @@ fn timing_fixture(o: usize, n: usize) -> (Vec<f64>, Vec<f64>) {
 }
 
 /// Timing (`#[ignore]`): `o = 896`, `n = 4864`, rank 1, [`Mode::U8`], three runs on the shared
-/// engine pool, with the stage split `eigen_gram` (the two products, symmetrisation and scaling)
+/// engine pool, with the stage split `eigen_syrk` (the two products, symmetrisation and scaling)
 /// versus `top_eigh` versus the rest of `lowrank_corrector`. Run with
 /// `--release --ignored --nocapture`; the previous scalar-`f64` path measured 140.4 s
 /// single-threaded at this shape.
 #[test]
 #[ignore = "timing: o = 896, n = 4864, rank 1, Mode::U8, three runs on the engine pool, with the \
-            eigen_gram/top_eigh stage split; run with --release --ignored --nocapture"]
+            eigen_syrk/top_eigh stage split; run with --release --ignored --nocapture"]
 fn timing_production_shape() {
     let (o, n) = (896usize, 4864usize);
     let (dw, hl) = timing_fixture(o, n);
     let (dwq, hlq) = (qv(&dw), qv(&hl));
-    let mut gram = [0.0f64; 3];
+    let mut syrk = [0.0f64; 3];
     let mut eig = [0.0f64; 3];
     let mut total = [0.0f64; 3];
     for run in 0..3 {
         let t0 = Instant::now();
-        let (m, _km) = eigen_gram(&dwq, &hlq, o, n).expect("eigen_gram");
-        gram[run] = t0.elapsed().as_secs_f64();
-        let e = gram_scale(&m);
+        let (m, _km) = eigen_syrk(&dwq, &hlq, o, n).expect("eigen_syrk");
+        syrk[run] = t0.elapsed().as_secs_f64();
+        let e = syrk_scale(&m);
         let m_q: Vec<i64> = m.iter().map(|&x| word_shift(x, -e)).collect();
         let t1 = Instant::now();
         let top = top_eigh(&m_q, o, 1).expect("top_eigh");
@@ -911,8 +911,8 @@ fn timing_production_shape() {
         max(&total)
     );
     println!(
-        "stage eigen_gram (products): runs [{:.3}, {:.3}, {:.3}]s mean {:.3}s min {:.3}s max {:.3}s",
-        gram[0], gram[1], gram[2], mean(&gram), min(&gram), max(&gram)
+        "stage eigen_syrk (products): runs [{:.3}, {:.3}, {:.3}]s mean {:.3}s min {:.3}s max {:.3}s",
+        syrk[0], syrk[1], syrk[2], mean(&syrk), min(&syrk), max(&syrk)
     );
     println!(
         "stage top_eigh: runs [{:.3}, {:.3}, {:.3}]s mean {:.3}s min {:.3}s max {:.3}s",
@@ -925,6 +925,6 @@ fn timing_production_shape() {
     );
     println!(
         "stage rest (ridge+quant+product): mean {:.3}s",
-        mean(&total) - mean(&gram) - mean(&eig)
+        mean(&total) - mean(&syrk) - mean(&eig)
     );
 }

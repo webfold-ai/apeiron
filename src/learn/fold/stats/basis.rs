@@ -251,7 +251,7 @@ fn copy_block(
 /// # Errors
 /// [`BasisError::Shape`] when `h.len() != n·n`, `n == 0`, or the mean diagonal is not positive;
 /// [`BasisError::OutOfRange`] when a value or the damped entry leaves the grid.
-pub fn damped_gram(h: &[i64], n: usize) -> Result<Vec<i64>, BasisError> {
+pub fn damped_syrk(h: &[i64], n: usize) -> Result<Vec<i64>, BasisError> {
     expect(h.len(), n, n, "H")?;
     let mut out = h.to_vec();
     let mut sum: i128 = 0;

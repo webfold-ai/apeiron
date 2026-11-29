@@ -234,13 +234,13 @@ pub fn word_fit_eigh(
 }
 
 /// The `o × o` Gram `(ΔW·Hl)·ΔWᵀ` in the word carrier.
-pub fn word_fit_eigen_gram(
+pub fn word_fit_eigen_syrk(
     delta_w: &[i64],
     hl: &[i64],
     o: usize,
     n: usize,
 ) -> Result<(Vec<i64>, i32), fit::eigh::EighError> {
-    fit::eigh::eigen_gram(delta_w, hl, o, n)
+    fit::eigh::eigen_syrk(delta_w, hl, o, n)
 }
 
 /// The exact rank-`rank` corrector.
@@ -287,18 +287,18 @@ pub fn word_fit_r_hier_reconstruct(r: &fit::quant::RHier) -> Vec<i64> {
 }
 
 /// The exact power-of-two exponent [`eigen_parts`] applies to the raw Gram words.
-pub fn word_fit_gram_scale(m: &[i64]) -> i32 {
-    fit::eigh::gram_scale(m)
+pub fn word_fit_syrk_scale(m: &[i64]) -> i32 {
+    fit::eigh::syrk_scale(m)
 }
 
 // ── `learn::fold::stats::basis` ─────────────────────────────────────────────────────────────
 
 /// The real damped input Gram `H + DAMP_Q·mean(diag H)·I`, rooted at the concrete words.
-pub fn word_stats_basis_damped_gram(
+pub fn word_stats_basis_damped_syrk(
     h: &[i64],
     n: usize,
 ) -> Result<Vec<i64>, stats::basis::BasisError> {
-    stats::basis::damped_gram(h, n)
+    stats::basis::damped_syrk(h, n)
 }
 
 /// The real `n × n` identity basis, rooted at the concrete Q32.32 words.

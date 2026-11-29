@@ -21,7 +21,7 @@
 //!
 //! Every body works on the Q32.32 `i64` grid: [`lowrank_corrector`] takes `ΔW` and `Hl` as words and
 //! returns `Corr`, `top_sum` and the stored factors as words; no `f64` remains on this path. The
-//! Gram `M` is the shared [`eigen_gram`] (two pooled Q32.32 products under one exact power-of-two
+//! Gram `M` is the shared [`eigen_syrk`] (two pooled Q32.32 products under one exact power-of-two
 //! panel scale), the eigenstage is [`top_eigh`],
 //! the ridge Gram is the pooled [`wsyrk`] and the right-hand side the pooled [`gemm_nn`] on the
 //! transposed `Uh`, the ridge solve is [`chol_solve`], the factor product `Corr = Uh·Vh` is the
@@ -59,7 +59,7 @@
               the crate."
 )]
 
-use crate::learn::fold::fit::eigh::{eigen_gram, gram_scale, lowrank_corrector_exact, EighError};
+use crate::learn::fold::fit::eigh::{eigen_syrk, lowrank_corrector_exact, syrk_scale, EighError};
 use crate::learn::fold::fit::quant::quant_c_u8;
 use crate::learn::fold::stats::parts::{panel, shift};
 use crate::learn::solve::chol::chol_solve;
@@ -209,7 +209,7 @@ fn scale_word(v: i64, e: i32) -> Result<i64, CorrectorError> {
 /// The top-`rank` eigenvectors of `M = (ΔW·Hl)·ΔWᵀ` and `Σ_k max(λ_k, 0)` over them, as Q32.32
 /// words.
 ///
-/// The Gram is [`eigen_gram`] on the input words, scaled by the exact power of two [`gram_scale`]
+/// The Gram is [`eigen_syrk`] on the input words, scaled by the exact power of two [`syrk_scale`]
 /// into [`top_eigh`]'s bound; the scale is undone exactly on the summed eigenvalue words. `U` is
 /// row-major `[o, rank]`, column `k` the eigenvector for the `(rank−k)`-th largest eigenvalue;
 /// `M = 0` returns the identity columns, the basis the full `eigh` gives the zero matrix.
@@ -233,7 +233,7 @@ pub fn eigen_parts(
     if rank > o {
         return Err(CorrectorError::RankOutOfRange);
     }
-    let (m, km) = eigen_gram(delta_w, hl, o, n)?;
+    let (m, km) = eigen_syrk(delta_w, hl, o, n)?;
     let mut max = 0u128;
     for &v in &m {
         max = max.max(u128::from(v.unsigned_abs()));
@@ -250,7 +250,7 @@ pub fn eigen_parts(
         }
         return Ok((u, 0));
     }
-    let e = gram_scale(&m);
+    let e = syrk_scale(&m);
     let mut m_q = vec![0_i64; m.len()];
     let mut ok = true;
     for i in 0..m.len() {

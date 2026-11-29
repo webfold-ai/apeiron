@@ -432,10 +432,10 @@ fn down_unit_energy() {
     );
     let t0 = Instant::now();
     let rows = tapped(&engine, &chunks[held]);
-    let mut grams = SyrkAcc::new(&cfg).expect("grams");
-    grams.accumulate_tap(&rows).expect("accumulate");
-    let held_syrks = grams.finish(Normalisation::Mean).expect("finish");
-    drop(grams);
+    let mut syrks = SyrkAcc::new(&cfg).expect("syrks");
+    syrks.accumulate_tap(&rows).expect("accumulate");
+    let held_syrks = syrks.finish(Normalisation::Mean).expect("finish");
+    drop(syrks);
     println!("DOWNEN tap and SyrkAcc {:.1} s", t0.elapsed().as_secs_f64());
     let mut control_done = false;
     let mut best_c = (0usize, 0.0f64);
@@ -607,13 +607,13 @@ fn calib_down(
     layers: &[usize],
 ) -> Vec<Vec<f64>> {
     let n = cfg.n_ff;
-    let mut grams = SyrkAcc::new(cfg).expect("grams");
+    let mut syrks = SyrkAcc::new(cfg).expect("syrks");
     let mut dm = vec![vec![0.0f64; n]; layers.len()];
     let mut tokens = 0usize;
     let t0 = Instant::now();
     for c in 0..CALIB.min(chunks.len()) {
         let rows = tapped(engine, &chunks[c]);
-        grams.accumulate_tap(&rows).expect("accumulate");
+        syrks.accumulate_tap(&rows).expect("accumulate");
         let t = rows.first().map_or(0, |st| st[TAP_M].len());
         for (i, &l) in layers.iter().enumerate() {
             for col in &rows[l][TAP_M] {
@@ -628,8 +628,8 @@ fn calib_down(
             t0.elapsed().as_secs_f64()
         );
     }
-    let done = grams.finish(Normalisation::Mean).expect("finish");
-    drop(grams);
+    let done = syrks.finish(Normalisation::Mean).expect("finish");
+    drop(syrks);
     println!(
         "CALIB calibration SyrkAcc {:.1} s",
         t0.elapsed().as_secs_f64()

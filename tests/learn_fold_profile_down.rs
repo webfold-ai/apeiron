@@ -43,7 +43,7 @@ use apeiron::learn::fold::fit::eigh::eigh;
 use apeiron::learn::fold::fit::fold_fit::{fold_fit, FoldFitConfig};
 use apeiron::learn::fold::fit::gptq_e8::gptq_e8;
 use apeiron::learn::fold::fit::icm::{e8_icm_step, PlaneRef};
-use apeiron::learn::fold::fit::steps::{c_step, compose, d_step, had_gram, r_step};
+use apeiron::learn::fold::fit::steps::{c_step, compose, d_step, had_syrk, r_step};
 use apeiron::learn::fold::layer::stage::metric;
 use apeiron::learn::fold::layer::tensor::{fit_tensor, TensorKind, TensorParams};
 use apeiron::learn::solve::q32::{from_grid, to_grid, GRID_BOUND};
@@ -276,16 +276,16 @@ fn t_a_transforms_metric_gptq() {
     });
     let hq = q(&fx.h);
     phase(
-        "(1b) had_gram(H) [n=4864]",
+        "(1b) had_syrk(H) [n=4864]",
         2.0 * n * n * 7.0 + 2.0 * n * n,
         3,
-        || from_grid(had_gram(&hq, N).expect("had_gram")[N]),
+        || from_grid(had_syrk(&hq, N).expect("had_syrk")[N]),
     );
     phase("(2) metric(H, rg_q) [n=4864]", n * n, 3, || {
         from_grid(metric(&q(&fx.h), N, fx.rg_q).expect("metric")[0])
     });
     let ws_rot = fwht128(&fx.ws).expect("fwht");
-    let h_syrk = unq(&had_gram(&q(&fx.h), N).expect("had_gram"));
+    let h_syrk = unq(&had_syrk(&q(&fx.h), N).expect("had_syrk"));
     phase(
         "(3) gptq_e8(ws_rot, h_syrk, beam=4)",
         gptq_flops(o, n),
@@ -373,7 +373,7 @@ fn t_d_corrector() {
     header();
     let hl = metric(&q(&fx.h), N, fx.rg_q).expect("metric");
     let ws_rot = fwht128(&fx.ws).expect("fwht");
-    let h_syrk = unq(&had_gram(&q(&fx.h), N).expect("had_gram"));
+    let h_syrk = unq(&had_syrk(&q(&fx.h), N).expect("had_syrk"));
     let qe8 = gptq_e8(&q(&ws_rot), &q(&h_syrk), O, N, fx.damp, true, true, 4).expect("gptq");
     // The gptq candidate weight wq0 = compose(fwht128(s_rot), scale, ones); delta = ws − wq0.
     let wq0_s = fwht128(&unq(&qe8.s)).expect("fwht");
@@ -401,7 +401,7 @@ fn t_e_eigh() {
     header();
     let hl = unq(&metric(&q(&fx.h), N, fx.rg_q).expect("metric"));
     let ws_rot = fwht128(&fx.ws).expect("fwht");
-    let h_syrk = unq(&had_gram(&q(&fx.h), N).expect("had_gram"));
+    let h_syrk = unq(&had_syrk(&q(&fx.h), N).expect("had_syrk"));
     let qe8 = gptq_e8(&q(&ws_rot), &q(&h_syrk), O, N, fx.damp, true, true, 4).expect("gptq");
     let wq0_s = fwht128(&unq(&qe8.s)).expect("fwht");
     let ones_c = vec![1.0_f64; N];
@@ -445,7 +445,7 @@ fn t_f_fold_fit() {
     header();
     eprintln!(
         "MEAS (8) fold_fit call counts per call (read from fold_fit.rs): gptq_e8 1, \
-         c_step 6, r_step 9, d_step 3, e8_icm_step 4, objective 6, had_gram 4"
+         c_step 6, r_step 9, d_step 3, e8_icm_step 4, objective 6, had_syrk 4"
     );
     let flops = fold_fit_flops();
     phase("(8) WHOLE fold_fit(down: o=896,n=4864)", flops, 1, || {
@@ -526,7 +526,7 @@ fn fnv_f64(xs: &[f64]) -> u64 {
 /// Recorded at `861fc239` (release, `available_parallelism` 32, one run, deterministic fixture):
 ///
 /// ```text
-/// had_gram diag min=8.759741943956822e-1 max=4.499357199903327e0 digest=e9d82d939e9ca4ec
+/// had_syrk diag min=8.759741943956822e-1 max=4.499357199903327e0 digest=e9d82d939e9ca4ec
 /// ws_rot digest=0fa51ff095e1551d
 /// gptq_e8 idx[544768] digest=71693eed28516abf scale[34048] digest=859b6c83e538c179 s digest=16da41ec9411c1e5
 /// fold_fit trace=[157.31321023010784, 148.82239282700925] j_best=1.4882239282700925e2 tag=Refit0
@@ -541,13 +541,13 @@ fn fnv_f64(xs: &[f64]) -> u64 {
 fn t_h_fixture_receipt() {
     let fx = fixture();
     let ws_rot = fwht128(&fx.ws).expect("fwht");
-    let h_syrk = unq(&had_gram(&q(&fx.h), N).expect("had_gram"));
+    let h_syrk = unq(&had_syrk(&q(&fx.h), N).expect("had_syrk"));
     let dmin = (0..N)
         .map(|i| h_syrk[i * N + i])
         .fold(f64::INFINITY, f64::min);
     let dmax = (0..N).map(|i| h_syrk[i * N + i]).fold(0.0_f64, f64::max);
     eprintln!(
-        "FIX had_gram diag min={dmin:e} max={dmax:e} digest={:016x}",
+        "FIX had_syrk diag min={dmin:e} max={dmax:e} digest={:016x}",
         fnv_f64(&h_syrk)
     );
     eprintln!("FIX ws_rot digest={:016x}", fnv_f64(&ws_rot));

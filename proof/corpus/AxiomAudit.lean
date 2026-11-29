@@ -71,7 +71,7 @@ import Perf.FaceTypedE8
 import Perf.SideInfo
 import Perf.Generalisation
 import Perf.KLTilt
-import Learn.GramExact
+import Learn.SyrkExact
 import Learn.Grad.DenseNorm
 import Learn.Grad.DenseNormBwd
 import Learn.E8Code
@@ -736,14 +736,14 @@ import Gpu.Handoff
 #audit Perf.identity_floor
 
 -- The extracted
--- exact-integer Gram fold `gram.gram_fold_i8` refines the integer Gram sum (`Learn/GramExact.lean`).
-#audit apeiron_gram.row_pair_loop_spec
-#audit apeiron_gram.row_loop_spec
-#audit apeiron_gram.rows_loop_spec
-#audit apeiron_gram.gram_fold_i8_ok
-#audit apeiron_gram.gram_fold_i8_refusal
-#audit apeiron_gram.gram_fold_i8_entry
-#audit apeiron_gram.gram_fold_i8_stack
+-- exact-integer Gram fold `syrk_i8.syrk_fold` refines the integer Gram sum (`Learn/SyrkExact.lean`).
+#audit apeiron_syrk.row_pair_loop_spec
+#audit apeiron_syrk.row_loop_spec
+#audit apeiron_syrk.rows_loop_spec
+#audit apeiron_syrk.syrk_fold_ok
+#audit apeiron_syrk.syrk_fold_refusal
+#audit apeiron_syrk.syrk_fold_entry
+#audit apeiron_syrk.syrk_fold_stack
 
 -- The extracted E8 codebook `learn_port.e8` refines integer specifications (`Learn/E8Code.lean`).
 #audit Learn.E8Code.popcount_parity_spec

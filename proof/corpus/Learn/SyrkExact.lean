@@ -6,21 +6,21 @@ import Substrate.Algebra.Neural.TrainingCollapse
 /-!
 # The extracted exact-integer Gram fold
 
-`gram.gram_fold_i8` (`src/learn/gram.rs`) is the exact checked `i64` fold `g += XᵀX` over a batch of
+`syrk_i8.syrk_fold` (`src/learn/syrk_i8.rs`) is the exact checked `i64` fold `g += XᵀX` over a batch of
 `i8` rows. This module refines the extracted body against its closed form, the integer sum
 `g[i,j] + Σ_r x[r,i]·x[r,j]`. The link from that closed form to the canonical
 `Sanguine.TrainingCollapse.gram_stack` (two folds equal the fold of the stacked batch) is not yet
 stated here.
 
-The three extracted loops are `gram.rows_loop` (over rows) calling `gram.row_loop` (over features)
-calling `gram.row_pair_loop` (over features). Each is proved against a pure `List ℤ` model by
+The three extracted loops are `syrk_i8.rows_loop` (over rows) calling `syrk_i8.row_loop` (over features)
+calling `syrk_i8.row_pair_loop` (over features). Each is proved against a pure `List ℤ` model by
 `loop.spec_decr_nat` with an explicit invariant, following `Map/Executed*.lean`.
 -/
 
 set_option linter.apeiron.notation false
 set_option linter.apeiron.citation false
 
-namespace apeiron_gram
+namespace apeiron_syrk
 
 open apeiron_word
 
@@ -32,7 +32,7 @@ open Matrix
 
 /-- Reading a list after one element is written. (Local name; `apeiron_word.getD_set` is the
 array variant.) -/
-theorem gram_getD_set {α : Type} (l : List α) (i j : ℕ) (v : α) (h : i < l.length) (d : α) :
+theorem syrk_getD_set {α : Type} (l : List α) (i j : ℕ) (v : α) (h : i < l.length) (d : α) :
     (l.set i v).getD j d = if i = j then v else l.getD j d := by
   by_cases heq : i = j
   · subst heq
@@ -188,7 +188,7 @@ theorem pairVals_getD_ge (g xv : List ℤ) (iw rd : ℕ) (a : ℤ) :
     have hkg : iw + k ≤ g.length := by omega
     have hklt : iw + k < g.length := by omega
     have hne : iw + k ≠ iw + j := by omega
-    rw [pairVals, gram_getD_set _ _ _ _ (by rw [pairVals_length]; exact hklt) 0, if_neg hne]
+    rw [pairVals, syrk_getD_set _ _ _ _ (by rw [pairVals_length]; exact hklt) 0, if_neg hne]
     exact ih hkg j (by omega)
 
 /-- After `n` steps of `pairVals`, the index `iw + j` with `j < n` carries its added term. -/
@@ -205,10 +205,10 @@ theorem pairVals_getD_lt (g xv : List ℤ) (iw rd : ℕ) (a : ℤ) :
     have hklt : iw + k < g.length := by omega
     rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hjlt | hjeq
     · have hne : iw + k ≠ iw + j := by omega
-      rw [pairVals, gram_getD_set _ _ _ _ (by rw [pairVals_length]; exact hklt) 0, if_neg hne]
+      rw [pairVals, syrk_getD_set _ _ _ _ (by rw [pairVals_length]; exact hklt) 0, if_neg hne]
       exact ih hkg j hjlt
     · rw [hjeq]
-      rw [pairVals, gram_getD_set _ _ _ _ (by rw [pairVals_length]; exact hklt) 0, if_pos rfl]
+      rw [pairVals, syrk_getD_set _ _ _ _ (by rw [pairVals_length]; exact hklt) 0, if_pos rfl]
       rw [pairVals_getD_ge g xv iw rd a k hkg k (le_refl k)]
 theorem pairVals_getD_untouched (g xv : List ℤ) (iw rd : ℕ) (a : ℤ) :
     ∀ n, iw + n ≤ g.length → ∀ k, (∀ j, j < n → k ≠ iw + j) →
@@ -220,7 +220,7 @@ theorem pairVals_getD_untouched (g xv : List ℤ) (iw rd : ℕ) (a : ℤ) :
     intro hn k hnot
     have hjlt : iw + j < g.length := by omega
     have hne : iw + j ≠ k := fun h => hnot j (by omega) h.symm
-    rw [pairVals, gram_getD_set _ _ _ _ (by rw [pairVals_length]; exact hjlt) 0, if_neg hne]
+    rw [pairVals, syrk_getD_set _ _ _ _ (by rw [pairVals_length]; exact hjlt) 0, if_neg hne]
     exact ih (by omega) k (fun j' hj' => hnot j' (by omega))
 
 /-- Two indices in distinct length-`dd` blocks are distinct (`b < dd` is required for the left one). -/
@@ -334,15 +334,15 @@ theorem rowVals_bound (g xv : List ℤ) (rd dd : ℕ) (C : ℤ)
 
 /-! ## 4. The `row_pair_loop` loop -/
 
-/-- The loop invariant of `gram.row_pair_loop`. -/
+/-- The loop invariant of `syrk_i8.row_pair_loop`. -/
 def pairLoopInv (x : Slice I8) (g0 : alloc.vec.Vec I64) (dd rd i : Usize) (a : I64)
-    (g : alloc.vec.Vec I64) (j : Usize) (ok1 : Bool) (err : Option gram.GramError) : Prop :=
+    (g : alloc.vec.Vec I64) (j : Usize) (ok1 : Bool) (err : Option syrk_i8.SyrkI8Error) : Prop :=
   ok1 = true ∧ err = none ∧ g.val.length = g0.val.length ∧ j.val ≤ dd.val ∧
   gvals g = pairVals (gvals g0) (xvals x) (i.val * dd.val) (rd.val * dd.val) a.val j.val
 
 theorem row_pair_loop_body_exec
     (x : Slice I8) (dd rd i : Usize) (a : I64)
-    (g : alloc.vec.Vec I64) (j : Usize) (err : Option gram.GramError)
+    (g : alloc.vec.Vec I64) (j : Usize) (err : Option syrk_i8.SyrkI8Error)
     (rdv i2v i4v idxv j1 : Usize)
     (v_cur prod sum : I64)
     (hj : j < dd)
@@ -357,10 +357,10 @@ theorem row_pair_loop_body_exec
     (hadd : v_cur.checked_add prod = some sum)
     (hvimut : alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice I64) g idxv = ok (v_cur, g.set idxv))
     (hj1 : j + 1#usize = ok j1) :
-    gram.row_pair_loop_loop.body x dd rd i a g j true err =
+    syrk_i8.row_pair_loop_loop.body x dd rd i a g j true err =
       ok (ControlFlow.cont (g.set idxv sum, j1, true, err)) := by
   have hi3 : Slice.index_usize x i2v = ok (x.val.getD i2v.val 0#i8) := slice_index_getD x i2v hi2lt
-  rw [gram.row_pair_loop_loop.body]
+  rw [syrk_i8.row_pair_loop_loop.body]
   rw [if_pos hj, if_pos rfl]
   simp only [hrd, hi2, hi3, lift, hi4, hidx, hmul, hvi, hadd, hvimut, hj1, bind_tc_ok]
   change (do
@@ -368,11 +368,11 @@ theorem row_pair_loop_body_exec
       ok (ControlFlow.cont (g1, j1, ok2, err1))) = _
   simp only [bind_tc_ok]
 
-/-- One iteration of `gram.row_pair_loop` advances the pure model and preserves the invariant. -/
+/-- One iteration of `syrk_i8.row_pair_loop` advances the pure model and preserves the invariant. -/
 theorem row_pair_loop_body_step
     (x : Slice I8) (dd rd i : Usize) (a : I64)
     (g0 : alloc.vec.Vec I64) (g : alloc.vec.Vec I64) (j : Usize) (ok1 : Bool)
-    (err : Option gram.GramError) (C : ℤ)
+    (err : Option syrk_i8.SyrkI8Error) (C : ℤ)
     (hjn : j.val < dd.val) (hi : i.val < dd.val)
     (hlen0 : g0.val.length = dd.val * dd.val)
     (hrdd : rd.val * dd.val + dd.val ≤ x.val.length)
@@ -381,7 +381,7 @@ theorem row_pair_loop_body_step
     (hC : C + 16384 ≤ I64.max)
     (hcur0 : |(gvals g0).getD (i.val * dd.val + j.val) 0| ≤ C)
     (hinv : pairLoopInv x g0 dd rd i a g j ok1 err) :
-    WP.spec (gram.row_pair_loop_loop.body x dd rd i a g j ok1 err)
+    WP.spec (syrk_i8.row_pair_loop_loop.body x dd rd i a g j ok1 err)
       (fun cf => ∃ g' j', cf = ControlFlow.cont (g', j', true, err) ∧
         j'.val = j.val + 1 ∧ pairLoopInv x g0 dd rd i a g' j' true err) := by
   obtain ⟨hok, herr, hglen, hjle, hgvals⟩ := hinv
@@ -472,7 +472,7 @@ theorem row_pair_loop_body_step
   · omega
 
 
-/-- Full specification of `gram.row_pair_loop_loop`. -/
+/-- Full specification of `syrk_i8.row_pair_loop_loop`. -/
 theorem row_pair_loop_loop_spec
     (x : Slice I8) (dd rd i : Usize) (a : I64)
     (g0 : alloc.vec.Vec I64) (g : alloc.vec.Vec I64) (j : Usize) (C : ℤ)
@@ -484,14 +484,14 @@ theorem row_pair_loop_loop_spec
     (hC : C + 16384 ≤ I64.max)
     (hbound : ∀ j' < dd.val, |(gvals g0).getD (i.val * dd.val + j') 0| ≤ C)
     (hinv0 : pairLoopInv x g0 dd rd i a g j true none) :
-    WP.spec (gram.row_pair_loop_loop g x dd rd i a j true none)
+    WP.spec (syrk_i8.row_pair_loop_loop g x dd rd i a j true none)
       (fun (g', err') => err' = none ∧ g'.val.length = g0.val.length ∧
         gvals g' = pairVals (gvals g0) (xvals x) (i.val * dd.val) (rd.val * dd.val) a.val dd.val) := by
-  unfold gram.row_pair_loop_loop
+  unfold syrk_i8.row_pair_loop_loop
   apply loop.spec_decr_nat
-    (measure := fun s : alloc.vec.Vec I64 × Usize × Bool × Option gram.GramError => dd.val - s.2.1.val)
+    (measure := fun s : alloc.vec.Vec I64 × Usize × Bool × Option syrk_i8.SyrkI8Error => dd.val - s.2.1.val)
     (inv := fun s => pairLoopInv x g0 dd rd i a s.1 s.2.1 s.2.2.1 s.2.2.2)
-    (post := fun b : alloc.vec.Vec I64 × Option gram.GramError =>
+    (post := fun b : alloc.vec.Vec I64 × Option syrk_i8.SyrkI8Error =>
       b.2 = none ∧ b.1.val.length = g0.val.length ∧
       gvals b.1 = pairVals (gvals g0) (xvals x) (i.val * dd.val) (rd.val * dd.val) a.val dd.val)
   · rintro ⟨g', j', ok', err'⟩ hinv
@@ -509,16 +509,16 @@ theorem row_pair_loop_loop_spec
       dsimp only
       omega
     · have hnot : ¬ (j' < dd) := fun hc => hjlt ((UScalar.lt_equiv j' dd).1 hc)
-      have hbody : gram.row_pair_loop_loop.body x dd rd i a g' j' true none =
+      have hbody : syrk_i8.row_pair_loop_loop.body x dd rd i a g' j' true none =
           ok (ControlFlow.done (g', none)) := by
-        rw [gram.row_pair_loop_loop.body, if_neg hnot]
+        rw [syrk_i8.row_pair_loop_loop.body, if_neg hnot]
       simp only [hbody]
       have hj'_eq : j'.val = dd.val := by omega
       rw [hj'_eq] at hgvals'
       exact ⟨rfl, hlen', hgvals'⟩
   · exact hinv0
 
-/-- Specification of `gram.row_pair_loop`. -/
+/-- Specification of `syrk_i8.row_pair_loop`. -/
 theorem row_pair_loop_spec
     (x : Slice I8) (dd rd i : Usize) (a : I64)
     (g0 : alloc.vec.Vec I64) (C : ℤ)
@@ -529,10 +529,10 @@ theorem row_pair_loop_spec
     (hC0 : 0 ≤ C)
     (hC : C + 16384 ≤ I64.max)
     (hbound : ∀ j' < dd.val, |(gvals g0).getD (i.val * dd.val + j') 0| ≤ C) :
-    WP.spec (gram.row_pair_loop g0 x dd rd i a)
+    WP.spec (syrk_i8.row_pair_loop g0 x dd rd i a)
       (fun (g', err') => err' = none ∧ g'.val.length = g0.val.length ∧
         gvals g' = pairVals (gvals g0) (xvals x) (i.val * dd.val) (rd.val * dd.val) a.val dd.val) := by
-  unfold gram.row_pair_loop
+  unfold syrk_i8.row_pair_loop
   have hinv0 : pairLoopInv x g0 dd rd i a g0 0#usize true none := by
     refine ⟨rfl, rfl, rfl, by show (0#usize).val ≤ dd.val; rw [show (0#usize).val = 0 from rfl]; omega, ?_⟩
     simp [pairVals]
@@ -542,33 +542,33 @@ theorem row_pair_loop_spec
 
 theorem row_loop_body_exec
     (x : Slice I8) (dd rd : Usize)
-    (g : alloc.vec.Vec I64) (i : Usize) (err : Option gram.GramError)
+    (g : alloc.vec.Vec I64) (i : Usize) (err : Option syrk_i8.SyrkI8Error)
     (rdv i2v i4 : Usize) (g1 : alloc.vec.Vec I64)
     (hi : i < dd)
     (hrd : rd * dd = ok rdv)
     (hi2 : rdv + i = ok i2v)
     (hi2lt : i2v.val < x.val.length)
-    (hpair : gram.row_pair_loop g x dd rd i (core.convert.num.FromI64I8.from (x.val.getD i2v.val 0#i8)) = ok (g1, none))
+    (hpair : syrk_i8.row_pair_loop g x dd rd i (core.convert.num.FromI64I8.from (x.val.getD i2v.val 0#i8)) = ok (g1, none))
     (hi4 : i + 1#usize = ok i4) :
-    gram.row_loop_loop.body x dd rd g i true err =
+    syrk_i8.row_loop_loop.body x dd rd g i true err =
       ok (ControlFlow.cont (g1, i4, true, err)) := by
   have hi3 : Slice.index_usize x i2v = ok (x.val.getD i2v.val 0#i8) := slice_index_getD x i2v hi2lt
-  rw [gram.row_loop_loop.body]
+  rw [syrk_i8.row_loop_loop.body]
   rw [if_pos hi, if_pos rfl]
   simp only [hrd, hi2, hi3, lift, hpair, hi4, bind_tc_ok]
   simp
 
-/-- The loop invariant of `gram.row_loop`. -/
+/-- The loop invariant of `syrk_i8.row_loop`. -/
 def rowLoopInv (x : Slice I8) (g0 : alloc.vec.Vec I64) (dd rd : Usize)
-    (g : alloc.vec.Vec I64) (i : Usize) (ok1 : Bool) (err : Option gram.GramError) : Prop :=
+    (g : alloc.vec.Vec I64) (i : Usize) (ok1 : Bool) (err : Option syrk_i8.SyrkI8Error) : Prop :=
   ok1 = true ∧ err = none ∧ g.val.length = g0.val.length ∧ i.val ≤ dd.val ∧
   gvals g = rowVals (gvals g0) (xvals x) (rd.val * dd.val) dd.val i.val
 
-/-- One iteration of `gram.row_loop` advances the pure model and preserves the invariant. -/
+/-- One iteration of `syrk_i8.row_loop` advances the pure model and preserves the invariant. -/
 theorem row_loop_body_step
     (x : Slice I8) (dd rd : Usize)
     (g0 : alloc.vec.Vec I64) (g : alloc.vec.Vec I64) (i : Usize) (ok1 : Bool)
-    (err : Option gram.GramError) (C : ℤ)
+    (err : Option syrk_i8.SyrkI8Error) (C : ℤ)
     (hin : i.val < dd.val)
     (hlen0 : g0.val.length = dd.val * dd.val)
     (hrdd : rd.val * dd.val + dd.val ≤ x.val.length)
@@ -576,7 +576,7 @@ theorem row_loop_body_step
     (hC : C + 16384 ≤ I64.max)
     (hbound : ∀ j' < dd.val, |(gvals g0).getD (i.val * dd.val + j') 0| ≤ C)
     (hinv : rowLoopInv x g0 dd rd g i ok1 err) :
-    WP.spec (gram.row_loop_loop.body x dd rd g i ok1 err)
+    WP.spec (syrk_i8.row_loop_loop.body x dd rd g i ok1 err)
       (fun cf => ∃ g' i', cf = ControlFlow.cont (g', i', true, err) ∧
         i'.val = i.val + 1 ∧ rowLoopInv x g0 dd rd g' i' true err) := by
   obtain ⟨hok, herr, hglen, _hile, hgvals⟩ := hinv
@@ -633,7 +633,7 @@ theorem row_loop_body_step
   · rw [hg1_len, hglen]
   · omega
 
-/-- Full specification of `gram.row_loop_loop`. -/
+/-- Full specification of `syrk_i8.row_loop_loop`. -/
 theorem row_loop_loop_spec
     (x : Slice I8) (dd rd : Usize)
     (g0 : alloc.vec.Vec I64) (g : alloc.vec.Vec I64) (i : Usize) (C : ℤ)
@@ -643,14 +643,14 @@ theorem row_loop_loop_spec
     (hC : C + 16384 ≤ I64.max)
     (hbound : ∀ i' < dd.val, ∀ j' < dd.val, |(gvals g0).getD (i' * dd.val + j') 0| ≤ C)
     (hinv0 : rowLoopInv x g0 dd rd g i true none) :
-    WP.spec (gram.row_loop_loop g x dd rd i true none)
+    WP.spec (syrk_i8.row_loop_loop g x dd rd i true none)
       (fun (g', err') => err' = none ∧ g'.val.length = g0.val.length ∧
         gvals g' = rowVals (gvals g0) (xvals x) (rd.val * dd.val) dd.val dd.val) := by
-  unfold gram.row_loop_loop
+  unfold syrk_i8.row_loop_loop
   apply loop.spec_decr_nat
-    (measure := fun s : alloc.vec.Vec I64 × Usize × Bool × Option gram.GramError => dd.val - s.2.1.val)
+    (measure := fun s : alloc.vec.Vec I64 × Usize × Bool × Option syrk_i8.SyrkI8Error => dd.val - s.2.1.val)
     (inv := fun s => rowLoopInv x g0 dd rd s.1 s.2.1 s.2.2.1 s.2.2.2)
-    (post := fun b : alloc.vec.Vec I64 × Option gram.GramError =>
+    (post := fun b : alloc.vec.Vec I64 × Option syrk_i8.SyrkI8Error =>
       b.2 = none ∧ b.1.val.length = g0.val.length ∧
       gvals b.1 = rowVals (gvals g0) (xvals x) (rd.val * dd.val) dd.val dd.val)
   · rintro ⟨g', i', ok', err'⟩ hinv
@@ -668,16 +668,16 @@ theorem row_loop_loop_spec
       dsimp only
       omega
     · have hnot : ¬ (i' < dd) := fun hc => hilt ((UScalar.lt_equiv i' dd).1 hc)
-      have hbody : gram.row_loop_loop.body x dd rd g' i' true none =
+      have hbody : syrk_i8.row_loop_loop.body x dd rd g' i' true none =
           ok (ControlFlow.done (g', none)) := by
-        rw [gram.row_loop_loop.body, if_neg hnot]
+        rw [syrk_i8.row_loop_loop.body, if_neg hnot]
       simp only [hbody]
       have hi'_eq : i'.val = dd.val := by omega
       rw [hi'_eq] at hgvals'
       exact ⟨rfl, hlen', hgvals'⟩
   · exact hinv0
 
-/-- Specification of `gram.row_loop`. -/
+/-- Specification of `syrk_i8.row_loop`. -/
 theorem row_loop_spec
     (x : Slice I8) (dd rd : Usize) (g0 : alloc.vec.Vec I64) (C : ℤ)
     (hlen0 : g0.val.length = dd.val * dd.val)
@@ -685,10 +685,10 @@ theorem row_loop_spec
     (hC0 : 0 ≤ C)
     (hC : C + 16384 ≤ I64.max)
     (hbound : ∀ i' < dd.val, ∀ j' < dd.val, |(gvals g0).getD (i' * dd.val + j') 0| ≤ C) :
-    WP.spec (gram.row_loop g0 x dd rd)
+    WP.spec (syrk_i8.row_loop g0 x dd rd)
       (fun (g', err') => err' = none ∧ g'.val.length = g0.val.length ∧
         gvals g' = rowVals (gvals g0) (xvals x) (rd.val * dd.val) dd.val dd.val) := by
-  unfold gram.row_loop
+  unfold syrk_i8.row_loop
   have hinv0 : rowLoopInv x g0 dd rd g0 0#usize true none := by
     refine ⟨rfl, rfl, rfl, by show (0#usize).val ≤ dd.val; rw [show (0#usize).val = 0 from rfl]; omega, ?_⟩
     simp [rowVals]
@@ -698,37 +698,37 @@ theorem row_loop_spec
 
 theorem rows_loop_body_exec
     (x : Slice I8) (dd rows : Usize)
-    (g : alloc.vec.Vec I64) (r : Usize) (err : Option gram.GramError)
+    (g : alloc.vec.Vec I64) (r : Usize) (err : Option syrk_i8.SyrkI8Error)
     (r1 : Usize) (g1 : alloc.vec.Vec I64)
     (hr : r < rows)
-    (hrow : gram.row_loop g x dd r = ok (g1, none))
+    (hrow : syrk_i8.row_loop g x dd r = ok (g1, none))
     (hr1 : r + 1#usize = ok r1) :
-    gram.rows_loop_loop.body x dd rows g r true err =
+    syrk_i8.rows_loop_loop.body x dd rows g r true err =
       ok (ControlFlow.cont (g1, r1, true, err)) := by
-  rw [gram.rows_loop_loop.body]
+  rw [syrk_i8.rows_loop_loop.body]
   rw [if_pos hr, if_pos rfl]
   simp only [hrow, hr1, bind_tc_ok]
   simp
 
-/-- The loop invariant of `gram.rows_loop`. -/
+/-- The loop invariant of `syrk_i8.rows_loop`. -/
 def rowsLoopInv (x : Slice I8) (g0 : alloc.vec.Vec I64) (dd rows : Usize) (C0 : ℤ)
-    (g : alloc.vec.Vec I64) (r : Usize) (ok1 : Bool) (err : Option gram.GramError) : Prop :=
+    (g : alloc.vec.Vec I64) (r : Usize) (ok1 : Bool) (err : Option syrk_i8.SyrkI8Error) : Prop :=
   ok1 = true ∧ err = none ∧ g.val.length = g0.val.length ∧ r.val ≤ rows.val ∧
   gvals g = rowsVals (gvals g0) (xvals x) dd.val r.val ∧
   (∀ i < dd.val, ∀ j < dd.val, |(gvals g).getD (i * dd.val + j) 0| ≤ C0 + (r.val : ℤ) * 16384)
 
-/-- One iteration of `gram.rows_loop` advances the pure model and preserves the invariant. -/
+/-- One iteration of `syrk_i8.rows_loop` advances the pure model and preserves the invariant. -/
 theorem rows_loop_body_step
     (x : Slice I8) (dd rows : Usize)
     (g0 : alloc.vec.Vec I64) (g : alloc.vec.Vec I64) (r : Usize) (ok1 : Bool)
-    (err : Option gram.GramError) (C0 : ℤ)
+    (err : Option syrk_i8.SyrkI8Error) (C0 : ℤ)
     (hrn : r.val < rows.val)
     (hlen0 : g0.val.length = dd.val * dd.val)
     (hxlen : rows.val * dd.val ≤ x.val.length)
     (hC0 : 0 ≤ C0)
     (hC : C0 + (rows.val : ℤ) * 16384 ≤ I64.max)
     (hinv : rowsLoopInv x g0 dd rows C0 g r ok1 err) :
-    WP.spec (gram.rows_loop_loop.body x dd rows g r ok1 err)
+    WP.spec (syrk_i8.rows_loop_loop.body x dd rows g r ok1 err)
       (fun cf => ∃ g' r', cf = ControlFlow.cont (g', r', true, err) ∧
         r'.val = r.val + 1 ∧ rowsLoopInv x g0 dd rows C0 g' r' true err) := by
   obtain ⟨hok, herr, hglen, _hrle, hgvals, hbound_r⟩ := hinv
@@ -777,7 +777,7 @@ theorem rows_loop_body_step
   · rw [hg1_len, hglen]
   · omega
 
-/-- Full specification of `gram.rows_loop_loop`. -/
+/-- Full specification of `syrk_i8.rows_loop_loop`. -/
 theorem rows_loop_loop_spec
     (x : Slice I8) (dd rows : Usize)
     (g0 : alloc.vec.Vec I64) (g : alloc.vec.Vec I64) (r : Usize) (C0 : ℤ)
@@ -786,15 +786,15 @@ theorem rows_loop_loop_spec
     (hC0 : 0 ≤ C0)
     (hC : C0 + (rows.val : ℤ) * 16384 ≤ I64.max)
     (hinv0 : rowsLoopInv x g0 dd rows C0 g r true none) :
-    WP.spec (gram.rows_loop_loop g x dd rows r true none)
+    WP.spec (syrk_i8.rows_loop_loop g x dd rows r true none)
       (fun (g', err') => err' = none ∧ g'.val.length = g0.val.length ∧
         gvals g' = rowsVals (gvals g0) (xvals x) dd.val rows.val ∧
         (∀ i < dd.val, ∀ j < dd.val, |(gvals g').getD (i * dd.val + j) 0| ≤ C0 + (rows.val : ℤ) * 16384)) := by
-  unfold gram.rows_loop_loop
+  unfold syrk_i8.rows_loop_loop
   apply loop.spec_decr_nat
-    (measure := fun s : alloc.vec.Vec I64 × Usize × Bool × Option gram.GramError => rows.val - s.2.1.val)
+    (measure := fun s : alloc.vec.Vec I64 × Usize × Bool × Option syrk_i8.SyrkI8Error => rows.val - s.2.1.val)
     (inv := fun s => rowsLoopInv x g0 dd rows C0 s.1 s.2.1 s.2.2.1 s.2.2.2)
-    (post := fun b : alloc.vec.Vec I64 × Option gram.GramError =>
+    (post := fun b : alloc.vec.Vec I64 × Option syrk_i8.SyrkI8Error =>
       b.2 = none ∧ b.1.val.length = g0.val.length ∧
       gvals b.1 = rowsVals (gvals g0) (xvals x) dd.val rows.val ∧
       (∀ i < dd.val, ∀ j < dd.val, |(gvals b.1).getD (i * dd.val + j) 0| ≤ C0 + (rows.val : ℤ) * 16384))
@@ -812,16 +812,16 @@ theorem rows_loop_loop_spec
       dsimp only
       omega
     · have hnot : ¬ (r' < rows) := fun hc => hrlt ((UScalar.lt_equiv r' rows).1 hc)
-      have hbody : gram.rows_loop_loop.body x dd rows g' r' true none =
+      have hbody : syrk_i8.rows_loop_loop.body x dd rows g' r' true none =
           ok (ControlFlow.done (g', none)) := by
-        rw [gram.rows_loop_loop.body, if_neg hnot]
+        rw [syrk_i8.rows_loop_loop.body, if_neg hnot]
       simp only [hbody]
       have hr'_eq : r'.val = rows.val := by omega
       rw [hr'_eq] at hgvals' hbound'
       exact ⟨rfl, hlen', hgvals', hbound'⟩
   · exact hinv0
 
-/-- Specification of `gram.rows_loop`. -/
+/-- Specification of `syrk_i8.rows_loop`. -/
 theorem rows_loop_spec
     (x : Slice I8) (dd rows : Usize) (g0 : alloc.vec.Vec I64) (C0 : ℤ)
     (hlen0 : g0.val.length = dd.val * dd.val)
@@ -829,11 +829,11 @@ theorem rows_loop_spec
     (hC0 : 0 ≤ C0)
     (hC : C0 + (rows.val : ℤ) * 16384 ≤ I64.max)
     (hbound : ∀ i < dd.val, ∀ j < dd.val, |(gvals g0).getD (i * dd.val + j) 0| ≤ C0) :
-    WP.spec (gram.rows_loop g0 x dd rows)
+    WP.spec (syrk_i8.rows_loop g0 x dd rows)
       (fun (g', err') => err' = none ∧ g'.val.length = g0.val.length ∧
         gvals g' = rowsVals (gvals g0) (xvals x) dd.val rows.val ∧
         (∀ i < dd.val, ∀ j < dd.val, |(gvals g').getD (i * dd.val + j) 0| ≤ C0 + (rows.val : ℤ) * 16384)) := by
-  unfold gram.rows_loop
+  unfold syrk_i8.rows_loop
   have hinv0 : rowsLoopInv x g0 dd rows C0 g0 0#usize true none := by
     refine ⟨rfl, rfl, rfl, by show (0#usize).val ≤ rows.val; rw [show (0#usize).val = 0 from rfl]; omega, ?_, ?_⟩
     · simp [rowsVals]
@@ -845,16 +845,16 @@ theorem rows_loop_spec
 
 /-! ## 7. Headlines -/
 
-/-- Under shape agreement and an explicit no-overflow bound, `gram.gram_fold_i8` returns `Ok g'`
+/-- Under shape agreement and an explicit no-overflow bound, `syrk_i8.syrk_fold` returns `Ok g'`
 where every entry equals its initial value plus the exact integer Gram sum. -/
-theorem gram_fold_i8_ok
+theorem syrk_fold_ok
     (g : alloc.vec.Vec I64) (x : Slice I8) (rows d : Usize) (C0 : ℤ)
     (hglen : g.val.length = d.val * d.val)
     (hxlen : x.val.length = rows.val * d.val)
     (hC0 : 0 ≤ C0)
     (hC : C0 + (rows.val : ℤ) * 16384 ≤ I64.max)
     (hbound : ∀ i < d.val, ∀ j < d.val, |(gvals g).getD (i * d.val + j) 0| ≤ C0) :
-    ∃ g', gram.gram_fold_i8 g x rows d = ok (core.result.Result.Ok g') ∧
+    ∃ g', syrk_i8.syrk_fold g x rows d = ok (core.result.Result.Ok g') ∧
       ∀ i < d.val, ∀ j < d.val,
         (gvals g').getD (i * d.val + j) 0 =
           (gvals g).getD (i * d.val + j) 0 +
@@ -878,7 +878,7 @@ theorem gram_fold_i8_ok
   obtain ⟨⟨g1, err⟩, hrows_exec, herr, _hg1_len, hg1_vals, _hg1_bound⟩ := (WP.spec_equiv_exists _ _).mp hspec
   subst herr
   refine ⟨g1, ?_, ?_⟩
-  · rw [gram.gram_fold_i8]
+  · rw [syrk_i8.syrk_fold]
     simp only [hi1, hi3, hrows_exec]
     have h1 : g.val.length = i1.val := by
       simpa only [alloc.vec.Vec.len_val] using congrArg (fun u : Usize => u.val) hi_eq
@@ -910,16 +910,16 @@ theorem gram_fold_i8_ok
     rw [xvals_getD x hr_i, xvals_getD x hr_j]
 
 /-- Shape mismatch refusal: if the accumulator vector or data slice length does not match
-the dimensions, `gram.gram_fold_i8` returns `Ok (Err ShapeMismatch)`. -/
-theorem gram_fold_i8_refusal
+the dimensions, `syrk_i8.syrk_fold` returns `Ok (Err ShapeMismatch)`. -/
+theorem syrk_fold_refusal
     (g : alloc.vec.Vec I64) (x : Slice I8) (rows d : Usize)
     (hdd : d.val * d.val ≤ Usize.max)
     (hrows : rows.val * d.val ≤ Usize.max)
     (hne : g.val.length ≠ d.val * d.val ∨ x.val.length ≠ rows.val * d.val) :
-    gram.gram_fold_i8 g x rows d = ok (core.result.Result.Err gram.GramError.ShapeMismatch) := by
+    syrk_i8.syrk_fold g x rows d = ok (core.result.Result.Err syrk_i8.SyrkI8Error.ShapeMismatch) := by
   obtain ⟨i1, hi1, hi1v⟩ := WP.spec_imp_exists (Usize.mul_spec (x := d) (y := d) hdd)
   obtain ⟨i3, hi3, hi3v⟩ := WP.spec_imp_exists (Usize.mul_spec (x := rows) (y := d) hrows)
-  rw [gram.gram_fold_i8]
+  rw [syrk_i8.syrk_fold]
   simp only [hi1, hi3]
   simp
   intro hc1 hc2
@@ -930,8 +930,8 @@ theorem gram_fold_i8_refusal
 
 /-! ## 8. The link to the canonical `gram_stack`
 
-`toMat` reads the `i8` batch as a real matrix; `gram_fold_i8_entry` identifies one fold's entry with
-an entry of `XᵀX`; `gram_fold_i8_stack` chains two folds and rewrites through the canonical
+`toMat` reads the `i8` batch as a real matrix; `syrk_fold_entry` identifies one fold's entry with
+an entry of `XᵀX`; `syrk_fold_stack` chains two folds and rewrites through the canonical
 `Sanguine.TrainingCollapse.gram_stack` (the stacked batch's `XᵀX` is the sum of the blocks'). -/
 
 /-- The real matrix of the `rows` rows of `x` at stride `d`. -/
@@ -939,28 +939,28 @@ def toMat (x : Slice I8) (rows d : ℕ) : Matrix (Fin rows) (Fin d) ℝ :=
   Matrix.of fun r c => ((x.val.getD (r.val * d + c.val) 0#i8).val : ℝ)
 
 /-- The zero `i64` accumulator of a `d × d` Gram buffer. -/
-def zeroGram (d : Usize) (h : d.val * d.val ≤ Usize.max) : alloc.vec.Vec I64 :=
+def zeroSyrk (d : Usize) (h : d.val * d.val ≤ Usize.max) : alloc.vec.Vec I64 :=
   alloc.vec.Vec.from (List.replicate (d.val * d.val) 0#i64) (by simpa using h)
 
-theorem zeroGram_val (d : Usize) (h : d.val * d.val ≤ Usize.max) :
-    (zeroGram d h).val = List.replicate (d.val * d.val) 0#i64 := by
-  simp [zeroGram, alloc.vec.Vec.from_val]
+theorem zeroSyrk_val (d : Usize) (h : d.val * d.val ≤ Usize.max) :
+    (zeroSyrk d h).val = List.replicate (d.val * d.val) 0#i64 := by
+  simp [zeroSyrk, alloc.vec.Vec.from_val]
 
-theorem zeroGram_getD (d : Usize) (h : d.val * d.val ≤ Usize.max) {k : ℕ}
-    (hk : k < d.val * d.val) : (gvals (zeroGram d h)).getD k 0 = 0 := by
-  have hg : gvals (zeroGram d h) = List.replicate (d.val * d.val) (0 : ℤ) := by
-    simp [gvals, zeroGram_val, List.map_replicate]
+theorem zeroSyrk_getD (d : Usize) (h : d.val * d.val ≤ Usize.max) {k : ℕ}
+    (hk : k < d.val * d.val) : (gvals (zeroSyrk d h)).getD k 0 = 0 := by
+  have hg : gvals (zeroSyrk d h) = List.replicate (d.val * d.val) (0 : ℤ) := by
+    simp [gvals, zeroSyrk_val, List.map_replicate]
   rw [hg]
   exact List.getD_replicate (0 : ℤ) hk
 
 /-- An in-range Gram index stays in range: `i·d + j < d·d` for `i, j < d`. -/
-theorem gram_idx_lt {dd i j : ℕ} (hi : i < dd) (hj : j < dd) : i * dd + j < dd * dd := by
+theorem syrk_idx_lt {dd i j : ℕ} (hi : i < dd) (hj : j < dd) : i * dd + j < dd * dd := by
   have h1 : (i + 1) * dd ≤ dd * dd := Nat.mul_le_mul_right dd (Nat.succ_le_of_lt hi)
   rw [Nat.succ_mul] at h1
   omega
 
 /-- The `range rows` Gram sum, cast to `ℝ`, is the matching entry of `XᵀX`. -/
-theorem sum_range_eq_gram (x : Slice I8) (rows d : ℕ) (i j : Fin d) :
+theorem sum_range_eq_syrk (x : Slice I8) (rows d : ℕ) (i j : Fin d) :
     ((Finset.sum (Finset.range rows)
         (fun r => (x.val.getD (r * d + i.val) 0#i8).val *
                   (x.val.getD (r * d + j.val) 0#i8).val) : ℤ) : ℝ)
@@ -981,16 +981,16 @@ theorem sum_range_eq_gram (x : Slice I8) (rows d : ℕ) (i j : Fin d) :
   intro r _
   rw [Int.cast_mul]
 
-/-- `gram_fold_i8_ok` strengthened with length preservation and the accumulator bound, so a fold's
+/-- `syrk_fold_ok` strengthened with length preservation and the accumulator bound, so a fold's
 result can be chained into a second fold. -/
-theorem gram_fold_i8_spec
+theorem syrk_fold_spec
     (g : alloc.vec.Vec I64) (x : Slice I8) (rows d : Usize) (C0 : ℤ)
     (hglen : g.val.length = d.val * d.val)
     (hxlen : x.val.length = rows.val * d.val)
     (hC0 : 0 ≤ C0)
     (hC : C0 + (rows.val : ℤ) * 16384 ≤ I64.max)
     (hbound : ∀ i < d.val, ∀ j < d.val, |(gvals g).getD (i * d.val + j) 0| ≤ C0) :
-    ∃ g', gram.gram_fold_i8 g x rows d = ok (core.result.Result.Ok g') ∧
+    ∃ g', syrk_i8.syrk_fold g x rows d = ok (core.result.Result.Ok g') ∧
       g'.val.length = g.val.length ∧
       (∀ i < d.val, ∀ j < d.val,
         (gvals g').getD (i * d.val + j) 0 =
@@ -1016,7 +1016,7 @@ theorem gram_fold_i8_spec
   obtain ⟨⟨g1, err⟩, hrows_exec, herr, hg1_len, hg1_vals, hg1_bound⟩ := (WP.spec_equiv_exists _ _).mp hspec
   subst herr
   refine ⟨g1, ?_, hg1_len, ?_, hg1_bound⟩
-  · rw [gram.gram_fold_i8]
+  · rw [syrk_i8.syrk_fold]
     simp only [hi1, hi3, hrows_exec]
     have h1 : g.val.length = i1.val := by
       simpa only [alloc.vec.Vec.len_val] using congrArg (fun u : Usize => u.val) hi_eq
@@ -1048,84 +1048,84 @@ theorem gram_fold_i8_spec
     rw [xvals_getD x hr_i, xvals_getD x hr_j]
 
 /-- From the zero accumulator, one fold's entry cast to `ℝ` is the matching entry of `XᵀX`.
-Derived from `gram_fold_i8_ok` with `C0 = 0`. -/
-theorem gram_fold_i8_entry
+Derived from `syrk_fold_ok` with `C0 = 0`. -/
+theorem syrk_fold_entry
     (x : Slice I8) (rows d : Usize) (hd : d.val * d.val ≤ Usize.max)
     (hxlen : x.val.length = rows.val * d.val)
     (hC : (rows.val : ℤ) * 16384 ≤ I64.max) :
-    ∃ g', gram.gram_fold_i8 (zeroGram d hd) x rows d = ok (core.result.Result.Ok g') ∧
+    ∃ g', syrk_i8.syrk_fold (zeroSyrk d hd) x rows d = ok (core.result.Result.Ok g') ∧
       ∀ i j : Fin d.val,
         ((gvals g').getD (i.val * d.val + j.val) 0 : ℝ)
           = ((toMat x rows.val d.val)ᵀ * toMat x rows.val d.val) i j := by
-  have hglen : (zeroGram d hd).val.length = d.val * d.val := by
-    rw [zeroGram_val, List.length_replicate]
+  have hglen : (zeroSyrk d hd).val.length = d.val * d.val := by
+    rw [zeroSyrk_val, List.length_replicate]
   have hbound : ∀ i < d.val, ∀ j < d.val,
-      |(gvals (zeroGram d hd)).getD (i * d.val + j) 0| ≤ (0 : ℤ) := by
+      |(gvals (zeroSyrk d hd)).getD (i * d.val + j) 0| ≤ (0 : ℤ) := by
     intro i hi j hj
-    rw [zeroGram_getD d hd (gram_idx_lt hi hj)]
+    rw [zeroSyrk_getD d hd (syrk_idx_lt hi hj)]
     simp
   obtain ⟨g', hfold, hentry⟩ :=
-    gram_fold_i8_ok (zeroGram d hd) x rows d 0 hglen hxlen (le_refl 0) (by simpa using hC) hbound
+    syrk_fold_ok (zeroSyrk d hd) x rows d 0 hglen hxlen (le_refl 0) (by simpa using hC) hbound
   refine ⟨g', hfold, ?_⟩
   intro i j
-  have hz : (gvals (zeroGram d hd)).getD (i.val * d.val + j.val) 0 = 0 :=
-    zeroGram_getD d hd (gram_idx_lt i.isLt j.isLt)
+  have hz : (gvals (zeroSyrk d hd)).getD (i.val * d.val + j.val) 0 = 0 :=
+    zeroSyrk_getD d hd (syrk_idx_lt i.isLt j.isLt)
   have hcast : ((gvals g').getD (i.val * d.val + j.val) 0 : ℝ)
       = ((Finset.sum (Finset.range rows.val)
           (fun r => (x.val.getD (r * d.val + i.val) 0#i8).val *
                     (x.val.getD (r * d.val + j.val) 0#i8).val) : ℤ) : ℝ) := by
     rw [hentry i.val i.isLt j.val j.isLt, hz, zero_add]
   rw [hcast]
-  exact sum_range_eq_gram x rows.val d.val i j
+  exact sum_range_eq_syrk x rows.val d.val i j
 
 /-- **The extracted fold composes**: folding `x₁` (`n` rows) then `x₂` (`m` rows) from the zero
 accumulator gives the stacked batch's `XᵀX`, by the canonical
 `Sanguine.TrainingCollapse.gram_stack`. -/
-theorem gram_fold_i8_stack
+theorem syrk_fold_stack
     (x₁ : Slice I8) (n : Usize) (x₂ : Slice I8) (m : Usize) (d : Usize)
     (hd : d.val * d.val ≤ Usize.max)
     (hx₁ : x₁.val.length = n.val * d.val)
     (hx₂ : x₂.val.length = m.val * d.val)
     (hC : ((n.val : ℤ) + (m.val : ℤ)) * 16384 ≤ I64.max) :
     ∃ g₁ g₂,
-      gram.gram_fold_i8 (zeroGram d hd) x₁ n d = ok (core.result.Result.Ok g₁) ∧
-      gram.gram_fold_i8 g₁ x₂ m d = ok (core.result.Result.Ok g₂) ∧
+      syrk_i8.syrk_fold (zeroSyrk d hd) x₁ n d = ok (core.result.Result.Ok g₁) ∧
+      syrk_i8.syrk_fold g₁ x₂ m d = ok (core.result.Result.Ok g₂) ∧
       ∀ i j : Fin d.val,
         ((gvals g₂).getD (i.val * d.val + j.val) 0 : ℝ)
           = ((Sanguine.TrainingCollapse.stack (toMat x₁ n.val d.val) (toMat x₂ m.val d.val))ᵀ *
               Sanguine.TrainingCollapse.stack (toMat x₁ n.val d.val) (toMat x₂ m.val d.val)) i j := by
-  have hglen0 : (zeroGram d hd).val.length = d.val * d.val := by
-    rw [zeroGram_val, List.length_replicate]
+  have hglen0 : (zeroSyrk d hd).val.length = d.val * d.val := by
+    rw [zeroSyrk_val, List.length_replicate]
   have hbound0 : ∀ i < d.val, ∀ j < d.val,
-      |(gvals (zeroGram d hd)).getD (i * d.val + j) 0| ≤ (0 : ℤ) := by
+      |(gvals (zeroSyrk d hd)).getD (i * d.val + j) 0| ≤ (0 : ℤ) := by
     intro i hi j hj
-    rw [zeroGram_getD d hd (gram_idx_lt hi hj)]
+    rw [zeroSyrk_getD d hd (syrk_idx_lt hi hj)]
     simp
   have hnC : (n.val : ℤ) * 16384 ≤ I64.max := by
     have hm : (0 : ℤ) ≤ (m.val : ℤ) * 16384 := by positivity
     nlinarith [hC]
   have hC1 : (0 : ℤ) + (n.val : ℤ) * 16384 ≤ I64.max := by linarith
   obtain ⟨g₁, hfold1, hlen1, hentry1, hbound1⟩ :=
-    gram_fold_i8_spec (zeroGram d hd) x₁ n d 0 hglen0 hx₁ (le_refl 0) hC1 hbound0
+    syrk_fold_spec (zeroSyrk d hd) x₁ n d 0 hglen0 hx₁ (le_refl 0) hC1 hbound0
   have hglen1 : g₁.val.length = d.val * d.val := by rw [hlen1, hglen0]
   have hC2 : (n.val : ℤ) * 16384 + (m.val : ℤ) * 16384 ≤ I64.max := by nlinarith [hC]
   obtain ⟨g₂, hfold2, hentry2⟩ :=
-    gram_fold_i8_ok g₁ x₂ m d ((n.val : ℤ) * 16384) hglen1 hx₂
+    syrk_fold_ok g₁ x₂ m d ((n.val : ℤ) * 16384) hglen1 hx₂
       (by positivity) hC2 (by intro i hi j hj; simpa using hbound1 i hi j hj)
   refine ⟨g₁, g₂, hfold1, hfold2, ?_⟩
   intro i j
-  have hz : (gvals (zeroGram d hd)).getD (i.val * d.val + j.val) 0 = 0 :=
-    zeroGram_getD d hd (gram_idx_lt i.isLt j.isLt)
+  have hz : (gvals (zeroSyrk d hd)).getD (i.val * d.val + j.val) 0 = 0 :=
+    zeroSyrk_getD d hd (syrk_idx_lt i.isLt j.isLt)
   have hg1 : ((gvals g₁).getD (i.val * d.val + j.val) 0 : ℝ)
       = ((toMat x₁ n.val d.val)ᵀ * toMat x₁ n.val d.val) i j := by
     have e1 : (gvals g₁).getD (i.val * d.val + j.val) 0 =
-        (gvals (zeroGram d hd)).getD (i.val * d.val + j.val) 0 +
+        (gvals (zeroSyrk d hd)).getD (i.val * d.val + j.val) 0 +
           Finset.sum (Finset.range n.val)
             (fun r => (x₁.val.getD (r * d.val + i.val) 0#i8).val *
                       (x₁.val.getD (r * d.val + j.val) 0#i8).val) :=
       hentry1 i.val i.isLt j.val j.isLt
     rw [e1, hz, zero_add]
-    exact sum_range_eq_gram x₁ n.val d.val i j
+    exact sum_range_eq_syrk x₁ n.val d.val i j
   have hcast : ((gvals g₂).getD (i.val * d.val + j.val) 0 : ℝ)
       = ((gvals g₁).getD (i.val * d.val + j.val) 0 : ℝ) +
         ((Finset.sum (Finset.range m.val)
@@ -1133,11 +1133,11 @@ theorem gram_fold_i8_stack
                     (x₂.val.getD (r * d.val + j.val) 0#i8).val) : ℤ) : ℝ) := by
     rw [hentry2 i.val i.isLt j.val j.isLt, Int.cast_add]
   rw [hcast, hg1]
-  rw [sum_range_eq_gram x₂ m.val d.val i j]
+  rw [sum_range_eq_syrk x₂ m.val d.val i j]
   rw [Sanguine.TrainingCollapse.gram_stack (toMat x₁ n.val d.val) (toMat x₂ m.val d.val),
       Matrix.add_apply]
 
-/-- Non-vacuity: `gram_fold_i8_stack`'s joint hypotheses are discharged at `d = n = m = 1`. -/
+/-- Non-vacuity: `syrk_fold_stack`'s joint hypotheses are discharged at `d = n = m = 1`. -/
 example :
     ∃ (x₁ x₂ : Slice I8) (n m d : Usize),
       d.val * d.val ≤ Usize.max ∧
@@ -1147,5 +1147,5 @@ example :
   ⟨Slice.from [3#i8] (by scalar_tac), Slice.from [5#i8] (by scalar_tac),
    1#usize, 1#usize, 1#usize, by scalar_tac, by simp, by simp, by scalar_tac⟩
 
-end apeiron_gram
+end apeiron_syrk
 

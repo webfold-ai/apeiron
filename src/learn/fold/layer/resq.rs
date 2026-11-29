@@ -175,7 +175,7 @@ fn product(
 }
 
 /// `xᵀ·x`: the pooled unit-weight [`wsyrk`] of a fitted panel; `O(o·n²)` time, `O(n²)` space.
-fn gram(x: &[i64], o: usize, n: usize) -> Result<Vec<i64>, ResqError> {
+fn syrk(x: &[i64], o: usize, n: usize) -> Result<Vec<i64>, ResqError> {
     let (xs, k) = fit(x)?;
     let g = wsyrk(&xs, None, o, n).map_err(|_| ResqError::Overflow)?;
     unfix(&g, 2 * k)
@@ -259,7 +259,7 @@ pub fn resq_solve(inputs: &ResqInputs<'_>) -> Result<ResqSolution, ResqError> {
         inputs.wq_u,
     );
 
-    let g = gram(down, hidden, inter)?;
+    let g = syrk(down, hidden, inter)?;
 
     let mut p_mat = vec![0_i64; inter2];
     let mut c_mat = vec![0_i64; inter2];
@@ -270,7 +270,7 @@ pub fn resq_solve(inputs: &ResqInputs<'_>) -> Result<ResqSolution, ResqError> {
         }
         let p0 = project(slab, rows, n, inter, g0, u0)?;
         let pq = project(slab, rows, n, inter, qg, qu)?;
-        let pp = gram(&pq, rows, inter)?;
+        let pp = syrk(&pq, rows, inter)?;
         let pqt = transpose(&pq, rows, inter);
         let pc = product(&pqt, &p0, inter, rows, inter, false)?;
         for idx in 0..inter2 {

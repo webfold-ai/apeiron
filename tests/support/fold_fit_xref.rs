@@ -209,7 +209,7 @@ fn metric_scale(hl: &[i64], c: &[i64], n: usize) -> Result<Vec<i64>, FoldFitErro
     Ok(out)
 }
 
-fn had_gram_grid(h: &[i64], n: usize) -> Result<Vec<i64>, FoldFitError> {
+fn had_syrk_grid(h: &[i64], n: usize) -> Result<Vec<i64>, FoldFitError> {
     let mut t = h.to_vec();
     fwht_words(&mut t).map_err(|_| shape())?;
     let mut u = transpose_grid(&t, n, n);
@@ -521,7 +521,7 @@ pub fn d_step_wshl(
     }
     let mut g_rot = col_scale(wshl, c, n)?;
     fwht_words(&mut g_rot).map_err(|_| shape())?;
-    let h_rot = had_gram_grid(&metric_scale(hl, c, n)?, n)?;
+    let h_rot = had_syrk_grid(&metric_scale(hl, c, n)?, n)?;
     let mut b_scaled = group_scale(s_rot, r, o, n, g)?;
     let k = panel_shift_words(max_mag(&b_scaled));
     shift_in_place(&mut b_scaled, k)?;

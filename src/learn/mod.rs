@@ -24,8 +24,8 @@ pub mod sigma_delta;
 /// `diag(s_post)·U·V·diag(s_pre)` with sign factors.
 pub mod nanoquant;
 
-/// Exact-integer Gram fold: `g += XᵀX` over a batch of `i8` rows, checked `i64`.
-pub mod gram;
+/// Exact-integer SYRK over `i8` rows: `g += XᵀX`, checked `i64`.
+pub mod syrk_i8;
 
 /// `IQ1_S` weighted-codebook quantizer and decoder: the port of llama.cpp `ece963f41`.
 pub mod iq1s;

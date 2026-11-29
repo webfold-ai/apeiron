@@ -1,16 +1,16 @@
-//! Exact-integer Gram accumulation: fold a batch of `i8` rows into an `i64` accumulator.
+//! Exact-integer SYRK over `i8` rows: `G = XᵀX` folded into an `i64` Gram accumulator.
 //!
-//! [`gram_fold_i8`] performs `g[i*d+j] += Σ_r x[r*d+i]·x[r*d+j]` in checked `i64` arithmetic. It
+//! [`syrk_fold`] performs `g[i*d+j] += Σ_r x[r*d+i]·x[r*d+j]` in checked `i64` arithmetic. It
 //! is the exact integer Gram fold that `Sanguine.TrainingCollapse.gram_stack`
 //! (`proof/corpus/Substrate/Algebra/Neural/TrainingCollapse.lean`) states over `ℝ`: folding `X₁`
 //! then `X₂` from the zero accumulator gives `(stack X₁ X₂)ᵀ (stack X₁ X₂)`, because the row sum is
 //! additive and order-free. No rounding enters the path.
 //!
 //! This module is included by `#[path]` from the Aeneas extraction unit `proof/extract/lib.rs`, which
-//! also includes `src/engine/kern/mod.rs`, so the kernel sibling [`gram_fold_i8_kern`] type-checks there.
+//! also includes `src/engine/kern/mod.rs`, so the kernel sibling [`syrk_fold_kern`] type-checks there.
 //!
 //! The three loops are split into three functions (`rows_loop` calls `row_loop` calls
-//! `row_pair_loop`), one `while` loop each, with a `bool` failure flag and an `Option<GramError>`
+//! `row_pair_loop`), one `while` loop each, with a `bool` failure flag and an `Option<SyrkI8Error>`
 //! accumulator: the pinned Charon/Aeneas fragment does not compute a loop fixed point for a nested
 //! loop that carries an index re-read from a mutated `Vec`. No `?` and no early `return` appears
 //! inside a loop; overflow is `checked_*` only.
@@ -24,7 +24,7 @@
 
 /// A refused exact-integer Gram fold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GramError {
+pub enum SyrkI8Error {
     /// `g.len() != d*d`, or `x.len() != rows*d`.
     ShapeMismatch,
     /// A checked `i64` product or accumulation left its range.
@@ -43,10 +43,10 @@ fn row_pair_loop(
     r: usize,
     i: usize,
     a: i64,
-) -> (Vec<i64>, Option<GramError>) {
+) -> (Vec<i64>, Option<SyrkI8Error>) {
     let mut j = 0usize;
     let mut ok = true;
-    let mut err: Option<GramError> = None;
+    let mut err: Option<SyrkI8Error> = None;
     while j < d && ok {
         let b = i64::from(x[r * d + j]);
         let idx = i * d + j;
@@ -54,11 +54,11 @@ fn row_pair_loop(
             if let Some(sum) = g[idx].checked_add(prod) {
                 g[idx] = sum;
             } else {
-                err = Some(GramError::Overflow);
+                err = Some(SyrkI8Error::Overflow);
                 ok = false;
             }
         } else {
-            err = Some(GramError::Overflow);
+            err = Some(SyrkI8Error::Overflow);
             ok = false;
         }
         j += 1;
@@ -71,10 +71,10 @@ fn row_pair_loop(
 ///
 /// # Complexity
 /// `O(d²)` checked `i64` multiply-adds and `O(1)` extra words.
-fn row_loop(mut g: Vec<i64>, x: &[i8], d: usize, r: usize) -> (Vec<i64>, Option<GramError>) {
+fn row_loop(mut g: Vec<i64>, x: &[i8], d: usize, r: usize) -> (Vec<i64>, Option<SyrkI8Error>) {
     let mut i = 0usize;
     let mut ok = true;
-    let mut err: Option<GramError> = None;
+    let mut err: Option<SyrkI8Error> = None;
     while i < d && ok {
         let a = i64::from(x[r * d + i]);
         let (g1, e1) = row_pair_loop(g, x, d, r, i, a);
@@ -93,10 +93,10 @@ fn row_loop(mut g: Vec<i64>, x: &[i8], d: usize, r: usize) -> (Vec<i64>, Option<
 ///
 /// # Complexity
 /// `O(rows·d²)` checked `i64` multiply-adds and `O(1)` extra words.
-fn rows_loop(mut g: Vec<i64>, x: &[i8], d: usize, rows: usize) -> (Vec<i64>, Option<GramError>) {
+fn rows_loop(mut g: Vec<i64>, x: &[i8], d: usize, rows: usize) -> (Vec<i64>, Option<SyrkI8Error>) {
     let mut r = 0usize;
     let mut ok = true;
-    let mut err: Option<GramError> = None;
+    let mut err: Option<SyrkI8Error> = None;
     while r < rows && ok {
         let (g1, e1) = row_loop(g, x, d, r);
         g = g1;
@@ -114,15 +114,15 @@ fn rows_loop(mut g: Vec<i64>, x: &[i8], d: usize, rows: usize) -> (Vec<i64>, Opt
 /// checked `i64` arithmetic.
 ///
 /// # Errors
-/// [`GramError::ShapeMismatch`] if `g.len() != d*d` or `x.len() != rows*d`;
-/// [`GramError::Overflow`] if a checked `i64` product or accumulation leaves its range, in which
+/// [`SyrkI8Error::ShapeMismatch`] if `g.len() != d*d` or `x.len() != rows*d`;
+/// [`SyrkI8Error::Overflow`] if a checked `i64` product or accumulation leaves its range, in which
 /// case the returned accumulator is unspecified (the shape was valid but a partial fold ran).
 ///
 /// # Complexity
 /// `O(rows·d²)` checked `i64` multiply-adds and `O(1)` extra words beyond `g`; no allocation.
-pub fn gram_fold_i8(g: Vec<i64>, x: &[i8], rows: usize, d: usize) -> Result<Vec<i64>, GramError> {
+pub fn syrk_fold(g: Vec<i64>, x: &[i8], rows: usize, d: usize) -> Result<Vec<i64>, SyrkI8Error> {
     if g.len() != d * d || x.len() != rows * d {
-        return Err(GramError::ShapeMismatch);
+        return Err(SyrkI8Error::ShapeMismatch);
     }
     let (g, err) = rows_loop(g, x, d, rows);
     if let Some(e) = err {
@@ -155,7 +155,7 @@ const KERNEL_MAX_BLOCKS: usize = 512;
 /// # Complexity
 ///
 /// `O(d²)` compares and `O(1)` extra space.
-pub(crate) fn gram_accumulator_clear(g: &[i64], rows: usize) -> bool {
+pub(crate) fn syrk_accumulator_clear(g: &[i64], rows: usize) -> bool {
     let Some(slack) = u64::try_from(rows)
         .ok()
         .and_then(|r| r.checked_mul(I8_PRODUCT_MAX))
@@ -193,7 +193,7 @@ pub(crate) fn gram_accumulator_clear(g: &[i64], rows: usize) -> bool {
 /// Temporal `O(d·ceil(rows/32)·34 + d·rows)` byte writes to build the operands plus the kernel's
 /// `O(rows·d²)` byte multiply-adds (32 per `vpdpbusd`); spatial `O(d·ceil(rows/32)·34)` weight bytes
 /// and `O(d·rows)` activation bytes.
-fn gram_columns(x: &[i8], rows: usize, d: usize) -> Option<Vec<Vec<i64>>> {
+fn syrk_columns(x: &[i8], rows: usize, d: usize) -> Option<Vec<Vec<i64>>> {
     let blocks = rows.div_ceil(Q8_0_QK);
     if blocks > KERNEL_MAX_BLOCKS {
         return None;
@@ -237,23 +237,23 @@ fn gram_columns(x: &[i8], rows: usize, d: usize) -> Option<Vec<Vec<i64>>> {
 /// Add the kernel columns into the accumulator: `g[i*d+j] += cols[j][i]`.
 ///
 /// # Errors
-/// [`GramError::Overflow`] when an entry's checked `i64` addition leaves range; unreachable on the
-/// caller's admissible band (`gram_accumulator_clear`), kept as the checked mapping.
+/// [`SyrkI8Error::Overflow`] when an entry's checked `i64` addition leaves range; unreachable on the
+/// caller's admissible band (`syrk_accumulator_clear`), kept as the checked mapping.
 ///
 /// # Complexity
 ///
 /// `O(d²)` checked `i64` additions and `O(1)` extra words.
-pub(crate) fn gram_accumulate(
+pub(crate) fn syrk_accumulate(
     mut g: Vec<i64>,
     cols: &[Vec<i64>],
     d: usize,
-) -> Result<Vec<i64>, GramError> {
+) -> Result<Vec<i64>, SyrkI8Error> {
     debug_assert_eq!(cols.len(), d, "one kernel column per Gram row");
     // Flag loops: a `return` inside these nested sweeps has no fixed point in the pinned
     // Charon/Aeneas fragment, so the first refusal is carried in `err`, both loop conditions are
     // guarded by `err.is_none()`, and one `return` follows the outer sweep. The accumulation order
     // and the first-refusal order are unchanged.
-    let mut err: Option<GramError> = None;
+    let mut err: Option<SyrkI8Error> = None;
     let mut j = 0usize;
     while j < d && err.is_none() {
         let col = &cols[j];
@@ -262,7 +262,7 @@ pub(crate) fn gram_accumulate(
             let idx = i * d + j;
             match g[idx].checked_add(col[i]) {
                 Some(sum) => g[idx] = sum,
-                None => err = Some(GramError::Overflow),
+                None => err = Some(SyrkI8Error::Overflow),
             }
             i += 1;
         }
@@ -274,60 +274,60 @@ pub(crate) fn gram_accumulate(
     Ok(g)
 }
 
-/// The kernel route of [`gram_fold_i8`]: the same exact `g[i*d+j] += Σ_r x[r*d+i]·x[r*d+j]`, with
+/// The kernel route of [`syrk_fold`]: the same exact `g[i*d+j] += Σ_r x[r*d+i]·x[r*d+j]`, with
 /// the `rows·d²` products on `gemm_q8_0` (AVX-VNNI `vpdpbusd`) instead
-/// of the checked scalar loop. [`gram_columns`] carries the operand construction; both sides are
+/// of the checked scalar loop. [`syrk_columns`] carries the operand construction; both sides are
 /// `i8`, so the `Q8_0` kernel is exact with no limb split and no re-pin. This function is not an
-/// extraction root and takes `crate::` paths; `proof/extract/lib.rs` roots at [`gram_fold_i8`].
+/// extraction root and takes `crate::` paths; `proof/extract/lib.rs` roots at [`syrk_fold`].
 ///
 /// Every call the kernel accepts accumulates exactly the integer total the extracted body
 /// accumulates, on the admissible band where no partial sum can leave `i64`. A call whose
 /// accumulator is nearer an `i64` end than `rows·16_384`, or that the kernel refuses (a host
-/// without AVX-VNNI, a contraction past 512 blocks of 32), is handed to [`gram_fold_i8`] itself
+/// without AVX-VNNI, a contraction past 512 blocks of 32), is handed to [`syrk_fold`] itself
 /// unchanged, so the refusal — including the scalar fold's first-overflowing-prefix rule — is the
 /// extracted body's.
 ///
 /// # Errors
-/// [`GramError::ShapeMismatch`] on the same shape test as [`gram_fold_i8`];
-/// [`GramError::Overflow`] when a checked `i64` addition of the exact totals leaves range.
+/// [`SyrkI8Error::ShapeMismatch`] on the same shape test as [`syrk_fold`];
+/// [`SyrkI8Error::Overflow`] when a checked `i64` addition of the exact totals leaves range.
 ///
 /// # Complexity
 ///
 /// Temporal `O(rows·d²)` kernel byte multiply-adds plus `O(d²)` checked adds on the kernel route;
 /// spatial `O(d²)` for the columns, `O(d·rows)` for the operands, `O(1)` beyond `g`.
-pub fn gram_fold_i8_kern(
+pub fn syrk_fold_kern(
     g: Vec<i64>,
     x: &[i8],
     rows: usize,
     d: usize,
-) -> Result<Vec<i64>, GramError> {
+) -> Result<Vec<i64>, SyrkI8Error> {
     if g.len() != d * d || x.len() != rows * d {
-        return Err(GramError::ShapeMismatch);
+        return Err(SyrkI8Error::ShapeMismatch);
     }
     if rows == 0 || d == 0 {
         return Ok(g);
     }
-    if gram_accumulator_clear(&g, rows) {
-        if let Some(cols) = gram_columns(x, rows, d) {
-            return gram_accumulate(g, &cols, d);
+    if syrk_accumulator_clear(&g, rows) {
+        if let Some(cols) = syrk_columns(x, rows, d) {
+            return syrk_accumulate(g, &cols, d);
         }
     }
-    gram_fold_i8(g, x, rows, d)
+    syrk_fold(g, x, rows, d)
 }
 
 /// A shard of the sufficient statistic `(G, B, rows)`: `G = XᵀX` and `B = XᵀY` over the integer grid
 /// `[-nmax, nmax]`, accumulated exactly in `i64`.
 ///
 /// This is the collectable half of the fold. It merges with componentwise `i64` addition
-/// ([`GramShard::merge`]), which is associative, commutative, and has the empty shard as identity, so
-/// the accumulate is order-free across peers and shards; [`GramShard::unfold`] is its exact group
+/// ([`SyrkI8Shard::merge`]), which is associative, commutative, and has the empty shard as identity, so
+/// the accumulate is order-free across peers and shards; [`SyrkI8Shard::unfold`] is its exact group
 /// inverse. It lived in `webtrainer-core` while the core kept its own fold - one state, two homes -
 /// and this is the one home.
 ///
-/// The fold itself is [`gram_fold_i8`] over the concatenated `[X | Y]` design, so the cross-moment
+/// The fold itself is [`syrk_fold`] over the concatenated `[X | Y]` design, so the cross-moment
 /// `B = XᵀY` is a block of the same Gram rather than a second loop.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GramShard {
+pub struct SyrkI8Shard {
     /// Feature dimension `d`.
     pub d: usize,
     /// Target dimension `k`.
@@ -342,7 +342,7 @@ pub struct GramShard {
     pub b: Vec<i64>,
 }
 
-impl GramShard {
+impl SyrkI8Shard {
     /// The empty shard for `(d, k)` at grid `nmax` - the monoid identity.
     #[must_use]
     pub fn zeros(d: usize, out_dim: usize, nmax: u32) -> Self {
@@ -359,7 +359,7 @@ impl GramShard {
     /// Fold `rows` codes of `x` (`[rows, d]`) and `y` (`[rows, k]`), each in `[-nmax, nmax]`.
     ///
     /// # Errors
-    /// [`GramError::ShapeMismatch`] on a wrong length; [`GramError::Overflow`] if the codes leave
+    /// [`SyrkI8Error::ShapeMismatch`] on a wrong length; [`SyrkI8Error::Overflow`] if the codes leave
     /// `i8` (i.e. `nmax > 127`, the grid the core's fold is defined on).
     pub fn from_codes(
         xq: &[i64],
@@ -368,12 +368,12 @@ impl GramShard {
         d: usize,
         out_dim: usize,
         nmax: u32,
-    ) -> Result<Self, GramError> {
+    ) -> Result<Self, SyrkI8Error> {
         if xq.len() != rows * d || yq.len() != rows * out_dim {
-            return Err(GramError::ShapeMismatch);
+            return Err(SyrkI8Error::ShapeMismatch);
         }
         if nmax > 127 {
-            return Err(GramError::Overflow);
+            return Err(SyrkI8Error::Overflow);
         }
         let wz = d + out_dim;
         let mut design = vec![0i8; rows * wz];
@@ -385,7 +385,7 @@ impl GramShard {
                 design[r * wz + d + c] = yq[r * out_dim + c] as i8;
             }
         }
-        let all = gram_fold_i8(vec![0i64; wz * wz], &design, rows, wz)?;
+        let all = syrk_fold(vec![0i64; wz * wz], &design, rows, wz)?;
         let mut shard = Self::zeros(d, out_dim, nmax);
         shard.rows = rows as u64;
         for i in 0..d {
@@ -400,17 +400,17 @@ impl GramShard {
     /// `self += other` - componentwise `i64`, order-free, the monoid operation.
     ///
     /// # Errors
-    /// [`GramError::ShapeMismatch`] if the shapes differ.
-    pub fn merge(&mut self, other: &Self) -> Result<(), GramError> {
+    /// [`SyrkI8Error::ShapeMismatch`] if the shapes differ.
+    pub fn merge(&mut self, other: &Self) -> Result<(), SyrkI8Error> {
         if (self.d, self.out_dim) != (other.d, other.out_dim) || self.g.len() != other.g.len() {
-            return Err(GramError::ShapeMismatch);
+            return Err(SyrkI8Error::ShapeMismatch);
         }
         self.rows += other.rows;
         for (a, &x) in self.g.iter_mut().zip(&other.g) {
-            *a = a.checked_add(x).ok_or(GramError::Overflow)?;
+            *a = a.checked_add(x).ok_or(SyrkI8Error::Overflow)?;
         }
         for (a, &x) in self.b.iter_mut().zip(&other.b) {
-            *a = a.checked_add(x).ok_or(GramError::Overflow)?;
+            *a = a.checked_add(x).ok_or(SyrkI8Error::Overflow)?;
         }
         Ok(())
     }
@@ -418,8 +418,8 @@ impl GramShard {
     /// `self -= other` - the exact group inverse of [`Self::merge`].
     ///
     /// # Errors
-    /// [`GramError::ShapeMismatch`] if the shapes differ; [`GramError::Overflow`] on subtraction.
-    pub fn unfold(&mut self, other: &Self) -> Result<(), GramError> {
+    /// [`SyrkI8Error::ShapeMismatch`] if the shapes differ; [`SyrkI8Error::Overflow`] on subtraction.
+    pub fn unfold(&mut self, other: &Self) -> Result<(), SyrkI8Error> {
         self.merge(&Self {
             g: other.g.iter().map(|v| -v).collect(),
             b: other.b.iter().map(|v| -v).collect(),
@@ -518,12 +518,12 @@ mod shard_tests {
         let (rows, d, k) = (64usize, 5usize, 3usize);
         let xq = codes(rows * d, 127);
         let yq = codes(rows * k, 127);
-        let whole = GramShard::from_codes(&xq, &yq, rows, d, k, 127).expect("whole");
+        let whole = SyrkI8Shard::from_codes(&xq, &yq, rows, d, k, 127).expect("whole");
 
         let (a, b) = (32usize, 32usize);
-        let s1 = GramShard::from_codes(&xq[..a * d], &yq[..a * k], a, d, k, 127).expect("s1");
+        let s1 = SyrkI8Shard::from_codes(&xq[..a * d], &yq[..a * k], a, d, k, 127).expect("s1");
         let s2 =
-            GramShard::from_codes(&xq[a * d..], &yq[a * k..], b, d, k, 127).expect("s2");
+            SyrkI8Shard::from_codes(&xq[a * d..], &yq[a * k..], b, d, k, 127).expect("s2");
 
         let mut forward = s1.clone();
         forward.merge(&s2).expect("merge");
@@ -544,7 +544,7 @@ mod shard_tests {
         let (rows, d, k, nmax, ridge) = (64usize, 5usize, 3usize, 127u32, 1e-3f64);
         let xq = codes(rows * d, 127);
         let yq = codes(rows * k, 127);
-        let shard = GramShard::from_codes(&xq, &yq, rows, d, k, nmax).expect("shard");
+        let shard = SyrkI8Shard::from_codes(&xq, &yq, rows, d, k, nmax).expect("shard");
         let w = shard.solve(ridge).expect("solve");
         assert_eq!(w.len(), d * k);
 

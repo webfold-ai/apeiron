@@ -694,7 +694,7 @@ fn transpose_q(h: &[i64], r: usize, c: usize) -> Vec<i64> {
 /// `R·h·R` for `R = H₁₂₈/√128`: row transform, transpose, row transform, transpose back.
 /// # Complexity
 /// `O(n²·log₂(GROUP))` checked adds plus two `O(n²)` transposes, `O(n²)` space.
-fn had_gram_q(h: &[i64], n: usize) -> Result<Vec<i64>, IcmError> {
+fn had_syrk_q(h: &[i64], n: usize) -> Result<Vec<i64>, IcmError> {
     if n == 0 || !n.is_multiple_of(GROUP) || h.len() != n * n {
         return Err(IcmError::Width);
     }
@@ -705,9 +705,9 @@ fn had_gram_q(h: &[i64], n: usize) -> Result<Vec<i64>, IcmError> {
     Ok(transpose_q(&u, n, n))
 }
 
-/// `H_jk = had_gram(Hl ∘ c_j c_kᵀ) ∘ d_j d_kᵀ`, the scaled Hadamard–Gram metric of one (or two) plane.
+/// `H_jk = had_syrk(Hl ∘ c_j c_kᵀ) ∘ d_j d_kᵀ`, the scaled Hadamard–Gram metric of one (or two) plane.
 /// # Complexity
-/// As [`had_gram_q`] plus four `O(n²)` scalings, `O(n²)` space.
+/// As [`had_syrk_q`] plus four `O(n²)` scalings, `O(n²)` space.
 fn cross_metric_q(
     hl: &[i64],
     n: usize,
@@ -722,7 +722,7 @@ fn cross_metric_q(
     let mut h = hl.to_vec();
     scale_by(&mut h, n, n, c2, 1, ScaleBy::Column)?;
     scale_by(&mut h, n, n, c1, 1, ScaleBy::Row)?;
-    let mut h = had_gram_q(&h, n)?;
+    let mut h = had_syrk_q(&h, n)?;
     scale_by(&mut h, n, n, d2, 1, ScaleBy::Column)?;
     scale_by(&mut h, n, n, d1, 1, ScaleBy::Row)?;
     Ok(h)
@@ -975,7 +975,7 @@ pub fn e8_icm_step(
     check_plane(p, o, n)?;
     let metric = ridged_metric_q(hl, n, icm_ridge)?;
     let (g, nb, cb) = (n / GROUP, n / BLOCK, codebook_q());
-    // G_rot = fwht128((Ws @ Hl) * c) * d, H_rot = had_gram(Hl ∘ c c^T) ∘ d d^T
+    // G_rot = fwht128((Ws @ Hl) * c) * d, H_rot = had_syrk(Hl ∘ c c^T) ∘ d d^T
     let mut g_rot = matmul_l(ws, &metric, o, n, n, false)?;
     scale_by(&mut g_rot, o, n, p.c, g, ScaleBy::Column)?;
     fwht_rows(&mut g_rot, o, n)?;
@@ -1389,7 +1389,7 @@ pub fn e8_joint_icm_2plane(
 /// # Complexity
 /// `sweeps · (n/8) · O · (4·CODE_LEN·BLOCK + 2·BLOCK² + CODE_LEN² + [2·BLOCK·n] changed)` checked
 /// operations for the pair decision and the two residual updates, plus `O(n²·log2(GROUP))` for the
-/// three `had_gram` passes and `(n/8)·CODE_LEN²·BLOCK` for `X`; the pair decision's rows are split
+/// three `had_syrk` passes and `(n/8)·CODE_LEN²·BLOCK` for `X`; the pair decision's rows are split
 /// across the engine pool in `width_global()` chunks, and every other pass runs on the caller. The
 /// scheduled path adds one `CODE_LEN²` `i128` table rebuild per row and block, reused per chunk of a
 /// block's rows.
@@ -1455,7 +1455,7 @@ pub fn e8_joint_icm_2plane_annealed(
     scale_by(&mut g2, o, n, p2.c, g, ScaleBy::Column)?;
     fwht_rows(&mut g2, o, n)?;
     scale_by(&mut g2, o, n, p2.d, g, ScaleBy::Column)?;
-    // H_jk = had_gram(Hl ∘ c_j c_k^T) ∘ d_j d_k^T
+    // H_jk = had_syrk(Hl ∘ c_j c_k^T) ∘ d_j d_k^T
     let h11 = cross_metric_q(&metric, n, p1.c, p1.c, p1.d, p1.d)?;
     let h22 = cross_metric_q(&metric, n, p2.c, p2.c, p2.d, p2.d)?;
     let h12 = cross_metric_q(&metric, n, p1.c, p2.c, p1.d, p2.d)?;

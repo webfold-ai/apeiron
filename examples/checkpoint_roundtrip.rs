@@ -56,8 +56,8 @@
 
 use apeiron::format::gguf::Gguf;
 use apeiron::format::quant::{self, GGML_TYPE_BF16, GGML_TYPE_F16, GGML_TYPE_F32, GGML_TYPE_Q8_0};
-use apeiron::learn::gram::gram_fold_i8;
 use apeiron::learn::solve::chol::chol_solve;
+use apeiron::learn::syrk_i8::syrk_fold;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs::File;
@@ -547,8 +547,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         let t_lift = Instant::now();
         let rows = a.calib_rows.min(d.max(1));
         let x_cal = calib(rows, d, a.seed);
-        let g_raw = gram_fold_i8(vec![0i64; d * d], &x_cal, rows, d)
-            .map_err(|e| format!("gram_fold_i8: {e:?}"))?;
+        let g_raw = syrk_fold(vec![0i64; d * d], &x_cal, rows, d)
+            .map_err(|e| format!("syrk_fold: {e:?}"))?;
         let scale = (rows as f64) * (127.0 * 127.0);
         let mut g_prior: Vec<i64> = g_raw
             .iter()
@@ -665,10 +665,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         let t_fold = Instant::now();
         let x_dom = calib(rows, d, a.seed ^ 0xD0_0D);
         let x_poison = calib(rows, d, a.seed ^ 0xB0_0B);
-        let g_dom = gram_fold_i8(vec![0i64; d * d], &x_dom, rows, d)
-            .map_err(|e| format!("gram_fold_i8: {e:?}"))?;
-        let g_poison = gram_fold_i8(vec![0i64; d * d], &x_poison, rows, d)
-            .map_err(|e| format!("gram_fold_i8: {e:?}"))?;
+        let g_dom = syrk_fold(vec![0i64; d * d], &x_dom, rows, d)
+            .map_err(|e| format!("syrk_fold: {e:?}"))?;
+        let g_poison = syrk_fold(vec![0i64; d * d], &x_poison, rows, d)
+            .map_err(|e| format!("syrk_fold: {e:?}"))?;
         let g_dirty: Vec<i64> = g_prior
             .iter()
             .zip(&g_dom)

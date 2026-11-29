@@ -30,7 +30,7 @@ use apeiron::engine::{Engine, KernelMode};
 use apeiron::learn::fold::run::npy::read_npy_i4;
 use apeiron::learn::fold::stats::basis::{
     apply_basis, block_metric, butterfly_basis, butterfly_basis_fixed, butterfly_side_bits,
-    cholesky_pivots, column_energies, damped_gram, distortion_at, eigen_basis, hadamard_basis,
+    cholesky_pivots, column_energies, damped_syrk, distortion_at, eigen_basis, hadamard_basis,
     identity_basis, rate_at, row_energies, solve_water_fill, sum_log_column_energies,
     uniform_distortion, BasisError, Coefficients, Density, GROUP,
 };
@@ -186,7 +186,7 @@ fn spd(n: usize, seed: u64) -> Vec<f64> {
 #[test]
 fn b_pivot_product_is_basis_invariant() {
     let n = GROUP;
-    let h = damped_gram(&words(&spd(n, 0x5eed)), n).expect("damped H");
+    let h = damped_syrk(&words(&spd(n, 0x5eed)), n).expect("damped H");
     let qi = identity_basis(n).expect("identity");
     let qh = hadamard_basis(n).expect("hadamard");
     let di = cholesky_pivots(&block_metric(&qi, &h, n).expect("M_i"), n).expect("pivots i");
@@ -309,7 +309,7 @@ fn d_adapted_butterfly_concentrates_a_planted_subspace() {
     }
     let wq = words(&w);
 
-    let h = damped_gram(&identity_basis(n).expect("I"), n).expect("damped I");
+    let h = damped_syrk(&identity_basis(n).expect("I"), n).expect("damped I");
     let qj = butterfly_basis(&wq, o, n).expect("butterfly");
     let qh = hadamard_basis(n).expect("hadamard");
     let cj = column_energies(&apply_basis(&wq, o, n, &qj).expect("B_j"), o, n).expect("c_j");
@@ -351,7 +351,7 @@ fn d_adapted_butterfly_concentrates_a_planted_subspace() {
 /// below `2⁵³`, through the same one-rounding [`view`] for the three arm fields, whose distortion
 /// words exceed it.
 const EXPECTED: [(&str, u64, u64); 28] = [
-    ("damped_gram", 0x42fe_1928_1d1e_a59b, 0x79f7_a349_9966_4faa),
+    ("damped_syrk", 0x42fe_1928_1d1e_a59b, 0x79f7_a349_9966_4faa),
     (
         "identity_basis",
         0xe810_d12a_24e8_1b25,
@@ -450,8 +450,8 @@ fn digests(seed: u64) -> Vec<(&'static str, u64)> {
     let h = words(&spd(n, seed ^ 0x55aa));
     let budget = word(1.18 * o as f64 * n as f64);
     let mut out: Vec<(&str, u64)> = Vec::new();
-    let hd = damped_gram(&h, n).expect("damped");
-    out.push(("damped_gram", fnv(&hd)));
+    let hd = damped_syrk(&h, n).expect("damped");
+    out.push(("damped_syrk", fnv(&hd)));
     out.push(("identity_basis", fnv(&identity_basis(n).expect("id"))));
     let qh = hadamard_basis(n).expect("had");
     out.push(("hadamard_basis", fnv(&qh)));
@@ -764,7 +764,7 @@ fn basis_rate_qwen05b() {
     let t0 = Instant::now();
     let (_, tape32) =
         engine_tape_mode(&engine, &cfg, &probe, KernelMode::Exact).expect("tape probe");
-    let mut syrks32 = SyrkAcc::new(&cfg).expect("grams");
+    let mut syrks32 = SyrkAcc::new(&cfg).expect("syrks");
     syrks32.accumulate(&tape32, &cfg).expect("accumulate probe");
     let wall32 = t0.elapsed().as_secs_f64();
     eprintln!(
@@ -785,25 +785,25 @@ fn basis_rate_qwen05b() {
 
     let t1 = Instant::now();
     let (_, tape) = engine_tape_mode(&engine, &cfg, &tokens, KernelMode::Exact).expect("tape");
-    let mut grams = SyrkAcc::new(&cfg).expect("grams");
-    grams.accumulate(&tape, &cfg).expect("accumulate");
+    let mut syrks = SyrkAcc::new(&cfg).expect("syrks");
+    syrks.accumulate(&tape, &cfg).expect("accumulate");
     let wall_capture = t1.elapsed().as_secs_f64();
     eprintln!(
         "[basis] {ntok}-token capture {wall_capture:.2}s at {:.1}s",
         start.elapsed().as_secs_f64()
     );
     drop(tape);
-    let lg = grams.finish(Normalisation::Mean).expect("finish grams");
+    let lg = syrks.finish(Normalisation::Mean).expect("finish syrks");
     let t2 = Instant::now();
 
     let mut sep: Vec<(String, usize, usize, Row)> = Vec::new();
     let mut tile: Vec<(String, usize, usize, Row)> = Vec::new();
     for &l in &LAYERS {
         let g = &lg[l];
-        let h_qkv = damped_gram(&words(&g.qkv), e).expect("damped qkv");
-        let h_o = damped_gram(&words(&g.o), q_out).expect("damped o");
-        let h_gu = damped_gram(&words(&g.gate_up), e).expect("damped gate_up");
-        let h_dn = damped_gram(&words(&g.down), n_ff).expect("damped down");
+        let h_qkv = damped_syrk(&words(&g.qkv), e).expect("damped qkv");
+        let h_o = damped_syrk(&words(&g.o), q_out).expect("damped o");
+        let h_gu = damped_syrk(&words(&g.gate_up), e).expect("damped gate_up");
+        let h_dn = damped_syrk(&words(&g.down), n_ff).expect("damped down");
         let lw = &weights.layers[l];
         let tensors: [(&str, &[i64], usize, usize, &[i64]); 7] = [
             ("q", &lw.wq, q_out, e, &h_qkv),

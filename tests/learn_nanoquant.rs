@@ -64,11 +64,11 @@ fn factor_tag() -> String {
     format!("-{stem}")
 }
 
-/// The calibration Gram tag in the cache, `APEIRON_NQ_GRAM_TAG` (default `c6x29`): the
+/// The calibration Gram tag in the cache, `APEIRON_NQ_SYRK_TAG` (default `c6x29`): the
 /// `calib`/`extra` pair `learn_gate_code`'s `syrks_cached` writes as `g{l}.c{calib}x{extra}.*.i64`.
 /// Board : the model, cache and tag knobs let a second model be fitted.
 fn syrk_tag() -> String {
-    std::env::var("APEIRON_NQ_GRAM_TAG").unwrap_or_else(|_| String::from("c6x29"))
+    std::env::var("APEIRON_NQ_SYRK_TAG").unwrap_or_else(|_| String::from("c6x29"))
 }
 
 fn gauss(n: usize, seed: u64, scale: f64) -> Vec<f64> {
@@ -186,7 +186,7 @@ fn wide_matrix_runs_on_the_transpose() {
 }
 
 /// `H = XᵀX/t` of `t` Gaussian rows with a few loud columns, as Q32.32 words.
-fn gram(n: usize, t: usize, seed: u64) -> Vec<i64> {
+fn syrk(n: usize, t: usize, seed: u64) -> Vec<i64> {
     let mut x = gauss(t * n, seed, 1.0);
     for row in x.chunks_mut(n) {
         for j in (0..n).step_by(9) {
@@ -208,7 +208,7 @@ fn gram(n: usize, t: usize, seed: u64) -> Vec<i64> {
 fn latents_carry_the_signs_and_tune_lowers_the_h_energy() {
     let (o, n, r) = (96, 64, 32);
     let w = words(&gauss(o * n, 4, 0.05));
-    let h = gram(n, 256, 5);
+    let h = syrk(n, 256, 5);
     let i_norm: Vec<f64> = (0..n).map(|i| from_grid(h[i * n + i])).collect();
     let cfg = NqConfig {
         outer_iters: 40,
@@ -249,7 +249,7 @@ fn latents_carry_the_signs_and_tune_lowers_the_h_energy() {
 fn dead_syrk_coordinate_does_not_refuse() {
     let (o, n, r) = (96, 64, 32);
     let w = words(&gauss(o * n, 7, 0.05));
-    let h = gram(n, 256, 5);
+    let h = syrk(n, 256, 5);
     let mut i_norm: Vec<f64> = (0..n).map(|i| from_grid(h[i * n + i])).collect();
     i_norm[1] = 0.0;
     let cfg = NqConfig {
@@ -279,7 +279,7 @@ fn dead_syrk_coordinate_does_not_refuse() {
 fn full_width_sketch_tune_matches_the_full_tune() {
     let (o, n, r) = (96, 64, 32);
     let w = words(&gauss(o * n, 4, 0.05));
-    let h = gram(n, 256, 5);
+    let h = syrk(n, 256, 5);
     let i_norm: Vec<f64> = (0..n).map(|i| from_grid(h[i * n + i])).collect();
     let cfg = NqConfig {
         outer_iters: 40,
@@ -671,7 +671,7 @@ fn cmp_line(
 /// Fit stage. `APEIRON_NQ_KIND` (comma list of `gate`, `up`, `down`, `o`), `APEIRON_NQ_LAYERS`
 /// (default `0,3,7,11,15,19,23`, the cached Gram layers), `APEIRON_NQ_ITERS` (400),
 /// `APEIRON_NQ_BITS_PPM` (1000000), `APEIRON_NQ_SCHEDULE` (`linear`, or `cubic`), `APEIRON_NQ_TAG`.
-/// `APEIRON_NQ_GRAM_TAG` (default `c6x29`) names the cached Gram `g{l}.{tag}.{gate_up,down,o}.i64`;
+/// `APEIRON_NQ_SYRK_TAG` (default `c6x29`) names the cached Gram `g{l}.{tag}.{gate_up,down,o}.i64`;
 /// `APEIRON_NQ_MODEL` the teacher and `APEIRON_NQ_CACHE` the directory both are read from. The
 /// factor is saved to `l{l}.{kind}-nq{tag}.nqf`; `APEIRON_NQ_FROM=<tag>` loads that factor in
 /// place of the ADMM. `APEIRON_NQ_TUNE_STEPS` (0) runs [`tune`] at `APEIRON_NQ_TUNE_LR` and
@@ -689,7 +689,7 @@ fn nq_fit() {
     let cfg = Config::from_engine(&engine).expect("config");
     std::fs::create_dir_all(&cache).expect("cache dir");
     println!(
-        "NQ model {model} cache {cache} gram {gtag} n_embd {} n_ff {} n_layer {} head {} kv {} head_dim {}",
+        "NQ model {model} cache {cache} syrk {gtag} n_embd {} n_ff {} n_layer {} head {} kv {} head_dim {}",
         cfg.n_embd, cfg.n_ff, cfg.n_layer, cfg.n_head, cfg.n_head_kv, cfg.head_dim
     );
     let kinds = std::env::var("APEIRON_NQ_KIND").unwrap_or_else(|_| String::from("down"));
@@ -720,7 +720,7 @@ fn nq_fit() {
     for &l in &layers {
         let ll = layer_from_engine(&engine, &cfg, l).expect("layer linears");
         for kind in kinds.split(',') {
-            let (names, gram): (&[&str], &str) = match kind {
+            let (names, syrk): (&[&str], &str) = match kind {
                 "gate" => (&["ffn_gate"], "gate_up"),
                 "up" => (&["ffn_up"], "gate_up"),
                 "down" => (&["ffn_down"], "down"),
@@ -733,7 +733,7 @@ fn nq_fit() {
                 .find(|x| names.contains(&x.name))
                 .unwrap_or_else(|| panic!("blk.{l} {kind}"));
             let (o, n) = (lin.rows, lin.cols);
-            let (ho, hn, hw) = read_words(&format!("{cache}/g{l}.{gtag}.{gram}.i64"));
+            let (ho, hn, hw) = read_words(&format!("{cache}/g{l}.{gtag}.{syrk}.i64"));
             assert_eq!((ho, hn), (n, n), "layer {l} {kind}: Gram");
             let h: Vec<f64> = hw.iter().map(|&x| from_grid(x)).collect();
             let i_norm: Vec<f64> = (0..n).map(|i| h[i * n + i]).collect();

@@ -27,9 +27,9 @@
 
 #![allow(clippy::all, clippy::pedantic, reason = "a measurement binary")]
 
-use apeiron::learn::gram::gram_fold_i8;
 use apeiron::learn::solve::chol::chol_solve;
 use apeiron::learn::solve::eig::top_eigh;
+use apeiron::learn::syrk_i8::syrk_fold;
 use std::process::ExitCode;
 
 const Q: f64 = 4_294_967_296.0;
@@ -68,8 +68,8 @@ fn q8(v: f64) -> i8 {
 // ---------------------------------------------------------------------------------------------
 
 /// `G = XᵀX` of `i8` rows, exact in `i64`.
-fn gram(x: &[i8], rows: usize, d: usize) -> Vec<i64> {
-    gram_fold_i8(vec![0i64; d * d], x, rows, d).expect("gram_fold_i8")
+fn syrk(x: &[i8], rows: usize, d: usize) -> Vec<i64> {
+    syrk_fold(vec![0i64; d * d], x, rows, d).expect("syrk_fold")
 }
 
 /// Solve `(G/S + λI) X = B/S` in Q32.32 and return the raw Q32.32 solution. `S` is fixed by the
@@ -200,7 +200,7 @@ fn edit() -> bool {
 
     let s = (n as f64) * 127.0 * 127.0;
     let lam = 1e-3;
-    let g = gram(&x, n, d);
+    let g = syrk(&x, n, d);
     let mut b = vec![0i64; d * k];
     for r in 0..n {
         for j in 0..d {
@@ -233,7 +233,7 @@ fn edit() -> bool {
         for _ in 0..w {
             stacked.extend_from_slice(&key);
         }
-        let g_stack = gram(&stacked, n + w, d);
+        let g_stack = syrk(&stacked, n + w, d);
         let mut g_edit = g.clone();
         for i in 0..d {
             for j in 0..d {
@@ -428,7 +428,7 @@ struct Stats {
 
 impl Stats {
     fn of(x: &[i8], z: &[u8], rows: usize, d: usize) -> Self {
-        let g = gram(x, rows, d);
+        let g = syrk(x, rows, d);
         let mut sx = vec![0i64; d];
         let mut sxz = vec![0i64; d];
         let mut nz = 0i64;
@@ -1023,7 +1023,7 @@ fn fourier() -> bool {
         "     label-shuffled training cells, both stay <= 0.03 held-out accuracy (chance 0.0088)."
     );
     println!("  F4 off-grid frequencies (random real frequencies, not characters of Z_113): held-out accuracy <= 0.10 at 30%.");
-    println!("  F5 the i8 pipeline (gram_fold_i8 + chol_solve, features quantised to 127) is within 0.03 of the f64 accuracy at 5% and 30%.");
+    println!("  F5 the i8 pipeline (syrk_fold + chol_solve, features quantised to 127) is within 0.03 of the f64 accuracy at 5% and 30%.");
     println!("  F6 circulant discovery: for the symmetric operator S = A + Aᵀ with A[a][a+b] += w_b accumulated from cells, the Fourier");
     println!("     modes are its eigenvectors (DFT diagonalises circulants). On the FULL table top_eigh recovers the predicted top-8");
     println!("     eigenspace to subspace error < 1e-3 and the eigenvalues to relative error < 1e-3; with c shuffled the error is >= 0.80");
@@ -1148,7 +1148,7 @@ fn fourier() -> bool {
                 x8[r * d + j] = q8(phi_all[cell * d + j] * 127.0);
             }
         }
-        let g = gram(&x8, n_tr, d);
+        let g = syrk(&x8, n_tr, d);
         let mut b = vec![0i64; d * P];
         for (r, &lab) in labels.iter().enumerate() {
             for j in 0..d {
@@ -1379,7 +1379,7 @@ fn fourier() -> bool {
 
 /// Centred covariance of `rows × m` i8 data from the exact integer statistics, entries / 127².
 fn centred_cov(x: &[i8], rows: usize, m: usize) -> (Vec<f64>, Vec<i64>) {
-    let g = gram(x, rows, m);
+    let g = syrk(x, rows, m);
     let mut sx = vec![0i64; m];
     for r in 0..rows {
         for j in 0..m {
@@ -1580,7 +1580,7 @@ fn superposition() -> bool {
         out
     };
     let decode_cos = |codes: &[i8], h: &[i8], n: usize, m: usize, truth: &[Vec<f64>]| -> f64 {
-        let g = gram(codes, rows, n);
+        let g = syrk(codes, rows, n);
         let mut b = vec![0i64; n * m];
         for r in 0..rows {
             for j in 0..n {
@@ -1693,7 +1693,7 @@ fn assoc() -> bool {
         for &i in ids {
             flat.extend_from_slice(&keys[i]);
         }
-        let g = gram(&flat, ids.len(), d);
+        let g = syrk(&flat, ids.len(), d);
         let mut b = vec![0i64; d * v];
         for &i in ids {
             for j in 0..d {
@@ -1884,7 +1884,7 @@ fn assoc() -> bool {
     for &i in &ids48 {
         flat.extend_from_slice(&keys[i]);
     }
-    let gsh = gram(&flat, 48, d);
+    let gsh = syrk(&flat, 48, d);
     let mut bsh = vec![0i64; d * v];
     for (pos, &i) in ids48.iter().enumerate() {
         for j in 0..d {

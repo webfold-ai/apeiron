@@ -72,7 +72,7 @@ fn round32(v: i128) -> i128 {
 }
 
 /// A Q32.32 `n × n` PSD matrix `A·Aᵀ` with `A` an `n × m` LCG matrix, one round per entry.
-fn gram(n: usize, m: usize, hi: i64, seed: u64) -> Vec<i64> {
+fn syrk(n: usize, m: usize, hi: i64, seed: u64) -> Vec<i64> {
     let mut lcg = Lcg::new(seed);
     let mut a = vec![0i64; n * m];
     for e in &mut a {
@@ -116,9 +116,9 @@ fn fixtures() -> Vec<(String, Vec<i64>, usize, usize)> {
         }
     }
     for &n in &[8usize, 16, 32] {
-        let m = gram(n, n.min(4), 1 << 12, 0xdead_beef ^ n as u64);
-        f.push((format!("gram n={n}"), m.clone(), n, 1));
-        f.push((format!("gram n={n} r=2"), m, n, 2));
+        let m = syrk(n, n.min(4), 1 << 12, 0xdead_beef ^ n as u64);
+        f.push((format!("syrk n={n}"), m.clone(), n, 1));
+        f.push((format!("syrk n={n} r=2"), m, n, 2));
     }
     // All-zero.
     f.push(("zero n=4".into(), vec![0i64; 16], 4, 1));

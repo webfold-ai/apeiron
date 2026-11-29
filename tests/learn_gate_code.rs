@@ -383,13 +383,13 @@ fn calib_syrks(
     layers: &[usize],
 ) -> Vec<LayerSyrk> {
     let (n, f) = (cfg.n_embd, cfg.n_ff);
-    let mut grams = SyrkAcc::new(cfg).expect("grams");
+    let mut syrks = SyrkAcc::new(cfg).expect("syrks");
     let mut diag: Vec<(Vec<f64>, Vec<f64>)> = vec![(vec![0.0; n], vec![0.0; f]); cfg.n_layer];
     let mut seen = 0usize;
     let t0 = Instant::now();
     for (c, tokens) in chunks.iter().enumerate().take(calib) {
         let rows = tapped(engine, tokens);
-        grams.accumulate_tap(&rows).expect("accumulate");
+        syrks.accumulate_tap(&rows).expect("accumulate");
         for &l in layers {
             for col in &rows[l][TAP_LN2] {
                 for (k, v) in unq(col).iter().enumerate() {
@@ -404,11 +404,11 @@ fn calib_syrks(
         }
         seen += tokens.len();
         println!(
-            "GRAMS calib chunk {c} at {:.1} s",
+            "SYRKS calib chunk {c} at {:.1} s",
             t0.elapsed().as_secs_f64()
         );
     }
-    let done = grams.finish(Normalisation::Mean).expect("finish");
+    let done = syrks.finish(Normalisation::Mean).expect("finish");
     for &l in layers {
         let checks = [
             ("gate_up", &done[l].gate_up, &diag[l].0, n),
@@ -422,7 +422,7 @@ fn calib_syrks(
                 den += e * e;
             }
             let rel = (num / den).sqrt();
-            println!("GRAMS layer {l} {name} diag rel {rel:.3e}");
+            println!("SYRKS layer {l} {name} diag rel {rel:.3e}");
             assert!(
                 rel < 1e-4,
                 "layer {l} {name}: Gram diagonal off the tap columns by {rel}"
@@ -453,17 +453,17 @@ fn syrks_cached(
             .all(|k| std::path::Path::new(&path(l, k)).exists())
     });
     if !hit {
-        let grams = calib_syrks(engine, cfg, set, set.len(), layers);
+        let syrks = calib_syrks(engine, cfg, set, set.len(), layers);
         for &l in layers {
             for (k, g) in kinds
                 .iter()
-                .zip([&grams[l].o, &grams[l].gate_up, &grams[l].down])
+                .zip([&syrks[l].o, &syrks[l].gate_up, &syrks[l].down])
             {
                 let w = g.len().isqrt();
                 write_words(&path(l, k), w, w, &qv(g)).expect("cache Gram");
             }
         }
-        return grams;
+        return syrks;
     }
     let read = |l: usize, k: &str| unq(&read_words(&path(l, k)).2);
     (0..cfg.n_layer)
@@ -516,11 +516,11 @@ fn gate_code_probe() {
     println!("PROBE tap {prefill:.2} s per {n_ctx}-token chunk");
     let n = cfg.n_embd;
     let t = Instant::now();
-    let grams = calib_syrks(&engine, &cfg, &chunks, 1, &[0]);
-    let gram = t.elapsed().as_secs_f64();
-    println!("PROBE grams {gram:.2} s per chunk, all layers, tap included");
+    let syrks = calib_syrks(&engine, &cfg, &chunks, 1, &[0]);
+    let syrk = t.elapsed().as_secs_f64();
+    println!("PROBE syrks {syrk:.2} s per chunk, all layers, tap included");
     let (g, u, mixer) = gate_up(&engine, &cfg, 0);
-    let hw = qv(&grams[0].gate_up);
+    let hw = qv(&syrks[0].gate_up);
     let t = Instant::now();
     let fit = fold_fit(&g, &hw, cfg.n_ff, n, None, &production_cfg()).expect("fit");
     let fw = t.elapsed().as_secs_f64();
@@ -534,7 +534,7 @@ fn gate_code_probe() {
     let _ = u;
     let layers2 = 2.0 * f64::from(u32::try_from(cfg.n_layer).expect("24"));
     println!(
-        "PROBE equation: fit {:.0} s for {layers2} tensors; H {gram:.0} s per calib chunk; \
+        "PROBE equation: fit {:.0} s for {layers2} tensors; H {syrk:.0} s per calib chunk; \
          stats {prefill:.0} s per layer-chunk",
         fw * layers2
     );
@@ -559,7 +559,7 @@ fn gate_code_fit_kind() {
     let set = calib_set(&chunks, calib, extra);
     std::fs::create_dir_all(CACHE).expect("cache dir");
     let t0 = Instant::now();
-    let grams = syrks_cached(&engine, &cfg, &set, &layers, &format!("c{calib}x{extra}"));
+    let syrks = syrks_cached(&engine, &cfg, &set, &layers, &format!("c{calib}x{extra}"));
     for &l in &layers {
         for kind in kinds.split(',') {
             let name = fit_name(kind, calib, extra);
@@ -568,7 +568,7 @@ fn gate_code_fit_kind() {
                 println!("FITK layer {l:02} {name} exists, skipped");
                 continue;
             }
-            let (w, o, n, h) = teacher(&engine, &cfg, &grams, kind, l);
+            let (w, o, n, h) = teacher(&engine, &cfg, &syrks, kind, l);
             if std::env::var("APEIRON_GATE_COPY").is_ok() {
                 write_words(&path, o, n, &w).expect("copy teacher");
                 continue;
@@ -608,20 +608,20 @@ fn energy(h: &[f64], e: &[i64], o: usize, n: usize) -> f64 {
 }
 
 /// The teacher words `W` (`o × n`) of `kind` in layer `l` and its calibration Gram `H` (`n × n`):
-/// for gate/up the cached `g{l}.c8x0.gate_up.i64` ([`syrks_cached`]) when `grams` is empty, else `grams`' Gram of that kind.
+/// for gate/up the cached `g{l}.c8x0.gate_up.i64` ([`syrks_cached`]) when `syrks` is empty, else `syrks`' Gram of that kind.
 ///
 /// `O(o·n)` to read the tensor; space `O(o·n + n²)`.
 fn teacher(
     engine: &Engine,
     cfg: &Config,
-    grams: &[LayerSyrk],
+    syrks: &[LayerSyrk],
     kind: &str,
     l: usize,
 ) -> (Vec<i64>, usize, usize, Vec<f64>) {
     match kind {
         "down" => {
             let (d, _mixer) = ffn_down(engine, cfg, l);
-            (d, cfg.n_embd, cfg.n_ff, unq(&qv(&grams[l].down)))
+            (d, cfg.n_embd, cfg.n_ff, unq(&qv(&syrks[l].down)))
         }
         "o" => {
             let ll = layer_from_engine(engine, cfg, l).expect("layer linears");
@@ -631,16 +631,16 @@ fn teacher(
                 .find(|x| matches!(x.name, "attn_output" | "ssm_out"))
                 .unwrap_or_else(|| panic!("blk.{l} output projection"));
             let (o, q) = (w.rows, w.cols);
-            (w.w, o, q, unq(&qv(&grams[l].o)))
+            (w.w, o, q, unq(&qv(&syrks[l].o)))
         }
         _ => {
             let n = cfg.n_embd;
-            let h = if grams.is_empty() {
+            let h = if syrks.is_empty() {
                 let (ho, hn, hw) = read_words(&format!("{CACHE}/g{l}.c8x0.gate_up.i64"));
                 assert_eq!((ho, hn, hw.len()), (n, n, n * n), "layer {l}: cached H");
                 unq(&hw)
             } else {
-                unq(&qv(&grams[l].gate_up))
+                unq(&qv(&syrks[l].gate_up))
             };
             let (g, up, _mixer) = gate_up(engine, cfg, l);
             (if kind == "gate" { g } else { up }, cfg.n_ff, n, h)
@@ -683,7 +683,7 @@ fn ffn_residual_fit() {
     let base = fit_name(&kind, calib, extra);
     println!("RES layers {layers:?} kind {kind} base {base} passes {passes}");
     let t0 = Instant::now();
-    let grams = if matches!(kind.as_str(), "down" | "o") || extra > 0 || calib != CALIB {
+    let syrks = if matches!(kind.as_str(), "down" | "o") || extra > 0 || calib != CALIB {
         let (chunks, _) = base_tokens(&base_path());
         let set = calib_set(&chunks, calib, extra);
         syrks_cached(&engine, &cfg, &set, &layers, &format!("c{calib}x{extra}"))
@@ -691,7 +691,7 @@ fn ffn_residual_fit() {
         Vec::new()
     };
     for &l in &layers {
-        let (w, o, n, h) = teacher(&engine, &cfg, &grams, &kind, l);
+        let (w, o, n, h) = teacher(&engine, &cfg, &syrks, &kind, l);
         let (wo, wn, cached) = read_words(&format!("{CACHE}/l{l}.{base}.i64"));
         assert_eq!((wo, wn, cached.len()), (o, n, o * n), "layer {l}: {base}");
         let mut what = cached;
@@ -847,14 +847,14 @@ fn gate_code_floor() {
     let cfg = Config::from_engine(&engine).expect("config");
     let layers = env_layers(cfg.n_layer);
     let kind = std::env::var("APEIRON_GATE_KIND").unwrap_or_else(|_| String::from("up"));
-    let grams = if matches!(kind.as_str(), "down" | "o") {
+    let syrks = if matches!(kind.as_str(), "down" | "o") {
         let (chunks, _) = base_tokens(&base_path());
         calib_syrks(&engine, &cfg, &chunks, CALIB, &layers)
     } else {
         Vec::new()
     };
     for &l in &layers {
-        let (w, o, n, h) = teacher(&engine, &cfg, &grams, &kind, l);
+        let (w, o, n, h) = teacher(&engine, &cfg, &syrks, &kind, l);
         let t = Instant::now();
         let lam: Vec<i64> = if std::env::var("APEIRON_FLOOR_EIGH").is_ok() {
             let (evals, _) = eigh(&qv(&h), n).expect("eigh H");
@@ -1005,7 +1005,7 @@ fn cols_fit() {
     let k = env_usize("APEIRON_COLS_K", 128);
     assert!(k.is_multiple_of(128) && k > 0, "APEIRON_COLS_K {k}");
     let (chunks, _) = base_tokens(&base_path());
-    let grams = syrks_cached(&engine, &cfg, &chunks[..CALIB], &layers, "c8x0");
+    let syrks = syrks_cached(&engine, &cfg, &chunks[..CALIB], &layers, "c8x0");
     let ho = syrks_cached(&engine, &cfg, &chunks[CALIB..CALIB + 3], &layers, "ho");
     let passes = env_usize("APEIRON_COLS_PASSES", 1).max(1);
     let ridge: f64 = std::env::var("APEIRON_COLS_RIDGE").map_or(0.0, |v| v.parse().expect("ridge"));
@@ -1018,7 +1018,7 @@ fn cols_fit() {
     let tag = format!("cols{k}x{passes}{r}{}", if resid { "e" } else { "" });
     let mut added = 0u64;
     for &l in &layers {
-        let (w, o, n, h) = teacher(&engine, &cfg, &grams, &kind, l);
+        let (w, o, n, h) = teacher(&engine, &cfg, &syrks, &kind, l);
         let hh = heldout_h(&ho, &kind, l);
         let (_, _, mut what) = read_words(&format!("{CACHE}/l{l}.{base}.i64"));
         let mut failed = false;
@@ -1119,11 +1119,11 @@ fn heldout_energy() {
         std::env::var("APEIRON_HE_ARMS").unwrap_or_else(|_| String::from("o,o-res2,o-cols256x8"));
     let arms: Vec<&str> = arms.split(',').collect();
     let (chunks, _) = base_tokens(&base_path());
-    let grams = syrks_cached(&engine, &cfg, &chunks[..CALIB], &layers, "c8x0");
+    let syrks = syrks_cached(&engine, &cfg, &chunks[..CALIB], &layers, "c8x0");
     let ho = syrks_cached(&engine, &cfg, &chunks[CALIB..CALIB + 3], &layers, "ho");
     let mut tot = vec![(0.0f64, 0.0f64); arms.len()];
     for &l in &layers {
-        let (w, o, n, h) = teacher(&engine, &cfg, &grams, &kind, l);
+        let (w, o, n, h) = teacher(&engine, &cfg, &syrks, &kind, l);
         let hh = heldout_h(&ho, &kind, l);
         for (a, arm) in arms.iter().enumerate() {
             let path = format!("{CACHE}/l{l}.{arm}.i64");

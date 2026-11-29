@@ -1,6 +1,6 @@
 //! Extraction unit for the GGUF writer (`src/learn/gguf.rs`) and the serial cores of the Q32.32
 //! solve primitives (`src/learn/solve/{gemm,inv,q32,syrk}.rs`) and the exact Gram fold
-//! (`src/learn/gram.rs`). Each module is the real source by `#[path]` or the `solve_port` copy of
+//! (`src/learn/syrk_i8.rs`). Each module is the real source by `#[path]` or the `solve_port` copy of
 //! it; each `word_*` wrapper fixes the concrete root and calls the real body, restating no formula.
 //!
 //! The thread drivers stay opaque in `proof/regen.sh` (`block_rows_pool`, `invert_columns_pool`,
@@ -41,18 +41,18 @@ pub fn word_learn_gguf_write_file(
     gguf::write_file(header, data)
 }
 
-/// Real `learn::gram::gram_accumulator_clear`: `|g[idx]| ≤ i64::MAX − rows·16_384` for every entry.
-pub fn word_learn_gram_accumulator_clear(g: &[i64], rows: usize) -> bool {
-    crate::gram::gram_accumulator_clear(g, rows)
+/// Real `learn::syrk_i8::syrk_accumulator_clear`: `|g[idx]| ≤ i64::MAX − rows·16_384` for every entry.
+pub fn word_learn_syrk_i8_accumulator_clear(g: &[i64], rows: usize) -> bool {
+    crate::syrk_i8::syrk_accumulator_clear(g, rows)
 }
 
-/// Real `learn::gram::gram_accumulate`: `g[i*d+j] += cols[j][i]`, checked `i64`.
-pub fn word_learn_gram_accumulate(
+/// Real `learn::syrk_i8::syrk_accumulate`: `g[i*d+j] += cols[j][i]`, checked `i64`.
+pub fn word_learn_syrk_i8_accumulate(
     g: Vec<i64>,
     cols: &[Vec<i64>],
     d: usize,
-) -> Result<Vec<i64>, crate::gram::GramError> {
-    crate::gram::gram_accumulate(g, cols, d)
+) -> Result<Vec<i64>, crate::syrk_i8::SyrkI8Error> {
+    crate::syrk_i8::syrk_accumulate(g, cols, d)
 }
 
 /// Real `learn::solve::q32::div_rne_pos`: `num / den` rounded to nearest, ties to even, positive

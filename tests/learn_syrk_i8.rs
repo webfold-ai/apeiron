@@ -1,4 +1,4 @@
-//! `tests/learn_gram.rs` — the exact-integer Gram fold: `gram_fold_i8` equals the naive `i64`
+//! `tests/learn_syrk_i8.rs` — the exact-integer Gram fold: `syrk_fold` equals the naive `i64`
 //! triple loop, folding in two batches equals one batch (the executable `gram_stack` law), and the
 //! shape and overflow refusals hold. Grade `tested`.
 
@@ -11,7 +11,7 @@
               reference arithmetic's vocabulary; the pedantic lints stay on for the crate."
 )]
 
-use apeiron::learn::gram::{gram_fold_i8, gram_fold_i8_kern, GramError};
+use apeiron::learn::syrk_i8::{syrk_fold, syrk_fold_kern, SyrkI8Error};
 
 /// Deterministic 64-bit LCG (Knuth's MMIX constants), test-only.
 fn lcg(state: &mut u64) -> u64 {
@@ -42,7 +42,7 @@ fn naive(g: &[i64], x: &[i8], rows: usize, d: usize) -> Vec<i64> {
 }
 
 #[test]
-fn gram_fold_i8_exact() {
+fn syrk_fold_exact() {
     const ROWS: usize = 37;
     const D: usize = 9;
 
@@ -52,28 +52,28 @@ fn gram_fold_i8_exact() {
 
     // One batch equals the naive triple loop.
     let want = naive(&g0, &x, ROWS, D);
-    let got = gram_fold_i8(g0.clone(), &x, ROWS, D).expect("valid shape");
+    let got = syrk_fold(g0.clone(), &x, ROWS, D).expect("valid shape");
     assert_eq!(got, want, "one-batch fold differs from the naive reference");
 
     // Two batches equal one batch: fold X₁ then X₂ from the accumulator (the `gram_stack` law).
     let n1 = 20usize;
     let n2 = ROWS - n1;
-    let after_first = gram_fold_i8(g0.clone(), &x[..n1 * D], n1, D).expect("first batch");
-    let after_both = gram_fold_i8(after_first, &x[n1 * D..], n2, D).expect("second batch");
+    let after_first = syrk_fold(g0.clone(), &x[..n1 * D], n1, D).expect("first batch");
+    let after_both = syrk_fold(after_first, &x[n1 * D..], n2, D).expect("second batch");
     assert_eq!(after_both, want, "two-batch fold differs from one batch");
 
     // Shape mismatch refuses: wrong `g` length and wrong `x` length.
     assert_eq!(
-        gram_fold_i8(vec![0i64; D * D], &x, ROWS, D + 1),
-        Err(GramError::ShapeMismatch)
+        syrk_fold(vec![0i64; D * D], &x, ROWS, D + 1),
+        Err(SyrkI8Error::ShapeMismatch)
     );
     assert_eq!(
-        gram_fold_i8(vec![0i64; D * D - 1], &x, ROWS, D),
-        Err(GramError::ShapeMismatch)
+        syrk_fold(vec![0i64; D * D - 1], &x, ROWS, D),
+        Err(SyrkI8Error::ShapeMismatch)
     );
     assert_eq!(
-        gram_fold_i8(vec![0i64; D * D], &x[..x.len() - 1], ROWS, D),
-        Err(GramError::ShapeMismatch)
+        syrk_fold(vec![0i64; D * D], &x[..x.len() - 1], ROWS, D),
+        Err(SyrkI8Error::ShapeMismatch)
     );
 
     // An accumulator pre-filled at `i64::MAX - 1` refuses with `Overflow` when a positive square
@@ -82,8 +82,8 @@ fn gram_fold_i8_exact() {
     let mut big = vec![0i64; 4];
     big[0] = i64::MAX - 1;
     assert_eq!(
-        gram_fold_i8(big, &small_x, 1, 2),
-        Err(GramError::Overflow),
+        syrk_fold(big, &small_x, 1, 2),
+        Err(SyrkI8Error::Overflow),
         "a near-max accumulator must refuse an overflowing square"
     );
 }
@@ -92,7 +92,7 @@ fn gram_fold_i8_exact() {
 /// shape and overflow refusals, and decides the near-`i64` boundary through the extracted body
 /// (where the scalar fold's first-overflowing-prefix rule differs from the final-total rule).
 #[test]
-fn gram_fold_i8_kern_exact() {
+fn syrk_fold_kern_exact() {
     const ROWS: usize = 37;
     const D: usize = 9;
 
@@ -102,18 +102,18 @@ fn gram_fold_i8_kern_exact() {
     let want = naive(&g0, &x, ROWS, D);
 
     for g in [g0.clone(), vec![7i64; D * D], vec![-3i64; D * D]] {
-        let exact = gram_fold_i8(g.clone(), &x, ROWS, D).expect("valid shape");
-        let kern = gram_fold_i8_kern(g, &x, ROWS, D).expect("valid shape");
+        let exact = syrk_fold(g.clone(), &x, ROWS, D).expect("valid shape");
+        let kern = syrk_fold_kern(g, &x, ROWS, D).expect("valid shape");
         assert_eq!(kern, exact, "kernel route differs from the extracted body");
     }
-    let kern = gram_fold_i8_kern(g0.clone(), &x, ROWS, D).expect("valid shape");
+    let kern = syrk_fold_kern(g0.clone(), &x, ROWS, D).expect("valid shape");
     assert_eq!(kern, want, "kernel route differs from the naive reference");
 
     // Two batches equal one batch through the kernel route (the `gram_stack` law).
     let n1 = 20usize;
     let n2 = ROWS - n1;
-    let after_first = gram_fold_i8_kern(g0.clone(), &x[..n1 * D], n1, D).expect("first batch");
-    let after_both = gram_fold_i8_kern(after_first, &x[n1 * D..], n2, D).expect("second batch");
+    let after_first = syrk_fold_kern(g0.clone(), &x[..n1 * D], n1, D).expect("first batch");
+    let after_both = syrk_fold_kern(after_first, &x[n1 * D..], n2, D).expect("second batch");
     assert_eq!(
         after_both, want,
         "two-batch kernel fold differs from one batch"
@@ -124,40 +124,37 @@ fn gram_fold_i8_kern_exact() {
     for fill in [-128i8, 127] {
         let flat = vec![fill; ROWS * D];
         assert_eq!(
-            gram_fold_i8_kern(g0.clone(), &flat, ROWS, D),
-            gram_fold_i8(g0.clone(), &flat, ROWS, D),
+            syrk_fold_kern(g0.clone(), &flat, ROWS, D),
+            syrk_fold(g0.clone(), &flat, ROWS, D),
             "saturated palette `{fill}` differs from the extracted body"
         );
     }
 
     // Shape mismatch refuses identically.
     assert_eq!(
-        gram_fold_i8_kern(vec![0i64; D * D], &x, ROWS, D + 1),
-        Err(GramError::ShapeMismatch)
+        syrk_fold_kern(vec![0i64; D * D], &x, ROWS, D + 1),
+        Err(SyrkI8Error::ShapeMismatch)
     );
     assert_eq!(
-        gram_fold_i8_kern(vec![0i64; D * D - 1], &x, ROWS, D),
-        Err(GramError::ShapeMismatch)
+        syrk_fold_kern(vec![0i64; D * D - 1], &x, ROWS, D),
+        Err(SyrkI8Error::ShapeMismatch)
     );
     assert_eq!(
-        gram_fold_i8_kern(vec![0i64; D * D], &x[..x.len() - 1], ROWS, D),
-        Err(GramError::ShapeMismatch)
+        syrk_fold_kern(vec![0i64; D * D], &x[..x.len() - 1], ROWS, D),
+        Err(SyrkI8Error::ShapeMismatch)
     );
 
     // Empty folds succeed.
-    assert_eq!(gram_fold_i8_kern(Vec::new(), &[], 0, 0), Ok(Vec::new()));
-    assert_eq!(
-        gram_fold_i8_kern(vec![5i64; 4], &[], 0, 2),
-        Ok(vec![5i64; 4])
-    );
+    assert_eq!(syrk_fold_kern(Vec::new(), &[], 0, 0), Ok(Vec::new()));
+    assert_eq!(syrk_fold_kern(vec![5i64; 4], &[], 0, 2), Ok(vec![5i64; 4]));
 
     // A near-max accumulator refuses on the first overflowing term, as the extracted body does.
     let small_x: [i8; 2] = [2, 0];
     let mut big = vec![0i64; 4];
     big[0] = i64::MAX - 1;
     assert_eq!(
-        gram_fold_i8_kern(big, &small_x, 1, 2),
-        Err(GramError::Overflow)
+        syrk_fold_kern(big, &small_x, 1, 2),
+        Err(SyrkI8Error::Overflow)
     );
 
     // A prefix that overflows and a later term that returns the total in range: the extracted body
@@ -167,19 +164,19 @@ fn gram_fold_i8_kern_exact() {
     near[0] = i64::MAX - 1;
     near[1] = i64::MAX - 1;
     assert_eq!(
-        gram_fold_i8(near.clone(), &straddle, 2, 2),
-        Err(GramError::Overflow)
+        syrk_fold(near.clone(), &straddle, 2, 2),
+        Err(SyrkI8Error::Overflow)
     );
     assert_eq!(
-        gram_fold_i8_kern(near, &straddle, 2, 2),
-        Err(GramError::Overflow),
+        syrk_fold_kern(near, &straddle, 2, 2),
+        Err(SyrkI8Error::Overflow),
         "the kernel route must carry the extracted body's prefix refusal"
     );
 }
 
 /// R8: paired microbench of the ported product at the production shape (`d = 896`, `rows = 512`),
 /// five alternating old/new runs. Run with
-/// `cargo test --test learn_gram -- --ignored --nocapture gram_fold_i8_kern_microbench`.
+/// `cargo test --test learn_syrk_i8 -- --ignored --nocapture syrk_fold_kern_microbench`.
 #[test]
 #[ignore = "paired microbench; needs --ignored --nocapture"]
 #[allow(
@@ -187,7 +184,7 @@ fn gram_fold_i8_kern_exact() {
     reason = "the reported means and ns/MAC are f64 statistics of nanosecond counts; the counts are \
               far below 2^53, so the conversion is exact here"
 )]
-fn gram_fold_i8_kern_microbench() {
+fn syrk_fold_kern_microbench() {
     use std::time::Instant;
 
     const ROWS: usize = 512;
@@ -200,19 +197,19 @@ fn gram_fold_i8_kern_microbench() {
 
     // Warm both routes (page-in, kernel feature detection) before the paired runs.
     assert_eq!(
-        gram_fold_i8(g0.clone(), &x, ROWS, D).expect("valid shape"),
-        gram_fold_i8_kern(g0.clone(), &x, ROWS, D).expect("valid shape")
+        syrk_fold(g0.clone(), &x, ROWS, D).expect("valid shape"),
+        syrk_fold_kern(g0.clone(), &x, ROWS, D).expect("valid shape")
     );
 
     let mut old_ns = Vec::new();
     let mut new_ns = Vec::new();
     for run in 0..5 {
         let t = Instant::now();
-        let old = gram_fold_i8(g0.clone(), &x, ROWS, D).expect("valid shape");
+        let old = syrk_fold(g0.clone(), &x, ROWS, D).expect("valid shape");
         old_ns.push(t.elapsed().as_secs_f64() * 1e9);
 
         let t = Instant::now();
-        let new = gram_fold_i8_kern(g0.clone(), &x, ROWS, D).expect("valid shape");
+        let new = syrk_fold_kern(g0.clone(), &x, ROWS, D).expect("valid shape");
         new_ns.push(t.elapsed().as_secs_f64() * 1e9);
 
         assert_eq!(old, new, "run {run}: kernel route differs");
@@ -227,7 +224,7 @@ fn gram_fold_i8_kern_microbench() {
     let (old_mean, old_lo, old_hi) = summary(&old_ns);
     let (new_mean, new_lo, new_hi) = summary(&new_ns);
     println!(
-        "gram d={D} rows={ROWS} macs={macs:.0}\n  old  mean {:.3} ns/MAC ({:.1} ms, spread {:.1}..{:.1} ms)\n  new  mean {:.3} ns/MAC ({:.1} ms, spread {:.1}..{:.1} ms)\n  ratio old/new {:.2}x",
+        "syrk d={D} rows={ROWS} macs={macs:.0}\n  old  mean {:.3} ns/MAC ({:.1} ms, spread {:.1}..{:.1} ms)\n  new  mean {:.3} ns/MAC ({:.1} ms, spread {:.1}..{:.1} ms)\n  ratio old/new {:.2}x",
         old_mean / macs,
         old_mean / 1e6,
         old_lo / 1e6,

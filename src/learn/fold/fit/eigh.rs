@@ -80,7 +80,7 @@ fn input_scale(max: u128) -> i32 {
 /// shift [`eigen_parts`] applies to the raw Gram words before [`top_eigh`] (`34 − ⌊log₂ max⌋` and
 /// `0` for the zero matrix, which [`eigen_parts`] special-cases). `O(len)`.
 #[must_use]
-pub fn gram_scale(m: &[i64]) -> i32 {
+pub fn syrk_scale(m: &[i64]) -> i32 {
     let mut max: u128 = 0;
     for &v in m {
         let a = abs_word(v);
@@ -344,7 +344,7 @@ pub fn eigh(a: &[i64], n: usize) -> Result<(Vec<i64>, Vec<i64>), EighError> {
 /// # Errors
 /// [`EighError::ShapeMismatch`] on a length mismatch; otherwise [`EighError::NotConverged`] for a
 /// product's refusal or a shift that leaves `i64`.
-pub fn eigen_gram(
+pub fn eigen_syrk(
     delta_w: &[i64],
     hl: &[i64],
     o: usize,
@@ -391,7 +391,7 @@ pub struct Corrector {
 /// `O(o·n² + o²·n + o²·rank·iters + rank·o·n)`; space `O(o·n + o² + o·rank + rank·n)`.
 ///
 /// # Errors
-/// A length mismatch, `rank > o`, or the refusal of [`eigen_gram`] or [`top_eigh`].
+/// A length mismatch, `rank > o`, or the refusal of [`eigen_syrk`] or [`top_eigh`].
 pub fn lowrank_corrector_exact(
     delta_w: &[i64],
     hl: &[i64],

@@ -696,7 +696,7 @@ fn add_syrk_stage(
 ) -> Result<(), CaptureError> {
     let d = w.checked_mul(w).ok_or(CaptureError::Overflow)?;
     if acc.len() != d {
-        return Err(CaptureError::Shape(format!("gram {d} != {}", acc.len())));
+        return Err(CaptureError::Shape(format!("syrk {d} != {}", acc.len())));
     }
     let need = t.checked_mul(w).ok_or(CaptureError::Overflow)?;
     // Every column must be the stage's width; the first bad index is reported after the loop.
@@ -726,15 +726,15 @@ fn add_syrk_stage(
         }
         c += 1;
     }
-    let gram = match syrk_q32(&xt, w, t, TAP_LIMBS) {
+    let syrk = match syrk_q32(&xt, w, t, TAP_LIMBS) {
         Ok(g) => g,
         Err(LimbError::Shape) => return Err(CaptureError::Shape(String::from("limb shape"))),
         Err(LimbError::Range | LimbError::NoKernel) => return Err(CaptureError::Overflow),
     };
-    if gram.len() != d {
+    if syrk.len() != d {
         return Err(CaptureError::Shape(format!(
-            "limb gram {} != {d}",
-            gram.len()
+            "limb syrk {} != {d}",
+            syrk.len()
         )));
     }
     let mut i = 0usize;
@@ -743,7 +743,7 @@ fn add_syrk_stage(
         let mut j = i;
         while j < w && res.is_ok() {
             let e = i * w + j;
-            match acc[e].checked_add(gram[e]) {
+            match acc[e].checked_add(syrk[e]) {
                 Some(s) => acc[e] = s,
                 None => res = Err(CaptureError::Overflow),
             }
@@ -837,7 +837,7 @@ fn mirror(
     tokens: u64,
 ) -> Result<Vec<f64>, CaptureError> {
     if a.len() != square(d)? {
-        return Err(CaptureError::Shape(format!("gram {} != {d}²", a.len())));
+        return Err(CaptureError::Shape(format!("syrk {} != {d}²", a.len())));
     }
     // `H/mean(diag)` as a grid word is `round(word·d·2³²/Σ diag word)`.
     let (num, den, diag_add) = match normalisation {

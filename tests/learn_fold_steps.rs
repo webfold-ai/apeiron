@@ -24,7 +24,7 @@
 )]
 
 use apeiron::learn::fold::fit::steps::{
-    c_step, c_step_wshl, compose, d_step, d_step_wshl, had_gram, mul_metric, objective, r_step,
+    c_step, c_step_wshl, compose, d_step, d_step_wshl, had_syrk, mul_metric, objective, r_step,
     r_step_wshl, StepsError, GROUP,
 };
 use apeiron::learn::solve::chol::chol_solve;
@@ -323,8 +323,8 @@ fn ref_transpose(m: &[f64], rows: usize, cols: usize) -> Vec<f64> {
     t
 }
 
-/// The deleted `f64` `had_gram(H) = fwht128(fwht128(H).T).T`, no grid boundary.
-fn ref_had_gram(h: &[f64], n: usize) -> Vec<f64> {
+/// The deleted `f64` `had_syrk(H) = fwht128(fwht128(H).T).T`, no grid boundary.
+fn ref_had_syrk(h: &[f64], n: usize) -> Vec<f64> {
     let t = ref_transpose(&ref_fwht(h), n, n);
     ref_transpose(&ref_fwht(&t), n, n)
 }
@@ -397,7 +397,7 @@ fn old_c_step(
 }
 
 /// The deleted `f64` `d_step` body, kept here as the reference: `G_rot = fwht128((Ws·Hl)⊙c)`,
-/// `H_rot = had_gram(Hl ⊙ c cᵀ)`, `B = S_rot⊙r_rep`, `A[i,j] = H_rot[i,j]·Σ_o B[o,i]·B[o,j]·g_row[o]`,
+/// `H_rot = had_syrk(Hl ⊙ c cᵀ)`, `B = S_rot⊙r_rep`, `A[i,j] = H_rot[i,j]·Σ_o B[o,i]·B[o,j]·g_row[o]`,
 /// the ridge `1e-12·max(mean(diag A), 1e-12)`, `b[i] = Σ_o B[o,i]·g_row[o]·G_rot[o,i]` and
 /// `ridge::solve_spd`, all in `f64`, with no grid boundary and no panel scaling.
 #[allow(
@@ -431,7 +431,7 @@ fn old_d_step(
             hlc[i * n + j] = hl[i * n + j] * c[i] * c[j];
         }
     }
-    let h_rot = ref_had_gram(&hlc, n);
+    let h_rot = ref_had_syrk(&hlc, n);
     let mut b_scaled = vec![0.0f64; o * n];
     for oo in 0..o {
         for i in 0..n {
@@ -809,7 +809,7 @@ fn refusals_are_reached() {
         StepsError::ShapeMismatch
     );
     assert_eq!(
-        had_gram(&vec![0i64; 200 * 200], 200).unwrap_err(),
+        had_syrk(&vec![0i64; 200 * 200], 200).unwrap_err(),
         StepsError::ShapeMismatch
     );
     assert_eq!(
@@ -1226,7 +1226,7 @@ fn d_step_refuses_shape() {
 
 /// (d) Timing at the production shape `o = 896`, `n = 4864`: `d_step`'s runs on the shared engine
 /// pool — `d_step` takes no thread parameter — its stage split (the same shared
-/// primitives as `c_step` plus the rotated-metric `had_gram`), and, only when `OLD_D_STEP` is set,
+/// primitives as `c_step` plus the rotated-metric `had_syrk`), and, only when `OLD_D_STEP` is set,
 /// one run of the test-local old `f64` body (its `mul_metric` triple loop alone is ~65 s at this
 /// shape, so it does not fit the budget beside the runs). Run with
 /// `--release -- --ignored --nocapture`.
@@ -1263,7 +1263,7 @@ fn timing_d_step_production_shape() {
     println!(
         "d_step stage split o={o} n={n} threads=8, once each: mul_metric(scale+gemm_nn) {:.3}s \
          boundary-conversion(f64→Q32.32 maps) {:.3}s wsyrk {:.3}s hadamard_into {:.3}s chol_solve \
-         {:.3}s had_gram+hlc (H_rot) {:.3}s sum {sum:.3}s",
+         {:.3}s had_syrk+hlc (H_rot) {:.3}s sum {sum:.3}s",
         st[0], st[1], st[2], st[3], st[4], st[5]
     );
     let runs = step_runs();
@@ -1309,9 +1309,9 @@ fn timing_d_step_production_shape() {
 }
 
 /// The `d_step` body stage by stage on the timing fixture, each stage timed once: `[mul_metric,
-/// boundary conversion, wsyrk, hadamard_into, chol_solve, had_gram]`. The intermediates are
+/// boundary conversion, wsyrk, hadamard_into, chol_solve, had_syrk]`. The intermediates are
 /// `d_step`'s own (`B = S_rot⊙r_rep`, its `2⁻ᵏ` panel scale, `G_rot = fwht128((Ws·Hl)⊙c)`,
-/// `H_rot = had_gram(Hl ⊙ c cᵀ)`, the three f64→`Q32.32` maps, the ridge and the right-hand side);
+/// `H_rot = had_syrk(Hl ⊙ c cᵀ)`, the three f64→`Q32.32` maps, the ridge and the right-hand side);
 /// `group_scale`, the `G_rot` transform, the panel scan, the ridge, the right-hand side and the
 /// read-back are outside the timed regions and are the remainder reported against `d_step`'s mean.
 #[allow(
@@ -1347,7 +1347,7 @@ fn d_step_stages(
             hlc[i * n + j] = hl[i * n + j] * c[i] * c[j];
         }
     }
-    let h_rot = unq(&had_gram(&q(&hlc), n).expect("H_rot"));
+    let h_rot = unq(&had_syrk(&q(&hlc), n).expect("H_rot"));
     let hrot = t0.elapsed().as_secs_f64();
     let mut b_scaled = vec![0.0f64; o * n];
     for oo in 0..o {

@@ -50,7 +50,7 @@ const W_PLANE: usize = 0;
 const ZT_PLANE: usize = 1;
 const RT_PLANE: usize = 2;
 const HI_PLANE: usize = 3;
-const GRAM: usize = 4;
+const SYRK: usize = 4;
 const WZ: usize = 6;
 const F: usize = 8;
 const MAP1: usize = 10;
@@ -420,7 +420,7 @@ impl Frame {
                 .max(Product::o_bytes(k, r, r, limbs)),
         )?;
         let mut ups: Vec<(Handle, Vec<u8>)> = Vec::new();
-        let gram = Product::new(
+        let syrk = Product::new(
             vk,
             [zt[2], zt[1]],
             [zt[2], zt[1]],
@@ -562,7 +562,7 @@ impl Frame {
             full(vk, cb);
             zt_plane.record(vk, cb);
             full(vk, cb);
-            gram.record(vk, cb);
+            syrk.record(vk, cb);
             for m in &maps[1..4] {
                 full(vk, cb);
                 m.record(vk, cb);
@@ -577,7 +577,7 @@ impl Frame {
             copy(vk, cb, hw, 0, back, o_hw, 8 * r * r);
             flag(cb, zt[3], ZT_PLANE, 1);
             flag(cb, rt[3], RT_PLANE, 1);
-            flag(cb, gram.out, GRAM, 2);
+            flag(cb, syrk.out, SYRK, 2);
             flag(cb, wz.out, WZ, 2);
             flag(cb, mflag, MAP1, 1);
             to_host(vk, cb);
@@ -785,7 +785,7 @@ impl Frame {
                 .vk
                 .submit_wait(self.cb1[v]);
             let fl = self.flags();
-            if [ZT_PLANE, RT_PLANE, GRAM, GRAM + 1, WZ, WZ + 1, MAP1]
+            if [ZT_PLANE, RT_PLANE, SYRK, SYRK + 1, WZ, WZ + 1, MAP1]
                 .iter()
                 .any(|&s| fl[s] != 0)
             {

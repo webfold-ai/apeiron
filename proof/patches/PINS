@@ -68,9 +68,10 @@ CHARON_DRIVER_CANON_SHA256=0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91
 # incidental detail of where the build ran. `AENEAS_TRANSLATOR_IDENTITIES` records each accepted
 # translator identity together with the stdlib path that produced it, as
 # `<sha256>:<ocaml stdlib path>`. `bootstrap.sh` accepts a build only when the digest is the one
-# recorded for the stdlib path of the switch it used, and it refuses a build at an unrecorded
-# path with the measured digest and the exact line to add; `bootstrap.sh --check` and `regen.sh`
-# accept any recorded identity.
+# recorded for the stdlib path of the switch it used. A build at an unrecorded path is refused,
+# and the refusal prints the measured digest and its path as a candidate for investigation: adding
+# an entry is a reviewed change to this file, never something the build script does.
+# `bootstrap.sh --check` and `regen.sh` accept any recorded identity.
 # The first entry is the canonical build, the opam switch at /tmp/apeiron-opam. A build at another
 # root needs its own entry, taken from that build's measured digest; the charon binaries carry no
 # such path (their Cargo and rustup source paths are remapped at build time), so they keep one

@@ -3,7 +3,7 @@
     clippy::pedantic,
     clippy::allow_attributes_without_reason,
     missing_docs,
-    reason = "moved verbatim from modelfold, whose lint profile is not apeiron's; the code is unchanged apart from crate paths"
+    reason = "moved verbatim from a crate with a different lint profile; the code is unchanged apart from crate paths"
 )]
 
 //! `CountLM` — the fold-model: a byte language model whose entire state IS a [`apeiron::map::hashtrinity::Table`].
@@ -15,15 +15,12 @@
 //! counts form a group over ℤ, [`CountLM::merge`] is exact and order-free and [`CountLM::unfold`] is
 //! exact unlearning — the thing a gradient-trained model cannot do.
 //!
-//! Port of `sanguine proof/Runtime/Model.lean` (the `(B,U)` ledger); the KNx read at 18 MB beats a
-//! 1.71M-param torch Transformer on bits/byte, top-1, and train speed (`MODEL_MEASUREMENTS.md §1`).
-//!
 //! Two responsibilities, two types (SOLID): [`CountLM`] is the mutable fold state (accumulate /
 //! merge / unfold); [`Reader`] is the frozen read (the KN inference), built once by
 //! [`CountLM::reader`]. `order` is the only knob (KISS).
 //!
 //! ```no_run
-//! use modelfold::CountLM;
+//! use apeiron::learn::count::CountLM;
 //! let mut lm = CountLM::new(8);
 //! lm.fold(b"the quick brown fox ...");   // train = the Table's accumulate merge
 //! let r = lm.reader();                    // freeze → the Kneser-Ney read
@@ -203,11 +200,11 @@ impl Lane {
     }
 }
 
-/// **The merge as a commutative monoid** — this is the bound `bedrock::runtime::cluster::Cluster::preduce`
+/// **The merge as a commutative monoid** — this is the bound a cluster runtime's `preduce`
 /// requires (`M: Sum`), so a distributed fold is `pmap_at(fold shard)` then `preduce(merge)` with
 /// nothing new to write. Schedule-freedom is proven on both sides and they are the same fact:
-/// `Web.preduce_schedule_free` (the aggregate does not depend on which order nodes respond) is
-/// `Song.Evolve.merge_order_free` (the counts are a ℤ-group) read at the cluster.   CITATION-EXEMPT: `Song/Evolve` is on no `song` branch — claim unverified
+/// the aggregate does not depend on which order nodes respond, and
+/// the counts being a ℤ-group makes the merge order-free.
 ///
 /// The order is taken from the first model; merging mismatched orders panics, as it does in
 /// [`CountLM::merge`]. An empty sum is the identity — an empty model at the tested default order 8,
@@ -229,7 +226,7 @@ impl std::iter::Sum for CountLM {
 
 /// The fold-model's mutable training state — the counts, exactly mergeable and unfoldable.
 ///
-/// `Clone` is what lets a `CountLM` be a cluster node state: `bedrock::runtime::cluster::Cluster` requires
+/// `Clone` is what lets a `CountLM` be a cluster node state: a cluster runtime requires
 /// `S: Clone + Send` for `pmap_at`, and `preduce` maps `&S → M` to sum. The clone is a Table copy,
 /// paid once per node per sweep — cheap next to the fold it carries.
 #[derive(Clone)]
@@ -592,7 +589,7 @@ pub fn kn_clamp_fix() -> bool {
 ///   likelihood estimate is exactly right. For a finite sample that is never true, and it is
 ///   degenerate rather than conservative: a lane whose entries are *all* count `≥ 3` has
 ///   `N₁ = N₂ = 0`, so `D₃ = 0` gives `γ = 0` and the lane is read as unsmoothed MLE with **no
-///   backoff mass at all**. That is castfold `POSITION.md` gate B4.   CITATION-EXEMPT: castfold harness deleted by `d84bda3`, 25 crates → 12
+///   backoff mass at all**.
 ///
 /// # When the estimate leaves the admissible range
 ///
@@ -632,7 +629,6 @@ pub fn kn_clamp_fix() -> bool {
 ///
 /// The `n1 == 0 || n2 == 0` path returns the hardcoded `(0.75, 0.75, 0.75)` under both arms. That
 /// is the path a clean synthetic corpus takes, so the analytic `Π γ` reference test in
-/// `castfold/tests/emit_test.rs` is untouched by the flag, in both value and derivation.   CITATION-EXEMPT: deleted by `d84bda3`, 25 crates → 12
 #[must_use]
 pub fn kn_discounts_cg(n1: u64, n2: u64, n3: u64, n4: u64, fix: bool) -> (f64, f64, f64) {
     if n1 == 0 || n2 == 0 {

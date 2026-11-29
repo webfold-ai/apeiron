@@ -14,7 +14,7 @@ pub mod imatrix;
 pub mod seal;
 
 /// `CountLM`: a byte language model whose entire state is one count [`crate::map::hashtrinity::Table`];
-/// trained by the count/accumulate merge, read by Kneser-Ney. Moved from modelfold.
+/// trained by the count/accumulate merge, read by Kneser-Ney.
 pub mod count;
 
 /// Bit budget of the one-bit `-nb` arm, split by component (sign, r, c, d, corrector, row index).

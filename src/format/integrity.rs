@@ -3,10 +3,10 @@
     clippy::pedantic,
     clippy::allow_attributes_without_reason,
     missing_docs,
-    reason = "moved verbatim from modelfold, whose lint profile is not apeiron's; the code is unchanged apart from crate paths"
+    reason = "moved verbatim from a crate with a different lint profile; the code is unchanged apart from crate paths"
 )]
 
-//! `apeiron::format::integrity` (was `modelfold::integrity`) — the shared defence the persisted model formats use against truncated and
+//! `apeiron::format::integrity` — the shared defence the persisted model formats use against truncated and
 //! corrupted input: a trailing checksum, and a bounds-checked byte reader.
 //!
 //! The pattern is the `NSS1` trainer state's (`NullSeed::save_state`): the NEW version of each format ends

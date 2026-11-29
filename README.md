@@ -169,54 +169,21 @@ committed extraction differs from a fresh one; `cd proof/corpus && lake build` c
 - **Callbacks.** The tables assume `Eq`, `Clone` and merge callbacks that are total and stable; a
   callback that allocates, panics or diverges is outside the statements.
 
-## Origin and ownership
+## Fork notice
 
-apeiron was written by Lucas "Paperboy" Rose-Winters, who keeps it at
-[sanguinehost/apeiron](https://github.com/sanguinehost/apeiron). This repository is the webfold-ai
-fork. The original author stays credited in `Cargo.toml`, `NOTICE` and the git history. The code owner of this fork is
-[@yokoszn](https://github.com/yokoszn).
+This repository is a fork of [sanguinehost/apeiron](https://github.com/sanguinehost/apeiron). Lucas "Paperboy" Rose-Winters wrote apeiron and keeps the original there. He stays credited in `Cargo.toml`, `NOTICE` and the git history. The code owner of this fork is [@yokoszn](https://github.com/yokoszn).
 
-Security reports: [SECURITY.md](SECURITY.md). Licence: Apache-2.0 ([LICENSE](LICENSE),
-[NOTICE](NOTICE)).
+The licence is Apache-2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
 
-<!-- webfold-release:start -->
-## What this is
+What differs from upstream (from the commit history; the two branches have diverged and upstream has also moved on):
 
-**Apeiron** is the closed-form training and inference core: commutative Gram/RidgeFold accumulation, exact O(1) shard unlearning, and the MLCommons benchmark harnesses (`mlperf_gpu_h2h`, `mlperf_fold_bench`, the 6-node fleet benchmark, and the altar-1 showcase).
+- `src/map/` holds a public port of the hash-table crate "hashtrinity". It adds an opt-in seeded table, parallel table reads, `Monoid` for `f32` and `f64`, and `try_rand_bytes`.
+- Crypto fixes: Ed25519 signatures with a non-canonical `S` (`S >= L`) are rejected, and several security fixes were ported in.
+- `tregex` supports `(...)` groups and uses a linear-time matcher instead of a backtracking one.
+- Clone, advisory and book links point at `webfold-ai/apeiron`, and the CI provenance gate is changed.
 
-## Quick start
+The text above this notice is upstream's README. The benchmark figures in it are upstream's recorded measurements, each linked to its receipt. They were not re-run for this fork.
 
-```bash
-cargo run --release --example mlperf_gpu_h2h     # GPU + CPU sweep
-cargo run --release --example mlperf_fold_bench   # closed-form fold vs SGD baseline
-cargo run --release --example altar1_tasmania_showcase  # 6-system live showcase
-```
+## Security contact
 
-## Status
-
-Merged on `main`: the MLCommons atlas, the A17B-16E 6-node fleet benchmark, the `SGD -> Monoid -> O(1) unlearn -> SGD` round-trip, and the altar-1 RidgeFold healing showcase.
-
-## Reproducing the published numbers
-
-The MLCommons atlas, the fleet benchmark, and the pre-print's tables are reproduced by the
-`webfold-ai/peregrine` package (private during the release window): one setup script, one test runner,
-and a setup guide that names the dataset, the hardware tiers, and the expected values per tier.
-Numbers quoted here are measured outputs of merged `main` commits, not projections.
-
-## Authors and attribution
-
-- **Lucas 'Paperboy' Rose-Winters** — creator of this repository and of the machine-proof framework the closed-form kernels are derived from; his work inspired and underpins it.
-- **Clay Townsend** and **Liam Lloyd** — core of the pre-print and of the benchmark narrative.
-- **Webfold AI** (Launceston, Tasmania, Australia) — platform integration, production services,
-  release engineering, and the business framing.
-
-## License
-
-See `LICENSE` in this repository. Third-party datasets and models keep their own terms; the
-reproduction guide names each one and where its licence applies.
-
-
-If a benchmark you need does not exist there, add it there — not in a scratch
-directory next to the code.
-
-<!-- webfold-release:end -->
+See [SECURITY.md](SECURITY.md). Report privately through GitHub's private vulnerability reporting for this repository or by email to the address in that file.

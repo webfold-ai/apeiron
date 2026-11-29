@@ -30,3 +30,8 @@ pub mod nq;
 pub mod gguf;
 pub mod packing;
 pub mod quant;
+
+/// The shared defence the persisted model formats use against truncated and corrupted input: a
+/// trailing FNV-1a 64 checksum and a bounds-checked byte reader. Shared so the
+/// count table ([`crate::learn::count`]) and the file formats built on it share one copy.
+pub mod integrity;

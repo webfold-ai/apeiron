@@ -27,6 +27,12 @@
 # AENEAS_TRANSLATOR_SHA256 is the digest of that stripped product; the Charon binaries are stripped
 # and pinned the same way. The build root is a scratch choice, not an identity.
 #
+# The OCaml root is part of the toolchain, not a scratch choice: the compiler bakes the absolute
+# standard-library path into the product (the runtime's CAML_LIBRARY_DIR and the stdlib's
+# `Config.standard_library`), so a build against a switch at another root is another identity.
+# `patches/PINS` records each accepted identity with the stdlib path that produced it, and this
+# script accepts a build only when the digest is the one recorded for the path it used.
+#
 # Pinned artifacts:
 #   Aeneas release  https://github.com/AeneasVerif/aeneas/releases/tag/nightly-2026.09.09-505b6ca
 #                   aeneas-linux-x86_64.tar.gz  (sha256 pinned below)

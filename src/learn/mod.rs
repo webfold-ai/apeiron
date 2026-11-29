@@ -13,6 +13,10 @@ pub mod imatrix;
 /// [`crate::format::quant::dequant_q4_k_block`] reads unchanged.
 pub mod seal;
 
+/// `CountLM`: a byte language model whose entire state is one count [`crate::map::hashtrinity::Table`];
+/// trained by the count/accumulate merge, read by Kneser-Ney. Moved from modelfold.
+pub mod count;
+
 /// Bit budget of the one-bit `-nb` arm, split by component (sign, r, c, d, corrector, row index).
 pub mod onebit_bits;
 

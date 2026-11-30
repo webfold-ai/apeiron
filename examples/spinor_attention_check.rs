@@ -119,7 +119,10 @@ fn dense_read(q: &[f64], k: &[Vec<f64>], v: &[Vec<f64>], t: usize, scale: f64) -
 }
 
 fn max_abs_diff(a: &[f64], b: &[f64]) -> f64 {
-    a.iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0, f64::max)
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| (x - y).abs())
+        .fold(0.0, f64::max)
 }
 
 // ── 2. the φ-carry on the integer grid ──────────────────────────────────────────────────────
@@ -183,7 +186,9 @@ impl Carry {
     }
     /// `⟨φq, S⟩ / ⟨φq, z⟩`, read in f64 from the integer carry.
     fn read(&self, phiq: &[f64]) -> Vec<f64> {
-        let den: f64 = (0..self.feat).map(|j| phiq[j] * self.z[j] as f64).sum::<f64>();
+        let den: f64 = (0..self.feat)
+            .map(|j| phiq[j] * self.z[j] as f64)
+            .sum::<f64>();
         (0..self.hd)
             .map(|d| {
                 let num: f64 = (0..self.feat)
@@ -281,10 +286,22 @@ fn main() {
         .map(|_| (0..hd).map(|_| rng.gauss() * scale.sqrt()).collect())
         .collect();
     // Scale q, k so exp(q·k) is well-behaved for the feature map.
-    let sq: Vec<Vec<f64>> = qs.iter().map(|x| x.iter().map(|y| y * scale.sqrt()).collect()).collect();
-    let sk: Vec<Vec<f64>> = ks.iter().map(|x| x.iter().map(|y| y * scale.sqrt()).collect()).collect();
-    let phik_q: Vec<Vec<i64>> = sk.iter().map(|x| phi(x, &w).iter().map(|&y| q(y)).collect()).collect();
-    let v_q: Vec<Vec<i64>> = vs.iter().map(|x| x.iter().map(|&y| q(y)).collect()).collect();
+    let sq: Vec<Vec<f64>> = qs
+        .iter()
+        .map(|x| x.iter().map(|y| y * scale.sqrt()).collect())
+        .collect();
+    let sk: Vec<Vec<f64>> = ks
+        .iter()
+        .map(|x| x.iter().map(|y| y * scale.sqrt()).collect())
+        .collect();
+    let phik_q: Vec<Vec<i64>> = sk
+        .iter()
+        .map(|x| phi(x, &w).iter().map(|&y| q(y)).collect())
+        .collect();
+    let v_q: Vec<Vec<i64>> = vs
+        .iter()
+        .map(|x| x.iter().map(|&y| q(y)).collect())
+        .collect();
 
     // Full carry over all positions, built one token at a time (the spinor scan).
     let mut full = Carry::zero(feat, hd);
@@ -330,7 +347,9 @@ fn main() {
         let mut num = vec![0f64; hd];
         let mut den = 0f64;
         for s in 0..t_len {
-            let kq: f64 = (0..feat).map(|j| phiq_g[j] * phik_q[s][j] as f64 / GRID).sum();
+            let kq: f64 = (0..feat)
+                .map(|j| phiq_g[j] * phik_q[s][j] as f64 / GRID)
+                .sum();
             den += kq;
             for d in 0..hd {
                 num[d] += kq * v_q[s][d] as f64 / GRID;

@@ -1383,3 +1383,40 @@ pub fn qkv_rope_batch_bytes(
         nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows,
     ))
 }
+
+/// **Batched SwiGLU** — `a[j] = silu(gate[j])·up[j]` over a whole chunk. Bindings: 0 = gu (f32,
+/// `2·dff` per position: gate then up), 1 = acts (f32, `dff` per position). Dispatch `(1, B)` at
+/// LocalSize 256.
+pub fn swiglu_batch_module(dff: u32) -> Vec<u32> {
+    const WG: u32 = 256;
+    let mut k = Kb::new();
+    let gu = k.ssbo_f(0);
+    let acts = k.ssbo_f(1);
+    let tid = k.gid_comp(0);
+    let i = k.gid_comp(1);
+    let cd = k.cu(dff);
+    let c2d = k.cu(2 * dff);
+    let gbase = k.imul(i, c2d);
+    let abase = k.imul(i, cd);
+    let cwg = k.cu(WG);
+    k.loop_step(tid, cd, cwg, |k, j| {
+        let gi = k.iadd(gbase, j);
+        let g = k.load_f(gu, gi);
+        let ui0 = k.iadd(gi, cd);
+        let u = k.load_f(gu, ui0);
+        let ng = k.e(OP_FNEG, k.float, &[g]);
+        let ex = k.ext1(GLSL_EXP, ng);
+        let one = k.cf(1.0);
+        let den = k.fadd(one, ex);
+        let sil = k.fdiv(g, den);
+        let v = k.fmul(sil, u);
+        let ai = k.iadd(abase, j);
+        k.store_f(acts, ai, v);
+    });
+    k.finish(WG)
+}
+
+/// [`swiglu_batch_module`] as bytes.
+pub fn swiglu_batch_bytes(dff: u32) -> Vec<u8> {
+    bytes(swiglu_batch_module(dff))
+}

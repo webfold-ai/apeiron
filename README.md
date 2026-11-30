@@ -1,5 +1,7 @@
 # apeiron
 
+![apeiron](assets/social-card.png)
+
 A Rust library for the algebra `R[x]/(x² − σ)`, a growable hash table built on it, and an inference
 engine for GGUF models that runs on the CPU and, through Vulkan, on the GPU. The algebra and the
 word-level arithmetic are specified and checked in Lean 4.

@@ -19,11 +19,11 @@ pub fn word_fit_steps_fwht_words(x: &mut [i64]) -> Result<(), fit::steps::StepsE
 }
 
 /// The block-diagonal Hadamard Gram `R·H·R`.
-pub fn word_fit_steps_had_gram(
+pub fn word_fit_steps_had_syrk(
     h: &[i64],
     n: usize,
 ) -> Result<Vec<i64>, fit::steps::StepsError> {
-    fit::steps::had_gram(h, n)
+    fit::steps::had_syrk(h, n)
 }
 
 /// The reconstruction `S[o,i]·r[o,i/128]·c[i]`.

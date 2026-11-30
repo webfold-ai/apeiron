@@ -38,16 +38,16 @@ pub fn word_stats_capture_new(cfg: &Config) -> Result<SyrkAcc, CaptureError> {
 
 /// [`SyrkAcc::accumulate_tap`] over the engine's `[layer][stage][column][width]` rows.
 pub fn word_stats_capture_accumulate_tap(
-    grams: &mut SyrkAcc,
+    syrks: &mut SyrkAcc,
     rows: &[Vec<Vec<Vec<i64>>>],
 ) -> Result<(), CaptureError> {
-    grams.accumulate_tap(rows)
+    syrks.accumulate_tap(rows)
 }
 
 /// [`SyrkAcc::finish`] at the concrete normalisation.
 pub fn word_stats_capture_finish(
-    grams: &SyrkAcc,
+    syrks: &SyrkAcc,
     normalisation: Normalisation,
 ) -> Result<Vec<LayerSyrk>, CaptureError> {
-    grams.finish(normalisation)
+    syrks.finish(normalisation)
 }

@@ -31,7 +31,7 @@ use apeiron::learn::fold::fit::fold_fit::{
 use apeiron::learn::fold::fit::gptq_e8::gptq_e8;
 use apeiron::learn::fold::fit::icm::{e8_icm_step, nearest_index, plane_w, PlaneRef};
 use apeiron::learn::fold::fit::quant::{f16r, quant_c_u8, quant_r_hier};
-use apeiron::learn::fold::fit::steps::{compose, had_gram};
+use apeiron::learn::fold::fit::steps::{compose, had_syrk};
 use apeiron::learn::solve::q32::{from_grid, round_q32_even, to_grid, GRID_BOUND};
 include!("support/fwht_oracle.rs");
 
@@ -614,7 +614,7 @@ fn ref_parity_signs(d: &[f64], n: usize) -> Vec<f64> {
 /// `8b43418206b454182b09372debb939c49d72d12f6e1311a0674b81d7e886c7c8`) copied into the test with the
 /// `x` prefix, so `ref_fold_fit` compares the limb port against a body that shares **no** product
 /// with `src`: every contraction below is an exact `i128` accumulation rounded once per entry, and
-/// [`apeiron::learn::solve::syrk::wsyrk`]/`gemm_nn` are not called. `fwht_words` and `had_gram` stay
+/// [`apeiron::learn::solve::syrk::wsyrk`]/`gemm_nn` are not called. `fwht_words` and `had_syrk` stay
 /// `src` (`src/learn/fold/fit/steps.rs`): they are transforms, not products, and the port did not
 /// move them. Test-only; nothing on the crate's build path runs this.
 // The copies keep the deleted bodies' signatures and shifts verbatim, so the port is measured
@@ -669,7 +669,7 @@ fn ref_fold_fit(
 
     // Step 2: the `gptq_e8` candidate (lines 843–860).
     let ws_rot = fwht128(ws)?;
-    let h_syrk = uw(&had_gram(&qw(h), n)?);
+    let h_syrk = uw(&had_syrk(&qw(h), n)?);
     let q = gptq_e8(
         &qw(&ws_rot),
         &qw(&h_syrk),

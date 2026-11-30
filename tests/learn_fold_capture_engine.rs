@@ -285,9 +285,9 @@ fn reference(engine: &Engine) -> (Config, Vec<LayerSyrk>) {
     let (_, cfg) = Weights::from_engine(engine).expect("weights");
     let (_, tape) =
         hocapture::engine_tape_mode(engine, &cfg, &TOKENS, KernelMode::Exact).expect("exact tape");
-    let mut grams = SyrkAcc::new(&cfg).expect("grams");
-    grams.accumulate(&tape, &cfg).expect("reference accumulate");
-    (cfg, grams.finish(Normalisation::Sum).expect("finish"))
+    let mut syrks = SyrkAcc::new(&cfg).expect("syrks");
+    syrks.accumulate(&tape, &cfg).expect("reference accumulate");
+    (cfg, syrks.finish(Normalisation::Sum).expect("finish"))
 }
 
 /// The four finished SyrkAcc of the same reference tape, as a tuple, for a compact comparison.
@@ -306,7 +306,7 @@ fn quads(g: &[LayerSyrk]) -> Vec<(&[f64], &[f64], &[f64], &[f64])> {
 
 /// `max |a - b| / max(|a|, |b|)` over the buffer, `0` for two zeros.
 fn max_rel(a: &[f64], b: &[f64]) -> f64 {
-    assert_eq!(a.len(), b.len(), "gram length {} != {}", a.len(), b.len());
+    assert_eq!(a.len(), b.len(), "syrk length {} != {}", a.len(), b.len());
     let mut m = 0.0f64;
     for (x, y) in a.iter().zip(b) {
         let d = (x - y).abs();
@@ -322,7 +322,7 @@ fn max_rel(a: &[f64], b: &[f64]) -> f64 {
 /// `max |a - b| / max|a|` over the buffer: the entry difference against the matrix's own scale,
 /// the metric a Gram comparison uses (an entry near zero has no meaningful relative error).
 fn scaled_rel(a: &[f64], b: &[f64]) -> f64 {
-    assert_eq!(a.len(), b.len(), "gram length {} != {}", a.len(), b.len());
+    assert_eq!(a.len(), b.len(), "syrk length {} != {}", a.len(), b.len());
     let mut scale = 0.0f64;
     let mut diff = 0.0f64;
     for (x, y) in a.iter().zip(b) {
@@ -364,9 +364,9 @@ fn engine_syrks(
     let (_, rows) = engine
         .prefill_tap_cols(&mut st, &TOKENS, mode, true)
         .expect("tapped prefill");
-    let mut grams = SyrkAcc::new(cfg).expect("grams");
-    grams.accumulate_tap(&rows).expect("tap accumulate");
-    let fin = grams.finish(Normalisation::Sum).expect("finish");
+    let mut syrks = SyrkAcc::new(cfg).expect("syrks");
+    syrks.accumulate_tap(&rows).expect("tap accumulate");
+    let fin = syrks.finish(Normalisation::Sum).expect("finish");
     (fin, rows)
 }
 
@@ -406,9 +406,9 @@ fn mutated_tap_row_breaks_the_comparison() {
     // One word of the `ln1_out` stage, by `2⁻⁸` real (Q32.32 `2²⁴`), well inside the quantiser's
     // own scale: the comparison must still see it.
     mut_rows[0][STAGE_LN1_OUT][0][1] += 1 << 24;
-    let mut grams = SyrkAcc::new(&cfg).expect("grams");
-    grams.accumulate_tap(&mut_rows).expect("mutated accumulate");
-    let got = grams.finish(Normalisation::Sum).expect("finish");
+    let mut syrks = SyrkAcc::new(&cfg).expect("syrks");
+    syrks.accumulate_tap(&mut_rows).expect("mutated accumulate");
+    let got = syrks.finish(Normalisation::Sum).expect("finish");
     let (m, s) = diff(&want, &got);
     println!(
         "control clean qkv scaled {:.3e}; mutated entry {:.3e} scaled {:.3e}",
@@ -473,11 +473,11 @@ fn syrk_fold_old_vs_new_at_production_shape() {
     let mut pairs: Vec<(f64, f64)> = Vec::new();
     for _ in 0..RUNS {
         let t0 = Instant::now();
-        let mut old = SyrkAcc::new(&cfg).expect("grams");
+        let mut old = SyrkAcc::new(&cfg).expect("syrks");
         old.accumulate(&tape, &cfg).expect("old accumulate");
         let old_s = t0.elapsed().as_secs_f64();
         let t1 = Instant::now();
-        let mut new = SyrkAcc::new(&cfg).expect("grams");
+        let mut new = SyrkAcc::new(&cfg).expect("syrks");
         let ones: Vec<Vec<i64>> = vec![vec![0i64; e]; T];
         let rows = vec![vec![
             Vec::new(),
@@ -539,11 +539,11 @@ fn capture_qwen05b_512_wall() {
             .expect("tapped prefill");
         let t_fwd = t0.elapsed().as_secs_f64();
         let t1 = Instant::now();
-        let mut grams = SyrkAcc::new(&cfg).expect("grams");
-        grams.accumulate_tap(&rows).expect("accumulate");
+        let mut syrks = SyrkAcc::new(&cfg).expect("syrks");
+        syrks.accumulate_tap(&rows).expect("accumulate");
         let t_syrk = t1.elapsed().as_secs_f64();
         println!(
-            "qwen05b t={T} run {run}: prefill+tap {t_fwd:.2}s gram {t_syrk:.2}s total {:.2}s",
+            "qwen05b t={T} run {run}: prefill+tap {t_fwd:.2}s syrk {t_syrk:.2}s total {:.2}s",
             t_fwd + t_syrk
         );
     }

@@ -206,6 +206,9 @@ jobs:
           "$RUNNER_TEMP/elan-init" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
+      - name: Translator identity controls
+        run: python3 proof/translator-identity-controls.py
+
       - name: Aeneas and Charon (pinned, stripped digests)
         run: proof/bootstrap.sh --step-timeout 3000
 

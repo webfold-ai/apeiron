@@ -1,7 +1,7 @@
 //! Fold-transfer refit steps over the 128-block Hadamard basis.
 //!
 //! Ports the continuous steps of the frozen `fold_transfer.py` (`spec/fold_transfer.py:426-490`) and
-//! their transforms: `J` (434), `compose` (438), `fwht128` (441), `had_gram` (449), `c_step` (453),
+//! their transforms: `J` (434), `compose` (438), `fwht128` (441), `had_syrk` (449), `c_step` (453),
 //! `r_step` (463), `d_step` (478), with the `run_variant` forward model (886)
 //! `recon(d) = compose(fwht128(S_rot ⊙ d), r, c)`. `W`, `Ws` are `O × n` row-major, `n = G·128`;
 //! `S` is a sign matrix, `r` an `O × G` per-group scale, `c` a length-`n` column scale, `Hl` an
@@ -11,7 +11,7 @@
 //! - `objective(Ws, Wp, Hl) = tr((Ws−Wp)·Hl·(Ws−Wp)ᵀ)`.
 //! - `c_step`: `A·c = b`, `A[i,j] = Hl[i,j]·(Shᵀ diag(g) Sh)[i,j]`, `Sh = S⊙r_rep`,
 //!   `b[i] = Σ_o (Ws·Hl)[o,i]·Sh[o,i]·g[o]`; `r_step`: one `G × G` system per out row.
-//! - `d_step`: `H_rot = had_gram(Hl ⊙ c cᵀ)`, `G_rot = fwht128((Ws·Hl) ⊙ c)`,
+//! - `d_step`: `H_rot = had_syrk(Hl ⊙ c cᵀ)`, `G_rot = fwht128((Ws·Hl) ⊙ c)`,
 //!   `A[i,j] = H_rot[i,j]·(Bᵀ diag(g) B)[i,j]` with `B = S_rot⊙r_rep`.
 //! # The `Q32.32` carrier and the pool
 //! Every operand, intermediate and result is a `Q32.32` `i64` word (`v/2³²` is the real). Every
@@ -402,7 +402,7 @@ fn solve_with_ridge_floor(
 ///
 /// # Complexity
 /// Temporal: `O(x.len())` — `448` add/sub plus `128` rounded multiplies per 128-chunk. One
-/// `had_gram` pass at production `n = 4864` is `n²/128 ≈ 1.8·10^5` chunks × `576` word ops ≈
+/// `had_syrk` pass at production `n = 4864` is `n²/128 ≈ 1.8·10^5` chunks × `576` word ops ≈
 /// `1.1·10^8` word ops per call. Spatial: `O(1)` in place.
 pub fn fwht_words(x: &mut [i64]) -> Result<(), StepsError> {
     if !x.len().is_multiple_of(GROUP) {
@@ -419,7 +419,7 @@ fn map_hadamard(_: HadamardError) -> StepsError {
 /// # Complexity
 /// Transpose of a row-major `cols × rows` matrix into `rows × cols`, serially:
 /// `rows·cols` copies per call; an `n × n` transpose at production `n = 4864` is `2.4·10^7`
-/// copies, two calls per [`had_gram`]. Spatial: `rows·cols` words.
+/// copies, two calls per [`had_syrk`]. Spatial: `rows·cols` words.
 ///
 /// The two arguments name the *output* shape (`t[r·cols + c] = m[c·rows + r]`); a square call is
 /// its own inverse, a rectangular one needs the source's shape swapped.
@@ -441,7 +441,7 @@ fn transpose_grid(m: &[i64], rows: usize, cols: usize) -> Vec<i64> {
 /// # Complexity
 /// Temporal: `O(n²·log 128)` — `7` stages over each of the `n²/128` row-blocks and column-blocks,
 /// pooled. Spatial: `O(n²)` words per copy and transpose.
-fn had_gram_grid(h: &[i64], n: usize) -> Result<Vec<i64>, StepsError> {
+fn had_syrk_grid(h: &[i64], n: usize) -> Result<Vec<i64>, StepsError> {
     let mut t = h.to_vec();
     fwht_words(&mut t)?;
     let mut u = transpose_grid(&t, n, n);
@@ -449,18 +449,18 @@ fn had_gram_grid(h: &[i64], n: usize) -> Result<Vec<i64>, StepsError> {
     Ok(transpose_grid(&u, n, n))
 }
 
-/// The `f64` face of [`had_gram_grid`] is gone: the metric transform takes and returns words.
+/// The `f64` face of [`had_syrk_grid`] is gone: the metric transform takes and returns words.
 ///
 /// # Errors
 /// [`StepsError::ShapeMismatch`] on a length, a non-multiple `n` or a transform refusal.
 ///
 /// # Complexity
 /// Temporal: `O(n²·log 128)`; spatial `O(n²)` words.
-pub fn had_gram(h: &[i64], n: usize) -> Result<Vec<i64>, StepsError> {
+pub fn had_syrk(h: &[i64], n: usize) -> Result<Vec<i64>, StepsError> {
     if n == 0 || !n.is_multiple_of(GROUP) || h.len() != n * n {
         return Err(StepsError::ShapeMismatch);
     }
-    had_gram_grid(h, n)
+    had_syrk_grid(h, n)
 }
 
 /// # Complexity
@@ -880,7 +880,7 @@ pub fn r_step_wshl(
 
 /// The `d_step`: the exact Hadamard-domain column-scale minimizer, holding `S_rot`, `r` and `c`.
 /// Solves `A·d = b` with `B = S_rot⊙r_rep`, `B_g = B⊙g_row`, `G_rot = fwht128((Ws·Hl)⊙c)`,
-/// `H_rot = had_gram(Hl⊙c cᵀ)`, `A[i,j] = H_rot[i,j]·Σ_o B[o,i]·B_g[o,j]` and
+/// `H_rot = had_syrk(Hl⊙c cᵀ)`, `A[i,j] = H_rot[i,j]·Σ_o B[o,i]·B_g[o,j]` and
 /// `b[i] = Σ_o B_g[o,i]·G_rot[o,i]`, adding the ridge `1e-12·max(mean(diag(A)), 1e-12)`.
 ///
 /// The forward model is `recon(d) = compose(fwht128(S_rot⊙d), r, c)` (`spec/fold_transfer.py:886`).
@@ -956,10 +956,10 @@ pub fn d_step_wshl(
     if g_row.is_some_and(|gr| gr.len() != o) {
         return Err(StepsError::ShapeMismatch);
     }
-    // G_rot = fwht128((Ws·Hl) ⊙ c) and H_rot = had_gram(Hl ⊙ c cᵀ), both on the grid.
+    // G_rot = fwht128((Ws·Hl) ⊙ c) and H_rot = had_syrk(Hl ⊙ c cᵀ), both on the grid.
     let mut g_rot = col_scale(wshl, c, n)?;
     fwht_words(&mut g_rot)?;
-    let h_rot = had_gram_grid(&metric_scale(hl, c, n)?, n)?;
+    let h_rot = had_syrk_grid(&metric_scale(hl, c, n)?, n)?;
     // B = S_rot⊙r_rep on the grid, then the exact `2⁻ᵏ` panel shift.
     let mut b_scaled = group_scale(s_rot, r, o, n, g)?;
     let k = panel_shift_words(max_mag(&b_scaled));

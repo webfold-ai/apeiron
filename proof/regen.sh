@@ -105,9 +105,29 @@ if [ -z "$PINNED_TRANSLATOR_SHA256" ]; then
 fi
 SELECTED_TRANSLATOR_SHA256=$(sha256sum "$AENEAS" | cut -d' ' -f1)
 CANON_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_CANON_SHA256=//p' "$PROOF_DIR/patches/PINS")
-if [ "$SELECTED_TRANSLATOR_SHA256" != "$PINNED_TRANSLATOR_SHA256" ] && [ "$SELECTED_TRANSLATOR_SHA256" != "$CANON_TRANSLATOR_SHA256" ]; then
-    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256 or canonical $CANON_TRANSLATOR_SHA256 (AENEAS_HOME=$AENEAS_HOME)" >&2
-    echo "tool-identity: a rebuild that does not reproduce the pinned translator has not reproduced the translator; set AENEAS_HOME to the pinned install, or repin deliberately in proof/patches/PINS" >&2
+# The identity table binds each accepted translator digest to the OCaml stdlib path it was built
+# at, so a build at another root is a different identity and needs its own reviewed entry. The
+# check accepts the two pins and every recorded entry; it never accepts an unrecorded digest.
+# shellcheck source=translator-identity.sh
+. "$PROOF_DIR/translator-identity.sh"
+IDENTITY_TABLE=$(sed -n 's/^AENEAS_TRANSLATOR_IDENTITIES="\(.*\)"$/\1/p' "$PROOF_DIR/patches/PINS")
+translator_ok=1
+if [ "$SELECTED_TRANSLATOR_SHA256" = "$PINNED_TRANSLATOR_SHA256" ] || [ "$SELECTED_TRANSLATOR_SHA256" = "$CANON_TRANSLATOR_SHA256" ]; then
+    translator_ok=0
+else
+    contains_rc=0
+    translator_identity_contains "$IDENTITY_TABLE" "$SELECTED_TRANSLATOR_SHA256" || contains_rc=$?
+    if [ "$contains_rc" -eq 2 ]; then
+        echo "tool-identity: FAIL the aeneas identity table in proof/patches/PINS is malformed" >&2
+        exit 1
+    fi
+    if [ "$contains_rc" -eq 0 ]; then
+        translator_ok=0
+    fi
+fi
+if [ "$translator_ok" -ne 0 ]; then
+    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256 or canonical $CANON_TRANSLATOR_SHA256 or a recorded identity (AENEAS_HOME=$AENEAS_HOME)" >&2
+    echo "tool-identity: a rebuild that does not reproduce a pinned translator has not reproduced the translator; set AENEAS_HOME to the pinned install, or repin deliberately in proof/patches/PINS" >&2
     exit 1
 fi
 echo "tool-identity: OK translator $SELECTED_TRANSLATOR_SHA256 == pinned"
@@ -190,7 +210,7 @@ $REPO_DIR/src/map/hashtrinity/tregex.rs
 $REPO_DIR/src/map/hashtrinity/par.rs
 $REPO_DIR/src/map/hashtrinity/face.rs
 $REPO_DIR/src/map/hashtrinity/crypto.rs
-$REPO_DIR/src/learn/gram.rs
+$REPO_DIR/src/learn/syrk_i8.rs
 $REPO_DIR/src/learn/sigma_delta.rs
 $REPO_DIR/src/learn/onebit_bits.rs
 $REPO_DIR/src/learn/grad/dense.rs
@@ -478,7 +498,7 @@ run_extract() {
         --start-from crate::coord_port::word_identity_nodes_iter \
         --start-from crate::coord_port::word_identity_nodes_into_iter \
         --start-from crate::fit_port::word_fit_steps_fwht_words \
-        --start-from crate::fit_port::word_fit_steps_had_gram \
+        --start-from crate::fit_port::word_fit_steps_had_syrk \
         --start-from crate::fit_port::word_fit_steps_compose \
         --start-from crate::fit_port::word_fit_gptq_e8_carrier_feedback_u \
         --start-from crate::fit_port::word_fit_icm_codebook \
@@ -650,7 +670,7 @@ run_extract() {
         --start-from crate::word_count_offsets \
         --start-from crate::word_count_slot \
         --start-from crate::word_count_aggregate \
-        --start-from crate::word_gram_fold_i8 \
+        --start-from crate::word_syrk_i8_fold \
         --start-from crate::word_sd_binary_block \
         --start-from crate::word_onebit_total_bits \
         --start-from crate::word_onebit_bits_sign \
@@ -694,8 +714,8 @@ run_extract() {
         --start-from crate::solve_port::word_solve_q32_round_f16 \
         --start-from crate::grad_solve_port::word_learn_gguf_write_header \
         --start-from crate::grad_solve_port::word_learn_gguf_write_file \
-        --start-from crate::grad_solve_port::word_learn_gram_accumulator_clear \
-        --start-from crate::grad_solve_port::word_learn_gram_accumulate \
+        --start-from crate::grad_solve_port::word_learn_syrk_i8_accumulator_clear \
+        --start-from crate::grad_solve_port::word_learn_syrk_i8_accumulate \
         --start-from crate::grad_solve_port::word_onebit_qwen25_05b_nb \
         --start-from crate::grad_solve_port::word_solve_q32_div_rne_pos \
         --start-from crate::grad_solve_port::word_solve_q32_spd_to_q32 \
@@ -764,15 +784,15 @@ run_extract() {
         --start-from crate::fold_port::word_fit_lowrank_corrector \
         --start-from crate::fold_port::word_fit_eigen_parts \
         --start-from crate::fold_port::word_fit_eigh \
-        --start-from crate::fold_port::word_fit_eigen_gram \
+        --start-from crate::fold_port::word_fit_eigen_syrk \
         --start-from crate::fold_port::word_fit_lowrank_corrector_exact \
         --start-from crate::fold_port::word_fit_quant_r_hier \
         --start-from crate::fold_port::word_fit_quant_c_u8 \
         --start-from crate::fold_port::word_fit_f16r \
         --start-from crate::fold_port::word_fit_r_level \
         --start-from crate::fold_port::word_fit_r_hier_reconstruct \
-        --start-from crate::fold_port::word_fit_gram_scale \
-        --start-from crate::fold_port::word_stats_basis_damped_gram \
+        --start-from crate::fold_port::word_fit_syrk_scale \
+        --start-from crate::fold_port::word_stats_basis_damped_syrk \
         --start-from crate::fold_port::word_stats_basis_identity_basis \
         --start-from crate::fold_port::word_stats_basis_hadamard_basis \
         --start-from crate::fold_port::word_stats_basis_row_energies \

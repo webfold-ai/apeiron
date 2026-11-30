@@ -111,7 +111,7 @@ fn fit_cfg(base: &DriverCfg, n: usize) -> FoldFitConfig {
 fn fold_one(ws: &[i64], h: &[f64], o: usize, n: usize, base: &DriverCfg) -> (Vec<i64>, u64, u64) {
     let hw: Vec<i64> = h
         .iter()
-        .map(|&v| to_grid(v, GRID_BOUND).expect("gram word on grid"))
+        .map(|&v| to_grid(v, GRID_BOUND).expect("syrk word on grid"))
         .collect();
     let f = fold_fit(ws, &hw, o, n, None, &fit_cfg(base, n)).expect("one-shot fold_fit");
     (
@@ -168,7 +168,7 @@ enum Stage {
 
 impl Stage {
     /// The stage's mean activation Gram.
-    fn gram(self, g: &LayerSyrk) -> &[f64] {
+    fn syrk(self, g: &LayerSyrk) -> &[f64] {
         match self {
             Stage::Qkv => &g.qkv,
             Stage::O => &g.o,
@@ -354,7 +354,7 @@ fn gen_syrks(
         cfg.n_embd,
         cfg.n_ff,
     ];
-    let mut grams = SyrkAcc::new(&gcfg).expect("grams");
+    let mut syrks = SyrkAcc::new(&gcfg).expect("syrks");
     let mut moments = Moments::default();
     let t = Instant::now();
     for (i, chunk) in cal.iter().enumerate() {
@@ -362,10 +362,10 @@ fn gen_syrks(
         let (_, rows) = engine
             .prefill_tap_cols(&mut st, chunk, KernelMode::Q8Act, true)
             .expect("tapped prefill");
-        grams.accumulate_tap(&rows[..only]).expect("tap accumulate");
+        syrks.accumulate_tap(&rows[..only]).expect("tap accumulate");
         moments.add(&rows[0], widths);
         eprintln!(
-            "[gen] gram chunk {}/{}: {:.2}s",
+            "[gen] syrk chunk {}/{}: {:.2}s",
             i + 1,
             cal.len(),
             t.elapsed().as_secs_f64()
@@ -373,7 +373,7 @@ fn gen_syrks(
     }
     let wall = t.elapsed().as_secs_f64();
     (
-        grams.finish(Normalisation::Mean).expect("finish"),
+        syrks.finish(Normalisation::Mean).expect("finish"),
         moments,
         wall,
     )
@@ -730,7 +730,7 @@ fn probe(
     let t_fits = 4.0 * 7.19 + 2.0 * 34.0 + 87.5;
     let _ = (base, t_syrk4);
     eprintln!(
-        "[gen] probe: gram {:.2}s/chunk; held-out 2 chunks {t_2:.2}s, 4 chunks {t_4:.2}s          ({t_eval_chunk:.2}s/chunk, KL2 {:.4e}, top1 {:.4}); quad q {t_q:.2}s, quad down {t_d:.2}s; \
+        "[gen] probe: syrk {:.2}s/chunk; held-out 2 chunks {t_2:.2}s, 4 chunks {t_4:.2}s          ({t_eval_chunk:.2}s/chunk, KL2 {:.4e}, top1 {:.4}); quad q {t_q:.2}s, quad down {t_d:.2}s; \
          rss {:.2} GB, wall {:.1}s",
         t_syrk2 / 2.0,
         from_grid(h2.kl),
@@ -739,12 +739,12 @@ fn probe(
         t_all.elapsed().as_secs_f64()
     );
     for n in [2_usize, 4, 8] {
-        let grams = f64::from(u32::try_from(n).expect("n")) * t_syrk2 / 2.0;
+        let syrks = f64::from(u32::try_from(n).expect("n")) * t_syrk2 / 2.0;
         let evals = 7.0 * f64::from(u32::try_from(n + N_HO).expect("n")) * t_eval_chunk;
         let sides = 7.0 * (t_write + t_open + t_read) + 4.0 * (t_q + t_d);
-        let total = grams + t_fits + evals + sides;
+        let total = syrks + t_fits + evals + sides;
         eprintln!(
-            "[gen] T({n}) = grams {grams:.0} + fits {t_fits:.0} + 7·({n}+4)·{t_eval_chunk:.2} = \
+            "[gen] T({n}) = syrks {syrks:.0} + fits {t_fits:.0} + 7·({n}+4)·{t_eval_chunk:.2} = \
              {evals:.0} + student write/read {sides:.0} -> {total:.0}s"
         );
     }
@@ -801,7 +801,7 @@ fn gen_qwen05b() {
     let (g_cal, moments, t_gcal) = gen_syrks(&engine, &config, &cal[..n_cal], 1);
     let (g_ho, _, t_gho) = gen_syrks(&engine, &config, &ho, 1);
     eprintln!(
-        "[gen] grams: cal {t_gcal:.2}s, held-out {t_gho:.2}s, rss {:.2} GB",
+        "[gen] syrks: cal {t_gcal:.2}s, held-out {t_gho:.2}s, rss {:.2} GB",
         rss_gb()
     );
     let g_cal0 = &g_cal[0];
@@ -828,13 +828,13 @@ fn gen_qwen05b() {
             continue;
         }
         let tf = Instant::now();
-        let gram = t.stage.gram(g_cal0);
+        let syrk = t.stage.syrk(g_cal0);
         let (lambda, shrunk) = if lw {
-            lw_shrunk(gram, t.n, tokens, t.stage.moments(&moments))
+            lw_shrunk(syrk, t.n, tokens, t.stage.moments(&moments))
         } else {
             (0.0, Vec::new())
         };
-        let fit_syrk: &[f64] = if lw { &shrunk } else { gram };
+        let fit_syrk: &[f64] = if lw { &shrunk } else { syrk };
         let ws = tensor(&tw.layers[0], t.name).to_vec();
         let tag = format!("{arm}-n{n_cal}-l0-{}", t.name);
         let (wp, bits, hit) =
@@ -873,8 +873,8 @@ fn gen_qwen05b() {
         let rb = Weights::from_engine(&se).expect("student weights").0;
         let e = err_words(tensor(&rb.layers[0], t.name), &w);
         tw = with_tensor(rb, t.name, &w);
-        let jin = quad(t.stage.gram(g_cal0), &e, t.o, t.n);
-        let jout = quad(t.stage.gram(g_ho0), &e, t.o, t.n);
+        let jin = quad(t.stage.syrk(g_cal0), &e, t.o, t.n);
+        let jout = quad(t.stage.syrk(g_ho0), &e, t.o, t.n);
         drop(e);
         drop(w);
         let eval_s = te.elapsed().as_secs_f64();
@@ -1204,7 +1204,7 @@ fn gen_fixture() {
     drop(ie);
 
     println!(
-        "gen fixture: gram {wall:.3}s; fitted q J_in {jin:.6e} J_out {jout:.6e} ratio {:.6}; \
+        "gen fixture: syrk {wall:.3}s; fitted q J_in {jin:.6e} J_out {jout:.6e} ratio {:.6}; \
          identity J_in {jin0:.1} J_out {jout0:.1} KL {:.6} top1 {:.6}; fitted KL {:.6e}",
         jout / jin,
         from_grid(hi.kl),

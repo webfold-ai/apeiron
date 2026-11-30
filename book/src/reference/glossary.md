@@ -21,6 +21,7 @@ project coinage appears here only so that source comments can be read.
 | `Q8_0`, `Q4_K`, ... | ggml block quantisation formats | llama.cpp / ggml project |
 | carrier | the packed integer width (1, 2, 4 or 8 bit) of a weight | |
 | `Halve` | a ring where `2` is invertible | |
+| `syrk`, `syrk_i8`, `wsyrk` | symmetric rank-`k` update `G += XᵀX` (`wsyrk`: `G += W·XᵀX`); `syrk_i8` is the exact `i8` carrier. The identifiers name the operation; the prose keeps the standard name of the result, a Gram matrix | BLAS `syrk`/`herk` |
 | `Dyadic` | the rational `m / 2^e` | |
 | extraction | translation of Rust to Lean by Charon and Aeneas | Ho and Protzenko (2022), Aeneas; Ho et al. (2024), Charon |
 | refinement | a proved relation between the extracted body and a canonical definition | |

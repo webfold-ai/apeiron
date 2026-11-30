@@ -27,10 +27,10 @@ The workload's operator becomes a **Gram** — a second-order, order-free,
 shard-mergeable statistic of the design matrix. Nothing per-token, per-frame or
 per-pixel survives; what survives is `G = XᵀX`.
 
-- Primitive: `apeiron::learn::gram::gram_fold_i8` — `src/learn/gram.rs:123`
+- Primitive: `apeiron::learn::syrk_i8::syrk_fold` — `src/learn/syrk_i8.rs:123`
   (exact `i64` accumulation, no float rounding, order-free).
 - Worked: `examples/mlperf_gpu_h2h.rs:1662`
-  (`let g_i64 = gram_fold_i8(vec![0i64; d_feat * d_feat], &h2_i8, n_train, d_feat)`).
+  (`let g_i64 = syrk_fold(vec![0i64; d_feat * d_feat], &h2_i8, n_train, d_feat)`).
 - The same shape is used by the routing decider in `peregrine-ng`
   (`src/serve/decider.rs`, step 2 of its own header at `:13-16`) and by the
   atlas's own suites.
@@ -133,7 +133,7 @@ contract, its own attention, its own decoder — for a task the Gram already
 affords: node classification on a pixel/superpixel affinity graph.
 
 **The same operator is already proven.** `examples/mlperf_gpu_h2h.rs:1587-1592`
-runs the R-GAT spectral graph coupling with the same `gram_fold_i8` /
+runs the R-GAT spectral graph coupling with the same `syrk_fold` /
 `top_eigh` / `chol_solve` triple, on a 2,048-node graph with 8 classes.
 
 **The repair.** A point or box prompt is literally a one-shot anchored shard

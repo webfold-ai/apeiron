@@ -544,7 +544,7 @@ populated, `target/aeneas-sysroot/nightly-2026-08-18` built), 32 threads, each p
 
 | phase | wall (s) | exit |
 | --- | ---: | ---: |
-| Charon `cargo --preset aeneas` (511 `--start-from` roots), warm `target/apeiron-extract` | 6.9 | 0 |
+| Charon `cargo --preset aeneas` (511 `--start-from` roots at that measurement; the script has 508 now, after `7531c28d` removed three roots), warm `target/apeiron-extract` | 6.9 | 0 |
 | Aeneas `-backend lean` on the 250 MB `.llbc` | 510 (peak RSS 13.7 GB) | 0 |
 | audit + `diff -u` | < 1 | 0 |
 | full `--check`, run 1 | 537.2 | 1 |
@@ -619,6 +619,55 @@ profile carries no debug sections): a build at `ti-rootB` equals the `aeneas-bui
 A rebuild from the same pinned bases with the current patch (`patches/aeneas-array-repeat.patch`,
 `cd src && dune build -j 16`, ≈42 s from an empty `_build`) plus the strip reproduces the pinned
 translator at any build root; without the strip it reproduces only at the root that built it.
+
+### The OCaml root is part of the identity
+
+The path independence above is about the **build root** (the `dune` `_build` directory): three
+build roots at different paths strip to one digest. The **OCaml root** is a separate input and it
+is *not* removed by the strip. The OCaml compiler bakes the absolute path of its standard library
+into the product twice: once as the runtime's `CAML_LIBRARY_DIR` (a C string constant in
+`libasmrun.a`, linked into every native binary) and once as `Config.standard_library` in the stdlib
+(`stdlib/config.ml`, compiled into `config.cmx`). Both are `.rodata` strings, not debug info, so
+`strip -R .note.gnu.build-id` leaves them in place. The same sources and the same closure built
+against an OCaml switch at another root therefore produce a different stripped digest, and the
+canonical identity `AENEAS_TRANSLATOR_CANON_SHA256` (`93c997dd…`) belongs to the switch at
+`/tmp/apeiron-opam`.
+
+`proof/patches/PINS` records that binding in `AENEAS_TRANSLATOR_IDENTITIES`, one entry per accepted
+translator as `<sha256>:<ocaml stdlib path>`:
+
+| digest | OCaml stdlib path | origin |
+| --- | --- | --- |
+| `93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce` | `/tmp/apeiron-opam/default/lib/ocaml` | the canonical build |
+
+`proof/translator-identity.sh` holds the lookup, and `proof/bootstrap.sh` and `proof/regen.sh` use
+it. The rules are strict in the direction that matters:
+
+* a path with no recorded entry is **refused**; the refusal prints the measured digest and its path
+  as a *candidate for investigation*, and nothing appends to the table;
+* a digest that does not match the entry recorded for the path in use is **refused**;
+* one malformed entry refuses the whole table (no partial acceptance, no fallback to another
+  entry);
+* the same digest under a different path is a different identity, and the lookup does not answer
+  for one path with the entry of another.
+
+There is no override flag. `proof/translator-identity-controls.py` exercises those refusals against
+the shipped helper and the shipped table; the CI `proof` job runs it before the toolchain build.
+
+A build at a root that has no entry follows this order, cheapest check first:
+
+1. measure the stripped digest at that root and compare it with the canonical one. If they are
+   equal, the canonical identity is reproduced from that root and **no new entry is needed** — the
+   canonical entry stays the only one and CI trust is unchanged;
+2. if they differ, rebuild the OCaml closure with the embedded stdlib path mapped to the canonical
+   one (a deterministic path mapping of the compiler's own `config`), and compare again. A match
+   keeps one identity and no allowlist;
+3. if it still differs, a second entry is a **reviewed** change to `PINS` carrying the measured
+   digest, the stdlib path, the opam version and its binary digest, the closure file's digest, the
+   Aeneas and Charon commits, and the two patch digests. Where the canonical route cannot be run at
+   all (the canonical build needs `/tmp/apeiron-opam`), the cross-check is recorded as **unrun**
+   and the identity gate stays pending review; a locally measured digest is a candidate, not a
+   self-authenticating verification.
 
 ### Patched tool sources
 

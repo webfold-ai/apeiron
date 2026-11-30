@@ -39,9 +39,9 @@
 
 #![allow(clippy::all, clippy::pedantic, reason = "a measurement binary")]
 
-use apeiron::learn::gram::gram_fold_i8;
 use apeiron::learn::solve::chol::chol_solve;
 use apeiron::learn::solve::eig::top_eigh;
+use apeiron::learn::syrk_i8::syrk_fold;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs::File;
@@ -216,8 +216,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             x_i8.push(acts[r * d + j] as i8);
         }
     }
-    let g_i64 = gram_fold_i8(vec![0i64; d * d], &x_i8, train_rows, d)
-        .map_err(|e| format!("apeiron::gram_fold_i8 failed: {e:?}"))?;
+    let g_i64 = syrk_fold(vec![0i64; d * d], &x_i8, train_rows, d)
+        .map_err(|e| format!("apeiron::syrk_fold failed: {e:?}"))?;
     // The cross-moment X^T Y over the vocabulary subset: the one-hot of the teacher token.
     let mut r_i64 = vec![0i64; d * k];
     let mut covered = 0usize;
@@ -239,7 +239,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     println!(
-        "gram + cross-moment: {:.1} s, {covered}/{train_rows} rows inside the vocabulary subset",
+        "syrk + cross-moment: {:.1} s, {covered}/{train_rows} rows inside the vocabulary subset",
         t0.elapsed().as_secs_f64()
     );
 
@@ -344,13 +344,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             x_rest.extend_from_slice(&x_i8[row * d..(row + 1) * d]);
         }
-        let g_rest = gram_fold_i8(vec![0i64; d * d], &x_rest, train_rows - 1, d)
-            .map_err(|e| format!("apeiron::gram_fold_i8 failed: {e:?}"))?;
+        let g_rest = syrk_fold(vec![0i64; d * d], &x_rest, train_rows - 1, d)
+            .map_err(|e| format!("apeiron::syrk_fold failed: {e:?}"))?;
         let syrk_exact = g_rest == g2;
         revoked = Some((max_rev, syrk_exact, t3.elapsed().as_secs_f64() * 1000.0));
         println!(
             "revocation of row {victim}: |delta| max {max_rev:.3e} (was {max_err:.3e}), \
-             gram exact {syrk_exact}, {:.1} ms",
+             syrk exact {syrk_exact}, {:.1} ms",
             t3.elapsed().as_secs_f64() * 1000.0
         );
     }

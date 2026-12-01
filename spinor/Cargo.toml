@@ -1,0 +1,10 @@
+[package]
+name = "apeiron-spinor"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "Apache-2.0"
+description = "Scoped joint complex spinor register, using Apeiron's executing Cell and register sources"
+
+# A CPU-only build lane, not a second algebra. See src/lib.rs for source identity.
+[dependencies]

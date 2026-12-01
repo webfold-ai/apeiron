@@ -130,7 +130,7 @@ fn phase_entanglement_and_chronological_dense_parity() {
         .flatten()
         .map(|z| z.0 * z.0 + z.1 * z.1)
         .sum();
-    assert!(purity < 0.99 && purity >= 0.5 - 1e-13, "purity {purity}");
+    assert!((0.5 - 1e-13..0.99).contains(&purity), "purity {purity}");
     let phase = x.map(|z| amplitude(-z.b.0, z.a.0));
     let z = Circuit::read_z(&y);
     let phase_z = Circuit::read_z(&circuit.evolve(&phase));
@@ -141,9 +141,9 @@ fn phase_entanglement_and_chronological_dense_parity() {
     let no_phase_z = Circuit::read_z(&circuit.evolve(&without_phase));
     assert!(z.iter().zip(no_phase_z).any(|(a, b)| (a - b).abs() > 1e-3));
     // Dense objective checks the per-wire Z logits, not just final-state norm.
-    for q in 0..WIRES {
+    for (q, &observed) in z.iter().enumerate() {
         let w = std::array::from_fn(|i| f64::from(i == q));
-        close(z[q], objective(&x, &theta, &w), 2e-14);
+        close(observed, objective(&x, &theta, &w), 2e-14);
     }
 }
 

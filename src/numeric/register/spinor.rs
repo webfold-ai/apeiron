@@ -60,26 +60,127 @@ fn inner_re(z: Amplitude, w: Amplitude) -> f64 {
     z.a.0 * w.a.0 + z.b.0 * w.b.0
 }
 
-/// Reject zero, overflowed or nonfinite norm instead of silently choosing a basis state.
-/// O(DIM) time, O(DIM) output, with DIM=32 complex amplitudes.
-pub fn normalize(input: &State) -> Result<(State, f64), &'static str> {
-    let norm = input.iter().map(|&z| norm_sq(z)).sum::<f64>().sqrt();
-    if !norm.is_finite() || norm <= 1e-150 {
-        return Err("nonfinite or zero spinor norm");
-    }
-    Ok((input.map(|z| scale(z, 1.0 / norm)), norm))
+/// A factored norm: the product need not be representable as one f64.
+/// Constructed only by `normalize`; use it with that call's unit state.
+#[derive(Debug, Clone, Copy)]
+pub struct Normalization {
+    max_component: f64,
+    scaled_norm: f64,
 }
 
-/// VJP of complex normalization under the real Euclidean inner product.
-/// O(DIM) time and output space; `unit` is the output of `normalize`, `norm` its second return.
-#[must_use]
-pub fn normalize_vjp(unit: &State, norm: f64, grad: &State) -> State {
+/// Scale before squaring. Every finite nonzero input has a representable direction,
+/// even when its scalar norm overflows or its squared components underflow.
+/// O(DIM) time/output space, with DIM=32 complex amplitudes. Only zero/nonfinite inputs fail.
+pub fn normalize(input: &State) -> Result<(State, Normalization), &'static str> {
+    if input
+        .iter()
+        .any(|z| !z.a.0.is_finite() || !z.b.0.is_finite())
+    {
+        return Err("nonfinite spinor component");
+    }
+    let max_component = input
+        .iter()
+        .map(|z| z.a.0.abs().max(z.b.0.abs()))
+        .fold(0.0, f64::max);
+    if max_component == 0.0 {
+        return Err("zero spinor norm");
+    }
+    let scaled = input.map(|z| amplitude(z.a.0 / max_component, z.b.0 / max_component));
+    let scaled_norm = scaled.iter().map(|&z| norm_sq(z)).sum::<f64>().sqrt();
+    Ok((
+        scaled.map(|z| amplitude(z.a.0 / scaled_norm, z.b.0 / scaled_norm)),
+        Normalization {
+            max_component,
+            scaled_norm,
+        },
+    ))
+}
+
+// O(1): exact power-of-two separation, including subnormals, without an overflowing reciprocal.
+fn fraction_exponent(value: f64) -> (f64, i32) {
+    let (value, correction) = if value.abs() < f64::MIN_POSITIVE {
+        (value * 18_014_398_509_481_984.0, 54)
+    } else {
+        (value, 0)
+    };
+    let bits = value.to_bits();
+    let exponent = i32::try_from((bits >> 52) & 0x7ff).expect("11-bit exponent");
+    let fraction = f64::from_bits((bits & 0x800f_ffff_ffff_ffff) | (1022_u64 << 52));
+    (fraction, exponent - 1022 - correction)
+}
+
+fn power_of_two(exponent: i32) -> f64 {
+    f64::from_bits(u64::try_from(exponent + 1023).expect("normal exponent") << 52)
+}
+
+// O(1): the mantissa here is bounded by two. Round into subnormals only at the final multiply.
+fn compose_scaled(mantissa: f64, exponent: i32) -> f64 {
+    if exponent > 1023 {
+        if exponent > 2046 {
+            return f64::INFINITY.copysign(mantissa);
+        }
+        (mantissa * power_of_two(exponent - 1023)) * power_of_two(1023)
+    } else if exponent < -1022 {
+        if exponent < -1076 {
+            return 0.0_f64.copysign(mantissa);
+        }
+        (mantissa * power_of_two(exponent + 1074)) * f64::from_bits(1)
+    } else {
+        mantissa * power_of_two(exponent)
+    }
+}
+
+/// Real-Euclidean VJP. `unit` and `norm` must come from the same `normalize` call.
+/// O(DIM) time/output space. Finite cotangents are scaled before the radial dot product;
+/// an unrepresentable f64 derivative is an explicit error, not NaN from 0*infinity.
+pub fn normalize_vjp(
+    unit: &State,
+    norm: Normalization,
+    grad: &State,
+) -> Result<State, &'static str> {
+    if unit
+        .iter()
+        .chain(grad)
+        .any(|z| !z.a.0.is_finite() || !z.b.0.is_finite())
+    {
+        return Err("nonfinite normalization VJP input");
+    }
+    let grad_scale = grad
+        .iter()
+        .map(|z| z.a.0.abs().max(z.b.0.abs()))
+        .fold(0.0, f64::max);
+    if grad_scale == 0.0 {
+        return Ok([amplitude(0.0, 0.0); DIM]);
+    }
+    let g = grad.map(|z| amplitude(z.a.0 / grad_scale, z.b.0 / grad_scale));
     let radial = unit
         .iter()
-        .zip(grad)
+        .zip(&g)
         .map(|(&z, &g)| inner_re(z, g))
         .sum::<f64>();
-    std::array::from_fn(|i| scale(grad[i].add(scale(unit[i], -radial)), 1.0 / norm))
+    let (gm, ge) = fraction_exponent(grad_scale);
+    let (nm, ne) = fraction_exponent(norm.max_component);
+    let factor = gm / nm / norm.scaled_norm;
+    let component = |value: f64| {
+        if value == 0.0 {
+            return value;
+        }
+        let (fraction, exponent) = fraction_exponent(value);
+        compose_scaled(fraction * factor, exponent + ge - ne)
+    };
+    let output = std::array::from_fn(|i| {
+        amplitude(
+            component(g[i].a.0 - unit[i].a.0 * radial),
+            component(g[i].b.0 - unit[i].b.0 * radial),
+        )
+    });
+    if output
+        .iter()
+        .any(|z| !z.a.0.is_finite() || !z.b.0.is_finite())
+    {
+        return Err("normalization VJP exceeds finite f64");
+    }
+    Ok(output)
 }
 
 #[derive(Debug, Clone, Copy)]

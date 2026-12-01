@@ -203,7 +203,7 @@ fn amplitude_normalization_gradient_and_rejections() {
     let theta = angles();
     let w = [0.2, 0.1, -0.3, 0.6, 0.4];
     let (_, grad) = Circuit::new(theta).unwrap().vjp(&x, &w);
-    let grad = normalize_vjp(&x, n, &grad);
+    let grad = normalize_vjp(&x, n, &grad).unwrap();
     let eps = 1e-6;
     for i in 0..DIM {
         for im in [false, true] {
@@ -251,4 +251,68 @@ fn entangles_initially_separable_state() {
         .sum();
     assert!(purity < 0.99, "purity {purity}");
     close(y.iter().map(|&z| norm_sq(z)).sum(), 1.0, 2e-14);
+}
+
+#[test]
+fn normalizes_small_finite_nonzero_components() {
+    let mut raw = [amplitude(0.0, 0.0); DIM];
+    raw[0] = amplitude(3e-200, 0.0);
+    raw[1] = amplitude(0.0, 4e-200);
+    let (unit, _) = normalize(&raw).expect("finite nonzero input has a direction");
+    close(unit[0].a.0, 0.6, 2e-15);
+    close(unit[1].b.0, 0.8, 2e-15);
+}
+
+#[test]
+fn normalizes_large_finite_nonzero_components() {
+    let mut raw = [amplitude(0.0, 0.0); DIM];
+    raw[0] = amplitude(3e200, 0.0);
+    raw[1] = amplitude(0.0, 4e200);
+    let (unit, _) = normalize(&raw).expect("squared-norm overflow must not erase a direction");
+    close(unit[0].a.0, 0.6, 2e-15);
+    close(unit[1].b.0, 0.8, 2e-15);
+}
+
+#[test]
+fn normalizes_when_euclidean_norm_is_not_representable() {
+    let raw = [amplitude(f64::MAX, f64::MAX); DIM];
+    let (unit, _) = normalize(&raw).expect("finite direction despite unrepresentable scalar norm");
+    for z in unit {
+        close(z.a.0, 0.125, 2e-15);
+        close(z.b.0, 0.125, 2e-15);
+    }
+    let mut raw = [amplitude(0.0, 0.0); DIM];
+    raw[7] = amplitude(f64::from_bits(1), 0.0);
+    let (unit, _) = normalize(&raw).expect("the smallest subnormal is nonzero");
+    assert_eq!(unit[7].a.0, 1.0);
+    assert_eq!(unit.iter().map(|&z| norm_sq(z)).sum::<f64>(), 1.0);
+}
+
+#[test]
+fn normalization_vjp_extremes_have_an_explicit_float_domain() {
+    let raw = [amplitude(f64::MAX, f64::MAX); DIM];
+    let (unit, norm) = normalize(&raw).unwrap();
+    let mut grad = [amplitude(0.0, 0.0); DIM];
+    grad[0] = amplitude(f64::MAX, 0.0);
+    let result = normalize_vjp(&unit, norm, &grad).unwrap();
+    for (i, z) in result.iter().enumerate() {
+        close(
+            z.a.0,
+            if i == 0 {
+                0.123_046_875
+            } else {
+                -0.001_953_125
+            },
+            1e-15,
+        );
+        close(z.b.0, -0.001_953_125, 1e-15);
+    }
+    let mut raw = [amplitude(0.0, 0.0); DIM];
+    raw[7] = amplitude(f64::from_bits(1), 0.0);
+    let (unit, norm) = normalize(&raw).unwrap();
+    let radial = normalize_vjp(&unit, norm, &unit).unwrap();
+    assert!(radial.iter().all(|z| z.a.0 == 0.0 && z.b.0 == 0.0));
+    let mut orthogonal = [amplitude(0.0, 0.0); DIM];
+    orthogonal[0] = amplitude(1.0, 0.0);
+    assert!(normalize_vjp(&unit, norm, &orthogonal).is_err());
 }

@@ -5,6 +5,10 @@
     dead_code,
     reason = "Source-shared algebra has operations outside this narrow CPU package"
 )]
+#[allow(
+    unfulfilled_lint_expectations,
+    reason = "The parent's public Cell::mul trait-name expectation is inactive in this private module"
+)]
 mod cell;
 #[path = "../../src/numeric/register.rs"]
 pub mod register;

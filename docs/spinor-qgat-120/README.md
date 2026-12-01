@@ -23,6 +23,16 @@ phase/state/Z parity (2e-14 tolerance), entanglement from a separable input, chr
 order, all 30 angle and 64 complex-input derivatives, plus normalization derivatives (2e-9
 absolute central-difference tolerance, step 1e-6). These are distinct from Item 119's integer fixture.
 
+Latest `receipts/native-final.log`: scoped fmt, Clippy `-D warnings` and all five tests pass at
+`985a4e9aeb077db76864b7390579c610cbba8ffd`, exit 0, 1.21 s / 143,700 KiB enclosing stage.
+The private embedding makes the parent's public-API `Cell::mul` lint expectation inactive;
+its annotation is scoped only to that private import, with no parent arithmetic change.
+Two test-only style lints are corrected. `tools/spinor-native-stage.sh` reproduces the scoped gate.
+
+`receipts/mutation-{red,restored-green}.log` and `mutation-provenance.txt` change the executing
+Rz half-angle signs in an isolated owned copy: parity fails (exit 101), exact original source
+hash is restored and the same test passes (exit 0). No change to a frozen fixture/control oracle.
+
 `receipts/default-package-failure.log` preserves the first raw exit 101: 19 GPU Kb/() errors
 prevented the default package gate from reaching these tests. This is a worker-observed failure
 on the working tree based on `1bca457`, not an independently reproduced clean-base test. No GPU
@@ -75,7 +85,13 @@ The old integer `RegisterRefinement` proves none of those floating-point/trainin
 The immutable native package is consumed by Webtrainer's `experiments/spinor-qgat` package.
 Its own native tests check every projection/value/angle parameter, segment logits/weights,
 end-to-end learning and bitwise checkpoint replay. One-CPU, same-budget single-seed PubMed fit:
-QGAT 704/1000 test correct, GATv2 702/1000; QGAT is over 3x slower, has 38,801 vs 12,015 parameters
-and worse validation/test cross-entropy. This is not evidence of an advantage or reproduction
-of the paper's tuned two-layer result. Full split/source/checkpoint provenance and commands
-are in the Webtrainer evidence directory.
+QGAT 704/1000 test correct, GATv2 702/1000; three identical-seed timing repeats on one CPU give
+mean training 4.787276 s [4.526701, 5.105752] versus 1.529542 s [1.513506, 1.541560]. These are
+one accuracy seed, not three. QGAT has 38,801 vs 12,015 parameters and worse validation/test CE.
+This is not evidence of an advantage or reproduction of the paper's tuned two-layer result.
+Full split/source/checkpoint provenance, raw per-arm timings and commands are in
+[Webtrainer's committed result](https://github.com/webfold-ai/webtrainer/blob/yokoszn/spinor-qgat-120/docs/research/spinor-qgat-120/README.md).
+
+Whole-tree PR checks still fail outside this scoped gate: untouched formatting diffs, GPU type
+errors, and proof bootstrap's translator-identity rejection before Lean. No workflow, unrelated
+GPU code, bootstrap identity, compiler/ABI/driver/GPU or unsafe-container claim is changed.

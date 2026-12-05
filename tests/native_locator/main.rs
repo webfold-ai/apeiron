@@ -1,3 +1,4 @@
+#![cfg(feature = "table")]
 //! W4-F0 locator tests: per-face residue indexing, the shared exact-identity path, coverage,
 //! refusal and the reserve-before-retain ordering.
 //!

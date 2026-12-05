@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_hyb_load.rs` — the per-layer, name-keyed linear loader on the `Qwen3.5-0.8B` proxy:
 //! an affine (`Gated DeltaNet`) layer's `attn_qkv`/`attn_gate`/`ssm_out` set and a gated-attention
 //! layer's doubled-`attn_q` set, each with its input's tap slot, and the `Weights::from_engine`

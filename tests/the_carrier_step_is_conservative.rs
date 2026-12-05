@@ -1,3 +1,4 @@
+#![cfg(feature = "experiments")]
 //! The carrier step is exact, checked and conservative.
 //!
 //! `conservative_density_step` and `diffusive_flux_half` are the nondimensional integer kernel

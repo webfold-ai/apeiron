@@ -16,6 +16,10 @@
 //! (`bf16·bf16 → f32`, `M16N16K16` cooperative matrix at subgroup scope), the NanoQuant
 //! reference's own chain (`HMMA.16816.F32.BF16`).
 
+#[allow(
+    unused_imports,
+    reason = "the glob is used by the gpu-feature bodies and unused in the default build"
+)]
 use super::super::*;
 
 /// Host wrapper: build and record the linear forward product. `x` is the device buffer of `n·i`

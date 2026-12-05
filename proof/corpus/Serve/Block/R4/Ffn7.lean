@@ -1,7 +1,7 @@
 /-
   `Serve/Block/R4/Ffn7.lean` — discharges the per-lane code hypothesis `hinner` that
   `Serve/Block/R4/Ffn6.lean` (and `Serve/Block/Ffn4.lean` before it) takes as a parameter, for the
-  lane `chart.quant_act_loop0_loop1` of `src/engine/chart/mod.rs:250`.
+  lane `chart.quant_act_grouped_loop0_loop1_loop0` of `src/engine/chart/mod.rs:250`.
 
   What is established:
   * `ffn7Code` is the `Ffn6` `hinner` left-hand side as a plain definition, at every
@@ -106,7 +106,7 @@ theorem ffn7_neg_val (x : Std.I128) (h : 0 ≤ x.val) :
   obtain ⟨z, hz, hzv⟩ := WP.spec_imp_exists (HNeg.hNeg.step (x := x) hne)
   exact ⟨z, hz, hzv⟩
 
-/-! ## §1 · The lane code computation `chart.quant_act_loop0_loop1`
+/-! ## §1 · The lane code computation `chart.quant_act_grouped_loop0_loop1_loop0.body`
 
 `ffn7Code` is the code `Ffn6`'s `hinner` asserts, as a definition at every scale and value;
 `ffn7_lane_code_eq` discharges it against the `Ffn3` per-lane reference. -/
@@ -135,7 +135,7 @@ def ffn7LaneTail (s : Std.U64) (value : Std.I64) (remainder quotient : Std.U64) 
              else ok 0#i8
   ok (b, i3)
 
-/-- The per-lane code computation `chart.quant_act_loop0_loop1` runs at one lane with value
+/-- The per-lane code computation `chart.quant_act_grouped_loop0_loop1_loop0.body` runs at one lane with value
 `value`: the `Ffn6` `hinner` left-hand side, as a definition. Temporal and spatial cost `O(1)` in
 words: one `unsigned_abs`, one `act_quot_rem`, and a fixed sequence of scalar operations. -/
 def ffn7Code (s : Std.U64) (pow2 : Bool) (shift : Std.U32) (mask : Std.U64)

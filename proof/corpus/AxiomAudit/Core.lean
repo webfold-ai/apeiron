@@ -50,7 +50,10 @@ import Nous.Model.EllipticAttention
 import Nous.Model.TrichotomyAttention
 import Substrate.Algebra.Neural.MirasCountLM
 import Substrate.Algebra.Neural.KneserNey
+import Substrate.Algebra.Neural.ModifiedKneserNey
 import Substrate.Algebra.Neural.CountLMFloor
+import Count.TokenKn
+import Count.CountState
 import Substrate.Algebra.Neural.AttentionSpinor
 import Substrate.Algebra.Neural.MLPrimitivesBridge
 import Substrate.Algebra.Neural.TrainingCollapse
@@ -195,6 +198,36 @@ elab "#audit " id:ident : command => do
     else
       throwError m!"'{c}' depends on axioms outside the closed cone " ++
         m!"(propext, Classical.choice, Quot.sound): {bad.toList}"
+
+open Lean Elab Command in
+/-- The boundaries an attention statement names in its own type: the `attn.KvState` record's
+    `map : Option (Arc KvMap)` field carries `alloc.sync.Arc`, and the `Arc` model names
+    `core.sync.atomic.Atomic` and its `Align8`; a statement about the loop bodies also names the
+    plane read `KvPlane::deref`, which the pinned translator rejects on the mapped arm. All four are
+    rows of `proof/boundary-axioms.txt`; they are type-level names, never proof terms. The append
+    path's `deref_mut` is a fifth row of that file and is deliberately not in the set: no audited
+    headline reaches it, and a statement that does must say so by adding it here. -/
+def auditKvStateAxioms : Lean.NameSet :=
+  auditClosedAxioms |>.insert `apeiron_word.alloc.sync.Arc
+    |>.insert `apeiron_word.core.sync.atomic.Atomic
+    |>.insert `apeiron_word.core.sync.atomic.private.Align8
+    |>.insert `apeiron_word.attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
+
+open Lean Elab Command in
+/-- `#audit_kvstate foo`: as `#audit`, but the cone may also contain the four state/plane
+    boundaries that every statement over `attn.KvState` / `attn.KvPlane` names through its type. No
+    proof rewrite can remove a type's constants; `sorryAx` and every axiom outside these four still
+    fail the build. -/
+elab "#audit_kvstate " id:ident : command => do
+  let cs ← liftCoreM <| realizeGlobalConstWithInfos id
+  for c in cs do
+    let axioms ← liftTermElabM <| Lean.collectAxioms c
+    let bad := axioms.filter (fun a => !auditKvStateAxioms.contains a)
+    if bad.isEmpty then
+      logInfo m!"'{c}' depends on axioms (KvState type boundaries included): {axioms.toList}"
+    else
+      throwError m!"'{c}' depends on axioms outside the closed cone plus the KvState boundaries: " ++
+        m!"{bad.toList}"
 
 -- The extracted word kernels refine the canonical algebra
 #audit sigma_value_eq
@@ -793,6 +826,62 @@ elab "#audit " id:ident : command => do
 #audit Sanguine.MirasCountLM.surprise_eq_info
 #audit Sanguine.MirasCountLM.countlm_is_exact_miras
 #audit Sanguine.KneserNey.kn_normalizes
+
+-- Modified KN read (`Substrate/Algebra/Neural/ModifiedKneserNey.lean`) and the extracted
+-- histogram update (`TokenKnRefine.lean`, `Count/TokenKn.lean`; source `src/token_kn.rs`).
+-- `increment_spec` is over the generated body; `increment_refines_histogram` is the bridge to
+-- the count function.
+#audit Sanguine.ModifiedKneserNey.discountedMass_eq
+#audit Sanguine.ModifiedKneserNey.histBackoff_le_total
+#audit Sanguine.ModifiedKneserNey.pLevel_normalizes
+#audit Sanguine.ModifiedKneserNey.pLevel_nonneg
+#audit Sanguine.ModifiedKneserNey.readFrom_normalizes
+#audit Sanguine.ModifiedKneserNey.readFrom_take_normalizes
+#audit Sanguine.ModifiedKneserNey.readFrom_unseen_level
+#audit Sanguine.ModifiedKneserNey.singleton_read
+#audit Sanguine.ModifiedKneserNey.histStep_ge
+#audit Sanguine.ModifiedKneserNey.card_filter_update
+#audit Sanguine.ModifiedKneserNey.n1_update
+#audit Sanguine.ModifiedKneserNey.n2_update
+#audit Sanguine.ModifiedKneserNey.n3_update
+#audit Sanguine.ModifiedKneserNey.total_update
+#audit Sanguine.ModifiedKneserNey.histogram_update
+#audit Apeiron.TokenKn.increment_spec
+#audit Apeiron.TokenKn.increment_refines_histogram
+#audit Apeiron.TokenKn.increment_swap_of_ne
+-- The extracted exact-row read walks down to the deepest stored level whose total reaches the
+-- cut and falls back to the depth-zero unigram; a token outside the vocabulary returns `none`.
+#audit Apeiron.TokenKn.read_exact_count_at_spec
+#audit Apeiron.TokenKn.read_exact_count_at_oov
+
+-- The count model's conditioning state (`Count/CountState.lean`; sources `src/doc_cache.rs`,
+-- `src/token_kn.rs`). The bag-plus-suffix state is invariant under permutation of the prefix;
+-- the witness pair has one state and two event orders, so no state-only decoder is
+-- plot-coherent on both, and the event tape does not factor through the state.
+#audit Apeiron.CountState.stateOf_eq_of_perm
+#audit Apeiron.CountState.score_eq_of_perm
+#audit Apeiron.CountState.witness_state
+#audit Apeiron.CountState.no_state_decoder_is_coherent
+#audit Apeiron.CountState.no_state_function_outputs_both
+#audit Apeiron.CountState.eventTape_separates
+#audit Apeiron.CountState.no_state_factors_eventTape
+#audit Apeiron.CountState.exactRow_of_singleton
+-- The suffix-array base reads at most sixteen trailing tokens, so the witness shares a sixteen-token
+-- neutral tail; the event order that decides the coherent continuation is older than the read.
+#audit Apeiron.CountState.witness_state16
+#audit Apeiron.CountState.witness_plot16
+#audit Apeiron.CountState.no_state_decoder_is_coherent16
+-- The longest-match read `(count + alpha * base) / (total + alpha)` is a distribution and cannot
+-- invent a successor the match never saw.
+#audit Apeiron.CountState.SuffixRead.prob_sum
+#audit Apeiron.CountState.SuffixRead.prob_eq_zero
+-- The prompt-selected plan read `(held + alpha * base) / (mass + alpha)` is a distribution, and a
+-- token no live plan names with no base mass has probability zero.
+#audit Apeiron.CountState.PlanRead.held_sum
+#audit Apeiron.CountState.PlanRead.prob_sum
+#audit Apeiron.CountState.PlanRead.prob_eq_zero
+#audit Apeiron.CountState.PlanRead.prob_of_all_dead
+
 #audit Sanguine.CountLMFloor.refine_gap_zero_of_kappa_sufficient
 #audit Sanguine.AttentionSpinor.attention_is_spinor_scan
 #audit Sanguine.AttentionSpinor.spinor_scan_is_order_sensitive

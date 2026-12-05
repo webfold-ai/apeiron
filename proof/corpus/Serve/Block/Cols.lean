@@ -8,7 +8,7 @@
   `Engine::next_token_state` → `compose_final` → `compose_cols` → `layer_cols`
   (`src/engine/step.rs:1926`, `src/engine/step/cols.rs:68`, `:225`): the residual add
   (stage 11, `add_cols`/`add_assign_fixed`), the attention- and FFN-side RMSNorm with gain
-  (`norm_cols`/`norm_col`/`norm_gain`, stages 2/12/14), the QK-norm head entry point
+  (`norm_cols`/`norm_gain`, stages 2/12/14), the QK-norm head entry point
   (`qk_norm_head`, stage 4), the config accessor `eps_fixed`, and the projection drivers
   (`proj_cols`/`group_cols`/`ffn_cols`, stages 3/7/10/13).
 
@@ -20,10 +20,10 @@
   * §2 `step.Engine.eps_fixed` — both branches, relative to the opaque `fp.prim.eps_q32`.
   * §3 `step.qk_norm_head` — both branches of the `Result` it receives from `loader.qk_norm_heads`
     (`Ok ()` → rope rotation of the updated slice; `Err e` → `e` with the slice unchanged).
-  * §4 `step.cols.norm_col` — both branches (`Ok ()` with the copied destination; `Err e` with `dst`
-    unwritten).
+  * §4 `step.cols.norm_cols_loop1.body` — the four arms of one serial column turn (push the
+    normed vector, record the first refusal, stop on a recorded refusal, stop at the bound).
   * §5 `step.rms_with_gain_slice` — the width gate (`BadConfig "norm gain width"`) and the
-    `norm::NormError` refusal mapped into `StepError.Norm`.
+    `rms_root` refusal carried as `StepError` unchanged.
   * §6 `step.cols.norm_gain` — the layer/column lookup over `loader.DecodeVectors.norms_of` and
     `Array::index_usize`: the two `MissingTensor` refusals and the `Ok` gain slice, the `Ok` branch
     relative to the opaque `Vec::as_slice` call.
@@ -40,8 +40,10 @@
     rows and the loop spec remain (the body-turn equations were reached in scratch, see the
     lane report, but the product-pattern `let` the extraction emits after `bind_tc_ok` is not
     reduced by `dsimp`/`simp only []` in this goal shape).
-  * `step.cols.norm_cols` (`_loop0`/`_loop1`/`_loop2`/`_loop3`): the raggedy/dense row dispatch whose
-    leaves are §4 `norm_col` and §5 `rms_with_gain_slice`.
+  * `step.cols.norm_cols` (`_loop0`/`_loop1`/`_loop2`/`_loop3`): the raggedy/dense row dispatch.
+    §4 proves the serial body `_loop1.body` and §5 the leaf `rms_with_gain_slice`; the dispatch's
+    branch conditions, the two pooled copies `_loop2`/`_loop3`, and the `NormColsCtx.run` pool task
+    (an `--opaque` module boundary) are not restated.
   * `step.Engine.embedding_sched`/`embed_push`: the row read is `dequant.dequant_row_fixed`, whose
     carrier twin is `F32`; the RMSNorm/gain side is `step.rms_with_gain_slice`, whose leaf is
     `norm.rms_norm_fixed` (`rms_norm_refines_proved`, `Numeric/Engine/Norm.lean:726`).
@@ -451,39 +453,87 @@ theorem qk_norm_head_refuses (gain : Option (alloc.vec.Vec Std.I64)) (dst : Slic
     core.convert.FromSame, core.convert.FromSame.from]
   simp
 
-/-! ## §4 · The per-column RMSNorm with gain `step.cols.norm_col`
+/-! ## §4 · One column turn of `step.cols.norm_cols_loop1`
 
-`step.cols.norm_col` (`src/engine/step/cols.rs:1229`) indexes row `c` of `xs`, runs
-`step.rms_with_gain_slice gain · eps` on it and, on success, copies the result into `dst` with
-`Slice.copy_from_slice`. The two theorems state the two branches: `Ok ()` with the copied
-destination, or `Err e` with `dst` unwritten. -/
+`src/engine/step/cols.rs:1527-1533`. The serial branch of `norm_cols` walks the columns with a
+running error slot: while `err` is `none` and `c < k` it reads row `c`, runs
+`step.rms_with_gain_slice gain · eps`, and either pushes the normed vector or records the first
+refusal. The four theorems are the body's four arms (push, refuse, flag set, counter past the
+bound); the pooled branches (`_loop2`/`_loop3`) share the same body and are not restated. -/
 
-/-- The success branch of `step.cols.norm_col`. -/
-theorem norm_col_continue (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64))
-    (eps : Std.I64) (c : Std.Usize) (dst : Slice Std.I64)
-    (v : alloc.vec.Vec Std.I64) (hv : Slice.index_usize xs c = ok v)
+/-- **The push arm of `step.cols.norm_cols_loop1.body`.** With `c < k`, no recorded error, row `c`
+read and the RMSNorm returning `Ok out`, the body pushes `out` and advances. `proved` relative to
+the `rms_with_gain_slice` result. -/
+theorem norm_cols_loop1_ok (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64))
+    (eps : Std.I64) (k : Std.Usize) (rows : alloc.vec.Vec (alloc.vec.Vec Std.I64))
+    (c : Std.Usize) (v : alloc.vec.Vec Std.I64)
+    (hc : c.val < k.val) (hadd : c.val + 1 ≤ Usize.max)
+    (hv : Slice.index_usize xs c = ok v)
     (out : alloc.vec.Vec Std.I64)
     (ho : step.rms_with_gain_slice gain (alloc.vec.Vec.deref v) eps
             = ok (core.result.Result.Ok out))
-    (dst1 : Slice Std.I64)
-    (hd : core.slice.Slice.copy_from_slice core.marker.CopyI64 dst (alloc.vec.Vec.deref out)
-            = ok dst1) :
-    step.cols.norm_col gain xs eps c dst = ok (core.result.Result.Ok (), dst1) := by
-  unfold step.cols.norm_col
-  simp only [hv, ho, bind_tc_ok, core.result.Result.Insts.CoreOpsTry.branch, hd]
+    (rows1 : alloc.vec.Vec (alloc.vec.Vec Std.I64))
+    (hp : alloc.vec.Vec.push rows out = ok rows1) :
+    ∃ c1 : Std.Usize,
+      step.cols.norm_cols_loop1.body gain xs eps k rows none c
+        = ok (ControlFlow.cont (rows1, none, c1)) ∧ c1.val = c.val + 1 := by
+  obtain ⟨c1, hc1, hc1v⟩ := WP.spec_imp_exists (Usize.add_spec (x := c) (y := 1#usize) hadd)
+  refine ⟨c1, ?_, by rw [hc1v]; rfl⟩
+  unfold step.cols.norm_cols_loop1.body
+  rw [if_pos (by rw [UScalar.lt_equiv]; exact hc)]
+  rw [if_pos (by rfl : core.option.Option.is_none none = true)]
+  simp only [bind_tc_ok]
+  rw [hv]; simp only [bind_tc_ok]
+  rw [ho]; simp only [bind_tc_ok]
+  rw [hp]; simp only [bind_tc_ok]
+  rw [hc1]; simp only [bind_tc_ok]
+  rfl
 
-/-- The refusal branch of `step.cols.norm_col`: the RMSNorm refused, `dst` is returned unwritten. -/
-theorem norm_col_refuses (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64))
-    (eps : Std.I64) (c : Std.Usize) (dst : Slice Std.I64)
-    (v : alloc.vec.Vec Std.I64) (hv : Slice.index_usize xs c = ok v)
+/-- **The refusal arm of `step.cols.norm_cols_loop1.body`.** With `c < k`, no recorded error, row `c`
+read and the RMSNorm returning `Err e`, the body records `some e` and advances without pushing.
+`proved` relative to the `rms_with_gain_slice` result. -/
+theorem norm_cols_loop1_refuses (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64))
+    (eps : Std.I64) (k : Std.Usize) (rows : alloc.vec.Vec (alloc.vec.Vec Std.I64))
+    (c : Std.Usize) (v : alloc.vec.Vec Std.I64)
+    (hc : c.val < k.val) (hadd : c.val + 1 ≤ Usize.max)
+    (hv : Slice.index_usize xs c = ok v)
     (e : step.StepError)
     (ho : step.rms_with_gain_slice gain (alloc.vec.Vec.deref v) eps
             = ok (core.result.Result.Err e)) :
-    step.cols.norm_col gain xs eps c dst = ok (core.result.Result.Err e, dst) := by
-  unfold step.cols.norm_col
-  simp only [hv, ho, bind_tc_ok, core.result.Result.Insts.CoreOpsTry.branch,
-    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
-    core.convert.FromSame, core.convert.FromSame.from]
+    ∃ c1 : Std.Usize,
+      step.cols.norm_cols_loop1.body gain xs eps k rows none c
+        = ok (ControlFlow.cont (rows, some e, c1)) ∧ c1.val = c.val + 1 := by
+  obtain ⟨c1, hc1, hc1v⟩ := WP.spec_imp_exists (Usize.add_spec (x := c) (y := 1#usize) hadd)
+  refine ⟨c1, ?_, by rw [hc1v]; rfl⟩
+  unfold step.cols.norm_cols_loop1.body
+  rw [if_pos (by rw [UScalar.lt_equiv]; exact hc)]
+  rw [if_pos (by rfl : core.option.Option.is_none none = true)]
+  simp only [bind_tc_ok]
+  rw [hv]; simp only [bind_tc_ok]
+  rw [ho]; simp only [bind_tc_ok]
+  rw [hc1]; simp only [bind_tc_ok]
+  rfl
+
+/-- **The clear-flag stop of `step.cols.norm_cols_loop1.body`.** With a recorded error the body
+returns the state unchanged. -/
+theorem norm_cols_loop1_stop (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64))
+    (eps : Std.I64) (k : Std.Usize) (rows : alloc.vec.Vec (alloc.vec.Vec Std.I64))
+    (c : Std.Usize) (e : step.StepError) (hc : c.val < k.val) :
+    step.cols.norm_cols_loop1.body gain xs eps k rows (some e) c
+      = ok (ControlFlow.done (rows, some e)) := by
+  unfold step.cols.norm_cols_loop1.body
+  rw [if_pos (by rw [UScalar.lt_equiv]; exact hc)]
+  rfl
+
+/-- **The counter stop of `step.cols.norm_cols_loop1.body`.** At or past `k` the body returns the
+state unchanged. -/
+theorem norm_cols_loop1_done (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64))
+    (eps : Std.I64) (k : Std.Usize) (rows : alloc.vec.Vec (alloc.vec.Vec Std.I64))
+    (c : Std.Usize) (err : Option step.StepError) (hge : ¬ c.val < k.val) :
+    step.cols.norm_cols_loop1.body gain xs eps k rows err c
+      = ok (ControlFlow.done (rows, err)) := by
+  unfold step.cols.norm_cols_loop1.body
+  rw [if_neg (by rw [UScalar.lt_equiv]; exact hge)]
 
 /-! ## §5 · The RMSNorm leaf `step.rms_with_gain_slice`
 
@@ -506,20 +556,18 @@ theorem rms_with_gain_slice_width_refuses (gain x : Slice Std.I64) (eps : Std.I6
   unfold step.rms_with_gain_slice
   rw [if_pos hb]
 
-/-- The `norm.rms_norm_fixed` refusal of `step.rms_with_gain_slice` maps into `StepError.Norm` and
-stops before the gain loop. -/
-theorem rms_with_gain_slice_norm_refuses (gain x : Slice Std.I64) (eps : Std.I64)
-    (h : Slice.len gain = Slice.len x) (ne : norm.NormError)
-    (hn : norm.rms_norm_fixed x eps = ok (core.result.Result.Err ne)) :
+/-- The `rms_root` refusal of `step.rms_with_gain_slice`: with equal widths, an `Err e` from
+`step.rms_root` reaches the caller unchanged through the `?`/`from_residual` path. -/
+theorem rms_with_gain_slice_root_refuses (gain x : Slice Std.I64) (eps : Std.I64)
+    (e : step.StepError) (h : Slice.len gain = Slice.len x)
+    (hn : step.rms_root x eps = ok (core.result.Result.Err e)) :
     step.rms_with_gain_slice gain x eps
-      = ok (core.result.Result.Err (step.StepError.Norm ne)) := by
+      = ok (core.result.Result.Err e) := by
   have hne : (Slice.len gain != Slice.len x) = false := bne_eq_false_iff_eq.mpr h
   unfold step.rms_with_gain_slice
   rw [if_neg (by rw [hne]; simp)]
-  simp only [hn, bind_tc_ok, core.result.Result.map_err_err,
-    P.Insts.CoreOpsFunctionFnOnceTupleNormErrorStepError,
-    P.Insts.CoreOpsFunctionFnOnceTupleNormErrorStepError.call_once,
-    step.StepError.Norm.constructor, core.result.Result.Insts.CoreOpsTry.branch,
+  rw [hn]
+  simp only [bind_tc_ok, core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
     core.convert.FromSame, core.convert.FromSame.from]
 
@@ -599,10 +647,12 @@ Each headline and loop spec is checked here to depend on nothing outside
 #print axioms eps_fixed_refuses
 #print axioms qk_norm_head_continue
 #print axioms qk_norm_head_refuses
-#print axioms norm_col_continue
-#print axioms norm_col_refuses
+#print axioms norm_cols_loop1_ok
+#print axioms norm_cols_loop1_refuses
+#print axioms norm_cols_loop1_stop
+#print axioms norm_cols_loop1_done
 #print axioms rms_with_gain_slice_width_refuses
-#print axioms rms_with_gain_slice_norm_refuses
+#print axioms rms_with_gain_slice_root_refuses
 #print axioms norm_gain_layer_missing
 #print axioms norm_gain_column_missing
 #print axioms norm_gain_ok

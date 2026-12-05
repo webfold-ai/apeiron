@@ -1,0 +1,33 @@
+/home/lucas/models/arelath/nq8b-v4-s0/skeleton.gguf
+  qwen3.block_count = 36
+  qwen3.attention.head_count_kv = 8
+  qwen3.attention.key_length = 128
+  qwen3.attention.value_length = 128
+  payload            1323683840
+  token_embd.weight  661225472
+  output.weight      661225472
+  head               output.weight
+  decode weights     662458368
+  tensors            147
+/home/lucas/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf
+  qwen3.block_count = 28
+  qwen3.attention.head_count_kv = 8
+  qwen3.attention.key_length = 128
+  qwen3.attention.value_length = 128
+  payload            633495552
+  token_embd.weight  165306368
+  output.weight      0
+  head               tied (token_embd is read as the head)
+  decode weights     633495552
+  tensors            310
+/home/lucas/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base.f16.gguf
+  qwen3.block_count = 28
+  qwen3.attention.head_count_kv = 8
+  qwen3.attention.key_length = 128
+  qwen3.attention.value_length = 128
+  payload            1192230912
+  token_embd.weight  311164928
+  output.weight      0
+  head               tied (token_embd is read as the head)
+  decode weights     1192230912
+  tensors            310

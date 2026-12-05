@@ -15,14 +15,16 @@ open Aeneas Aeneas.Std Result ControlFlow
 /-!
 # Serving kernel group `kern.matmat` (part 5): `fast_family` and `per_column`
 
-`src/engine/kern/matmat.rs:362-470` carries two drivers of the `matmat_q8act` route:
+`src/engine/kern/matmat.rs:549-635` carries two drivers of the `matmat_q8act` route:
 
-* `fast_family` (`:408-440`) decides whether every activation column can take the fast kernel: a
-  `Q8_0`/`Q5_0` type, a whole number of `32`-wide blocks, `1 ≤ k ≤ MAX_K`, and each column with
-  `n_in` codes, one scale per block and a passing `fast_bound_ok` (`top = 128` for `Q8_0`, `16` for
-  `Q5_0`). It returns `Some family` exactly when every column admits, `None` on the first refusal or
-  an outer shape refusal.
-* `per_column` (`:362-376`) is the reference fallback: it maps `matvec_q8act` over the columns in
+* `fast_family` (`:595-635`) decides whether every activation column can take the fast kernel: a
+  `Q8_0`/`Q5_0`/`Q4_K`/`Q6_K` type, a whole number of `32`-wide blocks, a non-empty column vector of
+  at most `MAX_POOLED_K` columns, and each column with `n_in` codes, one scale per block and a
+  passing `fast_bound_ok` (`top = 128`, `16`, `1008`, `4096`, with `narrow = true` for the first
+  two). It returns `Some family` exactly when every column admits, `None` on the first refusal or an
+  outer shape refusal. This file models the two narrow families (`8`, `6`) end to end; the `Q4_K`
+  (`12`) / `Q6_K` (`14`) arms are the packed-carrier lane and are not modeled here.
+* `per_column` (`:549-564`) is the reference fallback: it maps `matvec_q8act` over the columns in
   order, refusing with the lowest-indexed column's error.
 
 This file states WHAT those loops compute, not how they loop:
@@ -43,10 +45,11 @@ No `sorry`/`admit`/`axiom`/`native_decide`/`bv_decide`; `decide` is not used on 
 
 /-! ## §0 · References -/
 
-/-- `fast_bound_ok n_in top q` reduced to `true`: the per-column bound test as a computable `Bool`.
+/-- `fast_bound_ok n_in top true q` reduced to `true` (the `Q8_0`/`Q5_0` narrow guard): the
+per-column bound test as a computable `Bool`.
 The extracted function is kept as-is; `Result.reducesTo` reads its `ok` payload. -/
 def matmat5_fbB (n_in : Std.Usize) (top : Std.I128) (q : chart.QuantAct) : Bool :=
-  (kern.matmat.fast_bound_ok n_in top q).reducesTo true
+  (kern.matmat.fast_bound_ok n_in top true q).reducesTo true
 
 /-- A column is admitted when its code count is `n_in`, its scale-block count is `blocks`, and
 `fast_bound_ok` holds. -/
@@ -56,7 +59,7 @@ def matmat5_admitsB (n_in blocks : Std.Usize) (top : Std.I128) (q : chart.QuantA
 
 /-- `fast_bound_ok` returns a definite `Bool` on `q` (it neither panics nor diverges). -/
 def matmat5_boundTotal (n_in : Std.Usize) (top : Std.I128) (q : chart.QuantAct) : Prop :=
-  ∃ b : Bool, kern.matmat.fast_bound_ok n_in top q = ok b
+  ∃ b : Bool, kern.matmat.fast_bound_ok n_in top true q = ok b
 
 /-- The admission predicate of column `j`, totalised past the slice end with `qaDefault`. -/
 def matmat5_colB (n_in blocks : Std.Usize) (top : Std.I128)
@@ -114,14 +117,14 @@ theorem matmat5_takeB_false_of (A : Nat → Bool) (i k : Nat) (h : A i = false) 
 
 /-- `Result.reducesTo true` on a definite `ok b` is `b`. -/
 theorem matmat5_fbB_ok (n_in : Std.Usize) (top : Std.I128) (q : chart.QuantAct) (b : Bool)
-    (h : kern.matmat.fast_bound_ok n_in top q = ok b) : matmat5_fbB n_in top q = b := by
+    (h : kern.matmat.fast_bound_ok n_in top true q = ok b) : matmat5_fbB n_in top q = b := by
   unfold matmat5_fbB Result.reducesTo
   rw [h]
   cases b <;> rfl
 
 /-- The admission predicate, unfolded around a definite bound test. -/
 theorem matmat5_admitsB_eq (n_in blocks : Std.Usize) (top : Std.I128) (q : chart.QuantAct)
-    (b : Bool) (hfb : kern.matmat.fast_bound_ok n_in top q = ok b) :
+    (b : Bool) (hfb : kern.matmat.fast_bound_ok n_in top true q = ok b) :
     matmat5_admitsB n_in blocks top q =
       ((decide (q.codes.val.length = n_in.val) && decide (q.scales.val.length = blocks.val)) && b) := by
   rw [matmat5_admitsB, matmat5_fbB_ok n_in top q b hfb]
@@ -169,7 +172,7 @@ theorem matmat5_fast_family_loop0_body_done (n_in : Std.Usize) (qs : Slice chart
 above; the `magnitude` walk enters by its value (`hmag`), keyed on the column's admission. -/
 theorem matmat5_fast_family_loop0_body_cont (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize) (c : Std.Usize) (b : Bool) (hc : c.val < qs.val.length)
-    (hfb : kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[c.val]'hc) = ok b)
+    (hfb : kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[c.val]'hc) = ok b)
     (hmag : matmat5_admitsB n_in blocks 128#i128 (qs.val[c.val]'hc) = true →
       chart.QuantAct.magnitude (qs.val[c.val]'hc) = ok (chart.ActMagnitude.Exact 0#i128))
     (hinc : c.val + 1 ≤ Std.Usize.max) :
@@ -243,12 +246,13 @@ theorem matmat5_fast_family_loop0_body_cont (n_in : Std.Usize) (qs : Slice chart
 /-- The `Q8_0` family loop from any cursor `c` and flag `admitted`: the return is
 `admitted && takeB(colB) c (|qs| - c)` — an accepted prefix, a refusal at a column index, or
 exhaustion, all read off the same conjunction. Domain: `fast_bound_ok` returns a definite `Bool` on
-every column (`hbT`) and every admitting column has an `Exact` magnitude (`hM`); a column whose code
-count or scale count is wrong needs neither and refuses. -/
+every column (`hbT`) and every admitting column's magnitude is `ok (Exact 0#i128)` (`hM`, the zero
+magnitude — narrower than the body, which accepts any `Exact _`); a column whose code count or scale
+count is wrong needs neither and refuses. -/
 theorem matmat5_fast_family_loop0_spec (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize) (c : Std.Usize) (admitted : Bool) (hc : c.val ≤ qs.val.length)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 128#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -311,7 +315,7 @@ conjunction over all columns. -/
 theorem word_matmat5_fast_family_loop0_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 128#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -346,7 +350,7 @@ theorem matmat5_fast_family_loop1_body_done (n_in : Std.Usize) (qs : Slice chart
 above; the `magnitude` walk enters by its value (`hmag`), keyed on the column's admission. -/
 theorem matmat5_fast_family_loop1_body_cont (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize) (c : Std.Usize) (b : Bool) (hc : c.val < qs.val.length)
-    (hfb : kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[c.val]'hc) = ok b)
+    (hfb : kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[c.val]'hc) = ok b)
     (hmag : matmat5_admitsB n_in blocks 16#i128 (qs.val[c.val]'hc) = true →
       chart.QuantAct.magnitude (qs.val[c.val]'hc) = ok (chart.ActMagnitude.Exact 0#i128))
     (hinc : c.val + 1 ≤ Std.Usize.max) :
@@ -420,12 +424,13 @@ theorem matmat5_fast_family_loop1_body_cont (n_in : Std.Usize) (qs : Slice chart
 /-- The `Q5_0` family loop from any cursor `c` and flag `admitted`: the return is
 `admitted && takeB(colB) c (|qs| - c)` — an accepted prefix, a refusal at a column index, or
 exhaustion, all read off the same conjunction. Domain: `fast_bound_ok` returns a definite `Bool` on
-every column (`hbT`) and every admitting column has an `Exact` magnitude (`hM`); a column whose code
-count or scale count is wrong needs neither and refuses. -/
+every column (`hbT`) and every admitting column's magnitude is `ok (Exact 0#i128)` (`hM`, the zero
+magnitude — narrower than the body, which accepts any `Exact _`); a column whose code count or scale
+count is wrong needs neither and refuses. -/
 theorem matmat5_fast_family_loop1_spec (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize) (c : Std.Usize) (admitted : Bool) (hc : c.val ≤ qs.val.length)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 16#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -488,7 +493,7 @@ conjunction over all columns. -/
 theorem word_matmat5_fast_family_loop1_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 16#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -506,7 +511,7 @@ theorem word_matmat5_fast_family_loop1_eq (n_in : Std.Usize) (qs : Slice chart.Q
 /-- The `Q8_0` family loop from `(0, true)` returns `ok` of the whole-vector conjunction. -/
 theorem matmat5_loop0_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct) (blocks : Std.Usize)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 128#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -519,7 +524,7 @@ theorem matmat5_loop0_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct) (blocks 
 /-- The `Q5_0` family loop from `(0, true)` returns `ok` of the whole-vector conjunction. -/
 theorem matmat5_loop1_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct) (blocks : Std.Usize)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 16#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -530,86 +535,115 @@ theorem matmat5_loop1_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct) (blocks 
   rw [hy, hpost]
 
 /-- The `fast_family` outcome: a `Q8_0`/`Q5_0` family exactly when `n_in` is a whole number of
-`ACT_QK` blocks, `qs` is non-empty, holds at most `MAX_K` columns and every column admits; `none`
+`ACT_QK` blocks, `qs` is non-empty, holds at most `MAX_POOLED_K` columns and every column admits; `none`
 otherwise or on an unhandled type. -/
 def matmat5_familyRef (ggml_type : Std.U32) (n_in blocks : Std.Usize) (qs : Slice chart.QuantAct) :
     Option kern.matmat.Family :=
   if ggml_type = 8#uscalar then
     (if n_in.val % kern.matmat.ACT_QK.val = 0 then
        (if qs.val.length = 0 then none
-        else if qs.val.length > kern.matmat.MAX_K.val then none
+        else if qs.val.length > kern.matmat.MAX_POOLED_K.val then none
         else if matmat5_fam8B n_in blocks qs then some kern.matmat.Family.Q8_0 else none)
      else none)
   else if ggml_type = 6#uscalar then
     (if n_in.val % kern.matmat.ACT_QK.val = 0 then
        (if qs.val.length = 0 then none
-        else if qs.val.length > kern.matmat.MAX_K.val then none
+        else if qs.val.length > kern.matmat.MAX_POOLED_K.val then none
         else if matmat5_fam5B n_in blocks qs then some kern.matmat.Family.Q5_0 else none)
      else none)
   else none
 
-/-- **Driver law.** `fast_family` returns exactly `matmat5_familyRef` at the division witness
-`blocks = n_in / ACT_QK`: the `Q8_0`/`Q5_0` family when the shape checks and every column's admission
-pass, and `none` otherwise; an unhandled `ggml_type` is `none`. Domain: the bound test returns a
-definite `Bool` on every column under both tops (`hb8`, `hb5`) and every admitting column has an
-`Exact` magnitude (`hM8`, `hM5`). -/
+/-- `matmat5_familyRef` at the `Q8_0` type: the `8` arm, with its outer type test reduced by `rfl`. -/
+theorem matmat5_familyRef_8 (n_in blocks : Std.Usize) (qs : Slice chart.QuantAct) :
+    matmat5_familyRef (8#uscalar) n_in blocks qs =
+      (if n_in.val % kern.matmat.ACT_QK.val = 0 then
+        (if qs.val.length = 0 then none
+         else if qs.val.length > kern.matmat.MAX_POOLED_K.val then none
+         else if matmat5_fam8B n_in blocks qs then some kern.matmat.Family.Q8_0 else none)
+       else none) := by
+  unfold matmat5_familyRef
+  rw [if_pos rfl]
+
+/-- `matmat5_familyRef` at the `Q5_0` type: the `8` test is `false` (`decide`), the `6` test `rfl`. -/
+theorem matmat5_familyRef_6 (n_in blocks : Std.Usize) (qs : Slice chart.QuantAct) :
+    matmat5_familyRef (6#uscalar) n_in blocks qs =
+      (if n_in.val % kern.matmat.ACT_QK.val = 0 then
+        (if qs.val.length = 0 then none
+         else if qs.val.length > kern.matmat.MAX_POOLED_K.val then none
+         else if matmat5_fam5B n_in blocks qs then some kern.matmat.Family.Q5_0 else none)
+       else none) := by
+  unfold matmat5_familyRef
+  rw [if_neg (by decide : ¬ ((6#uscalar) = (8#uscalar))), if_pos rfl]
+
+/-- **Driver law, `Q8_0` / `Q5_0`.** `fast_family` returns exactly `matmat5_familyRef` at the
+division witness `blocks = n_in / ACT_QK` on the two narrow families: the family when the shape
+checks and every column's admission pass, and `none` otherwise. The `Q4_K` / `Q6_K` arms of the
+extracted driver (types `12` and `14`) are outside this statement, as is every other `ggml_type`:
+their lane is the packed carrier, and their loops are not modeled here. Domain: the bound test returns a definite `Bool` on
+every column under both tops (`hb8`, `hb5`) and every admitting column's magnitude is
+`ok (Exact 0#i128)` (`hM8`, `hM5`). That last hypothesis is narrower than the extracted body, which
+accepts any `Exact _`: a column with nonzero magnitude is outside this statement. -/
 theorem word_matmat5_fast_family_eq (ggml_type : Std.U32) (n_in : Std.Usize)
     (qs : Slice chart.QuantAct) (blocks : Std.Usize)
+    (htype : ggml_type = 8#uscalar ∨ ggml_type = 6#uscalar)
     (hblk : n_in / kern.matmat.ACT_QK = ok blocks)
     (hb8 : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM8 : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 128#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128))
     (hb5 : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok b)
     (hM5 : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 16#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
     kern.matmat.fast_family ggml_type n_in qs = ok (matmat5_familyRef ggml_type n_in blocks qs) := by
   have h0 := matmat5_loop0_eq n_in qs blocks hb8 hM8
   have h1 := matmat5_loop1_eq n_in qs blocks hb5 hM5
-  unfold kern.matmat.fast_family matmat5_familyRef
-  rw [hblk]
-  simp only [bind_tc_ok, core.num.Usize.is_multiple_of, UScalar.is_multiple_of,
-    core.slice.Slice.is_empty, Slice.length, decide_eq_true_eq, beq_iff_eq, Slice.len_val,
-    gt_iff_lt, UScalar.lt_equiv, if_true, if_false]
-  rw [h0, h1]
-  by_cases h8 : ggml_type = 8#uscalar
-  · subst ggml_type
-    simp only [bind_tc_ok, if_true]
+  rcases htype with rfl | rfl
+  · -- `eq_1` states the `8` arm with the literal `8#32#uscalar`; it is definitionally equal to
+    -- `8#uscalar` but not syntactically, so `rw` cannot key on it. `Eq.trans` accepts the lemma
+    -- at the goal's instance and leaves the arm body as the new left-hand side.
+    refine (kern.matmat.fast_family.eq_1 n_in qs).trans ?_
+    rw [matmat5_familyRef_8]
+    rw [hblk]
+    simp only [bind_tc_ok, core.num.Usize.is_multiple_of, UScalar.is_multiple_of,
+      core.slice.Slice.is_empty, Slice.length, decide_eq_true_eq, beq_iff_eq, Slice.len_val,
+      gt_iff_lt, UScalar.lt_equiv, if_true, if_false]
+    rw [h0]
+    simp only [bind_tc_ok]
     by_cases hmod : n_in.val % kern.matmat.ACT_QK.val = 0
     · simp only [if_pos hmod]
       by_cases hem : qs.val.length = 0
-      · simp only [if_pos hem]; rfl
+      · simp only [if_pos hem]
       · simp only [if_neg hem]
-        by_cases hk : qs.val.length > kern.matmat.MAX_K.val
-        · simp only [if_pos hk]; rfl
+        by_cases hk : qs.val.length > kern.matmat.MAX_POOLED_K.val
+        · simp only [if_pos hk]
         · simp only [if_neg hk]
           by_cases hfam : matmat5_fam8B n_in blocks qs = true
-          · simp only [if_pos hfam]; rfl
-          · simp only [if_neg hfam]; rfl
-    · simp only [if_neg hmod]; rfl
-  · by_cases h6 : ggml_type = 6#uscalar
-    · subst ggml_type
-      simp only [bind_tc_ok, if_true, if_false]
-      by_cases hmod : n_in.val % kern.matmat.ACT_QK.val = 0
-      · simp only [if_pos hmod]
-        by_cases hem : qs.val.length = 0
-        · simp only [if_pos hem]; rfl
-        · simp only [if_neg hem]
-          by_cases hk : qs.val.length > kern.matmat.MAX_K.val
-          · simp only [if_pos hk]; rfl
-          · simp only [if_neg hk]
-            by_cases hfam : matmat5_fam5B n_in blocks qs = true
-            · simp only [if_pos hfam]; rfl
-            · simp only [if_neg hfam]; rfl
-      · simp only [if_neg hmod]; rfl
-    · rw [if_neg h8, if_neg h6]
-      split
-      · exact absurd rfl h8
-      · exact absurd rfl h6
-      · rfl
+          · simp only [if_pos hfam]
+          · simp only [if_neg hfam]
+    · simp only [if_neg hmod]
+  · refine (kern.matmat.fast_family.eq_2 n_in qs).trans ?_
+    rw [matmat5_familyRef_6]
+    rw [hblk]
+    simp only [bind_tc_ok, core.num.Usize.is_multiple_of, UScalar.is_multiple_of,
+      core.slice.Slice.is_empty, Slice.length, decide_eq_true_eq, beq_iff_eq, Slice.len_val,
+      gt_iff_lt, UScalar.lt_equiv, if_true, if_false]
+    rw [h1]
+    simp only [bind_tc_ok]
+    by_cases hmod : n_in.val % kern.matmat.ACT_QK.val = 0
+    · simp only [if_pos hmod]
+      by_cases hem : qs.val.length = 0
+      · simp only [if_pos hem]
+      · simp only [if_neg hem]
+        by_cases hk : qs.val.length > kern.matmat.MAX_POOLED_K.val
+        · simp only [if_pos hk]
+        · simp only [if_neg hk]
+          by_cases hfam : matmat5_fam5B n_in blocks qs = true
+          · simp only [if_pos hfam]
+          · simp only [if_neg hfam]
+    · simp only [if_neg hmod]
 
 /-! ## §6 · `per_column`: the ordered fallback -/
 
@@ -828,17 +862,37 @@ example : matmat5_takeB (fun j => decide (j < 3)) 0 5 = false := by decide
 example (F : Nat → alloc.vec.Vec Std.I64) (c : Nat) : matmat5_prefF F c 0 = [] := rfl
 
 /-- With `qs` empty the division witness `0 / 32 = 0` holds, the per-column hypotheses of
-`word_matmat5_fast_family_eq` are vacuous and the hypotheses hold jointly. -/
-example (ggml_type : Std.U32) :
-    kern.matmat.fast_family ggml_type 0#usize (Slice.new chart.QuantAct) =
-      ok (matmat5_familyRef ggml_type 0#usize 0#usize (Slice.new chart.QuantAct)) := by
+`word_matmat5_fast_family_eq` are vacuous and the hypotheses hold jointly on the `Q8_0` arm (the
+statement is restricted to the two narrow families, so the type is not a free variable). -/
+example :
+    kern.matmat.fast_family (8#uscalar) 0#usize (Slice.new chart.QuantAct) =
+      ok (matmat5_familyRef (8#uscalar) 0#usize 0#usize (Slice.new chart.QuantAct)) := by
   have hblk : 0#usize / kern.matmat.ACT_QK = ok (0#usize) := by
     obtain ⟨z, hz, hzv⟩ := UScalar.div_spec (0#usize) (y := kern.matmat.ACT_QK) (by
       rw [kern.matmat.ACT_QK]; decide)
     rw [hz]
     congr 1
     exact UScalar.eq_of_val_eq (by rw [hzv, kern.matmat.ACT_QK]; rfl)
-  exact word_matmat5_fast_family_eq ggml_type 0#usize (Slice.new chart.QuantAct) 0#usize hblk
+  exact word_matmat5_fast_family_eq (8#uscalar) 0#usize (Slice.new chart.QuantAct) 0#usize
+    (Or.inl rfl) hblk
+    (fun _ hj => by simp [Slice.new_val] at hj)
+    (fun _ hj => by simp [Slice.new_val] at hj)
+    (fun _ hj => by simp [Slice.new_val] at hj)
+    (fun _ hj => by simp [Slice.new_val] at hj)
+
+/-- The same instantiation on the `Q5_0` arm: the `htype` disjunct is `Or.inr rfl`, so neither
+narrow family is left without a witness. -/
+example :
+    kern.matmat.fast_family (6#uscalar) 0#usize (Slice.new chart.QuantAct) =
+      ok (matmat5_familyRef (6#uscalar) 0#usize 0#usize (Slice.new chart.QuantAct)) := by
+  have hblk : 0#usize / kern.matmat.ACT_QK = ok (0#usize) := by
+    obtain ⟨z, hz, hzv⟩ := UScalar.div_spec (0#usize) (y := kern.matmat.ACT_QK) (by
+      rw [kern.matmat.ACT_QK]; decide)
+    rw [hz]
+    congr 1
+    exact UScalar.eq_of_val_eq (by rw [hzv, kern.matmat.ACT_QK]; rfl)
+  exact word_matmat5_fast_family_eq (6#uscalar) 0#usize (Slice.new chart.QuantAct) 0#usize
+    (Or.inr rfl) hblk
     (fun _ hj => by simp [Slice.new_val] at hj)
     (fun _ hj => by simp [Slice.new_val] at hj)
     (fun _ hj => by simp [Slice.new_val] at hj)

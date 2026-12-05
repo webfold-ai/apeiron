@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_solve_xref_eig.rs` — bit-identity cross-reference for the Q-xeig control-flow
 //! restructure of `src/learn/solve/eig.rs`.
 //!

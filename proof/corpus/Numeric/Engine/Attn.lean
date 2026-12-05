@@ -93,7 +93,8 @@ Landed here:
 or used them — `value_component_unfold`, `value_component_epilogue` — are removed; the arithmetic
 they carried survives as `value_sum_toReal` and `value_component_rounding_bound`.
 
-The live `attn.KvState` is `{ carrier : mixer.Carrier, …, storage : attn.KvStorage }`, and
+The live `attn.KvState` is
+`{ carrier : attn.KvCarrier, …, storage : attn.KvStorage, map, blocks }`, and
 `attn_head` matches on `storage`, dispatches on the carrier, and takes its planes, offsets and
 reciprocal through `self.storage`, `kvh · head_dim` and `attn.recip_u64`. The statements here are
 restated against that body: the planes enter through `state.storage = attn.KvStorage.Q32 k v` and
@@ -234,12 +235,17 @@ def scoreErr (hdim dotAbs scaleAbs : ℝ) : ℝ :=
 
 /-! ## The carrier guard -/
 
-/-- **The `attn_head` carrier guard, taken false.** The extracted body opens with the derived
-`PartialEq` instance on `mixer.Carrier`, which compares `read_discriminant`s and dispatches to
-`attn_head_f32` on `F32`. `read_discriminant` is not reducible in this bridge, so the guard is
-carried as an explicit hypothesis rather than discharged from `state.carrier ≠ mixer.Carrier.F32`. -/
+/-- **The `attn_head` early-return guards, taken false.** The extracted body opens with the derived
+`PartialEq` instance on `attn.KvCarrier`, which compares `read_discriminant`s and dispatches to
+`attn_head_f32` on `F32` and `attn_head_f16` on `F16`; it then takes the certified block-store
+branch when `state.blocks` is `some`. `read_discriminant` is not reducible in this bridge, so all
+four guards are carried as one explicit hypothesis: not `F32`, not `F16`, not `I8`, and no
+block store. -/
 def carrierQ32 (state : attn.KvState) : Prop :=
-  ¬ (decide (state.carrier.read_discriminant = mixer.Carrier.F32.read_discriminant) = true)
+  ¬ (decide (state.carrier.read_discriminant = attn.KvCarrier.F32.read_discriminant) = true) ∧
+  ¬ (decide (state.carrier.read_discriminant = attn.KvCarrier.F16.read_discriminant) = true) ∧
+  ¬ (decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true) ∧
+  ¬ (core.option.Option.is_some state.blocks = true)
 
 /-- A `Bool` width test decided `false` does not decide `true`. -/
 private lemma ne_true_of_eq_false {b : Bool} (h : b = false) : ¬ (b = true) := by
@@ -271,16 +277,22 @@ def attnErrBound (n : ℕ) (V δscore : ℝ) : ℝ :=
 /-- **End-to-end target (residual).** On `attn_domain`, with a `Q32` carrier and `Q32` storage whose
 `layer` row is `kplane`/`vplane`, `word_attn_head` returns `Ok` and each output component is within
 `attnErrBound` of the dense real softmax attention of the ideal scores `<q, k_j> / √head_dim` over
-the causal prefix. This is the statement to prove; it is not proved here — see the residual list in
-the module header. -/
+the causal prefix. The stored planes are `KvPlane I64` (the mapped-plane carrier); `kplane`/`vplane`
+are the reference rows and the hypotheses say the stored planes deref to them. This is the statement
+to prove; it is not proved here — see the residual list in the module header. -/
 def attn_head_refines : Prop :=
   ∀ (state : attn.KvState) (layer q_head pos : Usize) (q out : Slice I64)
-    (k v : alloc.vec.Vec (alloc.vec.Vec I64)) (kplane vplane : alloc.vec.Vec I64) (hdim : ℝ),
+    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64))
+    (kplane vplane : alloc.vec.Vec I64) (hdim : ℝ),
     attn_domain state layer q_head pos q out →
     carrierQ32 state →
     state.storage = attn.KvStorage.Q32 k v →
-    k.val[layer.val]? = some kplane →
-    v.val[layer.val]? = some vplane →
+    (∃ kp : attn.kvplane.KvPlane I64, k.val[layer.val]? = some kp ∧
+      attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref kp
+        = ok (alloc.vec.Vec.deref kplane)) →
+    (∃ vp : attn.kvplane.KvPlane I64, v.val[layer.val]? = some vp ∧
+      attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref vp
+        = ok (alloc.vec.Vec.deref vplane)) →
     hdim = (state.head_dim.val : ℝ) →
     ∃ out' : Slice I64,
       word_attn_head state layer q_head q pos out = ok (core.result.Result.Ok (), out') ∧
@@ -340,8 +352,10 @@ theorem word_attn_head_layer_refuses (state : attn.KvState) (layer q_head : Usiz
       ok (core.result.Result.Err
         (attn.AttnError.LayerOutOfRange layer state.n_layer), out) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [mixer.Carrier.Insts.CoreCmpPartialEqCarrier.eq, bind_tc_ok]
-  rw [if_neg hcar, if_pos h]
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  rw [if_neg hcar.1]
+  rw [if_neg hcar.2.1]
+  rw [if_neg hcar.2.2.2, if_pos h]
 
 /-- **Query-head refusal.** `q_head ≥ n_head` returns `Err HeadOutOfRange` exactly. -/
 theorem word_attn_head_head_refuses (state : attn.KvState) (layer q_head : Usize)
@@ -351,8 +365,10 @@ theorem word_attn_head_head_refuses (state : attn.KvState) (layer q_head : Usize
       ok (core.result.Result.Err
         (attn.AttnError.HeadOutOfRange q_head state.n_head), out) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [mixer.Carrier.Insts.CoreCmpPartialEqCarrier.eq, bind_tc_ok]
-  rw [if_neg hcar, if_neg hlayer, if_pos h]
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  rw [if_neg hcar.1]
+  rw [if_neg hcar.2.1]
+  rw [if_neg hcar.2.2.2, if_neg hlayer, if_pos h]
 
 /-- **Query width refusal.** A query row not `head_dim` wide returns `Err RowLength` exactly. -/
 theorem word_attn_head_q_len_refuses (state : attn.KvState) (layer q_head : Usize)
@@ -369,8 +385,10 @@ theorem word_attn_head_q_len_refuses (state : attn.KvState) (layer q_head : Usiz
     exact h hv
   have hcond : (Slice.len q != state.head_dim) = true := by simpa using hne
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [mixer.Carrier.Insts.CoreCmpPartialEqCarrier.eq, bind_tc_ok]
-  rw [if_neg hcar, if_neg hlayer, if_neg hhead, if_pos hcond]
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  rw [if_neg hcar.1]
+  rw [if_neg hcar.2.1]
+  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_pos hcond]
 
 /-- **Output width refusal.** An output row not `head_dim` wide returns `Err RowLength` exactly. -/
 theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Usize)
@@ -388,8 +406,10 @@ theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Us
     exact h hv
   have hcond : (Slice.len out != state.head_dim) = true := by simpa using hne
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [mixer.Carrier.Insts.CoreCmpPartialEqCarrier.eq, bind_tc_ok]
-  rw [if_neg hcar, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq), if_pos hcond]
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  rw [if_neg hcar.1]
+  rw [if_neg hcar.2.1]
+  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq), if_pos hcond]
 
 /-- **Position refusal.** A position at or past the layer's appended count returns
 `Err PositionOutOfRange` exactly. -/
@@ -405,8 +425,10 @@ theorem word_attn_head_pos_refuses (state : attn.KvState) (layer q_head : Usize)
     word_attn_head state layer q_head q pos out =
       ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [mixer.Carrier.Insts.CoreCmpPartialEqCarrier.eq, bind_tc_ok]
-  rw [if_neg hcar, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  rw [if_neg hcar.1]
+  rw [if_neg hcar.2.1]
+  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
     if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
@@ -414,10 +436,11 @@ theorem word_attn_head_pos_refuses (state : attn.KvState) (layer q_head : Usize)
 
 /-! ## Structural unfold -/
 
-/-- **Structural unfold.** Past the carrier test and the four guard tests the body matches
-`state.storage`, reads the two layer planes, forms the GQA mapping, then checks `pos + 1`,
-`n_head_kv · head_dim` and `kvh · head_dim` before the score/softmax/weight/output loops with their
-refusal arms. The `F32` storage arm returns `Err BadGeometry` and is out of the `Q32` reach. -/
+/-- **Structural unfold.** Past the carrier test, the block-store test and the four guard tests the
+body forms the GQA mapping, takes the `I8`-carrier early return false, matches `state.storage`, reads
+the two layer planes, then checks `pos + 1`, `cap · head_dim` and `kvh · (cap · head_dim)` before the
+score/softmax/weight/output loops with their refusal arms. The non-`Q32` storage arms return
+`Err BadGeometry` and are out of the `Q32` reach. -/
 theorem word_attn_head_unfold (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
@@ -429,34 +452,34 @@ theorem word_attn_head_unfold (state : attn.KvState) (layer q_head : Usize)
     (hpos : ¬ (pos ≥ len)) :
     word_attn_head state layer q_head q pos out =
       (do
+        let group ← state.n_head / state.n_head_kv
+        let kvh ← q_head / group
         match state.storage with
         | attn.KvStorage.Q32 k v =>
           let kplane ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec Std.I64))
-              k layer
+            alloc.vec.Vec.index
+              (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane Std.I64)) k layer
           let vplane ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec Std.I64))
-              v layer
-          let group ← state.n_head / state.n_head_kv
-          let kvh ← q_head / group
+            alloc.vec.Vec.index
+              (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane Std.I64)) v layer
           let o ← lift (Usize.checked_add pos 1#usize)
           let r ← core.option.Option.ok_or o attn.AttnError.Overflow
           let cf ← core.result.Result.Insts.CoreOpsTry.branch r
           match cf with
           | core.ops.control_flow.ControlFlow.Continue val =>
-            let o1 ← lift (Usize.checked_mul state.n_head_kv state.head_dim)
+            let o1 ← lift (Usize.checked_mul state.cap state.head_dim)
             let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
             let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
             match cf1 with
             | core.ops.control_flow.ControlFlow.Continue val1 =>
-              let o2 ← lift (Usize.checked_mul kvh state.head_dim)
+              let o2 ← lift (Usize.checked_mul kvh val1)
               let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
               let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
               match cf2 with
               | core.ops.control_flow.ControlFlow.Continue val2 =>
                 let scores := alloc.vec.Vec.with_capacity Std.I64 val
                 let (scores1, mx, err) ←
-                  attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val1 val2
+                  attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
                     scores core.num.I64.MIN 0#usize true none
                 match err with
                 | none =>
@@ -472,7 +495,7 @@ theorem word_attn_head_unfold (state : attn.KvState) (layer q_head : Usize)
                       let acc ←
                         alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
                       let (acc1, err2) ←
-                        attn.KvState.attn_head_loop2 state.head_dim pos vplane val1 val2 exps1
+                        attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
                           total recip acc 0#usize true none
                       match err2 with
                       | none =>
@@ -499,14 +522,19 @@ theorem word_attn_head_unfold (state : attn.KvState) (layer q_head : Usize)
               core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
                 Unit (core.convert.FromSame attn.AttnError) residual
             ok (r, out)
-        | attn.KvStorage.F32 _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) := by
+        | attn.KvStorage.F32 _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+        | attn.KvStorage.F16 _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+        | attn.KvStorage.I8 _ _ _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [mixer.Carrier.Insts.CoreCmpPartialEqCarrier.eq, bind_tc_ok]
-  rw [if_neg hcar, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  rw [if_neg hcar.1]
+  rw [if_neg hcar.2.1]
+  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
     if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
   rw [if_neg hpos]
+  simp only [if_neg hcar.2.2.1]
   rfl
 
 /-! ## The `slots` guard -/
@@ -528,13 +556,13 @@ theorem word_attn_head_slots_overflow (state : attn.KvState) (layer q_head : Usi
     (hlen : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
       state.occupied layer = ok len)
     (hpos : ¬ (pos ≥ len))
-    (k v : alloc.vec.Vec (alloc.vec.Vec I64))
+    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64))
     (hstor : state.storage = attn.KvStorage.Q32 k v)
-    (kplane vplane : alloc.vec.Vec I64)
+    (kplane vplane : attn.kvplane.KvPlane I64)
     (hkplane : alloc.vec.Vec.index
-        (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec Std.I64)) k layer = ok kplane)
+        (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane Std.I64)) k layer = ok kplane)
     (hvplane : alloc.vec.Vec.index
-        (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec Std.I64)) v layer = ok vplane)
+        (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane Std.I64)) v layer = ok vplane)
     (grp kvh1 : Usize)
     (hgroup : state.n_head / state.n_head_kv = ok grp)
     (hkvh : q_head / grp = ok kvh1)
@@ -542,14 +570,17 @@ theorem word_attn_head_slots_overflow (state : attn.KvState) (layer q_head : Usi
     word_attn_head state layer q_head q pos out =
       ok (core.result.Result.Err attn.AttnError.Overflow, out) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [mixer.Carrier.Insts.CoreCmpPartialEqCarrier.eq, bind_tc_ok]
-  rw [if_neg hcar, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  rw [if_neg hcar.1]
+  rw [if_neg hcar.2.1]
+  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
     if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
   rw [if_neg hpos]
-  simp only [hstor]
-  simp only [lift, bind_tc_ok, hkplane, hvplane, hgroup, hkvh]
+  simp only [lift, bind_tc_ok, hgroup, hkvh]
+  simp only [if_neg hcar.2.2.1]
+  simp only [hstor, bind_tc_ok, hkplane, hvplane]
   rw [hslots]
   simp only [bind_tc_ok, core.option.Option.ok_or_none]
   rw [result_branch_err]

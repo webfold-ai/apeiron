@@ -28,7 +28,8 @@
   * `I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from`: an unmodeled external (`axiom` in
     `ApeironWord`, the `proof/regen.sh` opaque list). `word_swiglu_one_ok` is stated *relative to
     its result*, the boundary this proof does not reach.
-  * `chart.quant_act` (`chart.quant_act_loop0`, its inner absmax loop, `QuantAct.dequantizes`): a
+  * `chart.quant_act` (`chart.quant_act_grouped_loop0`, its inner absmax loop,
+    `QuantAct.dequantizes`): a
     `Vec::push` loop whose invariant is over the growable model `Vec` and the scale power-of-two
     search. §4 states what is missing.
 
@@ -658,8 +659,9 @@ example : I128.min ≤ (0 : ℤ) * 0 ∧ (0 : ℤ) * 0 ≤ I128.max ∧
 
 /-! ## §4 · `chart.quant_act`: NOT PROVED
 
-`chart.quant_act` (`chart/mod.rs:250`) is a `Vec`-pushing block loop
-(`chart.quant_act_loop0`, `chart.quant_act_loop0_loop0` the absmax inner loop, and
+`chart.quant_act` (`chart/mod.rs:244`) is the one-group wrapper `chart.quant_act_grouped x 1#usize`
+over the `Vec`-pushing block loop (`chart.quant_act_grouped_loop0`,
+`chart.quant_act_grouped_loop0_loop0` the absmax inner loop, and
 `chart.QuantAct.dequantizes`) whose positive refinement needs an invariant over the growable model
 `Vec Std.I64` / `Vec Std.I8` and the power-of-two scale search `2^⌈log₂ ⌈absmax/127⌉⌉`. The
 integer sub-step it consumes, `chart.act_quot_rem`, is proved above (§1). The residual obligation

@@ -1,0 +1,11 @@
+== r64 pack, q6k skeleton, ctx 2048 Mon Nov 30 08:12:57 UTC 2026
+5f4f9b5cc42b85160210ab045ff53778a629fdd67a761b841226a22c026dd611  target/release/examples/ppl
+4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/ubuntu/models/qwen3-8b/skeleton-q6k-q4kembed.gguf
+66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd  /home/ubuntu/models/nq8b-v4-r64/model.nqp
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/ubuntu/models/wiki.test.raw
+pack: 252 linears, 0.996410 b/w, 865104336 factor bytes
+pack factors: 865104336 stored bytes for 6945767424 weights, 0.996410 b/w
+ppl 14.171265 on 1023 tokens (1 windows of <= 2048, kernel Q8Act): mean nll 2.651216, 22.8 tok/s in 44.9 s
+peak rss 2949.3 MiB
+wall 45.68 s maxrss 3018832 KB

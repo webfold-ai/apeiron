@@ -1,0 +1,50 @@
+/tmp/opencode/tinyshakespeare.txt: 1115394 B, V 65, train 1003854, test 111540; params 112577, D 64 H 4 L 2 T 64 F 256
+step   100 loss 3.2762 (4.7266 bits) lr 3.00e-04 wall 18s
+step   200 loss 2.7612 (3.9836 bits) lr 2.98e-04 wall 37s
+step   300 loss 2.5516 (3.6812 bits) lr 2.96e-04 wall 56s
+step   400 loss 2.4632 (3.5537 bits) lr 2.93e-04 wall 74s
+step   500 loss 2.4186 (3.4894 bits) lr 2.89e-04 wall 92s
+  held-out bits/byte 3.4301 (best 3.4301)
+step   600 loss 2.3634 (3.4096 bits) lr 2.84e-04 wall 115s
+step   700 loss 2.2196 (3.2022 bits) lr 2.78e-04 wall 133s
+step   800 loss 2.2038 (3.1795 bits) lr 2.71e-04 wall 152s
+step   900 loss 2.1445 (3.0939 bits) lr 2.64e-04 wall 174s
+step  1000 loss 2.0860 (3.0094 bits) lr 2.56e-04 wall 192s
+  held-out bits/byte 3.0471 (best 3.0471)
+step  1100 loss 2.0392 (2.9419 bits) lr 2.47e-04 wall 215s
+step  1200 loss 1.9635 (2.8327 bits) lr 2.38e-04 wall 237s
+step  1300 loss 1.9096 (2.7549 bits) lr 2.28e-04 wall 258s
+step  1400 loss 1.9074 (2.7517 bits) lr 2.18e-04 wall 276s
+step  1500 loss 1.9012 (2.7429 bits) lr 2.07e-04 wall 295s
+  held-out bits/byte 2.8346 (best 2.8346)
+step  1600 loss 1.9604 (2.8282 bits) lr 1.96e-04 wall 319s
+step  1700 loss 1.8513 (2.6709 bits) lr 1.85e-04 wall 337s
+step  1800 loss 1.8417 (2.6570 bits) lr 1.73e-04 wall 355s
+step  1900 loss 1.7721 (2.5566 bits) lr 1.62e-04 wall 380s
+step  2000 loss 1.8186 (2.6236 bits) lr 1.50e-04 wall 397s
+  held-out bits/byte 2.7259 (best 2.7259)
+step  2100 loss 1.7555 (2.5326 bits) lr 1.38e-04 wall 421s
+step  2200 loss 1.7249 (2.4885 bits) lr 1.27e-04 wall 439s
+step  2300 loss 1.7025 (2.4562 bits) lr 1.15e-04 wall 455s
+step  2400 loss 1.7426 (2.5140 bits) lr 1.04e-04 wall 472s
+step  2500 loss 1.6979 (2.4496 bits) lr 9.26e-05 wall 488s
+  held-out bits/byte 2.6538 (best 2.6538)
+step  2600 loss 1.7024 (2.4560 bits) lr 8.19e-05 wall 507s
+step  2700 loss 1.6687 (2.4075 bits) lr 7.16e-05 wall 527s
+step  2800 loss 1.6531 (2.3849 bits) lr 6.18e-05 wall 543s
+step  2900 loss 1.6628 (2.3989 bits) lr 5.26e-05 wall 557s
+step  3000 loss 1.6680 (2.4064 bits) lr 4.39e-05 wall 573s
+  held-out bits/byte 2.6185 (best 2.6185)
+step  3100 loss 1.7005 (2.4533 bits) lr 3.59e-05 wall 593s
+step  3200 loss 1.6518 (2.3831 bits) lr 2.86e-05 wall 609s
+step  3300 loss 1.6785 (2.4216 bits) lr 2.21e-05 wall 630s
+step  3400 loss 1.5967 (2.3036 bits) lr 1.63e-05 wall 647s
+step  3500 loss 1.6608 (2.3960 bits) lr 1.14e-05 wall 666s
+  held-out bits/byte 2.5964 (best 2.5964)
+step  3600 loss 1.6240 (2.3429 bits) lr 7.34e-06 wall 684s
+step  3700 loss 1.6333 (2.3564 bits) lr 4.14e-06 wall 701s
+step  3800 loss 1.5717 (2.2675 bits) lr 1.85e-06 wall 715s
+step  3900 loss 1.6568 (2.3902 bits) lr 4.62e-07 wall 729s
+step  4000 loss 1.6367 (2.3612 bits) lr 0.00e+00 wall 742s
+  held-out bits/byte 2.5913 (best 2.5913)
+final held-out bits/byte 2.5913; wall 749s

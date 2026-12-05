@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_fold_attn_speed.rs` — the pinned output, the accuracy witness and the unit-cost
 //! bench for `stats::parts::attn_a` (`src/learn/fold/stats/parts.rs`), which contracts its scores
 //! and its value mix on `engine::kern::limb::gemm_q32` at three limbs. Production geometry of the

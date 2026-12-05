@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_solve_xref_gemm.rs` — cross-reference bit-identity oracle for the Q32.32 blocked,
 //! threaded matrix products [`gemm_nn`] and [`gemm_nt`] of `src/learn/solve/gemm.rs`.
 //!

@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Board . `apeiron::learn::nanoquant`: the `NanoQuant` ADMM factor
 //! (`SamsungLabs/NanoQuant` @ `a9e0a43`, `core/admm_nq.py`).
 //!
@@ -112,7 +113,7 @@ fn dense(f: &NqFactor) -> Vec<f64> {
 
 #[test]
 fn rank_fits_budget_and_is_maximal() {
-    // Qwen3-0.6B projections and the 0.8B proxy's, at 1.00 and 1.18 bits per weight.
+    // Qwen3-0.6B projections and the 0.8B proxy's, at 1.00 and 0.80 bits per weight.
     for &(a, b) in &[
         (2048, 1024),
         (1024, 2048),
@@ -121,7 +122,7 @@ fn rank_fits_budget_and_is_maximal() {
         (1024, 3584),
         (3584, 1024),
     ] {
-        for &ppm in &[1_000_000u64, 1_180_000] {
+        for &ppm in &[1_000_000u64, 800_000] {
             let r = rank_for_bits(a, b, ppm, 32);
             assert_eq!(r % 32, 0);
             let budget = (a * b) as u128 * u128::from(ppm);
@@ -137,6 +138,13 @@ fn rank_fits_budget_and_is_maximal() {
     }
     // A budget below the scale vectors falls back to the minimum rank.
     assert_eq!(rank_for_bits(64, 64, 100_000, 32), 32);
+    // The reference clamps after the 32-rounding (`utils.py:167-175`): at 4 b/w a square 64×64
+    // layer's unclamped 96 would exceed `min(a, b)`.
+    assert_eq!(rank_for_bits(64, 64, 4_000_000, 32), 64);
+    assert_eq!(rank_for_bits(64, 96, 4_000_000, 32), 64);
+    assert_eq!(rank_for_bits(96, 64, 4_000_000, 32), 64);
+    // Above the clamp the reference's budget arithmetic is unchanged.
+    assert_eq!(rank_for_bits(64, 64, 1_000_000, 32), 32);
 }
 
 #[test]
@@ -344,37 +352,90 @@ fn env_usize(k: &str, d: usize) -> usize {
         .unwrap_or(d)
 }
 
+/// A nonzero xorshift state from a user seed: `0` maps to the usual odd constant, and any other
+/// seed is used as given. `seed | 1` is not used because it maps `2n` and `2n+1` to one stream,
+/// which would replay the same base or epoch draw twice.
+fn seed_state(seed: u64) -> u64 {
+    if seed == 0 {
+        0x9e37_79b9_7f4a_7c15
+    } else {
+        seed
+    }
+}
+
+/// One xorshift64\* step. Deterministic; stands in for Python's MT19937 in the base builder's
+/// sampling, which is the reference's shape but not its stream.
+fn xorshift64(s: &mut u64) -> u64 {
+    *s ^= *s << 13;
+    *s ^= *s >> 7;
+    *s ^= *s << 17;
+    *s
+}
+
 /// Calibration-base builder: `APEIRON_NQ_TEXT` (natural text) tokenized by `APEIRON_NQ_TOKENIZER`
 /// (`Qwen3-0.6B-Base`'s `tokenizer.json`, vocabulary 151936) and written to `APEIRON_NQ_BASE` as
 /// llama.cpp's `_logits_` base file — signature, `n_ctx`, `n_vocab`, `n_chunk`, tokens, then the per
-/// chunk row blocks of `src/learn/fold/stats/kldbase.rs`. `APEIRON_NQ_CHUNKS` (15) is the chunk
-/// count and `n_ctx` is 512. The row blocks are a sparse zero tail: `learn_gate_code`'s Gram stage
-/// reads the tokens and no row. Cost: `O(tokens)` encode over the first `n_ctx·n_chunk` ids, one
-/// `O(n_ctx·n_chunk)` write and one `set_len`.
+/// chunk row blocks of `src/learn/fold/stats/kldbase.rs`.
+///
+/// The construction is the reference's (`utils/data_utils.py:19-70,112-248`): tokenize the whole
+/// text once, draw `APEIRON_NQ_SAMPLES` (128) slices of `APEIRON_NQ_NCTX` (2048) tokens at
+/// `randint(0, len − n_ctx − 1)`, `random.shuffle` the sample list, then draw the same count with
+/// replacement (`np.random.randint(0, len(ds), size=n_samples)`), seeding again first as
+/// `get_calib_loader` does. `n_chunk` is the final sample count and each chunk is one sample, so
+/// the base is exactly the 128×2048 tape the statistics, block loop and KD consume. The draws are
+/// this crate's xorshift64\* : same distribution and order of operations, not Python's MT19937 or
+/// `NumPy`'s `RandomState` stream.
+///
+/// The row blocks are a sparse zero tail: the calibration path reads tokens and no row. Cost:
+/// `O(text)` encode, `O(samples·n_ctx)` draw and write, one `set_len`.
 #[test]
 #[ignore = "writes a calibration base file; run explicitly"]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the `_logits_` header is u32 by format; the sample count, token count and vocabulary \
+              are far below u32, and the row total is an in-memory length"
+)]
 fn nq_calib_base() {
     let get = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("{k}"));
-    let (n_ctx, n_chunk) = (512usize, env_usize("APEIRON_NQ_CHUNKS", 15));
+    let n_ctx = env_usize("APEIRON_NQ_NCTX", 2048);
+    let n_chunk = env_usize("APEIRON_NQ_SAMPLES", 128);
+    let seed = env_usize("APEIRON_NQ_SEED", 0) as u64;
+    let mut s = seed_state(seed);
     let bpe = Bpe::from_tokenizer_json(&get("APEIRON_NQ_TOKENIZER")).expect("tokenizer");
     let text = std::fs::read_to_string(get("APEIRON_NQ_TEXT")).expect("text");
-    let head: String = text.chars().take(24 * n_ctx * n_chunk).collect();
-    let mut ids = bpe.encode(&head).expect("encode");
+    let ids = bpe.encode(&text).expect("encode");
     assert!(
-        ids.len() >= n_ctx * n_chunk,
-        "{} tokens for {} chunks",
-        ids.len(),
-        n_chunk
+        ids.len() > n_ctx + 1,
+        "{} tokens: the text is not longer than the {n_ctx}-token sample",
+        ids.len()
     );
-    ids.truncate(n_ctx * n_chunk);
+    let last = ids.len() - n_ctx - 1;
+    let mut draws: Vec<&[u32]> = (0..n_chunk)
+        .map(|_| {
+            let i = (xorshift64(&mut s) % (last as u64 + 1)) as usize;
+            &ids[i..i + n_ctx]
+        })
+        .collect();
+    // `random.shuffle(samples)`, then `set_seed(0)` again in `get_calib_loader`.
+    for i in (1..draws.len()).rev() {
+        let j = (xorshift64(&mut s) % (i as u64 + 1)) as usize;
+        draws.swap(i, j);
+    }
+    s = seed_state(seed);
+    let samples: Vec<&[u32]> = (0..n_chunk)
+        .map(|_| draws[(xorshift64(&mut s) % n_chunk as u64) as usize])
+        .collect();
     let n_vocab = bpe.vocab_size();
-    let mut out = Vec::with_capacity(20 + 4 * ids.len());
+    let mut out = Vec::with_capacity(20 + 4 * n_ctx * n_chunk);
     out.extend_from_slice(b"_logits_");
     for v in [n_ctx, n_vocab, n_chunk] {
         out.extend_from_slice(&(v as u32).to_le_bytes());
     }
-    for id in &ids {
-        out.extend_from_slice(&id.to_le_bytes());
+    for sample in &samples {
+        assert_eq!(sample.len(), n_ctx, "sample width");
+        for id in *sample {
+            out.extend_from_slice(&id.to_le_bytes());
+        }
     }
     let path = get("APEIRON_NQ_BASE");
     std::fs::write(&path, &out).expect("write base");
@@ -387,10 +448,14 @@ fn nq_calib_base() {
         .expect("open base")
         .set_len(total as u64)
         .expect("sparse rows");
+    let max_id = samples
+        .iter()
+        .flat_map(|s| s.iter())
+        .max()
+        .expect("a token");
     println!(
-        "BASE {path} n_ctx {n_ctx} n_vocab {n_vocab} n_chunk {n_chunk} tokens {} bytes {total} max_id {}",
-        ids.len(),
-        ids.iter().max().expect("a token")
+        "BASE {path} n_ctx {n_ctx} n_vocab {n_vocab} n_chunk {n_chunk} tokens {} bytes {total} max_id {max_id}",
+        out.len() / 4 - 5
     );
 }
 
@@ -416,7 +481,7 @@ fn save_factor(path: &str, f: &NqFactor) {
         b.extend_from_slice(&(x as u64).to_le_bytes());
     }
     b.extend_from_slice(&f.admm_loss.to_le_bytes());
-    for v in [&f.s_post, &f.s_pre, &f.u_latent, &f.v_latent] {
+    for v in [&f.s_post, &f.s_pre, &f.s_mid, &f.u_latent, &f.v_latent] {
         for x in v {
             b.extend_from_slice(&x.to_le_bytes());
         }
@@ -435,8 +500,9 @@ fn load_factor(path: &str) -> NqFactor {
         at += len;
         v
     };
-    let (s_post, s_pre, u_latent, v_latent) = (take(o), take(n), take(o * r), take(r * n));
-    let signs = &b[8 * (4 + o + n + o * r + r * n)..];
+    let (s_post, s_pre, s_mid, u_latent, v_latent) =
+        (take(o), take(n), take(r), take(o * r), take(r * n));
+    let signs = &b[8 * (4 + o + n + r + o * r + r * n)..];
     assert_eq!(signs.len(), o * r + r * n, "{path}: sign bytes");
     NqFactor {
         out: o,
@@ -445,6 +511,7 @@ fn load_factor(path: &str) -> NqFactor {
         u: signs[..o * r].iter().map(|&s| s.cast_signed()).collect(),
         v: signs[o * r..].iter().map(|&s| s.cast_signed()).collect(),
         s_pre,
+        s_mid,
         s_post,
         admm_loss: f64::from_bits(word(3)),
         u_latent,
@@ -678,6 +745,9 @@ fn cmp_line(
 /// `APEIRON_NQ_TUNE_LR_SCALE` (both `1e-5`). `APEIRON_NQ_FLOOR` sets the preconditioner floor of
 /// [`factorize_floor`] (unset: [`factorize`]'s own). `APEIRON_NQ_RELH=0` drops the two dense
 /// `energy` passes and the `Q4_K_M` comparison from the printed line (and from the run's cost);
+/// `APEIRON_NQ_DENSE=0` also skips the dense `l{l}.{kind}-nq{tag}.i64` reconstruction, which the
+/// pack does not read. `APEIRON_NQ_GRAM_TAG`'s diagonal form `g{l}.{tag}.{kind}.diag.i64` is read
+/// when the full Gram is absent;
 /// `i_norm = diag(H)` of the cached `g{l}.c6x29.*` Gram (the reference's unclipped `dbf` statistic up to a constant, to which the
 /// ADMM is equivariant); `o_norm = 1`. Prints the ADMM loss and the relative `H`-energy
 /// `tr(EHEᵀ)/tr(WHWᵀ)` of the fit and of the cached same-scope `Q4_K_M` part.
@@ -725,6 +795,10 @@ fn nq_fit() {
                 "up" => (&["ffn_up"], "gate_up"),
                 "down" => (&["ffn_down"], "down"),
                 "o" => (&["attn_output", "ssm_out"], "o"),
+                // q, k and v take the same `attn_norm` output, so one Gram covers all three.
+                "q" => (&["attn_q"], "qkv"),
+                "k" => (&["attn_k"], "qkv"),
+                "v" => (&["attn_v"], "qkv"),
                 k => panic!("kind {k}"),
             };
             let lin = ll
@@ -733,11 +807,31 @@ fn nq_fit() {
                 .find(|x| names.contains(&x.name))
                 .unwrap_or_else(|| panic!("blk.{l} {kind}"));
             let (o, n) = (lin.rows, lin.cols);
-            let (ho, hn, hw) = read_words(&format!("{cache}/g{l}.{gtag}.{syrk}.i64"));
-            assert_eq!((ho, hn), (n, n), "layer {l} {kind}: Gram");
-            let h: Vec<f64> = hw.iter().map(|&x| from_grid(x)).collect();
-            let i_norm: Vec<f64> = (0..n).map(|i| h[i * n + i]).collect();
-            let r = rank_for_bits(o, n, ppm, 32);
+            // The fit uses only `diag(H)` (the preconditioner); a 7B down Gram is 2.87 GB per
+            // layer, so `calib_diag_write` writes that diagonal alone. A full `g{l}...i64`, when
+            // present, still feeds the optional relH screen and the tune.
+            let diag_path = format!("{cache}/g{l}.{gtag}.{syrk}.diag.i64");
+            let (i_norm, gram_words, gram_dense) = if std::path::Path::new(&diag_path).exists() {
+                let (ho, hn, dw) = read_words(&diag_path);
+                assert_eq!((ho, hn), (1, n), "layer {l} {kind}: diagonal Gram");
+                (
+                    dw.iter().map(|&x| from_grid(x)).collect::<Vec<f64>>(),
+                    None,
+                    None,
+                )
+            } else {
+                let (ho, hn, hw) = read_words(&format!("{cache}/g{l}.{gtag}.{syrk}.i64"));
+                assert_eq!((ho, hn), (n, n), "layer {l} {kind}: Gram");
+                let h: Vec<f64> = hw.iter().map(|&x| from_grid(x)).collect();
+                let i_norm: Vec<f64> = (0..n).map(|i| h[i * n + i]).collect();
+                (i_norm, Some(hw), Some(h))
+            };
+            // `APEIRON_NQ_RANK` pins the rank (a comparison against a factor fitted at another
+            // budget); `0` uses the bit budget.
+            let r = match env_usize("APEIRON_NQ_RANK", 0) {
+                0 => rank_for_bits(o, n, ppm, 32),
+                r => r,
+            };
             for &seed in &seeds {
                 let c = NqConfig {
                     outer_iters: iters,
@@ -767,15 +861,18 @@ fn nq_fit() {
                 let fit_s = t.elapsed().as_secs_f64();
                 let mut tune_line = String::new();
                 if tc.steps > 0 {
+                    let gram = gram_words
+                        .as_ref()
+                        .expect("APEIRON_NQ_TUNE_STEPS needs the full Gram, not its diagonal");
                     let mut sk_s = 0.0;
                     let t = Instant::now();
                     let tr = match env_usize("APEIRON_NQ_TUNE_SKETCH", 0) {
-                        0 => tune(&mut f, &lin.w, &hw, &tc).expect("tune"),
+                        0 => tune(&mut f, &lin.w, gram, &tc).expect("tune"),
                         s => {
-                            let sk = h_sketch(&hw, n, s, env_usize("APEIRON_NQ_PASSES", 3), 0)
+                            let sk = h_sketch(gram, n, s, env_usize("APEIRON_NQ_PASSES", 3), 0)
                                 .expect("sketch");
                             sk_s = t.elapsed().as_secs_f64();
-                            tune_sketch(&mut f, &lin.w, &hw, &sk, &tc).expect("tune_sketch")
+                            tune_sketch(&mut f, &lin.w, gram, &sk, &tc).expect("tune_sketch")
                         }
                     };
                     let _ = write!(
@@ -792,25 +889,39 @@ fn nq_fit() {
                     tr.flips
                 );
                 }
-                // `wq` is written whatever the screen; the two dense `energy` passes and the
-                // `Q4_K_M` comparison are the screen.
+                // `save_factor` is always written. The dense `.i64` reconstruction is written
+                // unless `APEIRON_NQ_DENSE=0`; the relH screen and the tune read it when they run.
                 save_factor(&format!("{cache}/l{l}.{kind}-nq{tag}.nqf"), &f);
                 let r = f.rank;
-                let wq = f.weight().expect("weight");
-                let path = format!("{cache}/l{l}.{kind}-nq{tag}.i64");
-                write_words(&path, o, n, &wq);
+                let dense = !matches!(std::env::var("APEIRON_NQ_DENSE").as_deref(), Ok("0"));
+                let wq = if dense || relh_enabled() {
+                    Some(f.weight().expect("weight"))
+                } else {
+                    None
+                };
+                if dense {
+                    let path = format!("{cache}/l{l}.{kind}-nq{tag}.i64");
+                    write_words(&path, o, n, wq.as_ref().expect("dense"));
+                }
                 let mut line = format!(
                 "NQ layer {l:02} {kind} {o}x{n} seed {seed} r {r} b/w {:.4} iters {iters} {fit_s:.1} s admm_loss {:.5}{tune_line}",
                 stored_bits(o, n, r) as f64 / (o * n) as f64,
                 f.admm_loss
             );
                 if relh_enabled() {
-                    let w: Vec<f64> = lin.w.iter().map(|&x| from_grid(x)).collect();
-                    let base = energy(&h, &w, o, n);
-                    let e: Vec<f64> = wq.iter().zip(&w).map(|(&q, x)| from_grid(q) - x).collect();
-                    let rel = energy(&h, &e, o, n) / base;
-                    let _ = write!(line, " relH {rel:.5}");
-                    line += &cmp_line(&format!("{cache}/l{l}.{kind}"), &h, &w, (o, n), base, rel);
+                    if let Some(h) = &gram_dense {
+                        let wq = wq.as_ref().expect("relH needs the dense reconstruction");
+                        let w: Vec<f64> = lin.w.iter().map(|&x| from_grid(x)).collect();
+                        let base = energy(h, &w, o, n);
+                        let e: Vec<f64> =
+                            wq.iter().zip(&w).map(|(&q, x)| from_grid(q) - x).collect();
+                        let rel = energy(h, &e, o, n) / base;
+                        let _ = write!(line, " relH {rel:.5}");
+                        line +=
+                            &cmp_line(&format!("{cache}/l{l}.{kind}"), h, &w, (o, n), base, rel);
+                    } else {
+                        line += " relH n/a (diagonal Gram)";
+                    }
                 } else {
                     line += " relH n/a";
                 }
@@ -987,4 +1098,93 @@ fn nq_student() {
         bytes.len(),
         t.elapsed().as_secs_f64()
     );
+}
+
+/// Every stage of the tiny reference trace through this crate's factorizer.
+///
+/// `APEIRON_NQ_TINY` is `trace_tiny.py`'s output. `stages.txt` lists one line per reference call,
+/// `call block slot rank`; `blocks/b{block}/{slot}/call{call:02}.w_in.f32` is the dense weight the
+/// reference's ADMM receives (the pretrained weight on the first call of a slot, its own
+/// `tune_nonfact` output after), `admm.W_final.f32` the reference's reconstruction, and
+/// `i_norm`/`o_norm` the preconditioner it used. Each is factorized at the reference's rank with
+/// the reference's outer/inner/reg, and the served relative Frobenius error is compared beside the
+/// reference's. The initialisation is this crate's splitmix64, not torch's RNG, so the comparison is
+/// the objective, not element identity.
+#[test]
+#[ignore = "reads the tiny trace at $APEIRON_NQ_TINY; run with --ignored"]
+fn the_tiny_reference_stages_are_reproduced() {
+    let dir = std::env::var("APEIRON_NQ_TINY").expect("APEIRON_NQ_TINY");
+    let manifest = std::fs::read_to_string(format!("{dir}/stages.txt")).expect("stages.txt");
+    let read_f32 = |p: &str| -> Vec<f64> {
+        let b = std::fs::read(p).unwrap_or_else(|e| panic!("{p}: {e}"));
+        b.as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f64::from(f32::from_le_bytes(*c)))
+            .collect()
+    };
+    let rel = |a: &[f64], b: &[f64]| -> f64 {
+        let (mut num, mut den) = (0.0, 0.0);
+        for (&x, &y) in a.iter().zip(b) {
+            num += (x - y).powi(2);
+            den += y.powi(2);
+        }
+        (num / den).sqrt()
+    };
+    println!("tiny stages: call block slot out inn rank rel_ref rel_ours gap");
+    let mut worst = 0.0f64;
+    let mut stages = 0usize;
+    for line in manifest.lines().filter(|l| !l.trim().is_empty()) {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        let (call, block, slot, rank): (usize, usize, &str, usize) = (
+            f[0].parse().expect("call"),
+            f[1].parse().expect("block"),
+            f[2],
+            f[3].parse().expect("rank"),
+        );
+        let base = format!("{dir}/blocks/b{block}/{slot}/call{call:02}");
+        let w = read_f32(&format!("{base}.w_in.f32"));
+        let w_ref = read_f32(&format!("{base}.admm.W_final.f32"));
+        let i_norm = read_f32(&format!("{base}.i_norm.f32"));
+        let o_norm = read_f32(&format!("{base}.o_norm.f32"));
+        let (out, inn) = (o_norm.len(), i_norm.len());
+        assert_eq!(w.len(), out * inn, "{slot}: w_in shape");
+        assert_eq!(w_ref.len(), out * inn, "{slot}: W_final shape");
+        let wq: Vec<i64> = w
+            .iter()
+            .map(|&v| (v * 4_294_967_296.0).round() as i64)
+            .collect();
+        let f = factorize_floor(
+            &wq,
+            out,
+            inn,
+            &i_norm,
+            &o_norm,
+            &NqConfig::reference(rank),
+            0.0,
+        )
+        .unwrap_or_else(|e| panic!("{slot}: {e:?}"));
+        let mut wh = vec![0.0f64; out * inn];
+        for i in 0..out {
+            for j in 0..inn {
+                let mut acc = 0.0;
+                for k in 0..rank {
+                    acc += f64::from(f.u[i * rank + k]) * f.s_mid[k] * f64::from(f.v[k * inn + j]);
+                }
+                wh[i * inn + j] = f.s_post[i] * acc * f.s_pre[j];
+            }
+        }
+        let (rel_ref, rel_ours) = (rel(&w_ref, &w), rel(&wh, &w));
+        let gap = rel(&wh, &w_ref);
+        println!(
+            "{call:4} b{block} {slot:9} {out:4} {inn:4} {rank:4} {rel_ref:.5} {rel_ours:.5} {gap:.5}"
+        );
+        assert!(
+            rel_ours <= rel_ref + 0.002,
+            "call {call} b{block} {slot}: our relF {rel_ours:.5} against the reference's {rel_ref:.5}"
+        );
+        worst = worst.max(rel_ours - rel_ref);
+        stages += 1;
+    }
+    println!("tiny stages: {stages} compared, worst (ours - reference) {worst:+.5}");
 }

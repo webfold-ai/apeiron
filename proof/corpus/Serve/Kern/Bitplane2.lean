@@ -6,14 +6,16 @@ the layout constants, `decode_f16`, the nibble-dot references and the code windo
 
 Added here:
 
-* `round_logit` (source lines 614-616): the half-biased Q32 rounding of a checked `i128`
-  accumulator. Reference: `Int.bmod (roundShift32 acc.val) (2^64)`, the truncating `i128 -> i64`
-  cast of `(acc + 2^31) >>> 32`. In-domain `ok` theorem and the exact `integerOverflow` refusal of
-  the checked `i128` half-add.
+* The exact `integerOverflow` refusal of the checked `i128` half-add inside
+  `value.round_shift_32`, stated at that extracted body.
 * The portable (`avx = false`) nibble dots RESTATED at the extracted loop bodies
   `high_dot_loop` / `low_dot_loop`, so their `#print axioms` does not reach the extraction axiom
   `kern.bitplane.x86.high_dot_avx2`.
-* `ChunkReduce::default`.
+
+`kern.bitplane.round_logit` (source lines 614-616) and `ChunkReduce` are not in the r23 extraction:
+`argmax`, the only caller, is opaque (`crate::kern::bitplane::_::argmax` in `proof/regen.sh`), so
+neither item is reachable from the root set. Their refinements are not restated here; the half-add
+refusal they use is.
 
 ## Why the dots are stated at the loop, not at `high_dot ... false`
 
@@ -55,11 +57,12 @@ open Aeneas Aeneas.Std Result
 
 noncomputable section
 
-/-! ## `round_logit`: the checked half-add refusal
+/-! ## The checked half-add refusal of `value.round_shift_32`
 
-`kern.bitplane.round_logit acc = do let i <- value.round_shift_32 acc; ok (IScalar.cast .I64 i)`.
-The refusal is the checked `i128` half-add `acc + 2^31` inside `value.round_shift_32`
-(`Numeric.Engine.Rope`). -/
+`value.round_shift_32` is the checked `i128` half-add `acc + 2^31` plus the shift
+(`Numeric.Engine.Rope`). The refusal below is stated at that body; it does not name
+`kern.bitplane.round_logit`, which the r23 root set leaves behind the opaque `argmax`
+(`proof/regen.sh`). -/
 
 /-- Checked `i128` add overflows exactly when the mathematical sum exceeds `i128::MAX`. -/
 theorem bp2_I128_add_fail (x y : I128) (h : I128.max < x.val + y.val) :
@@ -86,71 +89,6 @@ theorem bp2_value_round_shift_32_fail (v : I128) (hov : I128.max < v.val + 21474
   rw [value_round_shift_32_eq]
   rw [hadd]
   exact bind_fail Error.integerOverflow _
-
-/-! ## The `round_logit` reference
-
-`roundShift32 v = (v + 2^31) >>> 32` (`Numeric.Engine.Rope`) is the half-biased Q32 rounding of
-`v`. `round_logit` truncates that integer to `i64` (a wrapping cast), so its denotation is the
-balanced residue of `roundShift32` modulo `2^64`. -/
-
-/-- Reference: the `i64` image of the half-biased Q32 rounding of `acc`. -/
-def bp2_roundLogitRef (acc : I128) : ℤ := Int.bmod (roundShift32 acc.val) (2 ^ 64)
-
-/-- **`round_logit` refinement.** Inside the checked half-add domain the extracted body returns
-`ok` and its value is the truncating `i128 -> i64` cast of `roundShift32 acc.val`. -/
-theorem bp2_round_logit_ok (acc : I128)
-    (hlo : I128.min ≤ acc.val + 2147483648) (hhi : acc.val + 2147483648 ≤ I128.max) :
-    ∃ v : I64, kern.bitplane.round_logit acc = ok v ∧ v.val = bp2_roundLogitRef acc := by
-  obtain ⟨i, hi_eq, hi_val⟩ := WP.spec_imp_exists (value_round_shift_32_spec acc hlo hhi)
-  refine ⟨IScalar.cast .I64 i, ?_, ?_⟩
-  · have h1 : kern.bitplane.round_logit acc =
-        (do let j ← value.round_shift_32 acc; ok (IScalar.cast .I64 j)) := rfl
-    rw [h1, hi_eq]
-    exact bind_ok i _
-  · rw [IScalar.cast_val_eq]
-    show Int.bmod i.val (2 ^ min IScalarTy.I64.numBits IScalarTy.I128.numBits) = _
-    rw [hi_val]
-    have hmin : min IScalarTy.I64.numBits IScalarTy.I128.numBits = 64 := by decide
-    rw [hmin]
-    rfl
-
-/-- **`round_logit` refusal.** Outside the checked half-add domain the extracted body refuses with
-`integerOverflow`. -/
-theorem bp2_round_logit_refuses (acc : I128) (hov : I128.max < acc.val + 2147483648) :
-    kern.bitplane.round_logit acc = Result.fail Error.integerOverflow := by
-  have h1 : kern.bitplane.round_logit acc =
-      (do let j ← value.round_shift_32 acc; ok (IScalar.cast .I64 j)) := rfl
-  rw [h1, bp2_value_round_shift_32_fail acc hov]
-  exact bind_fail Error.integerOverflow _
-
-/-- `roundShift32` at zero (`(0 + 2^31) >>> 32 = 0`), stated at the `I128`-valued zero the example
-uses so the rewrite matches the coercion form. -/
-theorem bp2_roundShift32_zero : roundShift32 (0#i128).val = 0 := by
-  have hv0 : (0#i128).val = (0 : ℤ) := by simp
-  rw [hv0]
-  unfold roundShift32
-  rw [Int.shiftRight_eq_div_pow]
-  norm_num
-
-/-- The reference at zero is `0`. -/
-theorem bp2_roundLogitRef_zero : bp2_roundLogitRef 0#i128 = 0 := by
-  unfold bp2_roundLogitRef
-  rw [bp2_roundShift32_zero]
-  decide
-
-/-- Non-vacuity: `acc = 0` is in the half-add domain, `roundShift32 0 = 0`, so the logit is `0`. -/
-example : ∃ v : I64, kern.bitplane.round_logit 0#i128 = ok v ∧ v.val = 0 := by
-  obtain ⟨v, hv, hvval⟩ :=
-    bp2_round_logit_ok 0#i128 (by rw [I128.min_eq]; scalar_tac)
-      (by rw [I128.max_eq]; scalar_tac)
-  exact ⟨v, hv, by rw [hvval, bp2_roundLogitRef_zero]⟩
-
-/-- Non-vacuity: at `i128::MAX` the checked half-add overflows, so `round_logit` refuses. -/
-example : kern.bitplane.round_logit 170141183460469231731687303715884105727#i128
-    = Result.fail Error.integerOverflow := by
-  apply bp2_round_logit_refuses
-  rw [I128.max_eq]
-  scalar_tac
 
 /-! ## The portable (`avx = false`) nibble dots, at the extracted loop bodies
 
@@ -194,21 +132,6 @@ theorem bp2_low_dot_portable_ok (packed : Slice Std.U8) (a : Slice Std.I8)
   rcases (WP.spec_equiv_exists _ _).1 h with ⟨y, hy, hyv⟩
   exact ⟨y, hy, hyv⟩
 
-/-! ## `ChunkReduce::default`
-
-The zero seed of the two-stage reduction: an all-zero structure with `has = false`. -/
-
-/-- The extracted `ChunkReduce::default` is the all-zero seed. -/
-theorem bp2_chunkreduce_default_ok :
-    kern.bitplane.ChunkReduce.Insts.CoreDefaultDefault.default = ok
-      ({ hi := 0#i128, row := 0#usize, lo := 0#i128, lo_row := 0#usize,
-         has := false, best := 0#i64, best_row := 0#usize, count := 0#usize } :
-        kern.bitplane.ChunkReduce) := by
-  unfold kern.bitplane.ChunkReduce.Insts.CoreDefaultDefault.default
-  simp only [core.default.DefaultBool.default, core.default.DefaultI128.default,
-    core.default.DefaultUsize.default, core.default.DefaultI64.default, bind_tc_ok]
-  rfl
-
 /-! ## Open in this group (stated, with the obstruction)
 
 * `row_interval`, `row_exact`, `stage1_chunk`, `stage2_chunk`: the extracted bodies call
@@ -225,13 +148,8 @@ theorem bp2_chunkreduce_default_ok :
 
 #print axioms bp2_I128_add_fail
 #print axioms bp2_value_round_shift_32_fail
-#print axioms bp2_round_logit_ok
-#print axioms bp2_round_logit_refuses
-#print axioms bp2_roundShift32_zero
-#print axioms bp2_roundLogitRef_zero
 #print axioms bp2_high_dot_portable_ok
 #print axioms bp2_low_dot_portable_ok
-#print axioms bp2_chunkreduce_default_ok
 
 end
 

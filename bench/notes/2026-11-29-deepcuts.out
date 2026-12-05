@@ -1,0 +1,25 @@
+===order3-200M
+deepcuts: order 3, 291908 docs, 33024 symbols, 199708092 tokens
+cut   2: 5567226 contexts, 193128951 observations
+cut   3: 3817501 contexts, 189629501 observations
+cut   4: 2978035 contexts, 187111103 observations
+cut   6: 2130514 contexts, 183379541 observations
+cut   8: 1693226 contexts, 180566470 observations
+deepcuts: 2.7s
+===order3-full
+deepcuts: order 3, 1609728 docs, 151646 symbols, 1109029017 tokens
+cut   2: 15693811 contexts, 1092565095 observations
+cut   3: 11290807 contexts, 1083759087 observations
+cut   4: 9042741 contexts, 1077014889 observations
+cut   6: 6673443 contexts, 1066570322 observations
+cut   8: 5403667 contexts, 1058397811 observations
+deepcuts: 14.3s
+===order4-full
+deepcuts: order 4, 1609728 docs, 151646 symbols, 1109029017 tokens
+cut   2: 72938731 contexts, 950773541 observations
+cut   3: 42908638 contexts, 890713355 observations
+cut   4: 30650777 contexts, 853939772 observations
+cut   6: 19641805 contexts, 805639136 observations
+cut   8: 14512764 contexts, 772696583 observations
+cut  12: 9567207 contexts, 727003866 observations
+deepcuts: 38.4s

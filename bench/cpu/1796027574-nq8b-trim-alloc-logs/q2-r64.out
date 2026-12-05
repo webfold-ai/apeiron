@@ -1,0 +1,114 @@
+== r64 0-shot, 100-item systematic half, ctx 2048 Mon Nov 30 08:27:49 UTC 2026
+041588d6fc769170090427a1e51602a541deb3787aad1e7ec43d1cee25e5583d  target/release/examples/quality
+4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/ubuntu/models/qwen3-8b/skeleton-q6k-q4kembed.gguf
+66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd  /home/ubuntu/models/nq8b-v4-r64/model.nqp
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+0d228a9c15745105f07ec602caa39b2fb0d5927788cd3b4931c5532cd26c1a8c  bench/quality/items/arc_challenge-100.jsonl
+937f28ec7155a76545266399b24d2abb1275a0423627e9f06dcf7b650d667c99  bench/quality/items/arc_easy-100.jsonl
+520c16de792c346cc45cca559d6c28fbf1495f40971d2d1406cdc6753c28cd28  bench/quality/items/boolq-100.jsonl
+ab4568092e6ebb3188591308cb7fbd74d365d77658f2fa9116a407f5f9ccafe4  bench/quality/items/hellaswag-100.jsonl
+bcb44b4465558473759518184dce63db7d82771251122df765b9427ea7741040  bench/quality/items/piqa-100.jsonl
+e4dac5035e1296b24104c5179d5bd3b13c24d7cebc3f818e9a730da52d055d04  bench/quality/items/winogrande-100.jsonl
+== boolq Mon Nov 30 08:27:50 UTC 2026
+pack: 252 linears, 0.996410 b/w, 865104336 factor bytes
+item 1 elapsed 0.9 s
+item 10 elapsed 29.9 s
+item 20 elapsed 61.5 s
+item 30 elapsed 97.7 s
+item 40 elapsed 128.6 s
+item 50 elapsed 161.0 s
+item 60 elapsed 196.0 s
+item 70 elapsed 229.5 s
+item 80 elapsed 253.4 s
+item 90 elapsed 278.3 s
+item 100 elapsed 314.8 s
+{"summary":true,"task":"boolq","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.560000,"acc_norm":0.560000,"acc_tok":0.560000,"seconds":314.8,"kernel":"Q8Act"}
+peak rss 1937.7 MiB
+wall 315.08 s maxrss 1983232 KB
+== boolq done Mon Nov 30 08:33:05 UTC 2026
+== piqa Mon Nov 30 08:33:05 UTC 2026
+pack: 252 linears, 0.996410 b/w, 865104336 factor bytes
+item 1 elapsed 1.2 s
+item 10 elapsed 19.7 s
+item 20 elapsed 31.9 s
+item 30 elapsed 49.4 s
+item 40 elapsed 68.0 s
+item 50 elapsed 85.1 s
+item 60 elapsed 98.9 s
+item 70 elapsed 115.8 s
+item 80 elapsed 135.5 s
+item 90 elapsed 160.6 s
+item 100 elapsed 177.0 s
+{"summary":true,"task":"piqa","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.690000,"acc_norm":0.680000,"acc_tok":0.660000,"seconds":177.0,"kernel":"Q8Act"}
+peak rss 1597.0 MiB
+wall 177.32 s maxrss 1634048 KB
+== piqa done Mon Nov 30 08:36:02 UTC 2026
+== hellaswag Mon Nov 30 08:36:02 UTC 2026
+pack: 252 linears, 0.996410 b/w, 865104336 factor bytes
+item 1 elapsed 3.4 s
+item 10 elapsed 26.3 s
+item 20 elapsed 50.1 s
+item 30 elapsed 74.1 s
+item 40 elapsed 119.4 s
+item 50 elapsed 171.1 s
+item 60 elapsed 225.0 s
+item 70 elapsed 276.8 s
+item 80 elapsed 328.4 s
+item 90 elapsed 382.4 s
+item 100 elapsed 436.4 s
+{"summary":true,"task":"hellaswag","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.480000,"acc_norm":0.530000,"acc_tok":0.580000,"seconds":436.4,"kernel":"Q8Act"}
+peak rss 1645.1 MiB
+wall 436.71 s maxrss 1683968 KB
+== hellaswag done Mon Nov 30 08:43:19 UTC 2026
+== winogrande Mon Nov 30 08:43:19 UTC 2026
+pack: 252 linears, 0.996410 b/w, 865104336 factor bytes
+item 1 elapsed 1.0 s
+item 10 elapsed 10.5 s
+item 20 elapsed 21.0 s
+item 30 elapsed 31.5 s
+item 40 elapsed 42.0 s
+item 50 elapsed 52.8 s
+item 60 elapsed 62.7 s
+item 70 elapsed 73.2 s
+item 80 elapsed 84.3 s
+item 90 elapsed 95.0 s
+item 100 elapsed 105.6 s
+{"summary":true,"task":"winogrande","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.460000,"acc_norm":0.410000,"acc_tok":0.460000,"seconds":105.6,"kernel":"Q8Act"}
+peak rss 1529.1 MiB
+wall 105.93 s maxrss 1564416 KB
+== winogrande done Mon Nov 30 08:45:05 UTC 2026
+== arc_easy Mon Nov 30 08:45:05 UTC 2026
+pack: 252 linears, 0.996410 b/w, 865104336 factor bytes
+item 1 elapsed 1.8 s
+item 10 elapsed 15.7 s
+item 20 elapsed 34.5 s
+item 30 elapsed 54.0 s
+item 40 elapsed 70.5 s
+item 50 elapsed 89.7 s
+item 60 elapsed 105.6 s
+item 70 elapsed 122.7 s
+item 80 elapsed 141.9 s
+item 90 elapsed 158.0 s
+item 100 elapsed 174.5 s
+{"summary":true,"task":"arc_easy","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.570000,"acc_norm":0.480000,"acc_tok":0.530000,"seconds":174.5,"kernel":"Q8Act"}
+peak rss 1578.9 MiB
+wall 174.84 s maxrss 1615872 KB
+== arc_easy done Mon Nov 30 08:48:00 UTC 2026
+== arc_challenge Mon Nov 30 08:48:00 UTC 2026
+pack: 252 linears, 0.996410 b/w, 865104336 factor bytes
+item 1 elapsed 2.2 s
+item 10 elapsed 20.7 s
+item 20 elapsed 40.3 s
+item 30 elapsed 57.9 s
+item 40 elapsed 79.7 s
+item 50 elapsed 101.1 s
+item 60 elapsed 123.2 s
+item 70 elapsed 146.4 s
+item 80 elapsed 165.5 s
+item 90 elapsed 183.4 s
+item 100 elapsed 204.9 s
+{"summary":true,"task":"arc_challenge","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.270000,"acc_norm":0.310000,"acc_tok":0.290000,"seconds":204.9,"kernel":"Q8Act"}
+peak rss 1601.3 MiB
+wall 205.15 s maxrss 1638656 KB
+== arc_challenge done Mon Nov 30 08:51:25 UTC 2026
+== all done Mon Nov 30 08:51:25 UTC 2026

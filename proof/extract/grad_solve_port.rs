@@ -133,8 +133,3 @@ pub fn word_model_embedding_grad(
 ) -> Result<Vec<i64>, model::ModelError> {
     model::embedding_grad(dh, tokens, t, w, vocab)
 }
-
-/// Real `learn::onebit_bits::Cfg::qwen25_05b_nb`: the Qwen2.5-0.5B `-nb` arm's fixed dimensions.
-pub fn word_onebit_qwen25_05b_nb() -> crate::onebit_bits::Cfg {
-    crate::onebit_bits::Cfg::qwen25_05b_nb()
-}

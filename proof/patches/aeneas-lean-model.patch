@@ -359,7 +359,7 @@ diff --color -ruN a/Aeneas/Std/Num2.lean b/Aeneas/Std/Num2.lean
 diff --color -ruN a/Aeneas/Std/RawPtr.lean b/Aeneas/Std/RawPtr.lean
 --- a/Aeneas/Std/RawPtr.lean	2026-10-16 08:19:21.360608044 +1100
 +++ b/Aeneas/Std/RawPtr.lean	2026-10-16 08:19:21.363608112 +1100
-@@ -1,13 +1,22 @@
+@@ -1,13 +1,32 @@
  import Aeneas.Std.Scalar.Core
 +import Aeneas.Std.Scalar.Casts
  
@@ -384,6 +384,16 @@ diff --color -ruN a/Aeneas/Std/RawPtr.lean b/Aeneas/Std/RawPtr.lean
  
  abbrev MutRawPtr (T : Type) := RawPtr T .Mut
  abbrev ConstRawPtr (T : Type) := RawPtr T .Const
++
++/-- MODEL: pointer equality compares the modelled window and offset; the phantom pointee type is
++not read, so no `DecidableEq` on it is required. -/
++instance RawPtr.instDecidableEq {T : Type} {M : Mutability} : DecidableEq (RawPtr T M) :=
++  fun a b => decidable_of_iff (a.bytes = b.bytes ∧ a.off = b.off) (by
++    constructor
++    · rintro ⟨hb, ho⟩
++      cases a; cases b
++      simp_all
++    · intro h; cases h; exact ⟨rfl, rfl⟩)
 @@ -30,4 +39,182 @@
    Result (RawPtr T' M') :=
    .fail .undef
@@ -628,7 +638,7 @@ diff --color -ruN a/Aeneas/Std/Scalar/Casts.lean b/Aeneas/Std/Scalar/Casts.lean
 diff --color -ruN a/Aeneas/Std/Scalar/CoreConvertNum.lean b/Aeneas/Std/Scalar/CoreConvertNum.lean
 --- a/Aeneas/Std/Scalar/CoreConvertNum.lean	2026-10-16 08:19:26.648727385 +1100
 +++ b/Aeneas/Std/Scalar/CoreConvertNum.lean	2026-10-16 08:19:26.661868113 +1100
-@@ -837,6 +837,79 @@
+@@ -837,6 +837,86 @@
      exact hcast
    · refine ⟨fun habsurd => by scalar_tac, fun _ => trivial⟩
  
@@ -670,6 +680,13 @@ diff --color -ruN a/Aeneas/Std/Scalar/CoreConvertNum.lean b/Aeneas/Std/Scalar/Co
 +def U32.Insts.CoreConvertTryFromI64TryFromIntError.try_from (x : I64) :
 +    Result (core.result.Result U32 core.num.error.TryFromIntError) :=
 +  if 0 ≤ x.val ∧ x.val ≤ (U32.max : Int) then ok (.Ok ⟨ BitVec.ofNat _ x.val.toNat ⟩)
++  else ok (.Err ())
++
++@[rust_fun
++  "core::convert::num::{core::convert::TryFrom<u64, i64, core::num::error::TryFromIntError>}::try_from"]
++def U64.Insts.CoreConvertTryFromI64TryFromIntError.try_from (x : I64) :
++    Result (core.result.Result U64 core.num.error.TryFromIntError) :=
++  if 0 ≤ x.val ∧ x.val ≤ (U64.max : Int) then ok (.Ok ⟨ BitVec.ofNat _ x.val.toNat ⟩)
 +  else ok (.Err ())
 +
 +@[rust_fun

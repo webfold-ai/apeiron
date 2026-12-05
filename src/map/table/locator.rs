@@ -1236,7 +1236,7 @@ mod locator_tests {
         let table = Table::<i64, i64, WordHome, 16>::new(0, WordHome);
         assert!(table.locator.profile.is_none());
         assert!(table.locator.directory.is_none());
-        assert!(table.locator.links.is_empty());
+        assert_eq!(table.locator.links.len(), 0);
         assert!(table.locator.staged.is_none());
         assert!(table.check_storage_coverage());
     }
@@ -1291,7 +1291,7 @@ mod locator_tests {
             elliptic.locator.directory.is_none(),
             "elliptic has no locator"
         );
-        assert!(elliptic.locator.links.is_empty());
+        assert_eq!(elliptic.locator.links.len(), 0);
     }
 
     /// The invariant test for the aggregate reservation.
@@ -1329,7 +1329,7 @@ mod locator_tests {
             StorageError::AllocationFailed
         );
         assert_eq!(unreserved.len(), 0, "the refusal commits no payload");
-        assert!(unreserved.locator.links.is_empty());
+        assert_eq!(unreserved.locator.links.len(), 0);
         assert!(unreserved.locator.directory.is_none());
     }
 
@@ -1572,7 +1572,7 @@ mod locator_tests {
 
         // The reservation stages a path but publishes no reverse link.
         assert!(table.locator.directory.is_some());
-        assert!(table.locator.links.is_empty());
+        assert_eq!(table.locator.links.len(), 0);
         assert!(table.locator.staged.is_some());
     }
 

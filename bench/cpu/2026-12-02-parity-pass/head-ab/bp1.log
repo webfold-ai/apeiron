@@ -1,0 +1,18 @@
+decode split: 8 steps after a 1800 token prefix, 0.694 s wall, 86.73 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.011 | 0.0% | 8 |
+| norm | 2.339 | 2.7% | 584 |
+| residual | 0.581 | 0.7% | 576 |
+| attn.proj_in | 8.964 | 10.3% | 288 |
+| attn.core | 9.074 | 10.5% | 288 |
+| attn.proj_out | 5.049 | 5.8% | 288 |
+| ffn | 33.529 | 38.7% | 288 |
+| head | 27.042 | 31.2% | 8 |
+| pass (encloses) | 59.684 | 68.8% | 8 |
+| pool.wait (overlay) | 3.051 | 3.5% | 5208 |
+| untraced | 0.137 | 0.2% | |
+dominant term: ffn at 38.7%, ceiling 1.63x
+pool.wait n=5-8    4624 calls  p50 < 2048 ns  p95 < 16384 ns  max 1020469 ns
+pool.wait n=9-16    296 calls  p50 < 256 ns  p95 < 4096 ns  max 97978 ns
+pool.wait n=17-32   288 calls  p50 < 4096 ns  p95 < 8192 ns  max 65839 ns

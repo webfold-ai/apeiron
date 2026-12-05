@@ -1,0 +1,61 @@
+vocab 151646, fit 4436.1 MB / 1109.0M tokens, val 37.0 MB / 9.3M tokens, heads 2, bits 16, tables 0.01 GB
+fit 44.9s, 24.70M tok/s, 2 threads
+kn order 3: 1109029017 tokens, [32336, 28954812, 226547534] entries, discounts [Some([0.601, 0.9, 0.9]), Some([0.719, 0.9, 0.9])], 90.7s
+base: token 3-gram Kneser-Ney
+kn base: 1.5505 b/B over 4.62M tokens (0.5s)
+tune base (lambda 0): 1.5563 b/B over 4.63M tokens (2.6s)
+tune equal: 1.9633 b/B over 4.63M tokens (5.0s)
+tune cache: 66.1 MB over 578830 sampled tokens (2.7s)
+  iter 1: eta 0.5000, sample 1.5565 b/B, lambda -0.004 0.015
+  iter 2: eta 0.2500, sample 1.5565 b/B, lambda 0.005 0.011
+  iter 3: eta 0.2500, sample 1.5564 b/B, lambda -0.001 0.012
+  iter 4: eta 0.2500, sample 1.5564 b/B, lambda 0.003 0.011
+  iter 5: eta 0.2500, sample 1.5564 b/B, lambda 0.000 0.011
+  iter 6: eta 0.2500, sample 1.5564 b/B, lambda 0.002 0.011
+  iter 7: eta 0.2500, sample 1.5564 b/B, lambda 0.001 0.011
+  iter 8: eta 0.2500, sample 1.5564 b/B, lambda 0.001 0.011
+fit: 578830 sampled tokens, lambda 0.001 0.011 (0.5s)
+tune fitted: 1.5562 b/B over 4.63M tokens (2.5s)
+score pass: 2.7s, 1.5504 b/B
+
+score: 4.6M tokens, 20.0 MB, coverage 0.362
+recall@8 0.336, 16 0.362, 32 0.362, 64 0.362
+
+b/B:
+  base          1.5505
+  bigram        1.9142
+  equal gate    1.9558
+  fitted gate   1.5504
+  best single   1.7198  (t1t2, 1/4 sample)
+
+rank over 418652 sampled tokens (2 gate directions):
+  opinion erank 1.45 (energy 1.10); e@1 0.88 e@2 1.00
+  signal  erank 1.65 (energy 1.25); e@1 0.80 e@2 1.00
+  opinion eigenvalues:
+ 0:150095390.693 1:20678687.257
+per-head (val coverage, fitted weight):
+  t1          covered  29.77%  lambda +0.0013
+  t1t2        covered  20.48%  lambda +0.0109
+	Command being timed: "target/release/examples/token_bank run --fit /home/ubuntu/data/tok/train.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --heads 2 --bits 16 --sample 4 --threads 8 --kn 3"
+	User time (seconds): 737.62
+	System time (seconds): 11.13
+	Percent of CPU this job got: 475%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:37.48
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 11051916
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 5080740
+	Voluntary context switches: 499
+	Involuntary context switches: 6764
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

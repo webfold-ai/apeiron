@@ -177,22 +177,22 @@ fn test_f32_to_q32_equals_old_f64_formula() {
     }
 }
 
-struct SimpleRng(u64);
+pub(crate) struct SimpleRng(u64);
 impl SimpleRng {
-    fn new(seed: u64) -> Self {
+    pub(crate) fn new(seed: u64) -> Self {
         Self(seed)
     }
-    fn next_u64(&mut self) -> u64 {
+    pub(crate) fn next_u64(&mut self) -> u64 {
         self.0 = self
             .0
             .wrapping_mul(6_364_136_223_846_793_005)
             .wrapping_add(1_442_695_040_888_963_407);
         self.0
     }
-    fn next_f32(&mut self) -> f32 {
+    pub(crate) fn next_f32(&mut self) -> f32 {
         ((self.next_u64() >> 40) as f32) / ((1u32 << 24) as f32)
     }
-    fn next_f32_range(&mut self, low: f32, high: f32) -> f32 {
+    pub(crate) fn next_f32_range(&mut self, low: f32, high: f32) -> f32 {
         low + self.next_f32() * (high - low)
     }
 }
@@ -279,6 +279,137 @@ fn test_attn_core_avx2_equals_scalar() {
             }
         }
     }
+}
+
+/// [`attn_core_f32_group`] is the per-head [`attn_core_f32_strided`] calls' words, bit for bit:
+/// the group's tile pass shares the K/V row read and changes no head's arithmetic. Covers a
+/// non-multiple of the tile with a partial tail, a single position, and the 128-wide head at the
+/// real stride.
+#[test]
+fn test_attn_core_group_equals_the_per_head_calls() {
+    let mut rng = SimpleRng::new(0x1337_C0DE_5EED_0003);
+    let configs = [
+        (16usize, 5 * 16, 21usize, 3usize),
+        (64, 64, 0, 4),
+        (128, 1024, 31, 4),
+        (128, 1024, 71, 1),
+    ];
+    for &(hd, stride, pos, group) in &configs {
+        let count = pos + 1;
+        let total_len = pos * stride + hd;
+        let mut k = vec![0.0f32; total_len];
+        let mut v = vec![0.0f32; total_len];
+        for s in 0..count {
+            let base = s * stride;
+            for i in 0..hd {
+                k[base + i] = rng.next_f32_range(-1.0, 1.0);
+                v[base + i] = rng.next_f32_range(-4.0, 4.0);
+            }
+        }
+        let mut q = vec![0.0f32; group * hd];
+        for item in &mut q {
+            *item = rng.next_f32_range(-1.0, 1.0);
+        }
+        let scale = F32::from_bits((1.0f32 / (hd as f32).sqrt()).to_bits());
+        let width = group * hd;
+
+        let mut per_head = vec![F32::ZERO; width];
+        for g in 0..group {
+            let lo = g * hd;
+            let hi = lo + hd;
+            attn_core_f32_strided(
+                &fv(&q[lo..hi]),
+                &fv(&k),
+                &fv(&v),
+                hd,
+                stride,
+                pos,
+                scale,
+                &mut per_head[lo..hi],
+            )
+            .expect("per-head");
+        }
+        let mut grouped = vec![F32::ZERO; width];
+        attn_core_f32_group(
+            &fv(&q),
+            &fv(&k),
+            &fv(&v),
+            group,
+            hd,
+            stride,
+            pos,
+            scale,
+            &mut grouped,
+        )
+        .expect("group");
+
+        for i in 0..width {
+            assert_eq!(
+                per_head[i].to_bits(),
+                grouped[i].to_bits(),
+                "hd {hd} stride {stride} pos {pos} group {group} idx {i}: per-head={:e} ({:08x}) vs group={:e} ({:08x})",
+                f(per_head[i]),
+                per_head[i].to_bits(),
+                f(grouped[i]),
+                grouped[i].to_bits()
+            );
+        }
+    }
+}
+
+/// A wrong-width query or output, a zero group, a short stride or a plane that does not reach
+/// `pos` refuses with `BadGeometry`; a non-finite query refuses with `Overflow`.
+#[test]
+fn test_attn_core_group_refuses_bad_geometry() {
+    let hd = 16usize;
+    let group = 2usize;
+    let stride = 32usize;
+    let pos = 3usize;
+    let len = pos * stride + hd;
+    let k = vec![F32::ZERO; len];
+    let v = vec![F32::ZERO; len];
+    let q = vec![F32::ZERO; group * hd];
+    let scale = F32::from_bits(1.0f32.to_bits());
+    let mut out = vec![F32::ZERO; group * hd];
+
+    let short_q = vec![F32::ZERO; group * hd - 1];
+    assert_eq!(
+        attn_core_f32_group(&short_q, &k, &v, group, hd, stride, pos, scale, &mut out),
+        Err(AttnError::BadGeometry)
+    );
+    let mut short_out = vec![F32::ZERO; group * hd - 1];
+    assert_eq!(
+        attn_core_f32_group(&q, &k, &v, group, hd, stride, pos, scale, &mut short_out),
+        Err(AttnError::BadGeometry)
+    );
+    assert_eq!(
+        attn_core_f32_group(&[], &k, &v, 0, hd, stride, pos, scale, &mut []),
+        Err(AttnError::BadGeometry)
+    );
+    assert_eq!(
+        attn_core_f32_group(&q, &k, &v, group, hd, hd - 1, pos, scale, &mut out),
+        Err(AttnError::BadGeometry)
+    );
+    assert_eq!(
+        attn_core_f32_group(
+            &q,
+            &k[..len - 1],
+            &v,
+            group,
+            hd,
+            stride,
+            pos,
+            scale,
+            &mut out
+        ),
+        Err(AttnError::BadGeometry)
+    );
+    let mut bad_q = q.clone();
+    bad_q[0] = F32::from_bits(f32::NAN.to_bits());
+    assert_eq!(
+        attn_core_f32_group(&bad_q, &k, &v, group, hd, stride, pos, scale, &mut out),
+        Err(AttnError::Overflow)
+    );
 }
 
 #[test]
@@ -921,6 +1052,84 @@ fn test_attn_core_tile_exp_group_edges_agrees_with_the_per_query_core() {
 /// The tiled AVX2 core equals the scalar twin on every tile boundary, at score magnitudes that
 /// move the running maximum often and underflow `exp`, and refuses a non-finite key at any
 /// position with the scalar twin's error.
+/// The tiled core's refusals are the scalar twin's on the same input: a non-finite key, value or
+/// score is `Overflow` from both bodies, and the eight-lane finiteness tests that refuse it are
+/// reached. `head_dim = 16` and ten query positions put the value pack on one eight-row transpose
+/// block plus a two-row tail, and the row whose key count reaches eight on the vector scale/max
+/// path; the scalar twin is `attn_core_f32_tile_scalar`.
+#[test]
+fn test_attn_core_tile_refuses_what_the_scalar_refuses() {
+    let hd = 16usize;
+    let nq = 10usize;
+    let scale = F32::from_bits((1.0f32 / (hd as f32).sqrt()).to_bits());
+    let pos: Vec<usize> = (0..nq).collect();
+    let q: Vec<f32> = (0..nq * hd)
+        .map(|i| 0.25 + (i % 5) as f32 * 0.125)
+        .collect();
+    let k0: Vec<f32> = (0..nq * hd)
+        .map(|i| 0.5 - (i % 7) as f32 * 0.0625)
+        .collect();
+    let v0: Vec<f32> = (0..nq * hd).map(|i| 0.75 - (i % 3) as f32 * 0.25).collect();
+    let run = |k: &[f32], v: &[f32]| -> (Result<(), AttnError>, Result<(), AttnError>) {
+        let (q, kk, vv) = (fv(&q), fv(k), fv(v));
+        let mut tiled = vec![F32::ZERO; nq * hd];
+        let mut twin = vec![F32::ZERO; nq * hd];
+        let got = attn_core_f32_tile(&q, &kk, &vv, hd, 1, hd, &pos, scale, &mut tiled);
+        let want = attn_core_f32_tile_scalar(&q, &kk, &vv, hd, 1, hd, &pos, scale, &mut twin);
+        (got, want)
+    };
+    for (label, row, col, bad, in_value) in [
+        ("nan in key", 4usize, 7usize, f32::NAN, false),
+        ("inf in key", 9, 12, f32::INFINITY, false),
+        ("nan in value", 3, 5, f32::NAN, true),
+        ("inf in value", 9, 14, f32::INFINITY, true),
+    ] {
+        let mut k = k0.clone();
+        let mut v = v0.clone();
+        if in_value {
+            v[row * hd + col] = bad;
+        } else {
+            k[row * hd + col] = bad;
+        }
+        let (got, want) = run(&k, &v);
+        assert_eq!(got, Err(AttnError::Overflow), "{label}");
+        assert_eq!(got, want, "{label}");
+    }
+    // Finite operands whose product leaves the f32 range: the score is non-finite after the
+    // GEMM, so the refusal is the vector scale-and-max's `finite8`, not the pack's.
+    let huge = vec![f32::MAX; nq * hd];
+    let (got, want) = run(&huge, &v0);
+    assert_eq!(got, Err(AttnError::Overflow), "score overflow");
+    assert_eq!(got, want, "score overflow");
+}
+
+/// [`copy_finite`]'s two bodies over a length that is not a whole number of vectors: the eight-lane
+/// run copies, and a non-finite word is refused from the run and from the scalar tail. The scalar
+/// twin is the per-word `is_finite` check plus assignment in `attn_core_f32_tile_scalar`'s pack.
+#[cfg(target_arch = "x86_64")]
+#[test]
+fn test_copy_finite_refuses_from_the_run_and_the_tail() {
+    if !crate::engine::num::fp::prim::cpu_avx2() {
+        return;
+    }
+    let mut src: Vec<f32> = (0..13).map(|i| i as f32 + 0.5).collect();
+    let mut dst = vec![0.0f32; 13];
+    // SAFETY: the AVX2 feature test above names the instruction set; the slices are 13 words each.
+    assert!(unsafe { copy_finite(&src, &mut dst) });
+    assert_eq!(dst, src);
+    src[3] = f32::INFINITY; // the eight-word run
+                            // SAFETY: as above.
+    assert!(!unsafe { copy_finite(&src, &mut dst) });
+    src[3] = 1.5;
+    src[9] = f32::NAN; // the five-word scalar tail
+                       // SAFETY: as above.
+    assert!(!unsafe { copy_finite(&src, &mut dst) });
+    src[9] = 9.5;
+    // SAFETY: as above.
+    assert!(unsafe { copy_finite(&src, &mut dst) });
+    assert_eq!(dst, src);
+}
+
 #[test]
 fn test_attn_core_tiled_equals_scalar_on_tile_edges() {
     #[cfg(target_arch = "x86_64")]
@@ -1293,6 +1502,7 @@ fn attn_layer_segments_k200() {
         let (kp, vp) = match &kv.storage {
             crate::engine::attn::KvStorage::F32 { k, v } => (&k[0][..], &v[0][..]),
             crate::engine::attn::KvStorage::Q32 { .. }
+            | crate::engine::attn::KvStorage::F16 { .. }
             | crate::engine::attn::KvStorage::I8 { .. } => unreachable!(),
         };
         crate::engine::chart::pool::chunks_mut_global(
@@ -1407,5 +1617,107 @@ fn attn_layer_segments_k200() {
     let total = rows[0].1;
     for (n, ms) in &rows {
         println!("{ms:8.3} ms  {:5.1}%  {n}", 100.0 * ms / total);
+    }
+}
+
+/// A/B of the decode KV plane layout against the same group core: position-major
+/// `[pos][kv_head][head_dim]` (the tree's plane) against head-major `[kv_head][pos][head_dim]`
+/// (llama.cpp's K tensor layout). The core is one function; only `stride` and the base slice
+/// change, so the difference is the address pattern.
+#[test]
+#[ignore = "timing harness: run with --release --ignored --nocapture"]
+fn kv_layout_ab_bench() {
+    use crate::engine::num::fp::F32;
+    use std::time::Instant;
+    const LAYERS: usize = 28;
+    const N_KV: usize = 8;
+    const GROUP: usize = 2;
+    const HD: usize = 128;
+    let pos = std::env::var("APEIRON_AB_POS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1826usize);
+    let rows = pos + 1;
+    let fill = |n: usize, seed: u64| -> Vec<F32> {
+        let mut s = seed;
+        let mut v = Vec::with_capacity(n);
+        for _ in 0..n {
+            s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            let x = ((s >> 40) as f32) / ((1u32 << 24) as f32) * 2.0 - 1.0;
+            v.push(F32::from_bits(x.to_bits()));
+        }
+        v
+    };
+    let total = LAYERS * N_KV * rows * HD;
+    let (k_pos, v_pos) = (
+        fill(total, 0x1234_5678_9abc_def0),
+        fill(total, 0x0fed_cba9_8765_4321),
+    );
+    let (k_head, v_head) = (k_pos.clone(), v_pos.clone());
+    let seqs = |major: &str| -> Vec<(usize, usize)> {
+        let mut out = Vec::with_capacity(LAYERS * N_KV);
+        for l in 0..LAYERS {
+            for h in 0..N_KV {
+                if major == "pos" {
+                    out.push((l * rows * N_KV * HD + h * HD, N_KV * HD));
+                } else {
+                    out.push(((l * N_KV + h) * rows * HD, HD));
+                }
+            }
+        }
+        out
+    };
+    let mut q = Vec::with_capacity(GROUP * HD);
+    for i in 0..GROUP * HD {
+        let x = ((i % 7) as f32) * 0.05 - 0.15;
+        q.push(F32::from_bits(x.to_bits()));
+    }
+    let scale = F32::from_bits((1.0f32 / (HD as f32).sqrt()).to_bits());
+    let run = |k: &[F32], v: &[F32], seqs: &[(usize, usize)], threads: usize| -> f64 {
+        let work = |lo: usize, hi: usize| {
+            let mut out = vec![F32::ZERO; GROUP * HD];
+            for &(base, stride) in &seqs[lo..hi] {
+                attn_core_f32_group(
+                    &q,
+                    &k[base..],
+                    &v[base..],
+                    GROUP,
+                    HD,
+                    stride,
+                    pos,
+                    scale,
+                    &mut out,
+                )
+                .expect("group core");
+            }
+        };
+        let work_ref = &work;
+        let t0 = Instant::now();
+        if threads <= 1 {
+            work_ref(0, seqs.len());
+        } else {
+            let per = seqs.len().div_ceil(threads);
+            std::thread::scope(|s| {
+                for t in 0..threads {
+                    let lo = (t * per).min(seqs.len());
+                    let hi = ((t + 1) * per).min(seqs.len());
+                    let task = work_ref;
+                    s.spawn(move || task(lo, hi));
+                }
+            });
+        }
+        t0.elapsed().as_secs_f64() * 1e3
+    };
+    let layouts = [
+        ("pos", &k_pos[..], &v_pos[..], seqs("pos")),
+        ("head", &k_head[..], &v_head[..], seqs("head")),
+    ];
+    println!("pos {pos}, {LAYERS} layers x {N_KV} KV heads x group {GROUP}, head_dim {HD}");
+    for &threads in &[1usize, 8] {
+        for (name, k, v, s) in &layouts {
+            let mut ts: Vec<f64> = (0..3).map(|_| run(k, v, s, threads)).collect();
+            ts.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            println!("{threads} thread(s) {name:>4}: {:8.3} ms/token", ts[1]);
+        }
     }
 }

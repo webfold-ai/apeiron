@@ -1,0 +1,30 @@
+stream 40 ids; rounds 32; mean 1.250 ids/round; drafts 10; accepted 8 (80.0% per draft); accepted/round 0.250
+accepted-run histogram (0..=8): [28, 2, 0, 2, 0, 0, 0, 0, 0]
+prompt 1795 ids; prefix 150.946 s = 150945.660 ms/token; first ids: [279, 315, 304, 279, 58805, 88682, 32800, 256, 19932, 198, 86878, 25091, 220, 76, 220, 25, 279, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 89892, 32800, 198, 86878, 89892, 32800, 198, 86878, 25091, 220]
+greedy wall 10.123 s = 253.063 ms/token
+lookup wall 158.580 s = 3964.488 ms/token; rounds 27 accepted 15 drafted 15
+lookup_accept: lookup ids differ from greedy: 40 ids, first mismatch at Some(30); lookup [95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523] greedy [95523, 95523, 95523, 95523, 89892, 32800, 198, 86878, 89892, 32800, 198, 86878]
+Command exited with non-zero status 1
+	Command being timed: "./target/release/examples/lookup_accept --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --prompt-file /tmp/opencode/prompt-2k.txt --n 40 --ngram 3 --draft 8"
+	User time (seconds): 1194.93
+	System time (seconds): 19.47
+	Percent of CPU this job got: 379%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:19.94
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2885568
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 142409
+	Minor (reclaiming a frame) page faults: 6724918
+	Voluntary context switches: 42590
+	Involuntary context switches: 13108
+	Swaps: 0
+	File system inputs: 3827848
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1

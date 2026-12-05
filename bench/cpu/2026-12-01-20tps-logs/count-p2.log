@@ -1,0 +1,4 @@
+train 2518408 ids; order 4; 2220191 mode entries; 51.4 MB; fit 0.70 s
+stream 512 ids; rounds 285; mean 1.796 ids/round; drafts 2280; accepted 227 (10.0% per draft); accepted/round 0.796; first-proposal hit 30.9%
+accepted-run histogram (0..=8): [198, 46, 9, 5, 6, 11, 5, 1, 4]
+greedy wall 115.966 s = 226.496 ms/token

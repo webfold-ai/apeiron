@@ -1,0 +1,52 @@
+agent-guard: available=30126MiB cap=16384MiB jobs=8
+host indra-dev-1, pwd /home/ubuntu/Workspace/apeiron-nq, HOME /home/ubuntu, nproc 8
+cargo cargo 1.99.0-nightly (3efb1f477 2026-07-17)
+rustc rustc 1.99.0-nightly (87e5904f5 2026-07-20)
+mdbook mdbook v0.5.4
+
+$ cargo fmt --all -- --check
+fmt exit 0
+
+$ cargo test --lib --locked stream
+test streams::tests::the_decode_step_matches_push_then_read ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 767 filtered out; finished in 0.00s
+
+stream exit 0
+
+$ cargo test --workspace --locked   # the coopmat byte check is the known GPU-tier failure
+failures:
+---- gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl stdout ----
+failures:
+test result: FAILED. 729 passed; 1 failed; 58 ignored; 0 measured; 0 filtered out; finished in 168.54s
+workspace exit 101
+
+$ python3 tools/check-claims.py
+OK: every graded claim names a resolvable artifact
+check-claims exit 0
+
+$ python3 tools/book-check.py
+20 glossary entries, 0 findings
+book-check exit 0
+
+$ cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+    Checking apeiron-wasm v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.74s
+clippy exit 0
+
+$ CARGO_TARGET_DIR=$HOME/apeiron-mdbook cargo build --lib --all-features --locked
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.28s
+book lib exit 0
+
+$ mdbook build book
+ INFO Running the html backend
+ INFO HTML book written to `/home/ubuntu/Workspace/apeiron-nq/book/../target/book`
+mdbook build exit 0
+
+$ mdbook test book -L $HOME/apeiron-mdbook/debug/deps
+ INFO Testing chapter 'Results': "engine/results.md"
+ INFO Testing chapter 'Glossary': "reference/glossary.md"
+ INFO Testing chapter 'Bibliography': "reference/bibliography.md"
+mdbook test exit 0
+
+gate done

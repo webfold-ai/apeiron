@@ -1,0 +1,38 @@
+ 1/20 add            gen=0.677s compile=False complete=False
+ 2/20 fib            gen=0.683s compile=False complete=False
+ 3/20 reverse        gen=0.652s compile=False complete=False
+ 4/20 vowels         gen=0.680s compile=False complete=False
+ 5/20 palindrome     gen=0.675s compile=False complete=False
+ 6/20 max            gen=0.668s compile=False complete=False
+ 7/20 fizzbuzz       gen=0.666s compile=False complete=False
+ 8/20 factorial      gen=0.679s compile=False complete=False
+ 9/20 binary_search  gen=0.683s compile=False complete=False
+10/20 gcd            gen=0.686s compile=False complete=False
+11/20 digit_sum      gen=0.672s compile=False complete=False
+12/20 celsius        gen=0.706s compile=False complete=False
+13/20 dedup          gen=0.682s compile=False complete=False
+14/20 word_count     gen=0.688s compile=False complete=False
+15/20 flatten        gen=0.693s compile=False complete=False
+16/20 parse_ints     gen=0.707s compile=False complete=False
+17/20 capitalize     gen=0.662s compile=False complete=False
+18/20 rle_encode     gen=0.683s compile=False complete=False
+19/20 rle_decode     gen=0.707s compile=False complete=False
+20/20 is_prime       gen=0.683s compile=False complete=False
+{
+  "tasks": 20,
+  "produced_function": 1,
+  "compiled": 0,
+  "completed": 0,
+  "completion_rate": 0.0,
+  "local_attempted": 20,
+  "local_share": 1.0,
+  "gen_seconds_p50": 0.682,
+  "gen_seconds_p95": 0.707,
+  "gen_seconds_min": 0.652,
+  "gen_seconds_max": 0.707,
+  "wall_seconds_p50": 11.763,
+  "rss_kb_max": 2170688,
+  "baseline_completed": null,
+  "baseline_ratio": null
+}
+wrote /home/ubuntu/count-out/m8-results-5level.json

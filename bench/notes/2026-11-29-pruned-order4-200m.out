@@ -1,0 +1,36 @@
+===KN4-200M deep-cut 2
+pruned fit: first walk 6.4s
+pruned fit: 17441038 contexts at cut 2, 152436033 observations, mean 8.7
+pruned fit: filters 0.8s
+pruned fit: second walk done in 23.5s
+kn order 4: 199708093 tokens, [31060, 11569684, 63892717, 79080923] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 30.3s
+kn min total: 1, deepest fit cut: 2
+kn level 3: 17441038 contexts (0 once, 7828895 twice, 9612143 more), 79080923 pairs; >=2: 17441038 ctx / 79080923 pairs, >=3: 9612143 ctx / 65995978 pairs, >=4: 6616597 ctx / 58952548 pairs
+score pass: 1.8s, 1.6160 b/B
+  fitted gate   1.6160
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:40.59
+	Maximum resident set size (kbytes): 4971720
+===KN4-200M deep-cut 3
+pruned fit: first walk 6.4s
+pruned fit: 9612143 contexts at cut 3, 136778243 observations, mean 14.2
+pruned fit: filters 0.6s
+pruned fit: second walk done in 20.8s
+kn order 4: 199708093 tokens, [31060, 11569684, 63892717, 65995978] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9]), Some([0.765, 0.9, 0.9])], 27.6s
+kn min total: 1, deepest fit cut: 3
+kn level 3: 9612143 contexts (0 once, 0 twice, 9612143 more), 65995978 pairs; >=2: 9612143 ctx / 65995978 pairs, >=3: 9612143 ctx / 65995978 pairs, >=4: 6616597 ctx / 58952548 pairs
+score pass: 1.8s, 1.6147 b/B
+  fitted gate   1.6147
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:37.83
+	Maximum resident set size (kbytes): 4329304
+===KN4-200M deep-cut 4
+pruned fit: first walk 6.2s
+pruned fit: 6616597 contexts at cut 4, 127791605 observations, mean 19.3
+pruned fit: filters 0.5s
+pruned fit: second walk done in 20.9s
+kn order 4: 199708093 tokens, [31060, 11569684, 63892717, 58952548] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9]), Some([0.763, 0.9, 0.9])], 27.6s
+kn min total: 1, deepest fit cut: 4
+kn level 3: 6616597 contexts (0 once, 0 twice, 6616597 more), 58952548 pairs; >=2: 6616597 ctx / 58952548 pairs, >=3: 6616597 ctx / 58952548 pairs, >=4: 6616597 ctx / 58952548 pairs
+score pass: 1.7s, 1.6147 b/B
+  fitted gate   1.6147
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:37.68
+	Maximum resident set size (kbytes): 4009828

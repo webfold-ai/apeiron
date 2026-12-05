@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_solve_gemm.rs` — the blocked, threaded Q32.32 matrix products [`gemm_nn`] and
 //! [`gemm_nt`].
 //!

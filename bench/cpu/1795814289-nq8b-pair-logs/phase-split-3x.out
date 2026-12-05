@@ -1,0 +1,125 @@
+agent-guard: available=29809MiB cap=16384MiB jobs=8
+=== 8B plain split, three runs
+--- run 1
+decode split: 24 steps after a 0 token prefix, 1.758 s wall, 73.23 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.020 | 0.0% | 24 |
+| norm | 2.212 | 3.0% | 1752 |
+| residual | 0.504 | 0.7% | 1728 |
+| attn.proj_in | 12.380 | 16.9% | 864 |
+| attn.core | 2.208 | 3.0% | 864 |
+| attn.proj_out | 6.350 | 8.7% | 864 |
+| ffn | 43.728 | 59.7% | 864 |
+| head | 5.712 | 7.8% | 24 |
+| pass (encloses) | 67.518 | 92.2% | 24 |
+| pool.wait (overlay) | 2.451 | 3.3% | 15600 |
+| untraced | 0.117 | 0.2% | |
+dominant term: ffn at 59.7%, ceiling 2.48x
+pool.wait n=5-8   13824 calls  p50 < 4096 ns  p95 < 16384 ns  max 769455 ns
+pool.wait n=9-16    912 calls  p50 < 2048 ns  p95 < 4096 ns  max 756074 ns
+pool.wait n=17-32   864 calls  p50 < 4096 ns  p95 < 8192 ns  max 42119 ns
+--- run 2
+decode split: 24 steps after a 0 token prefix, 1.771 s wall, 73.81 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.023 | 0.0% | 24 |
+| norm | 2.191 | 3.0% | 1752 |
+| residual | 0.502 | 0.7% | 1728 |
+| attn.proj_in | 12.571 | 17.0% | 864 |
+| attn.core | 2.234 | 3.0% | 864 |
+| attn.proj_out | 6.432 | 8.7% | 864 |
+| ffn | 44.134 | 59.8% | 864 |
+| head | 5.594 | 7.6% | 24 |
+| pass (encloses) | 68.210 | 92.4% | 24 |
+| pool.wait (overlay) | 3.136 | 4.2% | 15600 |
+| untraced | 0.123 | 0.2% | |
+dominant term: ffn at 59.8%, ceiling 2.49x
+pool.wait n=5-8   13824 calls  p50 < 4096 ns  p95 < 16384 ns  max 3230235 ns
+pool.wait n=9-16    912 calls  p50 < 2048 ns  p95 < 4096 ns  max 140707 ns
+pool.wait n=17-32   864 calls  p50 < 4096 ns  p95 < 8192 ns  max 51329 ns
+--- run 3
+decode split: 24 steps after a 0 token prefix, 1.757 s wall, 73.20 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.021 | 0.0% | 24 |
+| norm | 2.215 | 3.0% | 1752 |
+| residual | 0.507 | 0.7% | 1728 |
+| attn.proj_in | 12.395 | 16.9% | 864 |
+| attn.core | 2.260 | 3.1% | 864 |
+| attn.proj_out | 6.369 | 8.7% | 864 |
+| ffn | 43.689 | 59.7% | 864 |
+| head | 5.632 | 7.7% | 24 |
+| pass (encloses) | 67.566 | 92.3% | 24 |
+| pool.wait (overlay) | 2.936 | 4.0% | 15600 |
+| untraced | 0.111 | 0.2% | |
+dominant term: ffn at 59.7%, ceiling 2.48x
+pool.wait n=5-8   13824 calls  p50 < 4096 ns  p95 < 16384 ns  max 775265 ns
+pool.wait n=9-16    912 calls  p50 < 2048 ns  p95 < 4096 ns  max 326324 ns
+pool.wait n=17-32   864 calls  p50 < 4096 ns  p95 < 8192 ns  max 65239 ns
+=== 0.6B split, width 8, three runs
+--- run 1
+decode split: 24 steps after a 0 token prefix, 0.347 s wall, 14.47 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.006 | 0.0% | 24 |
+| norm | 0.701 | 4.8% | 1368 |
+| residual | 0.130 | 0.9% | 1344 |
+| attn.proj_in | 2.455 | 17.0% | 672 |
+| attn.core | 1.147 | 7.9% | 672 |
+| attn.proj_out | 1.529 | 10.6% | 672 |
+| ffn | 5.230 | 36.1% | 672 |
+| head | 3.185 | 22.0% | 24 |
+| pass (encloses) | 11.284 | 78.0% | 24 |
+| pool.wait (overlay) | 0.651 | 4.5% | 12168 |
+| untraced | 0.085 | 0.6% | |
+dominant term: ffn at 36.1%, ceiling 1.57x
+pool.wait n=5-8   10800 calls  p50 < 2048 ns  p95 < 4096 ns  max 208066 ns
+pool.wait n=9-16   1368 calls  p50 < 2048 ns  p95 < 4096 ns  max 28560 ns
+--- run 2
+decode split: 24 steps after a 0 token prefix, 0.344 s wall, 14.33 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.006 | 0.0% | 24 |
+| norm | 0.682 | 4.8% | 1368 |
+| residual | 0.130 | 0.9% | 1344 |
+| attn.proj_in | 2.480 | 17.3% | 672 |
+| attn.core | 1.136 | 7.9% | 672 |
+| attn.proj_out | 1.509 | 10.5% | 672 |
+| ffn | 5.194 | 36.2% | 672 |
+| head | 3.108 | 21.7% | 24 |
+| pass (encloses) | 11.222 | 78.3% | 24 |
+| pool.wait (overlay) | 0.804 | 5.6% | 12168 |
+| untraced | 0.086 | 0.6% | |
+dominant term: ffn at 36.2%, ceiling 1.57x
+pool.wait n=5-8   10800 calls  p50 < 2048 ns  p95 < 4096 ns  max 226986 ns
+pool.wait n=9-16   1368 calls  p50 < 4096 ns  p95 < 8192 ns  max 5970 ns
+--- run 3
+decode split: 24 steps after a 0 token prefix, 0.349 s wall, 14.55 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.006 | 0.0% | 24 |
+| norm | 0.684 | 4.7% | 1368 |
+| residual | 0.140 | 1.0% | 1344 |
+| attn.proj_in | 2.583 | 17.7% | 672 |
+| attn.core | 1.156 | 7.9% | 672 |
+| attn.proj_out | 1.528 | 10.5% | 672 |
+| ffn | 5.256 | 36.1% | 672 |
+| head | 3.116 | 21.4% | 24 |
+| pass (encloses) | 11.437 | 78.6% | 24 |
+| pool.wait (overlay) | 0.743 | 5.1% | 12168 |
+| untraced | 0.085 | 0.6% | |
+dominant term: ffn at 36.1%, ceiling 1.57x
+pool.wait n=5-8   10800 calls  p50 < 2048 ns  p95 < 4096 ns  max 1045029 ns
+pool.wait n=9-16   1368 calls  p50 < 2048 ns  p95 < 4096 ns  max 5700 ns
+=== hashes
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/ubuntu/models/qwen3-8b/skeleton-q6k-q4kembed.gguf
+271fd5a7862b1559c9cdc3338bc5dc5d0e8f50a5ec52fcd2a1bf18342b0dfea3  /home/ubuntu/models/qwen3-8b/model.nqp
+107c8edde5125ff7bbcfa6d9e0b65f7b43adbd08938109fc4b1a166049a9531f  /home/ubuntu/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf
+2e4670a4351fe0ad210c19e1ffd62123762bd2e01c0135de5fd96d58f7bc36e6  /home/ubuntu/models/nq-scratch/nq06-v3.nqp
+0ff3ab8a25597b72be0b35edb6e91a24e27ba81280a917c1007de8acf0514179  target/release/examples/prefill_width
+ad7006b85bc3be0066db6b9d1b89e8678a1fd2d35e3e7c74ab10bcd7b8c1333d  target/release/examples/generate
+b1ce21f71429727c60189e23697dca9e99e24c51d0c9e25f037fd97a709b4c35  target/release/examples/phase_split
+06dd88d3bc07f6a73de485c197632d78453e79ade695b795076c5e3ce5cd3033  target/release/examples/lookup_accept
+470817352668b81113ae8941e9dbd12950fe0bab94f409969ef942931fb509bc  target/release/examples/stream_bench

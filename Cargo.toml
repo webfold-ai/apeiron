@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "The two-slot algebra R[x]/(x^2 - sigma), and the table that falls out of it."
 readme = "README.md"
+repository = "https://github.com/sanguinehost/apeiron"
 authors = ["Lucas 'Paperboy' Rose-Winters"]
 license = "Apache-2.0"
 keywords = ["hashmap", "hash", "algebra", "deterministic", "hashdos"]
@@ -12,22 +13,59 @@ categories = ["data-structures", "algorithms", "concurrency"]
 # in the engine kernels compiles. `cargo +1.87 check --lib` fails on it (E0658); `cargo +1.89.0
 # check --lib --locked` passes.
 rust-version = "1.89"
+# The published package is the library, its examples and its tests. `proof/` (~389 MB),
+# `bench/` (~74 MB), `book/`, `serve/`, `tools/` and the owner state under `.intent/`/`.claude/`
+# are not build inputs, so they stay out of every consumer's download.
+include = [
+    "src/**/*",
+    "examples/**/*",
+    "tests/**/*",
+    "Cargo.toml",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+]
 
 [features]
-# Off by default, so the ordinary build of this crate still has **zero** dependencies. Turning it
-# on pulls syn/quote/proc-macro2 in as build-time-only deps of the derive crate.
+# The default is the whole library, so an ordinary build is unchanged. A consumer that needs one
+# component turns the default off and names it, e.g.
+# `apeiron = { path = "../apeiron", default-features = false, features = ["hashtrinity"] }`.
+default = ["full"]
+full = ["algebra", "hash", "count", "crypto", "experiments", "engine"]
+# The scalar/cell algebra. Zero crate dependencies.
+algebra = []
+# The algebra plus the hashtrinity count face (`freq::FreqMap`) and map face (`freq::Table`).
+hashtrinity = ["algebra"]
+# The algebra plus the flat/spill table and the key addressing/storage faces it rests on
+# (`table`, `coord`, `fold`, `keystore`, `merge`, `pepper`, `map::count`). Zero crate dependencies.
+table = ["algebra"]
+# Both hash faces. Zero crate dependencies.
+hash = ["hashtrinity", "table"]
+# The count-memory layer over `hashtrinity`: the count folds, the parabolic streams, the token
+# bank, the document/session caches and the class/match reads. Zero crate dependencies.
+count = ["hashtrinity"]
+# AES-128, ChaCha20-Poly1305, SHA-3/SHAKE and SHA-256. Zero crate dependencies.
+crypto = []
+# The isolated experiment and policy kernels: the attention cut, the carrier readout, the elastic
+# exchange, the Kepler solve and the authorization decision core.
+experiments = ["algebra"]
+# GGUF parsing, the fixed-point inference engine, the quantiser/training path and the SPIR-V kernel
+# builders. This is the only component that uses `libc` (Linux thread affinity and `mmap`).
+engine = ["hash", "dep:libc"]
+# Off by default. The sovereign GPU runtime (`src/gpu`): dlopen Vulkan device + dispatch over the
+# `spirv::simt` kernel builders. Implies `engine`; zero crates, the unsafe FFI is the boundary.
+gpu = ["engine"]
+# Off by default, so a `hashtrinity`-only build has **zero** dependencies. Turning it on pulls
+# syn/quote/proc-macro2 in as build-time-only deps of the derive crate.
 derive = ["dep:apeiron-derive"]
-# Off by default. Enables the read-path attribution counters (`apeiron::table::read_stats`), which
+# Off by default. Enables the read-path attribution counters (`apeiron::map::table::read_stats`), which
 # use a `thread_local` and therefore must not enter the Charon/Aeneas extraction unit; the extraction
 # runs a debug profile (so `debug_assertions` is on), which is why they are gated by this feature and
 # not by `debug_assertions`. The timed release path is counter-free with or without it.
 read-stats = []
-# Off by default. The sovereign GPU runtime (`src/gpu`): dlopen Vulkan device + dispatch over the
-# always-on `spirv::simt` kernel builders. Zero crates; the unsafe FFI is the boundary.
-gpu = []
 # Off by default. Enables the test-only one-shot seams and observation probes
-# (`apeiron::coord::locator::reservation_failure` and the injection-gated seams/probes in
-# `apeiron::table::parallel` and `apeiron::table::locator`), which use a `thread_local` and
+# (`apeiron::map::coord::locator::reservation_failure` and the injection-gated seams/probes in
+# `apeiron::map::table::parallel` and `apeiron::map::table::locator`), which use a `thread_local` and
 # therefore must stay off in the Charon/Aeneas extraction unit (Charon builds with default
 # features). With it off, the default build contains no `thread_local` and no seam call; the real
 # `SizeOverflow`, `AllocationFailed` and `Capacity` refusal paths are unaffected.
@@ -40,21 +78,133 @@ apeiron-derive = { path = "derive", version = "0.1.0", optional = true }
 # is the in-tree port (`src/map/hashtrinity/`, re-exported through `src/map/freq.rs`); the external crate was
 # the comparison baseline and nothing under `src/` imports it.
 
-# Thread affinity for the Q8Act worker pool (`src/engine/chart/pool.rs`).
+# Thread affinity and `mmap` for the engine (`src/engine/chart/pool.rs`, `src/format/nq.rs`).
+# Optional so a `hashtrinity`-only or `count`-only build has no crate dependencies at all; the `engine`
+# feature is the only one that enables it.
 [target.'cfg(target_os = "linux")'.dependencies]
-libc = "0.2"
+libc = { version = "0.2", optional = true }
+
+# The GPU decode harnesses are `#![cfg(feature = "gpu")]` at the crate root, so a build without
+# that feature has no `main` for them. `required-features` keeps `cargo test --workspace` from
+# compiling an empty crate and lets a `hash`/`count`-only consumer build the examples it has.
+[[example]]
+name = "gpu_gemv_bench"
+required-features = ["gpu"]
+
+[[example]]
+name = "gpu_gemv_debug"
+required-features = ["gpu"]
+
+[[example]]
+name = "nq_hostmem_probe"
+required-features = ["gpu"]
+
+[[example]]
+name = "act_dump"
+required-features = ["engine"]
+
+[[example]]
+name = "bench_bpb"
+required-features = ["engine", "count"]
+
+[[example]]
+name = "bench_items"
+required-features = ["engine", "count"]
+
+[[example]]
+name = "engine_profile"
+required-features = ["engine"]
+
+[[example]]
+name = "generate"
+required-features = ["engine"]
+
+[[example]]
+name = "head_bench"
+required-features = ["engine"]
+
+[[example]]
+name = "head_cmp"
+required-features = ["engine"]
+
+[[example]]
+name = "head_time"
+required-features = ["engine"]
+
+[[example]]
+name = "lookup_accept"
+required-features = ["engine"]
+
+[[example]]
+name = "nq_fit"
+required-features = ["engine"]
+
+[[example]]
+name = "nq_stats"
+required-features = ["engine"]
+
+[[example]]
+name = "phase_split"
+required-features = ["engine"]
+
+[[example]]
+name = "ppl"
+required-features = ["engine"]
+
+[[example]]
+name = "prefill_width"
+required-features = ["engine"]
+
+[[example]]
+name = "prefix_solve"
+required-features = ["engine"]
+
+[[example]]
+name = "quality"
+required-features = ["engine"]
+
+[[example]]
+name = "count_fold"
+required-features = ["count"]
+
+[[example]]
+name = "count_stream"
+required-features = ["count"]
+
+[[example]]
+name = "session_probe"
+required-features = ["count"]
+
+[[example]]
+name = "stream_bench"
+required-features = ["count"]
+
+[[example]]
+name = "stream_gram"
+required-features = ["count"]
+
+# The token-bank harness reads BPE vocabularies, so it needs the `format` half as well.
+[[example]]
+name = "token_bank"
+required-features = ["count", "engine"]
+
+[[example]]
+name = "hashdos"
+required-features = ["hashtrinity"]
 
 [dev-dependencies]
 # The REG-1 comparison dev-dependencies (criterion, hashbrown, foldhash, fxhash, rayon, rustc-hash,
-# twox-hash, wyhash, ahash, fnv), the harness-only `libc` (its consumer `examples/support/counter.rs`
-# is gone) and the `hashtrinity` baseline are removed with the comparison harness. `blake3`/`sha2`
-# are the reference oracles for the crypto module's tests (`src/map/hashtrinity/crypto.rs`) and the
-# bench/example digests.
-blake3 = "=1.8.7"
-sha2 = "=0.10.9"
+# twox-hash, wyhash, ahash, fnv) and the `hashtrinity` baseline are removed with the comparison
+# harness. `blake3`/`sha2` are the reference oracles for the crypto module's tests
+# (`src/map/hashtrinity/crypto.rs`) and the bench/example digests. `libc` is a dev-dependency so the
+# `count` examples can map files without turning on the `engine` feature; it is not on any
+# library consumer's dependency tree.
+blake3 = "=1.8.9"
+libc = "0.2"
+sha2 = "=0.11.3"
 
 [workspace]
-members = ["derive", "fold-abi"]
+members = ["derive", "fold-abi", "wasm"]
 # `fuzz` builds under a sanitizer with its own flags and its own lockfile; it is a sibling
 # project, not a member of this one.
 exclude = ["fuzz"]

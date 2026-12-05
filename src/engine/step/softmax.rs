@@ -15,7 +15,42 @@ use crate::engine::chart::task::{HeadTask, Task2};
 use crate::engine::loader::{opt_slice, DecodeVectors};
 use crate::engine::trace::{self, Phase};
 use crate::engine::{AttnError, Engine, KernelMode, KvState};
+use std::cell::RefCell;
 use std::sync::OnceLock;
+
+thread_local! {
+    /// The stage-1 slot and the tile readout, retained across layers. Both are written in full
+    /// before any word is read: stage 1 writes every column's `[query | key | value]` (and the
+    /// gate quarter on a gated layer) before stage 2 reads it, and the tile gather reads only the
+    /// prefix its task wrote. A later layer therefore overwrites the previous words, and the
+    /// zeroing that `vec![0; n]` performs on every layer is paid once per process. On the 0.6B
+    /// prefill the two buffers are 90 MB and 30 MB per layer.
+    static PREP_SCRATCH: RefCell<Vec<i64>> = const { RefCell::new(Vec::new()) };
+    static TILE_SCRATCH: RefCell<Vec<i64>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Take the thread's retained buffer, grown to at least `need` words. The returned words are
+/// unspecified: the caller overwrites every word it reads, so no zeroing is required.
+///
+/// # Complexity
+///
+/// `O(1)` when the buffer already holds `need` words, `O(need)` on the first call that grows it.
+fn take_scratch(cell: &'static std::thread::LocalKey<RefCell<Vec<i64>>>, need: usize) -> Vec<i64> {
+    let mut buf = cell.with(|s| std::mem::take(&mut *s.borrow_mut()));
+    if buf.len() < need {
+        buf.resize(need, 0);
+    }
+    buf
+}
+
+/// Return a [`take_scratch`] buffer to its thread slot for the next layer.
+///
+/// # Complexity
+///
+/// `O(1)`: the buffer moves, no word is touched.
+fn put_scratch(cell: &'static std::thread::LocalKey<RefCell<Vec<i64>>>, buf: Vec<i64>) {
+    cell.with(|s| *s.borrow_mut() = buf);
+}
 
 /// The `APEIRON_EXACT_SCAN` flag: the per-thread test override, else the process value parsed once
 /// (`OnceLock`) and defaulting to off. [`Engine::softmax_core_block`] reads it on the calling
@@ -35,8 +70,24 @@ const EXACT_SCAN_TILE: usize = 32;
 /// Consecutive columns per attention tile on the [`KvCarrier::F32`] path: the tile reads each K/V
 /// row once and folds it against all of the tile's queries. The cold read falls from
 /// `Σ_c (pos₀ + c + 1)` rows to `Σ_t (pos₀ + t·QUERY_TILE + QUERY_TILE)`, about `1/QUERY_TILE`
-/// of it; 32 keeps the score stage (`rows · 64` words) inside L2.
-const QUERY_TILE: usize = 32;
+/// of it; 64 is llama.cpp's `GGML_FA_TILE_Q` and keeps the score stage (`rows · 64` words) inside
+/// L2.
+const QUERY_TILE: usize = 64;
+
+/// Consecutive columns per attention tile: `APEIRON_QUERY_TILE`, else 64. Every K/V row the tile
+/// reads is folded against this many queries, so the read and the K/V pack both fall as
+/// `1/tile`; the score plane (`rows · 64` words) is what bounds it from above. Parsed once per
+/// process so every worker of a dispatch sees one value.
+fn query_tile() -> usize {
+    static TILE: OnceLock<usize> = OnceLock::new();
+    *TILE.get_or_init(|| {
+        std::env::var("APEIRON_QUERY_TILE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .filter(|&n| n > 0)
+            .unwrap_or(QUERY_TILE)
+    })
+}
 
 /// The `APEIRON_ATTN_TILE` flag: the tiled F32 read unless set to `0`. A same-binary A/B switch,
 /// parsed once per process like [`exact_scan_enabled`]'s environment fallback.
@@ -411,7 +462,8 @@ impl Engine {
         let pos0 = kv.occupied(slot).map_err(StepError::Kv)?;
         // Stage 1: per column `[query | key | value | gate]`.
         let stride = 2 * q_out + 2 * kv_out;
-        let mut prep = vec![0i64; k * stride];
+        let need = k.checked_mul(stride).ok_or(StepError::LengthOverflow)?;
+        let mut prep = take_scratch(&PREP_SCRATCH, need);
         let one = PrepColCtx {
             qkv,
             vectors,
@@ -422,7 +474,7 @@ impl Engine {
             table,
         };
         if let Some((_, e)) =
-            crate::engine::chart::ffn::attn_heads(k, stride, &mut prep, true, &one)
+            crate::engine::chart::ffn::attn_heads(k, stride, &mut prep[..need], true, &one)
         {
             return Err(e);
         }
@@ -478,22 +530,24 @@ impl Engine {
         let tile_on = attn_tile_enabled()
             && !fused
             && k > 1
-            && matches!(kv.carrier(), KvCarrier::F32 | KvCarrier::I8);
+            && matches!(
+                kv.carrier(),
+                KvCarrier::F32 | KvCarrier::F16 | KvCarrier::I8
+            );
         let kv_ro: &KvState = kv;
         let n_kv = kv.n_head_kv();
         let group = n_head / n_kv;
         let width = group * hd;
         if tile_on {
-            let tiles = k.div_ceil(QUERY_TILE);
+            let qt = query_tile();
+            let tiles = k.div_ceil(qt);
             let tasks = tiles.checked_mul(n_kv).ok_or(StepError::LengthOverflow)?;
             // One `(fold position, KV head)` task per `QUERY_TILE · width` block. The buffer holds
             // a full block per task; the last tile writes and gathers only its `len · width`
             // prefix.
-            let block = QUERY_TILE
-                .checked_mul(width)
-                .ok_or(StepError::LengthOverflow)?;
+            let block = qt.checked_mul(width).ok_or(StepError::LengthOverflow)?;
             let att_len = tasks.checked_mul(block).ok_or(StepError::LengthOverflow)?;
-            let mut att = vec![0i64; att_len];
+            let mut att = take_scratch(&TILE_SCRATCH, att_len);
             // One status slot per task, written only by that task; the slots are reduced after the
             // dispatch (`first_by_key`), so no shared error cell crosses the pool boundary.
             let mut status: Vec<Option<StepError>> = Vec::with_capacity(tasks);
@@ -507,13 +561,14 @@ impl Engine {
                 kv: kv_ro,
                 layer: slot,
                 gated,
-                prep: &prep,
+                prep: &prep[..need],
                 last: &last,
                 dims,
+                qt,
             };
             let dispatched: Result<(), ()> = crate::engine::chart::pool::for_chunks2(
-                &mut att,
-                QUERY_TILE * width,
+                &mut att[..att_len],
+                qt * width,
                 &mut status,
                 1,
                 &ctx,
@@ -536,11 +591,11 @@ impl Engine {
                 c += 1;
             }
             for n in 0..tiles {
-                let t0 = fold_col(n, tiles) * QUERY_TILE;
-                let len = (k - t0).min(QUERY_TILE);
+                let t0 = fold_col(n, tiles) * qt;
+                let len = (k - t0).min(qt);
                 let mut kvh = 0usize;
                 while kvh < n_kv {
-                    let src = (n * n_kv + kvh) * QUERY_TILE * width;
+                    let src = (n * n_kv + kvh) * qt * width;
                     let mut j = 0usize;
                     while j < len {
                         atts[t0 + j][kvh * width..(kvh + 1) * width]
@@ -550,6 +605,8 @@ impl Engine {
                     kvh += 1;
                 }
             }
+            put_scratch(&TILE_SCRATCH, att);
+            put_scratch(&PREP_SCRATCH, prep);
             return Ok(atts);
         }
         let mut att = vec![0i64; k * q_out];
@@ -570,7 +627,7 @@ impl Engine {
             kv: kv_ro,
             layer: slot,
             flags: [fused, gated],
-            prep: &prep,
+            prep: &prep[..need],
             last: &last,
             dims,
         };
@@ -593,6 +650,7 @@ impl Engine {
         for n in 0..k {
             atts[fold_col(n, k)] = att[n * q_out..(n + 1) * q_out].to_vec();
         }
+        put_scratch(&PREP_SCRATCH, prep);
         Ok(atts)
     }
 }
@@ -697,14 +755,15 @@ fn attn_tile_task(
     prep: &[i64],
     last: &[usize],
     dims: [usize; 8],
+    qt: usize,
     task: usize,
     dst: &mut [i64],
     status: &mut [Option<StepError>],
 ) -> Result<(), ()> {
     let [n_kv, group, hd, kv_out, q_out, stride, cols, tiles] = dims;
     let (fold_pos, kvh) = (task / n_kv.max(1), task % n_kv.max(1));
-    let t0 = fold_col(fold_pos, tiles) * QUERY_TILE;
-    let len = (cols - t0).min(QUERY_TILE);
+    let t0 = fold_col(fold_pos, tiles) * qt;
+    let len = (cols - t0).min(qt);
     let width = group * hd;
     let lo = kvh * width;
     let first = last[t0];
@@ -723,6 +782,9 @@ fn attn_tile_task(
     let read = match kv.carrier() {
         KvCarrier::F32 => {
             kv.attn_head_group_tile_f32(layer, kvh, &queries, first, &mut dst[..len * width])
+        }
+        KvCarrier::F16 => {
+            kv.attn_head_group_tile_f16(layer, kvh, &queries, first, &mut dst[..len * width])
         }
         KvCarrier::I8 => {
             kv.attn_head_group_tile_i8(layer, kvh, &queries, first, &mut dst[..len * width])
@@ -764,12 +826,13 @@ struct AttnTileCtx<'a> {
     prep: &'a [i64],
     last: &'a [usize],
     dims: [usize; 8],
+    qt: usize,
 }
 
 impl Task2<i64, Option<StepError>, ()> for AttnTileCtx<'_> {
     fn run(&self, t: usize, dst: &mut [i64], st: &mut [Option<StepError>]) -> Result<(), ()> {
         attn_tile_task(
-            self.kv, self.layer, self.gated, self.prep, self.last, self.dims, t, dst, st,
+            self.kv, self.layer, self.gated, self.prep, self.last, self.dims, self.qt, t, dst, st,
         )
     }
 }
@@ -973,6 +1036,7 @@ mod tests {
                     &prep,
                     &last,
                     dims8,
+                    QUERY_TILE,
                     task,
                     &mut tile_buf[task * block..(task + 1) * block],
                     &mut st,

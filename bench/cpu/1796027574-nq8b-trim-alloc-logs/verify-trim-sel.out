@@ -1,0 +1,5 @@
+== verify the sel trim map Mon Nov 30 12:46:40 PM UTC 2026
+0a822e2ca98df5f0ad45e29011f2b8f50bbbdb64d7e55d1d9b31a8583ae648cd  bench/cpu/1796027574-nq8b-trim-alloc-logs/verify-trim.py
+35613a0a9bbe9ef4e1eeecd92608f4d434ef9222632249bdff35b59737d4fa11  /home/lucas/models/arelath/nq8b-v4/model.nqp
+9807226b14a80eba2cb55c7918f6a9d4487b5fbe5547876f811818eb19d5c569  /home/lucas/models/arelath/nq8b-v4-sel/model.nqp
+ok: 252 sections, payload delta 16780672 B, default trim 64

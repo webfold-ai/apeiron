@@ -13,9 +13,21 @@ plain-Lean reference of that stage.
 ## The carrier
 
 The Q32 path uses the `I64` Q32.32 carrier (`attn.KvStorage.Q32`, `q : Slice I64`,
-`kplane vplane : Vec I64`, the score scale `state.scale : I64`). The `F32` twin
+`kplane vplane : attn.kvplane.KvPlane I64`, the score scale `state.scale : I64`). The `F32` twin
 (`attn_head_f32`, `attn_head_f32_rows*`, `f32_core`) and the AVX2/`unsafe` bodies are the
 extracted float boundary and are out of scope; nothing here mentions them.
+
+## The plane boundary
+
+Each extracted loop body reads its key or value plane through
+`attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref`, which the extraction emits as an
+`axiom` (`ApeironWord.lean:6954`) with no defining equation: a `KvPlane T` is either `Owned` or a
+host `Mapped` region, and the extraction does not model the borrow. The loop statements here are
+therefore **conditional on the deref equation** `deref kplane = ok kwords` (and
+`deref vplane = ok vwords` in the value loop): `kwords`/`vwords` are the `Slice I64` the body
+indexes. Nothing here proves anything about `Inner`, about the file-backed `Mapped` arm, or that
+the plane contents are the appended rows; the words are a hypothesis and the domain, not this
+module's conclusion.
 
 ## The stage references
 
@@ -28,9 +40,10 @@ extracted float boundary and are out of scope; nothing here mentions them.
   `i128` (`attn2_AccSum`);
 * output (`loop3`): `out_i = round(acc_i/2^32)` narrowed to `i64` (`attn2_Out`).
 
-Trust boundary: the evidence reaches the extracted kernels above. It does not cover
-rustc/LLVM codegen of `src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe`
-container.
+Trust boundary: the evidence reaches the extracted kernels above, conditionally on the
+`KvPlane::deref` equations that name the plane words. It does not cover rustc/LLVM codegen of
+`src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, the `unsafe` container, or the plane
+representation behind `deref`.
 -/
 import Serve.Block.Attn
 
@@ -42,65 +55,66 @@ noncomputable section
 
 /-! ## Loop 0: the score stage over the causal prefix -/
 
-/-- The extracted key row `j` of the plane: the `hd` values at `first + j·stride`
-(`src/engine/attn.rs`, `base = first + s·stride`, `&kplane[base..base + hd]`). -/
-def attn2_Row (kplane : alloc.vec.Vec I64) (hd stride first : Usize) (j : ℕ) : List I64 :=
-  kplane.val.slice (first.val + j * stride.val) (first.val + j * stride.val + hd.val)
+/-- The extracted key row `j` of the plane: the `hd` values at `first + j·hd`
+(`src/engine/attn.rs`, `stride = hd`, `base = first + s·stride`, `&kplane[base..base + hd]`).
+`kwords` is the `deref` result of the plane, a `Slice I64`. -/
+def attn2_Row (kwords : Slice I64) (hd first : Usize) (j : ℕ) : List I64 :=
+  kwords.val.slice (first.val + j * hd.val) (first.val + j * hd.val + hd.val)
 
 /-- The exact `i128` prefix sum `Σ_{i<k} k_{j,i}·q_i` of key row `j` (`dotPrefix` of the
 extracted row-dot kernel). -/
-def attn2_DotPrefix (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first : Usize)
+def attn2_DotPrefix (kwords : Slice I64) (q : Slice I64) (hd first : Usize)
     (j k : ℕ) : ℤ :=
-  ((((attn2_Row kplane hd stride first j).take k).zip (q.val.take k)).map
+  ((((attn2_Row kwords hd first j).take k).zip (q.val.take k)).map
     (fun p => p.1.val * p.2.val)).sum
 
 /-- The exact row dot `Σ_i k_{j,i}·q_i` of key row `j`: the prefix at the full row width `hd`.
 Under `attn2_Loop0Dom` the extracted row and the query row both have length `hd`, so both `take`s
 are the whole rows and this is the complete row dot. -/
-def attn2_Dot (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first : Usize)
+def attn2_Dot (kwords : Slice I64) (q : Slice I64) (hd first : Usize)
     (j : ℕ) : ℤ :=
-  attn2_DotPrefix kplane q hd stride first j hd.val
+  attn2_DotPrefix kwords q hd first j hd.val
 
 /-- The exact Q32.32 score of key `j`: the row dot reduced once, then the load-time scale
 epilogue reduced once (`attnScoreInt`, both half-biased `divRoundNearest`). -/
-def attn2_Score (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first : Usize)
+def attn2_Score (kwords : Slice I64) (q : Slice I64) (hd first : Usize)
     (scale : ℤ) (j : ℕ) : ℤ :=
-  attnScoreInt (attn2_Dot kplane q hd stride first j) scale
+  attnScoreInt (attn2_Dot kwords q hd first j) scale
 
 /-- The exact score list of the causal prefix `0..k-1`. -/
-def attn2_Scores (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first : Usize)
+def attn2_Scores (kwords : Slice I64) (q : Slice I64) (hd first : Usize)
     (scale : ℤ) (k : ℕ) : List ℤ :=
-  (List.range k).map (fun j => attn2_Score kplane q hd stride first scale j)
+  (List.range k).map (fun j => attn2_Score kwords q hd first scale j)
 
 /-- The running maximum of a prefix list, folded with `max` from `I64::MIN`. -/
 def attn2_RunMax (l : List ℤ) : ℤ := l.foldl max core.num.I64.MIN.val
 
-/-- The domain of the score loop: the query row is `hd` wide, every causal key row is inside
-the plane, the position fits the `usize` width, each row dot's `i128` prefixes are in range,
+/-- The domain of the score loop: the query row is `hd` wide, every causal key row is inside the
+deref'd words, the position fits the `usize` width, each row dot's `i128` prefixes are in range,
 and the per-key quantities are Q32.32-magnitude (dots within `2^95 - 2^32`, the scale within
-`2^31`). These are exactly the conditions under which the checked arithmetic of the body
-neither refuses nor narrows. -/
-def attn2_Loop0Dom (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first pos : Usize)
+`2^31`). These are exactly the conditions under which the checked arithmetic of the body neither
+refuses nor narrows. -/
+def attn2_Loop0Dom (kwords : Slice I64) (q : Slice I64) (hd first pos : Usize)
     (scale : I64) : Prop :=
   q.val.length = hd.val ∧
   pos.val + 1 ≤ Usize.max ∧
-  (∀ j : ℕ, j ≤ pos.val → first.val + j * stride.val + hd.val ≤ kplane.val.length) ∧
+  (∀ j : ℕ, j ≤ pos.val → first.val + j * hd.val + hd.val ≤ kwords.val.length) ∧
   (∀ j : ℕ, j ≤ pos.val → ∀ k : ℕ, 1 ≤ k → k ≤ hd.val →
-      I128.min ≤ attn2_DotPrefix kplane q hd stride first j k ∧
-      attn2_DotPrefix kplane q hd stride first j k ≤ I128.max) ∧
-  (∀ j : ℕ, j ≤ pos.val → |attn2_Dot kplane q hd stride first j| ≤ (2:ℤ)^95 - (2:ℤ)^32) ∧
+      I128.min ≤ attn2_DotPrefix kwords q hd first j k ∧
+      attn2_DotPrefix kwords q hd first j k ≤ I128.max) ∧
+  (∀ j : ℕ, j ≤ pos.val → |attn2_Dot kwords q hd first j| ≤ (2:ℤ)^95 - (2:ℤ)^32) ∧
   |scale.val| ≤ (2:ℤ)^31
 
 /-- The score-loop invariant: the failure flag is clear, the error slot is empty, the key index
 is at most `pos + 1`, and the accumulators are the reference score prefix and its running
 maximum. -/
-def attn2_Loop0Inv (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first pos : Usize)
+def attn2_Loop0Inv (kwords : Slice I64) (q : Slice I64) (hd first pos : Usize)
     (scale : I64)
     (st : alloc.vec.Vec I64 × I64 × Usize × Bool × Option attn.AttnError) : Prop :=
   st.2.2.2.1 = true ∧ st.2.2.2.2 = none ∧ st.2.2.1.val ≤ pos.val + 1 ∧
   st.1.val.map (fun x => x.val) =
-    attn2_Scores kplane q hd stride first scale.val st.2.2.1.val ∧
-  st.2.1.val = attn2_RunMax (attn2_Scores kplane q hd stride first scale.val st.2.2.1.val)
+    attn2_Scores kwords q hd first scale.val st.2.2.1.val ∧
+  st.2.1.val = attn2_RunMax (attn2_Scores kwords q hd first scale.val st.2.2.1.val)
 
 /-! ## Arithmetic helpers -/
 
@@ -206,26 +220,26 @@ theorem attn2_vec_len_val (v : alloc.vec.Vec I64) :
   alloc.vec.Vec.len_val v
 
 /-- The score prefix list has one entry per key. -/
-theorem attn2_scores_length (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first : Usize)
-    (scale : ℤ) (n : ℕ) : (attn2_Scores kplane q hd stride first scale n).length = n := by
+theorem attn2_scores_length (kwords : Slice I64) (q : Slice I64) (hd first : Usize)
+    (scale : ℤ) (n : ℕ) : (attn2_Scores kwords q hd first scale n).length = n := by
   unfold attn2_Scores
   simp
 
 /-- The score prefix extends by one key. -/
-theorem attn2_scores_succ (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first : Usize)
+theorem attn2_scores_succ (kwords : Slice I64) (q : Slice I64) (hd first : Usize)
     (scale : ℤ) (n : ℕ) :
-    attn2_Scores kplane q hd stride first scale (n + 1) =
-      attn2_Scores kplane q hd stride first scale n ++
-        [attn2_Score kplane q hd stride first scale n] := by
+    attn2_Scores kwords q hd first scale (n + 1) =
+      attn2_Scores kwords q hd first scale n ++
+        [attn2_Score kwords q hd first scale n] := by
   unfold attn2_Scores
   rw [← Nat.succ_eq_add_one, List.range_succ, List.map_append, List.map_singleton]
 
 /-- The running maximum extends by one key. -/
-theorem attn2_runmax_succ (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first : Usize)
+theorem attn2_runmax_succ (kwords : Slice I64) (q : Slice I64) (hd first : Usize)
     (scale : ℤ) (n : ℕ) :
-    attn2_RunMax (attn2_Scores kplane q hd stride first scale (n + 1)) =
-      max (attn2_RunMax (attn2_Scores kplane q hd stride first scale n))
-        (attn2_Score kplane q hd stride first scale n) := by
+    attn2_RunMax (attn2_Scores kwords q hd first scale (n + 1)) =
+      max (attn2_RunMax (attn2_Scores kwords q hd first scale n))
+        (attn2_Score kwords q hd first scale n) := by
   rw [attn2_scores_succ]
   unfold attn2_RunMax
   rw [List.foldl_append, List.foldl_cons, List.foldl_nil]
@@ -267,37 +281,42 @@ theorem attn2_prod_bound_hi : ((2:ℤ)^63 - 1) * (2:ℤ)^31 ≤ (2:ℤ)^127 - 1 
 
 /-! ## Loop 0: the score stage -/
 
-/-- One score-loop body step. From the invariant at `s ≤ pos`, the extracted body reads key row `s`,
-reduces its Q32.32 score, extends the prefix list and the running maximum, and advances the index;
-under the domain every checked operation stays on its success arm. -/
+/-- One score-loop body step. From the invariant at `s ≤ pos` and the plane's deref equation, the
+extracted body reads key row `s` from the words, reduces its Q32.32 score, extends the prefix list
+and the running maximum, and advances the index; under the domain every checked operation stays on
+its success arm. -/
 theorem attn2_loop0_body_step
-    (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first pos : Usize)
+    (kplane : attn.kvplane.KvPlane I64) (kwords : Slice I64)
+    (q : Slice I64) (hd first pos : Usize)
     (scale : I64) (scores : alloc.vec.Vec I64) (mx : I64) (s : Usize)
-    (hdom : attn2_Loop0Dom kplane q hd stride first pos scale)
+    (hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref kplane = ok kwords)
+    (hdom : attn2_Loop0Dom kwords q hd first pos scale)
     (hsle : s.val ≤ pos.val)
     (hscores : scores.val.map (fun x => x.val) =
-      attn2_Scores kplane q hd stride first scale.val s.val)
-    (hmx : mx.val = attn2_RunMax (attn2_Scores kplane q hd stride first scale.val s.val)) :
+      attn2_Scores kwords q hd first scale.val s.val)
+    (hmx : mx.val = attn2_RunMax (attn2_Scores kwords q hd first scale.val s.val)) :
     ∃ scores' mx' s',
-      attn.KvState.attn_head_loop0.body hd scale q pos kplane stride first scores mx s true none
+      attn.KvState.attn_head_loop0.body hd scale q pos kplane first scores mx s true none
         = ok (ControlFlow.cont (scores', mx', s', true, none)) ∧
       s'.val = s.val + 1 ∧
       scores'.val.map (fun x => x.val) =
-        attn2_Scores kplane q hd stride first scale.val s'.val ∧
-      mx'.val = attn2_RunMax (attn2_Scores kplane q hd stride first scale.val s'.val) := by
+        attn2_Scores kwords q hd first scale.val s'.val ∧
+      mx'.val = attn2_RunMax (attn2_Scores kwords q hd first scale.val s'.val) := by
   obtain ⟨hqlen, hposmax, hrow, hpre, hmag, hscale⟩ := hdom
-  have hklen : kplane.val.length ≤ Usize.max := kplane.property
+  have hklen : kwords.val.length ≤ Usize.max := Slice.length_ineq kwords
   have hrows := hrow s.val hsle
   have hsle' : s ≤ pos := (UScalar.le_equiv s pos).2 hsle
   obtain ⟨i1v, hi1eq, hi1val⟩ := WP.spec_imp_exists
-    (Usize.mul_spec (x := s) (y := stride) (by omega))
+    (Usize.mul_spec (x := s) (y := hd) (by omega))
   obtain ⟨basev, hbaseeq, hbaseval⟩ := WP.spec_imp_exists
     (Usize.add_spec (x := first) (y := i1v) (by omega))
-  have hi3val : (core.num.Usize.saturating_sub (alloc.vec.Vec.len kplane) hd).val
-      = kplane.val.length - hd.val := by
-    rw [attn2_usize_saturating_sub_val, attn2_vec_len_val]
-    omega
-  have hnotb : ¬ (basev > core.num.Usize.saturating_sub (alloc.vec.Vec.len kplane) hd) := by
+  have hhdle : hd.val ≤ kwords.val.length :=
+    le_trans (Nat.le_add_left _ _) hrows
+  have hi3val : (core.num.Usize.saturating_sub (Slice.len kwords) hd).val
+      = kwords.val.length - hd.val := by
+    rw [attn2_usize_saturating_sub_val, Slice.len_val]
+    exact Nat.max_eq_left (Nat.zero_le _)
+  have hnotb : ¬ (basev > core.num.Usize.saturating_sub (Slice.len kwords) hd) := by
     intro hc
     rw [gt_iff_lt, UScalar.lt_equiv, hi3val] at hc
     omega
@@ -309,22 +328,23 @@ theorem attn2_loop0_body_step
     rw [UScalar.le_equiv, hendval]
     omega
   have hendle : ((⟨basev, endv⟩ : core.ops.range.Range Usize).«end»).val ≤
-      kplane.val.length := by
-    show endv.val ≤ kplane.val.length
+      kwords.val.length := by
+    show endv.val ≤ kwords.val.length
     rw [hendval, hbaseval, hi1val]
     omega
   obtain ⟨s1v, hs1eq, hs1val, hs1len⟩ := WP.spec_imp_exists
-    (alloc.vec.Vec.index_Range_spec kplane ⟨basev, endv⟩ hstart hendle)
-  have hs1val' : s1v.val = List.slice basev.val endv.val kplane.val := by simpa using hs1val
+    (core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec (α := I64)
+      ⟨basev, endv⟩ kwords hstart hendle)
+  have hs1val' : s1v.val = List.slice basev.val endv.val kwords.val := by simpa using hs1val
   have hs1len0 : s1v.val.length = endv.val - basev.val := by simpa using hs1len
-  have hs1row : s1v.val = attn2_Row kplane hd stride first s.val := by
+  have hs1row : s1v.val = attn2_Row kwords hd first s.val := by
     rw [hs1val', hendval, hbaseval, hi1val]
     rfl
   have hs1len' : s1v.val.length = hd.val := by
     rw [hs1len0, hendval, hbaseval, hi1val]
     omega
   have hdotrow : ∀ k : ℕ,
-      dotPrefix s1v q k = attn2_DotPrefix kplane q hd stride first s.val k := by
+      dotPrefix s1v q k = attn2_DotPrefix kwords q hd first s.val k := by
     intro k
     unfold dotPrefix attn2_DotPrefix
     rw [hs1row]
@@ -333,7 +353,7 @@ theorem attn2_loop0_body_step
     intro k h1 h2
     rw [hdotrow k]
     exact hpre s.val hsle k h1 (by omega)
-  have hdoteq : dotPrefix s1v q s1v.val.length = attn2_Dot kplane q hd stride first s.val := by
+  have hdoteq : dotPrefix s1v q s1v.val.length = attn2_Dot kwords q hd first s.val := by
     rw [hs1len']
     exact hdotrow hd.val
   have hmag' : |dotPrefix s1v q s1v.val.length| ≤ (2:ℤ)^95 - (2:ℤ)^32 := by
@@ -397,7 +417,7 @@ theorem attn2_loop0_body_step
     exact bmod_pow_numBits_eq_of_lt IScalarTy.I64 rounded.val
       (by norm_num [IScalarTy.numBits]; omega) (by norm_num [IScalarTy.numBits]; omega)
   have hscoreval : (IScalar.cast .I64 rounded).val =
-      attn2_Score kplane q hd stride first scale.val s.val := by
+      attn2_Score kwords q hd first scale.val s.val := by
     rw [hcast, hroundval, hprodval', hrawval]
     unfold attn2_Score attnScoreInt attn2_Dot attn2_DotPrefix dotPrefix
     rw [hs1len', hs1row]
@@ -422,10 +442,12 @@ theorem attn2_loop0_body_step
     simp only [lift, bind_tc_ok]
     rw [hbaseeq]
     simp only [bind_tc_ok]
+    rw [hderef]
+    simp only [bind_tc_ok]
     rw [if_neg hnotb]
     rw [hendeq]
     simp only [bind_tc_ok]
-    rw [hs1eq]
+    rw [Slice.index_SliceIndexRangeUsizeSliceInst, hs1eq]
     simp only [bind_tc_ok]
     rw [hraweq]
     simp only [bind_tc_ok]
@@ -454,32 +476,34 @@ theorem attn2_loop0_body_step
     have h1 : (1#usize).val = 1 := by norm_num
     rw [h1]
 
-/-- The score loop at the causal prefix. From an empty score accumulator at key `0` with running
-maximum `I64::MIN`, and no error, the extracted loop terminates on its success arm at key `pos + 1`
-with the exact score list `attn2_Scores … (pos + 1)` and its running maximum, both are the plain-Lean
-reference of the score stage. -/
+/-- The score loop at the causal prefix. From the plane's deref equation, an empty score
+accumulator at key `0` with running maximum `I64::MIN`, and no error, the extracted loop terminates
+on its success arm at key `pos + 1` with the exact score list `attn2_Scores … (pos + 1)` and its
+running maximum, both are the plain-Lean reference of the score stage. -/
 theorem attn2_loop0_spec
-    (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first pos : Usize) (scale : I64)
+    (kplane : attn.kvplane.KvPlane I64) (kwords : Slice I64)
+    (q : Slice I64) (hd first pos : Usize) (scale : I64)
+    (hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref kplane = ok kwords)
     (scores0 : alloc.vec.Vec I64) (hs0 : scores0.val = [])
-    (hdom : attn2_Loop0Dom kplane q hd stride first pos scale) :
-    attn.KvState.attn_head_loop0 hd scale q pos kplane stride first
+    (hdom : attn2_Loop0Dom kwords q hd first pos scale) :
+    attn.KvState.attn_head_loop0 hd scale q pos kplane first
       scores0 core.num.I64.MIN 0#usize true none ⦃ b =>
       ∃ sc : alloc.vec.Vec I64, ∃ mm : I64, b = (sc, mm, none) ∧
         sc.val.map (fun x => x.val) =
-          attn2_Scores kplane q hd stride first scale.val (pos.val + 1) ∧
+          attn2_Scores kwords q hd first scale.val (pos.val + 1) ∧
         mm.val = attn2_RunMax
-          (attn2_Scores kplane q hd stride first scale.val (pos.val + 1)) ⦄ := by
+          (attn2_Scores kwords q hd first scale.val (pos.val + 1)) ⦄ := by
   unfold attn.KvState.attn_head_loop0
   apply loop.spec_decr_nat
     (measure := fun st : alloc.vec.Vec I64 × I64 × Usize × Bool × Option attn.AttnError =>
       pos.val + 1 - st.2.2.1.val)
-    (inv := attn2_Loop0Inv kplane q hd stride first pos scale)
+    (inv := attn2_Loop0Inv kwords q hd first pos scale)
     (post := fun b : alloc.vec.Vec I64 × I64 × Option attn.AttnError =>
       ∃ sc : alloc.vec.Vec I64, ∃ mm : I64, b = (sc, mm, none) ∧
         sc.val.map (fun x => x.val) =
-          attn2_Scores kplane q hd stride first scale.val (pos.val + 1) ∧
+          attn2_Scores kwords q hd first scale.val (pos.val + 1) ∧
         mm.val = attn2_RunMax
-          (attn2_Scores kplane q hd stride first scale.val (pos.val + 1)))
+          (attn2_Scores kwords q hd first scale.val (pos.val + 1)))
   · intro st hst
     rcases st with ⟨sc, mm, si, ok1, err⟩
     obtain ⟨hok1, herr, hle, hsc, hmx⟩ := hst
@@ -487,7 +511,7 @@ theorem attn2_loop0_spec
     rw [hok1, herr]
     by_cases hlt : si.val ≤ pos.val
     · obtain ⟨sc2, mm2, si2, hbody, hsi2, hsc2, hmx2⟩ :=
-        attn2_loop0_body_step kplane q hd stride first pos scale sc mm si hdom hlt hsc hmx
+        attn2_loop0_body_step kplane kwords q hd first pos scale sc mm si hderef hdom hlt hsc hmx
       dsimp only
       rw [hbody]
       refine ⟨⟨rfl, rfl, ?_, hsc2, hmx2⟩, ?_⟩
@@ -500,7 +524,7 @@ theorem attn2_loop0_spec
         intro hc
         exact hlt ((UScalar.le_equiv si pos).1 hc)
       have hsi_eq : si.val = pos.val + 1 := by omega
-      have hbody : attn.KvState.attn_head_loop0.body hd scale q pos kplane stride first
+      have hbody : attn.KvState.attn_head_loop0.body hd scale q pos kplane first
           sc mm si true none = ok (ControlFlow.done (sc, mm, none)) := by
         rw [attn.KvState.attn_head_loop0.body, if_neg hne]
       dsimp only

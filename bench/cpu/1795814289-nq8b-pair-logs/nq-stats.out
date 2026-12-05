@@ -1,0 +1,21 @@
+linears 252; factor bytes 1023445968; bits/weight 1.178785; rank sum 667424
+rank-decomposed: 7.6230 GMAC/token = 15.246 GFLOP/token
+dense equivalent: 13.892 GFLOP/token
+residual: 30 layer-planes, 1.1073 GMAC/token; salient 0.0082 GMAC/token
+density 1.098
+agent-guard: available=30121MiB cap=16384MiB jobs=8
+residual: layer 33 kind 0 out 4096 inn 4096 layers 2
+residual: layer 33 kind 3 out 4096 inn 4096 layers 2
+residual: layer 33 kind 4 out 12288 inn 4096 layers 2
+residual: layer 33 kind 5 out 12288 inn 4096 layers 2
+residual: layer 33 kind 6 out 4096 inn 12288 layers 2
+residual: layer 34 kind 0 out 4096 inn 4096 layers 2
+residual: layer 34 kind 3 out 4096 inn 4096 layers 2
+residual: layer 34 kind 4 out 12288 inn 4096 layers 2
+residual: layer 34 kind 5 out 12288 inn 4096 layers 2
+residual: layer 34 kind 6 out 4096 inn 12288 layers 2
+residual: layer 35 kind 0 out 4096 inn 4096 layers 2
+residual: layer 35 kind 3 out 4096 inn 4096 layers 2
+residual: layer 35 kind 4 out 12288 inn 4096 layers 2
+residual: layer 35 kind 5 out 12288 inn 4096 layers 2
+residual: layer 35 kind 6 out 4096 inn 12288 layers 2

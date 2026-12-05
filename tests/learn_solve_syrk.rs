@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_solve_syrk.rs` — the weighted Q32.32 SYRK fold [`wsyrk`] and the elementwise
 //! hadamard factor [`hadamard_into`].
 //!

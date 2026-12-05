@@ -289,21 +289,22 @@ pub(crate) fn matmat_q8act(
 /// band, or `Err` when a row hits a non-finite scale or an output leaves `i64`.
 ///
 /// # Complexity
-///
 /// `O(rows·n_in·k)` multiply-adds; `k` `i128` words of scratch per task, one `k`-word row for the
 /// `Q4_K` lane, and the packed row decoder's `O(n_in)` words per task.
 #[cfg(target_arch = "x86_64")]
 #[allow(
     clippy::many_single_char_names,
     clippy::too_many_arguments,
+    clippy::too_many_lines,
     reason = "k columns, r rows, o and c indices are the kernel's standard symbols; the context, \
-              packed panel, limit and band are the task's disjoint inputs"
+              packed panel, limit and band are the task's disjoint inputs; the band loop is one body"
 )]
 fn pooled_rows(
     family: Family,
     raw: &[u8],
     geom: Geom,
     qs: &[QuantAct],
+    plan: Option<&crate::engine::chart::ShiftPlan>,
     packed: Option<&PackedCols>,
     limit: u32,
     r0: usize,
@@ -325,10 +326,22 @@ fn pooled_rows(
         while r < band.rows() {
             let o = r0 + r;
             let row = &raw[o * geom.row_bytes..(o + 1) * geom.row_bytes];
+            // SAFETY: the caller established AVX2 and the row's `geom.blocks` blocks.
             let bounds = match family {
-                // SAFETY: the caller established AVX2 and the row's `geom.blocks` blocks.
-                Family::Q4_K => unsafe { q4.as_mut().unwrap().fill(row, geom.blocks) },
-                Family::Q6_K => unsafe { q6.as_mut().unwrap().fill(row, geom.blocks) },
+                Family::Q4_K => {
+                    if let Some(qk) = q4.as_mut() {
+                        unsafe { qk.fill(row, geom.blocks) }
+                    } else {
+                        unreachable!("`q4` is `Some` for `Q4_K`")
+                    }
+                }
+                Family::Q6_K => {
+                    if let Some(qk) = q6.as_mut() {
+                        unsafe { qk.fill(row, geom.blocks) }
+                    } else {
+                        unreachable!("`q6` is `Some` for `Q6_K`")
+                    }
+                }
                 _ => unreachable!("only the lane carriers reach this branch"),
             };
             let Some((kmin, kmax)) = bounds else {
@@ -389,7 +402,7 @@ fn pooled_rows(
         // `fast_family` checked every column's geometry and the call-level bound.
         let ok = match family {
             Family::Q8_0 => unsafe {
-                crate::engine::chart::q8_0_row_kcols_avx2(row, geom.blocks, qs, &mut acc)
+                crate::engine::chart::q8_0_row_kcols_avx2(row, geom.blocks, qs, plan, &mut acc)
             },
             Family::Q5_0 => unsafe {
                 crate::engine::chart::q5_0_row_kcols_avx2(row, geom.blocks, qs, &mut acc)
@@ -425,6 +438,8 @@ struct PooledRowsCtx<'a> {
     raw: &'a [u8],
     geom: Geom,
     qs: &'a [QuantAct],
+    /// The `Q8_0` row kernel's per-column exponent shifts, when the scales admit them.
+    plan: Option<crate::engine::chart::ShiftPlan>,
     packed: Option<&'a PackedCols>,
     limit: u32,
 }
@@ -437,6 +452,7 @@ impl BandTask<i64, ()> for PooledRowsCtx<'_> {
             self.raw,
             self.geom,
             self.qs,
+            self.plan.as_ref(),
             self.packed,
             self.limit,
             first_row,
@@ -504,11 +520,16 @@ fn pooled(
     let rows_per = n_out
         .div_ceil(crate::engine::ops::par::row_chunk_budget(n_out))
         .max(1);
+    // The per-column exponent shifts the `Q8_0` row kernel folds a block's activation scale into:
+    // `quant_act` scales are powers of two, so `S_{c,b}·dot` is a shift. A column whose scales are
+    // not powers of two, or whose spread leaves the lane domain, keeps the per-block path.
+    let plan = crate::engine::chart::ShiftPlan::new(qs, geom.blocks);
     let rows_ctx = PooledRowsCtx {
         family,
         raw,
         geom,
         qs,
+        plan,
         packed: packed.as_ref(),
         limit,
     };

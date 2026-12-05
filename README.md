@@ -6,18 +6,60 @@ A Rust library for the algebra `R[x]/(x² − σ)`, a growable hash table built 
 engine for GGUF models that runs on the CPU and, through Vulkan, on the GPU. The algebra and the
 word-level arithmetic are specified and checked in Lean 4.
 
-- **`Cell<R>`**: a pair `(a, b)` over a ring `R`, with multiplication `(a₁a₂ + σb₁b₂, a₁b₂ + b₁a₂)`
-  and norm form `a² − σb²`. `σ = −1, 0, 1` gives the elliptic, parabolic and hyperbolic faces.
-- **`freq::Table`, `CoordMap`, `FreqMap`**: flat tables with a spill region. Lookup is a fixed number
-  of probes; allocation failure and size overflow are refused and change nothing.
-- **`engine`**: GGUF loading, Q32.32 fixed-point kernels, AVX2 with a portable fallback, and a
-  `gpu` feature that loads Vulkan at run time.
-- **`proof/`**: Lean 4 extraction of the Rust word bodies with Aeneas and Charon, and the
-  refinement theorems that link them to the canonical definitions in `proof/canonical/`.
+A `hashtrinity`-only build has zero crate dependencies; the default `full` build adds `libc` on
+Linux for the engine. Rust 1.89 or later. Apache-2.0.
 
-The default build has no dependencies; Linux adds `libc` for thread affinity. Rust 1.89 or later.
+```rust
+use apeiron::{Cell, Sigma};
+
+let z = Cell::<i64>::of(3, 2);
+assert_eq!(z.norm_form(Sigma::Elliptic), 13);   // a² + b²  (σ = -1)
+assert_eq!(z.norm_form(Sigma::Parabolic), 9);   // a²       (σ =  0)
+assert_eq!(z.norm_form(Sigma::Hyperbolic), 5);  // a² - b²  (σ = +1)
+```
+
+The count-memory layer — a generative count model for chat and prose, with a milestone plan — is
+[ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Why one algebra and one path
+
+One ring `R[x]/(x² − σ)` with `σ ∈ {−1, 0, 1}` covers the complex (elliptic), dual (parabolic), and
+split-complex (hyperbolic) faces. Every operation takes `Sigma` as a value, so face-specific
+capabilities — two independent channels and lossy discard on the hyperbolic face — are enforced by
+the type instead of duplicated across modules.
+
+The CPU engine applies the same structure: `matmat_q8act` is the single projection path. It walks
+weight rows once, decodes each 32-lane group through a carrier dial (`F16`, `Q8_0`, `Q5_0`, `Q4_K`,
+`Q6_K`, ternary, or 1-bit sign factors), and folds that group against all activation columns (`k = 1`
+decode, `k > 1` prefill). A weight format is a carrier value, not a new kernel. (`ternary` is an
+exploratory dial refuted on quality in [1794834226-ternary-ppl](bench/cpu/1794834226-ternary-ppl.md);
+it is not a product route.)
+
+This gives one loop to optimise, one set of bounds to prove, one overflow refusal route, and exact
+integer accounting (Q32.32 fixed-point on the token path).
+
+| what this buys | what it costs |
+|---|---|
+| one row loop, thread split, and checked `i128` refusal path across formats | narrow model coverage (`qwen2`, `qwen3`/`qwen35` GGUF architectures) |
+| deterministic fixed-point arithmetic and bounded table probes | scaling overhead on unfitted formats; `Q8_0` VNNI debt still beside the loop |
+| every `unsafe` SIMD core carries a safe twin and equality test | slower kernel iteration; extracted bodies need the Lean maintainer gate |
+
+## Why apeiron (and why not)
+
+| | apeiron | Burn / Candle | llama.cpp |
+|---|---|---|---|
+| scope | narrow vertical stack: algebra, tables, one GGUF path, quantiser, context method | general tensor and ML frameworks (training and inference) | broad LLM inference runtime across many architectures and backends |
+| arithmetic | Q32.32 integer path; `Cell<i64>` word bodies refined in Lean 4 | floating-point and quantised tensors; no formal refinement | C/C++ floating-point and quantised kernels; no formal refinement |
+| maturity | research crate; not yet a llama.cpp replacement | established Rust ML ecosystems | production baseline for local GGUF inference |
+
+`apeiron` keeps the algebra, hash tables, quantiser, context method, and CPU/Vulkan kernels in one
+tree so arithmetic bounds hold end to end. It is not a training framework, not a general tensor
+library, and not yet a llama.cpp replacement.
 
 ## Use
+
+Clone and build (optional features: `--features gpu` for runtime-loaded Vulkan, `--features derive`
+for `Coord` and `Packed`):
 
 ```sh
 git clone https://github.com/webfold-ai/apeiron
@@ -25,17 +67,35 @@ cd apeiron
 cargo build --lib
 ```
 
-```rust
-use apeiron::{Cell, Sigma};
+The default `full` feature is every module. A consumer that needs one component turns the default
+off and names it, so a hashing-only build fetches no crates at all:
 
-let x = Cell::<i64>::of(3, 2);
-let y = Cell::<i64>::of(1, 5);
-let p = x.mul(Sigma::Hyperbolic, y);
-assert_eq!((p.a, p.b), (3 + 2 * 5, 3 * 5 + 2 * 1));
+```toml
+[dependencies]
+apeiron = { path = "../apeiron", default-features = false, features = ["hashtrinity"] }
 ```
 
+| feature | modules | dependencies |
+|---|---|---|
+| `algebra` | `scalar`, `cell` | none |
+| `hashtrinity` | `algebra` plus the hashtrinity `freq` face (`Table`, `CoordMap`, `FreqMap`) | none |
+| `table` | `algebra` plus the flat/spill `table`, `coord`, `fold`, `keystore`, `merge`, `pepper`, `map::count` | none |
+| `hash` | `hashtrinity` and `table` | none |
+| `count` | `hashtrinity` plus the count folds, streams, token bank, caches and session | none |
+| `crypto` | `crypto` | none |
+| `experiments` | `algebra` plus `attn_cut`, `carrier`, `exchange`, `kepler`, `policy` | none |
+| `engine` | `hash` plus `format`, `engine`, `learn`, `numeric`, the SPIR-V builders | `libc` on Linux |
+| `gpu` | `engine` plus the Vulkan runtime | none |
+| `derive` | the `Coord`/`Packed` derives | `syn`, `quote`, `proc-macro2` (build) |
+
+Multiply cells on a chosen face, or aggregate keys in the deterministic flat/spill table:
+
 ```rust
+use apeiron::{Cell, Sigma};
 use apeiron::freq::Table;
+
+let p = Cell::<i64>::of(3, 2).mul(Sigma::Hyperbolic, Cell::<i64>::of(1, 5));
+assert_eq!((p.a, p.b), (13, 17));
 
 let mut counts = Table::<u64, i64>::new();
 for word in [7u64, 9, 7, 7, 9, 4] {
@@ -45,131 +105,103 @@ assert_eq!(counts.get(&7), Some(&3));
 assert_eq!(counts.len(), 3);
 ```
 
-The [book](book/src/introduction.md) covers installation, the algebra, the tables, running a model
-on the CPU and the GPU, and the verification. Build it with `mdbook build book`; its examples run
-under `mdbook test book -L target/debug/deps`.
-
-## Inference engine against llama.cpp
-
-Current figures. `pp512` is 512 prompt tokens per second, `tg128` is 128 generated tokens per
-second. Ratios are apeiron over llama.cpp. The commit is the apeiron revision the figure was
-recorded at; the figures are copied from those recorded measurements, not re-run for this
-release.
-
-| metric | model / device | apeiron | llama.cpp | ratio | commit | receipt |
-|---|---|---:|---:|---:|---|---|
-| pp512 | Qwen2.5-0.5B Q4_K_M / RTX 5080 | 113,099 tok/s | 63,018.5 tok/s (CUDA) | **1.795×** | `5e476afb` | quotient of recorded medians |
-| tg128 | Qwen2.5-0.5B Q4_K_M / RTX 5080 | 973.8 tok/s | 880.9 tok/s (CUDA) | **1.105×** | `ecd1fcf1` | quotient of recorded medians |
-| pp512 | Qwen3.5-0.8B Q8_0 / i9-14900KF | 917.82 tok/s | 416.41 tok/s (CPU) | **2.24×** (2.14–2.25) | `64cd46dd` | [`1792648053-qwen08b-q8-cpu`](bench/cpu/1792648053-qwen08b-q8-cpu.md) |
-| tg128 | Qwen3.5-0.8B Q8_0 / i9-14900KF | 92.13 tok/s | 51.42 tok/s (CPU) | **1.80×** (1.70–1.81) | `64cd46dd` | [`1792648053-qwen08b-q8-cpu`](bench/cpu/1792648053-qwen08b-q8-cpu.md) |
-| pp512 | Qwen3.5-0.8B Q4_K_M / i9-14900KF | 658.10 tok/s | 632.67 tok/s (CPU) | 1.02× (1.00–1.10) | `5064c500` | [`1792653496-qwen08b-q4km-kqc-live`](bench/cpu/1792653496-qwen08b-q4km-kqc-live.md) |
-| tg128 | Qwen3.5-0.8B Q4_K_M / i9-14900KF | 84.19 tok/s | 60.39 tok/s (CPU) | **1.39×** (1.33–1.40) | `5064c500` | [`1792653496-qwen08b-q4km-kqc-live`](bench/cpu/1792653496-qwen08b-q4km-kqc-live.md) |
-
-- CPU rows: llama.cpp `60bc8866b` at its best of 16 and 32 threads, median of 5 paired rounds, range
-  is the minimum to maximum round, every round passed the quiet-host gate (busy cores < 1).
-- GPU rows: the CUDA comparator is `llama-bench -ngl 99`. The prefill comparator was measured on a
-  contended host, and the ratios are quotients of recorded medians, not paired-round medians.
-- The Q4_K_M prefill row is parity (1.02×); decode is ahead. First-token agreement has not been run
-  on the Q4_K_M files.
-- Q4_K_M receipts were recorded from a working tree with uncommitted paths; the receipt names the
-  source sha256.
-
-### Earlier CPU receipts
-
-More models and prompt lengths, Q8_0, measured earlier at revision `644190d7771f` against llama.cpp
-`0324696b8` at its best of 8, 16, 24 and 32 threads. `tg` here is 64 generated tokens. Every round
-passed the quiet-host gate (busy cores < 0.05).
-
-| weights | pp tokens | rounds | pp ratio | tg ratio | receipt |
-|---|---:|---:|---|---|---|
-| Qwen3.5-0.8B | 200 | 5 | 2.17 (2.11–2.28) | 1.76 (1.52–1.77) | [`1790795647-w6e-vs-llama-r3`](bench/cpu/1790795647-w6e-vs-llama-r3.md) |
-| Qwen3.5-0.8B | 512 | 5 | 2.45 (2.30–2.79) | 1.68 (1.55–1.79) | [`1790798160-w7-q35r2-pp512`](bench/cpu/1790798160-w7-q35r2-pp512.md) |
-| qwen05b | 200 | 5 | 1.57 (1.56–1.64) | 1.47 (1.35–1.54) | [`1790798706-w7-qwen05b-r2-pp200`](bench/cpu/1790798706-w7-qwen05b-r2-pp200.md) |
-| qwen05b | 512 | 5 | 1.56 (1.37–1.58) | 1.55 (1.45–1.59) | [`1790797618-w7-qwen05b-pp512`](bench/cpu/1790797618-w7-qwen05b-pp512.md) |
-| qwen15b | 200 | 5 | 1.77 (1.74–2.00) | 1.10 (1.08–1.14) | [`1790798386-w7-qwen15b-r5-pp200`](bench/cpu/1790798386-w7-qwen15b-r5-pp200.md) |
-| qwen15b | 512 | 3 | 1.91 (1.89–1.96) | 1.19 (1.06–1.21) | [`1790797926-w7-qwen15b-pp512`](bench/cpu/1790797926-w7-qwen15b-pp512.md) |
-
-All six were measured at revision `644190d7771f`, source sha256 `0218e7d911a3…`, with the default `f32`
-carrier. Each receipt holds the model and prompt digests, the machine, the compiler and the
-per-phase trace. Reproduce one with:
+Build and test the book:
 
 ```sh
-cargo run --release --locked --example engine_profile -- \
-  --model <Qwen3.5-0.8B-Q8_0.gguf> --ids tests/fixtures/qwen35-prompt2.ids \
-  --pp 200 --tg 64 --reps 5 \
-  --llama <path/to/llama-bench> --llama-threads 8,16,24,32 --max-busy 0.05 --label repro --out <dir>
+mdbook build book && mdbook test book -L target/debug/deps
 ```
 
-All rows are one machine (the i9-14900KF above); `measured` here means that host and no other. The
-GGUF files are not distributed; each receipt names the model by sha256. Only the first row's prompt
-(`tests/fixtures/qwen35-prompt2.ids`, sha256 `894a166a…`) is in the repository. The other five
-name their prompt ids by sha256 in the receipt and are not reproducible from a clone.
+Run a model on the CPU (add `--pack <model.nqp>` for a NanoQuant pack; `serve/` is a sibling
+workspace that builds `nq-serve`, an OpenAI-compatible HTTP endpoint, keeping `src/` and `examples/`
+socket-free):
 
-Throughput is accepted only alongside agreement with the comparator on the same model (first
-tokens and perplexity); the book's [Results](book/src/engine/results.md) chapter gives the protocol
-and the GPU commands (`gpu_decode_bench`, `gpu_ppl`). The hash table comparison against
-`hashbrown` is not in these tables: its ratios are not claimed here.
+```sh
+python3 tools/nq_convert.py --source <model-nq.gguf> --out-dir <out-dir>
+cargo run --release --locked --example generate -- \
+  --model <model.gguf> --tokenizer <tokenizer.json> --chat --prompt "What is 17 times 23?"
+cargo run --release --locked --example ppl -- \
+  --model <model.gguf> --tokenizer <tokenizer.json> --data <wiki.test.raw> --tokens 2048 --ctx 512
+cargo run --release --locked --example prefix_solve -- \
+  --model <model.gguf> --tokenizer <tokenizer.json> --pack <model.nqp> --len 1827 --differ 205 --decode 16
+cargo run --release --locked --example phase_split -- --model <model.gguf> --pack <model.nqp>
+cd serve && cargo build --release && ./target/release/nq-serve \
+  --model <skeleton.gguf> --pack <model.nqp> --tokenizer <tokenizer.json> --bind 127.0.0.1:8080
+```
 
-## Quantisation: the open gap
+GGUF models, `.nqp` packs, `tokenizer.json`, and evaluation text (`wiki.test.raw`) are not in the
+repository. Receipts in `bench/cpu/` and `bench/gpu/` name every file by SHA-256; only
+`tests/fixtures/qwen35-prompt2.ids` is tracked in-tree.
 
-The goal is a 27B-class model in at most 4 GB of resident weights (about 1.18 bits per weight) that
-stays within 10% of Q4_K_M: perplexity at most 1.15× and zero-shot task accuracy at least 0.90× of
-Q4_K_M's, from the same run. That bar is not met yet.
+## Status
 
-| metric | model / setting | apeiron | Q4_K_M | ratio | bar |
-|---|---|---:|---:|---:|---:|
-| wikitext-2 perplexity | Qwen3-0.6B-Base, 1.18 b/w, 1024-step KD | 24.5751 | 13.7633 | 1.785× | 1.15× |
-| mean 0-shot accuracy (boolq, piqa, hellaswag, winogrande, arc_easy, arc_challenge) | same | 0.4194 | 0.5556 | 0.755× | 0.90× |
-| relative Hessian distortion, all 28 blocks (unreproduced, see below) | same, Fold E8 lattice codebook vs NanoQuant's sign-rank factorisation | 0.0149 | 0.0805 (NanoQuant) | 5.39× lower | n/a |
+The goal in [GOAL.md](GOAL.md) is a 7B-class model on a 6.6 GiB laptop at about 20 tok/s CPU decode
+with a 200,000-token context and at least 2 GiB free memory. **That goal is open.**
 
-- NanoQuant as shipped, on the same model and harness: perplexity 24.3317 (1.768×), accuracy 0.4235
-  (0.762×). At equal bits the port is 1.010× the reference's perplexity and 0.99× its accuracy, with
-  5.39× lower layer distortion (unreproduced, below); both are short of the bar.
-- The distortion row is a figure recorded on another machine. Its receipt, 112 per-linear fits
-  (`q3-gram/l{0..27}.{down,o,up,gate}-nq-fold.i64`), is not in this repository, and the entry point
-  it names, `learn_nanoquant::fold_fit_all`, is not in the source. The E8 codebook and its fit are
-  here (`src/learn/code/e8.rs`, `src/learn/fold/fit/gptq_e8.rs`); the 0.0149 and 0.0805 are not
-  re-derivable from a clone and carry no grade.
-- Qwen3.8-27B (48 DeltaNet and 16 attention layers) runs end to end at 1.18 b/w with 3.753 GiB of
-  resident weights, inside the 4 GB budget: prompt processing 586.4 tok/s and generation
-  4.85–5.90 tok/s on an RTX 5080 with 38 layers offloaded plus CPU, prefix-cache hit 98.3%. It has
-  no quality measurement yet.
-- Figures are copied from the recorded measurements, not re-run for this release.
+**GPU head-to-head (RTX 4090, `apeiron` Vulkan `GpuDecode` vs `llama.cpp` `049326a` CUDA & Vulkan)**
+(ratio is `apeiron` over `llama.cpp`; see [2026-12-02-vast-gpu-vs-llamacpp](bench/gpu/2026-12-02-vast-gpu-vs-llamacpp.md)):
 
-## What is proved, tested and open
+| workload | checkpoint | apeiron Vulkan | llama CUDA | llama Vulkan | ratio (vs CUDA / vs VK) | receipt |
+|---|---|---:|---:|---:|---:|---|
+| `tg128` (`DEC_PDL=3`, 5 rounds) | Qwen2.5-0.5B Q4_K_M | 840.72 tok/s (925.68 warm) | 828.81 tok/s | 781.70 tok/s | **1.014×** / **1.076×** (warm 1.12× / 1.18×) | [2026-12-02-vast-gpu-vs-llamacpp](bench/gpu/2026-12-02-vast-gpu-vs-llamacpp.md) |
+| `pp512` (`DEC_PDL=3`) | Qwen2.5-0.5B Q4_K_M | fails cross-check (`EXIT=1`) | 56,409.32 tok/s | 49,696.58 tok/s | — | [2026-12-02-vast-gpu-vs-llamacpp](bench/gpu/2026-12-02-vast-gpu-vs-llamacpp.md) |
+| `tg128` (`DEC_PDL=0`, 3 rounds) | Qwen2.5-7B Q4_K_M | 140.34 tok/s (`DEC_PDL=3` panics: 65k spin cap) | 179.85 tok/s | 172.84 tok/s | 0.780× / 0.812× | [2026-12-02-vast-gpu-vs-llamacpp](bench/gpu/2026-12-02-vast-gpu-vs-llamacpp.md) |
+| `pp512` (`DEC_PDL=0`, standalone) | Qwen2.5-7B Q4_K_M | **10,412.9 tok/s** (cross-check pass) | 12,189.16 tok/s | 7,119.42 tok/s | 0.854× / **1.463×** | [2026-12-02-vast-gpu-vs-llamacpp](bench/gpu/2026-12-02-vast-gpu-vs-llamacpp.md) |
+
+**Dense GGUF CPU parity** (`i9-14900KF` AVX-VNNI vs `llama.cpp` `60bc8866b`, Q4_K_M recorded from a dirty tree without first-token agreement; plus local non-VNNI laptop `i5-10210U` vs `llama.cpp` `049326a`; ratio is `apeiron` over `llama.cpp`):
+
+| metric | host / ISA | checkpoint | apeiron | llama.cpp | ratio | receipt |
+|---|---|---|---:|---:|---:|---|
+| pp512 | i9-14900KF (AVX-VNNI) | Qwen3.5-0.8B Q8_0 | 917.82 tok/s | 416.41 tok/s | 2.24× (2.14–2.25) | [1792648053](bench/cpu/1792648053-qwen08b-q8-cpu.md) |
+| tg128 | i9-14900KF (AVX-VNNI) | Qwen3.5-0.8B Q8_0 | 92.13 tok/s | 51.42 tok/s | 1.80× (1.70–1.81) | [1792648053](bench/cpu/1792648053-qwen08b-q8-cpu.md) |
+| pp512 | i9-14900KF (AVX-VNNI) | Qwen3.5-0.8B Q4_K_M | 658.10 tok/s | 632.67 tok/s | 1.02× (1.00–1.10) | [1792653496](bench/cpu/1792653496-qwen08b-q4km-kqc-live.md) |
+| tg128 | i9-14900KF (AVX-VNNI) | Qwen3.5-0.8B Q4_K_M | 84.19 tok/s | 60.39 tok/s | 1.39× (1.33–1.40) | [1792653496](bench/cpu/1792653496-qwen08b-q4km-kqc-live.md) |
+| pp513 | i5-10210U (AVX2, 4T, `F32` KV) | Qwen3-0.6B Q8_0 | 23.88 tok/s (unthrottled 5-round mean) | 110.28 tok/s | 0.217× (`875` vs `920 MiB` RSS) | [2026-12-02-laptop-head-to-head](bench/cpu/2026-12-02-laptop-head-to-head.md) |
+| tg128 | i5-10210U (AVX2, 4T, `F32` KV) | Qwen3-0.6B Q8_0 | 16.40 tok/s (cool `phase_split` 22.60) | 21.80 tok/s | 0.753× (`875` vs `920 MiB` RSS) | [2026-12-02-laptop-head-to-head](bench/cpu/2026-12-02-laptop-head-to-head.md) |
+
+**NanoQuant packs:**
+
+- **8B decode & prefill vs `llama.cpp` `049326a` `Q4_K_M` (OVH 8-vCPU EPYC-Milan, AVX2, `prompt-2k`, 6 paired rounds):** the 1.00 b/w pack decodes at **22.32 tok/s** mean (21.92–22.48) vs **17.33 tok/s** (**1.288× faster decode**) and prefills at **56.84** vs **49.42 tok/s** (**1.150× faster prefill**; held-out code decode **21.95 tok/s**; [2026-12-02-tmac-prologue-22tps](bench/cpu/2026-12-02-tmac-prologue-22tps.md)).
+- **8B on the 15 W laptop (`i5-10210U`, 4T, `Q6_K` head):** **11.27 tok/s** at `prefix=128` (cool) and **8.17 tok/s** at `prefix=1800` (thermally soaked, 2.06–2.26 GiB RSS, **2.45× short** of 20 tok/s T1; [2026-12-02-tmac-prologue-22tps](bench/cpu/2026-12-02-tmac-prologue-22tps.md)).
+- **0.6B cold prefill (1,827 tokens):** behind llama.cpp (`049326a`, F16) by **2.07×** at width 4
+  (127.66 vs 264.11 tok/s) and **2.59×** at width 8 (177.28 vs 458.87 tok/s) on an 8-vCPU EPYC box
+  ([1795573862](bench/cpu/1795573862-prefill-block-and-group.md)); earlier per-column laptop runs
+  were 3.69–4.25× behind ([1795490586](bench/cpu/1795490586-nq06-vs-llamacpp.md)).
+- **0.6B decode:** **21.42 tok/s** (20.40–22.43) at width 4 on the i5-10210U laptop with a `Q8_0`
+  head ([1794813322](bench/cpu/1794813322-q8-head-fixture.md)).
+- **8B quality:** v2 (1.124 b/w on replaced linears) is **1.756×** same-checkpoint Q4_K_M at ctx
+  128 (28.31 vs 16.12; [1794653685](bench/cpu/1794653685-nq8b-residual-ppl.md)) and **1.607×** at
+  ctx 2048 (`Q8_0` head vs stock `Q6_K`, laptop decode 2.25 tok/s;
+  [1794879503](bench/cpu/1794879503-nq8b-1124-ctx2048.md)). Adding two sign-residual layers (v3)
+  reaches **1.011×** Q4_K_M at ctx 128 (16.30 vs 16.12) at **3.13 b/w** on replaced linears and
+  **80.5%** of Q4_K_M's bytes (4.05 GB vs 5.03 GB; [1794653685](bench/cpu/1794653685-nq8b-residual-ppl.md)).
+- **Laptop 7B/200k target (≤1.00 b/w, ≤1.5× Q4_K_M PPL, ≥20 tok/s on 15 W laptop):** not met. No 7B laptop T1 closure claim is made.
+
+**Proved, tested, measured, and open:**
 
 | statement | grade | gate |
 |---|---|---|
-| `Cell<i64>` multiply and norm form refine the canonical ring operations for every `σ` and input | proved | `word_mul_denote`, `word_norm_denote` in `proof/corpus/WordRefinement.lean` |
-| the Lean axiom cone of every headline is within `propext`, `Classical.choice`, `Quot.sound` | proved | `proof/corpus/AxiomAudit.lean`, run by `lake build` |
-| `Cell`, the tables, the engine and the SPIR-V fragment checker behave as documented on their boundary cases | tested | `cargo test --workspace --all-features --locked` |
-| the SPIR-V fragment header check | proved | `Spirv.checkFragment_header` |
-| the HashDoS bound on the tables | tested | `cargo test --test hashdos --locked` |
-| speed against llama.cpp | measured | `cargo run --release --locked --example engine_profile`, receipts in `bench/cpu/` |
-| the executed `freq::Table` body refines the canonical `Apeiron.Table` | open | |
-| the whole SPIR-V fragment checker | open | |
-
-Two extraction facts bound the proofs: the Lean files are generated from the Rust source by Aeneas
-and Charon at pinned revisions (`proof/README.md`), and `proof/regen.sh --check` fails if the
-committed extraction differs from a fresh one; `cd proof/corpus && lake build` checks the theorems.
+| `Cell<i64>` multiply and norm form refine canonical ring operations | proved | `word_mul_denote`, `word_norm_denote` in `proof/corpus/WordRefinement.lean` |
+| Lean axiom cone stays within `propext`, `Classical.choice`, `Quot.sound` | proved | `proof/corpus/AxiomAudit.lean`, checked by `lake build` |
+| SPIR-V fragment header check | proved | `Spirv.checkFragment_header` |
+| `Cell`, tables, engine, HashDoS bound, and SPIR-V checker boundaries | tested | `cargo test --workspace --all-features --locked`, `cargo test --test hashdos --locked` |
+| CPU throughput against llama.cpp | measured | `cargo run --release --locked --example engine_profile`, receipts in `bench/cpu/` |
+| GPU throughput against llama.cpp (RTX 4090) | measured | `cargo test --release --locked --features gpu --test gpu_gemv_match`, receipts in `bench/gpu/` |
+| executed `freq::Table` refines `Apeiron.Table`; full SPIR-V checker; 7B/200k laptop goal | open | |
 
 ## What this does not claim
 
-- **Cryptography is unaudited.** `aes`, `chacha`, `sha256` and `crypto` are tested against
-  known-answer vectors only and are not side-channel resistant (`aes` indexes its S-box by secret
-  bytes). Do not use them to protect real data.
-- **`unsafe` is mostly unproved.** Count it with
-  `rg -n '\bunsafe\b' src --glob '*.rs' | rg -v ':\s*(//|\*)' | wc -l`; `SAFETY:` comments are
-  counted with `rg SAFETY src --glob '*.rs' | wc -l`. Only the `src/table` window model is under a proof.
-- **The GPU path is single-tenant.** Vulkan buffers run without `robustBufferAccess` and workgroup
-  memory is not cleared between dispatches.
-- **No claim below the extraction.** rustc and LLVM code generation, the kernel ABI, Vulkan drivers
-  and GPU hardware are outside the evidence.
-- **`i64` is not the real trichotomy.** `Z/2⁶⁴` carries the structural half of the algebra
-  (commutativity, associativity, multiplicative norm) and not the classification; the book's
-  [scalars](book/src/theory/scalars.md) chapter states where it stops.
-- **Callbacks.** The tables assume `Eq`, `Clone` and merge callbacks that are total and stable; a
-  callback that allocates, panics or diverges is outside the statements.
+- **Cryptography is unaudited.** `aes`, `chacha`, `sha256`, and `crypto` pass known-answer vectors
+  only and are not side-channel resistant (`aes` indexes its S-box by secret bytes). Do not use
+  them to protect real data.
+- **`unsafe` is mostly unproved.** Only the `src/map/table` window model sits under a proof; SIMD
+  and Vulkan FFI bodies sit outside the Lean extraction.
+- **The GPU path is single-tenant.** Vulkan buffers run without `robustBufferAccess`, workgroup
+  memory is not cleared between dispatches, and Vulkan reads GGUF payloads, not `.nqp` packs.
+- **Nothing below the extraction is in the evidence.** `rustc` and LLVM code generation, the kernel
+  ABI, Vulkan drivers, and GPU hardware are outside every proof.
+- **`i64` is not the real trichotomy.** `Z/2⁶⁴` carries the structural half of the algebra, not the
+  real classification ([scalars](book/src/theory/scalars.md)). Table callbacks must be total and
+  must not allocate, panic, or diverge.
 
 ## Fork notice
 
@@ -189,3 +221,10 @@ The text above this notice is upstream's README. The benchmark figures in it are
 ## Security contact
 
 See [SECURITY.md](SECURITY.md). Report privately through GitHub's private vulnerability reporting for this repository or by email to the address in that file.
+
+## Documentation and licence
+
+Read the [book](book/src/introduction.md) for installation, algebra, tables, verification, and
+engine internals. See [GOAL.md](GOAL.md), [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md),
+[proof/README.md](proof/README.md), and [SECURITY.md](SECURITY.md) for criteria, gates, proofs,
+and vulnerability reporting. Licence: Apache-2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).

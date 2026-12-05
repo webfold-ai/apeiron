@@ -1,0 +1,142 @@
+{
+  "aux_bytes": 37186,
+  "aux_turns": 188,
+  "by_source": {
+    "intent": {
+      "assistant_turns": 674,
+      "aux_bytes": 0,
+      "aux_turns": 0,
+      "bytes": 268972,
+      "kinds": {
+        "message": {
+          "bytes": 268972,
+          "turns": 774
+        }
+      },
+      "sessions": 27,
+      "turns": 774,
+      "user_turns": 100
+    },
+    "opencode": {
+      "assistant_turns": 10023,
+      "aux_bytes": 0,
+      "aux_turns": 0,
+      "bytes": 8331314,
+      "kinds": {
+        "message": {
+          "bytes": 8331314,
+          "turns": 12098
+        }
+      },
+      "sessions": 366,
+      "turns": 12098,
+      "user_turns": 2075
+    },
+    "sillytavern": {
+      "assistant_turns": 74,
+      "aux_bytes": 37186,
+      "aux_turns": 188,
+      "bytes": 128438,
+      "kinds": {
+        "canon": {
+          "bytes": 6270,
+          "turns": 1
+        },
+        "chronicle": {
+          "bytes": 23387,
+          "turns": 180
+        },
+        "message": {
+          "bytes": 128438,
+          "turns": 145
+        },
+        "swipe": {
+          "bytes": 7529,
+          "turns": 7
+        }
+      },
+      "sessions": 3,
+      "turns": 145,
+      "user_turns": 71
+    }
+  },
+  "bytes": 8728724,
+  "chars": 8684320,
+  "duplicates": {
+    "exact": 133,
+    "near": 134
+  },
+  "kinds": {
+    "canon": {
+      "bytes": 6270,
+      "turns": 1
+    },
+    "chronicle": {
+      "bytes": 23387,
+      "turns": 180
+    },
+    "message": {
+      "bytes": 8728724,
+      "turns": 13017
+    },
+    "swipe": {
+      "bytes": 7529,
+      "turns": 7
+    }
+  },
+  "note": "dup_of and near_dup_of mark repeats of an earlier turn; the trainer filters them. Near duplicates are normalised (NFKC, lowercase, non-word to space) and only tested at length >= 40; the near count includes exact duplicates. `turns` and `bytes` count active messages only; `aux_turns` and `aux_bytes` count swipes, canon and chronicle text, which the b/B score does not read.",
+  "roles": {
+    "assistant": 10771,
+    "user": 2246
+  },
+  "sessions": 396,
+  "sillytavern_exports": [
+    {
+      "bytes": 228039,
+      "data_root": "/home/lucas/Workspace/SillyTavern/data/default-user/chats/Ada Wong/Ada Wong - 2026-11-13@20h03m02s863ms.jsonl",
+      "path": "/home/lucas/Downloads/Ada Wong - 2026-11-13@20h03m02s863ms.jsonl",
+      "sha256": "aba48bb5c7a5632a5b4702693630ac5285071d7d52242934e55e510faa86c10b"
+    },
+    {
+      "bytes": 274444,
+      "data_root": "/home/lucas/Workspace/SillyTavern/data/default-user/chats/real.apk/real.apk - 2026-11-21@09h54m52s599ms.jsonl",
+      "path": "/home/lucas/Downloads/real.apk - 2026-11-21@09h54m52s599ms.jsonl",
+      "sha256": "467e8c3a818c3f7ee3bbada9a69b7573c67d5d8dfbfe4b5d00c7bd91988d6bff"
+    }
+  ],
+  "sources": {
+    "intent": "/home/lucas/Workspace/intent/.intent/sessions",
+    "opencode": "/home/lucas/.local/share/opencode/opencode.db",
+    "sillytavern": "/home/lucas/Workspace/SillyTavern/data/default-user/chats"
+  },
+  "split": {
+    "by_source": {
+      "intent": {
+        "train_sessions": 23,
+        "val_aux_bytes": 0,
+        "val_bytes": 69173,
+        "val_sessions": 4
+      },
+      "opencode": {
+        "train_sessions": 346,
+        "val_aux_bytes": 0,
+        "val_bytes": 772096,
+        "val_sessions": 20
+      },
+      "sillytavern": {
+        "train_sessions": 2,
+        "val_aux_bytes": 14903,
+        "val_bytes": 74011,
+        "val_sessions": 1
+      }
+    },
+    "train_aux_bytes": 22283,
+    "train_bytes": 7813444,
+    "train_sessions": 371,
+    "val_aux_bytes": 14903,
+    "val_bytes": 915280,
+    "val_sessions": 25
+  },
+  "turns": 13017,
+  "version": 1
+}

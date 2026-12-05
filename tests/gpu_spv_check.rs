@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! The Rust DP4A fragment checker against captured `gemv_dp4a_module_dyn` output and typed
 //! refusals.
 //!

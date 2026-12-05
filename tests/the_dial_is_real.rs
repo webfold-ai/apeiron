@@ -1,3 +1,4 @@
+#![cfg(feature = "algebra")]
 //! The trichotomy, as behaviour rather than vocabulary.
 //!
 //! Each test mirrors one theorem in `../sanguine/proof/Apeiron/Trichotomy/`. The reason

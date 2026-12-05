@@ -1,3 +1,4 @@
+#![cfg(feature = "table")]
 //! The additive W1 address contract: face-tagged values and their laws.
 //!
 //! These tests exercise the library bodies in `src/map/coord/address.rs`. They do not migrate a table

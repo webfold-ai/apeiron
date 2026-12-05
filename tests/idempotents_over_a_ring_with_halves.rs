@@ -1,3 +1,4 @@
+#![cfg(feature = "algebra")]
 //! `exists_nontrivial_idempotent_iff_disc_pos`, over a scalar that can hold the idempotents.
 //!
 //! This was first written off as "does not transfer to the integers". It does transfer -- the

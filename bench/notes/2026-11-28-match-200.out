@@ -1,0 +1,64 @@
+vocab 33024, fit 184.8 MB / 46.2M tokens, val 37.0 MB / 9.3M tokens, heads 2, bits 12, tables 0.00 GB
+fit 1.4s, 32.37M tok/s, 2 threads
+match 8: 67108864 slots, 1073.7 MB, 0.6s
+kn order 3: 46197150 tokens, [29015, 4876785, 20255065] entries, discounts [Some([0.654, 0.9, 0.9]), Some([0.771, 0.9, 0.9])], 3.1s
+base: token 3-gram Kneser-Ney
+kn base: 1.7034 b/B over 4.62M tokens (36.4s)
+tune base (lambda 0): 1.7111 b/B over 4.63M tokens (35.4s)
+tune equal: 2.6782 b/B over 4.63M tokens (71.0s)
+tune cache: 2754.1 MB over 578830 sampled tokens (38.0s)
+  iter 1: eta 0.1250, sample 1.6772 b/B, lambda -0.166 -0.034 0.090 0.001
+  iter 2: eta 0.1250, sample 1.6667 b/B, lambda -0.052 -0.018 0.141 0.003
+  iter 3: eta 0.1250, sample 1.6606 b/B, lambda -0.136 -0.035 0.186 0.004
+  iter 4: eta 0.1250, sample 1.6580 b/B, lambda -0.066 -0.022 0.207 0.006
+  iter 5: eta 0.1250, sample 1.6563 b/B, lambda -0.122 -0.032 0.231 0.007
+  iter 6: eta 0.1250, sample 1.6556 b/B, lambda -0.074 -0.021 0.239 0.009
+  iter 7: eta 0.1250, sample 1.6550 b/B, lambda -0.113 -0.028 0.251 0.010
+  iter 8: eta 0.1250, sample 1.6547 b/B, lambda -0.079 -0.020 0.254 0.012
+fit: 578830 sampled tokens, lambda -0.079 -0.020 0.254 0.012 (14.6s)
+tune fitted: 1.6547 b/B over 4.63M tokens (35.6s)
+score pass: 47.6s, 1.6498 b/B
+
+score: 4.6M tokens, 20.0 MB, coverage 0.625
+recall@8 0.008, 16 0.016, 32 0.033, 64 0.072
+
+b/B:
+  base          1.7034
+  bigram        2.7388
+  equal gate    2.6816
+  fitted gate   1.6498
+  best single   1.7027  (match, 1/8 sample)
+
+rank over 360623 sampled tokens (4 gate directions):
+  opinion erank 1.74 (energy 1.18); e@1 0.82 e@2 0.98 e@4 1.00
+  signal  erank 1.83 (energy 1.16); e@1 0.81 e@2 0.94 e@4 1.00
+  opinion eigenvalues:
+ 0:962912498.312 1:187926514.714 2:29154989.701 3:151081.692
+per-head (val coverage, fitted weight):
+  t1          covered  21.75%  lambda -0.0788
+  t1t2        covered   7.38%  lambda -0.0200
+  doc cache   covered  59.24%  lambda +0.2539
+  match       covered   0.42%  lambda +0.0120
+	Command being timed: "target/release/examples/token_bank run --fit /home/ubuntu/data/tok/fit200.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --heads 2 --bits 12 --sample 8 --threads 8 --kn 3 --cache --match 8 --match-bits 26"
+	User time (seconds): 1588.24
+	System time (seconds): 3.06
+	Percent of CPU this job got: 637%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:09.78
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5130308
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 1439566
+	Voluntary context switches: 174
+	Involuntary context switches: 10814
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 80
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

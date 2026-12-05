@@ -1,11 +1,11 @@
 /-
-  `Serve/Ffn4.lean` — `chart.quant_act_loop0_loop1` (the one-lane q8 code loop of `chart.quant_act`,
+  `Serve/Ffn4.lean` — `chart.quant_act_grouped_loop0_loop1_loop0` (the one-lane q8 code loop of `chart.quant_act`,
   `src/engine/chart/mod.rs:287`): its turn arm, closed by a reduction that does not fight the
   pair-bind of the extracted body, and its lane-loop spec over the reference `ffn4LaneStep`.
 
   `Serve/Ffn3.lean` §3 proved the two *stopping* arms (`ffn3_lane_body_done_lane`,
   `ffn3_lane_body_done_ok`) and left the *turn* arm open: after
-  `unfold chart.quant_act_loop0_loop1.body` the inner code computation is bound with a tuple
+  `unfold chart.quant_act_grouped_loop0_loop1_loop0.body` the inner code computation is bound with a tuple
   pattern (`let (ok2, code) ← ⋯`), and `rw`/`simp only [bind_tc_ok]` on that tuple bind report
   "not type-correct under the `instances` transparency level" because the pair destructuring is
   a `Prod` recursor whose motive is not reducible at that transparency. The fix is not to fight
@@ -15,7 +15,7 @@
   counter increment rewrite with their specs.
 
   Group coverage:
-  * `chart.quant_act_loop0_loop1` — §1 the turn arm at the zero scale (`ffn4_lane_body_turn_zero`)
+  * `chart.quant_act_grouped_loop0_loop1_loop0` — §1 the turn arm at the zero scale (`ffn4_lane_body_turn_zero`)
     and the general turn arm (`ffn4_lane_body_turn`), both giving the pushed code, its value and the
     advanced counter; §2 the loop spec (`ffn4_lane_loop_spec`, `ffn4_lane_loop_ok`) refining the
     whole lane loop to the reference `ffn4LaneStep`, with `ffn4_lane_loop_len` giving the code count
@@ -28,7 +28,7 @@
     §1/§3 take `unsigned_abs`'s behaviour; no proof step invokes an axiom.
   * the growable `Vec` growth (`Vec.push`) is handled at the value level through `Vec.push_spec`
     with its `length < Usize.max` precondition; the loop spec carries the matching capacity
-    hypothesis `codes0.val.length + take.val < Usize.max`. `chart.quant_act_loop0`,
+    hypothesis `codes0.val.length + take.val < Usize.max`. `chart.quant_act_grouped_loop0`,
     `chart.quant_act` and `chart.QuantAct.dequantizes` remain open (the residual of §2).
 
   Trust boundary: nothing here covers rustc/LLVM codegen, the `unsafe` pointer writes, the `F32`
@@ -52,13 +52,13 @@ namespace apeiron_word
 
 open Aeneas Aeneas.Std Result ControlFlow Error
 
-/-! ## §1 · The turn arm of `chart.quant_act_loop0_loop1`
+/-! ## §1 · The turn arm of `chart.quant_act_grouped_loop0_loop1_loop0`
 
 `src/engine/chart/mod.rs:287`. One lane `lane < take` with the flag set reads `x[base + lane]`,
 computes the lane's code from the `chart.act_quot_rem` pair, pushes it and advances the counter.
 The reference code a lane contributes is `ffn3LaneCodeRef` (`Serve/Ffn3.lean` §3). -/
 
-/-- **One `chart.quant_act_loop0_loop1` body turn at the zero scale.** With `lane < take` and the
+/-- **One `chart.quant_act_grouped_loop0_loop1_loop0` body turn at the zero scale.** With `lane < take` and the
 flag set, the body reads the lane, short-circuits the code computation at `s = 0` to the code `0`
 with the flag set, pushes it and advances the counter. `proved`. -/
 theorem ffn4_lane_body_turn_zero (x : Slice Std.I64) (base take : Std.Usize)
@@ -67,7 +67,7 @@ theorem ffn4_lane_body_turn_zero (x : Slice Std.I64) (base take : Std.Usize)
     (hbound : base.val + take.val ≤ x.val.length) (hlane : lane.val < take.val) :
     ∃ c1 : alloc.vec.Vec Std.I8, ∃ l' : Std.Usize,
       codes.push 0#i8 = ok c1 ∧ l'.val = lane.val + 1 ∧
-      chart.quant_act_loop0_loop1.body x base take 0#u64 pow2 shift mask codes true lane
+      chart.quant_act_grouped_loop0_loop1_loop0.body x 0#u64 pow2 shift mask base take codes true lane
         = ok (ControlFlow.cont (c1, true, l')) := by
   have hlen := Slice.length_ineq x
   have hsum : base.val + lane.val ≤ Usize.max := by omega
@@ -80,7 +80,7 @@ theorem ffn4_lane_body_turn_zero (x : Slice Std.I64) (base take : Std.Usize)
   obtain ⟨c1, hc1, hc1v⟩ := WP.spec_imp_exists (alloc.vec.Vec.push_spec codes 0#i8 hpush)
   refine ⟨c1, i2, hc1, ?_, ?_⟩
   · rw [hi2v, h1v]
-  · unfold chart.quant_act_loop0_loop1.body
+  · unfold chart.quant_act_grouped_loop0_loop1_loop0.body
     rw [if_pos (by rw [UScalar.lt_equiv]; exact hlane)]
     rw [hi]; simp only [bind_tc_ok]
     rw [hi1]; simp only [bind_tc_ok]
@@ -91,7 +91,7 @@ theorem ffn4_lane_body_turn_zero (x : Slice Std.I64) (base take : Std.Usize)
     rw [hc1]; simp only [bind_tc_ok]
     rw [hi2]; simp only [bind_tc_ok]
 
-/-- **One `chart.quant_act_loop0_loop1` body turn, general.** With `lane < take` and the flag set,
+/-- **One `chart.quant_act_grouped_loop0_loop1_loop0` body turn, general.** With `lane < take` and the flag set,
 given that the lane's code computation returns `ok (ok2, code)` — the extracted `if s = 0 then
 (ok (true, 0#i8)) else ⋯` with the lane's value `v` — the body pushes `code` and advances to
 `lane + 1`. The code computation is the `hinner` hypothesis (its `else` branch consumes the two
@@ -127,7 +127,7 @@ theorem ffn4_lane_body_turn (x : Slice Std.I64) (base take : Std.Usize) (s : Std
         ok (b, i3)) = ok (ok2, code)) :
     ∃ c1 : alloc.vec.Vec Std.I8, ∃ l' : Std.Usize,
       codes.push code = ok c1 ∧ c1.val = codes.val ++ [code] ∧ l'.val = lane.val + 1 ∧
-      chart.quant_act_loop0_loop1.body x base take s pow2 shift mask codes true lane
+      chart.quant_act_grouped_loop0_loop1_loop0.body x s pow2 shift mask base take codes true lane
         = ok (ControlFlow.cont (c1, ok2, l')) := by
   have hlen := Slice.length_ineq x
   have hsum : base.val + lane.val ≤ Usize.max := by omega
@@ -140,7 +140,7 @@ theorem ffn4_lane_body_turn (x : Slice Std.I64) (base take : Std.Usize) (s : Std
   obtain ⟨c1, hc1, hc1v⟩ := WP.spec_imp_exists (alloc.vec.Vec.push_spec codes code hpush)
   refine ⟨c1, i2, hc1, hc1v, ?_, ?_⟩
   · rw [hi2v, h1v]
-  · unfold chart.quant_act_loop0_loop1.body
+  · unfold chart.quant_act_grouped_loop0_loop1_loop0.body
     rw [if_pos (by rw [UScalar.lt_equiv]; exact hlane)]
     rw [hi]; simp only [bind_tc_ok]
     rw [hi1]; simp only [bind_tc_ok]
@@ -160,7 +160,7 @@ theorem ffn4_lane_body_turn_zero_ref (x : Slice Std.I64) (base take : Std.Usize)
     (hbound : base.val + take.val ≤ x.val.length) (hlane : lane.val < take.val) :
     ∃ c1 : alloc.vec.Vec Std.I8, ∃ l' : Std.Usize,
       codes.push 0#i8 = ok c1 ∧ l'.val = lane.val + 1 ∧
-      chart.quant_act_loop0_loop1.body x base take 0#u64 pow2 shift mask codes true lane
+      chart.quant_act_grouped_loop0_loop1_loop0.body x 0#u64 pow2 shift mask base take codes true lane
         = ok (ControlFlow.cont (c1, (ffn3LaneCodeRef (v.val : ℤ) 0 q r).1, l')) ∧
       (0#i8).val = (ffn3LaneCodeRef (v.val : ℤ) 0 q r).2 := by
   obtain ⟨c1, l', hc1, hl', hb⟩ :=
@@ -169,7 +169,7 @@ theorem ffn4_lane_body_turn_zero_ref (x : Slice Std.I64) (base take : Std.Usize)
   · rw [hb, ffn3LaneCodeRef_zero]
   · rw [ffn3LaneCodeRef_zero]; rfl
 
-/-! ## §2 · The lane loop `chart.quant_act_loop0_loop1`
+/-! ## §2 · The lane loop `chart.quant_act_grouped_loop0_loop1_loop0`
 
 The extracted loop pushes one code per lane from the starting lane up to `take`, and stops early at
 the first lane whose code clears the running flag. The reference `ffn4LaneStep` states the codes
@@ -241,7 +241,7 @@ lemma ffn4LaneStep_all_true (codeOf : Nat → Bool × Std.I8) (l0 n : Nat)
       omega
     · dsimp only; exact h n (by omega)
 
-/-- **The `chart.quant_act_loop0_loop1` loop spec.** With the segment `[base, base + take)` inside
+/-- **The `chart.quant_act_grouped_loop0_loop1_loop0` loop spec.** With the segment `[base, base + take)` inside
 `x`, enough capacity in `codes0` for every lane, and the per-lane code `codeOf` (the extracted
 inner computation's outcome at that lane), the loop from lane `l0` returns `ok (codesN, fl)` where
 `codesN.val` is `codes0.val` followed by the reference codes of the lanes `l0, …, take - 1` up to the
@@ -276,10 +276,10 @@ theorem ffn4_lane_loop_spec (x : Slice Std.I64) (base take : Std.Usize) (s : Std
                    then ok (IScalar.cast .I8 signed)
                    else ok 0#i8
         ok (b, i3)) = ok (codeOf lane.val)) :
-    chart.quant_act_loop0_loop1 x codes0 true base take s pow2 shift mask l0 ⦃ out =>
+    chart.quant_act_grouped_loop0_loop1_loop0 x codes0 true s pow2 shift mask base take l0 ⦃ out =>
       out.1.val = codes0.val ++ (ffn4LaneStep codeOf l0.val (take.val - l0.val)).1 ∧
       out.2 = (ffn4LaneStep codeOf l0.val (take.val - l0.val)).2 ⦄ := by
-  unfold chart.quant_act_loop0_loop1
+  unfold chart.quant_act_grouped_loop0_loop1_loop0
   apply loop.spec_decr_nat
     (measure := fun st : (alloc.vec.Vec Std.I8) × (Bool × Std.Usize) =>
       take.val - st.2.2.val)
@@ -348,7 +348,7 @@ theorem ffn4_lane_loop_spec (x : Slice Std.I64) (base take : Std.Usize) (s : Std
       simp
     · rw [Nat.sub_self, ffn4LaneStep_zero]
 
-/-- **`chart.quant_act_loop0_loop1` is total and denotes the reference codes.** With the segment
+/-- **`chart.quant_act_grouped_loop0_loop1_loop0` is total and denotes the reference codes.** With the segment
 inside `x`, enough capacity and the per-lane code `codeOf`, the loop returns `ok (codesN, fl)` with
 `codesN.val` the starting codes followed by the reference codes and `fl` the reference's final flag.
 `proved` relative to the `hinner` hypothesis (the two opaque externals). -/
@@ -382,7 +382,7 @@ theorem ffn4_lane_loop_ok (x : Slice Std.I64) (base take : Std.Usize) (s : Std.U
                    else ok 0#i8
         ok (b, i3)) = ok (codeOf lane.val)) :
     ∃ codesN : alloc.vec.Vec Std.I8, ∃ fl : Bool,
-      chart.quant_act_loop0_loop1 x codes0 true base take s pow2 shift mask l0 = ok (codesN, fl) ∧
+      chart.quant_act_grouped_loop0_loop1_loop0 x codes0 true s pow2 shift mask base take l0 = ok (codesN, fl) ∧
       fl = (ffn4LaneStep codeOf l0.val (take.val - l0.val)).2 ∧
       codesN.val = codes0.val ++ (ffn4LaneStep codeOf l0.val (take.val - l0.val)).1 := by
   obtain ⟨out, hout, h1, h2⟩ :=
@@ -424,7 +424,7 @@ theorem ffn4_lane_loop_len (x : Slice Std.I64) (base take : Std.Usize) (s : Std.
         ok (b, i3)) = ok (codeOf lane.val))
     (hall : ∀ m : Nat, m < take.val → (codeOf (l0.val + m)).1 = true) :
     ∃ codesN : alloc.vec.Vec Std.I8,
-      chart.quant_act_loop0_loop1 x codes0 true base take s pow2 shift mask l0 = ok (codesN, true) ∧
+      chart.quant_act_grouped_loop0_loop1_loop0 x codes0 true s pow2 shift mask base take l0 = ok (codesN, true) ∧
       codesN.val.length = codes0.val.length + (take.val - l0.val) := by
   obtain ⟨codesN, fl, ho, hfl, hval⟩ :=
     ffn4_lane_loop_ok x base take s pow2 shift mask codes0 codeOf l0 hbound hcap hl0 hinner
@@ -436,8 +436,8 @@ theorem ffn4_lane_loop_len (x : Slice Std.I64) (base take : Std.Usize) (s : Std.
 
 /-! ## §3 · Axiom cones
 
-The headlines name the extracted bodies `chart.quant_act_loop0_loop1` and
-`chart.quant_act_loop0_loop1.body` (directly and through `ffn4_lane_body_turn_zero_ref`), so their
+The headlines name the extracted bodies `chart.quant_act_grouped_loop0_loop1_loop0` and
+`chart.quant_act_grouped_loop0_loop1_loop0.body` (directly and through `ffn4_lane_body_turn_zero_ref`), so their
 cone is the model's closed set `{propext, Classical.choice, Quot.sound}` plus the bodies' two opaque
 externals (`core.num.I64.unsigned_abs`, `core.ops.range.RangeInclusive.contains`, the
 `proof/regen.sh` opaque list), exactly as `Serve/Ffn3.lean` §7 records for its body-relative

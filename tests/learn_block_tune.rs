@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `NanoQuant`'s sequential block loop on the device: `compress_block_recon`
 //! (`SamsungLabs/NanoQuant` @ `a9e0a43`, `src/nanoquant/core/compress_model.py:19-120`) over a
 //! block's seven linears in the reference's order `q, v, o, k, gate, up, down`
@@ -6,8 +7,9 @@
 //! Per block `i` (`compress_model.py:56-113`): the teacher's output on the fp stream
 //! (`:58-63`), then per linear `tune_nonfact` (`core/compress_block.py:52-98`, lr 1e-4, batch 4,
 //! 8 epochs, `CosineAnnealingLR(T_max=256, eta_min=1e-8)`, one `randperm(128)` per epoch after
-//! `set_seed(0)`), ADMM (`compress_model.py:107-153`, our `learn::nanoquant::factorize` on the
-//! nonfact-tuned `W`), and `tune_fact` (`core/compress_block.py:160-201`, lr 1e-5, batch 1,
+//! `set_seed(0)`; the stream is our xorshift draw), ADMM (`compress_model.py:107-153`, our
+//! `learn::nanoquant::factorize` on the nonfact-tuned `W`), and `tune_fact`
+//! (`core/compress_block.py:160-201`, lr 1e-5, batch 1,
 //! 8 epochs, `T_max=1024`, `eta_min=1e-9`), then `finalize` (`modules/linear.py:264-283`). The
 //! loss is `((y − y_t)²·imp).sum()` (`compress_block.py:17-19`) with `imp` the block's
 //! `mlp.down_proj.o_norm` (`compress_model.py:67-78`); its gradient is
@@ -72,7 +74,7 @@ use apeiron::gpu::vulkan::{
 };
 use apeiron::learn::grad::load::load_rows;
 use apeiron::learn::grad::model::Config;
-use apeiron::learn::nanoquant::{factorize_floor, NqConfig, NqFactor};
+use apeiron::learn::nanoquant::{factorize_floor, release_device_frames, NqConfig, NqFactor};
 
 /// The teacher, `Qwen3-0.6B-Base` in f16 (`APEIRON_NQ_MODEL`).
 const MODEL: &str = "~/nq-ref/q3-0p6b-f16.gguf";
@@ -83,10 +85,12 @@ const LOOP: &str = "~/nq-ref/loop";
 /// The reference's block-0 input and target for sample 0, for the two stream checks.
 const B0: &str = "b0";
 /// Columns per device column-step: the four samples of a `tune_nonfact` batch
-/// (`quant_config['nonfact_batch_size']`, `main.py:69`), `2048` tokens each.
+/// (`quant_config['nonfact_batch_size']`, `main.py:69`), one sample's `seq` tokens each.
+/// `APEIRON_NQ_BATCH` overrides it.
 const PER_STEP: usize = 4;
 /// `attn_map`'s score buffer, `src/gpu/spirv/train/attn_map.comp:37`: the longest sequence one
-/// device dispatch can attend over.
+/// device dispatch can attend over. `APEIRON_NQ_NCTX` overrides it; a diagnostic model with a
+/// 64-token sequence sets it to `seq`, so `chunks` stays a whole number.
 const N_CTX: usize = 2048;
 /// The base rate the two tuners are built with; each phase's rate arrives as the schedule
 /// multiplier `c = lr_t / base` (`BlockTune::set_schedule`, `AdamHyper`'s `adam_scheduled_bias`).
@@ -118,9 +122,26 @@ fn envf(key: &str, default: f64) -> f64 {
     std::env::var(key).map_or(default, |v| v.parse().expect(key))
 }
 
+/// The ADMM outer iterations the sequential loop runs, `APEIRON_BT_ADMM_ITERS` (default 400).
+///
+/// `I = 100` is licensed by `admm_budget_l23_down` on `blk.23.ffn_down`: after the same 1024 tune
+/// steps the 100-iteration factor ends 0.00118 relH *above* the 400-iteration factor's, in 1/4 the
+/// ADMM wall. The layer wall is the gate this knob moves.
+fn admm_iters() -> usize {
+    envu("APEIRON_BT_ADMM_ITERS", 400)
+}
+
+/// [`NqConfig::reference`] at [`admm_iters`] outer iterations.
+fn admm_config(rank: usize) -> NqConfig {
+    NqConfig {
+        outer_iters: admm_iters(),
+        ..NqConfig::reference(rank)
+    }
+}
+
 /// A path under the dump.
-fn dump_at(parts: &str) -> String {
-    format!("{DUMP}/{parts}")
+fn dump_at(root: &str, parts: &str) -> String {
+    format!("{root}/{parts}")
 }
 
 fn read_f32(path: &str) -> Vec<f32> {
@@ -147,7 +168,7 @@ fn read_bf16(path: &str) -> Vec<f32> {
     b.as_chunks::<2>()
         .0
         .iter()
-        .map(|c| f32::from_bits(u32::from(u16::from_le_bytes([c[0], c[1]])) << 16))
+        .map(|c| f32::from_bits(u32::from(u16::from_le_bytes(*c)) << 16))
         .collect()
 }
 
@@ -194,9 +215,12 @@ fn ranks(dump: &str) -> Vec<[usize; 7]> {
     out
 }
 
-/// `perm.json`'s draws in call order (`torch.randperm(128)` under `set_seed(0)`), each with the
-/// calling function's name.
-fn perms(dump: &str) -> Vec<(String, Vec<usize>)> {
+/// `perm.json`'s draws in call order, each with the calling function's name. The reference replays
+/// the same eight `randperm(128)` draws in every `tune_nonfact` / `tune_fact` call (`set_seed(0)`
+/// at `compress_block.py:53,161`); the writer emits that pattern with our xorshift Fisher–Yates
+/// instead of torch's CPU MT19937. A fit over the first `n` samples restricts each draw to those
+/// samples, which keeps the reference's order among the samples it keeps.
+fn perms(dump: &str, n: usize) -> Vec<(String, Vec<usize>)> {
     let s = std::fs::read_to_string(format!("{dump}/perm.json")).expect("perm.json");
     let mut out = Vec::new();
     let mut at = 0;
@@ -219,6 +243,16 @@ fn perms(dump: &str) -> Vec<(String, Vec<usize>)> {
             .and_then(|t| t.split('"').nth(2))
             .unwrap_or("")
             .to_owned();
+        let idx: Vec<usize> = idx.into_iter().filter(|&i| i < n).collect();
+        let mut seen = vec![false; n];
+        for &i in &idx {
+            assert!(!seen[i], "perm.json: duplicate sample {i}");
+            seen[i] = true;
+        }
+        assert!(
+            seen.iter().all(|&b| b),
+            "perm.json: draw does not cover {n} samples"
+        );
         out.push((caller, idx));
         at = begin + open + close;
     }
@@ -493,6 +527,7 @@ fn nq_from_host(h: &HostFactor, admm_loss: f64) -> NqFactor {
         u: h.u.iter().map(|&x| sg(x)).collect(),
         v,
         s_pre: h.s_pre.iter().map(|&x| f64::from(x)).collect(),
+        s_mid: vec![1.0; r],
         s_post: h.s_post.iter().map(|&x| f64::from(x)).collect(),
         admm_loss,
         u_latent: h.u.iter().map(|&x| f64::from(x)).collect(),
@@ -621,7 +656,6 @@ struct Bund<'a, 'b> {
     xs: &'a Stream,
     yt: &'a Stream,
     next: &'a Stream,
-    t: usize,
     a: usize,
     bf16: bool,
 }
@@ -647,13 +681,13 @@ unsafe fn step(
         .collect();
     submit_copies(b.g, b.cb, &pre);
     ft.forward(b.g);
-    submit_copies(b.g, b.cb, &[(ft.ao(), 0, ba, 0, b.t * b.a)]);
+    submit_copies(b.g, b.cb, &[(ft.ao(), 0, ba, 0, bt.t() * b.a)]);
     let pre = vec![chunk_into(b.xs, ids, bx), chunk_into(b.yt, ids, byt)];
     bt.set_cols(b.g, pre, Vec::new(), true);
     let loss = bt.run(b.g, true);
     if front_train {
         let (_, dao) = ft.cols();
-        submit_copies(b.g, b.cb, &[(bt.da(), 0, dao, 0, b.t * b.a)]);
+        submit_copies(b.g, b.cb, &[(bt.da(), 0, dao, 0, bt.t() * b.a)]);
         ft.train(b.g);
     }
     loss
@@ -672,7 +706,7 @@ unsafe fn eval_pass(b: &Bund, bt: &mut BlockTune, ft: &mut FrontTune, ids: &[usi
         .collect();
     submit_copies(b.g, b.cb, &pre);
     ft.forward(b.g);
-    submit_copies(b.g, b.cb, &[(ft.ao(), 0, ba, 0, b.t * b.a)]);
+    submit_copies(b.g, b.cb, &[(ft.ao(), 0, ba, 0, bt.t() * b.a)]);
     let pre = vec![chunk_into(b.xs, ids, bx), chunk_into(b.yt, ids, byt)];
     bt.set_cols(b.g, pre, vec![chunk_from(b.next, ids, bt.out())], false);
     bt.run(b.g, false);
@@ -899,6 +933,8 @@ struct Opt {
     inject: bool,
     floor: f64,
     phases: usize,
+    nctx: usize,
+    per_step: usize,
 }
 
 fn opt() -> Opt {
@@ -930,6 +966,8 @@ fn opt() -> Opt {
         inject: env("APEIRON_NQ_ADMM", "b") == "a",
         floor: envf("APEIRON_NQ_FLOOR", 0.0),
         phases: envu("APEIRON_NQ_PHASES", usize::MAX),
+        nctx: envu("APEIRON_NQ_NCTX", N_CTX),
+        per_step: envu("APEIRON_NQ_BATCH", PER_STEP),
     }
 }
 
@@ -939,14 +977,35 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
     let vk = unsafe { Vk::load() }.expect("vulkan");
     let (g, _mem) = GpuCtx::new(&vk).expect("gpu ctx");
     let (d, f) = (cfg.n_embd, cfg.n_ff);
-    let ids = read_i32(&dump_at("calib_ids.i32"));
+    let ids = read_i32(&dump_at(&o.dump, "calib_ids.i32"));
     let n_samples = envu("APEIRON_NQ_SAMPLES", 128);
-    let seq = ids.len() / n_samples;
-    let t = PER_STEP * seq;
-    let chunks = t / N_CTX;
+    assert_eq!(
+        n_samples % o.per_step,
+        0,
+        "the reference steps a trailing partial batch (`compress_block.py:84`); the device tape's \
+         fixed T has no masked columns, so the sample count must divide the nonfact batch size \
+         (the reference default 128 over 4 does)"
+    );
+    let seq = 2048usize;
+    assert_eq!(
+        ids.len() % seq,
+        0,
+        "calib_ids.i32: whole samples of the reference's `seqlen` 2048 (`quant_config.py:16`)"
+    );
+    assert!(
+        ids.len() >= n_samples * seq,
+        "calib_ids.i32 holds {} samples, {n_samples} requested",
+        ids.len() / seq
+    );
+    // The statistics keep every sample; the device streams may use a prefix of the table when the
+    // full set does not fit the card. The prefix is a fixed set, and the reference's draws are
+    // restricted to it below.
+    let ids = &ids[..n_samples * seq];
+    let t = o.per_step * seq;
+    let chunks = t / o.nctx;
     let numel = (n_samples * seq * d) as f64;
     let rk = ranks(&o.dump);
-    let pm = perms(&o.dump);
+    let pm = perms(&o.dump, n_samples);
     let lag = t_all.elapsed().as_secs_f64();
     println!(
         "BT {:?} dump {n_samples} samples x {seq} tokens, d {d} f {f}, T {t}, {chunks} chunks, \
@@ -954,7 +1013,7 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
         o.tag,
         pm.len()
     );
-    let dir = format!("{LOOP}/{}", o.tag);
+    let dir = format!("{}/{}", loop_root(), o.tag);
     std::fs::create_dir_all(&dir).expect("loop dir");
     let cb = unsafe { g.vk.reusable_command_buffer() };
     let stage = unsafe {
@@ -993,20 +1052,25 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
         unsafe {
             submit_copies(&g, cb, &[(xt.buf, 0, xs.buf, 0, xt.words())]);
         }
-        // The dump's own block-0 input, sample 0: the embedding path's check (`b0/x0.bf16`).
-        let want = read_bf16(&dump_at(&format!("{B0}/x0.bf16")));
-        let got = &x0[..seq * d];
-        let (mut num, mut den) = (0f64, 0f64);
-        for (i, &w) in want.iter().enumerate() {
-            let gv = f64::from(got[i]);
-            num += (gv - f64::from(w)).powi(2);
-            den += f64::from(w).powi(2);
+        // The reference dump's own block-0 input, sample 0, when the dump carries it: the
+        // embedding path's check. A self-generated dump has no `b0/`, and the campaign does not
+        // need the check to run.
+        let x0p = dump_at(&o.dump, &format!("{B0}/x0.bf16"));
+        if Path::new(&x0p).exists() {
+            let want = read_bf16(&x0p);
+            let got = &x0[..seq * d];
+            let (mut num, mut den) = (0f64, 0f64);
+            for (i, &w) in want.iter().enumerate() {
+                let gv = f64::from(got[i]);
+                num += (gv - f64::from(w)).powi(2);
+                den += f64::from(w).powi(2);
+            }
+            println!(
+                "BT embed vs b0/x0.bf16 rel {:.3e} ({} elements)",
+                (num / den).sqrt(),
+                seq * d
+            );
         }
-        println!(
-            "BT embed vs b0/x0.bf16 rel {:.3e} ({} elements)",
-            (num / den).sqrt(),
-            seq * d
-        );
         if o.bf16 {
             unsafe {
                 let all: Vec<usize> = (0..n_samples).collect();
@@ -1029,7 +1093,6 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
     }
     let mut fwd: Option<LayerFwd> = None;
     let mut big: Option<(BlockTune, FrontTune)> = None;
-    let mut small: Option<(BlockTune, FrontTune)> = None;
     let mut round_t = Instant::now();
     for l in o.lo..o.hi {
         let host = LayerHost::from_engine(engine, cfg, l).expect("layer host");
@@ -1046,7 +1109,7 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
         };
         let fs = FrontShape {
             chunks,
-            n_ctx: N_CTX,
+            n_ctx: o.nctx,
             d,
             nh,
             nkv,
@@ -1063,38 +1126,30 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
             f,
             ranks: [rk[l][2], rk[l][4], rk[l][5], rk[l][6]],
         };
-        let fss = FrontShape {
-            chunks: seq / N_CTX,
-            ..fs
-        };
-        let bss = BlockShape { t: seq, ..bs };
         if fwd.is_none() {
-            fwd = Some(unsafe { LayerFwd::new(&g, &host, N_CTX, chunks) });
+            fwd = Some(unsafe { LayerFwd::new(&g, &host, seq, 1) });
         }
         let fw = fwd.as_ref().expect("fwd");
         unsafe { fw.load(&g, &host) };
         if big.is_none() {
             let b0 = unsafe { BlockTune::new(&g, bs, LR_BASE, LR_BASE, LR_BASE) };
             let f0 = unsafe { FrontTune::new(&g, fs, LR_BASE, LR_BASE) };
-            let b1 = unsafe { BlockTune::new(&g, bss, LR_BASE, LR_BASE, LR_BASE) };
-            let f1 = unsafe { FrontTune::new(&g, fss, LR_BASE, LR_BASE) };
-            let (mut b0, mut f0, mut b1, mut f1) = (b0, f0, b1, f1);
+            // One parameter set and one tape per tuner: the two phases differ only in `T`, and the
+            // tape width is a dial (`set_t`), so the fact phase re-tapes the non-fact tuner instead
+            // of allocating a second one. Allocating a second factor/moment set and a second tape
+            // is what pushed the 8B block loop past the L4's heap.
+            let (mut b0, mut f0) = (b0, f0);
             unsafe {
                 b0.set_hyper(&g, AdamHyper::OPTIMI);
                 f0.set_hyper(&g, AdamHyper::OPTIMI);
-                b1.set_hyper(&g, AdamHyper::OPTIMI);
-                f1.set_hyper(&g, AdamHyper::OPTIMI);
             }
             big = Some((b0, f0));
-            small = Some((b1, f1));
         }
-        let (bt, ft) = big.as_mut().expect("big tuners");
-        let (bsm, fsm) = small.as_mut().expect("small tuners");
+        let (bt, ft) = big.as_mut().expect("tuners");
         let imp = stat(&o.dump, l, "mlp.down_proj", "o_norm");
         assert_eq!(imp.len(), d, "block {l}: importance");
         unsafe {
             bt.load_importance(&g, &imp);
-            bsm.load_importance(&g, &imp);
         }
         let bund = Bund {
             g: &g,
@@ -1103,40 +1158,29 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
             xs: &xs,
             yt: &yt,
             next: &next,
-            t,
-            a: host.a,
-            bf16: o.bf16,
-        };
-        let bundsm = Bund {
-            g: &g,
-            cb,
-            st: &stage,
-            xs: &xs,
-            yt: &yt,
-            next: &next,
-            t: seq,
             a: host.a,
             bf16: o.bf16,
         };
         // `yt = fp_block(xt)`, one sample at a time (`compress_model.py:58-63`), bf16 on store.
         let t_yt = Instant::now();
         let (fx, _fao, fy) = fw.handles();
-        for s0 in (0..n_samples).step_by(PER_STEP) {
-            let ids4: Vec<usize> = (s0..s0 + PER_STEP).collect();
+        for s0 in 0..n_samples {
+            let ids1 = [s0];
             unsafe {
                 fw.run_dev(
                     &g,
-                    &[chunk_into(&xt, &ids4, fx)],
-                    &[chunk_from(&yt, &ids4, fy)],
+                    &[chunk_into(&xt, &ids1, fx)],
+                    &[chunk_from(&yt, &ids1, fy)],
                 );
             }
             if o.bf16 {
-                unsafe { round_ids(&g, cb, &stage, &yt, &ids4) };
+                unsafe { round_ids(&g, cb, &stage, &yt, &ids1) };
             }
         }
         let yt_s = t_yt.elapsed().as_secs_f64();
-        if l == 0 {
-            let want = read_bf16(&dump_at(&format!("{B0}/yt0.bf16")));
+        let yt0p = dump_at(&o.dump, &format!("{B0}/yt0.bf16"));
+        if l == 0 && Path::new(&yt0p).exists() {
+            let want = read_bf16(&yt0p);
             let mut got = vec![0f32; seq * d];
             let mut at = 0;
             while at < seq * d {
@@ -1189,10 +1233,13 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                 let t_u = Instant::now();
                 match phase {
                     0 => {
-                        let sched = sched_scaled(1e-4, 1e-8, 256);
+                        let sched = sched_scaled(1e-4, 1e-8, n_samples.div_ceil(o.per_step) * 8);
                         let tf = [!p.fd[0], !p.fd[1], !p.fd[2]];
                         let tb = [!p.bd[0], !p.bd[1], !p.bd[2], !p.bd[3]];
                         unsafe {
+                            // The non-fact phase's tape: `t = per_step · n_ctx` columns.
+                            bt.set_t(&g, t);
+                            ft.set_t(&g, t);
                             engage(
                                 &g,
                                 bt,
@@ -1200,7 +1247,7 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                                 &p,
                                 (&g1, &gn, &g2),
                                 &sched,
-                                2.0 / PER_STEP as f32,
+                                2.0 / o.per_step as f32,
                                 (tf, tb),
                             );
                         }
@@ -1208,8 +1255,8 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                         for e in 0..8 {
                             let perm = &pm[2 * si * 8 + e].1;
                             let mut sum = 0.0;
-                            for b0 in 0..n_samples / PER_STEP {
-                                let ids4 = perm[b0 * PER_STEP..(b0 + 1) * PER_STEP].to_vec();
+                            for b0 in 0..n_samples / o.per_step {
+                                let ids4 = perm[b0 * o.per_step..(b0 + 1) * o.per_step].to_vec();
                                 sum += unsafe { step(&bund, bt, ft, &ids4, tf.iter().any(|x| *x)) };
                             }
                             sums.push(sum);
@@ -1226,20 +1273,40 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                         println!(
                             "BT l{l:02} {} nonfact {} steps {:.1} s",
                             SLOT_KEYS[si],
-                            n_samples / PER_STEP * 8,
+                            n_samples / o.per_step * 8,
                             t_u.elapsed().as_secs_f64()
                         );
                     }
                     1 => {
                         let key = SLOT_KEYS[si];
+                        // The ADMM stage reads no tape. Free the non-fact tape before the frames
+                        // grow, and reallocate at the fact width after the fit: the wide tape and
+                        // a `gate_proj` frame cannot both sit on the 23 GiB L4.
+                        unsafe {
+                            bt.release_tape(&g);
+                            ft.release_tape(&g);
+                        }
+                        // The weight ADMM factors is the slot's dense `W` or its host factor image
+                        // (`modules/linear.py:264-283`), so a resume at this phase reads the
+                        // checkpoint instead of a device `w` that no run has materialised.
                         let (out, inn, rank, w) = match (SLOT_FRONT[si], SLOT_BLOCK[si]) {
                             (Some(k), _) => {
                                 let (oo, ii) = fs.dims(k);
-                                (oo, ii, fs.ranks[k], unsafe { ft.weight(&g, k) })
+                                let w = if p.fd[k] {
+                                    nq_from_host(&p.ff[k], 0.0).weight().expect("weight")
+                                } else {
+                                    p.fw[k].iter().map(|&v| f32_q32(v)).collect()
+                                };
+                                (oo, ii, fs.ranks[k], w)
                             }
                             (_, Some(k)) => {
                                 let (oo, ii) = bs.dims(k);
-                                (oo, ii, bs.ranks[k], unsafe { bt.weight(&g, k) })
+                                let w = if p.bd[k] {
+                                    nq_from_host(&p.bf[k], 0.0).weight().expect("weight")
+                                } else {
+                                    p.bw[k].iter().map(|&v| f32_q32(v)).collect()
+                                };
+                                (oo, ii, bs.ranks[k], w)
                             }
                             _ => unreachable!(),
                         };
@@ -1257,14 +1324,14 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                             assert_eq!(l, 0, "APEIRON_NQ_ADMM=a: the dump holds block 0");
                             dump_factor(&o.dump, key)
                         } else {
-                            let wa: Vec<i64> = w.iter().map(|&v| f32_q32(v)).collect();
+                            let wa: Vec<i64> = w.clone();
                             let nf = factorize_floor(
                                 &wa,
                                 out,
                                 inn,
                                 &i_norm,
                                 &o_norm,
-                                &NqConfig::reference(rank),
+                                &admm_config(rank),
                                 o.floor,
                             )
                             .expect("factorize");
@@ -1286,7 +1353,7 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                         };
                         // The injected factor's own reconstruction: the convention check.
                         if o.inject {
-                            let wa: Vec<i64> = w.iter().map(|&v| f32_q32(v)).collect();
+                            let wa: Vec<i64> = w.clone();
                             let nf = nq_from_host(&hf, 0.0);
                             let wh = nf.weight().expect("weight");
                             let mut raw = 0f64;
@@ -1296,10 +1363,16 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                                 orig += (q32_f32(*a2) as f64).powi(2);
                             }
                             println!(
-                                "BT l{l:02} {key} injected recon norm={:.4} raw={raw:.4} \
-                                 (run4 q 0.2589 / v 0.3043), ADMM time=0.00s",
+                                "BT l{l:02} {key} injected recon norm={:.4} raw={raw:.4}, \
+                                 ADMM time=0.00s",
                                 raw / orig
                             );
+                        }
+                        // The frames of this fit are dead; the fact phase's tape takes their room.
+                        release_device_frames();
+                        unsafe {
+                            bt.set_t(&g, seq);
+                            ft.set_t(&g, seq);
                         }
                         match (SLOT_FRONT[si], SLOT_BLOCK[si]) {
                             (Some(k), _) => {
@@ -1322,7 +1395,7 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                         save_state(&dir_l, si, 2, p.fd, p.bd);
                     }
                     _ => {
-                        let sched = sched_scaled(1e-5, 1e-9, 1024);
+                        let sched = sched_scaled(1e-5, 1e-9, n_samples * 8);
                         let mut tf = [false; 3];
                         let mut tb = [false; 4];
                         if let Some(k) = SLOT_FRONT[si] {
@@ -1332,14 +1405,17 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                             tb[k] = true;
                         }
                         unsafe {
-                            engage(&g, bsm, fsm, &p, (&g1, &gn, &g2), &sched, 2.0, (tf, tb));
+                            // The fact phase's tape: one sample, `n_ctx` columns.
+                            bt.set_t(&g, seq);
+                            ft.set_t(&g, seq);
+                            engage(&g, bt, ft, &p, (&g1, &gn, &g2), &sched, 2.0, (tf, tb));
                         }
                         for e in 0..8 {
                             let perm = &pm[(2 * si + 1) * 8 + e].1;
                             let mut sum = 0.0;
                             for i in 0..n_samples {
                                 sum += unsafe {
-                                    step(&bundsm, bsm, fsm, &[perm[i]], tf.iter().any(|x| *x))
+                                    step(&bund, bt, ft, &[perm[i]], tf.iter().any(|x| *x))
                                 };
                             }
                             println!(
@@ -1358,20 +1434,20 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                         };
                         match (SLOT_FRONT[si], SLOT_BLOCK[si]) {
                             (Some(k), _) => {
-                                let mut h = unsafe { fsm.factors(&g)[k].clone() };
+                                let mut h = unsafe { ft.factors(&g)[k].clone() };
                                 hard(&mut h);
                                 p.ff[k] = h.clone();
-                                unsafe { fsm.load_factor(&g, k, &h) };
+                                unsafe { ft.load_factor(&g, k, &h) };
                             }
                             (_, Some(k)) => {
-                                let mut h = unsafe { bsm.factors(&g)[k].clone() };
+                                let mut h = unsafe { bt.factors(&g)[k].clone() };
                                 hard(&mut h);
                                 p.bf[k] = h.clone();
-                                unsafe { bsm.load_factor(&g, k, &h) };
+                                unsafe { bt.load_factor(&g, k, &h) };
                             }
                             _ => unreachable!(),
                         }
-                        unsafe { read_params(&g, &mut p, bsm, fsm) };
+                        unsafe { read_params(&g, &mut p, bt, ft) };
                         save_params(&dir_l, &p);
                         save_state(&dir_l, si, 3, p.fd, p.bd);
                         println!(
@@ -1391,6 +1467,10 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
         if done {
             // The student stream advances through the finished block (`compress_model.py:103-110`).
             unsafe {
+                // The student stream advances through the finished block
+                // (`compress_model.py:103-110`) at the non-fact tape width.
+                bt.set_t(&g, t);
+                ft.set_t(&g, t);
                 engage(
                     &g,
                     bt,
@@ -1398,21 +1478,53 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
                     &p,
                     (&g1, &gn, &g2),
                     &sched_scaled(1e-7, 1e-7, 1),
-                    2.0 / PER_STEP as f32,
+                    2.0 / o.per_step as f32,
                     ([false; 3], [false; 4]),
                 );
             }
             let t_adv = Instant::now();
-            for s0 in (0..n_samples).step_by(PER_STEP) {
-                let ids4: Vec<usize> = (s0..s0 + PER_STEP).collect();
+            for s0 in (0..n_samples).step_by(o.per_step) {
+                let ids4: Vec<usize> = (s0..s0 + o.per_step).collect();
                 unsafe { eval_pass(&bund, bt, ft, &ids4) };
             }
             std::mem::swap(&mut xt, &mut yt);
             std::mem::swap(&mut xs, &mut next);
+            // The reference's own input to block `l + 1`: the teacher stream after the finished
+            // block, so a mismatch here is this port's forward, not a later stage's.
+            let xp = dump_at(&o.dump, &format!("{B0}/x_all_b{}.f32", l + 1));
+            if Path::new(&xp).exists() {
+                let want = read_f32(&xp);
+                assert_eq!(want.len(), n_samples * seq * d, "x_all_b{}", l + 1);
+                let mut got = vec![0f32; seq * d];
+                let mut at = 0;
+                while at < seq * d {
+                    let take = stage.n.min(seq * d - at);
+                    let v = unsafe { get_at(&g, cb, &stage, xt.buf, at, take) };
+                    got[at..at + take].copy_from_slice(&v);
+                    at += take;
+                }
+                let (mut num, mut den) = (0f64, 0f64);
+                for (i, &w) in want[..seq * d].iter().enumerate() {
+                    num += (f64::from(got[i]) - f64::from(w)).powi(2);
+                    den += f64::from(w).powi(2);
+                }
+                println!(
+                    "BT l{l:02} teacher stream vs b0/x_all_b{} rel {:.3e}",
+                    l + 1,
+                    (num / den).sqrt()
+                );
+            }
             let adv_s = t_adv.elapsed().as_secs_f64();
             unsafe {
                 save_stream(&g, cb, &stage, &xt, &format!("{dir}/s-{}.xt.f32", l + 1));
                 save_stream(&g, cb, &stage, &xs, &format!("{dir}/s-{}.xs.f32", l + 1));
+            }
+            // The saved pair is the resume point for block `l + 1`; block `l`'s pair is consumed,
+            // and a restart at block 0 regenerates `s-0` from the embedding. Keeping every pair
+            // would put 2 GiB per layer of dead intermediates on disk (56 GiB over 28 layers).
+            if l > 0 {
+                let _ = std::fs::remove_file(format!("{dir}/s-{l}.xt.f32"));
+                let _ = std::fs::remove_file(format!("{dir}/s-{l}.xs.f32"));
             }
             std::fs::write(format!("{dir_l}/done"), b"1\n").expect("done");
             println!("BT l{l:02} advanced {adv_s:.1} s");
@@ -1432,6 +1544,50 @@ fn drive(engine: &Engine, cfg: &Config, o: &Opt) {
             break;
         }
     }
+    // The campaign's export: every layer's seven checkpoints become the pack. A partial round
+    // writes no pack, so a resumed run cannot ship a mixed dense/factor model. The preflight
+    // writes one layer over the full header (`APEIRON_NQ_PACK_ONLY`); its other layers stay dense.
+    let all_done = (0..cfg.n_layer).all(|l| Path::new(&format!("{dir}/l{l}/done")).exists());
+    let only: Option<usize> = env("APEIRON_NQ_PACK_ONLY", "").parse().ok();
+    if let Some(l) = only {
+        if Path::new(&format!("{dir}/l{l}/done")).exists() {
+            let out = env("APEIRON_NQ_PACK", &format!("{dir}/pack-l{l}.nqp"));
+            match apeiron::gpu::nn::train::pack::write_pack_layers(
+                engine,
+                cfg,
+                &dir,
+                &out,
+                l..l + 1,
+            ) {
+                Ok(pack) => println!(
+                    "BT pack {out}: {} layers, {} sections, {:.6} b/w",
+                    pack.layers,
+                    pack.linears.len(),
+                    pack.bits_per_weight().unwrap_or(0.0)
+                ),
+                Err(e) => println!("BT pack refused: {e}"),
+            }
+        }
+    } else if all_done {
+        let out = env("APEIRON_NQ_PACK", &format!("{dir}/pack.nqp"));
+        match apeiron::gpu::nn::train::pack::write_pack(engine, cfg, &dir, &out) {
+            Ok(pack) => println!(
+                "BT pack {out}: {} layers, {} sections, {:.6} b/w",
+                pack.layers,
+                pack.linears.len(),
+                pack.bits_per_weight().unwrap_or(0.0)
+            ),
+            Err(e) => println!("BT pack refused: {e}"),
+        }
+    } else {
+        println!(
+            "BT pack not written: only {} of {} blocks have their done marker",
+            (0..cfg.n_layer)
+                .filter(|&l| Path::new(&format!("{dir}/l{l}/done")).exists())
+                .count(),
+            cfg.n_layer
+        );
+    }
     finish();
 }
 
@@ -1441,7 +1597,7 @@ fn arm_b0(o: &Opt) {
     let rk = ranks(&o.dump);
     for si in [0usize, 1] {
         let key = SLOT_KEYS[si];
-        let w = read_f32(&dump_at(&format!("{B0}/{key}.w_in.f32")));
+        let w = read_f32(&dump_at(&o.dump, &format!("{B0}/{key}.w_in.f32")));
         let f64s = |which: &str| -> Vec<f64> {
             stat(&o.dump, 0, key, which)
                 .iter()
@@ -1473,13 +1629,23 @@ fn arm_b0(o: &Opt) {
                 .zip(&nq_from_host(&theirs, 0.0).weight().expect("weight")),
         );
         println!(
-            "BT arm-b {key} rank {rank} ours norm={:.4} theirs(binary) norm={:.4} \
-             (run4 float 0.2589/0.3043) ratio {:.3}, admm_loss {:.5e}, {s:.2} s",
+            "BT arm-b {key} rank {rank} ours norm={:.4} theirs(binary) norm={:.4} ratio {:.3}, \
+             admm_loss {:.5e}, {s:.2} s",
             ours / orig,
             theirs / orig,
             ours / theirs,
             nf.admm_loss
         );
+    }
+}
+
+/// Checkpoint root (`APEIRON_NQ_LOOP`); `<root>/<tag>/`. A leading `~/` is expanded from `HOME`:
+/// a test's CWD is the package, and a literal `~` directory would hide the checkpoints there.
+fn loop_root() -> String {
+    let p = env("APEIRON_NQ_LOOP", LOOP);
+    match p.strip_prefix("~/") {
+        Some(rest) => format!("{}/{}", std::env::var("HOME").unwrap_or_default(), rest),
+        None => p,
     }
 }
 

@@ -8,11 +8,11 @@
   `chart.ffn.proj_split`, `chart.ffn.swiglu_one`), which is imported and not edited here.
   Group coverage:
 
-  * `chart.quant_act` (`chart/mod.rs:250`) — §1 the absmax loop `chart.quant_act_loop0_loop0`
+  * `chart.quant_act` (`chart/mod.rs:244`) — §1 the absmax loop `chart.quant_act_grouped_loop0_loop0`
     equals `ffn3AbsMaxRef` (the maximum of `|x[base+l]|` over `l < take`), with its upper-bound and
     attainment characterisation; §2 `kern.pow2.act_scale` returns the least power of two at least
     `⌈absmax/127⌉` (`ffn3ScaleLeast`) and never `none`; §3 the reference code one lane of the code
-    loop `chart.quant_act_loop0_loop1` contributes (`ffn3LaneCodeRef`), its range and flag
+    loop `chart.quant_act_grouped_loop0_loop1_loop0` contributes (`ffn3LaneCodeRef`), its range and flag
     properties, and the loop body's two stopping arms. The turn arm is open (§3's residual).
   * `chart.ffn.quantize` (`ffn.rs:236`) — §4 the `ok_or` wrapper: the `Ok` and the `Dequant`
     refusal, relative to the pooled dispatch `chart.ffn.quant_act_pooled` it delegates to.
@@ -29,8 +29,8 @@
     axiom, and the `#print axioms` lines in §7 show the three-axiom cone for the headlines over plain
     words and reference definitions, plus exactly these externals where a statement names a body that
     calls them.
-  * `alloc.vec.Vec` growth (`chart.quant_act_loop0_loop1`'s `Vec::push`, the block loop
-    `chart.quant_act_loop0` and `chart.QuantAct.dequantizes`): §3 states the lane's reference and
+  * `alloc.vec.Vec` growth (`chart.quant_act_grouped_loop0_loop1_loop0`'s `Vec::push`, the block loop
+    `chart.quant_act_grouped_loop0` and `chart.QuantAct.dequantizes`): §3 states the lane's reference and
     proves the body's stopping arms; the turn arm, the loop-level invariant over the growable `Vec`
     and the `dequantizes` correspondence are the residual obligation (§3).
   * the pool dispatch (`chart.pool.chunks.for_vec_chunks`), `mixer.carrier_from_env`, `F32`/AVX2
@@ -77,7 +77,7 @@ lemma ffn3_getD_getElem (xs : List Std.I64) (i : Nat) (h : i < xs.length) :
   rw [List.getD, List.getElem?_eq_getElem h]
   rfl
 
-/-! ## §1 · `chart.quant_act_loop0_loop0`: the absmax loop
+/-! ## §1 · `chart.quant_act_grouped_loop0_loop0`: the absmax loop
 
 `src/engine/chart/mod.rs:261-267`. The Rust body keeps the running maximum of `|x[base + lane]|`
 over `lane < take`:
@@ -143,113 +143,117 @@ theorem ffn3AbsMaxRef_attained (x : List Std.I64) (base : Nat) :
       · obtain ⟨l, hl, heq⟩ := ih h
         exact ⟨l, Nat.lt_succ_of_lt hl, by rw [hmax, heq]⟩
 
-/-- **One `chart.quant_act_loop0_loop0` body turn below the stopping bound.** The body reads
-`x[base + lane]`, takes the `unsigned_abs` magnitude, keeps the larger of it and the accumulator,
-and returns the counter `lane + 1`; the new accumulator is the reference maximum at `lane + 1`. -/
-theorem ffn3_absmax_body_step (x : Slice Std.I64) (base take : Std.Usize) (absmax : Std.U64)
+/-- **One `chart.quant_act_grouped_loop0_loop0` body turn below the stopping bound.** The body
+reads `x[lane]`, takes the `unsigned_abs` magnitude, keeps the larger of it and the accumulator,
+and returns the counter `lane + 1`; the new accumulator is `max` of the old one and the magnitude. -/
+theorem ffn3_absmax_body_step (x : Slice Std.I64) («end» : Std.Usize) (absmax : Std.U64)
     (lane : Std.Usize)
     (huabs : ∀ z : Std.I64, ∃ u : Std.U64,
       core.num.I64.unsigned_abs z = ok u ∧ u.val = z.val.natAbs)
-    (hbound : base.val + take.val ≤ x.val.length)
-    (hlane : lane.val < take.val) :
+    (hbound : «end».val ≤ x.val.length)
+    (hlane : lane.val < «end».val) :
     ∃ a' : Std.U64, ∃ l' : Std.Usize,
-      chart.quant_act_loop0_loop0.body x base take absmax lane
+      chart.quant_act_grouped_loop0_loop0.body x «end» absmax lane
         = ok (ControlFlow.cont (a', l')) ∧
       l'.val = lane.val + 1 ∧
-      a'.val = max absmax.val ((x.val.getD (base.val + lane.val) 0#i64).val.natAbs) := by
-  unfold chart.quant_act_loop0_loop0.body
-  have hsum : base.val + lane.val ≤ Usize.max := by
+      a'.val = max absmax.val ((x.val.getD lane.val 0#i64).val.natAbs) := by
+  unfold chart.quant_act_grouped_loop0_loop0.body
+  have hidx : lane.val < x.val.length := lt_of_lt_of_le hlane hbound
+  have h1v : (1#usize : Std.Usize).val = 1 := rfl
+  have hsum : lane.val + 1 ≤ Usize.max := by
     have hlen := Slice.length_ineq x
     omega
-  have h1v : (1#usize : Std.Usize).val = 1 := rfl
   rw [if_pos (by rw [UScalar.lt_equiv]; exact hlane)]
-  obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists (Usize.add_spec (x := base) (y := lane) hsum)
-  rw [hi]; simp only [bind_tc_ok]
-  have hidx : i.val < x.val.length := by rw [hiv]; omega
-  obtain ⟨i1, hi1, hi1v⟩ := WP.spec_imp_exists (Slice.index_usize_spec x i hidx)
+  obtain ⟨i1, hi1, hi1v⟩ := WP.spec_imp_exists (Slice.index_usize_spec x lane hidx)
   rw [hi1]; simp only [bind_tc_ok]
   obtain ⟨u, hu, huv⟩ := huabs i1
   rw [hu]; simp only [bind_tc_ok]
-  have hmag : u.val = (x.val.getD (base.val + lane.val) 0#i64).val.natAbs := by
-    rw [huv, hi1v, ffn3_getD_getElem x.val i.val hidx, hiv]
-  have hmax1 : lane.val + (1#usize : Std.Usize).val ≤ Usize.max := by
-    have hlen := Slice.length_ineq x
-    omega
-  obtain ⟨i2, hi2, hi2v⟩ := WP.spec_imp_exists (Usize.add_spec (x := lane) (y := 1#usize) hmax1)
+  have hmag : u.val = (x.val.getD lane.val 0#i64).val.natAbs := by
+    rw [huv, hi1v, ffn3_getD_getElem x.val lane.val hidx]
+  obtain ⟨i2, hi2, hi2v⟩ := WP.spec_imp_exists (Usize.add_spec (x := lane) (y := 1#usize) hsum)
   by_cases hgt : u > absmax
   · have hgtv : absmax.val < u.val := (UScalar.lt_equiv absmax u).1 hgt
     rw [if_pos hgt, hi2]; simp only [bind_tc_ok]
     refine ⟨u, i2, rfl, by rw [hi2v, h1v], ?_⟩
-    rw [show ((x.val.getD (base.val + lane.val) 0#i64)).val.natAbs = u.val from hmag.symm]
+    rw [show ((x.val.getD lane.val 0#i64)).val.natAbs = u.val from hmag.symm]
     exact (Nat.max_eq_right (le_of_lt hgtv)).symm
   · have hgtv : u.val ≤ absmax.val := by
       by_contra h
       exact hgt ((UScalar.lt_equiv absmax u).2 (Nat.lt_of_not_le h))
     rw [if_neg hgt, hi2]; simp only [bind_tc_ok]
     refine ⟨absmax, i2, rfl, by rw [hi2v, h1v], ?_⟩
-    rw [show ((x.val.getD (base.val + lane.val) 0#i64)).val.natAbs = u.val from hmag.symm]
+    rw [show ((x.val.getD lane.val 0#i64)).val.natAbs = u.val from hmag.symm]
     exact (Nat.max_eq_left hgtv).symm
 
-/-- **One `chart.quant_act_loop0_loop0` body turn at or past the stopping bound.** With the counter
-at `take` the body returns the accumulator unchanged. -/
-theorem ffn3_absmax_body_done (x : Slice Std.I64) (base take : Std.Usize) (absmax : Std.U64)
-    (lane : Std.Usize) (hge : ¬ lane.val < take.val) :
-    chart.quant_act_loop0_loop0.body x base take absmax lane
+/-- **One `chart.quant_act_grouped_loop0_loop0` body turn at or past the stopping bound.** With the
+counter at `end` the body returns the accumulator unchanged. -/
+theorem ffn3_absmax_body_done (x : Slice Std.I64) («end» : Std.Usize) (absmax : Std.U64)
+    (lane : Std.Usize) (hge : ¬ lane.val < «end».val) :
+    chart.quant_act_grouped_loop0_loop0.body x «end» absmax lane
       = ok (ControlFlow.done absmax) := by
-  unfold chart.quant_act_loop0_loop0.body
+  unfold chart.quant_act_grouped_loop0_loop0.body
   rw [if_neg (by rw [UScalar.lt_equiv]; exact hge)]
 
-/-- **The `chart.quant_act_loop0_loop0` loop from the zero accumulator.** Its result is the
-reference maximum `ffn3AbsMaxRef x.val base.val take.val` of the segment. The invariant is the
-write prefix (measured by `take - lane`), so the loop is entered with the accumulator `0` the
-caller passes. `proved` relative to the `unsigned_abs` hypothesis. -/
-theorem ffn3_absmax_loop_spec (x : Slice Std.I64) (base take : Std.Usize)
+/-- **The `chart.quant_act_grouped_loop0_loop0` loop from the zero accumulator.** It runs the
+counter from `base` to `end` and its result is the reference maximum
+`ffn3AbsMaxRef x.val base.val (end.val - base.val)` of the segment. The invariant is the write
+prefix (measured by `end - lane`), so the loop is entered with the accumulator `0` the caller
+passes. `proved` relative to the `unsigned_abs` hypothesis. -/
+theorem ffn3_absmax_loop_spec (x : Slice Std.I64) (base «end» : Std.Usize)
     (huabs : ∀ z : Std.I64, ∃ u : Std.U64,
       core.num.I64.unsigned_abs z = ok u ∧ u.val = z.val.natAbs)
-    (hbound : base.val + take.val ≤ x.val.length) :
-    chart.quant_act_loop0_loop0 x base take 0#u64 0#usize ⦃ out =>
-      out.val = ffn3AbsMaxRef x.val base.val take.val ⦄ := by
-  unfold chart.quant_act_loop0_loop0
+    (hstart : base.val ≤ «end».val) (hbound : «end».val ≤ x.val.length) :
+    chart.quant_act_grouped_loop0_loop0 x «end» 0#u64 base ⦃ out =>
+      out.val = ffn3AbsMaxRef x.val base.val («end».val - base.val) ⦄ := by
+  unfold chart.quant_act_grouped_loop0_loop0
   apply loop.spec_decr_nat
-    (measure := fun st : Std.U64 × Std.Usize => take.val - st.2.val)
-    (inv := fun st => st.2.val ≤ take.val ∧
-      st.1.val = ffn3AbsMaxRef x.val base.val st.2.val)
-    (post := fun out : Std.U64 => out.val = ffn3AbsMaxRef x.val base.val take.val)
-  · rintro ⟨a, j⟩ ⟨hj, ha⟩
-    by_cases hlt : j.val < take.val
-    · obtain ⟨a', j', hb, hj'v, ha'v⟩ := ffn3_absmax_body_step x base take a j huabs hbound hlt
+    (measure := fun st : Std.U64 × Std.Usize => «end».val - st.2.val)
+    (inv := fun st => st.2.val ≤ «end».val ∧ base.val ≤ st.2.val ∧
+      st.1.val = ffn3AbsMaxRef x.val base.val (st.2.val - base.val))
+    (post := fun out : Std.U64 =>
+      out.val = ffn3AbsMaxRef x.val base.val («end».val - base.val))
+  · rintro ⟨a, j⟩ ⟨hj, hbj, ha⟩
+    by_cases hlt : j.val < «end».val
+    · obtain ⟨a', j', hb, hj'v, ha'v⟩ :=
+        ffn3_absmax_body_step x «end» a j huabs hbound hlt
       rw [WP.spec_equiv_exists]
       refine ⟨_, hb, ?_⟩
-      show (j'.val ≤ take.val ∧ a'.val = ffn3AbsMaxRef x.val base.val j'.val) ∧
-        take.val - j'.val < take.val - j.val
-      refine ⟨⟨?_, ?_⟩, ?_⟩
-      · rw [hj'v]; omega
-      · rw [hj'v, ha'v, ha, ffn3AbsMaxRef_succ]
-      · rw [hj'v]; omega
-    · have hjeq : j.val = take.val := le_antisymm hj (le_of_not_gt hlt)
-      have hb := ffn3_absmax_body_done x base take a j hlt
+      show (j'.val ≤ «end».val ∧ base.val ≤ j'.val ∧
+        a'.val = ffn3AbsMaxRef x.val base.val (j'.val - base.val)) ∧
+        «end».val - j'.val < «end».val - j.val
+      refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+      · rw [hj'v]
+        exact Nat.succ_le_of_lt hlt
+      · rw [hj'v]
+        exact Nat.le_succ_of_le hbj
+      · rw [hj'v, ha'v, ha]
+        have hidx : j.val - base.val + 1 = j.val + 1 - base.val := (Nat.sub_add_comm hbj).symm
+        rw [← hidx, ffn3AbsMaxRef_succ, Nat.add_sub_cancel' hbj]
+      · rw [hj'v]
+        exact Nat.sub_lt_sub_left hlt (Nat.lt_succ_self j.val)
+    · have hjeq : j.val = «end».val := le_antisymm hj (le_of_not_gt hlt)
+      have hb := ffn3_absmax_body_done x «end» a j hlt
       rw [WP.spec_equiv_exists]
       refine ⟨_, hb, ?_⟩
-      show a.val = ffn3AbsMaxRef x.val base.val take.val
+      show a.val = ffn3AbsMaxRef x.val base.val («end».val - base.val)
       rw [ha, hjeq]
-  · refine ⟨by simp, ?_⟩
-    show (0#u64 : Std.U64).val = ffn3AbsMaxRef x.val base.val (0#usize : Std.Usize).val
-    rw [show (0#usize : Std.Usize).val = 0 from rfl,
-      show (0#u64 : Std.U64).val = 0 from rfl, ffn3AbsMaxRef_zero]
+  · refine ⟨hstart, le_refl _, ?_⟩
+    show (0#u64 : Std.U64).val = ffn3AbsMaxRef x.val base.val (base.val - base.val)
+    rw [show (0#u64 : Std.U64).val = 0 from rfl, Nat.sub_self, ffn3AbsMaxRef_zero]
 
-/-- **`chart.quant_act_loop0_loop0` is total and denotes the reference maximum.** With the segment
-inside `x`, the loop returns `ok out` with `out` the maximum of `|x[base+l]|` over `l < take`.
-Its characterising laws are `ffn3AbsMaxRef_ub` (every entry is at most it) and
+/-- **`chart.quant_act_grouped_loop0_loop0` is total and denotes the reference maximum.** With the
+segment `[base, end)` inside `x`, the loop returns `ok out` with `out` the maximum of `|x[l]|` over
+`base ≤ l < end`. Its characterising laws are `ffn3AbsMaxRef_ub` (every entry is at most it) and
 `ffn3AbsMaxRef_attained` (a nonempty segment attains it). `proved` relative to the `unsigned_abs`
 hypothesis. -/
-theorem word_quant_absmax_ok (x : Slice Std.I64) (base take : Std.Usize)
+theorem word_quant_absmax_ok (x : Slice Std.I64) (base «end» : Std.Usize)
     (huabs : ∀ z : Std.I64, ∃ u : Std.U64,
       core.num.I64.unsigned_abs z = ok u ∧ u.val = z.val.natAbs)
-    (hbound : base.val + take.val ≤ x.val.length) :
+    (hstart : base.val ≤ «end».val) (hbound : «end».val ≤ x.val.length) :
     ∃ out : Std.U64,
-      chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok out ∧
-      out.val = ffn3AbsMaxRef x.val base.val take.val :=
-  WP.spec_imp_exists (ffn3_absmax_loop_spec x base take huabs hbound)
+      chart.quant_act_grouped_loop0_loop0 x «end» 0#u64 base = ok out ∧
+      out.val = ffn3AbsMaxRef x.val base.val («end».val - base.val) :=
+  WP.spec_imp_exists (ffn3_absmax_loop_spec x base «end» huabs hstart hbound)
 
 /-! ### Non-vacuity of §1 -/
 
@@ -498,11 +502,11 @@ example : kern.pow2.act_scale (0#u64) = ok (some 0#u64) := word_act_scale_zero
 
 /-! ## §3 · `chart.quant_act`: one lane of the code loop
 
-`src/engine/chart/mod.rs:287` (`chart.quant_act_loop0_loop1.body`) reads `x[base + lane]`, computes the
+`src/engine/chart/mod.rs:287` (`chart.quant_act_grouped_loop0_loop1_loop0.body`) reads `x[base + lane]`, computes the
 lane's code from the `chart.act_quot_rem` pair and the power-of-two scale `s`, pushes it and advances
 the counter, or stops. The reference below states what one lane contributes, and the two stopping
 arms of the extracted body are proved. **Residual — the turn arm and the composition.** The turn (the
-`lane < take ∧ ok1` arm) is not proved: `unfold chart.quant_act_loop0_loop1.body` leaves the
+`lane < take ∧ ok1` arm) is not proved: `unfold chart.quant_act_grouped_loop0_loop1_loop0.body` leaves the
 pair-destructured inner result as a `match` on `(true, 0#i8)` that `rw`, `simp only` and `dsimp only`
 do not reduce under `instances` transparency (`dsimp only` reports `made no progress` on a target it
 also reports as not type-correct at that transparency), so the `Vec::push` and the counter increment
@@ -521,7 +525,7 @@ def ffn3LaneMag (s q r : Nat) : Nat := q + if 2 * r ≥ s then 1 else 0
 def ffn3LaneSigned (value : ℤ) (s q r : Nat) : ℤ :=
   if value < 0 then -(ffn3LaneMag s q r : ℤ) else (ffn3LaneMag s q r : ℤ)
 
-/-- The reference code one lane of `chart.quant_act_loop0_loop1` contributes, from the source value
+/-- The reference code one lane of `chart.quant_act_grouped_loop0_loop1_loop0` contributes, from the source value
 and the `chart.act_quot_rem` pair: the zero scale short-circuits to `(true, 0)`; otherwise the signed
 rounded magnitude, `(true, ·)` inside `[-127, 127]` and `(false, 0)` outside it. The extracted body
 writes `IScalar.cast .I8 signed` on the in-range branch, whose `.val` is the `ℤ` component below
@@ -565,18 +569,18 @@ theorem ffn3LaneCodeRef_fst_iff (value : ℤ) (s q r : Nat) (hs : s ≠ 0) :
 theorem ffn3_lane_body_done_lane (x : Slice Std.I64) (base take : Std.Usize) (s : Std.U64)
     (pow2 : Bool) (shift : Std.U32) (mask : Std.U64) (codes : alloc.vec.Vec Std.I8)
     (ok1 : Bool) (lane : Std.Usize) (hge : ¬ lane.val < take.val) :
-    chart.quant_act_loop0_loop1.body x base take s pow2 shift mask codes ok1 lane
+    chart.quant_act_grouped_loop0_loop1_loop0.body x s pow2 shift mask base take codes ok1 lane
       = ok (ControlFlow.done (codes, ok1)) := by
-  unfold chart.quant_act_loop0_loop1.body
+  unfold chart.quant_act_grouped_loop0_loop1_loop0.body
   rw [if_neg (by rw [UScalar.lt_equiv]; exact hge)]
 
 /-- The extracted body after a refusal stops and clears the flag. -/
 theorem ffn3_lane_body_done_ok (x : Slice Std.I64) (base take : Std.Usize) (s : Std.U64)
     (pow2 : Bool) (shift : Std.U32) (mask : Std.U64) (codes : alloc.vec.Vec Std.I8)
     (lane : Std.Usize) (hlane : lane.val < take.val) :
-    chart.quant_act_loop0_loop1.body x base take s pow2 shift mask codes false lane
+    chart.quant_act_grouped_loop0_loop1_loop0.body x s pow2 shift mask base take codes false lane
       = ok (ControlFlow.done (codes, false)) := by
-  unfold chart.quant_act_loop0_loop1.body
+  unfold chart.quant_act_grouped_loop0_loop1_loop0.body
   rw [if_pos (by rw [UScalar.lt_equiv]; exact hlane)]
   rfl
 

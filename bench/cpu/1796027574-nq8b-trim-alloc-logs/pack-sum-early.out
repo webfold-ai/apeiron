@@ -1,0 +1,5 @@
+== pack sums early Mon Nov 30 11:08:13 AM UTC 2026
+38473a6d273d763a2a1f131d986f58cb77138ce75b6e16872828872dd235ef73  bench/cpu/1796027574-nq8b-trim-alloc-logs/pack-sum.py
+4339bccca652d31e22c168847402ba1b862541a1e70e84e432ca887c538ff8ec  /home/lucas/models/arelath/nq8b-v4-early/model.nqp
+/home/lucas/models/arelath/nq8b-v4-early/model.nqp: 252 linears, 867821008 B file, 867810896 B factor payload
+bits/weight 0.999528 on 6945767424 fitted weights, rank sum 653536

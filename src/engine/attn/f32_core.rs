@@ -77,6 +77,104 @@ fn native_mut(s: &mut [F32]) -> &mut [f32] {
     unsafe { std::slice::from_raw_parts_mut(s.as_mut_ptr().cast::<f32>(), s.len()) }
 }
 
+/// The exact binary32 value of one binary16 bit pattern.
+///
+/// Every finite binary16 is a binary32 value with an 11-bit significand and an exponent binary32
+/// represents, so the conversion rounds nothing; subnormals are `man · 2^-24` and are exact for
+/// the same reason. `exp == 31` carries the infinity/NaN payload through, which the carrier refuses
+/// at [`KvState::append`](crate::engine::attn::KvState::append) and the test may still hand in.
+///
+/// # Complexity
+///
+/// `O(1)`: field extraction and one exact multiply for a subnormal.
+#[inline]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "a binary16 significand is below 2^11, exact in binary32"
+)]
+pub fn f16_to_f32(bits: u16) -> F32 {
+    let sign = u32::from(bits & 0x8000) << 16;
+    let exp = u32::from(bits & 0x7c00) >> 10;
+    let man = u32::from(bits & 0x03ff);
+    if exp == 0x1f {
+        return F32::from_bits(sign | 0x7f80_0000 | (man << 13));
+    }
+    if exp == 0 {
+        if man == 0 {
+            return F32::from_bits(sign);
+        }
+        // Subnormal: `man · 2^-24`, with `man` exact and the scale a power of two.
+        let m = f32::from_bits((man as f32).to_bits() | sign);
+        return fp(m * f32::from_bits(103u32 << 23));
+    }
+    F32::from_bits(sign | ((exp + 112) << 23) | (man << 13))
+}
+
+/// Round a finite binary32 to the nearest binary16 (ties to even), returning the half's bits.
+///
+/// `None` for a non-finite input or for a magnitude whose rounding lands above the largest finite
+/// binary16 (`65504`), which is the `Inf` the carrier refuses: [`KvState::append`] never stores a
+/// non-finite word. This is the scalar twin of `vcvtps2ph` with the round-to-nearest-even
+/// immediate; the conversion test compares the two over random bit patterns.
+///
+/// # Complexity
+///
+/// `O(1)`: field extraction, one rounding decision and one add.
+#[inline]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the sign is masked to 16 bits and the exponent field to the half's 5 bits"
+)]
+pub fn f32_to_f16_bits(x: F32) -> Option<u16> {
+    let bits = x.to_bits();
+    let sign = ((bits >> 16) & 0x8000) as u16;
+    let exp = (bits >> 23) & 0xff;
+    let man = bits & 0x7f_ffff;
+    if exp == 0xff {
+        return None;
+    }
+    if exp == 0 {
+        // A binary32 subnormal is below 2^-126, far below half the smallest binary16 subnormal.
+        return Some(sign);
+    }
+    let e = exp.cast_signed() - 127;
+    if e > 15 {
+        return None;
+    }
+    if e >= -14 {
+        // Normal binary16: keep ten explicit significand bits, round the dropped thirteen.
+        let he = (e + 15) as u32;
+        let hm = man >> 13;
+        let rem = man & 0x1fff;
+        let mut rounded = (he << 10) | hm;
+        if rem > 0x1000 || (rem == 0x1000 && (hm & 1) == 1) {
+            rounded += 1;
+        }
+        if (rounded >> 10) >= 0x1f {
+            // The rounding carried past the largest finite half into infinity.
+            return None;
+        }
+        return Some(sign | (rounded as u16));
+    }
+    if e >= -25 {
+        // Binary16 subnormal: `m = (2^23 + man) >> shift`, `shift = -e - 1` in 14..=24.
+        let shift = (-e - 1) as u32;
+        let m24 = 0x80_0000u32 | man;
+        let hm = m24 >> shift;
+        let rem = m24 & (u32::MAX >> (32 - shift));
+        let half = 1u32 << (shift - 1);
+        let mut rounded = hm;
+        if rem > half || (rem == half && (hm & 1) == 1) {
+            rounded += 1;
+        }
+        // `rounded == 1024` is the smallest normal, which the field layout already encodes.
+        return Some(sign | (rounded as u16));
+    }
+    // Below half the smallest subnormal: rounds to signed zero.
+    Some(sign)
+}
+
 /// Convert a binary32 float back to Q32.32 fixed-point `i64` using round-to-nearest.
 ///
 /// Refuses non-finite floats (NaN, ±Inf) and values outside the representable `i64` Q32.32 range
@@ -384,10 +482,11 @@ unsafe fn attn_tile8_avx2(
     let vp = v.as_ptr().add(s * stride);
     let qp = q.as_ptr();
     let mut dots = [_mm256_setzero_ps(); TILE];
-    for c in 0..chunks {
-        let vq = _mm256_loadu_ps(qp.add(c * 8));
-        for j in 0..TILE {
-            let vk = _mm256_loadu_ps(kp.add(j * stride + c * 8));
+    for j in 0..TILE {
+        let row = kp.add(j * stride);
+        for c in 0..chunks {
+            let vq = _mm256_loadu_ps(qp.add(c * 8));
+            let vk = _mm256_loadu_ps(row.add(c * 8));
             dots[j] = _mm256_fmadd_ps(vq, vk, dots[j]);
         }
     }
@@ -423,14 +522,15 @@ unsafe fn attn_tile8_avx2(
     for j in 0..TILE {
         d = d.mul_add(alpha[j], w[j]);
     }
-    for c in 0..chunks {
-        let mut a = acc_vec[c];
-        for j in 0..TILE {
-            let vv = _mm256_loadu_ps(vp.add(j * stride + c * 8));
-            let prod = _mm256_mul_ps(_mm256_set1_ps(w[j]), vv);
-            a = _mm256_fmadd_ps(a, _mm256_set1_ps(alpha[j]), prod);
+    for j in 0..TILE {
+        let row = vp.add(j * stride);
+        let vw = _mm256_set1_ps(w[j]);
+        let va = _mm256_set1_ps(alpha[j]);
+        for c in 0..chunks {
+            let vv = _mm256_loadu_ps(row.add(c * 8));
+            let prod = _mm256_mul_ps(vw, vv);
+            acc_vec[c] = _mm256_fmadd_ps(acc_vec[c], va, prod);
         }
-        acc_vec[c] = a;
     }
     *m = run;
     *den = d;
@@ -644,7 +744,602 @@ pub fn attn_core_f32_strided(
     attn_core_f32_strided_scalar(q, k, v, head_dim, stride, pos, scale, out)
 }
 
-/// Causal scaled dot-product attention for a tile of query positions over one K/V plane: each key
+/// Query heads folded by one [`attn_core_f32_group`] tile pass, and the bound on its stack
+/// accumulator when `head_dim / 8` chunks fit: `8 · 32` vectors, the per-head core's own
+/// `head_dim <= 256` stack bound times the group.
+const GROUP_MAX: usize = 8;
+
+/// Causal scaled dot-product attention for the `group` query heads of one KV head over positions
+/// `0..=pos`, with each K and V row read once per [`TILE`] for every head in the group.
+///
+/// Query head `g` occupies `q[g·head_dim..][..head_dim]` and writes the same slot of `out`. The
+/// per-head arithmetic, order and words are [`attn_core_f32_strided`]'s: the tile body is
+/// [`attn_tile8_avx2`] run for each head at each tile, and heads do not share state, so interleaving
+/// them across tiles changes no head's sequence. On success every word is bit-identical to the
+/// `group` per-head calls. The saving is locality: tile `s`'s K and V rows are loaded by head 0 and
+/// are in L1 for heads `1..group`, where the per-head calls re-read the plane `group` times.
+/// On a refusal the whole call refuses and the step discards the block, which is the per-head
+/// dispatch's observable; a tile refusal stops every head at that tile, so a later head may not be
+/// computed where the per-head dispatch would have computed it before the faulting one.
+///
+/// # Errors
+///
+/// [`AttnError::BadGeometry`] for a shape mismatch, [`AttnError::Overflow`] for a non-finite score
+/// or output, and [`AttnError::ZeroSum`] for a non-positive or non-finite denominator, raised from
+/// the head being read.
+///
+/// # Complexity
+///
+/// `O(group · (pos + 1) · head_dim)` floating-point operations — the per-head calls' sum — and the
+/// same `O(pos + 1)` exponentials per head; each K and V row is read `O(1)` times per tile instead
+/// of `O(group)`. Scratch `O(group · head_dim)` accumulator words plus `O(group)` softmax state,
+/// stack while `group · head_dim ≤ 8 · 256` and heap otherwise.
+pub fn attn_core_f32_group(
+    q: &[F32],
+    k: &[F32],
+    v: &[F32],
+    group: usize,
+    head_dim: usize,
+    stride: usize,
+    pos: usize,
+    scale: F32,
+    out: &mut [F32],
+) -> Result<(), AttnError> {
+    let width = group.checked_mul(head_dim).ok_or(AttnError::Overflow)?;
+    if head_dim == 0 || group == 0 || q.len() != width || out.len() != width || stride < head_dim {
+        return Err(AttnError::BadGeometry);
+    }
+    let required_len = pos
+        .checked_mul(stride)
+        .and_then(|p| p.checked_add(head_dim))
+        .ok_or(AttnError::Overflow)?;
+    if k.len() < required_len || v.len() < required_len {
+        return Err(AttnError::BadGeometry);
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    if head_dim.is_multiple_of(8)
+        && group <= GROUP_MAX
+        && crate::engine::num::fp::prim::cpu_avx2_fma()
+    {
+        // SAFETY: `cpu_avx2_fma` checked AVX2 and FMA support on this processor.
+        return unsafe {
+            attn_group_avx2_inner(
+                native(q),
+                native(k),
+                native(v),
+                group,
+                head_dim,
+                stride,
+                pos,
+                nat(scale),
+                native_mut(out),
+            )
+        };
+    }
+
+    let mut g = 0usize;
+    while g < group {
+        let lo = g * head_dim;
+        let hi = lo + head_dim;
+        attn_core_f32_strided_scalar(
+            &q[lo..hi],
+            k,
+            v,
+            head_dim,
+            stride,
+            pos,
+            scale,
+            &mut out[lo..hi],
+        )?;
+        g += 1;
+    }
+    Ok(())
+}
+
+/// AVX2+FMA body of [`attn_core_f32_group`], bit-identical to it: the per-head tile body of
+/// [`attn_core_f32_strided_avx2_inner`] with the tile loop outside the head loop.
+///
+/// # Safety
+///
+/// Requires AVX2 and FMA; every slice must satisfy the group core's length contract and
+/// `head_dim` must be a multiple of eight.
+///
+/// # Complexity
+///
+/// The per-head body's arithmetic once per head, with each tile's K and V rows loaded once.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+#[allow(
+    clippy::needless_range_loop,
+    clippy::too_many_lines,
+    clippy::many_single_char_names,
+    reason = "the group's heads and the per-head recurrence symbols are the loop variables"
+)]
+unsafe fn attn_group_avx2_inner(
+    q: &[f32],
+    k: &[f32],
+    v: &[f32],
+    group: usize,
+    head_dim: usize,
+    stride: usize,
+    pos: usize,
+    scale: f32,
+    out: &mut [f32],
+) -> Result<(), AttnError> {
+    let count = pos.checked_add(1).ok_or(AttnError::Overflow)?;
+    let chunks = head_dim / 8;
+    let width = group * head_dim;
+
+    let mut m = [0.0f32; GROUP_MAX];
+    let mut den = [1.0f32; GROUP_MAX];
+    let mut acc_stack = [_mm256_setzero_ps(); GROUP_MAX * 32];
+    let mut acc_heap;
+    let acc_vec: &mut [__m256] = if group * chunks <= GROUP_MAX * 32 {
+        &mut acc_stack[..group * chunks]
+    } else {
+        acc_heap = vec![_mm256_setzero_ps(); group * chunks];
+        &mut acc_heap[..]
+    };
+
+    // Position 0 seeds every head: `m = score`, `den = 1`, `acc = v_row`, in the per-head body's
+    // order and with its arithmetic.
+    let mut g = 0usize;
+    while g < group {
+        let lo = g * head_dim;
+        let score0 = dot_f32_avx2(&q[lo..lo + head_dim], &k[..head_dim], scale);
+        if !score0.is_finite() {
+            return Err(AttnError::Overflow);
+        }
+        m[g] = score0;
+        den[g] = 1.0;
+        let mut c = 0usize;
+        while c < chunks {
+            acc_vec[g * chunks + c] = _mm256_loadu_ps(v.as_ptr().add(c * 8));
+            c += 1;
+        }
+        g += 1;
+    }
+
+    let mut ok = true;
+    let mut err: Option<AttnError> = None;
+
+    let mut s = 1usize;
+    while s + TILE <= count && ok {
+        let mut g = 0usize;
+        while g < group && ok {
+            let lo = g * head_dim;
+            match attn_tile8_avx2(
+                &q[lo..],
+                k,
+                v,
+                head_dim,
+                stride,
+                s,
+                scale,
+                &mut m[g],
+                &mut den[g],
+                &mut acc_vec[g * chunks..(g + 1) * chunks],
+            ) {
+                Ok(()) => {}
+                Err(e) => {
+                    err = Some(e);
+                    ok = false;
+                }
+            }
+            g += 1;
+        }
+        if ok {
+            s += TILE;
+        }
+    }
+    while s < count && ok {
+        let mut g = 0usize;
+        while g < group && ok {
+            let lo = g * head_dim;
+            let base = s * stride;
+            let k_row = &k[base..base + head_dim];
+            let v_ptr = v.as_ptr().add(base);
+            let score_s = dot_f32_avx2(&q[lo..lo + head_dim], k_row, scale);
+            if score_s.is_finite() {
+                let m_prev = m[g];
+                let m_next = if score_s > m_prev { score_s } else { m_prev };
+                let alpha = nat(exp_f32_scalar(fp(m_prev - m_next)));
+                let w = nat(exp_f32_scalar(fp(score_s - m_next)));
+                let mut d = den[g];
+                d = d.mul_add(alpha, w);
+                let v_alpha = _mm256_set1_ps(alpha);
+                let v_w = _mm256_set1_ps(w);
+                let mut c = 0usize;
+                while c < chunks {
+                    let vv = _mm256_loadu_ps(v_ptr.add(c * 8));
+                    let prod = _mm256_mul_ps(v_w, vv);
+                    let slot = g * chunks + c;
+                    acc_vec[slot] = _mm256_fmadd_ps(acc_vec[slot], v_alpha, prod);
+                    c += 1;
+                }
+                m[g] = m_next;
+                den[g] = d;
+            } else {
+                ok = false;
+            }
+            g += 1;
+        }
+        if ok {
+            s += 1;
+        }
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    if !ok {
+        return Err(AttnError::Overflow);
+    }
+
+    let mut g = 0usize;
+    while g < group {
+        let d = den[g];
+        if d <= 0.0 || !d.is_finite() {
+            return Err(AttnError::ZeroSum);
+        }
+        let inv = 1.0f32 / d;
+        let v_inv = _mm256_set1_ps(inv);
+        let mut c = 0usize;
+        while c < chunks {
+            let res = _mm256_mul_ps(acc_vec[g * chunks + c], v_inv);
+            _mm256_storeu_ps(out.as_mut_ptr().add(g * head_dim + c * 8), res);
+            c += 1;
+        }
+        g += 1;
+    }
+
+    let mut bad = 0u32;
+    let mut i = 0usize;
+    while i < width {
+        bad += u32::from(!out[i].is_finite());
+        i += 1;
+    }
+    if bad != 0 {
+        return Err(AttnError::Overflow);
+    }
+    Ok(())
+}
+
+/// Load eight binary16 words as eight binary32 lanes; exact for every half value.
+///
+/// # Safety
+///
+/// Requires F16C and AVX2; `p` reads eight half words.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+#[allow(
+    clippy::cast_ptr_alignment,
+    reason = "the load is `_mm_loadu_si128`, explicitly unaligned; the half plane is 2-byte aligned"
+)]
+unsafe fn load_f16_8(p: *const u16) -> __m256 {
+    _mm256_cvtph_ps(_mm_loadu_si128(p.cast::<__m128i>()))
+}
+
+/// Scaled dot product `(q · k) · scale` against a binary16 key row, with [`dot_f32_avx2`]'s lane
+/// FMA chain and ascending lane sum; the halves convert exactly before the product.
+///
+/// # Safety
+///
+/// Requires AVX2, FMA and F16C; `q.len() == k.len()` is a multiple of eight and both read it.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+unsafe fn dot_f16_avx2(q: &[f32], k: &[u16], scale: f32) -> f32 {
+    let chunks = q.len() / 8;
+    let mut v_dot = _mm256_setzero_ps();
+    let mut c = 0usize;
+    while c < chunks {
+        let v_q = _mm256_loadu_ps(q.as_ptr().add(c * 8));
+        let v_k = load_f16_8(k.as_ptr().add(c * 8));
+        v_dot = _mm256_fmadd_ps(v_q, v_k, v_dot);
+        c += 1;
+    }
+    let mut lanes = [0.0f32; 8];
+    _mm256_storeu_ps(lanes.as_mut_ptr(), v_dot);
+    let raw = lanes[0] + lanes[1] + lanes[2] + lanes[3] + lanes[4] + lanes[5] + lanes[6] + lanes[7];
+    raw * scale
+}
+
+/// Convert row `at` of a binary16 plane into `dst` (row-major binary32).
+///
+/// # Safety
+///
+/// Requires AVX2 and F16C; `src` covers `at · stride + head_dim` words and `dst` holds `head_dim`.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+unsafe fn pack_f16_row(src: &[u16], stride: usize, at: usize, head_dim: usize, dst: &mut [f32]) {
+    let base = at * stride;
+    let mut c = 0usize;
+    while c + 8 <= head_dim {
+        let vv = load_f16_8(src.as_ptr().add(base + c));
+        _mm256_storeu_ps(dst.as_mut_ptr().add(c), vv);
+        c += 8;
+    }
+    while c < head_dim {
+        dst[c] = nat(f16_to_f32(src[base + c]));
+        c += 1;
+    }
+}
+
+/// Convert the [`TILE`] rows starting at `at` into `dst`; the group core's tile read.
+///
+/// # Safety
+///
+/// Requires AVX2 and F16C; `src` covers `(at + TILE - 1) · stride + head_dim` words and `dst`
+/// holds `TILE · head_dim`.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+unsafe fn pack_f16_tile(src: &[u16], stride: usize, at: usize, head_dim: usize, dst: &mut [f32]) {
+    let mut r = 0usize;
+    while r < TILE {
+        pack_f16_row(
+            src,
+            stride,
+            at + r,
+            head_dim,
+            &mut dst[r * head_dim..(r + 1) * head_dim],
+        );
+        r += 1;
+    }
+}
+
+/// Causal scaled dot-product attention for the `group` query heads of one KV head over a binary16
+/// K/V plane, with each row converted once per [`TILE`] for the whole group.
+///
+/// The conversion is exact, and the converted tile is the input [`attn_tile8_avx2`] reads, so every
+/// head's words equal [`attn_core_f32_group`]'s over the same plane materialised in binary32: the
+/// carrier changes the stored width, not the recurrence. On a host without F16C, or a head width
+/// above the core's stack bound, the plane is materialised in binary32 and read by
+/// [`attn_core_f32_group`], which produces the same words.
+///
+/// # Errors
+///
+/// As [`attn_core_f32_group`].
+///
+/// # Complexity
+///
+/// As [`attn_core_f32_group`], plus one exact half-to-float conversion per K/V word per tile
+/// (`O((pos + 1) · head_dim)` conversions, each amortised over the group's heads).
+pub fn attn_core_f16_group(
+    q: &[F32],
+    k: &[u16],
+    v: &[u16],
+    group: usize,
+    head_dim: usize,
+    stride: usize,
+    pos: usize,
+    scale: F32,
+    out: &mut [F32],
+) -> Result<(), AttnError> {
+    let width = group.checked_mul(head_dim).ok_or(AttnError::Overflow)?;
+    if head_dim == 0 || group == 0 || q.len() != width || out.len() != width || stride < head_dim {
+        return Err(AttnError::BadGeometry);
+    }
+    let required_len = pos
+        .checked_mul(stride)
+        .and_then(|p| p.checked_add(head_dim))
+        .ok_or(AttnError::Overflow)?;
+    if k.len() < required_len || v.len() < required_len {
+        return Err(AttnError::BadGeometry);
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    if head_dim.is_multiple_of(8)
+        && head_dim <= 256
+        && group <= GROUP_MAX
+        && crate::engine::num::fp::prim::cpu_avx2_fma()
+        && std::arch::is_x86_feature_detected!("f16c")
+    {
+        // SAFETY: the features were checked on this processor; the lengths were checked above and
+        // the body rechecks the geometry it indexes.
+        return unsafe {
+            attn_group_f16_avx2_inner(
+                native(q),
+                k,
+                v,
+                group,
+                head_dim,
+                stride,
+                pos,
+                nat(scale),
+                native_mut(out),
+            )
+        };
+    }
+
+    // Fallback: materialise the plane in binary32, then the committed F32 group core. The words
+    // are the same because the conversion is exact.
+    let mut kf = vec![F32::ZERO; required_len];
+    let mut vf = vec![F32::ZERO; required_len];
+    let mut i = 0usize;
+    while i < required_len {
+        kf[i] = f16_to_f32(k[i]);
+        vf[i] = f16_to_f32(v[i]);
+        i += 1;
+    }
+    attn_core_f32_group(q, &kf, &vf, group, head_dim, stride, pos, scale, out)
+}
+
+/// AVX2+FMA+F16C body of [`attn_core_f16_group`]: the committed group recurrence with each tile's
+/// rows converted once and shared by the whole group.
+///
+/// # Safety
+///
+/// Requires AVX2, FMA and F16C; every slice satisfies the group core's length contract,
+/// `head_dim` is a multiple of eight and at most 256, and `group <= GROUP_MAX`.
+///
+/// # Complexity
+///
+/// The group core's arithmetic once per head, plus the tile pack; stack scratch
+/// `O(TILE · head_dim)` words for the pack.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,f16c")]
+#[allow(
+    clippy::needless_range_loop,
+    clippy::too_many_lines,
+    clippy::many_single_char_names,
+    reason = "the group's heads and the per-head recurrence symbols are the loop variables"
+)]
+unsafe fn attn_group_f16_avx2_inner(
+    q: &[f32],
+    k: &[u16],
+    v: &[u16],
+    group: usize,
+    head_dim: usize,
+    stride: usize,
+    pos: usize,
+    scale: f32,
+    out: &mut [f32],
+) -> Result<(), AttnError> {
+    let count = pos.checked_add(1).ok_or(AttnError::Overflow)?;
+    let chunks = head_dim / 8;
+    let width = group * head_dim;
+
+    let mut m = [0.0f32; GROUP_MAX];
+    let mut den = [1.0f32; GROUP_MAX];
+    let mut acc_stack = [_mm256_setzero_ps(); GROUP_MAX * 32];
+    let mut acc_heap;
+    let acc_vec: &mut [__m256] = if group * chunks <= GROUP_MAX * 32 {
+        &mut acc_stack[..group * chunks]
+    } else {
+        acc_heap = vec![_mm256_setzero_ps(); group * chunks];
+        &mut acc_heap[..]
+    };
+
+    // Position 0 seeds every head, as in the F32 group core.
+    let mut g = 0usize;
+    while g < group {
+        let lo = g * head_dim;
+        let score0 = dot_f16_avx2(&q[lo..lo + head_dim], &k[..head_dim], scale);
+        if !score0.is_finite() {
+            return Err(AttnError::Overflow);
+        }
+        m[g] = score0;
+        den[g] = 1.0;
+        let mut c = 0usize;
+        while c < chunks {
+            acc_vec[g * chunks + c] = load_f16_8(v.as_ptr().add(c * 8));
+            c += 1;
+        }
+        g += 1;
+    }
+
+    let mut ok = true;
+    let mut err: Option<AttnError> = None;
+    let mut kt = [0.0f32; TILE * 256];
+    let mut vt = [0.0f32; TILE * 256];
+
+    let mut s = 1usize;
+    while s + TILE <= count && ok {
+        pack_f16_tile(k, stride, s, head_dim, &mut kt[..TILE * head_dim]);
+        pack_f16_tile(v, stride, s, head_dim, &mut vt[..TILE * head_dim]);
+        let mut g = 0usize;
+        while g < group && ok {
+            let lo = g * head_dim;
+            // The packed rows are contiguous (`stride = head_dim`), so the tile body's own read is
+            // the F32 group core's, word for word.
+            match attn_tile8_avx2(
+                &q[lo..],
+                &kt[..TILE * head_dim],
+                &vt[..TILE * head_dim],
+                head_dim,
+                head_dim,
+                0,
+                scale,
+                &mut m[g],
+                &mut den[g],
+                &mut acc_vec[g * chunks..(g + 1) * chunks],
+            ) {
+                Ok(()) => {}
+                Err(e) => {
+                    err = Some(e);
+                    ok = false;
+                }
+            }
+            g += 1;
+        }
+        if ok {
+            s += TILE;
+        }
+    }
+
+    let mut krow = [0.0f32; 256];
+    let mut vrow = [0.0f32; 256];
+    while s < count && ok {
+        pack_f16_row(k, stride, s, head_dim, &mut krow[..head_dim]);
+        pack_f16_row(v, stride, s, head_dim, &mut vrow[..head_dim]);
+        let mut g = 0usize;
+        while g < group && ok {
+            let lo = g * head_dim;
+            let score_s = dot_f32_avx2(&q[lo..lo + head_dim], &krow[..head_dim], scale);
+            if score_s.is_finite() {
+                let m_prev = m[g];
+                let m_next = if score_s > m_prev { score_s } else { m_prev };
+                let alpha = nat(exp_f32_scalar(fp(m_prev - m_next)));
+                let w = nat(exp_f32_scalar(fp(score_s - m_next)));
+                let mut d = den[g];
+                d = d.mul_add(alpha, w);
+                let v_alpha = _mm256_set1_ps(alpha);
+                let v_w = _mm256_set1_ps(w);
+                let mut c = 0usize;
+                while c < chunks {
+                    let vv = _mm256_loadu_ps(vrow.as_ptr().add(c * 8));
+                    let prod = _mm256_mul_ps(v_w, vv);
+                    let slot = g * chunks + c;
+                    acc_vec[slot] = _mm256_fmadd_ps(acc_vec[slot], v_alpha, prod);
+                    c += 1;
+                }
+                m[g] = m_next;
+                den[g] = d;
+            } else {
+                ok = false;
+            }
+            g += 1;
+        }
+        if ok {
+            s += 1;
+        }
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    if !ok {
+        return Err(AttnError::Overflow);
+    }
+
+    let mut g = 0usize;
+    while g < group {
+        let d = den[g];
+        if d <= 0.0 || !d.is_finite() {
+            return Err(AttnError::ZeroSum);
+        }
+        let inv = 1.0f32 / d;
+        let v_inv = _mm256_set1_ps(inv);
+        let mut c = 0usize;
+        while c < chunks {
+            let res = _mm256_mul_ps(acc_vec[g * chunks + c], v_inv);
+            _mm256_storeu_ps(out.as_mut_ptr().add(g * head_dim + c * 8), res);
+            c += 1;
+        }
+        g += 1;
+    }
+
+    let mut bad = 0u32;
+    let mut i = 0usize;
+    while i < width {
+        bad += u32::from(!out[i].is_finite());
+        i += 1;
+    }
+    if bad != 0 {
+        return Err(AttnError::Overflow);
+    }
+    Ok(())
+}
+
 /// and value row is loaded once per tile and folded against every query head of every position in
 /// the tile.
 ///
@@ -690,6 +1385,11 @@ enum TileRows<'a> {
         v: &'a [F32],
         stride: usize,
     },
+    F16 {
+        k: &'a [u16],
+        v: &'a [u16],
+        stride: usize,
+    },
     I8 {
         k: &'a [i8],
         v: &'a [i8],
@@ -703,7 +1403,9 @@ impl TileRows<'_> {
     /// The row pitch of both planes.
     fn stride(&self) -> usize {
         match self {
-            Self::F32 { stride, .. } | Self::I8 { stride, .. } => *stride,
+            Self::F32 { stride, .. } | Self::F16 { stride, .. } | Self::I8 { stride, .. } => {
+                *stride
+            }
         }
     }
 
@@ -715,6 +1417,11 @@ impl TileRows<'_> {
             .ok_or(AttnError::Overflow)?;
         match self {
             Self::F32 { k, v, .. } => {
+                if k.len() < required || v.len() < required {
+                    return Err(AttnError::BadGeometry);
+                }
+            }
+            Self::F16 { k, v, .. } => {
                 if k.len() < required || v.len() < required {
                     return Err(AttnError::BadGeometry);
                 }
@@ -802,8 +1509,48 @@ pub fn attn_core_i8_tile(
     )
 }
 
+/// [`attn_core_f32_tile`] over binary16 key/value rows: the F16 carrier's tiled entry.
+///
+/// Each row is `head_dim` half words at `row · stride`; the pack converts each to binary32
+/// exactly, then the tile's arithmetic is [`attn_core_f32_tile`]'s over those words. The carrier
+/// changes the stored width, not the recurrence or the score.
+///
+/// # Errors
+///
+/// As [`attn_core_f32_tile`], plus a non-finite value row that the half plane may hold from a
+/// hand-built test plane (an appended plane refuses one).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "explicit strided geometry and the four tile operands"
+)]
+pub fn attn_core_f16_tile(
+    q: &[F32],
+    k: &[u16],
+    v: &[u16],
+    head_dim: usize,
+    query_heads: usize,
+    stride: usize,
+    pos: &[usize],
+    scale: F32,
+    out: &mut [F32],
+) -> Result<(), AttnError> {
+    attn_core_tile(
+        q,
+        TileRows::F16 { k, v, stride },
+        head_dim,
+        query_heads,
+        pos,
+        scale,
+        out,
+    )
+}
+
 /// Dispatches the tiled core over a row source: the AVX2 body when the host supports it and the
 /// head width is a whole number of vectors, else the scalar twin.
+///
+/// The AVX2 body is compiled with F16C because the F16 row arm converts halves at the pack, so the
+/// dispatch requires it for every row source: every x86-64 part with AVX2 and FMA has F16C, and a
+/// host without it takes the scalar twin instead.
 fn attn_core_tile(
     q: &[F32],
     kv: TileRows<'_>,
@@ -817,9 +1564,12 @@ fn attn_core_tile(
         return Err(AttnError::BadGeometry);
     }
     #[cfg(target_arch = "x86_64")]
-    if head_dim.is_multiple_of(8) && crate::engine::num::fp::prim::cpu_avx2_fma() {
-        // SAFETY: `cpu_avx2_fma` checked AVX2 and FMA support on this processor; the geometry and
-        // the row planes are checked again by the body it calls.
+    if head_dim.is_multiple_of(8)
+        && crate::engine::num::fp::prim::cpu_avx2_fma()
+        && std::arch::is_x86_feature_detected!("f16c")
+    {
+        // SAFETY: the features were checked on this processor; the geometry and the row planes
+        // are checked again by the body it calls.
         return unsafe { attn_core_tile_avx2_inner(q, kv, head_dim, query_heads, pos, scale, out) };
     }
     attn_core_tile_scalar(q, kv, head_dim, query_heads, pos, scale, out)
@@ -1007,6 +1757,18 @@ fn attn_core_tile_scalar(
                         d += 1;
                     }
                 }
+                TileRows::F16 { k, v, .. } => {
+                    // Halves convert to binary32 exactly; the value's finiteness is the F32 arm's.
+                    while d < head_dim {
+                        let vi = f16_to_f32(v[base + d]);
+                        if !vi.is_finite() {
+                            return Err(AttnError::Overflow);
+                        }
+                        kt[d * KV_TILE + t] = f16_to_f32(k[base + d]);
+                        vt[t * head_dim + d] = vi;
+                        d += 1;
+                    }
+                }
                 TileRows::I8 { k, v, .. } => {
                     // Codes are exact in binary32; the per-row scale is checked above.
                     while d < head_dim {
@@ -1145,6 +1907,111 @@ fn attn_core_tile_scalar(
     Ok(())
 }
 
+/// Whether all eight lanes of `x` are finite: `|x| <= f32::MAX` bit for bit, which is
+/// `is_finite` on each lane and false for a NaN or an infinity. The scalar twin is
+/// [`attn_core_f32_tile_scalar`]'s `is_finite` per element; the tiled equality test compares the
+/// two bodies lane for lane.
+///
+/// # Safety
+///
+/// Requires AVX2.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn finite8(x: std::arch::x86_64::__m256) -> bool {
+    use std::arch::x86_64::{
+        _mm256_and_si256, _mm256_castps_si256, _mm256_cmpgt_epi32, _mm256_movemask_epi8,
+        _mm256_set1_epi32,
+    };
+    let bits = _mm256_and_si256(_mm256_castps_si256(x), _mm256_set1_epi32(0x7fff_ffff));
+    _mm256_movemask_epi8(_mm256_cmpgt_epi32(bits, _mm256_set1_epi32(0x7f7f_ffff))) == 0
+}
+
+/// Copies `src` into `dst`, `false` when any word is not finite. Eight lanes at a time: the
+/// refusal is [`finite8`]'s and the copy is one aligned-agnostic store. The scalar twin is
+/// [`attn_core_f32_tile_scalar`]'s per-element `is_finite` check plus assignment.
+///
+/// # Safety
+///
+/// Requires AVX2; `src` and `dst` have the same length.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn copy_finite(src: &[f32], dst: &mut [f32]) -> bool {
+    use std::arch::x86_64::{_mm256_loadu_ps, _mm256_storeu_ps};
+    debug_assert_eq!(src.len(), dst.len());
+    let n = src.len();
+    let mut i = 0usize;
+    while i + 8 <= n {
+        let v = _mm256_loadu_ps(src.as_ptr().add(i));
+        if !finite8(v) {
+            return false;
+        }
+        _mm256_storeu_ps(dst.as_mut_ptr().add(i), v);
+        i += 8;
+    }
+    while i < n {
+        if !src[i].is_finite() {
+            return false;
+        }
+        dst[i] = src[i];
+        i += 1;
+    }
+    true
+}
+
+/// The transpose of eight consecutive K rows, stored as the eight columns of the transposed tile:
+/// `kt[d0 + j][t0..t0 + 8]` for `j` in `0..8`. The lane order is the identity transpose the
+/// scalar twin's element-wise pack writes; the tiled equality test compares the two.
+///
+/// # Safety
+///
+/// Requires AVX2; `kt` holds `KV_TILE · head_dim` words with `d0 + 8 <= head_dim` and
+/// `t0 + 8 <= KV_TILE`.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn transpose8_store(
+    kt: &mut [f32],
+    t0: usize,
+    d0: usize,
+    r: [std::arch::x86_64::__m256; 8],
+) {
+    use std::arch::x86_64::{
+        _mm256_permute2f128_ps, _mm256_shuffle_ps, _mm256_storeu_ps, _mm256_unpackhi_ps,
+        _mm256_unpacklo_ps,
+    };
+    let a0 = _mm256_unpacklo_ps(r[0], r[1]);
+    let a1 = _mm256_unpackhi_ps(r[0], r[1]);
+    let a2 = _mm256_unpacklo_ps(r[2], r[3]);
+    let a3 = _mm256_unpackhi_ps(r[2], r[3]);
+    let a4 = _mm256_unpacklo_ps(r[4], r[5]);
+    let a5 = _mm256_unpackhi_ps(r[4], r[5]);
+    let a6 = _mm256_unpacklo_ps(r[6], r[7]);
+    let a7 = _mm256_unpackhi_ps(r[6], r[7]);
+    let b0 = _mm256_shuffle_ps::<0x44>(a0, a2);
+    let b1 = _mm256_shuffle_ps::<0xee>(a0, a2);
+    let b2 = _mm256_shuffle_ps::<0x44>(a1, a3);
+    let b3 = _mm256_shuffle_ps::<0xee>(a1, a3);
+    let b4 = _mm256_shuffle_ps::<0x44>(a4, a6);
+    let b5 = _mm256_shuffle_ps::<0xee>(a4, a6);
+    let b6 = _mm256_shuffle_ps::<0x44>(a5, a7);
+    let b7 = _mm256_shuffle_ps::<0xee>(a5, a7);
+    let c = [
+        _mm256_permute2f128_ps::<0x20>(b0, b4),
+        _mm256_permute2f128_ps::<0x20>(b1, b5),
+        _mm256_permute2f128_ps::<0x20>(b2, b6),
+        _mm256_permute2f128_ps::<0x20>(b3, b7),
+        _mm256_permute2f128_ps::<0x31>(b0, b4),
+        _mm256_permute2f128_ps::<0x31>(b1, b5),
+        _mm256_permute2f128_ps::<0x31>(b2, b6),
+        _mm256_permute2f128_ps::<0x31>(b3, b7),
+    ];
+    let base = kt.as_mut_ptr();
+    let mut j = 0usize;
+    while j < 8 {
+        _mm256_storeu_ps(base.add((d0 + j) * KV_TILE + t0), c[j]);
+        j += 1;
+    }
+}
+
 /// `C[RM][RN·8] += A[RM][K] · B[K][RN·8]` for one register tile: llama.cpp's `simd_gemm_ukernel`
 /// (`ggml/src/ggml-cpu/simd-gemm.h`) with `GEMM_RM`/`GEMM_RN` as const parameters.
 ///
@@ -1158,7 +2025,7 @@ fn attn_core_tile_scalar(
     clippy::many_single_char_names,
     reason = "the microkernel's register-tile indices are RM, RN, K, N, i, r and kk"
 )]
-unsafe fn gemm_ukernel<const RM: usize, const RN: usize>(
+unsafe fn gemm_ukernel<const RM: usize, const RN: usize, const INIT: bool>(
     c: *mut f32,
     a: *const f32,
     b: *const f32,
@@ -1166,14 +2033,16 @@ unsafe fn gemm_ukernel<const RM: usize, const RN: usize>(
     n: usize,
 ) {
     let mut acc = [[_mm256_setzero_ps(); RN]; RM];
-    let mut i = 0usize;
-    while i < RM {
-        let mut r = 0usize;
-        while r < RN {
-            acc[i][r] = _mm256_loadu_ps(c.add(i * n + r * 8));
-            r += 1;
+    if !INIT {
+        let mut i = 0usize;
+        while i < RM {
+            let mut r = 0usize;
+            while r < RN {
+                acc[i][r] = _mm256_loadu_ps(c.add(i * n + r * 8));
+                r += 1;
+            }
+            i += 1;
         }
-        i += 1;
     }
     let mut kk = 0usize;
     while kk < k {
@@ -1220,7 +2089,14 @@ unsafe fn gemm_ukernel<const RM: usize, const RN: usize>(
     clippy::many_single_char_names,
     reason = "the microkernel's register-tile indices are M, N, K, i, r and kk"
 )]
-unsafe fn gemm_tile(c: &mut [f32], a: &[f32], b: &[f32], m: usize, k: usize, n: usize) {
+unsafe fn gemm_tile<const INIT: bool>(
+    c: &mut [f32],
+    a: &[f32],
+    b: &[f32],
+    m: usize,
+    k: usize,
+    n: usize,
+) {
     let cp = c.as_mut_ptr();
     let ap = a.as_ptr();
     let bp = b.as_ptr();
@@ -1228,17 +2104,21 @@ unsafe fn gemm_tile(c: &mut [f32], a: &[f32], b: &[f32], m: usize, k: usize, n: 
     while ii + 6 <= m {
         let mut jj = 0usize;
         while jj + 16 <= n {
-            gemm_ukernel::<6, 2>(cp.add(ii * n + jj), ap.add(ii * k), bp.add(jj), k, n);
+            gemm_ukernel::<6, 2, INIT>(cp.add(ii * n + jj), ap.add(ii * k), bp.add(jj), k, n);
             jj += 16;
         }
         while jj + 8 <= n {
-            gemm_ukernel::<6, 1>(cp.add(ii * n + jj), ap.add(ii * k), bp.add(jj), k, n);
+            gemm_ukernel::<6, 1, INIT>(cp.add(ii * n + jj), ap.add(ii * k), bp.add(jj), k, n);
             jj += 8;
         }
         while jj < n {
             let mut i = 0usize;
             while i < 6 {
-                let mut acc = *cp.add((ii + i) * n + jj);
+                let mut acc = if INIT {
+                    0.0
+                } else {
+                    *cp.add((ii + i) * n + jj)
+                };
                 let mut kk = 0usize;
                 while kk < k {
                     acc = (*bp.add(kk * n + jj)).mul_add(*ap.add((ii + i) * k + kk), acc);
@@ -1254,15 +2134,15 @@ unsafe fn gemm_tile(c: &mut [f32], a: &[f32], b: &[f32], m: usize, k: usize, n: 
     while ii < m {
         let mut jj = 0usize;
         while jj + 16 <= n {
-            gemm_ukernel::<1, 2>(cp.add(ii * n + jj), ap.add(ii * k), bp.add(jj), k, n);
+            gemm_ukernel::<1, 2, INIT>(cp.add(ii * n + jj), ap.add(ii * k), bp.add(jj), k, n);
             jj += 16;
         }
         while jj + 8 <= n {
-            gemm_ukernel::<1, 1>(cp.add(ii * n + jj), ap.add(ii * k), bp.add(jj), k, n);
+            gemm_ukernel::<1, 1, INIT>(cp.add(ii * n + jj), ap.add(ii * k), bp.add(jj), k, n);
             jj += 8;
         }
         while jj < n {
-            let mut acc = *cp.add(ii * n + jj);
+            let mut acc = if INIT { 0.0 } else { *cp.add(ii * n + jj) };
             let mut kk = 0usize;
             while kk < k {
                 acc = (*bp.add(kk * n + jj)).mul_add(*ap.add(ii * k + kk), acc);
@@ -1284,16 +2164,18 @@ unsafe fn gemm_tile(c: &mut [f32], a: &[f32], b: &[f32], m: usize, k: usize, n: 
 ///
 /// # Safety
 ///
-/// Requires AVX2 and FMA; `q`, `k` and `v` hold the geometry the body checks.
+/// Requires AVX2, FMA and F16C; `q`, `k` and `v` hold the geometry the body checks.
 #[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx2,fma")]
+#[target_feature(enable = "avx2,fma,f16c")]
 #[allow(
     clippy::too_many_arguments,
     clippy::needless_range_loop,
     clippy::similar_names,
     clippy::many_single_char_names,
     clippy::too_many_lines,
-    reason = "mathematical recurrence symbols, explicit strided geometry, and the pass structure"
+    clippy::cast_ptr_alignment,
+    reason = "mathematical recurrence symbols, explicit strided geometry, the pass structure, and \
+              `_mm_loadu_si128` on the 2-byte-aligned half plane"
 )]
 unsafe fn attn_core_tile_avx2_inner(
     q: &[F32],
@@ -1357,42 +2239,160 @@ unsafe fn attn_core_tile_avx2_inner(
                 t += 1;
             }
         }
+        // K is packed transposed (`kt[d · KV_TILE + t]`) because the score GEMM's B row is a
+        // column of K. Eight consecutive rows go through one 8×8 transpose, so the pack's store
+        // side is eight contiguous 8-lane runs instead of one scalar store per element; V is
+        // row-major and its finiteness is refused eight lanes at a time.
         let mut t = 0usize;
-        while t < kv_tile {
-            let base = (at0 + t) * stride;
-            let mut d = 0usize;
-            match kv {
-                TileRows::F32 { k, v, .. } => {
-                    let k = native(k);
-                    let v = native(v);
+        match kv {
+            TileRows::F32 { k, v, .. } => {
+                let k = native(k);
+                let v = native(v);
+                while t + 8 <= kv_tile {
+                    let mut d = 0usize;
                     while d < head_dim {
-                        let vi = v[base + d];
-                        if !vi.is_finite() {
+                        let mut rows = [_mm256_setzero_ps(); 8];
+                        let mut r = 0usize;
+                        while r < 8 {
+                            rows[r] = _mm256_loadu_ps(k.as_ptr().add((at0 + t + r) * stride + d));
+                            r += 1;
+                        }
+                        transpose8_store(&mut kt, t, d, rows);
+                        d += 8;
+                    }
+                    let mut r = 0usize;
+                    while r < 8 {
+                        let base = (at0 + t + r) * stride;
+                        if !copy_finite(
+                            &v[base..base + head_dim],
+                            &mut vt[(t + r) * head_dim..(t + r + 1) * head_dim],
+                        ) {
                             return Err(AttnError::Overflow);
                         }
+                        r += 1;
+                    }
+                    t += 8;
+                }
+                while t < kv_tile {
+                    let base = (at0 + t) * stride;
+                    if !copy_finite(
+                        &v[base..base + head_dim],
+                        &mut vt[t * head_dim..(t + 1) * head_dim],
+                    ) {
+                        return Err(AttnError::Overflow);
+                    }
+                    let mut d = 0usize;
+                    while d < head_dim {
                         kt[d * KV_TILE + t] = k[base + d];
-                        vt[t * head_dim + d] = vi;
                         d += 1;
                     }
+                    t += 1;
                 }
-                TileRows::I8 { k, v, .. } => {
+            }
+            TileRows::F16 { k, v, .. } => {
+                while t + 8 <= kv_tile {
+                    let mut d = 0usize;
+                    while d < head_dim {
+                        let mut rows = [_mm256_setzero_ps(); 8];
+                        let mut r = 0usize;
+                        while r < 8 {
+                            let src = k.as_ptr().add((at0 + t + r) * stride + d).cast::<__m128i>();
+                            rows[r] = _mm256_cvtph_ps(_mm_loadu_si128(src));
+                            r += 1;
+                        }
+                        transpose8_store(&mut kt, t, d, rows);
+                        d += 8;
+                    }
+                    let mut r = 0usize;
+                    while r < 8 {
+                        let base = (at0 + t + r) * stride;
+                        let mut d = 0usize;
+                        while d < head_dim {
+                            let src = v.as_ptr().add(base + d).cast::<__m128i>();
+                            let vv = _mm256_cvtph_ps(_mm_loadu_si128(src));
+                            if !finite8(vv) {
+                                return Err(AttnError::Overflow);
+                            }
+                            _mm256_storeu_ps(vt.as_mut_ptr().add((t + r) * head_dim + d), vv);
+                            d += 8;
+                        }
+                        r += 1;
+                    }
+                    t += 8;
+                }
+                while t < kv_tile {
+                    let base = (at0 + t) * stride;
+                    let mut d = 0usize;
+                    while d < head_dim {
+                        let vf = f16_to_f32(v[base + d]);
+                        if !vf.is_finite() {
+                            return Err(AttnError::Overflow);
+                        }
+                        kt[d * KV_TILE + t] = nat(f16_to_f32(k[base + d]));
+                        vt[t * head_dim + d] = nat(vf);
+                        d += 1;
+                    }
+                    t += 1;
+                }
+            }
+            TileRows::I8 { k, v, .. } => {
+                // Codes are exact in binary32, so the pack is one sign-extend and one convert
+                // per eight lanes; the per-row scales are applied to the tile's scores and
+                // weights, not here. This is the F16 arm's transpose with a different load.
+                while t + 8 <= kv_tile {
+                    let mut d = 0usize;
+                    while d < head_dim {
+                        let mut rows = [_mm256_setzero_ps(); 8];
+                        let mut r = 0usize;
+                        while r < 8 {
+                            let src = _mm_loadl_epi64(
+                                k.as_ptr().add((at0 + t + r) * stride + d).cast::<__m128i>(),
+                            );
+                            rows[r] = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(src));
+                            r += 1;
+                        }
+                        transpose8_store(&mut kt, t, d, rows);
+                        d += 8;
+                    }
+                    let mut r = 0usize;
+                    while r < 8 {
+                        let base = (at0 + t + r) * stride;
+                        let mut d = 0usize;
+                        while d < head_dim {
+                            let src = _mm_loadl_epi64(v.as_ptr().add(base + d).cast::<__m128i>());
+                            let vv = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(src));
+                            _mm256_storeu_ps(vt.as_mut_ptr().add((t + r) * head_dim + d), vv);
+                            d += 8;
+                        }
+                        r += 1;
+                    }
+                    t += 8;
+                }
+                while t < kv_tile {
+                    let base = (at0 + t) * stride;
+                    let mut d = 0usize;
                     while d < head_dim {
                         kt[d * KV_TILE + t] = f32::from(k[base + d]);
                         vt[t * head_dim + d] = f32::from(v[base + d]);
                         d += 1;
                     }
+                    t += 1;
                 }
             }
-            t += 1;
         }
-        while t < KV_TILE {
+        if t < KV_TILE {
+            // Only the last tile's padded key columns are written here; a full tile leaves the
+            // previous tile's finite words in place, which the score of a padded column (zeroed
+            // before it is read) never observes.
             let mut d = 0usize;
             while d < head_dim {
-                kt[d * KV_TILE + t] = 0.0;
-                vt[t * head_dim + d] = 0.0;
+                kt[d * KV_TILE + t..d * KV_TILE + KV_TILE].fill(0.0);
                 d += 1;
             }
-            t += 1;
+            while t < KV_TILE {
+                vt[t * head_dim..(t + 1) * head_dim].fill(0.0);
+                t += 1;
+            }
         }
 
         let mut lo = 0usize;
@@ -1400,9 +2400,9 @@ unsafe fn attn_core_tile_avx2_inner(
             lo += 1;
         }
         let active = rows - lo;
-        // Scores: `p = q · kt`, then scale and the per-row causal maximum, in the twin's order.
-        p[lo * KV_TILE..rows * KV_TILE].fill(0.0);
-        gemm_tile(
+        // Scores: `p = q · kt` over the row-major K tile, then scale and the per-row causal
+        // maximum, in the twin's order.
+        gemm_tile::<true>(
             &mut p[lo * KV_TILE..rows * KV_TILE],
             &q[lo * head_dim..rows * head_dim],
             &kt,
@@ -1415,8 +2415,42 @@ unsafe fn attn_core_tile_avx2_inner(
             let cut = pos[r / query_heads];
             let end = kv_tile.min(cut + 1 - at0);
             let pbase = r * KV_TILE;
-            let mut tmax = f32::NEG_INFINITY;
+            let pptr = p.as_mut_ptr().add(pbase);
+            let mut vmax = _mm256_set1_ps(f32::NEG_INFINITY);
             let mut t = 0usize;
+            if scaled_values {
+                while t + 8 <= end {
+                    let vv = _mm256_loadu_ps(pptr.add(t));
+                    let s = _mm256_mul_ps(vv, _mm256_loadu_ps(kscale.as_ptr().add(t)));
+                    if !finite8(s) {
+                        return Err(AttnError::Overflow);
+                    }
+                    _mm256_storeu_ps(pptr.add(t), s);
+                    vmax = _mm256_max_ps(vmax, s);
+                    t += 8;
+                }
+            } else {
+                let vscale = _mm256_set1_ps(scale);
+                while t + 8 <= end {
+                    let vv = _mm256_loadu_ps(pptr.add(t));
+                    let s = _mm256_mul_ps(vv, vscale);
+                    if !finite8(s) {
+                        return Err(AttnError::Overflow);
+                    }
+                    _mm256_storeu_ps(pptr.add(t), s);
+                    vmax = _mm256_max_ps(vmax, s);
+                    t += 8;
+                }
+            }
+            // The row's maximum over the vector body and the scalar tail. Only finite scores are
+            // maxed, so lane order does not change the value (a `+0.0`/`-0.0` tie reaches `exp`
+            // as the same argument).
+            let hi = _mm256_extractf128_ps(vmax, 1);
+            let lo = _mm256_castps256_ps128(vmax);
+            let m4 = _mm_max_ps(lo, hi);
+            let m2 = _mm_max_ps(m4, _mm_movehl_ps(m4, m4));
+            let m1 = _mm_max_ss(m2, _mm_shuffle_ps(m2, m2, 0x55));
+            let mut tmax = _mm_cvtss_f32(m1);
             while t < end {
                 let score = if scaled_values {
                     p[pbase + t] * kscale[t]
@@ -1502,7 +2536,7 @@ unsafe fn attn_core_tile_avx2_inner(
             r += 1;
         }
         // Values: `acc += p · vt`, one accumulator read and write per tile.
-        gemm_tile(
+        gemm_tile::<false>(
             &mut acc[lo * head_dim..rows * head_dim],
             &p[lo * KV_TILE..rows * KV_TILE],
             &vt,
@@ -1587,3 +2621,6 @@ pub fn attn_core_f32_scalar(
 #[cfg(test)]
 #[path = "f32_core/tests.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+mod f16_tests;

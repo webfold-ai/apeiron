@@ -2,9 +2,9 @@
 Serving-path refinement of the extracted single-token attention head
 (map `serve3-map.md` stage 6).
 
-The Rust body is `src/engine/attn.rs` (`KvState::attn_head` 1053-1263); the extracted kernel
-is `attn.KvState.attn_head` in `proof/ApeironWord.lean:10542`, reached through the public
-wrapper `apeiron_word.word_attn_head` (`ApeironWord.lean:102923`).
+The Rust body is `src/engine/attn.rs` (`KvState::attn_head` 1652-1922); the extracted kernel
+is `attn.KvState.attn_head` in `proof/ApeironWord.lean:9846`, reached through the public
+wrapper `apeiron_word.word_attn_head` (`ApeironWord.lean:121821`).
 
 The plain-mathematical reference, per query head `q_head` at position `pos`, over the causal
 prefix `0..=pos` (positions past `pos` are never read):
@@ -163,7 +163,7 @@ example (h : carrierQ32 attnOneState) :
 `word_attn_head_ok`'s domain), re-exported from `Numeric.Attn.SoftmaxPerturb`. -/
 theorem word_attn_head_ok_domain_witness :
     attn_domain_v2 attnOneState 0#usize 0#usize 0#usize attnZeroRow attnZeroRow
-      attnOnePlanes attnOnePlanes attnOnePlane attnOnePlane :=
+      attnOnePlanes attnOnePlanes attnOnePlaneWords attnOnePlaneWords :=
   attn_domain_v2_witness
 
 end

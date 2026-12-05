@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_fold_eigh.rs` — the Q32.32 symmetric eigendecomposition and the exact
 //! rank-`rank` corrector in the `Hl` metric (the `round_f16=False` path of `lowrank_corrector`).
 //!
@@ -283,7 +284,7 @@ fn ref_eigh(a: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
     let mut m = vec![0.0f64; n * n];
     for i in 0..n {
         for j in 0..n {
-            m[i * n + j] = f64::midpoint(a[i * n + j], a[j * n + i]);
+            m[i * n + j] = a[i * n + j].midpoint(a[j * n + i]);
         }
     }
     let mut v = vec![0.0f64; n * n];
@@ -324,7 +325,7 @@ fn ref_corrector(dw: &[f64], hl: &[f64], o: usize, n: usize, rank: usize) -> (Ve
     let mut m = matmul(&w1, &transpose(dw, o, n), o, n, o);
     for i in 0..o {
         for j in 0..i {
-            let avg = f64::midpoint(m[i * o + j], m[j * o + i]);
+            let avg = m[i * o + j].midpoint(m[j * o + i]);
             m[i * o + j] = avg;
             m[j * o + i] = avg;
         }

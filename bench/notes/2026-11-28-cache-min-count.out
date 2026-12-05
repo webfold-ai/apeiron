@@ -1,0 +1,30 @@
+===KN only
+kn order 3: 199708093 tokens, [31060, 11569684, 63892717] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 14.4s
+score pass: 1.5s, 1.6215 b/B
+score: 4.6M tokens, 20.0 MB, coverage 0.236, candidates/token 6.0
+  fitted gate   1.6215
+===K1
+kn order 3: 199708093 tokens, [31060, 11569684, 63892717] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 14.5s
+score pass: 55.3s, 1.5731 b/B
+score: 4.6M tokens, 20.0 MB, coverage 0.624, candidates/token 246.2
+  fitted gate   1.5731
+===K2
+kn order 3: 199708093 tokens, [31060, 11569684, 63892717] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 14.5s
+score pass: 35.3s, 1.5882 b/B
+score: 4.6M tokens, 20.0 MB, coverage 0.520, candidates/token 107.4
+  fitted gate   1.5882
+===K3
+kn order 3: 199708093 tokens, [31060, 11569684, 63892717] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 14.3s
+score pass: 29.7s, 1.5955 b/B
+score: 4.6M tokens, 20.0 MB, coverage 0.467, candidates/token 72.4
+  fitted gate   1.5955
+===K4
+kn order 3: 199708093 tokens, [31060, 11569684, 63892717] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 14.4s
+score pass: 27.0s, 1.6004 b/B
+score: 4.6M tokens, 20.0 MB, coverage 0.433, candidates/token 57.0
+  fitted gate   1.6004
+===K8
+kn order 3: 199708093 tokens, [31060, 11569684, 63892717] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 14.4s
+score pass: 21.9s, 1.6097 b/B
+score: 4.6M tokens, 20.0 MB, coverage 0.365, candidates/token 34.8
+  fitted gate   1.6097

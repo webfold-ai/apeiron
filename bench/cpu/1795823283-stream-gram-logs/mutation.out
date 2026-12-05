@@ -1,0 +1,211 @@
+MUTATION: skk lane flipped to checked_sub
+212:        let skk = self.skk.checked_sub(kk)?;
+807:            let skk = self.skk.checked_sub(kk)?;
+--- red run ---
+agent-guard: available=30118MiB cap=16384MiB jobs=8
+   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+warning: unused import: `INV_LIMBS`
+ --> src/learn/nanoquant/step.rs:4:72
+  |
+4 | use super::{normalized_plane, rank1, x_update, NqConfig, NqError, Rng, INV_LIMBS};
+  |                                                                        ^^^^^^^^^
+
+warning: struct `Inline` is never constructed
+   --> src/engine/chart/pool.rs:830:19
+    |
+830 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inline` is never used
+   --> src/engine/chart/pool.rs:833:15
+    |
+833 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron` (lib) generated 8 warnings (run `cargo fix --lib -p apeiron` to apply 4 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.18s
+     Running tests/stream_gram.rs (target/debug/deps/stream_gram-5778c262095a0774)
+
+running 12 tests
+test a_negative_determinant_is_normalised ... ok
+test a_refused_push_leaves_the_state_unchanged ... FAILED
+test a_value_outside_the_sufficient_domain_can_still_read ... FAILED
+test predict_numerator_refuses_overflow ... ok
+test push_and_push_wide_agree_on_the_i64_carrier ... ok
+test singular_designs_refuse ... FAILED
+test the_diagonal_is_the_sum_of_squares ... FAILED
+test the_extreme_i64_products_are_accepted_and_the_read_refuses ... FAILED
+test the_lanes_are_additive_over_a_split ... ok
+test the_read_recovers_an_exact_line ... FAILED
+test the_read_refuses_each_numerator_overflow ... ok
+test the_read_satisfies_both_normal_equations ... ok
+
+failures:
+
+---- a_refused_push_leaves_the_state_unchanged stdout ----
+
+thread 'a_refused_push_leaves_the_state_unchanged' (3651267) panicked at tests/stream_gram.rs:305:9:
+assertion `left == right` failed: k 2, v 0
+  left: Some(())
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_value_outside_the_sufficient_domain_can_still_read stdout ----
+
+thread 'a_value_outside_the_sufficient_domain_can_still_read' (3651268) panicked at tests/stream_gram.rs:217:5:
+assertion `left == right` failed
+  left: GramWeights { a_num: -2147483648, b_num: 9223372036854775808, det: 13835058055282163712 }
+ right: GramWeights { a_num: 2147483648, b_num: 0, det: 4611686018427387904 }
+
+---- singular_designs_refuse stdout ----
+
+thread 'singular_designs_refuse' (3651271) panicked at tests/stream_gram.rs:132:5:
+assertion `left == right` failed: one point has no slope
+  left: Some(GramWeights { a_num: 0, b_num: 162, det: 18 })
+ right: None
+
+---- the_diagonal_is_the_sum_of_squares stdout ----
+
+thread 'the_diagonal_is_the_sum_of_squares' (3651272) panicked at tests/stream_gram.rs:108:5:
+assertion `left == right` failed
+  left: -30
+ right: 30
+
+---- the_extreme_i64_products_are_accepted_and_the_read_refuses stdout ----
+
+thread 'the_extreme_i64_products_are_accepted_and_the_read_refuses' (3651273) panicked at tests/stream_gram.rs:169:5:
+assertion `left == right` failed
+  left: -85070591730234615847396907784232501249
+ right: 85070591730234615847396907784232501249
+
+---- the_read_recovers_an_exact_line stdout ----
+
+thread 'the_read_recovers_an_exact_line' (3651275) panicked at tests/stream_gram.rs:65:5:
+assertion `left == right` failed: the slope is 7
+  left: -952116900
+ right: 952116900
+
+
+failures:
+    a_refused_push_leaves_the_state_unchanged
+    a_value_outside_the_sufficient_domain_can_still_read
+    singular_designs_refuse
+    the_diagonal_is_the_sum_of_squares
+    the_extreme_i64_products_are_accepted_and_the_read_refuses
+    the_read_recovers_an_exact_line
+
+test result: FAILED. 6 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+MUTATION RUN EXITED 101
+error: test failed, to rerun pass `--test stream_gram`
+--- restored sha ---
+f674969e54e4ece216227fd32eebe2b3b70ad7f0365dab6da3f264ef3fe88612  src/stream.rs
+--- green run ---
+agent-guard: available=29981MiB cap=16384MiB jobs=8
+   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+warning: unused import: `INV_LIMBS`
+ --> src/learn/nanoquant/step.rs:4:72
+  |
+4 | use super::{normalized_plane, rank1, x_update, NqConfig, NqError, Rng, INV_LIMBS};
+  |                                                                        ^^^^^^^^^
+
+warning: struct `Inline` is never constructed
+   --> src/engine/chart/pool.rs:830:19
+    |
+830 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inline` is never used
+   --> src/engine/chart/pool.rs:833:15
+    |
+833 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron` (lib) generated 8 warnings (run `cargo fix --lib -p apeiron` to apply 4 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.17s
+     Running tests/stream_gram.rs (target/debug/deps/stream_gram-5778c262095a0774)
+
+running 12 tests
+test a_negative_determinant_is_normalised ... ok
+test a_refused_push_leaves_the_state_unchanged ... ok
+test a_value_outside_the_sufficient_domain_can_still_read ... ok
+test predict_numerator_refuses_overflow ... ok
+test push_and_push_wide_agree_on_the_i64_carrier ... ok
+test singular_designs_refuse ... ok
+test the_diagonal_is_the_sum_of_squares ... ok
+test the_extreme_i64_products_are_accepted_and_the_read_refuses ... ok
+test the_lanes_are_additive_over_a_split ... ok
+test the_read_recovers_an_exact_line ... ok
+test the_read_refuses_each_numerator_overflow ... ok
+test the_read_satisfies_both_normal_equations ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

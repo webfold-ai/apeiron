@@ -1,0 +1,19 @@
+[package]
+name = "apeiron-wasm"
+version = "0.0.0"
+publish = false
+edition = "2021"
+rust-version = "1.89"
+license = "Apache-2.0"
+description = "wasm-bindgen ABI over apeiron's own Q32.32 inference engine."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The wasm ABI serves the CPU engine only; the hash-only and GPU components are not in this build.
+apeiron = { path = "..", default-features = false, features = ["engine"] }
+
+# Target-gated so the host workspace build and `cargo test --workspace` never link the wasm glue.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"

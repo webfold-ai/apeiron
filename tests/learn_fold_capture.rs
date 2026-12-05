@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Integration tests for the calibration activation-Gram capture (`src/learn/fold/capture.rs`).
 //!
 //! Grade: `tested`. The positive assertions compare the accumulated Gram against an independent

@@ -208,8 +208,8 @@ impl crate::engine::loader::Engine {
         out.map(Some).map_err(crate::engine::StepError::Nq)
     }
 
-    /// The pooled form of [`EngineLoader::nq_proj`](Self::nq_proj) over `xs`: one `V` dispatch
-    /// and one `U` dispatch for the whole column group, with each column's own reader,
+    /// The pooled form of [`EngineLoader::nq_proj`](Self::nq_proj) over `xs`: one dispatch
+    /// for the whole column group, with each column's own reader,
     /// quantization and accumulation order. Every output column equals the per-column call's.
     ///
     /// Unlike [`Self::nq_proj`], a block reader that refuses is returned, not replaced by the
@@ -252,6 +252,180 @@ impl crate::engine::loader::Engine {
             crate::engine::KernelMode::Ternary => linear.project_ternary_pooled(&refs),
         };
         out.map(Some).map_err(crate::engine::StepError::Nq)
+    }
+
+    /// The fused gate/up `SwiGLU` projection of `xs` through the layer's fitted parts 4 and 5:
+    /// [`NqLinear::project_gate_up_swiglu_pooled`] over the pair, or `Ok(None)` when either linear
+    /// is not fitted or the fused pass refuses. `None` is the separate gate, up and `swiglu_cols`
+    /// path's cue to own the call, so its values and refusal order are unchanged.
+    ///
+    /// # Errors
+    ///
+    /// [`crate::engine::StepError::BadShape`] when a fitted linear's shape is not
+    /// `n_ff × n_embd`, as [`Self::nq_proj_pooled`].
+    ///
+    /// # Complexity
+    ///
+    /// `O(k·(inn·(rank_g + rank_u) + n_ff·(rank_g + rank_u)))` sign terms in one dispatch, as
+    /// [`NqLinear::project_gate_up_swiglu_pooled`].
+    pub(crate) fn nq_ffn_swiglu_pooled(
+        &self,
+        layer: usize,
+        n_ff: usize,
+        n_embd: usize,
+        xs: &[Vec<i64>],
+        mode: crate::engine::KernelMode,
+    ) -> Result<Option<Vec<Vec<i64>>>, crate::engine::StepError> {
+        let (gkey, ukey) = (TensorKey::blk(layer, 4), TensorKey::blk(layer, 5));
+        let (Some(gate), Some(up)) = (self.nq_linear(gkey), self.nq_linear(ukey)) else {
+            return Ok(None);
+        };
+        for (key, linear) in [(gkey, gate), (ukey, up)] {
+            if linear.out() != n_ff || linear.inn() != n_embd {
+                return Err(crate::engine::StepError::BadShape {
+                    tensor: key.to_string(),
+                    dims: vec![
+                        u64::try_from(linear.out()).unwrap_or(u64::MAX),
+                        u64::try_from(linear.inn()).unwrap_or(u64::MAX),
+                    ],
+                    expected: vec![
+                        u64::try_from(n_ff).unwrap_or(u64::MAX),
+                        u64::try_from(n_embd).unwrap_or(u64::MAX),
+                    ],
+                });
+            }
+        }
+        let refs: Vec<&[i64]> = xs.iter().map(Vec::as_slice).collect();
+        Ok(gate.project_gate_up_swiglu_pooled(
+            up,
+            &refs,
+            mode,
+            crate::engine::mixer::carrier_from_env(),
+        ))
+    }
+
+    /// Project `layer`'s `[q, k, v]` linears together when all three are fitted and `k`/`v` share
+    /// `q`'s `V` block (version-4 pack). Runs the shared `V` stage once and all three `U` stages
+    /// in one pool dispatch, returning `Ok(None)` when the layer is not a shared-`V` triple or
+    /// when a non-`Exact` reader overflows (leaving the caller's separate path to run its
+    /// per-linear fallback).
+    ///
+    /// # Errors
+    ///
+    /// [`crate::engine::StepError::BadShape`] on a shape mismatch and
+    /// [`crate::engine::StepError::Nq`] for any non-overflow refusal or `Exact` overflow.
+    #[allow(
+        clippy::many_single_char_names,
+        reason = "`q`, `k`, `v` are the QKV projections, `i` the projection index and `e` the refusal"
+    )]
+    pub(crate) fn nq_qkv_shared(
+        &self,
+        layer: usize,
+        outs: [usize; 3],
+        n_in: usize,
+        x: &[i64],
+        mode: crate::engine::KernelMode,
+    ) -> Result<Option<[Vec<i64>; 3]>, crate::engine::StepError> {
+        let keys = [
+            TensorKey::blk(layer, 0),
+            TensorKey::blk(layer, 1),
+            TensorKey::blk(layer, 2),
+        ];
+        let (Some(q), Some(k), Some(v)) = (
+            self.nq_linear(keys[0]),
+            self.nq_linear(keys[1]),
+            self.nq_linear(keys[2]),
+        ) else {
+            return Ok(None);
+        };
+        let lins = [q, k, v];
+        let mut i = 0usize;
+        while i < 3 {
+            if lins[i].out() != outs[i] || lins[i].inn() != n_in {
+                return Err(crate::engine::StepError::BadShape {
+                    tensor: keys[i].to_string(),
+                    dims: vec![
+                        u64::try_from(lins[i].out()).unwrap_or(u64::MAX),
+                        u64::try_from(lins[i].inn()).unwrap_or(u64::MAX),
+                    ],
+                    expected: vec![
+                        u64::try_from(outs[i]).unwrap_or(u64::MAX),
+                        u64::try_from(n_in).unwrap_or(u64::MAX),
+                    ],
+                });
+            }
+            i += 1;
+        }
+        match NqLinear::project_qkv_shared(q, k, v, x, mode) {
+            Ok(Some(res)) => Ok(Some(res)),
+            Ok(None) => Ok(None),
+            Err(crate::engine::NqError::Overflow)
+                if !matches!(mode, crate::engine::KernelMode::Exact) =>
+            {
+                Ok(None)
+            }
+            Err(e) => Err(crate::engine::StepError::Nq(e)),
+        }
+    }
+
+    /// Fused single-column Q8 FFN (`gate` + `up` + `SwiGLU` + `down`) when all three linears are
+    /// fitted, returning `Ok(None)` when ineligible or refused so the caller's separate path owns
+    /// the fallback and refusal order.
+    pub(crate) fn nq_ffn_single(
+        &self,
+        layer: usize,
+        n_ff: usize,
+        n_embd: usize,
+        x: &[i64],
+        mode: crate::engine::KernelMode,
+    ) -> Result<Option<Vec<i64>>, crate::engine::StepError> {
+        if !matches!(mode, crate::engine::KernelMode::Q8Act) {
+            return Ok(None);
+        }
+        let gkey = TensorKey::blk(layer, 4);
+        let ukey = TensorKey::blk(layer, 5);
+        let dkey = TensorKey::blk(layer, 6);
+        let (Some(gate), Some(up), Some(down)) = (
+            self.nq_linear(gkey),
+            self.nq_linear(ukey),
+            self.nq_linear(dkey),
+        ) else {
+            return Ok(None);
+        };
+        let specs = [
+            (gkey, gate, n_ff, n_embd),
+            (ukey, up, n_ff, n_embd),
+            (dkey, down, n_embd, n_ff),
+        ];
+        let mut i = 0usize;
+        while i < 3 {
+            let (key, lin, eo, ei) = specs[i];
+            if lin.out() != eo || lin.inn() != ei {
+                return Err(crate::engine::StepError::BadShape {
+                    tensor: key.to_string(),
+                    dims: vec![
+                        u64::try_from(lin.out()).unwrap_or(u64::MAX),
+                        u64::try_from(lin.inn()).unwrap_or(u64::MAX),
+                    ],
+                    expected: vec![
+                        u64::try_from(eo).unwrap_or(u64::MAX),
+                        u64::try_from(ei).unwrap_or(u64::MAX),
+                    ],
+                });
+            }
+            i += 1;
+        }
+        match NqLinear::project_ffn_q8_fused(
+            gate,
+            up,
+            down,
+            x,
+            crate::engine::mixer::carrier_from_env(),
+        ) {
+            Ok(Some(y)) => Ok(Some(y)),
+            Ok(None) | Err(crate::engine::NqError::Overflow) => Ok(None),
+            Err(e) => Err(crate::engine::StepError::Nq(e)),
+        }
     }
 
     /// The fitted linears' stored bytes and the dense weights they carry: the two terms of the

@@ -1,0 +1,11 @@
+block-shuffled: 17428 blocks of 64 B, seed 7
+file /tmp/opencode/tinyshakespeare.txt: 1115394 B, V 65, fit 903469, calib 100385, test 111540, max order 5
+discounts: {2: 0.4858, 3: 0.6227, 4: 0.654, 5: 0.6849}
+frozen tables: {2: 2244, 3: 18499, 4: 71969, 5: 175746}
+
+  order    frozen   stream     gain
+  5        2.3569   2.3504  -0.0065
+
+tables after test: {2: 2291, 3: 19226, 4: 75593, 5: 186389}
+sparse entries 2..5: 283499 (~8.65 MiB at 32 B/entry)
+wall: build+score frozen 0.52 s, stream 0.91 s, total 14.21 s

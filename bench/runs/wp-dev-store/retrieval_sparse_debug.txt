@@ -1,0 +1,150 @@
+retrieval: 63319 docs, rare-cue postings, 0.0 MB, 32899 content tokens, 63319 story starts
+vocab 33024, fit 48.4M tokens, val 11.9M tokens, experts 4 (["base", "doc", "decay 64", "decay 512"]), alpha 0.5
+pruned fit: first walk 1.2s
+pruned fit: 467002 contexts at cut 12, 22809549 observations, mean 48.8
+pruned fit: filters 0.2s
+pruned fit: second walk done in 5.2s
+kn tables: [541936, 59349544, 230140360, 103290496] bytes, [(24957, 9714), (3541221, 24135), (16705283, 10428), (9469025, 1965)] live/head pairs
+kn order 4: 48418277 tokens, [24957, 3541221, 16705283, 9469025] entries, discounts [Some([0.663, 1.056, 1.405]), Some([0.772, 1.089, 1.337]), Some([0.754, 1.092, 1.367])], local 0, 6.7s
+tune: 1485007 tokens (1/4 stride), uniform 1.8960, em 1.6125 b/B, w [0.9374, 0.0182, 0.0238, 0.0207]
+  position bucket 0: w [0.9374, 0.0182, 0.0238, 0.0207]
+score: 5937490 tokens, 23.8 MB
+  kn base     1.6457
+  convex mix  1.6143
+  base sole -1.6457, coverage 1.000
+  doc sole -2.8880, coverage 0.530
+  decay 64 sole -2.6713, coverage 0.530
+  decay 512 sole -2.8217, coverage 0.530
+  doc-covered 3144408 tokens: base 5.2136, mix 4.8937
+  novel 2793082 tokens: base 8.1791, mix 8.2713
+surprise >=  1.0 b/t:  91.11% tokens,  99.44% of bits
+surprise >=  2.0 b/t:  83.18% tokens,  97.56% of bits
+surprise >=  4.0 b/t:  62.35% tokens,  87.99% of bits
+surprise >=  8.0 b/t:  32.79% tokens,  61.29% of bits
+surprise >= 16.0 b/t:   4.75% tokens,  13.67% of bits
+layers (read stopped at each depth; base and mix):
+  cap 0: base 2.7909, mix 2.6857 (+1.0714, +66.4%)
+  cap 1: base 1.7815, mix 1.7628 (+0.1485, +9.2%)
+  cap 2: base 1.6484, mix 1.6226 (+0.0083, +0.5%)
+  cap 3: base 1.6457, mix 1.6143 (+0.0000, +0.0%)
+retrieval 0:
+  0: User: [WP] A diary entry of a day in the life of a domestic pet.  Assistant: Based on my dog Joy:  Dear diary,  Today I slept. I slept and slept, and then I got up to pee and then I went back to sleep. Then my s
+  1: User: [ OT ] Sunday Free Write: Heart of Darkness Edition  Assistant: Hello again everyone! I'm writing a story based on a prompt from here, and I'd like it if you could take the time to read it.  I just finished a twentieth chapter, though I feel it's a
+  2: User: [WP] Write about you writing the writing prompt response you're writing right now  Assistant: I wrote about me writing a story in which I wrote about me writing a story in which I wrote about me writing a story in which I wrote about me writing a story in which I wrote about me writing a
+  3: User: [WP] There is no prompt. Just write a story you've always been thinking about or one you've been thinking about sharing. Anything goes.  Assistant: This is my first post here, and the first story I’ve actually finished in a long time! I hope you all enjoy: )  …
+  4: User: [ OT ] Sunday Free Write: A Deal With Mephistopheles Edition  Assistant: Hello again everyone! I'm writing a story based on a prompt from here, and I'd like it if you could take the time to read it.  I just finished a seventeenth chapter. It
+retrieval 1:
+  0: User: [ FF ] Under 300 words, make a good story with a Shyamalan Twist.  Assistant: " So, you and your new frienddon't get along very well?"   "Not really, no."   "Why do you keep talking to them, then?"   "They talk
+  1: User: [EU] Blue's Clues, by M. Night Shyamalan  Assistant: Steve talks towards the audience "Welcome. You must be here for lunch, follow me this way!" Steve walks towards the kitchen, a distance in his eyes. As he enters the kitchen it becomes apparent...
+  2: User: Write a story with a twist ending worthy of M. Night Shyamalan [WP]  Assistant: I got in my bedroom. Tired would be an understatement.  My daughter had just been walking home from school, when the fucker ran her right over anddidn't even stop.Did
+  3: User: [WP] M. Night Shyamalan pitches his new idea for a movie.  Assistant: There has not been a Natural Disaster for nearly 3 months. On January 1st 2020 major cataclysmic events had began to occur simultaneously throughout the world.
+  4: User: [WP] Create the biggest, most unpredictable plot twist you could make in a story.  Assistant: M. Night Shyamalan chews, swallows, then fork aimed across at Brad Pitt sitting opposite goes, "So, what do you think? What a twist, right!
+retrieval 2:
+  0: User: [WP] A woman stands outside a hospital, drenched from rain, laughing uncontrollably.  Assistant: The laughterwon't stop. The raindoesn't matter, the hospital certainlydoesn't matter. Slowly I regain my composure, with small fits of
+  1: User: [WP] Soul mates are real. The problem is, they all exist in another universe, not on Earth. So much anger in the world is due to this missing part of our lives. Today this is all about to change, but it's not what we imagined.  Assistant: The woman
+  2: User: [WP] You are lost in the woods on a moonless night. Alone. Unarmed. When, from all around you, laughter commences.  Assistant: I ran between the skeletons of trees, and the dead leaves below my feet crunched with every step. I paused for
+  3: User: [WP] You are lost in the woods on a moonless night. Alone. Unarmed. When, from all around you, laughter commences.  Assistant: Rising through the shadows of the night, high pitched children's laughter. All around, from the trees, the
+  4: User: [WP] Build a narrative over something I just saw in a coffee shop  Assistant: The last few nights had been rough. After the car crash I could not face anything familiar. How was I supposed to go home to an empty house, once filled with the happiness and laughter of my wife and
+retrieval 3:
+  0: User: [WP] It's July 4th of the first year that the United States of America no longer exists.  Assistant: Wow, July fourth already? I remember what the last one was like, a shallow, vapid display of jingoism like it always was.  I always let it
+  1: User: [IP] New Day  Assistant: One thousand, one hundred and sixty two days. I have been living in complete isolation, cut off from the rest of humanity, for a little over three years. There are thirty seven other living souls on board this ship and yet I am completely alone.  
+  2: User: [WP] The zombie apocalypse breaks out. You remain safe in isolation for 30+ years. Someone finds you and informs you the zombie apocalypse ended 20 years ago.  Assistant: Well, I'm a bit late to the party but here
+  3: User: [ FF ] Loneliness - 250 words max  Assistant: Day in day out I spent my time around people; however I always felt lonely. Nothing could shake the miserable feeling of isolation, being one amongst the many: how on earth was this possible?  Living in
+  4: User: [WP] The light flickered, and my hope with it.  Assistant: In the isolation of space everything seems so small. The light is exquisite, and I see particles float by all golden like the leaves in autumn. Its just so small. I think of how I got here and even
+retrieval 4:
+  0: User: [WP] You are an office cleaning person. You've never met the person you clean for. You see how their their office/desk reflects big changes in their life.  Assistant: That's odd, I thought to myself. There's usually a pack of cigarettes here. A pack a day
+  1: User: [WP] You sold your soul to the Devil some years ago. Today he gives it back and says, "I need a favor. "  Assistant: It was odd that the doorbell rang before 9 am but when I saw who was standing there, it was a little less surprising.
+  2: User: [WP] You've been a writer for the last ten years. All of your stories are now starting to come true, in order.  Assistant: Deja vu. That odd sense that you've experienced something, butcan't put your finger on where or when. The beautiful woman at the other table
+  3: User: [WP] You have always had this odd ability. If you shook someone's hand, you would see the next 24 hours of their life. Due to this power, you thought you had seen it all, nothing in someone's future could surprise you. That is, until you locked hands with
+  4: User: [WP] The tooth fairy has collected billions of teeth in her time. But there is nothing she wants more than the set she can never have, the teeth that will never fall out no matter how long she waits: the fangs of a vampire.  Assistant: It was not a
+retrieval 5:
+  0: User: [WP] In the near future, wars are obsolete. In their place, Esports. Describe one of these tournaments and what it's about.  Assistant: The dice spun out of my hand and rattled to the table. A six, an four, and a one
+  1: User: Describe the colors of the rainbow to someone who has been blind since birth.  Assistant: " Tim," called Mom, " go find your sister, will you? It's time for her lessons."  The little boy obediently got up from his drawing and shuffled off in search of
+  2: User: [WP] [EU] The year is 2100, and you are one of the last graduates of Hogwarts before it shuts down after centuries of teaching. Magic has become obsolete with the exponential rise of muggle technology.  Assistant: The magical world
+  3: User: [WP] Write a story from the perspective of anyone, in a world where superheros are slowly becoming obsolete as the army is slowly becoming advanced enough to deal with any threats.  Assistant: " Well, it's not always easy."  *Thwack*  "Idon't know, you
+  4: User: [WP] The music festival that made Woodstock look like a boring weekend in comparison has just ended. Describe your experience there.  Assistant: Holy Fucking shit! My heart is going all Usain Bolt on me, my dick is so hard you can call it a 2x4,
+retrieval 6:
+  0: User: [WP] Elon Musk is actually a stranded alien who needs humanity to develop interstellar travel to get home  Assistant: After eons, the virus in Musk was finally beginning to believe he might make it back home. When the rock he was on crashed into this planet,
+  1: User: [WP] Elon Musk is actually a stranded alien who needs humanity to develop interstellar travel to get home  Assistant: I started suspecting something was off after the third session I had with Elon. Damn, it was getting ridiculous. He tried to cover it all up by
+  2: User: [WP] Elon Musk is actually a stranded alien who needs humanity to develop interstellar travel to get home  Assistant: I was stranded here in Roswell. I am trying to help humanity, help myself. But they’re too stupid. All they need to do, is take
+  3: User: [WP] It was only after they invaded that the aliens realized, to their horror, that humans had superior technology in all things, except inter-planetary spaceflight.  Assistant: " When we first visited the planet, we saw how silent it was. The inhabitants communicated through
+  4: User: [WP] Elon Musk is actually a stranded alien who needs humanity to develop interstellar travel to get home  Assistant: As every pair of eyes in the entirety of White Center High School's gymnasium turned to face Jacob, the slightly chubby and *very*
+retrieval 7:
+  0: User: [WP] Everyone dies twice: once when their body dies, and once when their name is spoken for the last time. One must wander the earth as a ghost until their name is spoken for the last time; only then can they pass into the afterlife. It's been over 300
+  1: User: [WP] Everyone dies twice: once when their body dies, and once when their name is spoken for the last time. One must wander the earth as a ghost until their name is spoken for the last time; only then can they pass into the afterlife. It's been over 300
+  2: User: [WP] Everyone dies twice: once when their body dies, and once when their name is spoken for the last time. One must wander the earth as a ghost until their name is spoken for the last time; only then can they pass into the afterlife. It's been over 300
+  3: User: [WP] Everyone dies twice: once when their body dies, and once when their name is spoken for the last time. One must wander the earth as a ghost until their name is spoken for the last time; only then can they pass into the afterlife. It's been over 300
+  4: User: [WP] Everyone dies twice: once when their body dies, and once when their name is spoken for the last time. One must wander the earth as a ghost until their name is spoken for the last time; only then can they pass into the afterlife. It's been over 300
+retrieval 8:
+  0: User: ( wp ) You're an insurance agent who specifies in collateral damage after a super hero takes down a super villain. Last night was a large, epic battle  Assistant: One upside to working in superhero insurance is that there was always something to keep you busy. Usually it was something small
+  1: User: ( wp ) You're an insurance agent who specifies in collateral damage after a super hero takes down a super villain. Last night was a large, epic battle  Assistant: " He did what? Oh my. I see. Right through the window..to shreds you say? And his
+  2: User: ( wp ) You're an insurance agent who specifies in collateral damage after a super hero takes down a super villain. Last night was a large, epic battle  Assistant: I've never had to explain my job to others more often than i did after I had to reject a claim from a business
+  3: User: [WP] A superhero is faced with having to be held accountable for collateral damage done during one of his/her fights, where he/she killed an innocent family. A family member of the deceased seeks revenge. However since they are mortal they have no chance, but fight the
+  4: User: [WP] Write a story depicting the battle between the body's immune system and a disease as an actual war.  Assistant: " Collateral damage? There is no such thing as collateral damage in this fight, soldiers." the commander stated grimly. "This battle is win at all
+retrieval 9:
+  0: User: [WP] Death approaches you and informs you that you have 57 minutes left and that he came early to see it all go down.  Assistant: ( Pt.1 )  -Wtf.. Only 57minutes left?  -Yup  -really.. How? I just finished work
+  1: User: [WP] By the time the knight arrives, the villain's lair is a smoldering ruin, demolished in the battle between the princess and villain.  Assistant: Save the princess, they said. She needs you, they said. Only you can beat the
+  2: User: [WP] "They gave me the scoop and after I finished my ice cream, they told me everything. "  Assistant: We've been giving you the cold shoulder on a dairy basis for weeks, but trust us. If we put the horse in front of the carton, this would be
+  3: User: [WP] The man you loved just reappeared after disappearing with no trace 1 year ago. Only, he's aged 20 years.  Assistant: I had just finished my freshman year in college, though it was a struggle. Just a mere year before, shortly after grad
+  4: User: [WP] A father and a daughter say goodbye to each other. Only one of them knows it's for the last time.  Assistant: Alison watched as her dad finished packing his bag for his weekend vacation to see his sick sister. The small strand of grey that streaked through his
+retrieval 10:
+  0: User: [WP] Your flatmate is a detective and has been on the case of a serial killer, but theydon't know the serial killer is you.  Assistant: We had been living together for about a year now, ever since I just " happened" to be around to help her move in.
+  1: User: [WP] You are a detective working on a serial killer case, the more the case unveils, you start to realise the killer is you.  Assistant: It takes a fucked up man to kill somebody. It takes an even more fucked up man to *choose* to be surrounded by dead
+  2: User: [WP] a man takes revenge for the murder of his daughter by killing off every single suspect of the case. In the end, he finds out the very first suspect he killed was the murderer, making the other kills completely pointless.  Assistant: Rob took a long drag on his cigarette
+  3: User: [WP] You are a detective trying to solve the case of an elusive serial killer. After analysing all the evidence, you reach the only possible conclusion: it's you.  Assistant: “Look, John,” Stephen said, rubbing at his eyes,“Maybe you should just get some
+  4: User: [WP] You are a detective sent to investigate the murder of a young girl in a small town just north of England. The case seemed normal at first, but as you discover more and more clues, it becomes apparent that the town has a sinister secret..  Assistant: There's something magical
+retrieval 11:
+  0: User: [WP] You have just invented a device that can bring things from the future into the past. At least, you think you did. All it ever seems to teleport is ash.  Assistant: You use the machine, it brings back a boy, a boy named Ash, Ash Ketchum
+  1: User: [WP] It has been 10 years since Pokemon Go was released, and also when your son was born. Today, your son, Ash Ketchum, is leaving to become a Pokemon master.  Assistant: Today Ash would become a Pokemon trainer. It was a new experience to him, a
+  2: User: [WP] Ash has reached the end of his Pokemon journey. Write the most satisfying ending you can think of.  Assistant: " Well Pikachu, we did it buddy. We made it to the top. Pokemon League Champions." Ash, now an old man, sat down next to
+  3: User: [WP] It has been 10 years since Pokemon Go was released, and also when your son was born. Today, your son, Ash Ketchum, is leaving to become a Pokemon master.  Assistant: " Dad," Ash said from the door, he'd been waiting there since I'd
+  4: User: [WP] It has been 10 years since Pokemon Go was released, and also when your son was born. Today, your son, Ash Ketchum, is leaving to become a Pokemon master.  Assistant: " But Dad, I want to go to school!" he whined whilst a few
+retrieval 12:
+  0: User: [WP] Time travel is invented, but humans can not travel through time, only objects can. A pen-pal program is invented in which people can communicate with someone from the past or future.  Assistant: My wife died a few years back. She had been my best friend for sixty
+  1: User: [WP] Time travel is invented, but humans can not travel through time, only objects can. A pen-pal program is invented in which people can communicate with someone from the past or future.  Assistant: There are only three rules when it comes to speaking across time: no inquiring
+  2: User: [WP] You live in a world where people can only use objects when they have complete mastery over all workings of the object.  Assistant: On the bus to work today, I saw a man using a cell phone. The other passengers seated near him gave him more space than usual, as
+  3: User: [WP] A well known, liked, world saving superhero neglects telling people his powers are based upon eating human flesh.  Assistant: I stepped aside, feeling the breeze as Constantino's hammer whizzed past my face. He stumbled forward, and before he could turn around I
+  4: User: [WP] Time travel is invented, but humans can not travel through time, only objects can. A pen-pal program is invented in which people can communicate with someone from the past or future.  Assistant: The numbers and variables on the blackboard are becoming less and less coherent to
+retrieval 13:
+  0: User: [WP] A supervillain contracts severe amnesia and must deal with the actions of his " former " self.  Assistant: He stood in front of the memorial. It was nearing dusk.  Names of the fallen stretched across the wall. They had named the attack, but they
+  1: User: [WP] Create fun, weird, unusual or just random bedtime stories.  Assistant: The wanderer had finally made it to the edge of the world. He had finally made it, to the place spoken of only in whispers by the very old and fragile. A place whose existence
+  2: User: [WP] "I am a very petty man. "  Assistant: " Do you know who I am?" The man in the tailored suit asked him.  He had only been awake for a few cold minutes, His first night sleeping outside. Hehadn't spoken to any other homeless people
+  3: User: [WP] A strange man with wrinkled fingers and grey eyes whispers to you in a raspy voice, "In the last year, you've bought the clothes you're going to die in. "  Assistant: Since the old man had spoken, my life had taken a turn for
+  4: User: ( WP ) Write a story/dialogue in which the words "I love you " are spoken cruelly or spitefully, with the intention to hurt.  Assistant: I made you from nothing, sculpted with you with my hands, breathed you into life. My child, I raised you
+retrieval 14:
+  0: User: [WP] You are a freshman in a school where everyone has a unique ability/power, but the school is divided into students who have " good " powers and " evil " powers. You are a powerful necromancer who wishes to do good in the world, but everyone is dead set on you
+  1: User: [WP] You are a freshman in a school where everyone has a unique ability/power, but the school is divided into students who have " good " powers and " evil " powers. You are a powerful necromancer who wishes to do good in the world, but everyone is dead set on you
+  2: User: [WP] You are a freshman in a school where everyone has a unique ability/power, but the school is divided into students who have " good " powers and " evil " powers. You are a powerful necromancer who wishes to do good in the world, but everyone is dead set on you
+  3: User: [ FF ] "People without a planet. " 400 words or less. Feedback for every response.  Assistant: It started with a single mutation: a tiny, insignificant alteration in genetic code that seemed benign. While various world communities murmured nervously about yet
+  4: User: [WP] You /do/ meet five people in heaven -- but they're five alternate reality versions of yourself who lived the life you could have lived had you made different choices at five key turning points in your life ( even if the moment seemed insignificant at the time ).  Assistant: I
+retrieval 15:
+  0: User: [WP] At 18, you decided you were going to run the show. 8 years of college, training, and rising through the ranks; you're in charge. You quit an hour into your first day.  Assistant: There was a certain heat to the lights that beamed down from
+  1: User: [WP] "The best way to keep a prisoner from escaping is to make sure he never knows he’s in prison. "  Assistant: Dave sat alone in his apartment drinking his morning cup of coffee and eating a bowl of cereal. He glanced up at the clock and noticed that it
+  2: User: [WP] "The best way to keep a prisoner from escaping is to make sure he never knows he’s in prison. "  Assistant: Tim awoke at his desk with a start, groggy-eyed and disoriented. The warmth of a hand placed on his shoulder
+  3: User: [WP] The narrator is telling an interesting story, but keeps going off-topic.  Assistant: I had been caught. There was no escaping this time. I could go to jail any time I wanted, but I had to go to jail. My eyes welled up with tears as I
+  4: User: [WP] Run. Wherever you are, write yourself getting the hell out of there - escaping as far as possible, by any means necessary.  Assistant: " Run." Was the last thing he ever said to me, and it was the first thing I did when he was gone. He was
+retrieval 16:
+  0: User: [WP] A lonely teenage boy asks a genie to let him talk to his future wife. The person who appears is not who he expects.  Assistant: 'That was the second one. your smarter then the average wisher.' I looked at the Genie, I was still considering
+  1: User: [WP] The entire human race has their wishes come true. The catch? It takes 10 years for it to come true, and any new wish overwrites your previous wish. You are the first person to discover this.  Assistant: I argue about this with my father all too often.
+  2: User: [WP] You have the ability to steal wishes from a wishing well by taking the coins a person drops in. However, youcan't know what the wish is before you decide to take it  Assistant: Ever made a wish in a well before? Ever thought it could come true? Well,
+  3: User: [WP] Everyone thinks your super power is super intelligence, in reality, your power is lowering the IQ of those around you.  Assistant: As a kid, everyone hailed me as some sort of prodigy. I was smarter than all of the other kids, though if anyone had
+  4: User: [WP] It has been proven that there is a wishing well that actually fulfills wishes ( provided that theyaren't outlandish ), the only catch is that it takes 10 years for the wish to come true. You make a wish almost 10 years later you realize that it
+retrieval 17:
+  0: User: [WP] A leviathan emerges from the depths of the ocean. The government rushes to confront it and during the stand-off, the beast says, "Your species is killing my earth. "  Assistant: " Mr. President, there's something that you have to see," said Nick
+  1: User: [WP] A leviathan emerges from the depths of the ocean. The government rushes to confront it and during the stand-off, the beast says, "Your species is killing my earth. "  Assistant: “The children of men were prophesied to be our end”, the
+  2: User: [WP] One day, you receive a parcel. Upon opening it you discover a letter that says "Your life was all a lie, They are coming. "It was from yourself, 32 years ago. Youdon't remember anything from 32 years ago because you know you're only 
+  3: User: [WP] "I hope the world lasts for you "  Assistant: Now, I'm at work so Ican't watch the video, but the prompt speaks to me.  -- --  So, here we are.  Your hand is tight around mine and I wish that I could grip yours tighter
+  4: User: [WP] 5000 years ago aliens visited Earth in search of sentient life. At the time they decided humans were much too primitive a species. Now they're back to evaluate us once again.  Assistant: Disclaimer: Standard SouthPark Disclaimer. Any names that may or
+retrieval 18:
+  0: User: [WP] Humanity is the idiot savant of the galaxy. We're terrible at almost everything compared to every other race, but we surpass them in spades in one thing.  Assistant: The time was near for the end. As our solar system was one of the galaxy's
+  1: User: [WP] "We were never alone in the first place. "  Assistant: Like father, like son.  We liked to believe that we were the superior race. Gifted with intelligence and reasoning, our thirst for knowledge surpassed the ethics of life. We drowned in a sea of
+  2: User: [WP] Humanity is the idiot savant of the galaxy. We're terrible at almost everything compared to every other race, but we surpass them in spades in one thing.  Assistant: Theywouldn't have even made contact with us if itweren't for the radio
+  3: User: [WP] The year is 2500. Humankind has surpassed religious ideology for the advancement of science and technology. Suddenly, the second coming of Jesus occurs.  Assistant: Eric was sleeping peacefully when a bright light shined through a crack in the
+  4: User: [WP] Humanity is the idiot savant of the galaxy. We're terrible at almost everything compared to every other race, but we surpass them in spades in one thing.  Assistant: “Capture the Flag!”  It was the first round of the 18 trillionth universal H
+retrieval 19:
+  0: User: [WP] Write out the most recent dream/nightmare you had. Embellish it or flesh it out if you have to, just get it out there!  Assistant: I am unable to move, my body parched with thirst and sore with fever. The sun is setting
+  1: User: [WP] Write out the most recent dream/nightmare you had. Embellish it or flesh it out if you have to, just get it out there!  Assistant: Bad things always happen at night. Cadence knew this from instinct the same way she knew when to avoid daddy when he
+  2: User: [WP] Write out the most recent dream/nightmare you had. Embellish it or flesh it out if you have to, just get it out there!  Assistant: There I was with my brethren. Sitting ever so silently in our " 4-Pak". Us light
+  3: User: [WP] Turn your last dream/nightmare into a story  Assistant: The door was locked. Nothing a little blunt force wouldn’t fix. After a few hacks with an axe, that decaying door came crashing down.  The world ended some time ago. How, I’ll
+  4: User: [WP] You live a world where once you turn 20 your biggest fear, manifests itself into to a physical being and tries to kill you. You just turned 20 and are standing at your countries arena and are currently waiting to see what forms and what you are afraid of.  Assistant
+prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt

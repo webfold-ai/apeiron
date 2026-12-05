@@ -31,9 +31,6 @@ portions.
                                layouts (PrismML fork ggml-common.h, ggml-quants.c)
   src/gpu/decode/pack.rs       Q4 nibble spread (ggml-cuda/vecdotq.cuh)
   src/learn/gguf.rs            GGUF v3 writer (gguf-py/gguf/gguf_writer.py)
-  src/learn/imatrix.rs         importance-matrix reader (tools/imatrix,
-                               common/imatrix-loader.cpp)
-  src/learn/seal.rs            Q4_K block fit (ggml-quants.c quantize_row_q4_K_impl)
 
 MIT License
 

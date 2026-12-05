@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Detector for the cross-invocation storage-buffer race in the `simt_nn` SPIR-V emitter.
 //!
 //! The modules use the GLSL450 memory model. A workgroup barrier whose `MemorySemantics` carry

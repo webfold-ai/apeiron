@@ -1,0 +1,134 @@
+agent-guard: available=30312MiB cap=16384MiB jobs=8
+    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+    Checking apeiron-wasm v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/wasm)
+error: used `assert!` to check that a value is empty
+   --> tests/engine_tap.rs:377:5
+    |
+377 |     assert!(rows.is_empty());
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#assert_is_empty
+    = note: `-D clippy::assert-is-empty` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::assert_is_empty)]`
+help: use `assert_eq!` to show the value on failure
+    |
+377 -     assert!(rows.is_empty());
+377 +     assert_eq!(rows, [] as [std::vec::Vec<std::vec::Vec<std::vec::Vec<i64>>>; 0]);
+    |
+
+error: could not compile `apeiron` (test "engine_tap") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: adding items after statements is confusing, since items exist from the start of the scope
+    --> src/engine/chart/x86.rs:1630:9
+     |
+1630 | /         const FINITE_F16: [u16; 8] = [
+1631 | |             0x3c00, // 1.0
+1632 | |             0xbc00, // -1.0
+1633 | |             0x2e66, // ~0.1
+...    |
+1638 | |             0x73ff, // ~16380 (triggers exponent spill against subnormal)
+1639 | |         ];
+     | |__________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#items_after_statements
+     = note: `-D clippy::items-after-statements` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::items_after_statements)]`
+
+error: casts from `i32` to `f64` can be expressed infallibly using `From`
+  --> src/engine/kern/nq/tests_bench.rs:38:52
+   |
+38 |         let us = t.elapsed().as_secs_f64() * 1e6 / reps as f64;
+   |                                                    ^^^^^^^^^^^
+   |
+   = help: an `as` cast can become silently lossy if the types change in the future
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#cast_lossless
+   = note: `-D clippy::cast-lossless` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::cast_lossless)]`
+help: use `f64::from` instead
+   |
+38 -         let us = t.elapsed().as_secs_f64() * 1e6 / reps as f64;
+38 +         let us = t.elapsed().as_secs_f64() * 1e6 / f64::from(reps);
+   |
+
+error: casts from `i32` to `f64` can be expressed infallibly using `From`
+  --> src/engine/kern/nq/tests_bench.rs:69:26
+   |
+69 |             secs * 1e6 / reps as f64
+   |                          ^^^^^^^^^^^
+   |
+   = help: an `as` cast can become silently lossy if the types change in the future
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#cast_lossless
+help: use `f64::from` instead
+   |
+69 -             secs * 1e6 / reps as f64
+69 +             secs * 1e6 / f64::from(reps)
+   |
+
+error: casts from `i32` to `f64` can be expressed infallibly using `From`
+  --> src/engine/kern/nq/tests_bench.rs:86:23
+   |
+86 |         total * 1e6 / reps as f64
+   |                       ^^^^^^^^^^^
+   |
+   = help: an `as` cast can become silently lossy if the types change in the future
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#cast_lossless
+help: use `f64::from` instead
+   |
+86 -         total * 1e6 / reps as f64
+86 +         total * 1e6 / f64::from(reps)
+   |
+
+error: boolean to int conversion using if
+   --> src/engine/kern/nq/tests.rs:996:26
+    |
+996 |         .map(|b| 1i64 << if b % 2 == 0 { 0 } else { 1 })
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with from: `i32::from(b % 2 != 0)`
+    |
+    = note: `(b % 2 != 0) as i32` or `(b % 2 != 0).into()` can also be valid options
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#bool_to_int_with_if
+    = note: `-D clippy::bool-to-int-with-if` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::bool_to_int_with_if)]`
+
+error: casts from `i32` to `i64` can be expressed infallibly using `From`
+    --> src/engine/kern/nq/tests.rs:1376:20
+     |
+1376 |         .map(|i| ((i as i64 * 17) % 101 - 50) << 24)
+     |                    ^^^^^^^^
+     |
+     = help: an `as` cast can become silently lossy if the types change in the future
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#cast_lossless
+help: use `i64::from` instead
+     |
+1376 -         .map(|i| ((i as i64 * 17) % 101 - 50) << 24)
+1376 +         .map(|i| ((i64::from(i) * 17) % 101 - 50) << 24)
+     |
+
+error: casts from `u32` to `i64` can be expressed infallibly using `From`
+    --> src/engine/kern/nq/tests.rs:1419:22
+     |
+1419 |                     (((next_u32(&mut seed) % 200_001) as i64) - 100_000) << 18
+     |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: an `as` cast can become silently lossy if the types change in the future
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#cast_lossless
+help: use `i64::from` instead
+     |
+1419 -                     (((next_u32(&mut seed) % 200_001) as i64) - 100_000) << 18
+1419 +                     (i64::from(next_u32(&mut seed) % 200_001) - 100_000) << 18
+     |
+
+error: casts from `u32` to `i64` can be expressed infallibly using `From`
+    --> src/engine/kern/nq/tests.rs:1427:23
+     |
+1427 |             .map(|_| (((next_u32(&mut seed) % 8193) as i64) - 4096) << 21)
+     |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: an `as` cast can become silently lossy if the types change in the future
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#cast_lossless
+help: use `i64::from` instead
+     |
+1427 -             .map(|_| (((next_u32(&mut seed) % 8193) as i64) - 4096) << 21)
+1427 +             .map(|_| (i64::from(next_u32(&mut seed) % 8193) - 4096) << 21)
+     |
+
+error: could not compile `apeiron` (lib test) due to 8 previous errors

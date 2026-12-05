@@ -1,0 +1,12 @@
+== sel pack, q6k skeleton, ctx 2048 Mon Nov 30 10:08:57 UTC 2026
+5f4f9b5cc42b85160210ab045ff53778a629fdd67a761b841226a22c026dd611  target/release/examples/ppl
+4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/ubuntu/models/qwen3-8b/skeleton-q6k-q4kembed.gguf
+9807226b14a80eba2cb55c7918f6a9d4487b5fbe5547876f811818eb19d5c569  /home/ubuntu/models/nq8b-v4-sel/model.nqp
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/ubuntu/models/wiki.test.raw
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+pack: 252 linears, 0.999528 b/w, 867810896 factor bytes
+pack factors: 867810896 stored bytes for 6945767424 weights, 0.999528 b/w
+ppl 13.996580 on 1023 tokens (1 windows of <= 2048, kernel Q8Act): mean nll 2.638813, 17.9 tok/s in 57.1 s
+peak rss 2952.1 MiB
+wall 57.90 s maxrss 3022000 KB

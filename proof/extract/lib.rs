@@ -44,7 +44,7 @@ pub mod numeric {
 /// `src/engine/num/dequant.rs` and `src/engine/ops/matvec.rs` import `crate::format::quant`, so these
 /// aliases name the crate-root modules declared below.
 pub mod format {
-    pub use super::{gguf, packing, quant};
+    pub use super::{gguf, nq, packing, quant};
 
     /// The real `src/format/bpe.rs`, declared in `format_port.rs`; this alias names it at its
     /// `crate::format::bpe` path so a mirrored reader resolves there.
@@ -126,8 +126,10 @@ pub mod engine {
         pub use crate::{ffn, fused, hadamard, lm_head, matvec, moe, norm, par, rope, sampler};
     }
 
-    /// The engine refusal type at its real `crate::engine::EngineError` path.
-    pub use super::error::EngineError;
+    /// The engine refusal types at their real `crate::engine::{EngineError, TensorKey}` paths.
+    pub use super::error::{EngineError, TensorKey};
+    /// The `NanoQuant` projection refusal at its real `crate::engine::NqError` path.
+    pub use super::kern::nq::NqError;
     /// The attention refusal and cache at their real `crate::engine` paths.
     pub use super::attn::{AttnError, KvState};
     /// The LM-head refusal at its real `crate::engine::LmHeadError` path.
@@ -169,6 +171,8 @@ pub use matvec::MatvecError;
 
 #[path = "../../src/format/packing.rs"]
 pub mod packing;
+#[path = "../../src/format/nq.rs"]
+pub mod nq;
 #[path = "../../src/format/quant.rs"]
 pub mod quant;
 #[path = "../../src/scalar.rs"]
@@ -954,12 +958,13 @@ pub fn word_lm_head_fixed(
 /// types and the carrier.
 ///
 /// **Coverage consequence.** This wrapper replaced a call to `KvState::new`, which is
-/// `Self::with_carrier(.., carrier_from_env())` — an environment read behind a `OnceLock` that the
-/// pinned Aeneas does not model. `KvState::new` and `mixer::carrier_from_env` therefore have zero
-/// extracted coverage: no axiom and no body in the generated corpus covers either, and neither is
-/// checked by `proof/corpus/`. `KvState::new` is not on the production path (production constructs
-/// through `KvState::with_carrier(.., carrier)`), so this states a non-claim rather than an
-/// omission, but it is a non-claim: the environment-driven carrier selection is unverified.
+/// `Self::with_carrier(.., kv_carrier_from_env())` — an environment read behind a `OnceLock` that
+/// the pinned Aeneas does not model. `KvState::new`, `attn::kv_carrier_from_env` and
+/// `mixer::carrier_from_env` therefore have zero extracted coverage: no axiom and no body in the
+/// generated corpus covers any of them, and none is checked by `proof/corpus/`. `KvState::new` is not
+/// on the production path (production constructs through `KvState::with_carrier(.., carrier)`), so
+/// this states a non-claim rather than an omission, but it is a non-claim: the environment-driven
+/// carrier selection is unverified.
 pub fn word_kv_state_new(
     n_layer: usize,
     n_head: usize,
@@ -973,7 +978,7 @@ pub fn word_kv_state_new(
         n_head_kv,
         head_dim,
         cap,
-        mixer::Carrier::Q32,
+        attn::KvCarrier::Q32,
     )
 }
 
@@ -1484,15 +1489,10 @@ pub mod fold_port;
 pub mod format_port;
 #[path = "coord_port.rs"]
 pub mod coord_port;
-#[path = "ports/fit_port.rs"]
-pub mod fit_port;
 #[path = "ports/crypto_port.rs"]
 pub mod crypto_port;
 #[path = "ports/fold_finish_port.rs"]
 pub mod fold_finish_port;
-// The per-layer fold transfer (`src/learn/fold/layer/`).
-#[path = "ports/fold_layer_port.rs"]
-pub mod fold_layer_port;
 // The table's scoped-parallel scheduling and reservation seams (`src/map/table/parallel.rs`).
 #[path = "ports/table_port.rs"]
 pub mod table_port;
@@ -1511,3 +1511,26 @@ pub mod gpu_nn_port;
 pub mod gpu_runtime_port;
 /// Mirror of `crate::learn` for this extraction unit, carried in `fold_port.rs`.
 pub use fold_port::learn;
+
+// ── The parabolic stream: the `A = I` face, four lanes over `cell` ─────────────────────────────
+//
+// `src/stream.rs` imports only `crate::cell`, so no engine mirror is needed. Declared last so no
+// earlier extracted item's source span moves.
+#[path = "../../src/stream.rs"]
+pub mod stream;
+
+/// The real `Parabolic::push`, the four-lane checked accumulation of one `(k, v)` token.
+///
+/// This calls the real `src/stream.rs` body; it does not restate the `(k·v, v)` and
+/// `(k, 1)` lane adds or their overflow refusal.
+pub fn word_parabolic_push(st: &mut stream::Parabolic, k: i64, v: i64) -> Option<()> {
+    st.push(k, v)
+}
+
+/// The real `Parabolic::read`, the checked `(numerator, denominator)` readout against `q`.
+///
+/// This calls the real `src/stream.rs` body; it does not restate the `(1, q)` cell
+/// multiply or the second-slot projection. The caller divides; the read does not round.
+pub fn word_parabolic_read(st: &stream::Parabolic, q: i64) -> Option<(i64, i64)> {
+    st.read(q)
+}

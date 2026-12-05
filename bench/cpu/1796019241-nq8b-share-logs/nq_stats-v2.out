@@ -1,0 +1,5 @@
+linears 252; factor bytes 976041584; bits/weight 1.124186; rank sum 667424
+rank-decomposed: 7.6230 GMAC/token = 15.246 GFLOP/token
+dense equivalent: 13.892 GFLOP/token
+residual: 0 layer-planes, 0.0000 GMAC/token; salient 0.0082 GMAC/token
+density 1.098

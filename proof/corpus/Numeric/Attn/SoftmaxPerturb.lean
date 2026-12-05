@@ -44,24 +44,27 @@ is in the corpus and green.
 
 ## Statements dropped and restated against the live extraction
 
-The live `attn.KvState` is `{ carrier : mixer.Carrier, …, storage : attn.KvStorage }`; `k` and `v`
-are no longer fields. Restated in this file:
+The live `attn.KvState` is `{ carrier : attn.KvCarrier, …, storage : attn.KvStorage, map, blocks }`;
+`k` and `v` are no longer fields and the `Q32` storage holds `KvPlane I64` rows. Restated in this
+file:
 
-* `attn_domain_v2` takes the plane tables `k v` as parameters and states
-  `state.storage = attn.KvStorage.Q32 k v` before `k.val[layer.val]? = some kplane` and
-  `v.val[layer.val]? = some vplane`, the form `Numeric.EngineAttnRefinement`'s `attn_domain`-based
-  `attn_head_refines` already uses. The window conjuncts are unchanged.
+* `attn_domain_v2` takes the plane tables `k v : Vec (KvPlane I64)` as parameters and states
+  `state.storage = attn.KvStorage.Q32 k v` before `kvOwnedAt k layer = some kplane` and
+  `kvOwnedAt v layer = some vplane` (the owned words of each plane), the form
+  `Numeric.EngineAttnRefinement`'s `attn_domain`-based `attn_head_refines` already uses. The
+  window conjuncts are unchanged.
 * `attn_head_refines_v2` takes `k v` and assumes `carrierQ32 state` and
   `state.storage = attn.KvStorage.Q32 k v`, matching `attn_head_refines`.
-* `attnOneState` is built with `carrier := mixer.Carrier.Q32` and `storage := attn.KvStorage.Q32 …`,
-  the construction form `Numeric.EngineSamplerRefinement` already uses.
+* `attnOneState` is built with `carrier := attn.KvCarrier.Q32` and
+  `storage := attn.KvStorage.Q32 attnOnePlanes attnOnePlanes`, the construction form
+  `Numeric.EngineSamplerRefinement` already uses.
 
 Removed, with the arithmetic they carried kept:
 
 * `attnEmptyState`, `attnEmptyState_domain` and `not_attn_head_refines` (the refutation of
   `attn_head_refines`). `not_attn_head_refines` was proved from `word_attn_head_pos_refuses` on a
   concrete state, and that lemma takes `carrierQ32 state` as a hypothesis. `carrierQ32` is
-  `¬ (decide (state.carrier.read_discriminant = mixer.Carrier.F32.read_discriminant) = true)` and
+  `¬ (decide (state.carrier.read_discriminant = attn.KvCarrier.F32.read_discriminant) = true)` and
   `Std.Discriminant.read_discriminant` is an opaque instance projection
   (`target/aeneas-model/lean/Aeneas/Data/Discriminant.lean:14`), so no concrete state discharges it
   — the blocker `Numeric.EngineAttnRefinement`'s header already records. No statement here depends
@@ -648,6 +651,21 @@ def scoreErrV2 (hdim idealAbs scaleAbs : ℝ) : ℝ :=
 def attnErrBoundV2 (n : ℕ) (V δ : ℝ) : ℝ :=
   1 / (2 * q32) + (n : ℝ) * V / (2 * q32) + 2 * V * softmaxPerturbBound n δ
 
+/-- The words of an owned plane; `none` for a mapped plane (whose words are the host mapping, not a
+`Vec` in the extraction). Specification accessor for the domain, distinct from the opaque extracted
+`KvPlane::deref`. -/
+def kvOwned (p : attn.kvplane.KvPlane I64) : Option (alloc.vec.Vec I64) :=
+  match p.inner with
+  | attn.kvplane.Inner.Owned v => some v
+  | attn.kvplane.Inner.Mapped _ _ _ _ => none
+
+/-- `kvOwned` at a layer index. -/
+def kvOwnedAt (k : alloc.vec.Vec (attn.kvplane.KvPlane I64)) (layer : Usize) :
+    Option (alloc.vec.Vec I64) :=
+  match k.val[layer.val]? with
+  | some p => kvOwned p
+  | none => none
+
 /-- The corrected in-domain precondition: the reachable-state invariant of a `KvState::new` +
 `append` state and the windows that keep every checked step of `attn_head` on its `Ok` arm. The
 structural conjuncts hold on every reachable state (`attn_domain_v2_structural`,
@@ -666,13 +684,13 @@ structural conjuncts hold on every reachable state (`attn_domain_v2_structural`,
 The windows suffice: `Numeric/AttnHeadWindowsScore.lean` and `Numeric/AttnHeadWindowsValue.lean`
 derive every loop window from them. -/
 def attn_domain_v2 (state : attn.KvState) (layer q_head pos : Usize) (q out : Slice I64)
-    (k v : alloc.vec.Vec (alloc.vec.Vec I64)) (kplane vplane : alloc.vec.Vec I64) : Prop :=
+    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64)) (kplane vplane : alloc.vec.Vec I64) : Prop :=
   attn_domain state layer q_head pos q out ∧
   (∃ len : Usize, state.occupied.val[layer.val]? = some len ∧ pos.val < len.val) ∧
   (∃ r : I64, r.val = (state.head_dim.val : ℤ) * (2 : ℤ) ^ (32 : ℕ) ∧
     word_fixed_rsqrt r = ok (core.result.Result.Ok state.scale)) ∧
   state.storage = attn.KvStorage.Q32 k v ∧
-  k.val[layer.val]? = some kplane ∧ v.val[layer.val]? = some vplane ∧
+  kvOwnedAt k layer = some kplane ∧ kvOwnedAt v layer = some vplane ∧
   kplane.val.length = state.n_head_kv.val * state.cap.val * state.head_dim.val ∧
   vplane.val.length = state.n_head_kv.val * state.cap.val * state.head_dim.val ∧
   (∀ s, s ≤ pos.val → ∀ krow : Slice I64,
@@ -698,7 +716,7 @@ equation are the two hypotheses `Numeric.EngineAttnRefinement`'s `attn_head_refi
 (`read_discriminant` is opaque, so neither is dischargeable from a concrete state). -/
 def attn_head_refines_v2 : Prop :=
   ∀ (state : attn.KvState) (layer q_head pos : Usize) (q out : Slice I64)
-    (k v : alloc.vec.Vec (alloc.vec.Vec I64)) (kplane vplane : alloc.vec.Vec I64),
+    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64)) (kplane vplane : alloc.vec.Vec I64),
     attn_domain_v2 state layer q_head pos q out k v kplane vplane →
     carrierQ32 state →
     state.storage = attn.KvStorage.Q32 k v →
@@ -732,39 +750,47 @@ def attnZeroRow : Slice I64 := Slice.from [0#i64] (by simpa using attn_one_le_us
 
 /-- The one-layer, one-head, one-position plane tables: one appended zero key row and one zero
 value row. -/
-def attnOnePlane : alloc.vec.Vec I64 :=
+def attnOnePlaneWords : alloc.vec.Vec I64 :=
   alloc.vec.Vec.from [0#i64] (by simpa using attn_one_le_usize_max)
 
-def attnOnePlanes : alloc.vec.Vec (alloc.vec.Vec I64) :=
+/-- The owned one-row plane. -/
+def attnOnePlane : attn.kvplane.KvPlane I64 :=
+  { inner := attn.kvplane.Inner.Owned attnOnePlaneWords }
+
+def attnOnePlanes : alloc.vec.Vec (attn.kvplane.KvPlane I64) :=
   alloc.vec.Vec.from [attnOnePlane] (by simpa using attn_one_le_usize_max)
 
 /-- `attnOnePlanes` at layer 0 is the zero plane. -/
 theorem attnOnePlanes_index : attnOnePlanes.val[0]? = some attnOnePlane := rfl
 
+/-- The owned words of `attnOnePlane`. -/
+theorem attnOnePlanes_owned :
+    kvOwnedAt attnOnePlanes 0#usize = some attnOnePlaneWords := rfl
+
 /-- A one-layer, one-head, one-position state with one appended zero key/value and the
 `fixed_rsqrt` scale. -/
 def attnOneState : attn.KvState :=
-  { carrier := mixer.Carrier.Q32, n_layer := 1#usize, n_head := 1#usize, n_head_kv := 1#usize,
+  { carrier := attn.KvCarrier.Q32, n_layer := 1#usize, n_head := 1#usize, n_head_kv := 1#usize,
     head_dim := 1#usize, cap := 1#usize, scale := attnUnitScale,
     occupied := alloc.vec.Vec.from [1#usize] (by simpa using attn_one_le_usize_max),
-    storage := attn.KvStorage.Q32 attnOnePlanes attnOnePlanes }
+    storage := attn.KvStorage.Q32 attnOnePlanes attnOnePlanes, map := none, blocks := none }
 
 /-- **Joint witness.** `attnOneState` at layer 0, head 0, position 0 satisfies every conjunct
 of `attn_domain_v2` at once. -/
 theorem attn_domain_v2_witness :
     attn_domain_v2 attnOneState 0#usize 0#usize 0#usize attnZeroRow attnZeroRow
-      attnOnePlanes attnOnePlanes attnOnePlane attnOnePlane := by
+      attnOnePlanes attnOnePlanes attnOnePlaneWords attnOnePlaneWords := by
   have hspec := Classical.choose_spec
     (fixed_rsqrt_refines_proved (4294967296#i64) attn_unit_radicand_window)
   refine ⟨?_, ⟨1#usize, by simp [attnOneState], by simp⟩, ⟨4294967296#i64, by simp [attnOneState],
-    hspec.1⟩, by simp [attnOneState], attnOnePlanes_index, attnOnePlanes_index,
-    by simp [attnOneState, attnOnePlane], by simp [attnOneState, attnOnePlane], ?_, ?_, ?_, by simp⟩
+    hspec.1⟩, by simp [attnOneState], attnOnePlanes_owned, attnOnePlanes_owned,
+    by simp [attnOneState, attnOnePlaneWords], by simp [attnOneState, attnOnePlaneWords], ?_, ?_, ?_, by simp⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       simp [attnOneState, attnZeroRow, Slice.from_val]
   · intro s hs krow hk
     simp at hs
     subst hs
-    simp [attnOneState, attnOnePlanes, planeRow] at hk
+    simp [attnOneState, attnOnePlanes, attnOnePlane, attnOnePlaneWords, planeRow] at hk
     refine ⟨?_, ?_, ?_, ?_⟩
     · simp [hk, attnZeroRow, Slice.from_val]
     · intro k hk1 hk2
@@ -782,7 +808,7 @@ theorem attn_domain_v2_witness :
   · intro s hs i hi
     simp [attnOneState] at hs hi
     subst hs; subst hi
-    simp [planeRow, attnOneState, attnOnePlane]
+    simp [planeRow, attnOneState, attnOnePlaneWords]
 
 end
 

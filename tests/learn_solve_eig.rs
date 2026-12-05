@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_solve_eig.rs` — the top-`r` Q32.32 eigenpair extraction [`top_eigh`].
 //!
 //! Positive: on planted-spectrum PSD matrices `M = A·Aᵀ` the `r` returned eigenvalues agree with

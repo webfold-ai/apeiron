@@ -392,7 +392,7 @@ impl RealQuantizerCase {
     /// `O(B·32·T + M·B)` time and `O(B·32·T + M·B·34)` bytes, where T is activation count;
     /// it quantizes each input once and initializes every row/block weight record.
     fn new(id: u32, rows: usize, activations: Vec<Vec<i64>>) -> Self {
-        assert!(!activations.is_empty());
+        assert_ne!(activations.len(), 0);
         let n_in = activations[0].len();
         assert!(n_in > 0 && n_in.is_multiple_of(ACT_QK));
         assert!(activations.iter().all(|x| x.len() == n_in));

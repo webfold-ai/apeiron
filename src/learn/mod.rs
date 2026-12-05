@@ -46,5 +46,5 @@ pub mod grad;
 /// The fold-transfer pipeline: SyrkAcc, corrector, held-out evaluation and byte budget.
 pub mod fold;
 
-/// Q32.32 SPD solve and weighted Gram fold shared by the weight-fit steps.
+/// Q32.32 SPD solve, inverse factor and weighted Gram fold shared by NanoQuant and the solvers.
 pub mod solve;

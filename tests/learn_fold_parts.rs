@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Integration tests for the `Q32.32` CPU forward of one `Qwen2` decoder layer
 //! (`src/learn/fold/stats/parts.rs`).
 //!

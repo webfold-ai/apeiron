@@ -1,0 +1,23 @@
+Tiny Shakespeare held-out 10 % (111540 bytes, identical positions)
+GPT 2.1051  count frozen 2.4657  count stream 2.1954
+
+frozen: GPT 2.1051  count 2.4657  delta -0.3607 bits  [-0.3718, -0.3495]
+  seen   n=109987  GPT  2.0016  count  2.2697  delta -0.2681  [-0.2781, -0.2590]  GPT wins  63.3 %
+  unseen n=  1553  GPT  9.4351  count 16.3483  delta -6.9132  [-7.2642, -6.5470]  GPT wins  81.8 %
+
+streaming: GPT 2.1051  count 2.1954  delta -0.0903 bits  [-0.1098, -0.0704]
+  seen   n=109987  GPT  2.0016  count  2.1643  delta -0.1627  [-0.1753, -0.1513]  GPT wins  61.4 %
+  unseen n=  1553  GPT  9.4351  count  4.4023  delta +5.0328  [+3.1166, +6.6893]  GPT wins  20.9 %
+
+King John, absent from the training corpus (identical positions)
+GPT 2.1928  count frozen 2.5117  count stream 2.1643
+
+frozen: GPT 2.1928  count 2.5117  delta -0.3190 bits  [-0.3293, -0.3085]
+  seen   n=118325  GPT  2.1121  count  2.3774  delta -0.2653  [-0.2753, -0.2550]  GPT wins  64.3 %
+  unseen n=  1214  GPT 10.0555  count 15.6031  delta -5.5477  [-6.4167, -4.2456]  GPT wins  75.2 %
+
+streaming: GPT 2.1928  count 2.1643  delta +0.0285 bits  [+0.0025, +0.0534]
+  seen   n=118325  GPT  2.1121  count  2.1284  delta -0.0163  [-0.0380, +0.0038]  GPT wins  61.2 %
+  unseen n=  1214  GPT 10.0555  count  5.6549  delta +4.4005  [+2.8368, +5.9702]  GPT wins  24.1 %
+
+xz -9e conditional on the 90 % prefix: 2.5027 bits/B

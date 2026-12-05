@@ -1,0 +1,45 @@
+vocab 33024, fit 48.3M tokens, val 11.8M tokens, experts 9 (["base", "doc", "decay 64", "decay 512", "class 128", "count attn", "long match", "plan 32", "tape 3"]), alpha 0.5
+count attention: 144 cells x 8 rarity buckets, 3534754 bigrams, 4.3s
+class read: 128 classes x 64 dims, 8 sweeps, 1.4s
+plan read: 32 states x 16 dims, 3 sweeps, 3105030 sentences, 1.0s
+tape read: order 3, stop 256, 40.6% events, 10635114 keys, 14.7s
+pruned fit: first walk 1.3s
+pruned fit: 4213154 contexts at cut 2, 35633598 observations, mean 8.5
+pruned fit: filters 0.3s
+pruned fit: second walk done in 5.3s
+kn compact: freed 191.4 MB
+kn tables: [525971, 37650327, 175252269, 207067569] bytes, [(24953, 9696), (3534754, 24080), (16682763, 10428), (19731446, 1817)] live/head pairs
+kn order 4: 48261128 tokens, [24953, 3534754, 16682763, 19731446] entries, discounts [Some([0.663, 1.057, 1.404]), Some([0.772, 1.089, 1.337]), Some([0.774, 1.24, 1.502])], local 0, 8.3s
+  token gate: 198 params, tune 1.5753 b/B (em 1.5794)
+tune: 1480143 tokens (1/4 stride), uniform 1.6905, em 1.5794 b/B, w [0.1949, 0.0127, 0.0190, 0.0154, 0.0448, 0.3967, 0.2810, 0.0028, 0.0328]
+  position bucket 0: w [0.1949, 0.0127, 0.0190, 0.0154, 0.0448, 0.3967, 0.2810, 0.0028, 0.0328]
+score: 5917771 tokens, 23.9 MB
+  kn base     1.6426
+  token gate  1.5786
+  base sole 1.6426, coverage 1.000
+  doc sole 2.8738, coverage 0.530
+  decay 64 sole 2.6588, coverage 0.530
+  decay 512 sole 2.8080, coverage 0.530
+  class 128 sole 2.3046, coverage 1.000
+  count attn sole 1.6185, coverage 0.969
+  long match sole 1.6343, coverage 0.019
+  plan 32 sole 2.5242, coverage 1.000
+  tape 3 sole 1.7045, coverage 0.156
+count attention by read precision (bits per token):
+  no fire     183902 tokens, head  5.669, mix  4.941, candidate right 0.000
+  q<.25      5269371 tokens, head  6.603, mix  6.467, candidate right 0.048
+  q .25-.5    422739 tokens, head  6.068, mix  5.856, candidate right 0.291
+  q .5-.75     41759 tokens, head  5.480, mix  5.213, candidate right 0.514
+  doc-covered 3137813 tokens: base 5.2318, mix 4.7670
+  novel 2779958 tokens: base 8.1969, mix 8.1728
+surprise >=  1.0 b/t:  91.08% tokens,  99.36% of bits
+surprise >=  2.0 b/t:  82.17% tokens,  97.22% of bits
+surprise >=  4.0 b/t:  61.19% tokens,  87.42% of bits
+surprise >=  8.0 b/t:  32.31% tokens,  60.88% of bits
+surprise >= 16.0 b/t:   4.21% tokens,  12.02% of bits
+layers (read stopped at each depth; base and mix):
+  cap 0: base 2.7759, mix 2.4830 (+0.9044, +57.3%)
+  cap 1: base 1.7779, mix 1.7324 (+0.1537, +9.7%)
+  cap 2: base 1.6455, mix 1.5962 (+0.0176, +1.1%)
+  cap 3: base 1.6426, mix 1.5827 (+0.0041, +0.3%)
+convex wall 25.8s

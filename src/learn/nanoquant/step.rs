@@ -1,7 +1,9 @@
 //! The ADMM outer step of `factorize`: each side's step on its resident frame or the CPU, and the
 //! outer iterations on the device-resident iterate (`crate::gpu::limb::commit`).
 
-use super::{rank1, x_update, NqConfig, NqError, Rng};
+#[cfg(feature = "gpu")]
+use super::INV_LIMBS;
+use super::{normalized_plane, rank1, x_update, NqConfig, NqError, Rng};
 #[cfg(feature = "gpu")]
 use super::{spd_inverse, LIMBS};
 
@@ -20,6 +22,26 @@ const DEV_INV_CUT: usize = 96;
 #[cfg(feature = "gpu")]
 const _: () = assert!(DEV_INV_CUT >= super::INV_BASE);
 
+/// The cut a resident frame inverts above: [`DEV_INV_CUT`], or `APEIRON_NQ_INV_CUT` for a sweep.
+/// Read once, because the frame cache keys on the cut and one process is one measurement.
+#[cfg(feature = "gpu")]
+fn dev_inv_cut() -> usize {
+    use std::sync::OnceLock;
+    static CUT: OnceLock<usize> = OnceLock::new();
+    *CUT.get_or_init(|| {
+        let cut = std::env::var("APEIRON_NQ_INV_CUT")
+            .ok()
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(DEV_INV_CUT);
+        assert!(
+            cut == 0 || cut >= super::INV_BASE,
+            "APEIRON_NQ_INV_CUT {cut} below the base order {} (0 runs the host inverse)",
+            super::INV_BASE
+        );
+        cut
+    })
+}
+
 /// The resident frame of the `k × n` target words `w` at rank `r` when the device takes the
 /// side's products; `None` runs every step on the CPU.
 ///
@@ -36,23 +58,24 @@ const _: () = assert!(DEV_INV_CUT >= super::INV_BASE);
 pub(super) fn resident(w: &[i64], k: usize, n: usize, r: usize) -> Option<Side> {
     #[cfg(feature = "gpu")]
     if crate::gpu::limb::takes(k, r, n) {
-        return Side::new(w, k, n, r, LIMBS, DEV_INV_CUT);
+        return Side::new(w, k, n, r, LIMBS, INV_LIMBS, dev_inv_cut());
     }
     let _ = (w, k, n, r);
     None
 }
 
 /// [`x_update`] on the side's resident frame when it holds one and the device completes the step,
-/// the CPU otherwise; the two are equal in every bit (`gpu::limb::admm`).
+/// the CPU otherwise; the two are equal in every bit (`gpu::limb::admm`). The rank normalisation
+/// ([`normalized_plane`]) runs once, on the host, and both paths read its words.
 ///
 /// # Complexity
 ///
-/// As [`x_update`].
+/// As [`x_update`] plus `O(n·r)` for the plane.
 #[allow(
     clippy::too_many_arguments,
     reason = "the ADMM step's operands are distinct matrices"
 )]
-fn x_step(
+pub(super) fn x_step(
     side: &mut Option<Side>,
     zx: &[f64],
     n: usize,
@@ -64,16 +87,17 @@ fn x_step(
     rho: f64,
     reg: f64,
 ) -> Result<Vec<f64>, NqError> {
+    let za = normalized_plane(zx, n, r);
     #[cfg(feature = "gpu")]
-    if let Some(done) = side
+    if let Some(out) = side
         .as_mut()
-        .and_then(|s| s.x_update(zx, z, du, rho, reg, spd_inverse))
+        .and_then(|s| s.x_update(&za, z, du, rho, reg, spd_inverse))
     {
-        return done;
+        return out;
     }
     #[cfg(not(feature = "gpu"))]
     let _ = side;
-    x_update(zx, n, r, wp, k, z, du, rho, reg)
+    x_update(&za, n, r, wp, k, z, du, rho, reg)
 }
 
 /// `len` Gaussian draws from `rng`, a [`rank1`] start. `O(len)` draws.

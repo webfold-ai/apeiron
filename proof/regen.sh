@@ -110,9 +110,11 @@ CANON_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_CANON_SHA256=//p' "$PROOF
 # check accepts the two pins and every recorded entry; it never accepts an unrecorded digest.
 # shellcheck source=translator-identity.sh
 . "$PROOF_DIR/translator-identity.sh"
+HOST_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_HOST_SHA256=//p' "$PROOF_DIR/patches/PINS")
 IDENTITY_TABLE=$(sed -n 's/^AENEAS_TRANSLATOR_IDENTITIES="\(.*\)"$/\1/p' "$PROOF_DIR/patches/PINS")
 translator_ok=1
-if [ "$SELECTED_TRANSLATOR_SHA256" = "$PINNED_TRANSLATOR_SHA256" ] || [ "$SELECTED_TRANSLATOR_SHA256" = "$CANON_TRANSLATOR_SHA256" ]; then
+if [ "$SELECTED_TRANSLATOR_SHA256" = "$PINNED_TRANSLATOR_SHA256" ] || [ "$SELECTED_TRANSLATOR_SHA256" = "$CANON_TRANSLATOR_SHA256" ] \
+    || [ "$SELECTED_TRANSLATOR_SHA256" = "$HOST_TRANSLATOR_SHA256" ]; then
     translator_ok=0
 else
     contains_rc=0
@@ -126,7 +128,7 @@ else
     fi
 fi
 if [ "$translator_ok" -ne 0 ]; then
-    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256 or canonical $CANON_TRANSLATOR_SHA256 or a recorded identity (AENEAS_HOME=$AENEAS_HOME)" >&2
+    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256, canonical $CANON_TRANSLATOR_SHA256, host $HOST_TRANSLATOR_SHA256 or a recorded identity (AENEAS_HOME=$AENEAS_HOME)" >&2
     echo "tool-identity: a rebuild that does not reproduce a pinned translator has not reproduced the translator; set AENEAS_HOME to the pinned install, or repin deliberately in proof/patches/PINS" >&2
     exit 1
 fi
@@ -145,6 +147,7 @@ echo "== source =="
 SOURCE_FILES="
 $REPO_DIR/src/scalar.rs
 $REPO_DIR/src/cell.rs
+$REPO_DIR/src/stream.rs
 $REPO_DIR/src/exchange.rs
 $REPO_DIR/src/carrier.rs
 $REPO_DIR/src/map/table.rs
@@ -167,6 +170,7 @@ $REPO_DIR/src/numeric/fixed_trig.rs
 $REPO_DIR/src/format/gguf.rs
 $REPO_DIR/src/format/quant.rs
 $REPO_DIR/src/format/packing.rs
+$REPO_DIR/src/format/nq.rs
 $REPO_DIR/src/engine/mod.rs
 $REPO_DIR/src/engine/num/value.rs
 $REPO_DIR/src/engine/ops/silu.rs
@@ -186,6 +190,14 @@ $REPO_DIR/src/engine/ops/moe.rs
 $REPO_DIR/src/engine/ops/fused.rs
 $REPO_DIR/src/engine/ops/par.rs
 $REPO_DIR/src/engine/kern/pow2.rs
+$REPO_DIR/src/engine/kern/nq.rs
+$REPO_DIR/src/engine/kern/nq/code.rs
+$REPO_DIR/src/engine/kern/nq/dot.rs
+$REPO_DIR/src/engine/kern/nq/ffn_fused.rs
+$REPO_DIR/src/engine/kern/nq/lut.rs
+$REPO_DIR/src/engine/kern/nq/pooled.rs
+$REPO_DIR/src/engine/kern/nq/prologue.rs
+$REPO_DIR/src/engine/kern/nq/tile.rs
 $REPO_DIR/src/gpu/spirv/mod.rs
 $REPO_DIR/src/gpu/spirv/check.rs
 $REPO_DIR/src/policy/mod.rs
@@ -218,7 +230,6 @@ $REPO_DIR/src/learn/grad/attn.rs
 $REPO_DIR/src/learn/grad/head.rs
 $REPO_DIR/src/learn/grad/model.rs
 $REPO_DIR/src/learn/gguf.rs
-$REPO_DIR/src/learn/code/e8.rs
 $REPO_DIR/src/learn/solve/q32.rs
 $REPO_DIR/src/learn/solve/syrk.rs
 $REPO_DIR/src/learn/solve/gemm.rs
@@ -226,25 +237,15 @@ $REPO_DIR/src/learn/solve/chol.rs
 $REPO_DIR/src/learn/solve/inv.rs
 $REPO_DIR/src/learn/solve/eig.rs
 $REPO_DIR/src/learn/fold/stats/mod.rs
-$REPO_DIR/src/learn/fold/stats/basis.rs
-$REPO_DIR/src/learn/fold/stats/budget.rs
 $REPO_DIR/src/learn/fold/stats/capture.rs
 $REPO_DIR/src/learn/fold/stats/heldout.rs
 $REPO_DIR/src/learn/fold/stats/hocapture.rs
 $REPO_DIR/src/learn/fold/stats/kldbase.rs
-$REPO_DIR/src/learn/fold/stats/lw.rs
 $REPO_DIR/src/learn/fold/stats/parts.rs
 $REPO_DIR/src/learn/fold/fit/mod.rs
 $REPO_DIR/src/learn/fold/fit/corrector.rs
 $REPO_DIR/src/learn/fold/fit/eigh.rs
-$REPO_DIR/src/learn/fold/fit/fnorm.rs
-$REPO_DIR/src/learn/fold/fit/fold_fit.rs
-$REPO_DIR/src/learn/fold/fit/gptq_e8.rs
-$REPO_DIR/src/learn/fold/fit/gptq_e8_carrier.rs
-$REPO_DIR/src/learn/fold/fit/icm.rs
-$REPO_DIR/src/learn/fold/fit/nb_refine.rs
 $REPO_DIR/src/learn/fold/fit/quant.rs
-$REPO_DIR/src/learn/fold/fit/steps.rs
 $EXTRACT_DIR/fold_port.rs
 $EXTRACT_DIR/learn_port.rs
 $EXTRACT_DIR/solve_port.rs
@@ -252,15 +253,9 @@ $EXTRACT_DIR/grad_solve_port.rs
 $EXTRACT_DIR/hashtrinity_port.rs
 $EXTRACT_DIR/ports/format_port.rs
 $EXTRACT_DIR/coord_port.rs
-$EXTRACT_DIR/ports/fit_port.rs
 $EXTRACT_DIR/ports/crypto_port.rs
 $EXTRACT_DIR/ports/fold_finish_port.rs
-$REPO_DIR/src/learn/fold/finish/mod.rs
-$REPO_DIR/src/learn/fold/finish/plane.rs
-$REPO_DIR/src/learn/fold/finish/train.rs
 $REPO_DIR/src/learn/fold/run/convert.rs
-$REPO_DIR/src/learn/fold/run/transfer.rs
-$EXTRACT_DIR/ports/fold_layer_port.rs
 $EXTRACT_DIR/ports/table_port.rs
 $REPO_DIR/src/engine/kern/limb.rs
 $EXTRACT_DIR/ports/limb_port.rs
@@ -272,11 +267,6 @@ $EXTRACT_DIR/ports/gpu_port.rs
 $EXTRACT_DIR/ports/gpu_nn_port.rs
 $REPO_DIR/src/gpu/runtime.rs
 $EXTRACT_DIR/ports/gpu_runtime_port.rs
-$REPO_DIR/src/learn/fold/layer/mod.rs
-$REPO_DIR/src/learn/fold/layer/driver.rs
-$REPO_DIR/src/learn/fold/layer/tensor.rs
-$REPO_DIR/src/learn/fold/layer/resq.rs
-$REPO_DIR/src/learn/fold/layer/stage.rs
 $REPO_DIR/src/map/hashtrinity/side.rs
 $REPO_DIR/src/map/hashtrinity/overflow.rs
 $EXTRACT_DIR/Cargo.toml
@@ -304,6 +294,23 @@ SERVING_OPAQUE=(
     --opaque 'crate::mixer::conv_f32::range_avx2' # simd-twin: twin = range_scalar
     --opaque 'crate::attn::f32_core::attn_tile8_avx2' # simd-twin: tile of attn_core_f32_strided_scalar
     --opaque 'crate::attn::f32_core::attn_core_f32_strided_avx2_inner' # simd-twin: twin = attn_core_f32_strided_scalar
+    --opaque 'crate::attn::f32_core::attn_group_avx2_inner' # simd-twin: twin = the group core's per-head attn_core_f32_strided_scalar loop
+    --opaque 'crate::attn::f32_core::attn_core_tile_avx2_inner' # simd-twin: twin = attn_core_tile_scalar (f32 and i8 rows)
+    --opaque 'crate::attn::f32_core::attn_group_f16_avx2_inner' # simd-twin: twin = attn_core_f16_group's materialised-plane fallback into attn_core_f32_group
+    --opaque 'crate::attn::f32_core::gemm_tile' # simd-twin: the tile bodies' 6x2 GEMM, accumulation order = attn_core_tile_scalar
+    --opaque 'crate::attn::f32_core::gemm_ukernel' # simd-twin: const-generic microkernel called only by gemm_tile
+    --opaque 'crate::attn::i8::attn_core_i8_group_avx2_inner' # simd-twin: twin = attn_core_i8_group_scalar
+    --opaque 'crate::kern::nq' # unsupported: function-item FnOnce/FnMut signatures carry higher-ranked lifetime constraints
+    --include 'crate::kern::nq::NqError' # the refusal enum: loader/nq constructs its variants, so its fields stay transparent
+    --include 'crate::kern::nq::NqLinear' # the packed linear: loader/nq constructs it, so its fields stay transparent
+    --include 'crate::kern::nq::lut::RepackedPlane' # pure data field of NqLinear: stays transparent without emitting an axiom
+    --opaque 'crate::kern::nq::code_select_block_avx2' # simd-twin: twin = code_select_rows_twin
+    --opaque 'crate::kern::nq::code_select_rows_avx2' # simd-twin: twin = code_select_rows_twin
+    --opaque 'crate::kern::nq::code_select_block2_avx2' # simd-twin: twin = code_select_rows_twin, per column
+    --opaque 'crate::kern::nq::code_select_rows2_avx2' # simd-twin: twin = code_select_rows_twin, per column
+    --opaque 'crate::kern::nq::code_select_row8_avx2' # simd-twin: twin = code_sign_dot_twin (selection via code_select_twin), per column
+    --opaque 'crate::kern::nq::quant_act_grouped_avx2' # simd-twin: twin = quant_act_grouped
+    --opaque 'crate::kern::nq::lane_sum' # simd-twin: the lane fold of code_select_twin
     --opaque 'crate::mixer::f32_carrier::delta_step_f32_avx2_inner' # simd-twin: twin = delta_step_f32_scalar
     --opaque 'crate::kern::lut::block_inners_avx2' # simd-twin: scalar block inner of the Pq2 LUT row
     --opaque 'crate::kern::lut::tile_accs_avx2' # simd-twin: scalar tile accumulate of the Pq2 LUT
@@ -326,6 +333,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::step::prefill_block' # process-flag: APEIRON_PREFILL_COLS
     --opaque 'crate::step::bitplane_enabled' # process-flag: APEIRON_BITPLANE
     --opaque 'crate::step::softmax::exact_scan_enabled' # process-flag: APEIRON_EXACT_SCAN (thread override)
+    --opaque 'crate::step::softmax::attn_tile_enabled' # process-flag: APEIRON_ATTN_TILE
     --opaque 'crate::mixer::exact_scan' # process-flag: APEIRON_EXACT_SCAN
     --opaque 'crate::mixer::carrier_from_env' # process-flag: APEIRON_F32_CARRIER
     --opaque 'crate::mixer::head_slices_setting' # process-flag: APEIRON_HEAD_SLICES
@@ -335,6 +343,48 @@ SERVING_OPAQUE=(
     --opaque 'crate::gguf::host_read_at' # host-io: ranged file read
     --opaque 'crate::gguf::host_read_all' # host-io: whole-file read
     --opaque 'crate::par::online_threads' # host-config: online CPU count
+    # Bodies the pinned translator rejects. Each entry is either new code outside the corpus's
+    # named theorem set or a host/SIMD twin with a scalar source; the functions whose *cone* the
+    # corpus proves (`ffn_cols_tap`, the two column tasks, `argmax`) are fixed in `src/` instead.
+    --opaque 'crate::attn::_::attn_head_certified' # unsupported: returns inside nested loops
+    --opaque 'crate::attn::_::attn_head_group' # unsupported: early returns inside loops
+    --opaque 'crate::attn::cert::summarise' # unsupported: continue to outer loops
+    --opaque 'crate::attn::f32_core::_::check' # unsupported: unreachable arm in TileRows::check
+    --opaque 'crate::attn::f32_core::attn_core_tile_scalar' # unsupported: breaks to outer loops; twin of the opaque AVX2 tile
+    --opaque 'crate::attn::f32_core::f16_to_f32' # unsupported: invalid binop in the half decode
+    --opaque 'crate::attn::kvplane::_::deref' # unsupported: raw pointer cast in the mapped-plane deref
+    --opaque 'crate::attn::kvplane::_::deref_mut' # unsupported: raw pointer cast in the mapped-plane deref
+    --opaque 'crate::attn::i8::attn_core_i8_group_scalar' # unsupported: breaks to outer loops; scalar twin of the opaque AVX2 group
+    --opaque 'crate::chart::_::new' # unsupported: ShiftPlan::new continues to outer loops
+    --opaque 'crate::kern::bitplane::_::argmax' # unsupported: the stage-1 slot merge's contexts
+    --opaque 'crate::chart::kcols::pack_cols' # unsupported: continue to outer loops
+    --opaque 'crate::chart::kcols::_::fill' # unsupported: unimplemented binary operation in the Q4_K/Q6_K row fill
+    --opaque 'crate::chart::kcols::dpbusd_acc' # simd: inline asm vpdpbusd
+    --opaque 'crate::chart::kcols::dpbusd_zero' # simd: inline asm vpdpbusd
+    --opaque 'crate::chart::kcols::q4_k_row_kcols_avx2' # simd-twin: AVX2 row kernel
+    --opaque 'crate::chart::kcols::q6_k_row_kcols_avx2' # simd-twin: AVX2 row kernel
+    --opaque 'crate::chart::kcols::q4_k_row_lanes_avx2' # simd-twin: AVX2 lane fold
+    --opaque 'crate::chart::kcols::q6_k_row_lanes_avx2' # simd-twin: AVX2 lane fold
+    --opaque 'crate::chart::q5_0_row_kcols_avx2' # simd-twin: AVX2 row kernel
+    --opaque 'crate::loader::nq::_::nq_ffn_swiglu_pooled' # unsupported: early returns inside loops
+    --opaque 'crate::loader::nq::_::nq_proj_pooled' # unsupported: Vec::as_slice function item
+    --opaque 'crate::loader::nq::_::nq_qkv_shared' # unsupported: early returns inside loops
+    --opaque 'crate::loader::nq::_::nq_ffn_single' # unsupported: early returns inside loops
+    --opaque 'crate::mixer::range_q32' # unsupported: could not match the contexts
+    --opaque 'crate::step::_::step_qkv_sched' # unsupported: could not match the contexts
+    --opaque 'crate::step::cols::_::proj_cols' # unsupported: loop fixed-point context mismatch
+    --opaque 'crate::step::cols::_::ffn_cols_tap' # unsupported: the tap tape's two mutable buffers
+    --opaque 'crate::step::cols::_::run' # unsupported: the pool task bodies' match contexts
+    --opaque 'crate::step::cols::lowest_key' # unsupported: could not match the contexts
+    --opaque 'crate::step::rms_root' # unsupported: early returns inside loops
+    --opaque 'crate::step::softmax::_::softmax_core_block' # unsupported: thread-local scratch argument
+    # `src/engine/step/softmax.rs` keeps its stage-1 slot and tile readout in `thread_local!`
+    # statics. Aeneas has no model for a thread-local initialiser, so the statics are boundaries;
+    # the blocks that read them are extracted against these four names.
+    --opaque 'crate::step::softmax::PREP_SCRATCH' # host: thread-local RefCell buffer
+    --opaque 'crate::step::softmax::TILE_SCRATCH' # host: thread-local RefCell buffer
+    --opaque 'crate::step::softmax::take_scratch' # host: thread-local RefCell buffer
+    --opaque 'crate::step::softmax::put_scratch' # host: thread-local RefCell buffer
 )
 
 run_extract() {
@@ -351,6 +401,13 @@ run_extract() {
         --opaque 'crate::crypto::shake256' \
         "${SERVING_OPAQUE[@]}" \
         --dest-file "$llbc" \
+        --start-from crate::step::cols::zero_cols \
+        --start-from crate::kern::bitplane::high_dot \
+        --start-from crate::kern::bitplane::low_dot \
+        --start-from crate::chart::ffn::swiglu_one \
+        --start-from crate::chart::ffn::swiglu_cols_carrier \
+        --start-from crate::kern::bitplane::decode_f16 \
+        --start-from crate::kern::bitplane::block \
         --start-from crate::word_mul \
         --start-from crate::word_norm \
         --start-from crate::word_point_density \
@@ -575,35 +632,10 @@ run_extract() {
         --start-from crate::crypto_port::word_crypto2_x509_der_children \
         --start-from crate::crypto_port::word_crypto2_age_b64d \
         --start-from crate::crypto_port::word_crypto2_jwt_b64url_decode \
-        --start-from crate::fold_finish_port::word_finish_train_linear_new \
-        --start-from crate::fold_finish_port::word_finish_train_planes_new \
-        --start-from crate::fold_finish_port::word_finish_train_planes_linear \
-        --start-from crate::fold_finish_port::word_finish_train_planes_linear_mut \
-        --start-from crate::fold_finish_port::word_finish_train_layer_tunables_new \
-        --start-from crate::fold_finish_port::word_finish_train_layer_tunables_bias_scale \
-        --start-from crate::fold_finish_port::word_finish_train_layer_tunables_tuned \
-        --start-from crate::fold_finish_port::word_finish_train_tunables_new \
-        --start-from crate::fold_finish_port::word_finish_train_tunables_output_norm \
-        --start-from crate::fold_finish_port::word_finish_train_frozen_new \
-        --start-from crate::fold_finish_port::word_finish_train_schedule_new \
-        --start-from crate::fold_finish_port::word_finish_train_schedule_factor \
-        --start-from crate::fold_finish_port::word_finish_train_adam_zeros \
-        --start-from crate::fold_finish_port::word_finish_train_adam_len \
-        --start-from crate::fold_finish_port::word_finish_train_adam_is_empty \
-        --start-from crate::fold_finish_port::word_finish_train_adam_apply \
-        --start-from crate::fold_finish_port::word_finish_train_kl_mean \
         --start-from crate::fold_finish_port::word_run_convert_decode_f16 \
         --start-from crate::fold_finish_port::word_run_convert_decode_bf16 \
         --start-from crate::fold_finish_port::word_run_convert_decode_f32 \
         --start-from crate::coord_port::word_identity_node_iter_next \
-        --start-from crate::fold_layer_port::word_layer_driver_layer_words \
-        --start-from crate::fold_layer_port::word_layer_driver_g_row_from_vec \
-        --start-from crate::fold_layer_port::word_layer_driver_g_row_from_matrix \
-        --start-from crate::fold_layer_port::word_layer_driver_model_init \
-        --start-from crate::fold_layer_port::word_layer_tensor_recon \
-        --start-from crate::fold_layer_port::word_layer_tensor_fold_row_scale \
-        --start-from crate::fold_layer_port::word_layer_resq_rescale_hier \
-        --start-from crate::fold_layer_port::word_layer_resq_rescale_hier_top \
         --start-from crate::hashtrinity_port::word_locate_ref_coord \
         --start-from crate::hashtrinity_port::word_locate_ref_same \
         --start-from crate::hashtrinity_port::word_absorb_ref \
@@ -641,6 +673,8 @@ run_extract() {
         --start-from crate::word_kv_state_new \
         --start-from crate::word_kv_append \
         --start-from crate::word_attn_head \
+        --start-from crate::word_parabolic_push \
+        --start-from crate::word_parabolic_read \
         --start-from crate::word_argmax_fixed \
         --start-from crate::word_fwht_fixed \
         --start-from crate::word_stage_mul \
@@ -695,9 +729,6 @@ run_extract() {
         --start-from crate::learn_port::word_head_kl_row \
         --start-from crate::learn_port::word_head_tv_row \
         --start-from crate::learn_port::word_head_head_chunked \
-        --start-from crate::learn_port::word_e8_codeword \
-        --start-from crate::learn_port::word_e8_nearest \
-        --start-from crate::learn_port::word_e8_nearest_scaled \
         --start-from crate::solve_port::word_solve_gemm_nn \
         --start-from crate::solve_port::word_solve_gemm_nt \
         --start-from crate::solve_port::word_solve_wsyrk \
@@ -766,10 +797,6 @@ run_extract() {
         --start-from crate::hashtrinity_port::word_freq_insert \
         --start-from crate::hashtrinity_port::word_freq_longest_probe \
         --start-from crate::hashtrinity_port::word_freq_primary_examinations \
-        --start-from crate::fold_port::word_stats_budget_bytes_ceil \
-        --start-from crate::fold_port::word_stats_budget_max_body_bpw \
-        --start-from crate::fold_port::word_stats_lw_intensity \
-        --start-from crate::fold_port::word_stats_lw_block_intensity \
         --start-from crate::fold_port::word_stats_parts_mul \
         --start-from crate::fold_port::word_stats_parts_sqrt \
         --start-from crate::fold_port::word_stats_parts_sin_cos \

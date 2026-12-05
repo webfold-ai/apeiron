@@ -8,6 +8,7 @@ pub mod lin;
 pub mod norm;
 pub mod rope;
 pub use head::*;
+#[allow(unused_imports, reason = "re-export for the fwd call sites")]
 pub use lin::*;
 pub use norm::*;
 pub use rope::*;

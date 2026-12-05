@@ -107,6 +107,55 @@ slots in turn, so the acceptance obligation is decided by source-word equality; 
 below prove the exact acceptance/rejection behaviour without reading `ZMod (2^64)` equality back as
 word equality.
 
+### Count histogram extraction
+
+`token_extract/lib.rs` includes the real `src/token_kn.rs` and calls the real
+`ContextStat::increment` and `TokenKn::read_exact_count_at`. `TokenKn.lean` is the generated body;
+`TokenKnRefine.lean` proves `increment_spec` and the exact-read specs over it, and
+`proof/corpus/Count/TokenKn.lean` bridges `increment_spec` to
+`Sanguine.ModifiedKneserNey.histogram_update`. The increment's domain is the no-overflow path; the
+`HashMap` read for counts `≥ 255` and `f64` rounding are outside. The tool-identity caveat is in
+`proof/token_extract/README.md`.
+
+`read_exact_count_at_spec` covers the extracted exact-row selection. For `token < vocab` and
+`depth_max < 8`, the extracted `min` starts the loop at `min(depth_max, cap)`; the loop returns the
+pair at the deepest level whose stored total reaches `min_total`, and the depth-zero
+`fallbackRead` supplies the pair when no level reaches the cut. `read_exact_count_at_oov` returns
+`none` for `token ≥ vocab`. The hash probe at the selected level and the fallback table read are
+hypotheses, because `PairTable::get` consults a `HashMap` for counts saturated at 255, which Aeneas
+does not model; the theorem proves the depth selection, the threshold and the fallback, not the
+probe.
+
+`ContextStat::increment` reaches the same count state under either order of two distinct
+observations (`increment_swap_of_ne`). That is the extracted demonstration that a count histogram
+cannot carry the order of its observations.
+
+`proof/corpus/Count/CountState.lean` states the consequence for the count model's conditioning
+state. `stateOf` is the suffix plus the bag; `stateOf_eq_of_perm` and `score_eq_of_perm` show every
+read of that state is invariant under a permutation of the earlier text; `witness_state` and
+`witness_plot` exhibit two texts with the same state and opposite successor plots;
+`no_state_decoder_is_coherent` and `no_state_function_outputs_both` prove no decoder from that state
+reproduces both, and `eventTape_separates` / `no_state_factors_eventTape` show the ordered tape is
+the separating state. `witness_state16` and `no_state_decoder_is_coherent16` repeat the witness with
+a shared sixteen-token tail, so the suffix-array base (order up to 16) is covered by the same
+impossibility: a longer surface suffix still does not carry the older event order. `SuffixRead` is
+the specification of the longest-match read: `prob_sum` proves the smoothed read is a distribution
+and `prob_eq_zero` proves it cannot invent an unseen successor. `PlanRead` is the same
+specification for the prompt-selected plan expert `(held + alpha * base) / (mass + alpha)`:
+`held_sum` counts each live plan at its cursor, `prob_sum` proves the read is a distribution, and
+`prob_eq_zero` proves it cannot invent an unseen successor. `exactRow_of_singleton` is the
+specification of the exact-row value; the extracted `read_exact_count_at` supplies the count and
+total, while `read_exact_view`'s `f64` division, `SuffixIndex::read` and `StoryRead::prob` are
+outside the extraction root, so those last three are specifications, not extracted bodies.
+`PairTable::get` consults a `HashMap` for counts saturated at 255, which Aeneas does not model; the
+extracted count histogram and exact-read selection are the integer core. The checked axioms are
+`{propext, Classical.choice, Quot.sound}`.
+
+```sh
+proof/token_extract/extract.sh
+cd proof/corpus && lake build AxiomAudit
+```
+
 ## Stage 2: refinement (`proof/corpus/`, alias `apeironWordBridge`)
 
 `WordRefinement.lean` proves, over `Apeiron.Trichotomy.AnyRing` instantiated at `ZMod (2^64)`:
@@ -462,6 +511,17 @@ debug instance and the word and table theorems depend only on the standard axiom
 branch is a generated `if` on the generated componentwise equality, and the result correspondence
 is the existing `word_elastic_exchange_denote`.
 
+Six headlines stated over `attn.KvState` or `attn.kvplane.KvPlane` are audited with
+`#audit_kvstate` rather than `#audit`: `word_attn_head_ok_domain_witness`, `attn2_loop0_body_step`,
+`attn2_loop0_spec`, `attn3_loop2_spec`, `attn_domain_v2_witness` and `attnRef_lipschitz`. Their
+statements name four constants by type — `alloc.sync.Arc` (the record's `map : Option (Arc KvMap)`
+field), the `Arc` model's `core.sync.atomic.Atomic` and `core.sync.atomic.private.Align8`, and
+`attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref` (the plane read the pinned translator
+rejects on the mapped arm). All four are rows of `proof/boundary-axioms.txt`; none is a proof term,
+and no rewrite can remove a constant a type mentions. The command admits exactly those four, so a
+`sorryAx` or any fifth axiom still fails the build. `deref_mut`, the append path's boundary, is not
+in the set because no audited headline reaches it.
+
 ### Mutation control
 
 For the table contract, a same-filesystem throwaway proof copy changes the generated fresh-write
@@ -579,6 +639,33 @@ The opaque boundary item is admitted in `proof/boundary-axioms.txt`.
 The audit admitted 159 items and rejected 13 unlisted intrinsics before the entry was added.
 Board .
 
+The `Q8_0`/`Q5_0`/`Q4_K`/`Q6_K` AVX2 row cores of `chart::kcols` and `kern::matmat`, and
+`kern::nq::sign_dot_avx2`, have no extracted body: Charon has no translation for `core::arch`
+intrinsics, so the bodies that call them are outside the translation unit. What is extracted is the
+caller's control flow (`matmat::pooled_rows`, `matmat_q8act`), not the arithmetic of a core. The
+equality of each core to a safe definition is a Rust test, not a refinement theorem:
+`the_vector_source_equals_the_scalar_source` for `sign_dot_avx2` against `sign_dot_i64`, and
+`pooled_q4_k_matches_per_column` for the `Q4_K` lane against the per-column `matvec_q8act` oracle.
+`sign_dot_i64` is a safe twin but is not a root of `proof/extract/lib.rs`, so no refinement theorem
+covers it yet; the `Q4_K` lane has no safe twin at all, only the oracle equality. Both are unverified
+debt under the `## Unsafe` rule in `AGENTS.md`.
+
+The prefill tile's AVX2 bodies (`attn_core_tile_avx2_inner`, `gemm_tile`, the
+const-generic `gemm_ukernel`, twin `attn_core_tile_scalar` over the `f32` and `i8` row sources) and
+the NQ blocked reader's bodies
+(`code_select_block_avx2`, `code_select_rows_avx2`, `code_select_block2_avx2`,
+`code_select_rows2_avx2`, `code_select_row8_avx2`, the `lane_sum` helper, twins
+`code_select_rows_twin` and `code_select_twin`) are in the same
+class: opaque in `SERVING_OPAQUE`, twin in the crate and equal under the equality tests
+(`test_attn_core_tiled_equals_scalar_on_tile_edges`,
+`the_blocked_code_source_equals_the_per_row_source`,
+`the_two_column_source_equals_two_per_row_sources`,
+`the_wide_source_equals_eight_per_column_sources`), neither twin a `--start-from` root, so no
+refinement theorem. The tile's per-tile rescale is deliberately not equal to the per-column oracle;
+that relation is `tested` as a bound, not an equality. `proof/regen.sh --check` has not run on
+either host since these changes; the extractor's acceptance of the new `--opaque` entries, the
+const-generic name, and the remaining process-flag entry (`attn_tile_enabled`) is unverified.
+
 Board .
 
 A fresh clone `git clone`d from the published repository, with the changed `proof/` files added, ran
@@ -591,8 +678,9 @@ public upstream repositories by commit), runs `proof/install-patches.sh` (which 
 the git tree and every base file digest in `PINS`), builds `charon`/`charon-driver` (Rust) and
 `aeneas` (OCaml `dune`) when the pinned products are absent, strips each binary with
 `strip -R .note.gnu.build-id` before installing it, installs `target/aeneas`, and asserts the three
-stripped digests equal `PINS:AENEAS_TRANSLATOR_SHA256`, `PINS:CHARON_SHA256` and
-`PINS:CHARON_DRIVER_SHA256`. `--check` re-verifies an existing install without building.
+stripped digests equal one of the three `PINS` sets: the original installation (`*_SHA256`), the CI
+runner image's canonical build (`*_CANON_SHA256`), or the recorded host build (`*_HOST_SHA256`).
+`--check` re-verifies an existing install without building.
 
 The fixed-shard table constructor extraction requires the patched Charon/Aeneas: Charon's `Repeat`
 carries an `Option<TraitRef>` so a `const` element operand needs no `Copy` clause, and Aeneas lowers
@@ -764,11 +852,15 @@ proof/regen.sh --check          # prints: extraction is fresh
   `/tmp/apeiron-opam` (`opam init --bare --disable-sandboxing --root /tmp/apeiron-opam`, then
   `opam switch import proof/opam-switch.export --switch default --root /tmp/apeiron-opam`), the
   `nightly-2026-08-18` Rust toolchain carrying `rustc-dev` and `miri`, and binutils `strip`.
-- Canonical identity: `proof/patches/PINS` carries `*_CANON_SHA256` for Aeneas, Charon and
-  charon-driver. The OCaml standard-library directory and the Cargo/rustup source paths are embedded
-  in the binaries, so the canonical build fixes the OCaml root at `/tmp/apeiron-opam` and remaps
-  `CARGO_HOME`/`RUSTUP_HOME`. Measured: three builds (two build roots, two `HOME` values) strip to one
-  digest per binary. `bootstrap.sh --check` and `regen.sh` accept the canonical or the original set.
+- Tool identity: `proof/patches/PINS` carries three sets for Aeneas, Charon and charon-driver. The
+  OCaml standard-library directory and the Cargo/rustup source paths are embedded in the binaries, so
+  each build fixes the OCaml root at `/tmp/apeiron-opam` and remaps `CARGO_HOME`/`RUSTUP_HOME`;
+  measured: three builds (two build roots, two `HOME` values) strip to one digest per binary. The
+  canonical set is the CI runner image's output. A build on Ubuntu 24.04.4 (gcc
+  13.3.0-6ubuntu2~24.04.1, binutils 2.42, glibc 2.39-0ubuntu8.12) with the same opam closure produces
+  a different stripped digest, because the OCaml runtime and the Rust startup objects that `strip`
+  keeps differ between host images; those digests are the `*_HOST_SHA256` set. `bootstrap.sh --check`,
+  `regen.sh` and `extract.sh` accept any of the three sets.
 - CI: the `proof` job in `.github/workflows/ci.yml` runs `proof/bootstrap.sh`, `proof/regen.sh --check`
   and `cd proof/corpus && lake exe cache get && lake build` on a clean runner. Its steps, run
   verbatim in a fresh clone under a clean `HOME`, exit 0; editing `proof/ApeironWord.lean` makes
@@ -799,6 +891,9 @@ proof/regen.sh --check          # prints: extraction is fresh
   hypotheses, and the refusal witnesses (`word_diffusive_line3_step_odd_refusal`,
   `word_diffusive_line3_step_unrepresentable_refusal`) show the partiality is real while
   `word_diffusive_line3_step_zero_success` shows the success branch is inhabited.
+- The count-histogram refinement covers the no-overflow bucket update and the `< 255`
+  successor-count path; the `HashMap` path for counts `≥ 255`, the caller's saturation policy, and
+  the `f64` rounding of the modified-KN weights are outside it.
 - That every integer state is iterable, or that an updated value remains a norm-form square.
 - Any property of rustc/LLVM code generation, the generated machine code or a GPU backend.
 - That the finite conservation theorem is a physical mass law: `word_conservative_total_mass` is

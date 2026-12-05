@@ -346,9 +346,32 @@ unsafe fn attn_core_i8_group_avx2_inner(
         return Err(AttnError::BadGeometry);
     }
     let chunks = head_dim / 8;
-    let mut acc = vec![F32::ZERO; width];
-    let mut m = vec![F32::ZERO; group];
-    let mut den = vec![F32::ZERO; group];
+    // Stack scratch for the standard decode shapes (e.g. group=4, head_dim=128 -> width=512),
+    // eliminating 864 heap allocations/token across 36 layers × 8 KV heads.
+    let mut acc_stack = [F32::ZERO; 1024];
+    let mut m_stack = [F32::ZERO; 16];
+    let mut den_stack = [F32::ZERO; 16];
+    let mut acc_heap = Vec::new();
+    let mut m_heap = Vec::new();
+    let mut den_heap = Vec::new();
+    let acc: &mut [F32] = if width <= acc_stack.len() {
+        &mut acc_stack[..width]
+    } else {
+        acc_heap.resize(width, F32::ZERO);
+        &mut acc_heap
+    };
+    let m: &mut [F32] = if group <= m_stack.len() {
+        &mut m_stack[..group]
+    } else {
+        m_heap.resize(group, F32::ZERO);
+        &mut m_heap
+    };
+    let den: &mut [F32] = if group <= den_stack.len() {
+        &mut den_stack[..group]
+    } else {
+        den_heap.resize(group, F32::ZERO);
+        &mut den_heap
+    };
 
     // SAFETY: the guards above bound every load: `q` and `out` are `width` wide, the code planes
     // are at least `count · head_dim`, and `head_dim` is a positive multiple of eight.
@@ -385,9 +408,236 @@ unsafe fn attn_core_i8_group_avx2_inner(
             g += 1;
         }
 
+        let ones = _mm256_set1_ps(1.0f32);
         let mut s = 1usize;
         while count - s >= TILE {
-            let mut g = 0usize;
+            // Hoist the per-position K/V scales once for the tile across all query heads.
+            let mut k_scales = [0.0f32; TILE];
+            let mut v_scales = [0.0f32; TILE];
+            let mut j = 0usize;
+            while j < TILE {
+                k_scales[j] = nat(ks[s + j] * scale);
+                v_scales[j] = nat(vs[s + j]);
+                j += 1;
+            }
+            // Process query heads in bands of 4 (exact match for GQA group = 4): each K and V
+            // code row is converted from `i8` to `f32` once per band instead of once per head,
+            // and the V accumulation keeps 8 independent chains in flight (4 heads × 2 chunks).
+            let mut g0 = 0usize;
+            while g0 + 4 <= group {
+                let q0 = q.as_ptr().add(g0 * head_dim).cast::<f32>();
+                let q1 = q.as_ptr().add((g0 + 1) * head_dim).cast::<f32>();
+                let q2 = q.as_ptr().add((g0 + 2) * head_dim).cast::<f32>();
+                let q3 = q.as_ptr().add((g0 + 3) * head_dim).cast::<f32>();
+                let mut scores = [[0.0f32; TILE]; 4];
+                let mut jp = 0usize;
+                while jp < TILE {
+                    let kp0 = kc.as_ptr().add((s + jp) * head_dim);
+                    let kp1 = kc.as_ptr().add((s + jp + 1) * head_dim);
+                    let mut d00 = _mm256_setzero_ps();
+                    let mut d10 = _mm256_setzero_ps();
+                    let mut d20 = _mm256_setzero_ps();
+                    let mut d30 = _mm256_setzero_ps();
+                    let mut d01 = _mm256_setzero_ps();
+                    let mut d11 = _mm256_setzero_ps();
+                    let mut d21 = _mm256_setzero_ps();
+                    let mut d31 = _mm256_setzero_ps();
+                    let mut c = 0usize;
+                    while c < chunks {
+                        let off = c * 8;
+                        let vk0 = codes_f32(kp0.add(off));
+                        let vk1 = codes_f32(kp1.add(off));
+                        let vq0 = _mm256_loadu_ps(q0.add(off));
+                        d00 = _mm256_add_ps(d00, _mm256_mul_ps(vq0, vk0));
+                        d01 = _mm256_add_ps(d01, _mm256_mul_ps(vq0, vk1));
+                        let vq1 = _mm256_loadu_ps(q1.add(off));
+                        d10 = _mm256_add_ps(d10, _mm256_mul_ps(vq1, vk0));
+                        d11 = _mm256_add_ps(d11, _mm256_mul_ps(vq1, vk1));
+                        let vq2 = _mm256_loadu_ps(q2.add(off));
+                        d20 = _mm256_add_ps(d20, _mm256_mul_ps(vq2, vk0));
+                        d21 = _mm256_add_ps(d21, _mm256_mul_ps(vq2, vk1));
+                        let vq3 = _mm256_loadu_ps(q3.add(off));
+                        d30 = _mm256_add_ps(d30, _mm256_mul_ps(vq3, vk0));
+                        d31 = _mm256_add_ps(d31, _mm256_mul_ps(vq3, vk1));
+                        c += 1;
+                    }
+                    let ks0 = k_scales[jp];
+                    let ks1 = k_scales[jp + 1];
+                    scores[0][jp] = hsum256(d00) * ks0;
+                    scores[0][jp + 1] = hsum256(d01) * ks1;
+                    scores[1][jp] = hsum256(d10) * ks0;
+                    scores[1][jp + 1] = hsum256(d11) * ks1;
+                    scores[2][jp] = hsum256(d20) * ks0;
+                    scores[2][jp + 1] = hsum256(d21) * ks1;
+                    scores[3][jp] = hsum256(d30) * ks0;
+                    scores[3][jp + 1] = hsum256(d31) * ks1;
+                    jp += 2;
+                }
+                let mut alphas = [[0.0f32; TILE]; 4];
+                let mut wvs = [[0.0f32; TILE]; 4];
+                let mut all_alpha_one = true;
+                let mut h = 0usize;
+                while h < 4 {
+                    let mut prev = [0.0f32; TILE];
+                    let mut next = [0.0f32; TILE];
+                    let mut run = nat(m[g0 + h]);
+                    let mut any_new_max = false;
+                    let mut j = 0usize;
+                    while j < TILE {
+                        let sc = scores[h][j];
+                        if !sc.is_finite() {
+                            return Err(AttnError::Overflow);
+                        }
+                        prev[j] = run;
+                        if sc > run {
+                            run = sc;
+                            any_new_max = true;
+                        }
+                        next[j] = run;
+                        j += 1;
+                    }
+                    let vw = exp_f32_avx2(_mm256_sub_ps(
+                        _mm256_loadu_ps(scores[h].as_ptr()),
+                        _mm256_loadu_ps(next.as_ptr()),
+                    ));
+                    let mut w = [0.0f32; TILE];
+                    _mm256_storeu_ps(w.as_mut_ptr(), vw);
+                    let mut d = nat(den[g0 + h]);
+                    if any_new_max {
+                        let valpha = exp_f32_avx2(_mm256_sub_ps(
+                            _mm256_loadu_ps(prev.as_ptr()),
+                            _mm256_loadu_ps(next.as_ptr()),
+                        ));
+                        if _mm256_movemask_ps(_mm256_cmp_ps::<_CMP_EQ_OQ>(valpha, ones)) != 0xFF {
+                            all_alpha_one = false;
+                        }
+                        _mm256_storeu_ps(alphas[h].as_mut_ptr(), valpha);
+                        let mut j = 0usize;
+                        while j < TILE {
+                            d = d * alphas[h][j] + w[j];
+                            wvs[h][j] = w[j] * v_scales[j];
+                            j += 1;
+                        }
+                    } else {
+                        _mm256_storeu_ps(alphas[h].as_mut_ptr(), ones);
+                        let mut j = 0usize;
+                        while j < TILE {
+                            d += w[j];
+                            wvs[h][j] = w[j] * v_scales[j];
+                            j += 1;
+                        }
+                    }
+                    den[g0 + h] = fp(d);
+                    m[g0 + h] = fp(run);
+                    h += 1;
+                }
+                let dst0 = acc.as_mut_ptr().add(g0 * head_dim).cast::<f32>();
+                let dst1 = acc.as_mut_ptr().add((g0 + 1) * head_dim).cast::<f32>();
+                let dst2 = acc.as_mut_ptr().add((g0 + 2) * head_dim).cast::<f32>();
+                let dst3 = acc.as_mut_ptr().add((g0 + 3) * head_dim).cast::<f32>();
+                let mut c = 0usize;
+                while c + 2 <= chunks {
+                    let off0 = c * 8;
+                    let off1 = (c + 1) * 8;
+                    let mut a00 = _mm256_loadu_ps(dst0.add(off0));
+                    let mut a01 = _mm256_loadu_ps(dst0.add(off1));
+                    let mut a10 = _mm256_loadu_ps(dst1.add(off0));
+                    let mut a11 = _mm256_loadu_ps(dst1.add(off1));
+                    let mut a20 = _mm256_loadu_ps(dst2.add(off0));
+                    let mut a21 = _mm256_loadu_ps(dst2.add(off1));
+                    let mut a30 = _mm256_loadu_ps(dst3.add(off0));
+                    let mut a31 = _mm256_loadu_ps(dst3.add(off1));
+                    if all_alpha_one {
+                        let mut j = 0usize;
+                        while j < TILE {
+                            let vp = vc.as_ptr().add((s + j) * head_dim);
+                            let vv0 = codes_f32(vp.add(off0));
+                            let vv1 = codes_f32(vp.add(off1));
+                            let w0 = _mm256_set1_ps(wvs[0][j]);
+                            a00 = _mm256_add_ps(a00, _mm256_mul_ps(w0, vv0));
+                            a01 = _mm256_add_ps(a01, _mm256_mul_ps(w0, vv1));
+                            let w1 = _mm256_set1_ps(wvs[1][j]);
+                            a10 = _mm256_add_ps(a10, _mm256_mul_ps(w1, vv0));
+                            a11 = _mm256_add_ps(a11, _mm256_mul_ps(w1, vv1));
+                            let w2 = _mm256_set1_ps(wvs[2][j]);
+                            a20 = _mm256_add_ps(a20, _mm256_mul_ps(w2, vv0));
+                            a21 = _mm256_add_ps(a21, _mm256_mul_ps(w2, vv1));
+                            let w3 = _mm256_set1_ps(wvs[3][j]);
+                            a30 = _mm256_add_ps(a30, _mm256_mul_ps(w3, vv0));
+                            a31 = _mm256_add_ps(a31, _mm256_mul_ps(w3, vv1));
+                            j += 1;
+                        }
+                    } else {
+                        let mut j = 0usize;
+                        while j < TILE {
+                            let vp = vc.as_ptr().add((s + j) * head_dim);
+                            let vv0 = codes_f32(vp.add(off0));
+                            let vv1 = codes_f32(vp.add(off1));
+                            let al0 = _mm256_set1_ps(alphas[0][j]);
+                            let w0 = _mm256_set1_ps(wvs[0][j]);
+                            a00 = _mm256_add_ps(_mm256_mul_ps(a00, al0), _mm256_mul_ps(w0, vv0));
+                            a01 = _mm256_add_ps(_mm256_mul_ps(a01, al0), _mm256_mul_ps(w0, vv1));
+                            let al1 = _mm256_set1_ps(alphas[1][j]);
+                            let w1 = _mm256_set1_ps(wvs[1][j]);
+                            a10 = _mm256_add_ps(_mm256_mul_ps(a10, al1), _mm256_mul_ps(w1, vv0));
+                            a11 = _mm256_add_ps(_mm256_mul_ps(a11, al1), _mm256_mul_ps(w1, vv1));
+                            let al2 = _mm256_set1_ps(alphas[2][j]);
+                            let w2 = _mm256_set1_ps(wvs[2][j]);
+                            a20 = _mm256_add_ps(_mm256_mul_ps(a20, al2), _mm256_mul_ps(w2, vv0));
+                            a21 = _mm256_add_ps(_mm256_mul_ps(a21, al2), _mm256_mul_ps(w2, vv1));
+                            let al3 = _mm256_set1_ps(alphas[3][j]);
+                            let w3 = _mm256_set1_ps(wvs[3][j]);
+                            a30 = _mm256_add_ps(_mm256_mul_ps(a30, al3), _mm256_mul_ps(w3, vv0));
+                            a31 = _mm256_add_ps(_mm256_mul_ps(a31, al3), _mm256_mul_ps(w3, vv1));
+                            j += 1;
+                        }
+                    }
+                    _mm256_storeu_ps(dst0.add(off0), a00);
+                    _mm256_storeu_ps(dst0.add(off1), a01);
+                    _mm256_storeu_ps(dst1.add(off0), a10);
+                    _mm256_storeu_ps(dst1.add(off1), a11);
+                    _mm256_storeu_ps(dst2.add(off0), a20);
+                    _mm256_storeu_ps(dst2.add(off1), a21);
+                    _mm256_storeu_ps(dst3.add(off0), a30);
+                    _mm256_storeu_ps(dst3.add(off1), a31);
+                    c += 2;
+                }
+                while c < chunks {
+                    let off = c * 8;
+                    let mut a0 = _mm256_loadu_ps(dst0.add(off));
+                    let mut a1 = _mm256_loadu_ps(dst1.add(off));
+                    let mut a2 = _mm256_loadu_ps(dst2.add(off));
+                    let mut a3 = _mm256_loadu_ps(dst3.add(off));
+                    let mut j = 0usize;
+                    while j < TILE {
+                        let vv = codes_f32(vc.as_ptr().add((s + j) * head_dim + off));
+                        a0 = _mm256_add_ps(
+                            _mm256_mul_ps(a0, _mm256_set1_ps(alphas[0][j])),
+                            _mm256_mul_ps(_mm256_set1_ps(wvs[0][j]), vv),
+                        );
+                        a1 = _mm256_add_ps(
+                            _mm256_mul_ps(a1, _mm256_set1_ps(alphas[1][j])),
+                            _mm256_mul_ps(_mm256_set1_ps(wvs[1][j]), vv),
+                        );
+                        a2 = _mm256_add_ps(
+                            _mm256_mul_ps(a2, _mm256_set1_ps(alphas[2][j])),
+                            _mm256_mul_ps(_mm256_set1_ps(wvs[2][j]), vv),
+                        );
+                        a3 = _mm256_add_ps(
+                            _mm256_mul_ps(a3, _mm256_set1_ps(alphas[3][j])),
+                            _mm256_mul_ps(_mm256_set1_ps(wvs[3][j]), vv),
+                        );
+                        j += 1;
+                    }
+                    _mm256_storeu_ps(dst0.add(off), a0);
+                    _mm256_storeu_ps(dst1.add(off), a1);
+                    _mm256_storeu_ps(dst2.add(off), a2);
+                    _mm256_storeu_ps(dst3.add(off), a3);
+                    c += 1;
+                }
+                g0 += 4;
+            }
+            let mut g = g0;
             while g < group {
                 let lo = g * head_dim;
                 let qp = q.as_ptr().add(lo).cast::<f32>();
@@ -403,16 +653,13 @@ unsafe fn attn_core_i8_group_avx2_inner(
                     }
                     c += 1;
                 }
-                // The running maximum is the scalar recurrence over the tile's scores, so each
-                // `prev`/`next` pair is the pair the per-position body would have used.
                 let mut score = [0.0f32; TILE];
                 let mut prev = [0.0f32; TILE];
                 let mut next = [0.0f32; TILE];
                 let mut run = nat(m[g]);
                 let mut j = 0usize;
                 while j < TILE {
-                    let k_scale = nat(ks[s + j] * scale);
-                    score[j] = hsum256(dots[j]) * k_scale;
+                    score[j] = hsum256(dots[j]) * k_scales[j];
                     if !score[j].is_finite() {
                         return Err(AttnError::Overflow);
                     }
@@ -431,27 +678,81 @@ unsafe fn attn_core_i8_group_avx2_inner(
                     _mm256_loadu_ps(score.as_ptr()),
                     _mm256_loadu_ps(next.as_ptr()),
                 ));
+                let alpha_one =
+                    _mm256_movemask_ps(_mm256_cmp_ps::<_CMP_EQ_OQ>(valpha, ones)) == 0xFF;
                 let mut alpha = [0.0f32; TILE];
                 let mut w = [0.0f32; TILE];
                 _mm256_storeu_ps(alpha.as_mut_ptr(), valpha);
                 _mm256_storeu_ps(w.as_mut_ptr(), vw);
                 let mut d = nat(den[g]);
-                let mut j = 0usize;
-                while j < TILE {
-                    // Separate multiply and add: the scalar body's two roundings, no FMA.
-                    d = d * alpha[j] + w[j];
-                    j += 1;
-                }
-                den[g] = fp(d);
                 let mut wv = [0.0f32; TILE];
                 let mut j = 0usize;
                 while j < TILE {
-                    wv[j] = w[j] * nat(vs[s + j]);
+                    d = d * alpha[j] + w[j];
+                    wv[j] = w[j] * v_scales[j];
                     j += 1;
                 }
+                den[g] = fp(d);
+                let dst_base = acc.as_mut_ptr().add(lo).cast::<f32>();
                 let mut c = 0usize;
+                while c + 4 <= chunks {
+                    let mut a0 = _mm256_loadu_ps(dst_base.add(c * 8));
+                    let mut a1 = _mm256_loadu_ps(dst_base.add((c + 1) * 8));
+                    let mut a2 = _mm256_loadu_ps(dst_base.add((c + 2) * 8));
+                    let mut a3 = _mm256_loadu_ps(dst_base.add((c + 3) * 8));
+                    if alpha_one {
+                        let mut j = 0usize;
+                        while j < TILE {
+                            let vp = vc.as_ptr().add((s + j) * head_dim);
+                            let vwv = _mm256_set1_ps(wv[j]);
+                            a0 = _mm256_add_ps(a0, _mm256_mul_ps(vwv, codes_f32(vp.add(c * 8))));
+                            a1 = _mm256_add_ps(
+                                a1,
+                                _mm256_mul_ps(vwv, codes_f32(vp.add((c + 1) * 8))),
+                            );
+                            a2 = _mm256_add_ps(
+                                a2,
+                                _mm256_mul_ps(vwv, codes_f32(vp.add((c + 2) * 8))),
+                            );
+                            a3 = _mm256_add_ps(
+                                a3,
+                                _mm256_mul_ps(vwv, codes_f32(vp.add((c + 3) * 8))),
+                            );
+                            j += 1;
+                        }
+                    } else {
+                        let mut j = 0usize;
+                        while j < TILE {
+                            let vp = vc.as_ptr().add((s + j) * head_dim);
+                            let val = _mm256_set1_ps(alpha[j]);
+                            let vwv = _mm256_set1_ps(wv[j]);
+                            a0 = _mm256_add_ps(
+                                _mm256_mul_ps(a0, val),
+                                _mm256_mul_ps(vwv, codes_f32(vp.add(c * 8))),
+                            );
+                            a1 = _mm256_add_ps(
+                                _mm256_mul_ps(a1, val),
+                                _mm256_mul_ps(vwv, codes_f32(vp.add((c + 1) * 8))),
+                            );
+                            a2 = _mm256_add_ps(
+                                _mm256_mul_ps(a2, val),
+                                _mm256_mul_ps(vwv, codes_f32(vp.add((c + 2) * 8))),
+                            );
+                            a3 = _mm256_add_ps(
+                                _mm256_mul_ps(a3, val),
+                                _mm256_mul_ps(vwv, codes_f32(vp.add((c + 3) * 8))),
+                            );
+                            j += 1;
+                        }
+                    }
+                    _mm256_storeu_ps(dst_base.add(c * 8), a0);
+                    _mm256_storeu_ps(dst_base.add((c + 1) * 8), a1);
+                    _mm256_storeu_ps(dst_base.add((c + 2) * 8), a2);
+                    _mm256_storeu_ps(dst_base.add((c + 3) * 8), a3);
+                    c += 4;
+                }
                 while c < chunks {
-                    let dst = acc.as_mut_ptr().add(lo + c * 8).cast::<f32>();
+                    let dst = dst_base.add(c * 8);
                     let mut a = _mm256_loadu_ps(dst);
                     let mut j = 0usize;
                     while j < TILE {
@@ -657,67 +958,61 @@ mod tests {
         if !crate::engine::num::fp::prim::cpu_avx2_fma() {
             return;
         }
-        let widths = [8usize, 16, 128, 40, 6];
-        let groups = [1usize, 2, 4];
+        let cases: &[(usize, usize)] = &[
+            (8, 1),
+            (8, 2),
+            (8, 4),
+            (16, 1),
+            (16, 2),
+            (16, 4),
+            (16, 5),
+            (128, 1),
+            (128, 2),
+            (128, 4),
+            (40, 1),
+            (40, 2),
+            (40, 4),
+            (6, 1),
+            (6, 2),
+            (6, 4),
+            // Exercises both the >1024-lane and >16-group heap scratch fallback path.
+            (64, 17),
+        ];
         // Two full eight-position tiles and a four-position tail: both paths run.
         let count = 21usize;
         let mut seed = 0x1234_5678_9ABC_DEF0u64;
-        for hd in widths {
-            for group in groups {
-                let width = group * hd;
-                let q: Vec<F32> = (0..width)
-                    .map(|_| F32::from_i64(lcg(&mut seed) >> 8))
-                    .collect();
-                let kc: Vec<i8> = (0..count * hd)
-                    .map(|i| {
-                        let v = i64::try_from(i % 255).expect("small") - 127;
-                        i8::try_from(v).expect("one code in range")
-                    })
-                    .collect();
-                let vc: Vec<i8> = (0..count * hd)
-                    .map(|i| {
-                        let v = i64::try_from((i * 7) % 255).expect("small") - 127;
-                        i8::try_from(v).expect("one code in range")
-                    })
-                    .collect();
-                let ks: Vec<F32> = (0..count)
-                    .map(|_| F32::from_i64((lcg(&mut seed) >> 40) + 1))
-                    .collect();
-                let vs: Vec<F32> = (0..count)
-                    .map(|_| F32::from_i64((lcg(&mut seed) >> 40) + 1))
-                    .collect();
-                let scale = F32::from_i64(2);
-                let mut scalar = vec![F32::ZERO; width];
-                let mut vector = vec![F32::ZERO; width];
-                attn_core_i8_group_scalar(
-                    &q,
-                    group,
-                    &kc,
-                    &vc,
-                    &ks,
-                    &vs,
-                    hd,
-                    count,
-                    scale,
-                    &mut scalar,
-                )
+        for &(hd, group) in cases {
+            let width = group * hd;
+            let q: Vec<F32> = (0..width)
+                .map(|_| F32::from_i64(lcg(&mut seed) >> 8))
+                .collect();
+            let kc: Vec<i8> = (0..count * hd)
+                .map(|i| {
+                    let v = i64::try_from(i % 255).expect("small") - 127;
+                    i8::try_from(v).expect("one code in range")
+                })
+                .collect();
+            let vc: Vec<i8> = (0..count * hd)
+                .map(|i| {
+                    let v = i64::try_from((i * 7) % 255).expect("small") - 127;
+                    i8::try_from(v).expect("one code in range")
+                })
+                .collect();
+            let ks: Vec<F32> = (0..count)
+                .map(|_| F32::from_i64((lcg(&mut seed) >> 40) + 1))
+                .collect();
+            let vs: Vec<F32> = (0..count)
+                .map(|_| F32::from_i64((lcg(&mut seed) >> 40) + 1))
+                .collect();
+            let scale = F32::from_i64(2);
+            let mut scalar = vec![F32::ZERO; width];
+            let mut vector = vec![F32::ZERO; width];
+            attn_core_i8_group_scalar(&q, group, &kc, &vc, &ks, &vs, hd, count, scale, &mut scalar)
                 .expect("scalar body");
-                if hd.is_multiple_of(8) {
-                    attn_core_i8_group(
-                        &q,
-                        group,
-                        &kc,
-                        &vc,
-                        &ks,
-                        &vs,
-                        hd,
-                        count,
-                        scale,
-                        &mut vector,
-                    )
+            if hd.is_multiple_of(8) {
+                attn_core_i8_group(&q, group, &kc, &vc, &ks, &vs, hd, count, scale, &mut vector)
                     .expect("vector body");
-                    assert_eq!(bits(&scalar), bits(&vector), "width {hd}, group {group}");
-                }
+                assert_eq!(bits(&scalar), bits(&vector), "width {hd}, group {group}");
             }
         }
     }

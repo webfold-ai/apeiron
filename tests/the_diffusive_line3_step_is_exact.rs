@@ -1,3 +1,4 @@
+#![cfg(feature = "experiments")]
 //! The three-cell diffusive step is exact, synchronous and transactional.
 //!
 //! `diffusive_line3_step` is the smallest closed line: two interior faces read once each from the

@@ -1,0 +1,4 @@
+prompt_ids    513 tokens
+prefill       21.555 s, 23.80 tok/s
+decode        7.638 s, 16.76 tok/s (128 tokens, stop: length)
+rss_kib=896680 wall=29.51

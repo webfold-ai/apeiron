@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_fold_corrector.rs` — the fp16/u8-rounded rank-`rank` corrector in the `Hl` metric
 //! (`fold_transfer.py:560–582`, the `round_f16=True` and `u8_corr=True` branches).
 //!

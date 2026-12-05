@@ -1,0 +1,40 @@
+=== LAPTOP Q6_K HEAD (prefix=128, steps=16, 4T) ===
+decode split: 16 steps after a 128 token prefix, 1.419 s wall, 88.71 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.012 | 0.0% | 16 |
+| norm | 2.962 | 3.3% | 1168 |
+| residual | 0.788 | 0.9% | 1152 |
+| attn.proj_in | 6.349 | 7.2% | 576 |
+| attn.core | 7.445 | 8.4% | 576 |
+| attn.proj_out | 4.369 | 4.9% | 576 |
+| ffn | 34.190 | 38.5% | 576 |
+| head | 32.381 | 36.5% | 16 |
+| pass (encloses) | 56.327 | 63.5% | 16 |
+| pool.wait (overlay) | 2.138 | 2.4% | 6368 |
+| untraced | 0.212 | 0.2% | |
+dominant term: ffn at 38.5%, ceiling 1.63x
+pool.wait n=3-4    4032 calls  p50 < 4096 ns  p95 < 32768 ns  max 56768 ns
+pool.wait n=5-8    1760 calls  p50 < 1024 ns  p95 < 65536 ns  max 534538 ns
+pool.wait n=17-32   576 calls  p50 < 1024 ns  p95 < 65536 ns  max 65522 ns
+rss_kib=2164240 wall=19.44
+=== LAPTOP Q6_K HEAD (prefix=1800, steps=8, 4T) ===
+decode split: 8 steps after a 1800 token prefix, 0.980 s wall, 122.46 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.016 | 0.0% | 8 |
+| norm | 4.007 | 3.3% | 584 |
+| residual | 1.054 | 0.9% | 576 |
+| attn.proj_in | 7.509 | 6.1% | 288 |
+| attn.core | 25.483 | 20.8% | 288 |
+| attn.proj_out | 5.196 | 4.2% | 288 |
+| ffn | 39.501 | 32.3% | 288 |
+| head | 39.388 | 32.2% | 8 |
+| pass (encloses) | 83.069 | 67.8% | 8 |
+| pool.wait (overlay) | 2.791 | 2.3% | 3184 |
+| untraced | 0.303 | 0.2% | |
+dominant term: ffn at 32.3%, ceiling 1.48x
+pool.wait n=3-4    2016 calls  p50 < 4096 ns  p95 < 32768 ns  max 55714 ns
+pool.wait n=5-8     880 calls  p50 < 8192 ns  p95 < 65536 ns  max 198802 ns
+pool.wait n=17-32   288 calls  p50 < 1024 ns  p95 < 65536 ns  max 83611 ns
+rss_kib=2364892 wall=207.26

@@ -1,0 +1,150 @@
+retrieval: 63319 docs, 128 buckets, 15.5 MB, 32899 content tokens, 63319 story starts
+vocab 33024, fit 48.4M tokens, val 11.9M tokens, experts 4 (["base", "doc", "decay 64", "decay 512"]), alpha 0.5
+pruned fit: first walk 1.3s
+pruned fit: 467002 contexts at cut 12, 22809549 observations, mean 48.8
+pruned fit: filters 0.2s
+pruned fit: second walk done in 5.4s
+kn tables: [541936, 59349544, 230140360, 103290496] bytes, [(24957, 9714), (3541221, 24135), (16705283, 10428), (9469025, 1965)] live/head pairs
+kn order 4: 48418277 tokens, [24957, 3541221, 16705283, 9469025] entries, discounts [Some([0.663, 1.056, 1.405]), Some([0.772, 1.089, 1.337]), Some([0.754, 1.092, 1.367])], local 0, 7.0s
+tune: 1485007 tokens (1/4 stride), uniform 1.8960, em 1.6125 b/B, w [0.9374, 0.0182, 0.0238, 0.0207]
+  position bucket 0: w [0.9374, 0.0182, 0.0238, 0.0207]
+score: 5937490 tokens, 23.8 MB
+  kn base     1.6457
+  convex mix  1.6143
+  base sole -1.6457, coverage 1.000
+  doc sole -2.8880, coverage 0.530
+  decay 64 sole -2.6713, coverage 0.530
+  decay 512 sole -2.8217, coverage 0.530
+  doc-covered 3144408 tokens: base 5.2136, mix 4.8937
+  novel 2793082 tokens: base 8.1791, mix 8.2713
+surprise >=  1.0 b/t:  91.11% tokens,  99.44% of bits
+surprise >=  2.0 b/t:  83.18% tokens,  97.56% of bits
+surprise >=  4.0 b/t:  62.35% tokens,  87.99% of bits
+surprise >=  8.0 b/t:  32.79% tokens,  61.29% of bits
+surprise >= 16.0 b/t:   4.75% tokens,  13.67% of bits
+layers (read stopped at each depth; base and mix):
+  cap 0: base 2.7909, mix 2.6857 (+1.0714, +66.4%)
+  cap 1: base 1.7815, mix 1.7628 (+0.1485, +9.2%)
+  cap 2: base 1.6484, mix 1.6226 (+0.0083, +0.5%)
+  cap 3: base 1.6457, mix 1.6143 (+0.0000, +0.0%)
+retrieval 0:
+  0: User: [CW] Write a story in 15 minutes.Don't edit anything, except the last word you are currently writing.  Assistant: I had always loved the idea of getting off the beaten track, the idea. Being able to subtly boast that you had in fact been to that
+  1: User: [WP] One day, the people had enough and gave everyone the silent treatment until the government complied.  Assistant: “The State grants a large number of rights to its citizens. Among these are the right to free speech and the right to be censored. This last is the greatest right of
+  2: User: [WP] In a world where inanimate objects have souls, your kitchen sink is constantly depressed at never being taken on family trips. One day, he drowns himself. Write about how everyone else reacts.  Assistant: I gasped as I caught sight of the sink. It was
+  3: User: [WP] Ash has reached the end of his Pokemon journey. Write the most satisfying ending you can think of.  Assistant: " Well Pikachu, we did it buddy. We made it to the top. Pokemon League Champions." Ash, now an old man, sat down next to
+  4: User: [WP] There is no prompt. Just write a story you've always been thinking about or one you've been thinking about sharing. Anything goes.  Assistant: Gift   When I wake up, the sound of engines has faded to nothing. The ship is silent, and I am half a trillion
+retrieval 1:
+  0: User: [WP] In 1961, Yuri Gagarin went into space never to return. Every mission after him met the same fate. Over 50 years later, Yuri Gagarin has returned.  Assistant: Everything was wrong. The TDU - my braking
+  1: User: [WP] In 1961, Yuri Gagarin went into space never to return. Every mission after him met the same fate. Over 50 years later, Yuri Gagarin has returned.  Assistant: The Boneyard stretches for miles. Rows
+  2: User: [WP] Eve never bit the fruit. Every 500 years Lucifer returns to Earth to try and persuade a woman to. It's been 3000 years and Lucifer approaches a young woman he believes may finally bite.  Assistant: Over 3000 years the
+  3: User: [WP] You've been in love with her for four years. It's your senior year and you finally have the courage to tell her.  Assistant: I was sprinting, uphill no less. It was the summer after graduation and she was going to a college on the other side of
+  4: User: [WP] You time travel 1000 years into the future to discover there is only one country. Canada.  Assistant: Jonathan stepped out of the time machine, smoke billowing from the bottom of the torpedo-shaped contraption.   After dusting himself off, he looked up.
+retrieval 2:
+  0: User: [WP] Two small-town police officers play a dangerous game they call "The Wheel of Torture " with all those unfortunate enough to be pulled over. But what happens when they pull over a man whodoesn't play by their rules?  Assistant: I stared up at the
+  1: User: [WP] Describe the few minutes before sunrise in a city as viewed by an addict who was up all night on a lonely binge.  Assistant: Goddamn, must've got below freezing last night. Gon na have to find a better place.  I hope those bast
+  2: User: [WP] Pick a colour, and write a story based around it.Don't use the colour by name.  Assistant: I woke up with a jerk.  I had had the nightmare again, visions that I was in hell, being tortured as the devil laughed sadistically
+  3: User: [WP] Use the phrase " slabs of night meat " in a story.  Assistant: Dear Diary,  I went out again last night, hoping I'd have better luck than the previous night, when suddenly I hear this voice. "Hey, babe."  I look up and see this
+  4: User: [WP] A mass murderer is sentenced to do a dying man's last wishes. It turns out to be much more than a last wish.  Assistant: " By the power'vested in me by the state of New York, I hereby find the defendant guilty of first degree murder. However, because
+retrieval 3:
+  0: User: [ OT ] Sunday Free Write: Leave A Story, Leave A Comment - Murderous Intent Edition  Assistant: Just a character profile I tried to write. ________________________  *It’s not great. *  Lucy sighed as slumped against the wall, gazing at her work.
+  1: User: [WP] There is no prompt. Just write a story you've always been thinking about or one you've been thinking about sharing. Anything goes.  Assistant: The dirt crumbles below me again, and, probably for me, the last. It falls into the water, bit by tiny bit
+  2: User: [ OT ] How to write a story people would like to read?  Assistant: Hold on! I'm gon na stop you right there.  > why I should even waste my time writing  That's the first problem.Don't think of it as a waste of time. Instead, ask yourself:
+  3: User: [WP] Write a story using only newspaper headlines  Assistant: 27/6  Man seen riding elephant through Main Street  Light bulb manufacturer announces forthcoming manufacturing facility closure in Alton  UoA study finds greens contributors to Alzheimer's  28/
+  4: User: [ OT ] Too scared to write a story  Assistant: There are two things you can do with the knowledge that other people can write better than you: you can wallow in despair at the fact that you will likely write worse than someone in someone else's opinion, or you can look to them
+retrieval 4:
+  0: User: [WP] You're entire mirror begins to ripple. When you look up at yourself, he winks at you.  Assistant: " You've got to be kidding me, Five. The board will never approve of that M & A." The man in the leftmost panel sighed and rest
+  1: User: [ TT ] Not all monsters have fangs.  Assistant: I have fangs. Lots of fangs. *Bone crushing* fangs. Hell, even my *tail* has fangs of its own, venomous ones to match the serpent's
+  2: User: [WP] Write a love letter to yourself.  Assistant: Dear you I know I've written before And itwon't be the last But here I am again  This is no longer a note for when I'm off to a better place No longer a note to the bright
+  3: User: [WP] Gravity begins to disintegrate. People start taking notice as odd things begin to occur.  Assistant: " Oh fuck, I'm gon na come I'm gon na come!" I bellowed through gritting teeth. "Oh yeah baby, cover my face with
+  4: User: [WP] A young dragondoesn't understand why his parents wont let him go outside to play with the humans.  Assistant: " Papa, come look at this!"  Sedgwick lowered his musket and followed his son's voice, pushing past the thick bramble and
+retrieval 5:
+  0: User: [WP] A man who has gone insane, tries to work out how he went insane.  Assistant: I’m on my back. My eyes are open, and the bleak white ceiling tiles stretch endlessly beyond my peripheral vision. A clock, real or imagined, is counting the
+  1: User: [WP] There's a new game that is gaining popularity. If you lose, you go insane. The more games you win, the greater the insanity if you lose. You've just won the national tournament and you're going up against last years victor.  Assistant: " Why do
+  2: User: [WP]“The doctors told me that I am insane… but am inclined to think that it's the Voices who are insane, not me.”  Assistant: The doctors told me that I am insane... but I am inclined to think that it's the Voices who are
+  3: User: [WP] Science has discovered the aging genes and the ability to turn it off, leading to immortality. Though the body never ages, memories and experiences still alters every person, causing them to slowly go insane with negative feelings and regrets.  Assistant: I remember how lucky I thought I
+  4: User: [WP] Write about a character who is recalling the first time they killed someone.  Assistant: If I told you I enjoyed it, would that make it any less an accident? That was the question that lingered on my mind as I studied the ruined remains of his face, the batter
+retrieval 6:
+  0: User: [WP] The Moleskine by the moccachino.  Assistant: The girl's smooth, dark features were brilliantly accentuated by her Warby Parkers in the way that very few people can pull off. My heart was instantly won. I'd never met her before, or she
+  1: User: [WP] People can reincarnate, butdon't necessarily reincarnate " forward " in time- they can reincarnate as people from the past or who are their contemporaries too. A person who was murdered has just reincarnated as a person born 1
+  2: User: [WP] 50 shades of Batman  Assistant: My heart was beating like muggers’boots on the salted sidewalks of Gotham. My clit was the Bat Signal, blazing against the silver satin of my underpants. Bruce had a way with
+  3: User: [ PI ] Flashbulb Moments – FebContest  Assistant: Ok, wow! I really liked this story, and it was a ridiculously close second for me in voting.  I think you do a fantastic job capturing the world these budding rock stars inhabit and the way their
+  4: User: [WP] Two assassins are eating dinner with their target. Bothdon't know that they share the same target or that the other is an assassin.  Assistant: My eyes landed on the man across from me. He was delicious in every way. His hair was combed back and the broad smile
+retrieval 7:
+  0: User: [WP] The Devil went down to Georgia, to find a soul to steal. There he met Miss Bobby Sue, who offered him a meal.  Assistant: The devil went down to Georgia, he was looking for a soul to steal. He was in a bind'cause he was
+  1: User: [WP] A man is haunted by the ghost of Hitler  Assistant: " Jeeeeeeeeeeeeewssssssssss."  “Jeeeeewwwwwwsssssssssss.”  The ghostly whisper never ceased to haunt Cal. Everywhere he
+  2: User: [WP] A sad, lonely, and friendless young scientist plans to transfer his consciousness to an alternate reality fueled by his imagination and memories, so his mind can live happily forever. However, an unexpected individual begs him to reconsider: his bitter rival... and ex wife.  Assistant
+  3: User: [ CC ] my response to [WP] A group of ordinary, but desperate individuals return to their hideout, a cabin in the woods, after a bank robbery that went horribly wrong.  Assistant: First up, well done for writing something which you have obviously checked and corrected after writing
+  4: User: [WP] All your life, you have been able to tell the name of a person's soulmate just by looking at them. Your parents ' namesdon't match. One day, you meet the man who is the soulmate of your father.  Assistant: Son of a bitch this is awkward
+retrieval 8:
+  0: User: [WP] Weapons become more powerful the older they get. Modern guns will barely give someone a scratch but an ancient spear can devastate armies.  Assistant: The Writer, who sat peacefully in the open field at his mahogany desk, dipped the aged quill in the
+  1: User: ( wp ) You're an insurance agent who specifies in collateral damage after a super hero takes down a super villain. Last night was a large, epic battle  Assistant: I've never had to explain my job to others more often than i did after I had to reject a claim from a business
+  2: User: [WP] Steve Jobs is reincarnated as a third world child who now makes iPhones. He slowly begins to remember little details about his past-life.  Assistant: " Here's hexa-screw 1, and there goes 2, and Xing Long will handle number 
+  3: User: ( wp ) You're an insurance agent who specifies in collateral damage after a super hero takes down a super villain. Last night was a large, epic battle  Assistant: " He did what? Oh my. I see. Right through the window..to shreds you say? And his
+  4: User: [WP] In the state of Maryland it is illegal to take your pet lion into a movie theater. Explain how this law came into being.  Assistant: It was 1994, an oppressive law criminalizing the owners of pet lions had just been repealed in April
+retrieval 9:
+  0: User: [WP] Alternate universe: Everybody shares their body with another person. When you go to sleep, they live their lives in your shared body, and when they go to sleep you wake up.  Assistant: **Journal Entry: 03/17/2014**   
+  1: User: [WP] Every time you experience physical or mental pain, it is actually your soul trying to extract/remove itself from your body. ( Describe this occurrence from the souls point of view. )  Assistant: Day in and day out I just sit here, biding my time in this bulky
+  2: User: [WP] In a failing utopian world, colour becomes illegal in attempt to maintain equality. A young boy watches a man being executed for breaking the law and sees colour for the first time as the man's blood is sprayed across a wall.  Assistant: " Ouroboros."  I could
+  3: User: [WP] In a failing utopian world, colour becomes illegal in attempt to maintain equality. A young boy watches a man being executed for breaking the law and sees colour for the first time as the man's blood is sprayed across a wall.  Assistant: He bounced on his heels,
+  4: User: All injuries, emotional or physical, are displayed on a person in the form of a scar. You come across a man covered head to toe in disfiguring marks, speaking with a woman who bears only a single scar.  Assistant: I wonder what that's all about?  Maybe he was in an accident
+retrieval 10:
+  0: User: [IP] Three terrifying images to choose from!  Assistant: Image 1  Kate let her hand carrying the lantern come down again and her little circle of light pulled back in on itself again. She had to be sure that the walls were still there. The walls had always been there,
+  1: User: [WP] A murderer is hired as a news anchor. Today he has to comment on a murder he has committed.  Assistant: Mark Gerhardt shuffled his papers and lifted his head, setting his gaze upon the camera that was now trained upon him. His fellow news anchor, Lisa
+  2: User: [ TT ] Some heroes refuse the call to action. Your hero laughed at the call, kicked it into the mud, set it on fire and pissed on the ashes... and yet somehow, still became the hero  Assistant: # # # # # # [ ] ( # dropcap )  
+  3: User: [ MP ] Silver Dagger  Assistant: # # # # # # [ ] ( # dropcap )  Katlyn Bessem twisted expertly away from the reaching hands from one of the patrons, just as she oh-so delicately grabbed his fingers and bent them *just* so
+  4: User: [WP] A super-powered human has Multiple Personality Disorder; one personality is a hero, the other a villain.  Assistant: # # # # # # [ ] ( # dropcap )  A cell. Ican't believe this.  I pace the floor, hands behind my back in
+retrieval 11:
+  0: User: [WP] A man who shows no emotion comes home to find his wife cheating on him.  Assistant: " I do" said Chester, and he did, although he sounded as if he did not.  "I DO!" exuded Melissa, and she did not, and she sound
+  1: User: [WP] When you reflect on your upbringing, what are the things that you're NEVER going to do to your kids?  Assistant: Here are a few examples from mine:  ***  **Things Kodi will NEVER do to his kids**  * Go on racist rants in
+  2: User: [WP] TIL that the opposite of Paranoia is Pronia, wherein one believes that the universe and the world is conspiring to help them. Write a story about one such person with an extreme case of Pronia.  Assistant: " Because I know the truth." Sammy
+  3: User: [WP] How does the world outside a Utopian nation react to its existance?  Assistant: Terraria, the first and last Utopia.  A genius mathematician and ecologist provided undeniable proofs backing his design of the social structure, size, and government of a "
+  4: User: [WP] Your user name is your superhero name/power, and you are in the climactic battle against your greatest nemesis. How did your childhood friendship escalate to this?  Assistant: It all started one day when he drank all the Shasta, put on my Nike Mags
+retrieval 12:
+  0: User: [WP] You learn for a fact that you are going to die on a Tuesday. You just have no idea which Tuesday in your life it will be.  Assistant: Terry stepped out from behind the barricade.  "Holy crap! You're so brave out there!"  One by one
+  1: User: [WP] You have reached Valhalla after a long life. The gods are amassing an army, and put you in charge of a platoon of men. All of these men are those you have killed in battle. Earn their trust in one speech.  Assistant: I looked out
+  2: User: [WP] You have somehow gained knowledge of the exact moment you die, due to this your life is completely changed due to either how long, or little, time left.  Assistant: I am one of these people who have strange hopes. Some people hope to be Olympia participants, others hope to be
+  3: User: [WP] You are a Hell Writer, you design hells for people after they die based on studying their life history. Today Satan summons you to his sanctum and you are troubled to see that he has a shocked expression on his face.  Assistant: The King of Hell himself st
+  4: User: [WP] Magic is real. And it is terrible.  Assistant: " Let me warn you all now: Magic is real. And it is terrible."  These were the last words of Dr. Richard Tristam before he was laughed out of the convention by a crowd of his once respectful peers.
+retrieval 13:
+  0: User: [WP] The problems with perfection  Assistant: I wrote this quickly, so please excuse the seeming repetitiveness at some points:  As the cliche goes, once upon a time there was king, and this king was perfect. He listened to his subjects, he bettered their lives
+  1: User: [WP] A new invention enables people to remember their dreams with absolute clarity. It turns out we were forgetting them for a very good reason.  Assistant: " AHHHHHHHHHHHHHHHHHHHHHHHHHHHH!"  You sigh. "Matthew -- "  "AAAAAAAAA
+  2: User: [WP] A Wizard has finally done the impossible, he has met the Creator of their universe, except its the one thing no one expected.  Assistant: The wizard held the small garden slug in the palm of his hand.  He was Marvolio IV. He had summoned demons
+  3: User: [WP] "I think I saw your eyes when I was younger, they were nice "  Assistant: When I handed the old lady the mitten she had dropped, she paused and stared into my eyes. I felt the connection that Icouldn't explain. I was a young man in
+  4: User: [WP] You often pass by a sign on the freeway that shows the number of highway deaths so far that year. It usually goes up by a few per week. One day, the number starts to change before your eyes.  Assistant: " Hey asshole! Thanks for killing the planet,
+retrieval 14:
+  0: User: [WP] You have been selected to become the next King/Queen of Hell. The only problem is you're still alive, and now demons are trying to get you to die without upsetting you, in order to have you rule.  Assistant: These little fuckers started appearing just about a
+  1: User: [WP] What finally convinces Satan to turn over a new leaf?  Assistant: " HERR LUCIFER! I haff told you many times, zee heat is unbearable! I vill NOT stand for it!"  "Silence, Hitler!" He slammed the door
+  2: User: [WP] Write about a character who has some kind of amazing ability or superpower, with horrible drawbacks. Show me a day in the life of this character.  Assistant: The main operation room at Interpol headquarters looked like a bee hive, hundreds of people running back and forth. Just
+  3: User: [WP] A day in the life of a man who can only remember the future, not the past.  Assistant: Tomorrow, the white men will meet with the boy who looks like me, and I think they'll tell me he's my son, but Idon't know. Does that mean
+  4: User: [EU] A sequel to Andy Weir's "The Egg, " where the person who died was an unrepentantly evil in life, and learns that what he/she did to others, he/she will/has experience ( d ) himself/herself.  Assistant
+retrieval 15:
+  0: User: [WP] You're in Hell, where your daily punishment is to compete against the Devil at your favorite game and lose. Badly. After 16,304 consecutive losses, you win 1 game.  Assistant: Heads. The coin had landed heads up. I stared
+  1: User: [WP] Georgia, 1904. A minster awaits sundown at a crossroads, where he intends to confront the Devil with an axe in hand and the Word of God on his lips.  Assistant: A strong wind blew through the trees as
+  2: User: [WP] Someday in the future, one of your grandchildren comes up to you and asks "What was war?"  Assistant: “What was war?”  I looked up from my newspaper and adjusted my glasses to see my grandson Kenny standing next to my bookshelf holding a large volume
+  3: User: [ FF ] Three paragraph story: Fist paragraph must be set in 1914, second in 2014, third in 2114. All paragraphs must be connected in some way.  Assistant: 1914  Ugh. Well that it was
+  4: User: [WP] The little girl looked up at me. "Can I hold your hand?"When I offered it to her, she took it, squeezing with a grip of iron.  Assistant: Her and I, still as statues stand, admiring the shop before us. Mesmerized
+retrieval 16:
+  0: User: [WP] Aliens invade but to humanity's astonishment the extraterrestrial's computer security is absolutely terrible.  Assistant: The UN council sat in terrible silence.  The most powerful men in the world, the mouth pieces to every country on the planet, silent. Terrible, terrifying
+  1: User: [WP] When you wish upon a star, it's actually a satellite, where your wish has been recorded and catalogued. An agent has been assigned to your case.  Assistant: The greatest advantage of solar panels is that they gave plausible deniability for any other large space-covering
+  2: User: [WP] NASA has confirmed that the sun has gone out. The world's surface is going to freeze, and there's only 2 weeks left until it happens. The world government has initiated a worldwide purge to find the strongest humans alive to continue the species, and giving them a 1 way ticket
+  3: User: [WP] Everyone gets to make a final request of Death when they die.  Assistant: A woman sat quietly in the corner of the room. She was dressed in ebony colored boots and a black leather jacket clung to her beautifully carved body, a cigarette was against her lips. She took
+  4: User: [EU] Palpatinecouldn't remember the exact order number to execute, just that it was probably in the 50's or 60's. After a few wrong choices Yoda is starting to get suspicious.  Assistant: Long enough, this war has gone. Decisive
+retrieval 17:
+  0: User: [CW] No verbs.  Assistant: Job. Car. Bed. Bed. Car. Job. Job. Car. Bed. Bed. Car. Job. Noise. Radio. Elections. Boredom. Annoyance. Off-switch. Job. Car. Bed. 
+  1: User: [WP] You are the commander of earth's last defenses, chance for victory is remote but possible however men's moral is broken, what do you do/say to motivate them?  Assistant: You are the last soldiers of Earth. You stand shoulder to shoulder, sharing the same breaths.
+  2: User: [WP] You are descended from a proud, powerful alien species. Retell how the humans from Earth bested your species in war.  Assistant: Bloody humans.  "Ooow, they are just bags of meat and water. How hard can it be?", why do I ever listen
+  3: User: [WP] Make a coherent story out of one of your dreams, preferably a dream that you were convinced was real while dreaming it  Assistant: He was tired, but the exhaustion he felt was beyond physical, beyond mental. Deep in his soul, he was tired. Tired
+  4: User: [WP] You are an alien documenting planet life. You come across a small planet called Earth, inhabited by primitive carbon-based life forms, of whom one species seem to be the most advanced. You need to describe it and it's relation to other species.  Assistant: Day three: Because of
+retrieval 18:
+  0: User: [WP] For your first wish, you ask the genie to tell you the most perfect wish.  Assistant: I probably should have been more surprised that an *actual* genie came out of an *actual* magic lamp, but if I'm being honest, I've been ravenously consum
+  1: User: [WP] Write a story about two strategist rivals battling it out with bluffs, traps, baits, predictions, etc. Try to make most of the story filled with the thoughts of the two rivals ' as they try to outsmart the other.  Assistant: Hsu
+  2: User: [WP] at birth, everybody is given the ability to shoot one bullet from their index finger. How is the world different from the one we live in now?  Assistant: ***NEWS***  Yet another case of child homicide has been reported today. Preliminary investigations suggest a game
+  3: User: [WP] Death comes to collect a dying man. To his surprise, the man has been expecting him.  Assistant: If it were not for his ability to sense imminent death, Charles would be a perfectly ordinary man. But he could sense death. When it was near, he felt it.
+  4: User: [WP] You are a freshman in a school where everyone has a unique ability/power, but the school is divided into students who have " good " powers and " evil " powers. You are a powerful necromancer who wishes to do good in the world, but everyone is dead set on you
+retrieval 19:
+  0: User: [WP] Less than 300 words with a plot twist that we think we can see coming but goes somewhere completely different.  Assistant: Luke Skywalker edged backward along the narrow gantry, cradling his charred forearm. His wrist burned in agony where the lightsab
+  1: User: [WP] You are a young nomad aboard your tribe's city sized airship. Write whatever story you like.  Assistant: Albatross d'Ours of the *Westwind* raced.  Some walked gracefully, as elegant as the regal crane. Others lo
+  2: User: [WP] You are the cities worst supervillian. Everytime you try to destroy the city you end up saving it from something/someone far more evil than yourself.  Assistant: " Simply give me the Prozac and I'll be on my way."  My psychiatrist squinted
+  3: User: [WP] Less than 300 words with a plot twist that we think we can see coming but goes somewhere completely different.  Assistant: What had it been? Eight? Maybe nine years? So much had happened in that time. This man had been such a large part of my life,
+  4: User: [WP] A story of a witch/mage/wizard/etc from the perspective of their familiar/familiar spirit/animal guide.  Assistant: She's young. Really young. And dumber than a box of rocks. Long red hair. Blue eyes. She squeels and rushes
+prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt

@@ -1,0 +1,30 @@
+pack          252 linears, 0.999998 b/w, 868219200 factor bytes
+prompt_ids    1795 tokens
+ the =-=-=-=-=-=-=-=- aftermarket/svg ='. /svgODO =]]><//svg |M]]></]]></]]></]]></]]></]]><//svg =-=-=-=-=-=-=-=- aftermarket]]></=-=-=-=-=-=-=-=- aftermarket]]></='. |M=-=-=-=-=-=-=-=- aftermarket]]></]]></ aftermarket/svg --- --- --- --- --- =-=-=-=-=-=-=-=- aftermarket/svg --- --- --- |M=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- aftermarket/svg ='. |MODO I --- --- =-=-=-=-=-=-=-=- aftermarket/svg
+|MODO=-=-=-=-=-=-=-=- aftermarket]]></=-=-=-=-=-=-=-=- aftermarket/svg |M=-=-=-=-=-=-=-=-]]></ aftermarket/svg |MODO |MODO]]></ aftermarket/svg
+|MODO |MODO]]></]]></]]></]]></]]></]]></ retailODO /svg --- =-=-=-=-=-=-=-=-ODO =-=-=-=-=-=-=-=- aftermarket/svg 
+prefill       32.049 s, 56.01 tok/s
+decode        12.095 s, 10.58 tok/s (128 tokens, stop: length)
+	Command being timed: "/home/ubuntu/Workspace/apeiron-nq/target/release/examples/generate --model /home/ubuntu/models/nq8b-v4-s0/skeleton.gguf --pack /home/ubuntu/models/nq8b-v4-s0/model.nqp --tokenizer /home/ubuntu/models/qwen3-8b/tokenizer.json --n 128"
+	User time (seconds): 319.31
+	System time (seconds): 6.70
+	Percent of CPU this job got: 727%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:44.81
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3620432
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 474
+	Minor (reclaiming a frame) page faults: 2835481
+	Voluntary context switches: 9500
+	Involuntary context switches: 2136
+	Swaps: 0
+	File system inputs: 1679008
+	File system outputs: 32
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

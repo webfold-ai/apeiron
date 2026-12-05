@@ -1,0 +1,23 @@
+===KN3-200M
+kn order 3: 199708093 tokens, [31060, 11569684, 63892717] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 12.7s
+score pass: 1.3s, 1.6215 b/B
+  fitted gate   1.6215
+	Maximum resident set size (kbytes): 2689428
+===KN4-200M
+kn order 4: 199708093 tokens, [31060, 11569684, 63892717, 125477301] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9]), Some([0.839, 0.9, 0.9])], 25.3s
+score pass: 1.9s, 1.6105 b/B
+  fitted gate   1.6105
+	Maximum resident set size (kbytes): 9313812
+===KN3-full (histogram sizing without power-of-two headroom)
+fit 45.4s, 24.43M tok/s, 2 threads
+kn order 3: 1109029017 tokens, [32336, 28954812, 226547534] entries, discounts [Some([0.601, 0.9, 0.9]), Some([0.719, 0.9, 0.9])], 69.4s
+score pass: 76.9s, 1.5044 b/B
+  fitted gate   1.5044
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:45.21
+	Maximum resident set size (kbytes): 11441476
+===KN3-full (2% histogram headroom, superseded)
+kn order 3: 1109029017 tokens, [32336, 28954812, 226547534] entries, discounts [Some([0.601, 0.9, 0.9]), Some([0.719, 0.9, 0.9])], 71.6s
+score pass: 77.7s, 1.5044 b/B
+  fitted gate   1.5044
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:48.02
+	Maximum resident set size (kbytes): 12270804

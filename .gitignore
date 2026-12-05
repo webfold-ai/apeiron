@@ -17,8 +17,18 @@ __pycache__/
 tools/gate/target/
 proof/extract/target/
 
+# Token histogram extraction: the LLBC, the Aeneas output directory and the Cargo tree are build
+# products. The generated Lean is tracked at proof/TokenKn.lean, as proof/ApeironWord.lean is.
+proof/token_extract/target/
+proof/token_extract/gen/
+proof/token_extract/TokenKn.llbc
+
 # local secrets (owner-provided); never tracked
 .env
+
+# campaign staging (tarballs, tokenizer copies, host logs) and local build parallelism; never tracked
+/.upload/
+/.cargo/
 
 # the agent voice guide (owner-provided); never tracked
 /VOICE.md

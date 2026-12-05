@@ -486,10 +486,6 @@ fn optional_f64(h: &GgufHeader, arch: &str, suffix: &str, default_bits: u64) -> 
             clippy::cast_lossless,
             reason = "f64::from(f32) is not extractable; the cast is exact"
         )]
-        #[allow(
-            clippy::cast_lossless,
-            reason = "f64::from(f32) is not extractable; the cast is exact"
-        )]
         Some(GVal::F32Bits(bits, _)) => F64::from_f64(f32::from_bits(*bits) as f64),
         Some(GVal::F64Bits(bits, _)) => F64(*bits),
         Some(GVal::Int(v, _)) => F64::from_f64(*v as f64),

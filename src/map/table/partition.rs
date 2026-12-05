@@ -838,7 +838,7 @@ mod tests {
             assert_eq!(parts.ends[0], 0);
             assert_eq!(parts.ends[SHARDS], n);
             assert_eq!(parts.len(), 1);
-            assert!(parts.run(1, 0).is_empty());
+            assert_eq!(parts.run(1, 0).len(), 0);
         }
     }
 

@@ -23,13 +23,14 @@ use super::kern::nq::NqError;
 use super::loader::{opt_slice, HadamardMeta, PayloadRef};
 use super::mixer::AffineState;
 use super::{
-    argmax_fixed, fixed_vector_checksum, fwht_fixed, rms_norm_fixed, AttnError, Engine,
-    EngineError, F32Error, FfnError, HadamardError, KvState, LmHeadError, MatvecError, MixerKind,
-    NormError, RopeError, RopeTable, SamplerError, TensorEntry,
+    argmax_fixed, fixed_vector_checksum, fwht_fixed, AttnError, Engine, EngineError, F32Error,
+    FfnError, HadamardError, KvState, LmHeadError, MatvecError, MixerKind, NormError, RopeError,
+    RopeTable, SamplerError, TensorEntry, FIXED_FRAC_BITS,
 };
 use crate::engine::num::dequant::dequant_row_fixed;
-use crate::engine::num::value::round_shift_32;
+use crate::engine::num::value::{div_round_nearest, round_shift_32};
 use crate::engine::ops::lm_head;
+use crate::numeric::fixed_rsqrt::fixed_rsqrt;
 
 // Unchunked kernel: the `Sched::Sequential` oracle (tests and the wasm32 build); executing
 // `Sched::Resident` is `par::matvec_rows_chunked`.
@@ -266,28 +267,80 @@ fn add_assign_fixed(x: &mut [i64], y: &[i64]) -> Result<(), StepError> {
     Ok(())
 }
 
-/// [`rms_norm_fixed`] followed by the per-channel Q32.32 gain, the fold `cpu_rms` order. A width
-/// mismatch refuses with [`StepError::BadConfig`].
-fn rms_with_gain_slice(gain: &[i64], x: &[i64], eps: i64) -> Result<Vec<i64>, StepError> {
+/// [`super::rms_norm_fixed`]'s `r` for `x`: the Q32.32 `fixed_rsqrt(mean(x²) + eps)` after the
+/// same checked `i128` sum of squares, the same round-to-nearest mean and the same range checks.
+///
+/// [`super::rms_norm_fixed`] is the twin this body repeats word for word; it exists here so the
+/// norm can apply the gain without materializing the normalized row.
+///
+/// # Complexity
+///
+/// `O(x.len())` time, `O(1)` space.
+fn rms_root(x: &[i64], eps: i64) -> Result<i64, StepError> {
+    let n = x.len();
+    if n == 0 {
+        return Err(StepError::Norm(NormError::EmptyRow));
+    }
+    let mut sum_sq: i128 = 0;
+    let mut i = 0usize;
+    while i < n {
+        let v = i128::from(x[i]);
+        let sq = v
+            .checked_mul(v)
+            .ok_or(StepError::Norm(NormError::OutOfRange))?;
+        sum_sq = sum_sq
+            .checked_add(sq)
+            .ok_or(StepError::Norm(NormError::OutOfRange))?;
+        i += 1;
+    }
+    let den = (n as i128) * (1_i128 << FIXED_FRAC_BITS);
+    let mean = div_round_nearest(sum_sq, den);
+    let arg = mean
+        .checked_add(i128::from(eps))
+        .ok_or(StepError::Norm(NormError::OutOfRange))?;
+    let arg = i64::try_from(arg).map_err(|_| StepError::Norm(NormError::OutOfRange))?;
+    fixed_rsqrt(arg).map_err(|_| StepError::Norm(NormError::OutOfRange))
+}
+
+/// One output word of [`rms_with_gain_slice`]: `round(round(x·r / 2^32)·g / 2^32)`, the two
+/// roundings `rms_norm_fixed` then the gain apply, in that order.
+///
+/// # Complexity
+///
+/// `O(1)`.
+fn rms_gain_word(x: i64, root: i64, g: i64) -> Result<i64, StepError> {
+    let normed = round_shift_32(i128::from(x) * i128::from(root));
+    let base = i64::try_from(normed).map_err(|_| StepError::Norm(NormError::OutOfRange))?;
+    let prod = i128::from(base) * i128::from(g);
+    i64::try_from(round_shift_32(prod)).map_err(|_| StepError::Overflow)
+}
+
+/// [`super::rms_norm_fixed`] followed by the per-channel Q32.32 gain, the fold `cpu_rms` order,
+/// over a fresh, exactly sized vector: one allocation and one write of the column's final words.
+///
+/// The fused form exists because the pooled norm path runs it once per column; the allocating
+/// pair wrote the normalized row to one fresh `Vec` and multiplied it into a second. The two
+/// roundings are `rms_norm_fixed`'s per-element `round(x_i·r / 2^32)` and the gain's
+/// `round(·g_i / 2^32)`, in that order, and a width mismatch refuses with
+/// [`StepError::BadConfig`].
+///
+/// # Complexity
+///
+/// `O(x.len())` time and space.
+pub(crate) fn rms_with_gain_slice(
+    gain: &[i64],
+    x: &[i64],
+    eps: i64,
+) -> Result<Vec<i64>, StepError> {
     if gain.len() != x.len() {
         return Err(StepError::BadConfig(String::from("norm gain width")));
     }
-    let base = rms_norm_fixed(x, eps).map_err(StepError::Norm)?;
-    let mut out: Vec<i64> = Vec::with_capacity(base.len());
+    let root = rms_root(x, eps)?;
+    let mut out: Vec<i64> = Vec::with_capacity(x.len());
     let mut i = 0usize;
-    let mut err: Option<StepError> = None;
-    while i < base.len() && err.is_none() {
-        match i128::from(base[i]).checked_mul(i128::from(gain[i])) {
-            None => err = Some(StepError::Overflow),
-            Some(prod) => match i64::try_from(round_shift_32(prod)) {
-                Ok(v) => out.push(v),
-                Err(_) => err = Some(StepError::Overflow),
-            },
-        }
+    while i < x.len() {
+        out.push(rms_gain_word(x[i], root, gain[i])?);
         i += 1;
-    }
-    if let Some(e) = err {
-        return Err(e);
     }
     Ok(out)
 }
@@ -407,15 +460,21 @@ impl Engine {
 /// block and the column tile folds each read across the block's columns. `APEIRON_PREFILL_COLS`
 /// overrides it (read once).
 ///
-/// Default 1024 on a pool of four or more participants and 256 below: the pass pays a per-block
-/// fixed cost (the serial residual add, attention's per-pass setup, the norm and the pool
-/// dispatches), so the wider block pays it once per 1,024 columns instead of once per 256. On the
-/// OVH box, 0.6B pack, 1,827 columns (`bench/cpu/1795573862-prefill-block-and-group.md`):
-/// 1024/256 is 1.17× at eight participants and 1.15× at four; the phase split that locates the
-/// effect was taken at width 8, and width 4 was 1.007 before the group hoist against 1.152 after
-/// it, so the two changes are not separated there. At one participant the pass is instruction-bound
-/// and 1024 is 0.97× of 256. The rows are one model on one host; the threshold is the lowest
-/// measured winning width, not a located crossover, and widths 2–3 and the laptop are unmeasured.
+/// Default 2048 on a pool of four or more participants and 256 below: the pass pays a per-block
+/// fixed cost (the pooled residual add, attention's per-pass setup, the norm and the pool
+/// dispatches), so the wider block pays it once per 2,048 columns instead of once per 1,024. On the
+/// OVH box, 0.6B pack, 1,827 columns: 1024/256 is 1.17× at eight participants and 1.15× at four
+/// (`bench/cpu/1795573862-prefill-block-and-group.md`), and the 2,048 block folds a 1,826-column
+/// prompt into one pass instead of two, about 1.1× at eight participants
+/// (`bench/cpu/1795683267-nq-prefill-one-pass.md`); the removed pass costs pass wall, dispatches
+/// and caller wait, while `attn.core`'s scores are split-invariant because each query row reads
+/// only its causal prefix (`attn/f32_core.rs:1563,1574`) and only the per-pass KV pack repeats.
+/// The phase split that locates the 256 effect was taken at width 8, and width 4 was 1.007 before
+/// the group hoist against 1.152 after it, so the two changes are not separated there. At one
+/// participant the pass is instruction-bound and 1024 is 0.97× of 256. The rows are one model on one
+/// host; the threshold is the lowest measured winning width, not a located crossover, and widths
+/// 2–3 and 5–7 at 2,048 (width 4 is measured: 1.052× untraced), prompts past 3,000 columns, the
+/// 7B and the laptop are unmeasured.
 pub(crate) fn prefill_block() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
@@ -425,7 +484,7 @@ pub(crate) fn prefill_block() -> usize {
             .filter(|&n| n > 0)
             .unwrap_or_else(|| {
                 if super::chart::pool::width_global() >= 4 {
-                    1024
+                    2048
                 } else {
                     256
                 }
@@ -433,10 +492,14 @@ pub(crate) fn prefill_block() -> usize {
     })
 }
 
-/// The bit-plane head on the greedy path unless `APEIRON_BITPLANE=0`; read once per process.
+/// The bit-plane head on the greedy path when `APEIRON_BITPLANE` is set and not `"0"`; off by
+/// default. Stage 1 reads 18 of the 34 bytes a `Q8_0` block stores, so the path is a byte
+/// saving; the head is compute-bound, so it is slower: on the OVH box the 8B head is 27.04
+/// ms/token against the dense 9.385 (`bench/cpu/2026-12-02-parity-pass.md` §3). Both paths
+/// return the same argmax, so the switch is a time dial, not a quality dial.
 fn bitplane_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("APEIRON_BITPLANE").map_or(true, |v| v != "0"))
+    *ON.get_or_init(|| std::env::var("APEIRON_BITPLANE").is_ok_and(|v| v != "0"))
 }
 
 /// Number of layers of kind `kind`.
@@ -1237,19 +1300,7 @@ impl Engine {
     /// [`RopeError`] for a malformed head geometry, a non-positive or non-finite `rope_theta`, or a
     /// frequency that does not fit Q32.32.
     pub fn rope_table(&self) -> Result<RopeTable, RopeError> {
-        let mut table = RopeTable::new(self.config.rope_theta, self.config.rot_dims)?;
-        // A `llama` GGUF stores Q and K in the permuted layout ggml rotates as adjacent pairs.
-        if self.config.architecture == "llama" {
-            table = table.with_adjacent_pairs();
-        }
-        // Llama-3.1 ships `rope_freqs.weight` (one `F32` factor per rotary pair): the llama3 RoPE
-        // scaling. `ggml_rope_ext` divides each pair's angle by its factor, so without it the
-        // low-frequency pairs rotate too fast and the model degrades as position grows.
-        match self.rope_freq_factors() {
-            Ok(Some(factors)) => table.divided_by_q32(&factors[..]),
-            Ok(None) => Ok(table),
-            Err(_) => Err(RopeError::TableLength),
-        }
+        RopeTable::new(self.config.rope_theta, self.config.rot_dims)
     }
 
     /// The output (LM-head) tensor entry (port-map row 7): `output.weight` when the directory
@@ -2110,9 +2161,10 @@ impl Engine {
         argmax_fixed(&logits).map_err(StepError::Sampler)
     }
 
-    /// The greedy next token of one decode step over any schedule. In `Q8Act` with a `Q8_0` head it
-    /// reads the head through the bit-plane argmax ([`super::kern::bitplane`], licensed by
-    /// `BitplaneArgmax.bitplane_argmax_exact`); it returns exactly `argmax_fixed` of
+    /// The greedy next token of one decode step over any schedule. In `Q8Act` with a `Q8_0` head
+    /// and `APEIRON_BITPLANE` set and not `"0"`, it reads the head through the bit-plane argmax
+    /// ([`super::kern::bitplane`], licensed by `BitplaneArgmax.bitplane_argmax_exact`); otherwise
+    /// it uses the dense head. It returns exactly `argmax_fixed` of
     /// [`Engine::step_logits_state`]'s logits, without forming them.
     ///
     /// # Errors

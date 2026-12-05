@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! The shared `f64` ↔ Q32.32 boundary (rounding, refusals, the power-of-two fill and panel shift)
 //! and the pure-integer carriers the solve primitives reuse: the floor-log2, the round-to-nearest-
 //! even right shift, the `Fx`/`Bfp` block-floating-point normalisers, the `SpdQ` diagonal

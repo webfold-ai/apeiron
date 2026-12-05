@@ -1,0 +1,6 @@
+3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28  /home/ubuntu/models/nq8b-v4-s0/skeleton.gguf
+3930803ac97dd768a21c135c34ef1cf686e6e6477d45a6b69618d72ecb9a94a0  /home/ubuntu/models/nq8b-v4-s0/model.nqp
+CMAKE_BUILD_TYPE:STRING=Release
+GGML_CPU_REPACK:BOOL=ON
+GGML_LTO:BOOL=OFF
+GGML_NATIVE:BOOL=ON

@@ -1,3 +1,4 @@
+#![cfg(feature = "experiments")]
 //! Boundary, bit-exact, independent-oracle and falsifier tests for the
 //! canonical elliptic Kepler kernel.
 //!

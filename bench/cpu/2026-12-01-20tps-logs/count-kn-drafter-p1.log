@@ -1,0 +1,29 @@
+train 2518408 ids; order 4; 2220191 mode entries; 51.4 MB; fit 0.70 s
+TokenKn order 3 vocab 151936; 30.8 MB tables; fit 1.21 s
+stream 512 ids; rounds 512; mean 1.000 ids/round; drafts 4096; accepted 0 (0.0% per draft); accepted/round 0.000; first-proposal hit 0.0%
+accepted-run histogram (0..=8): [512, 0, 0, 0, 0, 0, 0, 0, 0]
+count b/B 2.0157; bits/token 22.5273; bytes/token 11.1758 (512 scored ids, 5722 bytes)
+greedy wall 117.552 s = 229.594 ms/token
+	Command being timed: "target/release/examples/count_accept.kn --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --train /home/lucas/models/wikitext2/wikitext-2-raw/wiki.train.raw --prompt-file /tmp/opencode/count-p1.txt --n 512 --order 4 --kn-order 3 --kn-drafter --draft 8"
+	User time (seconds): 1455.19
+	System time (seconds): 0.77
+	Percent of CPU this job got: 547%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:25.96
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1790556
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 156401
+	Voluntary context switches: 13696
+	Involuntary context switches: 88459
+	Swaps: 0
+	File system inputs: 8
+	File system outputs: 24
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

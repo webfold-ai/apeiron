@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Board .
 //! The engine's `Q8Act` activation Gram against its own `Exact` tape.
 //!

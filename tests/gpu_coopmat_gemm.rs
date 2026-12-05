@@ -860,7 +860,9 @@ fn grid_reference(wperm: &[f64], codes: &[i8], n: usize, m: usize, k: usize) -> 
                         for t in 0..n {
                             let x = &xf[t * k..(t + 1) * k];
                             let mut a = [0f64; 4];
-                            for (wc, xc) in w.as_chunks::<4>().0.iter().zip(x.as_chunks::<4>().0) {
+                            for (wc, xc) in
+                                w.as_chunks::<4>().0.iter().zip(x.as_chunks::<4>().0.iter())
+                            {
                                 for l in 0..4 {
                                     a[l] += wc[l] * xc[l];
                                 }

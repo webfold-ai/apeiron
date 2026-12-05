@@ -1,0 +1,11 @@
+boolq          committed 0.8800 replay 0.8800 mismatches 0
+piqa           committed 0.7700 replay 0.7700 mismatches 0
+hellaswag      committed 0.7400 replay 0.7400 mismatches 0
+winogrande     committed 0.7600 replay 0.7600 mismatches 0
+arc_easy       committed 0.7900 replay 0.7900 mismatches 2
+  item 1098: committed True replay False
+  item 1978: committed False replay True
+arc_challenge  committed 0.5200 replay 0.5000 mismatches 2
+  item 2: committed True replay False
+  item 635: committed True replay False
+4 mismatches

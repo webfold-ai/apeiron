@@ -1,0 +1,39 @@
+vocab 33024, fit 184.8 MB / 46.2M tokens, val 37.0 MB / 9.3M tokens, heads 8, bits 21, tables 1.07 GB
+fit 36.9s, 1.25M tok/s; head-0 miss share: 0.687
+tune unigram: 2.5257 b/B over 4.63M tokens
+tune equal: 2.8367 b/B over 4.63M tokens
+  iter 1: eta 0.5000, sample 2.3389 b/B, lambda -0.097 0.652 0.414 0.181 0.082 0.348 0.199 0.138
+  iter 2: eta 0.2500, sample 2.2700 b/B, lambda -0.047 0.450 0.199 0.117 0.066 0.086 0.093 0.078
+  iter 3: eta 0.2500, sample 2.2523 b/B, lambda -0.091 0.622 0.303 0.152 0.081 0.162 0.119 0.093
+  iter 4: eta 0.2500, sample 2.2477 b/B, lambda -0.028 0.571 0.222 0.116 0.071 0.076 0.077 0.075
+  iter 5: eta 0.2500, sample 2.2445 b/B, lambda -0.078 0.670 0.276 0.129 0.077 0.112 0.082 0.074
+  iter 6: eta 0.1250, sample 2.2399 b/B, lambda -0.039 0.646 0.246 0.117 0.074 0.089 0.075 0.073
+  iter 7: eta 0.2500, sample 2.2395 b/B, lambda -0.053 0.665 0.241 0.109 0.072 0.080 0.064 0.065
+  iter 8: eta 0.2500, sample 2.2394 b/B, lambda -0.023 0.672 0.234 0.104 0.072 0.081 0.067 0.069
+fit: 578830 sampled tokens, lambda -0.023 0.672 0.234 0.104 0.072 0.081 0.067 0.069
+tune fitted: 2.2387 b/B over 4.63M tokens
+
+score: 4.6M tokens, 20.0 MB, coverage 0.503
+recall@8 0.397, 16 0.474, 32 0.502, 64 0.503
+
+b/B:
+  unigram       2.5173
+  bigram        2.8518
+  equal gate    2.8336
+  fitted gate   2.2342
+  best single   2.3043  (t1t2, 1/8 sample)
+
+rank over 290957 sampled tokens (7 gate directions):
+  opinion erank 5.68 (energy 3.56); e@1 0.35 e@2 0.54 e@4 0.81 e@8 1.00
+  signal  erank 4.83 (energy 2.22); e@1 0.47 e@2 0.67 e@4 0.86 e@8 1.00
+  opinion eigenvalues:
+ 0:215919284.433 1:115240567.999 2:90145055.979 3:73227470.726 4:66403013.429 5:36550662.093 6:12605899.759 7:3784020.432
+per-head (fit coverage, unique share, fitted weight):
+  t1          covered  31.31%  unique      -  lambda -0.0234
+  t1t2        covered  34.51%  unique  38.63%  lambda +0.6716
+  t1t2t3      covered  20.51%  unique  12.33%  lambda +0.2337
+  t1t2t3t4    covered  10.25%  unique   3.68%  lambda +0.1043
+  t1..t5      covered   5.65%  unique   1.50%  lambda +0.0723
+  t1t3        covered  25.15%  unique  25.54%  lambda +0.0811
+  t1t4        covered  20.01%  unique  11.84%  lambda +0.0668
+  t1t5        covered  17.64%  unique   6.48%  lambda +0.0692

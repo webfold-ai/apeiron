@@ -28,6 +28,7 @@
 
 pub mod nq;
 pub mod gguf;
+pub mod nq;
 pub mod packing;
 pub mod quant;
 

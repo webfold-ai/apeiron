@@ -63,10 +63,7 @@ pub mod learn {
     }
     pub mod fold {
         pub use crate::fold_port::{fit, stats};
-        pub use crate::fold_finish_port::{convert, finish};
-        /// The per-layer step (`src/learn/fold/layer/`), declared in `fold_layer_port.rs`.
-        pub use crate::fold_layer_port::layer;
-        /// The `run` sources name `crate::learn::fold::run::convert`; only `convert` is declared.
+        /// The sources name `crate::learn::fold::run::convert`; only `convert` is declared.
         pub mod run {
             pub use crate::fold_finish_port::convert;
         }
@@ -75,61 +72,10 @@ pub mod learn {
         pub use crate::grad_solve_port::model;
         pub use crate::learn_port::{attn, dense, head};
     }
-    pub mod code {
-        pub use crate::learn_port::e8;
-    }
     pub use crate::grad_solve_port::gguf;
 }
 
 // ── `learn::fold::stats` ─────────────────────────────────────────────────────────────────────
-
-/// The real `ceil(bits / 8)`, rooted at the concrete `u128`.
-pub fn word_stats_budget_bytes_ceil(bits: u128) -> Option<u128> {
-    stats::budget::bytes_ceil(bits)
-}
-
-/// The real largest-fitting uniform body rate, rooted at the concrete `u64` rationals.
-pub fn word_stats_budget_max_body_bpw(
-    total_weights: u64,
-    embd_weights: u64,
-    head_weights: u64,
-    embd_bpw: (u64, u64),
-    head_bpw: (u64, u64),
-    budget_bytes: u64,
-    reserve_bytes: u64,
-) -> Option<(u64, u64)> {
-    stats::budget::max_body_bpw(
-        total_weights,
-        embd_weights,
-        head_weights,
-        embd_bpw,
-        head_bpw,
-        budget_bytes,
-        reserve_bytes,
-    )
-}
-
-/// The real Schäfer–Strimmer intensity, rooted at the concrete Q32.32 words.
-pub fn word_stats_lw_intensity(
-    s4: i64,
-    q: &[i64],
-    h: &[i64],
-    o: usize,
-    n: usize,
-) -> Result<(i64, i64), stats::lw::LwError> {
-    stats::lw::lw_intensity(s4, q, h, o, n)
-}
-
-/// The real batch-means intensity, rooted at the concrete Q32.32 words.
-pub fn word_stats_lw_block_intensity(
-    p: i64,
-    b: usize,
-    h: &[i64],
-    o: usize,
-    n: usize,
-) -> Result<(i64, i64), stats::lw::LwError> {
-    stats::lw::lw_block_intensity(p, b, h, o, n)
-}
 
 /// The real `a·b` Q32.32 product, rooted at the concrete words.
 pub fn word_stats_parts_mul(a: i64, b: i64) -> Option<i64> {

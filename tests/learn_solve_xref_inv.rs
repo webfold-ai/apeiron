@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_solve_xref_inv.rs` — cross-reference bit-identity oracle for
 //! [`inv_factor_upper`](apeiron::learn::solve::inv::inv_factor_upper) (lane `q-xinv`).
 //!

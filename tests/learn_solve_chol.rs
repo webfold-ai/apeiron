@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_solve_chol.rs` — the Q32.32 SPD solve `A X = B`: agreement with the f64
 //! `ridge::solve_spd` reference on random SPD systems, bit-exact residual, thread-count
 //! determinism, the shape / diagonal / non-SPD / overflow refusals, equilibration on a `1e4`

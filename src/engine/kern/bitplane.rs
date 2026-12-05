@@ -72,7 +72,7 @@ const STAGE2_BLOCK_BYTES: usize = HALF;
 /// (`hi`, `row`) and the stage-2 survivors (`has`, `best`, `best_row`, `count`). Each chunk's
 /// single task writes only its own slot; the calling thread merges the slots in ascending chunk
 /// order, which reproduces the serial scans' lowest-index-first tie-break.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct ChunkReduce {
     /// Stage 1: the largest high part in the chunk.
     hi: i128,
@@ -324,10 +324,9 @@ impl BitplaneHead {
         // Stage 1: per row, rounded upper bound, tracking best upper and lower bounds.
         // Reuses the pre-allocated bounds buffer to avoid per-step heap allocation.
         let mut bounds_guard = self.bounds_buf.lock();
-        if bounds_guard.len() != self.rows {
-            bounds_guard.resize(self.rows, 0);
-        }
-        let bounds: &mut [i64] = &mut bounds_guard;
+        // Unconditional resize: the same length is a no-op, and it keeps the guard's borrow to
+        // one `DerefMut` call, which Aeneas can match where the `if` join failed.
+        bounds_guard.resize(self.rows, 0);
 
         let per = self
             .rows
@@ -335,13 +334,12 @@ impl BitplaneHead {
             .max(1);
         let tasks = self.rows.div_ceil(per);
         // One slot per chunk, written by that chunk's single task; the calling thread merges the
-        // slots in ascending chunk order.
-        let mut reduced: Vec<ChunkReduce> = Vec::with_capacity(tasks);
-        let mut t = 0usize;
-        while t < tasks {
-            reduced.push(ChunkReduce::default());
-            t += 1;
-        }
+        // slots in ascending chunk order. `from_elem`, not a `push` loop: the translator rejects
+        // that loop's context here, and the seed is `Copy`.
+        let mut reduced: Vec<ChunkReduce> = vec![ChunkReduce::default(); tasks];
+        // Take the slice after the slot buffer so no guard-derived borrow is live across that
+        // allocation.
+        let bounds: &mut [i64] = &mut bounds_guard;
         let avx = avx2();
         let scanned: Result<(), ()> = crate::engine::chart::pool::for_chunks2(
             bounds,

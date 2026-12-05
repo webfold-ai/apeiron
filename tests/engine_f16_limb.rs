@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! The `F16` multi-column projection on the limb kernel, against the scalar oracle.
 //! Board: (F16 limb tile, `lm_head_cols`).
 //!

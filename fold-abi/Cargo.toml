@@ -12,4 +12,5 @@ name = "apeiron_fold_abi"
 crate-type = ["staticlib"]
 
 [dependencies]
-apeiron = { path = ".." }
+# Only the fold lives behind this ABI; keep the engine and its `libc` out of the staticlib.
+apeiron = { path = "..", default-features = false, features = ["table"] }

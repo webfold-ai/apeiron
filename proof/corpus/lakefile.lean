@@ -84,7 +84,7 @@ lean_lib ApeironWordBridge where
     -- The live-entry
     -- counter `Hlive` and the per-`place_capped` joint bound for the linear fold.
     `Map.ExecutedInsertLinear,
-        `Count.Rep, `Count.Read, `Count.Helpers, `Count.FreqRep, `Count.OverflowOps, `Count.FreqAdd, `Count.FreqSideOv, `Count.FreqGrow, `Count.FreqInsert, `Count.Aggregate,
+        `Count.Rep, `Count.Read, `Count.Helpers, `Count.FreqRep, `Count.OverflowOps, `Count.FreqAdd, `Count.FreqSideOv, `Count.FreqGrow, `Count.FreqInsert, `Count.Aggregate, `Count.TokenKn, `Count.CountState,
     -- `Flux.Discrete` is imported by the registered root `AxiomAudit` (`AxiomAudit.lean:3`) and
     -- `#audit`-ed by it (`:6`), but no `lean_lib` globbed it, so `lake build AxiomAudit` failed
     -- with `unknown module prefix 'Flux'` and that audit row was never evaluated. Registered.
@@ -103,40 +103,9 @@ lean_lib ApeironWordBridge where
     -- (`limb_q_error_down`, `limb_d_error_down`). The digit bounds of `split_digits` are model
     -- hypotheses there, not theorems.
     `Learn.Limb,
-    -- The quantiser's word-error chain (`Learn/IcmError.lean`): the `mul_q` rounding, the
-    -- `sub_q` residual recurrence, and the end-to-end margin at the derived residual error.
-    `Learn.IcmError,
-    -- The per-entry step count (`Learn/IcmCount.lean`): `N ≤ sweeps·blocks` from the move
-    -- structure, and the Down margin at the structural maximum (1216).
-    `Learn.IcmCount,
-    -- The low-limb argmin certificate (`Learn/IcmCert.lean`): the `2·δ` clearance rule that keeps an
-    -- `L < 5` limb argmin when the winner clears the runner-up in the two word executions
-    -- (`argmin_certified`, `argmin_certified_words`), the `L`-to-5-limb dot gap
-    -- (`dot_gap_two_limb`) and the block-cost composition (`argmin_certified_limbs`).
-    `Learn.IcmCert,
-    -- Reverse water-filling specification and Gaussian bridge (`Learn/WaterFill.lean`): the
-    -- extracted `word_stats_basis_solve_water_fill` triple, the integer level/active-set/budget
-    -- invariants, and the exact denotation onto `Perf.CostCorrespondence.waterfill_floor`.
-    `Learn.WaterFill,
-    -- The 1-bit quantiser spike verdicts (`Learn/QuantVerdicts.lean`): each measured clause of the IC,
-    -- RT-1, QM, RT-2 and R2 receipts, R1's refutation of the exact word-cost correspondence at the O8
-    -- rows, the sign-code nearest point, selection-vs-argmin, and the 27.318 G footprint
-    -- (board row ).
-    `Learn.QuantVerdicts,
-    -- Transfer admission (`Learn/Admission.lean`): the Amdahl refusal of a lane whose terms, zeroed,
-    -- miss the 0.5B transfer bar or the 600 s ceiling (board row ).
-    `Learn.Admission,
-    -- Rate-spike verdicts (`Learn/RateSpikes.lean`): the M1 plane walk's GO/PROMISING/footprint
-    -- clauses against its receipt (board row ).
-    `Learn.RateSpikes,
     -- NanoQuant port verdicts (`Learn/Quant/NanoQuant.lean`): budget, relH, KL and tune cost at l23 `down`
     -- (board row ).
     `Learn.Quant.NanoQuant,
-    -- The `basis.log2`/`fixed_ln` real-value spec (`Learn/Log2.lean`): the certified `LN2_Q32` and
-    -- `SQRT2_Q62` constant errors, the `ln_atanh_poly` coefficient rounding and truncation
-    -- remainder, the normalization identity and the `|s| ≤ 1/3` range. The composition is named
-    -- in the module, not yet closed.
-    `Learn.Log2,
     -- Exact-integer `src/learn/grad/dense.rs` refinement (`Learn/Grad/DenseLinearSpec.lean` is the
     -- independent `ℤ`/`List ℤ` model; `Learn/Grad/DenseLinear.lean` refines the extracted
     -- `linear_fwd` / `linear_bwd_input` / `linear_bwd_weight` against it; `DenseLinearWitness`
@@ -155,6 +124,9 @@ lean_lib ApeironWordBridge where
     `Learn.Grad.HeadLoop,
     -- W1b backward-pass refinements (`src/learn/grad/dense.rs`): the extracted `learn_port.dense`
     -- `RMSNorm`/`SwiGLU` forward and backward maps against the `ℤ` specification.
+    -- `IndexLemmas` holds the two slice/vec `getD` lemmas DenseNorm uses; it was imported but
+    -- on no build path (`roots` carries no `.submodules` glob), so its olean was never built.
+    `Learn.Grad.IndexLemmas,
     `Learn.Grad.DenseNormSpec, `Learn.Grad.DenseNorm, `Learn.Grad.DenseNormBwd,
     -- The remaining extracted `_loop` bodies of `learn_port.head` (`Learn/Grad/HeadRows.lean`):
     -- the `W_head` backward, the TV gradient and the row/logits/softmax loops.

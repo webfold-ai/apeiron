@@ -1,0 +1,9 @@
+=== HOST CHECK ===
+CPU(s):                                  8
+On-line CPU(s) list:                     0-7
+Model name:                              AMD EPYC-Milan Processor
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm rep_good nopl cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext perfctr_core ssbd ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves clzero xsaveerptr wbnoinvd arat npt nrip_save umip pku ospke rdpid fsrm
+NUMA node0 CPU(s):                       0-7
+ 02:41:23 up 7 days, 17:44,  1 user,  load average: 0.34, 2.93, 2.89
+version: 0 (unknown)
+built with GNU 13.3.0 for Linux x86_64

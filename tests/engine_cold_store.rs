@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `ColdStore`, the cold KV block store, grade `tested`.
 //!
 //! Checked here: sealed rows leave the dense plane and gather back bit-for-bit for the exact named

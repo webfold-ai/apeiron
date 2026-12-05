@@ -40,6 +40,7 @@ ALLOW = {
     "U64.Insts.CoreConvertTryFromUsizeTryFromIntError.try_from",
     "Usize.Insts.CoreConvertTryFromU32TryFromIntError.try_from",
     "Usize.Insts.CoreConvertTryFromI64TryFromIntError.try_from",
+    "U64.Insts.CoreConvertTryFromI64TryFromIntError.try_from",
     "I64.Insts.CoreConvertTryFromUsizeTryFromIntError.try_from",
     "U32.Insts.CoreConvertTryFromI64TryFromIntError.try_from",
     "I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from",

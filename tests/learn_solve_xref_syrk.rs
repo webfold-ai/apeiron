@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_solve_xref_syrk.rs` — cross-reference bit-identity oracle for the Q32.32 weighted
 //! SYRK fold [`wsyrk`] and the elementwise hadamard factor [`hadamard_into`].
 //!

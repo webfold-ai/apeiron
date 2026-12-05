@@ -42,6 +42,18 @@ use crate::learn::solve::q32::{from_grid, to_grid, GRID_BOUND};
 /// Limb count of every kernel call here: 3, the fp32-reference precision (AGENTS.md §0 K3).
 pub(crate) const LIMBS: u32 = 3;
 
+/// Limbs of the block-Schur inverse's four products ([`spd_inverse_at`]), against [`LIMBS`] for
+/// the products that consume `H⁻¹`.
+///
+/// The recursion cancels: `S = C − BᵀA⁻¹B` subtracts two matrices of the parent's norm to leave a
+/// block whose eigenvalues sit at the stabiliser, so each level spends relative precision and five
+/// levels spend it five times. Measured on `Qwen3-8B` `l06 down` (`r = 3040`, `h = XᵀX + 0.42·I`,
+/// eigenvalues `3.50e-1..2.81e3`, `f64` Cholesky min pivot `4.27e-1`): at [`LIMBS`] = 3 the
+/// recursion refuses `NotPositiveDefinite` on a matrix that is SPD, at 4 it completes with
+/// `|H·X − I| = 9.9e-6`, at 5 `4.1e-7`, at 6 `1.0e-7`; the device and the CPU limb products agree
+/// in every reported digit at each count.
+pub(crate) const INV_LIMBS: u32 = 6;
+
 /// The reference's `eps` clamp on norms (`admm_nq.py`, `eps=1e-12`).
 const EPS: f64 = 1e-12;
 
@@ -54,6 +66,18 @@ const EPS: f64 = 1e-12;
 /// Board unmeasured against held-out KL.
 const FLOOR_REL: f64 = 1e-6;
 
+/// Why the limb kernel refused a product, carried by [`NqError::Kernel`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LimbRefusal {
+    /// A mismatched slice or dimension, no limb, or a contraction past the kernel's width.
+    Shape,
+    /// A block pair whose scale placement cannot carry the product, or a sum that leaves `i64`.
+    Range,
+    /// No kernel: never produced. A host without AVX-VNNI falls back to `matmat_q8act` on the
+    /// same planes, and the variant exists so a caller can name the condition it cannot see.
+    NoKernel,
+}
+
 /// A refusal of [`factorize`] or [`NqFactor::weight`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NqError {
@@ -61,15 +85,19 @@ pub enum NqError {
     Shape,
     /// A value left the Q32.32 grid or is not finite.
     Range,
-    /// The limb kernel refused a product (shape or scale placement).
-    Kernel,
+    /// The limb kernel refused a product; the carried [`LimbRefusal`] names why.
+    Kernel(LimbRefusal),
     /// The ridge system's inverse factor was refused.
     Solve(SolveError),
 }
 
 impl From<LimbError> for NqError {
-    fn from(_: LimbError) -> Self {
-        Self::Kernel
+    fn from(e: LimbError) -> Self {
+        Self::Kernel(match e {
+            LimbError::Shape => LimbRefusal::Shape,
+            LimbError::Range => LimbRefusal::Range,
+            LimbError::NoKernel => LimbRefusal::NoKernel,
+        })
     }
 }
 
@@ -81,13 +109,16 @@ impl From<SolveError> for NqError {
 
 /// The two-scale rank of an `a × b` matrix at `bits_ppm` millionths of a bit per weight
 /// (`calculate_ranks`, `num_scales = 2`): `r = ⌊a·b·bits/(a + b)⌋ − 16`, floored to a multiple of
-/// 32, and `min_rank` when that is zero or below.
+/// 32, `min_rank` when that is zero or below, then clamped to `min(a, b)`
+/// (`utils.py:128-183`: `_finalize_rank` then `_validate_rank`). The clamp binds at 4 bits: rank
+/// cannot exceed `min(a, b)`, and the rounding to 32 happens before the clamp, so a square
+/// `64 × 64` layer at 4 b/w is rank 64, not 96.
 #[must_use]
 pub fn rank_for_bits(a: usize, b: usize, bits_ppm: u64, min_rank: usize) -> usize {
     let ab = (a as u128) * (b as u128) * u128::from(bits_ppm);
     let per = ab / (1_000_000u128 * (a as u128 + b as u128));
     let r = (per as usize).saturating_sub(16) / 32 * 32;
-    r.max(min_rank)
+    r.max(min_rank).min(a.min(b))
 }
 
 /// Stored bits of a two-scale rank-`r` factor of an `a × b` matrix: `r·(a + b) + 16·(a + b)`.
@@ -146,7 +177,7 @@ impl NqConfig {
     }
 }
 
-/// The deployed factor: `Ŵ[i][j] = s_post[i]·Σ_k U[i][k]·V[k][j]·s_pre[j]`.
+/// The deployed factor: `Ŵ[i][j] = s_post[i]·Σ_k U[i][k]·s_mid[k]·V[k][j]·s_pre[j]`.
 #[derive(Debug, Clone)]
 pub struct NqFactor {
     /// Output rows `out`.
@@ -161,6 +192,9 @@ pub struct NqFactor {
     pub v: Vec<i8>,
     /// `s_pre`, length `in`.
     pub s_pre: Vec<f64>,
+    /// `s_mid`, length `r`: the per-rank weight of the sign product. [`export`] writes ones (the
+    /// reference's two-scale form, `admm_nq.py:233-252`); [`tune`] holds it fixed.
+    pub s_mid: Vec<f64>,
     /// `s_post`, length `out`.
     pub s_post: Vec<f64>,
     /// The ADMM's own normalised loss `‖W_n − (A_z/m)·B_z‖²/‖W_n‖²` at exit (`admm_nq.py`'s
@@ -263,12 +297,47 @@ fn transpose<T: Copy + Default + Send + Sync>(m: &[T], rows: usize, cols: usize)
     t
 }
 
-/// `‖m‖_F²` of a row-major `rows × cols` matrix: one `rowdot_q32` of `m` with itself, summed.
-/// `O(rows·cols·limbs²)` kernel byte products.
+/// `‖m‖_F²` over the kernel at [`LIMBS`], the rows' squares summed.
+///
+/// A row's squared norm can leave the Q32.32 word range even though every entry is on the grid
+/// (7B `ffn_down` after `export`'s `1/no` row scale: one row is 1.9e3 wide over 3424 columns, so
+/// `2³²·Σx² = 5.6·i64::MAX`). The matrix is scaled by the exact power of two that brings its
+/// largest entry into `(0.5, 1]`; a row sum is then at most `cols`, and the power is squared back
+/// in `f64`. A power-of-two scale is exact, so this is the plain `f64` sum of squares.
+///
+/// # Errors
+///
+/// [`NqError::Range`] on a non-finite entry or a sum that leaves `f64`; [`NqError::Kernel`] as
+/// the grid or the row dot refuses.
+///
+/// # Complexity
+///
+/// `O(rows·cols)` grid words and kernel multiply-adds, `O(rows)` sums.
 fn fro2(m: &[f64], rows: usize, cols: usize) -> Result<f64, NqError> {
-    let q = grid(m)?;
+    let max = m.iter().fold(0.0f64, |a, &x| a.max(x.abs()));
+    if !max.is_finite() {
+        return Err(NqError::Range);
+    }
+    if max == 0.0 {
+        return Ok(0.0);
+    }
+    // `max·2^-e ∈ (0.5, 1]`, and `e` is an integer so both scales are exact powers of two.
+    let e = max.log2().ceil();
+    let back = (2.0 * e).exp2();
+    if !back.is_finite() || back == 0.0 {
+        return Ok(m.iter().map(|x| x * x).sum());
+    }
+    let inv = (-e).exp2();
+    let scaled: Vec<f64> = m.iter().map(|&x| x * inv).collect();
+    let q = grid(&scaled)?;
     let d = rowdot_q32(&q, &q, rows, cols, LIMBS)?;
-    Ok(d.iter().map(|&w| from_grid(w)).sum())
+    let sum: f64 = d.iter().map(|&w| from_grid(w)).sum();
+    let out = sum * back;
+    if out.is_finite() {
+        Ok(out)
+    } else {
+        Err(NqError::Range)
+    }
 }
 
 /// The reference's `rank1_approx`: `sign(M) ⊙ (σu)vᵀ` with `(u, σ, v)` the top singular triplet
@@ -305,7 +374,14 @@ pub(crate) fn rank1(
             .collect())
     };
     let unit = |x: Vec<f64>| -> Result<Vec<f64>, NqError> {
-        let n = fro2(&x, 1, x.len())?.sqrt().max(EPS);
+        // The device's norm is the limb product of the plane of `x` at its own scale
+        // (`rank1_map.comp` mode 2), not [`fro2`]'s `2^-e` pre-scaled form: the plane's per-block
+        // exponent floors at 1, so the two truncate different low-order limb terms and diverge by
+        // ~2^-27 once a power iteration feeds one back in. `rowdot_q32` of the grid words is the
+        // same product the device takes, and `rank1` stays bit-identical across the two.
+        let q = grid(&x)?;
+        let d = rowdot_q32(&q, &q, 1, x.len(), LIMBS)?;
+        let n = from_grid(d[0]).sqrt().max(EPS);
         Ok(x.into_iter().map(|e| e / n).collect())
     };
     let (u, v) = if start_rows {
@@ -348,14 +424,14 @@ const INV_BASE: usize = 32;
 /// X = A⁻¹B,  S = C − BᵀX,  Y = X·S⁻¹,  H⁻¹ = [A⁻¹ + Y·Xᵀ, −Y; −Yᵀ, S⁻¹],
 /// ```
 ///
-/// the four products on the kernel at [`LIMBS`] (the fp32-reference precision of the products
-/// that consume `H⁻¹`), `A⁻¹` and `S⁻¹` by recursion; at order `≤ INV_BASE` the base is `UᵀU` with
-/// `U` from [`inv_factor_upper`]. `S` is SPD whenever `H` is (Schur complement of an SPD matrix).
+/// the four products on the kernel at [`INV_LIMBS`], `A⁻¹` and `S⁻¹` by recursion; at order
+/// `≤ INV_BASE` the base is `UᵀU` with `U` from [`inv_factor_upper`]. `S` is SPD whenever `H` is
+/// (Schur complement of an SPD matrix).
 ///
 /// # Errors
 ///
-/// [`NqError::Solve`] as [`inv_factor_upper`] refuses a base block (a computed `S` that is not SPD
-/// lands here); [`NqError::Kernel`] as a product refuses; [`NqError::Range`] if a sum leaves `i64`.
+/// [`NqError::Kernel`] as a product refuses; [`NqError::Solve`] and [`NqError::Range`] from a base
+/// block of order `≤ INV_BASE`.
 ///
 /// # Complexity
 ///
@@ -365,24 +441,32 @@ const INV_BASE: usize = 32;
 /// `O(n²)` words live per level; the block reads, `S` and the assembly write `p² + q·p + q² + n²`
 /// words per level through [`par_fill`], each entry alone, so the pooled result is the serial one.
 pub(crate) fn spd_inverse(h: &[i64], n: usize) -> Result<Vec<i64>, NqError> {
-    spd_inverse_at(h, n, INV_BASE)
+    spd_inverse_at(h, n, INV_BASE, INV_LIMBS)
+}
+
+/// The base case: `H⁻¹` of an SPD block, `UᵀU` with `U` from [`inv_factor_upper`]. A lost pivot is
+/// the block's own refusal, not a reason to change arithmetic.
+fn base_inverse(h: &[i64], n: usize, limbs: u32) -> Result<Vec<i64>, NqError> {
+    match inv_factor_upper(h, n) {
+        Ok(u) => Ok(syrk_q32(&transpose(&u, n, n), n, n, limbs)?),
+        Err(e) => Err(NqError::Solve(e)),
+    }
 }
 
 /// [`spd_inverse`] with the recursion base order `base` as an argument.
-fn spd_inverse_at(h: &[i64], n: usize, base: usize) -> Result<Vec<i64>, NqError> {
+fn spd_inverse_at(h: &[i64], n: usize, base: usize, limbs: u32) -> Result<Vec<i64>, NqError> {
     if n <= base {
-        let u = inv_factor_upper(h, n)?;
-        return Ok(syrk_q32(&transpose(&u, n, n), n, n, LIMBS)?);
+        return base_inverse(h, n, limbs);
     }
     let (p, q) = (n / 2, n - n / 2);
     let mut a = vec![0i64; p * p];
     par_fill(&mut a, &|c, o| *o = h[(c / p) * n + c % p]);
-    let ai = spd_inverse_at(&a, p, base)?;
+    let ai = spd_inverse_at(&a, p, base, limbs)?;
     // `Bᵀ` (`q × p`) read out of `h` directly: entry `(i, j)` is `h[j, p + i]`.
     let mut bt = vec![0i64; q * p];
     par_fill(&mut bt, &|c, o| *o = h[(c % p) * n + p + c / p]);
-    let x = gemm_q32(&ai, p, &bt, q, p, LIMBS)?;
-    let btx = gemm_q32(&bt, q, &transpose(&x, p, q), q, p, LIMBS)?;
+    let x = gemm_q32(&ai, p, &bt, q, p, limbs)?;
+    let btx = gemm_q32(&bt, q, &transpose(&x, p, q), q, p, limbs)?;
     let bad = AtomicBool::new(false);
     let mut s = vec![0i64; q * q];
     par_fill(&mut s, &|c, o| {
@@ -397,9 +481,9 @@ fn spd_inverse_at(h: &[i64], n: usize, base: usize) -> Result<Vec<i64>, NqError>
     if bad.load(Ordering::Relaxed) {
         return Err(NqError::Range);
     }
-    let si = spd_inverse_at(&s, q, base)?;
-    let y = gemm_q32(&x, p, &si, q, q, LIMBS)?;
-    let yx = gemm_q32(&y, p, &x, p, q, LIMBS)?;
+    let si = spd_inverse_at(&s, q, base, limbs)?;
+    let y = gemm_q32(&x, p, &si, q, q, limbs)?;
+    let yx = gemm_q32(&y, p, &x, p, q, limbs)?;
     let mut out = vec![0i64; n * n];
     par_fill(&mut out, &|c, o| {
         let (i, j) = (c / n, c % n);
@@ -423,17 +507,49 @@ fn spd_inverse_at(h: &[i64], n: usize, base: usize) -> Result<Vec<i64>, NqError>
     Ok(out)
 }
 
+/// `Z` with every rank divided by its own norm: `out[j·r + i] = zx[j·r + i]/d_i`, the `n × r`
+/// layout of `zx` kept, with `d_i = ‖Z_i‖₂ = sqrt(Σ_j zx[j·r + i]²)` floored at [`EPS`].
+///
+/// The kernel's block exponent is shared by every row of one plane, so a product on the raw `Z`
+/// resolves a quiet rank's digits against the loudest rank of its 32-lane block: at [`LIMBS`] = 3
+/// a rank `2²¹` below the loudest keeps none of them. Measured on `Qwen3-8B` `l06 down`
+/// (`r = 3040`, `n = 4096`): six ranks returned a zero Gram diagonal against a true `‖Z_i‖²` of
+/// `4.97e-3`, and the worst diagonal was off by 1.9×. The reference divides before the Gram on
+/// the same norm (`admm_nq.py:172-178`).
+///
+/// # Complexity
+///
+/// `O(n·r)` squares, sums and quotients, `O(r)` words of norms live besides the result.
+fn normalized_plane(zx: &[f64], n: usize, r: usize) -> Vec<f64> {
+    let mut d = vec![0.0f64; r];
+    par_fill(&mut d, &|i, o| {
+        *o = (0..n)
+            .map(|j| zx[j * r + i])
+            .map(|x| x * x)
+            .sum::<f64>()
+            .sqrt()
+            .max(EPS);
+    });
+    let mut out = vec![0.0f64; n * r];
+    par_fill(&mut out, &|c, o| *o = zx[c] / d[c % r]);
+    out
+}
+
 /// One ridge `X`-update in the transposed frame: returns `Fᵀ` (`k × r`) with
 /// `F = (XᵀX + (ρ·mean diag + reg)·I)⁻¹ (XᵀY + ρ(Z − U))`, `X = Z_x/‖·‖` column-normalised.
 ///
-/// `zx` is the `n × r` normalising factor (`Bᵀ_z` or `A_z`), `wp` the prepared `k × n` target
-/// (`W_n` for `A`, `W_nᵀ` for `B`), `z`/`du` the `k × r` consensus and dual.
+/// `zx` is `Z_x` with every rank already divided by its own norm ([`normalized_plane`]), the
+/// `n × r` consensus factor (`Bᵀ_z` or `A_z`) in the layout the device map reads, `wp` the
+/// prepared `k × n` target (`W_n` for `A`, `W_nᵀ` for `B`), `z`/`du` the `k × r` consensus and
+/// dual.
 ///
 /// `O(r²·n + r·n·k + 2r³/3 + r²·k)` multiply-adds: the full-square Gram, the right-hand side, the
 /// inverse ([`spd_inverse`]) and `Rᵀ·H⁻¹`, all on the kernel but the inverse's order-32 bases.
 #[allow(
     clippy::too_many_arguments,
-    reason = "the ADMM step's operands are distinct matrices"
+    clippy::manual_midpoint,
+    reason = "the ADMM step's operands are distinct matrices; the halved sum is the reference's \
+              expression, and `f64::midpoint` halves each operand and is not bit-identical"
 )]
 pub(crate) fn x_update(
     zx: &[f64],
@@ -446,10 +562,19 @@ pub(crate) fn x_update(
     rho: f64,
     reg: f64,
 ) -> Result<Vec<f64>, NqError> {
-    // `Z_xᵀ` on the grid in one pass: entry `(i, j)` of the `r × n` result is `zx[j·r + i]`.
+    // `A_zᵀ` on the grid in one pass: entry `(i, j)` of the `r × n` result is `zx[j·r + i]`.
+    // The plane arrives row-normalised ([`normalized_plane`]): the kernel's block exponent is
+    // shared by every row of a plane, so a product on the raw `Z` would resolve a quiet rank's
+    // digits against the loudest rank of its 32-lane block.
     let zt = grid_map(r * n, &|c| zx[(c % n) * r + c / n])?;
-    // The full square in one product: `syrk_q32` tiles `SYRK_COLS = 16` columns per kernel call.
-    let g = prepare(&zt, r, n, LIMBS)?.gemm(&zt, r)?;
+    // `Z·Zᵀ` is symmetric, so the upper triangle and its mirror are the whole square:
+    // `syrk_q32` tiles `SYRK_COLS = 16` columns per kernel call and mirrors, which is half the
+    // kernel work of `gemm` on the same plane and bit-identical (`syrk`'s doc: the same pair
+    // grouping, the mirror is exact).
+    let g = syrk_q32(&zt, r, n, LIMBS)?;
+    // The reference divides by the exact rank norm before the Gram; on the normalised plane the
+    // kernel's own diagonal is that norm to its rounding, and the device map forms the same `d`
+    // from the same Gram (`admm_map.comp` modes 1/3/4), so both paths take this word.
     let d: Vec<f64> = (0..r)
         .map(|i| from_grid(g[i * r + i]).sqrt().max(EPS))
         .collect();
@@ -467,7 +592,7 @@ pub(crate) fn x_update(
         }
     })?;
     let hi = spd_inverse(&hw, r)?;
-    // Rᵀ = Y_x·Z_x·D⁻¹ + ρ(Z − U), `k × r`.
+    // Rᵀ = Y_x·A_zᵀ + ρ(Z − U), `k × r`.
     let wz = wp.gemm(&zt, r)?;
     let rt = grid_map(k * r, &|c| {
         from_grid(wz[c]) / d[c % r] + rho * (z[c] - du[c])
@@ -490,6 +615,7 @@ fn transposed(f: NqFactor, out: usize, inn: usize) -> NqFactor {
         v: transpose(&f.u, inn, f.rank),
         s_pre: f.s_post,
         s_post: f.s_pre,
+        s_mid: f.s_mid,
         admm_loss: f.admm_loss,
         u_latent: transpose(&f.v_latent, f.rank, out),
         v_latent: transpose(&f.u_latent, inn, f.rank),
@@ -622,6 +748,12 @@ pub fn factorize_floor(
     let mut b_u: Vec<f64> = b_ls.iter().zip(&b_z).map(|(x, z)| x - z).collect();
     // Device waits separate the host inverse's dispatches by more than the pool's park delay.
     let _hot = crate::engine::chart::pool::hot();
+    // The two initial `rank1` calls above are the start, not an outer iteration; drain them so a
+    // traced split sums only the loop.
+    #[cfg(feature = "gpu")]
+    let _ = crate::gpu::limb::take_admm_trace();
+    #[cfg(feature = "gpu")]
+    let t_loop = std::time::Instant::now();
     let (t0, mut pending) = device_iters(
         [&mut a_side, &mut b_side],
         [
@@ -671,10 +803,55 @@ pub fn factorize_floor(
         (a_ls, b_ls) = (xa, xb);
         (a_z, b_z) = (za?, zb?);
     }
+    #[cfg(feature = "gpu")]
+    print_admm_split(o, n, r, t_loop);
     let admm_loss = admm_loss(&wn, &a_z, &b_z, o, n, r)?;
     let a_lat: Vec<f64> = a_ls.iter().zip(&a_u).map(|(x, u)| x + u).collect();
     let b_lat: Vec<f64> = b_ls.iter().zip(&b_u).map(|(x, u)| x + u).collect();
     export(&[&a_z, &b_z, &a_lat, &b_lat], &ni, &no, o, n, r, admm_loss)
+}
+
+/// Print the resident ADMM loop's sub-phase split when `APEIRON_NQ_ADMM_TRACE` is on and drains
+/// the counters. `cb1`, `inv`, `cb2` and `rank1` are summed over both sides (each runs once per
+/// side per outer iteration, on two threads); `commit` is summed over the pair. `loop` is the wall
+/// of the device-resident iterations; the test's ADMM time additionally covers the frame build,
+/// the two initial `rank1` calls and the export.
+///
+/// # Complexity
+///
+/// `O(1)`.
+#[cfg(feature = "gpu")]
+fn print_admm_split(o: usize, n: usize, r: usize, since: std::time::Instant) {
+    use std::fmt::Write as _;
+    let Some((ms, iters)) = crate::gpu::limb::take_admm_trace() else {
+        return;
+    };
+    let mut parts = String::new();
+    for (name, m) in crate::gpu::limb::ADMM_TRACE_NAMES.iter().zip(ms) {
+        write!(parts, " {name} {:.1}s", m / 1e3).expect("String write");
+    }
+    eprintln!(
+        "NQ admm {o}x{n} r{r}: {iters} iters, loop {:.1}s;{parts} (two-side sums)",
+        since.elapsed().as_secs_f64()
+    );
+}
+
+/// Destroy every device-resident ADMM frame cached by [`factorize_floor`] and drop the cache. The
+/// 8B block loop calls it after a linear's factorisation, where the frame set of one `gate_proj`
+/// side (about 4 GiB) is larger than the next phase's whole tape; the next fit rebuilds a frame.
+/// A frame checked out by a running factorisation is untouched.
+///
+/// # Safety
+///
+/// No command buffer or descriptor set recorded from a cached frame is submitted after this call;
+/// no factorisation may finish between the call and the next fit on the same thread. It is a
+/// no-op without the `gpu` feature.
+pub fn release_device_frames() {
+    #[cfg(feature = "gpu")]
+    // SAFETY: the caller's contract above; the device mutex serialises the release.
+    unsafe {
+        crate::gpu::limb::release_frames();
+    }
 }
 
 /// `‖W_n − (A_z/m)·B_z‖²/‖W_n‖²`, `m_k = ‖B_z row k‖` (the reference's printed loss).
@@ -688,14 +865,26 @@ fn admm_loss(
     r: usize,
 ) -> Result<f64, NqError> {
     let bzr = transpose(b_z, n, r);
-    let mid = rowdot_q32(&grid(&bzr)?, &grid(&bzr)?, r, n, LIMBS)?;
+    // As below: a diagnostic refuses nothing the factor can still export.
+    let mid = match rowdot_q32(&grid(&bzr)?, &grid(&bzr)?, r, n, LIMBS) {
+        Ok(mid) => mid,
+        Err(LimbError::Range) => return Ok(f64::INFINITY),
+        Err(e) => return Err(NqError::from(e)),
+    };
     let mut am = a_z.to_vec();
     for i in 0..o {
         for k in 0..r {
             am[i * r + k] /= from_grid(mid[k]).sqrt().max(EPS);
         }
     }
-    let pred = gemm_q32(&grid(&am)?, o, &grid(b_z)?, n, r, LIMBS)?;
+    // The loss is a diagnostic: a Q32.32 prediction the scale placement cannot carry (a block
+    // pair outside the exponent range, as on Qwen2.5-7B `ffn_down` at 18,944) leaves the factor
+    // itself exportable, so the loss is reported as infinite rather than refusing the fit.
+    let pred = match gemm_q32(&grid(&am)?, o, &grid(b_z)?, n, r, LIMBS) {
+        Ok(pred) => pred,
+        Err(LimbError::Range) => return Ok(f64::INFINITY),
+        Err(e) => return Err(NqError::from(e)),
+    };
     let e: Vec<f64> = wn
         .iter()
         .zip(&pred)
@@ -708,7 +897,8 @@ fn admm_loss(
 /// Frobenius norm, scale `A`'s columns by `1/‖A_z col‖`, take `s_pre`/`s_post` as the mean
 /// magnitudes and `U`/`V` as the signs (zero to `+1`). The latents `A_ls + A_u`, `B_ls + B_u`
 /// take the same statistics and balance, without the column scale. `z = [A_z, B_zᵀ, A_lat,
-/// B_latᵀ]`. `O(r·(o + n))` plus two `rowdot_q32`.
+/// B_latᵀ]`. `O(r·(o + n))`, with the column norms summed in f64 rather than by `rowdot_q32` so a
+/// wide `o` cannot refuse the export on the kernel's scale placement.
 fn export(
     z: &[&[f64]; 4],
     ni: &[f64],
@@ -734,11 +924,20 @@ fn export(
     let na = fro2(&a, o, r)?.sqrt().max(EPS);
     let nb = fro2(&b, n, r)?.sqrt().max(EPS);
     let bf = (nb / na).sqrt();
-    let azt = transpose(a_z, o, r);
-    let col = rowdot_q32(&grid(&azt)?, &grid(&azt)?, r, o, LIMBS)?;
+    // The B-step fits `W_n = (A_z·diag(1/c_k))·B_z` (`admm_nq.py:172-177`); the reference puts
+    // `1/c_k` into `A_final` (`:235`) and serves two scales. `c_k` must be the norm of `A_z`, not
+    // of the preconditioned `a = A_z/no`: `no` is a row scale and cannot enter a column norm.
+    let col: Vec<f64> = (0..r)
+        .map(|k| (0..o).map(|i| a_z[i * r + k] * a_z[i * r + k]).sum::<f64>())
+        .collect();
+    // The reference's served form is two-scale: `factorize_admm_nanoquant` returns no
+    // `scale_mid` (`admm_nq.py:233-252`) and `init_for_inference(has_scale_mid=False)` deletes
+    // the attribute (`linear.py:86-99`). Rank `k`'s whole weight is carried by `1/c_k` inside
+    // `A_final`, so `s_mid = 1` is the reference's matrix, not an approximation of it.
+    let s_mid: Vec<f64> = vec![1.0; r];
     for i in 0..o {
         for k in 0..r {
-            a[i * r + k] *= bf / from_grid(col[k]).sqrt().max(EPS);
+            a[i * r + k] *= bf / col[k].sqrt().max(EPS);
         }
     }
     for x in &mut b {
@@ -776,6 +975,7 @@ fn export(
         u: a.iter().map(|&x| sign(x)).collect(),
         v: transpose(&b.iter().map(|&x| sign(x)).collect::<Vec<i8>>(), n, r),
         s_pre,
+        s_mid,
         s_post,
         admm_loss,
         u_latent: ul,
@@ -859,9 +1059,15 @@ fn sign_words(x: &[f64]) -> Vec<i64> {
     out
 }
 
-/// The four gradients of [`tune`]'s loss from `(EH)ᵀ = pt` (`n × o`), `M` and the signs:
-/// `[∂U (o × r), ∂Vᵀ (n × r), ∂s_post, ∂s_pre]`. Two `o·n·r` kernel products and two
-/// `rowdot_q32`s of `o·n`, plus `O(o·n)` element maps and transposes.
+/// The four gradients of [`tune`]'s loss from `(EH)ᵀ = pt` (`n × o`), the deployed `M` and the
+/// signs: `[∂U (o × r), ∂Vᵀ (n × r), ∂s_post, ∂s_pre]`. `M = U·diag(s_mid)·V` already carries the
+/// rank weight, and `∂U`/`∂Vᵀ` carry the same `s_mid[k]` because the latent's sign enters with it.
+/// Two `o·n·r` kernel products and two `rowdot_q32`s of `o·n`, plus `O(o·n)` element maps and
+/// transposes.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the loss gradients' operands are distinct matrices and scale vectors"
+)]
 fn grads(
     pt: &[f64],
     m: &[f64],
@@ -869,6 +1075,7 @@ fn grads(
     vst: &[i64],
     sp: &[f64],
     sq: &[f64],
+    mid: &[f64],
     (o, n, r): (usize, usize, usize),
 ) -> Result<[Vec<f64>; 4], NqError> {
     // `Gᵀ = 2·H·Eᵀ` (`n × o`) and `G`.
@@ -893,7 +1100,7 @@ fn grads(
         .collect();
     for i in 0..o {
         for k in 0..r {
-            ga[i * r + k] *= sp[i];
+            ga[i * r + k] *= sp[i] * mid[k];
         }
     }
     // ∂Vᵀ = diag(sq)·(Gᵀ·diag(sp))·U: `a·bᵀ` with `b = Uᵀ` (`r × o`).
@@ -904,7 +1111,7 @@ fn grads(
         .collect();
     for j in 0..n {
         for k in 0..r {
-            gb[j * r + k] *= sq[j];
+            gb[j * r + k] *= sq[j] * mid[k];
         }
     }
     // ∂sp = rows of `G·diag(sq)` dotted with `M`; ∂sq = rows of `Gᵀ·diag(sp)` with `Mᵀ`.
@@ -924,9 +1131,10 @@ fn grads(
 /// `L = tr((Ŵ − W)·H·(Ŵ − W)ᵀ)`, the squared output error of the layer over the calibration
 /// tokens whose Gram is `h` (`in × in`, Q32.32, per token), then the signs of the latents.
 ///
-/// With `G = 2(Ŵ − W)H`, `M = U·V`: `∂L/∂U = diag(s_post)·G·diag(s_pre)·Vᵀ`,
-/// `∂L/∂V = Uᵀ·diag(s_post)·G·diag(s_pre)`, `∂L/∂s_post[i] = Σ_j G_ij·M_ij·s_pre[j]`,
-/// `∂L/∂s_pre[j] = Σ_i G_ij·M_ij·s_post[i]`.
+/// With `G = 2(Ŵ − W)H`, `M = U·diag(s_mid)·V`: `∂L/∂U = diag(s_post)·G·diag(s_pre)·Vᵀ·diag(s_mid)`,
+/// `∂L/∂V = diag(s_mid)·Uᵀ·diag(s_post)·G·diag(s_pre)`, `∂L/∂s_post[i] = Σ_j G_ij·M_ij·s_pre[j]`,
+/// `∂L/∂s_pre[j] = Σ_i G_ij·M_ij·s_post[i]`. `s_mid` is held fixed at the export's value (one
+/// in the two-scale form), not fitted.
 ///
 /// # Errors
 ///
@@ -938,6 +1146,10 @@ fn grads(
 /// Per step `o·n² + 3·o·n·r` multiply-adds on the kernel (`EH`, `UV` and the two latent
 /// gradients) plus `O(o·n)` element maps and two `rowdot_q32`s; one more `EH` before the first
 /// step, one after the last, and one `WH`. Space `O(o·n + n²)` words.
+#[allow(
+    clippy::too_many_lines,
+    reason = "the forward, the four gradients and the reverse update read as one ADMM step"
+)]
 pub fn tune(
     f: &mut NqFactor,
     w: &[i64],
@@ -949,6 +1161,7 @@ pub fn tune(
         || h.len() != n * n
         || f.u_latent.len() != o * r
         || f.v_latent.len() != r * n
+        || f.s_mid.len() != r
     {
         return Err(NqError::Shape);
     }
@@ -976,10 +1189,20 @@ pub fn tune(
         vec![[0.0; 2]; o],
         vec![[0.0; 2]; n],
     ];
-    // `Ŵ = diag(sp)·M·diag(sq)`, `M = sign(ul)·sign(vlt)ᵀ` exact on the kernel.
+    // `Ŵ = diag(sp)·M·diag(sq)`, `M = sign(ul)·diag(s_mid)·sign(vlt)ᵀ`: the per-rank weight the
+    // export publishes is a fixed diagonal here, folded into `U`'s words before the product. The
+    // gradients below carry the same `mid[k]`, so `ul`/`vlt` descend on the served factor.
+    let mid = f.s_mid.clone();
     let forward = |ul: &[f64], vlt: &[f64], sp: &[f64], sq: &[f64]| {
         let (us, vst) = (sign_words(ul), sign_words(vlt));
-        let m: Vec<f64> = gemm_q32(&us, o, &vst, n, r, LIMBS)?
+        let usw = grid_map(o * r, &|c| {
+            if ul[c] < 0.0 {
+                -mid[c % r]
+            } else {
+                mid[c % r]
+            }
+        })?;
+        let m: Vec<f64> = gemm_q32(&usw, o, &vst, n, r, LIMBS)?
             .iter()
             .map(|&e| from_grid(e))
             .collect();
@@ -1001,7 +1224,7 @@ pub fn tune(
         if en / base < rel_best.0 {
             rel_best = (en / base, t);
         }
-        let [ga, gb, grad_post, grad_pre] = grads(&pt, &m, &us, &vst, &sp, &sq, (o, n, r))?;
+        let [ga, gb, grad_post, grad_pre] = grads(&pt, &m, &us, &vst, &sp, &sq, &mid, (o, n, r))?;
         let cos = f64::midpoint(
             1.0,
             (std::f64::consts::PI * t as f64 / cfg.steps as f64).cos(),
@@ -1248,6 +1471,8 @@ struct SkFrame {
     qw: crate::engine::kern::limb::Prepared,
     c: Vec<i64>,
     wq: Vec<f64>,
+    /// The fixed per-rank weight `s_mid`, length `r`.
+    mid: Vec<f64>,
 }
 
 /// One forward of [`tune_sketch`]: the sign words of `U`, `P`, `U·P`, `E_Q·C` and the
@@ -1278,6 +1503,9 @@ impl SkFrame {
             }
         })?;
         let p = gemm_q32(&vsq, r, &self.qt, s, n, LIMBS)?;
+        // `P' = diag(s_mid)·P`: the served product is `U·diag(s_mid)·P`, so `U·P'` below is the
+        // deployed one and `∂U = sp·G·P'ᵀ` in `grads` is its gradient.
+        let p = grid_map(r * s, &|c| from_grid(p[c]) * self.mid[c / s])?;
         let upw = gemm_q32(&us, o, &transpose(&p, r, s), s, r, LIMBS)?;
         let eqw = grid_map(o * s, &|c| sp[c / s] * from_grid(upw[c]) - self.wq[c])?;
         let eqc = gemm_q32(&eqw, o, &self.c, s, s, LIMBS)?;
@@ -1314,6 +1542,9 @@ impl SkFrame {
             o,
             LIMBS,
         )?;
+        // `∂L/∂U` carries `s_mid[k]`, and `∂Vᵀ`/`∂s_pre` read it through `A·Qᵀ`, so folding it
+        // into `A`'s rows makes `col_grads` return both with the rank weight already in place.
+        let a = grid_map(r * s, &|c| from_grid(a[c]) * self.mid[c / s])?;
         // `∂V = A·Qᵀ·diag(sq)` (`r × n`); `∂s_pre[j] = ⟨Q_j, (VᵀA)_j⟩ = Σ_i sign(V_ij)·(A·Qᵀ)_ij`,
         // exact on the words of `A·Qᵀ`, so `VᵀA` is never formed. The kernel takes `Q` as its
         // prepared operand and returns `(A·Qᵀ)ᵀ` (`n × r`); `col_grads` reads it transposed.
@@ -1357,6 +1588,7 @@ pub fn tune_sketch(
         || sk.hs.len() != s * s
         || f.u_latent.len() != o * r
         || f.v_latent.len() != r * n
+        || f.s_mid.len() != r
     {
         return Err(NqError::Shape);
     }
@@ -1375,6 +1607,7 @@ pub fn tune_sketch(
         qw,
         c,
         wq,
+        mid: f.s_mid.clone(),
     };
     let hp = prepare(h, n, n, LIMBS)?;
     let full = |x: &[i64]| -> Result<f64, NqError> {
@@ -1447,26 +1680,220 @@ pub fn tune_sketch(
 }
 
 impl NqFactor {
-    /// The dense `Ŵ` (`out × in`, Q32.32): `U·V` on the kernel (exact: `±1` words), then the two
-    /// diagonal scales. `O(out·in·r)` kernel products plus `O(out·in)`.
+    /// The dense `Ŵ` (`out × in`, Q32.32): `U·diag(s_mid)·V` on the kernel, then the two
+    /// diagonal scales. `O(out·in·r)` kernel products plus `O(out·in + out·r)`.
     ///
     /// # Errors
     ///
-    /// [`NqError::Kernel`] if the product refuses; [`NqError::Range`] off the grid.
+    /// [`NqError::Shape`] when `s_mid` is not `rank` long; [`NqError::Kernel`] if the product
+    /// refuses; [`NqError::Range`] off the grid.
     pub fn weight(&self) -> Result<Vec<i64>, NqError> {
+        self.weight_with_scales(&self.s_pre, &self.s_mid, &self.s_post)
+    }
+
+    /// The same product with an explicit per-rank weight `m`, so an export arm can be measured
+    /// against another on one fit's signs and scales. `O(out·in·r)` kernel products plus
+    /// `O(out·in + out·r)`.
+    ///
+    /// # Errors
+    ///
+    /// [`NqError::Shape`] when `m` is not `rank` long; [`NqError::Kernel`] if the product refuses;
+    /// [`NqError::Range`] off the grid.
+    pub fn weight_with_mid(&self, mid: &[f64]) -> Result<Vec<i64>, NqError> {
+        self.weight_with_scales(&self.s_pre, mid, &self.s_post)
+    }
+
+    /// The same product with all three scale vectors given, so a caller can reconstruct the
+    /// served form on the pack's rounded (bfloat16) scales without cloning the factor. The dense
+    /// residual writer uses this to fit against what the engine decodes.
+    ///
+    /// # Errors
+    ///
+    /// [`NqError::Shape`] unless `pre`, `mid` and `post` have lengths `inn`, `rank` and `out`;
+    /// [`NqError::Kernel`] if the product refuses; [`NqError::Range`] off the grid.
+    ///
+    /// # Complexity
+    ///
+    /// As [`weight_with_mid`]: `O(out·in·r)` kernel products plus `O(out·in + out·r)`.
+    pub fn weight_with_scales(
+        &self,
+        pre: &[f64],
+        mid: &[f64],
+        post: &[f64],
+    ) -> Result<Vec<i64>, NqError> {
         let (o, n, r) = (self.out, self.inn, self.rank);
-        let one = |s: i8| i64::from(s) << 32;
-        let u: Vec<i64> = self.u.iter().map(|&s| one(s)).collect();
-        let vt: Vec<i64> = transpose(&self.v, r, n).iter().map(|&s| one(s)).collect();
+        if mid.len() != r || pre.len() != n || post.len() != o {
+            return Err(NqError::Shape);
+        }
+        let mut u = vec![0.0f64; o * r];
+        for i in 0..o {
+            for k in 0..r {
+                u[i * r + k] = f64::from(self.u[i * r + k]) * mid[k];
+            }
+        }
+        let u = grid(&u)?;
+        let vt: Vec<i64> = transpose(&self.v, r, n)
+            .iter()
+            .map(|&s| i64::from(s) << 32)
+            .collect();
         let uv = gemm_q32(&u, o, &vt, n, r, LIMBS)?;
         let mut w = vec![0.0f64; o * n];
         for i in 0..o {
             for j in 0..n {
-                w[i * n + j] = from_grid(uv[i * n + j]) * self.s_post[i] * self.s_pre[j];
+                w[i * n + j] = from_grid(uv[i * n + j]) * post[i] * pre[j];
             }
         }
         grid(&w)
     }
+}
+
+/// A dense sign residual of a served factor: `R = Σ_l s_res_l ⊙ sign_l`, each `sign_l` one bit
+/// per weight (bit 1 is `+1`) and each `s_res_l` one bfloat16 row scale.
+#[derive(Debug, Clone)]
+pub struct NqResidual {
+    /// Signs, row-major `[layers, out, ceil(inn/32)]`.
+    pub res: Vec<u32>,
+    /// Row scales, length `layers · out`, rounded to the bfloat16 grid the pack stores.
+    pub s_res: Vec<f64>,
+    /// The sparse values that keep the salient columns exact after the factor and the residual:
+    /// `salient[i·k + a] = W[i, idx[a]] − Ŵ[i, idx[a]] − R[i, idx[a]]`.
+    pub salient: Vec<f64>,
+    /// `‖W − Ŵ − R‖ / ‖W‖` over every column of the target `w`.
+    pub rel: f64,
+}
+
+/// Round `x` to the nearest bfloat16 value, ties to even. The pack stores every row scale in
+/// bfloat16, so the residual is fit and the sparse correction is computed against the value the
+/// engine decodes, not the real number before rounding.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "a bfloat16 scale has 8 mantissa bits; the f64 → f32 narrowing is the store's grid"
+)]
+fn bf16_round(x: f64) -> f64 {
+    let bits = (x as f32).to_bits();
+    let round = 0x7fff + ((bits >> 16) & 1);
+    let r = (bits.wrapping_add(round) >> 16) as u16;
+    f64::from(f32::from_bits(u32::from(r) << 16))
+}
+
+/// Fit `layers` dense sign-residual planes of the served factor `that` against the target `w`,
+/// greedily from `R_0 = W − Ŵ`: `alpha_i = mean_j |R_j|`, `R -= alpha_i · sign(R_i)`. The
+/// reference's `residual_planes` (`tools/nq_convert.py`) is the same recurrence; this is the
+/// onepath fitter, so a rate that leaves the sign-factor cap spends its extra bits here in the
+/// same call that fits the factor.
+///
+/// `w` is the fit target with the salient columns already zeroed, as [`factorize`] sees it; `that`
+/// is the served product `s_post ⊙ U diag(s_mid) V diag(s_pre)` on the pack's bfloat16 scales.
+/// The returned sparse values absorb both the factor and the residual at `idx`, so the served
+/// linear reproduces those columns exactly (to the f16 store).
+///
+/// # Errors
+///
+/// [`NqError::Shape`] on a mismatched length, an out-of-range salient index, or a plane count that
+/// overflows the row-word product.
+///
+/// # Complexity
+///
+/// `O(layers · out · inn)` time, `O(inn)` row scratch and `O(layers · out · ceil(inn/32) + out·k)`
+/// output.
+pub fn dense_residual(
+    w: &[i64],
+    that: &[i64],
+    salient_dense: &[f64],
+    idx: &[u32],
+    out: usize,
+    inn: usize,
+    layers: usize,
+) -> Result<NqResidual, NqError> {
+    if out == 0 || inn == 0 || w.len() != out * inn || that.len() != out * inn {
+        return Err(NqError::Shape);
+    }
+    let k = idx.len();
+    if salient_dense.len() != out * k || idx.iter().any(|&j| j as usize >= inn) {
+        return Err(NqError::Shape);
+    }
+    let words = inn.div_ceil(32);
+    let rows = layers.checked_mul(out).ok_or(NqError::Shape)?;
+    let len = rows.checked_mul(words).ok_or(NqError::Shape)?;
+    let mut res = vec![0u32; len];
+    let mut s_res = vec![0.0f64; rows];
+    let mut salient = Vec::with_capacity(out * k);
+    let mut r = vec![0.0f64; inn];
+    let mut keep = vec![true; inn];
+    for &j in idx {
+        if !keep[j as usize] {
+            return Err(NqError::Shape);
+        }
+        keep[j as usize] = false;
+    }
+    let kept = inn - k;
+    let (mut num, mut den) = (0.0f64, 0.0f64);
+    for i in 0..out {
+        for j in 0..inn {
+            if !keep[j] {
+                continue;
+            }
+            let t = from_grid(w[i * inn + j]);
+            r[j] = t - from_grid(that[i * inn + j]);
+            den += t * t;
+        }
+        for l in 0..layers {
+            // The salient columns are stored exactly by the sparse term, so the residual's row
+            // scale is the mean over the columns it is asked to model, not over zeros the sparse
+            // term already covers.
+            let alpha = if kept == 0 {
+                0.0
+            } else {
+                bf16_round(
+                    keep.iter()
+                        .zip(&r)
+                        .filter(|(k, _)| **k)
+                        .map(|(_, x)| x.abs())
+                        .sum::<f64>()
+                        / kept as f64,
+                )
+            };
+            s_res[l * out + i] = alpha;
+            let at = (l * out + i) * words;
+            for j in 0..inn {
+                if !keep[j] {
+                    continue;
+                }
+                if r[j] >= 0.0 {
+                    res[at + j / 32] |= 1 << (j % 32);
+                    r[j] -= alpha;
+                } else {
+                    r[j] += alpha;
+                }
+            }
+        }
+        num += keep
+            .iter()
+            .zip(&r)
+            .filter(|(k, _)| **k)
+            .map(|(_, x)| x * x)
+            .sum::<f64>();
+        for (a, &j) in idx.iter().enumerate() {
+            let j = j as usize;
+            let mut rho = 0.0f64;
+            for l in 0..layers {
+                let at = (l * out + i) * words + j / 32;
+                let bit = (res[at] >> (j % 32)) & 1;
+                rho += if bit == 1 {
+                    s_res[l * out + i]
+                } else {
+                    -s_res[l * out + i]
+                };
+            }
+            salient.push(salient_dense[i * k + a] - from_grid(that[i * inn + j]) - rho);
+        }
+    }
+    Ok(NqResidual {
+        res,
+        s_res,
+        salient,
+        rel: (num / den.max(f64::MIN_POSITIVE)).sqrt(),
+    })
 }
 
 #[path = "nanoquant/step.rs"]

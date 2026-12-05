@@ -1,3 +1,4 @@
+#![cfg(feature = "table")]
 use apeiron::map::coord::address::{
     EllipticPacking, FaceCoord, FaceHome, FaceResidueCapability, ParabolicDual, Residue, H3_40,
 };

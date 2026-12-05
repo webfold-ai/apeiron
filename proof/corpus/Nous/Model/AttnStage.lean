@@ -465,7 +465,7 @@ theorem attnRef_lipschitz (state : attn.KvState) (q_head pos : Usize)
 
 /-- The `attn_domain_v2` slices whose `gridVec` is `y`, with the query component bound `B`. -/
 def attnStageDom (state : attn.KvState) (layer q_head pos : Usize)
-    (k v : alloc.vec.Vec (alloc.vec.Vec I64)) (kplane vplane : alloc.vec.Vec I64)
+    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64)) (kplane vplane : alloc.vec.Vec I64)
     (hd : ℕ) (B : ℝ) : Set (Fin hd → ℝ) :=
   {y | ∃ p : Slice I64 × Slice I64, y = MatvecBridge.gridVec (n := hd) p.1 ∧
     attn_domain_v2 state layer q_head pos p.1 p.2 k v kplane vplane ∧

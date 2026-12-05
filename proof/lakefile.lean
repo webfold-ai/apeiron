@@ -23,4 +23,4 @@ require aeneas from "../target/aeneas-model/lean"
 
 @[default_target]
 lean_lib ApeironWord where
-  roots := #[`ApeironWord, `Refinement, `Denotation]
+  roots := #[`ApeironWord, `Refinement, `Denotation, `TokenKn, `TokenKnRefine]

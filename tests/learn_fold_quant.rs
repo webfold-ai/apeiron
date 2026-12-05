@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! `tests/learn_fold_quant.rs` — the one-bit fold-transfer carriers: the `f16` round-trip
 //! ([`f16r`]) on known values, ties-to-even, idempotence and monotonicity; the affine column
 //! quantizer ([`quant_c_u8`]) error bound, self-requantization and refusals; the hierarchical

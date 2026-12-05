@@ -67,6 +67,7 @@ pub(crate) use chunks::{
     for_chunks, for_chunks2, for_chunks3, for_chunks4, for_pbands, for_vec_chunks, set_written_len,
     set_written_lens, PBand,
 };
+#[allow(unused_imports, reason = "re-export for the GPU dispatch call sites")]
 pub(crate) use place::pin_beside_worker;
 
 use super::task::{ChunkTask, IndexTask};

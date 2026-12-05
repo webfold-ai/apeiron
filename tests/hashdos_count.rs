@@ -1,3 +1,4 @@
+#![cfg(feature = "hashtrinity")]
 //! Red team for the count face's capped group probe and deterministic overflow, plus the
 //! reserved-frequency identity fix.
 //!

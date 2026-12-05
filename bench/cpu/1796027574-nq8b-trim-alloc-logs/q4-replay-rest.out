@@ -1,0 +1,91 @@
+== Q4_K_M 0-shot replay, current quality binary, five tasks left, ctx 2048 Mon Nov 30 11:42:28 UTC 2026
+041588d6fc769170090427a1e51602a541deb3787aad1e7ec43d1cee25e5583d  target/release/examples/quality
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+0d228a9c15745105f07ec602caa39b2fb0d5927788cd3b4931c5532cd26c1a8c  bench/quality/items/arc_challenge-100.jsonl
+937f28ec7155a76545266399b24d2abb1275a0423627e9f06dcf7b650d667c99  bench/quality/items/arc_easy-100.jsonl
+520c16de792c346cc45cca559d6c28fbf1495f40971d2d1406cdc6753c28cd28  bench/quality/items/boolq-100.jsonl
+ab4568092e6ebb3188591308cb7fbd74d365d77658f2fa9116a407f5f9ccafe4  bench/quality/items/hellaswag-100.jsonl
+bcb44b4465558473759518184dce63db7d82771251122df765b9427ea7741040  bench/quality/items/piqa-100.jsonl
+e4dac5035e1296b24104c5179d5bd3b13c24d7cebc3f818e9a730da52d055d04  bench/quality/items/winogrande-100.jsonl
+== piqa Mon Nov 30 11:42:31 UTC 2026
+item 1 elapsed 1.6 s
+item 10 elapsed 25.6 s
+item 20 elapsed 40.1 s
+item 30 elapsed 60.1 s
+item 40 elapsed 82.7 s
+item 50 elapsed 102.7 s
+item 60 elapsed 120.2 s
+item 70 elapsed 142.0 s
+item 80 elapsed 163.6 s
+item 90 elapsed 193.3 s
+item 100 elapsed 214.8 s
+{"summary":true,"task":"piqa","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.750000,"acc_norm":0.770000,"acc_tok":0.730000,"seconds":214.8,"kernel":"Q8Act"}
+peak rss 4633.3 MiB
+wall 215.13 s maxrss 4743680 KB
+== piqa done Mon Nov 30 11:46:06 UTC 2026
+== hellaswag Mon Nov 30 11:46:06 UTC 2026
+item 1 elapsed 4.9 s
+item 10 elapsed 36.3 s
+item 20 elapsed 67.4 s
+item 30 elapsed 99.7 s
+item 40 elapsed 159.7 s
+item 50 elapsed 227.8 s
+item 60 elapsed 301.4 s
+item 70 elapsed 369.7 s
+item 80 elapsed 440.1 s
+item 90 elapsed 511.6 s
+item 100 elapsed 583.0 s
+{"summary":true,"task":"hellaswag","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.650000,"acc_norm":0.740000,"acc_tok":0.740000,"seconds":583.0,"kernel":"Q8Act"}
+peak rss 4682.8 MiB
+wall 583.27 s maxrss 4794496 KB
+== hellaswag done Mon Nov 30 11:55:49 UTC 2026
+== winogrande Mon Nov 30 11:55:49 UTC 2026
+item 1 elapsed 1.4 s
+item 10 elapsed 15.2 s
+item 20 elapsed 29.8 s
+item 30 elapsed 44.5 s
+item 40 elapsed 59.2 s
+item 50 elapsed 74.7 s
+item 60 elapsed 88.6 s
+item 70 elapsed 103.1 s
+item 80 elapsed 118.6 s
+item 90 elapsed 133.8 s
+item 100 elapsed 148.7 s
+{"summary":true,"task":"winogrande","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.760000,"acc_norm":0.750000,"acc_tok":0.760000,"seconds":148.7,"kernel":"Q8Act"}
+peak rss 4583.8 MiB
+wall 148.99 s maxrss 4692864 KB
+== winogrande done Mon Nov 30 11:58:18 UTC 2026
+== arc_easy Mon Nov 30 11:58:18 UTC 2026
+item 1 elapsed 2.1 s
+item 10 elapsed 19.3 s
+item 20 elapsed 40.7 s
+item 30 elapsed 62.7 s
+item 40 elapsed 82.1 s
+item 50 elapsed 102.3 s
+item 60 elapsed 120.2 s
+item 70 elapsed 139.4 s
+item 80 elapsed 162.6 s
+item 90 elapsed 181.8 s
+item 100 elapsed 200.7 s
+{"summary":true,"task":"arc_easy","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.810000,"acc_norm":0.790000,"acc_tok":0.760000,"seconds":200.7,"kernel":"Q8Act"}
+peak rss 4623.6 MiB
+wall 200.99 s maxrss 4733824 KB
+== arc_easy done Mon Nov 30 12:01:39 UTC 2026
+== arc_challenge Mon Nov 30 12:01:39 UTC 2026
+item 1 elapsed 2.6 s
+item 10 elapsed 23.5 s
+item 20 elapsed 45.0 s
+item 30 elapsed 66.3 s
+item 40 elapsed 90.8 s
+item 50 elapsed 114.2 s
+item 60 elapsed 138.9 s
+item 70 elapsed 165.9 s
+item 80 elapsed 186.8 s
+item 90 elapsed 207.1 s
+item 100 elapsed 231.5 s
+{"summary":true,"task":"arc_challenge","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.530000,"acc_norm":0.500000,"acc_tok":0.510000,"seconds":231.5,"kernel":"Q8Act"}
+peak rss 4644.6 MiB
+wall 231.80 s maxrss 4755328 KB
+== arc_challenge done Mon Nov 30 12:05:31 UTC 2026
+== done Mon Nov 30 12:05:31 UTC 2026

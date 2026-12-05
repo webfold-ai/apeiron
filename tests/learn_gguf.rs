@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Round-trip tests for the GGUF v3 writer in [`apeiron::learn::gguf`]: a synthetic header with one
 //! metadata value of every kind and two tensors, the Qwen2.5-0.5B `Q4_K_M` fixture written back
 //! byte-for-byte, and the dimension-product overflow refusal.

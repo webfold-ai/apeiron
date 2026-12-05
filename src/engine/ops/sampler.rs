@@ -162,7 +162,7 @@ mod tests {
     fn top_p_fixed_orders_descending_with_lowest_index_on_ties() {
         assert_eq!(top_p_fixed(&[5, 9, 9, 1], 1), Ok(vec![1]));
         let full = top_p_fixed(&[5, 9, 9, 1], ONE).expect("top_p");
-        assert!(!full.is_empty());
+        assert_ne!(full.len(), 0);
         assert!([1u32, 2, 0, 3].starts_with(&full));
     }
 }

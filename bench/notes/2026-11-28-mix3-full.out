@@ -1,0 +1,13 @@
+kn order 3: 1109029017 tokens, [32336, 28954812, 226547534] entries, discounts [Some([0.601, 0.9, 0.9]), Some([0.719, 0.9, 0.9])], 87.3s
+tune sample: 581765 tokens of 4625284 (0.3s)
+mixture weight (global): 0.0000 0.0000 1.0000
+mixture weight (bucket 0): 0.0000 0.0000 1.0000
+mixture weight (bucket 1): 0.0000 0.0000 1.0000
+mixture weight (bucket 2): 0.0000 0.0000 1.0000
+mixture weight (bucket 3): 0.0000 0.0000 1.0000
+mixture weight (bucket 4): 0.0000 0.0000 1.0000
+mixture weight (bucket 5): 0.0000 0.0000 1.0000
+score: 4619935 tokens, 19991705 bytes
+  kn base     1.5505
+  global mix  1.5505
+  bucket mix  1.5505

@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Gate 1 for the ported SIMT substrate: every emitted module is accepted by the Khronos validator
 //! (`spirv-val --target-env vulkan1.1`), and a corrupted module is rejected — the validator actually
 //! binds. Honest skip when `spirv-val` is not installed (the `execVia` pattern: a missing external

@@ -1,3 +1,4 @@
+#![cfg(feature = "algebra")]
 //! The ring laws, decided by enumeration instead of by a solver.
 //!
 //! These are polynomial identities with integer coefficients: `mul_assoc` is an equality of two

@@ -1,3 +1,4 @@
+#![cfg(feature = "table")]
 //! The lossy fold spreads keys, including negative ones.
 //!
 //! This is the gate hashtrinity did not have. Its `(A, B)` fold collides on 49% of a signed grid

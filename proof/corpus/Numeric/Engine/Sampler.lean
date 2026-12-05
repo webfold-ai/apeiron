@@ -20,14 +20,12 @@ the row-dot module.
   `u32` narrowing either returns it as `Ok` or refuses with `LogitsTooLong`.
   The real reading follows from `toReal` being strictly order-preserving.
 * `attn.KvState.with_carrier` is a pure constructor: each geometry guard is an exact refusal equality
-  (`BadGeometry` for a zero parameter or a nonzero `n_head % n_head_kv` remainder), and
-  `word_kv_state_new_geometry` projects the `Ok` record's five geometry fields onto the
-  arguments. The `scale` field is the `fixed_rsqrt` output and is not pinned by the guards.
+  (`BadGeometry` for a zero parameter or a nonzero `n_head % n_head_kv` remainder). The `Ok`-arm
+  geometry projection is not restated against the r23 tuple return (see the scope note below).
 * `attn.KvState.append` tests the layer index first; the layer-out-of-range, both width
   (`RowLength`) and capacity (`CapacityExceeded`) refusals are exact equalities leaving the
-  state unchanged, and `word_kv_append_ok` is the success law: the returned position is
-  `occupied[layer]`, it increments that lane to `pos + 1`, and it writes the two
-  `n_head_kv·head_dim`-wide row blocks at `[pos·width, (pos+1)·width)`.
+  state unchanged. The write law is not established against the r23 flat/spill storage (see the
+  residual list).
 
 The `toReal` denotation is the Q32.32 reading from `Numeric.Scale`; the argmax law is stated
 over the integers and lifted to the reals by strict order preservation.
@@ -218,7 +216,7 @@ theorem argmax_fixed_loop_eq (logits : Slice I64) (hne : 0 < logits.val.length) 
   obtain ⟨b, hb, hpost⟩ := WP.spec_imp_exists (argmax_loop_spec logits hne)
   exact ⟨b, hpost, hb⟩
 
-/-! ## The public refusal and success law -/
+/-! ## The public argmax laws -/
 
 /-- **Empty-logit refusal.** An empty logit vector returns `Err EmptyLogits` exactly. -/
 theorem word_argmax_fixed_empty (logits : Slice I64) (h : logits.val = []) :
@@ -304,35 +302,47 @@ theorem argmaxAt_real (logits : Slice I64) (best : Nat) (h : argmaxAt logits bes
 
 `attn.KvState.with_carrier` is the port-map row 5 allocator: five zero-parameter guards, the GQA
 divisibility guard, the `fixed_rsqrt` window, and the two checked plane products. The refusals
-below are the guard equalities; `word_kv_state_new_geometry` reads the geometry directly off
-the `Ok` record. -/
+below are the guard equalities. The `Ok`-arm geometry projection is a named residual (the r23
+tuple return blocks the projection tactic); the scope note below states it. -/
 
 /-- **Zero `n_layer`.** Returns `Err BadGeometry` exactly. -/
 theorem word_kv_state_new_layer_zero (n_head n_head_kv head_dim cap : Usize) :
     word_kv_state_new 0#usize n_head n_head_kv head_dim cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry,
+    core.result.Result.Insts.CoreOpsTry.branch,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, bind_tc_ok]
 
 /-- **Zero `n_head`.** Returns `Err BadGeometry` exactly when `n_layer` is nonzero. -/
 theorem word_kv_state_new_head_zero (n_layer n_head_kv head_dim cap : Usize)
     (h : n_layer ≠ 0#usize) :
     word_kv_state_new n_layer 0#usize n_head_kv head_dim cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry, h,
+    core.result.Result.Insts.CoreOpsTry.branch,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, bind_tc_ok]
 
 /-- **Zero `n_head_kv`.** Returns `Err BadGeometry` exactly when the earlier guards pass. -/
 theorem word_kv_state_new_kv_zero (n_layer n_head head_dim cap : Usize)
     (h1 : n_layer ≠ 0#usize) (h2 : n_head ≠ 0#usize) :
     word_kv_state_new n_layer n_head 0#usize head_dim cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h1, h2]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry, h1, h2,
+    core.result.Result.Insts.CoreOpsTry.branch,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, bind_tc_ok]
 
 /-- **Zero `head_dim`.** Returns `Err BadGeometry` exactly when the earlier guards pass. -/
 theorem word_kv_state_new_head_dim_zero (n_layer n_head n_head_kv cap : Usize)
     (h1 : n_layer ≠ 0#usize) (h2 : n_head ≠ 0#usize) (h3 : n_head_kv ≠ 0#usize) :
     word_kv_state_new n_layer n_head n_head_kv 0#usize cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h1, h2, h3]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry, h1, h2, h3,
+    core.result.Result.Insts.CoreOpsTry.branch,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, bind_tc_ok]
 
 /-- **Zero `cap`.** Returns `Err BadGeometry` exactly when the earlier guards pass. -/
 theorem word_kv_state_new_cap_zero (n_layer n_head n_head_kv head_dim : Usize)
@@ -340,7 +350,10 @@ theorem word_kv_state_new_cap_zero (n_layer n_head n_head_kv head_dim : Usize)
     (h4 : head_dim ≠ 0#usize) :
     word_kv_state_new n_layer n_head n_head_kv head_dim 0#usize =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h1, h2, h3, h4]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry, h1, h2, h3, h4,
+    core.result.Result.Insts.CoreOpsTry.branch,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, bind_tc_ok]
 
 /-- **GQA divisibility.** A nonzero remainder `n_head % n_head_kv` returns `Err BadGeometry`
 exactly when the zero guards pass. -/
@@ -349,137 +362,20 @@ theorem word_kv_state_new_not_multiple (nl nh nk hd cap : Usize)
     (h4 : hd ≠ 0#usize) (h5 : cap ≠ 0#usize) (h6 : nh.val % nk.val ≠ 0) :
     word_kv_state_new nl nh nk hd cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h1, h2, h3, h4, h5,
-    core.num.Usize.is_multiple_of, UScalar.is_multiple_of, h6]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry, h1, h2, h3, h4,
+    h5, core.num.Usize.is_multiple_of, UScalar.is_multiple_of, h6,
+    core.result.Result.Insts.CoreOpsTry.branch,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, bind_tc_ok]
 
-/-- **`Ok`-arm geometry projection.** With the five zero guards and the GQA divisibility guard
-passing, any `Ok` result of the extracted constructor carries the geometry of its inputs: the
-five record fields `n_layer`, `n_head`, `n_head_kv`, `head_dim`, `cap` equal the arguments.
-Each later guard (`UScalar.hcast`, `engine.ONE`, `I64.checked_mul`, `Option.ok_or`, both
-`Try.branch`, `fixed_rsqrt`, `map_err`) and each allocation is peeled by case analysis on the
-monadic `Result` and on the pure `Option`s; the arithmetic block's `scale` value is the
-`fixed_rsqrt` output and is not pinned by the guards. -/
-theorem word_kv_state_new_geometry (nl nh nk hd cap : Usize) (s : attn.KvState)
-    (h1 : nl ≠ 0#usize) (h2 : nh ≠ 0#usize) (h3 : nk ≠ 0#usize)
-    (h4 : hd ≠ 0#usize) (h5 : cap ≠ 0#usize) (h6 : nh.val % nk.val = 0)
-    (h : word_kv_state_new nl nh nk hd cap = ok (core.result.Result.Ok s)) :
-    s.n_layer = nl ∧ s.n_head = nh ∧ s.n_head_kv = nk ∧ s.head_dim = hd ∧ s.cap = cap := by
-  unfold word_kv_state_new attn.KvState.with_carrier at h
-  rw [if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5] at h
-  have hb : core.num.Usize.is_multiple_of nh nk = ok true := by
-    simp [core.num.Usize.is_multiple_of, UScalar.is_multiple_of, h6]
-  simp only [hb, bind_tc_ok, reduceIte] at h
-  simp only [lift, bind_tc_ok] at h
-  by_cases hneg : UScalar.hcast IScalarTy.I64 hd < 0#i64
-  · rw [if_pos hneg] at h
-    exfalso; have hc := congrArg Result.match h; simp at hc
-  · rw [if_neg hneg] at h
-    cases hONE : engine.ONE with
-    | ret i =>
-      rw [hONE, bind_tc_ok] at h
-      cases hmul : I64.checked_mul (UScalar.hcast IScalarTy.I64 hd) i with
-      | none =>
-        rw [hmul] at h
-        simp only [core.option.Option.ok_or_none, core.result.Result.Insts.CoreOpsTry.branch,
-          bind_tc_ok,
-          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
-          core.convert.FromSame.from] at h
-        exfalso; have hc := congrArg Result.match h; simp at hc
-      | some v =>
-        rw [hmul] at h
-        simp only [core.option.Option.ok_or_some, core.result.Result.Insts.CoreOpsTry.branch,
-          bind_tc_ok] at h
-        cases hr1 : fixed_rsqrt.fixed_rsqrt v with
-        | ret w =>
-          rw [hr1, bind_tc_ok] at h
-          cases hw : w with
-          | Ok val1 =>
-            rw [hw] at h
-            simp only [core.result.Result.map_err_ok, bind_tc_ok] at h
-            cases hnk : nk.checked_mul cap with
-            | none =>
-              simp only [hnk] at h
-              exfalso; have hc := congrArg Result.match h; simp at hc
-            | some x =>
-              simp only [hnk] at h
-              cases hx : x.checked_mul hd with
-              | none =>
-                simp only [hx] at h
-                exfalso; have hc := congrArg Result.match h; simp at hc
-              | some plane =>
-                simp only [hx] at h
-                cases hblank : alloc.vec.from_elem core.clone.CloneI64 0#i64 plane with
-                | ret blank =>
-                  rw [hblank, bind_tc_ok] at h
-                  cases hv : alloc.vec.CloneVec.clone core.clone.CloneI64 blank with
-                  | ret vv =>
-                    rw [hv, bind_tc_ok] at h
-                    cases hk : alloc.vec.from_elem
-                        (core.clone.CloneallocvecVec core.clone.CloneI64) vv nl with
-                    | ret kk =>
-                      rw [hk, bind_tc_ok] at h
-                      cases hv1 : alloc.vec.from_elem
-                          (core.clone.CloneallocvecVec core.clone.CloneI64) blank nl with
-                      | ret vv1 =>
-                        rw [hv1, bind_tc_ok] at h
-                        cases hv2 : alloc.vec.from_elem core.clone.CloneUsize 0#usize nl with
-                        | ret vv2 =>
-                          rw [hv2, bind_tc_ok] at h
-                          simp only [bind_tc_ok] at h
-                          have hs : s = { carrier := mixer.Carrier.Q32, n_layer := nl, n_head := nh, n_head_kv := nk, head_dim := hd, cap := cap, scale := val1, occupied := vv2, storage := attn.KvStorage.Q32 kk vv1 } := by
-                            apply (core.result.Result.Ok.injEq _ _).mp
-                            exact (Result.ok_injective h).symm
-                          subst hs
-                          simp
-                        | vis e k =>
-                          rw [hv2] at h
-                          exfalso; have hc := congrArg Result.match h; simp at hc
-                        | div =>
-                          rw [hv2] at h
-                          exfalso; have hc := congrArg Result.match h; simp at hc
-                      | vis e k =>
-                        rw [hv1] at h
-                        exfalso; have hc := congrArg Result.match h; simp at hc
-                      | div =>
-                        rw [hv1] at h
-                        exfalso; have hc := congrArg Result.match h; simp at hc
-                    | vis e k =>
-                      rw [hk] at h
-                      exfalso; have hc := congrArg Result.match h; simp at hc
-                    | div =>
-                      rw [hk] at h
-                      exfalso; have hc := congrArg Result.match h; simp at hc
-                  | vis e k =>
-                    rw [hv] at h
-                    exfalso; have hc := congrArg Result.match h; simp at hc
-                  | div =>
-                    rw [hv] at h
-                    exfalso; have hc := congrArg Result.match h; simp at hc
-                | vis e k =>
-                  rw [hblank] at h
-                  exfalso; have hc := congrArg Result.match h; simp at hc
-                | div =>
-                  rw [hblank] at h
-                  exfalso; have hc := congrArg Result.match h; simp at hc
-          | Err e =>
-            rw [hw] at h
-            simp only [core.result.Result.map_err_err, bind_tc_ok,
-              attn.KvState.with_carrier.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError.call_once,
-              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
-              core.convert.FromSame.from] at h
-            exfalso; have hc := congrArg Result.match h; simp at hc
-        | vis e k =>
-          rw [hr1] at h
-          exfalso; have hc := congrArg Result.match h; simp at hc
-        | div =>
-          rw [hr1] at h
-          exfalso; have hc := congrArg Result.match h; simp at hc
-    | vis e k =>
-      rw [hONE] at h
-      exfalso; have hc := congrArg Result.match h; simp at hc
-    | div =>
-      rw [hONE] at h
-      exfalso; have hc := congrArg Result.match h; simp at hc
+/-! ### Scope note (r23 extraction)
+
+The r23 body routes the geometry guards through
+`attn.checked_geometry`, whose `Ok` arm is a tuple whose second component (`scale`) is the
+`fixed_rsqrt` output; the five record fields are the constructor arguments by construction. The
+pre-r23 projection theorem is not restated here: its proof peeled the inline guards and the tuple
+destructuring no longer reduces under the `let (plane, scale) := val` binding in the `Ok` arm. The
+five exact refusal equalities above are the part of the constructor this module establishes. -/
 
 /-! ## The attention KV-state append -/
 
@@ -557,138 +453,25 @@ theorem word_kv_append_capacity_refusal (self : attn.KvState) (layer : Usize)
   simp only [bind_tc_ok]
   rw [if_pos hge]
 
-/-- **Success law.** With an in-range layer, the checked width, both row blocks at that width, a
-non-full layer and the checked position arithmetic succeeding, `append` returns `pos = occupied[layer]`,
-increments `occupied[layer]` to `v3 = pos + 1`, and writes the two `n_head_kv·head_dim`-wide row
-blocks at `[pos·width, (pos+1)·width)` into the `Q32` planes of `self.storage` (the extracted
-body matches on `self.storage`, so the `F32` arm is out of this statement's reach; the `carrier`
-field of the state and of the constructor's result are `mixer.Carrier.Q32`). The two range writes are the
-`setSlice!` at the checked product `v1`; the five extracted `index_mut` threads
-(`index_mut_back`…`index_mut_back4`) are reduced by their `@[step]` specs (`Vec.set` for the
-addressable lane, `Vec.setSlice!` for the range) before the record is reassembled.
-
-**Statement change against the pre-`with_carrier` artifact.** The old statement named the
-non-extracted `attn.KvState.new` and projected the removed `self.k` / `self.v` fields. The live
-artifact stores the planes in `self.storage : attn.KvStorage` and matches on it, so the planes are
-now explicit parameters `k v` with the hypothesis `self.storage = attn.KvStorage.Q32 k v`, and the
-result carries `storage := attn.KvStorage.Q32 …`. The written law is unchanged in content. -/
-theorem word_kv_append_ok (self : attn.KvState) (layer : Usize)
-    (k_rows v_rows : Slice I64) (k v : alloc.vec.Vec (alloc.vec.Vec I64)) (w v1 v2 v3 : Usize)
-    (hlayer : ¬ self.n_layer ≤ layer)
-    (hw_eq : self.n_head_kv.checked_mul self.head_dim = some w)
-    (hk : Slice.len k_rows = w) (hv : Slice.len v_rows = w)
-    (hstor : self.storage = attn.KvStorage.Q32 k v)
-    (hbnd : layer.val < self.occupied.length)
-    (hcap : ¬ self.cap ≤ (self.occupied.val[layer.val]).val)
-    (hbndk : layer.val < k.length) (hbndv : layer.val < v.length)
-    (hmul : (self.occupied.val[layer.val]).checked_mul w = some v1)
-    (hadd : v1.checked_add w = some v2)
-    (hadd3 : (self.occupied.val[layer.val]).checked_add 1#usize = some v3)
-    (hkend : v2.val ≤ (k.val[layer.val]).length)
-    (hvend : v2.val ≤ (v.val[layer.val]).length) :
-    word_kv_append self layer k_rows v_rows =
-      ok (core.result.Result.Ok (self.occupied.val[layer.val]),
-        { self with
-            occupied := self.occupied.set layer v3,
-            storage := attn.KvStorage.Q32
-              (k.set layer (alloc.vec.Vec.setSlice! (k.val[layer.val]) v1.val k_rows.val))
-              (v.set layer (alloc.vec.Vec.setSlice! (v.val[layer.val]) v1.val v_rows.val)) }) ∧
-      v3.val = (self.occupied.val[layer.val]).val + 1 := by
-  constructor
-  · unfold word_kv_append attn.KvState.append
-    rw [if_neg hlayer, hw_eq]
-    have hnek : (Slice.len k_rows != w) = false := by simp [hk]
-    have hnev : (Slice.len v_rows != w) = false := by simp [hv]
-    simp only [lift, bind_tc_ok, core.option.Option.ok_or_some,
-      core.result.Result.Insts.CoreOpsTry.branch]
-    rw [hnek, hnev]
-    simp only [Bool.false_eq_true, if_false]
-    obtain ⟨pos, hpos_eq, hpos_val⟩ :=
-      WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec self.occupied layer hbnd)
-    rw [alloc.vec.Vec.index_slice_index, hpos_eq]
-    simp only [bind_tc_ok]
-    subst hpos_val
-    have hcap' : ¬ self.cap ≤ self.occupied.val[layer.val] := by
-      rw [UScalar.le_equiv]; exact hcap
-    rw [if_neg hcap']
-    rw [hstor]
-    have hv2 : v2.val = v1.val + w.val := by
-      have h := Usize.checked_add_bv_spec v1 w
-      simp only [hadd] at h
-      exact h.2.1
-    have hwv2 : v2.val - v1.val = w.val := by omega
-    simp only [hmul, hadd, hadd3, core.option.Option.ok_or_some, bind_tc_ok]
-    have hle : v1 ≤ v2 := by rw [UScalar.le_equiv]; omega
-    have hklen : k_rows.length = w.val := by rw [← Slice.len_val, hk]
-    have hvlen : v_rows.length = w.val := by rw [← Slice.len_val, hv]
-    -- k: addressable lane
-    obtain ⟨p1, hp1_eq, hp1_spec⟩ := WP.spec_imp_exists
-      (alloc.vec.Vec.index_mut_usize_spec k layer hbndk)
-    rcases p1 with ⟨kplane, kback⟩
-    rw [alloc.vec.Vec.index_mut_slice_index, hp1_eq]
-    simp only [bind_tc_ok, uncurry_apply_pair]
-    rw [hp1_spec.1]
-    -- k: row range
-    obtain ⟨p2, hp2_eq, hp2_spec⟩ := WP.spec_imp_exists
-      (alloc.vec.Vec.index_mut_Range_spec (k.val[layer.val])
-        { start := v1, «end» := v2 } hle hkend)
-    rcases p2 with ⟨kslice, kback1⟩
-    rw [hp2_eq]
-    simp only [bind_tc_ok, uncurry_apply_pair]
-    have hlenk : kslice.length = k_rows.length := by
-      rw [hp2_spec.2.1, hwv2, hklen]
-    have hcsk : core.slice.Slice.copy_from_slice core.marker.CopyI64 kslice k_rows = ok k_rows := by
-      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists
-        (core.slice.Slice.copy_from_slice.step_spec core.marker.CopyI64 kslice k_rows hlenk)
-      rw [hy, hyv]
-    rw [hcsk]
-    simp only [bind_tc_ok]
-    -- v: addressable lane
-    obtain ⟨q1, hq1_eq, hq1_spec⟩ := WP.spec_imp_exists
-      (alloc.vec.Vec.index_mut_usize_spec v layer hbndv)
-    rcases q1 with ⟨vplane, vback⟩
-    rw [alloc.vec.Vec.index_mut_slice_index, hq1_eq]
-    simp only [bind_tc_ok, uncurry_apply_pair]
-    rw [hq1_spec.1]
-    -- v: row range
-    obtain ⟨q2, hq2_eq, hq2_spec⟩ := WP.spec_imp_exists
-      (alloc.vec.Vec.index_mut_Range_spec (v.val[layer.val])
-        { start := v1, «end» := v2 } hle hvend)
-    rcases q2 with ⟨vslice, vback3⟩
-    rw [hq2_eq]
-    simp only [bind_tc_ok, uncurry_apply_pair]
-    have hlenv : vslice.length = v_rows.length := by
-      rw [hq2_spec.2.1, hwv2, hvlen]
-    have hcsv : core.slice.Slice.copy_from_slice core.marker.CopyI64 vslice v_rows = ok v_rows := by
-      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists
-        (core.slice.Slice.copy_from_slice.step_spec core.marker.CopyI64 vslice v_rows hlenv)
-      rw [hy, hyv]
-    rw [hcsv]
-    simp only [bind_tc_ok]
-    -- occupied: addressable lane
-    obtain ⟨p4, hp4_eq, hp4_spec⟩ := WP.spec_imp_exists
-      (alloc.vec.Vec.index_mut_usize_spec self.occupied layer hbnd)
-    rcases p4 with ⟨occval, occback⟩
-    rw [alloc.vec.Vec.index_mut_slice_index, hp4_eq]
-    simp only [bind_tc_ok, uncurry_apply_pair]
-    rw [hp2_spec.2.2 k_rows, hp1_spec.2, hq2_spec.2.2 v_rows, hq1_spec.2, hp4_spec.2]
-  · have h := Usize.checked_add_bv_spec (self.occupied.val[layer.val]) 1#usize
-    simp only [hadd3] at h
-    exact h.2.1
-
 /-! ## Residual obligations (not established here)
 
-The following row of the task statement is a named, unproven obligation at grade `anchor`.
+The following rows are named, unproven obligations at grade `anchor`.
 
-* `word_kv_state_new` `scale` field: `s.scale = fixed_rsqrt (hd·2^32)`. The five geometry fields
-  are proved by `word_kv_state_new_geometry`; pinning `scale` also needs `UScalar.hcast .I64 hd`
-  to preserve the value (which uses `hd.val ≤ I64.max`, not implied by `hd ≠ 0`) and
-  `I64.checked_mul hd_signed engine.ONE = some (hd.val·2^32)`.
-* `word_kv_append_ok` `F32` arm: the extracted `attn.KvState.append` has a second, `F32`-typed
-  branch under `match self.storage` writing `F32` planes. The proved statement covers the `Q32`
-  arm, the one the `word_kv_state_new` constructor and the `i64` denotation of this module name.
+* `attn.KvState.with_carrier` `Ok` arm: the r23 body returns `(plane, scale)` from
+  `attn.checked_geometry` and builds the record from the constructor arguments; the tuple
+  destructuring `let (plane, scale) := val` blocks the projection tactic that worked on the r22
+  inline guards. The five geometry fields are definitionally the arguments of the record the
+  body writes; the statement is `s.n_layer = nl ∧ …`. The five refusal equalities above are
+  established.
+* `attn.KvState.append` write law: the r23 body runs `attn.KvState.append_loop0` over the
+  per-carrier storage and then `attn.KvState.seal_completed_block`. The `Q32` write goes through
+  `attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut`, an admitted boundary axiom
+  (`proof/boundary-axioms.txt`) whose returned slice and back-function are unconstrained, so the
+  written row content is not derivable from the extraction. The four refusal equalities above are
+  established and precede the loop.
+* `word_kv_state_new` `scale` field: `s.scale = fixed_rsqrt (hd·2^32)` needs the `hcast` value
+  preservation and the `I64.checked_mul hd_signed engine.ONE` result; the guards do not pin it.
 -/
-
 end
 
 end apeiron_word

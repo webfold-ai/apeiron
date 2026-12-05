@@ -18,7 +18,8 @@ use super::{
     Sched, StepError,
 };
 use crate::engine::chart::ffn::{quant_acts_pooled, swiglu_cols};
-use crate::engine::chart::task::HeadTask;
+use crate::engine::chart::pool::{chunks_mut_global, width_global, FirstErr};
+use crate::engine::chart::task::ChunkTask;
 use crate::engine::chart::QuantAct;
 use crate::engine::error::{
     TensorKey, PART_ATTN_NORM, PART_FFN_NORM, PART_OUTPUT_NORM, PART_SSM_CONV1D,
@@ -563,7 +564,10 @@ impl Engine {
         let mut out = Vec::with_capacity(xs.len());
         let mut i = 0usize;
         while i < xs.len() {
-            out.push(self.proj_q8act_at(idx, key, n_out, n_in, &xs[i], budget)?);
+            // The result binds before the push: Aeneas does not translate `?` in an argument
+            // position inside a loop.
+            let col = self.proj_q8act_at(idx, key, n_out, n_in, &xs[i], budget)?;
+            out.push(col);
             i += 1;
         }
         Ok(out)
@@ -644,9 +648,33 @@ impl Engine {
     ) -> Result<Vec<Vec<Vec<i64>>>, StepError> {
         // A packed member has no payload, so the fused group kernel does not apply; the per-part
         // loop below takes `proj_cols`' sign-rank face for it.
-        let nq = parts
-            .iter()
-            .any(|&part| self.nq_linear(super::part_key(layer, part)).is_some());
+        //
+        // The scan is a loop rather than `parts.iter().any(|..| ..)`: the closure borrows `self`
+        // and Aeneas does not translate the capture in this position.
+        let mut nq = false;
+        let mut pi = 0usize;
+        while pi < parts.len() {
+            if self.nq_linear(super::part_key(layer, parts[pi])).is_some() {
+                nq = true;
+            }
+            pi += 1;
+        }
+        if xs.len() == 1
+            && nq
+            && parts.len() == 3
+            && parts[0] == 0
+            && parts[1] == 1
+            && parts[2] == 2
+        {
+            if let Some(mut got) =
+                self.nq_qkv_shared(layer, [outs[0], outs[1], outs[2]], n_in, &xs[0], mode)?
+            {
+                let q = std::mem::take(&mut got[0]);
+                let k = std::mem::take(&mut got[1]);
+                let v = std::mem::take(&mut got[2]);
+                return Ok(vec![vec![q], vec![k], vec![v]]);
+            }
+        }
         if xs.len() == 1 && !nq {
             if let Some(li) = li {
                 let mut got = self.group_q8act_at(
@@ -1023,18 +1051,50 @@ impl Engine {
             }
             return Ok(out);
         }
+        // The fitted FFN's gate and up share one `SwiGLU` pass when both linears are fitted and the
+        // tap is off: one dispatch folds both projections over the same column band and writes `h`
+        // once, instead of gate, up and `swiglu_cols` over two full planes. Any refusal falls
+        // through to the separate path below, which owns its values, order and errors.
+        if nq_ffn && tap.is_none() && xs.len() == 1 {
+            match self.nq_ffn_single(layer, n_ff, n_embd, &xs[0], mode) {
+                Ok(Some(y)) => return Ok(vec![y]),
+                Ok(None) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if nq_ffn && tap.is_none() && xs.len() > 1 {
+            match self.nq_ffn_swiglu_pooled(layer, n_ff, n_embd, xs, mode) {
+                Ok(Some(hs)) => {
+                    return self.proj_cols(li, layer, 6, n_embd, n_ff, &hs, sched, mode, None);
+                }
+                Ok(None) => {}
+                Err(e) => return Err(e),
+            }
+        }
         let qs = if nq_ffn { None } else { Some(quant_cols(xs)?) };
         // The tap's gate/up buffers, `k·n_ff` column-major words each, exist only when recording:
         // the fused epilogue stores into them and the separate path's gate/up projections are
         // recorded directly. Nothing is allocated on the off path.
-        let mut gate_flat: Option<Vec<i64>> = tap.as_ref().map(|_| vec![0i64; xs.len() * n_ff]);
-        let mut up_flat: Option<Vec<i64>> = tap.as_ref().map(|_| vec![0i64; xs.len() * n_ff]);
-        let tape = match (&mut gate_flat, &mut up_flat) {
-            (Some(g), Some(u)) => Some(SwigluTape {
-                gate: g.as_mut_slice(),
-                up: u.as_mut_slice(),
-            }),
-            _ => None,
+        let tap_on = tap.is_some();
+        let mut gate_flat: Vec<i64> = if tap_on {
+            vec![0i64; xs.len() * n_ff]
+        } else {
+            Vec::new()
+        };
+        let mut up_flat: Vec<i64> = if tap_on {
+            vec![0i64; xs.len() * n_ff]
+        } else {
+            Vec::new()
+        };
+        // Two plain buffers and a shared flag, not two `Option<Vec>`: the pinned translator
+        // rejects the tuple of two `Option::as_mut` borrows that the tape needs.
+        let tape = if tap_on {
+            Some(SwigluTape {
+                gate: gate_flat.as_mut_slice(),
+                up: up_flat.as_mut_slice(),
+            })
+        } else {
+            None
         };
         // One pooled `[W_gate; W_up]` GEMM with the `SwiGLU` epilogue when both weights are `Q8_0`
         // and the fused kernel applies; `None` keeps the separate gate/up/`SwiGLU` path, which is
@@ -1047,7 +1107,7 @@ impl Engine {
         };
         let hs = match fused {
             Some(Ok(hs)) => {
-                record_flat_tap(tap, layer, &gate_flat, &up_flat, n_ff);
+                record_flat_tap(tap, layer, gate_flat.as_slice(), up_flat.as_slice(), n_ff);
                 hs
             }
             Some(Err(e)) => return Err(StepError::Ffn(e)),
@@ -1060,12 +1120,7 @@ impl Engine {
                 // outputs, so the tap takes them there.
                 record_tap(tap, layer, STAGE_GATE, &gate);
                 record_tap(tap, layer, STAGE_UP, &up);
-                let mut hs: Vec<Vec<i64>> = Vec::with_capacity(xs.len());
-                let mut c = 0usize;
-                while c < xs.len() {
-                    hs.push(vec![0i64; n_ff]);
-                    c += 1;
-                }
+                let mut hs = zero_cols(n_ff, xs.len());
                 swiglu_cols(&gate, &up, &mut hs).map_err(StepError::Ffn)?;
                 hs
             }
@@ -1233,29 +1288,32 @@ pub(super) fn fold_col(n: usize, k: usize) -> usize {
     }
 }
 
-/// The shared borrows of one column's RMS norm; `run` is the single call to [`norm_col`].
-struct NormColCtx<'a> {
+/// One pool task of [`norm_cols`]: a piece's columns are consecutive, each output vector is
+/// replaced whole, and the lowest failing column is the error.
+struct NormColsCtx<'a> {
     gain: &'a [i64],
     xs: &'a [Vec<i64>],
     eps: i64,
+    first: &'a FirstErr<usize, StepError>,
 }
 
-impl HeadTask<i64, StepError> for NormColCtx<'_> {
-    fn run(&self, c: usize, dst: &mut [i64]) -> Result<(), StepError> {
-        norm_col(self.gain, self.xs, self.eps, c, dst)
+impl ChunkTask<Vec<i64>> for NormColsCtx<'_> {
+    fn run(&self, _c: usize, start: usize, piece: &mut [Vec<i64>]) {
+        // Index loop and stop flag, for the reason in `AddColsCtx::run`.
+        let mut i = 0usize;
+        let mut stop = false;
+        while i < piece.len() && !stop {
+            let r = rms_with_gain_slice(self.gain, &self.xs[start + i], self.eps);
+            match r {
+                Ok(v) => piece[i] = v,
+                Err(e) => {
+                    self.first.record(start + i, e);
+                    stop = true;
+                }
+            }
+            i += 1;
+        }
     }
-}
-
-/// One column of [`norm_cols`]: `rms_with_gain_slice` of `xs[c]` copied into `dst`.
-fn norm_col(
-    gain: &[i64],
-    xs: &[Vec<i64>],
-    eps: i64,
-    c: usize,
-    dst: &mut [i64],
-) -> Result<(), StepError> {
-    dst.copy_from_slice(&rms_with_gain_slice(gain, &xs[c], eps)?);
-    Ok(())
 }
 
 /// The error of the task with the lowest refusal key, taken out of `status`. The key of task `t` is
@@ -1316,21 +1374,29 @@ fn record_tap(tap: &mut Option<Tap>, layer: usize, stage: usize, rows: &[Vec<i64
     }
 }
 
+/// `k` zero columns of width `n`: the separate FFN path's `SwiGLU` output buffer, before
+/// `swiglu_cols` overwrites it.
+///
+/// # Complexity
+///
+/// `O(k·n)` words allocated and zeroed; `O(k·n)` space.
+fn zero_cols(n: usize, k: usize) -> Vec<Vec<i64>> {
+    let mut hs: Vec<Vec<i64>> = Vec::with_capacity(k);
+    let mut c = 0usize;
+    while c < k {
+        hs.push(vec![0i64; n]);
+        c += 1;
+    }
+    hs
+}
+
 /// Record the fused kernel's [`STAGE_GATE`] and [`STAGE_UP`] from its flat `width`-word buffers
 /// when the kernel ran and a tap is installed; a no-op otherwise ([`record_tap`]'s reason for
 /// being a call rather than a branch at the site). O(`tap`'s two copies) via [`Tap::record_flat`].
-fn record_flat_tap(
-    tap: &mut Option<Tap>,
-    layer: usize,
-    gate: &Option<Vec<i64>>,
-    up: &Option<Vec<i64>>,
-    width: usize,
-) {
+fn record_flat_tap(tap: &mut Option<Tap>, layer: usize, gate: &[i64], up: &[i64], width: usize) {
     if let Some(t) = tap {
-        if let (Some(g), Some(u)) = (gate.as_ref(), up.as_ref()) {
-            t.record_flat(layer, STAGE_GATE, g, width);
-            t.record_flat(layer, STAGE_UP, u, width);
-        }
+        t.record_flat(layer, STAGE_GATE, gate, width);
+        t.record_flat(layer, STAGE_UP, up, width);
     }
 }
 
@@ -1371,15 +1437,52 @@ fn norm_gain(
     }
 }
 
-/// `hidden[i] += delta[i]` for the columns both hold, stopping at the first refusal.
+/// `hidden[i] += delta[i]` for the columns both hold, refusing at the lowest failing column.
+///
+/// On success every word is the serial column-order add's, bit for bit: each column's
+/// [`add_assign_fixed`] reads and writes only that column. A refusal reports the error of the
+/// lowest failing column. With more than one column the adds run on the pool, so the contents of
+/// `hidden` after a refusal are unspecified. One column, or a single-worker pool, runs on the
+/// calling thread.
+///
+/// The residual is the epilogue of `attn.proj_out` and the FFN `down` projection: it streams two
+/// `k × n` planes per layer, which is bandwidth-bound, and the pool's workers are otherwise idle
+/// while the calling thread streams them.
 ///
 /// # Complexity
 ///
-/// `O(k·n)` fixed-point additions, `O(1)` space: one loop over the `k` columns, one `n`-wide
-/// [`add_assign_fixed`] each.
+/// `O(k·n)` checked additions, `O(1)` space: one `n`-wide [`add_assign_fixed`] per column, split
+/// into `⌈k / (4·width)⌉` pool tasks.
 fn add_cols(hidden: &mut [Vec<i64>], delta: &[Vec<i64>]) -> Result<(), StepError> {
+    let k = hidden.len().min(delta.len());
+    let width = width_global();
+    if k < 2 || width < 2 {
+        return add_cols_serial(&mut hidden[..k], &delta[..k]);
+    }
+    let first: FirstErr<usize, StepError> = FirstErr::new();
+    let ctx = AddColsCtx {
+        delta: &delta[..k],
+        first: &first,
+    };
+    // Four tasks per worker: enough that one late task does not own the tail, few enough that the
+    // dispatch is one round of the pool.
+    let chunk = k.div_ceil(width * 4).max(1);
+    chunks_mut_global(&mut hidden[..k], chunk, &ctx);
+    match first.take() {
+        Some((_, e)) => Err(e),
+        None => Ok(()),
+    }
+}
+
+/// [`add_cols`] on the calling thread, stopping at the first refusal.
+///
+/// # Complexity
+///
+/// `O(k·n)` checked additions, `O(1)` space.
+fn add_cols_serial(hidden: &mut [Vec<i64>], delta: &[Vec<i64>]) -> Result<(), StepError> {
     let mut err: Option<StepError> = None;
     let mut i = 0usize;
+    // The `delta` guard keeps the body total for unequal slices; `add_cols` passes equal ones.
     while i < hidden.len() && i < delta.len() && err.is_none() {
         if let Err(e) = add_assign_fixed(&mut hidden[i], &delta[i]) {
             err = Some(e);
@@ -1392,12 +1495,42 @@ fn add_cols(hidden: &mut [Vec<i64>], delta: &[Vec<i64>]) -> Result<(), StepError
     }
 }
 
-/// Each column's `RMSNorm` with gain: serial for one column, one pool task per column for more
-/// (each column's norm is column-local, so the split is bit-identical).
+/// One pool task of [`add_cols`]: a piece's columns are consecutive, so returning after the first
+/// refusal leaves no lower column in the piece unrecorded and the key is the column index.
+struct AddColsCtx<'a> {
+    delta: &'a [Vec<i64>],
+    first: &'a FirstErr<usize, StepError>,
+}
+
+impl ChunkTask<Vec<i64>> for AddColsCtx<'_> {
+    fn run(&self, _c: usize, start: usize, piece: &mut [Vec<i64>]) {
+        // An index loop with a stop flag: Aeneas rejects a `return` inside a loop and the
+        // `iter_mut().enumerate()` adapter in a task body.
+        let mut i = 0usize;
+        let mut stop = false;
+        while i < piece.len() && !stop {
+            let r = add_assign_fixed(&mut piece[i], &self.delta[start + i]);
+            match r {
+                Ok(()) => {}
+                Err(e) => {
+                    self.first.record(start + i, e);
+                    stop = true;
+                }
+            }
+            i += 1;
+        }
+    }
+}
+
+/// Each column's `RMSNorm` with gain: serial for one column or a ragged list, a contiguous band of
+/// columns per pool task otherwise (each column's norm is column-local, so the split is
+/// bit-identical). Every column's output vector is allocated and written by the participant that
+/// owns it, so the two intermediate vectors, the shared plane and the copy out of it are gone:
+/// four writes of every column where one now suffices.
 ///
 /// # Complexity
 ///
-/// `O(k·n)` over the pool.
+/// `O(k·n)` over the pool; `O(k·n)` space, one exactly sized vector per column.
 fn norm_cols(gain: &[i64], xs: &[Vec<i64>], eps: i64) -> Result<Vec<Vec<i64>>, StepError> {
     let k = xs.len();
     let n = if k == 0 { 0 } else { xs[0].len() };
@@ -1409,7 +1542,8 @@ fn norm_cols(gain: &[i64], xs: &[Vec<i64>], eps: i64) -> Result<Vec<Vec<i64>>, S
         }
         c += 1;
     }
-    if k < 2 || ragged {
+    let width = width_global();
+    if k < 2 || ragged || width < 2 {
         let mut rows = Vec::with_capacity(k);
         let mut err: Option<StepError> = None;
         let mut c = 0usize;
@@ -1425,18 +1559,21 @@ fn norm_cols(gain: &[i64], xs: &[Vec<i64>], eps: i64) -> Result<Vec<Vec<i64>>, S
             None => Ok(rows),
         };
     }
-    let mut out = vec![0i64; k * n];
-    let one = NormColCtx { gain, xs, eps };
-    if let Some((_, e)) = crate::engine::chart::ffn::attn_heads(k, n, &mut out, true, &one) {
-        return Err(e);
+    let mut cols: Vec<Vec<i64>> = vec![Vec::new(); k];
+    let first: FirstErr<usize, StepError> = FirstErr::new();
+    let ctx = NormColsCtx {
+        gain,
+        xs,
+        eps,
+        first: &first,
+    };
+    // Two tasks per worker: one band's early finish does not leave the tail to one task.
+    let chunk = k.div_ceil(width * 2).max(1);
+    chunks_mut_global(&mut cols, chunk, &ctx);
+    match first.take() {
+        Some((_, e)) => Err(e),
+        None => Ok(cols),
     }
-    let mut cols: Vec<Vec<i64>> = Vec::with_capacity(k);
-    let mut c = 0usize;
-    while c < k {
-        cols.push(out[c * n..(c + 1) * n].to_vec());
-        c += 1;
-    }
-    Ok(cols)
 }
 
 /// The pooled int8 quantization of every column ([`quant_acts_pooled`], one dispatch over the `k`
@@ -1501,5 +1638,83 @@ mod fold_order {
                 assert_eq!(cost, k + 1, "k={k} pair {j}: key count");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod add_cols_order {
+    use super::{add_assign_fixed, add_cols, StepError};
+
+    /// `k` columns of `n` Q32.32 words; the addend magnitudes differ from the augend's so a
+    /// swapped or dropped column changes the sum.
+    #[allow(
+        clippy::cast_possible_wrap,
+        reason = "fixture magnitudes are below 211"
+    )]
+    fn columns(k: usize, n: usize) -> (Vec<Vec<i64>>, Vec<Vec<i64>>) {
+        let hidden = (0..k)
+            .map(|c| {
+                (0..n)
+                    .map(|j| ((c * 17 + j * 31 + 7) as i64 % 211 - 105) << 24)
+                    .collect()
+            })
+            .collect();
+        let delta = (0..k)
+            .map(|c| {
+                (0..n)
+                    .map(|j| ((c * 29 + j * 13 + 3) as i64 % 197 - 98) << 20)
+                    .collect()
+            })
+            .collect();
+        (hidden, delta)
+    }
+
+    /// The pooled add is the serial column-order add, bit for bit, at the serial arm and at three
+    /// pool widths; the common-prefix domain when the two column lists differ is the serial
+    /// loop's, too.
+    #[test]
+    fn the_residual_add_is_the_column_order() {
+        for k in [1usize, 2, 9, 40] {
+            let (mut hidden, delta) = columns(k, 64);
+            let mut want = hidden.clone();
+            for c in 0..k {
+                add_assign_fixed(&mut want[c], &delta[c]).expect("reference add");
+            }
+            add_cols(&mut hidden, &delta).expect("pooled add");
+            assert_eq!(hidden, want, "k {k}");
+        }
+        let (mut hidden, delta) = columns(5, 16);
+        let delta = &delta[..3];
+        let mut want = hidden.clone();
+        for c in 0..3 {
+            add_assign_fixed(&mut want[c], &delta[c]).expect("reference add");
+        }
+        add_cols(&mut hidden, delta).expect("pooled add");
+        assert_eq!(hidden, want, "common prefix");
+    }
+
+    /// The refusal is the error of the lowest failing column, not the first task to finish: an
+    /// overflow at column 3 outranks a row-width mismatch at column 20, and the same failures with
+    /// the keys exchanged report the mismatch at 3. Reducing in completion order fails this.
+    #[test]
+    fn the_residual_refusal_is_the_lowest_column() {
+        let (mut hidden, mut delta) = columns(24, 8);
+        hidden[3][0] = i64::MAX;
+        delta[3][0] = 1;
+        delta[20].pop();
+        assert_eq!(
+            add_cols(&mut hidden, &delta),
+            Err(StepError::Overflow),
+            "overflow at 3 outranks the mismatch at 20"
+        );
+        let (mut hidden, mut delta) = columns(24, 8);
+        hidden[20][0] = i64::MAX;
+        delta[20][0] = 1;
+        delta[3].pop();
+        assert_eq!(
+            add_cols(&mut hidden, &delta),
+            Err(StepError::BadConfig(String::from("residual row width"))),
+            "the mismatch at 3 outranks the overflow at 20"
+        );
     }
 }

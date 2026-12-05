@@ -1,7 +1,7 @@
 /-
   `Serve/Cols2.lean` — refinement statements for the column-wise residual add of
-  `src/engine/step/cols.rs:1325` (`step.cols.add_cols`, its loop `step.cols.add_cols_loop` and body
-  `step.cols.add_cols_loop.body`) and, below it, the column loops of the projection drivers
+  `src/engine/step/cols.rs:1444` (`step.cols.add_cols_serial`, its loop `step.cols.add_cols_serial_loop` and body
+  `step.cols.add_cols_serial_loop.body`) and, below it, the column loops of the projection drivers
   (`step.cols.Engine.ffn_cols`, `step.cols.group_cols`, `step.cols.compose_cols_in`).
   Extraction: `proof/ApeironWord.lean`, module `ApeironWord`, namespace `apeiron_word`; the integer
   leaf `step.add_assign_fixed` and its three headlines come from the sibling `Serve/Cols.lean`.
@@ -32,7 +32,7 @@
   `step.add_assign_fixed` (`Serve/Cols.lean`) carries the opaque `From<&str> for String` call on its
   unequal-width branch; the extraction defines that call as the axiom
   `alloc.string.String.Insts.CoreConvertFromShared0Str.from` (`ApeironWord.lean:1033`). Every
-  headline below mentions `step.cols.add_cols_loop.body`, whose body calls that leaf, so its
+  headline below mentions `step.cols.add_cols_serial_loop.body`, whose body calls that leaf, so its
   `#print axioms` carries that axiom in addition to `{propext, Classical.choice, Quot.sound}`; the
   unequal-width branch is never reached on any path proved here. The same dependency is carried by
   the accepted headlines of `Serve/Cols.lean`.
@@ -172,7 +172,7 @@ theorem cols2_add_cols_body_cont (delta hidden : Slice (alloc.vec.Vec Std.I64))
     (her : err = none)
     (hok : cols2_colOk (cols2_col hidden i.val) (cols2_col delta i.val)) :
     ∃ s : Slice (alloc.vec.Vec Std.I64), ∃ i' : Std.Usize,
-      step.cols.add_cols_loop.body delta hidden err i = ok (ControlFlow.cont (s, none, i')) ∧
+      step.cols.add_cols_serial_loop.body delta hidden err i = ok (ControlFlow.cont (s, none, i')) ∧
       i'.val = i.val + 1 ∧
       cols2_cvals s = (cols2_cvals hidden).set i.val
         (addPrefix (cols_ivals (cols2_col hidden i.val)) (cols_ivals (cols2_col delta i.val))
@@ -183,7 +183,7 @@ theorem cols2_add_cols_body_cont (delta hidden : Slice (alloc.vec.Vec Std.I64))
   have hmax : i.val + (1#usize : Std.Usize).val ≤ Usize.max := by
     have := Slice.length_ineq hidden
     omega
-  unfold step.cols.add_cols_loop.body
+  unfold step.cols.add_cols_serial_loop.body
   dsimp only
   rw [if_pos (by rw [UScalar.lt_equiv, Slice.len_val]; exact hn)]
   rw [if_pos (by rw [UScalar.lt_equiv, Slice.len_val]; exact hd)]
@@ -250,7 +250,7 @@ theorem cols2_add_cols_body_refuses (delta hidden : Slice (alloc.vec.Vec Std.I64
              (alloc.vec.Vec.deref (delta.val.getD i.val cols2_emptyVec))
            = ok (core.result.Result.Err e, out)) :
     ∃ s : Slice (alloc.vec.Vec Std.I64), ∃ i' : Std.Usize,
-      step.cols.add_cols_loop.body delta hidden err i
+      step.cols.add_cols_serial_loop.body delta hidden err i
         = ok (ControlFlow.cont (s, some e, i')) ∧
       i'.val = i.val + 1 ∧
       cols2_cvals s = (cols2_cvals hidden).set i.val (cols_ivals out) ∧
@@ -260,7 +260,7 @@ theorem cols2_add_cols_body_refuses (delta hidden : Slice (alloc.vec.Vec Std.I64
   have hmax : i.val + (1#usize : Std.Usize).val ≤ Usize.max := by
     have := Slice.length_ineq hidden
     omega
-  unfold step.cols.add_cols_loop.body
+  unfold step.cols.add_cols_serial_loop.body
   dsimp only
   rw [if_pos (by rw [UScalar.lt_equiv, Slice.len_val]; exact hn)]
   rw [if_pos (by rw [UScalar.lt_equiv, Slice.len_val]; exact hd)]
@@ -301,9 +301,9 @@ column index is past a slice end): the turn returns `done` with the accumulator 
 theorem cols2_add_cols_body_done (delta hidden : Slice (alloc.vec.Vec Std.I64))
     (err : Option step.StepError) (i : Std.Usize)
     (h : err ≠ none ∨ ¬ i.val < hidden.val.length ∨ ¬ i.val < delta.val.length) :
-    step.cols.add_cols_loop.body delta hidden err i
+    step.cols.add_cols_serial_loop.body delta hidden err i
       = ok (ControlFlow.done (hidden, err)) := by
-  unfold step.cols.add_cols_loop.body
+  unfold step.cols.add_cols_serial_loop.body
   dsimp only
   by_cases hhn : i < Slice.len hidden
   · rw [if_pos hhn]
@@ -330,11 +330,11 @@ loop writes the checked elementwise sum into every such column and returns `err 
 theorem cols2_add_cols_loop_spec_ok (hidden delta : Slice (alloc.vec.Vec Std.I64))
     (hpre : ∀ j, j < min hidden.val.length delta.val.length →
       cols2_colOk (cols2_col hidden j) (cols2_col delta j)) :
-    step.cols.add_cols_loop hidden delta none 0#usize ⦃ o =>
+    step.cols.add_cols_serial_loop hidden delta none 0#usize ⦃ o =>
       o.2 = none ∧
       cols2_cvals o.1 = cols2_colPrefix (cols2_cvals hidden) (cols2_cvals delta)
         (min hidden.val.length delta.val.length) ⦄ := by
-  unfold step.cols.add_cols_loop
+  unfold step.cols.add_cols_serial_loop
   apply loop.spec_decr_nat
     (measure := fun st : Slice (alloc.vec.Vec Std.I64) × Option step.StepError × Std.Usize =>
       min hidden.val.length delta.val.length - st.2.2.val)
@@ -398,12 +398,12 @@ theorem cols2_add_cols_loop_spec_ok (hidden delta : Slice (alloc.vec.Vec Std.I64
       rw [show (0#usize : Std.Usize).val = 0 from rfl, cols2_colPrefix_zero]
 
 /-- **Success law.** Every column below the joint count representable: the extracted
-`step.cols.add_cols` writes the checked elementwise sum into every such column and returns `Ok ()`. -/
+`step.cols.add_cols_serial` writes the checked elementwise sum into every such column and returns `Ok ()`. -/
 theorem word_add_cols_ok (hidden delta : Slice (alloc.vec.Vec Std.I64))
     (hpre : ∀ j, j < min hidden.val.length delta.val.length →
       cols2_colOk (cols2_col hidden j) (cols2_col delta j)) :
     ∃ out : Slice (alloc.vec.Vec Std.I64),
-      step.cols.add_cols hidden delta = ok (core.result.Result.Ok (), out) ∧
+      step.cols.add_cols_serial hidden delta = ok (core.result.Result.Ok (), out) ∧
       cols2_cvals out = cols2_colPrefix (cols2_cvals hidden) (cols2_cvals delta)
         (min hidden.val.length delta.val.length) := by
   obtain ⟨v, ho, hpost⟩ := WP.spec_imp_exists (cols2_add_cols_loop_spec_ok hidden delta hpre)
@@ -411,7 +411,7 @@ theorem word_add_cols_ok (hidden delta : Slice (alloc.vec.Vec Std.I64))
   dsimp only at hpost
   obtain ⟨he, hcv⟩ := hpost
   refine ⟨r, ?_, hcv⟩
-  unfold step.cols.add_cols
+  unfold step.cols.add_cols_serial
   rw [ho]
   simp only [he, bind_tc_ok, uncurry_apply_pair]
 
@@ -425,11 +425,11 @@ theorem cols2_add_cols_loop_spec_refuse (hidden delta : Slice (alloc.vec.Vec Std
     (href : step.add_assign_fixed (cols2_col hidden i₁)
               (alloc.vec.Vec.deref (delta.val.getD i₁ cols2_emptyVec))
             = ok (core.result.Result.Err e₁, out₁)) :
-    step.cols.add_cols_loop hidden delta none 0#usize ⦃ o =>
+    step.cols.add_cols_serial_loop hidden delta none 0#usize ⦃ o =>
       o.2 = some e₁ ∧
       cols2_cvals o.1 =
         (cols2_colPrefix (cols2_cvals hidden) (cols2_cvals delta) i₁).set i₁ (cols_ivals out₁) ⦄ := by
-  unfold step.cols.add_cols_loop
+  unfold step.cols.add_cols_serial_loop
   apply loop.spec_decr_nat
     (measure := fun st : Slice (alloc.vec.Vec Std.I64) × Option step.StepError × Std.Usize =>
       i₁ + 1 - st.2.2.val)
@@ -529,7 +529,7 @@ theorem cols2_add_cols_loop_spec_refuse (hidden delta : Slice (alloc.vec.Vec Std
       omega
 
 /-- **Overflow refusal.** At the first column `i₁` below the joint count whose lane `l₁` is the first
-non-representable sum, the extracted `step.cols.add_cols` writes the prefix `i₁` of the column check,
+non-representable sum, the extracted `step.cols.add_cols_serial` writes the prefix `i₁` of the column check,
 writes the partial column `i₁` through lane `l₁`, and returns `Err Overflow`. -/
 theorem word_add_cols_refuses (hidden delta : Slice (alloc.vec.Vec Std.I64)) (i₁ l₁ : ℕ)
     (hi₁ : i₁ < min hidden.val.length delta.val.length)
@@ -541,7 +541,7 @@ theorem word_add_cols_refuses (hidden delta : Slice (alloc.vec.Vec Std.I64)) (i�
     (hnf₁ : ¬ fits ((cols2_col hidden i₁).val.getD l₁ 0#i64)
       ((cols2_col delta i₁).val.getD l₁ 0#i64)) :
     ∃ out : Slice (alloc.vec.Vec Std.I64),
-      step.cols.add_cols hidden delta
+      step.cols.add_cols_serial hidden delta
         = ok (core.result.Result.Err step.StepError.Overflow, out) ∧
       cols2_cvals out =
         (cols2_colPrefix (cols2_cvals hidden) (cols2_cvals delta) i₁).set i₁
@@ -569,7 +569,7 @@ theorem word_add_cols_refuses (hidden delta : Slice (alloc.vec.Vec Std.I64)) (i�
   dsimp only at hpost
   obtain ⟨he, hcv⟩ := hpost
   refine ⟨r, ?_, ?_⟩
-  · unfold step.cols.add_cols
+  · unfold step.cols.add_cols_serial
     rw [ho]
     simp only [he, bind_tc_ok, uncurry_apply_pair]
   · rw [hcv, hivals₁, cols2_ivals_deref]

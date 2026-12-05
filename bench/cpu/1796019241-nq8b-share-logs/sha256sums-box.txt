@@ -1,0 +1,10 @@
+75d3f4f150195e0c6a7ccd2ce3372f919534fb7ec609f6b9ba52eb71af194253  /home/ubuntu/models/qwen3-8b/qwen3-8b-nanoquant.gguf
+35613a0a9bbe9ef4e1eeecd92608f4d434ef9222632249bdff35b59737d4fa11  /home/ubuntu/models/nq8b-v4/model.nqp
+3930803ac97dd768a21c135c34ef1cf686e6e6477d45a6b69618d72ecb9a94a0  /home/ubuntu/models/nq8b-v4-s0/model.nqp
+66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd  /home/ubuntu/models/nq8b-v4-r64/model.nqp
+3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28  /home/ubuntu/models/nq8b-v4/skeleton.gguf
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/ubuntu/models/wiki.test.raw
+5f4f9b5cc42b85160210ab045ff53778a629fdd67a761b841226a22c026dd611  /home/ubuntu/Workspace/apeiron-nq/target/release/examples/ppl
+a5dcad7be76fe543c8530e3b5c65e953e546f2852b3f54a9d6b656379ee6d67f  /home/ubuntu/Workspace/apeiron-nq/tools/nq_convert.py

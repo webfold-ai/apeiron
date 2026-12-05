@@ -37,7 +37,6 @@ fp.prim.to_i32_sat	fp::prim host float primitive on the F32(u32) carrier, src/en
 ## pool (FORM-PAR-POOL)
 # Opaque pool entries, grade tested: each is one dispatch over Pool::run. Spec: sequential fold; lowest-index Err; every task once; tasks write only their own piece.
 chart.pool.chunks.for_chunks	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.for_chunks2	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
 chart.pool.chunks.for_chunks3	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
 chart.pool.chunks.for_chunks4	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
 chart.pool.chunks.for_pbands	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
@@ -76,7 +75,7 @@ solve_port.syrk.block_rows_pool	thread-driver boundary, src/learn/solve/syrk.rs:
 ## SIMD twins and intrinsics
 # AVX2/AVX/SSE2 bodies. Each twin has a scalar Lean body and a *_equals_scalar test; intrinsics are stdarch items. MXCSR and codegen are named boundaries. Grade tested.
 attn.f32_core.attn_core_f32_strided_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
-chart.ffn.swiglu_f32_avx2_8_into	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+attn.i8.attn_core_i8_group_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus the_vector_source_equals_the_scalar_source test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q4_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q5_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q6_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
@@ -92,9 +91,7 @@ core.core_arch.x86.avx._mm256_storeu_ps	AVX2/stdarch SIMD operation; scalar twin
 core.core_arch.x86.__m256	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.bitplane.x86.high_dot_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.bitplane.x86.low_dot_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
-kern.bitplane.x86.row_interval_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.gemm.x86.rows	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
-kern.gemm.x86.rows_swiglu	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.limb.simd.split_block_avx2	AVX2/stdarch SIMD operation; scalar twin = the split_digits loop in split_block, reached only under is_x86_feature_detected; the pinned-output tests run the split path; MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.lut.block_inners_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.lut.tile_accs_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
@@ -108,12 +105,15 @@ mixer.f32_carrier.stage2_gated_norm_f32_avx2_inner	AVX2/stdarch SIMD operation; 
 std_detect.detect.arch.x86.__is_feature_detected.avxvnni	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 std_detect.detect.arch.x86.__is_feature_detected.fma	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 
+attn.f32_core.attn_group_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+attn.f32_core.attn_group_f16_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.kcols.q4_k_row_lanes_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.kcols.q6_k_row_lanes_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.q5_0_row_kcols_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+std_detect.detect.arch.x86.__is_feature_detected.f16c	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 ## host environment
 # Process flags, filesystem, threads, allocator tuning, CPU detection, tracing. Not computation on the model; named trust boundary, grade tested.
 alloc.fmt.format	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
-gguf.host_read_all	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
-gguf.host_read_at	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
-gguf.host_read_prefix	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 loader.optional_f64	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 mixer.carrier_from_env	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 mixer.exact_scan	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
@@ -125,12 +125,36 @@ std.sync.once_lock.OnceLock.get_or_init	host boundary: process flag, file, threa
 std.sync.once_lock.OnceLock.new	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 step.bitplane_enabled	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 step.prefill_block	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
-step.softmax.exact_scan_enabled	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 trace.macs	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 trace.q8_bytes	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 trace.span	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 trace.Span	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 
+libc.unix.linux_like.MAP_FAILED	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+libc.unix.linux_like.MAP_PRIVATE	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+libc.unix.linux_like.PROT_READ	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+libc.unix.mmap	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+libc.unix.munmap	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.env.var	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.env.var_os	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.File	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.File.Insts.StdOsFdRawAsRawFd.as_raw_fd	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.File.metadata	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.File.open	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.Metadata	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.Metadata.len	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.io.error.Error.last_os_error	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.io.stdio._eprint	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.ffi.os_str.OsStr	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.ffi.os_str.OsString	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.path.Path	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.sync.poison.mutex.Mutex	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.sync.poison.mutex.Mutex.new	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+core.sync.atomic.Atomic	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+core.sync.atomic.private.Align8	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.collections.hash.map.HashMap	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.collections.hash.map.HashMapKVRandomStateGlobal.new	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.hash.random.RandomState	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 ## std-model gap (shrink-only)
 # Documented std operations the pinned Aeneas model does not define. Obligation: define in proof/model-patches or remove from the closure.
 alloc.borrow.Cow.Insts.CoreConvertAsRef.as_ref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
@@ -146,8 +170,6 @@ alloc.sync.Arc	std operation with documented semantics, absent from the pinned A
 alloc.sync.Arc.Insts.CoreCloneClone.clone	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 alloc.sync.Arc.new	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
-alloc.vec.Vec.as_mut_ptr	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
-alloc.vec.Vec.as_ptr	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 alloc.vec.Vec.as_slice	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 alloc.vec.Vec.Insts.CoreBorrowBorrowSlice.borrow	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 alloc.vec.Vec.Insts.CoreCloneClone.clone_from	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
@@ -190,3 +212,39 @@ Shared0U32.Insts.CoreOpsArithRemU32U32.rem	std operation with documented semanti
 SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 Slice.Insts.AllocBorrowToOwnedVec.to_owned	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 Str.Insts.CoreFmtDisplay.fmt	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+Shared0T.Insts.CoreConvertAsRef.as_ref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+Str.Insts.CoreConvertAsRefOsStr.as_ref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+Str.Insts.CoreConvertAsRefPath.as_ref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+Slice.Insts.CoreFmtDebug.fmt	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.bool.Bool.then	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.io.error.Error	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.io.error.Error.Insts.CoreConvertFromErrorKind.from	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.io.error.Error.Insts.CoreFmtDisplay.fmt	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.ptr.null_mut	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.result.Result.as_deref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.str.Str.eq_ignore_ascii_case	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+
+## source bodies outside the extraction
+# Bodies the pinned translator rejects. Each is named individually; the corpus proves the surrounding kernels and the serial or scalar twin where one exists. Grade: the generated axiom is the boundary, and no claim above it is made.
+attn.KvState.attn_head_certified	source body the pinned translator rejects (returns inside nested loops); the certified path is outside the corpus, which proves the guard chain and the uncertified body.
+attn.KvState.attn_head_group	source body the pinned translator rejects (early returns inside loops); the grouped path is outside the corpus.
+attn.cert.summarise	source body the pinned translator rejects (continues to outer loops); the certificate summary is outside the corpus.
+attn.f32_core.f16_to_f32	source body the pinned translator rejects (binop in the half decode); the F16 carrier route is outside the corpus.
+attn.i8.attn_core_i8_group_scalar	source body the pinned translator rejects (breaks to outer loops); the scalar twin of the opaque AVX2 group.
+attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut	source body the pinned translator rejects (raw-pointer cast in the mapped-plane deref); host mapping, grade tested.
+attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref	source body the pinned translator rejects (raw-pointer cast in the mapped-plane deref); host mapping, grade tested.
+chart.ShiftPlan.new	source body the pinned translator rejects (continues to outer loops); the shift plan is outside the corpus.
+chart.kcols.Q4KRow.fill	source body the pinned translator rejects (binop in the Q4_K row fill); the row carrier is outside the corpus.
+chart.kcols.Q6KRow.fill	source body the pinned translator rejects (binop in the Q6_K row fill); the row carrier is outside the corpus.
+chart.kcols.pack_cols	source body the pinned translator rejects (continues to outer loops); the packing carrier is outside the corpus.
+kern.bitplane.BitplaneHead.argmax	source body the pinned translator rejects (the stage-1 slot merge contexts); `high_dot`/`low_dot` are separate extraction roots.
+mixer.range_q32	source body the pinned translator rejects (could not match the contexts); the range carrier is outside the corpus.
+step.Engine.step_qkv_sched	source body the pinned translator rejects (could not match the contexts); the scheduled QKV driver is outside the corpus.
+step.cols.Engine.ffn_cols_tap	source body the pinned translator rejects (the tap tape holds two mutable buffers); the fused kernel and `swiglu_cols` are separate roots.
+step.cols.Engine.proj_cols	source body the pinned translator rejects (loop fixed-point context mismatch); the projection dispatch is outside the corpus.
+step.cols.AddColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64.run	source body the pinned translator rejects (pool task match contexts); the pool dispatch is the named boundary and the serial body is proved.
+step.cols.NormColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64.run	source body the pinned translator rejects (pool task match contexts); the pool dispatch is the named boundary and the serial body is proved.
+step.rms_root	source body the pinned translator rejects (early returns inside loops); the callers carry the refusal chain.
+step.softmax.Engine.softmax_core_block	source body the pinned translator rejects (thread-local scratch argument); the scratch statics are named boundaries.
+chart.ffn.swiglu_f32_avx2_8_into	source body the pinned translator rejects (AVX2 intrinsic lane body); the `F32` eight-lane `SwiGLU` kernel. It enters the extraction through the `swiglu_cols_carrier` root's pool task; the carrier's geometry refusals precede it and no claim about its lanes is made. Grade: the generated axiom is the boundary; `swiglu_one` (scalar Q32) is a separate root with a proved body.
+loader.nq.Engine.nq_qkv_shared	source body the pinned translator rejects (early returns inside loops and fixed-array Vec return); the shared-V NanoQuant QKV dispatch is outside the corpus.

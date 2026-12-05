@@ -1,10 +1,10 @@
 /-
   `Serve/Block/R4/Ffn6.lean` — closes the residual of `Serve/Block/R4/Ffn5.lean`: the block loop
-  `chart.quant_act_loop0`, the driver `chart.quant_act`, and `chart.QuantAct.dequantizes` with its
+  `chart.quant_act_grouped_loop0`, the driver `chart.quant_act`, and `chart.QuantAct.dequantizes` with its
   two nested loops (`src/engine/chart/mod.rs:250`).
 
   Group coverage:
-  * §1 `chart.quant_act_loop0` — the block loop: a `loop.spec_decr_nat` over the block counter with a
+  * §1 `chart.quant_act_grouped_loop0` — the block loop: a `loop.spec_decr_nat` over the block counter with a
     recursive reference `ffn5Blocks` and the early-stop-on-flag-clear invariant; §1 the strengthened
     turn `ffn6_block_turn` (adds the pushed scale's value to `word_quant_act_loop0_body_ok`) and the
     value-level headline `word_quant_act_loop0_ok` over `ffn5BlockStep`.
@@ -37,7 +37,7 @@ namespace apeiron_word
 
 open Aeneas Aeneas.Std Result ControlFlow Error
 
-/-! ## §1 · The block loop `chart.quant_act_loop0`
+/-! ## §1 · The block loop `chart.quant_act_grouped_loop0`
 
 `src/engine/chart/mod.rs:256`. The extracted loop carries `(scales, codes, block, ok)` and stops when
 `block` reaches `blocks` or when the running flag clears. The reference `ffn5Blocks` iterates a
@@ -92,7 +92,7 @@ lemma ffn5Blocks_false (turnOf : Nat → List Std.I64 → List Std.I8 → List S
       if_neg (by rw [hk]; decide)]
     exact ih
 
-/-- **The `chart.quant_act_loop0` loop spec.** With the per-block turn `turnOf` (the block body's
+/-- **The `chart.quant_act_grouped_loop0` loop spec.** With the per-block turn `turnOf` (the block body's
 `cont` payload, which `word_quant_act_loop0_body_ok` supplies) and the counter inside `[block0,
 blocks]`, the loop from the flag `true` returns the recursive reference. The stopping arms are the
 extracted body's own (`ffn5_block_body_done`, `ffn5_block_body_stop`); no turn is a case here. -/
@@ -104,18 +104,18 @@ theorem ffn6_blocks_loop_spec (x : Slice Std.I64) (blocks : Std.Usize)
       block.val < blocks.val →
       ∃ scales1 : alloc.vec.Vec Std.I64, ∃ codes1 : alloc.vec.Vec Std.I8,
       ∃ block₁ : Std.Usize, ∃ ok2 : Bool,
-        chart.quant_act_loop0.body x blocks scales codes block true
+        chart.quant_act_grouped_loop0.body x blocks 1#usize scales codes block true
             = ok (ControlFlow.cont (scales1, codes1, block₁, ok2)) ∧
         block₁.val = block.val + 1 ∧
         (scales1.val, codes1.val, ok2) = turnOf block.val scales.val codes.val) :
-    chart.quant_act_loop0 x blocks scales0 codes0 block0 true ⦃ out =>
+    chart.quant_act_grouped_loop0 x blocks 1#usize scales0 codes0 block0 true ⦃ out =>
       out.1.val = (ffn5Blocks turnOf scales0.val codes0.val block0.val
         (blocks.val - block0.val)).1 ∧
       out.2.1.val = (ffn5Blocks turnOf scales0.val codes0.val block0.val
         (blocks.val - block0.val)).2.1 ∧
       out.2.2 = (ffn5Blocks turnOf scales0.val codes0.val block0.val
         (blocks.val - block0.val)).2.2 ⦄ := by
-  unfold chart.quant_act_loop0
+  unfold chart.quant_act_grouped_loop0
   apply loop.spec_decr_nat
     (measure := fun st : (alloc.vec.Vec Std.I64) × (alloc.vec.Vec Std.I8) × Std.Usize × Bool =>
       blocks.val - st.2.2.1.val)
@@ -184,25 +184,27 @@ sub-values (`base`, `i1`, `take`, `absmax`, the scale `s`) as hypotheses, exactl
 [⟨s.bv⟩]`. The proof follows `word_quant_act_loop0_body_ok`'s rewrite sequence; the extra conjunct is
 the `Vec.push` value that proof already computes. -/
 
-/-- **One `chart.quant_act_loop0.body` turn, with the pushed scale's value.** Given the block's
+/-- **One `chart.quant_act_grouped_loop0.body` turn, with the pushed scale's value.** Given the block's
 `base`, `i1`, `take`, absmax and scale `s` (the sub-values the body computes), the body takes the
 non-refusing branch, pushes `⟨s.bv⟩`, runs the lane loop and advances. `proved` relative to `hinner`
 (the opaque externals). -/
 theorem ffn6_block_turn (x : Slice Std.I64) (blocks : Std.Usize)
     (scales : alloc.vec.Vec Std.I64) (codes : alloc.vec.Vec Std.I8) (block : Std.Usize)
-    (base i1 take : Std.Usize) (absmax : Std.U64) (s : Std.U64)
+    (base i1 take e : Std.Usize) (absmax : Std.U64) (s : Std.U64)
     (codeOf : Nat → Bool × Std.I8)
     (hblock : block.val < blocks.val)
     (hbase : block * chart.ACT_QK = ok base)
     (hsub : Slice.len x - base = ok i1)
     (hmin : core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take)
-    (habsmax : chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok absmax)
+    (hev : e.val = Nat.min ((block.val + 1) * 32) (Slice.len x).val)
+    (habsmax : chart.quant_act_grouped_loop0_loop0 x e 0#u64 base = ok absmax)
     (hscale : kern.pow2.act_scale absmax = ok (some s))
     (hsle : s.val ≤ 2 ^ 63 - 1)
     (hpush : scales.val.length < Usize.max)
     (hbound : base.val + take.val ≤ x.val.length)
     (hcap : codes.val.length + take.val < Usize.max)
     (hadd : block.val + 1 ≤ Usize.max)
+    (hmul2 : (block.val + 1) * 32 ≤ Usize.max)
     (hinner : ∀ (s : Std.U64) (pow2 : Bool) (shift : Std.U32) (mask : Std.U64)
         (lane : Std.Usize) (v : Std.I64),
       (if s = 0#u64 then ok (true, 0#i8)
@@ -230,12 +232,30 @@ theorem ffn6_block_turn (x : Slice Std.I64) (blocks : Std.Usize)
         ok (b, i3)) = ok (codeOf lane.val)) :
     ∃ scales1 : alloc.vec.Vec Std.I64, ∃ codes1 : alloc.vec.Vec Std.I8,
       ∃ ok2 : Bool, ∃ block1 : Std.Usize,
-      chart.quant_act_loop0.body x blocks scales codes block true
+      chart.quant_act_grouped_loop0.body x blocks 1#usize scales codes block true
         = ok (ControlFlow.cont (scales1, codes1, block1, ok2)) ∧
       block1.val = block.val + 1 ∧
       scales1.val = scales.val ++ [⟨s.bv⟩] ∧
       codes1.val = codes.val ++ (ffn4LaneStep codeOf 0 take.val).1 ∧
       ok2 = (ffn4LaneStep codeOf 0 take.val).2 := by
+  -- `i = blocks - block`, `run = min 1 i = 1`
+  obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists
+    (Usize.sub_spec (x := blocks) (y := block) (le_of_lt hblock))
+  obtain ⟨run, hrun, hrunv⟩ := ordUsize_min_spec 1#usize i
+  have hrun1 : run.val = 1 := by
+    rw [hrunv, show (1#usize : Std.Usize).val = 1 from rfl, hiv.1]
+    exact Nat.min_eq_left (by omega)
+  -- `i1' = block + run`, `i2 = i1' · ACT_QK`, `e' = min i2 (len x) = e`
+  obtain ⟨i1', hi1', hi1'v⟩ := WP.spec_imp_exists
+    (Usize.add_spec (x := block) (y := run) (by rw [hrun1]; exact hadd))
+  have hi1'v' : i1'.val = block.val + 1 := by rw [hi1'v, hrun1]
+  obtain ⟨i2, hi2, hi2v⟩ := WP.spec_imp_exists
+    (Usize.mul_spec (x := i1') (y := chart.ACT_QK)
+      (by rw [hi1'v', ffn5_act_qk_val]; exact hmul2))
+  have hi2v' : i2.val = (block.val + 1) * 32 := by rw [hi2v, ffn5_act_qk_val, hi1'v']
+  obtain ⟨e', he', he'v⟩ := ordUsize_min_spec i2 (Slice.len x)
+  have he'v' : e'.val = e.val := by rw [he'v, hi2v', hev]
+  have he_eq : e' = e := UScalar.eq_of_val_eq he'v'
   obtain ⟨scales1, hpush1, hpush1v⟩ := WP.spec_imp_exists
     (alloc.vec.Vec.push_spec scales ⟨s.bv⟩ hpush)
   obtain ⟨s2, hs2, _⟩ := ffn5_unsigned_abs_ok ⟨s.bv⟩
@@ -247,20 +267,24 @@ theorem ffn6_block_turn (x : Slice Std.I64) (blocks : Std.Usize)
       from by rw [core.num.U64.trailing_zeros_val]; exact (WP.spec_ok _).mpr rfl)
   have hl0 : (0#usize : Std.Usize).val ≤ take.val := by
     rw [show (0#usize : Std.Usize).val = 0 from rfl]; exact Nat.zero_le _
-  obtain ⟨⟨codes1, ok2⟩, hlane, hlane1, hlane2⟩ := WP.spec_imp_exists
-    (ffn4_lane_loop_spec x base take s2 pow2 shift (core.num.U64.wrapping_sub s2 1#u64) codes
+  obtain ⟨codes1, ok2, hlane, hlane2, hlane1⟩ :=
+    ffn4_lane_loop_ok x base take s2 pow2 shift (core.num.U64.wrapping_sub s2 1#u64) codes
       codeOf 0#usize hbound hcap hl0
-      (hinner s2 pow2 shift (core.num.U64.wrapping_sub s2 1#u64)))
-  obtain ⟨block1, hblock1, hblock1v⟩ := WP.spec_imp_exists
-    (Usize.add_spec (x := block) (y := 1#usize) hadd)
-  have hbody : chart.quant_act_loop0.body x blocks scales codes block true
-      = ok (ControlFlow.cont (scales1, codes1, block1, ok2)) := by
-    unfold chart.quant_act_loop0.body
+      (hinner s2 pow2 shift (core.num.U64.wrapping_sub s2 1#u64))
+  have hloop1 := ffn5_loop1_single x scales1 scales codes codes1 block run ⟨s.bv⟩ s2 pow2 shift
+    (core.num.U64.wrapping_sub s2 1#u64) base i1 take ok2 hrun1 hbase hsub hmin hpush1 hlane
+  have hbody : chart.quant_act_grouped_loop0.body x blocks 1#usize scales codes block true
+      = ok (ControlFlow.cont (scales1, codes1, i1', ok2)) := by
+    unfold chart.quant_act_grouped_loop0.body
     rw [if_pos (by rw [UScalar.lt_equiv]; exact hblock)]
     rw [if_pos rfl]
+    rw [hi]; simp only [bind_tc_ok]
+    rw [hrun]; simp only [bind_tc_ok]
     rw [hbase]; simp only [bind_tc_ok]
-    rw [hsub]; simp only [bind_tc_ok]
-    rw [hmin]; simp only [bind_tc_ok]
+    rw [hi1']; simp only [bind_tc_ok]
+    rw [hi2]; simp only [bind_tc_ok]
+    rw [he']; simp only [bind_tc_ok]
+    rw [he_eq]
     rw [habsmax]; simp only [bind_tc_ok]
     rw [hscale]; simp only [bind_tc_ok]
     simp only [core.option.Option.unwrap_or_some, lift, bind_tc_ok]
@@ -268,19 +292,15 @@ theorem ffn6_block_turn (x : Slice Std.I64) (blocks : Std.Usize)
     rw [if_neg (by rw [gt_iff_lt, UScalar.lt_equiv, ffn5_i64max_abs_val]; omega)]
     have hcast : core.num.U64.cast_signed s = ok ⟨s.bv⟩ := rfl
     rw [hcast]; simp only [bind_tc_ok]
-    rw [hpush1]; simp only [bind_tc_ok]
     rw [hs2]; simp only [bind_tc_ok]
     rw [hpow2]; simp only [bind_tc_ok]
     rw [hshift]; simp only [lift, bind_tc_ok]
-    rw [hlane]; simp only [bind_tc_ok]
-    rw [hblock1]; simp only [bind_tc_ok]
+    rw [hloop1]; simp only [bind_tc_ok]
     rfl
-  refine ⟨scales1, codes1, ok2, block1, hbody, ?_, hpush1v, ?_, ?_⟩
-  · rw [hblock1v]; rfl
-  · have h0 : (0#usize : Std.Usize).val = 0 := rfl
-    simpa only [h0, Nat.sub_zero] using hlane1
-  · have h0 : (0#usize : Std.Usize).val = 0 := rfl
-    simpa only [h0, Nat.sub_zero] using hlane2
+  refine ⟨scales1, codes1, ok2, i1', hbody, ?_, hpush1v, ?_, ?_⟩
+  · rw [hi1'v']
+  · simpa only [show (0#usize : Std.Usize).val = 0 from rfl, Nat.sub_zero] using hlane1
+  · simpa only [show (0#usize : Std.Usize).val = 0 from rfl, Nat.sub_zero] using hlane2
 
 /-! ## §1c · The value-level headline `word_quant_act_loop0_ok`
 
@@ -347,7 +367,7 @@ lemma ffn5Blocks_len (turnOf : Nat → List Std.I64 → List Std.I8 → List Std
     · rw [if_neg hf]
       exact ⟨by omega, by omega⟩
 
-/-- **`chart.quant_act_loop0` denotes the block reference.** The extracted block loop from `block0`
+/-- **`chart.quant_act_grouped_loop0` denotes the block reference.** The extracted block loop from `block0`
 with the flag `true` returns the reference `ffn5Blocks (ffn6BlockTurnOf x codeOf scaleOf)` when the
 per-block sub-values are what `act_scale`, the absmax loop and the counter give, the two `Vec`s have
 room over the whole run, and the lane code is `codeOf`. Composed from `ffn6_block_turn` (the
@@ -360,11 +380,12 @@ theorem word_quant_act_loop0_ok (x : Slice Std.I64) (blocks : Std.Usize)
     (hscap0 : scales0.val.length + blocks.val < Usize.max)
     (hccap0 : codes0.val.length + 32 * blocks.val < Usize.max)
     (hscale : ∀ block : Std.Usize, block.val < blocks.val →
-        ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+        ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
           block * chart.ACT_QK = ok base ∧
           Slice.len x - base = ok i1 ∧
           core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-          chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok absmax ∧
+          e.val = Nat.min ((block.val + 1) * 32) (Slice.len x).val ∧
+          chart.quant_act_grouped_loop0_loop0 x e 0#u64 base = ok absmax ∧
           kern.pow2.act_scale absmax = ok (some s) ∧ s.val ≤ 2 ^ 63 - 1 ∧
           scaleOf block.val = ⟨s.bv⟩ ∧
           block.val + 1 ≤ Usize.max ∧
@@ -395,14 +416,14 @@ theorem word_quant_act_loop0_ok (x : Slice Std.I64) (blocks : Std.Usize)
                    then ok (IScalar.cast .I8 signed)
                    else ok 0#i8
         ok (b, i3)) = ok (codeOf lane.val)) :
-    chart.quant_act_loop0 x blocks scales0 codes0 block0 true ⦃ out =>
+    chart.quant_act_grouped_loop0 x blocks 1#usize scales0 codes0 block0 true ⦃ out =>
       out.1.val = (ffn5Blocks (ffn6BlockTurnOf x codeOf scaleOf) scales0.val codes0.val block0.val
         (blocks.val - block0.val)).1 ∧
       out.2.1.val = (ffn5Blocks (ffn6BlockTurnOf x codeOf scaleOf) scales0.val codes0.val block0.val
         (blocks.val - block0.val)).2.1 ∧
       out.2.2 = (ffn5Blocks (ffn6BlockTurnOf x codeOf scaleOf) scales0.val codes0.val block0.val
         (blocks.val - block0.val)).2.2 ⦄ := by
-  unfold chart.quant_act_loop0
+  unfold chart.quant_act_grouped_loop0
   apply loop.spec_decr_nat
     (measure := fun st : (alloc.vec.Vec Std.I64) × (alloc.vec.Vec Std.I8) × Std.Usize × Bool =>
       blocks.val - st.2.2.1.val)
@@ -438,14 +459,19 @@ theorem word_quant_act_loop0_ok (x : Slice Std.I64) (blocks : Std.Usize)
         · rw [hidx, hstab, hparts]
         · rw [hidx, hstab, hparts]
       · -- flag set: the block turn
-        obtain ⟨base, i1, take, absmax, s, hbase, hsub, hmin, habsmax, hscalev, hsle, hsof, hadd,
-          htakev, hbound⟩ := hscale block hlt
+        obtain ⟨base, i1, take, e, absmax, s, hbase, hsub, hmin, hev, habsmax, hscalev, hsle,
+          hsof, hadd, htakev, hbound⟩ := hscale block hlt
         have hsc : scales.val.length < Usize.max := by omega
         have htle : take.val ≤ 32 := by rw [htakev]; exact Nat.min_le_left _ _
         have hcc : codes.val.length + take.val < Usize.max := by omega
+        have hmul2 : (block.val + 1) * 32 ≤ Usize.max := by
+          have h1 : block.val + 1 ≤ blocks.val := by omega
+          have h2 : (block.val + 1) * 32 ≤ blocks.val * 32 := Nat.mul_le_mul_right 32 h1
+          have h3 : blocks.val * 32 = 32 * blocks.val := Nat.mul_comm _ _
+          omega
         obtain ⟨scales1, codes1, ok2, block1, hb, hb1, hsv, hcv, hokv⟩ :=
-          ffn6_block_turn x blocks scales codes block base i1 take absmax s codeOf hlt hbase hsub hmin
-            habsmax hscalev hsle hsc hbound hcc hadd hinner
+          ffn6_block_turn x blocks scales codes block base i1 take e absmax s codeOf hlt hbase hsub
+            hmin hev habsmax hscalev hsle hsc hbound hcc hadd hmul2 hinner
         rw [hb, WP.spec_ok]
         dsimp only
         have hflag : (ffn5Blocks (ffn6BlockTurnOf x codeOf scaleOf) scales0.val codes0.val block0.val
@@ -990,11 +1016,12 @@ theorem word_quant_act_ok (x : Slice Std.I64) (blocks : Std.Usize)
     (hdiv : core.num.Usize.div_ceil (Slice.len x) chart.ACT_QK = ok blocks)
     (hcap : 32 * blocks.val + 32 ≤ Usize.max)
     (hscale : ∀ block : Std.Usize, block.val < blocks.val →
-        ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+        ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
           block * chart.ACT_QK = ok base ∧
           Slice.len x - base = ok i1 ∧
           core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-          chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok absmax ∧
+          e.val = Nat.min ((block.val + 1) * 32) (Slice.len x).val ∧
+          chart.quant_act_grouped_loop0_loop0 x e 0#u64 base = ok absmax ∧
           kern.pow2.act_scale absmax = ok (some s) ∧ s.val ≤ 2 ^ 63 - 1 ∧
           scaleOf block.val = ⟨s.bv⟩ ∧
           block.val + 1 ≤ Usize.max ∧
@@ -1071,8 +1098,13 @@ theorem word_quant_act_ok (x : Slice Std.I64) (blocks : Std.Usize)
         exact absurd hp (by simp)
     · rw [if_neg h22] at hp
       exact absurd hp (by simp)
-  · unfold chart.quant_act
+  · unfold chart.quant_act chart.quant_act_grouped
     dsimp only
+    have hgroup : core.cmp.Ord.max.default core.cmp.OrdUsize 1#usize 1#usize = ok 1#usize := by
+      rw [ordUsize_max_eq]
+      simp
+    rw [hgroup]
+    simp only [bind_tc_ok]
     rw [hdiv]
     simp only [bind_tc_ok]
     rw [hout]
@@ -1106,11 +1138,12 @@ theorem word_quant_act_refuses (x : Slice Std.I64) (blocks : Std.Usize)
     (hdiv : core.num.Usize.div_ceil (Slice.len x) chart.ACT_QK = ok blocks)
     (hcap : 32 * blocks.val + 32 ≤ Usize.max)
     (hscale : ∀ block : Std.Usize, block.val < blocks.val →
-        ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+        ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
           block * chart.ACT_QK = ok base ∧
           Slice.len x - base = ok i1 ∧
           core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-          chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok absmax ∧
+          e.val = Nat.min ((block.val + 1) * 32) (Slice.len x).val ∧
+          chart.quant_act_grouped_loop0_loop0 x e 0#u64 base = ok absmax ∧
           kern.pow2.act_scale absmax = ok (some s) ∧ s.val ≤ 2 ^ 63 - 1 ∧
           scaleOf block.val = ⟨s.bv⟩ ∧
           block.val + 1 ≤ Usize.max ∧

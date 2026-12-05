@@ -1,0 +1,18 @@
+task               n  ref    metric      nq      q4   ratio
+arc_challenge    100    0  acc_norm  0.3200  0.5000  0.6400
+arc_easy         100    0  acc_norm  0.5200  0.7900  0.6582
+boolq            100    0       acc  0.5500  0.8800  0.6250
+hellaswag        100    0  acc_norm  0.5300  0.7400  0.7162
+piqa             100    0  acc_norm  0.6900  0.7700  0.8961
+winogrande       100    0       acc  0.4800  0.7600  0.6316
+
+tasks            6  (arc_challenge, arc_easy, boolq, hellaswag, piqa, winogrande)
+items            600
+mean acc nq      0.515000
+mean acc q4      0.740000
+ratio            0.695946   (bar 0.900000)
+paired diff      -0.225000 +- 0.093114  (95 % t interval, df 5, t 2.571)
+task sd          0.088713
+needed diff      -0.074000   (= -0.10 x mean acc q4)
+verdict          refute
+design           sample: 600 of 19965 split items (arc_challenge 100/1172, arc_easy 100/2376, boolq 100/3270, hellaswag 100/10042, piqa 100/1838, winogrande 100/1267)

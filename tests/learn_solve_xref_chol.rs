@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Cross-reference bit-identity gate for `learn::solve::chol` (lane `q-xchol`).
 //!
 //! Drives the module's public entry points (`chol_solve`, `equilibrate`) over deterministic inline

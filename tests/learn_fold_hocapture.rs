@@ -1,3 +1,4 @@
+#![cfg(feature = "engine")]
 //! Integration tests for the output-side output-gradient Gram capture
 //! (`src/learn/fold/hocapture.rs`).
 //!

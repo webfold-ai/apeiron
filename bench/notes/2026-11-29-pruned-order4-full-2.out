@@ -1,0 +1,66 @@
+vocab 151646, fit 4436.1 MB / 1109.0M tokens, val 37.0 MB / 9.3M tokens, heads 2, bits 16, tables 0.01 GB
+fit 46.8s, 23.71M tok/s, 2 threads
+pruned fit: first walk 35.8s
+pruned fit: 9567207 contexts at cut 12, 727003866 observations, mean 76.0
+pruned fit: filters 1.6s
+pruned fit: second walk done in 116.4s
+kn order 4: 1109029017 tokens, [32336, 28954812, 226547534, 231203669] entries, discounts [Some([0.601, 0.9, 0.9]), Some([0.719, 0.9, 0.9]), Some([0.732, 0.9, 0.9])], 155.5s
+kn min total: 1, deepest fit cut: 12
+kn level 1: 32336 contexts (236 once, 208 twice, 31892 more), 28954812 pairs; >=2: 32100 ctx / 28954576 pairs, >=3: 31892 ctx / 28954206 pairs, >=4: 31701 ctx / 28953744 pairs
+kn level 2: 28938316 contexts (13244505 once, 4403004 twice, 11290807 more), 226547534 pairs; >=2: 15693811 ctx / 213303029 pairs, >=3: 11290807 ctx / 205816267 pairs, >=4: 9042741 ctx / 200514477 pairs
+kn level 3: 9567207 contexts (0 once, 0 twice, 9567207 more), 231203669 pairs; >=2: 9567207 ctx / 231203669 pairs, >=3: 9567207 ctx / 231203669 pairs, >=4: 9567207 ctx / 231203669 pairs
+base: token 4-gram Kneser-Ney
+tune cache: 2224.9 MB over 578830 sampled tokens (12.7s)
+  iter 1: eta 0.0625, sample 1.4925 b/B, lambda -0.100 -0.046 0.045
+  iter 2: eta 0.1250, sample 1.4884 b/B, lambda -0.019 -0.033 0.123
+  iter 3: eta 0.0625, sample 1.4764 b/B, lambda -0.095 -0.059 0.147
+  iter 4: eta 0.0625, sample 1.4728 b/B, lambda -0.057 -0.042 0.165
+  iter 5: eta 0.0625, sample 1.4709 b/B, lambda -0.081 -0.049 0.182
+  iter 6: eta 0.1250, sample 1.4708 b/B, lambda -0.054 -0.034 0.207
+  iter 7: eta 0.0625, sample 1.4693 b/B, lambda -0.085 -0.044 0.216
+  iter 8: eta 0.0625, sample 1.4687 b/B, lambda -0.067 -0.036 0.222
+fit: 578830 sampled tokens, lambda -0.067 -0.036 0.222 (15.6s)
+score pass: 99.0s, 1.4661 b/B
+
+score: 4.6M tokens, 20.0 MB, coverage 0.668, candidates/token 248.6
+recall@8 0.005, 16 0.011, 32 0.028, 64 0.069
+
+b/B:
+  base          1.5214
+  bigram        2.9669
+  equal gate    3.1520
+  fitted gate   1.4661
+  best single   1.9749  (doc cache, 1/4 sample)
+
+rank over 771499 sampled tokens (3 gate directions):
+  opinion erank 1.87 (energy 1.22); e@1 0.79 e@2 0.95
+  signal  erank 1.79 (energy 1.13); e@1 0.82 e@2 0.93
+  opinion eigenvalues:
+ 0:4227237901.341 1:887807282.000 2:243297822.197
+per-head (val coverage, fitted weight):
+  t1          covered  29.77%  lambda -0.0666
+  t1t2        covered  20.48%  lambda -0.0355
+  doc cache   covered  59.24%  lambda +0.2223
+	Command being timed: "target/release/examples/token_bank run --fit /home/ubuntu/data/tok/train.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --heads 2 --bits 16 --sample 4 --threads 8 --kn 4 --kn-deep-min-total 12 --cache --cache-window 1024"
+	User time (seconds): 2041.86
+	System time (seconds): 32.57
+	Percent of CPU this job got: 614%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:37.83
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 16275336
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 7350287
+	Voluntary context switches: 229
+	Involuntary context switches: 14097
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 64
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

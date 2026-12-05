@@ -1,0 +1,7 @@
+agent-guard: waiting for another guarded job to finish...
+agent-guard: available=2206MiB cap=1182MiB jobs=2
+discounts: {2: 0.465, 3: 0.4773, 4: 0.5369, 5: 0.5914, 6: 0.6486, 7: 0.7078}
+
+KN play: frozen 2.5117  stream 2.1643
+seen   2.3774/2.1284
+unseen 15.6031/5.6549  n=1214

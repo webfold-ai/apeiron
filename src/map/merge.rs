@@ -355,7 +355,7 @@ mod tests {
     /// but not associative, so it is an [`OrderedMonoid`] and only an ordered reduction over it is
     /// sound.
     #[test]
-    #[expect(
+    #[allow(
         clippy::float_cmp,
         reason = "the test is about the exact floating-point results, not approximate equality"
     )]

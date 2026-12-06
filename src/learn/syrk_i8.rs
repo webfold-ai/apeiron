@@ -547,8 +547,7 @@ mod shard_tests {
 
         let (a, b) = (32usize, 32usize);
         let s1 = SyrkI8Shard::from_codes(&xq[..a * d], &yq[..a * k], a, d, k, 127).expect("s1");
-        let s2 =
-            SyrkI8Shard::from_codes(&xq[a * d..], &yq[a * k..], b, d, k, 127).expect("s2");
+        let s2 = SyrkI8Shard::from_codes(&xq[a * d..], &yq[a * k..], b, d, k, 127).expect("s2");
 
         let mut forward = s1.clone();
         forward.merge(&s2).expect("merge");

@@ -105,14 +105,17 @@ if [ -z "$PINNED_TRANSLATOR_SHA256" ]; then
 fi
 SELECTED_TRANSLATOR_SHA256=$(sha256sum "$AENEAS" | cut -d' ' -f1)
 CANON_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_CANON_SHA256=//p' "$PROOF_DIR/patches/PINS")
+HOST_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_HOST_SHA256=//p' "$PROOF_DIR/patches/PINS")
 # The identity table binds each accepted translator digest to the OCaml stdlib path it was built
 # at, so a build at another root is a different identity and needs its own reviewed entry. The
-# check accepts the two pins and every recorded entry; it never accepts an unrecorded digest.
+# check accepts the three digest sets (original, canonical, host) and every recorded entry of the
+# table; it never accepts an unrecorded digest.
 # shellcheck source=translator-identity.sh
 . "$PROOF_DIR/translator-identity.sh"
 IDENTITY_TABLE=$(sed -n 's/^AENEAS_TRANSLATOR_IDENTITIES="\(.*\)"$/\1/p' "$PROOF_DIR/patches/PINS")
 translator_ok=1
-if [ "$SELECTED_TRANSLATOR_SHA256" = "$PINNED_TRANSLATOR_SHA256" ] || [ "$SELECTED_TRANSLATOR_SHA256" = "$CANON_TRANSLATOR_SHA256" ]; then
+if [ "$SELECTED_TRANSLATOR_SHA256" = "$PINNED_TRANSLATOR_SHA256" ] || [ "$SELECTED_TRANSLATOR_SHA256" = "$CANON_TRANSLATOR_SHA256" ] \
+    || [ "$SELECTED_TRANSLATOR_SHA256" = "$HOST_TRANSLATOR_SHA256" ]; then
     translator_ok=0
 else
     contains_rc=0
@@ -126,8 +129,8 @@ else
     fi
 fi
 if [ "$translator_ok" -ne 0 ]; then
-    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256 or canonical $CANON_TRANSLATOR_SHA256 or a recorded identity (AENEAS_HOME=$AENEAS_HOME)" >&2
-    echo "tool-identity: a rebuild that does not reproduce a pinned translator has not reproduced the translator; set AENEAS_HOME to the pinned install, or repin deliberately in proof/patches/PINS" >&2
+    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256, canonical $CANON_TRANSLATOR_SHA256, host $HOST_TRANSLATOR_SHA256 or a recorded identity (AENEAS_HOME=$AENEAS_HOME)" >&2
+    echo "tool-identity: a rebuild that does not reproduce a recorded translator has not reproduced the translator; set AENEAS_HOME to the pinned install, or repin deliberately in proof/patches/PINS" >&2
     exit 1
 fi
 echo "tool-identity: OK translator $SELECTED_TRANSLATOR_SHA256 == pinned"

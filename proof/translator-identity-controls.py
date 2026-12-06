@@ -4,7 +4,8 @@
 The table in `proof/patches/PINS` binds each accepted translator digest to the OCaml
 standard-library path the translator was built at: the path is embedded in the binary (the
 runtime's `CAML_LIBRARY_DIR` and the stdlib's `Config.standard_library`), so it is a build
-input of the identity. These controls exercise the shipped lookup
+input of the identity. Several accepted builds may share one path; a decision accepts a
+digest only as an entry for its own stdlib path. These controls exercise the shipped lookup
 (`proof/translator-identity.sh`, sourced by `proof/bootstrap.sh` and `proof/regen.sh`) against
 the shipped table and against deliberately malformed tables, and they check that every
 unlisted path, every mismatch and every malformed tuple refuses.
@@ -27,6 +28,8 @@ REPO = Path(__file__).resolve().parent.parent
 HELPER = REPO / "proof" / "translator-identity.sh"
 
 CANONICAL_DIGEST = "93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce"
+RUNNER_DIGEST = "b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635"
+BOX_DIGEST = "9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53"
 CANONICAL_PATH = "/tmp/apeiron-opam/default/lib/ocaml"
 HEX64 = re.compile(r"\A[0-9a-f]{64}\Z")
 
@@ -85,8 +88,18 @@ def main() -> int:
         rc == 0 and out == CANONICAL_DIGEST,
         f"rc={rc} out={out!r} err={err!r}",
     )
+    rc, out, _ = run_shell(f'translator_identity_digests "{table}" "{CANONICAL_PATH}"')
+    c.check(
+        "every digest recorded for the canonical path is listed, canonical first",
+        rc == 0 and out.splitlines() == [CANONICAL_DIGEST, RUNNER_DIGEST, BOX_DIGEST],
+        f"rc={rc} out={out!r}",
+    )
     rc, out, _ = run_shell(f'translator_identity_contains "{table}" "{CANONICAL_DIGEST}"')
     c.check("the canonical digest is contained", rc == 0, f"rc={rc}")
+    rc, out, _ = run_shell(f'translator_identity_contains "{table}" "{RUNNER_DIGEST}"')
+    c.check("the runner image's digest is contained", rc == 0, f"rc={rc}")
+    rc, out, _ = run_shell(f'translator_identity_contains "{table}" "{BOX_DIGEST}"')
+    c.check("the build box's digest is contained", rc == 0, f"rc={rc}")
     rc, out, _ = run_shell(f'translator_identity_contains "{table}" ' + '"' + "0" * 64 + '"')
     c.check("an unrecorded digest is not contained", rc == 1, f"rc={rc} out={out!r}")
 
@@ -142,21 +155,35 @@ def main() -> int:
         f"rc={rc} err={err!r}",
     )
 
-    print("a known path with the wrong digest refuses")
-    # The decision itself is in the shipped helper: a resolved digest that differs from the
-    # measured one refuses, and the diagnostic names both.
+    print("a recorded path decides over all its entries")
+    # A second recorded identity at the same path passes: the decision accepts the digest of
+    # every entry recorded for the path in use, not only the first one.
+    for digest, name in [
+        (CANONICAL_DIGEST, "the canonical"),
+        (RUNNER_DIGEST, "the runner image's"),
+        (BOX_DIGEST, "the build box's"),
+    ]:
+        rc, out, err = run_shell(
+            f'translator_identity_check "{table}" "{CANONICAL_PATH}" "{digest}"'
+        )
+        c.check(f"{name} digest is accepted at the recorded path", rc == 0, f"rc={rc} err={err!r}")
+
+    print("a known path with an unrecorded digest refuses and lists the recorded ones")
+    # The decision itself is in the shipped helper: a digest that is no entry for the path in
+    # use refuses, and the diagnostic lists every digest recorded for that path.
     rc, out, err = run_shell(
         f'translator_identity_check "{table}" "{CANONICAL_PATH}" ' + '"' + "0" * 64 + '"'
     )
     c.check(
         "a known path with a different digest refuses",
-        rc == 1 and CANONICAL_DIGEST in err and "0" * 64 in err,
+        rc == 1 and "0" * 64 in err,
         f"rc={rc} err={err!r}",
     )
-    rc, out, err = run_shell(
-        f'translator_identity_check "{table}" "{CANONICAL_PATH}" "{CANONICAL_DIGEST}"'
+    c.check(
+        "the refusal lists every digest recorded for the path",
+        all(d in err for d in (CANONICAL_DIGEST, RUNNER_DIGEST, BOX_DIGEST)),
+        f"err={err!r}",
     )
-    c.check("a known path with its own digest accepts", rc == 0, f"rc={rc} err={err!r}")
 
     print("an unknown path refuses and prints a candidate")
     rc, out, err = run_shell(
@@ -174,13 +201,29 @@ def main() -> int:
         f"err={err!r}",
     )
 
+    print("a recorded digest at another path refuses")
+    # The path is part of the identity: a digest is accepted only at the stdlib path its own
+    # entry records, even though another path is recorded too.
+    rc, out, err = run_shell(
+        f'translator_identity_check "{table}" "/tmp/other/default/lib/ocaml" "{CANONICAL_DIGEST}"'
+    )
+    c.check(
+        "the canonical digest refuses at an unrecorded path",
+        rc == 1 and CANONICAL_DIGEST in err and "/tmp/other/default/lib/ocaml" in err,
+        f"rc={rc} err={err!r}",
+    )
+    rc, out, err = run_shell(
+        f'translator_identity_check "{table}" "/tmp/other/default/lib/ocaml" "{RUNNER_DIGEST}"'
+    )
+    c.check("the runner digest refuses at an unrecorded path too", rc == 1, f"rc={rc} err={err!r}")
+
     print("a malformed table refuses the decision")
     rc, out, err = run_shell(
         f'translator_identity_check "{mixed}" "{CANONICAL_PATH}" "{CANONICAL_DIGEST}"'
     )
     c.check("a malformed table refuses the decision", rc == 2, f"rc={rc} err={err!r}")
 
-    print("the table records one path per digest")
+    print("the table's entries")
     rc, out, _ = run_shell(f'translator_identity_paths "{table}"')
     paths = out.splitlines() if rc == 0 else []
     c.check("every recorded path is absolute", all(p.startswith("/") for p in paths), f"{paths}")
@@ -191,13 +234,18 @@ def main() -> int:
     )
     entries = table.split()
     c.check(
-        "every entry names a distinct path",
-        len({e.split(":", 1)[1] for e in entries}) == len(entries),
+        "every entry carries a 64 hex digest",
+        all(HEX64.match(e.split(":", 1)[0]) for e in entries),
         f"{entries}",
     )
     c.check(
-        "every entry carries a 64 hex digest",
-        all(HEX64.match(e.split(":", 1)[0]) for e in entries),
+        "no (digest, path) pair is recorded twice",
+        len(set(entries)) == len(entries),
+        f"{entries}",
+    )
+    c.check(
+        "the canonical entry is the first for its path",
+        entries[0] == f"{CANONICAL_DIGEST}:{CANONICAL_PATH}",
         f"{entries}",
     )
 

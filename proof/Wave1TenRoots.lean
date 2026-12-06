@@ -45,27 +45,6 @@ axiom I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from
 @[rust_fun "core::num::{i64}::abs"]
 axiom core.num.I64.abs : Std.I64 → Result Std.I64
 
-/-- [core::option::{impl core::ops::try_trait::Try for core::option::Option<T>}::branch]:
-    Source: '/rustc/library/core/src/option.rs', lines 2868:4-2868:64
-    Name pattern: [core::option::{core::ops::try_trait::Try<core::option::Option<@T>>}::branch]
-    Visibility: public -/
-@[rust_fun
-  "core::option::{core::ops::try_trait::Try<core::option::Option<@T>>}::branch"]
-axiom core.option.Option.Insts.CoreOpsTry_traitTry.branch
-  {T : Type} :
-  Option T → Result (core.ops.control_flow.ControlFlow (Option
-    core.convert.Infallible) T)
-
-/-- [core::option::{impl core::ops::try_trait::FromResidual<core::option::Option<core::convert::Infallible>> for core::option::Option<T>}::from_residual]:
-    Source: '/rustc/library/core/src/option.rs', lines 2882:4-2882:67
-    Name pattern: [core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<core::convert::Infallible>>}::from_residual]
-    Visibility: public -/
-@[rust_fun
-  "core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<core::convert::Infallible>>}::from_residual"]
-axiom
-  core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
-  (T : Type) : Option core.convert.Infallible → Result (Option T)
-
 /-- [core::result::{core::result::Result<T, E>}::ok]:
     Source: '/rustc/library/core/src/result.rs', lines 709:4-712:28
     Name pattern: [core::result::{core::result::Result<@T, @E>}::ok]
@@ -3082,32 +3061,62 @@ def planner.rank_of
   | some er => ok (core.result.Result.Err er)
 
 /-- [apeiron_word::planner::admitted]:
-    Source: '../../src/engine/ops/planner.rs', lines 220:0-226:1 -/
+    Source: '../../src/engine/ops/planner.rs', lines 222:0-227:1 -/
 def planner.admitted
   (cap : Std.U64) (used : Std.U64) (need : Std.U64) :
   Result (Option Std.U64)
   := do
   let o ← lift (U64.checked_add used need)
-  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    if val <= cap
-    then ok (some val)
-    else ok none
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
-      Std.U64 residual
+  match o with
+  | none => ok none
+  | some sum => if sum <= cap
+                then ok o
+                else ok none
+
+/-- [apeiron_word::planner::first_fit]: loop body 0:
+    Source: '../../src/engine/ops/planner.rs', lines 246:4-254:5 -/
+@[rust_loop_body]
+def planner.first_fit_loop.body
+  (caps : Slice Std.U64) (used : Slice Std.U64) (need : Std.U64)
+  (tiers : Std.Usize) (tier : Std.Usize) :
+  Result (ControlFlow Std.Usize (Std.Usize × Std.U64 × Std.Usize))
+  := do
+  if tier < tiers
+  then
+    let i ← Slice.index_usize caps tier
+    let i1 ← Slice.index_usize used tier
+    let candidate ← planner.admitted i i1 need
+    match candidate with
+    | none => let tier1 ← tier + 1#usize
+              ok (cont tier1)
+    | some sum => ok (done (tier, sum, tier))
+  else ok (done (0#usize, 0#u64, tier))
+
+/-- [apeiron_word::planner::first_fit]: loop 0:
+    Source: '../../src/engine/ops/planner.rs', lines 246:4-254:5 -/
+@[rust_loop]
+def planner.first_fit_loop
+  (caps : Slice Std.U64) (used : Slice Std.U64) (need : Std.U64)
+  (tiers : Std.Usize) (tier : Std.Usize) :
+  Result (Std.Usize × Std.U64 × Std.Usize)
+  := do
+  loop
+    (fun tier1 => planner.first_fit_loop.body caps used need tiers tier1)
+    tier
 
 /-- [apeiron_word::planner::first_fit]:
-    Source: '../../src/engine/ops/planner.rs', lines 235:0-250:1 -/
+    Source: '../../src/engine/ops/planner.rs', lines 241:0-256:1 -/
 def planner.first_fit
   (caps : Slice Std.U64) (used : Slice Std.U64) (need : Std.U64) :
   Result (Std.Usize × Std.U64 × Bool)
   := do
-  sorry
+  let tiers := Slice.len caps
+  let (home, after, tier) ←
+    planner.first_fit_loop caps used need tiers 0#usize
+  ok (home, after, tier < tiers)
 
 /-- [apeiron_word::planner::plan_tiers]: loop body 0:
-    Source: '../../src/engine/ops/planner.rs', lines 299:4-308:5
+    Source: '../../src/engine/ops/planner.rs', lines 305:4-314:5
     Visibility: public -/
 @[rust_loop_body]
 def planner.plan_tiers_loop0.body
@@ -3139,7 +3148,7 @@ def planner.plan_tiers_loop0.body
   else ok (done (rank, err))
 
 /-- [apeiron_word::planner::plan_tiers]: loop 0:
-    Source: '../../src/engine/ops/planner.rs', lines 299:4-308:5
+    Source: '../../src/engine/ops/planner.rs', lines 305:4-314:5
     Visibility: public -/
 @[rust_loop]
 def planner.plan_tiers_loop0
@@ -3154,7 +3163,7 @@ def planner.plan_tiers_loop0
     (rank, expert, ok1, err)
 
 /-- [apeiron_word::planner::plan_tiers]: loop body 1:
-    Source: '../../src/engine/ops/planner.rs', lines 317:4-320:5
+    Source: '../../src/engine/ops/planner.rs', lines 323:4-326:5
     Visibility: public -/
 @[rust_loop_body]
 def planner.plan_tiers_loop1.body
@@ -3177,7 +3186,7 @@ def planner.plan_tiers_loop1.body
   else ok (done at_rank)
 
 /-- [apeiron_word::planner::plan_tiers]: loop 1:
-    Source: '../../src/engine/ops/planner.rs', lines 317:4-320:5
+    Source: '../../src/engine/ops/planner.rs', lines 323:4-326:5
     Visibility: public -/
 @[rust_loop]
 def planner.plan_tiers_loop1
@@ -3191,7 +3200,7 @@ def planner.plan_tiers_loop1
     (at_rank, expert)
 
 /-- [apeiron_word::planner::plan_tiers]: loop body 2:
-    Source: '../../src/engine/ops/planner.rs', lines 328:4-339:5
+    Source: '../../src/engine/ops/planner.rs', lines 334:4-345:5
     Visibility: public -/
 @[rust_loop_body]
 def planner.plan_tiers_loop2.body
@@ -3234,7 +3243,7 @@ def planner.plan_tiers_loop2.body
   else ok (done (plan, err))
 
 /-- [apeiron_word::planner::plan_tiers]: loop 2:
-    Source: '../../src/engine/ops/planner.rs', lines 328:4-339:5
+    Source: '../../src/engine/ops/planner.rs', lines 334:4-345:5
     Visibility: public -/
 @[rust_loop]
 def planner.plan_tiers_loop2
@@ -3250,7 +3259,7 @@ def planner.plan_tiers_loop2
     (plan, used, position, ok1, err)
 
 /-- [apeiron_word::planner::plan_tiers]:
-    Source: '../../src/engine/ops/planner.rs', lines 282:0-344:1
+    Source: '../../src/engine/ops/planner.rs', lines 288:0-350:1
     Visibility: public -/
 def planner.plan_tiers
   (traffic : Slice Std.U64) (bytes : Slice Std.U64) (caps : Slice Std.U64) :
@@ -3286,7 +3295,7 @@ def planner.plan_tiers
       | some er => ok (core.result.Result.Err er)
 
 /-- [apeiron_word::planner::tally_routes]: loop body 0:
-    Source: '../../src/engine/ops/planner.rs', lines 367:4-382:5
+    Source: '../../src/engine/ops/planner.rs', lines 373:4-388:5
     Visibility: public -/
 @[rust_loop_body]
 def planner.tally_routes_loop.body
@@ -3328,7 +3337,7 @@ def planner.tally_routes_loop.body
   else ok (done (counts, err))
 
 /-- [apeiron_word::planner::tally_routes]: loop 0:
-    Source: '../../src/engine/ops/planner.rs', lines 367:4-382:5
+    Source: '../../src/engine/ops/planner.rs', lines 373:4-388:5
     Visibility: public -/
 @[rust_loop]
 def planner.tally_routes_loop
@@ -3343,7 +3352,7 @@ def planner.tally_routes_loop
     (counts, «at», ok1, err)
 
 /-- [apeiron_word::planner::tally_routes]:
-    Source: '../../src/engine/ops/planner.rs', lines 361:0-387:1
+    Source: '../../src/engine/ops/planner.rs', lines 367:0-393:1
     Visibility: public -/
 def planner.tally_routes
   (sel : Slice Std.U32) (n_experts : Std.Usize) :

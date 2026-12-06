@@ -216,13 +216,14 @@ fn rank_of(traffic: &[u64], bytes: &[u64], e: usize) -> Result<usize, PlannerErr
 
 /// The `used` of a tier of capacity `cap` after `need` is added, or `None` when the sum exceeds
 /// `cap` or leaves `u64`: a sum that leaves `u64` exceeds every capacity. The fit test of law P
-/// and its addition in one checked step. O(1) time and space.
+/// and its addition in one checked step. O(1) time and space. The addition is matched on
+/// explicitly rather than through `?`, so the extraction of this helper and of everyone calling
+/// it depends on no `Option`-`?` trait axiom.
 fn admitted(cap: u64, used: u64, need: u64) -> Option<u64> {
-    let sum = used.checked_add(need)?;
-    if sum <= cap {
-        return Some(sum);
+    match used.checked_add(need) {
+        Some(sum) if sum <= cap => Some(sum),
+        _ => None,
     }
-    None
 }
 
 /// The hottest tier `need` fits in under `used`, the `used` it leaves there, and whether one
@@ -232,21 +233,26 @@ fn admitted(cap: u64, used: u64, need: u64) -> Option<u64> {
 ///
 /// `O(T)` time in checked `u64` additions and integer comparisons and `O(1)` space, where
 /// `T = caps.len()`: one pass over the tiers that stops at the first fit.
+///
+/// The loop condition reads the tier index alone: the [`admitted`] result is bound first, a fit
+/// `break`s, and the fit flag is derived from the index after the loop. With the flag itself in
+/// the condition, assigned inside the match, Aeneas cannot compute a fixed point for the loop
+/// body's type.
 fn first_fit(caps: &[u64], used: &[u64], need: u64) -> (usize, u64, bool) {
     let tiers = caps.len();
     let mut home = 0usize;
     let mut after: u64 = 0;
-    let mut fits = false;
     let mut tier = 0usize;
-    while tier < tiers && !fits {
-        if let Some(sum) = admitted(caps[tier], used[tier], need) {
+    while tier < tiers {
+        let candidate = admitted(caps[tier], used[tier], need);
+        if let Some(sum) = candidate {
             home = tier;
             after = sum;
-            fits = true;
+            break;
         }
         tier += 1;
     }
-    (home, after, fits)
+    (home, after, tier < tiers)
 }
 
 /// Places the experts over the tiers hottest first by routed traffic per byte (law P).

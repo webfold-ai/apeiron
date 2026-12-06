@@ -184,6 +184,7 @@ $REPO_DIR/src/engine/ops/sampler.rs
 $REPO_DIR/src/engine/ops/hadamard.rs
 $REPO_DIR/src/engine/ops/ffn.rs
 $REPO_DIR/src/engine/ops/moe.rs
+$REPO_DIR/src/engine/ops/planner.rs
 $REPO_DIR/src/engine/ops/fused.rs
 $REPO_DIR/src/engine/ops/par.rs
 $REPO_DIR/src/engine/kern/pow2.rs
@@ -220,6 +221,7 @@ $REPO_DIR/src/learn/grad/head.rs
 $REPO_DIR/src/learn/grad/model.rs
 $REPO_DIR/src/learn/gguf.rs
 $REPO_DIR/src/learn/code/e8.rs
+$REPO_DIR/src/learn/code/lloyd.rs
 $REPO_DIR/src/learn/solve/q32.rs
 $REPO_DIR/src/learn/solve/syrk.rs
 $REPO_DIR/src/learn/solve/gemm.rs
@@ -642,6 +644,11 @@ run_extract() {
         --start-from crate::word_stage_mul \
         --start-from crate::word_route_topk \
         --start-from crate::word_gate_weights \
+        --start-from crate::word_choose_format \
+        --start-from crate::word_plan_tiers \
+        --start-from crate::word_tally_routes \
+        --start-from crate::word_delta_head_step_ref \
+        --start-from crate::word_delta_head_chunk \
         --start-from crate::word_check_fragment \
         --start-from crate::word_policy_decide \
         --start-from crate::word_keccakf \
@@ -694,6 +701,11 @@ run_extract() {
         --start-from crate::learn_port::word_e8_codeword \
         --start-from crate::learn_port::word_e8_nearest \
         --start-from crate::learn_port::word_e8_nearest_scaled \
+        --start-from crate::learn_port::word_nearest_index \
+        --start-from crate::learn_port::word_lloyd_step \
+        --start-from crate::learn_port::word_lloyd_fit \
+        --start-from crate::learn_port::word_ternary_fit \
+        --start-from crate::learn_port::word_sse \
         --start-from crate::solve_port::word_solve_gemm_nn \
         --start-from crate::solve_port::word_solve_gemm_nt \
         --start-from crate::solve_port::word_solve_wsyrk \

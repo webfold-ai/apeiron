@@ -176,8 +176,17 @@
 //! The per-head QK-norm (`attn_q_norm`/`attn_k_norm`, present in qwen3 files) runs when the layer
 //! carries it, through `Engine::apply_qk_norms` after the Q/K projections and before `RoPE`.
 //!
-//! **Open.** The dense FFN only: MoE/routed experts, `YaRN` `RoPE` scaling, the stochastic draw and
-//! temperature scaling are not on this path.
+//! **`MoE`.** [`route_topk`], [`gate_weights`] and [`moe_ffn_fixed`] in `src/engine/ops/moe.rs`
+//! are the router, the gate weights and the routed FFN, exported as public kernels;
+//! [`Engine::step`] calls none of them and runs the dense `chart::ffn::ffn_q8act_prepared`.
+//! [`route_topk`] is refined by `route_topk_spec` (`proof/corpus/Numeric/MoeRouter.lean`); no
+//! theorem links [`gate_weights`] or [`moe_ffn_fixed`] to a canonical definition. The planner
+//! adds [`choose_format`], [`plan_tiers`] and [`tally_routes`]: the quantization format of least
+//! bytes under an error bound, the placement of the experts over the storage tiers hottest first
+//! by routed traffic, and that traffic's count. No step calls the planner.
+//!
+//! **Open.** `YaRN` `RoPE` scaling, the stochastic draw and temperature scaling are not on this
+//! path.
 //!
 //! [`prefix`] provides KV prefix caching on Apeiron's growable table primitive. [`trace`] is the
 //! opt-in per-phase wall-clock attribution the benchmark harness reads.
@@ -225,6 +234,7 @@ pub use self::ops::lm_head::LmHeadError;
 pub use self::ops::matvec::{matvec_fixed, row_dot_fixed, MatvecError};
 pub use self::ops::moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
 pub use self::ops::norm::{rms_norm_fixed, NormError};
+pub use self::ops::planner::{choose_format, plan_tiers, tally_routes, PlannerError};
 pub use self::ops::rope::{rope_rotate_fixed, RopeError, RopeTable};
 pub use self::ops::sampler::{argmax_fixed, top_p_fixed, SamplerError};
 pub use self::step::cold_store::{ColdStore, ColdStoreError};

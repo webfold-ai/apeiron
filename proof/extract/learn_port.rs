@@ -168,3 +168,40 @@ pub fn word_e8_nearest(x: &[i64; 8]) -> Result<usize, e8::E8Error> {
 pub fn word_e8_nearest_scaled(x: &[i64; 8], scale: i64) -> Result<usize, e8::E8Error> {
     e8::nearest_scaled(x, scale)
 }
+
+// The Lloyd codebook and its ternary and 2/4/6/8-bit fits (`src/learn/code/lloyd.rs`). Its one
+// dependency, `crate::numeric::fixed_ln::div_rne`, resolves through the unit's `numeric` mirror.
+#[path = "../../src/learn/code/lloyd.rs"]
+pub mod lloyd;
+
+/// Real `learn::code::lloyd::nearest_index`.
+pub fn word_nearest_index(x: i64, cb: &[i64]) -> Result<usize, lloyd::LloydError> {
+    lloyd::nearest_index(x, cb)
+}
+
+/// Real `learn::code::lloyd::lloyd_step`.
+pub fn word_lloyd_step(
+    x: &[i64],
+    cb: &mut [i64],
+) -> Result<Vec<lloyd::Cluster>, lloyd::LloydError> {
+    lloyd::lloyd_step(x, cb)
+}
+
+/// Real `learn::code::lloyd::sse`.
+pub fn word_sse(x: &[i64], cb: &[i64], codes: &[u8]) -> Result<i128, lloyd::LloydError> {
+    lloyd::sse(x, cb, codes)
+}
+
+/// Real `learn::code::lloyd::lloyd_fit`.
+pub fn word_lloyd_fit(
+    x: &[i64],
+    bits: u32,
+    iters: u32,
+) -> Result<lloyd::LloydFit, lloyd::LloydError> {
+    lloyd::lloyd_fit(x, bits, iters)
+}
+
+/// Real `learn::code::lloyd::ternary_fit`.
+pub fn word_ternary_fit(x: &[i64]) -> Result<(i64, Vec<i8>), lloyd::LloydError> {
+    lloyd::ternary_fit(x)
+}

@@ -4,7 +4,7 @@
 //! Positive tests on small Gaussian matrices (rank formula against the bit budget, the export's
 //! dense form, the wide-matrix transpose path, loss falling with the iteration count), and one
 //! ignored stage that fits the teacher's linears of `Qwen3.5-0.8B` under the cached calibration
-//! SyrkAcc and writes `l{l}.{kind}-nq{tag}.i64` for `learn_gate_code`'s `gate_code_kl`.
+//! `SyrkAcc` and writes `l{l}.{kind}-nq{tag}.i64` for `learn_gate_code`'s `gate_code_kl`.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -20,7 +20,6 @@ use std::fmt::Write as _;
 use std::time::Instant;
 
 use apeiron::engine::loader::Engine;
-use apeiron::format::bpe::Bpe;
 use apeiron::learn::grad::load::layer_from_engine;
 use apeiron::learn::grad::model::{Config, Weights};
 use apeiron::learn::nanoquant::{
@@ -30,9 +29,9 @@ use apeiron::learn::nanoquant::{
 use apeiron::learn::solve::q32::{from_grid, to_grid, GRID_BOUND};
 
 /// The teacher image: `Qwen3.5-0.8B` binary16. Overridable by `APEIRON_NQ_MODEL`, so a second
-/// model (`Qwen3-0.6B-Base`, 28 layers) fits against its own SyrkAcc without editing this default.
+/// model (`Qwen3-0.6B-Base`, 28 layers) fits against its own `SyrkAcc` without editing this default.
 const MODEL_DEFAULT: &str = "~/kld08/qwen08b-f16.gguf";
-/// Where the calibration SyrkAcc, the factors and the fitted words are cached. Overridable by
+/// Where the calibration `SyrkAcc`, the factors and the fitted words are cached. Overridable by
 /// `APEIRON_NQ_CACHE`; the producer is `learn_gate_code`'s `syrks_cached`, whose directory is its
 /// own `CACHE` const, so a cache for a second model is those `g{l}.{tag}.*` files copied under
 /// the tag it wrote.
@@ -342,56 +341,6 @@ fn env_usize(k: &str, d: usize) -> usize {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(d)
-}
-
-/// Calibration-base builder: `APEIRON_NQ_TEXT` (natural text) tokenized by `APEIRON_NQ_TOKENIZER`
-/// (`Qwen3-0.6B-Base`'s `tokenizer.json`, vocabulary 151936) and written to `APEIRON_NQ_BASE` as
-/// llama.cpp's `_logits_` base file — signature, `n_ctx`, `n_vocab`, `n_chunk`, tokens, then the per
-/// chunk row blocks of `src/learn/fold/stats/kldbase.rs`. `APEIRON_NQ_CHUNKS` (15) is the chunk
-/// count and `n_ctx` is 512. The row blocks are a sparse zero tail: `learn_gate_code`'s Gram stage
-/// reads the tokens and no row. Cost: `O(tokens)` encode over the first `n_ctx·n_chunk` ids, one
-/// `O(n_ctx·n_chunk)` write and one `set_len`.
-#[test]
-#[ignore = "writes a calibration base file; run explicitly"]
-fn nq_calib_base() {
-    let get = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("{k}"));
-    let (n_ctx, n_chunk) = (512usize, env_usize("APEIRON_NQ_CHUNKS", 15));
-    let bpe = Bpe::from_tokenizer_json(&get("APEIRON_NQ_TOKENIZER")).expect("tokenizer");
-    let text = std::fs::read_to_string(get("APEIRON_NQ_TEXT")).expect("text");
-    let head: String = text.chars().take(24 * n_ctx * n_chunk).collect();
-    let mut ids = bpe.encode(&head).expect("encode");
-    assert!(
-        ids.len() >= n_ctx * n_chunk,
-        "{} tokens for {} chunks",
-        ids.len(),
-        n_chunk
-    );
-    ids.truncate(n_ctx * n_chunk);
-    let n_vocab = bpe.vocab_size();
-    let mut out = Vec::with_capacity(20 + 4 * ids.len());
-    out.extend_from_slice(b"_logits_");
-    for v in [n_ctx, n_vocab, n_chunk] {
-        out.extend_from_slice(&(v as u32).to_le_bytes());
-    }
-    for id in &ids {
-        out.extend_from_slice(&id.to_le_bytes());
-    }
-    let path = get("APEIRON_NQ_BASE");
-    std::fs::write(&path, &out).expect("write base");
-    let rows = n_ctx - 1 - n_ctx / 2;
-    let nv = 2 * n_vocab.div_ceil(2) + 4;
-    let total = out.len() + rows * nv * 2 * n_chunk;
-    std::fs::OpenOptions::new()
-        .write(true)
-        .open(&path)
-        .expect("open base")
-        .set_len(total as u64)
-        .expect("sparse rows");
-    println!(
-        "BASE {path} n_ctx {n_ctx} n_vocab {n_vocab} n_chunk {n_chunk} tokens {} bytes {total} max_id {}",
-        ids.len(),
-        ids.iter().max().expect("a token")
-    );
 }
 
 fn env_f64(k: &str, d: f64) -> f64 {

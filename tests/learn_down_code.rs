@@ -74,7 +74,7 @@ fn base_path() -> String {
     std::env::var("APEIRON_DOWN_BASE").unwrap_or_else(|_| String::from(BASE))
 }
 
-/// Where the fitted rows and the calibration SyrkAcc are cached as Q32.32 words.
+/// Where the fitted rows and the calibration `SyrkAcc` are cached as Q32.32 words.
 const CACHE: &str = "~/kld08/gatecode-tok";
 
 /// Tap slot of the `SwiGLU` product `m`, the `ffn_down` input (`STAGE_M`), `n_ff` wide.
@@ -589,7 +589,7 @@ fn keep_indices(score: &[f64], k: usize, l: usize, select: &str) -> Vec<usize> {
     out
 }
 
-/// The calibration `ffn_down` input SyrkAcc (`SyrkAcc::down`, tap stage [`TAP_M`]) over chunks `0..CALIB`
+/// The calibration `ffn_down` input `SyrkAcc` (`SyrkAcc::down`, tap stage [`TAP_M`]) over chunks `0..CALIB`
 /// of `chunks`, mean-normalised, returned per layer index over `0..cfg.n_layer` — empty for a layer
 /// not in `layers`.
 ///
@@ -599,7 +599,7 @@ fn keep_indices(score: &[f64], k: usize, l: usize, select: &str) -> Vec<usize> {
 ///
 /// `SyrkAcc::accumulate_tap` carries the accumulation, `O(CALIB·tokens·(n_embd² + q_out² + n_ff²))`;
 /// this block adds `O(CALIB·|layers|·tokens·n_ff)` for the control. Space `O(n_layer·n_ff²)` for the
-/// finished SyrkAcc plus `O(|layers|·n_ff)`.
+/// finished `SyrkAcc` plus `O(|layers|·n_ff)`.
 fn calib_down(
     engine: &Engine,
     cfg: &Config,
@@ -681,9 +681,9 @@ fn salience(h: &[f64], d: &[i64], o: usize, n: usize) -> Vec<f64> {
 /// `{CACHE}/l{l}.down-keep{K}-{select}.i64`, the fit with the selected columns taken from the
 /// teacher, for [`down_arm_kl`].
 ///
-/// Cost: the calibration SyrkAcc is `O(CALIB·tokens·(n_ff² + n_embd²))`; per layer two `energy_of` at
+/// Cost: the calibration `SyrkAcc` is `O(CALIB·tokens·(n_ff² + n_embd²))`; per layer two `energy_of` at
 /// `O(n_embd·n_ff²)` each, one symmetric `n_ff × n_ff` Gram of `E`, the dominant term. Space
-/// `O(n_layer·n_ff²)` for the SyrkAcc plus `O(n_embd·n_ff)` for one layer's words.
+/// `O(n_layer·n_ff²)` for the `SyrkAcc` plus `O(n_embd·n_ff)` for one layer's words.
 #[test]
 #[ignore = "builds the 8-chunk calibration n_ff x n_ff SyrkAcc and two Gram energies per layer"]
 fn down_keep_fit() {

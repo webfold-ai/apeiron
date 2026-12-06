@@ -743,7 +743,7 @@ impl<'a> CodeTerms<'a> {
             // SAFETY: `vector` names AVX2 on every column; the length, block and word bounds were
             // checked above, and `CodeTerms::new` admitted only a lane sum inside `i32` and a
             // total inside `i64`, per column.
-            if unsafe { code_select_rowN_avx2(cols, words, len, out) }.is_some() {
+            if unsafe { code_select_row_cols_avx2(cols, words, len, out) }.is_some() {
                 return true;
             }
         }
@@ -1345,7 +1345,7 @@ unsafe fn lane_sum(lane: std::arch::x86_64::__m256i) -> i64 {
     clippy::cast_ptr_alignment,
     reason = "loadu admits the unaligned block pointer"
 )]
-unsafe fn code_select_rowN_avx2<const N: usize>(
+unsafe fn code_select_row_cols_avx2<const N: usize>(
     cols: &[ColRef<'_>; N],
     words: &[u32],
     len: usize,
@@ -2302,10 +2302,8 @@ impl NqLinear {
         let mut z: Vec<i64> = vec![0; k * self.rank];
         pool.chunks_mut(&mut z, self.rank, &|_, at, zs| {
             let c = at / self.rank;
-            let mut r = 0usize;
-            for slot in zs.iter_mut() {
+            for (r, slot) in zs.iter_mut().enumerate() {
                 *slot = zr[r * k + c];
-                r += 1;
             }
         });
         // The `U` stage's per-column bound: `rank·max|z|` decides the narrow source.

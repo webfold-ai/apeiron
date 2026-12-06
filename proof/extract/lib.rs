@@ -40,17 +40,12 @@ pub mod numeric {
 }
 
 /// Mirror of `crate::format` for the extraction unit: the real `src/engine/error.rs` imports
-/// `crate::format::gguf::GgufError` and `crate::format::quant::QuantError`, and
-/// `src/engine/num/dequant.rs` and `src/engine/ops/matvec.rs` import `crate::format::quant`, so these
-/// aliases name the crate-root modules declared below.
+/// `crate::format::gguf::GgufError` and `crate::format::quant::QuantError`,
+/// `src/engine/num/dequant.rs` and `src/engine/ops/matvec.rs` import `crate::format::quant`, and
+/// the `src/engine/loader.rs`, `src/engine/loader/nq.rs` and `src/engine/kern/nq.rs` mirrors import
+/// `crate::format::nq`, so these aliases name the crate-root modules declared below.
 pub mod format {
-    pub use super::{gguf, packing, quant};
-
-    /// The real `src/format/bpe.rs`, declared in `format_port.rs`; this alias names it at its
-    /// `crate::format::bpe` path so a mirrored reader resolves there.
-    pub mod bpe {
-        pub use crate::format_port::bpe;
-    }
+    pub use super::{gguf, nq, packing, quant};
 }
 
 /// Mirror of the real `src/map/` parent over the crate-root modules, so the absolute
@@ -126,10 +121,12 @@ pub mod engine {
         pub use crate::{ffn, fused, hadamard, lm_head, matvec, moe, norm, par, rope, sampler};
     }
 
-    /// The engine refusal type at its real `crate::engine::EngineError` path.
-    pub use super::error::EngineError;
+    /// The engine refusal type and loader tensor key at their real `crate::engine` paths.
+    pub use super::error::{EngineError, TensorKey};
     /// The attention refusal and cache at their real `crate::engine` paths.
     pub use super::attn::{AttnError, KvState};
+    /// The sign-rank product refusal at its real `crate::engine::NqError` path.
+    pub use super::kern::nq::NqError;
     /// The LM-head refusal at its real `crate::engine::LmHeadError` path.
     pub use super::lm_head::LmHeadError;
     /// The projection refusal at its real `crate::engine::MatvecError` path.
@@ -171,6 +168,8 @@ pub use matvec::MatvecError;
 pub mod packing;
 #[path = "../../src/format/quant.rs"]
 pub mod quant;
+#[path = "../../src/format/nq.rs"]
+pub mod nq;
 #[path = "../../src/scalar.rs"]
 pub mod scalar;
 #[path = "../../src/map/table.rs"]
@@ -945,17 +944,18 @@ pub fn word_lm_head_fixed(
     engine::lm_head::lm_head_fixed(ggml_type, raw, vocab, n_embd, x)
 }
 
-/// The real `KvState::with_carrier` constructor at the concrete Q32.32 carrier, rooted at the
-/// concrete Q32.32 `i64` word.
+/// The real `KvState::with_carrier` constructor at the Q32 carrier, rooted at the concrete Q32.32
+/// `i64` word.
 ///
 /// This calls the real `src/engine/attn.rs` body, which computes the load-time
 /// `fixed_rsqrt(head_dim)` score scale and allocates one zeroed plane per layer; it does not restate
-/// the geometry guard, the scale call or the plane sizing. The wrapper only fixes the geometry
-/// types and the carrier.
+/// the geometry guard, the scale call or the plane sizing. The wrapper fixes the geometry types and
+/// passes [`attn::KvCarrier::Q32`], the exact fixed-point carrier whose `i64` planes the extracted
+/// [`word_kv_append`]/[`word_attn_head`] bodies read; the `F32` and `I8` carriers stay unextracted.
 ///
 /// **Coverage consequence.** This wrapper replaced a call to `KvState::new`, which is
-/// `Self::with_carrier(.., carrier_from_env())` — an environment read behind a `OnceLock` that the
-/// pinned Aeneas does not model. `KvState::new` and `mixer::carrier_from_env` therefore have zero
+/// `Self::with_carrier(.., kv_carrier_from_env())` — an environment read behind a `OnceLock` that the
+/// pinned Aeneas does not model. `KvState::new` and `attn::kv_carrier_from_env` therefore have zero
 /// extracted coverage: no axiom and no body in the generated corpus covers either, and neither is
 /// checked by `proof/corpus/`. `KvState::new` is not on the production path (production constructs
 /// through `KvState::with_carrier(.., carrier)`), so this states a non-claim rather than an
@@ -973,7 +973,7 @@ pub fn word_kv_state_new(
         n_head_kv,
         head_dim,
         cap,
-        mixer::Carrier::Q32,
+        attn::KvCarrier::Q32,
     )
 }
 

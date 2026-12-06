@@ -20,7 +20,6 @@
 
 use apeiron::engine::testdata::model_path;
 use apeiron::engine::{Engine, KernelMode};
-use apeiron::format::bpe::Bpe;
 use apeiron::format::gguf::Gguf;
 use apeiron::gpu::decode::GpuDecode;
 use apeiron::gpu::decode::{make_step_named, rec_step, GpuCtx};
@@ -28,8 +27,10 @@ use apeiron::gpu::nn::{attn_prefill_coopmat_bytes, quantize_batch_bytes};
 use apeiron::gpu::simt::Carrier;
 use apeiron::gpu::vulkan::*;
 
+#[path = "support/gguf_vocab.rs"]
+mod gguf_vocab;
+
 const MODEL: &str = "models/gguf/qwen05b-Q4_K_M.gguf";
-const TOKENIZER: &str = "models/qwen2.5-0.5b/tokenizer.json";
 const PROMPTS: [&str; 6] = [
     "The capital of France is",
     "The largest planet in the solar system is",
@@ -156,21 +157,30 @@ fn run(carrier: Carrier, coopmat: bool) {
         println!("SKIP: No Vulkan device present");
         return;
     }
-    let (Some(model), Some(tokenizer)) = (model_path(MODEL), model_path(TOKENIZER)) else {
-        println!("SKIP: model or tokenizer not found");
+    let Some(model) = model_path(MODEL) else {
+        println!("SKIP: model not found");
         return;
     };
     let gguf = Gguf::open(&model).expect("gguf open");
     let engine = Engine::open(&model).expect("engine open");
-    let bpe = Bpe::from_tokenizer_json(&tokenizer).expect("tokenizer");
+    let vocab = gguf_vocab::Vocab::of(&gguf).expect("the model carries its tokens");
+    let prompts = gguf_vocab::prompt_ids();
+    assert_eq!(prompts.len(), PROMPTS.len(), "one id line per prompt");
+    for (prompt, ids) in PROMPTS.iter().zip(&prompts) {
+        assert_eq!(
+            vocab.decode(ids),
+            *prompt,
+            "the id fixture must encode its prompt"
+        );
+    }
     let mut gpu = GpuDecode::new_with_prefill(&gguf, &engine.config, TMAX, carrier, MAXB)
         .expect("GpuDecode::new_with_prefill");
 
     let mut worst_rel = 0f64;
     let mut results = Vec::new();
     let mut cont_total = 0usize;
-    for prompt in PROMPTS {
-        let ids = bpe.encode(prompt).expect("encode");
+    for (pi, prompt) in PROMPTS.into_iter().enumerate() {
+        let ids = prompts[pi].clone();
         let toks: Vec<usize> = ids.iter().map(|&t| t as usize).collect();
         let n = toks.len();
         if prompt.len() > 400 {

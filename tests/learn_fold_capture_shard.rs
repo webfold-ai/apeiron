@@ -32,7 +32,7 @@ fn taps(seed: u64, t: usize, c: &Config) -> Vec<Vec<Vec<Vec<i64>>>> {
         s ^= s << 13;
         s ^= s >> 7;
         s ^= s << 17;
-        (((s >> 40) as i64) % 2001 - 1000) << 20
+        (((s >> 40).cast_signed()) % 2001 - 1000) << 20
     };
     let q_out = c.n_head * c.head_dim;
     (0..c.n_layer)
@@ -63,6 +63,11 @@ fn acc(parts: &[Vec<Vec<Vec<Vec<i64>>>>], c: &Config) -> SyrkAcc {
 #[test]
 fn shard_merge_is_bit_exact_order_free_and_wire_stable() {
     let c = cfg();
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "`i` is the `0..5` shard counter, non-negative, so `as usize` is exact on every \
+                  pointer width the crate builds on"
+    )]
     let shards: Vec<_> = (0..5).map(|i| taps(100 + i, 3 + i as usize, &c)).collect();
     let whole = acc(&shards, &c);
 
@@ -104,47 +109,50 @@ fn shard_merge_is_bit_exact_order_free_and_wire_stable() {
 
 #[test]
 fn controls_a_flipped_word_a_wrong_geometry_and_overflow_are_caught() {
-    let c = cfg();
-    let s0 = taps(1, 4, &c);
-    let s1 = taps(2, 4, &c);
-    let whole = acc(&[s0.clone(), s1.clone()], &c);
+    let geom = cfg();
+    let s0 = taps(1, 4, &geom);
+    let s1 = taps(2, 4, &geom);
+    let whole = acc(&[s0.clone(), s1.clone()], &geom);
 
     // flipped word: one tap word changed in shard 1 must break equality (the check can fail)
     let mut bad = s1.clone();
     bad[1][1][0][0] += 1 << 20;
-    let mut m = acc(&[s0.clone()], &c);
-    m.merge(&acc(&[bad], &c)).unwrap();
-    assert_ne!(m, whole, "control: a mutated shard still compared equal");
+    let mut mutated = acc(std::slice::from_ref(&s0), &geom);
+    mutated.merge(&acc(&[bad], &geom)).unwrap();
+    assert_ne!(
+        mutated, whole,
+        "control: a mutated shard still compared equal"
+    );
 
     // geometry mismatch refused, target untouched
     let mut c2 = cfg();
     c2.n_ff = 12;
-    let mut g = acc(&[s0.clone()], &c);
-    let before = g.clone();
+    let mut shard = acc(std::slice::from_ref(&s0), &geom);
+    let before = shard.clone();
     assert!(matches!(
-        g.merge(&SyrkAcc::new(&c2).unwrap()),
+        shard.merge(&SyrkAcc::new(&c2).unwrap()),
         Err(CaptureError::Shape(_))
     ));
-    assert_eq!(g, before);
+    assert_eq!(shard, before);
 
     // truncated / corrupt wire refused
-    let w = g.to_wire();
-    assert!(SyrkAcc::from_wire(&w[..w.len() - 1]).is_err());
-    let mut junk = w.clone();
+    let wire = shard.to_wire();
+    assert!(SyrkAcc::from_wire(&wire[..wire.len() - 1]).is_err());
+    let mut junk = wire.clone();
     junk[0] = b'X';
     assert!(SyrkAcc::from_wire(&junk).is_err());
 
     // overflow: merging a shard with itself until a word would pass i64::MAX is refused and
     // leaves the target unchanged
-    let mut big = acc(&[s0], &c);
+    let mut big = acc(&[s0], &geom);
     let mut guard = 0;
     loop {
         let snapshot = big.clone();
         let other = big.clone();
         match big.merge(&other) {
             Ok(()) => {}
-            Err(e) => {
-                assert!(matches!(e, CaptureError::Overflow));
+            Err(err) => {
+                assert!(matches!(err, CaptureError::Overflow));
                 assert_eq!(big, snapshot, "overflowing merge mutated the target");
                 break;
             }

@@ -174,7 +174,7 @@ fn close(a: &[f64], b: &[f64], tol: f64) {
     }
 }
 
-/// All four SyrkAcc of two finished layer lists are equal.
+/// All four `SyrkAcc` of two finished layer lists are equal.
 fn layers_close(a: &[LayerSyrk], b: &[LayerSyrk], tol: f64) {
     assert_eq!(a.len(), b.len());
     for (x, y) in a.iter().zip(b) {

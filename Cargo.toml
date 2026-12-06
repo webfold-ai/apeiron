@@ -56,8 +56,10 @@ sha2 = "=0.10.9"
 [workspace]
 members = ["derive", "fold-abi"]
 # `fuzz` builds under a sanitizer with its own flags and its own lockfile; it is a sibling
-# project, not a member of this one.
-exclude = ["fuzz"]
+# project, not a member of this one. `mlperf/sut` links the MLPerf LoadGen C++ library and the
+# `mlshim` shim, both outside the repository, so it too is a sibling project and stays out of
+# every workspace build.
+exclude = ["fuzz", "mlperf/sut"]
 
 # Pedantic is on. Most of what it flags in this crate is numeric casts, and numeric casts are
 # exactly what this code does -- which is the argument for the lint rather than against it: a cast

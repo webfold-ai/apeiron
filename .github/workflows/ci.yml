@@ -99,6 +99,9 @@ jobs:
             ${{ runner.os }}-cargo-test-
             ${{ runner.os }}-cargo-
 
+      - name: Install glslc (the committed SPIR-V is checked against it)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends glslc
+
       - name: Run tests
         run: cargo test --workspace --all-features --locked
 

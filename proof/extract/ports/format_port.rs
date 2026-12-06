@@ -1,12 +1,7 @@
-//! Extraction roots for the format layer's import/encode side (`src/format/{packing,bpe}.rs`).
+//! Extraction roots for the format layer's import/encode side (`src/format/packing.rs`).
 //!
 //! `packing` and `quant` are declared in `lib.rs`; the wrappers below root their public bodies so
-//! Charon translates the real functions. The `bpe` module is declared here because `lib.rs`'s
-//! `format` mirror needs the real `src/format/bpe.rs` under a name the crate root does not already
-//! carry. Every wrapper calls the real body and restates no formula.
-
-#[path = "../../../src/format/bpe.rs"]
-pub mod bpe;
+//! Charon translates the real functions. Every wrapper calls the real body and restates no formula.
 
 /// `PackingError::from(QuantError)`, the real `From` impl body.
 pub fn word_packing_error_from_quant(
@@ -72,24 +67,4 @@ pub fn word_quant_q4_k_scale_mins(
 /// The real `ggml_type_name` body.
 pub fn word_quant_ggml_type_name(t: u32) -> String {
     crate::quant::ggml_type_name(t)
-}
-
-/// The real `bpe::hex_val` body, the hex-digit scalar of the JSON reader's unicode escapes.
-pub fn word_bpe_hex_val(c: u8) -> Option<u32> {
-    crate::format_port::bpe::hex_val(c)
-}
-
-/// The real `bpe::contains_nul` body over a caller-supplied piece.
-pub fn word_bpe_contains_nul(s: &str) -> bool {
-    crate::format_port::bpe::contains_nul(s)
-}
-
-/// The real `bpe::is_nl` body, the carriage-return/line-feed predicate of the split rules.
-pub fn word_bpe_is_nl(c: char) -> bool {
-    crate::format_port::bpe::is_nl(c)
-}
-
-/// The real `bpe::find_sub` body, the first-index byte search the added-token split uses.
-pub fn word_bpe_find_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    crate::format_port::bpe::find_sub(hay, needle)
 }

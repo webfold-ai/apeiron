@@ -1,4 +1,4 @@
-// Thin C++ binding between the official MLPerf LoadGen and the Rust SUT (examples/mlperf_sut.rs).
+// Thin C++ binding between the official MLPerf LoadGen and the Rust SUT (mlperf/sut/src/main.rs).
 // No policy lives here: it forwards IssueQuery to Rust, forwards completions back, and builds
 // TestSettings from the official mlperf.conf + user.conf exactly as the reference harness does.
 #include <cstdint>

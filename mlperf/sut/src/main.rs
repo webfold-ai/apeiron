@@ -7,6 +7,11 @@
 //! `mlperf_sut --model <gguf> --prompts <ids.txt> --scenario Offline|Server --mode perf|acc
 //!   --mlperf-conf <f> --user-conf <f> --logdir <dir> [--min-queries N] [--min-ms N] [--qps X]`
 //! `--prompts` holds the first N dataset samples, so LoadGen indices equal dataset indices.
+//!
+//! Build: the link needs `libmlshim`, built from `mlperf/shim.cpp`, and the official MLPerf
+//! LoadGen `libmlperf_loadgen`, both outside the repository, on a library search path, then
+//! `RUSTFLAGS=-L<dir> cargo build --release --locked` in `mlperf/sut/` (see its README). The
+//! crate is excluded from the workspace, so no workspace build links it.
 
 use std::collections::VecDeque;
 use std::error::Error;

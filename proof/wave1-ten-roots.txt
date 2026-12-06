@@ -1,0 +1,10 @@
+crate::word_choose_format
+crate::word_plan_tiers
+crate::word_tally_routes
+crate::word_delta_head_step_ref
+crate::word_delta_head_chunk
+crate::learn_port::word_nearest_index
+crate::learn_port::word_lloyd_step
+crate::learn_port::word_lloyd_fit
+crate::learn_port::word_ternary_fit
+crate::learn_port::word_sse

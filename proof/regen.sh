@@ -167,6 +167,7 @@ $REPO_DIR/src/numeric/fixed_trig.rs
 $REPO_DIR/src/format/gguf.rs
 $REPO_DIR/src/format/quant.rs
 $REPO_DIR/src/format/packing.rs
+$REPO_DIR/src/format/nq.rs
 $REPO_DIR/src/engine/mod.rs
 $REPO_DIR/src/engine/num/value.rs
 $REPO_DIR/src/engine/ops/silu.rs
@@ -413,10 +414,6 @@ run_extract() {
         --start-from crate::format_port::word_packing_convert_row \
         --start-from crate::format_port::word_quant_q4_k_scale_mins \
         --start-from crate::format_port::word_quant_ggml_type_name \
-        --start-from crate::format_port::word_bpe_hex_val \
-        --start-from crate::format_port::word_bpe_contains_nul \
-        --start-from crate::format_port::word_bpe_is_nl \
-        --start-from crate::format_port::word_bpe_find_sub \
         --start-from crate::coord_port::word_coord_with \
         --start-from crate::coord_port::word_coord_inverse_odd \
         --start-from crate::coord_port::word_coord_bucket \
@@ -623,7 +620,6 @@ run_extract() {
         --start-from crate::hashtrinity_port::word_tregex_match_end \
         --start-from crate::hashtrinity_port::word_tregex_match_range \
         --start-from crate::hashtrinity_port::word_tregex_is_word \
-        --start-from crate::hashtrinity_port::word_tregex_match_segs \
         --start-from crate::table_port::word_table_parallel_phase_absorb \
         --start-from crate::table_port::word_table_parallel_phase_total \
         --start-from crate::table_port::word_table_parallel_reserve_handle_table \

@@ -143,16 +143,22 @@ enum Source {
 ///
 /// The header is a flat JSON object; this scans it for the three fields it needs per
 /// tensor (dtype, shape, data_offsets) and refuses anything it does not understand.
-fn parse_safetensors_header(bytes: &[u8]) -> Result<BTreeMap<String, (String, Vec<usize>, usize, usize)>, Box<dyn Error>> {
+fn parse_safetensors_header(
+    bytes: &[u8],
+) -> Result<BTreeMap<String, (String, Vec<usize>, usize, usize)>, Box<dyn Error>> {
     let text = std::str::from_utf8(bytes)?;
     let mut out = BTreeMap::new();
     let mut i = 0usize;
     while i < text.len() {
         // Find the next key: a '"' followed by a name, then '":'.
-        let Some(quote) = text[i..].find('"') else { break };
+        let Some(quote) = text[i..].find('"') else {
+            break;
+        };
         let start = i + quote;
         let after = start + 1;
-        let Some(rel_end) = text[after..].find('"') else { break };
+        let Some(rel_end) = text[after..].find('"') else {
+            break;
+        };
         let end = after + rel_end;
         let name = text[after..end].to_string();
         let mut j = end + 1;
@@ -191,10 +197,18 @@ fn parse_safetensors_header(bytes: &[u8]) -> Result<BTreeMap<String, (String, Ve
         let body = &text[obj..close];
         i = close + 1;
         // A header may carry a "__metadata__" object; a tensor entry must have a dtype.
-        let Some(dtype) = body.split("\"dtype\":\"").nth(1).and_then(|s| s.split('"').next()) else {
+        let Some(dtype) = body
+            .split("\"dtype\":\"")
+            .nth(1)
+            .and_then(|s| s.split('"').next())
+        else {
             continue;
         };
-        let Some(shape_txt) = body.split("\"shape\":[").nth(1).and_then(|s| s.split(']').next()) else {
+        let Some(shape_txt) = body
+            .split("\"shape\":[")
+            .nth(1)
+            .and_then(|s| s.split(']').next())
+        else {
             return Err(format!("safetensors: tensor {name} has no shape").into());
         };
         let shape: Vec<usize> = shape_txt
@@ -202,7 +216,11 @@ fn parse_safetensors_header(bytes: &[u8]) -> Result<BTreeMap<String, (String, Ve
             .filter(|s| !s.trim().is_empty())
             .map(|s| s.trim().parse::<usize>())
             .collect::<Result<Vec<_>, _>>()?;
-        let Some(off_txt) = body.split("\"data_offsets\":[").nth(1).and_then(|s| s.split(']').next()) else {
+        let Some(off_txt) = body
+            .split("\"data_offsets\":[")
+            .nth(1)
+            .and_then(|s| s.split(']').next())
+        else {
             return Err(format!("safetensors: tensor {name} has no data_offsets").into());
         };
         let mut offs = off_txt.split(',');
@@ -414,7 +432,6 @@ impl SafeWriter {
     }
 }
 
-
 /// An f64 Cholesky solve over the same exact integer Gram.
 ///
 /// The exact-integer path (`chol_solve`) is Q32.32 and it **overflows on the wide
@@ -487,7 +504,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             .collect();
         mats.sort();
         let _n_total = index.len();
-        let source = Source::Safe { path, header_len: hlen, tensors: index };
+        let source = Source::Safe {
+            path,
+            header_len: hlen,
+            tensors: index,
+        };
         (source, mats, format!("safetensors dir {}", dir))
     } else if let Some(path) = a.input.strip_prefix("gguf:") {
         let gguf = Gguf::open(path)?;
@@ -525,7 +546,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     for name in &names {
         let t0 = Instant::now();
         let mat = match &source {
-            Source::Safe { path, header_len, tensors } => read_safetensors(path, *header_len, tensors, name)?,
+            Source::Safe {
+                path,
+                header_len,
+                tensors,
+            } => read_safetensors(path, *header_len, tensors, name)?,
             Source::Gguf { gguf } => read_gguf(gguf, name)?,
         };
         let Matrix { d, m, data: w } = mat;
@@ -619,23 +644,20 @@ fn main() -> Result<(), Box<dyn Error>> {
                     }
                     Err(e2) => {
                         solve_path = "f64";
-                let mut g_f64: Vec<f64> = g_raw
-                    .iter()
-                    .map(|&v| v as f64 / scale)
-                    .collect();
-                for i in 0..d {
-                    g_f64[i * d + i] += 1e-4;
-                }
-                let mut r_f64 = vec![0f64; d * m];
-                for i in 0..d {
-                    for c in 0..m {
-                        let mut acc = 0f64;
-                        for k in 0..d {
-                            acc += g_f64[i * d + k] * f64::from(w[k * m + c]);
+                        let mut g_f64: Vec<f64> = g_raw.iter().map(|&v| v as f64 / scale).collect();
+                        for i in 0..d {
+                            g_f64[i * d + i] += 1e-4;
                         }
-                        r_f64[i * m + c] = acc;
-                    }
-                }
+                        let mut r_f64 = vec![0f64; d * m];
+                        for i in 0..d {
+                            for c in 0..m {
+                                let mut acc = 0f64;
+                                for k in 0..d {
+                                    acc += g_f64[i * d + k] * f64::from(w[k * m + c]);
+                                }
+                                r_f64[i * m + c] = acc;
+                            }
+                        }
                         let x = chol_solve_f64(&g_f64, &r_f64, d, m).ok_or_else(|| {
                             format!("chol_solve (q32 {e:?}, q32-scaled {e2:?} and f64) all refused")
                         })?;

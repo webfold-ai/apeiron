@@ -75,7 +75,11 @@ impl RopeTable {
             }
             j += 1;
         }
-        Ok(RopeTable { head_dim, turns, adjacent: false })
+        Ok(RopeTable {
+            head_dim,
+            turns,
+            adjacent: false,
+        })
     }
 
     /// Build the table from an explicit turn vector.
@@ -95,7 +99,11 @@ impl RopeTable {
         if turns.len() != head_dim / 2 {
             return Err(RopeError::TableLength);
         }
-        Ok(RopeTable { head_dim, turns, adjacent: false })
+        Ok(RopeTable {
+            head_dim,
+            turns,
+            adjacent: false,
+        })
     }
 
     /// Divide each pair's turn frequency by a per-pair factor given as a Q32.32 word
@@ -120,15 +128,28 @@ impl RopeTable {
             if *w <= 0 {
                 return Err(RopeError::OutOfRange);
             }
-            #[allow(clippy::cast_precision_loss)]
+            #[allow(
+                clippy::cast_precision_loss,
+                reason = "the load-time float boundary: the `u64` turn and the Q32.32 divisor \
+                          meet in one `f64` division per pair, as the method's docs state"
+            )]
             let q = (*t as f64) / ((*w as f64) / 4_294_967_296.0);
-            if !q.is_finite() || q < 0.0 || q >= 18_446_744_073_709_551_616.0 {
+            if !q.is_finite() || !(0.0..18_446_744_073_709_551_616.0).contains(&q) {
                 return Err(RopeError::OutOfRange);
             }
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "the range check above admits only a finite `q` in `[0, 2^64)`, so the \
+                          rounded phase fits `u64`; the cast is that one checked conversion"
+            )]
             turns.push(q.round() as u64);
         }
-        Ok(RopeTable { head_dim: self.head_dim, turns, adjacent: self.adjacent })
+        Ok(RopeTable {
+            head_dim: self.head_dim,
+            turns,
+            adjacent: self.adjacent,
+        })
     }
 
     /// The same table rotating adjacent pairs `(2j, 2j+1)`: the ggml `NORM` rope of a `llama` GGUF,
@@ -255,7 +276,11 @@ impl RopeTable {
             let phase = ((self.turns[j] as u128 * pos as u128) & u64::MAX as u128) as u64;
             match fixed_sin_cos(turn_to_radians(phase)) {
                 Ok(sc) => {
-                    let (i0, i1) = if self.adjacent { (2 * j, 2 * j + 1) } else { (j, j + d2) };
+                    let (i0, i1) = if self.adjacent {
+                        (2 * j, 2 * j + 1)
+                    } else {
+                        (j, j + d2)
+                    };
                     let x0 = x[i0];
                     let x1 = x[i1];
                     let p00 = i128::from(x0) * i128::from(sc.cos);
@@ -323,12 +348,23 @@ mod freq_factor_tests {
         let same = t.divided_by_q32(&[ONE; 4]).unwrap();
         assert_eq!(same, t, "factor 1.0 must not move a turn");
         let half = t.divided_by_q32(&[2 * ONE, ONE, ONE, ONE]).unwrap();
+        #[allow(
+            clippy::cast_precision_loss,
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "this is the same `f64` division and rounding `divided_by_q32` runs for the \
+                      word `2·ONE` (whose `word / 2^32` is `2.0` exactly), so the expectation \
+                      carries the boundary's own precision, not a second one"
+        )]
         let want = (t.turns()[0] as f64 / 2.0).round() as u64;
         assert_eq!(half.turns()[0], want);
         assert_eq!(&half.turns()[1..], &t.turns()[1..]);
         // controls: wrong length and a non-positive factor are refused
         assert_eq!(t.divided_by_q32(&[ONE; 3]), Err(RopeError::TableLength));
-        assert_eq!(t.divided_by_q32(&[0, ONE, ONE, ONE]), Err(RopeError::OutOfRange));
+        assert_eq!(
+            t.divided_by_q32(&[0, ONE, ONE, ONE]),
+            Err(RopeError::OutOfRange)
+        );
     }
 }
 

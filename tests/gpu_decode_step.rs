@@ -22,15 +22,16 @@
 
 use apeiron::engine::testdata::model_path;
 use apeiron::engine::{Engine, KernelMode};
-use apeiron::format::bpe::Bpe;
 use apeiron::format::gguf::Gguf;
 use apeiron::gpu::decode::GpuDecode;
 use apeiron::gpu::simt::Carrier;
 use apeiron::gpu::vulkan::Vk;
 use std::time::Instant;
 
+#[path = "support/gguf_vocab.rs"]
+mod gguf_vocab;
+
 const MODEL: &str = "models/gguf/qwen05b-Q4_K_M.gguf";
-const TOKENIZER: &str = "models/qwen2.5-0.5b/tokenizer.json";
 const PROMPTS: [&str; 5] = [
     "The capital of France is",
     "The largest planet in the solar system is",
@@ -95,13 +96,22 @@ fn run(carrier: Carrier) {
         println!("SKIP: No Vulkan device present");
         return;
     }
-    let (Some(model), Some(tokenizer)) = (model_path(MODEL), model_path(TOKENIZER)) else {
-        println!("SKIP: model or tokenizer not found");
+    let Some(model) = model_path(MODEL) else {
+        println!("SKIP: model not found");
         return;
     };
     let gguf = Gguf::open(&model).expect("gguf open");
     let engine = Engine::open(&model).expect("engine open");
-    let bpe = Bpe::from_tokenizer_json(&tokenizer).expect("tokenizer");
+    let vocab = gguf_vocab::Vocab::of(&gguf).expect("the model carries its tokens");
+    let prompts = gguf_vocab::prompt_ids();
+    assert_eq!(prompts.len(), PROMPTS.len(), "one id line per prompt");
+    for (prompt, ids) in PROMPTS.iter().zip(&prompts) {
+        assert_eq!(
+            vocab.decode(ids),
+            *prompt,
+            "the id fixture must encode its prompt"
+        );
+    }
 
     let n_cpu: usize = std::env::var("APEIRON_GPU_CPU_TOKENS")
         .ok()
@@ -127,8 +137,8 @@ fn run(carrier: Carrier) {
         d / b.iter().map(|y| y * y).sum::<f64>().sqrt()
     };
     let mut tie = Vec::new();
-    for prompt in PROMPTS {
-        let ids = bpe.encode(prompt).expect("encode");
+    for (pi, prompt) in PROMPTS.into_iter().enumerate() {
+        let ids = prompts[pi].clone();
         let (g, gpu_logits) = gpu_generate(&mut gpu, &ids, N_GEN);
 
         let mut st = engine.state(ids.len() + n_cpu).expect("cpu state");
@@ -161,9 +171,7 @@ fn run(carrier: Carrier) {
         let admit = g[0] != c[0] && gap <= TIE_GAP && rel_l2 <= TIE_REL_L2;
 
         let agree = g.iter().zip(&c).take_while(|(a, b)| a == b).count();
-        let text = bpe
-            .decode(&g)
-            .unwrap_or_else(|e| format!("<decode refused: {e}>"));
+        let text = vocab.decode(&g);
         println!(
             "prompt {prompt:?} ids {ids:?}\n  first token gpu={} cpu={} match={}\n  agreement {agree}/{n_cpu} (cpu tokens decoded; gpu decoded {N_GEN})\n  gpu text {text:?}\n  gpu ids {g:?}\n  cpu ids {c:?}",
             g[0],
@@ -201,7 +209,7 @@ fn run(carrier: Carrier) {
     println!("tie contract: {n_admit} prompt(s) admitted (limit {TIE_MAX})");
 
     // decode speed: BENCH_STEPS greedy steps after the prompt, warm-up discarded
-    let ids = bpe.encode(PROMPTS[0]).expect("encode");
+    let ids = &prompts[0];
     let mut tps = Vec::new();
     for run in 0..=BENCH_RUNS {
         for (pos, &t) in ids.iter().enumerate() {

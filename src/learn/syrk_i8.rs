@@ -378,9 +378,21 @@ impl SyrkI8Shard {
         let wz = d + out_dim;
         let mut design = vec![0i8; rows * wz];
         for r in 0..rows {
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "the codes arrive on the caller's grid `[-nmax, nmax]` with `nmax > 127` \
+                          refused above, so the grid-to-code conversion is exact on the admitted \
+                          domain; a `try_from` refusal is an error `from_codes` does not define"
+            )]
             for i in 0..d {
                 design[r * wz + i] = xq[r * d + i] as i8;
             }
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "the codes arrive on the caller's grid `[-nmax, nmax]` with `nmax > 127` \
+                          refused above, so the grid-to-code conversion is exact on the admitted \
+                          domain; a `try_from` refusal is an error `from_codes` does not define"
+            )]
             for c in 0..out_dim {
                 design[r * wz + d + c] = yq[r * out_dim + c] as i8;
             }
@@ -436,10 +448,12 @@ impl SyrkI8Shard {
     ///
     /// # Errors
     /// [`crate::learn::solve::eig::EigError`] from the core's eigensolver.
-    pub fn cone_fraction(
-        &self,
-        r: usize,
-    ) -> Result<f64, crate::learn::solve::eig::EigError> {
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the concentration is a real ratio of exact `i128` squares, reduced once to the \
+                  `f64` this function returns; the precision loss is the return type's own"
+    )]
+    pub fn cone_fraction(&self, r: usize) -> Result<f64, crate::learn::solve::eig::EigError> {
         let d = self.d;
         if d == 0 {
             return Ok(0.0);
@@ -468,7 +482,18 @@ impl SyrkI8Shard {
     ///
     /// # Errors
     /// [`SolveError`] from the Cholesky.
-    pub fn solve(&self, ridge_ratio: f64) -> Result<Vec<i64>, crate::learn::solve::chol::SolveError> {
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the read's words are Q32.32: `v·2^32/denom` carries an integer Gram entry onto \
+                  the word grid the Cholesky solves on and `ridge_ratio·2^32` carries the caller's \
+                  real ridge onto the same grid, each cast being that one conversion; on the \
+                  shard's grid the words fit `i64`, and a `try_from` refusal is an error `solve` \
+                  does not define"
+    )]
+    pub fn solve(
+        &self,
+        ridge_ratio: f64,
+    ) -> Result<Vec<i64>, crate::learn::solve::chol::SolveError> {
         let d = self.d;
         let k = self.out_dim;
         let n = i128::from(self.rows.max(1));
@@ -500,12 +525,12 @@ mod shard_tests {
     use super::*;
 
     fn codes(n: usize, bound: i64) -> Vec<i64> {
-        let mut s: i64 = 0x2545F4914F6CDD1D;
+        let mut s: i64 = 0x2545_F491_4F6C_DD1D;
         (0..n)
             .map(|_| {
                 s = s
-                    .wrapping_mul(6364136223846793005)
-                    .wrapping_add(1442695040888963407);
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
                 ((s >> 33) % (2 * bound + 1)) - bound
             })
             .collect()
@@ -540,6 +565,12 @@ mod shard_tests {
 
     /// The read solves the ridge normal equations on the folded state.
     #[test]
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the check recomputes the read's arithmetic in `f64` as its independent model; \
+                  every `as f64` here is that model's own carrier, compared against the Q32.32 \
+                  result within its stated tolerance"
+    )]
     fn the_read_solves_the_normal_equations() {
         let (rows, d, k, nmax, ridge) = (64usize, 5usize, 3usize, 127u32, 1e-3f64);
         let xq = codes(rows * d, 127);
@@ -563,7 +594,10 @@ mod shard_tests {
                 }
                 acc += lam * ((w[i * k + c] as f64) / one);
                 let rhs = (shard.b[i * k + c] as f64) / denom;
-                assert!((acc - rhs).abs() <= 1e-9 + 1e-6 * rhs.abs(), "row {i} col {c}");
+                assert!(
+                    (acc - rhs).abs() <= 1e-9 + 1e-6 * rhs.abs(),
+                    "row {i} col {c}"
+                );
             }
         }
     }

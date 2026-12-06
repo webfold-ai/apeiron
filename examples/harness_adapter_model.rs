@@ -112,11 +112,7 @@ fn meta_of(dir: &str) -> Result<(usize, usize, f64), Box<dyn Error>> {
             .unwrap_or(rest.len());
         Ok(rest[..end].parse::<f64>()?)
     };
-    Ok((
-        num("rows")? as usize,
-        num("dim")? as usize,
-        num("scale")?,
-    ))
+    Ok((num("rows")? as usize, num("dim")? as usize, num("scale")?))
 }
 
 /// A safetensors writer: `<u64 header_len><json header><data>`.
@@ -228,7 +224,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             targets[row * 4 + 2],
             targets[row * 4 + 3],
         ]) as usize;
-        let col = if t < col_of.len() { col_of[t] } else { u32::MAX };
+        let col = if t < col_of.len() {
+            col_of[t]
+        } else {
+            u32::MAX
+        };
         if col == u32::MAX {
             continue;
         }
@@ -259,7 +259,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     // ---- the solve, in the residual form --------------------------------------
     let t1 = Instant::now();
-    let (g_q32, r_q32, delta) = solve_delta(&g_i64, &r_i64, &w_base, d, k, a.lambda)?;
+    let (g_q32, _r_q32, delta) = solve_delta(&g_i64, &r_i64, &w_base, d, k, a.lambda)?;
     let solve_ms = t1.elapsed().as_secs_f64() * 1000.0;
     let mut max_err = 0f64;
     for v in &delta {
@@ -283,7 +283,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut ids: Vec<i32> = Vec::with_capacity(k);
     for c in 0..k {
         let o = c * 4;
-        ids.push(i32::from_le_bytes([vocab[o], vocab[o + 1], vocab[o + 2], vocab[o + 3]]));
+        ids.push(i32::from_le_bytes([
+            vocab[o],
+            vocab[o + 1],
+            vocab[o + 2],
+            vocab[o + 3],
+        ]));
     }
     w.add_i32("token_ids", vec![k], &ids);
     w.add_f32("B", vec![d, a.rank], &b_fac);
@@ -334,7 +339,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         wr.add_f32("B", vec![d, a.rank], &b_rev);
         wr.add_f32("A", vec![a.rank, k], &a_rev);
         wr.write(&format!("{}/lora_revoked.safetensors", a.out))?;
-        println!("wrote {}/lora_revoked.safetensors (retained energy {energy_rev:.6})", a.out);
+        println!(
+            "wrote {}/lora_revoked.safetensors (retained energy {energy_rev:.6})",
+            a.out
+        );
         // The exactness control: the Gram after the subtraction must equal a refit over
         // the remaining rows, bit for bit.
         let mut x_rest: Vec<i8> = Vec::with_capacity((train_rows - 1) * d);
@@ -358,14 +366,20 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut report = BTreeMap::new();
     report.insert("rows".to_string(), rows.to_string());
     report.insert("train_rows".to_string(), train_rows.to_string());
-    report.insert("held_out_segments".to_string(), (segments - train_segments).to_string());
+    report.insert(
+        "held_out_segments".to_string(),
+        (segments - train_segments).to_string(),
+    );
     report.insert("dim".to_string(), d.to_string());
     report.insert("vocab_columns".to_string(), k.to_string());
     report.insert("rows_in_vocab".to_string(), covered.to_string());
     report.insert("lambda".to_string(), format!("{:.3e}", a.lambda));
     report.insert("rank".to_string(), a.rank.to_string());
     report.insert("delta_max_abs".to_string(), format!("{max_err:.6e}"));
-    report.insert("rank_projection_retained_energy".to_string(), format!("{energy:.6}"));
+    report.insert(
+        "rank_projection_retained_energy".to_string(),
+        format!("{energy:.6}"),
+    );
     report.insert("solve_ms".to_string(), format!("{solve_ms:.3}"));
     report.insert("rank_projection_ms".to_string(), format!("{proj_ms:.3}"));
     report.insert("lora_bytes".to_string(), bytes.to_string());
@@ -404,7 +418,9 @@ fn solve_delta(
     // The Gram is a sum of outer products of i8 values, so its total is rows * 127^2 * d.
     // Recover the row count from the trace: trace(G) = rows * E[x^2] ~ rows * 127^2 * d / 3.
     let trace: i64 = (0..d).map(|i| g_i64[i * d + i]).sum();
-    let rows_est = (trace as f64 / ((127.0 * 127.0) * d as f64 / 3.0)).round().max(1.0);
+    let rows_est = (trace as f64 / ((127.0 * 127.0) * d as f64 / 3.0))
+        .round()
+        .max(1.0);
     let _ = rows;
     let scale_norm = rows_est * (127.0 * 127.0);
     let mut g_q32: Vec<i64> = g_i64
@@ -429,11 +445,7 @@ fn solve_delta(
     }
     let solved = chol_solve(&g_q32, &b_q32, d, k)
         .map_err(|e| format!("apeiron::chol_solve failed: {e:?}"))?;
-    let delta: Vec<f64> = solved
-        .x
-        .iter()
-        .map(|&v| v as f64 / Q32_ONE)
-        .collect();
+    let delta: Vec<f64> = solved.x.iter().map(|&v| v as f64 / Q32_ONE).collect();
     Ok((solved.residual_max, b_q32, delta))
 }
 
@@ -458,10 +470,7 @@ fn rank_project(
             g[j * d + i] = acc;
         }
     }
-    let mut g_q32: Vec<i64> = g
-        .iter()
-        .map(|&v| (v * Q32_ONE).round() as i64)
-        .collect();
+    let mut g_q32: Vec<i64> = g.iter().map(|&v| (v * Q32_ONE).round() as i64).collect();
     let lam_q32 = (1e-9 * Q32_ONE).round() as i64;
     for i in 0..d {
         g_q32[i * d + i] = g_q32[i * d + i].saturating_add(lam_q32);

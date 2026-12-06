@@ -71,7 +71,7 @@ const BASE: &str = "~/kld08/calib.c40.kld";
 /// Calibration chunks `0..CALIB`: 8 chunks of 512 tokens give 4096 rows, above the `n_ff = 3584`
 /// width of the down Gram; 2 chunks bound its rank by 1024 and `fold_fit` refuses it as not
 /// positive-definite. Every held-out read starts at chunk `CALIB` or later.
-/// Fixed with the production SyrkAcc under board .
+/// Fixed with the production `SyrkAcc` under board .
 const CALIB: usize = 8;
 
 /// The base file path, overridable by `APEIRON_GATE_BASE` (the binary16 teacher's own base).
@@ -366,7 +366,7 @@ fn calib_set(chunks: &[Vec<u32>], calib: usize, extra: usize) -> Vec<Vec<u32>> {
         .collect()
 }
 
-/// The production calibration SyrkAcc over chunks `0..calib`: `SyrkAcc::accumulate_tap` on each tapped
+/// The production calibration `SyrkAcc` over chunks `0..calib`: `SyrkAcc::accumulate_tap` on each tapped
 /// chunk, then `Normalisation::Mean`. `gate_up` is the `ffn_gate`/`ffn_up` input Gram (stage 3) and
 /// `down` the `ffn_down` input Gram (stage 4, the engine's own `SwiGLU` product), both `Σ_t x_t x_tᵀ / T`
 /// over tokens, so this file restates no layout. Layout control, per layer in `layers`: the diagonal of each Gram against `Σ_t x_t[k]² / T`
@@ -435,7 +435,7 @@ fn calib_syrks(
 /// [`calib_syrks`] over all of `set`, cached per layer as `g{l}.{tag}.{o,gate_up,down}.i64` in Q32.32
 /// words, the precision every consumer reads them at. When every file exists they are read and the
 /// layout control is not re-run (it ran when they were written); `qkv` and `tokens` are not cached.
-/// Layers outside `layers` hold empty SyrkAcc.
+/// Layers outside `layers` hold empty `SyrkAcc`.
 ///
 /// `O(|layers|·(q_out² + n_embd² + n_ff²))` words read or written, plus one [`calib_syrks`] on a miss.
 fn syrks_cached(
@@ -1107,7 +1107,7 @@ fn heldout_h(ho: &[LayerSyrk], kind: &str, l: usize) -> Vec<f64> {
 /// comma-separated (default `o,o-res2,o-cols256x8`); a layer without an arm's file skips it, so
 /// sums compare only over a common layer set.
 ///
-/// Cost: the SyrkAcc over 11 chunks (~7 s each), two [`energy`] per arm and layer at `O(o·n²)`.
+/// Cost: the `SyrkAcc` over 11 chunks (~7 s each), two [`energy`] per arm and layer at `O(o·n²)`.
 #[test]
 #[ignore = "opens the teacher and reads the cached fits; run explicitly"]
 fn heldout_energy() {

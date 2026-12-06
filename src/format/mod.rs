@@ -1,9 +1,10 @@
-//! GGUF container parsing, ggml quant block unpacking and byte-level BPE tokenization for the
+//! GGUF container parsing, ggml quant block unpacking and the sealed model packs for the
 //! inference-parity load path.
 //!
 //! [`gguf`] reads the header, metadata table and tensor directory; [`quant`] unpacks the quant
-//! formats the served recipe carries. A HuggingFace `tokenizer.json` is NOT one of them: reading a
-//! foreign tokenizer is the `tokenizer` crate's `artifact` module, which owns that job.
+//! formats the served recipe carries; [`nq`] and [`packing`] read the sealed packs. A HuggingFace
+//! `tokenizer.json` is not read here: reading a foreign tokenizer is the `tokenizer` crate's
+//! `artifact` module, which owns that job.
 
 #![allow(
     clippy::must_use_candidate,
@@ -17,7 +18,7 @@
     clippy::cast_precision_loss,
     clippy::cast_lossless,
     clippy::cast_sign_loss,
-    reason = "the format-layer ports (GGUF, quant, byte-level BPE) are byte-level transliterations \
+    reason = "the format-layer ports (GGUF, quant, nq, packing) are byte-level transliterations \
               of the reference readers: the \
               `as` casts follow explicit range or bounds checks (a check plus cast is what \
               extracts, while `TryFrom` emits an unmodeled external), a half-to-float conversion \
@@ -26,8 +27,8 @@
               lints stay on for the rest of the crate."
 )]
 
-pub mod nq;
 pub mod gguf;
+pub mod nq;
 pub mod packing;
 pub mod quant;
 

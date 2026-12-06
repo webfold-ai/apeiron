@@ -533,10 +533,18 @@ fn gradient_shards_merge_exactly() {
     for s in &shards[1..] {
         for (a, b) in reference.layers.iter_mut().zip(&s.layers) {
             for (x, y) in [
-                (&mut a.wq, &b.wq), (&mut a.wk, &b.wk), (&mut a.wv, &b.wv), (&mut a.wo, &b.wo),
-                (&mut a.w_gate, &b.w_gate), (&mut a.w_up, &b.w_up), (&mut a.w_down, &b.w_down),
-                (&mut a.attn_norm, &b.attn_norm), (&mut a.ffn_norm, &b.ffn_norm),
-                (&mut a.bq, &b.bq), (&mut a.bk, &b.bk), (&mut a.bv, &b.bv),
+                (&mut a.wq, &b.wq),
+                (&mut a.wk, &b.wk),
+                (&mut a.wv, &b.wv),
+                (&mut a.wo, &b.wo),
+                (&mut a.w_gate, &b.w_gate),
+                (&mut a.w_up, &b.w_up),
+                (&mut a.w_down, &b.w_down),
+                (&mut a.attn_norm, &b.attn_norm),
+                (&mut a.ffn_norm, &b.ffn_norm),
+                (&mut a.bq, &b.bq),
+                (&mut a.bk, &b.bk),
+                (&mut a.bv, &b.bv),
             ] {
                 for (p, q) in x.iter_mut().zip(y) {
                     *p += q;
@@ -569,7 +577,8 @@ fn gradient_shards_merge_exactly() {
     left.merge(&right).unwrap();
     let mut wire = Grads::from_wire(&shards[0].to_wire()).unwrap();
     for s in &shards[1..] {
-        wire.merge(&Grads::from_wire(&s.to_wire()).unwrap()).unwrap();
+        wire.merge(&Grads::from_wire(&s.to_wire()).unwrap())
+            .unwrap();
     }
     assert_eq!(fwd, reference, "forward merge");
     assert_eq!(rev, reference, "reverse merge");

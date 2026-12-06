@@ -1,0 +1,11 @@
+[package]
+name = "mlperf_sut"
+version = "0.1.0"
+edition = "2021"
+# The workspace manifest's rust-version: the engine kernels need the AVX-512 and AVX-VNNI
+# target features 1.89 stabilised.
+rust-version = "1.89"
+publish = false
+
+[dependencies]
+apeiron = { path = "../.." }

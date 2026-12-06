@@ -2051,5 +2051,4 @@ mod tests {
             assert!((total - 1.0).abs() < 1e-9, "sums to {total}");
         }
     }
-
 }

@@ -934,6 +934,487 @@ fn chunk_c1_equals_step() {
     assert_eq!(c_chk, c_ora, "one-step chunk decay differs from the step");
 }
 
+/// The least integer `q` with `q·b >= a`, for `a >= 0` and `b > 0`.
+fn ceil_div(a: i64, b: i64) -> i64 {
+    (a + b - 1) / b
+}
+
+/// The discrepancy bound of `chunk_exit_matches_steps_for_every_chunk_length`: the largest allowed
+/// `|chunked − sequential|` of a readout word and of an exit-state word, in whole Q32.32 LSB, for
+/// a chunk of `chunk` steps.
+///
+/// Derivation. A rounding errs by at most half a unit of its grid: `h = 2⁻³³` on the oracle's
+/// `2⁻³²` grid, `g = 2⁻⁴¹ = h/256` on the chunk kernel's `2⁻⁴⁰` grid. In that family `n = 16`,
+/// `|s| < 2⁻⁴` at `c = 1`, `‖k‖₂ <= 1.001`, `‖q̃‖₂ < 0.26`, `|v| < 2⁻³`, `β < 3/4` and
+/// `0.98 < α < 0.99`, so the exact recurrence's state norm obeys
+/// `σ_t <= σ_0 + Σ_t β‖v_t‖₂‖k_t‖₂ < 1 + 0.3754·t` and `|u_t| < 3/4·(2⁻³ + 1.001·σ)`. With
+/// `Σ = 2 + 3C/8` and `Û = Σ + 2` every state norm of either kernel up to step `C` (both stay
+/// within `10⁻⁵` of the exact one) and every injection is below them, and the oracle's deferred
+/// decay stays above `0.98⁶⁴ > 1/4`, so no fold occurs.
+///
+/// Discrepancies contract. For two evaluations of the step map `S ↦ α(I − βkkᵀ)S + βkvᵀ` from
+/// one entry, `‖ΔS_t‖₂ <= α‖ΔS_{t−1}‖₂ + ‖fresh_t‖₂`, because `‖I − βkkᵀ‖₂ = 1` (its
+/// eigenvalues are `1` and `1 − β‖k‖² ∈ [0, 1)`). An injection error `e` enters as `k·eᵀ`, of
+/// norm `‖e‖₂ <= √n·|e|_∞`; a state error `E` enters with norm at most `n·|E|_max`. With
+/// `α < 0.99`, summing the fresh errors over the `C` steps bounds the exit discrepancy.
+///
+/// * Oracle, one step: `c`, `m̃`, `m`, `d`, `d′` and the write each round by `h`. Against the exact
+///   step on its own entry the injection errs by `|e| <= h(3.003Σ + 2.5)` and the state by `4hΣ`
+///   (the `c` rounding carried through `S̃ = S/c`) plus `2.001h` per word, so
+///   `A = 256·C·(16.1Σ + 42.1)`.
+/// * Chunk, step `t`: the `β·v` rounding, the entry read and the `t` substitution terms (three
+///   roundings each, `|k_jᵀk_t| <= 1.002`) give `|F_t| <= g(4.01 + t(4.01Û + 1))`. The `G`
+///   rounding and the `D` products give `‖E_t‖₂ <= g(1.1 + 4.1Ût²)`: the nested products of
+///   steps `t` and `t − 1` nest their shared decay factors in different orders and differ by up to
+///   `2(t − j) − 1` roundings for the term of step `j`, which sums to `t²` over `j < t`. So
+///   `Z = 4.1·(6.1C + (4.1Û + 1)·C(C+1)/2) + 1.1C + 4.1Û·C(C−1)(2C−1)/6`.
+/// * The exit state rounds once more per word (`2C + 1` products, then the narrow). A readout
+///   reads the state through `‖q̃‖₂ < 0.26` and adds at most `256(4.9Σ + 3.9)` of its own on the
+///   oracle's side and `2.3 + C(1.3Û + 1) + 256` on the chunk's. In units of `g`:
+///   `B_S = A + Z + 2C + 257` for an exit-state word and
+///   `B_O = 0.3(A + Z) + 256(4.9Σ + 3.9) + 2.3 + C(1.3Û + 1) + 256` for a readout word.
+fn chunk_discrepancy_bounds(chunk: usize) -> (i64, i64) {
+    let c = i64::try_from(chunk).expect("chunk <= CHUNK_MAX");
+    // Units: g/10⁴, so that Σ = (20 000 + 3 750·C)/10⁴ and Û = (40 000 + 3 750·C)/10⁴.
+    let s1 = c * (c + 1) / 2;
+    let s2 = c * (c - 1) * (2 * c - 1) / 6;
+    let a = 256 * c * (743_000 + 60_375 * c);
+    let z = ceil_div(41 * (61_000 * c + (174_000 + 15_375 * c) * s1), 10)
+        + 11_000 * c
+        + (164_000 + 15_375 * c) * s2;
+    let state = a + z + (2 * c + 257) * 10_000;
+    let readout = ceil_div(3 * (a + z), 10)
+        + 256 * (137_000 + 18_375 * c)
+        + 23_000
+        + c * (62_000 + 4_875 * c)
+        + 2_560_000;
+    (
+        ceil_div(readout, 512 * 10_000),
+        ceil_div(state, 512 * 10_000),
+    )
+}
+
+/// `chunk_exit_matches_steps`: for every chunk length `C` from 1 to `CHUNK_MAX`, one
+/// [`delta_head_chunk`] call and `C` [`delta_head_step_ref`] calls from the same entry state
+/// agree on every readout word and every exit-state word within the bound of
+/// `chunk_discrepancy_bounds`; `C = 1` agrees bit for bit. Both exit states are compared as the
+/// real value `c·s`, the exact `i128` product. The family is the bound's: the norms the bound
+/// assumes are asserted on the inputs.
+/// One chunk of the family the bound assumes, drawn from `rng`: `chunk` steps of normalised keys,
+/// queries scaled by `q_scale`, values, gates in `[0.25, 0.75)` and decays in `[0.98, 0.99)`, with
+/// the norms the bound assumes asserted.
+struct ChunkCase {
+    /// The queries, `chunk × N`.
+    q: Vec<i64>,
+    /// The keys, `chunk × N`.
+    k: Vec<i64>,
+    /// The values, `chunk × N`.
+    v: Vec<i64>,
+    /// The gates.
+    beta: Vec<i64>,
+    /// The decays.
+    decay: Vec<i64>,
+}
+
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn chunk_case(
+    rng: &mut u64,
+    chunk: usize,
+    q_scale: i64,
+    decay_lo: i64,
+    decay_span: i64,
+) -> ChunkCase {
+    const N: usize = 16;
+    let one = 1_i64 << 32;
+    let key_norm_max = one + one / 1000;
+    let query_norm_max = 26 * one / 100;
+    let mut word = |bound: i64| {
+        *rng ^= *rng << 13;
+        *rng ^= *rng >> 7;
+        *rng ^= *rng << 17;
+        (*rng as i64) % bound
+    };
+    let norm_sq = |x: &[i64]| -> i128 { x.iter().map(|&w| i128::from(w) * i128::from(w)).sum() };
+    let mut q = Vec::with_capacity(chunk * N);
+    let mut k = Vec::with_capacity(chunk * N);
+    let mut v = Vec::with_capacity(chunk * N);
+    let mut beta = Vec::with_capacity(chunk);
+    let mut decay = Vec::with_capacity(chunk);
+    for _ in 0..chunk {
+        let q_raw: Vec<i64> = (0..N).map(|_| word(1 << 20)).collect();
+        let k_raw: Vec<i64> = (0..N).map(|_| word(1 << 20)).collect();
+        let q_hat = l2_normalize(&q_raw, 4295).expect("q norm");
+        let k_hat = l2_normalize(&k_raw, 4295).expect("k norm");
+        let q_tilde: Vec<i64> = q_hat
+            .iter()
+            .map(|&w| mul_q32(w, q_scale).expect("q scale"))
+            .collect();
+        assert!(
+            norm_sq(&k_hat) <= i128::from(key_norm_max) * i128::from(key_norm_max),
+            "‖k‖₂ above 1.001"
+        );
+        assert!(
+            norm_sq(&q_tilde) <= i128::from(query_norm_max) * i128::from(query_norm_max),
+            "‖q̃‖₂ above 0.26"
+        );
+        q.extend_from_slice(&q_tilde);
+        k.extend_from_slice(&k_hat);
+        v.extend((0..N).map(|_| word(1 << 29)));
+        beta.push(word(1 << 31).abs() + (1 << 30));
+        decay.push(decay_lo + word(decay_span).abs());
+    }
+    ChunkCase {
+        q,
+        k,
+        v,
+        beta,
+        decay,
+    }
+}
+
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs; the loop over the \
+              chunk lengths is the test"
+)]
+fn chunk_exit_matches_steps_for_every_chunk_length() {
+    const N: usize = 16;
+    let one = 1_i64 << 32;
+    let decay_lo = 98 * one / 100 + 1;
+    let decay_span = one / 100 - 1;
+    let q_scale = fixed_rsqrt(i64::try_from(N).expect("N fits i64") << 32).expect("rsqrt");
+    let mut rng = 0x2545_f491_4f6c_dd1d_u64;
+    let mut word = |bound: i64| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng as i64) % bound
+    };
+    let entry: Vec<i64> = (0..N * N).map(|_| word(1 << 28)).collect();
+    let (mut worst_readout, mut worst_state) = (0i64, 0i128);
+    let mut tightest = 0i64;
+
+    for chunk in 1..=CHUNK_MAX {
+        let ChunkCase {
+            q,
+            k,
+            v,
+            beta,
+            decay,
+        } = chunk_case(&mut rng, chunk, q_scale, decay_lo, decay_span);
+
+        let mut s_ora = entry.clone();
+        let mut c_ora = one;
+        let mut want = Vec::with_capacity(chunk * N);
+        for t in 0..chunk {
+            want.extend(
+                delta_head_step_ref(
+                    &mut s_ora,
+                    &mut c_ora,
+                    &q[t * N..(t + 1) * N],
+                    &k[t * N..(t + 1) * N],
+                    &v[t * N..(t + 1) * N],
+                    decay[t],
+                    beta[t],
+                )
+                .expect("oracle step"),
+            );
+            assert!(
+                c_ora >= one / 4,
+                "step {t}: the deferred decay left the bound's regime"
+            );
+        }
+
+        let mut s_chk = entry.clone();
+        let mut c_chk = one;
+        let got = delta_head_chunk(
+            &mut s_chk, &mut c_chk, &q, &k, &v, &decay, &beta, N, N, chunk,
+        )
+        .expect("chunk");
+        if chunk == 1 {
+            assert_eq!(got, want, "a one-step chunk is the step: readouts");
+            assert_eq!(s_chk, s_ora, "a one-step chunk is the step: state");
+            assert_eq!(c_chk, c_ora, "a one-step chunk is the step: decay");
+        } else {
+            assert_eq!(c_chk, one, "chunk {chunk}: exit decay");
+        }
+
+        let readout_dev = got
+            .iter()
+            .zip(&want)
+            .fold(0i64, |m, (x, y)| m.max((x - y).abs()));
+        // Both exit states are real values `c·s`, compared in units of 2⁻⁶⁴: the composed chunk
+        // exits at `c = 1`, the one-step chunk carries the oracle's deferred pair.
+        let state_dev = s_chk.iter().zip(&s_ora).fold(0i128, |m, (&w_chk, &w_ora)| {
+            let real_chk = i128::from(c_chk) * i128::from(w_chk);
+            let real_ora = i128::from(c_ora) * i128::from(w_ora);
+            m.max((real_chk - real_ora).abs())
+        });
+        let (readout_bound, state_bound) = chunk_discrepancy_bounds(chunk);
+        assert!(
+            readout_dev <= readout_bound,
+            "chunk {chunk}: readout deviation {readout_dev} LSB exceeds the bound {readout_bound}"
+        );
+        assert!(
+            state_dev <= i128::from(state_bound) << 32,
+            "chunk {chunk}: exit-state deviation {state_dev} (2⁻⁶⁴ units) exceeds the bound \
+             {state_bound} LSB"
+        );
+        worst_readout = worst_readout.max(readout_dev);
+        worst_state = worst_state.max(state_dev);
+        tightest = tightest.max(readout_dev * 1000 / readout_bound);
+    }
+    println!(
+        "chunk against steps over C = 1..={CHUNK_MAX}: worst readout deviation {worst_readout} \
+         LSB, worst exit-state deviation {worst_state} (2⁻⁶⁴ units), readout deviation at most \
+         {tightest}‰ of its bound"
+    );
+}
+
+/// `chunk_exact_when_no_rounding_reaches_the_carrier`: on a family where no rounding occurs, the
+/// chunked composition and the per-step oracle agree bit for bit on every readout word, on the
+/// exit state and on the exit decay.
+///
+/// Condition the family satisfies: `c = 1`; every decay word is `ONE`; every `β` is `0` or `ONE`;
+/// every key word is an integer (a multiple of `2³²`); and every state, value and query word is a
+/// multiple of `2¹⁶`, a multiple of `2⁻¹⁶`. Every product the two kernels form then has an integer
+/// factor or two multiples of `2⁻¹⁶` as factors, so it is exact on the `2⁻³²` and the `2⁻⁴⁰` grid;
+/// every sum of multiples of `2⁻¹⁶` stays one; the two products of two such multiples, `d·K̂` and
+/// the chunk's readout term, are multiples of `2⁻³²`, exact on both grids. Both kernels then
+/// evaluate the same exact recurrence over the reals. Each key has two entries in `{−1, 1}` and
+/// the rest zero: `I − kkᵀ` is then a Householder reflection, so the state stays small without
+/// L2 normalisation.
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn chunk_exact_when_no_rounding_reaches_the_carrier() {
+    const N: usize = 8;
+    let one = 1_i64 << 32;
+    let n = i64::try_from(N).expect("N fits i64");
+    let mut rng = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut word = |bound: i64| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng as i64) % bound
+    };
+    for chunk in [2usize, 3, 5, 13, CHUNK_MAX] {
+        let entry: Vec<i64> = (0..N * N).map(|_| word(16) << 16).collect();
+        let mut q = Vec::with_capacity(chunk * N);
+        let mut k = Vec::with_capacity(chunk * N);
+        let mut v = Vec::with_capacity(chunk * N);
+        let mut beta = Vec::with_capacity(chunk);
+        for _ in 0..chunk {
+            q.extend((0..N).map(|_| word(16) << 16));
+            v.extend((0..N).map(|_| word(16) << 16));
+            let first = usize::try_from(word(n).abs()).expect("index fits usize") % N;
+            let mut second = usize::try_from(word(n).abs()).expect("index fits usize") % N;
+            if second == first {
+                second = (second + 1) % N;
+            }
+            let mut key = vec![0i64; N];
+            key[first] = if word(2) < 0 { -one } else { one };
+            key[second] = if word(2) < 0 { -one } else { one };
+            k.extend_from_slice(&key);
+            beta.push(if word(4) == 0 { 0 } else { one });
+        }
+        let decay = vec![one; chunk];
+
+        let mut s_ora = entry.clone();
+        let mut c_ora = one;
+        let mut want = Vec::with_capacity(chunk * N);
+        for t in 0..chunk {
+            want.extend(
+                delta_head_step_ref(
+                    &mut s_ora,
+                    &mut c_ora,
+                    &q[t * N..(t + 1) * N],
+                    &k[t * N..(t + 1) * N],
+                    &v[t * N..(t + 1) * N],
+                    decay[t],
+                    beta[t],
+                )
+                .expect("oracle step"),
+            );
+        }
+        let mut s_chk = entry.clone();
+        let mut c_chk = one;
+        let got = delta_head_chunk(
+            &mut s_chk, &mut c_chk, &q, &k, &v, &decay, &beta, N, N, chunk,
+        )
+        .expect("chunk");
+        assert_ne!(
+            s_ora, entry,
+            "chunk {chunk}: the family left the oracle's state unchanged"
+        );
+        assert!(
+            want.iter().any(|&o| o != 0),
+            "chunk {chunk}: every oracle readout is zero"
+        );
+        assert_eq!(got, want, "chunk {chunk}: readouts differ");
+        assert_eq!(s_chk, s_ora, "chunk {chunk}: exit states differ");
+        assert_eq!(c_chk, c_ora, "chunk {chunk}: exit decays differ");
+    }
+}
+
+/// `chunk_refusal_leaves_state_untouched`: for every chunk length `C` from 1 to `CHUNK_MAX`, two
+/// overflow refusals leave `s` and `c` exactly as they entered. (1) A value near `i64::MAX` as
+/// every value word: with `C = 1` the oracle refuses at `v_j − m_j`, `m_j < 0`; with `C >= 2` the
+/// chunk refuses in the entry right-hand side `mul_q32_prec(β_t, v_j)` of step 0. (2) Value words
+/// of `(2 + t)·2¹⁶`: every product fits and every step composes, and the exit state then leaves
+/// [`STATE_BOUND`], so the narrow refuses after the whole composition (`C = 1`: the oracle's
+/// first write refuses).
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn chunk_refusal_leaves_state_untouched() {
+    const N: usize = 4;
+    let one = 1_i64 << 32;
+    let near_max = i64::MAX - 7;
+    let mut rng = 0x94d0_494e_c133_7b3f_u64;
+    let mut word = |bound: i64| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng as i64) % bound
+    };
+    for chunk in 1..=CHUNK_MAX {
+        let k: Vec<i64> = (0..chunk)
+            .flat_map(|_| {
+                let mut key = vec![0i64; N];
+                key[0] = one;
+                key
+            })
+            .collect();
+        let q: Vec<i64> = (0..chunk * N).map(|_| word(1 << 20)).collect();
+        let beta = vec![one; chunk];
+        let decay = vec![one; chunk];
+
+        let mut entry_max: Vec<i64> = (0..N * N).map(|_| word(1 << 20)).collect();
+        for x in &mut entry_max[..N] {
+            *x = -word(1 << 20).abs() - 1;
+        }
+        let v_max = vec![near_max; chunk * N];
+        let (mut s_max, mut c_max) = (entry_max.clone(), one);
+        let r_max = delta_head_chunk(
+            &mut s_max, &mut c_max, &q, &k, &v_max, &decay, &beta, N, N, chunk,
+        );
+        assert!(
+            matches!(r_max, Err(StepError::Overflow)),
+            "chunk {chunk}: a value near i64::MAX must refuse with Overflow, got {r_max:?}"
+        );
+        assert_eq!(
+            s_max, entry_max,
+            "chunk {chunk}: the refusal wrote a state word"
+        );
+        assert_eq!(c_max, one, "chunk {chunk}: the refusal wrote the decay");
+
+        let entry_wide: Vec<i64> = (0..N * N).map(|_| word(1 << 20)).collect();
+        let v_wide: Vec<i64> = (0..chunk)
+            .flat_map(|t| {
+                let base = i64::try_from(2 + t).expect("step index fits i64");
+                vec![base << 48; N]
+            })
+            .collect();
+        let (mut s_wide, mut c_wide) = (entry_wide.clone(), one);
+        let r_wide = delta_head_chunk(
+            &mut s_wide,
+            &mut c_wide,
+            &q,
+            &k,
+            &v_wide,
+            &decay,
+            &beta,
+            N,
+            N,
+            chunk,
+        );
+        assert!(
+            matches!(r_wide, Err(StepError::Overflow)),
+            "chunk {chunk}: an exit state over STATE_BOUND must refuse with Overflow, got {r_wide:?}"
+        );
+        assert_eq!(
+            s_wide, entry_wide,
+            "chunk {chunk}: the refusal wrote a state word"
+        );
+        assert_eq!(c_wide, one, "chunk {chunk}: the refusal wrote the decay");
+    }
+}
+
+/// An empty head: with no key row the oracle returns `dv` zero readouts and writes only the
+/// decay; with no value column it returns no readout; the chunk refuses both with
+/// [`StepError::BadConfig`] before any write.
+#[test]
+fn step_and_chunk_on_an_empty_head() {
+    let one = 1_i64 << 32;
+    let (decay, beta) = (one - 5, one / 2);
+
+    let v = vec![3 * one / 2, -one / 4];
+    let mut no_rows_state: Vec<i64> = Vec::new();
+    let mut no_rows_decay = one;
+    let no_rows_out = delta_head_step_ref(
+        &mut no_rows_state,
+        &mut no_rows_decay,
+        &[],
+        &[],
+        &v,
+        decay,
+        beta,
+    )
+    .expect("no key row");
+    assert_eq!(no_rows_out, vec![0; 2]);
+    assert!(no_rows_state.is_empty());
+    assert_eq!(no_rows_decay, decay);
+
+    let (k, q) = (vec![one; 3], vec![one / 2; 3]);
+    let mut no_cols_state: Vec<i64> = Vec::new();
+    let mut no_cols_decay = one;
+    let no_cols_out = delta_head_step_ref(
+        &mut no_cols_state,
+        &mut no_cols_decay,
+        &q,
+        &k,
+        &[],
+        decay,
+        beta,
+    )
+    .expect("no value column");
+    assert!(no_cols_out.is_empty());
+    assert!(no_cols_state.is_empty());
+    assert_eq!(no_cols_decay, decay);
+
+    for (dk, dv) in [(0usize, 3usize), (3, 0)] {
+        let mut state = vec![7; dk * dv];
+        let mut scale = one;
+        let r = delta_head_chunk(
+            &mut state,
+            &mut scale,
+            &vec![0; dk],
+            &vec![0; dk],
+            &vec![0; dv],
+            &[decay],
+            &[beta],
+            dk,
+            dv,
+            1,
+        );
+        assert!(
+            matches!(r, Err(StepError::BadConfig(_))),
+            "dk = {dk}, dv = {dv}: an empty head must refuse with BadConfig, got {r:?}"
+        );
+        assert!(state.iter().all(|&x| x == 7));
+        assert_eq!(scale, one);
+    }
+}
+
 /// A random multi-column affine block on one layer. `q = k` per column, a unity `ssm_norm` gain,
 /// `a = dt = 0`, and `ssm_a` chosen so the engine's `α = exp(ssm_a · softplus(0))` is the witness
 /// decay near 0.98. Returns the layer's parameters and the `k` columns.

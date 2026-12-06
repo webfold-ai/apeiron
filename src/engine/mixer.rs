@@ -1337,7 +1337,7 @@ pub(crate) fn delta_head_step_v0(
     clippy::many_single_char_names,
     reason = "s, c, q, k, v, d, o are the recurrence symbols"
 )]
-pub(crate) fn delta_head_step_ref(
+pub fn delta_head_step_ref(
     s: &mut [i64],
     c: &mut i64,
     q: &[i64],
@@ -1708,7 +1708,7 @@ fn state_read_prec(s0: &[i64], dv: usize, x: &[i64]) -> Result<Vec<i64>, StepErr
               per-step gates are the kernel's input; the chunked stage-1 routing is \
               delta_heads_cols"
 )]
-pub(crate) fn delta_head_chunk(
+pub fn delta_head_chunk(
     s: &mut [i64],
     c: &mut i64,
     q: &[i64],

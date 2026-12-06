@@ -185,6 +185,13 @@
 //! bytes under an error bound, the placement of the experts over the storage tiers hottest first
 //! by routed traffic, and that traffic's count. No step calls the planner.
 //!
+//! **`Gated DeltaNet` mixer.** [`delta_head_step_ref`] and [`delta_head_chunk`] in
+//! `src/engine/mixer.rs` are the scalar step oracle and its chunked composition, exported as
+//! public kernels; the affine decode path runs [`delta_head_chunk`] per `CHUNK_MAX` columns, and
+//! [`delta_head_step_ref`] is the oracle every implementation matches bit for bit (`chunk == 1`
+//! exactly). The extraction roots `word_delta_head_step_ref` and `word_delta_head_chunk` include
+//! the real bodies; no theorem links either to a canonical definition.
+//!
 //! **Open.** `YaRN` `RoPE` scaling, the stochastic draw and temperature scaling are not on this
 //! path.
 //!
@@ -222,7 +229,7 @@ pub use self::attn::{AttnError, KvState};
 pub use self::error::{EngineError, TensorKey};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
-pub use self::mixer::AffineState;
+pub use self::mixer::{delta_head_chunk, delta_head_step_ref, AffineState};
 pub use self::num::dequant::{dequant_row_fixed, f16_to_fixed};
 pub use self::num::f32_convert::{f32_to_fixed, F32Error};
 pub use self::num::value::fixed_vector_checksum;

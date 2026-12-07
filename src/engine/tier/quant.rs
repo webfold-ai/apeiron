@@ -81,20 +81,48 @@ pub fn payload_to_real(raw: &[u8]) -> Vec<f64> {
         .collect()
 }
 
-/// Q8_0: per 32 weights, one f16 scale `d` and 32 int8 codes; the weight decodes to `d·q`.
-pub fn quantize_q8_0(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() / 32 * 34);
-    for blk in w.chunks(32) {
-        let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+/// Quantize `rows` of real weights into the row-major payload `matvec_fixed` consumes: each row
+/// is encoded independently into `required_bytes(t, row.len())` bytes (super-block formats pad
+/// the row to the block geometry with zero-decoding lanes), and the rows concatenate in order.
+///
+/// # Panics
+///
+/// Never: a degenerate row (all zeros) encodes through the same ladder with its scales floored.
+pub fn quantize_rows(t: u32, rows: &[&[f64]]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for row in rows {
+        match t {
+            GGML_TYPE_Q8_0 => out.extend(q8_0_row(row)),
+            GGML_TYPE_Q4_K => out.extend(q4_k_row(row)),
+            GGML_TYPE_Q2_K => out.extend(q2_k_row(row)),
+            GGML_TYPE_PQ2_0 => out.extend(pq2_0_row(row)),
+            // F16 and anything else: element-wise f16, rows are contiguous.
+            _ => {
+                for v in *row {
+                    out.extend_from_slice(&f32_to_f16_rne(*v as f32).to_le_bytes());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// One Q8_0 row: 32-weight blocks, each an f16 scale `d` and 32 int8 codes; the weight decodes
+/// to `d·q`. A partial tail block pads with zero codes (decodes to zero).
+fn q8_0_row(row: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(row.len().div_ceil(32) * 34);
+    for blk in row.chunks(32) {
+        let mut padded = [0.0_f64; 32];
+        padded[..blk.len()].copy_from_slice(blk);
+        let max = padded.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
         let mut d = f16_grid(max / 127.0);
         if d <= 0.0 {
             d = f16_grid(1e-30);
         }
         let mut block = Vec::with_capacity(34);
         block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
-        for v in blk {
-            let q = (v / d).round();
-            let q = q.clamp(-127.0, 127.0) as i8;
+        for v in &padded {
+            let q = (v / d).round().clamp(-127.0, 127.0) as i8;
             block.push(q.to_le_bytes()[0]);
         }
         out.extend_from_slice(&block);
@@ -102,17 +130,20 @@ pub fn quantize_q8_0(w: &[f64]) -> Vec<u8> {
     out
 }
 
-/// Q4_K: per 256 weights, eight 32-weight groups; group `g` decodes to
-/// `d·sc_g·q − dmin·m_g` with 6-bit `sc_g`, `m_g` and 4-bit codes. The encoder mirrors
-/// `quant.rs::dequant_q4_k_block` byte for byte: `sc_b[j]` carries scale `j`'s low six bits and
-/// scale `j+4`'s high two, `sc_b[j+4]` carries min `j`'s low six bits and min `j+4`'s fields.
-pub fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() / 256 * 144);
-    for sup in w.chunks(256) {
+/// One Q4_K row: 256-weight super-blocks, eight 32-weight groups; group `g` decodes to
+/// `d·sc_g·q − dmin·m_g` with 6-bit fields and 4-bit codes. The encoder mirrors
+/// `quant.rs::dequant_q4_k_block` byte for byte, including the 64-weight nibble windows and the
+/// 12-byte scale shuffle. A partial tail super-block pads with zero-decoding groups
+/// (`sc = 1, m = 0, codes = 0`).
+fn q4_k_row(row: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(row.len().div_ceil(256) * 144);
+    for sup in row.chunks(256) {
+        let mut padded = [0.0_f64; 256];
+        padded[..sup.len()].copy_from_slice(sup);
         let mut mins = [0.0_f64; 8];
         let mut maxs = [0.0_f64; 8];
         for g in 0..8 {
-            let grp = &sup[g * 32..g * 32 + 32];
+            let grp = &padded[g * 32..g * 32 + 32];
             mins[g] = grp.iter().cloned().fold(f64::INFINITY, f64::min);
             maxs[g] = grp.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
         }
@@ -129,12 +160,8 @@ pub fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
             for g in 0..8 {
                 let span = maxs[g] - mins[g];
                 let need_sc = (span / (15.0 * d)).ceil();
-                if need_sc > 63.0 || !need_sc.is_finite() {
-                    fits = false;
-                    break;
-                }
                 let need_m = ((-mins[g]) / dmin).ceil();
-                if need_m > 63.0 || !need_m.is_finite() {
+                if !need_sc.is_finite() || need_sc > 63.0 || !need_m.is_finite() || need_m > 63.0 {
                     fits = false;
                     break;
                 }
@@ -143,7 +170,7 @@ pub fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
                 let step = d * sc[g] as f64;
                 let base = dmin * mg[g] as f64;
                 for l in 0..32 {
-                    let q = ((sup[g * 32 + l] + base) / step).round();
+                    let q = ((padded[g * 32 + l] + base) / step).round();
                     codes[g * 32 + l] = q.clamp(0.0, 15.0) as u8;
                 }
             }
@@ -175,20 +202,22 @@ pub fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
     out
 }
 
-/// PQ2_0: per 128 weights, one f16 scale `d` and packed two-bit codes; the weight decodes to
-/// `d·(code − 1)` over the four levels `−d, 0, d, 2d`. The encoder is a few Lloyd rounds per
-/// block: assign the nearest level, refit `d`, then one final assignment against the exact f16
-/// grid value the engine will execute.
-pub fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() / 128 * 34);
-    for blk in w.chunks(128) {
-        let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+/// One PQ2_0 row: 128-weight blocks, each an f16 scale `d` and packed two-bit codes; the weight
+/// decodes to `d·(code − 1)` over the four levels `−d, 0, d, 2d`. A few Lloyd rounds per block,
+/// then one final assignment against the exact f16 grid value the engine executes. A partial
+/// tail block pads with zero-weight lanes at code 1 (decodes to zero).
+fn pq2_0_row(row: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(row.len().div_ceil(128) * 34);
+    for blk in row.chunks(128) {
+        let mut padded = vec![0.0_f64; 128];
+        padded[..blk.len()].copy_from_slice(blk);
+        let max = padded.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
         let mut d = (max / 2.0).max(1e-30);
-        let mut codes = vec![1_u8; blk.len()];
+        let mut codes = vec![1_u8; 128];
         for round in 0..5 {
             let grid = if round < 4 { d } else { f16_grid(d) };
-            for (i, v) in blk.iter().enumerate() {
-                let mut best = 0_u8;
+            for (i, v) in padded.iter().enumerate() {
+                let mut best = 1_u8;
                 let mut best_err = f64::INFINITY;
                 for c in 0_u8..4 {
                     let level = grid * f64::from(c) - grid;
@@ -202,7 +231,7 @@ pub fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
             }
             let mut num = 0.0_f64;
             let mut den = 0.0_f64;
-            for (i, v) in blk.iter().enumerate() {
+            for (i, v) in padded.iter().enumerate() {
                 let c = f64::from(codes[i]) - 1.0;
                 num += v * c;
                 den += c * c;
@@ -223,16 +252,18 @@ pub fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
     out
 }
 
-/// Q2_K: per 256 weights, sixteen 16-weight groups; group `g` decodes to
+/// One Q2_K row: 256-weight super-blocks, sixteen 16-weight groups; group `g` decodes to
 /// `d·scL_g·q − dmin·scH_g` with 4-bit fields and packed two-bit codes in the fan order
-/// `q2_k_codes` spells out. The encoder mirrors it byte for byte.
-pub fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() / 256 * 84);
-    for sup in w.chunks(256) {
+/// `quant.rs::q2_k_codes` spells out. A partial tail super-block pads with zero-decoding groups.
+fn q2_k_row(row: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(row.len().div_ceil(256) * 84);
+    for sup in row.chunks(256) {
+        let mut padded = [0.0_f64; 256];
+        padded[..sup.len()].copy_from_slice(sup);
         let mut mins = [0.0_f64; 16];
         let mut maxs = [0.0_f64; 16];
         for g in 0..16 {
-            let grp = &sup[g * 16..g * 16 + 16];
+            let grp = &padded[g * 16..g * 16 + 16];
             mins[g] = grp.iter().cloned().fold(f64::INFINITY, f64::min);
             maxs[g] = grp.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
         }
@@ -248,18 +279,17 @@ pub fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
             fits = true;
             for g in 0..16 {
                 let need_h = ((-mins[g]) / dmin).ceil();
-                let need_l =
-                    ((maxs[g] + dmin * (-mins[g] / dmin).floor().max(0.0)) / (3.0 * d)).ceil();
-                if need_h > 15.0 || !need_h.is_finite() || need_l > 15.0 || !need_l.is_finite() {
+                let need_l = ((maxs[g] + dmin * f64::from(sch[g] as u8)) / (3.0 * d)).ceil();
+                if !need_h.is_finite() || need_h > 15.0 || !need_l.is_finite() || need_l > 15.0 {
                     fits = false;
                     break;
                 }
-                sch[g] = (need_h as u32).min(15);
+                sch[g] = need_h as u32;
                 scl[g] = (need_l as u32).max(1).min(15);
                 let step = d * scl[g] as f64;
                 let base = dmin * sch[g] as f64;
                 for l in 0..16 {
-                    let q = ((sup[g * 16 + l] + base) / step).round();
+                    let q = ((padded[g * 16 + l] + base) / step).round();
                     codes[g * 16 + l] = q.clamp(0.0, 3.0) as u8;
                 }
             }
@@ -296,18 +326,6 @@ pub fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
         out.extend_from_slice(&block);
     }
     out
-}
-
-/// The bytes-per-expert ladder entry: the quantizer and the ggml type it targets.
-pub fn quantize_payload(t: u32, w: &[f64]) -> Vec<u8> {
-    match t {
-        GGML_TYPE_Q8_0 => quantize_q8_0(w),
-        GGML_TYPE_Q4_K => quantize_q4_k(w),
-        GGML_TYPE_Q2_K => quantize_q2_k(w),
-        GGML_TYPE_PQ2_0 => quantize_pq2_0(w),
-        // F16 and anything else: the payload is already in its sealed form.
-        _ => payload_f16_from_real(w),
-    }
 }
 
 /// Re-seal real weights as the F16 payload the reference layout holds.

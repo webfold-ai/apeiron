@@ -37,6 +37,10 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use apeiron::engine::tier::experts::ExpertGeometry;
+use apeiron::engine::tier::quant::{
+    f32_to_f16_rne, payload_f16_from_real, payload_to_real, quantize_q2_k, quantize_q4_k,
+    quantize_q8_0, quantize_rows,
+};
 use apeiron::engine::tier::Predictor;
 use apeiron::engine::ExpertTier;
 use apeiron::engine::{matvec_fixed, moe_ffn_fixed, route_topk, ExpertWeights, ProjWeights};
@@ -539,21 +543,6 @@ struct F16Head {
     clamped: usize,
 }
 
-/// A Q32.32 word as a host-side real number, the fit's own unit.
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "the ridge fit and its quantization-error readout are host-side f64 arithmetic \
-              over exact integer words; the executing path stays integer"
-)]
-fn fixed_to_real(word: i64) -> f64 {
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "ONE = 2^32 is exactly representable in f64; a u32::try_from of it fails"
-    )]
-    let scale = apeiron::engine::ONE as f64;
-    word as f64 / scale
-}
-
 fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
     let n_in = w.len();
     let n_out = w.first().map_or(0, Vec::len);
@@ -590,12 +579,6 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
         clamped,
     }
 }
-
-/// Round `v` onto the f16 grid, as a real number, exactly.
-fn f16_grid(v: f64) -> f64 {
-    fixed_to_real(f16_bits_to_fixed(f32_to_f16_rne(v as f32)).unwrap_or(0))
-}
-
 /// The source weights of one F16 payload as host-side reals.
 fn payload_to_real(raw: &[u8]) -> Vec<f64> {
     raw.chunks_exact(2)
@@ -603,28 +586,6 @@ fn payload_to_real(raw: &[u8]) -> Vec<f64> {
         .map(|bits| fixed_to_real(f16_bits_to_fixed(bits).unwrap_or(0)))
         .collect()
 }
-
-/// Q8_0: per 32 weights, one f16 scale `d` and 32 int8 codes; the weight decodes to `d·q`.
-fn quantize_q8_0(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() / 32 * 34);
-    for blk in w.chunks(32) {
-        let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
-        let mut d = f16_grid(max / 127.0);
-        if d <= 0.0 {
-            d = f16_grid(1e-30);
-        }
-        let mut block = Vec::with_capacity(34);
-        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
-        for v in blk {
-            let q = (v / d).round();
-            let q = q.clamp(-127.0, 127.0) as i8;
-            block.push(q.to_le_bytes()[0]);
-        }
-        out.extend_from_slice(&block);
-    }
-    out
-}
-
 /// Q4_K: per 256 weights, eight 32-weight groups; group `g` decodes to
 /// `d·sc_g·q − dmin·m_g` with 6-bit `sc_g`, `m_g` and 4-bit codes. The encoder mirrors
 /// `quant.rs::dequant_q4_k_block` byte for byte: `sc_b[j]` carries scale `j`'s low six bits and
@@ -697,55 +658,6 @@ fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
     }
     out
 }
-
-/// PQ2_0: per 128 weights, one f16 scale `d` and packed two-bit codes; the weight decodes to
-/// `d·(code − 1)` over the four levels `−d, 0, d, 2d`. The encoder is a few Lloyd rounds per
-/// block: assign the nearest level, refit `d`, then one final assignment against the exact f16
-/// grid value the engine will execute.
-fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() / 128 * 34);
-    for blk in w.chunks(128) {
-        let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
-        let mut d = (max / 2.0).max(1e-30);
-        let mut codes = vec![1_u8; blk.len()];
-        for round in 0..5 {
-            let grid = if round < 4 { d } else { f16_grid(d) };
-            for (i, v) in blk.iter().enumerate() {
-                let mut best = 0_u8;
-                let mut best_err = f64::INFINITY;
-                for c in 0_u8..4 {
-                    let level = grid * f64::from(c) - grid;
-                    let err = (v - level).abs();
-                    if err < best_err {
-                        best_err = err;
-                        best = c;
-                    }
-                }
-                codes[i] = best;
-            }
-            let mut num = 0.0_f64;
-            let mut den = 0.0_f64;
-            for (i, v) in blk.iter().enumerate() {
-                let c = f64::from(codes[i]) - 1.0;
-                num += v * c;
-                den += c * c;
-            }
-            if den > 0.0 {
-                d = (num / den).max(1e-30);
-            }
-        }
-        let mut block = Vec::with_capacity(34);
-        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
-        let mut qs = [0_u8; 32];
-        for (i, code) in codes.iter().enumerate() {
-            qs[i / 4] |= code << (2 * (i % 4));
-        }
-        block.extend_from_slice(&qs);
-        out.extend_from_slice(&block);
-    }
-    out
-}
-
 /// Q2_K: per 256 weights, sixteen 16-weight groups; group `g` decodes to
 /// `d·scL_g·q − dmin·scH_g` with 4-bit fields and packed two-bit codes in the fan order
 /// `q2_k_codes` spells out. The encoder mirrors it byte for byte.
@@ -820,19 +732,6 @@ fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
     }
     out
 }
-
-/// The bytes-per-expert ladder entry: the quantizer and the ggml type it targets.
-fn quantize_payload(t: u32, w: &[f64]) -> Vec<u8> {
-    match t {
-        GGML_TYPE_Q8_0 => quantize_q8_0(w),
-        GGML_TYPE_Q4_K => quantize_q4_k(w),
-        GGML_TYPE_Q2_K => quantize_q2_k(w),
-        GGML_TYPE_PQ2_0 => quantize_pq2_0(w),
-        // F16 and anything else: the payload is already in its sealed form.
-        _ => payload_f16_from_real(w),
-    }
-}
-
 /// Re-seal real weights as the F16 payload the reference layout holds.
 fn payload_f16_from_real(w: &[f64]) -> Vec<u8> {
     let mut out = Vec::with_capacity(w.len() * 2);
@@ -1377,54 +1276,35 @@ fn main() -> ExitCode {
                 let at = layer * experts + e;
                 // The class this arm assigns the expert: uniform arms pin every payload; the
                 // mixed ladders read the capture's access ranking.
-                let (types, gate_w, up_w, down_w) = match (*uniform, *ladder) {
-                    (Some(t), _) => {
-                        let (g, u, dwn) = (
-                            payload_to_real(&fixture.gates[at]),
-                            payload_to_real(&fixture.ups[at]),
-                            payload_to_real(&fixture.downs[at]),
-                        );
-                        let payload = if t == GGML_TYPE_F16 {
-                            (
-                                fixture.gates[at].clone(),
-                                fixture.ups[at].clone(),
-                                fixture.downs[at].clone(),
-                            )
-                        } else {
-                            (
-                                quantize_payload(t, &g),
-                                quantize_payload(t, &u),
-                                quantize_payload(t, &dwn),
-                            )
-                        };
-                        published += (payload.0.len() + payload.1.len() + payload.2.len()) as u64;
-                        ([t, t, t], payload.0, payload.1, payload.2)
-                    }
-                    (None, ladder) => {
-                        let class = class_of(at);
-                        let t = ladder[class];
-                        let (g, u, dwn) = (
-                            payload_to_real(&fixture.gates[at]),
-                            payload_to_real(&fixture.ups[at]),
-                            payload_to_real(&fixture.downs[at]),
-                        );
-                        let payload = if t == GGML_TYPE_F16 {
-                            (
-                                fixture.gates[at].clone(),
-                                fixture.ups[at].clone(),
-                                fixture.downs[at].clone(),
-                            )
-                        } else {
-                            (
-                                quantize_payload(t, &g),
-                                quantize_payload(t, &u),
-                                quantize_payload(t, &dwn),
-                            )
-                        };
-                        published += (payload.0.len() + payload.1.len() + payload.2.len()) as u64;
-                        ([t, t, t], payload.0, payload.1, payload.2)
-                    }
+                // The payload rows: gate/up are n_ff rows of n_embd, down is n_embd rows of n_ff.
+                let gate_real = payload_to_real(&fixture.gates[at]);
+                let up_real = payload_to_real(&fixture.ups[at]);
+                let down_real = payload_to_real(&fixture.downs[at]);
+                let gate_rows: Vec<&[f64]> = gate_real.chunks(N_IN).collect();
+                let up_rows: Vec<&[f64]> = up_real.chunks(N_IN).collect();
+                let down_rows: Vec<&[f64]> = down_real.chunks(N_FF).collect();
+                let t = match (*uniform, *ladder) {
+                    (Some(t), _) => t,
+                    (None, ladder) => ladder[class_of(at)],
                 };
+                let payload = if t == GGML_TYPE_F16 {
+                    (
+                        fixture.gates[at].clone(),
+                        fixture.ups[at].clone(),
+                        fixture.downs[at].clone(),
+                    )
+                } else {
+                    (
+                        quantize_rows(t, &gate_rows),
+                        quantize_rows(t, &up_rows),
+                        quantize_rows(t, &down_rows),
+                    )
+                };
+                published += (payload.0.len() + payload.1.len() + payload.2.len()) as u64;
+                let types = [t, t, t];
+                let gate_w = payload.0;
+                let up_w = payload.1;
+                let down_w = payload.2;
                 tier.publish_with_types(layer, e, &gate_w, &up_w, &down_w, types)
                     .expect("publish");
             }

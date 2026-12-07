@@ -305,6 +305,11 @@ SERVING_OPAQUE=(
     --opaque 'crate::kern::bitplane::x86' # simd-twin: AVX2 bitplane interval, twin = the scalar bitplane path
     --opaque 'crate::kern::matmat::q5_0_block_kdots_avx2' # simd-twin
     --opaque 'crate::chart::q8_0_row_kcols_avx2' # simd-twin
+    --opaque 'crate::chart::kcols::q4_k_row_kcols_avx2' # simd-twin: twin = the single-column q4_k_row_avx2 words
+    --opaque 'crate::chart::kcols::q6_k_row_kcols_avx2' # simd-twin: twin = the single-column q6_k_row_avx2 words
+    --opaque 'crate::chart::kcols::q4_k_row_lanes_avx2' # simd-twin: twin = the per-group portable loop behind the matmat dispatch
+    --opaque 'crate::chart::kcols::q6_k_row_lanes_avx2' # simd-twin: twin = the per-group portable loop behind the matmat dispatch
+    --opaque 'crate::chart::q5_0_row_kcols_avx2' # simd-twin: twin = the single-column q5_0_row_avx2 words
     --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable
     --opaque 'crate::mixer::f32_carrier::stage2_gated_norm_f32_avx2_inner' # simd-twin: twin = stage2_gated_norm_f32_scalar
     --opaque 'crate::mixer::conv_f32::range_avx2' # simd-twin: twin = range_scalar
@@ -340,6 +345,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::mixer::head_slices_setting' # process-flag: APEIRON_HEAD_SLICES
     --opaque 'crate::trace' # instrumentation: counters and APEIRON_TRACE; no effect on computed values
     --opaque 'crate::loader::optional_f64' # load-config: GGUF float metadata (f32/f64/int widening)
+    --opaque 'crate::rope::q32_turn' # float boundary: the Q32.32 turn scaling is one f64 division and rounding; the pinned Aeneas interpreter has no float values (the rope tests pin the float behaviour)
     --opaque 'crate::gguf::host_read_prefix' # host-io: file prefix read
     --opaque 'crate::gguf::host_read_at' # host-io: ranged file read
     --opaque 'crate::gguf::host_read_all' # host-io: whole-file read

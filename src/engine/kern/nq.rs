@@ -4045,7 +4045,7 @@ mod tests {
         let words = [0b1010_1010u32];
         let terms = Terms::new(&t);
         assert!(terms.planes.is_none());
-        assert_eq!(terms.sum, t.iter().copied().sum());
+        assert_eq!(terms.sum, t.iter().copied().sum::<i64>());
         assert_eq!(
             terms.dot(&words, t.len()),
             sign_dot!(&t, &words, t.len(), i64)

@@ -19,8 +19,11 @@ or `Overflow` when a count would leave `u64`.
   result is `Ok m` with `m` a valid index, `err[m] <= bound` (law C1), `bytes[m] <= bytes[j]` for
   every admissible `j`, and `bytes[j] > bytes[m]` for every admissible `j < m`, so equal bytes go
   to the lower index (law C2).
+* `word_tally_routes_ok`: with every selection in range, the result is `Ok counts` with
+  `counts.len == n_experts` and `counts[e]` the exact number of selections equal to `e` (law T1).
 
-The pure bridge is `cfScan`, the `(best, bytes of best)` scan of `choose_format`.
+The pure bridges are `cfScan`, the `(best, bytes of best)` scan of `choose_format`, and
+`tallyCount`, the count of selections equal to `e` below a position.
 
 ## Trust boundary
 
@@ -509,4 +512,337 @@ theorem word_choose_format_ok (err : Slice I64) (bytes : Slice U64) (bound : I64
   · rw [hb]
     exact (cfScan_props _ _ _ _ _ (le_refl _) hltS).2.2.2.2
 
+
+
+/-! ## 4. The pure tally of the scanned prefix -/
+
+/-- The number of selections below `pos` equal to `e` (pure tally of the scanned prefix). -/
+def tallyCount (selv : ℕ → ℕ) (e : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | (pos+1) => (if selv pos = e then 1 else 0) + tallyCount selv e pos
+
+theorem tallyCount_succ (selv : ℕ → ℕ) (e pos : ℕ) :
+    tallyCount selv e (pos+1) = (if selv pos = e then 1 else 0) + tallyCount selv e pos := rfl
+
+theorem tallyCount_le (selv : ℕ → ℕ) (e : ℕ) : ∀ pos, tallyCount selv e pos ≤ pos := by
+  intro pos
+  induction pos with
+  | zero => simp [tallyCount]
+  | succ pos ih =>
+    rw [tallyCount]
+    by_cases h : selv pos = e
+    · rw [if_pos h]; omega
+    · rw [if_neg h]; omega
+
+/-- The tally is the filter-count of the selections below `pos`. -/
+theorem tallyCount_eq_count (selv : ℕ → ℕ) (e : ℕ) : ∀ pos,
+    tallyCount selv e pos = ((List.range pos).filter (fun k => selv k = e)).length := by
+  intro pos
+  induction pos with
+  | zero => simp [tallyCount]
+  | succ pos ih =>
+    rw [tallyCount, ih, List.range_succ, List.filter_append, List.length_append]
+    by_cases h : selv pos = e
+    · rw [if_pos h]; simp [h]; omega
+    · rw [if_neg h]; simp [h]
+
+theorem list_getD_set_self {α : Type} (l : List α) (i : ℕ) (a d : α) (h : i < l.length) :
+    (l.set i a).getD i d = a := by
+  rw [List.getD_eq_getElem _ _ (by rw [List.length_set]; exact h), List.getElem_set_self]
+
+theorem list_getD_set_ne {α : Type} {l : List α} {i j : ℕ} (hne : i ≠ j) (a d : α)
+    (h : j < l.length) :
+    (l.set i a).getD j d = l.getD j d := by
+  rw [List.getD_eq_getElem _ _ (by rw [List.length_set]; exact h),
+    List.getElem_set_ne (by omega) (by rw [List.length_set]; exact h),
+    List.getD_eq_getElem _ _ h]
+
+/-! ## 5. The `tally_routes` loop -/
+
+/-- The loop invariant of `tally_routes`: either the scan is live over the scanned prefix with the
+exact tally and every scanned selection in range, or the loop has stopped at an out-of-range
+index below which every selection is in range. -/
+def tallyLoopInv (sel : Slice U32) (n_experts n : Usize)
+    (counts : alloc.vec.Vec U64) (pos : Usize) (ok1 : Bool)
+    (err : Option planner.PlannerError) : Prop :=
+  (ok1 = true ∧ err = none ∧ pos.val ≤ n.val ∧ counts.val.length = n_experts.val ∧
+    (∀ e < n_experts.val, (counts.val.getD e 0#u64).val =
+      tallyCount (fun k => (sel.val.getD k 0#u32).val) e pos.val) ∧
+    (∀ k < pos.val, (sel.val.getD k 0#u32).val < n_experts.val))
+  ∨ (ok1 = false ∧ ∃ i, i + 1 = pos.val ∧ i < n.val ∧
+      n_experts.val ≤ (sel.val.getD i 0#u32).val ∧
+      (∀ k < i, (sel.val.getD k 0#u32).val < n_experts.val) ∧
+      err = some (planner.PlannerError.IndexOutOfRange (sel.val.getD i 0#u32) n_experts))
+
+/-- The post of the `tally_routes` loop: either a complete tally over the whole window with no
+refusal and every selection in range, or a refusal at an out-of-range index below which every
+selection is in range. -/
+def tallyPost (sel : Slice U32) (n_experts n : Usize)
+    (b : alloc.vec.Vec U64 × Option planner.PlannerError) : Prop :=
+  (b.2 = none ∧ b.1.val.length = n_experts.val ∧
+    (∀ e < n_experts.val, (b.1.val.getD e 0#u64).val =
+      tallyCount (fun k => (sel.val.getD k 0#u32).val) e n.val) ∧
+    (∀ k < n.val, (sel.val.getD k 0#u32).val < n_experts.val))
+  ∨ ∃ i, i < n.val ∧ n_experts.val ≤ (sel.val.getD i 0#u32).val ∧
+    (∀ k < i, (sel.val.getD k 0#u32).val < n_experts.val) ∧
+    b.2 = some (planner.PlannerError.IndexOutOfRange (sel.val.getD i 0#u32) n_experts)
+
+/-- One live step of the `tally_routes` body. -/
+theorem tally_routes_loop_body_step (sel : Slice U32) (n_experts n : Usize)
+    (hn : n.val = sel.val.length)
+    (counts : alloc.vec.Vec U64) (pos : Usize) (ok1 : Bool) (err : Option planner.PlannerError)
+    (hat : pos.val < n.val)
+    (hok : ok1 = true) (herr : err = none) (hclen : counts.val.length = n_experts.val)
+    (htally : ∀ e < n_experts.val, (counts.val.getD e 0#u64).val =
+      tallyCount (fun k => (sel.val.getD k 0#u32).val) e pos.val)
+    (hrange : ∀ k < pos.val, (sel.val.getD k 0#u32).val < n_experts.val) :
+    WP.spec (planner.tally_routes_loop.body sel n_experts n counts pos ok1 err)
+      (fun cf => ∃ counts2 : alloc.vec.Vec U64, ∃ at2 : Usize, ∃ ok2 : Bool,
+        ∃ err2 : Option planner.PlannerError,
+        cf = ControlFlow.cont (counts2, at2, ok2, err2) ∧
+        tallyLoopInv sel n_experts n counts2 at2 ok2 err2 ∧ at2.val = pos.val + 1) := by
+  have hatk : pos.val < sel.val.length := by
+    rw [hn] at hat
+    exact hat
+  have hidx : Slice.index_usize sel pos = ok (sel.val.getD pos.val 0#u32) := by
+    unfold Slice.index_usize
+    rw [Slice.getElem?_Usize_eq, List.getElem?_eq_getElem hatk, List.getD_eq_getElem _ _ hatk]
+  have hcast : (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+      = (sel.val.getD pos.val 0#u32).val := u32_cast_usize_val _
+  have h1 : (1#usize).val = 1 := by decide
+  have hatmax : pos.val + (1#usize).val ≤ Usize.max := by
+    rw [h1]
+    have hnm : n.val ≤ Usize.max := by rw [hn]; exact Slice.property sel
+    omega
+  obtain ⟨at1, haddat, hat1v⟩ := WP.spec_imp_exists
+    (Usize.add_spec (x := pos) (y := 1#usize) hatmax)
+  have hat1' : at1.val = pos.val + 1 := by rw [hat1v, h1]
+  have hatU : pos < n := (UScalar.lt_equiv pos n).2 hat
+  rw [WP.spec_equiv_exists]
+  by_cases hge : n_experts.val ≤ (sel.val.getD pos.val 0#u32).val
+  · have hgeS : n_experts ≤ UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32) :=
+      (UScalar.le_equiv _ _).mpr (by rw [hcast]; exact hge)
+    refine ⟨ControlFlow.cont (counts, at1, false,
+        some (planner.PlannerError.IndexOutOfRange (sel.val.getD pos.val 0#u32) n_experts)),
+      ?_, counts, at1, false,
+      some (planner.PlannerError.IndexOutOfRange (sel.val.getD pos.val 0#u32) n_experts),
+      rfl, ?_, hat1'⟩
+    · rw [planner.tally_routes_loop.body, if_pos hatU, if_pos hok]
+      simp only [hidx, bind_tc_ok, lift, if_pos hgeS, haddat]
+      rfl
+    · refine Or.inr ⟨rfl, pos.val, hat1'.symm, hat, hge, ?_, rfl⟩
+      intro k hk
+      exact hrange k hk
+  · have hlt : (sel.val.getD pos.val 0#u32).val < n_experts.val := by omega
+    have hgeN : ¬ (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32) >= n_experts) := by
+      intro hc
+      have h1' := (UScalar.le_equiv _ _).1 hc
+      rw [hcast] at h1'
+      omega
+    have hexpv : (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+        < n_experts.val := by rw [hcast]; exact hlt
+    have hexpb : (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+        < counts.val.length := by rw [hclen]; exact hexpv
+    have hviU : alloc.vec.Vec.index_usize counts
+        (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32))
+        = ok (counts.val.getD (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+          0#u64) := by
+      rw [alloc.vec.Vec.index_usize, alloc.vec.Vec.getElem?_Nat_eq,
+        List.getElem?_eq_getElem hexpb, List.getD_eq_getElem _ _ hexpb]
+    have hvi : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) counts
+        (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32))
+        = ok (counts.val.getD (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+          0#u64) := by
+      rw [alloc.vec.Vec.index_slice_index]; exact hviU
+    have him : alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U64) counts
+        (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32))
+        = ok (counts.val.getD (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+          0#u64, alloc.vec.Vec.set counts
+            (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32))) := by
+      rw [alloc.vec.Vec.index_mut_slice_index]
+      unfold alloc.vec.Vec.index_mut_usize
+      rw [hviU]
+      simp only [bind_tc_ok]
+    have hmaxle : Usize.max ≤ U64.max := by
+      rcases Usize.bounds_eq with h | h
+      · rw [h, U32.max_eq, U64.max_eq]; norm_num
+      · rw [h, U64.max_eq]
+    have hxbound : (counts.val.getD
+        (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val 0#u64).val + 1 ≤ U64.max := by
+      have htc := tallyCount_le (fun k => (sel.val.getD k 0#u32).val)
+        (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val pos.val
+      have hxv : (counts.val.getD
+          (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val 0#u64).val
+          = tallyCount (fun k => (sel.val.getD k 0#u32).val)
+            (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val pos.val :=
+        htally _ hexpv
+      omega
+    have hs := U64.checked_add_bv_spec
+      (counts.val.getD (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val 0#u64)
+      1#u64
+    have hcadd : ∃ cnt : U64,
+        U64.checked_add
+          (counts.val.getD (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+            0#u64) 1#u64 = some cnt := by
+      cases h : U64.checked_add
+          (counts.val.getD (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+            0#u64) 1#u64 with
+      | none =>
+        rw [h] at hs
+        have hs' : U64.max < (counts.val.getD
+            (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val 0#u64).val +
+            (1#u64).val := hs
+        have h1 := u64_one_val
+        omega
+      | some cnt => exact ⟨cnt, rfl⟩
+    obtain ⟨cnt, hcadd⟩ := hcadd
+    rw [hcadd] at hs
+    have hcntv : cnt.val = (counts.val.getD
+        (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val 0#u64).val +
+        (1#u64).val := hs.2.1
+    rw [u64_one_val] at hcntv
+    have h1 := u64_one_val
+    refine ⟨ControlFlow.cont (alloc.vec.Vec.set counts
+        (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)) cnt, at1, true, err),
+      ?_, alloc.vec.Vec.set counts
+        (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)) cnt, at1, true, err,
+      rfl, ?_, hat1'⟩
+    · rw [planner.tally_routes_loop.body, if_pos hatU, if_pos hok]
+      simp only [hidx, bind_tc_ok, lift, if_neg hgeN, hvi, hcadd, him, haddat]
+      first
+      | rfl
+      | simp
+    · refine Or.inl ⟨rfl, herr, ?_, ?_, ?_, ?_⟩
+      · rw [hat1']; omega
+      · rw [alloc.vec.Vec.set_val_eq, List.length_set]; exact hclen
+      · intro e he
+        rw [hat1']
+        by_cases heq : e = (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)).val
+        · rw [heq, alloc.vec.Vec.set_val_eq, list_getD_set_self _ _ _ _ hexpb, hcntv,
+            htally _ hexpv, tallyCount_succ, if_pos hcast.symm]
+          omega
+        · have hneC : ¬ ((sel.val.getD pos.val 0#u32).val = e) := by
+            intro hcc
+            exact heq (hcc.symm.trans hcast.symm)
+          have helen : e < counts.val.length := by rw [hclen]; exact he
+          have hset : (alloc.vec.Vec.set counts
+              (UScalar.cast UScalarTy.Usize (sel.val.getD pos.val 0#u32)) cnt).val.getD e
+              0#u64 = counts.val.getD e 0#u64 := by
+            rw [alloc.vec.Vec.set_val_eq]
+            exact list_getD_set_ne (Ne.symm heq) _ _ helen
+          rw [hset, htally e he, tallyCount_succ, if_neg hneC]
+          omega
+      · intro k hk
+        rw [hat1'] at hk
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk2 | hk2
+        · exact hrange k hk2
+        · rw [hk2]
+          exact hlt
+
+theorem tally_routes_loop_spec (sel : Slice U32) (n_experts n : Usize)
+    (hn : n.val = sel.val.length)
+    (counts : alloc.vec.Vec U64) (pos : Usize) (ok1 : Bool) (err : Option planner.PlannerError)
+    (hat : pos.val ≤ n.val) (hinv : tallyLoopInv sel n_experts n counts pos ok1 err) :
+    WP.spec (planner.tally_routes_loop sel n_experts counts n pos ok1 err)
+      (tallyPost sel n_experts n) := by
+  have hgoal : WP.spec
+      (loop (fun (st : alloc.vec.Vec U64 × Usize × Bool × Option planner.PlannerError) =>
+        planner.tally_routes_loop.body sel n_experts n st.1 st.2.1 st.2.2.1 st.2.2.2)
+        (counts, pos, ok1, err))
+      (tallyPost sel n_experts n) := by
+    apply loop.spec_decr_nat
+      (measure := fun st : alloc.vec.Vec U64 × Usize × Bool × Option planner.PlannerError =>
+        n.val - st.2.1.val)
+      (inv := fun st : alloc.vec.Vec U64 × Usize × Bool × Option planner.PlannerError =>
+        tallyLoopInv sel n_experts n st.1 st.2.1 st.2.2.1 st.2.2.2)
+      (post := tallyPost sel n_experts n)
+    · intro st hst
+      by_cases hlt : st.2.1.val < n.val
+      · rcases hst with hl | ⟨hok, i, _hiat, hin, hout, hleast, herr⟩
+        · obtain ⟨cf, hcf, hpost⟩ := WP.spec_imp_exists
+            (tally_routes_loop_body_step sel n_experts n hn st.1 st.2.1 st.2.2.1 st.2.2.2 hlt
+              hl.1 hl.2.1 hl.2.2.2.1 hl.2.2.2.2.1 hl.2.2.2.2.2)
+          obtain ⟨c2, a2, o2, e2, hcfg, hinv2, ha2⟩ := hpost
+          rw [hcfg] at hcf
+          simp only [hcf]
+          have ha2v : (c2, a2, o2, e2).2.1.val = st.2.1.val + 1 := ha2
+          exact ⟨hinv2, by omega⟩
+        · have hokF : ¬ (st.2.2.1 = true) := by rw [hok]; simp
+          have hbody : planner.tally_routes_loop.body sel n_experts n st.1 st.2.1 st.2.2.1
+              st.2.2.2 = ok (ControlFlow.done (st.1, st.2.2.2)) := by
+            rw [planner.tally_routes_loop.body,
+              if_pos ((UScalar.lt_equiv _ _).2 hlt), if_neg hokF]
+          rw [hbody]
+          simp only [WP.spec_ok]
+          exact Or.inr ⟨i, hin, hout, hleast, herr⟩
+      · have hnot : ¬ (st.2.1 < n) := fun hc => hlt ((UScalar.lt_equiv _ _).1 hc)
+        have hbody : planner.tally_routes_loop.body sel n_experts n st.1 st.2.1 st.2.2.1
+            st.2.2.2 = ok (ControlFlow.done (st.1, st.2.2.2)) := by
+          rw [planner.tally_routes_loop.body, if_neg hnot]
+        rw [hbody]
+        simp only [WP.spec_ok]
+        rcases hst with ⟨hok, herr, _hatle, hclen, htally, hrange⟩ |
+          ⟨_hok, i, _hiat, hin, hout, hleast, herr⟩
+        · have heqat : st.2.1.val = n.val := by omega
+          refine Or.inl ⟨herr, hclen, ?_, ?_⟩
+          · intro e he
+            have ht := htally e he
+            rw [heqat] at ht
+            exact ht
+          · intro k hk
+            exact hrange k (by omega)
+        · exact Or.inr ⟨i, hin, hout, hleast, herr⟩
+    · exact hinv
+  unfold planner.tally_routes_loop
+  exact hgoal
+
+/-! ## 6. `word_tally_routes`: law T1 -/
+
+/-- The zeroed count vector is the live invariant at `at = 0`. -/
+private theorem tallyInit_inv (sel : Slice U32) (n_experts : Usize)
+    (counts0 : alloc.vec.Vec U64)
+    (hc0 : counts0.val = List.replicate n_experts.val 0#u64) :
+    tallyLoopInv sel n_experts (Slice.len sel) counts0 0#usize true none := by
+  refine Or.inl ⟨rfl, rfl, by simp, ?_, ?_, fun k hk => absurd hk (Nat.not_lt_zero k)⟩
+  · rw [hc0]; simp
+  · intro e he
+    rw [hc0]
+    have he' : e < (List.replicate n_experts.val 0#u64).length := by
+      rw [List.length_replicate]; exact he
+    rw [List.getD_eq_getElem _ _ he', List.getElem_replicate]
+    simp [tallyCount]
+
+/-- **Law T1.** With every selection below `n_experts`, `tally_routes` returns `Ok counts` with
+`counts.len == n_experts` and `counts[e]` the exact number of selections equal to `e`. Nothing is
+rounded and no `Overflow` can fire: every increment happens below the window length. -/
+theorem word_tally_routes_ok (sel : Slice U32) (n_experts : Usize)
+    (hrange : ∀ k < sel.val.length, (sel.val.getD k 0#u32).val < n_experts.val) :
+    ∃ counts : alloc.vec.Vec U64,
+      word_tally_routes sel n_experts = ok (core.result.Result.Ok counts) ∧
+      counts.val.length = n_experts.val ∧
+      ∀ e < n_experts.val, (counts.val.getD e 0#u64).val =
+        tallyCount (fun k => (sel.val.getD k 0#u32).val) e sel.val.length := by
+  obtain ⟨counts0, hfrom, hc0val, _⟩ := WP.spec_imp_exists
+    (alloc.vec.from_elem_spec core.clone.CloneU64 0#u64 n_experts (by rfl))
+  have hn : (Slice.len sel).val = sel.val.length := Slice.len_val sel
+  have hinv0 : tallyLoopInv sel n_experts (Slice.len sel) counts0 0#usize true none :=
+    tallyInit_inv sel n_experts counts0 hc0val
+  obtain ⟨cs, hloop, hpost⟩ := WP.spec_imp_exists
+    (tally_routes_loop_spec sel n_experts (Slice.len sel) hn counts0 0#usize true none
+      (by simp) hinv0)
+  rcases hpost with ⟨herr, hclen, htally, _hrangep⟩ | ⟨i, hin, hout, _hleast, _herr⟩
+  · obtain ⟨c1, e1⟩ := cs
+    have hn0 : e1 = none := herr
+    refine ⟨c1, ?_, hclen, ?_⟩
+    · rw [word_tally_routes, planner.tally_routes, hfrom]
+      simp only [bind_tc_ok]
+      rw [hloop]
+      simp only [bind_tc_ok, hn0]
+      rfl
+    · intro e he
+      have h' := htally e he
+      rw [Slice.len_val sel] at h'
+      exact h'
+  · exfalso
+    exact Nat.not_le.mpr (hrange i (by omega)) hout
 end apeiron_word

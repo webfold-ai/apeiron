@@ -97,6 +97,20 @@ always `route_topk` on the real logits.
 - After a restart, `gather` works from the blob manifest alone; the tier's counters are
   session-local and say so.
 
+## Measured
+
+One receipt, `bench/moe-tier/moe_tier_bench.md` with its `.json`, from the harness command
+`cargo run --release --locked --features iotadb --example moe_tier_bench` on twn-desktop-liam
+(AMD Ryzen 9 9950X3D, rustc 1.100): synthetic 4 × 32-expert checkpoint, 402,653,184 cold bytes,
+12 MiB staging budget, 64 greedy steps × 3 passes per layout, the tier dropped and reopened per
+pass so every pass reads cold. Static RAM: 91.06 tok/s mean (90.87–91.37). Tiered SSD: 27.38
+tok/s mean (27.15–27.51) at 875 record reads per pass, 384 prefetches enqueued and completed,
+0 refusals, 21 cache hits. Publishing 128 experts sealed in 0.87 s. The logits are asserted
+bit-identical on a parity step and on the last token, so the reported perplexity is one number
+across the layouts: a parity witness, not a model-quality metric. The carried-selection
+predictor hits 21 of 384 predictions at E = 32, k = 2 — the tiered number is therefore the
+cold-tier floor, and a trained prerouter head (the Edge0 seam) is the open improvement.
+
 ## What is not established
 
 - Timing numbers are `measured`, one machine (see `bench/moe-tier/`), mean of three runs with

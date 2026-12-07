@@ -36,8 +36,10 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use apeiron::engine::tier::experts::ExpertGeometry;
+use apeiron::engine::tier::Predictor;
 use apeiron::engine::ExpertTier;
-use apeiron::engine::{moe_ffn_fixed, ExpertWeights, ProjWeights};
+use apeiron::engine::{matvec_fixed, moe_ffn_fixed, route_topk, ExpertWeights, ProjWeights};
+use apeiron::format::packing::f16_bits_to_fixed;
 use apeiron::format::quant::GGML_TYPE_F16;
 
 /// `n_embd` of the synthetic checkpoint.
@@ -55,6 +57,7 @@ struct Args {
     layers: usize,
     experts: usize,
     k: usize,
+    budget_experts: usize,
     out: PathBuf,
 }
 
@@ -64,6 +67,7 @@ fn parse_args() -> Args {
         layers: 4,
         experts: 32,
         k: 2,
+        budget_experts: 4,
         out: PathBuf::from("bench/moe-tier"),
     };
     for pair in std::env::args().skip(1).collect::<Vec<String>>().chunks(2) {
@@ -90,6 +94,11 @@ fn parse_args() -> Args {
             "--k" => {
                 if let Ok(v) = value {
                     args.k = v;
+                }
+            }
+            "--budget-experts" => {
+                if let Ok(v) = value {
+                    args.budget_experts = v;
                 }
             }
             "--out" => args.out = PathBuf::from(&pair[1]),
@@ -294,6 +303,16 @@ fn nll_of(logits: &[i64], target: u32) -> f64 {
 }
 
 /// One RAM decode pass: `tokens` greedy steps, every expert resident.
+///
+/// With `capture` set, the pass also records every layer's `MoE` input and the router logits
+/// [`route_topk`] consumed there — the training pairs of the prerouter seed. The recorded logits
+/// come from the same proved [`matvec_fixed`] call the FFN makes internally, so the pairs are the
+/// executed routing's own inputs and targets, bit for bit.
+#[allow(
+    clippy::too_many_lines,
+    reason = "the pass body is the decode loop's six straight stages; splitting it would hide \
+              the capture contract this harness measures"
+)]
 fn run_ram(
     fixture: &Fixture,
     layers: usize,
@@ -301,28 +320,43 @@ fn run_ram(
     k: usize,
     tokens: usize,
     first_id: usize,
-) -> (std::time::Duration, Vec<i64>, f64) {
+    capture: bool,
+) -> (
+    std::time::Duration,
+    Vec<i64>,
+    f64,
+    Vec<Vec<Vec<i64>>>,
+    Vec<Vec<Vec<i64>>>,
+) {
     let t0 = Instant::now();
     let mut x = fixture.embed_row(first_id);
     let mut nll_sum: f64 = 0.0;
     let mut last_logits = Vec::new();
+    let mut xs: Vec<Vec<Vec<i64>>> = Vec::new();
+    let mut logits_all: Vec<Vec<Vec<i64>>> = Vec::new();
     for step in 0..tokens {
+        let mut step_xs = Vec::with_capacity(layers);
+        let mut step_logits = Vec::with_capacity(layers);
         for layer in 0..layers {
             let experts_here: Vec<ExpertWeights<'_>> = (0..experts)
                 .map(|e| fixture.expert_at(layer, e, experts))
                 .collect();
-            let y = moe_ffn_fixed(
-                fixture.router_at(layer, experts),
-                &experts_here,
-                None,
-                k,
-                true,
-                &x,
-            )
-            .expect("ram ffn");
+            let router = fixture.router_at(layer, experts);
+            // The router logits, from the same proved kernel the FFN calls internally.
+            let logits = matvec_fixed(router.ggml_type, router.raw, experts, x.len(), &x)
+                .expect("router projection");
+            if capture {
+                step_xs.push(x.clone());
+                step_logits.push(logits.clone());
+            }
+            let y = moe_ffn_fixed(router, &experts_here, None, k, true, &x).expect("ram ffn");
             for (xi, yi) in x.iter_mut().zip(&y) {
                 *xi = xi.saturating_add(*yi);
             }
+        }
+        if capture {
+            xs.push(step_xs);
+            logits_all.push(step_logits);
         }
         let logits = fixture.logits(&x);
         nll_sum += nll_of(&logits, target_of(step));
@@ -330,7 +364,169 @@ fn run_ram(
         let id = argmax(&last_logits);
         x = fixture.embed_row(id);
     }
-    (t0.elapsed(), last_logits, nll_sum)
+    (t0.elapsed(), last_logits, nll_sum, xs, logits_all)
+}
+
+/// The closed-form ridge seed of the prerouter head (the modelfold `foldtrain` face): fold the
+/// capture set into the normal equations — one Gram accumulate `U = XᵀX + λI`, one cross term
+/// `C = XᵀY`, one Cholesky solve — and return the unique head `W = U⁻¹C`
+/// (`Train.ridgeHead_unique`). One pass over the pairs, no epochs, no learning rate; the fit runs
+/// on host `f64` copies of the Q32.32 words (divide by `2^32`), the same load boundary the
+/// `RoPE` table uses.
+///
+/// # Errors / fallbacks
+///
+/// `U` is SPD by construction plus λ; if a Cholesky pivot is not positive the λ is bumped ×10 and
+/// the factorization restarts, at most 8 times. Returns `None` only if the capture set is empty.
+fn fit_ridge_head(xs: &[Vec<i64>], ys: &[Vec<i64>], lambda_scale: f64) -> Option<Vec<Vec<f64>>> {
+    let n_in = xs.first()?.len();
+    let n_out = ys.first()?.len();
+    let n = xs.len().min(ys.len());
+    if n == 0 {
+        return None;
+    }
+    let scale = f64::from(u32::try_from(apeiron::engine::ONE).unwrap_or(1));
+    let mut u = vec![0.0_f64; n_in * n_in];
+    let mut c = vec![0.0_f64; n_in * n_out];
+    for (x, y) in xs.iter().take(n).zip(ys.iter().take(n)) {
+        let xr: Vec<f64> = x.iter().map(|&v| v as f64 / scale).collect();
+        let yr: Vec<f64> = y.iter().map(|&v| v as f64 / scale).collect();
+        for (i, &xi) in xr.iter().enumerate() {
+            for (j, &xj) in xr.iter().enumerate() {
+                u[i * n_in + j] += xi * xj;
+            }
+            for (o, &yo) in yr.iter().enumerate() {
+                c[i * n_out + o] += xi * yo;
+            }
+        }
+    }
+    let trace: f64 = (0..n_in).map(|i| u[i * n_in + i]).sum();
+    let mut lambda = lambda_scale * trace / n_in as f64;
+    for _ in 0..8 {
+        let mut a = u.clone();
+        for i in 0..n_in {
+            a[i * n_in + i] += lambda;
+        }
+        if let Some(l) = cholesky(&mut a, n_in) {
+            // Solve L·Lᵀ·W = C by forward and back substitution, in place into `w`.
+            let mut w = c.clone();
+            for o in 0..n_out {
+                for i in 0..n_in {
+                    let mut s = w[i * n_out + o];
+                    for p in 0..i {
+                        s -= l[i * n_in + p] * w[p * n_out + o];
+                    }
+                    w[i * n_out + o] = s / l[i * n_in + i];
+                }
+                for i in (0..n_in).rev() {
+                    let mut s = w[i * n_out + o];
+                    for p in (i + 1)..n_in {
+                        s -= l[i * n_in + p] * w[p * n_out + o];
+                    }
+                    w[i * n_out + o] = s / l[i * n_in + i];
+                }
+            }
+            let _solved = l;
+            return Some(
+                (0..n_in)
+                    .map(|i| (0..n_out).map(|o| w[i * n_out + o]).collect())
+                    .collect(),
+            );
+        }
+        lambda = if lambda <= 0.0 { 1e-9 } else { lambda * 10.0 };
+    }
+    None
+}
+
+/// The in-place Cholesky factorization `A = L·Lᵀ` of an `n × n` SPD matrix. Returns `None` on a
+/// non-positive pivot (the caller bumps λ and retries).
+fn cholesky(a: &mut [f64], n: usize) -> Option<&[f64]> {
+    for j in 0..n {
+        let mut d = a[j * n + j];
+        for p in 0..j {
+            d -= a[j * n + p] * a[j * n + p];
+        }
+        if d <= 0.0 {
+            return None;
+        }
+        let dj = d.sqrt();
+        a[j * n + j] = dj;
+        for i in (j + 1)..n {
+            let mut s = a[i * n + j];
+            for p in 0..j {
+                s -= a[i * n + p] * a[j * n + p];
+            }
+            a[i * n + j] = s / dj;
+        }
+    }
+    Some(a)
+}
+
+/// Round-to-nearest-even `f32` → `f16` bits, the one quantization step of the seed: the fit's
+/// `f64` weights are rounded once onto the f16 grid, and the engine's exact
+/// [`f16_bits_to_fixed`] decode is what executes. Finite inputs only; magnitudes at or past the
+/// f16 overflow threshold saturate to ±`∞` (the seed's weights are router-scale and never do).
+fn f32_to_f16_rne(value: f32) -> u16 {
+    let bits = value.to_bits();
+    let sign = ((bits >> 16) as u16) & 0x8000;
+    let a = bits & 0x7fff_ffff;
+    if a >= 0x7f80_0000 {
+        // `Inf` and `NaN`: keep the class, zero the payload bias.
+        return sign | 0x7c00 | u16::from(a > 0x7f80_0000) * 0x0200;
+    }
+    let exp = ((a >> 23) & 0xff) as i32 - 127 + 15;
+    let mant = a & 0x007f_ffff;
+    if exp >= 0x1f {
+        return sign | 0x7c00;
+    }
+    if exp <= 0 {
+        if exp < -10 {
+            return sign; // underflows the subnormal range: rounds to zero
+        }
+        let m = mant | 0x0080_0000;
+        let shift = (14 - exp) as u32;
+        let mut half = m >> shift;
+        let rem = m & ((1 << shift) - 1);
+        let half_bit = 1 << (shift - 1);
+        if rem > half_bit || (rem == half_bit && (half & 1) == 1) {
+            half += 1;
+        }
+        return sign | (half as u16);
+    }
+    let mut half = ((exp as u32) << 10) | (mant >> 13);
+    let rem = mant & 0x1fff;
+    if rem > 0x1000 || (rem == 0x1000 && (half & 1) == 1) {
+        half += 1;
+    }
+    sign | (half as u16)
+}
+
+/// A fitted head quantized onto the f16 grid and laid out as an `n_out × n_in` row-major F16
+/// payload, the exact form [`matvec_fixed`] consumes. `quant_error` records the largest relative
+/// weight error the grid introduced, for the receipt.
+struct F16Head {
+    raw: Vec<u8>,
+    quant_error: f64,
+}
+
+fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
+    let n_in = w.len();
+    let n_out = w.first().map_or(0, Vec::len);
+    let mut raw = Vec::with_capacity(n_in * n_out * 2);
+    let mut quant_error = 0.0_f64;
+    for o in 0..n_out {
+        for i in 0..n_in {
+            let bits = f32_to_f16_rne(w[i][o] as f32);
+            raw.extend_from_slice(&bits.to_le_bytes());
+            let executed = f64::from(f16_bits_to_fixed(bits).unwrap_or(0))
+                / f64::from(u32::try_from(apeiron::engine::ONE).unwrap_or(1));
+            let target = w[i][o];
+            if target.abs() > 1e-30 {
+                quant_error = quant_error.max(((executed - target) / target).abs());
+            }
+        }
+    }
+    F16Head { raw, quant_error }
 }
 
 /// One tiered decode pass: `tokens` greedy steps over a tier whose cache starts cold.
@@ -445,9 +641,10 @@ fn main() -> ExitCode {
         experts,
         n_ff: N_FF,
     };
-    // The staging budget holds about one layer's selected set: the prefetch works into it,
-    // everything past it evicts.
-    let budget = k * per_expert_bytes * 2;
+    // The staging budget in expert payloads: the sweep knob of the unit-economics receipt
+    // (`--budget-experts`). The default holds about two layers' selected sets — the prefetch
+    // works into it, everything past it evicts.
+    let budget = args.budget_experts.max(1) * per_expert_bytes;
     let publish_t0 = Instant::now();
     let mut tier = ExpertTier::open(&dir, geom, GGML_TYPE_F16, budget).expect("tier open");
     for layer in 0..layers {
@@ -494,36 +691,134 @@ fn main() -> ExitCode {
     let first_id = 7usize;
     let mut ram = Timing { tps: Vec::new() };
     let mut tiered = Timing { tps: Vec::new() };
+    let mut prerouted = Timing { tps: Vec::new() };
     let mut last_ram_logits = Vec::new();
     let mut last_tier_logits = Vec::new();
     let mut last_ppl = 0.0_f64;
     let mut last_stats = tier.stats();
+    let mut carried_stats = tier.stats();
 
+    // Pass 0 of the RAM arm doubles as the capture pass: it records every layer's MoE input and
+    // the router logits route_topk consumed there — the executed routing's own inputs and
+    // targets. Greedy decode repeats the trajectory across passes, so one pass holds the whole
+    // capture set.
+    let (mut xs, mut logits_all) = (Vec::new(), Vec::new());
     for pass in 0..PASSES {
-        let (dur, logits, nll) = run_ram(&fixture, layers, experts, k, tokens, first_id);
+        let (dur, logits, nll, xs_pass, logits_pass) =
+            run_ram(&fixture, layers, experts, k, tokens, first_id, pass == 0);
         ram.tps.push(tokens as f64 / dur.as_secs_f64());
         last_ram_logits = logits;
         last_ppl = f64::exp(nll / tokens as f64);
+        if pass == 0 {
+            xs = xs_pass;
+            logits_all = logits_pass;
+        }
         println!(
             "ram pass {pass}: {:.3} s, {:.2} tok/s, ppl {last_ppl:.4}",
             dur.as_secs_f64(),
             ram.tps[pass]
         );
     }
+
+    // The prerouter seed: one closed-form ridge head per adjacent-layer pair, trained on the
+    // first TRAIN_STEPS steps of the capture set, quantized once onto the f16 grid, executed by
+    // the proved matvec_fixed + route_topk kernels only. The margin threshold (the guardfold
+    // admit/deopt shape) falls back to carried selection below the calibrated margin.
+    let train_steps = tokens * 3 / 4;
+    let mut heads: Vec<F16Head> = Vec::new();
+    let mut thresholds: Vec<i64> = Vec::new();
+    let mut quant_error = 0.0_f64;
+    let fit_t0 = Instant::now();
+    for layer in 0..layers.saturating_sub(1) {
+        let xs_train: Vec<Vec<i64>> = (0..train_steps).map(|s| xs[s][layer].clone()).collect();
+        let ys_train: Vec<Vec<i64>> = (0..train_steps)
+            .map(|s| logits_all[s][layer + 1].clone())
+            .collect();
+        let w = fit_ridge_head(&xs_train, &ys_train, 1e-6).expect("ridge fit");
+        let head = quantize_head_f16(&w);
+        quant_error = quant_error.max(head.quant_error);
+        let mut margins: Vec<i64> = Vec::with_capacity(train_steps);
+        for x in &xs_train {
+            let pred = matvec_fixed(GGML_TYPE_F16, &head.raw, experts, N_IN, x)
+                .expect("prerouter projection");
+            let sel = route_topk(&pred, k).expect("prerouter selection");
+            let last = usize::try_from(sel[k - 1]).expect("sel < E");
+            let best_unselected = (0..experts)
+                .filter(|e| !sel.contains(&u32::try_from(*e).expect("e < E")))
+                .map(|e| pred[e])
+                .max()
+                .unwrap_or(pred[last]);
+            margins.push(pred[last] - best_unselected);
+        }
+        margins.sort_unstable();
+        thresholds.push(margins[margins.len() / 2]);
+        heads.push(head);
+    }
+    let fit_ms = fit_t0.elapsed().as_millis();
+    println!(
+        "prerouter seed: {} ridge heads (foldtrain face, one pass, {fit_ms} ms), max f16 quant error {quant_error:.3e}, train steps {train_steps} of {tokens}",
+        heads.len()
+    );
+    let heads_for_predictor: Vec<Vec<u8>> = heads.iter().map(|h| h.raw.clone()).collect();
+    let thresholds_for_predictor = thresholds.clone();
+    let predictor: Predictor = Arc::new(
+        move |layer: usize, x: &[i64], _logits: &[i64], carried: &[u32]| -> Vec<u32> {
+            let Ok(pred) =
+                matvec_fixed(GGML_TYPE_F16, &heads_for_predictor[layer], experts, N_IN, x)
+            else {
+                return carried.to_vec();
+            };
+            let Ok(sel) = route_topk(&pred, k) else {
+                return carried.to_vec();
+            };
+            let last = usize::try_from(sel[k - 1]).unwrap_or(0);
+            let best_unselected = (0..experts)
+                .filter(|e| !sel.contains(&u32::try_from(*e).unwrap_or(experts)))
+                .map(|e| pred[e])
+                .max()
+                .unwrap_or(0);
+            if pred[last] - best_unselected >= thresholds_for_predictor[layer] {
+                sel
+            } else {
+                carried.to_vec()
+            }
+        },
+    );
+
+    // Arm 1: carried selection (the floor).
     for pass in 0..PASSES {
-        // Drop and reopen: every pass starts with a cold cache; the blobs stay published.
         drop(tier);
         tier = ExpertTier::open(&dir, geom, GGML_TYPE_F16, budget).expect("tier reopen");
         let (dur, logits, nll) = run_tiered(&tier, &fixture, layers, experts, k, tokens, first_id);
         tiered.tps.push(tokens as f64 / dur.as_secs_f64());
         last_tier_logits = logits;
         last_ppl = f64::exp(nll / tokens as f64);
-        last_stats = tier.stats();
+        carried_stats = tier.stats();
         println!(
-            "tiered pass {pass}: {:.3} s, {:.2} tok/s, ppl {last_ppl:.4}, ssd_reads {}",
+            "tiered carried pass {pass}: {:.3} s, {:.2} tok/s, ssd_reads {}, hits {}",
             dur.as_secs_f64(),
             tiered.tps[pass],
-            last_stats.ssd_reads
+            carried_stats.ssd_reads,
+            carried_stats.cache_hits
+        );
+    }
+
+    // Arm 2: the trained prerouter feeding the same prefetch queue.
+    for pass in 0..PASSES {
+        drop(tier);
+        tier = ExpertTier::open(&dir, geom, GGML_TYPE_F16, budget).expect("tier reopen");
+        tier.set_predictor(Some(Arc::clone(&predictor)));
+        let (dur, logits, nll) = run_tiered(&tier, &fixture, layers, experts, k, tokens, first_id);
+        prerouted.tps.push(tokens as f64 / dur.as_secs_f64());
+        last_tier_logits = logits;
+        last_ppl = f64::exp(nll / tokens as f64);
+        last_stats = tier.stats();
+        println!(
+            "tiered prerouter pass {pass}: {:.3} s, {:.2} tok/s, ssd_reads {}, hits {}",
+            dur.as_secs_f64(),
+            prerouted.tps[pass],
+            last_stats.ssd_reads,
+            last_stats.cache_hits
         );
     }
 
@@ -546,7 +841,7 @@ fn main() -> ExitCode {
     let _ = writeln!(md, "| cold bytes | {resident_bytes} expert payload bytes in the store; the RAM layout holds all of them, the tier {budget} |");
     let _ = writeln!(
         md,
-        "| decode | {tokens} greedy steps x {PASSES} passes per layout, tier cold per pass |"
+        "| decode | {tokens} greedy steps x {PASSES} passes per arm, tier cold per pass |"
     );
     let _ = writeln!(md, "| CPU | {} |", cpu_model());
     let _ = writeln!(md, "| git HEAD | {} |", git_head());
@@ -555,6 +850,7 @@ fn main() -> ExitCode {
         "| publish | {} experts sealed in {publish_secs:.2} s |",
         layers * experts
     );
+    let _ = writeln!(md, "| prerouter seed | foldtrain-face ridge, one pass, {train_steps} train steps of {tokens}, {} heads, fit {fit_ms} ms, max f16 quant error {quant_error:.3e} |", heads.len());
     let _ = writeln!(md);
     let _ = writeln!(md, "| layout | tok/s mean | min | max |");
     let _ = writeln!(md, "|---|---|---|---|");
@@ -567,31 +863,49 @@ fn main() -> ExitCode {
     );
     let _ = writeln!(
         md,
-        "| tiered SSD (budget, carried-selection prefetch) | {:.2} | {:.2} | {:.2} |",
+        "| tiered SSD, carried selection | {:.2} | {:.2} | {:.2} |",
         tiered.mean(),
         tiered.min(),
         tiered.max()
     );
+    let _ = writeln!(
+        md,
+        "| tiered SSD, trained prerouter | {:.2} | {:.2} | {:.2} |",
+        prerouted.mean(),
+        prerouted.min(),
+        prerouted.max()
+    );
     let _ = writeln!(md);
-    let _ = writeln!(md, "Perplexity over the fixed pseudo-data targets (synthetic checkpoint, last pass): {last_ppl:.4}. The two layouts' logits are asserted bit-identical, so the number is one number: it witnesses that the tier changes no bits, not model quality.");
+    let _ = writeln!(md, "Perplexity over the fixed pseudo-data targets (synthetic checkpoint, last pass): {last_ppl:.4}. Every tiered layout's logits are asserted bit-identical to the RAM layout's, so the number is one number: it witnesses that the tier and the predictor change no bits, not model quality. The predictor is a cache hint only; the executed routing stays route_topk on the true logits.");
     let _ = writeln!(md);
-    let _ = writeln!(md, "Tier stats, last pass: {} SSD record reads, {} cache hits, {} prefetches enqueued, {} completed, {} refused, {} evictions, {staged} staged bytes ({percent:.1}% of the resident table).",
-        last_stats.ssd_reads, last_stats.cache_hits, last_stats.prefetch_enqueued,
-        last_stats.prefetch_completed, last_stats.prefetch_errors, last_stats.evictions,
-        percent = 100.0 * staged as f64 / resident_bytes as f64);
+    let hit_rate = |label: &str, s: &apeiron::engine::tier::TierStatsSnapshot| {
+        let enqueued = s.prefetch_enqueued;
+        let rate = if enqueued == 0 {
+            0.0
+        } else {
+            f64::from(u32::try_from(s.cache_hits).unwrap_or(u32::MAX))
+                / f64::from(u32::try_from(enqueued).unwrap_or(1))
+        };
+        writeln!(md, "{label}: {} SSD record reads, {}/{} prefetches converted to cache hits ({rate:.1%}), {} evictions, {staged} staged bytes.",
+            s.ssd_reads, s.cache_hits, enqueued, s.evictions)
+    };
+    let _ = hit_rate("Carried selection (floor)", &carried_stats);
+    let _ = hit_rate("Trained prerouter", &last_stats);
     std::fs::write(&md_path, md).expect("write md");
 
     let json = format!(
-        "{{\"cpu\": {:?}, \"head\": {:?}, \"layers\": {layers}, \"experts\": {experts}, \"k\": {k}, \"tokens\": {tokens}, \"passes\": {PASSES}, \"per_expert_bytes\": {per_expert_bytes}, \"resident_bytes\": {resident_bytes}, \"budget_bytes\": {budget}, \"publish_secs\": {publish_secs:.3}, \"ram_tps\": [{}], \"tiered_tps\": [{}], \"ppl\": {last_ppl:.6}, \"ssd_reads\": {}, \"cache_hits\": {}, \"prefetch_enqueued\": {}, \"prefetch_completed\": {}, \"prefetch_errors\": {}, \"evictions\": {}, \"staged_bytes\": {staged}}}\n",
+        "{{\"cpu\": {:?}, \"head\": {:?}, \"layers\": {layers}, \"experts\": {experts}, \"k\": {k}, \"tokens\": {tokens}, \"passes\": {PASSES}, \"per_expert_bytes\": {per_expert_bytes}, \"resident_bytes\": {resident_bytes}, \"budget_bytes\": {budget}, \"publish_secs\": {publish_secs:.3}, \"train_steps\": {train_steps}, \"fit_ms\": {fit_ms}, \"quant_error\": {quant_error:.3e}, \"ram_tps\": [{}], \"tiered_tps\": [{}], \"prerouted_tps\": [{}], \"ppl\": {last_ppl:.6}, \"carried\": {{\"ssd_reads\": {}, \"cache_hits\": {}, \"enqueued\": {}}}, \"prerouted\": {{\"ssd_reads\": {}, \"cache_hits\": {}, \"enqueued\": {}, \"evictions\": {}, \"staged_bytes\": {staged}}}}}\n",
         cpu_model(),
         git_head(),
         ram.list(),
         tiered.list(),
+        prerouted.list(),
+        carried_stats.ssd_reads,
+        carried_stats.cache_hits,
+        carried_stats.prefetch_enqueued,
         last_stats.ssd_reads,
         last_stats.cache_hits,
         last_stats.prefetch_enqueued,
-        last_stats.prefetch_completed,
-        last_stats.prefetch_errors,
         last_stats.evictions,
     );
     std::fs::write(&json_path, json).expect("write json");

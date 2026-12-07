@@ -32,7 +32,7 @@ use std::collections::{HashMap, VecDeque};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 use crate::engine::num::value::round_shift_32;
 use crate::engine::ops::ffn::{ffn_fixed, ProjWeights};
@@ -183,7 +183,15 @@ struct TierInner {
     ggml_type: u32,
     cache: Mutex<CacheState>,
     stats: TierStats,
+    /// The optional prerouter: given the layer, its activation, its router logits and the
+    /// executed selection, returns the selection to prefetch for `layer + 1`. `None` carries the
+    /// executed selection forward. It is a cache hint only — the executed routing is always
+    /// [`route_topk`] on the true logits, so a wrong prediction never changes an output.
+    predictor: RwLock<Option<Predictor>>,
 }
+
+/// The prerouter closure type: see [`TierInner::predictor`].
+pub type Predictor = Arc<dyn Fn(usize, &[i64], &[i64], &[u32]) -> Vec<u32> + Send + Sync>;
 
 impl TierInner {
     /// Lock the cache, riding out a poisoned lock the crash-safe way: the invariants live in the
@@ -292,6 +300,7 @@ impl ExpertTier {
                 budget,
             }),
             stats: TierStats::default(),
+            predictor: RwLock::new(None),
         });
         let (tx, rx) = mpsc::channel::<(usize, usize)>();
         let worker_inner = Arc::clone(&inner);
@@ -459,10 +468,22 @@ impl ExpertTier {
         let sel = route_topk(&logits, k).map_err(TierError::Moe)?;
         let weights = gate_weights(&logits, &sel, renorm).map_err(TierError::Moe)?;
 
-        // The prefetch hook: layer L's selection predicts layer L + 1's set. The module docs state
-        // what this does and does not claim.
+        // The prefetch hook: layer L's selection predicts layer L + 1's set. With a prerouter
+        // installed the prediction is the prerouter's; without one the executed selection is
+        // carried forward. Either way it is a cache hint — the module docs state what this
+        // does and does not claim.
         if layer + 1 < self.inner.geom.layers {
-            self.prefetch(layer + 1, &sel);
+            let predicted = match self.inner.predictor.read() {
+                Ok(guard) => match guard.as_ref() {
+                    Some(predict) => predict(layer, x, &logits, &sel),
+                    None => sel.clone(),
+                },
+                Err(poisoned) => match poisoned.into_inner().as_ref() {
+                    Some(predict) => predict(layer, x, &logits, &sel),
+                    None => sel.clone(),
+                },
+            };
+            self.prefetch(layer + 1, &predicted);
         }
 
         // Checked `i128` multiply-accumulate of the selected expert outputs: `moe_ffn_fixed`'s
@@ -569,6 +590,21 @@ impl ExpertTier {
             evictions: s.evictions.load(Ordering::Relaxed),
             staged_bytes: s.staged_bytes.load(Ordering::Relaxed),
         }
+    }
+
+    /// Install the prerouter that predicts layer `L + 1`'s prefetch set from layer `L`'s
+    /// activation, logits and executed selection. `None` restores the carried-selection default.
+    ///
+    /// The predictor is a cache hint only: the executed routing stays [`route_topk`] on the true
+    /// logits, so a wrong prediction costs one redundant SSD read and never changes an output.
+    /// See `docs/design/moe-ssd-tier.md` for the face this closure is expected to wrap and the
+    /// seed that trains it.
+    pub fn set_predictor(&self, predictor: Option<Predictor>) {
+        let mut slot = match self.inner.predictor.write() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        *slot = predictor;
     }
 }
 

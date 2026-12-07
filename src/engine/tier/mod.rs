@@ -21,7 +21,7 @@ pub mod experts;
 pub mod kv;
 pub mod ssd;
 
-pub use experts::{ExpertGeometry, ExpertTier, StagedExpert, TierStatsSnapshot};
+pub use experts::{ExpertGeometry, ExpertTier, Predictor, StagedExpert, TierStatsSnapshot};
 pub use kv::{KvRecord, SsdKvTier};
 pub use ssd::{decode_words, encode_words, sha256_hex, SsdStore};
 

@@ -18,6 +18,16 @@ Today's layout keeps every expert in RAM (`ExpertWeights` slices over resident p
 end to SSD; RAM holds a byte-budgeted staging cache; the GPU tier is unchanged and its expert
 staging stays open work.
 
+**The GPU tier's budget under the bench box's RTX 3060 (12 GiB).** At the product line's
+≤ 1.00 b/w expert pack, one expert of a Qwen3-30B-A3B-class MoE (`n_embd` 2048, expert FFN 768,
+three projections) is about 590 KiB, so its whole cold expert table — 128 experts × 48 layers ×
+590 KiB ≈ 3.4 GiB — fits resident in the 12 GiB VRAM pool alongside hot KV; the SSD tier on that
+class is a cold-start and multi-model play, not a per-token path. The class the SSD tier serves
+per-token is the one whose expert table exceeds the VRAM pool (the 35B-and-up packs). The
+`ExpertTier` staging budget is a caller parameter (`budget` bytes), so a GPU-resident layer is
+expressed as a larger budget, not new code; the harness's `--budget-experts` is the sweep knob
+the unit-economics receipt uses.
+
 ## Substrate: iotadb
 
 `iotadb::blob::BlobStore` is the executing substrate for both faces. What it gives, from its own
@@ -57,13 +67,76 @@ value in RAM — the wrong tier again. Row counts recover from the blob manifest
 |---|---|---|
 | MoE-Infinity (arXiv 2401.14361) | sparsity-aware expert cache; activation traces drive replacement and prefetch | `ExpertTier` staging cache, byte-budgeted LRU over `(layer, expert)`; per-expert activation counters feed admission; batch-1 decode is the apeiron serving shape |
 | HybriMoE (arXiv 2504.05897) | impact-driven inter-layer prefetch; score-based caching against activation instability | after `route_topk` selects layer `L`'s experts, the tier prefetches layer `L+1` with the carried selection while the FFN computes; the cache admits on the running score (count), not first-touch |
-| AdaOffload (arXiv 2611.10219) | adaptive expert offloading across heterogeneous GPUs, online workload observation | observation half lands (activation counters, cache hit/miss and SSD-read stats); the multi-GPU placement half is out of scope on one RTX 4060 |
-| Edge0 (arXiv 2609.18063) | prerouter head predicts layer `N+1`'s routing one token ahead; prediction consumed as routing | `Predictor` seam on `ExpertTier`: a `Fn(&[i64]) -> Vec<u32>` from logits to predicted selection. v0 carries the last selection forward (the identity predictor). A trained prerouter head is future work and needs a training loop this repo does not have |
+| AdaOffload (arXiv 2611.10219) | adaptive expert offloading across heterogeneous GPUs, online workload observation | observation half lands (activation counters, cache hit/miss and SSD-read stats); the multi-GPU placement half is out of scope on the one 12 GiB RTX 3060 of the bench box (hardware swap 2026-12-07: RTX 4060 8 GiB → RTX 3060 12 GiB, same driver) |
+| Edge0 (arXiv 2609.18063) | prerouter head predicts layer `N+1`'s routing one token ahead; prediction consumed as routing | `Predictor` seam on `ExpertTier`: v0 carries the last selection forward; the trained prerouter head below (the foldtrain-face ridge seed) is the landed improvement, consumed as a cache hint, never as the routing itself |
 
 The carried-selection predictor is a **mapping, not evidence**: expert selection is temporally
 correlated (MoE-Infinity's measured skew) but not equal layer-to-layer; a wrong prediction costs
 one redundant SSD read, never a wrong answer — staging is a cache, and the executed selection is
 always `route_topk` on the real logits.
+
+## The proven prerouter head
+
+The carried-selection predictor is the v0 floor; the prerouter head is trained, and every part of
+it stands on proven webfold work.
+
+**The training face: modelfold `foldtrain`.** Training a linear map as an order-free fold —
+accumulate the drag `U = XᵀX` and the cross term `C = XᵀY` as a `+`-monoid over rows, then one
+Cholesky solve gives the unique ridge head `W = (U + λI)⁻¹C` (`Train.ridgeHead_unique`, proven
+external). One pass over the pairs, no epochs, no learning rate, exact unlearn (`unfold`) and
+order-free sharding (`merge`) by construction. The prerouter head is exactly this face's product:
+a linear map `n_embd → E` per adjacent-layer pair.
+
+**The structural template: the Qwen4-35B native sparse-attention indexer.** The `qwen4exp`
+checkpoint (Q4_K_XL shards, 911 tensors, 73 kv — parsed from
+`/srv/models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf` on twn-desktop-liam) carries a
+trained top-`k` token selector: `indexer.q_proj.weight [2048, 512]`,
+`indexer.k_proj.weight [2048, 128]`, `indexer.q_norm.weight [128]`, `indexer.k_norm.weight
+[128]` on interleaved blocks, with `attention.indexer.head_count = 4`, `key_length = 128`,
+`top_k = 2048`. Its shape — one small projection of the hidden state, a per-head norm, a scored
+top-`k`, deployed sparsely, ~1.3 M params against an ~805 M-param expert block — is the proven
+template the expert-prerouter copies: small projection of the layer activation, top-`k` over
+experts, running beside the block it serves.
+
+**The evidence base: webfold-research X-looped-001/002.** The alpha plan's experiments already
+ran closed-form heads on real apeiron primitives: X-looped-001 v2 trained a ridge readout
+through `wsyrk` + `chol_solve` on the apeiron `e8dab3e` code (integer and dyadic cells exact,
+0 silent wrong in 42,000 overflow cases); X-looped-002 measured learned-cell gains of 0.15–0.26
+bits/byte and located the failure mode of a wrong state design — the state must retain the
+information the head reads. The prerouter's state is the layer's own pre-FFN activation, which
+is precisely the input the next layer's router consumes, so the one-step-ahead target
+(`logits_{L+1} = router_{L+1} · x_{L+1}`) is in the head's reach by construction, with the
+non-linear residue `x_{L+1} − x_L` as the fitting error.
+
+**The escalation: `boost`.** If ridge underfits a real model's one-step relation, the
+gradient-boosting leaf/split primitive (`webfold-ai/boost`, the single home of
+`modelfold::boost`, Lean statements `Song/Boost.lean`) classifies the next selection directly
+over the same folded features. Not on this seed's path; named as the escalation.
+
+**The gate: guardfold.** The split-conformal admission guard (`Guard::calibrate` /
+`admits`, the switchyard tier router) is the precedent for spending prefetch bandwidth only on
+admitted predictions. The seed implements the margin-threshold shape of that pattern: the
+predicted set is prefetched only when its predicted top-`k` margin clears a threshold
+calibrated on the training steps; below it the tier falls back to carried selection. A full
+conformal calibration over a witness set would bound the wasted-read rate at a chosen alpha and
+is the next step.
+
+**The seed procedure (one pass, per the standard).** Run the static-RAM decode once; per step
+and layer, record the MoE input `x_L` and the router logits `route_topk` consumed at layer
+`L + 1` — from the same proved [`matvec_fixed`] call the FFN makes, so the pairs are the
+executed routing's own inputs and targets bit for bit. Fit one ridge head per adjacent-layer
+pair on the first 3/4 of the steps (host `f64` of the Q32.32 words, the RoPE-table load
+boundary); quantize once onto the f16 grid (round-to-nearest-even, the grid every f16 weight in
+the engine already lives on); the executed predictor is [`matvec_fixed`] on the f16 payload
+followed by [`route_topk`] — the proved router kernels only. `ExpertTier::set_predictor`
+installs it; the prefetch worker consumes the predicted set exactly as it consumed the carried
+selection. The predictor is a cache hint: the executed routing stays `route_topk` on the true
+logits, so a wrong prediction costs one redundant SSD read and never changes an output.
+
+**What the seed does not cover.** It is trained and measured on the synthetic checkpoint's
+routing traces, where layer-to-layer coupling is weak and the one-step relation is easy; a real
+MoE's traces need the MoE decode path (the engine's open half). The guardfold-conformal gate and
+the boost escalation are named, not run.
 
 ## Executing design
 

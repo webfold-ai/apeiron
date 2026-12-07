@@ -5,6 +5,13 @@
 //! single-token public path, and (b) the tapped `attn_norm` output is exactly the engine's own
 //! `RMSNorm` recomputed from the tapped residual input.
 //!
+//! `tapped_q_k_v_reproduce_attn_out` asserts the q/k/v → `attn_out` property twice because main's
+//! `ac3dd2c` made the tiled F32 prefill attention read the engine's default (`APEIRON_ATTN_TILE`):
+//! it rescales once per key tile and is not bit-identical to the per-position read
+//! [`KvState::attn_head`] performs. The exact-scan kernel (`APEIRON_EXACT_SCAN=1`) therefore
+//! asserts the property word for word, and the default tiled kernel gets a documented word bound
+//! measured across prompt lengths instead.
+//!
 //! Board: (post-`RoPE` q/k/v, pre-activation gate/up, post-attention
 //! residual and layer-output tap stages).
 
@@ -512,35 +519,42 @@ fn tap_out_chains_into_the_next_layer() {
     );
 }
 
-/// The tapped post-`RoPE` query and key and the tapped value reproduce the tapped `attn_out` rows:
-/// the engine's own attention read ([`KvState::attn_head`]: the Q32 score dot, the exact-max
-/// `fixed_exp` softmax and the weight/value fold) over a fresh cache holding exactly the tapped
-/// `k`/`v` rows returns the tapped output word for word. This is the property that lets a backward
-/// pass recompute the attention probabilities from q and k instead of a recorded `p`.
-#[test]
-fn tapped_q_k_v_reproduce_attn_out() {
-    let (engine, path) = open("qkv");
-    let tokens = [1u32, 2, 3, 4];
+/// The word bound the default tiled kernel's `attn_out` agreement is asserted under. The tiled
+/// F32 core rescales its running max and denominator once per key tile (llama.cpp-style tiled
+/// flash attention), where the exact-scan kernel and the per-position [`KvState::attn_head`]
+/// reference carry exact `i128` sums; every key-tile rescale rounds, and a column's drift grows
+/// with the number of tiles its attention row spans (`⌈pos/32⌉` rescales at `QUERY_TILE = 32`).
+/// Measured on this fixture the drift saturates at 64 words (33 at len 4, 64 at len 8 and
+/// above), so the bound is twice the largest measured difference: headroom for one more rescale
+/// step, still far below any real kernel change. A fixture-shape change re-measures it.
+const TILED_ATTN_OUT_BOUND: i64 = 128;
+
+/// The largest absolute word difference between the tapped `attn_out` rows of a `len`-token
+/// tapped prefill (`KernelMode::Q8Act`, tap on) and the same output recomputed through
+/// [`KvState::attn_head`] over the tapped `k`/`v` rows, on the shared fixture.
+fn tapped_attn_out_word_diff(len: usize, tag: &str) -> i64 {
+    let (engine, path) = open(tag);
+    let tokens: Vec<u32> = (0..len).map(|i| (i % 4) as u32 + 1).collect();
     let cfg = &engine.config;
     let (n_head, hd, n_kv) = (cfg.n_head, cfg.head_dim, cfg.n_head_kv);
     let q_out = n_head * hd;
-    let mut st = engine.state(16).expect("state");
+    let mut st = engine.state(2 * len).expect("state");
     let (_, rows) = engine
         .prefill_tap_cols(&mut st, &tokens, KernelMode::Q8Act, true)
         .expect("tapped prefill");
     let _ = std::fs::remove_file(&path);
     assert_eq!(rows[0][STAGE_Q][0].len(), q_out);
-    let mut kv = KvState::new(1, n_head, n_kv, hd, tokens.len()).expect("kv");
-    let mut last: Vec<usize> = Vec::with_capacity(tokens.len());
-    for c in 0..tokens.len() {
+    let mut kv = KvState::new(1, n_head, n_kv, hd, len).expect("kv");
+    let mut last: Vec<usize> = Vec::with_capacity(len);
+    for c in 0..len {
         let pos = kv
             .append(0, &rows[0][STAGE_K][c], &rows[0][STAGE_V][c])
             .expect("append tapped key/value");
         last.push(pos);
     }
     let mut got: Vec<i64> = vec![0i64; q_out];
-    let mut max_abs: i64 = 0;
-    for c in 0..tokens.len() {
+    let mut max_abs = 0i64;
+    for c in 0..len {
         let q = &rows[0][STAGE_Q][c];
         for h in 0..n_head {
             kv.attn_head(
@@ -559,10 +573,60 @@ fn tapped_q_k_v_reproduce_attn_out() {
             }
         }
     }
-    println!("q/k/v -> attn_out max abs word difference = {max_abs}");
-    assert_eq!(
-        max_abs, 0,
-        "tapped q/k/v do not reproduce attn_out (max abs word difference {max_abs})"
+    max_abs
+}
+
+/// The tapped post-`RoPE` query and key and the tapped value reproduce the tapped `attn_out` rows:
+/// the engine's own attention read ([`KvState::attn_head`]: the Q32 score dot, the exact-max
+/// `fixed_exp` softmax and the weight/value fold) over a fresh cache holding exactly the tapped
+/// `k`/`v` rows returns the tapped output. This is the property that lets a backward pass
+/// recompute the attention probabilities from q and k instead of a recorded `p`.
+///
+/// Two kernels, two assertions, since `ac3dd2c` made the tiled F32 prefill read the default. The
+/// exact-scan kernel is bit-identical to the per-position read, so there the property holds word
+/// for word. The exact-scan flag is parsed once per process and its thread-local override seam is
+/// `pub(crate)`, so the word-for-word assertion runs in a child process that re-executes this
+/// test binary with `APEIRON_EXACT_SCAN=1` set before its engine is opened; the default tiled
+/// kernel, not bit-identical to the reference read, gets the documented word bound
+/// [`TILED_ATTN_OUT_BOUND`] at four prompt lengths.
+#[test]
+fn tapped_q_k_v_reproduce_attn_out() {
+    if std::env::var("APEIRON_TAP_EXACT_CHILD").is_ok_and(|v| v == "1") {
+        for len in [4, 8, 16, 32] {
+            let d = tapped_attn_out_word_diff(len, "qkv-exact");
+            println!("exact-scan kernel, len {len}: max abs word difference = {d}");
+            assert_eq!(
+                d, 0,
+                "tapped q/k/v do not reproduce attn_out word for word under the exact-scan \
+                 kernel (len {len}, max abs word difference {d})"
+            );
+        }
+        return;
+    }
+    for len in [4, 8, 16, 32] {
+        let d = tapped_attn_out_word_diff(len, "qkv-tiled");
+        println!("tiled kernel, len {len}: max abs word difference = {d}");
+        assert!(
+            d <= TILED_ATTN_OUT_BOUND,
+            "tapped q/k/v do not agree with attn_out within the tiled kernel's documented \
+             bound ({TILED_ATTN_OUT_BOUND}) at len {len}: max abs word difference {d}"
+        );
+    }
+    // The exact-scan half, in a child process so the per-process flag and the once-parsed flag
+    // read cannot leak into this binary's other tests:
+    let exe = std::env::current_exe().expect("this test binary's path");
+    let out = std::process::Command::new(exe)
+        .env("APEIRON_EXACT_SCAN", "1")
+        .env("APEIRON_TAP_EXACT_CHILD", "1")
+        .args(["tapped_q_k_v_reproduce_attn_out", "--exact", "--nocapture"])
+        .output()
+        .expect("re-run this test binary for the exact-scan kernel");
+    print!("{}", String::from_utf8_lossy(&out.stdout));
+    eprint!("{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success() && String::from_utf8_lossy(&out.stdout).contains("1 passed"),
+        "the exact-scan child process did not pass the word-for-word assertion (status {:?})",
+        out.status.code()
     );
 }
 

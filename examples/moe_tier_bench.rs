@@ -33,6 +33,7 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Instant;
 
 use apeiron::engine::tier::experts::ExpertGeometry;
@@ -509,6 +510,16 @@ struct F16Head {
     quant_error: f64,
 }
 
+/// A Q32.32 word as a host-side real number, the fit's own unit.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the ridge fit and its quantization-error readout are host-side f64 arithmetic \
+              over exact integer words; the executing path stays integer"
+)]
+fn fixed_to_real(word: i64) -> f64 {
+    word as f64 / f64::from(u32::try_from(apeiron::engine::ONE).unwrap_or(1))
+}
+
 fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
     let n_in = w.len();
     let n_out = w.first().map_or(0, Vec::len);
@@ -518,8 +529,8 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
         for i in 0..n_in {
             let bits = f32_to_f16_rne(w[i][o] as f32);
             raw.extend_from_slice(&bits.to_le_bytes());
-            let executed = f64::from(f16_bits_to_fixed(bits).unwrap_or(0))
-                / f64::from(u32::try_from(apeiron::engine::ONE).unwrap_or(1));
+            let executed_fixed = f16_bits_to_fixed(bits).unwrap_or(0);
+            let executed = fixed_to_real(executed_fixed);
             let target = w[i][o];
             if target.abs() > 1e-30 {
                 quant_error = quant_error.max(((executed - target) / target).abs());
@@ -773,7 +784,7 @@ fn main() -> ExitCode {
             };
             let last = usize::try_from(sel[k - 1]).unwrap_or(0);
             let best_unselected = (0..experts)
-                .filter(|e| !sel.contains(&u32::try_from(*e).unwrap_or(experts)))
+                .filter(|e| !sel.contains(&u32::try_from(*e).unwrap_or(u32::MAX)))
                 .map(|e| pred[e])
                 .max()
                 .unwrap_or(0);
@@ -880,13 +891,13 @@ fn main() -> ExitCode {
     let _ = writeln!(md);
     let hit_rate = |label: &str, s: &apeiron::engine::tier::TierStatsSnapshot| {
         let enqueued = s.prefetch_enqueued;
-        let rate = if enqueued == 0 {
+        let rate_pct = if enqueued == 0 {
             0.0
         } else {
-            f64::from(u32::try_from(s.cache_hits).unwrap_or(u32::MAX))
+            100.0 * f64::from(u32::try_from(s.cache_hits).unwrap_or(u32::MAX))
                 / f64::from(u32::try_from(enqueued).unwrap_or(1))
         };
-        writeln!(md, "{label}: {} SSD record reads, {}/{} prefetches converted to cache hits ({rate:.1%}), {} evictions, {staged} staged bytes.",
+        writeln!(md, "{label}: {} SSD record reads, {}/{} prefetches converted to cache hits ({rate_pct:.1}%), {} evictions, {staged} staged bytes.",
             s.ssd_reads, s.cache_hits, enqueued, s.evictions)
     };
     let _ = hit_rate("Carried selection (floor)", &carried_stats);

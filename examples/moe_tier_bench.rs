@@ -1214,7 +1214,8 @@ fn main() -> ExitCode {
         .map(|h| h.as_ref().map(|h| h.raw.clone()))
         .collect();
     let thresholds_for_predictor = thresholds.clone();
-    let predictor: Predictor = Arc::new(
+    let predictor: Predictor = Arc::new({
+        let thresholds = thresholds_for_predictor.clone();
         move |layer: usize, x: &[i64], _logits: &[i64], carried: &[u32]| -> Vec<u32> {
             let Some(head_raw) = heads_for_predictor.get(layer).and_then(|h| h.as_ref()) else {
                 return carried.to_vec();
@@ -1231,13 +1232,13 @@ fn main() -> ExitCode {
                 .map(|e| pred[e])
                 .max()
                 .unwrap_or(0);
-            if pred[last] - best_unselected >= thresholds_for_predictor[layer] {
+            if pred[last] - best_unselected >= thresholds[layer] {
                 sel
             } else {
                 carried.to_vec()
             }
-        },
-    );
+        }
+    });
 
     let polar_predictor: Predictor = Arc::new({
         let heads = heads_for_polar;

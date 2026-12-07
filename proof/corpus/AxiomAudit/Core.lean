@@ -126,6 +126,7 @@ import Numeric.MoeRouter
 import Numeric.Matvec.LutPQ2
 import Numeric.OneBit.PrunedArgmax
 import Numeric.Matvec.ColumnCover
+import Numeric.PlannerTiers
 import Nous.Combinator.Church
 import Nous.Combinator.ListHom
 import Numeric.Rope.Turns

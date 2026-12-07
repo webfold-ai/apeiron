@@ -403,43 +403,49 @@ fn fit_ridge_head(xs: &[Vec<i64>], ys: &[Vec<i64>], lambda_scale: f64) -> Option
     }
     let trace: f64 = (0..n_in).map(|i| u[i * n_in + i]).sum();
     let mut lambda = lambda_scale * trace / n_in as f64;
-    for _ in 0..8 {
+    for attempt in 0..8 {
         let mut a = u.clone();
         for i in 0..n_in {
             a[i * n_in + i] += lambda;
         }
-        if let Some(l) = cholesky(&mut a, n_in) {
-            // Solve L·Lᵀ·W = C by forward and back substitution, in place into `w`.
-            let mut w = c.clone();
-            for o in 0..n_out {
-                for i in 0..n_in {
-                    let mut s = w[i * n_out + o];
-                    for p in 0..i {
-                        s -= l[i * n_in + p] * w[p * n_out + o];
-                    }
-                    w[i * n_out + o] = s / l[i * n_in + i];
+        let Some(l) = cholesky(&mut a, n_in) else {
+            eprintln!("ridge attempt {attempt}: lambda {lambda:.3e} failed the pivot floor");
+            lambda = if lambda <= 0.0 { 1e-9 } else { lambda * 10.0 };
+            continue;
+        };
+        // Solve L·Lᵀ·W = C by forward and back substitution, in place into `w`.
+        let mut w = c.clone();
+        for o in 0..n_out {
+            for i in 0..n_in {
+                let mut s = w[i * n_out + o];
+                for p in 0..i {
+                    s -= l[i * n_in + p] * w[p * n_out + o];
                 }
-                for i in (0..n_in).rev() {
-                    let mut s = w[i * n_out + o];
-                    for p in (i + 1)..n_in {
-                        s -= l[i * n_in + p] * w[p * n_out + o];
-                    }
-                    w[i * n_out + o] = s / l[i * n_in + i];
-                }
+                w[i * n_out + o] = s / l[i * n_in + i];
             }
-            // A numerically destroyed solve (a pivot barely above the floor) shows up as a
-            // non-finite or grid-overflowing head; treat both like a failed pivot and take more
-            // ridge, so the quantizer's clamp is a belt-and-braces a healthy seed never hits.
-            let representable = w.iter().all(|v| v.is_finite() && v.abs() <= 65504.0);
-            if representable {
-                let _solved = l;
-                return Some(
-                    (0..n_in)
-                        .map(|i| (0..n_out).map(|o| w[i * n_out + o]).collect())
-                        .collect(),
-                );
+            for i in (0..n_in).rev() {
+                let mut s = w[i * n_out + o];
+                for p in (i + 1)..n_in {
+                    s -= l[i * n_in + p] * w[p * n_out + o];
+                }
+                w[i * n_out + o] = s / l[i * n_in + i];
             }
         }
+        // A numerically destroyed solve (a pivot barely above the floor) shows up as a non-finite
+        // or grid-overflowing head; treat both like a failed pivot and take more ridge, so the
+        // quantizer's clamp is a belt-and-braces a healthy seed never hits.
+        let max_w = w.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let finite = w.iter().all(|v| v.is_finite());
+        if finite && max_w <= 65504.0 {
+            return Some(
+                (0..n_in)
+                    .map(|i| (0..n_out).map(|o| w[i * n_out + o]).collect())
+                    .collect(),
+            );
+        }
+        eprintln!(
+            "ridge attempt {attempt}: lambda {lambda:.3e} solved but max|w| = {max_w:.3e}, finite = {finite}"
+        );
         lambda = if lambda <= 0.0 { 1e-9 } else { lambda * 10.0 };
     }
     eprintln!("ridge fit exhausted: n = {n}, n_in = {n_in}, lambda_scale = {lambda_scale}");

@@ -448,6 +448,12 @@ impl ExpertTier {
         reason = "the composition keeps the engine's short names (`k`, `x`, `e`, `i`, `w`) so it \
                   reads like the `moe_ffn_fixed` body it must match bit for bit"
     )]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the body is `moe_ffn_fixed`'s three stages (router, checked accumulate, \
+                  epilogue, shared add) plus the prefetch hook it feeds; splitting it would \
+                  break the side-by-side readability the parity claim rests on"
+    )]
     pub fn moe_ffn_fixed_tiered(
         &self,
         layer: usize,

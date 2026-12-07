@@ -215,6 +215,7 @@ pub const ONE: i64 = 1 << FIXED_FRAC_BITS;
 // stays reachable at its previous `crate::engine::*` path through the re-exports below.
 mod attn;
 pub(crate) mod chart;
+pub mod chart_native;
 mod error;
 pub(crate) mod kern;
 mod mixer;

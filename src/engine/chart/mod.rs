@@ -43,7 +43,7 @@ mod portable;
 #[cfg(target_arch = "x86_64")]
 mod kcols;
 
-mod kcols_q5;
+pub(crate) mod kcols_q5;
 
 #[cfg(target_arch = "x86_64")]
 pub(crate) use kcols::{
@@ -1160,7 +1160,12 @@ pub(super) unsafe fn q6_k_row_avx2(
 }
 
 /// `Q8_0` fast row dispatching to the unified accumulator.
-fn q8act_q8_0_row_fast(row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Option<i128> {
+pub(crate) fn q8act_q8_0_row_fast(
+    row: &[u8],
+    blocks: usize,
+    q: &QuantAct,
+    avx: bool,
+) -> Option<i128> {
     q8act_accumulate_row::<Q8_0Decoder>(row, blocks * ACT_QK, q, &[], avx)
 }
 
@@ -1170,7 +1175,7 @@ fn q8act_q5_0_row_fast(row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Op
 }
 
 /// `Q4_K` fast row dispatching to the unified accumulator.
-fn q8act_q4_k_row_fast(
+pub(crate) fn q8act_q4_k_row_fast(
     row: &[u8],
     pairs: usize,
     q: &QuantAct,
@@ -1181,7 +1186,12 @@ fn q8act_q4_k_row_fast(
 }
 
 /// `Q6_K` fast row dispatching to the unified accumulator.
-fn q8act_q6_k_row_fast(row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Option<i128> {
+pub(crate) fn q8act_q6_k_row_fast(
+    row: &[u8],
+    blocks: usize,
+    q: &QuantAct,
+    avx: bool,
+) -> Option<i128> {
     q8act_accumulate_row::<Q6_KDecoder>(row, blocks * QK_K, q, &[], avx)
 }
 

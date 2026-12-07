@@ -19,7 +19,7 @@
 use std::path::PathBuf;
 
 use super::experts::{ExpertGeometry, ExpertTier};
-use super::quant::{fixed_to_real, payload_to_real, quantize_payload};
+use super::quant::{fixed_to_real, payload_to_real, quantize_rows};
 use super::test_util::{f16_payload, scratch, x_vector};
 use crate::engine::ops::ffn::ProjWeights;
 use crate::engine::ops::moe::{moe_ffn_fixed, ExpertWeights};
@@ -151,19 +151,22 @@ fn open_published(dir: &PathBuf, types: [u32; 3], fixture: &Fixture) -> ExpertTi
     for layer in 0..GEOM.layers {
         let src = &fixture.layers[layer];
         for e in 0..GEOM.experts {
-            let payload = |t: u32, real: &[f64], raw: &[u8]| -> Vec<u8> {
+            let rows_of =
+                |real: &[f64], row_len: usize| -> Vec<&[f64]> { real.chunks(row_len).collect() };
+            let payload = |t: u32, real: &[f64], raw: &[u8], row_len: usize| -> Vec<u8> {
                 if t == GGML_TYPE_F16 {
                     raw.to_vec()
                 } else {
-                    quantize_payload(t, real)
+                    let rows = rows_of(real, row_len);
+                    quantize_rows(t, &rows)
                 }
             };
             tier.publish_with_types(
                 layer,
                 e,
-                &payload(types[0], &src.gate_real, &src.gate),
-                &payload(types[1], &src.up_real, &src.up),
-                &payload(types[2], &src.down_real, &src.down),
+                &payload(types[0], &src.gate_real, &src.gate, N_IN),
+                &payload(types[1], &src.up_real, &src.up, N_IN),
+                &payload(types[2], &src.down_real, &src.down, GEOM.n_ff),
                 types,
             )
             .expect("publish");

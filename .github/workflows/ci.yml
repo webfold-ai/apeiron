@@ -99,8 +99,20 @@ jobs:
             ${{ runner.os }}-cargo-test-
             ${{ runner.os }}-cargo-
 
-      - name: Install glslc (the committed SPIR-V is checked against it)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends glslc
+      - name: Install the pinned glslc (the committed SPIR-V is checked against it)
+        # The freshness tests recompile every committed `.comp` with the `glslc` on PATH and require
+        # byte identity with the committed `.spv`, so the compiler must be one fixed build:
+        # Ubuntu's `glslc` package floats with the runner image (24.04 shipped shaderc 2023.8,
+        # 26.04 ships shaderc 2026.1) and the committed bytes change with the compiler. This step
+        # pins LunarG's Vulkan SDK 1.4.321.1 tarball, verified against the SHA-256 LunarG publishes
+        # for it, and installs its glslc; the SDK's glslang is 15.4.0. The committed coopmat kernels
+        # (attn_coopmat.comp, coopmat_gemm.comp) use GL_EXT_integer_dot_product, which Ubuntu's
+        # shaderc 2023.8 refuses, so the distro package cannot compile those faces. The build box
+        # runs the same tools/fetch-glslc.sh, so CI and the box compile the SPIR-V with
+        # byte-identical compilers.
+        run: |
+          tools/fetch-glslc.sh "$RUNNER_TEMP/glslc"
+          echo "$RUNNER_TEMP/glslc/bin" >> "$GITHUB_PATH"
 
       - name: Run tests
         run: cargo test --workspace --all-features --locked

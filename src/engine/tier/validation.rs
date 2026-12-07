@@ -103,10 +103,10 @@ impl Fixture {
     fn new() -> Fixture {
         Fixture {
             layers: (0..GEOM.layers)
-                .map(|l| SourceExpert::new(0x7000 + u64::from(l) * 16))
+                .map(|l| SourceExpert::new(0x7000 + u64::try_from(l).unwrap_or(0) * 16))
                 .collect(),
             routers: (0..GEOM.layers)
-                .map(|l| SourceExpert::new(0x9000 + u64::from(l)))
+                .map(|l| SourceExpert::new(0x9000 + u64::try_from(l).unwrap_or(0)))
                 .collect(),
         }
     }
@@ -196,7 +196,7 @@ fn reference_outputs(fixture: &Fixture, states: &[Vec<i64>]) -> Vec<Vec<Vec<i64>
 /// all-resident reference (per layer, the layer whose routing the state drove).
 #[test]
 fn f16_staged_path_matches_the_resident_reference_exactly() {
-    let dir: PathBuf = scratch("validation-f16").0;
+    let dir: PathBuf = scratch("validation-f16").0.clone();
     let fixture = Fixture::new();
     let states: Vec<Vec<i64>> = (0..SAMPLES)
         .map(|s| x_vector(N_IN, 0x5eed_0000 + u64::try_from(s).unwrap_or(0)))
@@ -251,7 +251,7 @@ fn quantized_ladder_stays_within_the_stated_tolerance() {
         ("pq2_0", [GGML_TYPE_PQ2_0; 3], 0.90),
     ];
     for (name, types, bound) in rungs {
-        let dir: PathBuf = scratch(&format!("validation-{name}")).0;
+        let dir: PathBuf = scratch(&format!("validation-{name}")).0.clone();
         let tier = open_published(&dir, types, &fixture);
         let mut worst = 0.0_f64;
         for (sample, x) in states.iter().enumerate() {

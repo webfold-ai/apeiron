@@ -768,6 +768,11 @@ open apeiron_word
 #audit apeiron_word.div_rne_spec
 #audit apeiron_word.centroid_word_ok
 #audit apeiron_word.centroid_word_overflow_of_some
+#audit apeiron_word.div_rne_exact
+#audit apeiron_word.centroid_word_exact
+#audit apeiron_word.sum_sq_shift
+#audit apeiron_word.cluster_sq_error_min'
+#audit apeiron_word.cluster_sq_error_min
 -- Numeric.LutPQ2 (exact lookup-table decomposition of the PQ2_0 row dot)
 #audit apeiron_word.LutPQ2.block_dot_lut
 #audit apeiron_word.LutPQ2.row_dot_lut

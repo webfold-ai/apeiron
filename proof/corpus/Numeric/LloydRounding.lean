@@ -847,4 +847,114 @@ theorem centroid_word_overflow_of_some (sum n : Std.I128) (q : Std.I128)
     · rw [hab] at hbig; omega
     · rw [hab] at hbig; omega)
 
+/-! ## 3. Law L3: the exact centroid and its minimality -/
+
+/-- **Law L3, the code value.** When the divisor divides the dividend, the extracted
+round-half-to-even quotient is the exact quotient. -/
+theorem div_rne_exact (num den : Std.I128) (hden : 0 < den.val)
+    (hdvd : den.val ∣ num.val) :
+    ∃ q : Std.I128, fixed_ln.div_rne num den = ok (some q) ∧ q.val = num.val / den.val := by
+  have hne : den.val ≠ 0 := by omega
+  have hno : ¬ (num.val = Std.I128.min ∧ den.val = -1) := by
+    rintro ⟨_, h2⟩
+    omega
+  obtain ⟨q0, hq0, hq0v⟩ := WP.spec_imp_exists
+    (Std.I128.div_spec (x := num) (y := den) hne hno)
+  obtain ⟨r0, hr0, hr0v⟩ := WP.spec_imp_exists
+    (Std.I128.rem_spec (x := num) (y := den) hne)
+  have hr0z : r0.val = 0 := by
+    rw [hr0v]
+    exact Int.tmod_eq_zero_of_dvd hdvd
+  have gpos : ¬ (den <= 0#i128) := by
+    intro hc
+    have h1 := (IScalar.le_equiv den (0#i128)).1 hc
+    rw [g0_i128] at h1
+    omega
+  refine ⟨q0, ?_, ?_⟩
+  · unfold fixed_ln.div_rne
+    rw [if_neg gpos, hq0, hr0]
+    simp only [bind_tc_ok]
+    rw [if_pos (IScalar.eq_of_val_eq (by rw [g0_i128]; omega))]
+  · rw [hq0v]
+    have h := Int.ediv_eq_tdiv (a := num.val) (b := den.val)
+    simp [hdvd] at h
+    rw [h]
+
+/-- **Law L3 (exact centroid, code value).** When the divisor divides the sum, the extracted
+centroid is the exact integer mean `S / n`. -/
+theorem centroid_word_exact (sum n : Std.I128) (hden : 0 < n.val)
+    (hdvd : n.val ∣ sum.val) (hq64 : |sum.val / n.val| ≤ 2 ^ 63 - 1) :
+    ∃ c : Std.I64, learn_port.lloyd.centroid_word sum n = ok (core.result.Result.Ok c) ∧
+      c.val = sum.val / n.val := by
+  obtain ⟨q, hq, hqv⟩ := div_rne_exact sum n hden hdvd
+  obtain ⟨c, hc, hcv⟩ := narrow_ok_val q (by rw [hqv]; exact hq64)
+  refine ⟨c, ?_, ?_⟩
+  · unfold learn_port.lloyd.centroid_word
+    rw [hq]
+    simp only [bind_tc_ok]
+    exact hc
+  · rw [hcv, hqv]
+
+/-- Shift identity for the squared error about a centre `c`: the cluster's squared error is
+the energy minus twice the centre times the sum, plus the card times the centre squared. -/
+theorem sum_sq_shift {ι : Type*} (s : Finset ι) (f : ι → ℤ) (c : ℤ) :
+    (∑ x ∈ s, (f x - c) ^ 2)
+      = (∑ x ∈ s, (f x) ^ 2) - 2 * c * (∑ x ∈ s, f x) + (s.card : ℤ) * c ^ 2 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert x s hx ih =>
+    rw [Finset.sum_insert hx, Finset.sum_insert hx, Finset.sum_insert hx, ih,
+      Finset.card_insert_of_notMem hx]
+    push_cast
+    ring
+
+/-- **Law L3, the pure minimality step.** For a cluster of `n > 0` points with sum `S`
+divisible by `n`, the exact centroid `S / n` minimises the squared error `∑(f x - c)²` and is
+its unique minimiser. -/
+theorem cluster_sq_error_min' {ι : Type*} (s : Finset ι) (f : ι → ℤ) (hn : 0 < s.card)
+    (hdvd : (s.card : ℤ) ∣ ∑ x ∈ s, f x) (c : ℤ) :
+    (∑ x ∈ s, (f x - (∑ y ∈ s, f y) / (s.card : ℤ)) ^ 2) ≤ (∑ x ∈ s, (f x - c) ^ 2) ∧
+      ((∑ x ∈ s, (f x - (∑ y ∈ s, f y) / (s.card : ℤ)) ^ 2) = (∑ x ∈ s, (f x - c) ^ 2) →
+        c = (∑ y ∈ s, f y) / (s.card : ℤ)) := by
+  set S : ℤ := ∑ y ∈ s, f y with hS_def
+  set k : ℤ := S / (s.card : ℤ) with hk_def
+  have hmod0 : S % (s.card : ℤ) = 0 := Int.emod_eq_zero_of_dvd hdvd
+  have hnk : S = (s.card : ℤ) * k := by
+    have h := Int.mul_ediv_add_emod S (s.card : ℤ)
+    rw [← hk_def] at h
+    rw [hmod0] at h
+    linarith
+  have h1 := sum_sq_shift s f c
+  have h2 := sum_sq_shift s f k
+  rw [← hS_def] at h1 h2
+  have hdiff : (s.card : ℤ) * c ^ 2 - 2 * c * S
+      - ((s.card : ℤ) * k ^ 2 - 2 * k * S) = (s.card : ℤ) * (c - k) ^ 2 := by
+    rw [hnk]
+    ring
+  refine ⟨?_, ?_⟩
+  · rw [h2, h1]
+    have hge : (s.card : ℤ) * c ^ 2 - 2 * c * S
+        - ((s.card : ℤ) * k ^ 2 - 2 * k * S) ≥ 0 := by
+      rw [hdiff]
+      exact mul_nonneg (by omega) (sq_nonneg _)
+    linarith
+  · intro heq
+    rw [h2, h1] at heq
+    have h0 : (s.card : ℤ) * (c - k) ^ 2 = 0 := by
+      rw [← hdiff]
+      linarith
+    rcases mul_eq_zero.mp h0 with h | h
+    · omega
+    · have hck : c - k = 0 := sq_eq_zero_iff.mp h
+      omega
+
+/-- The ℤ-cluster instance of the minimality step. -/
+theorem cluster_sq_error_min (s : Finset ℤ) (hn : 0 < s.card)
+    (hdvd : (s.card : ℤ) ∣ ∑ x ∈ s, x) (c : ℤ) :
+    (∑ x ∈ s, (x - (∑ y ∈ s, y) / (s.card : ℤ)) ^ 2) ≤ (∑ x ∈ s, (x - c) ^ 2) ∧
+      ((∑ x ∈ s, (x - (∑ y ∈ s, y) / (s.card : ℤ)) ^ 2) = (∑ x ∈ s, (x - c) ^ 2) →
+        c = (∑ y ∈ s, y) / (s.card : ℤ)) :=
+  cluster_sq_error_min' s id hn hdvd c
+
 end apeiron_word

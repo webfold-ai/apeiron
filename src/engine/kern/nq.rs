@@ -599,14 +599,11 @@ fn code_select_twin(codes: &[i8], scales: &[i64], words: &[u32], len: usize) -> 
 /// multiply into a per-lane shift. [`CodeTerms::new`] admits only the terms whose lane sum fits
 /// `i32` and whose total fits `i64`, and refuses the rest, so the reader is exact over its whole
 /// domain rather than truncated.
-struct CodeTerms {
-    /// The int8 codes, one per activation element. The reader owns them (copied out of the
-    /// [`QuantAct`] in [`CodeTerms::new`]): a match arm building a reader that borrows the
-    /// matched `Option<QuantAct>` local is the borrow tie the pinned Aeneas refuses, and an
-    /// owning reader is the same reader.
-    codes: Vec<i8>,
-    /// The verbatim per-block scale, the scalar dispatch's input. Owned, as `codes`.
-    scales: Vec<i64>,
+struct CodeTerms<'a> {
+    /// The int8 codes, one per activation element.
+    codes: &'a [i8],
+    /// The verbatim per-block scale, the scalar dispatch's input.
+    scales: &'a [i64],
     /// `e_b − e_min`, one `i32` per 32-term block. The body broadcasts it with one `vpbroadcastd`
     /// from memory; an eight-lane copy per block is four times the activation reader's bytes and
     /// does not fit the L1 working set of a wide tile.
@@ -631,7 +628,7 @@ struct ColRef<'a> {
     vector: bool,
 }
 
-impl CodeTerms {
+impl<'a> CodeTerms<'a> {
     /// Read `q` into the normalized block form, or `None` when a scale is not a power of two, the
     /// lane sum leaves `i32`, or the total leaves `i64`.
     ///
@@ -640,13 +637,9 @@ impl CodeTerms {
     /// `O(n/32)` time and space in the activation length `n`: two passes over the blocks (the
     /// smallest exponent, then the shifts and the two lane bounds) and one vector pass over the
     /// codes for the total.
-    fn new(q: &QuantAct) -> Option<Self> {
-        // The codes and scales are copied out of `q`: `new` used to borrow them, and every caller
-        // builds the reader from a matched `Option<QuantAct>` local, the borrow tie the pinned
-        // Aeneas refuses (`project_with`, `build_stages`). An owning reader is the same reader;
-        // the copies are once per column, and the row readers then read them many times.
-        let codes = q.codes().to_vec();
-        let scales = q.scales().to_vec();
+    fn new(q: &'a QuantAct) -> Option<Self> {
+        let codes = q.codes();
+        let scales = q.scales();
         let blocks = codes.len().div_ceil(32);
         if scales.len() < blocks {
             return None;
@@ -715,20 +708,19 @@ impl CodeTerms {
             // SAFETY: `vector` names AVX2; `codes.len()` covers the terms, `ones` covers every
             // block bit, `shift_vecs` covers `blocks` (checked above), and the lane bound above
             // keeps every lane sum inside `i32` with the total inside `i64`.
-            match unsafe {
-                code_select_avx2(&codes, &scales, &shift_vecs, e_min, &ones, codes.len())
-            } {
+            match unsafe { code_select_avx2(codes, scales, &shift_vecs, e_min, &ones, codes.len()) }
+            {
                 Some(v) => v,
                 None => return None,
             }
         } else {
-            match i64::try_from(code_select_twin(&codes, &scales, &ones, codes.len())) {
+            match i64::try_from(code_select_twin(codes, scales, &ones, codes.len())) {
                 Ok(v) => v,
                 Err(_) => return None,
             }
         };
         #[cfg(not(target_arch = "x86_64"))]
-        let sum = match i64::try_from(code_select_twin(&codes, &scales, &ones, codes.len())) {
+        let sum = match i64::try_from(code_select_twin(codes, scales, &ones, codes.len())) {
             Ok(v) => v,
             Err(_) => return None,
         };
@@ -763,8 +755,8 @@ impl CodeTerms {
             // result unreachable in these bodies and everything they are inlined into.
             let picked = match unsafe {
                 code_select_avx2(
-                    &self.codes,
-                    &self.scales,
+                    self.codes,
+                    self.scales,
                     &self.shift_vecs,
                     self.e_min,
                     words,
@@ -776,7 +768,7 @@ impl CodeTerms {
             };
             return picked;
         }
-        i64::try_from(code_select_twin(&self.codes, &self.scales, words, len)).ok()
+        i64::try_from(code_select_twin(self.codes, self.scales, words, len)).ok()
     }
 
     /// The quantized selection of `rows` factor rows against this activation: row `r` reads
@@ -819,8 +811,8 @@ impl CodeTerms {
             // axiom call's result is matched, not `is_some`-tested, as in [`Self::selected`].
             let served = match unsafe {
                 code_select_rows_avx2(
-                    &self.codes,
-                    &self.scales,
+                    self.codes,
+                    self.scales,
                     &self.shift_vecs,
                     self.e_min,
                     words,
@@ -837,7 +829,7 @@ impl CodeTerms {
                 return true;
             }
         }
-        code_select_rows_twin(&self.codes, &self.scales, words, stride, rows, len, out)
+        code_select_rows_twin(self.codes, self.scales, words, stride, rows, len, out)
     }
 
     /// The same domain check as [`CodeTerms::selected_rows`] for `rows` rows written to an output
@@ -866,8 +858,8 @@ impl CodeTerms {
     /// This reader as the wide column tile's per-column input.
     fn col_ref(&self) -> ColRef<'_> {
         ColRef {
-            codes: &self.codes,
-            scales: &self.scales,
+            codes: self.codes,
+            scales: self.scales,
             shift_vecs: &self.shift_vecs,
             e_min: self.e_min,
             vector: self.vector,
@@ -977,12 +969,12 @@ impl CodeTerms {
             // matched, not `is_some`-tested, as in [`Self::selected`].
             let served = match unsafe {
                 code_select_rows2_avx2(
-                    &self.codes,
-                    &self.scales,
+                    self.codes,
+                    self.scales,
                     &self.shift_vecs,
                     self.e_min,
-                    &other.codes,
-                    &other.scales,
+                    other.codes,
+                    other.scales,
                     &other.shift_vecs,
                     other.e_min,
                     words,
@@ -1000,8 +992,8 @@ impl CodeTerms {
                 return true;
             }
         }
-        code_select_rows_twin(&self.codes, &self.scales, words, stride, rows, len, out_a)
-            && code_select_rows_twin(&other.codes, &other.scales, words, stride, rows, len, out_b)
+        code_select_rows_twin(self.codes, self.scales, words, stride, rows, len, out_a)
+            && code_select_rows_twin(other.codes, other.scales, words, stride, rows, len, out_b)
     }
 }
 
@@ -1784,7 +1776,7 @@ struct Stage<'a> {
     /// residual layer reads this stage (the only reader besides the block readers).
     terms: Option<Terms<'a>>,
     /// The Q8 reader, present under [`Reader::Q8`] when its bounds hold.
-    codes: Option<CodeTerms>,
+    codes: Option<CodeTerms<'a>>,
     /// The ternary reader, present under [`Reader::Ternary`] when its quantizer admits the
     /// activation.
     ternary: Option<TernaryTerms>,
@@ -2261,7 +2253,11 @@ impl NqLinear {
             None => None,
         };
         let built_terms = Terms::new(&t);
-        let t_terms = if t_codes.is_none() && t_ternary.is_none() && narrow_v {
+        // The emptiness tests go through the concrete-switch helper, not `is_none()`: the
+        // pinned Aeneas has no model for `Option::is_some`/`is_none` (both extract opaque),
+        // and an opaque call's bool in this straight-line tail of the max-abs loop refused
+        // the join.
+        let t_terms = if option_is_none(&t_codes) && option_is_none(&t_ternary) && narrow_v {
             Some(built_terms)
         } else {
             None
@@ -2312,7 +2308,7 @@ impl NqLinear {
             None => None,
         };
         let built_terms = Terms::new(&z);
-        let z_terms = if z_codes.is_none() && z_ternary.is_none() && narrow_u {
+        let z_terms = if option_is_none(&z_codes) && option_is_none(&z_ternary) && narrow_u {
             Some(built_terms)
         } else {
             None
@@ -2352,7 +2348,7 @@ impl NqLinear {
             None => None,
         };
         let built_terms = Terms::new(x);
-        let x_terms = if x_codes.is_none() && x_ternary.is_none() && narrow_x {
+        let x_terms = if option_is_none(&x_codes) && option_is_none(&x_ternary) && narrow_x {
             Some(built_terms)
         } else {
             None
@@ -2476,16 +2472,19 @@ impl NqLinear {
         let mut shape_bad = false;
         let mut bad_xl = 0usize;
         let mut bad_n_in = 0usize;
+        // The bound is a local before the loop: the per-iteration `self.inn` projections
+        // through the borrowed receiver refused this loop's join (the `t_build` grammar).
+        let inn = self.inn;
         while xi < xs.len() && !shape_bad {
             // The column reference is copied out first (`&[i64]` is `Copy`) and the length is
             // read from the local: `xs[xi].len()` — a call on an indexed place — and the
             // iterator's double reference both crashed the pinned Aeneas.
             let x = xs[xi];
             let xl = x.len();
-            if xl != self.inn {
+            if xl != inn {
                 shape_bad = true;
                 bad_xl = xl;
-                bad_n_in = self.inn;
+                bad_n_in = inn;
             }
             xi += 1;
         }
@@ -2703,20 +2702,34 @@ impl NqLinear {
                   bodies; the matches carry the same early refusals"
     )]
     fn project_row(&self, i: usize, dot: i128, x: &Stage<'_>) -> Option<i64> {
-        // The indexed reads are locals before the calls: the indexed reads in the call arguments
-        // crashed the pinned Aeneas' borrow bookkeeping here, as in `t_build`.
+        // The indexed reads are locals before the calls, and both loops read only locals: the
+        // indexed reads in call arguments, and the per-iteration projections through the
+        // borrowed receivers, crashed the pinned Aeneas' borrow bookkeeping here, as in
+        // `t_build`.
         let post = self.s_post[i];
         let low = match dot.checked_mul(i128::from(post)) {
             Some(low) => low,
             None => return None,
         };
+        // The slice fields come out as borrowed slice locals once, and the bounds are plain
+        // integers: the loops then index plain locals.
+        let k = self.k;
+        let salient_idx: &[u32] = &self.salient_idx;
+        let salient: &[i64] = &self.salient;
+        let x_wide = x.wide;
+        let res_layers = self.res_layers;
+        let out = self.out;
+        let res_words = self.res_words;
+        let res: &[u32] = &self.res;
+        let inn = self.inn;
+        let s_res: &[i64] = &self.s_res;
         let mut corr: i128 = 0;
         let mut refused = false;
         let mut c = 0usize;
-        while c < self.k && !refused {
-            let src = self.salient_idx[c] as usize;
-            let w = self.salient[i * self.k + c];
-            let xv = x.wide[src];
+        while c < k && !refused {
+            let src = salient_idx[c] as usize;
+            let w = salient[i * k + c];
+            let xv = x_wide[src];
             match i128::from(w).checked_mul(i128::from(xv)) {
                 Some(term) => match corr.checked_add(term) {
                     Some(next) => corr = next,
@@ -2730,16 +2743,16 @@ impl NqLinear {
         // `corr`, so the row keeps one rounding after every term is added. The bits in `U` and
         // `V` are consumed as a product, so their shared inversion cancels; a residual plane is
         // read once, and the negated stage dot restores the format's bit-1-is-`+1` convention.
-        let mut res: i128 = 0;
+        let mut res_dot: i128 = 0;
         let mut l = 0usize;
-        while l < self.res_layers && !refused {
-            let at = (l * self.out + i) * self.res_words;
-            let srow = &self.res[at..at + self.res_words];
-            let dot = -x.dot(srow, self.inn);
-            let s = self.s_res[l * self.out + i];
+        while l < res_layers && !refused {
+            let at = (l * out + i) * res_words;
+            let srow = &res[at..at + res_words];
+            let dot = -x.dot(srow, inn);
+            let s = s_res[l * out + i];
             match dot.checked_mul(i128::from(s)) {
-                Some(term) => match res.checked_add(term) {
-                    Some(next) => res = next,
+                Some(term) => match res_dot.checked_add(term) {
+                    Some(next) => res_dot = next,
                     None => refused = true,
                 },
                 None => refused = true,
@@ -2753,7 +2766,7 @@ impl NqLinear {
             Some(v) => v,
             None => return None,
         };
-        let v = match v.checked_add(res) {
+        let v = match v.checked_add(res_dot) {
             Some(v) => v,
             None => return None,
         };
@@ -2788,7 +2801,10 @@ impl NqLinear {
             // set before and beside the matches, the buffer is zero-initialised, and the store
             // always lands, so the skipped store is the same value.
             let mut refused = false;
-            let narrowed = i64::try_from(t_stage.dot(vrow, self.inn));
+            // The dot lands in a local first: the call inside the `try_from` argument refused
+            // where the two-step form translates (`project_rows_band`'s grammar).
+            let dot128 = t_stage.dot(vrow, self.inn);
+            let narrowed = i64::try_from(dot128);
             let dot = match narrowed {
                 Ok(dot) => dot,
                 Err(_) => {
@@ -2900,7 +2916,10 @@ impl NqLinear {
                             // The dot and the store are separate: an indexed write inside a
                             // match arm crashed the pinned Aeneas, and the buffers are
                             // zero-initialised, so the refusal default is the same value.
-                            let dot = match i64::try_from(dots8[c]) {
+                            // The indexed read lands in a local first: reads in call arguments
+                            // refused the loop join (`t_build`'s grammar).
+                            let dot_i = dots8[c];
+                            let dot = match i64::try_from(dot_i) {
                                 Ok(dot) => dot,
                                 Err(_) => {
                                     overflow.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -3052,7 +3071,11 @@ impl NqLinear {
                         let mut c = 0usize;
                         while c < NQ_TILE_COLS {
                             // The row and the store are separate, as in the `V` band.
-                            let row_out = self.project_row(r0 + i, dots8[c], &x_stages[base + c]);
+                            // The indexed reads land in locals first: reads in call arguments
+                            // refused the loop join (`t_build`'s grammar).
+                            let dots = dots8[c];
+                            let x_stage = &x_stages[base + c];
+                            let row_out = self.project_row(r0 + i, dots, x_stage);
                             let v = match row_out {
                                 Some(v) => v,
                                 None => 0,
@@ -3134,8 +3157,11 @@ impl NqLinear {
     ) {
         let mut d = 0usize;
         while d < ds.len() {
-            // The row and the store are separate, as in [`Self::store_v_band`].
-            let row_out = self.project_row(r0 + i0 + d, ds[d], x_stage);
+            // The row and the store are separate, as in [`Self::store_v_band`], and the dot
+            // lands in a local first: indexed reads in call arguments refused the loop join
+            // (`t_build`'s grammar).
+            let dot = ds[d];
+            let row_out = self.project_row(r0 + i0 + d, dot, x_stage);
             let v = match row_out {
                 Some(v) => v,
                 None => 0,
@@ -3343,12 +3369,6 @@ fn t_build(
             let xj = x[j];
             let sp = s_pre[j];
             let product = mul_q32(xj, sp);
-            // The refusal flag is set before the match, as in `store_v_band`: the pinned Aeneas
-            // marked the match on this body's call result unreachable when the flag store
-            // trailed it.
-            if product.is_none() {
-                overflow = true;
-            }
             let v = match product {
                 Some(v) => v,
                 None => 0,
@@ -3358,6 +3378,12 @@ fn t_build(
                 max_abs_t = a;
             }
             ts[at + j] = v;
+            // The refusal flag trails the store: the leading `is_none` branch above the match
+            // refused this loop's join where this order translates (the extraction this body
+            // had before the last reshape).
+            if product.is_none() {
+                overflow = true;
+            }
             j += 1;
         }
         if !overflow {
@@ -3477,6 +3503,41 @@ fn ternary_slices(xs: &[&[i64]], reader: Reader, residual: bool) -> Vec<Option<T
     }
 }
 
+/// One column's Q8 reader, straight line: the match on the `Option<QuantAct>` borrows nothing
+/// across a loop here, where the same match on the iterated reference inside
+/// [`build_stages`]'s loop refused the join.
+#[allow(
+    clippy::ref_option,
+    reason = "the caller keeps its `&Option<QuantAct>` slice element: `Option::as_ref` has \
+              no extracted model, so the signature must take the option by reference"
+)]
+fn code_terms_of(q: &Option<QuantAct>) -> Option<CodeTerms<'_>> {
+    match q {
+        Some(x) => CodeTerms::new(x),
+        None => None,
+    }
+}
+
+/// `Option::is_none` without the opaque call: the pinned Aeneas has no model for
+/// `Option::is_some`/`is_none` (both extract opaque), so the readers' emptiness tests switch
+/// on the discriminant instead.
+#[inline(never)]
+#[allow(
+    clippy::redundant_pattern_matching,
+    reason = "`is_none` is the opaque call this helper replaces"
+)]
+#[allow(
+    clippy::ref_option,
+    reason = "the caller keeps its `&Option<T>` local: `Option::as_ref` has no extracted \
+              model, so the signature must take the option by reference"
+)]
+fn option_is_none<T>(opt: &Option<T>) -> bool {
+    match opt {
+        Some(_) => false,
+        None => true,
+    }
+}
+
 /// The readers of a column group: one [`Stage`] per column, its Q8 codes built from `quant`, its
 /// ternary masks taken from `masks`, and its exact planes when no block reader applies and the
 /// column's narrow bound holds. The slices `quant` and `masks` are indexed by column and are
@@ -3492,16 +3553,13 @@ fn build_stages<'a>(
     masks: &mut [Option<TernaryTerms>],
 ) -> Vec<Stage<'a>> {
     let mut codes: Vec<Option<CodeTerms>> = Vec::with_capacity(quant.len());
-    for q in quant {
-        // The reader is built column by column with a match on the iterator's reference:
-        // `Option::as_ref` on a `QuantAct` (its payloads are `Vec`s) has no extracted model the
-        // pinned Aeneas can type, and a closure whose result borrows its argument has an
-        // Fn-impl it cannot end.
-        let code = match q {
-            Some(x) => CodeTerms::new(x),
-            None => None,
-        };
-        codes.push(code);
+    // The readers build through the straight-line helper, indexed by column: the iterator's
+    // opaque `next` plus the match on the iterated reference refused this loop's join
+    // (`quant_cols_band`'s indexed grammar).
+    let mut q = 0usize;
+    while q < quant.len() {
+        codes.push(code_terms_of(&quant[q]));
+        q += 1;
     }
     let mut stages = Vec::with_capacity(narrow.len());
     let mut c = 0usize;
@@ -3509,7 +3567,7 @@ fn build_stages<'a>(
         let wide = cols[c];
         let code = codes[c].take();
         let ternary = masks[c].take();
-        let terms = if code.is_none() && ternary.is_none() && narrow[c] {
+        let terms = if option_is_none(&code) && option_is_none(&ternary) && narrow[c] {
             Some(Terms::new(wide))
         } else {
             None
@@ -3890,7 +3948,7 @@ mod tests {
                     .collect();
                 acts.push(QuantAct::from_parts(scales, codes));
             }
-            let terms: Vec<CodeTerms> = acts
+            let terms: Vec<CodeTerms<'_>> = acts
                 .iter()
                 .map(|q| CodeTerms::new(q).expect("the fixture admits"))
                 .collect();
@@ -3906,7 +3964,7 @@ mod tests {
                 "len {len}: the group refused"
             );
             for c in 0..NQ_TILE_COLS {
-                let want = code_select_twin(&terms[c].codes, &terms[c].scales, &words, len);
+                let want = code_select_twin(terms[c].codes, terms[c].scales, &words, len);
                 assert_eq!(i128::from(got[c]), want, "len {len} column {c}");
             }
         }

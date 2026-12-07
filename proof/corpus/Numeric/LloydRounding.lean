@@ -957,4 +957,51 @@ theorem cluster_sq_error_min (s : Finset ℤ) (hn : 0 < s.card)
         c = (∑ y ∈ s, y) / (s.card : ℤ)) :=
   cluster_sq_error_min' s id hn hdvd c
 
+/-! ## 4. Law L4: the pure descent -/
+
+/-- **Law L4, the pure descent.** If the recentred codebook assigns each non-empty cluster its
+exact integer mean and keeps the old value on empty clusters, the recentred squared error over
+the point assignment does not exceed the previous one. -/
+theorem sse_descent (N : ℕ) (x : ℕ → ℤ) (a : ℕ → ℕ) (cb cb' : ℕ → ℤ)
+    (hstep : ∀ j : ℕ,
+      if (Finset.range N).filter (fun i => a i = j) = ∅ then cb' j = cb j
+      else 0 < ((Finset.range N).filter (fun i => a i = j)).card ∧
+        (((Finset.range N).filter (fun i => a i = j)).card : ℤ) ∣
+          ∑ i ∈ (Finset.range N).filter (fun i => a i = j), x i ∧
+        cb' j = (∑ i ∈ (Finset.range N).filter (fun i => a i = j), x i) /
+          (((Finset.range N).filter (fun i => a i = j)).card : ℤ)) :
+    (∑ i ∈ Finset.range N, (x i - cb' (a i)) ^ 2)
+      ≤ (∑ i ∈ Finset.range N, (x i - cb (a i)) ^ 2) := by
+  classical
+  have hsplit : (∑ i ∈ Finset.range N, (x i - cb' (a i)) ^ 2)
+      = ∑ j ∈ Finset.image a (Finset.range N),
+        ∑ i ∈ (Finset.range N).filter (fun k => a k = j), (x i - cb' (a i)) ^ 2 :=
+    (Finset.sum_fiberwise_of_maps_to (t := Finset.image a (Finset.range N))
+      (fun i hi => Finset.mem_image_of_mem a hi)
+      (fun i => (x i - cb' (a i)) ^ 2)).symm
+  have hsplit2 : (∑ i ∈ Finset.range N, (x i - cb (a i)) ^ 2)
+      = ∑ j ∈ Finset.image a (Finset.range N),
+        ∑ i ∈ (Finset.range N).filter (fun k => a k = j), (x i - cb (a i)) ^ 2 :=
+    (Finset.sum_fiberwise_of_maps_to (t := Finset.image a (Finset.range N))
+      (fun i hi => Finset.mem_image_of_mem a hi)
+      (fun i => (x i - cb (a i)) ^ 2)).symm
+  rw [hsplit, hsplit2]
+  refine Finset.sum_le_sum fun j hj => ?_
+  by_cases hf : (Finset.range N).filter (fun i => a i = j) = ∅
+  · rw [hf, Finset.sum_empty, Finset.sum_empty]
+  · have hstepj := hstep j
+    rw [if_neg hf] at hstepj
+    obtain ⟨hpos, hdvd, hmean⟩ := hstepj
+    have hmem : ∀ i ∈ (Finset.range N).filter (fun k => a k = j), a i = j := fun i hi =>
+      (Finset.mem_filter.1 hi).2
+    calc (∑ i ∈ (Finset.range N).filter (fun k => a k = j), (x i - cb' (a i)) ^ 2)
+        = ∑ i ∈ (Finset.range N).filter (fun k => a k = j), (x i - cb' j) ^ 2 :=
+          Finset.sum_congr rfl fun i hi => by rw [hmem i hi]
+      _ ≤ ∑ i ∈ (Finset.range N).filter (fun k => a k = j), (x i - cb j) ^ 2 := by
+          rw [hmean]
+          exact (cluster_sq_error_min'
+            ((Finset.range N).filter (fun k => a k = j)) x hpos hdvd (cb j)).1
+      _ = ∑ i ∈ (Finset.range N).filter (fun k => a k = j), (x i - cb (a i)) ^ 2 :=
+          Finset.sum_congr rfl fun i hi => by rw [hmem i hi]
+
 end apeiron_word

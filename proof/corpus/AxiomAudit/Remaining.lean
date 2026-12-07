@@ -773,6 +773,7 @@ open apeiron_word
 #audit apeiron_word.sum_sq_shift
 #audit apeiron_word.cluster_sq_error_min'
 #audit apeiron_word.cluster_sq_error_min
+#audit apeiron_word.sse_descent
 -- Numeric.LutPQ2 (exact lookup-table decomposition of the PQ2_0 row dot)
 #audit apeiron_word.LutPQ2.block_dot_lut
 #audit apeiron_word.LutPQ2.row_dot_lut

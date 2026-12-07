@@ -167,7 +167,7 @@ fn open_published(dir: &PathBuf, types: [u32; 3], fixture: &Fixture) -> ExpertTi
         for e in 0..GEOM.experts {
             let src = &fixture.experts[layer][e];
             fn rows_of(real: &[f64], row_len: usize) -> Vec<&[f64]> {
-                real.chunks(N_IN).collect()
+                real.chunks(row_len).collect()
             }
             let payload = |t: u32, real: &[f64], raw: &[u8], row_len: usize| -> Vec<u8> {
                 if t == GGML_TYPE_F16 {
@@ -180,15 +180,6 @@ fn open_published(dir: &PathBuf, types: [u32; 3], fixture: &Fixture) -> ExpertTi
             let gate_p = payload(types[0], &src.gate_real, &src.gate, N_IN);
             let up_p = payload(types[1], &src.up_real, &src.up, N_IN);
             let down_p = payload(types[2], &src.down_real, &src.down, GEOM.n_ff);
-            eprintln!(
-                "validation publish l{layer} e{e} type {} lens {}/{} (expect {}/{} rows x bytes) {}",
-                types[0],
-                gate_p.len(),
-                down_p.len(),
-                GEOM.n_ff,
-                N_IN,
-                up_p.len()
-            );
             tier.publish_with_types(layer, e, &gate_p, &up_p, &down_p, types)
                 .expect("publish");
         }

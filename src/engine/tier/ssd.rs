@@ -41,20 +41,14 @@ pub fn encode_words(words: &[i64]) -> Vec<u8> {
 /// [`TierError::Corrupt`] when `bytes.len()` is not a multiple of eight — a truncated or extended
 /// record is damage, never a partial read.
 pub fn decode_words(bytes: &[u8]) -> Result<Vec<i64>, TierError> {
-    let whole = bytes.len() / 8;
-    if bytes.len() != whole * 8 {
+    let (words, tail) = bytes.as_chunks::<8>();
+    if !tail.is_empty() {
         return Err(TierError::Corrupt(format!(
             "record is {} bytes, not a multiple of the 8-byte word",
             bytes.len()
         )));
     }
-    let mut out = Vec::with_capacity(whole);
-    for w in bytes.chunks_exact(8) {
-        let mut le = [0u8; 8];
-        le.copy_from_slice(w);
-        out.push(i64::from_le_bytes(le));
-    }
-    Ok(out)
+    Ok(words.iter().map(|w| i64::from_le_bytes(*w)).collect())
 }
 
 /// The SHA-256 hex digest of `bytes`, the value [`SsdStore::put`] seals against.

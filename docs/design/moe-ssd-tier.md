@@ -202,6 +202,12 @@ prediction improves as trace data accumulates — is the mathematical grounding 
 routing-prediction premise. Householder products (their `direct` transport, whose reflectors
 renormalize under quantization and stay exactly orthogonal) are the expressive option; the
 delivering seed executes the polar head through the proved `matvec_fixed` as an F16 payload.
+Their `bundle_validation.py` sampled-state pattern is the tier's validation test
+(`src/engine/tier/validation.rs`): sampled decode states checked against the all-resident
+reference — F16 at tolerance zero (bit for bit), each ladder rung within a stated norm-relative
+bound derived from its own precision, and provenance invariance (cold fetch vs warm cache
+identical). The test earned its keep immediately: it caught a publisher that sealed the down
+projection with a quarter of its rows.
 
 ## Composition contract (packed-face bytes in, matvec bytes out)
 

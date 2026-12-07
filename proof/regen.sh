@@ -318,14 +318,10 @@ SERVING_OPAQUE=(
     --opaque 'crate::kern::nq::code_select_avx2' # simd-twin: vector code select, twin = code_select_twin
     --opaque 'crate::kern::nq::code_select_rows_avx2' # simd-twin: vector row-block code select, twin = code_select_rows_twin
     --opaque 'crate::kern::nq::code_select_row_cols_avx2' # simd-intrinsic: eight-column tile reader; its caller keeps the blocked loop when it refuses
-    --opaque 'crate::kern::nq::_::eq' # unsupported: Aeneas cannot move a bound &'static str out of an enum match (NqError::Packed's field); Display plumbing, no theorem reads it
-    --opaque 'crate::kern::nq::_::selected' # unsupported: the pinned Aeneas marks the AVX2/twin dispatch body unreachable when inlined into the dot readers; scalar twin = code_select_twin, pinned by the kern::nq the_code_source_equals_the_scalar_source test
-    --opaque 'crate::kern::nq::_::selected_rows' # unsupported: the pinned Aeneas marks the AVX2/twin dispatch body unreachable when inlined into dot_rows; scalar twin = code_select_rows_twin, pinned by the kern::nq the_blocked_code_source_equals_the_per_row_source test
-    --opaque 'crate::kern::nq::_::selected_rows2' # unsupported: the pinned Aeneas marks the AVX2/twin dispatch body unreachable when inlined into dot_rows2; scalar twin = code_select_rows_twin, pinned by the kern::nq pair tests
-    --opaque 'crate::kern::nq::_::selected_row_cols' # unsupported: the pinned Aeneas crashes on the AVX2 dispatch in the eight-column reader; its caller keeps the blocked per-stage loop, the same arithmetic
+    --opaque 'crate::kern::nq::_::eq' # unsupported: the pinned Aeneas cannot pull the bound &'static str out of the NqError::Packed match (the equality's str::as_bytes helper marks its call unreachable); Display plumbing, no theorem reads it
     --opaque 'crate::kern::nq::_::col_reader' # unsupported: the pinned Aeneas refuses the stage reader's tuple build (borrow of the Q8 reader across the pair); its caller Stage::cols assembles the group from these
     --opaque 'crate::kern::nq::_::cols' # unsupported: the pinned Aeneas refuses the group-reader assembly loop (nested borrows); its callers keep the per-column fallback loops, the same arithmetic
-    --opaque 'crate::kern::bitplane::argmax' # thread: two-stage parallel argmax over the engine pool whose held-guard reads crash the pinned Aeneas; the serial certified-interval path and the kern::bitplane tests cover the result
+    --opaque 'crate::kern::bitplane::_::argmax' # thread: two-stage parallel argmax over the engine pool whose held-guard reads crash the pinned Aeneas; the serial certified-interval path and the kern::bitplane tests cover the result
     --opaque 'crate::kern::limb::simd' # simd-twin: AVX2 block digit split, twin = the scalar split_digits/split_block body
     --opaque 'crate::mixer::f32_carrier::exp_f32_avx2' # simd-twin: twin = exp_f32_scalar
     --opaque 'crate::mixer::f32_carrier::silu_f32_avx2' # simd-twin: twin = silu_f32_scalar

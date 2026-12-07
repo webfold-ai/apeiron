@@ -12,6 +12,11 @@
 //! counts the factors instead of the payload. The loader maps the whole GGUF image either way (or
 //! reads it, on a platform without the mapping); that value is the budget, not the process's
 //! resident set.
+#![allow(
+    clippy::manual_let_else,
+    reason = "the pinned Aeneas does not translate `let ... else` in these bodies; the match \
+              carries the same early refusal"
+)]
 
 use crate::engine::kern::nq::NqLinear;
 use crate::engine::loader::{EngineConfig, EngineError, TensorTable};
@@ -174,8 +179,11 @@ impl crate::engine::loader::Engine {
         x: &[i64],
         mode: crate::engine::KernelMode,
     ) -> Result<Option<Vec<i64>>, crate::engine::StepError> {
-        let Some(linear) = self.nq_linear(key) else {
-            return Ok(None);
+        // The linear is matched, not `let ... else`d: the early-return-through-else shape is
+        // one the pinned Aeneas does not translate in these bodies.
+        let linear = match self.nq_linear(key) {
+            Some(linear) => linear,
+            None => return Ok(None),
         };
         if linear.out() != n_out || linear.inn() != n_in {
             return Err(crate::engine::StepError::BadShape {
@@ -231,8 +239,11 @@ impl crate::engine::loader::Engine {
         xs: &[Vec<i64>],
         mode: crate::engine::KernelMode,
     ) -> Result<Option<Vec<Vec<i64>>>, crate::engine::StepError> {
-        let Some(linear) = self.nq_linear(key) else {
-            return Ok(None);
+        // The linear is matched, not `let ... else`d: the early-return-through-else shape is
+        // one the pinned Aeneas does not translate in these bodies.
+        let linear = match self.nq_linear(key) {
+            Some(linear) => linear,
+            None => return Ok(None),
         };
         if linear.out() != n_out || linear.inn() != n_in {
             return Err(crate::engine::StepError::BadShape {
@@ -247,12 +258,14 @@ impl crate::engine::loader::Engine {
                 ],
             });
         }
-        #[allow(
-            clippy::redundant_closure_for_method_calls,
-            reason = "`map(Vec::as_slice)` is the fn item whose Fn-impl signature crashes \
-                      Charon; the closure is the shape it translates"
-        )]
-        let refs: Vec<&[i64]> = xs.iter().map(|v| v.as_slice()).collect();
+        let mut refs: Vec<&[i64]> = Vec::with_capacity(xs.len());
+        // The slices are pushed from the iterator's reference: a closure whose result borrows
+        // its argument has an Fn-impl the pinned Aeneas cannot end, and every indexed form —
+        // `&xs[ri][..]`, `xs[ri].as_slice()` and the copied-out `&xs[ri]` — crashed its borrow
+        // bookkeeping.
+        for v in xs {
+            refs.push(v.as_slice());
+        }
         let out = match mode {
             crate::engine::KernelMode::Exact => linear.project_pooled(&refs),
             crate::engine::KernelMode::Q8Act => linear.project_q8_pooled(&refs),

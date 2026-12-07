@@ -123,6 +123,9 @@ import Policy.Laws
 import Policy.Analysis
 import Numeric.Matvec.ChartDot
 import Numeric.MoeRouter
+import Numeric.Planner
+import Numeric.LloydCodebook
+import Numeric.LloydRounding
 import Numeric.Matvec.LutPQ2
 import Numeric.OneBit.PrunedArgmax
 import Numeric.Matvec.ColumnCover

@@ -745,7 +745,7 @@ theorem tally_routes_loop_body_step (sel : Slice U32) (n_experts n : Usize)
 theorem tally_routes_loop_spec (sel : Slice U32) (n_experts n : Usize)
     (hn : n.val = sel.val.length)
     (counts : alloc.vec.Vec U64) (pos : Usize) (ok1 : Bool) (err : Option planner.PlannerError)
-    (_hat : pos.val ≤ n.val) (hinv : tallyLoopInv sel n_experts n counts pos ok1 err) :
+    (_ : pos.val ≤ n.val) (hinv : tallyLoopInv sel n_experts n counts pos ok1 err) :
     WP.spec (planner.tally_routes_loop sel n_experts counts n pos ok1 err)
       (tallyPost sel n_experts n) := by
   have hgoal : WP.spec

@@ -5,12 +5,15 @@
 //! single-token public path, and (b) the tapped `attn_norm` output is exactly the engine's own
 //! `RMSNorm` recomputed from the tapped residual input.
 //!
-//! `tapped_q_k_v_reproduce_attn_out` asserts the q/k/v → `attn_out` property twice because main's
-//! `ac3dd2c` made the tiled F32 prefill attention read the engine's default (`APEIRON_ATTN_TILE`):
-//! it rescales once per key tile and is not bit-identical to the per-position read
-//! [`KvState::attn_head`] performs. The exact-scan kernel (`APEIRON_EXACT_SCAN=1`) therefore
-//! asserts the property word for word, and the default tiled kernel gets a documented word bound
-//! measured across prompt lengths instead.
+//! The tap contract: the tapped post-`RoPE` q, k and v reproduce the tapped `attn_out` rows for
+//! both prefill attention kernels. The per-position kernels — the exact-scan prefill stage-3 read
+//! (`APEIRON_EXACT_SCAN=1`) and the [`KvState::attn_head`] reference, which carry the same
+//! per-position arithmetic bit for bit — reproduce it word for word. The default tiled F32
+//! kernel (main's `ac3dd2c` made the prefill read it) is not bit-identical: it scores each
+//! `KV_TILE`-position key tile as one GEMM and rescales once per tile, so it gets the documented
+//! word bound [`TILED_ATTN_OUT_BOUND`] instead. The carrier-level evidence that this is rounding,
+//! not a defect, is `engine::attn::f32_core::tests::test_attn_cores_track_the_f64_reference`:
+//! both cores sit within the same ~10³-word band of exact-max softmax in f64 at lengths 4..128.
 //!
 //! Board: (post-`RoPE` q/k/v, pre-activation gate/up, post-attention
 //! residual and layer-output tap stages).
@@ -520,13 +523,16 @@ fn tap_out_chains_into_the_next_layer() {
 }
 
 /// The word bound the default tiled kernel's `attn_out` agreement is asserted under. The tiled
-/// F32 core rescales its running max and denominator once per key tile (llama.cpp-style tiled
-/// flash attention), where the exact-scan kernel and the per-position [`KvState::attn_head`]
-/// reference carry exact `i128` sums; every key-tile rescale rounds, and a column's drift grows
-/// with the number of tiles its attention row spans (`⌈pos/32⌉` rescales at `QUERY_TILE = 32`).
-/// Measured on this fixture the drift saturates at 64 words (33 at len 4, 64 at len 8 and
-/// above), so the bound is twice the largest measured difference: headroom for one more rescale
-/// step, still far below any real kernel change. A fixture-shape change re-measures it.
+/// F32 core scores each `KV_TILE`-position key tile as one GEMM against the packed key rows and
+/// rescales its running max and denominator once per tile (llama.cpp-style tiled flash
+/// attention), where the exact-scan kernel and the per-position [`KvState::attn_head`] reference
+/// score position by position — so every score, weight and accumulator word rounds differently.
+/// Measured on this fixture the drift is 33 words at len 4 and saturates at 64 words for
+/// len 8..32 (these lengths span one key tile, `KV_TILE = 64`), so the bound is twice the
+/// largest measured difference: headroom for a longer prompt's second tile, still far below any
+/// real kernel change. A fixture-shape change re-measures it, and
+/// `engine::attn::f32_core::tests::test_attn_cores_track_the_f64_reference` holds both kernels
+/// inside the binary32 carrier's error of the f64 softmax at lengths 4..128.
 const TILED_ATTN_OUT_BOUND: i64 = 128;
 
 /// The largest absolute word difference between the tapped `attn_out` rows of a `len`-token
@@ -576,19 +582,19 @@ fn tapped_attn_out_word_diff(len: usize, tag: &str) -> i64 {
     max_abs
 }
 
-/// The tapped post-`RoPE` query and key and the tapped value reproduce the tapped `attn_out` rows:
-/// the engine's own attention read ([`KvState::attn_head`]: the Q32 score dot, the exact-max
-/// `fixed_exp` softmax and the weight/value fold) over a fresh cache holding exactly the tapped
-/// `k`/`v` rows returns the tapped output. This is the property that lets a backward pass
-/// recompute the attention probabilities from q and k instead of a recorded `p`.
+/// The tapped post-`RoPE` query and key and the tapped value reproduce the tapped `attn_out`
+/// rows for both prefill attention kernels — the tap contract. The per-position kernels (the
+/// exact-scan `APEIRON_EXACT_SCAN=1` prefill stage-3 read and the [`KvState::attn_head`]
+/// reference over a fresh cache holding exactly the tapped `k`/`v` rows: the same per-position
+/// score, exact-max softmax and weight/value fold, bit-identical on this carrier) reproduce it
+/// word for word; the default tiled F32 kernel agrees within [`TILED_ATTN_OUT_BOUND`] words.
+/// This is the property that lets a backward pass recompute the attention probabilities from q
+/// and k instead of a recorded `p`.
 ///
-/// Two kernels, two assertions, since `ac3dd2c` made the tiled F32 prefill read the default. The
-/// exact-scan kernel is bit-identical to the per-position read, so there the property holds word
-/// for word. The exact-scan flag is parsed once per process and its thread-local override seam is
+/// The exact-scan flag is parsed once per process and its thread-local override seam is
 /// `pub(crate)`, so the word-for-word assertion runs in a child process that re-executes this
-/// test binary with `APEIRON_EXACT_SCAN=1` set before its engine is opened; the default tiled
-/// kernel, not bit-identical to the reference read, gets the documented word bound
-/// [`TILED_ATTN_OUT_BOUND`] at four prompt lengths.
+/// test binary with the flag set before its engine is opened; the tiled half runs in this
+/// process at the four prompt lengths.
 #[test]
 fn tapped_q_k_v_reproduce_attn_out() {
     if std::env::var("APEIRON_TAP_EXACT_CHILD").is_ok_and(|v| v == "1") {

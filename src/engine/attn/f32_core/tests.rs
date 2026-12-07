@@ -683,6 +683,155 @@ fn test_attn_core_vs_q32_oracle_deviation() {
     );
 }
 
+/// Exact-max softmax attention in f64 over the same binary32 input words the cores receive:
+/// the scores `(q · k_s) · scale`, the exact-max softmax and the weight/value fold, at the
+/// precision the two binary32 cores approximate. `f64` holds every `f32` exactly, so the
+/// inputs are the words the kernels read and the returned values are the true attention
+/// output for them.
+fn attn_f64_reference(
+    q: &[f64],
+    k: &[f64],
+    v: &[f64],
+    head_dim: usize,
+    stride: usize,
+    pos: usize,
+    scale: f64,
+) -> Vec<f64> {
+    let count = pos + 1;
+    let mut scores = vec![0.0f64; count];
+    let mut m = f64::NEG_INFINITY;
+    for s in 0..count {
+        let base = s * stride;
+        let mut dot = 0.0f64;
+        for d in 0..head_dim {
+            dot += q[d] * k[base + d];
+        }
+        scores[s] = dot * scale;
+        if scores[s] > m {
+            m = scores[s];
+        }
+    }
+    let mut num = vec![0.0f64; head_dim];
+    let mut den = 0.0f64;
+    for s in 0..count {
+        let w = (scores[s] - m).exp();
+        den += w;
+        let base = s * stride;
+        for d in 0..head_dim {
+            num[d] += w * v[base + d];
+        }
+    }
+    num.iter().map(|n| n / den).collect()
+}
+
+/// f64 to Q32.32 words: the readout rounding of `f32_to_q32_checked`, at f64 precision.
+fn f64_to_q32_words(v: f64) -> i64 {
+    (v * 4_294_967_296.0).round() as i64
+}
+
+/// The word bound the per-position core ([`attn_core_f32_strided`], the exact-scan prefill's
+/// read) is asserted to keep against the f64 reference of the same attention: random inputs
+/// (`q`, `k` in ±1, `v` in ±2) at lengths 4..128, head widths 64 (the AVX2 arm) and 4 (the
+/// scalar arm and the tap fixture's width), measured on the build box (nightly-2026-04-14) on
+/// 2026-12-07 at 1305 words worst case. The bound is ~3× that measurement — headroom for seed
+/// and shape variation, still five orders below the Q32.32 output range (|out| ≤ 2 → 2³³ words).
+const PER_QUERY_F64_BOUND_WORDS: i64 = 4096;
+
+/// The word bound the tiled core ([`attn_core_f32_tile`], the default prefill's read) is
+/// asserted to keep against the f64 reference, same measurement as [`PER_QUERY_F64_BOUND_WORDS`]:
+/// 1031 words worst case against the per-position core's 1305, so the tile is not the worse
+/// core — both sit inside the binary32 carrier's own rounding of the true softmax.
+const TILED_F64_BOUND_WORDS: i64 = 4096;
+
+/// Both binary32 cores track the f64 reference of the same attention: the per-position core and
+/// the tiled core ([`KV_TILE`]-position key tiles, one rescale per tile) sit within the measured
+/// word bounds of exact-max softmax computed in f64 over the same inputs, at prompt lengths 4,
+/// 8, 16, 32 and 128, at the AVX2 head width 64 and at the scalar width 4. This is the evidence
+/// behind the tap contract's tiled-kernel bound: each core alone is ~10³ words from the true
+/// softmax (the binary32 carrier's own rounding, shared by both — the measured worst errors are
+/// 1305 words per-position and 1031 tiled, and their mutual gap, ≤ 1024 words here, is the same
+/// order), so the tiled kernel's disagreement with the per-position read is accumulation-order
+/// rounding, not a defect.
+/// `cargo test --lib test_attn_cores_track_the_f64_reference -- --nocapture` prints the table.
+#[test]
+fn test_attn_cores_track_the_f64_reference() {
+    let mut rng = SimpleRng::new(0x5EED_C0DE_F64A_0001);
+    for &hd in &[64usize, 4usize] {
+        let scale = 1.0f32 / (hd as f32).sqrt();
+        let scale_f = F32::from_bits(scale.to_bits());
+        for &len in &[4usize, 8, 16, 32, 128] {
+            let total = len * hd;
+            let mut q = vec![0.0f32; total];
+            let mut k = vec![0.0f32; total];
+            let mut v = vec![0.0f32; total];
+            for x in &mut q {
+                *x = rng.next_f32_range(-1.0, 1.0);
+            }
+            for x in &mut k {
+                *x = rng.next_f32_range(-1.0, 1.0);
+            }
+            for x in &mut v {
+                *x = rng.next_f32_range(-2.0, 2.0);
+            }
+            let qf = fv(&q);
+            let kf = fv(&k);
+            let vf = fv(&v);
+            let k64: Vec<f64> = k.iter().map(|&x| f64::from(x)).collect();
+            let v64: Vec<f64> = v.iter().map(|&x| f64::from(x)).collect();
+            // One tiled call over the consecutive causal columns 0..len (one query head).
+            let pos: Vec<usize> = (0..len).collect();
+            let mut tiled = vec![F32::ZERO; total];
+            attn_core_f32_tile(&qf, &kf, &vf, hd, 1, hd, &pos, scale_f, &mut tiled)
+                .expect("tiled core over len positions");
+
+            let mut strided_err = 0i64;
+            let mut tiled_err = 0i64;
+            let mut gap = 0i64;
+            for j in 0..len {
+                let q_row: Vec<f64> = q[j * hd..(j + 1) * hd]
+                    .iter()
+                    .map(|&x| f64::from(x))
+                    .collect();
+                let ref_out = attn_f64_reference(&q_row, &k64, &v64, hd, hd, j, f64::from(scale));
+                let mut row = vec![F32::ZERO; hd];
+                attn_core_f32_strided(
+                    &qf[j * hd..(j + 1) * hd],
+                    &kf,
+                    &vf,
+                    hd,
+                    hd,
+                    j,
+                    scale_f,
+                    &mut row,
+                )
+                .expect("per-position core at column j");
+                for d in 0..hd {
+                    let rw = f64_to_q32_words(ref_out[d]);
+                    let sw = old_f32_to_q32(f(row[d])).expect("in-range output");
+                    let tw = old_f32_to_q32(f(tiled[j * hd + d])).expect("in-range output");
+                    strided_err = strided_err.max((sw - rw).abs());
+                    tiled_err = tiled_err.max((tw - rw).abs());
+                    gap = gap.max((tw - sw).abs());
+                }
+            }
+            eprintln!(
+                "hd {hd} len {len}: |per-position - f64| = {strided_err} words, |tiled - f64| = \
+                 {tiled_err} words, |tiled - per-position| = {gap} words"
+            );
+            assert!(
+                strided_err <= PER_QUERY_F64_BOUND_WORDS,
+                "the per-position core is {strided_err} words from the f64 reference, above the \
+                 measured bound {PER_QUERY_F64_BOUND_WORDS}"
+            );
+            assert!(
+                tiled_err <= TILED_F64_BOUND_WORDS,
+                "the tiled core is {tiled_err} words from the f64 reference, above the measured \
+                 bound {TILED_F64_BOUND_WORDS}"
+            );
+        }
+    }
+}
+
 /// Benchmark comparing Q32 path vs native f32 KV cache attention at pos = 200, `head_dim` = 256.
 /// Run with:
 /// `taskset -c 2 cargo test --release --lib attn_f32_vs_q32_timing -- --ignored --nocapture`

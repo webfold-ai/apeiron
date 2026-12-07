@@ -240,7 +240,8 @@ impl TierInner {
         let gate = self.store.read_record(&gate_name(layer, expert))?;
         let up = self.store.read_record(&up_name(layer, expert))?;
         let down = self.store.read_record(&down_name(layer, expert))?;
-        let read_bytes = gate.bytes.len() + up.bytes.len() + down.bytes.len();
+        let read_bytes =
+            u64::try_from(gate.bytes.len() + up.bytes.len() + down.bytes.len()).unwrap_or(u64::MAX);
         let entry = StagedExpert {
             gate: Arc::new(gate.bytes),
             up: Arc::new(up.bytes),

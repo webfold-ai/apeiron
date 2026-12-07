@@ -248,6 +248,14 @@ impl TierInner {
             down: Arc::new(down.bytes),
             ggml_types: [gate.ggml_type, up.ggml_type, down.ggml_type],
         };
+        eprintln!(
+            "validation stage l{layer} e{expert} lens {}/{} (types {}/{}/{})",
+            entry.gate.len(),
+            entry.down.len(),
+            entry.ggml_types[0],
+            entry.ggml_types[1],
+            entry.ggml_types[2]
+        );
         self.stats.ssd_reads.fetch_add(1, Ordering::Relaxed);
         self.stats
             .ssd_bytes

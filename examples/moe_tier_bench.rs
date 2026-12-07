@@ -508,6 +508,8 @@ fn f32_to_f16_rne(value: f32) -> u16 {
 struct F16Head {
     raw: Vec<u8>,
     quant_error: f64,
+    /// Weights the f16 finite-range clamp touched; a healthy seed reports zero.
+    clamped: usize,
 }
 
 /// A Q32.32 word as a host-side real number, the fit's own unit.
@@ -525,9 +527,17 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
     let n_out = w.first().map_or(0, Vec::len);
     let mut raw = Vec::with_capacity(n_in * n_out * 2);
     let mut quant_error = 0.0_f64;
+    let mut clamped = 0usize;
     for o in 0..n_out {
         for i in 0..n_in {
-            let bits = f32_to_f16_rne(w[i][o] as f32);
+            // Clamp onto the f16 finite range: a magnitude at or past 65520 would encode as ±∞
+            // and the engine's exact dequant refuses non-finite scales (fail-loud). The count
+            // lands in the receipt; a healthy seed clamps nothing.
+            let v = w[i][o].clamp(-65504.0, 65504.0);
+            if v != w[i][o] {
+                clamped += 1;
+            }
+            let bits = f32_to_f16_rne(v as f32);
             raw.extend_from_slice(&bits.to_le_bytes());
             let executed_fixed = f16_bits_to_fixed(bits).unwrap_or(0);
             let executed = fixed_to_real(executed_fixed);
@@ -537,7 +547,11 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
             }
         }
     }
-    F16Head { raw, quant_error }
+    F16Head {
+        raw,
+        quant_error,
+        clamped,
+    }
 }
 
 /// One tiered decode pass: `tokens` greedy steps over a tier whose cache starts cold.
@@ -745,15 +759,22 @@ fn main() -> ExitCode {
     let mut heads: Vec<F16Head> = Vec::new();
     let mut thresholds: Vec<i64> = Vec::new();
     let mut quant_error = 0.0_f64;
+    let mut clamped_total = 0usize;
     let fit_t0 = Instant::now();
     for layer in 0..layers.saturating_sub(1) {
         let xs_train: Vec<Vec<i64>> = (0..train_steps).map(|s| xs[s][layer].clone()).collect();
         let ys_train: Vec<Vec<i64>> = (0..train_steps)
             .map(|s| logits_all[s][layer + 1].clone())
             .collect();
-        let w = fit_ridge_head(&xs_train, &ys_train, 1e-6).expect("ridge fit");
+        // λ = 1e-3·tr(U)/d: the capture set has 3/4·tokens rows against 512 unknowns, so the
+        // Gram is rank-deficient and the null directions solve to C_null/λ — a weak ridge blows
+        // them past the f16 grid (the desktop run refused one at bits 0xFE00, -Inf, through the
+        // engine's exact dequant). A strong ridge sends them to zero; the informative directions
+        // survive.
+        let w = fit_ridge_head(&xs_train, &ys_train, 1e-3).expect("ridge fit");
         let head = quantize_head_f16(&w);
         quant_error = quant_error.max(head.quant_error);
+        clamped_total += head.clamped;
         let mut margins: Vec<i64> = Vec::with_capacity(train_steps);
         for x in &xs_train {
             let pred = matvec_fixed(GGML_TYPE_F16, &head.raw, experts, N_IN, x)
@@ -773,7 +794,7 @@ fn main() -> ExitCode {
     }
     let fit_ms = fit_t0.elapsed().as_millis();
     println!(
-        "prerouter seed: {} ridge heads (foldtrain face, one pass, {fit_ms} ms), max f16 quant error {quant_error:.3e}, train steps {train_steps} of {tokens}",
+        "prerouter seed: {} ridge heads (foldtrain face, one pass, {fit_ms} ms), max f16 quant error {quant_error:.3e}, f16-range clamps {clamped_total}, train steps {train_steps} of {tokens}",
         heads.len()
     );
     let heads_for_predictor: Vec<Vec<u8>> = heads.iter().map(|h| h.raw.clone()).collect();
@@ -867,7 +888,7 @@ fn main() -> ExitCode {
         "| publish | {} experts sealed in {publish_secs:.2} s |",
         layers * experts
     );
-    let _ = writeln!(md, "| prerouter seed | foldtrain-face ridge, one pass, {train_steps} train steps of {tokens}, {} heads, fit {fit_ms} ms, max f16 quant error {quant_error:.3e} |", heads.len());
+    let _ = writeln!(md, "| prerouter seed | foldtrain-face ridge (λ = 1e-3·tr/d), one pass, {train_steps} train steps of {tokens}, {} heads, fit {fit_ms} ms, max f16 quant error {quant_error:.3e}, f16-range clamps {clamped_total} |", heads.len());
     let _ = writeln!(md);
     let _ = writeln!(md, "| layout | tok/s mean | min | max |");
     let _ = writeln!(md, "|---|---|---|---|");

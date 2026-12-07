@@ -951,10 +951,11 @@ fn conv_channel_q32(
     ch: usize,
     k: usize,
     c: usize,
-    taps: &mut [i64],
-    hist: &mut [i64],
-    ys: &mut [i64],
+    scratch: &mut Q32Scratch,
 ) -> Result<(), StepError> {
+    let taps = &mut scratch.taps;
+    let hist = &mut scratch.hist;
+    let ys = &mut scratch.ys;
     let base = c * kernel;
     let mut tap = 0usize;
     while tap < kernel {
@@ -1011,6 +1012,14 @@ fn conv_channel_q32(
     Ok(())
 }
 
+/// Task-local scratch of one Q32 channel range: the `kernel` taps, the sliding `kernel`-row
+/// history, and the `k` output words of the channel under construction.
+struct Q32Scratch {
+    taps: Vec<i64>,
+    hist: Vec<i64>,
+    ys: Vec<i64>,
+}
+
 /// Channels `[c0, c1)` of the Q32 convolution, written into `writers`. A refusal is recorded in
 /// `first` under the channel and ends the range.
 ///
@@ -1034,34 +1043,71 @@ fn range_q32(
     writers: &ColWriters,
     first: &crate::engine::chart::pool::FirstErr<usize, StepError>,
 ) {
-    // The channel's `kernel` taps and its sliding `kernel`-row history, in task-local
-    // buffers: the raw output stores through `writers.write` may alias `w` and `xs` to LLVM,
-    // so a value read from either is reloaded per column; a task-local buffer is not.
-    let mut taps = vec![0i64; kernel];
-    let mut hist = vec![0i64; kernel];
-    let mut ys = vec![0i64; k];
-    let mut stop = false;
+    // The loop lives in [`conv_channels_into_writers`], which never sees `first`: the shared
+    // loan of the `FirstErr` the loop would otherwise carry is an abstraction the translator's
+    // loop fixed point cannot pair ("Could not match the contexts"), while the same loop
+    // without it translates. The refusal is recorded here, after the loop, on the same channel
+    // the loop stopped at.
+    if let Some((c, e)) =
+        conv_channels_into_writers(w, window, xs, kernel, cols, ch, k, c0, c1, writers)
+    {
+        first.record(c, e);
+    }
+}
+
+/// Runs the Q32 convolution over channels `[c0, c1)` and writes every refusal-free channel's
+/// words into `writers`, stopping at the first refusal.
+///
+/// Returns the stopping channel and its error when a channel refuses, `None` when all of
+/// `[c0, c1)` succeeds.
+///
+/// # Complexity
+///
+/// `O((c1 − c0) · k · kernel)` `i128` multiply-adds, `O(k + kernel)` scratch words.
+fn conv_channels_into_writers(
+    w: &[i64],
+    window: &[i64],
+    xs: &[i64],
+    kernel: usize,
+    cols: usize,
+    ch: usize,
+    k: usize,
+    c0: usize,
+    c1: usize,
+    writers: &ColWriters,
+) -> Option<(usize, StepError)> {
+    // The channel's `kernel` taps, its sliding `kernel`-row history and the channel's output
+    // words live in one task-local scratch, and the whole scratch crosses the call as a single
+    // borrow: the translator's loop fixed point fails to pair the per-iteration borrows a
+    // multi-borrow call creates, and one borrow joins where three did not. The raw output stores
+    // through `writers.write` may alias `w` and `xs` to LLVM, so a value read from either is
+    // reloaded per column; a task-local buffer is not.
+    let mut scratch = Q32Scratch {
+        taps: vec![0i64; kernel],
+        hist: vec![0i64; kernel],
+        ys: vec![0i64; k],
+    };
+    // The loop stops at the first refusal and the returned pair is that channel's, so the
+    // recorded refusal is the first one, and the write loop still runs only on refusal-free
+    // channels.
+    let mut err: Option<(usize, StepError)> = None;
     let mut c = c0;
-    while c < c1 && !stop {
-        match conv_channel_q32(
-            w, window, xs, kernel, cols, ch, k, c, &mut taps, &mut hist, &mut ys,
-        ) {
-            Ok(()) => {
-                let mut j = 0;
-                while j < k {
-                    // SAFETY: `by_col[j]` reserved `ch` words; task `t` writes slot `c`
-                    // of column `j` exactly once and no other task writes slot `c`.
-                    unsafe { writers.write(j, c, ys[j]) };
-                    j += 1;
-                }
-            }
-            Err(e) => {
-                first.record(c, e);
-                stop = true;
+    while c < c1 && err.is_none() {
+        if let Err(e) = conv_channel_q32(w, window, xs, kernel, cols, ch, k, c, &mut scratch) {
+            err = Some((c, e));
+        }
+        if err.is_none() {
+            let mut j = 0;
+            while j < k {
+                // SAFETY: `by_col[j]` reserved `ch` words; task `t` writes slot `c`
+                // of column `j` exactly once and no other task writes slot `c`.
+                unsafe { writers.write(j, c, scratch.ys[j]) };
+                j += 1;
             }
         }
         c += 1;
     }
+    err
 }
 
 /// The shared borrows of the Q32 convolution dispatch; `run` is the single call to [`q32_task`].

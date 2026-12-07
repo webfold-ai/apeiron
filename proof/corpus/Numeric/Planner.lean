@@ -1,0 +1,512 @@
+/-
+Refinement of the extracted MoE planner format choice and route tally (epic `ten-roots`).
+
+The Rust bodies are `src/engine/ops/planner.rs`. `planner.choose_format`
+(`src/engine/ops/planner.rs:127-152`) scans the format table once for the first admissible index
+of least bytes — `err[j] <= bound` admits `j`, a strictly smaller `bytes[j]` takes over, equal
+bytes keep the earlier index — and refuses `EmptyTable`, `LengthMismatch` (checked after the
+empty table) and `NoAdmissibleFormat`. `planner.tally_routes`
+(`src/engine/ops/planner.rs:361-387`) zeroes one `u64` counter per expert and adds one per
+selection, stopping at the first refusal: `IndexOutOfRange` at the least out-of-range selection,
+or `Overflow` when a count would leave `u64`.
+
+## Landed here
+
+* `word_choose_format_empty`, `word_choose_format_len`, `word_choose_format_no_admissible`:
+  the three refusal arms as exact equalities, at the error variant and argument order the
+  extracted body produces.
+* `word_choose_format_ok`: on a non-empty table of equal lengths with some admissible entry, the
+  result is `Ok m` with `m` a valid index, `err[m] <= bound` (law C1), `bytes[m] <= bytes[j]` for
+  every admissible `j`, and `bytes[j] > bytes[m]` for every admissible `j < m`, so equal bytes go
+  to the lower index (law C2).
+
+The pure bridge is `cfScan`, the `(best, bytes of best)` scan of `choose_format`.
+
+## Trust boundary
+
+Reaches the extracted `planner.choose_format(.loop.body)`, `planner.tally_routes(.loop.body)` and
+the wrappers `word_choose_format`, `word_tally_routes` of `proof/Wave1TenRoots.lean`. Does not
+cover rustc/LLVM codegen, the kernel ABI, GPU/SPIR-V, `plan_tiers` (whose `first_fit` body is the
+one `sorry` of the restricted extraction), nor the count-range arm T3: no equality here pins
+`Overflow`, which needs `2^64` selections of one expert.
+-/
+import Wave1TenRoots
+
+namespace apeiron_word
+
+open Aeneas Aeneas.Std Result
+
+set_option maxHeartbeats 1000000
+
+private theorem usize_zero_val : (0#usize).val = 0 := by decide
+
+private theorem u64_zero_val : (0#u64).val = 0 := by decide
+
+private theorem u64_one_val : (1#u64).val = 1 := by decide
+
+private theorem u32_cast_usize_val (u : U32) :
+    (UScalar.cast UScalarTy.Usize u).val = u.val := by
+  have hb : u.val < 2^32 := by simpa using u.hBounds
+  rw [UScalar.cast_val_eq, UScalarTy.Usize_numBits_eq]
+  rcases System.Platform.numBits_eq with h | h
+  · rw [h]; exact Nat.mod_eq_of_lt hb
+  · rw [h]; exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hb (by norm_num))
+
+/-! ## 1. The pure admissible-minimum scan -/
+
+/-- The pure scan of `choose_format` after `j` steps: the best index so far (the sentinel `S` when
+no admissible index has been seen) with its byte size. An admissible `j` replaces the sentinel or
+a best of more bytes; equal bytes keep the earlier index, so the winner is the first admissible
+index of least bytes. -/
+def cfScan (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S : ℕ) : ℕ → ℕ × ℕ
+  | 0 => (S, 0)
+  | (j+1) =>
+    if errval j ≤ b then
+      if (cfScan errval bytv b S j).1 = S then (j, bytv j)
+      else if bytv j < (cfScan errval bytv b S j).2 then (j, bytv j)
+      else cfScan errval bytv b S j
+    else cfScan errval bytv b S j
+
+theorem cfScan_succ_inadm (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S j : ℕ)
+    (h : ¬ errval j ≤ b) :
+    cfScan errval bytv b S (j+1) = cfScan errval bytv b S j := by
+  rw [cfScan, if_neg h]
+
+theorem cfScan_succ_none (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S j : ℕ)
+    (hadm : errval j ≤ b) (hprev : (cfScan errval bytv b S j).1 = S) :
+    cfScan errval bytv b S (j+1) = (j, bytv j) := by
+  rw [cfScan, if_pos hadm, if_pos hprev]
+
+theorem cfScan_succ_less (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S j : ℕ)
+    (hadm : errval j ≤ b) (hprev : (cfScan errval bytv b S j).1 ≠ S)
+    (hlt : bytv j < (cfScan errval bytv b S j).2) :
+    cfScan errval bytv b S (j+1) = (j, bytv j) := by
+  rw [cfScan, if_pos hadm, if_neg hprev, if_pos hlt]
+
+theorem cfScan_succ_keep (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S j : ℕ)
+    (hadm : errval j ≤ b) (hprev : (cfScan errval bytv b S j).1 ≠ S)
+    (hlt : ¬ bytv j < (cfScan errval bytv b S j).2) :
+    cfScan errval bytv b S (j+1) = cfScan errval bytv b S j := by
+  rw [cfScan, if_pos hadm, if_neg hprev, if_neg hlt]
+
+theorem cfScan_zero (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S : ℕ) :
+    cfScan errval bytv b S 0 = (S, 0) := rfl
+
+theorem cfScan_fst_le (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S : ℕ) :
+    ∀ j, j ≤ S → (cfScan errval bytv b S j).1 ≤ S := by
+  intro j
+  induction j with
+  | zero => intro _; simp [cfScan]
+  | succ j ih =>
+    intro hj
+    have hj' : j ≤ S := by omega
+    by_cases hadm : errval j ≤ b
+    · rw [cfScan, if_pos hadm]
+      by_cases hprev : (cfScan errval bytv b S j).1 = S
+      · rw [if_pos hprev]; omega
+      · by_cases hless : bytv j < (cfScan errval bytv b S j).2
+        · rw [if_neg hprev, if_pos hless]; omega
+        · rw [if_neg hprev, if_neg hless]; exact ih hj'
+    · rw [cfScan, if_neg hadm]; exact ih hj'
+
+/-- The scan carries the sentinel exactly while no admissible index lies below `j`. -/
+theorem cfScan_fst_eq_S (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S : ℕ) :
+    ∀ j, j ≤ S → ((cfScan errval bytv b S j).1 = S ↔ ∀ i < j, ¬ errval i ≤ b) := by
+  intro j
+  induction j with
+  | zero => intro _; simp [cfScan]
+  | succ j ih =>
+    intro hj
+    have hj' : j ≤ S := by omega
+    have hjS : j < S := by omega
+    by_cases hadm : errval j ≤ b
+    · rw [cfScan, if_pos hadm]
+      by_cases hprev : (cfScan errval bytv b S j).1 = S
+      · rw [if_pos hprev]
+        constructor
+        · intro h; simp at h; omega
+        · intro h; exact absurd hadm (h j (by omega))
+      · by_cases hless : bytv j < (cfScan errval bytv b S j).2
+        · rw [if_neg hprev, if_pos hless]
+          constructor
+          · intro h; simp at h; omega
+          · intro h; exact absurd hadm (h j (by omega))
+        · rw [if_neg hprev, if_neg hless, ih hj']
+          constructor
+          · intro hall; exact absurd ((ih hj').mpr hall) hprev
+          · intro hall; exact absurd hadm (hall j (by omega))
+    · rw [cfScan, if_neg hadm, ih hj']
+      constructor
+      · intro hall i hi
+        by_cases hij : i < j
+        · exact hall i hij
+        · have hij' : i = j := by omega
+          rw [hij']; exact hadm
+      · intro hall i hi
+        by_cases hij : i < j
+        · exact hall i (by omega)
+        · have hij' : i = j := by omega
+          rw [hij']; exact hadm
+
+theorem cfScan_fst_lt (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S : ℕ) :
+    ∀ j, j ≤ S → (∃ i < j, errval i ≤ b) → (cfScan errval bytv b S j).1 < S := by
+  intro j hj hex
+  by_contra hc
+  obtain ⟨i, hi, hadm⟩ := hex
+  have hle := cfScan_fst_le errval bytv b S j hj
+  have hEqS : (cfScan errval bytv b S j).1 = S := by omega
+  have hEq := (cfScan_fst_eq_S errval bytv b S j hj).mp hEqS
+  exact absurd hadm (hEq i hi)
+
+/-- The full law-C shape of a finished scan: the winner lies below `j`, is admissible, has its
+byte size carried in the scan, dominates every admissible index below `j`, and no admissible
+index below the winner ties it. -/
+theorem cfScan_props (errval : ℕ → ℤ) (bytv : ℕ → ℕ) (b : ℤ) (S : ℕ) :
+    ∀ j, j ≤ S → (cfScan errval bytv b S j).1 < S →
+      (cfScan errval bytv b S j).1 < j ∧
+      errval (cfScan errval bytv b S j).1 ≤ b ∧
+      (cfScan errval bytv b S j).2 = bytv (cfScan errval bytv b S j).1 ∧
+      (∀ i < j, errval i ≤ b → bytv (cfScan errval bytv b S j).1 ≤ bytv i) ∧
+      (∀ i < (cfScan errval bytv b S j).1, errval i ≤ b →
+        bytv i > bytv (cfScan errval bytv b S j).1) := by
+  intro j
+  induction j with
+  | zero => intro _ h; simp [cfScan] at h
+  | succ j ih =>
+    intro hj hlt
+    have hj' : j ≤ S := by omega
+    by_cases hadm : errval j ≤ b
+    · by_cases hprev : (cfScan errval bytv b S j).1 = S
+      · have hscan1 : cfScan errval bytv b S (j+1) = (j, bytv j) :=
+          cfScan_succ_none errval bytv b S j hadm hprev
+        rw [hscan1] at hlt ⊢
+        refine ⟨Nat.lt_succ_self j, hadm, rfl, ?_, ?_⟩
+        · intro i hi hiadm
+          rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hj2 | hj2
+          · exact absurd hiadm ((cfScan_fst_eq_S errval bytv b S j hj').mp hprev i hj2)
+          · rw [hj2]
+        · intro i hi hiadm
+          exact absurd hiadm ((cfScan_fst_eq_S errval bytv b S j hj').mp hprev i hi)
+      · have hprevF : (cfScan errval bytv b S j).1 < S := by
+          have := cfScan_fst_le errval bytv b S j hj'; omega
+        obtain ⟨plt, padm, psnd, pmin, ptie⟩ := ih hj' hprevF
+        by_cases hless : bytv j < (cfScan errval bytv b S j).2
+        · have hscan1 : cfScan errval bytv b S (j+1) = (j, bytv j) :=
+            cfScan_succ_less errval bytv b S j hadm hprev hless
+          rw [hscan1] at hlt ⊢
+          refine ⟨Nat.lt_succ_self j, hadm, rfl, ?_, ?_⟩
+          · intro i hi hiadm
+            rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hj2 | hj2
+            · have hpmin := pmin i hj2 hiadm
+              have hpsnd := psnd
+              have hproj : bytv (j, bytv j).1 = bytv j := rfl
+              omega
+            · rw [hj2]
+          · intro i hi hiadm
+            rcases Nat.lt_or_ge i (cfScan errval bytv b S j).1 with hj2 | hj2
+            · have hptie := ptie i hj2 hiadm
+              have hpsnd := psnd
+              have hproj : bytv (j, bytv j).1 = bytv j := rfl
+              omega
+            · have hpmin := pmin i hi hiadm
+              have hpsnd := psnd
+              have hproj : bytv (j, bytv j).1 = bytv j := rfl
+              omega
+        · have hscan1 : cfScan errval bytv b S (j+1) = cfScan errval bytv b S j :=
+            cfScan_succ_keep errval bytv b S j hadm hprev hless
+          rw [hscan1] at hlt ⊢
+          refine ⟨Nat.lt_succ_of_lt plt, padm, psnd, ?_, ptie⟩
+          · intro i hi hiadm
+            rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hj2 | hj2
+            · exact pmin i hj2 hiadm
+            · rw [hj2]
+              have hpsnd := psnd
+              have hnlt := hless
+              omega
+    · rw [cfScan, if_neg hadm] at hlt ⊢
+      have hprevF : (cfScan errval bytv b S j).1 < S := by
+        have := cfScan_fst_le errval bytv b S j hj'; omega
+      obtain ⟨plt, padm, psnd, pmin, ptie⟩ := ih hj' hprevF
+      refine ⟨Nat.lt_succ_of_lt plt, padm, psnd, ?_, ptie⟩
+      intro i hi hiadm
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hj2 | hj2
+      · exact pmin i hj2 hiadm
+      · rw [hj2] at hiadm
+        exact absurd hiadm hadm
+
+/-! ## 2. The `choose_format` loop -/
+
+/-- The loop invariant of `choose_format`: `j` is past the scanned prefix, `best` stays below the
+table length, and the running pair is the pure scan of the prefix. -/
+def cfLoopInv (err : Slice I64) (bytes : Slice U64) (bound : I64) (n : Usize)
+    (best : Usize) (best_bytes : U64) (j : Usize) : Prop :=
+  j.val ≤ n.val ∧ best.val ≤ n.val ∧
+  ((best.val, best_bytes.val) =
+    cfScan (fun i => (err.val.getD i 0#i64).val) (fun i => (bytes.val.getD i 0#u64).val)
+      bound.val n.val j.val)
+
+theorem choose_format_loop_body_step (err : Slice I64) (bytes : Slice U64) (bound : I64)
+    (n : Usize) (hn : n.val = err.val.length) (hblen : bytes.val.length = err.val.length)
+    (best : Usize) (best_bytes : U64) (j : Usize)
+    (hjn : j.val < n.val) (hinv : cfLoopInv err bytes bound n best best_bytes j) :
+    WP.spec (planner.choose_format_loop.body err bytes bound n best best_bytes j)
+      (fun cf => ∃ best2 : Usize, ∃ best_bytes2 : U64, ∃ j2 : Usize,
+        cf = ControlFlow.cont (best2, best_bytes2, j2) ∧
+        cfLoopInv err bytes bound n best2 best_bytes2 j2 ∧ j2.val = j.val + 1) := by
+  obtain ⟨hjle, hble, hscan⟩ := hinv
+  have hb1 : best.val = (cfScan (fun i => (err.val.getD i 0#i64).val)
+      (fun i => (bytes.val.getD i 0#u64).val) bound.val n.val j.val).1 := (Prod.ext_iff.mp hscan).1
+  have hb2 : best_bytes.val = (cfScan (fun i => (err.val.getD i 0#i64).val)
+      (fun i => (bytes.val.getD i 0#u64).val) bound.val n.val j.val).2 := (Prod.ext_iff.mp hscan).2
+  have hjk : j.val < err.val.length := by rw [← hn]; exact hjn
+  have hjkb : j.val < bytes.val.length := by rw [hblen, ← hn]; exact hjn
+  have hjlt : j < n := (UScalar.lt_equiv j n).2 hjn
+  have hidxe : Slice.index_usize err j = ok (err.val.getD j.val 0#i64) := by
+    unfold Slice.index_usize
+    rw [Slice.getElem?_Usize_eq, List.getElem?_eq_getElem hjk, List.getD_eq_getElem _ _ hjk]
+  have hidxb : Slice.index_usize bytes j = ok (bytes.val.getD j.val 0#u64) := by
+    unfold Slice.index_usize
+    rw [Slice.getElem?_Usize_eq, List.getElem?_eq_getElem hjkb, List.getD_eq_getElem _ _ hjkb]
+  have h1 : (1#usize).val = 1 := by decide
+  have hjmax : j.val + (1#usize).val ≤ Usize.max := by
+    rw [h1]
+    have hnm : n.val ≤ Usize.max := by rw [hn]; exact Slice.property err
+    omega
+  obtain ⟨j2, haddj, hj2⟩ := WP.spec_imp_exists (Usize.add_spec (x := j) (y := 1#usize) hjmax)
+  have hj2' : j2.val = j.val + 1 := by rw [hj2, h1]
+  rw [WP.spec_equiv_exists]
+  by_cases hadm : (err.val.getD j.val 0#i64).val ≤ bound.val
+  · have hle : err.val.getD j.val 0#i64 ≤ bound := (IScalar.le_equiv _ _).mpr hadm
+    by_cases hbn : best = n
+    · have hbnv : best.val = n.val := by rw [hbn]
+      have hSval : (cfScan (fun i => (err.val.getD i 0#i64).val)
+          (fun i => (bytes.val.getD i 0#u64).val) bound.val n.val j.val).1 = n.val := by
+        rw [← hb1]; exact hbnv
+      refine ⟨ControlFlow.cont (j, bytes.val.getD j.val 0#u64, j2), ?_, j,
+        bytes.val.getD j.val 0#u64, j2, rfl, ?_, hj2'⟩
+      · rw [planner.choose_format_loop.body, if_pos hjlt]
+        simp only [hidxe, bind_tc_ok, if_pos hle, if_pos hbn, hidxb, haddj]
+        rfl
+      · refine ⟨by omega, by omega, ?_⟩
+        rw [hj2', cfScan_succ_none _ _ _ _ _ hadm hSval]
+    · by_cases hlt : (bytes.val.getD j.val 0#u64).val < best_bytes.val
+      · have hbne : ¬ (best = n) := hbn
+        have hne : best.val ≠ n.val := by
+          intro hc; exact hbn (UScalar.eq_of_val_eq hc)
+        have hltS : bytes.val.getD j.val 0#u64 < best_bytes := (UScalar.lt_equiv _ _).mpr hlt
+        have hneS : (cfScan (fun i => (err.val.getD i 0#i64).val)
+            (fun i => (bytes.val.getD i 0#u64).val) bound.val n.val j.val).1 ≠ n.val := by
+          rw [← hb1]; exact hne
+        have hlt' : (bytes.val.getD j.val 0#u64).val <
+            (cfScan (fun i => (err.val.getD i 0#i64).val)
+              (fun i => (bytes.val.getD i 0#u64).val) bound.val n.val j.val).2 := by
+          rw [← hb2]; exact hlt
+        refine ⟨ControlFlow.cont (j, bytes.val.getD j.val 0#u64, j2), ?_, j,
+          bytes.val.getD j.val 0#u64, j2, rfl, ?_, hj2'⟩
+        · rw [planner.choose_format_loop.body, if_pos hjlt]
+          simp only [hidxe, bind_tc_ok, if_pos hle, if_neg hbne, hidxb, if_pos hltS, haddj]
+          rfl
+        · refine ⟨by omega, by omega, ?_⟩
+          rw [hj2', cfScan_succ_less _ _ _ _ _ hadm hneS hlt']
+      · have hbne : ¬ (best = n) := hbn
+        have hne : best.val ≠ n.val := by
+          intro hc; exact hbn (UScalar.eq_of_val_eq hc)
+        have hltN : ¬ (bytes.val.getD j.val 0#u64 < best_bytes) :=
+          (UScalar.lt_equiv _ _).not.mpr hlt
+        have hneS : (cfScan (fun i => (err.val.getD i 0#i64).val)
+            (fun i => (bytes.val.getD i 0#u64).val) bound.val n.val j.val).1 ≠ n.val := by
+          rw [← hb1]; exact hne
+        have hnlt' : ¬ (bytes.val.getD j.val 0#u64).val <
+            (cfScan (fun i => (err.val.getD i 0#i64).val)
+              (fun i => (bytes.val.getD i 0#u64).val) bound.val n.val j.val).2 := by
+          rw [← hb2]; exact hlt
+        refine ⟨ControlFlow.cont (best, best_bytes, j2), ?_, best, best_bytes, j2, rfl, ?_, hj2'⟩
+        · rw [planner.choose_format_loop.body, if_pos hjlt]
+          simp only [hidxe, bind_tc_ok, if_pos hle, if_neg hbne, hidxb, if_neg hltN, haddj]
+          rfl
+        · refine ⟨by omega, hble, ?_⟩
+          rw [hj2', cfScan_succ_keep _ _ _ _ _ hadm hneS hnlt']
+          exact hscan
+  · have hleN : ¬ (err.val.getD j.val 0#i64 ≤ bound) := fun hc =>
+      hadm ((IScalar.le_equiv _ _).1 hc)
+    refine ⟨ControlFlow.cont (best, best_bytes, j2), ?_, best, best_bytes, j2, rfl, ?_, hj2'⟩
+    · rw [planner.choose_format_loop.body, if_pos hjlt]
+      simp only [hidxe, bind_tc_ok, if_neg hleN, haddj]
+      rfl
+    · refine ⟨by omega, hble, ?_⟩
+      rw [hj2', cfScan_succ_inadm _ _ _ _ _ hadm]
+      exact hscan
+
+theorem choose_format_loop_spec (err : Slice I64) (bytes : Slice U64) (bound : I64) (n : Usize)
+    (hn : n.val = err.val.length) (hblen : bytes.val.length = err.val.length)
+    (best : Usize) (best_bytes : U64) (j : Usize)
+    (hj : j.val ≤ n.val) (hb : best.val ≤ n.val)
+    (hscan : (best.val, best_bytes.val) =
+      cfScan (fun i => (err.val.getD i 0#i64).val) (fun i => (bytes.val.getD i 0#u64).val)
+        bound.val n.val j.val) :
+    WP.spec (planner.choose_format_loop err bytes bound n best best_bytes j)
+      (fun b : Usize => b.val =
+        (cfScan (fun i => (err.val.getD i 0#i64).val) (fun i => (bytes.val.getD i 0#u64).val)
+          bound.val n.val n.val).1) := by
+  have hgoal : WP.spec
+      (loop (fun (st : Usize × U64 × Usize) =>
+        planner.choose_format_loop.body err bytes bound n st.1 st.2.1 st.2.2)
+        (best, best_bytes, j))
+      (fun b : Usize => b.val =
+        (cfScan (fun i => (err.val.getD i 0#i64).val) (fun i => (bytes.val.getD i 0#u64).val)
+          bound.val n.val n.val).1) := by
+    apply loop.spec_decr_nat
+      (measure := fun st : Usize × U64 × Usize => n.val - st.2.2.val)
+      (inv := fun st : Usize × U64 × Usize =>
+        st.2.2.val ≤ n.val ∧ st.1.val ≤ n.val ∧
+        ((st.1.val, st.2.1.val) =
+          cfScan (fun i => (err.val.getD i 0#i64).val) (fun i => (bytes.val.getD i 0#u64).val)
+            bound.val n.val st.2.2.val))
+      (post := fun b : Usize => b.val =
+        (cfScan (fun i => (err.val.getD i 0#i64).val) (fun i => (bytes.val.getD i 0#u64).val)
+          bound.val n.val n.val).1)
+    · intro st hst
+      obtain ⟨hjle, hble, hsc⟩ := hst
+      by_cases hlt : st.2.2.val < n.val
+      · obtain ⟨cf, hcf, hpost⟩ := WP.spec_imp_exists
+          (choose_format_loop_body_step err bytes bound n hn hblen st.1 st.2.1 st.2.2 hlt
+            ⟨hjle, hble, hsc⟩)
+        obtain ⟨best2, bb2, j2, hcfg, hinv2, hj2⟩ := hpost
+        rw [hcfg] at hcf
+        simp only [hcf]
+        have hj2v : (best2, bb2, j2).2.2.val = st.2.2.val + 1 := hj2
+        exact ⟨hinv2, by omega⟩
+      · have hnot : ¬ (st.2.2 < n) := fun hc => hlt ((UScalar.lt_equiv _ _).1 hc)
+        have hbody : planner.choose_format_loop.body err bytes bound n st.1 st.2.1 st.2.2
+            = ok (ControlFlow.done st.1) := by
+          rw [planner.choose_format_loop.body, if_neg hnot]
+        rw [hbody]
+        simp only [WP.spec_ok]
+        have heqj : st.2.2.val = n.val := by omega
+        rw [heqj] at hsc
+        exact congrArg Prod.fst hsc
+    · exact ⟨hj, hb, hscan⟩
+  unfold planner.choose_format_loop
+  exact hgoal
+
+/-! ## 3. `word_choose_format`: the refusal arms and laws C1, C2 -/
+
+/-- A non-empty error table has a nonzero extracted length. -/
+private theorem slice_len_pos {err : Slice I64} (h0 : 0 < err.val.length) :
+    ¬ (Slice.len err = 0#usize) := by
+  have h0' : 0 < err.val.length := h0
+  intro hc
+  have hv := congrArg UScalar.val hc
+  rw [Slice.len_val err] at hv
+  have hv' : err.val.length = 0 := hv
+  omega
+
+/-- **Empty table.** `choose_format` refuses with `EmptyTable` on an empty error table. -/
+theorem word_choose_format_empty (err : Slice I64) (bytes : Slice U64) (bound : I64)
+    (h : err.val.length = 0) :
+    word_choose_format err bytes bound =
+      ok (core.result.Result.Err planner.PlannerError.EmptyTable) := by
+  have h0 : Slice.len err = 0#usize := by
+    apply UScalar.eq_of_val_eq
+    rw [Slice.len_val err, usize_zero_val]
+    exact h
+  rw [word_choose_format, planner.choose_format, if_pos h0]
+
+/-- **Length mismatch.** On a non-empty table whose byte sizes have another length, `choose_format`
+refuses with `LengthMismatch err.len bytes.len` — `err`'s length is `left`, checked after the
+empty table. -/
+theorem word_choose_format_len (err : Slice I64) (bytes : Slice U64) (bound : I64)
+    (h0 : 0 < err.val.length) (h : bytes.val.length ≠ err.val.length) :
+    word_choose_format err bytes bound =
+      ok (core.result.Result.Err
+        (planner.PlannerError.LengthMismatch (Slice.len err) (Slice.len bytes))) := by
+  have hne0 : ¬ (Slice.len err = 0#usize) := slice_len_pos h0
+  have hne : (Slice.len bytes != Slice.len err) = true := by
+    refine bne_iff_ne.mpr ?_
+    intro hc
+    refine h ?_
+    have hv := congrArg UScalar.val hc
+    rw [Slice.len_val bytes, Slice.len_val err] at hv
+    exact hv
+  rw [word_choose_format, planner.choose_format, if_neg hne0, if_pos hne]
+
+/-- **No admissible format (law C3).** On a non-empty table of equal lengths where every
+reconstruction error is above the bound, `choose_format` refuses with `NoAdmissibleFormat`. -/
+theorem word_choose_format_no_admissible (err : Slice I64) (bytes : Slice U64) (bound : I64)
+    (h0 : 0 < err.val.length) (hlen : bytes.val.length = err.val.length)
+    (hex : ∀ j < err.val.length, bound.val < (err.val.getD j 0#i64).val) :
+    word_choose_format err bytes bound =
+      ok (core.result.Result.Err planner.PlannerError.NoAdmissibleFormat) := by
+  have hn : (Slice.len err).val = err.val.length := Slice.len_val err
+  have hne0 : ¬ (Slice.len err = 0#usize) := slice_len_pos h0
+  have hbne : ¬ ((Slice.len bytes != Slice.len err) = true) := by
+    intro hc
+    exact (bne_iff_ne.mp hc)
+      (UScalar.eq_of_val_eq (by rw [Slice.len_val bytes, Slice.len_val err]; exact hlen))
+  have hsent : ∀ i < (Slice.len err).val, ¬ ((err.val.getD i 0#i64).val ≤ bound.val) := by
+    intro i hi hle
+    rw [Slice.len_val err] at hi
+    have hi' : i < err.val.length := hi
+    have := hex i hi'
+    omega
+  have hS : (cfScan (fun i => (err.val.getD i 0#i64).val) (fun i => (bytes.val.getD i 0#u64).val)
+      bound.val (Slice.len err).val (Slice.len err).val).1 = (Slice.len err).val :=
+    (cfScan_fst_eq_S _ _ _ _ _ (le_refl _)).mpr hsent
+  obtain ⟨best, hloop, hpost⟩ := WP.spec_imp_exists
+    (choose_format_loop_spec err bytes bound (Slice.len err) hn hlen (Slice.len err) 0#u64
+      0#usize (by simp) (le_refl _) (by rw [usize_zero_val, u64_zero_val, cfScan_zero]))
+  have hbest : best = Slice.len err := UScalar.eq_of_val_eq (by rw [hpost]; exact hS)
+  rw [word_choose_format, planner.choose_format, if_neg hne0, if_neg hbne]
+  simp only [bind_tc_ok, hloop]
+  rw [if_pos hbest]
+
+/-- **Laws C1 and C2.** On a non-empty table of equal lengths with some admissible entry,
+`choose_format` returns `Ok m` where `m` is a valid index, `err[m] ≤ bound` (C1), `bytes[m]` is
+least among admissible byte sizes, and every admissible index below `m` has strictly more bytes,
+so equal bytes go to the lower index (C2). -/
+theorem word_choose_format_ok (err : Slice I64) (bytes : Slice U64) (bound : I64)
+    (h0 : 0 < err.val.length) (hlen : bytes.val.length = err.val.length)
+    (hex : ∃ j < err.val.length, (err.val.getD j 0#i64).val ≤ bound.val) :
+    ∃ m : Usize, word_choose_format err bytes bound = ok (core.result.Result.Ok m) ∧
+      m.val < err.val.length ∧
+      (err.val.getD m.val 0#i64).val ≤ bound.val ∧
+      (∀ j < err.val.length, (err.val.getD j 0#i64).val ≤ bound.val →
+        (bytes.val.getD m.val 0#u64).val ≤ (bytes.val.getD j 0#u64).val) ∧
+      (∀ j < m.val, (err.val.getD j 0#i64).val ≤ bound.val →
+        (bytes.val.getD j 0#u64).val > (bytes.val.getD m.val 0#u64).val) := by
+  have hn : (Slice.len err).val = err.val.length := Slice.len_val err
+  have hne0 : ¬ (Slice.len err = 0#usize) := slice_len_pos h0
+  have hbne : ¬ ((Slice.len bytes != Slice.len err) = true) := by
+    intro hc
+    exact (bne_iff_ne.mp hc)
+      (UScalar.eq_of_val_eq (by rw [Slice.len_val bytes, Slice.len_val err]; exact hlen))
+  have hex' : ∃ i < err.val.length, (err.val.getD i 0#i64).val ≤ bound.val := hex
+  have hltS : (cfScan (fun i => (err.val.getD i 0#i64).val) (fun i => (bytes.val.getD i 0#u64).val)
+      bound.val err.val.length err.val.length).1 < err.val.length :=
+    cfScan_fst_lt _ _ _ _ _ (le_refl _) hex'
+  obtain ⟨best, hloop, hpost⟩ := WP.spec_imp_exists
+    (choose_format_loop_spec err bytes bound (Slice.len err) hn hlen (Slice.len err) 0#u64
+      0#usize (by simp) (le_refl _) (by rw [usize_zero_val, u64_zero_val, cfScan_zero]))
+  have hb : best.val = (cfScan (fun i => (err.val.getD i 0#i64).val)
+      (fun i => (bytes.val.getD i 0#u64).val) bound.val err.val.length err.val.length).1 := by
+    have h' := hpost
+    rw [Slice.len_val err] at h'
+    exact h'
+  have hbestne : ¬ (best = Slice.len err) := by
+    intro hc
+    rw [hc] at hb
+    omega
+  refine ⟨best, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [word_choose_format, planner.choose_format, if_neg hne0, if_neg hbne]
+    simp only [bind_tc_ok, hloop]
+    rw [if_neg hbestne]
+  · rw [hb]
+    exact (cfScan_props _ _ _ _ _ (le_refl _) hltS).1
+  · rw [hb]
+    exact (cfScan_props _ _ _ _ _ (le_refl _) hltS).2.1
+  · rw [hb]
+    exact (cfScan_props _ _ _ _ _ (le_refl _) hltS).2.2.2.1
+  · rw [hb]
+    exact (cfScan_props _ _ _ _ _ (le_refl _) hltS).2.2.2.2
+
+end apeiron_word

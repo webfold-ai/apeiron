@@ -809,7 +809,7 @@ fn main() -> ExitCode {
         }
         margins.sort_unstable();
         thresholds.push(margins[margins.len() / 2]);
-        heads.push(head);
+        heads.push(Some(head));
     }
     let fit_ms = fit_t0.elapsed().as_millis();
     let fitted = heads.iter().filter(|h| h.is_some()).count();

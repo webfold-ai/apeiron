@@ -427,27 +427,34 @@ fn fit_ridge_head(xs: &[Vec<i64>], ys: &[Vec<i64>], lambda_scale: f64) -> Option
                     w[i * n_out + o] = s / l[i * n_in + i];
                 }
             }
-            let _solved = l;
-            return Some(
-                (0..n_in)
-                    .map(|i| (0..n_out).map(|o| w[i * n_out + o]).collect())
-                    .collect(),
-            );
+            // A numerically destroyed solve (a pivot barely above the floor) shows up as a
+            // non-finite or grid-overflowing head; treat both like a failed pivot and take more
+            // ridge, so the quantizer's clamp is a belt-and-braces a healthy seed never hits.
+            let representable = w.iter().all(|v| v.is_finite() && v.abs() <= 65504.0);
+            if representable {
+                let _solved = l;
+                return Some(
+                    (0..n_in)
+                        .map(|i| (0..n_out).map(|o| w[i * n_out + o]).collect())
+                        .collect(),
+                );
+            }
         }
         lambda = if lambda <= 0.0 { 1e-9 } else { lambda * 10.0 };
     }
     None
 }
 
-/// The in-place Cholesky factorization `A = L·Lᵀ` of an `n × n` SPD matrix. Returns `None` on a
-/// non-positive pivot (the caller bumps λ and retries).
+/// The in-place Cholesky factorization `A = L·Lᵀ` of an `n × n` SPD matrix. A pivot at or below
+/// the `1e-12` floor — numerically zero against this Gram's `O(tr/n)` scale — is a failure, not
+/// a factor: the caller takes more ridge.
 fn cholesky(a: &mut [f64], n: usize) -> Option<&[f64]> {
     for j in 0..n {
         let mut d = a[j * n + j];
         for p in 0..j {
             d -= a[j * n + p] * a[j * n + p];
         }
-        if d <= 0.0 {
+        if d <= 1e-12 {
             return None;
         }
         let dj = d.sqrt();

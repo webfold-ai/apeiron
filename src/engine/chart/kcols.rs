@@ -786,8 +786,11 @@ impl Q4KRow {
                     // a shape Aeneas leaves unresolved; the helper's body resugars.
                     self.bias[gi] = bias_of(sums[2]);
                     let (s, m) = q4_k_scale_min_at(&sc, 2 * w + half);
-                    self.coef[gi] = md * i32::from(s);
-                    self.cmin[gi] = mm * i32::from(m);
+                    // The coefficient and minimum products take the same helper route: a
+                    // checked multiply whose operand is the opaque scale pair's byte keeps an
+                    // overflow tuple of its own inside this loop.
+                    self.coef[gi] = coef_of(md, s.cast_signed());
+                    self.cmin[gi] = coef_of(mm, m.cast_signed());
                     half += 1;
                 }
                 w += 1;

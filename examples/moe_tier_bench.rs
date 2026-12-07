@@ -41,8 +41,8 @@ use apeiron::engine::tier::Predictor;
 use apeiron::engine::ExpertTier;
 use apeiron::engine::{matvec_fixed, moe_ffn_fixed, route_topk, ExpertWeights, ProjWeights};
 use apeiron::format::packing::f16_bits_to_fixed;
-use apeiron::format::quant::{GGML_TYPE_PQ2_0, GGML_TYPE_Q2_K, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0};
 use apeiron::format::quant::GGML_TYPE_F16;
+use apeiron::format::quant::{GGML_TYPE_PQ2_0, GGML_TYPE_Q2_K, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0};
 
 /// `n_embd` of the synthetic checkpoint.
 const N_IN: usize = 512;
@@ -771,9 +771,8 @@ fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
             fits = true;
             for g in 0..16 {
                 let need_h = ((-mins[g]) / dmin).ceil();
-                let need_l = ((maxs[g] + dmin * (-mins[g] / dmin).floor().max(0.0))
-                    / (3.0 * d))
-                .ceil();
+                let need_l =
+                    ((maxs[g] + dmin * (-mins[g] / dmin).floor().max(0.0)) / (3.0 * d)).ceil();
                 if need_h > 15.0 || !need_h.is_finite() || need_l > 15.0 || !need_l.is_finite() {
                     fits = false;
                     break;
@@ -1332,7 +1331,10 @@ fn main() -> ExitCode {
     let hot_cut = (counts.len() + 3) / 4;
     let warm_cut = hot_cut + counts.len() * 7 / 20;
     let class_of = |index: usize| -> usize {
-        let rank = order.iter().position(|&i| i == index).unwrap_or(counts.len());
+        let rank = order
+            .iter()
+            .position(|&i| i == index)
+            .unwrap_or(counts.len());
         if rank < hot_cut {
             0
         } else if rank < warm_cut {
@@ -1378,7 +1380,11 @@ fn main() -> ExitCode {
                             payload_to_real(&fixture.downs[at]),
                         );
                         let payload = if t == GGML_TYPE_F16 {
-                            (fixture.gates[at].clone(), fixture.ups[at].clone(), fixture.downs[at].clone())
+                            (
+                                fixture.gates[at].clone(),
+                                fixture.ups[at].clone(),
+                                fixture.downs[at].clone(),
+                            )
                         } else {
                             (
                                 quantize_payload(t, &g),
@@ -1398,7 +1404,11 @@ fn main() -> ExitCode {
                             payload_to_real(&fixture.downs[at]),
                         );
                         let payload = if t == GGML_TYPE_F16 {
-                            (fixture.gates[at].clone(), fixture.ups[at].clone(), fixture.downs[at].clone())
+                            (
+                                fixture.gates[at].clone(),
+                                fixture.ups[at].clone(),
+                                fixture.downs[at].clone(),
+                            )
                         } else {
                             (
                                 quantize_payload(t, &g),
@@ -1497,7 +1507,14 @@ fn main() -> ExitCode {
         let mean_reads = r.reads.iter().sum::<u64>() as f64 / PASSES as f64;
         let mean_bytes = r.bytes.iter().sum::<u64>() as f64 / PASSES as f64;
         let mean_ppl = r.ppl.last().copied().unwrap_or(0.0);
-        let delta = mean_ppl.max(1e-300).ln() - f16_receipt.ppl.last().copied().unwrap_or(1.0).max(1e-300).ln();
+        let delta = mean_ppl.max(1e-300).ln()
+            - f16_receipt
+                .ppl
+                .last()
+                .copied()
+                .unwrap_or(1.0)
+                .max(1e-300)
+                .ln();
         let hits = r.hits.last().copied().unwrap_or(0);
         let enq = r.enqueued.last().copied().unwrap_or(1).max(1);
         let _ = writeln!(
@@ -1531,7 +1548,11 @@ fn main() -> ExitCode {
             md,
             "| {tname} | {bytes_per_expert} | {:.2} GiB | {} | yes |",
             table / 2.0_f64.powi(30),
-            if table <= 12.0 * 2.0_f64.powi(30) { "yes" } else { "no" }
+            if table <= 12.0 * 2.0_f64.powi(30) {
+                "yes"
+            } else {
+                "no"
+            }
         );
         let _ = t;
         let _ = params_per_expert;

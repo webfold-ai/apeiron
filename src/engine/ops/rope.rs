@@ -134,7 +134,13 @@ impl RopeTable {
                           meet in one `f64` division per pair, as the method's docs state"
             )]
             let q = (*t as f64) / ((*w as f64) / 4_294_967_296.0);
-            if !q.is_finite() || !(0.0..18_446_744_073_709_551_616.0).contains(&q) {
+            #[allow(
+                clippy::cast_precision_loss,
+                reason = "the exclusive upper bound is the `f64` rounding of `u64::MAX`, exactly \
+                          `2^64`: the pinned Aeneas rejects a `2^64` float literal, and the cast \
+                          is that same value"
+            )]
+            if !q.is_finite() || !(0.0..(u64::MAX as f64)).contains(&q) {
                 return Err(RopeError::OutOfRange);
             }
             #[allow(

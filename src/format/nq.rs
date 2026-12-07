@@ -223,10 +223,22 @@ pub enum Plane<T> {
         off: usize,
         /// Element count.
         len: usize,
+        /// The slice's typed start: `map.ptr` at `off`, cast once in [`Self::mapped`]. Storing
+        /// the cast keeps [`Deref::deref`] free of a generic raw-pointer cast, which the pinned
+        /// Charon refuses (`from_raw_parts` itself is an admitted boundary operation).
+        ptr: *const T,
         /// The element type, without owning one.
         elem: core::marker::PhantomData<T>,
     },
 }
+
+// SAFETY: a mapped plane's `ptr` is never mutated and points into the immutable shared mapping
+// the variant's `Arc<MappedFile>` keeps alive; `MappedFile` is already `Send`/`Sync`, and the
+// element type is shared read-only, so a plane moves and is shared exactly as its `map` is.
+#[cfg(target_os = "linux")]
+unsafe impl<T: Sync> Send for Plane<T> {}
+#[cfg(target_os = "linux")]
+unsafe impl<T: Sync> Sync for Plane<T> {}
 
 impl<T> Plane<T> {
     /// A mapped plane; `off` must be aligned for `T` and `off + len·size_of::<T>()` must be
@@ -235,6 +247,12 @@ impl<T> Plane<T> {
     fn mapped(map: &Arc<MappedFile>, off: usize, len: usize) -> Self {
         debug_assert_eq!(off % core::mem::align_of::<T>(), 0);
         Self::Mapped {
+            // SAFETY: `off` is aligned for `T` (checked just above) and the caller checked the
+            // extent against `map.len()` before constructing the plane; the mapping is
+            // immutable. The pointer is cast once here so the `Deref` body needs no generic
+            // raw-pointer cast (the pinned Charon casts raw pointers only between literal
+            // types), and the returned slices stay bounded by the plane.
+            ptr: unsafe { map.ptr.cast::<u8>().add(off).cast::<T>() },
             map: Arc::clone(map),
             off,
             len,
@@ -270,13 +288,11 @@ impl<T> Deref for Plane<T> {
         match self {
             Self::Owned(v) => v,
             #[cfg(target_os = "linux")]
-            Self::Mapped { map, off, len, .. } => {
+            Self::Mapped { ptr, len, .. } => {
                 // SAFETY: `mapped` checked the offset's alignment and the caller checked the
                 // extent against `map.len()` before constructing it; the mapping is immutable,
                 // and the returned slice is bounded by `&self`.
-                unsafe {
-                    core::slice::from_raw_parts(map.ptr.cast::<u8>().add(*off).cast::<T>(), *len)
-                }
+                unsafe { core::slice::from_raw_parts(*ptr, *len) }
             }
         }
     }
@@ -297,10 +313,13 @@ impl<T: Clone> Clone for Plane<T> {
         match self {
             Self::Owned(v) => Self::Owned(v.clone()),
             #[cfg(target_os = "linux")]
-            Self::Mapped { map, off, len, .. } => Self::Mapped {
+            Self::Mapped {
+                map, off, len, ptr, ..
+            } => Self::Mapped {
                 map: Arc::clone(map),
                 off: *off,
                 len: *len,
+                ptr: *ptr,
                 elem: core::marker::PhantomData,
             },
         }

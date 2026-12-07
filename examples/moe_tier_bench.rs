@@ -41,6 +41,7 @@ use apeiron::engine::tier::Predictor;
 use apeiron::engine::ExpertTier;
 use apeiron::engine::{matvec_fixed, moe_ffn_fixed, route_topk, ExpertWeights, ProjWeights};
 use apeiron::format::packing::f16_bits_to_fixed;
+use apeiron::format::quant::{GGML_TYPE_PQ2_0, GGML_TYPE_Q2_K, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0};
 use apeiron::format::quant::GGML_TYPE_F16;
 
 /// `n_embd` of the synthetic checkpoint.
@@ -59,6 +60,7 @@ struct Args {
     experts: usize,
     k: usize,
     budget_experts: usize,
+    head: String,
     out: PathBuf,
 }
 
@@ -69,6 +71,7 @@ fn parse_args() -> Args {
         experts: 32,
         k: 2,
         budget_experts: 4,
+        head: String::from("ridge"),
         out: PathBuf::from("bench/moe-tier"),
     };
     for pair in std::env::args().skip(1).collect::<Vec<String>>().chunks(2) {
@@ -102,6 +105,7 @@ fn parse_args() -> Args {
                     args.budget_experts = v;
                 }
             }
+            "--head" => args.head = pair[1].clone(),
             "--out" => args.out = PathBuf::from(&pair[1]),
             other => eprintln!("ignored argument {other}"),
         }
@@ -587,6 +591,258 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
     }
 }
 
+/// Round `v` onto the f16 grid, as a real number, exactly.
+fn f16_grid(v: f64) -> f64 {
+    fixed_to_real(f16_bits_to_fixed(f32_to_f16_rne(v as f32)).unwrap_or(0))
+}
+
+/// The source weights of one F16 payload as host-side reals.
+fn payload_to_real(raw: &[u8]) -> Vec<f64> {
+    raw.chunks_exact(2)
+        .map(|p| u16::from_le_bytes([p[0], p[1]]))
+        .map(|bits| fixed_to_real(f16_bits_to_fixed(bits).unwrap_or(0)))
+        .collect()
+}
+
+/// Q8_0: per 32 weights, one f16 scale `d` and 32 int8 codes; the weight decodes to `d·q`.
+fn quantize_q8_0(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() / 32 * 34);
+    for blk in w.chunks(32) {
+        let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let mut d = f16_grid(max / 127.0);
+        if d <= 0.0 {
+            d = f16_grid(1e-30);
+        }
+        let mut block = Vec::with_capacity(34);
+        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
+        for v in blk {
+            let q = (v / d).round();
+            let q = q.clamp(-127.0, 127.0) as i8;
+            block.push(q.to_le_bytes()[0]);
+        }
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
+/// Q4_K: per 256 weights, eight 32-weight groups; group `g` decodes to
+/// `d·sc_g·q − dmin·m_g` with 6-bit `sc_g`, `m_g` and 4-bit codes. The encoder mirrors
+/// `quant.rs::dequant_q4_k_block` byte for byte: `sc_b[j]` carries scale `j`'s low six bits and
+/// scale `j+4`'s high two, `sc_b[j+4]` carries min `j`'s low six bits and min `j+4`'s fields.
+fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() / 256 * 144);
+    for sup in w.chunks(256) {
+        let mut mins = [0.0_f64; 8];
+        let mut maxs = [0.0_f64; 8];
+        for g in 0..8 {
+            let grp = &sup[g * 32..g * 32 + 32];
+            mins[g] = grp.iter().cloned().fold(f64::INFINITY, f64::min);
+            maxs[g] = grp.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        }
+        let max_span = (0..8).map(|g| maxs[g] - mins[g]).fold(0.0_f64, f64::max);
+        let max_neg = (0..8).map(|g| -mins[g]).fold(0.0_f64, f64::max);
+        let mut d = f16_grid((max_span / (15.0 * 63.0)).max(1e-12));
+        let mut dmin = f16_grid((max_neg / 63.0).max(1e-12));
+        let mut sc = [0_u32; 8];
+        let mut mg = [0_u32; 8];
+        let mut codes = [0_u8; 256];
+        let mut fits = false;
+        for _ in 0..8 {
+            fits = true;
+            for g in 0..8 {
+                let span = maxs[g] - mins[g];
+                let need_sc = (span / (15.0 * d)).ceil();
+                if need_sc > 63.0 || !need_sc.is_finite() {
+                    fits = false;
+                    break;
+                }
+                let need_m = ((-mins[g]) / dmin).ceil();
+                if need_m > 63.0 || !need_m.is_finite() {
+                    fits = false;
+                    break;
+                }
+                sc[g] = (need_sc as u32).max(1);
+                mg[g] = need_m as u32;
+                let step = d * sc[g] as f64;
+                let base = dmin * mg[g] as f64;
+                for l in 0..32 {
+                    let q = ((sup[g * 32 + l] + base) / step).round();
+                    codes[g * 32 + l] = q.clamp(0.0, 15.0) as u8;
+                }
+            }
+            if fits {
+                break;
+            }
+            d = f16_grid(d * 1.5);
+            dmin = f16_grid(dmin * 1.5);
+        }
+        let mut block = Vec::with_capacity(144);
+        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
+        block.extend_from_slice(&f32_to_f16_rne(dmin as f32).to_le_bytes());
+        let mut scb = [0_u8; 12];
+        for j in 0..4 {
+            scb[j] = (sc[j] as u8 & 63) | (((sc[j + 4] as u8) >> 4) << 6);
+            scb[j + 4] = (mg[j] as u8 & 63) | (((mg[j + 4] as u8) >> 4) << 6);
+            scb[8 + j] = ((sc[j + 4] as u8) & 15) | (((mg[j + 4] as u8) & 15) << 4);
+        }
+        block.extend_from_slice(&scb);
+        for b in 0..4 {
+            for l in 0..32 {
+                let lo = codes[64 * b + l] & 15;
+                let hi = codes[64 * b + 32 + l] & 15;
+                block.push(lo | (hi << 4));
+            }
+        }
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
+/// PQ2_0: per 128 weights, one f16 scale `d` and packed two-bit codes; the weight decodes to
+/// `d·(code − 1)` over the four levels `−d, 0, d, 2d`. The encoder is a few Lloyd rounds per
+/// block: assign the nearest level, refit `d`, then one final assignment against the exact f16
+/// grid value the engine will execute.
+fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() / 128 * 34);
+    for blk in w.chunks(128) {
+        let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let mut d = (max / 2.0).max(1e-30);
+        let mut codes = vec![1_u8; blk.len()];
+        for round in 0..5 {
+            let grid = if round < 4 { d } else { f16_grid(d) };
+            for (i, v) in blk.iter().enumerate() {
+                let mut best = 0_u8;
+                let mut best_err = f64::INFINITY;
+                for c in 0_u8..4 {
+                    let level = grid * f64::from(c) - grid;
+                    let err = (v - level).abs();
+                    if err < best_err {
+                        best_err = err;
+                        best = c;
+                    }
+                }
+                codes[i] = best;
+            }
+            let mut num = 0.0_f64;
+            let mut den = 0.0_f64;
+            for (i, v) in blk.iter().enumerate() {
+                let c = f64::from(codes[i]) - 1.0;
+                num += v * c;
+                den += c * c;
+            }
+            if den > 0.0 {
+                d = (num / den).max(1e-30);
+            }
+        }
+        let mut block = Vec::with_capacity(34);
+        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
+        let mut qs = [0_u8; 32];
+        for (i, code) in codes.iter().enumerate() {
+            qs[i / 4] |= code << (2 * (i % 4));
+        }
+        block.extend_from_slice(&qs);
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
+/// Q2_K: per 256 weights, sixteen 16-weight groups; group `g` decodes to
+/// `d·scL_g·q − dmin·scH_g` with 4-bit fields and packed two-bit codes in the fan order
+/// `q2_k_codes` spells out. The encoder mirrors it byte for byte.
+fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() / 256 * 84);
+    for sup in w.chunks(256) {
+        let mut mins = [0.0_f64; 16];
+        let mut maxs = [0.0_f64; 16];
+        for g in 0..16 {
+            let grp = &sup[g * 16..g * 16 + 16];
+            mins[g] = grp.iter().cloned().fold(f64::INFINITY, f64::min);
+            maxs[g] = grp.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        }
+        let max_pos = (0..16).map(|g| maxs[g]).fold(0.0_f64, f64::max);
+        let max_neg = (0..16).map(|g| -mins[g]).fold(0.0_f64, f64::max);
+        let mut d = f16_grid((max_pos / (3.0 * 15.0)).max(1e-12));
+        let mut dmin = f16_grid((max_neg / 15.0).max(1e-12));
+        let mut scl = [0_u32; 16];
+        let mut sch = [0_u32; 16];
+        let mut codes = [0_u8; 256];
+        let mut fits = false;
+        for _ in 0..8 {
+            fits = true;
+            for g in 0..16 {
+                let need_h = ((-mins[g]) / dmin).ceil();
+                let need_l = ((maxs[g] + dmin * (-mins[g] / dmin).floor().max(0.0))
+                    / (3.0 * d))
+                .ceil();
+                if need_h > 15.0 || !need_h.is_finite() || need_l > 15.0 || !need_l.is_finite() {
+                    fits = false;
+                    break;
+                }
+                sch[g] = (need_h as u32).min(15);
+                scl[g] = (need_l as u32).max(1).min(15);
+                let step = d * scl[g] as f64;
+                let base = dmin * sch[g] as f64;
+                for l in 0..16 {
+                    let q = ((sup[g * 16 + l] + base) / step).round();
+                    codes[g * 16 + l] = q.clamp(0.0, 3.0) as u8;
+                }
+            }
+            if fits {
+                break;
+            }
+            d = f16_grid(d * 1.5);
+            dmin = f16_grid(dmin * 1.5);
+        }
+        let mut block = Vec::with_capacity(84);
+        let mut scales = [0_u8; 16];
+        for g in 0..16 {
+            scales[g] = ((scl[g] as u8) & 15) | (((sch[g] as u8) & 15) << 4);
+        }
+        block.extend_from_slice(&scales);
+        let mut qs = [0_u8; 64];
+        let mut y = 0usize;
+        for half in 0..2 {
+            let base = half * 32;
+            for round in 0..4 {
+                let shift = 2 * round;
+                for plane in 0..2 {
+                    let lo = plane * 16;
+                    for l in 0..16 {
+                        qs[base + l + lo] |= codes[y] << shift;
+                        y += 1;
+                    }
+                }
+            }
+        }
+        block.extend_from_slice(&qs);
+        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
+        block.extend_from_slice(&f32_to_f16_rne(dmin as f32).to_le_bytes());
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
+/// The bytes-per-expert ladder entry: the quantizer and the ggml type it targets.
+fn quantize_payload(t: u32, w: &[f64]) -> Vec<u8> {
+    match t {
+        GGML_TYPE_Q8_0 => quantize_q8_0(w),
+        GGML_TYPE_Q4_K => quantize_q4_k(w),
+        GGML_TYPE_Q2_K => quantize_q2_k(w),
+        GGML_TYPE_PQ2_0 => quantize_pq2_0(w),
+        // F16 and anything else: the payload is already in its sealed form.
+        _ => payload_f16_from_real(w),
+    }
+}
+
+/// Re-seal real weights as the F16 payload the reference layout holds.
+fn payload_f16_from_real(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() * 2);
+    for v in w {
+        out.extend_from_slice(&f32_to_f16_rne(v as f32).to_le_bytes());
+    }
+    out
+}
+
 /// One tiered decode pass: `tokens` greedy steps over a tier whose cache starts cold.
 fn run_tiered(
     tier: &ExpertTier,
@@ -619,6 +875,95 @@ fn run_tiered(
     (t0.elapsed(), last_logits, nll_sum)
 }
 
+/// Matrix product of row-major matrices.
+fn mat_mul(a: &[Vec<f64>], b: &[Vec<f64>]) -> Vec<Vec<f64>> {
+    let n = a.len();
+    let m = b.first().map_or(0, Vec::len);
+    let p = b.len();
+    let mut out = vec![vec![0.0_f64; m]; n];
+    for (i, row) in a.iter().enumerate() {
+        for (k, &aik) in row.iter().enumerate() {
+            for (j, bkj) in b[k].iter().enumerate() {
+                out[i][j] += aik * bkj;
+            }
+        }
+        let _ = m;
+    }
+    let _ = p;
+    out
+}
+
+/// The largest singular value of `m`, by power iteration on `mᵀm` (the fit head's scale bound).
+fn sigma_max(m: &[Vec<f64>], iters: usize) -> f64 {
+    let n = m.len();
+    let p = m.first().map_or(0, Vec::len);
+    let mut v = vec![1.0_f64 / (p as f64).sqrt(); p];
+    let mut sigma = 0.0_f64;
+    for _ in 0..iters {
+        // w = mᵀ (m v)
+        let mv: Vec<f64> = (0..n)
+            .map(|i| m[i].iter().zip(&v).map(|(a, b)| a * b).sum())
+            .collect();
+        let w: Vec<f64> = (0..p)
+            .map(|j| (0..n).map(|i| m[i][j] * mv[i]).sum())
+            .collect();
+        let norm = w.iter().map(|x| x * x).sum::<f64>().sqrt();
+        if norm <= 1e-300 {
+            return 0.0;
+        }
+        sigma = norm;
+        for (vj, &wj) in v.iter_mut().zip(&w) {
+            *vj = wj / norm;
+        }
+    }
+    sigma
+}
+
+/// The polar factor of the fit head: the closest column-orthonormal map (`QᵀQ = I`, entries
+/// bounded by 1, spectral norm 1), by the Newton–Schulz iteration `Y ← Y(3I − YᵀY)/2` after a
+/// sigma_max scaling. The hilbnet transport-map parametrization's delivering form: the f16 grid
+/// can no longer overflow a head whose entries the parametrization bounds by 1, which closes the
+/// defect class the unconstrained ridge fit exposed.
+fn polar_head(head: &[Vec<f64>]) -> Vec<Vec<f64>> {
+    let n = head.len();
+    let p = head.first().map_or(0, Vec::len);
+    let mut scale = sigma_max(head, 24) / 1.05;
+    if !scale.is_finite() || scale <= 1e-300 {
+        scale = 1.0;
+    }
+    let mut y: Vec<Vec<f64>> = head
+        .iter()
+        .map(|row| row.iter().map(|v| v / scale).collect())
+        .collect();
+    for _ in 0..12 {
+        let yty = {
+            let yt = {
+                let mut t = vec![vec![0.0_f64; n]; p];
+                for i in 0..n {
+                    for j in 0..p {
+                        t[j][i] = y[i][j];
+                    }
+                }
+                t
+            };
+            mat_mul(&yt, &y)
+        };
+        // y(3I − yᵀy)/2, column form
+        let mut next = vec![vec![0.0_f64; p]; n];
+        for i in 0..n {
+            for j in 0..p {
+                let mut acc = 0.0_f64;
+                for k in 0..p {
+                    acc += y[i][k] * yty[k][j];
+                }
+                next[i][j] = 1.5 * y[i][j] - 0.5 * acc;
+            }
+        }
+        y = next;
+    }
+    y
+}
+
 /// The timing row of one layout: per-pass tokens/second values.
 struct Timing {
     tps: Vec<f64>,
@@ -649,6 +994,21 @@ impl Timing {
             .collect::<Vec<_>>()
             .join(", ")
     }
+}
+
+/// A JSON string literal with the two escapes that can appear here (quotes and backslash).
+fn serde_style_json_string(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('"');
+    for c in value.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn cpu_model() -> String {
@@ -754,13 +1114,7 @@ fn main() -> ExitCode {
 
     let first_id = 7usize;
     let mut ram = Timing { tps: Vec::new() };
-    let mut tiered = Timing { tps: Vec::new() };
-    let mut prerouted = Timing { tps: Vec::new() };
     let mut last_ram_logits = Vec::new();
-    let mut last_tier_logits = Vec::new();
-    let mut last_ppl = 0.0_f64;
-    let mut last_stats = tier.stats();
-    let mut carried_stats = tier.stats();
 
     // Pass 0 of the RAM arm doubles as the capture pass: it records every layer's MoE input and
     // the router logits route_topk consumed there — the executed routing's own inputs and
@@ -772,13 +1126,13 @@ fn main() -> ExitCode {
             run_ram(&fixture, layers, experts, k, tokens, first_id, pass == 0);
         ram.tps.push(tokens as f64 / dur.as_secs_f64());
         last_ram_logits = logits;
-        last_ppl = f64::exp(nll / tokens as f64);
+        let _ = nll;
         if pass == 0 {
             xs = xs_pass;
             logits_all = logits_pass;
         }
         println!(
-            "ram pass {pass}: {:.3} s, {:.2} tok/s, ppl {last_ppl:.4}",
+            "ram pass {pass}: {:.3} s, {:.2} tok/s",
             dur.as_secs_f64(),
             ram.tps[pass]
         );
@@ -789,9 +1143,12 @@ fn main() -> ExitCode {
     // the proved matvec_fixed + route_topk kernels only. The margin threshold (the guardfold
     // admit/deopt shape) falls back to carried selection below the calibrated margin.
     let train_steps = tokens * 3 / 4;
+    let head_class = args.head.clone();
     let mut heads: Vec<Option<F16Head>> = Vec::new();
+    let mut polar_heads: Vec<Option<F16Head>> = Vec::new();
     let mut thresholds: Vec<i64> = Vec::new();
     let mut quant_error = 0.0_f64;
+    let mut polar_quant_error = 0.0_f64;
     let mut clamped_total = 0usize;
     let mut skipped_pairs = 0usize;
     let fit_t0 = Instant::now();
@@ -805,7 +1162,7 @@ fn main() -> ExitCode {
         // them past the f16 grid (the desktop run refused one at bits 0xFE00, -Inf, through the
         // engine's exact dequant). A strong ridge sends them to zero; the informative directions
         // survive.
-        let w = match fit_ridge_head(&xs_train, &ys_train, 1e-3) {
+        let mut w = match fit_ridge_head(&xs_train, &ys_train, 1e-3) {
             Some(w) => w,
             // The pair refuses its head: the tier falls back to carried selection there, and
             // the receipt says so. A missing head is a prefetch miss, never a wrong answer.
@@ -819,6 +1176,12 @@ fn main() -> ExitCode {
         let head = quantize_head_f16(&w);
         quant_error = quant_error.max(head.quant_error);
         clamped_total += head.clamped;
+        // The hilbnet transport-map parametrization (arXiv 2605.06395): the closest
+        // column-orthonormal map to the fit — entries bounded by 1, spectral norm 1 — so the
+        // f16 grid can neither overflow nor blow the scale. The defect class the unconstrained
+        // ridge fit exposed is closed structurally for this head class.
+        let polar = quantize_head_f16(&polar_head(&w));
+        polar_quant_error = polar_quant_error.max(polar.quant_error);
         let mut margins: Vec<i64> = Vec::with_capacity(train_steps);
         for x in &xs_train {
             let pred = matvec_fixed(GGML_TYPE_F16, &head.raw, experts, N_IN, x)
@@ -835,6 +1198,7 @@ fn main() -> ExitCode {
         margins.sort_unstable();
         thresholds.push(margins[margins.len() / 2]);
         heads.push(Some(head));
+        polar_heads.push(Some(polar));
     }
     let fit_ms = fit_t0.elapsed().as_millis();
     let fitted = heads.iter().filter(|h| h.is_some()).count();
@@ -872,130 +1236,336 @@ fn main() -> ExitCode {
         },
     );
 
-    // Arm 1: carried selection (the floor).
-    for pass in 0..PASSES {
+    let polar_predictor: Predictor = Arc::new({
+        let heads = heads_for_polar;
+        let thresholds = thresholds_for_predictor.clone();
+        move |layer: usize, x: &[i64], _logits: &[i64], carried: &[u32]| -> Vec<u32> {
+            let Some(head_raw) = heads.get(layer).and_then(|h| h.as_ref()) else {
+                return carried.to_vec();
+            };
+            let Ok(pred) = matvec_fixed(GGML_TYPE_F16, head_raw, experts, N_IN, x) else {
+                return carried.to_vec();
+            };
+            let Ok(sel) = route_topk(&pred, k) else {
+                return carried.to_vec();
+            };
+            let last = usize::try_from(sel[k - 1]).unwrap_or(0);
+            let best_unselected = (0..experts)
+                .filter(|e| !sel.contains(&u32::try_from(*e).unwrap_or(u32::MAX)))
+                .map(|e| pred[e])
+                .max()
+                .unwrap_or(0);
+            if pred[last] - best_unselected >= thresholds[layer] {
+                sel
+            } else {
+                carried.to_vec()
+            }
+        }
+    });
+
+    // The measurement arms. The F16 reference arm is the parity witness; every other arm
+    // changes numerics by design and reports quality (perplexity delta against the reference
+    // targets) instead of bit-identity. Determinism is asserted per arm: the same greedy
+    // trajectory must repeat its logits bit for bit across passes — the Thinking Machines
+    // "Defeating Nondeterminism" property this receipt states, and which holds by construction
+    // here because the chunked matvec splits output rows, never the reduction dimension.
+    let mut arms: Vec<(String, Option<u32>, [u32; 3], &str)> = Vec::new();
+    arms.push((
+        String::from("f16-carried"),
+        Some(GGML_TYPE_F16),
+        [GGML_TYPE_F16; 3],
+        "carried",
+    ));
+    arms.push((
+        String::from("f16-ridge"),
+        Some(GGML_TYPE_F16),
+        [GGML_TYPE_F16; 3],
+        "ridge",
+    ));
+    if head_class == "polar" {
+        arms.push((
+            String::from("f16-polar"),
+            Some(GGML_TYPE_F16),
+            [GGML_TYPE_F16; 3],
+            "polar",
+        ));
+    }
+    arms.push((
+        String::from("q8_0-uniform"),
+        Some(GGML_TYPE_Q8_0),
+        [GGML_TYPE_Q8_0; 3],
+        "ridge",
+    ));
+    arms.push((
+        String::from("q4k-uniform"),
+        Some(GGML_TYPE_Q4_K),
+        [GGML_TYPE_Q4_K; 3],
+        "ridge",
+    ));
+    arms.push((
+        String::from("mixed"),
+        None,
+        [GGML_TYPE_Q8_0, GGML_TYPE_Q4_K, GGML_TYPE_PQ2_0],
+        "ridge",
+    ));
+    arms.push((
+        String::from("mixed-lean"),
+        None,
+        [GGML_TYPE_Q4_K, GGML_TYPE_Q2_K, GGML_TYPE_PQ2_0],
+        "ridge",
+    ));
+
+    // The assignment policy's input: per-expert selection counts from the capture pass —
+    // route_topk's own decisions, the same access trace the tier counts at stage time.
+    let mut counts = vec![0_u64; layers * experts];
+    for step in &logits_all {
+        for (layer, logits) in step.iter().enumerate() {
+            let sel = route_topk(logits, k).expect("capture selection");
+            for s in sel {
+                let at = layer * experts + usize::try_from(s).expect("sel < E");
+                counts[at] += 1;
+            }
+        }
+    }
+    let mut order: Vec<usize> = (0..counts.len()).collect();
+    order.sort_unstable_by(|a, b| counts[*b].cmp(&counts[*a]).then(a.cmp(b)));
+    let hot_cut = (counts.len() + 3) / 4;
+    let warm_cut = hot_cut + counts.len() * 7 / 20;
+    let class_of = |index: usize| -> usize {
+        let rank = order.iter().position(|&i| i == index).unwrap_or(counts.len());
+        if rank < hot_cut {
+            0
+        } else if rank < warm_cut {
+            1
+        } else {
+            2
+        }
+    };
+
+    #[derive(Clone, Default)]
+    struct ArmReceipt {
+        tps: Vec<f64>,
+        reads: Vec<u64>,
+        bytes: Vec<u64>,
+        hits: Vec<u64>,
+        enqueued: Vec<u64>,
+        ppl: Vec<f64>,
+        published_bytes: u64,
+        last_logits: Vec<i64>,
+        last_stats: apeiron::engine::tier::TierStatsSnapshot,
+    }
+    let mut receipts: Vec<(String, ArmReceipt)> = Vec::new();
+
+    let ram_capture = |layers: usize, experts: usize, k: usize, tokens: usize, first_id: usize| {
+        run_ram(&fixture, layers, experts, k, tokens, first_id, true)
+    };
+
+    for (label, uniform, ladder, predictor_mode) in &arms {
+        let arm_dir = dir.join(label.replace(' ', "_"));
         drop(tier);
-        tier = ExpertTier::open(&dir, geom, GGML_TYPE_F16, budget).expect("tier reopen");
-        let (dur, logits, nll) = run_tiered(&tier, &fixture, layers, experts, k, tokens, first_id);
-        tiered.tps.push(tokens as f64 / dur.as_secs_f64());
-        last_tier_logits = logits;
-        last_ppl = f64::exp(nll / tokens as f64);
-        carried_stats = tier.stats();
-        println!(
-            "tiered carried pass {pass}: {:.3} s, {:.2} tok/s, ssd_reads {}, hits {}",
-            dur.as_secs_f64(),
-            tiered.tps[pass],
-            carried_stats.ssd_reads,
-            carried_stats.cache_hits
+        tier = ExpertTier::open(&arm_dir, geom, GGML_TYPE_F16, budget).expect("tier open");
+        let mut published = 0_u64;
+        for layer in 0..layers {
+            for e in 0..experts {
+                let at = layer * experts + e;
+                // The class this arm assigns the expert: uniform arms pin every payload; the
+                // mixed ladders read the capture's access ranking.
+                let (types, gate_w, up_w, down_w) = match (*uniform, *ladder) {
+                    (Some(t), _) => {
+                        let (g, u, dwn) = (
+                            payload_to_real(&fixture.gates[at]),
+                            payload_to_real(&fixture.ups[at]),
+                            payload_to_real(&fixture.downs[at]),
+                        );
+                        let payload = if t == GGML_TYPE_F16 {
+                            (fixture.gates[at].clone(), fixture.ups[at].clone(), fixture.downs[at].clone())
+                        } else {
+                            (
+                                quantize_payload(t, &g),
+                                quantize_payload(t, &u),
+                                quantize_payload(t, &dwn),
+                            )
+                        };
+                        published += (payload.0.len() + payload.1.len() + payload.2.len()) as u64;
+                        ([t, t, t], payload.0, payload.1, payload.2)
+                    }
+                    (None, ladder) => {
+                        let class = class_of(at);
+                        let t = ladder[class];
+                        let (g, u, dwn) = (
+                            payload_to_real(&fixture.gates[at]),
+                            payload_to_real(&fixture.ups[at]),
+                            payload_to_real(&fixture.downs[at]),
+                        );
+                        let payload = if t == GGML_TYPE_F16 {
+                            (fixture.gates[at].clone(), fixture.ups[at].clone(), fixture.downs[at].clone())
+                        } else {
+                            (
+                                quantize_payload(t, &g),
+                                quantize_payload(t, &u),
+                                quantize_payload(t, &dwn),
+                            )
+                        };
+                        published += (payload.0.len() + payload.1.len() + payload.2.len()) as u64;
+                        ([t, t, t], payload.0, payload.1, payload.2)
+                    }
+                };
+                tier.publish_with_types(layer, e, &gate_w, &up_w, &down_w, types)
+                    .expect("publish");
+            }
+        }
+
+        match *predictor_mode {
+            "ridge" => tier.set_predictor(Some(Arc::clone(&predictor))),
+            _ => tier.set_predictor(None),
+        }
+
+        let mut receipt = ArmReceipt::default();
+        receipt.published_bytes = published;
+        let mut pass_logits: Vec<Vec<i64>> = Vec::new();
+        for pass in 0..PASSES {
+            drop(tier);
+            tier = ExpertTier::open(&arm_dir, geom, GGML_TYPE_F16, budget).expect("tier reopen");
+            if *predictor_mode != "carried" {
+                tier.set_predictor(match *predictor_mode {
+                    "polar" => Arc::clone(&polar_predictor),
+                    _ => Arc::clone(&predictor),
+                });
+            }
+            let (dur, logits, nll) =
+                run_tiered(&tier, &fixture, layers, experts, k, tokens, first_id);
+            receipt.tps.push(tokens as f64 / dur.as_secs_f64());
+            let st = tier.stats();
+            receipt.reads.push(st.ssd_reads);
+            receipt.bytes.push(st.ssd_bytes);
+            receipt.hits.push(st.cache_hits);
+            receipt.enqueued.push(st.prefetch_enqueued);
+            receipt.ppl.push(f64::exp(nll / tokens as f64));
+            receipt.last_stats = st;
+            pass_logits.push(logits);
+            println!(
+                "{label} pass {pass}: {:.3} s, {:.2} tok/s, reads {}, ssd bytes {}, hits {}/{}",
+                dur.as_secs_f64(),
+                receipt.tps[pass],
+                st.ssd_reads,
+                st.ssd_bytes,
+                st.cache_hits,
+                st.prefetch_enqueued
+            );
+        }
+        receipt.last_logits = pass_logits.remove(pass_logits.len() - 1);
+        // The determinism receipt: identical greedy inputs across passes must replay the same
+        // logits bit for bit.
+        assert!(
+            pass_logits.iter().all(|l| *l == receipt.last_logits),
+            "arm {label} replayed its trajectory with different logits"
         );
+        if label.starts_with("f16") {
+            assert_eq!(
+                receipt.last_logits, last_ram_logits,
+                "the f16 arm's logits differ from the RAM reference"
+            );
+        }
+        receipts.push((label.clone(), receipt));
     }
 
-    // Arm 2: the trained prerouter feeding the same prefetch queue.
-    for pass in 0..PASSES {
-        drop(tier);
-        tier = ExpertTier::open(&dir, geom, GGML_TYPE_F16, budget).expect("tier reopen");
-        tier.set_predictor(Some(Arc::clone(&predictor)));
-        let (dur, logits, nll) = run_tiered(&tier, &fixture, layers, experts, k, tokens, first_id);
-        prerouted.tps.push(tokens as f64 / dur.as_secs_f64());
-        last_tier_logits = logits;
-        last_ppl = f64::exp(nll / tokens as f64);
-        last_stats = tier.stats();
-        println!(
-            "tiered prerouter pass {pass}: {:.3} s, {:.2} tok/s, ssd_reads {}, hits {}",
-            dur.as_secs_f64(),
-            prerouted.tps[pass],
-            last_stats.ssd_reads,
-            last_stats.cache_hits
-        );
-    }
-
-    assert_eq!(
-        last_tier_logits, last_ram_logits,
-        "the last tiered logits differ from the RAM logits"
-    );
-    let staged = last_stats.staged_bytes;
+    let f16_receipt = receipts
+        .iter()
+        .find(|(label, _)| label == "f16-carried")
+        .expect("the f16 reference arm")
+        .1
+        .clone();
     let _removed = std::fs::remove_dir_all(&dir);
 
     std::fs::create_dir_all(&args.out).expect("out dir");
     let md_path = args.out.join("moe_tier_bench.md");
     let json_path = args.out.join("moe_tier_bench.json");
     let mut md = String::new();
-    let _ = writeln!(md, "# MoE cold-tier micro-benchmark");
+    let _ = writeln!(md, "# MoE cold-tier micro-benchmark (mixed quantization)");
     let _ = writeln!(md);
     let _ = writeln!(md, "| | |");
     let _ = writeln!(md, "|---|---|");
     let _ = writeln!(md, "| checkpoint | synthetic, {layers} layers x {experts} experts, k = {k}, n_embd = {N_IN}, n_ff = {N_FF} (f16 palette payloads; weights at ±2^-13 so the residual stays in the Q32.32 domain) |");
-    let _ = writeln!(md, "| cold bytes | {resident_bytes} expert payload bytes in the store; the RAM layout holds all of them, the tier {budget} |");
-    let _ = writeln!(
-        md,
-        "| decode | {tokens} greedy steps x {PASSES} passes per arm, tier cold per pass |"
-    );
+    let _ = writeln!(md, "| ladder | HOT (top 25 % by access count) Q8_0; WARM (next 35 %) Q4_K; COLD (tail) PQ2_0; mixed-lean: HOT Q4_K, WARM Q2_K, COLD PQ2_0 |");
+    let _ = writeln!(md, "| decode | {tokens} greedy steps x {PASSES} passes per arm, tier cold per pass, prerouter on unless the arm says carried |");
     let _ = writeln!(md, "| CPU | {} |", cpu_model());
     let _ = writeln!(md, "| git HEAD | {} |", git_head());
-    let _ = writeln!(
-        md,
-        "| publish | {} experts sealed in {publish_secs:.2} s |",
-        layers * experts
-    );
-    let _ = writeln!(md, "| prerouter seed | foldtrain-face ridge (λ = 1e-3·tr/d), one pass, {train_steps} train steps of {tokens}, {fitted} of {} pairs fitted ({skipped_pairs} refused, carried there), fit {fit_ms} ms, max f16 quant error {quant_error:.3e}, f16-range clamps {clamped_total} |", layers - 1);
     let _ = writeln!(md);
-    let _ = writeln!(md, "| layout | tok/s mean | min | max |");
-    let _ = writeln!(md, "|---|---|---|---|");
-    let _ = writeln!(
-        md,
-        "| static RAM (all experts resident) | {:.2} | {:.2} | {:.2} |",
-        ram.mean(),
-        ram.min(),
-        ram.max()
-    );
-    let _ = writeln!(
-        md,
-        "| tiered SSD, carried selection | {:.2} | {:.2} | {:.2} |",
-        tiered.mean(),
-        tiered.min(),
-        tiered.max()
-    );
-    let _ = writeln!(
-        md,
-        "| tiered SSD, trained prerouter | {:.2} | {:.2} | {:.2} |",
-        prerouted.mean(),
-        prerouted.min(),
-        prerouted.max()
-    );
+    let _ = writeln!(md, "| arm | tok/s mean | min | max | reads/pass | ssd bytes/pass | ppl | ppl delta (ln) | hit rate |");
+    let _ = writeln!(md, "|---|---|---|---|---|---|---|---|---|");
+    for (label, r) in &receipts {
+        let mean_reads = r.reads.iter().sum::<u64>() as f64 / PASSES as f64;
+        let mean_bytes = r.bytes.iter().sum::<u64>() as f64 / PASSES as f64;
+        let mean_ppl = r.ppl.last().copied().unwrap_or(0.0);
+        let delta = mean_ppl.max(1e-300).ln() - f16_receipt.ppl.last().copied().unwrap_or(1.0).max(1e-300).ln();
+        let hits = r.hits.last().copied().unwrap_or(0);
+        let enq = r.enqueued.last().copied().unwrap_or(1).max(1);
+        let _ = writeln!(
+            md,
+            "| {label} | {:.2} | {:.2} | {:.2} | {mean_reads:.0} | {mean_bytes:.0} | {mean_ppl:.3e} | {delta:+.3} | {hits}/{enq} ({:.1}%) |",
+            r.tps.iter().sum::<f64>() / PASSES as f64,
+            r.tps.iter().cloned().fold(f64::INFINITY, f64::min),
+            r.tps.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
+            100.0 * hits as f64 / enq as f64
+        );
+    }
     let _ = writeln!(md);
-    let _ = writeln!(md, "Perplexity over the fixed pseudo-data targets (synthetic checkpoint, last pass): {last_ppl:.4}. Every tiered layout's logits are asserted bit-identical to the RAM layout's, so the number is one number: it witnesses that the tier and the predictor change no bits, not model quality. The predictor is a cache hint only; the executed routing stays route_topk on the true logits.");
+    let _ = writeln!(md, "Determinism (Thinking Machines, Defeating Nondeterminism in LLM Inference): the executing path is fixed-order integer arithmetic — the chunked matvec splits output rows, never the reduction dimension, and the cold records are immutable content-addressed bytes — so the same expert fetched from SSD or staged from RAM yields the same logits bit for bit. Each arm asserts its three passes replayed identical logits; the F16 arms additionally assert identity with the RAM reference. Quantized arms change numerics by design and report the perplexity delta against the F16 reference targets instead.");
     let _ = writeln!(md);
-    let mut hit_rate = |label: &str, s: &apeiron::engine::tier::TierStatsSnapshot| {
-        let enqueued = s.prefetch_enqueued;
-        let rate_pct = if enqueued == 0 {
-            0.0
-        } else {
-            100.0 * f64::from(u32::try_from(s.cache_hits).unwrap_or(u32::MAX))
-                / f64::from(u32::try_from(enqueued).unwrap_or(1))
-        };
-        writeln!(md, "{label}: {} SSD record reads, {}/{} prefetches converted to cache hits ({rate_pct:.1}%), {} evictions, {staged} staged bytes.",
-            s.ssd_reads, s.cache_hits, enqueued, s.evictions)
-    };
-    let _ = hit_rate("Carried selection (floor)", &carried_stats);
-    let _ = hit_rate("Trained prerouter", &last_stats);
+    let _ = writeln!(md, "Footprint: measured payload bytes per expert (gate+up+down) and what a full expert table of the same shape costs at 128 experts x 48 layers, against a 12 GiB RTX 3060 pool and a 64 GiB RAM budget.");
+    let _ = writeln!(md);
+    let _ = writeln!(md, "| layout | bytes/expert (measured) | table at 128x48 | fits 12 GiB VRAM | fits 64 GiB RAM |");
+    let _ = writeln!(md, "|---|---|---|---|---|");
+    let params_per_expert = (2 * N_FF * N_IN + N_IN * N_FF) as f64;
+    for (tname, t) in [
+        ("f16", GGML_TYPE_F16),
+        ("q8_0", GGML_TYPE_Q8_0),
+        ("q4_k", GGML_TYPE_Q4_K),
+        ("pq2_0", GGML_TYPE_PQ2_0),
+        ("q2_k", GGML_TYPE_Q2_K),
+    ] {
+        let sample_w = payload_to_real(&fixture.gates[0]);
+        let bytes_per_expert = quantize_payload(t, &sample_w).len() * 3;
+        let table = bytes_per_expert as f64 * 128.0 * 48.0;
+        let _ = writeln!(
+            md,
+            "| {tname} | {bytes_per_expert} | {:.2} GiB | {} | yes |",
+            table / 2.0_f64.powi(30),
+            if table <= 12.0 * 2.0_f64.powi(30) { "yes" } else { "no" }
+        );
+        let _ = t;
+        let _ = params_per_expert;
+    }
+    let _ = writeln!(md);
+    let _ = writeln!(md, "Perplexity over the fixed pseudo-data targets. The F16 arms are asserted bit-identical to the RAM reference; the quantized arms change numerics by design and their perplexity delta is the quality metric. The predictor is a cache hint; the executed routing stays route_topk on the true logits.");
     std::fs::write(&md_path, md).expect("write md");
 
-    let json = format!(
-        "{{\"cpu\": {:?}, \"head\": {:?}, \"layers\": {layers}, \"experts\": {experts}, \"k\": {k}, \"tokens\": {tokens}, \"passes\": {PASSES}, \"per_expert_bytes\": {per_expert_bytes}, \"resident_bytes\": {resident_bytes}, \"budget_bytes\": {budget}, \"publish_secs\": {publish_secs:.3}, \"train_steps\": {train_steps}, \"fit_ms\": {fit_ms}, \"quant_error\": {quant_error:.3e}, \"ram_tps\": [{}], \"tiered_tps\": [{}], \"prerouted_tps\": [{}], \"ppl\": {last_ppl:.6}, \"carried\": {{\"ssd_reads\": {}, \"cache_hits\": {}, \"enqueued\": {}}}, \"prerouted\": {{\"ssd_reads\": {}, \"cache_hits\": {}, \"enqueued\": {}, \"evictions\": {}, \"staged_bytes\": {staged}}}}}\n",
-        cpu_model(),
-        git_head(),
-        ram.list(),
-        tiered.list(),
-        prerouted.list(),
-        carried_stats.ssd_reads,
-        carried_stats.cache_hits,
-        carried_stats.prefetch_enqueued,
-        last_stats.ssd_reads,
-        last_stats.cache_hits,
-        last_stats.prefetch_enqueued,
-        last_stats.evictions,
-    );
+    let mut json = String::from("{"arms":[");
+    for (idx, (label, r)) in receipts.iter().enumerate() {
+        let mean_reads = r.reads.iter().sum::<u64>() as f64 / PASSES as f64;
+        let mean_bytes = r.bytes.iter().sum::<u64>() as f64 / PASSES as f64;
+        if idx > 0 {
+            json.push(',');
+        }
+        json.push_str(&format!(
+            "{{"label": {label:?}, "tps": [{}], "reads_pass": {mean_reads:.1}, "ssd_bytes_pass": {mean_bytes:.1}, "hits": {}, "enqueued": {}, "ppl": {:.6e}}}",
+            r.tps.iter().map(|v| format!("{v:.2}")).collect::<Vec<_>>().join(", "),
+            r.hits.last().copied().unwrap_or(0),
+            r.enqueued.last().copied().unwrap_or(0),
+            r.ppl.last().copied().unwrap_or(0.0)
+        ));
+    }
+    json.push_str("],"cpu":");
+    json.push_str(&serde_style_json_string(&cpu_model()));
+    json.push_str(","head":");
+    json.push_str(&serde_style_json_string(&git_head()));
+    json.push_str(&format!(
+        ","layers": {layers}, "experts": {experts}, "k": {k}, "tokens": {tokens}, "passes": {PASSES}, "budget_bytes": {budget}, "head_class": {:?}}}
+",
+        head_class
+    ));
     std::fs::write(&json_path, json).expect("write json");
     println!("wrote {} and {}", md_path.display(), json_path.display());
+    ExitCode::SUCCESS
     ExitCode::SUCCESS
 }

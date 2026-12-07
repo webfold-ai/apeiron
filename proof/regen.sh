@@ -337,6 +337,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::mixer::head_slices_setting' # process-flag: APEIRON_HEAD_SLICES
     --opaque 'crate::trace' # instrumentation: counters and APEIRON_TRACE; no effect on computed values
     --opaque 'crate::loader::optional_f64' # load-config: GGUF float metadata (f32/f64/int widening)
+    --opaque 'crate::rope::q32_turn' # float boundary: the Q32.32 turn scaling is one f64 division and rounding; the pinned Aeneas interpreter has no float values (the rope tests pin the float behaviour)
     --opaque 'crate::gguf::host_read_prefix' # host-io: file prefix read
     --opaque 'crate::gguf::host_read_at' # host-io: ranged file read
     --opaque 'crate::gguf::host_read_all' # host-io: whole-file read

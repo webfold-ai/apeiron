@@ -184,6 +184,28 @@ routing-prediction premise. Householder products (their `direct` transport, whos
 renormalize under quantization and stay exactly orthogonal) are the expressive option; the
 delivering seed executes the polar head through the proved `matvec_fixed` as an F16 payload.
 
+## Composition contract (packed-face bytes in, matvec bytes out)
+
+`publish_with_types` seals caller bytes plus one ggml type id verbatim — shape 1 for the
+peregrine composition: fetch is a pread plus an insert into the staged cache, with no decode on
+the tier, and the decode happens in-kernel at use, dispatched by the type id through
+`dequant_row_fixed` (the LUT `matvec_fixed` consumes per row, to Q32.32). The dispatch covers
+fourteen ggml types: `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q4_K`, `Q6_K`, `Q2_K`, `Q3_K`, and the six
+low-bit faces `Q1_0`, `Q2_0`, `PQ2_0` (type 142, covered verbatim), `TQ2_0`, `TQ1_0`,
+`PTQ1_0`; anything else refuses with `UnsupportedEmbeddingQuant`. `Q4_K_XL` is a quant-mix
+label, not a tensor type — its tensors are already per-tensor covered types, so mixed-GGUF
+content needs no conversion at publish; conversion is only for a caller holding higher-precision
+bytes, and the measured convert-plus-seal path runs 402 MB in 0.83-0.87 s wall (`bench/moe-tier/`
+publish line), fsync included.
+
+The layout-contract wording PeeWee's `tiers_gguf.rs` (branch `peewee/gguf-tiers`, omnigenous PR
+33 lane) defines is what peregrine writes and what this store passes through unchanged: the
+record header carries the type id and length, the payload is whatever packed-face bytes the
+caller sealed. The branch was not on `webfold-ai/omnigenous` origin when this section was written
+(checked laptop clone, desktop clone, guitarfish worktree, all remote refs), so the byte-level
+cross-check against `tiers_gguf.rs` is pending that ref being pushed; the passthrough contract
+holds regardless, because the tier never rewrites payload bytes.
+
 ## Executing design
 
 ### Expert tier (`src/engine/tier/experts.rs`)

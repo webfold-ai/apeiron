@@ -1443,7 +1443,7 @@ fn main() -> ExitCode {
             if *predictor_mode != "carried" {
                 tier.set_predictor(match *predictor_mode {
                     "polar" => Some(Arc::clone(&polar_predictor)),
-                    _ => Arc::clone(&predictor),
+                    _ => Some(Arc::clone(&predictor)),
                 });
             }
             let (dur, logits, nll) =

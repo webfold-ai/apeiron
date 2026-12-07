@@ -49,8 +49,10 @@
 //! without AVX2 the same exact portable arithmetic runs instead, so the flag only ever changes
 //! speed, never the value.
 use crate::engine::chart::kcols_q5::{q8act_q5_k_row_fast, Q5_K_BLOCK_BYTES};
+use crate::engine::chart::portable::block_xsums;
 use crate::engine::chart::{
-    q8act_fast_bound_ok, q8act_q4_k_row_fast, q8act_q6_k_row_fast, q8act_q8_0_row_fast, QuantAct,
+    q8act_fast_bound_ok, q8act_q4_k_row_fast, q8act_q6_k_row_fast, q8act_q8_0_row_fast, quant_act,
+    QuantAct,
 };
 use crate::format::quant::{Q4_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, Q8_0_BLOCK_BYTES, QK_K};
 
@@ -133,15 +135,8 @@ pub fn row_dot_native(
     xsums: &[i32],
     avx: bool,
 ) -> Result<i128, ChartNativeError> {
-    // The family table: (weights per block, bytes per block, magnitude top, narrow) — the tops
-    // are `q8act_plan`'s own admission constants, `Q5_K`'s `63·31 + 63 = 2016` included.
-    let (qk, bb, top, narrow) = match ggml_type {
-        crate::format::quant::GGML_TYPE_Q8_0 => (ACT_QK, Q8_0_BLOCK_BYTES, 128i128, true),
-        crate::format::quant::GGML_TYPE_Q4_K => (QK_K, Q4_K_BLOCK_BYTES, 1008, false),
-        GGML_TYPE_Q5_K => (QK_K, Q5_K_BLOCK_BYTES, 2016, false),
-        crate::format::quant::GGML_TYPE_Q6_K => (QK_K, Q6_K_BLOCK_BYTES, 4096, false),
-        _ => return Err(ChartNativeError::UnsupportedType { ggml_type }),
-    };
+    let (qk, bb, top, narrow) =
+        family_table(ggml_type).ok_or(ChartNativeError::UnsupportedType { ggml_type })?;
     let n_in = qk
         .checked_mul(blocks)
         .ok_or(ChartNativeError::RangeUnproven)?;
@@ -193,13 +188,146 @@ pub fn row_dot_native(
     dot.ok_or(ChartNativeError::NonFiniteScale)
 }
 
+/// The served families' table: `(weights per block, bytes per block, magnitude top, narrow)` —
+/// the geometry every served call checks its payloads against, and the admission constants
+/// `q8act_plan` uses (`Q5_K`'s top `63·31 + 63 = 2016` included). Shared by [`row_dot_native`]
+/// and [`act_plan_admitted`] so the two cannot disagree about a family.
+fn family_table(ggml_type: u32) -> Option<(usize, usize, i128, bool)> {
+    match ggml_type {
+        crate::format::quant::GGML_TYPE_Q8_0 => Some((ACT_QK, Q8_0_BLOCK_BYTES, 128, true)),
+        crate::format::quant::GGML_TYPE_Q4_K => Some((QK_K, Q4_K_BLOCK_BYTES, 1008, false)),
+        GGML_TYPE_Q5_K => Some((QK_K, Q5_K_BLOCK_BYTES, 2016, false)),
+        crate::format::quant::GGML_TYPE_Q6_K => Some((QK_K, Q6_K_BLOCK_BYTES, 4096, false)),
+        _ => None,
+    }
+}
+
+/// The quantized activation plan the native row kernels consume: the per-lane int8 codes, the
+/// per-32-lane-block Q32.32 scales, and the per-block `Σ xq`. Built ONCE per activation vector
+/// by [`build_act_plan`] and reused for every row of a projection — the same data the chart's
+/// internal projection plan carries, handed across the facade so a consumer never re-derives
+/// the quantization.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ActPlan {
+    /// Per-lane int8 codes: `qk·blocks` lanes, one per weight the row dots against.
+    pub codes: Vec<i8>,
+    /// Per-32-lane-block scales in Q32.32 units: `n_in/32` entries, each a power of two (0 for
+    /// an all-zero block), the llama.cpp `q8_0` activation shape.
+    pub act_scales: Vec<i64>,
+    /// Per-32-lane-block `Σ xq`: `n_in/32` entries. The affine `Q4_K`/`Q5_K` rows subtract
+    /// `w_min·Σ xq` per group; the offset-free `Q8_0`/`Q6_K` rows ignore these.
+    pub xsums: Vec<i32>,
+}
+
+/// Builds the activation plan from an `f64` activation vector, exactly the chart's own
+/// quantization: each lane converts to Q32.32 (`x·2^32`, rounded to nearest, refused outside
+/// `i64` — the plan error bound still holds, `|x − x̂| ≤ S_b/2 + 2^-33`), and the chart's
+/// [`quant_act`](crate::engine::chart::quant_act) picks the per-block power-of-two scales and
+/// int8 codes (round to nearest, ties away from zero) while the per-block sums are computed
+/// beside them.
+///
+/// `None` refuses the call: a lane that does not fit Q32.32 (an activation magnitude at
+/// ~2^31 or beyond, or a non-finite lane), or a block whose scale overflows `i64` — the
+/// caller routes the face elsewhere instead of serving a saturated plan.
+///
+/// # Complexity
+///
+/// `O(n)` time, `O(n)` space.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the range check immediately above admits only values inside `i64`"
+)]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "`i64::MIN/MAX as f64` are the nearest powers of two - the bounds only widen"
+)]
+#[must_use]
+pub fn build_act_plan(x: &[f64]) -> Option<ActPlan> {
+    let mut xi = Vec::with_capacity(x.len());
+    for &v in x {
+        let scaled = v * 4_294_967_296.0;
+        if !scaled.is_finite() || scaled < i64::MIN as f64 || scaled >= i64::MAX as f64 {
+            return None;
+        }
+        xi.push(scaled.round() as i64);
+    }
+    let q = quant_act(&xi)?;
+    let xsums = block_xsums(&q.codes);
+    Some(ActPlan {
+        codes: q.codes,
+        act_scales: q.scales,
+        xsums,
+    })
+}
+
+/// The face-level admission gate: whether the chart's exact-`i128` fast-row bound
+/// ([`q8act_fast_bound_ok`](crate::engine::chart::q8act_fast_bound_ok) — the rule every
+/// [`row_dot_native`] call re-checks) holds for this plan against one family's geometry. A
+/// plan this refuses is refused by [`row_dot_plan`] on EVERY row of that family, so a caller
+/// can check once per activation vector and route the whole face elsewhere instead of
+/// discovering it per row. `false` for an unsupported type id.
+#[must_use]
+pub fn act_plan_admitted(ggml_type: u32, n_in: usize, plan: &ActPlan) -> bool {
+    let Some((_qk, _bb, top, narrow)) = family_table(ggml_type) else {
+        return false;
+    };
+    let q = QuantAct::from_parts(plan.act_scales.clone(), plan.codes.clone());
+    q8act_fast_bound_ok(n_in, top, &q, narrow)
+}
+
+/// Serves one weight row from a plan [`build_act_plan`] built — [`row_dot_native`] with the
+/// plan's fields, so a caller that quantizes once per activation vector does not re-spread
+/// them per row. The same refusals, unchanged.
+///
+/// # Errors
+///
+/// The [`ChartNativeError`] refusals [`row_dot_native`] reports: an unsupported type, a short
+/// payload against the family geometry, an exact-`i128` bound the admission cannot prove, a
+/// non-finite block scale. Nothing is computed on a refusal.
+pub fn row_dot_plan(
+    ggml_type: u32,
+    row: &[u8],
+    blocks: usize,
+    plan: &ActPlan,
+    avx: bool,
+) -> Result<i128, ChartNativeError> {
+    row_dot_native(
+        ggml_type,
+        row,
+        blocks,
+        &plan.codes,
+        &plan.act_scales,
+        &plan.xsums,
+        avx,
+    )
+}
+
+/// The chart's own finisher for an exact [`row_dot_native`] dot: `round_shift_32` from the
+/// `i128` sum in units of `2^-64·scale` to Q32.32 — in range under the admission the facade
+/// proved, which bounds the sum below `2^95` — then one f32 scale by `2^-32`. An out-of-range
+/// sum is a contract violation the caller sees as NaN, never a wrapped number.
+#[inline]
+#[must_use]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the chart's own finisher widens the Q32.32 `i64` to f32 the same way"
+)]
+pub fn native_dot_to_f32(acc: i128) -> f32 {
+    match i64::try_from(acc.wrapping_add(1i128 << 31) >> 32) {
+        Ok(q32) => q32 as f32 / 4_294_967_296.0,
+        Err(_) => f32::NAN,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(
         clippy::cast_possible_truncation,
         clippy::cast_possible_wrap,
         clippy::cast_sign_loss,
-        reason = "test-only fixture arithmetic on bounded small values; not extracted"
+        clippy::cast_precision_loss,
+        clippy::float_cmp,
+        reason = "test-only fixture arithmetic on bounded small values - the Q32.32 lanes are                   small integers, exact in f64, and the finisher's outputs are dyadic, so the                   float equalities ARE the assertion; not extracted"
     )]
 
     use super::*;
@@ -482,5 +610,145 @@ mod tests {
             ),
             Err(ChartNativeError::RangeUnproven)
         );
+    }
+
+    // ── the plan-builder facade ──────────────────────────────────────────────────────────────
+
+    /// `build_act_plan` IS the chart's quantization: on the chart fixtures' own Q32.32
+    /// activations (exact in `f64`), its codes and scales match `quant_act` lane for lane and
+    /// its sums match the per-32 group sums.
+    #[test]
+    fn act_plan_is_the_chart_quantization() {
+        for seed in [1u64, 7, 12345] {
+            let x = random_x(3 * ACT_QK, seed);
+            let xf: Vec<f64> = x.iter().map(|&v| v as f64 / 4_294_967_296.0).collect();
+            let plan = build_act_plan(&xf).expect("chart fixtures quantize");
+            let q = quant_act(&x).expect("the same input quantizes");
+            assert_eq!(plan.codes, q.codes);
+            assert_eq!(plan.act_scales, q.scales);
+            assert_eq!(plan.xsums, block_sums(&q.codes));
+        }
+    }
+
+    /// Zero blocks quantize to the zero plan; a non-finite or out-of-Q32.32 lane refuses;
+    /// a tiny lane rounds into range.
+    #[test]
+    fn act_plan_zero_and_refusals() {
+        let plan = build_act_plan(&[0.0; 2 * ACT_QK]).expect("zero quantizes");
+        assert!(plan.act_scales.iter().all(|&s| s == 0));
+        assert!(plan.codes.iter().all(|&c| c == 0));
+        assert!(plan.xsums.iter().all(|&s| s == 0));
+        assert_eq!(build_act_plan(&[f64::NAN]), None);
+        assert_eq!(build_act_plan(&[f64::INFINITY]), None);
+        assert_eq!(build_act_plan(&[1e30]), None);
+        assert!(build_act_plan(&[1e-30]).is_some());
+    }
+
+    /// `row_dot_plan` is `row_dot_native` with the plan's fields, on every family — the
+    /// per-family test against the dequantized reference already pins the number itself.
+    #[test]
+    fn plan_row_dot_equals_row_dot_native() {
+        for (ty, bb, blocks) in [
+            (
+                crate::format::quant::GGML_TYPE_Q8_0,
+                Q8_0_BLOCK_BYTES,
+                2usize,
+            ),
+            (crate::format::quant::GGML_TYPE_Q4_K, Q4_K_BLOCK_BYTES, 2),
+            (GGML_TYPE_Q5_K, Q5_K_BLOCK_BYTES, 2),
+            (crate::format::quant::GGML_TYPE_Q6_K, Q6_K_BLOCK_BYTES, 2),
+        ] {
+            let lanes = blocks
+                * if ty == crate::format::quant::GGML_TYPE_Q8_0 {
+                    ACT_QK
+                } else {
+                    QK_K
+                };
+            let x = random_x(lanes, 99);
+            let xf: Vec<f64> = x.iter().map(|&v| v as f64 / 4_294_967_296.0).collect();
+            let plan = build_act_plan(&xf).expect("chart fixtures quantize");
+            let row = payload(ty, 1, blocks, 0x3400, 0x2A00, 4242);
+            assert_eq!(row.len(), bb * blocks, "fixture geometry");
+            assert_eq!(
+                row_dot_plan(ty, &row, blocks, &plan, false),
+                row_dot_native(
+                    ty,
+                    &row,
+                    blocks,
+                    &plan.codes,
+                    &plan.act_scales,
+                    &plan.xsums,
+                    false
+                ),
+                "family {ty}: row_dot_plan must be row_dot_native with the plan's fields"
+            );
+        }
+    }
+
+    /// The admission gate tracks `q8act_fast_bound_ok` per family: the fixtures' plan is
+    /// admitted on all four families, an extreme-scale plan is refused by the gate AND by
+    /// `row_dot_native` itself, an unsupported type refuses outright.
+    #[test]
+    fn act_plan_admission_tracks_the_bound() {
+        let x = random_x(QK_K, 5);
+        let xf: Vec<f64> = x.iter().map(|&v| v as f64 / 4_294_967_296.0).collect();
+        let plan = build_act_plan(&xf).expect("chart fixtures quantize");
+        for ty in [8u32, 12, 13, 14] {
+            assert!(
+                act_plan_admitted(ty, QK_K, &plan),
+                "family {ty}: fixtures admit"
+            );
+        }
+        let extreme = ActPlan {
+            codes: vec![127i8; QK_K],
+            act_scales: vec![i64::MAX / 2; QK_K / ACT_QK],
+            xsums: vec![127 * ACT_QK as i32; QK_K / ACT_QK],
+        };
+        assert!(!act_plan_admitted(
+            crate::format::quant::GGML_TYPE_Q8_0,
+            QK_K,
+            &extreme
+        ));
+        assert!(!act_plan_admitted(99, QK_K, &plan));
+        let row = payload(
+            crate::format::quant::GGML_TYPE_Q8_0,
+            1,
+            8,
+            0x3400,
+            0x2A00,
+            77,
+        );
+        assert_eq!(
+            row_dot_plan(
+                crate::format::quant::GGML_TYPE_Q8_0,
+                &row,
+                8,
+                &extreme,
+                false
+            ),
+            Err(ChartNativeError::RangeUnproven)
+        );
+    }
+
+    /// `native_dot_to_f32` is `round_shift_32` then `2^-32`: exact on small sums, the
+    /// round-half boundary included, NaN on a sum outside `i64` (a contract violation).
+    #[test]
+    fn dot_finisher_rounds_then_scales() {
+        assert_eq!(native_dot_to_f32(0), 0.0);
+        // the sum is Q64.64: 5.0 arrives as `5·2^64`
+        assert_eq!(native_dot_to_f32(5i128 << 64), 5.0);
+        assert_eq!(native_dot_to_f32(-(5i128 << 64)), -5.0);
+        // one `q32` grain is 2^-32, exact in f32 at this magnitude; the grain rounds at .5 up
+        assert_eq!(native_dot_to_f32(1i128 << 63), 0.5);
+        assert_eq!(native_dot_to_f32(-(3i128 << 63)), -1.5);
+        assert_eq!(
+            native_dot_to_f32((((1i128 << 22) + 1) << 32) - (1i128 << 31) - 1),
+            2f32.powi(-10)
+        );
+        assert_eq!(
+            native_dot_to_f32(((1i128 << 22) + 1) << 32),
+            2f32.powi(-10) + 2f32.powi(-32)
+        );
+        assert!(native_dot_to_f32(i128::MAX).is_nan());
     }
 }

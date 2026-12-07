@@ -442,6 +442,7 @@ fn fit_ridge_head(xs: &[Vec<i64>], ys: &[Vec<i64>], lambda_scale: f64) -> Option
         }
         lambda = if lambda <= 0.0 { 1e-9 } else { lambda * 10.0 };
     }
+    eprintln!("ridge fit exhausted: n = {n}, n_in = {n_in}, lambda_scale = {lambda_scale}");
     None
 }
 
@@ -763,10 +764,11 @@ fn main() -> ExitCode {
     // the proved matvec_fixed + route_topk kernels only. The margin threshold (the guardfold
     // admit/deopt shape) falls back to carried selection below the calibrated margin.
     let train_steps = tokens * 3 / 4;
-    let mut heads: Vec<F16Head> = Vec::new();
+    let mut heads: Vec<Option<F16Head>> = Vec::new();
     let mut thresholds: Vec<i64> = Vec::new();
     let mut quant_error = 0.0_f64;
     let mut clamped_total = 0usize;
+    let mut skipped_pairs = 0usize;
     let fit_t0 = Instant::now();
     for layer in 0..layers.saturating_sub(1) {
         let xs_train: Vec<Vec<i64>> = (0..train_steps).map(|s| xs[s][layer].clone()).collect();
@@ -778,7 +780,17 @@ fn main() -> ExitCode {
         // them past the f16 grid (the desktop run refused one at bits 0xFE00, -Inf, through the
         // engine's exact dequant). A strong ridge sends them to zero; the informative directions
         // survive.
-        let w = fit_ridge_head(&xs_train, &ys_train, 1e-3).expect("ridge fit");
+        let w = match fit_ridge_head(&xs_train, &ys_train, 1e-3) {
+            Some(w) => w,
+            // The pair refuses its head: the tier falls back to carried selection there, and
+            // the receipt says so. A missing head is a prefetch miss, never a wrong answer.
+            None => {
+                skipped_pairs += 1;
+                heads.push(None);
+                thresholds.push(0);
+                continue;
+            }
+        };
         let head = quantize_head_f16(&w);
         quant_error = quant_error.max(head.quant_error);
         clamped_total += head.clamped;
@@ -800,17 +812,22 @@ fn main() -> ExitCode {
         heads.push(head);
     }
     let fit_ms = fit_t0.elapsed().as_millis();
+    let fitted = heads.iter().filter(|h| h.is_some()).count();
     println!(
-        "prerouter seed: {} ridge heads (foldtrain face, one pass, {fit_ms} ms), max f16 quant error {quant_error:.3e}, f16-range clamps {clamped_total}, train steps {train_steps} of {tokens}",
-        heads.len()
+        "prerouter seed: {fitted} of {} pairs fitted (foldtrain face, one pass, {fit_ms} ms; {skipped_pairs} refused, carried there), max f16 quant error {quant_error:.3e}, f16-range clamps {clamped_total}, train steps {train_steps} of {tokens}",
+        layers - 1
     );
-    let heads_for_predictor: Vec<Vec<u8>> = heads.iter().map(|h| h.raw.clone()).collect();
+    let heads_for_predictor: Vec<Option<Vec<u8>>> = heads
+        .iter()
+        .map(|h| h.as_ref().map(|h| h.raw.clone()))
+        .collect();
     let thresholds_for_predictor = thresholds.clone();
     let predictor: Predictor = Arc::new(
         move |layer: usize, x: &[i64], _logits: &[i64], carried: &[u32]| -> Vec<u32> {
-            let Ok(pred) =
-                matvec_fixed(GGML_TYPE_F16, &heads_for_predictor[layer], experts, N_IN, x)
-            else {
+            let Some(head_raw) = heads_for_predictor.get(layer).and_then(|h| h.as_ref()) else {
+                return carried.to_vec();
+            };
+            let Ok(pred) = matvec_fixed(GGML_TYPE_F16, head_raw, experts, N_IN, x) else {
                 return carried.to_vec();
             };
             let Ok(sel) = route_topk(&pred, k) else {
@@ -895,7 +912,7 @@ fn main() -> ExitCode {
         "| publish | {} experts sealed in {publish_secs:.2} s |",
         layers * experts
     );
-    let _ = writeln!(md, "| prerouter seed | foldtrain-face ridge (λ = 1e-3·tr/d), one pass, {train_steps} train steps of {tokens}, {} heads, fit {fit_ms} ms, max f16 quant error {quant_error:.3e}, f16-range clamps {clamped_total} |", heads.len());
+    let _ = writeln!(md, "| prerouter seed | foldtrain-face ridge (λ = 1e-3·tr/d), one pass, {train_steps} train steps of {tokens}, {fitted} of {} pairs fitted ({skipped_pairs} refused, carried there), fit {fit_ms} ms, max f16 quant error {quant_error:.3e}, f16-range clamps {clamped_total} |", layers - 1);
     let _ = writeln!(md);
     let _ = writeln!(md, "| layout | tok/s mean | min | max |");
     let _ = writeln!(md, "|---|---|---|---|");

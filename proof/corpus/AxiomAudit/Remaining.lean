@@ -750,6 +750,11 @@ open apeiron_word
 #audit apeiron_word.route_topk_spec
 #audit apeiron_word.route_topk_zero
 #audit apeiron_word.route_topk_bad_k
+-- Numeric.PlannerTiers (plan_tiers_ok_spec; laws P1-P3 and the tally arm T3)
+#audit apeiron_word.word_plan_tiers_fits
+#audit apeiron_word.word_plan_tiers_one_home
+#audit apeiron_word.word_plan_tiers_maximal
+#audit apeiron_word.word_tally_routes_no_overflow
 -- Numeric.LutPQ2 (exact lookup-table decomposition of the PQ2_0 row dot)
 #audit apeiron_word.LutPQ2.block_dot_lut
 #audit apeiron_word.LutPQ2.row_dot_lut

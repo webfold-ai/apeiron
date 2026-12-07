@@ -19,7 +19,10 @@
 
 pub mod experts;
 pub mod kv;
+pub mod quant;
 pub mod ssd;
+#[cfg(test)]
+pub(crate) mod validation;
 
 pub use experts::{ExpertGeometry, ExpertTier, Predictor, StagedExpert, TierStatsSnapshot};
 pub use kv::{KvRecord, SsdKvTier};

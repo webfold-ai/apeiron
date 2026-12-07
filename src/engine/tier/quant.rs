@@ -1,0 +1,279 @@
+//! The precision ladder's host-side encoders: real weights to ggml-type payloads.
+//!
+//! These are the seed-time quantizers the mixed-quantization receipt measured (`bench/moe-tier/
+//! mixed-quant/`): each encoder mirrors the engine's own dequant for its type byte for byte
+//! ([`crate::format::quant`] accessors and [`crate::engine::num::dequant`]), and the executing
+//! decode stays on the proved [`matvec_fixed`](crate::engine::ops::matvec::matvec_fixed) path.
+//! The encoders are deterministic host arithmetic — fixed block order, fixed rounding — so the
+//! same weights seal to the same bytes on any machine, which is the tier's determinism receipt.
+
+use crate::engine::ONE;
+use crate::format::packing::f16_bits_to_fixed;
+
+/// A Q32.32 word as a host-side real number — the quantizers' own unit.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the quantizers are host-side f64 arithmetic over exact integer words; the \
+              executing path stays integer"
+)]
+#[must_use]
+pub fn fixed_to_real(word: i64) -> f64 {
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "ONE = 2^32 is exactly representable in f64; a u32::try_from of it fails"
+    )]
+    let scale = ONE as f64;
+    word as f64 / scale
+}
+use crate::format::quant::{GGML_TYPE_PQ2_0, GGML_TYPE_Q2_K, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0};
+
+/// Round `v` onto the f16 grid, as a real number, exactly.
+fn f16_grid(v: f64) -> f64 {
+    fixed_to_real(f16_bits_to_fixed(f32_to_f16_rne(v as f32)).unwrap_or(0))
+}
+
+/// The source weights of one F16 payload as host-side reals.
+fn payload_to_real(raw: &[u8]) -> Vec<f64> {
+    raw.chunks_exact(2)
+        .map(|p| u16::from_le_bytes([p[0], p[1]]))
+        .map(|bits| fixed_to_real(f16_bits_to_fixed(bits).unwrap_or(0)))
+        .collect()
+}
+
+/// Q8_0: per 32 weights, one f16 scale `d` and 32 int8 codes; the weight decodes to `d·q`.
+fn quantize_q8_0(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() / 32 * 34);
+    for blk in w.chunks(32) {
+        let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let mut d = f16_grid(max / 127.0);
+        if d <= 0.0 {
+            d = f16_grid(1e-30);
+        }
+        let mut block = Vec::with_capacity(34);
+        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
+        for v in blk {
+            let q = (v / d).round();
+            let q = q.clamp(-127.0, 127.0) as i8;
+            block.push(q.to_le_bytes()[0]);
+        }
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
+/// Q4_K: per 256 weights, eight 32-weight groups; group `g` decodes to
+/// `d·sc_g·q − dmin·m_g` with 6-bit `sc_g`, `m_g` and 4-bit codes. The encoder mirrors
+/// `quant.rs::dequant_q4_k_block` byte for byte: `sc_b[j]` carries scale `j`'s low six bits and
+/// scale `j+4`'s high two, `sc_b[j+4]` carries min `j`'s low six bits and min `j+4`'s fields.
+fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() / 256 * 144);
+    for sup in w.chunks(256) {
+        let mut mins = [0.0_f64; 8];
+        let mut maxs = [0.0_f64; 8];
+        for g in 0..8 {
+            let grp = &sup[g * 32..g * 32 + 32];
+            mins[g] = grp.iter().cloned().fold(f64::INFINITY, f64::min);
+            maxs[g] = grp.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        }
+        let max_span = (0..8).map(|g| maxs[g] - mins[g]).fold(0.0_f64, f64::max);
+        let max_neg = (0..8).map(|g| -mins[g]).fold(0.0_f64, f64::max);
+        let mut d = f16_grid((max_span / (15.0 * 63.0)).max(1e-12));
+        let mut dmin = f16_grid((max_neg / 63.0).max(1e-12));
+        let mut sc = [0_u32; 8];
+        let mut mg = [0_u32; 8];
+        let mut codes = [0_u8; 256];
+        let mut fits = false;
+        for _ in 0..8 {
+            fits = true;
+            for g in 0..8 {
+                let span = maxs[g] - mins[g];
+                let need_sc = (span / (15.0 * d)).ceil();
+                if need_sc > 63.0 || !need_sc.is_finite() {
+                    fits = false;
+                    break;
+                }
+                let need_m = ((-mins[g]) / dmin).ceil();
+                if need_m > 63.0 || !need_m.is_finite() {
+                    fits = false;
+                    break;
+                }
+                sc[g] = (need_sc as u32).max(1);
+                mg[g] = need_m as u32;
+                let step = d * sc[g] as f64;
+                let base = dmin * mg[g] as f64;
+                for l in 0..32 {
+                    let q = ((sup[g * 32 + l] + base) / step).round();
+                    codes[g * 32 + l] = q.clamp(0.0, 15.0) as u8;
+                }
+            }
+            if fits {
+                break;
+            }
+            d = f16_grid(d * 1.5);
+            dmin = f16_grid(dmin * 1.5);
+        }
+        let mut block = Vec::with_capacity(144);
+        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
+        block.extend_from_slice(&f32_to_f16_rne(dmin as f32).to_le_bytes());
+        let mut scb = [0_u8; 12];
+        for j in 0..4 {
+            scb[j] = (sc[j] as u8 & 63) | (((sc[j + 4] as u8) >> 4) << 6);
+            scb[j + 4] = (mg[j] as u8 & 63) | (((mg[j + 4] as u8) >> 4) << 6);
+            scb[8 + j] = ((sc[j + 4] as u8) & 15) | (((mg[j + 4] as u8) & 15) << 4);
+        }
+        block.extend_from_slice(&scb);
+        for b in 0..4 {
+            for l in 0..32 {
+                let lo = codes[64 * b + l] & 15;
+                let hi = codes[64 * b + 32 + l] & 15;
+                block.push(lo | (hi << 4));
+            }
+        }
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
+/// PQ2_0: per 128 weights, one f16 scale `d` and packed two-bit codes; the weight decodes to
+/// `d·(code − 1)` over the four levels `−d, 0, d, 2d`. The encoder is a few Lloyd rounds per
+/// block: assign the nearest level, refit `d`, then one final assignment against the exact f16
+/// grid value the engine will execute.
+fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() / 128 * 34);
+    for blk in w.chunks(128) {
+        let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let mut d = (max / 2.0).max(1e-30);
+        let mut codes = vec![1_u8; blk.len()];
+        for round in 0..5 {
+            let grid = if round < 4 { d } else { f16_grid(d) };
+            for (i, v) in blk.iter().enumerate() {
+                let mut best = 0_u8;
+                let mut best_err = f64::INFINITY;
+                for c in 0_u8..4 {
+                    let level = grid * f64::from(c) - grid;
+                    let err = (v - level).abs();
+                    if err < best_err {
+                        best_err = err;
+                        best = c;
+                    }
+                }
+                codes[i] = best;
+            }
+            let mut num = 0.0_f64;
+            let mut den = 0.0_f64;
+            for (i, v) in blk.iter().enumerate() {
+                let c = f64::from(codes[i]) - 1.0;
+                num += v * c;
+                den += c * c;
+            }
+            if den > 0.0 {
+                d = (num / den).max(1e-30);
+            }
+        }
+        let mut block = Vec::with_capacity(34);
+        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
+        let mut qs = [0_u8; 32];
+        for (i, code) in codes.iter().enumerate() {
+            qs[i / 4] |= code << (2 * (i % 4));
+        }
+        block.extend_from_slice(&qs);
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
+/// Q2_K: per 256 weights, sixteen 16-weight groups; group `g` decodes to
+/// `d·scL_g·q − dmin·scH_g` with 4-bit fields and packed two-bit codes in the fan order
+/// `q2_k_codes` spells out. The encoder mirrors it byte for byte.
+fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() / 256 * 84);
+    for sup in w.chunks(256) {
+        let mut mins = [0.0_f64; 16];
+        let mut maxs = [0.0_f64; 16];
+        for g in 0..16 {
+            let grp = &sup[g * 16..g * 16 + 16];
+            mins[g] = grp.iter().cloned().fold(f64::INFINITY, f64::min);
+            maxs[g] = grp.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        }
+        let max_pos = (0..16).map(|g| maxs[g]).fold(0.0_f64, f64::max);
+        let max_neg = (0..16).map(|g| -mins[g]).fold(0.0_f64, f64::max);
+        let mut d = f16_grid((max_pos / (3.0 * 15.0)).max(1e-12));
+        let mut dmin = f16_grid((max_neg / 15.0).max(1e-12));
+        let mut scl = [0_u32; 16];
+        let mut sch = [0_u32; 16];
+        let mut codes = [0_u8; 256];
+        let mut fits = false;
+        for _ in 0..8 {
+            fits = true;
+            for g in 0..16 {
+                let need_h = ((-mins[g]) / dmin).ceil();
+                let need_l =
+                    ((maxs[g] + dmin * (-mins[g] / dmin).floor().max(0.0)) / (3.0 * d)).ceil();
+                if need_h > 15.0 || !need_h.is_finite() || need_l > 15.0 || !need_l.is_finite() {
+                    fits = false;
+                    break;
+                }
+                sch[g] = (need_h as u32).min(15);
+                scl[g] = (need_l as u32).max(1).min(15);
+                let step = d * scl[g] as f64;
+                let base = dmin * sch[g] as f64;
+                for l in 0..16 {
+                    let q = ((sup[g * 16 + l] + base) / step).round();
+                    codes[g * 16 + l] = q.clamp(0.0, 3.0) as u8;
+                }
+            }
+            if fits {
+                break;
+            }
+            d = f16_grid(d * 1.5);
+            dmin = f16_grid(dmin * 1.5);
+        }
+        let mut block = Vec::with_capacity(84);
+        let mut scales = [0_u8; 16];
+        for g in 0..16 {
+            scales[g] = ((scl[g] as u8) & 15) | (((sch[g] as u8) & 15) << 4);
+        }
+        block.extend_from_slice(&scales);
+        let mut qs = [0_u8; 64];
+        let mut y = 0usize;
+        for half in 0..2 {
+            let base = half * 32;
+            for round in 0..4 {
+                let shift = 2 * round;
+                for plane in 0..2 {
+                    let lo = plane * 16;
+                    for l in 0..16 {
+                        qs[base + l + lo] |= codes[y] << shift;
+                        y += 1;
+                    }
+                }
+            }
+        }
+        block.extend_from_slice(&qs);
+        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
+        block.extend_from_slice(&f32_to_f16_rne(dmin as f32).to_le_bytes());
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
+/// The bytes-per-expert ladder entry: the quantizer and the ggml type it targets.
+fn quantize_payload(t: u32, w: &[f64]) -> Vec<u8> {
+    match t {
+        GGML_TYPE_Q8_0 => quantize_q8_0(w),
+        GGML_TYPE_Q4_K => quantize_q4_k(w),
+        GGML_TYPE_Q2_K => quantize_q2_k(w),
+        GGML_TYPE_PQ2_0 => quantize_pq2_0(w),
+        // F16 and anything else: the payload is already in its sealed form.
+        _ => payload_f16_from_real(w),
+    }
+}
+
+/// Re-seal real weights as the F16 payload the reference layout holds.
+fn payload_f16_from_real(w: &[f64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w.len() * 2);
+    for v in w {
+        out.extend_from_slice(&f32_to_f16_rne(*v as f32).to_le_bytes());
+    }
+    out
+}

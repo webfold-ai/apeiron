@@ -213,14 +213,19 @@ pub fn build(parent: &[u32], time: &[i64], n_parents: usize) -> Result<Links, Li
     // can fail; the checked form keeps the fold's fail-closed shape.
     let mut acc: u32 = 0;
     let mut j = 0usize;
-    while j < n_parents {
+    let mut refused: Option<LinksError> = None;
+    while refused.is_none() && j < n_parents {
         let c = offsets[j];
         offsets[j] = acc;
         match acc.checked_add(c) {
             Some(v) => acc = v,
-            None => return Err(LinksError::Overflow),
+            None => refused = Some(LinksError::Overflow),
         }
         j += 1;
+    }
+    match refused {
+        Some(e) => return Err(e),
+        None => {}
     }
     offsets.push(acc);
     // Phase 3 — the scatter (`count_route` phase 2 / `count_slot`'s two-line advance): the row

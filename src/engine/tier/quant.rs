@@ -9,6 +9,7 @@
 
 use crate::engine::ONE;
 use crate::format::packing::f16_bits_to_fixed;
+use crate::format::quant::{GGML_TYPE_PQ2_0, GGML_TYPE_Q2_K, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0};
 
 /// A Q32.32 word as a host-side real number — the quantizers' own unit.
 #[allow(
@@ -25,7 +26,47 @@ pub fn fixed_to_real(word: i64) -> f64 {
     let scale = ONE as f64;
     word as f64 / scale
 }
-use crate::format::quant::{GGML_TYPE_PQ2_0, GGML_TYPE_Q2_K, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0};
+
+/// Round-to-nearest-even `f32` → `f16` bits: the one quantization step the seed and the ladder
+/// take. The engine's exact [`f16_bits_to_fixed`] decode is what executes.
+///
+/// Finite inputs only; magnitudes at or past the f16 overflow threshold saturate to ±`∞` (the
+/// seed's weights are router-scale and never do).
+#[must_use]
+pub fn f32_to_f16_rne(value: f32) -> u16 {
+    let bits = value.to_bits();
+    let sign = ((bits >> 16) as u16) & 0x8000;
+    let a = bits & 0x7fff_ffff;
+    if a >= 0x7f80_0000 {
+        // `Inf` and `NaN`: keep the class, zero the payload bias.
+        return sign | 0x7c00 | u16::from(a > 0x7f80_0000) * 0x0200;
+    }
+    let exp = ((a >> 23) & 0xff) as i32 - 127 + 15;
+    let mant = a & 0x007f_ffff;
+    if exp >= 0x1f {
+        return sign | 0x7c00;
+    }
+    if exp <= 0 {
+        if exp < -10 {
+            return sign; // underflows the subnormal range: rounds to zero
+        }
+        let m = mant | 0x0080_0000;
+        let shift = (14 - exp) as u32;
+        let mut half = m >> shift;
+        let rem = m & ((1 << shift) - 1);
+        let half_bit = 1 << (shift - 1);
+        if rem > half_bit || (rem == half_bit && (half & 1) == 1) {
+            half += 1;
+        }
+        return sign | (half as u16);
+    }
+    let mut half = ((exp as u32) << 10) | (mant >> 13);
+    let rem = mant & 0x1fff;
+    if rem > 0x1000 || (rem == 0x1000 && (half & 1) == 1) {
+        half += 1;
+    }
+    sign | (half as u16)
+}
 
 /// Round `v` onto the f16 grid, as a real number, exactly.
 fn f16_grid(v: f64) -> f64 {
@@ -33,7 +74,7 @@ fn f16_grid(v: f64) -> f64 {
 }
 
 /// The source weights of one F16 payload as host-side reals.
-fn payload_to_real(raw: &[u8]) -> Vec<f64> {
+pub fn payload_to_real(raw: &[u8]) -> Vec<f64> {
     raw.chunks_exact(2)
         .map(|p| u16::from_le_bytes([p[0], p[1]]))
         .map(|bits| fixed_to_real(f16_bits_to_fixed(bits).unwrap_or(0)))
@@ -41,7 +82,7 @@ fn payload_to_real(raw: &[u8]) -> Vec<f64> {
 }
 
 /// Q8_0: per 32 weights, one f16 scale `d` and 32 int8 codes; the weight decodes to `d·q`.
-fn quantize_q8_0(w: &[f64]) -> Vec<u8> {
+pub fn quantize_q8_0(w: &[f64]) -> Vec<u8> {
     let mut out = Vec::with_capacity(w.len() / 32 * 34);
     for blk in w.chunks(32) {
         let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
@@ -65,7 +106,7 @@ fn quantize_q8_0(w: &[f64]) -> Vec<u8> {
 /// `d·sc_g·q − dmin·m_g` with 6-bit `sc_g`, `m_g` and 4-bit codes. The encoder mirrors
 /// `quant.rs::dequant_q4_k_block` byte for byte: `sc_b[j]` carries scale `j`'s low six bits and
 /// scale `j+4`'s high two, `sc_b[j+4]` carries min `j`'s low six bits and min `j+4`'s fields.
-fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
+pub fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
     let mut out = Vec::with_capacity(w.len() / 256 * 144);
     for sup in w.chunks(256) {
         let mut mins = [0.0_f64; 8];
@@ -138,7 +179,7 @@ fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
 /// `d·(code − 1)` over the four levels `−d, 0, d, 2d`. The encoder is a few Lloyd rounds per
 /// block: assign the nearest level, refit `d`, then one final assignment against the exact f16
 /// grid value the engine will execute.
-fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
+pub fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
     let mut out = Vec::with_capacity(w.len() / 128 * 34);
     for blk in w.chunks(128) {
         let max = blk.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
@@ -185,7 +226,7 @@ fn quantize_pq2_0(w: &[f64]) -> Vec<u8> {
 /// Q2_K: per 256 weights, sixteen 16-weight groups; group `g` decodes to
 /// `d·scL_g·q − dmin·scH_g` with 4-bit fields and packed two-bit codes in the fan order
 /// `q2_k_codes` spells out. The encoder mirrors it byte for byte.
-fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
+pub fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
     let mut out = Vec::with_capacity(w.len() / 256 * 84);
     for sup in w.chunks(256) {
         let mut mins = [0.0_f64; 16];
@@ -258,7 +299,7 @@ fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
 }
 
 /// The bytes-per-expert ladder entry: the quantizer and the ggml type it targets.
-fn quantize_payload(t: u32, w: &[f64]) -> Vec<u8> {
+pub fn quantize_payload(t: u32, w: &[f64]) -> Vec<u8> {
     match t {
         GGML_TYPE_Q8_0 => quantize_q8_0(w),
         GGML_TYPE_Q4_K => quantize_q4_k(w),

@@ -138,6 +138,25 @@ routing traces, where layer-to-layer coupling is weak and the one-step relation 
 MoE's traces need the MoE decode path (the engine's open half). The guardfold-conformal gate and
 the boost escalation are named, not run.
 
+## Measured (mixed quantization)
+
+One receipt, `bench/moe-tier/mixed-quant/moe_tier_bench.md` (and `.json`, plus the polar-head
+run in `mixed-quant-polar/`), from the same harness on twn-desktop-liam: seven arms, 64 greedy
+steps × 3 cold passes each, ladder HOT/WARM/COLD = top 25 % / next 35 % / tail by access count.
+Uniform: f16-carried 22.25 tok/s (20/384 prefetch hits), f16-ridge 26.87 (108/384), q8_0 44.16
+(119/384), q4_k 66.25 tok/s at 606 MB per pass (211/384, 54.9 %). Mixed (HOT q8_0 / WARM q4_k /
+COLD PQ2_0): 59.74 tok/s at 718 MB per pass (192/384, 50.0 %). Mixed-lean (HOT q4_k / WARM
+Q2_K / COLD PQ2_0): 64.81 tok/s at 397 MB per pass (243/384, 63.3 %) — 2.9× the f16-carried
+floor's throughput at one-ninth of its cold bytes. The quantized arms' perplexity deltas vanish
+at the printed precision on this fixture (the weights are tiny, so the ladder's relative error
+is proportionally tiny); a real MoE's quality delta is the open measurement. The polar
+(orthogonal transport) head lands at the carried floor with a bounded f16 error — its ranking
+carried no routing signal on this fixture, and the margin gate correctly held it at carried:
+a wrong prediction costs a read, never a bit. Footprint, measured per expert and scaled to a
+128 × 48 table: f16 18.0 GiB, q8_0 9.56 GiB, q4_k 5.06 GiB, q2_k 2.95 GiB, pq2_0 2.39 GiB —
+every ladder layout fits the 12 GiB RTX 3060 pool and the 64 GiB RAM budget; only the uniform
+f16 table does not fit VRAM.
+
 ## References
 
 **Determinism (Thinking Machines, "Defeating Nondeterminism in LLM Inference", Sep 2025).** The

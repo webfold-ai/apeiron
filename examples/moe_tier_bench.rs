@@ -386,7 +386,14 @@ fn fit_ridge_head(xs: &[Vec<i64>], ys: &[Vec<i64>], lambda_scale: f64) -> Option
     if n == 0 {
         return None;
     }
-    let scale = f64::from(u32::try_from(apeiron::engine::ONE).unwrap_or(1));
+    // `ONE` is `1 << 32`; a `u32::try_from` of it FAILS, and an `unwrap_or(1)` here would run
+    // the whole fit in raw Q32.32 units - the desktop log's lambda 8.6e17 and condition ~1e20
+    // were exactly that. `as f64` is exact (2^32 < 2^53).
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the fit's unit conversion: ONE = 2^32 is exactly representable in f64"
+    )]
+    let scale = apeiron::engine::ONE as f64;
     let mut u = vec![0.0_f64; n_in * n_in];
     let mut c = vec![0.0_f64; n_in * n_out];
     for (x, y) in xs.iter().take(n).zip(ys.iter().take(n)) {
@@ -533,7 +540,12 @@ struct F16Head {
               over exact integer words; the executing path stays integer"
 )]
 fn fixed_to_real(word: i64) -> f64 {
-    word as f64 / f64::from(u32::try_from(apeiron::engine::ONE).unwrap_or(1))
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "ONE = 2^32 is exactly representable in f64; a u32::try_from of it fails"
+    )]
+    let scale = apeiron::engine::ONE as f64;
+    word as f64 / scale
 }
 
 fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {

@@ -177,15 +177,20 @@ fn open_published(dir: &PathBuf, types: [u32; 3], fixture: &Fixture) -> ExpertTi
                     quantize_rows(t, &rows)
                 }
             };
-            tier.publish_with_types(
-                layer,
-                e,
-                &payload(types[0], &src.gate_real, &src.gate, N_IN),
-                &payload(types[1], &src.up_real, &src.up, N_IN),
-                &payload(types[2], &src.down_real, &src.down, GEOM.n_ff),
-                types,
-            )
-            .expect("publish");
+            let gate_p = payload(types[0], &src.gate_real, &src.gate, N_IN);
+            let up_p = payload(types[1], &src.up_real, &src.up, N_IN);
+            let down_p = payload(types[2], &src.down_real, &src.down, GEOM.n_ff);
+            eprintln!(
+                "validation publish l{layer} e{e} type {} lens {}/{} (expect {}/{} rows x bytes) {}",
+                types[0],
+                gate_p.len(),
+                down_p.len(),
+                GEOM.n_ff,
+                N_IN,
+                up_p.len()
+            );
+            tier.publish_with_types(layer, e, &gate_p, &up_p, &down_p, types)
+                .expect("publish");
         }
     }
     tier

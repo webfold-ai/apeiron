@@ -76,6 +76,8 @@ solve_port.syrk.block_rows_pool	thread-driver boundary, src/learn/solve/syrk.rs:
 ## SIMD twins and intrinsics
 # AVX2/AVX/SSE2 bodies. Each twin has a scalar Lean body and a *_equals_scalar test; intrinsics are stdarch items. MXCSR and codegen are named boundaries. Grade tested.
 attn.f32_core.attn_core_f32_strided_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+attn.f32_core.attn_core_tile_avx2_inner	AVX2/stdarch SIMD operation; scalar twin = attn_core_tile_scalar plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+attn.i8.attn_core_i8_group_avx2_inner	AVX2/stdarch SIMD operation; scalar twin = attn_core_i8_group_scalar plus the_vector_source_equals_the_scalar_source test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.ffn.swiglu_f32_avx2_8_into	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q4_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q5_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
@@ -111,6 +113,7 @@ std_detect.detect.arch.x86.__is_feature_detected.fma	AVX2/stdarch SIMD operation
 ## host environment
 # Process flags, filesystem, threads, allocator tuning, CPU detection, tracing. Not computation on the model; named trust boundary, grade tested.
 alloc.fmt.format	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+attn.cert.KvBlockIndex.add_read	instrumentation: the certified read's running counter accumulation (relaxed fetch_add; the counters order no data, src/engine/attn/cert.rs). The read's returned CertStats is extracted and grade tested; no value of the extracted computation depends on the counter internals.
 gguf.host_read_all	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 gguf.host_read_at	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 gguf.host_read_prefix	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.

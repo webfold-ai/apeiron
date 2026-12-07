@@ -1442,7 +1442,7 @@ fn main() -> ExitCode {
             tier = ExpertTier::open(&arm_dir, geom, GGML_TYPE_F16, budget).expect("tier reopen");
             if *predictor_mode != "carried" {
                 tier.set_predictor(match *predictor_mode {
-                    "polar" => Arc::clone(&polar_predictor),
+                    "polar" => Some(Arc::clone(&polar_predictor)),
                     _ => Arc::clone(&predictor),
                 });
             }

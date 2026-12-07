@@ -533,7 +533,11 @@ impl Engine {
                     q
                 } else {
                     owned = quant_cols(xs)?;
-                    &owned
+                    // The slice enters through the method call, not a bare `&owned` value: the
+                    // pinned Aeneas' value converter resolves only borrows a call produced, and
+                    // the extraction crashes on the bare-place form ("option is None"); the
+                    // method result is the same slice view of the same local.
+                    owned.as_slice()
                 };
                 // The K-quant families share the same contract: `matmat_q8act` runs the pooled
                 // row kernels when it admits every column and the per-column oracle otherwise, so
@@ -701,7 +705,10 @@ impl Engine {
         // The parts of a resident `Q8_0` group share `n_in`, so one activation pack and one row
         // dispatch serve them all. The group defers (`None`) to the per-part loop below, which owns
         // every refusal; a payload error propagates here in part order, as `proj_cols` would.
-        let pre: Option<&[QuantAct]> = if packed { Some(&qs) } else { None };
+        // The slice enters the option through the `as_slice` method call, not a bare `&qs`: the
+        // pinned Aeneas' value converter resolves only borrows a call produced, and the bare-place
+        // form crashes its extraction ("option is None"); the view is the same borrow.
+        let pre: Option<&[QuantAct]> = if packed { Some(qs.as_slice()) } else { None };
         if let (Some(li), Some(qs)) = (li, pre) {
             if xs.len() > 1 && self.hadamard().is_none() {
                 let mut payloads = Vec::with_capacity(parts.len());
@@ -1050,12 +1057,19 @@ impl Engine {
         // recorded directly. Nothing is allocated on the off path.
         let mut gate_flat: Option<Vec<i64>> = tap.as_ref().map(|_| vec![0i64; xs.len() * n_ff]);
         let mut up_flat: Option<Vec<i64>> = tap.as_ref().map(|_| vec![0i64; xs.len() * n_ff]);
-        let tape = match (&mut gate_flat, &mut up_flat) {
-            (Some(g), Some(u)) => Some(SwigluTape {
-                gate: g.as_mut_slice(),
-                up: u.as_mut_slice(),
-            }),
-            _ => None,
+        // The two buffers are `Some` together (the same `map` above allocates them), so the
+        // tape builds here under the tap test through the direct `as_mut().unwrap()` chains.
+        // The tuple match of the two `as_mut` options — in every form tried: raw `&mut` places,
+        // `as_deref_mut`, `as_mut` — aborts the pinned Aeneas pre-pass with an internal error,
+        // and two nested single-loan matches refuse the same way; the unwrap chains extract
+        // (probe16: t0 and t3 refuse, t1 passes).
+        let tape = if tap.is_some() {
+            Some(SwigluTape {
+                gate: gate_flat.as_mut().unwrap().as_mut_slice(),
+                up: up_flat.as_mut().unwrap().as_mut_slice(),
+            })
+        } else {
+            None
         };
         // One pooled `[W_gate; W_up]` GEMM with the `SwiGLU` epilogue when both weights are `Q8_0`
         // and the fused kernel applies; `None` keeps the separate gate/up/`SwiGLU` path, which is

@@ -151,8 +151,9 @@ fn open_published(dir: &PathBuf, types: [u32; 3], fixture: &Fixture) -> ExpertTi
     for layer in 0..GEOM.layers {
         let src = &fixture.layers[layer];
         for e in 0..GEOM.experts {
-            let rows_of =
-                |real: &[f64], row_len: usize| -> Vec<&[f64]> { real.chunks(row_len).collect() };
+            fn rows_of(real: &[f64], row_len: usize) -> Vec<&[f64]> {
+                real.chunks(row_len).collect()
+            }
             let payload = |t: u32, real: &[f64], raw: &[u8], row_len: usize| -> Vec<u8> {
                 if t == GGML_TYPE_F16 {
                     raw.to_vec()

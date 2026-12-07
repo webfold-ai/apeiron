@@ -635,6 +635,12 @@ fn git_head() -> String {
         .unwrap_or_else(|| String::from("unknown"))
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "main is the benchmark's five straight stages (fixture, publish, capture, fit, \
+              three measurement arms, receipt); splitting it would separate the arms from the \
+              stats the receipt quotes"
+)]
 fn main() -> ExitCode {
     let args = parse_args();
     let (layers, experts, k, tokens) = (args.layers, args.experts, args.k, args.tokens);
@@ -889,7 +895,7 @@ fn main() -> ExitCode {
     let _ = writeln!(md);
     let _ = writeln!(md, "Perplexity over the fixed pseudo-data targets (synthetic checkpoint, last pass): {last_ppl:.4}. Every tiered layout's logits are asserted bit-identical to the RAM layout's, so the number is one number: it witnesses that the tier and the predictor change no bits, not model quality. The predictor is a cache hint only; the executed routing stays route_topk on the true logits.");
     let _ = writeln!(md);
-    let hit_rate = |label: &str, s: &apeiron::engine::tier::TierStatsSnapshot| {
+    let mut hit_rate = |label: &str, s: &apeiron::engine::tier::TierStatsSnapshot| {
         let enqueued = s.prefetch_enqueued;
         let rate_pct = if enqueued == 0 {
             0.0

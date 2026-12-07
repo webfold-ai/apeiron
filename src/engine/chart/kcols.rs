@@ -37,45 +37,20 @@ use std::arch::x86_64::{
     _mm_storeu_si128,
 };
 
-/// VEX-encoded `vpdpbusd` accumulating four `u8·i8` products into each `i32` lane: the same
-/// instruction, and the same asm-inlining reason, as the private `x86::dpbusd_vex` (written as `asm!`
-/// so no AVX2→AVX-VNNI inlining barrier or `incompatible_msrv` warning is introduced).
-///
-/// `vpdpbusd(0, q, x)` equals `vpmaddubsw` + `vpmaddwd` lane for lane: `q ≤ 15` and `|x| ≤ 127`, so
-/// `2·15·127 = 3810 < 2^15` and the `i16` widening add cannot saturate.
+/// VEX-encoded `vpdpbusd` accumulating four `u8·i8` products into each `i32` lane from zero: the
+/// private [`x86::dpbusd_vex`] instruction with a zero accumulator, in the same asm-inlining
+/// shape (`q ≤ 15` and `|x| ≤ 127`, so `2·15·127 = 3810 < 2^15` and the `i16` widening add cannot
+/// saturate). `O(1)`.
 ///
 /// # Safety
 ///
 /// The caller must have AVX-VNNI (checked at runtime before the call).
 #[target_feature(enable = "avx2")]
 #[inline]
-unsafe fn dpbusd_zero(q: __m256i, x: __m256i) -> __m256i {
-    let mut acc = _mm256_setzero_si256();
-    // SAFETY: the caller guarantees AVX-VNNI.
-    unsafe {
-        core::arch::asm!(
-            "{{vex}} vpdpbusd {acc}, {q}, {x}",
-            acc = inout(ymm_reg) acc,
-            q = in(ymm_reg) q,
-            x = in(ymm_reg) x,
-            options(pure, nomem, nostack)
-        );
-    }
-    acc
-}
-
-/// `Σ_{pairs} q·x` per `i32` lane for one nibble plane and 32 activation codes, by `vpdpbusd` or the
-/// `vpmaddubsw`/`vpmaddwd` pair; both are exact and lane-identical. `O(1)`.
-///
-/// # Safety
-///
-/// Register arithmetic only; the caller must have AVX2.
-#[target_feature(enable = "avx2")]
-#[inline]
 unsafe fn plane_lanes(q: __m256i, x: __m256i, vnni: bool) -> __m256i {
     if vnni {
         // SAFETY: the caller resolved AVX-VNNI present once per kernel call.
-        unsafe { dpbusd_zero(q, x) }
+        unsafe { x86::dpbusd_vex(_mm256_setzero_si256(), q, x) }
     } else {
         _mm256_madd_epi16(_mm256_maddubs_epi16(q, x), _mm256_set1_epi16(1))
     }
@@ -603,31 +578,10 @@ pub(crate) fn pack_cols(qs: &[QuantAct], blocks: usize, need_xs: bool) -> Option
     })
 }
 
-/// `vpdpbusd` accumulating into `acc`; AVX-VNNI must be present.
-///
-/// # Safety
-///
-/// AVX-VNNI must be present.
-#[target_feature(enable = "avx2")]
-#[inline]
-unsafe fn dpbusd_acc(acc: __m256i, q: __m256i, x: __m256i) -> __m256i {
-    let mut out = acc;
-    // SAFETY: the caller guarantees AVX-VNNI.
-    unsafe {
-        core::arch::asm!(
-            "{{vex}} vpdpbusd {acc}, {q}, {x}",
-            acc = inout(ymm_reg) out,
-            q = in(ymm_reg) q,
-            x = in(ymm_reg) x,
-            options(pure, nomem, nostack)
-        );
-    }
-    out
-}
-
 /// `acc + q·x` per 32-bit lane for four activation bytes and four weight bytes: one `vpdpbusd`
-/// where the host has AVX-VNNI, the `vpmaddubsw`/`vpmaddwd` pair otherwise. Both are exact and
-/// lane-identical (`|2·255·32| < 2^15`, so neither widening step saturates).
+/// where the host has AVX-VNNI (the private [`x86::dpbusd_vex`]), the `vpmaddubsw`/`vpmaddwd` pair
+/// otherwise. Both are exact and lane-identical (`|2·255·32| < 2^15`, so neither widening step
+/// saturates).
 ///
 /// # Safety
 ///
@@ -641,7 +595,7 @@ unsafe fn dpbusd_acc(acc: __m256i, q: __m256i, x: __m256i) -> __m256i {
 unsafe fn lane_acc(acc: __m256i, q: __m256i, x: __m256i, vnni: bool) -> __m256i {
     if vnni {
         // SAFETY: the caller resolved AVX-VNNI present before the kernel call.
-        unsafe { dpbusd_acc(acc, q, x) }
+        unsafe { x86::dpbusd_vex(acc, q, x) }
     } else {
         _mm256_add_epi32(
             acc,
@@ -757,7 +711,10 @@ impl Q4KRow {
                     }
                     // SAFETY: register arithmetic over `vec`, which lives above.
                     let sums = unsafe { sum_bytes(vec) };
-                    self.bias[gi] = 128 * sums[2];
+                    // Literal on the right: a checked `128 * sums[2]` feeding a `Vec` index
+                    // assignment desugars to a checked-op shape Aeneas leaves unresolved; the
+                    // same product with the literal on the right extracts.
+                    self.bias[gi] = sums[2] * 128;
                     let (s, m) = q4_k_scale_min_at(&sc, 2 * w + half);
                     self.coef[gi] = md * i32::from(s);
                     self.cmin[gi] = mm * i32::from(m);
@@ -1027,9 +984,16 @@ impl Q6KRow {
                         _mm256_storeu_si256(self.bytes.as_mut_ptr().add(gi * 32).cast(), v);
                         // The codes are `raw - 32`; the bias's byte sum is the raw sum less `32·16`
                         // per half, and the `sad` sum is unsigned while `raw` is `0..63`.
+                        // Temps before the assignment: a checked `128 * (sums[i] - 512)` chain
+                        // feeding a `Vec` index assignment desugars to a checked-op shape Aeneas
+                        // leaves unresolved; the same value through two locals extracts.
                         let sums = sum_bytes(raw);
-                        self.bias_lo[gi] = 128 * (sums[0] - 512);
-                        self.bias_hi[gi] = 128 * (sums[1] - 512);
+                        let raw_lo = sums[0] - 512;
+                        let bias_lo = raw_lo * 128;
+                        self.bias_lo[gi] = bias_lo;
+                        let raw_hi = sums[1] - 512;
+                        let bias_hi = raw_hi * 128;
+                        self.bias_hi[gi] = bias_hi;
                         self.coef_lo[gi] =
                             md * i32::from(base.add(192 + 8 * n + 2 * j).read().cast_signed());
                         self.coef_hi[gi] =

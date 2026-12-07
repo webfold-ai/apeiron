@@ -138,6 +138,52 @@ routing traces, where layer-to-layer coupling is weak and the one-step relation 
 MoE's traces need the MoE decode path (the engine's open half). The guardfold-conformal gate and
 the boost escalation are named, not run.
 
+## References
+
+**Determinism (Thinking Machines, "Defeating Nondeterminism in LLM Inference", Sep 2025).** The
+paper locates inference nondeterminism in batch-size-dependent kernel choices, not atomics. The
+tier's guarantee is stronger than batch invariance: the executing path is fixed-order integer
+arithmetic — the chunked matvec splits output rows, never the reduction dimension, so one output
+row is one thread with one fixed reduction order — and the cold records are immutable
+content-addressed bytes. The same expert fetched from SSD or staged from RAM yields the same
+logits bit for bit, whatever the load; each mixed-quant receipt arm asserts its passes replayed
+identical logits.
+
+**Scalable forecasting agent (Mantic + Thinking Machines, Nov 2026).** The prerouter is a demand
+forecaster for expert access, and the paper's agent-plus-forecast loop is the shape a trained
+prerouter would take at scale. What transfers: their reward mixes the outcome log score with an
+expected log score under a reference forecast (a forward KL to the reference) to de-noise
+stochastic rewards — the analogous prerouter reward would mix the executed selection against the
+carried-selection reference distribution; and their point-in-time data discipline matches the
+access-trace capture the assignment policy reads. The landed seed stays the closed-form
+foldtrain fit; this reference names the RL escalation and its stabilization recipe.
+
+**Task expertise into RL (Zhu et al., Aug 2026).** Their finding — distill the task expertise
+into the model itself, with expert-verified data and shaped rewards, instead of scaffolding — is
+the prerouter's template in miniature: the head is the distilled module (16 KiB per layer-pair),
+and its training pairs are expert-verified by construction, because the labels are
+`route_topk`'s own executed decisions captured bit-exactly. The RL framing does not change the
+closed-form seed at this scale (deterministic samples, no reward noise); it names the same
+escalation path as the boost face when real traces grow noisy.
+
+**End-to-end 4-bit training (Cook et al., Nov 2026).** Their MoE-forward low-precision recipe —
+block-scaled 4-bit expert computation with per-expert outer scales, last layers held higher —
+is the training-time analogue of this tier's ladder, and their accuracy trade-off table is the
+one the mixed-quant receipt measures on the serving side. The ladder's scales are static today
+(per-block max/min); learned per-expert outer scales are the cited improvement direction, the
+same face the PQ2_0 codebook work in modelfold covers.
+
+**hilbnet (Clabaugh et al., NeurIPS 2026, arXiv 2605.06395).** The prerouter's learned map is
+parametrized as an orthogonal transport — the polar factor of the unconstrained ridge fit, the
+closest column-orthonormal map in Frobenius norm — entries bounded by 1 with spectral norm 1, so
+the f16 grid can neither overflow nor blow the scale: the defect class the unconstrained fit
+exposed (a `-Inf` scale at the dequant) is closed structurally. The mapping: orthogonal
+transport maps on the expert graph ARE the prerouter; hilbnet's sheaf convergence — routing
+prediction improves as trace data accumulates — is the mathematical grounding of MoE-Infinity's
+routing-prediction premise. Householder products (their `direct` transport, whose reflectors
+renormalize under quantization and stay exactly orthogonal) are the expressive option; the
+delivering seed executes the polar head through the proved `matvec_fixed` as an F16 payload.
+
 ## Executing design
 
 ### Expert tier (`src/engine/tier/experts.rs`)

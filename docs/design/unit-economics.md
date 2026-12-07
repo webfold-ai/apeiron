@@ -85,6 +85,27 @@ pretrained checkpoint. The head-to-head llama.cpp comparison on Qwen4 is analyti
 stream, same fixed costs) and carries no measured llama.cpp receipt — the alpha plan's Rung-1
 matrix is the instrument that would make it measured, and it is still unrun.
 
+## References
+
+**Determinism (Thinking Machines, "Defeating Nondeterminism in LLM Inference").** The parity
+claim above is falsifiable only if each engine is deterministic in itself. The tier's executing
+path is fixed-order integer arithmetic with immutable records, so the same expert serves the
+same logits from any tier — the receipt asserts pass-to-pass bit identity per arm — and the
+parity mechanism (identical expert bytes on both engines) then makes the cross-engine claim
+analytic rather than hopeful.
+
+**End-to-end 4-bit training (Cook et al., Nov 2026).** Their MoE-forward 4-bit recipe —
+per-expert outer scales, block-scaled forward computation, higher precision held out of the
+expert layers only where it pays — is the training-time shape of this tier's ladder, and their
+accuracy-versus-bits trade-off is the same axis the mixed-quant receipt's perplexity-delta
+column measures on the serving-cold side. The ladder's scales are static per-block today;
+learned per-expert outer scales are the cited next step.
+
+**Scalable forecasting agent (Mantic + Thinking Machines, Nov 2026) and hilbnet (arXiv
+2605.06395)** are cited at the prerouter (`docs/design/moe-ssd-tier.md`, References): the first
+for the forecasting-agent loop and reference-mixed reward a trained prerouter would adopt, the
+second for the orthogonal transport maps that bound the head's quantization error structurally.
+
 ## Summary for Liam, in plain language
 
 On this model, we are not faster than llama.cpp and we do not expect to be: both engines read

@@ -560,11 +560,21 @@ impl Engine {
                 }
             }
         }
+        // The refusal is carried in `err` and raised after the loop: the `?` form desugars to an
+        // early exit inside the loop that the pinned Aeneas reports as "Could not match the
+        // contexts" at the loop join; this form is the same refusal in the same order.
         let mut out = Vec::with_capacity(xs.len());
+        let mut err: Option<StepError> = None;
         let mut i = 0usize;
-        while i < xs.len() {
-            out.push(self.proj_q8act_at(idx, key, n_out, n_in, &xs[i], budget)?);
+        while err.is_none() && i < xs.len() {
+            match self.proj_q8act_at(idx, key, n_out, n_in, &xs[i], budget) {
+                Ok(v) => out.push(v),
+                Err(e) => err = Some(e),
+            }
             i += 1;
+        }
+        if let Some(e) = err {
+            return Err(e);
         }
         Ok(out)
     }
@@ -643,10 +653,15 @@ impl Engine {
         mode: KernelMode,
     ) -> Result<Vec<Vec<Vec<i64>>>, StepError> {
         // A packed member has no payload, so the fused group kernel does not apply; the per-part
-        // loop below takes `proj_cols`' sign-rank face for it.
-        let nq = parts
-            .iter()
-            .any(|&part| self.nq_linear(super::part_key(layer, part)).is_some());
+        // loop below takes `proj_cols`' sign-rank face for it. The membership scan is a plain
+        // flag loop: an `iter().any` closure here poisons the whole body's extraction (the
+        // pinned Aeneas fails to join the later loop's contexts around it).
+        let mut nq = false;
+        let mut pi = 0usize;
+        while pi < parts.len() && !nq {
+            nq = self.nq_linear(super::part_key(layer, parts[pi])).is_some();
+            pi += 1;
+        }
         if xs.len() == 1 && !nq {
             if let Some(li) = li {
                 let mut got = self.group_q8act_at(
@@ -661,7 +676,13 @@ impl Engine {
                 let mut out = Vec::with_capacity(got.len());
                 let mut j = 0usize;
                 while j < got.len() {
-                    out.push(vec![std::mem::take(&mut got[j])]);
+                    // Swap instead of `mem::take` and `Vec::from([col])` instead of `vec![]`: the
+                    // take/vec! pair inside this loop is the shape the pinned Aeneas reports as
+                    // "Could not match the contexts"; the swap form moves the same value.
+                    let mut col = Vec::new();
+                    std::mem::swap(&mut col, &mut got[j]);
+                    let one = [col];
+                    out.push(Vec::from(one));
                     j += 1;
                 }
                 return Ok(out);
@@ -1041,9 +1062,15 @@ impl Engine {
         // also the refusal owner for any gate/up value the fused kernel cannot produce exactly.
         // A fitted FFN takes that separate path with no activation pack: `proj_cols` dispatches
         // each projection's sign-rank face from the same call.
-        let fused = match qs.as_deref() {
-            Some(q) if !nq_ffn => self.ffn_fused_swiglu(li, layer, n_ff, n_embd, q, tape),
-            _ => None,
+        // The guard moved into an `if`: a match arm guard makes the pinned Aeneas abort the body
+        // with an internal error; this form selects the same cases.
+        let fused = if nq_ffn {
+            None
+        } else {
+            match qs.as_deref() {
+                Some(q) => self.ffn_fused_swiglu(li, layer, n_ff, n_embd, q, tape),
+                None => None,
+            }
         };
         let hs = match fused {
             Some(Ok(hs)) => {
@@ -1278,17 +1305,25 @@ pub(super) fn first_by_key(
 
 /// Index of the failing task with the lowest refusal key, or `None` when no slot holds an error.
 ///
+/// The scan is generic over the slot's error type: the pinned Charon emits one symbolic body for
+/// it, while a `StepError`-typed body breaks the extraction — the concrete error tree's shape
+/// (its payload depth) makes the pinned Aeneas fail to join this loop's contexts, whatever
+/// body shape the scan takes (plain read, hoisted read, helper read, bool copy, recursion).
+///
 /// # Complexity
 ///
 /// Time `O(status.len())` key comparisons in one pass; space `O(1)` words (best index and key).
-fn lowest_key(status: &[Option<StepError>], k: usize, n_head: usize) -> Option<usize> {
+fn lowest_key<E>(status: &[Option<E>], k: usize, n_head: usize) -> Option<usize> {
     let nh = n_head.max(1);
     let n = status.len();
     let mut best = n;
     let mut best_key = 0usize;
     let mut t = 0usize;
     while t < n {
-        if status[t].is_some() {
+        // `is_some` hoisted: the pinned Aeneas reports "Could not match the contexts" for the
+        // method call in the branch condition of this loop; the bound bool selects identically.
+        let has_err = status[t].is_some();
+        if has_err {
             let key = fold_col(t / nh, k) * nh + t % nh;
             if best == n || key < best_key {
                 best = t;

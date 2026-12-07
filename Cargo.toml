@@ -33,11 +33,10 @@ gpu = []
 # `SizeOverflow`, `AllocationFailed` and `Capacity` refusal paths are unaffected.
 injection = []
 # Off by default. The SSD cold tier (`src/engine/tier`): the MoE expert cold store and the KV
-# block store backed by iotadb's file-only blob face. Implies `engine` and adds the pinned iotadb
-# git dependency; builds without the feature do not resolve it, and the extraction unit (its own
-# crate, default features) is unchanged. iotadb's tree needs rustc >= 1.94 (aim-core), so feature
-# builds run on a newer toolchain than the default build's floor.
-iotadb = ["dep:iotadb", "dep:sha2", "engine"]
+# block store backed by iotadb's file-only blob face. Adds the pinned iotadb git dependency;
+# builds without the feature do not resolve it. iotadb's tree needs rustc >= 1.94 (aim-core), so
+# feature builds run on a newer toolchain than the default build's floor.
+iotadb = ["dep:iotadb", "dep:sha2"]
 
 [dependencies]
 apeiron-derive = { path = "derive", version = "0.1.0", optional = true }

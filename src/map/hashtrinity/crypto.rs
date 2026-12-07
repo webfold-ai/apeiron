@@ -1344,8 +1344,13 @@ mod ecdsa {
             select(&d, a, mask(br))
         }
         /// Montgomery product `a·b·R⁻¹ mod m` (CIOS) for `a, b < m`; the final subtraction is masked.
+        ///
+        /// Two shapes here exist only for the extraction: the second mac chain reads `self.m[j]`
+        /// through `self` rather than through a local `&self.m` (a field reference held across a
+        /// nested loop is a shape Aeneas leaves unimplemented), and its accumulator is bound
+        /// through a temporary instead of a destructuring `(t[j - 1], c) = mac(...)` assignment
+        /// (the same unimplemented shape at this depth).
         fn mul(&self, a: &U, b: &U) -> U {
-            let m = &self.m;
             let mut t = [0u64; 6];
             for i in 0..4 {
                 let mut c = 0u64;
@@ -1356,9 +1361,11 @@ mod ecdsa {
                 t[4] = s as u64;
                 t[5] = (s >> 64) as u64;
                 let q = t[0].wrapping_mul(self.m0inv);
-                let (_, mut c) = mac(t[0], q, m[0], 0);
+                let (_, mut c) = mac(t[0], q, self.m[0], 0);
                 for j in 1..4 {
-                    (t[j - 1], c) = mac(t[j], q, m[j], c);
+                    let p = mac(t[j], q, self.m[j], c);
+                    t[j - 1] = p.0;
+                    c = p.1;
                 }
                 let s = t[4] as u128 + c as u128;
                 t[3] = s as u64;
@@ -1367,7 +1374,7 @@ mod ecdsa {
             // t < 2m: subtract m once if t ≥ m (t[4] is the 2^256 bit).
             ct_probe!();
             let r = [t[0], t[1], t[2], t[3]];
-            let (d, br) = sub4(&r, m);
+            let (d, br) = sub4(&r, &self.m);
             select(&r, &d, mask(t[4] | (br ^ 1)))
         }
         fn to_mont(&self, a: &U) -> U {
@@ -1378,9 +1385,13 @@ mod ecdsa {
         }
         /// Inverse in Montgomery form: `(aR)⁻¹·R² = a⁻¹R`, as `aR^(m−2)` (Fermat). The exponent is
         /// the public modulus, so branching on its bits does not depend on `a`. Maps 0 to 0.
+        ///
+        /// The exponent is built as one array expression rather than `let mut e = self.m; e[0] -= 2`:
+        /// an index assignment followed by reads of the array inside the loop is a shape Aeneas
+        /// leaves unimplemented. `m[0] > 2` for both moduli, so `- 2` cannot underflow, exactly as
+        /// the previous in-place subtraction could not.
         fn inv(&self, a: &U) -> U {
-            let mut e = self.m;
-            e[0] -= 2; // m[0] > 2 for both moduli: no borrow
+            let e = [self.m[0] - 2, self.m[1], self.m[2], self.m[3]];
             let mut r = self.to_mont(&[1, 0, 0, 0]);
             for i in (0..256).rev() {
                 r = self.mul(&r, &r);

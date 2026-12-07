@@ -175,14 +175,19 @@ the boost escalation are named, not run.
 One receipt, `bench/moe-tier/moe_tier_bench.md` with its `.json`, from the harness command
 `cargo run --release --locked --features iotadb --example moe_tier_bench` on twn-desktop-liam
 (AMD Ryzen 9 9950X3D, rustc 1.100): synthetic 4 × 32-expert checkpoint, 402,653,184 cold bytes,
-12 MiB staging budget, 64 greedy steps × 3 passes per layout, the tier dropped and reopened per
-pass so every pass reads cold. Static RAM: 91.06 tok/s mean (90.87–91.37). Tiered SSD: 27.38
-tok/s mean (27.15–27.51) at 875 record reads per pass, 384 prefetches enqueued and completed,
-0 refusals, 21 cache hits. Publishing 128 experts sealed in 0.87 s. The logits are asserted
-bit-identical on a parity step and on the last token, so the reported perplexity is one number
-across the layouts: a parity witness, not a model-quality metric. The carried-selection
-predictor hits 21 of 384 predictions at E = 32, k = 2 — the tiered number is therefore the
-cold-tier floor, and a trained prerouter head (the Edge0 seam) is the open improvement.
+12 MiB staging budget, 64 greedy steps × 3 passes per arm, the tier dropped and reopened per
+pass so every pass reads cold. Static RAM: 81.23 tok/s mean (80.94–81.80). Tiered SSD, carried
+selection: 26.90 tok/s mean at 875 record reads per pass and 21 cache hits — the floor.
+Tiered SSD, trained prerouter: 30.07 tok/s mean (29.89–30.22) at 784 reads and **111 of 384
+prefetches converted to cache hits (28.9 %, 5.3× the floor)**. The seed fit 3 of 3 heads in
+68 ms, one pass, max f16 quant error 7.6e-2, zero clamps. The staged-budget sweep
+(`bench/moe-tier/budget-{2,4,16}/`) shows the carried floor needing a 48 MiB budget to reach
+the hit rate the prerouter delivers at 12 MiB (109 vs 111), and 33.2 tok/s prerouted there.
+Publishing 128 experts sealed in 0.83 s. The logits are asserted bit-identical on a parity step
+and on the last token, so the reported perplexity is one number across the layouts: a parity
+witness, not a model-quality metric. The predictor is a cache hint; the executed routing stays
+`route_topk` on the true logits. On the synthetic fixture the one-step relation is easy and the
+28.9 % hit rate is its ceiling at k = 2 of 32; a real MoE's traces are the open measurement.
 
 ## What is not established
 

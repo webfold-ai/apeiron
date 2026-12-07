@@ -556,6 +556,11 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
     let mut raw = Vec::with_capacity(n_in * n_out * 2);
     let mut quant_error = 0.0_f64;
     let mut clamped = 0usize;
+    // The relative-error readout ignores weights the grid rightly sends to zero: a head entry
+    // whose magnitude is under a millionth of the largest entry is numerically noise, and its
+    // 100% relative error would bury the real number.
+    let max_weight = w.iter().flatten().fold(0.0_f64, |m, v| m.max(v.abs()));
+    let floor = max_weight * 1e-6;
     for o in 0..n_out {
         for i in 0..n_in {
             // Clamp onto the f16 finite range: a magnitude at or past 65520 would encode as ±∞
@@ -570,7 +575,7 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
             let executed_fixed = f16_bits_to_fixed(bits).unwrap_or(0);
             let executed = fixed_to_real(executed_fixed);
             let target = w[i][o];
-            if target.abs() > 1e-30 {
+            if target.abs() > floor {
                 quant_error = quant_error.max(((executed - target) / target).abs());
             }
         }

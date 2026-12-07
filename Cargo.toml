@@ -46,7 +46,7 @@ apeiron-derive = { path = "derive", version = "0.1.0", optional = true }
 iotadb = { git = "https://github.com/webfold-ai/iotadb", rev = "33ca3fa9ae38c61a43eca3c43eef19b0dc144118", optional = true }
 # The upload digest iotadb's blob face verifies against; the same pin as the dev-dependency
 # reference oracle, so the package holds one sha2.
-sha2 = { version = "=0.11.3", optional = true }
+sha2 = { version = "=0.10.9", optional = true }
 
 # The `hashtrinity` git dependency (the REG-1 incumbent) is removed. The count face's executed body
 # is the in-tree port (`src/map/hashtrinity/`, re-exported through `src/map/freq.rs`); the external crate was

@@ -750,6 +750,24 @@ open apeiron_word
 #audit apeiron_word.route_topk_spec
 #audit apeiron_word.route_topk_zero
 #audit apeiron_word.route_topk_bad_k
+-- Numeric.Planner (C1-C3, T1-T2)
+#audit apeiron_word.word_choose_format_empty
+#audit apeiron_word.word_choose_format_len
+#audit apeiron_word.word_choose_format_no_admissible
+#audit apeiron_word.word_choose_format_ok
+#audit apeiron_word.word_tally_routes_ok
+#audit apeiron_word.word_tally_routes_refuse
+-- Numeric.LloydCodebook (law L1)
+#audit apeiron_word.word_nearest_index_empty
+#audit apeiron_word.word_nearest_index_ok
+-- Numeric.LloydRounding (laws L2-L4: the div_rne witness, its spec, the centroid witness)
+#audit apeiron_word.div_rne_none_of_nonpos
+#audit apeiron_word.narrow_ok_val
+#audit apeiron_word.narrow_overflow
+#audit apeiron_word.div_rne_witness
+#audit apeiron_word.div_rne_spec
+#audit apeiron_word.centroid_word_ok
+#audit apeiron_word.centroid_word_overflow_of_some
 -- Numeric.LutPQ2 (exact lookup-table decomposition of the PQ2_0 row dot)
 #audit apeiron_word.LutPQ2.block_dot_lut
 #audit apeiron_word.LutPQ2.row_dot_lut

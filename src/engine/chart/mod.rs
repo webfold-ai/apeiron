@@ -520,15 +520,15 @@ pub(crate) unsafe fn q5_0_row_kcols_avx2(
     let mut blk = 0usize;
     while blk + 4 <= blocks {
         let off = blk * Q5_0_BLOCK_BYTES;
+        // One `?` per binding instead of `?`s inside the array literal: the array form carries the
+        // early exit through a synthetic block whose shape Aeneas reports as a break to an outer
+        // loop; the sequential bindings are the same refusal in the same order.
         // SAFETY: four block scales are in range by the caller's geometry.
-        let ds = unsafe {
-            [
-                f16_to_fixed_fast(scale_word(row.as_ptr(), off))?,
-                f16_to_fixed_fast(scale_word(row.as_ptr(), off + Q5_0_BLOCK_BYTES))?,
-                f16_to_fixed_fast(scale_word(row.as_ptr(), off + 2 * Q5_0_BLOCK_BYTES))?,
-                f16_to_fixed_fast(scale_word(row.as_ptr(), off + 3 * Q5_0_BLOCK_BYTES))?,
-            ]
-        };
+        let d0 = unsafe { f16_to_fixed_fast(scale_word(row.as_ptr(), off)) }?;
+        let d1 = unsafe { f16_to_fixed_fast(scale_word(row.as_ptr(), off + Q5_0_BLOCK_BYTES)) }?;
+        let d2 = unsafe { f16_to_fixed_fast(scale_word(row.as_ptr(), off + 2 * Q5_0_BLOCK_BYTES)) }?;
+        let d3 = unsafe { f16_to_fixed_fast(scale_word(row.as_ptr(), off + 3 * Q5_0_BLOCK_BYTES)) }?;
+        let ds = [d0, d1, d2, d3];
         // The four 5-bit blocks are decoded once and reused by every column.
         let codes = unsafe {
             x86::q5_0_codes4(

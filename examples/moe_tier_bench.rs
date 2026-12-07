@@ -1540,7 +1540,7 @@ fn main() -> ExitCode {
     let _ = writeln!(md, "Perplexity over the fixed pseudo-data targets. The F16 arms are asserted bit-identical to the RAM reference; the quantized arms change numerics by design and their perplexity delta is the quality metric. The predictor is a cache hint; the executed routing stays route_topk on the true logits.");
     std::fs::write(&md_path, md).expect("write md");
 
-    let mut json = String::from("{"arms":[");
+    let mut json = String::from("{\"arms\":[");
     for (idx, (label, r)) in receipts.iter().enumerate() {
         let mean_reads = r.reads.iter().sum::<u64>() as f64 / PASSES as f64;
         let mean_bytes = r.bytes.iter().sum::<u64>() as f64 / PASSES as f64;
@@ -1548,24 +1548,21 @@ fn main() -> ExitCode {
             json.push(',');
         }
         json.push_str(&format!(
-            "{{"label": {label:?}, "tps": [{}], "reads_pass": {mean_reads:.1}, "ssd_bytes_pass": {mean_bytes:.1}, "hits": {}, "enqueued": {}, "ppl": {:.6e}}}",
+            "{{\"label\": {label:?}, \"tps\": [{}], \"reads_pass\": {mean_reads:.1}, \"ssd_bytes_pass\": {mean_bytes:.1}, \"hits\": {}, \"enqueued\": {}, \"ppl\": {:.6e}}}",
             r.tps.iter().map(|v| format!("{v:.2}")).collect::<Vec<_>>().join(", "),
             r.hits.last().copied().unwrap_or(0),
             r.enqueued.last().copied().unwrap_or(0),
             r.ppl.last().copied().unwrap_or(0.0)
         ));
     }
-    json.push_str("],"cpu":");
+    json.push_str("],\"cpu\":");
     json.push_str(&serde_style_json_string(&cpu_model()));
-    json.push_str(","head":");
+    json.push_str(",\"head\":");
     json.push_str(&serde_style_json_string(&git_head()));
     json.push_str(&format!(
-        ","layers": {layers}, "experts": {experts}, "k": {k}, "tokens": {tokens}, "passes": {PASSES}, "budget_bytes": {budget}, "head_class": {:?}}}
-",
-        head_class
+        ",\"layers\": {layers}, \"experts\": {experts}, \"k\": {k}, \"tokens\": {tokens}, \"passes\": {PASSES}, \"budget_bytes\": {budget}, \"head_class\": {head_class:?}}}\n"
     ));
     std::fs::write(&json_path, json).expect("write json");
     println!("wrote {} and {}", md_path.display(), json_path.display());
-    ExitCode::SUCCESS
     ExitCode::SUCCESS
 }

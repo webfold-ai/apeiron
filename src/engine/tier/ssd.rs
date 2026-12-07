@@ -12,8 +12,6 @@
 //! directory's single-writer lock (`refs.lock`) for the store's lifetime and a second open of the
 //! same directory refuses.
 
-use std::path::Path;
-
 use std::fmt::Write as _;
 use std::path::Path;
 

@@ -203,6 +203,7 @@ $REPO_DIR/src/crypto/aes.rs
 $REPO_DIR/src/map/hashtrinity/mod.rs
 $REPO_DIR/src/map/hashtrinity/algebra.rs
 $REPO_DIR/src/map/hashtrinity/freq.rs
+$REPO_DIR/src/map/hashtrinity/link.rs
 $REPO_DIR/src/map/hashtrinity/hex.rs
 $REPO_DIR/src/map/hashtrinity/base64.rs
 $REPO_DIR/src/map/hashtrinity/seed.rs
@@ -250,6 +251,7 @@ $EXTRACT_DIR/learn_port.rs
 $EXTRACT_DIR/solve_port.rs
 $EXTRACT_DIR/grad_solve_port.rs
 $EXTRACT_DIR/hashtrinity_port.rs
+$EXTRACT_DIR/links_port.rs
 $EXTRACT_DIR/ports/format_port.rs
 $EXTRACT_DIR/coord_port.rs
 $EXTRACT_DIR/ports/fit_port.rs
@@ -670,6 +672,9 @@ run_extract() {
         --start-from crate::word_count_offsets \
         --start-from crate::word_count_slot \
         --start-from crate::word_count_aggregate \
+        --start-from crate::links_port::word_links_build \
+        --start-from crate::links_port::word_links_visible \
+        --start-from crate::links_port::word_links_window \
         --start-from crate::word_syrk_i8_fold \
         --start-from crate::word_sd_binary_block \
         --start-from crate::word_onebit_total_bits \

@@ -21,6 +21,9 @@ or `Overflow` when a count would leave `u64`.
   to the lower index (law C2).
 * `word_tally_routes_ok`: with every selection in range, the result is `Ok counts` with
   `counts.len == n_experts` and `counts[e]` the exact number of selections equal to `e` (law T1).
+* `word_tally_routes_refuse`: when `i` is the least selection at or past `n_experts`, the result
+  is `Err (IndexOutOfRange sel[i] n_experts)` (law T2). No overflow can fire on this path: every
+  increment happens at a position below the first refusal, so each counter stays below `2^64-1`.
 
 The pure bridges are `cfScan`, the `(best, bytes of best)` scan of `choose_format`, and
 `tallyCount`, the count of selections equal to `e` below a position.
@@ -29,8 +32,8 @@ The pure bridges are `cfScan`, the `(best, bytes of best)` scan of `choose_forma
 
 Reaches the extracted `planner.choose_format(.loop.body)`, `planner.tally_routes(.loop.body)` and
 the wrappers `word_choose_format`, `word_tally_routes` of `proof/Wave1TenRoots.lean`. Does not
-cover rustc/LLVM codegen, the kernel ABI, GPU/SPIR-V, `plan_tiers` (whose `first_fit` body is the
-one `sorry` of the restricted extraction), nor the count-range arm T3: no equality here pins
+cover rustc/LLVM codegen, the kernel ABI, GPU/SPIR-V, `plan_tiers` (laws P1 to P4 are open; its `first_fit` body is in the module
+since the kernel loop was reshaped), nor the count-range arm T3: no equality here pins
 `Overflow`, which needs `2^64` selections of one expert.
 -/
 import Wave1TenRoots
@@ -796,7 +799,7 @@ theorem tally_routes_loop_spec (sel : Slice U32) (n_experts n : Usize)
   unfold planner.tally_routes_loop
   exact hgoal
 
-/-! ## 6. `word_tally_routes`: law T1 -/
+/-! ## 6. `word_tally_routes`: laws T1, T2 -/
 
 /-- The zeroed count vector is the live invariant at `at = 0`. -/
 private theorem tallyInit_inv (sel : Slice U32) (n_experts : Usize)
@@ -845,4 +848,45 @@ theorem word_tally_routes_ok (sel : Slice U32) (n_experts : Usize)
       exact h'
   · exfalso
     exact Nat.not_le.mpr (hrange i (by omega)) hout
+
+/-- **Law T2.** When `i` is the least selection at or past `n_experts`, `tally_routes` refuses
+with `IndexOutOfRange sel[i] n_experts`. No `Overflow` can fire first: every increment happens at
+a position below `i`, so each counter stays below `2^64-1`. -/
+theorem word_tally_routes_refuse (sel : Slice U32) (n_experts : Usize) (i : Usize)
+    (hi : i.val < sel.val.length)
+    (hout : n_experts.val ≤ (sel.val.getD i.val 0#u32).val)
+    (hleast : ∀ k < i.val, (sel.val.getD k 0#u32).val < n_experts.val) :
+    word_tally_routes sel n_experts =
+      ok (core.result.Result.Err
+        (planner.PlannerError.IndexOutOfRange (sel.val.getD i.val 0#u32) n_experts)) := by
+  have hn : (Slice.len sel).val = sel.val.length := Slice.len_val sel
+  obtain ⟨counts0, hfrom, hc0val, _⟩ := WP.spec_imp_exists
+    (alloc.vec.from_elem_spec core.clone.CloneU64 0#u64 n_experts (by rfl))
+  have hinv0 : tallyLoopInv sel n_experts (Slice.len sel) counts0 0#usize true none :=
+    tallyInit_inv sel n_experts counts0 hc0val
+  obtain ⟨cs, hloop, hpost⟩ := WP.spec_imp_exists
+    (tally_routes_loop_spec sel n_experts (Slice.len sel) hn counts0 0#usize true none
+      (by simp) hinv0)
+  rcases hpost with ⟨_herr, _hclen, _htally, hrangep⟩ | ⟨i2, _hi2, hout2, hleast2, herr2⟩
+  · exfalso
+    exact Nat.not_le.mpr (hrangep i.val (by exact hi)) hout
+  · have hle1 : i2 ≤ i.val := by
+      rcases Nat.lt_or_ge i.val i2 with hlt | hge
+      · exact absurd hout (Nat.not_le.mpr (hleast2 i.val hlt))
+      · exact hge
+    have hle2 : i.val ≤ i2 := by
+      rcases Nat.lt_or_ge i2 i.val with hlt | hge
+      · exact absurd hout2 (Nat.not_le.mpr (hleast i2 hlt))
+      · exact hge
+    have hii : i2 = i.val := le_antisymm hle1 hle2
+    obtain ⟨c1, e1⟩ := cs
+    have hn0 : e1 = some (planner.PlannerError.IndexOutOfRange
+        (sel.val.getD i.val 0#u32) n_experts) := by
+      rw [hii] at herr2
+      exact herr2
+    rw [word_tally_routes, planner.tally_routes, hfrom]
+    simp only [bind_tc_ok]
+    rw [hloop]
+    simp only [bind_tc_ok, hn0]
+    rfl
 end apeiron_word

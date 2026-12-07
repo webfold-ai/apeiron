@@ -398,17 +398,43 @@ impl ExpertTier {
         up: &[u8],
         down: &[u8],
     ) -> Result<(), TierError> {
+        self.publish_with_types(layer, expert, gate, up, down, [self.inner.ggml_type; 3])
+    }
+
+    /// Seal one expert's three payloads in the caller-chosen per-payload precisions — the
+    /// mixed-quantization entry point. Each payload goes under the cold-tier record header with
+    /// its own ggml type; the staged payload serves [`matvec_fixed`] in that precision, so the
+    /// executing dequant stays on the proved path and its reduction order is fixed per row.
+    ///
+    /// # Errors
+    ///
+    /// [`TierError::Geometry`] for a key outside the geometry or an empty payload;
+    /// [`TierError::Store`] for a refused upload.
+    pub fn publish_with_types(
+        &self,
+        layer: usize,
+        expert: usize,
+        gate: &[u8],
+        up: &[u8],
+        down: &[u8],
+        ggml_types: [u32; 3],
+    ) -> Result<(), TierError> {
         self.inner.check_key(layer, expert)?;
         if gate.is_empty() || up.is_empty() || down.is_empty() {
             return Err(TierError::Geometry("an empty payload seals nothing"));
         }
-        self.inner
-            .store
-            .put_bytes(&gate_name(layer, expert), gate)?;
-        self.inner.store.put_bytes(&up_name(layer, expert), up)?;
-        self.inner
-            .store
-            .put_bytes(&down_name(layer, expert), down)?;
+        self.inner.store.put_sealed(
+            &gate_name(layer, expert),
+            &super::ssd::seal_record(ggml_types[0], gate),
+        )?;
+        self.inner.store.put_sealed(
+            &up_name(layer, expert),
+            &super::ssd::seal_record(ggml_types[1], up),
+        )?;
+        self.inner.store.put_sealed(
+            &down_name(layer, expert),
+            &super::ssd::seal_record(ggml_types[2], down),
+        )?;
         Ok(())
     }
 

@@ -837,7 +837,7 @@ fn quantize_payload(t: u32, w: &[f64]) -> Vec<u8> {
 fn payload_f16_from_real(w: &[f64]) -> Vec<u8> {
     let mut out = Vec::with_capacity(w.len() * 2);
     for v in w {
-        out.extend_from_slice(&f32_to_f16_rne(v as f32).to_le_bytes());
+        out.extend_from_slice(&f32_to_f16_rne(*v as f32).to_le_bytes());
     }
     out
 }
@@ -1205,6 +1205,10 @@ fn main() -> ExitCode {
         "prerouter seed: {fitted} of {} pairs fitted (foldtrain face, one pass, {fit_ms} ms; {skipped_pairs} refused, carried there), max f16 quant error {quant_error:.3e}, f16-range clamps {clamped_total}, train steps {train_steps} of {tokens}",
         layers - 1
     );
+    let heads_for_polar: Vec<Option<Vec<u8>>> = polar_heads
+        .iter()
+        .map(|h| h.as_ref().map(|h| h.raw.clone()))
+        .collect();
     let heads_for_predictor: Vec<Option<Vec<u8>>> = heads
         .iter()
         .map(|h| h.as_ref().map(|h| h.raw.clone()))

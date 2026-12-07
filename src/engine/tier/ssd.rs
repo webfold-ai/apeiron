@@ -15,10 +15,77 @@
 use std::path::Path;
 
 use std::fmt::Write as _;
+use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
 use super::TierError;
+
+/// The cold-tier record header: magic, the ggml type of the payload, the payload byte length.
+/// The type is what the executing dequant path
+/// ([`matvec_fixed`](crate::engine::ops::matvec::matvec_fixed)) consumes; the bytes stay in their
+/// sealed precision until that call, so a record staged to RAM holds its cold size, not a
+/// dequantized copy.
+pub const RECORD_MAGIC: u32 = 0x4151_4552; // "AQER"
+pub const RECORD_HEADER_BYTES: usize = 16;
+
+/// A decoded cold-tier record: the payload's ggml type and its bytes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Record {
+    /// The ggml type id the payload is laid out in (for example
+    /// [`GGML_TYPE_F16`](crate::format::quant::GGML_TYPE_F16)).
+    pub ggml_type: u32,
+    /// The payload bytes, exactly as sealed.
+    pub bytes: Vec<u8>,
+}
+
+/// Seal one record with the cold-tier header: magic, `ggml_type`, byte length, payload.
+#[must_use]
+pub fn seal_record(ggml_type: u32, bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(RECORD_HEADER_BYTES + bytes.len());
+    out.extend_from_slice(&RECORD_MAGIC.to_le_bytes());
+    out.extend_from_slice(&ggml_type.to_le_bytes());
+    out.extend_from_slice(&u64::try_from(bytes.len()).unwrap_or(u64::MAX).to_le_bytes());
+    out.extend_from_slice(bytes);
+    out
+}
+
+/// Open one sealed record: the type and the payload.
+///
+/// # Errors
+///
+/// [`TierError::Corrupt`] for a wrong magic or a length that does not match the bytes on hand.
+pub fn open_record(raw: &[u8]) -> Result<Record, TierError> {
+    if raw.len() < RECORD_HEADER_BYTES {
+        return Err(TierError::Corrupt(format!(
+            "record is {} bytes, shorter than the {}-byte header",
+            raw.len(),
+            RECORD_HEADER_BYTES
+        )));
+    }
+    let magic = u32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]);
+    if magic != RECORD_MAGIC {
+        return Err(TierError::Corrupt(format!(
+            "record magic 0x{magic:08x} is not the cold-tier magic"
+        )));
+    }
+    let ggml_type = u32::from_le_bytes([raw[4], raw[5], raw[6], raw[7]]);
+    let len = u64::from_le_bytes([
+        raw[8], raw[9], raw[10], raw[11], raw[12], raw[13], raw[14], raw[15],
+    ]);
+    let payload = &raw[RECORD_HEADER_BYTES..];
+    let want = usize::try_from(len).unwrap_or(usize::MAX);
+    if payload.len() != want {
+        return Err(TierError::Corrupt(format!(
+            "record header says {len} payload bytes, the blob holds {}",
+            payload.len()
+        )));
+    }
+    Ok(Record {
+        ggml_type,
+        bytes: payload.to_vec(),
+    })
+}
 
 /// The little-endian encoding of engine words: a record is `words.len() · 8` bytes.
 ///
@@ -82,6 +149,21 @@ impl SsdStore {
         })
     }
 
+    /// Seal an already-framed record (header included) under `name`.
+    ///
+    /// # Errors
+    ///
+    /// [`TierError::Geometry`] for empty bytes (a zero-size blob cannot be read back —
+    /// `read_range` refuses an empty range — so it is refused at the write); [`TierError::Store`]
+    /// for a name outside `^[0-9A-Za-z_./:-]{1,200}$` or a refused upload.
+    ///
+    /// # Complexity
+    ///
+    /// `O(bytes.len())` time to hash; the chunk writes fsync as they complete.
+    pub fn put_sealed(&self, name: &str, sealed: &[u8]) -> Result<(), TierError> {
+        self.put_bytes(name, sealed)
+    }
+
     /// Seal `bytes` under `name`, replacing any earlier copy. The name moves only after every
     /// chunk and the manifest are durable and the declared digest matches; the journal record is
     /// fsync'd before [`SsdStore::put_bytes`] returns, so a returned put survives a crash.
@@ -139,6 +221,22 @@ impl SsdStore {
             Ok(())
         })?;
         Ok(bytes)
+    }
+
+    /// The bytes of one sealed record, header opened: the type and the payload, or
+    /// [`TierError::Missing`].
+    ///
+    /// # Errors
+    ///
+    /// [`TierError::Missing`] for an unstored name; [`TierError::Corrupt`] for a chunk that does
+    /// not hash to its name or a header that does not parse; [`TierError::Store`] for a manifest
+    /// or range refusal.
+    ///
+    /// # Complexity
+    ///
+    /// `O(size)` time and space.
+    pub fn read_record(&self, name: &str) -> Result<Record, TierError> {
+        open_record(&self.read_bytes(name)?)
     }
 
     /// The words of one stored record: [`decode_words`] over [`SsdStore::read_bytes`].

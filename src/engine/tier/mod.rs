@@ -23,7 +23,7 @@ pub mod ssd;
 
 pub use experts::{ExpertGeometry, ExpertTier, Predictor, StagedExpert, TierStatsSnapshot};
 pub use kv::{KvRecord, SsdKvTier};
-pub use ssd::{decode_words, encode_words, sha256_hex, SsdStore};
+pub use ssd::{decode_words, encode_words, open_record, seal_record, Record, SsdStore};
 
 use std::fmt;
 

@@ -59,34 +59,38 @@ pub struct ExpertGeometry {
 /// staged expert is safe across a concurrent eviction.
 #[derive(Debug, Clone)]
 pub struct StagedExpert {
-    /// The `n_ff × n_embd` gate-projection rows.
+    /// The `n_ff × n_embd` gate-projection rows, in the gate payload's own precision.
     pub gate: Arc<Vec<u8>>,
-    /// The `n_ff × n_embd` up-projection rows.
+    /// The `n_ff × n_embd` up-projection rows, in the up payload's own precision.
     pub up: Arc<Vec<u8>>,
-    /// The `n_embd × n_ff` down-projection rows.
+    /// The `n_embd × n_ff` down-projection rows, in the down payload's own precision.
     pub down: Arc<Vec<u8>>,
-    /// The ggml type id of all three payloads; one quant per tier.
-    pub ggml_type: u32,
+    /// The ggml type ids per payload, gate/up/down order. Mixed quantization assigns one
+    /// precision per expert, so the three ids match on this tier's records; the field keeps
+    /// them separate so a per-projection ladder needs no second record format.
+    pub ggml_types: [u32; 3],
 }
 
 impl StagedExpert {
     /// The [`ExpertWeights`] view over the staged payloads, the argument [`ffn_fixed`] takes.
     ///
-    /// The payloads are quantized raw bytes, exactly what the RAM-resident layout held; staging
-    /// copies bytes, it never re-quantizes.
+    /// The payloads are quantized raw bytes exactly as sealed; the engine's dequant
+    /// ([`matvec_fixed`](crate::engine::ops::matvec::matvec_fixed)) is the only place they
+    /// become words, and it is deterministic: one row, one thread, one fixed reduction order —
+    /// the same bytes yield the same logits whichever tier staged them.
     #[must_use]
     pub fn weights(&self, n_ff: usize) -> ExpertWeights<'_> {
         ExpertWeights {
             gate: ProjWeights {
-                ggml_type: self.ggml_type,
+                ggml_type: self.ggml_types[0],
                 raw: &self.gate,
             },
             up: ProjWeights {
-                ggml_type: self.ggml_type,
+                ggml_type: self.ggml_types[1],
                 raw: &self.up,
             },
             down: ProjWeights {
-                ggml_type: self.ggml_type,
+                ggml_type: self.ggml_types[2],
                 raw: &self.down,
             },
             n_ff,
@@ -121,6 +125,9 @@ pub struct TierStatsSnapshot {
     pub evictions: u64,
     /// Payload bytes currently in the cache.
     pub staged_bytes: usize,
+    /// Sealed payload bytes read from SSD this session: the mixed-quant receipt's
+    /// bytes-per-token figure.
+    pub ssd_bytes: u64,
 }
 
 /// The atomics behind [`ExpertTier::stats`].
@@ -133,6 +140,7 @@ struct TierStats {
     prefetch_errors: AtomicU64,
     evictions: AtomicU64,
     staged_bytes: AtomicUsize,
+    ssd_bytes: AtomicU64,
 }
 
 /// The staging cache: an LRU over `(layer, expert)`, byte-budgeted by payload size.
@@ -183,6 +191,10 @@ struct TierInner {
     ggml_type: u32,
     cache: Mutex<CacheState>,
     stats: TierStats,
+    /// Access count per `(layer, expert)` — every `stage` call, hit or miss, plus every
+    /// completed prefetch. This is the MoE-Infinity-style activation trace the assignment
+    /// policy reads: the hottest quarter of the table earns the widest precision.
+    access: Mutex<HashMap<(usize, usize), u64>>,
     /// The optional prerouter: given the layer, its activation, its router logits and the
     /// executed selection, returns the selection to prefetch for `layer + 1`. `None` carries the
     /// executed selection forward. It is a cache hint only — the executed routing is always
@@ -215,6 +227,7 @@ impl TierInner {
     /// and a miss insert of the same key race only on identical bytes.
     fn stage(&self, layer: usize, expert: usize) -> Result<StagedExpert, TierError> {
         self.check_key(layer, expert)?;
+        self.note_access(layer, expert);
         {
             let mut cache = self.lock_cache();
             if let Some(hit) = cache.map.get(&(layer, expert)).cloned() {
@@ -224,16 +237,20 @@ impl TierInner {
                 return Ok(hit);
             }
         }
-        let gate = self.store.read_bytes(&gate_name(layer, expert))?;
-        let up = self.store.read_bytes(&up_name(layer, expert))?;
-        let down = self.store.read_bytes(&down_name(layer, expert))?;
+        let gate = self.store.read_record(&gate_name(layer, expert))?;
+        let up = self.store.read_record(&up_name(layer, expert))?;
+        let down = self.store.read_record(&down_name(layer, expert))?;
+        let read_bytes = gate.bytes.len() + up.bytes.len() + down.bytes.len();
         let entry = StagedExpert {
-            gate: Arc::new(gate),
-            up: Arc::new(up),
-            down: Arc::new(down),
-            ggml_type: self.ggml_type,
+            gate: Arc::new(gate.bytes),
+            up: Arc::new(up.bytes),
+            down: Arc::new(down.bytes),
+            ggml_types: [gate.ggml_type, up.ggml_type, down.ggml_type],
         };
         self.stats.ssd_reads.fetch_add(1, Ordering::Relaxed);
+        self.stats
+            .ssd_bytes
+            .fetch_add(read_bytes, Ordering::Relaxed);
         let mut cache = self.lock_cache();
         cache.insert((layer, expert), entry.clone(), &self.stats.evictions);
         cache.touch((layer, expert));
@@ -241,6 +258,31 @@ impl TierInner {
             .staged_bytes
             .store(cache.bytes, Ordering::Relaxed);
         Ok(entry)
+    }
+
+    /// One access of a key: the assignment policy's input.
+    fn note_access(&self, layer: usize, expert: usize) {
+        let mut access = match self.access.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        access
+            .entry((layer, expert))
+            .and_modify(|count| *count += 1)
+            .or_insert(1);
+    }
+
+    /// The access counts this session observed, hottest first.
+    #[must_use]
+    pub fn access_counts(&self) -> Vec<((usize, usize), u64)> {
+        let access = match self.access.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        let mut pairs: Vec<((usize, usize), u64)> =
+            access.iter().map(|(key, count)| (*key, *count)).collect();
+        pairs.sort_unstable_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        pairs
     }
 }
 
@@ -300,6 +342,7 @@ impl ExpertTier {
                 budget,
             }),
             stats: TierStats::default(),
+            access: Mutex::new(HashMap::new()),
             predictor: RwLock::new(None),
         });
         let (tx, rx) = mpsc::channel::<(usize, usize)>();
@@ -315,6 +358,8 @@ impl ExpertTier {
                             .stats
                             .prefetch_errors
                             .fetch_add(1, Ordering::Relaxed);
+                    } else {
+                        worker_inner.note_access(layer, expert);
                     }
                     worker_inner
                         .stats
@@ -595,6 +640,7 @@ impl ExpertTier {
             prefetch_errors: s.prefetch_errors.load(Ordering::Relaxed),
             evictions: s.evictions.load(Ordering::Relaxed),
             staged_bytes: s.staged_bytes.load(Ordering::Relaxed),
+            ssd_bytes: s.ssd_bytes.load(Ordering::Relaxed),
         }
     }
 

@@ -433,7 +433,9 @@ fn fit_ridge_head(xs: &[Vec<i64>], ys: &[Vec<i64>], lambda_scale: f64) -> Option
             for i in (0..n_in).rev() {
                 let mut s = w[i * n_out + o];
                 for p in (i + 1)..n_in {
-                    s -= l[i * n_in + p] * w[p * n_out + o];
+                    // Lᵀ is read from the LOWER triangle: Lᵀ[i][p] = L[p][i]. The upper triangle
+                    // of `a` still holds the original matrix, not the factor.
+                    s -= l[p * n_in + i] * w[p * n_out + o];
                 }
                 w[i * n_out + o] = s / l[i * n_in + i];
             }

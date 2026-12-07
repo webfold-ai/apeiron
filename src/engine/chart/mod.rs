@@ -43,6 +43,8 @@ mod portable;
 #[cfg(target_arch = "x86_64")]
 mod kcols;
 
+mod kcols_q5;
+
 #[cfg(target_arch = "x86_64")]
 pub(crate) use kcols::{
     lane_spread_limit, pack_cols, q4_k_row_lanes_avx2, q6_k_row_lanes_avx2, PackedCols, Q4KRow,

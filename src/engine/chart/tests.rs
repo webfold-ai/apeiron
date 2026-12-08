@@ -1700,7 +1700,28 @@ fn bench_fast_rows_vs_exact() {
         ("q2_k", quant::GGML_TYPE_Q2_K, 0x243f_6a88u64),
     ] {
         let blocks = n_in / if ty == quant::GGML_TYPE_Q8_0 { 32 } else { 256 };
-        let raw = random_payload(ty, 1, n_in, 0x3800, 0x3800, seed);
+        // `quant::block_geom` does not carry the facade-owned `Q5_K` id yet (13): hand-roll
+        // its payload — random bytes with every 176-byte block's `d`/`dmin` overwritten.
+        let raw = if ty == crate::engine::chart_native::GGML_TYPE_Q5_K {
+            let mut r5 = vec![0u8; blocks * 176];
+            let mut st = seed;
+            let mut i = 0usize;
+            while i < r5.len() {
+                st ^= st << 13;
+                st ^= st >> 7;
+                st ^= st << 17;
+                r5[i] = (st & 0xff) as u8;
+                i += 1;
+            }
+            for blk in 0..blocks {
+                let o = blk * 176;
+                r5[o..o + 2].copy_from_slice(&0x3800u16.to_le_bytes());
+                r5[o + 2..o + 4].copy_from_slice(&0x3800u16.to_le_bytes());
+            }
+            r5
+        } else {
+            random_payload(ty, 1, n_in, 0x3800, 0x3800, seed)
+        };
         let x = random_x(n_in, seed ^ 0x1234);
         let xf: Vec<f64> = x.iter().map(|&v| v as f64 / 4_294_967_296.0).collect();
         let plan = build_act_plan(&xf).expect("quantize");

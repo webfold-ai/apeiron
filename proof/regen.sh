@@ -4,6 +4,10 @@
 #
 #   proof/regen.sh            regenerate ApeironWord.lean and build the Lean package
 #   proof/regen.sh --check    fail if regeneration differs from the committed Lean file
+#   proof/regen.sh --classify-log <log>
+#                             classify a kept aeneas log's warnings with the waiver below and
+#                             exit: 0 iff every [Warn line is in a waived class; no extraction
+#                             runs, so a run that died at the gate can be judged in seconds
 #
 # The tools are not vendored. By default they are read from `target/aeneas/`, the layout the pinned
 # archive unpacks to. Point `AENEAS_HOME` at another installation (for example Penglai's) to use it
@@ -15,6 +19,40 @@ set -eu
 PROOF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_DIR=$(CDPATH= cd -- "$PROOF_DIR/.." && pwd)
 EXTRACT_DIR="$PROOF_DIR/extract"
+
+# The warning waiver, shared by the live gate in run_extract and --classify-log. Every Aeneas
+# warning is an error except these classes. Aeneas's std table predates the pinned rustc's
+# `Iterator::{last,zip,collect,rev}` and `Step::{forward,backward}_overflowing`; a loop over a
+# range reaches those trait declarations although no extracted body calls the missing items
+# (collect and rev entered with fold_port::fit::icm::sweep_blocks, regen-4). An unknown external
+# definition is not waived here: it surfaces as an `axiom` and `audit` rejects it unless
+# `boundary-axioms.txt` names it.
+unwaived_warnings() {
+    sed 's/\x1b\[[0-9;]*m//g' "$1" | sed -n '/^\[Warn/p' |
+        sed "/trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item '\(last\|zip\|collect\|rev\)'/d" |
+        sed "/trait decl 'core::iter::range::Step', could not find the information for item '\(forward\|backward\)_overflowing'/d" |
+        sed '/The crate contains extracted external, unknown definitions/d'
+}
+
+report_unwaived() {
+    echo "aeneas: warning outside the waived classes (warnings are errors):" >&2
+    unwaived_warnings "$1" >&2
+    # Name the body too: with the trace the log's last `- function:` header is the function the
+    # translator was on when the run ended; without it no function is known and nothing prints.
+    sed 's/\x1b\[[0-9;]*m//g' "$1" | sed -n 's/^- function: //p' | tail -1 |
+        sed 's/^/aeneas: last translated function: /' >&2
+}
+
+if [ "${1:-}" = "--classify-log" ]; then
+    log=${2:-}
+    [ -n "$log" ] && [ -f "$log" ] || { echo "usage: regen.sh --classify-log <aeneas log>" >&2; exit 2; }
+    if [ -n "$(unwaived_warnings "$log")" ]; then
+        report_unwaived "$log"
+        exit 1
+    fi
+    echo "classify-log: $log: no warning outside the waived classes"
+    exit 0
+fi
 
 AENEAS_HOME=${AENEAS_HOME:-"$REPO_DIR/target/aeneas"}
 LINK="$REPO_DIR/target/aeneas"
@@ -918,11 +956,6 @@ run_extract() {
         --offline \
         --lib \
         --target-dir "$EXTRACT_TARGET"
-    # Every Aeneas warning is an error except the classes below. Aeneas's std table predates the
-    # pinned rustc's `Iterator::{last,zip}` and `Step::{forward,backward}_overflowing`; a loop over a
-    # range reaches those trait declarations although no extracted body calls the missing items.
-    # An unknown external definition is not waived here: it surfaces as an `axiom` and `audit`
-    # rejects it unless `boundary-axioms.txt` names it.
     ae_log=$(mktemp)
     # AENEAS_TRACE=1 adds the `- function:` headers of the SymbolicToPureExpressions pass to the
     # log: crash-round diagnostics only (the last header before the `Uncaught exception`
@@ -934,16 +967,12 @@ run_extract() {
         exit 1
     fi
     cat "$ae_log"
-    unwaived=$(sed 's/\x1b\[[0-9;]*m//g' "$ae_log" | sed -n '/^\[Warn/p' |
-        sed "/trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item '\(last\|zip\)'/d" |
-        sed "/trait decl 'core::iter::range::Step', could not find the information for item '\(forward\|backward\)_overflowing'/d" |
-        sed '/The crate contains extracted external, unknown definitions/d')
-    rm -f "$ae_log"
-    if [ -n "$unwaived" ]; then
-        echo "aeneas: warning outside the waived classes (warnings are errors):" >&2
-        echo "$unwaived" >&2
+    if [ -n "$(unwaived_warnings "$ae_log")" ]; then
+        report_unwaived "$ae_log"
+        rm -f "$ae_log"
         exit 1
     fi
+    rm -f "$ae_log"
     # Aeneas may leave blanks at line ends; normalize both regeneration and freshness output.
     sed -i 's/[[:blank:]]*$//' "$dest_dir/$GENERATED"
     # The patched model defines the externals in `strip-modeled-axioms.py`; drop their stubs so the

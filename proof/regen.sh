@@ -924,7 +924,11 @@ run_extract() {
     # An unknown external definition is not waived here: it surfaces as an `axiom` and `audit`
     # rejects it unless `boundary-axioms.txt` names it.
     ae_log=$(mktemp)
-    if ! "$AENEAS" -backend lean -dest "$dest_dir" -no-progress-bar "$llbc" >"$ae_log" 2>&1; then
+    # AENEAS_TRACE=1 adds the `- function:` headers of the SymbolicToPureExpressions pass to the
+    # log: crash-round diagnostics only (the last header before the `Uncaught exception`
+    # backtrace names the body). Logging changes no extraction output; the option is inert when
+    # the variable is unset and leaves the tool-identity check untouched.
+    if ! "$AENEAS" -backend lean -dest "$dest_dir" -no-progress-bar ${AENEAS_TRACE:+-log SymbolicToPureExpressions} "$llbc" >"$ae_log" 2>&1; then
         cat "$ae_log" >&2
         rm -f "$ae_log"
         exit 1

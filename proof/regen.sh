@@ -198,6 +198,7 @@ $REPO_DIR/src/policy/decide.rs
 $REPO_DIR/src/engine/loader.rs
 $REPO_DIR/src/engine/step.rs
 $REPO_DIR/src/engine/chart/mod.rs
+$REPO_DIR/src/engine/chart/fastrows.rs
 $REPO_DIR/src/engine/kern/mod.rs
 $REPO_DIR/src/engine/trace.rs
 $REPO_DIR/src/numeric/fixed_ln.rs

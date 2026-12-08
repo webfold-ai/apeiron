@@ -54,6 +54,21 @@ use super::kcols_q5::{q5_k_group_dots_portable, Q5_K_BLOCK_BYTES};
 use super::portable::{f16_to_fixed_fast_raw, portable_i8_dot};
 
 #[cfg(target_arch = "x86_64")]
+use std::arch::x86_64::{
+    __m128i, __m256i, _mm256_and_si256, _mm256_blend_epi32, _mm256_castsi128_si256,
+    _mm256_castsi256_si128, _mm256_cvtepi8_epi32, _mm256_cvtepi32_ps, _mm256_cvtepu8_epi32,
+    _mm256_extractf128_ps, _mm256_extracti128_si256, _mm256_fmadd_ps, _mm256_hadd_epi32,
+    _mm256_inserti128_si256, _mm256_loadu_ps, _mm256_loadu_si256, _mm256_madd_epi16,
+    _mm256_maddubs_epi16, _mm256_mullo_epi32, _mm256_mul_ps, _mm256_or_si256,
+    _mm256_permutevar8x32_epi32, _mm256_set1_epi8, _mm256_set1_epi16, _mm256_set1_epi32,
+    _mm256_set1_ps, _mm256_set_ps, _mm256_setr_epi32, _mm256_setzero_ps, _mm256_setzero_si256,
+    _mm256_slli_epi16, _mm256_slli_epi32, _mm256_srli_epi16, _mm256_srli_epi32,
+    _mm256_storeu_ps, _mm256_sub_epi8, _mm256_unpackhi_epi8, _mm256_unpacklo_epi8,
+    _mm256_unpackhi_epi16, _mm256_unpacklo_epi16, _mm_add_epi32, _mm_add_ps, _mm_add_ss,
+    _mm_castps256_ps128, _mm_loadl_epi64, _mm_movehl_ps, _mm_shuffle_ps,
+};
+
+#[cfg(target_arch = "x86_64")]
 use super::x86::{self, dot32_lanes, hsum128, q4_k_scale_min_at, reduce4, scale_word};
 
 /// Byte offset of a `Q5_K` block's 32 `qh` high-bit bytes: `f16 d`, `f16 dmin`, `scales[12]`
@@ -114,7 +129,8 @@ pub(crate) fn row_dot_fast_cores(
 ) -> Option<f32> {
     match ggml_type {
         quant::GGML_TYPE_Q5_K => q5_k_row_fast(row, blocks, codes, act_scales, xsums, avx),
-        // `Q6_K`, `Q8_0` and `Q2_K` join with their format commits.
+        quant::GGML_TYPE_Q6_K => q6_k_row_fast(row, blocks, codes, act_scales, avx),
+        // `Q8_0` and `Q2_K` join with their format commits.
         _ => None,
     }
 }
@@ -408,6 +424,210 @@ fn final_fold_8(a: &[f32; 8], b: &[f32; 8]) -> f32 {
     y[0] + y[1]
 }
 
+// ── Q6_K ────────────────────────────────────────────────────────────────────────────────────────
+
+/// One `Q6_K` weight row's bounded-error dot: offset-free super-blocks `w = d·sc·q` (sixteen
+/// 16-weight groups per 210-byte block, eight 32-lane activation groups), peregrine's scheme —
+/// exact widening integer dots against `codes`, block scales in `f32`. `None` only for a
+/// non-finite block scale.
+///
+/// # Complexity
+///
+/// `O(blocks)` time, `O(1)` extra space.
+pub(crate) fn q6_k_row_fast(
+    row: &[u8],
+    blocks: usize,
+    codes: &[i8],
+    act_scales: &[i64],
+    avx: bool,
+) -> Option<f32> {
+    #[cfg(target_arch = "x86_64")]
+    if avx && super::avx2() {
+        // SAFETY: AVX2 was just detected; the caller checked the family geometry.
+        return unsafe { q6_k_row_fast_avx2(row, blocks, codes, act_scales) };
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    let _ = avx;
+    q6_k_row_fast_portable(row, blocks, codes, act_scales)
+}
+
+/// AVX2 core of [`q6_k_row_fast`]: per half-block the eight signed 16-lane group dots come from
+/// [`q6_k_half_lanes`], the block's eight signed scale bytes pair them into the eight 32-lane
+/// activation groups' exact `i32` dots, and the block folds with one lane-wise FMA into
+/// accumulator lane `g mod 8` — the expressions and order [`q6_k_row_fast_portable`] runs.
+///
+/// # Safety
+///
+/// AVX2 must be present; `row.len() >= blocks·Q6_K_BLOCK_BYTES` and `codes.len() >= QK_K·blocks`
+/// lanes, as the facade checks.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn q6_k_row_fast_avx2(
+    row: &[u8],
+    blocks: usize,
+    codes: &[i8],
+    act_scales: &[i64],
+) -> Option<f32> {
+    let mut acc = _mm256_setzero_ps();
+    let mut b = 0usize;
+    while b < blocks {
+        let off = b * Q6_K_BLOCK_BYTES;
+        // SAFETY: `off + Q6_K_BLOCK_BYTES <= row.len()`; the scale word ends the block.
+        let d = f16_scale_f32(unsafe { scale_word(row.as_ptr(), off + Q6_K_BLOCK_BYTES - 2) })?;
+        let base = row.as_ptr().add(off);
+        let g0 = b * 8;
+        let mut dots8 = _mm256_setzero_si256();
+        let mut n = 0usize;
+        while n < 2 {
+            // SAFETY: the half-block's 128 packed bytes, 32 `qh` bytes and 128 code lanes are in
+            // range by the caller's geometry; AVX2 held.
+            let dotsv = unsafe {
+                q6_k_half_lanes(
+                    base.add(64 * n),
+                    base.add(128 + 32 * n),
+                    codes.as_ptr().add(b * QK_K + 128 * n),
+                )
+            };
+            // SAFETY: `base + 200 <= row end`; the half's eight signed scale bytes.
+            let scv =
+                _mm256_cvtepi8_epi32(unsafe { _mm_loadl_epi64(base.add(192 + 8 * n).cast()) });
+            // The scales duplicated to the dots' pair order, so one `mullo` + `hadd` pairs each
+            // (even, odd) 16-lane dot with its own scale — exact `i32` throughout.
+            let srep = _mm256_permutevar8x32_epi32(scv, _mm256_setr_epi32(0, 1, 0, 1, 2, 3, 2, 3));
+            let m = _mm256_mullo_epi32(dotsv, srep);
+            let h = _mm256_hadd_epi32(m, m);
+            let g4 = _mm256_permutevar8x32_epi32(h, _mm256_setr_epi32(0, 1, 4, 5, 0, 1, 4, 5));
+            if n == 0 {
+                dots8 = _mm256_castsi128_si256(g4);
+            } else {
+                dots8 = _mm256_inserti128_si256(dots8, g4, 1);
+            }
+            n += 1;
+        }
+        let dotsf = _mm256_cvtepi32_ps(dots8);
+        let mut sarr = [0f32; 8];
+        let mut gi = 0usize;
+        while gi < 8 {
+            sarr[gi] = act_scale_f32(act_scales[g0 + gi]);
+            gi += 1;
+        }
+        // SAFETY: 32-byte unaligned load; AVX2 held.
+        let coef = _mm256_mul_ps(_mm256_set1_ps(d), unsafe { _mm256_loadu_ps(sarr.as_ptr()) });
+        acc = _mm256_fmadd_ps(dotsf, coef, acc);
+        b += 1;
+    }
+    let mut a = [0f32; 8];
+    // SAFETY: 32-byte store to a stack array; AVX2 held by the caller.
+    unsafe { _mm256_storeu_ps(a.as_mut_ptr(), acc) };
+    Some(final_fold_8_single(&a))
+}
+
+/// One `Q6_K` half-block's eight signed 16-lane group dots as one `i32` lane vector in group
+/// order — `x86::q6_k_half_dots` without the store, so the caller pairs the dots with the
+/// block's scale bytes in the register domain. Every lane is an exact `i32` pair sum (`q ≤ 32`,
+/// `|x| ≤ 127`, `2·32·127 < 2^15`).
+///
+/// # Safety
+///
+/// `ql` must point at 64 readable bytes, `qh` at 32, `xq` at 128 lanes; AVX2 must be present.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[inline]
+unsafe fn q6_k_half_lanes(ql: *const u8, qh: *const u8, xq: *const i8) -> __m256i {
+    // SAFETY: the caller guarantees the loads' extents and AVX2.
+    unsafe {
+        let a = _mm256_loadu_si256(ql.cast());
+        let b = _mm256_loadu_si256(ql.add(32).cast());
+        let h = _mm256_loadu_si256(qh.cast());
+        let nib = _mm256_set1_epi8(0x0F);
+        let two = _mm256_set1_epi8(0x03);
+        let bias = _mm256_set1_epi8(32);
+        let al = _mm256_and_si256(a, nib);
+        let bl = _mm256_and_si256(b, nib);
+        let ah = _mm256_and_si256(_mm256_srli_epi16(a, 4), nib);
+        let bh = _mm256_and_si256(_mm256_srli_epi16(b, 4), nib);
+        let h0 = _mm256_and_si256(h, two);
+        let h1 = _mm256_and_si256(_mm256_srli_epi16(h, 2), two);
+        let h2 = _mm256_and_si256(_mm256_srli_epi16(h, 4), two);
+        let h3 = _mm256_and_si256(_mm256_srli_epi16(h, 6), two);
+        let q1 = _mm256_sub_epi8(_mm256_or_si256(al, _mm256_slli_epi16(h0, 4)), bias);
+        let q2 = _mm256_sub_epi8(_mm256_or_si256(bl, _mm256_slli_epi16(h1, 4)), bias);
+        let q3 = _mm256_sub_epi8(_mm256_or_si256(ah, _mm256_slli_epi16(h2, 4)), bias);
+        let q4 = _mm256_sub_epi8(_mm256_or_si256(bh, _mm256_slli_epi16(h3, 4)), bias);
+        let x0 = _mm256_loadu_si256(xq.cast());
+        let x1 = _mm256_loadu_si256(xq.add(32).cast());
+        let x2 = _mm256_loadu_si256(xq.add(64).cast());
+        let x3 = _mm256_loadu_si256(xq.add(96).cast());
+        let hs = _mm256_hadd_epi32(
+            _mm256_hadd_epi32(dot32_lanes(q1, x0), dot32_lanes(q2, x1)),
+            _mm256_hadd_epi32(dot32_lanes(q3, x2), dot32_lanes(q4, x3)),
+        );
+        _mm256_permutevar8x32_epi32(hs, _mm256_setr_epi32(0, 4, 1, 5, 2, 6, 3, 7))
+    }
+}
+
+/// The portable twin of [`q6_k_row_fast_avx2`]: the same expressions in the same order, scalar —
+/// the reference for the twin-identity test and the no-AVX2 path.
+fn q6_k_row_fast_portable(
+    row: &[u8],
+    blocks: usize,
+    codes: &[i8],
+    act_scales: &[i64],
+) -> Option<f32> {
+    let mut acc = [0f32; 8];
+    let mut b = 0usize;
+    while b < blocks {
+        let off = b * Q6_K_BLOCK_BYTES;
+        let blk = &row[off..off + Q6_K_BLOCK_BYTES];
+        let d = f16_scale_f32(u16::from_le_bytes([
+            blk[Q6_K_BLOCK_BYTES - 2],
+            blk[Q6_K_BLOCK_BYTES - 1],
+        ]))?;
+        let block_codes = quant::q6_k_codes(blk).ok()?;
+        let g0 = b * 8;
+        let mut n = 0usize;
+        while n < 2 {
+            let mut c = 0usize;
+            while c < 4 {
+                let g = g0 + 4 * n + c;
+                let mut dot_a = 0i32;
+                let mut dot_b = 0i32;
+                let mut l = 0usize;
+                while l < 16 {
+                    dot_a += i32::from(block_codes[128 * n + 32 * c + l])
+                        * i32::from(codes[g * 32 + l]);
+                    dot_b += i32::from(block_codes[128 * n + 32 * c + 16 + l])
+                        * i32::from(codes[g * 32 + 16 + l]);
+                    l += 1;
+                }
+                let sc_lo = i32::from(blk[192 + 8 * n + 2 * c].cast_signed());
+                let sc_hi = i32::from(blk[192 + 8 * n + 2 * c + 1].cast_signed());
+                let gdot = sc_lo * dot_a + sc_hi * dot_b;
+                acc[g - g0] = f32::mul_add(
+                    gdot as f32,
+                    d * act_scale_f32(act_scales[g]),
+                    acc[g - g0],
+                );
+                c += 1;
+            }
+            n += 1;
+        }
+        b += 1;
+    }
+    Some(final_fold_8_single(&acc))
+}
+
+/// The shared final fold of one 8-lane accumulator: `((a0+a4)+(a1+a5)) + ((a2+a6)+(a3+a7))` —
+/// the order a 256-bit horizontal sum runs, written out once so both twins call the same
+/// function and cannot drift.
+#[inline]
+#[must_use]
+fn final_fold_8_single(a: &[f32; 8]) -> f32 {
+    let x = [a[0] + a[4], a[1] + a[5], a[2] + a[6], a[3] + a[7]];
+    let y = [x[0] + x[1], x[2] + x[3]];
+    y[0] + y[1]
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(
@@ -695,6 +915,22 @@ mod tests {
                 crate::engine::chart::q8act_q5_k_row_fast(row, blocks, q, &plan.xsums, true)
             },
             0x5e37_79b9_7f4a_7c15,
+        );
+    }
+
+    /// `Q6_K` fast rows: the same bound, exactness and twin contract at both shapes.
+    #[test]
+    fn q6_k_fast_rows_serve_within_bound() {
+        check_format(
+            "q6_k",
+            quant::GGML_TYPE_Q6_K,
+            &|row, blocks, codes, act_scales, _xsums, avx| {
+                q6_k_row_fast(row, blocks, codes, act_scales, avx)
+            },
+            &|row, blocks, plan, q| {
+                crate::engine::chart::q8act_q6_k_row_fast(row, blocks, q, true)
+            },
+            0x6a09_e667_f3bc_c908,
         );
     }
 

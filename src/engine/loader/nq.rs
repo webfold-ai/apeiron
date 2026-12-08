@@ -215,7 +215,12 @@ impl crate::engine::loader::Engine {
                 }
             }),
         };
-        out.map(Some).map_err(crate::engine::StepError::Nq)
+        // The Some constructor passed pointfree to `map` emits a call_once axiom the pinned
+        // Aeneas cannot shape (the generated impl def is ill-typed Lean); the closure spelling
+        // uses the same machinery as the two `or_else` closures above, which translate.
+        #[allow(clippy::redundant_closure, reason = "the pointfree Some constructor emits \
+            ill-typed Lean; see proof/boundary-axioms.txt")]
+        out.map(|v| Some(v)).map_err(crate::engine::StepError::Nq)
     }
 
     /// The pooled form of [`EngineLoader::nq_proj`](Self::nq_proj) over `xs`: one `V` dispatch

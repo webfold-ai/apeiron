@@ -339,11 +339,20 @@ sha256sum $SOURCE_FILES
 # class per line: simd-intrinsic, f32, thread, ffi, unsafe-ptr, unsupported:<construct>,
 # extraction-cost (a body whose translation drives Aeneas past the extraction memory bound; the
 # resulting axiom is recorded in `boundary-axioms.txt`).
+#
+# Pattern form (regen-6 root cause, 2026-12-08): Charon matches these patterns with its name
+# matcher (charon/src/name_matcher). `_` parses to a Glob and matches any path element, including
+# the unnamed inherent-impl element an inherent method's path carries; a spelled type name parses
+# to an Ident, which matches only `PathElem::Ident` and can never match an impl element. A method
+# hold therefore writes `_` for the impl component (`crate::mod::_::method`), as the pre-existing
+# kern::nq and step::cols method holds already did. An unmatched --opaque pattern is silent (no
+# hold, body translated, internals surface as axioms the audit rejects).
 SERVING_OPAQUE=(
     --opaque 'crate::chart::x86' # simd-twin: AVX2 row kernels, twin = chart::portable
     --opaque 'crate::kern::gemm::x86' # simd-twin: AVX2 GEMM rows, twin = the scalar gemm path
     --opaque 'crate::kern::bitplane::x86' # simd-twin: AVX2 bitplane interval, twin = the scalar bitplane path
     --opaque 'crate::kern::matmat::q5_0_block_kdots_avx2' # simd-twin
+    --opaque 'crate::kern::matmat::pooled_rows' # unsupported: the q4/q6 lane-carrier borrow chain (q4.as_mut().unwrap()) emits the borrow-flavored Option::unwrap (a (T, back) pair) the pinned model's plain Option.unwrap cannot type, so the emitted loop body is ill-typed Lean; every alternative loan shape aborts the pinned Aeneas pre-pass (the ffn_cols_tap probe16 evidence). Twin = the per-group portable loop the matmat dispatch falls back to; the pooled_q4_k_matches_per_column and pooled_q6_k_matches_per_column tests pin the pooled path against the per-column oracle
     --opaque 'crate::chart::q8_0_row_kcols_avx2' # simd-twin
     --opaque 'crate::chart::kcols::q4_k_row_kcols_avx2' # simd-twin: twin = the single-column q4_k_row_avx2 words
     --opaque 'crate::chart::kcols::q6_k_row_kcols_avx2' # simd-twin: twin = the single-column q6_k_row_avx2 words
@@ -368,6 +377,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::kern::nq::code_select_row_cols_avx2' # simd-intrinsic: eight-column tile reader; its caller keeps the blocked loop when it refuses
     --opaque 'crate::format::quant::q3_k_codes' # unsupported: the pinned Aeneas' value converter crashes on this body's bare-place slice borrows (tvalue_to_texpr "option is None", translate_crate_to_pure abort); no translated twin, the decode has no second implementation; the format::quant q3_k roundtrip tests pin it against the reference decode
     --opaque 'crate::step::cols::_::proj_cols' # unsupported: the pinned Aeneas' value converter crashes on this body (same tvalue_to_texpr "option is None" abort, identified as the third crasher by the sequential -log SymbolicToPureExpressions trace on the merged tree); the let-else with the closure-capturing Option::filter, the deferred-init slice local and the Option<&[QuantAct]> parameter have no translatable form (the as_slice reshape is in and still crashes); twin = the extracted per-column readers it dispatches to; the matmat multi-column-equals-per-column tests pin the dispatch
+    --opaque 'crate::step::cols::_::ffn_cols_tap' # unsupported: the tap-buffer loan chains (gate_flat.as_mut().unwrap().as_mut_slice()) emit the borrow-flavored Option::unwrap ((T, back) pair) the pinned model's plain Option.unwrap cannot type, so the emitted body is ill-typed Lean; the probe16 trials of every alternative loan shape (raw &mut places, as_deref_mut, as_mut, tuple matches, nested single-loan matches) abort the pinned Aeneas pre-pass. Twin = the extracted per-column readers it dispatches to (ffn_q8act_at, ffn_single_sched, proj_cols' per-column readers); the columns-match-per-column tests pin the columns
     --opaque 'crate::kern::nq::_::project_pooled_shape' # unsupported: the pinned Aeneas' value converter hits a raw-pointer cast inside this body (SymbolicToPureExpressions:581) and its loop join refuses the borrow state; no translated twin, the shape scan has no second implementation; the_pooled_block_is_bit_equal_at_every_block pins the pooled path, guard included, against the per-column reference
     --opaque 'crate::kern::nq::_::project_pooled_u_band' # unsupported: the pinned Aeneas dereferences a raw pointer inside this body (InterpPaths:112) and its loop join refuses the borrow state; twin = the serial per-row projection path; the_pooled_readers_equal_the_per_column_readers equates them
     --opaque 'crate::kern::nq::_::project_pooled_v_band' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpMatchCtxs:230); twin = the serial per-row projection path; the_pooled_readers_equal_the_per_column_readers equates them
@@ -417,13 +427,12 @@ SERVING_OPAQUE=(
     --opaque 'crate::gguf::host_read_prefix' # host-io: file prefix read
     --opaque 'crate::gguf::host_read_at' # host-io: ranged file read
     --opaque 'crate::gguf::host_read_all' # host-io: whole-file read
-    --opaque 'crate::nq::MappedFile::open' # host-io: the loader's read-only mmap of a weight file; the mapped bytes are the file's bytes (OS contract), no translated twin; the loader roundtrip tests pin the engines built from it
-    --opaque 'crate::loader::Engine::open' # host-io: the file-to-engine load through MappedFile::open; the parse the proofs read is word_gguf_parse_header, extracted; the loader roundtrip tests pin the engines
+    --opaque 'crate::nq::_::open' # host-io: the loader's read-only mmap of a weight file (MappedFile::open); the mapped bytes are the file's bytes (OS contract), no translated twin; the loader roundtrip tests pin the engines built from it
+    --opaque 'crate::loader::_::open' # host-io: the file-to-engine load through MappedFile::open (Engine::open); the parse the proofs read is word_gguf_parse_header, extracted; the loader roundtrip tests pin the engines
     --opaque 'crate::attn::kv_carrier_from_env' # process-flag: APEIRON_KV_CARRIER (OnceLock + env lookup), the carrier_from_env pattern
     --opaque 'crate::step::softmax::attn_tile_enabled' # process-flag: APEIRON_ATTN_TILE (OnceLock + env lookup), the exact_scan_enabled pattern
-    --opaque 'crate::attn::cert::CertTotals::add' # instrumentation: the certified-read counters' relaxed fetch_add accumulation, the add_read pattern; no value of the extracted computation depends on the counters
-    --opaque 'crate::chart::kcols::Q4KRow::fill' # simd-twin: AVX2 q4_k row fill, twin = the per-group portable loop behind the matmat dispatch
-    --opaque 'crate::chart::kcols::Q6KRow::fill' # simd-twin: AVX2 q6_k row fill, twin = the per-group portable loop behind the matmat dispatch
+    --opaque 'crate::attn::cert::_::add' # instrumentation: the certified-read counters' relaxed fetch_add accumulation (CertTotals::add), the add_read pattern; no value of the extracted computation depends on the counters
+    --opaque 'crate::chart::kcols::_::fill' # simd-twin: the AVX2 q4_k and q6_k row fills (Q4KRow::fill, Q6KRow::fill), twin = the per-group portable loop behind the matmat dispatch
     --opaque 'crate::chart::kcols::q6_group_raw' # simd-twin: AVX2 q6 group reader, twin = the per-group portable loop
     --opaque 'crate::chart::kcols::sum_bytes' # simd-twin: the _mm256_sad_epu8 byte sums, twin = super::portable::block_xsums
     --opaque 'crate::chart::kcols::pack_cols' # simd-intrinsic: the packed-column reader over unaligned loads, twin = the per-column portable readers

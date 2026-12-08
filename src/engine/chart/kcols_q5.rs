@@ -49,7 +49,7 @@ pub(crate) const Q5_K_BLOCK_BYTES: usize = Q5_K_QL_OFF + QK_K / 2;
 /// nibble plane with `qh` bit `2·pair`, lanes `64·pair + 32 + l` on the high plane with bit
 /// `2·pair + 1`): the portable twin of the AVX2 pair core and the no-AVX2 path. `|Σ| ≤ 32·31·127
 /// < 2^22`, so the `i32` accumulators cannot leave range. `O(32)` time, `O(1)` extra space.
-fn q5_k_group_dots_portable(
+pub(super) fn q5_k_group_dots_portable(
     ql: &[u8],
     qh: &[u8],
     pair: usize,

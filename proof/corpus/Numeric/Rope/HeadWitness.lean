@@ -33,9 +33,11 @@ def ropeWitD2 : Usize := 1#usize
 /-- The witness position `0`, so every checked angle `pos · freqs[j]` is `0`. -/
 def ropeWitPos : U32 := 0#u32
 
-/-- The witness frequency table: `head_dim = 2`, one rotary turn `0`. -/
+/-- The witness frequency table: `head_dim = 2`, one rotary turn `0`, strided pairs
+(`adjacent = false`, the layout `rotPrefix` models). -/
 def ropeWitTable : rope.RopeTable :=
-  { head_dim := 2#usize, turns := alloc.vec.Vec.from [0#u64] (by simp; scalar_tac) }
+  { head_dim := 2#usize, turns := alloc.vec.Vec.from [0#u64] (by simp; scalar_tac),
+    adjacent := false }
 
 /-- The witness head `[2^32, 0]`: `1.0` in Q32.32 at index `0`, length two. -/
 def ropeWitHead : Slice I64 := Slice.from [4294967296#i64, 0#i64] (by simp; scalar_tac)

@@ -46,7 +46,7 @@ No `sorry`/`admit`/`axiom`/`native_decide`/`bv_decide`; `decide` is not used on 
 /-- `fast_bound_ok n_in top q` reduced to `true`: the per-column bound test as a computable `Bool`.
 The extracted function is kept as-is; `Result.reducesTo` reads its `ok` payload. -/
 def matmat5_fbB (n_in : Std.Usize) (top : Std.I128) (q : chart.QuantAct) : Bool :=
-  (kern.matmat.fast_bound_ok n_in top q).reducesTo true
+  (kern.matmat.fast_bound_ok n_in top true q).reducesTo true
 
 /-- A column is admitted when its code count is `n_in`, its scale-block count is `blocks`, and
 `fast_bound_ok` holds. -/
@@ -56,7 +56,7 @@ def matmat5_admitsB (n_in blocks : Std.Usize) (top : Std.I128) (q : chart.QuantA
 
 /-- `fast_bound_ok` returns a definite `Bool` on `q` (it neither panics nor diverges). -/
 def matmat5_boundTotal (n_in : Std.Usize) (top : Std.I128) (q : chart.QuantAct) : Prop :=
-  ∃ b : Bool, kern.matmat.fast_bound_ok n_in top q = ok b
+  ∃ b : Bool, kern.matmat.fast_bound_ok n_in top true q = ok b
 
 /-- The admission predicate of column `j`, totalised past the slice end with `qaDefault`. -/
 def matmat5_colB (n_in blocks : Std.Usize) (top : Std.I128)
@@ -114,14 +114,14 @@ theorem matmat5_takeB_false_of (A : Nat → Bool) (i k : Nat) (h : A i = false) 
 
 /-- `Result.reducesTo true` on a definite `ok b` is `b`. -/
 theorem matmat5_fbB_ok (n_in : Std.Usize) (top : Std.I128) (q : chart.QuantAct) (b : Bool)
-    (h : kern.matmat.fast_bound_ok n_in top q = ok b) : matmat5_fbB n_in top q = b := by
+    (h : kern.matmat.fast_bound_ok n_in top true q = ok b) : matmat5_fbB n_in top q = b := by
   unfold matmat5_fbB Result.reducesTo
   rw [h]
   cases b <;> rfl
 
 /-- The admission predicate, unfolded around a definite bound test. -/
 theorem matmat5_admitsB_eq (n_in blocks : Std.Usize) (top : Std.I128) (q : chart.QuantAct)
-    (b : Bool) (hfb : kern.matmat.fast_bound_ok n_in top q = ok b) :
+    (b : Bool) (hfb : kern.matmat.fast_bound_ok n_in top true q = ok b) :
     matmat5_admitsB n_in blocks top q =
       ((decide (q.codes.val.length = n_in.val) && decide (q.scales.val.length = blocks.val)) && b) := by
   rw [matmat5_admitsB, matmat5_fbB_ok n_in top q b hfb]
@@ -169,7 +169,7 @@ theorem matmat5_fast_family_loop0_body_done (n_in : Std.Usize) (qs : Slice chart
 above; the `magnitude` walk enters by its value (`hmag`), keyed on the column's admission. -/
 theorem matmat5_fast_family_loop0_body_cont (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize) (c : Std.Usize) (b : Bool) (hc : c.val < qs.val.length)
-    (hfb : kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[c.val]'hc) = ok b)
+    (hfb : kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[c.val]'hc) = ok b)
     (hmag : matmat5_admitsB n_in blocks 128#i128 (qs.val[c.val]'hc) = true →
       chart.QuantAct.magnitude (qs.val[c.val]'hc) = ok (chart.ActMagnitude.Exact 0#i128))
     (hinc : c.val + 1 ≤ Std.Usize.max) :
@@ -248,7 +248,7 @@ count or scale count is wrong needs neither and refuses. -/
 theorem matmat5_fast_family_loop0_spec (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize) (c : Std.Usize) (admitted : Bool) (hc : c.val ≤ qs.val.length)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 128#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -311,7 +311,7 @@ conjunction over all columns. -/
 theorem word_matmat5_fast_family_loop0_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 128#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -346,7 +346,7 @@ theorem matmat5_fast_family_loop1_body_done (n_in : Std.Usize) (qs : Slice chart
 above; the `magnitude` walk enters by its value (`hmag`), keyed on the column's admission. -/
 theorem matmat5_fast_family_loop1_body_cont (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize) (c : Std.Usize) (b : Bool) (hc : c.val < qs.val.length)
-    (hfb : kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[c.val]'hc) = ok b)
+    (hfb : kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[c.val]'hc) = ok b)
     (hmag : matmat5_admitsB n_in blocks 16#i128 (qs.val[c.val]'hc) = true →
       chart.QuantAct.magnitude (qs.val[c.val]'hc) = ok (chart.ActMagnitude.Exact 0#i128))
     (hinc : c.val + 1 ≤ Std.Usize.max) :
@@ -425,7 +425,7 @@ count or scale count is wrong needs neither and refuses. -/
 theorem matmat5_fast_family_loop1_spec (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize) (c : Std.Usize) (admitted : Bool) (hc : c.val ≤ qs.val.length)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 16#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -488,7 +488,7 @@ conjunction over all columns. -/
 theorem word_matmat5_fast_family_loop1_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct)
     (blocks : Std.Usize)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 16#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -506,7 +506,7 @@ theorem word_matmat5_fast_family_loop1_eq (n_in : Std.Usize) (qs : Slice chart.Q
 /-- The `Q8_0` family loop from `(0, true)` returns `ok` of the whole-vector conjunction. -/
 theorem matmat5_loop0_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct) (blocks : Std.Usize)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 128#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -519,7 +519,7 @@ theorem matmat5_loop0_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct) (blocks 
 /-- The `Q5_0` family loop from `(0, true)` returns `ok` of the whole-vector conjunction. -/
 theorem matmat5_loop1_eq (n_in : Std.Usize) (qs : Slice chart.QuantAct) (blocks : Std.Usize)
     (hbT : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok b)
     (hM : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 16#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
@@ -557,12 +557,12 @@ theorem word_matmat5_fast_family_eq (ggml_type : Std.U32) (n_in : Std.Usize)
     (qs : Slice chart.QuantAct) (blocks : Std.Usize)
     (hblk : n_in / kern.matmat.ACT_QK = ok blocks)
     (hb8 : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM8 : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 128#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128))
     (hb5 : ∀ (j : Nat) (hj : j < qs.val.length),
-      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok b)
+      ∃ b : Bool, kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok b)
     (hM5 : ∀ (j : Nat) (hj : j < qs.val.length),
       matmat5_admitsB n_in blocks 16#i128 (qs.val[j]'hj) = true →
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :

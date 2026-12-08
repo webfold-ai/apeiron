@@ -1681,7 +1681,7 @@ fn probe_quant_act_rate() {
 fn bench_fast_rows_vs_exact() {
     use std::time::Instant;
 
-    use crate::engine::chart_native::{build_act_plan, row_dot_fast};
+    use crate::engine::chart_native::{build_act_plan, row_dot_fast, row_dot_plan};
     let reps = 200usize;
     let inner = 1000usize;
     let n_in = 2048usize;

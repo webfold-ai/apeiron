@@ -1073,8 +1073,9 @@ mod tests {
                             );
                             let (sl, ml) = quant::q4_k_scale_min(&sc, 2 * p);
                             let (sh, mh) = quant::q4_k_scale_min(&sc, 2 * p + 1);
-                            w[64 * p + l] = d * f64::from(sl) * q_lo - dmin * f64::from(ml);
-                            w[64 * p + 32 + l] = d * f64::from(sh) * q_hi - dmin * f64::from(mh);
+                            w[64 * p + l] = d * f64::from(sl) * q_lo as f64 - dmin * f64::from(ml);
+                            w[64 * p + 32 + l] =
+                                d * f64::from(sh) * q_hi as f64 - dmin * f64::from(mh);
                             l += 1;
                         }
                         p += 1;
@@ -1115,7 +1116,7 @@ mod tests {
                 while j < n {
                     let s = blk[j / 16];
                     let r = i64::from((blk[16 + j / 4] >> (2 * (j & 3))) & 3);
-                    w[j] = d * f64::from(s & 0xF) * r - dmin * f64::from(s >> 4);
+                    w[j] = d * f64::from(s & 0xF) * r as f64 - dmin * f64::from(s >> 4);
                     j += 1;
                 }
             }
@@ -1186,9 +1187,9 @@ mod tests {
                 );
                 let ex_real = exact(&raw, blocks, &plan, &q).expect("finite fixture scales") as f64
                     * 2f64.powi(-64);
-                let e_ref = (fv - ref_dot).abs();
+                let e_ref = (f64::from(fv) - ref_dot).abs();
                 let e_exact = (ex_real - ref_dot).abs();
-                let e_gap = (fv - ex_real).abs();
+                let e_gap = (f64::from(fv) - ex_real).abs();
                 assert!(
                     e_ref <= bound,
                     "{name} row {r} @ {n_in}: fast {fv} outside the bound {bound} of the f64 \
@@ -1230,7 +1231,13 @@ mod tests {
                 q5_k_row_fast(row, blocks, codes, act_scales, xsums, avx)
             },
             &|row, blocks, plan, q| {
-                crate::engine::chart::q8act_q5_k_row_fast(row, blocks, q, &plan.xsums, true)
+                crate::engine::chart::kcols_q5::q8act_q5_k_row_fast(
+                    row,
+                    blocks,
+                    q,
+                    &plan.xsums,
+                    true,
+                )
             },
             0x5e37_79b9_7f4a_7c15,
         );
@@ -1245,7 +1252,9 @@ mod tests {
             &|row, blocks, codes, act_scales, _xsums, avx| {
                 q6_k_row_fast(row, blocks, codes, act_scales, avx)
             },
-            &|row, blocks, plan, q| crate::engine::chart::q8act_q6_k_row_fast(row, blocks, q, true),
+            &|row, blocks, _plan, q| {
+                crate::engine::chart::q8act_q6_k_row_fast(row, blocks, q, true)
+            },
             0x6a09_e667_f3bc_c908,
         );
     }
@@ -1259,7 +1268,9 @@ mod tests {
             &|row, blocks, codes, act_scales, _xsums, avx| {
                 q8_0_row_fast(row, blocks, codes, act_scales, avx)
             },
-            &|row, blocks, plan, q| crate::engine::chart::q8act_q8_0_row_fast(row, blocks, q, true),
+            &|row, blocks, _plan, q| {
+                crate::engine::chart::q8act_q8_0_row_fast(row, blocks, q, true)
+            },
             0xbb67_ae85_84ca_a73b,
         );
     }

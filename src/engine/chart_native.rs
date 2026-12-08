@@ -477,7 +477,7 @@ mod tests {
             crate::format::quant::GGML_TYPE_Q8_0 => Q8_0_BLOCK_BYTES,
             crate::format::quant::GGML_TYPE_Q4_K => Q4_K_BLOCK_BYTES,
             GGML_TYPE_Q5_K => Q5_K_BLOCK_BYTES,
-            crate::format::quant::Q2_K_BLOCK_BYTES => crate::format::quant::Q2_K_BLOCK_BYTES,
+            crate::format::quant::GGML_TYPE_Q2_K => crate::format::quant::Q2_K_BLOCK_BYTES,
             _ => Q6_K_BLOCK_BYTES,
         };
         let row_bytes = blocks * bb;

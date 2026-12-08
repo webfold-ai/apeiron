@@ -668,7 +668,8 @@ theorem word_rope_rotate_fixed_head_dim (q k : Slice I64) (pos : U32)
 extracted body return `Err OutOfRange` with the mutated slice. -/
 theorem rotate_head_refusal_eq (self : rope.RopeTable) (x : Slice I64) (pos : U32)
     (d2 : Usize) (x' : Slice I64) (hd2 : self.head_dim / 2#usize = ok d2)
-    (h : rope.RopeTable.rotate_head_loop self.turns x pos d2 0#usize true = ok (x', false)) :
+    (h : rope.RopeTable.rotate_head_loop self.turns self.adjacent x pos d2 0#usize true
+      = ok (x', false)) :
     rope.RopeTable.rotate_head self x pos =
       ok (core.result.Result.Err rope.RopeError.OutOfRange, x') := by
   unfold rope.RopeTable.rotate_head
@@ -682,7 +683,8 @@ theorem rotate_head_refusal_eq (self : rope.RopeTable) (x : Slice I64) (pos : U3
 extracted body return `Ok ()` with the mutated slice. -/
 theorem rotate_head_success_eq (self : rope.RopeTable) (x : Slice I64) (pos : U32)
     (d2 : Usize) (x' : Slice I64) (hd2 : self.head_dim / 2#usize = ok d2)
-    (h : rope.RopeTable.rotate_head_loop self.turns x pos d2 0#usize true = ok (x', true)) :
+    (h : rope.RopeTable.rotate_head_loop self.turns self.adjacent x pos d2 0#usize true
+      = ok (x', true)) :
     rope.RopeTable.rotate_head self x pos =
       ok (core.result.Result.Ok (), x') := by
   unfold rope.RopeTable.rotate_head
@@ -703,12 +705,12 @@ is the residual: see the file header and the exact goal state in the slice repor
 /-- The extracted `rotate_loop` with `heads = 0` exits immediately and returns the input slices with
 the loop flag unchanged. -/
 theorem rotate_loop_zero (self : rope.RopeTable) (hd : Usize) (v : alloc.vec.Vec U64)
-    (q k : Slice I64) (pos : U32) :
-    rope.RopeTable.rotate_loop self hd v q k pos 0#usize 0#usize true = ok (q, k, true) := by
+    (adj : Bool) (q k : Slice I64) (pos : U32) :
+    rope.RopeTable.rotate_loop self hd v adj q k pos 0#usize 0#usize true = ok (q, k, true) := by
   unfold rope.RopeTable.rotate_loop
   have hspec : loop
       (fun (s : Slice I64 × Slice I64 × Usize × Bool) =>
-        rope.RopeTable.rotate_loop.body self hd v pos 0#usize s.1 s.2.1 s.2.2.1 s.2.2.2)
+        rope.RopeTable.rotate_loop.body self hd v adj pos 0#usize s.1 s.2.1 s.2.2.1 s.2.2.2)
       (q, k, 0#usize, true) ⦃ r => r = (q, k, true) ⦄ := by
     apply loop.spec_decr_nat
       (measure := fun (_ : Slice I64 × Slice I64 × Usize × Bool) => 0)
@@ -961,10 +963,10 @@ private theorem rotate_head_write_step
 /-- The `rotate_head_loop` body step as a standalone WP: the explicit `WP.spec_bind` walk for the
 prefix (both `if`s, the widened `pos` cast, the turn read, and turn-to-radians) followed by `step*` on the arithmetic
 branches. Proved in isolation so the loop theorem never normalises the whole body at once. -/
-private theorem rotate_head_body_spec (v : alloc.vec.Vec U64) (pos : U32) (d2 : Usize)
+private theorem rotate_head_body_spec_false (v : alloc.vec.Vec U64) (pos : U32) (d2 : Usize)
     (htrig : ∀ i, i < d2.val → ∃ tq scq, RopeTrigAt v pos i tq scq)
     (st : Slice I64 × Usize × Bool) (hst : RotateHeadRunInv v d2 st) :
-    (rope.RopeTable.rotate_head_loop.body v pos d2 st.1 st.2.1 st.2.2) ⦃ r =>
+    (rope.RopeTable.rotate_head_loop.body v false pos d2 st.1 st.2.1 st.2.2) ⦃ r =>
       match r with
       | .done _ => True
       | .cont st' => RotateHeadRunInv v d2 st' ∧
@@ -1000,6 +1002,7 @@ private theorem rotate_head_body_spec (v : alloc.vec.Vec U64) (pos : U32) (d2 : 
         have hi6_eq : i6 = aq := IScalar.eq_of_val_eq hi6_val
         rw [hi6_eq, hscq]
         simp only [bind_tc_ok]
+        rw [if_neg (by decide)]
         step*
         all_goals (first
           | exact i64_prod_max _ _ hcos
@@ -1071,25 +1074,150 @@ private theorem rotate_head_body_spec (v : alloc.vec.Vec U64) (pos : U32) (d2 : 
   · rw [if_neg hlt]
     simp only [Aeneas.Std.WP.spec_ok]
 
+
+private theorem rotate_head_body_spec_true (v : alloc.vec.Vec U64) (pos : U32) (d2 : Usize)
+    (htrig : ∀ i, i < d2.val → ∃ tq scq, RopeTrigAt v pos i tq scq)
+    (st : Slice I64 × Usize × Bool) (hst : RotateHeadRunInv v d2 st) :
+    (rope.RopeTable.rotate_head_loop.body v true pos d2 st.1 st.2.1 st.2.2) ⦃ r =>
+      match r with
+      | .done _ => True
+      | .cont st' => RotateHeadRunInv v d2 st' ∧
+          d2.val - st'.2.1.val < d2.val - st.2.1.val ⦄ := by
+  rcases st with ⟨xq, jq, oq⟩
+  obtain ⟨h1, h2, h3⟩ := hst
+  dsimp only at h1 h2 h3
+  unfold rope.RopeTable.rotate_head_loop.body
+  dsimp only
+  by_cases hlt : jq < d2
+  · rw [if_pos hlt]
+    have hjlt' : (jq : ℕ) < (d2 : ℕ) := Iff.mp (UScalar.lt_equiv jq d2) hlt
+    by_cases hok : oq = true
+    · rw [if_pos hok]
+      simp only [lift, bind_tc_ok]
+      simp only [alloc.vec.Vec.index_slice_index]
+      refine Aeneas.Std.WP.spec_bind (alloc.vec.Vec.index_usize_spec v jq ?_) ?_
+      · omega
+      · intro tq htq
+        obtain ⟨t_trig, scq, ht_trig, aq, haq, hscq, hcos, hsin⟩ := htrig jq.val (by omega)
+        have htq_eq : tq = t_trig := by
+          obtain ⟨_, hget⟩ := List.getElem?_eq_some_iff.mp ht_trig
+          rw [htq]
+          exact hget
+        subst htq_eq
+        step*
+        have hi3_val : i3.val = tq.val * pos.val := by
+          rw [i3_post, u128_cast_u64_val, u128_cast_u32_val]
+        have hphase_val : (UScalar.cast UScalarTy.U64 (i3 &&& UScalar.cast UScalarTy.U128 core.num.U64.MAX)).val =
+            Numeric.RopeTurns.phase tq.val pos.val := turn_phase_val_eq tq pos i3 hi3_val
+        have hi6_val : i6.val = aq.val := by
+          rw [i6_post, hphase_val, haq]
+        have hi6_eq : i6 = aq := IScalar.eq_of_val_eq hi6_val
+        rw [hi6_eq, hscq]
+        simp only [bind_tc_ok]
+        rw [if_pos (by trivial)]
+        step*
+        all_goals (first
+          | exact i64_prod_max _ _ hcos
+          | exact i64_prod_max _ _ hsin
+          | exact i64_prod_min _ _ hcos
+          | exact i64_prod_min _ _ hsin
+          | skip)
+        · dsimp only [RotateHeadRunInv]
+          refine ⟨⟨h1, h2, by omega⟩, by omega⟩
+        · dsimp only [RotateHeadRunInv]
+          refine ⟨⟨h1, h2, by omega⟩, by omega⟩
+        · rename_i hsub hadd
+          have hp00abs : |p00.val| ≤ (2 : ℤ) ^ 96 := by rw [p00_post]; exact i64_prod_abs _ _ hcos
+          have hp01abs : |p01.val| ≤ (2 : ℤ) ^ 96 := by rw [p01_post]; exact i64_prod_abs _ _ hsin
+          have hp10abs : |p10.val| ≤ (2 : ℤ) ^ 96 := by rw [p10_post]; exact i64_prod_abs _ _ hcos
+          have hp11abs : |p11.val| ≤ (2 : ℤ) ^ 96 := by rw [p11_post]; exact i64_prod_abs _ _ hsin
+          have hre : re.val = p00.val - p01.val := by
+            have h := I128.checked_sub_bv_spec p00 p01
+            have hc' : core.num.checked_sub_IScalar p00 p01 = some re := hsub
+            rw [hc'] at h
+            rcases h with ⟨-, -, heq, -⟩
+            exact heq
+          have hreabs : |re.val| ≤ (2 : ℤ) ^ 97 := by
+            rw [hre]
+            calc |p00.val - p01.val| ≤ |p00.val| + |p01.val| := by
+                  simpa [sub_eq_add_neg] using abs_add_le p00.val (-p01.val)
+              _ ≤ 2 ^ 96 + 2 ^ 96 := add_le_add hp00abs hp01abs
+              _ = 2 ^ 97 := by norm_num
+          have him : im.val = p10.val + p11.val := by
+            have h := I128.checked_add_bv_spec p10 p11
+            have hc' : core.num.checked_add_IScalar p10 p11 = some im := hadd
+            rw [hc'] at h
+            rcases h with ⟨-, -, heq, -⟩
+            exact heq
+          have himabs : |im.val| ≤ (2 : ℤ) ^ 97 := by
+            rw [him]
+            calc |p10.val + p11.val| ≤ |p10.val| + |p11.val| := abs_add_le _ _
+              _ ≤ 2 ^ 96 + 2 ^ 96 := add_le_add hp10abs hp11abs
+              _ = 2 ^ 97 := by norm_num
+          have hmin_re : I128.min ≤ re.val + 2147483648 := by
+            have hmin128 : I128.min ≤ -((2 : ℤ) ^ 97) + 2147483648 := by norm_num [I128.min, I128.numBits]
+            have := (abs_le.mp hreabs).1
+            linarith
+          have hmax_re : re.val + 2147483648 ≤ I128.max := by
+            have hmax128 : (2 : ℤ) ^ 97 + 2147483648 ≤ I128.max := by norm_num [I128.max, I128.numBits]
+            have := (abs_le.mp hreabs).2
+            linarith
+          have hmin_im : I128.min ≤ im.val + 2147483648 := by
+            have hmin128 : I128.min ≤ -((2 : ℤ) ^ 97) + 2147483648 := by norm_num [I128.min, I128.numBits]
+            have := (abs_le.mp himabs).1
+            linarith
+          have hmax_im : im.val + 2147483648 ≤ I128.max := by
+            have hmax128 : (2 : ℤ) ^ 97 + 2147483648 ≤ I128.max := by norm_num [I128.max, I128.numBits]
+            have := (abs_le.mp himabs).2
+            linarith
+          refine Aeneas.Std.WP.spec_bind (value_round_shift_32_spec re hmin_re hmax_re) ?_
+          intro out0 hout0
+          refine Aeneas.Std.WP.spec_bind (value_round_shift_32_spec im hmin_im hmax_im) ?_
+          intro out1 hout1
+          step*
+          all_goals (first
+            | dsimp only [RotateHeadRunInv]
+              refine ⟨⟨h1, h2, by omega⟩, by omega⟩
+            | dsimp only [RotateHeadRunInv]
+              have hs_len : s.length = xq.length := by rw [s_post, x2_post]; simp
+              refine ⟨⟨by omega, h2, by omega⟩, by omega⟩)
+    · rw [if_neg hok]
+      simp only [Aeneas.Std.WP.spec_ok]
+  · rw [if_neg hlt]
+    simp only [Aeneas.Std.WP.spec_ok]
+
+
+private theorem rotate_head_body_spec (v : alloc.vec.Vec U64) (adj : Bool) (pos : U32) (d2 : Usize)
+    (htrig : ∀ i, i < d2.val → ∃ tq scq, RopeTrigAt v pos i tq scq)
+    (st : Slice I64 × Usize × Bool) (hst : RotateHeadRunInv v d2 st) :
+    (rope.RopeTable.rotate_head_loop.body v adj pos d2 st.1 st.2.1 st.2.2) ⦃ r =>
+      match r with
+      | .done _ => True
+      | .cont st' => RotateHeadRunInv v d2 st' ∧
+          d2.val - st'.2.1.val < d2.val - st.2.1.val ⦄ := by
+  cases adj with
+  | false => exact rotate_head_body_spec_false v pos d2 htrig st hst
+  | true => exact rotate_head_body_spec_true v pos d2 htrig st hst
+
 /-- **Inner loop totality.** Under the window bounds and the per-rotary-index trig data,
 `rotate_head_loop` never `fail`s: every arithmetic refusal leaves the flag `false`, and the index
 operations are in range. -/
-theorem rotate_head_loop_spec (v : alloc.vec.Vec U64) (pos : U32) (d2 : Usize)
+theorem rotate_head_loop_spec (v : alloc.vec.Vec U64) (adj : Bool) (pos : U32) (d2 : Usize)
     (htrig : ∀ i, i < d2.val → ∃ tq scq, RopeTrigAt v pos i tq scq)
     (hlenv : d2.val ≤ v.length)
     (xst : Slice I64) (jst : Usize) (kok : Bool)
     (hx : 2 * d2.val ≤ xst.length) (hj : jst.val ≤ d2.val) :
-    ∃ r : Slice I64 × Bool, rope.RopeTable.rotate_head_loop v xst pos d2 jst kok = ok r := by
+    ∃ r : Slice I64 × Bool, rope.RopeTable.rotate_head_loop v adj xst pos d2 jst kok = ok r := by
   have hspec : loop
       (fun (st : Slice I64 × Usize × Bool) =>
-        rope.RopeTable.rotate_head_loop.body v pos d2 st.1 st.2.1 st.2.2)
+        rope.RopeTable.rotate_head_loop.body v adj pos d2 st.1 st.2.1 st.2.2)
       (xst, jst, kok) ⦃ _ => True ⦄ := by
     apply loop.spec_decr_nat
       (measure := fun st : Slice I64 × Usize × Bool => d2.val - st.2.1.val)
       (inv := RotateHeadRunInv v d2)
       (post := fun _ : Slice I64 × Bool => True)
     · intro st hst
-      convert rotate_head_body_spec v pos d2 htrig st hst using 1
+      convert rotate_head_body_spec v adj pos d2 htrig st hst using 1
       funext r
       cases r with
       | done y => rfl

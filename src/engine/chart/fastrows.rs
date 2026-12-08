@@ -51,11 +51,12 @@
 use crate::format::quant::{self, Q2_K_BLOCK_BYTES, Q4_K_SCALE_SIZE, Q6_K_BLOCK_BYTES, QK_K, Q8_0_BLOCK_BYTES};
 
 use super::kcols_q5::{q5_k_group_dots_portable, Q5_K_BLOCK_BYTES};
-use super::portable::{f16_to_fixed_fast_raw, portable_i8_dot};
+use super::portable::{f16_to_fixed_fast_raw, portable_u8_i8_dot};
+use crate::engine::chart_native::GGML_TYPE_Q5_K;
 
 #[cfg(target_arch = "x86_64")]
 use std::arch::x86_64::{
-    __m128i, __m256i, _mm256_and_si256, _mm256_blend_epi32, _mm256_castsi128_si256,
+    __m256i, _mm256_and_si256, _mm256_blend_epi32, _mm256_castsi128_si256,
     _mm256_castsi256_si128, _mm256_cvtepi8_epi32, _mm256_cvtepi32_ps, _mm256_cvtepu8_epi32,
     _mm256_extractf128_ps, _mm256_extracti128_si256, _mm256_fmadd_ps, _mm256_hadd_epi32,
     _mm256_inserti128_si256, _mm256_loadu_ps, _mm256_loadu_si256, _mm256_madd_epi16,
@@ -65,11 +66,11 @@ use std::arch::x86_64::{
     _mm256_slli_epi16, _mm256_slli_epi32, _mm256_srli_epi16, _mm256_srli_epi32,
     _mm256_storeu_ps, _mm256_sub_epi8, _mm256_unpackhi_epi8, _mm256_unpacklo_epi8,
     _mm256_unpackhi_epi16, _mm256_unpacklo_epi16, _mm_add_epi32, _mm_add_ps, _mm_add_ss,
-    _mm_castps256_ps128, _mm_cvtss_f32, _mm_loadl_epi64, _mm_movehl_ps, _mm_shuffle_ps,
+    _mm256_castps256_ps128, _mm_cvtss_f32, _mm_loadl_epi64, _mm_movehl_ps, _mm_shuffle_ps,
 };
 
 #[cfg(target_arch = "x86_64")]
-use super::x86::{self, dot32_lanes, dot32_ptr_vnni, hsum128, q4_k_scale_min_at, reduce4, scale_word};
+use super::x86::{self, dot32_lanes, dot32_ptr_vnni, hsum128, reduce4, scale_word};
 
 /// Byte offset of a `Q5_K` block's 32 `qh` high-bit bytes: `f16 d`, `f16 dmin`, `scales[12]`
 /// (the layout constants of [`super::kcols_q5`], restated here as literals of the same block).
@@ -128,7 +129,7 @@ pub(crate) fn row_dot_fast_cores(
     avx: bool,
 ) -> Option<f32> {
     match ggml_type {
-        quant::GGML_TYPE_Q5_K => q5_k_row_fast(row, blocks, codes, act_scales, xsums, avx),
+        GGML_TYPE_Q5_K => q5_k_row_fast(row, blocks, codes, act_scales, xsums, avx),
         quant::GGML_TYPE_Q6_K => q6_k_row_fast(row, blocks, codes, act_scales, avx),
         quant::GGML_TYPE_Q8_0 => q8_0_row_fast(row, blocks, codes, act_scales, avx),
         quant::GGML_TYPE_Q2_K => {
@@ -502,9 +503,9 @@ unsafe fn q6_k_row_fast_avx2(
             let h = _mm256_hadd_epi32(m, m);
             let g4 = _mm256_permutevar8x32_epi32(h, _mm256_setr_epi32(0, 1, 4, 5, 0, 1, 4, 5));
             if n == 0 {
-                dots8 = _mm256_castsi128_si256(g4);
+                dots8 = _mm256_castsi128_si256(_mm256_castsi256_si128(g4));
             } else {
-                dots8 = _mm256_inserti128_si256(dots8, g4, 1);
+                dots8 = _mm256_inserti128_si256(dots8, _mm256_castsi256_si128(g4), 1);
             }
             n += 1;
         }
@@ -744,8 +745,8 @@ fn q8_0_row_fast_portable(
             row[off + Q8_0_BLOCK_BYTES],
             row[off + Q8_0_BLOCK_BYTES + 1],
         ]))?;
-        let dot0 = portable_i8_dot(&row[off + 2..off + 2 + 32], &codes[b * 32..b * 32 + 32]);
-        let dot1 = portable_i8_dot(
+        let dot0 = portable_u8_i8_dot(&row[off + 2..off + 2 + 32], &codes[b * 32..b * 32 + 32]);
+        let dot1 = portable_u8_i8_dot(
             &row[off + Q8_0_BLOCK_BYTES + 2..off + Q8_0_BLOCK_BYTES + 2 + 32],
             &codes[b * 32 + 32..b * 32 + 64],
         );
@@ -758,7 +759,7 @@ fn q8_0_row_fast_portable(
         let b = 2 * pairs;
         let off = b * Q8_0_BLOCK_BYTES;
         let d = f16_scale_f32(u16::from_le_bytes([row[off], row[off + 1]]))?;
-        let dot = portable_i8_dot(&row[off + 2..off + 2 + 32], &codes[b * 32..b * 32 + 32]);
+        let dot = portable_u8_i8_dot(&row[off + 2..off + 2 + 32], &codes[b * 32..b * 32 + 32]);
         acc_f = f32::mul_add(dot as f32, d * act_scale_f32(act_scales[b]), acc_f);
     }
     Some(acc_f)
@@ -970,7 +971,7 @@ mod tests {
         match ty {
             quant::GGML_TYPE_Q8_0 => (32, Q8_0_BLOCK_BYTES),
             quant::GGML_TYPE_Q2_K => (QK_K, Q2_K_BLOCK_BYTES),
-            quant::GGML_TYPE_Q5_K => (QK_K, Q5_K_BLOCK_BYTES),
+            GGML_TYPE_Q5_K => (QK_K, Q5_K_BLOCK_BYTES),
             _ => (QK_K, Q6_K_BLOCK_BYTES),
         }
     }
@@ -993,7 +994,7 @@ mod tests {
             let o = blk * bb;
             match ty {
                 quant::GGML_TYPE_Q8_0 => raw[o..o + 2].copy_from_slice(&d.to_le_bytes()),
-                quant::GGML_TYPE_Q5_K => {
+                GGML_TYPE_Q5_K => {
                     raw[o..o + 2].copy_from_slice(&d.to_le_bytes());
                     raw[o + 2..o + 4].copy_from_slice(&dmin.to_le_bytes());
                 }
@@ -1034,7 +1035,7 @@ mod tests {
                     blk += 1;
                 }
             }
-            quant::GGML_TYPE_Q5_K => {
+            GGML_TYPE_Q5_K => {
                 let mut blk = 0usize;
                 while blk < blocks {
                     let o = blk * bb;
@@ -1208,7 +1209,7 @@ mod tests {
     fn q5_k_fast_rows_serve_within_bound() {
         check_format(
             "q5_k",
-            quant::GGML_TYPE_Q5_K,
+            GGML_TYPE_Q5_K,
             &|row, blocks, codes, act_scales, xsums, avx| {
                 q5_k_row_fast(row, blocks, codes, act_scales, xsums, avx)
             },

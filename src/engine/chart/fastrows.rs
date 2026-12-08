@@ -352,11 +352,13 @@ unsafe fn q5_k_scales_vec(sc: &[u8; Q4_K_SCALE_SIZE]) -> (__m256i, __m256i) {
         let lo = _mm256_cvtepu8_epi32(_mm_loadl_epi64(sc.as_ptr().cast()));
         let hi = _mm256_cvtepu8_epi32(_mm_loadl_epi64(sc.as_ptr().add(4).cast()));
         let low6 = _mm256_and_si256(lo, _mm256_set1_epi32(63));
-        let high4 = _mm256_and_si256(lo, _mm256_set1_epi32(0x0F));
         let six = _mm256_srli_epi32(lo, 6);
         let idx = _mm256_setr_epi32(0, 1, 2, 3, 0, 1, 2, 3);
         let six_lo = _mm256_permutevar8x32_epi32(six, idx);
-        let sc_hi = _mm256_or_si256(high4, _mm256_slli_epi32(six_lo, 4));
+        let sc_hi = _mm256_or_si256(
+            _mm256_and_si256(hi, _mm256_set1_epi32(0x0F)),
+            _mm256_slli_epi32(six_lo, 4),
+        );
         let scv = _mm256_blend_epi32(low6, sc_hi, 0xF0);
         let m_lo = _mm256_and_si256(hi, _mm256_set1_epi32(63));
         let m_hi = _mm256_or_si256(
@@ -1084,40 +1086,48 @@ mod tests {
                 }
             }
             quant::GGML_TYPE_Q6_K => {
-                let mut blk = [0u8; Q6_K_BLOCK_BYTES];
-                blk.copy_from_slice(&row[..Q6_K_BLOCK_BYTES]);
-                let d = f64::from(
-                    f16_scale_f32(u16::from_le_bytes([
-                        blk[Q6_K_BLOCK_BYTES - 2],
-                        blk[Q6_K_BLOCK_BYTES - 1],
-                    ]))
-                    .expect("finite fixture scale"),
-                );
-                let codes = quant::q6_k_codes(&blk).expect("well-formed block");
-                let scales = quant::q6_k_scales(&blk).expect("well-formed block");
-                let mut j = 0usize;
-                while j < n {
-                    w[j] = d * f64::from(scales[j / 16]) * f64::from(codes[j]);
-                    j += 1;
+                let mut blk = 0usize;
+                while blk < blocks {
+                    let o = blk * Q6_K_BLOCK_BYTES;
+                    let d = f64::from(
+                        f16_scale_f32(u16::from_le_bytes([
+                            row[o + Q6_K_BLOCK_BYTES - 2],
+                            row[o + Q6_K_BLOCK_BYTES - 1],
+                        ]))
+                        .expect("finite fixture scale"),
+                    );
+                    let one = &row[o..o + Q6_K_BLOCK_BYTES];
+                    let codes = quant::q6_k_codes(one).expect("well-formed block");
+                    let scales = quant::q6_k_scales(one).expect("well-formed block");
+                    let mut j = 0usize;
+                    while j < QK_K {
+                        w[QK_K * blk + j] = d * f64::from(scales[j / 16]) * f64::from(codes[j]);
+                        j += 1;
+                    }
+                    blk += 1;
                 }
             }
             _ => {
-                let mut blk = [0u8; Q2_K_BLOCK_BYTES];
-                blk.copy_from_slice(&row[..Q2_K_BLOCK_BYTES]);
-                let d = f64::from(
-                    f16_scale_f32(u16::from_le_bytes([blk[80], blk[81]]))
-                        .expect("finite fixture scale"),
-                );
-                let dmin = f64::from(
-                    f16_scale_f32(u16::from_le_bytes([blk[82], blk[83]]))
-                        .expect("finite fixture scale"),
-                );
-                let mut j = 0usize;
-                while j < n {
-                    let s = blk[j / 16];
-                    let r = i64::from((blk[16 + j / 4] >> (2 * (j & 3))) & 3);
-                    w[j] = d * f64::from(s & 0xF) * r as f64 - dmin * f64::from(s >> 4);
-                    j += 1;
+                let mut blk = 0usize;
+                while blk < blocks {
+                    let o = blk * Q2_K_BLOCK_BYTES;
+                    let d = f64::from(
+                        f16_scale_f32(u16::from_le_bytes([row[o + 80], row[o + 81]]))
+                            .expect("finite fixture scale"),
+                    );
+                    let dmin = f64::from(
+                        f16_scale_f32(u16::from_le_bytes([row[o + 82], row[o + 83]]))
+                            .expect("finite fixture scale"),
+                    );
+                    let mut j = 0usize;
+                    while j < QK_K {
+                        let s = row[o + j / 16];
+                        let r = i64::from((row[o + 16 + j / 4] >> (2 * (j & 3))) & 3);
+                        w[QK_K * blk + j] =
+                            d * f64::from(s & 0xF) * r as f64 - dmin * f64::from(s >> 4);
+                        j += 1;
+                    }
+                    blk += 1;
                 }
             }
         }

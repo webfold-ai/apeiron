@@ -305,7 +305,7 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
       exact Nat.div_mul_le_self _ _
     obtain ⟨s1, hrot_q0, hcont_q⟩ :=
       rotate_head_content { head_dim := self.head_dim, turns := self.turns, adjacent := false }
-        s pos d2 hd2 scAt rfl htrig hfit_q hx_q
+        s pos d2 hd2 rfl scAt htrig hfit_q hx_q
     have hrot_q : (rope.RopeTable.mk self.head_dim self.turns false).rotate_head s pos =
         ok (core.result.Result.Ok (), s1) := hrot_q0
     have hs1len : s1.val.length = self.head_dim.val := by
@@ -343,7 +343,7 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
       exact Nat.div_mul_le_self _ _
     obtain ⟨s4, hrot_k0, hcont_k⟩ :=
       rotate_head_content { head_dim := self.head_dim, turns := self.turns, adjacent := false }
-        s3 pos d2 hd2 scAt rfl htrig hfit_k hx_k
+        s3 pos d2 hd2 rfl scAt htrig hfit_k hx_k
     have hrot_k : (rope.RopeTable.mk self.head_dim self.turns false).rotate_head s3 pos =
         ok (core.result.Result.Ok (), s4) := hrot_k0
     have hs4len : s4.val.length = self.head_dim.val := by
@@ -361,8 +361,8 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
     obtain ⟨h1u, hinc_eq, h1uv⟩ := rr_usize_add hi 1#usize (by simpa using hinc)
     have h1v : h1u.val = hi.val + 1 := by simpa using h1uv
     -- body equality
-    have hbody : rope.RopeTable.rotate_loop.body self self.head_dim self.turns pos heads
-        q1 k1 hi true =
+    have hbody : rope.RopeTable.rotate_loop.body self self.head_dim self.turns self.adjacent pos
+        heads q1 k1 hi true =
         ok (ControlFlow.cont
           (q1.setSlice! base.val s1, k1.setSlice! base.val s4, h1u, true)) := by
       unfold rope.RopeTable.rotate_loop.body
@@ -423,8 +423,8 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
   · have hhev : hi.val = heads.val := by
       have hnlt : ¬ hi.val < heads.val := fun h => hlt ((UScalar.lt_equiv hi heads).mpr h)
       omega
-    have hbody : rope.RopeTable.rotate_loop.body self self.head_dim self.turns pos heads
-        q1 k1 hi true = ok (ControlFlow.done (q1, k1, true)) := by
+    have hbody : rope.RopeTable.rotate_loop.body self self.head_dim self.turns self.adjacent pos
+        heads q1 k1 hi true = ok (ControlFlow.done (q1, k1, true)) := by
       unfold rope.RopeTable.rotate_loop.body
       dsimp only
       rw [if_neg hlt]
@@ -509,7 +509,8 @@ def ropeWit2Head : Slice I64 :=
 theorem rope_two_head_witness :
     ∃ q' k' : Slice I64,
       rope.RopeTable.rotate_loop ropeWitTable ropeWitTable.head_dim ropeWitTable.turns
-        ropeWit2Head ropeWit2Head ropeWitPos 2#usize 0#usize true = ok (q', k', true) ∧
+        ropeWitTable.adjacent ropeWit2Head ropeWit2Head ropeWitPos 2#usize 0#usize true =
+        ok (q', k', true) ∧
       q'.val.map (fun a => a.val) =
         rotHeadsState ropeWit2Head.val ropeWitTable.head_dim.val ropeWitD2.val ropeWitScAt 2 ∧
       k'.val.map (fun a => a.val) =

@@ -517,18 +517,24 @@ pub(crate) unsafe fn q5_0_row_kcols_avx2(
     let k = acc.len();
     // One feature decision per row: the column loop below must not re-read the atomic.
     let vnni = x86::avxvnni();
+    // The block scales decode once, before the walk: a `?` inside either block loop desugars to
+    // an early return that the pinned Charon lowers into a break of the loop nest Aeneas rejects
+    // ("breaks to outer loops" — it nests the tail loop inside the four-block loop's exit). The
+    // refusal stays row-scoped: one non-finite scale refuses the row, exactly the single-column
+    // kernel's documented behavior.
+    let mut ds: Vec<i64> = Vec::with_capacity(blocks);
+    let mut bi = 0usize;
+    while bi < blocks {
+        // SAFETY: the block's `f16` scale is in range by the caller's geometry.
+        ds.push(f16_to_fixed_fast(unsafe {
+            scale_word(row.as_ptr(), bi * Q5_0_BLOCK_BYTES)
+        })?);
+        bi += 1;
+    }
     let mut blk = 0usize;
     while blk + 4 <= blocks {
         let off = blk * Q5_0_BLOCK_BYTES;
-        // SAFETY: four block scales are in range by the caller's geometry.
-        let ds = unsafe {
-            [
-                f16_to_fixed_fast(scale_word(row.as_ptr(), off))?,
-                f16_to_fixed_fast(scale_word(row.as_ptr(), off + Q5_0_BLOCK_BYTES))?,
-                f16_to_fixed_fast(scale_word(row.as_ptr(), off + 2 * Q5_0_BLOCK_BYTES))?,
-                f16_to_fixed_fast(scale_word(row.as_ptr(), off + 3 * Q5_0_BLOCK_BYTES))?,
-            ]
-        };
+        let d4 = [ds[blk], ds[blk + 1], ds[blk + 2], ds[blk + 3]];
         // The four 5-bit blocks are decoded once and reused by every column.
         let codes = unsafe {
             x86::q5_0_codes4(
@@ -547,7 +553,7 @@ pub(crate) unsafe fn q5_0_row_kcols_avx2(
             while i < 4 {
                 // SAFETY: `q.scales.len() == blocks >= blk + 4`.
                 let scaled = unsafe { *q.scales.get_unchecked(blk + i) } * i64::from(dots[i]);
-                acc[c] += i128::from(ds[i]) * i128::from(scaled);
+                acc[c] += i128::from(d4[i]) * i128::from(scaled);
                 i += 1;
             }
             c += 1;
@@ -556,8 +562,7 @@ pub(crate) unsafe fn q5_0_row_kcols_avx2(
     }
     while blk < blocks {
         let off = blk * Q5_0_BLOCK_BYTES;
-        // SAFETY: `off + 6 <= row.len()`.
-        let d = f16_to_fixed_fast(unsafe { scale_word(row.as_ptr(), off) })?;
+        let d = ds[blk];
         // SAFETY: the block's `qh`/`qs` bytes are in range.
         let codes =
             unsafe { x86::q5_0_codes(row.as_ptr().add(off + 2), row.as_ptr().add(off + 6)) };

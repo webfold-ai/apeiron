@@ -41,6 +41,40 @@ pub struct RopeTable {
     adjacent: bool,
 }
 
+/// One turn's Q32.32 phase: `(turn / (factor / 2^32)).round()`, admitted only when it fits
+/// `u64` — `None` for a non-positive factor or a phase out of range. This is the load-time
+/// float boundary of [`RopeTable::divided_by_q32`]: the pinned Aeneas interpreter has no float
+/// values at all (its constant converter and its operation tables cover booleans, characters
+/// and integers only), so the whole `f64` computation sits behind this one call and the
+/// extraction models the integer contract — the same boundary treatment the loader's float
+/// metadata gets. The float behaviour itself is pinned by the rope tests.
+#[inline]
+fn q32_turn(turn: u64, factor: i64) -> Option<u64> {
+    if factor <= 0 {
+        return None;
+    }
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the load-time float boundary: the `u64` turn and the Q32.32 divisor \
+                  meet in one `f64` division per pair, as the method's docs state"
+    )]
+    let q = (turn as f64) / ((factor as f64) / 4_294_967_296.0);
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the exclusive upper bound is the `f64` rounding of `u64::MAX`, exactly `2^64`"
+    )]
+    if !q.is_finite() || !(0.0..(u64::MAX as f64)).contains(&q) {
+        return None;
+    }
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the range check above admits only a finite `q` in `[0, 2^64)`, so the \
+                  rounded phase fits `u64`; the cast is that one checked conversion"
+    )]
+    Some(q.round() as u64)
+}
+
 impl RopeTable {
     /// Build the turn table from `rope_theta` and `head_dim`.
     ///
@@ -125,25 +159,8 @@ impl RopeTable {
         }
         let mut turns: Vec<u64> = Vec::with_capacity(self.turns.len());
         for (t, w) in self.turns.iter().zip(factors) {
-            if *w <= 0 {
-                return Err(RopeError::OutOfRange);
-            }
-            #[allow(
-                clippy::cast_precision_loss,
-                reason = "the load-time float boundary: the `u64` turn and the Q32.32 divisor \
-                          meet in one `f64` division per pair, as the method's docs state"
-            )]
-            let q = (*t as f64) / ((*w as f64) / 4_294_967_296.0);
-            if !q.is_finite() || !(0.0..18_446_744_073_709_551_616.0).contains(&q) {
-                return Err(RopeError::OutOfRange);
-            }
-            #[allow(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                reason = "the range check above admits only a finite `q` in `[0, 2^64)`, so the \
-                          rounded phase fits `u64`; the cast is that one checked conversion"
-            )]
-            turns.push(q.round() as u64);
+            let phase = q32_turn(*t, *w).ok_or(RopeError::OutOfRange)?;
+            turns.push(phase);
         }
         Ok(RopeTable {
             head_dim: self.head_dim,

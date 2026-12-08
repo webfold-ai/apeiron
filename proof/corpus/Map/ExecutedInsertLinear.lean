@@ -703,6 +703,7 @@ theorem insert_core_ns_ok_lin_gen_live {KS : Type} (ks : hashtrinity.algebra.Key
       ∃ keys', ks.set keys i k = ok keys' ∧ sz keys' = sz keys)
     (KCS : alloc.vec.Vec U64 → KS → Prop)
     {s s1 : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
+    (hseed : s.seed = none)
     (hR1 : RepW ks s1 m live) (hK1 : KC s1.coords s1.keys)
     (hSide1 : KCS s1.side.coords s1.side.keys ∧ s1.side.cap.val ≤ sz s1.side.keys)
     (hcap1 : arenaLen s1 + mainCount s1 + 4 ≤ nilN)
@@ -725,7 +726,7 @@ theorem insert_core_ns_ok_lin_gen_live {KS : Type} (ks : hashtrinity.algebra.Key
       mainCount s' ≤ max (A + 1) (W + 1) ∧
       s'.tombs.val = 0 ∧ s'.bits.val ≤ B := by
   unfold hashtrinity.Table.insert_core
-  rw [coord_of_ok]
+  rw [coord_of_ok ks hseed]
   simp only [bind_tc_ok]
   rw [is_sentinel_ok]
   simp only [bind_tc_ok]

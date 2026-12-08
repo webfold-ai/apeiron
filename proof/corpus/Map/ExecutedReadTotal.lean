@@ -555,13 +555,14 @@ theorem probe_capped_cold_loop_total {KS : Type} (ks : hashtrinity.algebra.KeySt
     (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
     (s : Slice U64) (s1 : Slice (core.mem.maybe_uninit.MaybeUninit I64)) (t : KS)
     (ss : hashtrinity.side.SideStore U64 I64 KS) (o : Option Ov) (i : U32) (i1 i2 : Usize)
+    (o1 : Option hashtrinity.algebra.FoldKey)
     (pd : core.marker.PhantomData U64) (coord : U64) (home : Usize)
     (q : hashtrinity.overflow.ByKey U64) (limit : U32)
     (hbits : 0 < i.val) (hlen : s.length = 2 ^ i.val) (hhome8 : home.val + 8 ≤ s.length)
     (hlim8 : 8 ≤ limit.val) (hlim : limit.val ≤ limN i.val)
     (hits empties : U32) (hhits : hits.val < 256) (hemp : empties.val < 256) :
     ∃ r, hashtrinity.overflow.Table.probe_capped_cold_loop core.cmp.EqU64 CI ks (ConfI ks)
-      s s1 t ss o i i1 i2 pd coord home q limit hits empties = ok r := by
+      s s1 t ss o i i1 i2 o1 pd coord home q limit hits empties = ok r := by
   unfold hashtrinity.overflow.Table.probe_capped_cold_loop
   refine loop_tot_inv _ (fun h => h.val < 256) (fun h => h.val) ?_ ?_ hits hhits
   · intro h1 hlt256
@@ -602,7 +603,7 @@ theorem probe_capped_cold_loop_total {KS : Type} (ks : hashtrinity.algebra.KeySt
           rcases System.Platform.numBits_eq with h | h <;> omega
         obtain ⟨r, hr⟩ := probe_rest_with_total ks hm
           { coords := s, vals := s1, keys := t, side := ss, overflow := o, bits := i,
-            len := i1, tombs := i2, _k := pd } coord hashtrinity.LINEAR_G limit q
+            len := i1, tombs := i2, seed := o1, _k := pd } coord hashtrinity.LINEAR_G limit q
           hbits hb64 hlen (by rw [LINEAR_G_val]; exact hlim8) hlim
         rw [hr]
         simp only [bind_tc_ok]
@@ -685,7 +686,7 @@ theorem probe_capped_cold_total {KS : Type} (ks : hashtrinity.algebra.KeyStore K
       rw [hpm]
       simp only [bind_tc_ok]
       obtain ⟨r, hr⟩ := probe_capped_cold_loop_total ks hm s.coords s.vals s.keys s.side s.overflow
-        s.bits s.len s.tombs s._k c home q lim hbits hlen hle'
+        s.bits s.len s.tombs s.seed s._k c home q lim hbits hlen hle'
         (by rw [hlimv]; exact hlim8) (by rw [hlimv]) hits empties hh256 he256
       exact ⟨r, hr⟩
     · rw [if_neg hle]
@@ -702,12 +703,13 @@ theorem probe_capped_with_loop_total {KS : Type} (ks : hashtrinity.algebra.KeySt
     (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
     (s : Slice U64) (s1 : Slice (core.mem.maybe_uninit.MaybeUninit I64)) (t : KS)
     (ss : hashtrinity.side.SideStore U64 I64 KS) (o : Option Ov) (i : U32) (i1 i2 : Usize)
+    (o1 : Option hashtrinity.algebra.FoldKey)
     (pd : core.marker.PhantomData U64) (coord : U64) (home : Usize)
     (q : hashtrinity.overflow.ByKey U64)
     (hbits : 0 < i.val) (hlen : s.length = 2 ^ i.val) (hhome : home.val < s.length)
     (hits empties : U32) (hhits : hits.val < 256) (hemp : empties.val < 256) :
     ∃ r, hashtrinity.overflow.Table.probe_capped_with_loop core.cmp.EqU64 CI ks (ConfI ks)
-      s s1 t ss o i i1 i2 pd coord home q hits empties = ok r := by
+      s s1 t ss o i i1 i2 o1 pd coord home q hits empties = ok r := by
   unfold hashtrinity.overflow.Table.probe_capped_with_loop
   refine loop_tot_inv _ (fun h => h.val < 256) (fun h => h.val) ?_ ?_ hits hhits
   · intro h1 hlt256
@@ -748,7 +750,7 @@ theorem probe_capped_with_loop_total {KS : Type} (ks : hashtrinity.algebra.KeySt
       · rw [if_neg hne]
         obtain ⟨r, hr⟩ := probe_capped_cold_total ks hm
           { coords := s, vals := s1, keys := t, side := ss, overflow := o, bits := i,
-            len := i1, tombs := i2, _k := pd } coord home q hbits hb64 hlen hhome
+            len := i1, tombs := i2, seed := o1, _k := pd } coord home q hbits hb64 hlen hhome
         rw [hr]
         simp only [bind_tc_ok]
         exact ⟨_, rfl⟩
@@ -1088,13 +1090,14 @@ theorem read_val_total (s : Tbl (hashtrinity.algebra.Stored U64)) (i : Usize) (x
 
 /-- The extracted coordinate read is total on a table representing `m`: every branch returns `ok`. -/
 theorem get_coord_total (s : Tbl (hashtrinity.algebra.Stored U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : TableRep s m live) (k : U64) :
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
+    (hR : TableRep s m live) (k : U64) :
     ∃ r, hashtrinity.Table.get_coord core.cmp.EqU64 CI SKS s k = ok r := by
   have hb := hR.1.bits_pos
   have hlen := hR.1.len_pow
   have hb64 := bits_le_64 SKS s hlen
   unfold hashtrinity.Table.get_coord
-  rw [coord_of_ok, bind_tc_ok, is_sentinel_ok, bind_tc_ok]
+  rw [coord_of_ok SKS hseed, bind_tc_ok, is_sentinel_ok, bind_tc_ok]
   by_cases hs : IsSent k
   · rw [if_pos (by simp [hs])]
     obtain ⟨o, ho⟩ := side_find_total s.side k k

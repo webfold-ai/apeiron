@@ -708,18 +708,39 @@ impl TileRows<'_> {
     }
 
     /// Checks that both planes hold every word of row `last`, and the i8 scale planes row `last`.
-    fn check(&self, last: usize, head_dim: usize) -> Result<(), AttnError> {
-        let required = last
-            .checked_mul(self.stride())
-            .and_then(|b| b.checked_add(head_dim))
-            .ok_or(AttnError::Overflow)?;
+    fn check(self, last: usize, head_dim: usize) -> Result<(), AttnError> {
+        // `self` is taken by value (the row source is `Copy`): the shared-borrow match left loan
+        // state behind that the translator reports as an unreachable path. The checked chain is
+        // spelled as nested matches: the translator reports the closure-carried
+        // `and_then`/`ok_or` chain as an unreachable path, and the refusal is the same
+        // `AttnError::Overflow` either way.
         match self {
-            Self::F32 { k, v, .. } => {
+            Self::F32 { k, v, stride } => {
+                let required = match last.checked_mul(stride) {
+                    Some(row) => match row.checked_add(head_dim) {
+                        Some(row_words) => row_words,
+                        None => return Err(AttnError::Overflow),
+                    },
+                    None => return Err(AttnError::Overflow),
+                };
                 if k.len() < required || v.len() < required {
                     return Err(AttnError::BadGeometry);
                 }
             }
-            Self::I8 { k, v, ks, vs, .. } => {
+            Self::I8 {
+                k,
+                v,
+                ks,
+                vs,
+                stride,
+            } => {
+                let required = match last.checked_mul(stride) {
+                    Some(row) => match row.checked_add(head_dim) {
+                        Some(row_words) => row_words,
+                        None => return Err(AttnError::Overflow),
+                    },
+                    None => return Err(AttnError::Overflow),
+                };
                 if k.len() < required || v.len() < required || ks.len() <= last || vs.len() <= last
                 {
                     return Err(AttnError::BadGeometry);
@@ -947,14 +968,24 @@ fn attn_core_tile_scalar(
     if q.len() != need || out.len() != need {
         return Err(AttnError::BadGeometry);
     }
+    // Every loop below carries a `bool` failure flag and stops on the first refusal, so no early
+    // return appears inside a loop body; the refusals, arithmetic and order are unchanged.
+    let mut ok = true;
+    let mut err: Option<AttnError> = None;
     let mut j = 1usize;
-    while j < nq {
+    while j < nq && ok {
         if pos[j] <= pos[j - 1] {
-            return Err(AttnError::BadGeometry);
+            err = Some(AttnError::BadGeometry);
+            ok = false;
         }
         j += 1;
     }
-    kv.check(pos[nq - 1], head_dim)?;
+    if ok {
+        if let Err(e) = kv.check(pos[nq - 1], head_dim) {
+            err = Some(e);
+            ok = false;
+        }
+    }
 
     let score_len = rows.checked_mul(KV_TILE).ok_or(AttnError::Overflow)?;
     let tile_len = KV_TILE.checked_mul(head_dim).ok_or(AttnError::Overflow)?;
@@ -973,18 +1004,20 @@ fn attn_core_tile_scalar(
 
     let last = pos[nq - 1];
     let mut at0 = 0usize;
-    while at0 <= last {
+    while at0 <= last && ok {
         let kv_tile = (last + 1 - at0).min(KV_TILE);
         if let TileRows::I8 { ks, vs, .. } = kv {
             let mut t = 0usize;
-            while t < kv_tile {
+            while t < kv_tile && ok {
                 let kk = ks[at0 + t] * scale;
                 let vv = vs[at0 + t];
                 if !kk.is_finite() || !vv.is_finite() {
-                    return Err(AttnError::Overflow);
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                } else {
+                    kscale[t] = kk;
+                    vscale[t] = vv;
                 }
-                kscale[t] = kk;
-                vscale[t] = vv;
                 t += 1;
             }
         }
@@ -992,24 +1025,26 @@ fn attn_core_tile_scalar(
         // end is checked here, as the per-position tile checked each row it read: a non-finite
         // value refuses the tile even at a position no query in it reaches.
         let mut t = 0usize;
-        while t < kv_tile {
+        while t < kv_tile && ok {
             let base = (at0 + t) * stride;
             let mut d = 0usize;
             match kv {
                 TileRows::F32 { k, v, .. } => {
-                    while d < head_dim {
+                    while d < head_dim && ok {
                         let vi = v[base + d];
-                        if !vi.is_finite() {
-                            return Err(AttnError::Overflow);
+                        if vi.is_finite() {
+                            kt[d * KV_TILE + t] = k[base + d];
+                            vt[t * head_dim + d] = vi;
+                        } else {
+                            err = Some(AttnError::Overflow);
+                            ok = false;
                         }
-                        kt[d * KV_TILE + t] = k[base + d];
-                        vt[t * head_dim + d] = vi;
                         d += 1;
                     }
                 }
                 TileRows::I8 { k, v, .. } => {
                     // Codes are exact in binary32; the per-row scale is checked above.
-                    while d < head_dim {
+                    while d < head_dim && ok {
                         kt[d * KV_TILE + t] = F32::from_i64(i64::from(k[base + d]));
                         vt[t * head_dim + d] = F32::from_i64(i64::from(v[base + d]));
                         d += 1;
@@ -1034,14 +1069,14 @@ fn attn_core_tile_scalar(
             lo += 1;
         }
         let mut r = lo;
-        while r < rows {
+        while r < rows && ok {
             let cut = pos[r / query_heads];
             let end = kv_tile.min(cut + 1 - at0);
             let qrow = &q[r * head_dim..(r + 1) * head_dim];
             let pbase = r * KV_TILE;
             let mut tmax = F32::NEG_INFINITY;
             let mut t = 0usize;
-            while t < end {
+            while t < end && ok {
                 let mut dot = F32::ZERO;
                 let mut d = 0usize;
                 while d < head_dim {
@@ -1053,61 +1088,65 @@ fn attn_core_tile_scalar(
                 } else {
                     dot * scale
                 };
-                if !score.is_finite() {
-                    return Err(AttnError::Overflow);
-                }
-                p[pbase + t] = score;
-                if score.gt(tmax) {
-                    tmax = score;
+                if score.is_finite() {
+                    p[pbase + t] = score;
+                    if score.gt(tmax) {
+                        tmax = score;
+                    }
+                } else {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
                 }
                 t += 1;
             }
-            let m_prev = m[r];
-            let m_next = if tmax.gt(m_prev) { tmax } else { m_prev };
-            if m_prev.to_bits() == F32::NEG_INFINITY.to_bits() {
-                // The row's first tile: the denominator and accumulator start at zero.
-                den[r] = F32::ZERO;
-                let mut i = 0usize;
-                while i < head_dim {
-                    acc[r * head_dim + i] = F32::ZERO;
-                    i += 1;
+            if ok {
+                let m_prev = m[r];
+                let m_next = if tmax.gt(m_prev) { tmax } else { m_prev };
+                if m_prev.to_bits() == F32::NEG_INFINITY.to_bits() {
+                    // The row's first tile: the denominator and accumulator start at zero.
+                    den[r] = F32::ZERO;
+                    let mut i = 0usize;
+                    while i < head_dim {
+                        acc[r * head_dim + i] = F32::ZERO;
+                        i += 1;
+                    }
+                } else if m_next.gt(m_prev) {
+                    let ms = exp_f32_scalar(m_prev - m_next);
+                    den[r] *= ms;
+                    let mut i = 0usize;
+                    while i < head_dim {
+                        acc[r * head_dim + i] *= ms;
+                        i += 1;
+                    }
                 }
-            } else if m_next.gt(m_prev) {
-                let ms = exp_f32_scalar(m_prev - m_next);
-                den[r] *= ms;
-                let mut i = 0usize;
-                while i < head_dim {
-                    acc[r * head_dim + i] *= ms;
-                    i += 1;
-                }
-            }
-            let mut sum = F32::ZERO;
-            let mut t = 0usize;
-            while t < end {
-                let w = exp_f32_scalar(p[pbase + t] - m_next);
-                p[pbase + t] = w;
-                sum += w;
-                t += 1;
-            }
-            while t < KV_TILE {
-                p[pbase + t] = F32::ZERO;
-                t += 1;
-            }
-            den[r] += sum;
-            if scaled_values {
+                let mut sum = F32::ZERO;
                 let mut t = 0usize;
                 while t < end {
-                    p[pbase + t] *= vscale[t];
+                    let w = exp_f32_scalar(p[pbase + t] - m_next);
+                    p[pbase + t] = w;
+                    sum += w;
                     t += 1;
                 }
+                while t < KV_TILE {
+                    p[pbase + t] = F32::ZERO;
+                    t += 1;
+                }
+                den[r] += sum;
+                if scaled_values {
+                    let mut t = 0usize;
+                    while t < end {
+                        p[pbase + t] *= vscale[t];
+                        t += 1;
+                    }
+                }
+                m[r] = m_next;
             }
-            m[r] = m_next;
             r += 1;
         }
 
         // Values: `acc += P · V`, accumulated over the tile in ascending position order.
         let mut r = lo;
-        while r < rows {
+        while r < rows && ok {
             let pbase = r * KV_TILE;
             let mut i = 0usize;
             while i < head_dim {
@@ -1126,21 +1165,28 @@ fn attn_core_tile_scalar(
     }
 
     let mut row = 0usize;
-    while row < rows {
+    while row < rows && ok {
         if den[row].le(F32::ZERO) || !den[row].is_finite() {
-            return Err(AttnError::ZeroSum);
-        }
-        let inv_den = F32::ONE / den[row];
-        let mut i = 0usize;
-        while i < head_dim {
-            let res = acc[row * head_dim + i] * inv_den;
-            if !res.is_finite() {
-                return Err(AttnError::Overflow);
+            err = Some(AttnError::ZeroSum);
+            ok = false;
+        } else {
+            let inv_den = F32::ONE / den[row];
+            let mut i = 0usize;
+            while i < head_dim && ok {
+                let res = acc[row * head_dim + i] * inv_den;
+                if res.is_finite() {
+                    out[row * head_dim + i] = res;
+                } else {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                }
+                i += 1;
             }
-            out[row * head_dim + i] = res;
-            i += 1;
         }
         row += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
     }
     Ok(())
 }

@@ -1,27 +1,17 @@
 /-
   `Serve/Cols3.lean` — refinement statements for the column loops of the projection drivers
-  `step.cols.Engine.ffn_cols` (`src/engine/step/cols.rs:907`) and `step.cols.Engine.group_cols`
+  `step.cols.Engine.group_cols`
   (`src/engine/step/cols.rs:381`, `:423`), extracted into `proof/ApeironWord.lean`
   (module `ApeironWord`, namespace `apeiron_word`). Sibling `Serve/Cols.lean` and `Serve/Cols2.lean`
   carry the `step.cols.add_cols` kernel and its `cols_ivals`/`addPrefix` references, which are reused.
 
-  ## §1 `step.cols.Engine.ffn_cols_loop2` — the FFN column buffer
-
-  Lines 907:22–908:45 of `cols.rs`:
-
-      while c < xs.len() {
-          let v = vec![0i64; n_ff];
-          hs.push(v);
-          c += 1;
-      }
-
-  `n_ff` columns of `xs` each receive a fresh `n_ff`-long zero column. The loop has exactly one
-  partial operation: `Vec::push`, which refuses with `Error.maximumSizeExceeded` when the accumulator
-  length has reached `Usize::max` (`alloc.vec.Vec.push`, `Vec.lean:243`). References:
-
-  * `cols3_zeroCol n` — the zero column of width `n`;
-  * `cols3_colvals hs` — the column values of a vector of columns (one `List ℤ` per column);
-  * `cols3_ffnCols n k` — `k` zero columns of width `n`.
+  Retired against the regen-7 extraction: the former §1 on `step.cols.Engine.ffn_cols_loop2`
+  (`cols3_ffn_cols_loop2_body_cont`, `cols3_ffn_cols_loop2_body_done`,
+  `cols3_ffn_cols_loop2_body_refuses`, `cols3_ffn_cols_loop2_spec`, `word_ffn_cols_loop2_ok`,
+  `word_ffn_cols_loop2_refuses`) — the merged tree's `ffn_cols` no longer has a `ffn_cols_loop2`
+  (it calls the boundary axiom `step.cols.Engine.ffn_cols_tap` directly), so the loop is not
+  extracted and nothing can be stated about it. The `cols3_zeroCol` / `cols3_colvals` /
+  `cols3_ffnCols` references stay; they are reused below.
 
   ## §2 `step.cols.Engine.group_cols_loop2` — payloads to `GemmPart`
 
@@ -112,163 +102,6 @@ theorem cols3_from_elem_zeros (n : Std.Usize) :
   refine ⟨v, hv, ?_⟩
   rw [show cols_ivals v.slice = (v.val).map (fun z : Std.I64 => z.val) from rfl, hval,
     List.map_replicate, cols3_zeroCol, cols3_i64_zero_val]
-
-/-! ## §1 · `step.cols.Engine.ffn_cols_loop2` -/
-
-/-- **One `ffn_cols_loop2` body turn, continue.** `c` is below the column count and the accumulator
-is below the maximum length: the turn pushes one `n_ff`-long zero column. -/
-theorem cols3_ffn_cols_loop2_body_cont (self : loader.Engine) (xs : Slice (alloc.vec.Vec Std.I64))
-    (hs : alloc.vec.Vec (alloc.vec.Vec Std.I64)) (c : Std.Usize)
-    (hc : c.val < xs.val.length) (hcap : hs.val.length < Std.Usize.max) :
-    ∃ hs1 : alloc.vec.Vec (alloc.vec.Vec Std.I64), ∃ c1 : Std.Usize,
-      step.cols.Engine.ffn_cols_loop2.body self xs hs c = ok (ControlFlow.cont (hs1, c1)) ∧
-      c1.val = c.val + 1 ∧
-      cols3_colvals hs1 = cols3_colvals hs ++ [cols3_zeroCol self.config.n_ff.val] := by
-  have hmax : c.val + (1#usize).val ≤ Std.Usize.max := by
-    have := Slice.length_ineq xs
-    rw [cols3_usize_one_val]
-    omega
-  unfold step.cols.Engine.ffn_cols_loop2.body
-  simp only []
-  rw [if_pos (by rw [UScalar.lt_equiv, Slice.len_val]; exact hc)]
-  obtain ⟨v, hv, hvals⟩ := cols3_from_elem_zeros self.config.n_ff
-  rw [hv]
-  simp only [bind_tc_ok]
-  obtain ⟨hs1, hpush, hpushval⟩ := WP.spec_imp_exists
-    (alloc.vec.Vec.push_spec hs v hcap)
-  rw [hpush]
-  simp only [bind_tc_ok]
-  obtain ⟨c1, hc1, hc1val⟩ := WP.spec_imp_exists (Usize.add_spec (x := c) (y := 1#usize) hmax)
-  rw [hc1]
-  simp only [bind_tc_ok]
-  refine ⟨hs1, c1, rfl, ?_, ?_⟩
-  · rw [hc1val, cols3_usize_one_val]
-  · rw [cols3_colvals_push hs1 hs v hpushval, hvals]
-
-/-- **One `ffn_cols_loop2` body turn, past the end.** The cursor has reached the column count: the
-turn returns the accumulator unchanged. -/
-theorem cols3_ffn_cols_loop2_body_done (self : loader.Engine) (xs : Slice (alloc.vec.Vec Std.I64))
-    (hs : alloc.vec.Vec (alloc.vec.Vec Std.I64)) (c : Std.Usize)
-    (hc : ¬ c.val < xs.val.length) :
-    step.cols.Engine.ffn_cols_loop2.body self xs hs c = ok (ControlFlow.done hs) := by
-  unfold step.cols.Engine.ffn_cols_loop2.body
-  simp only []
-  rw [if_neg (by rw [UScalar.lt_equiv, Slice.len_val]; exact hc)]
-
-/-- **The capacity check of `Vec::push`, refused.** An accumulator at the maximum length fails the
-`Vec::push` width test, so the body (whose only partial operation it is) returns
-`Error.maximumSizeExceeded`. -/
-theorem cols3_ffn_cols_loop2_body_refuses (self : loader.Engine) (xs : Slice (alloc.vec.Vec Std.I64))
-    (hs : alloc.vec.Vec (alloc.vec.Vec Std.I64)) (c : Std.Usize)
-    (hc : c.val < xs.val.length) (hmax : hs.val.length = Std.Usize.max) :
-    step.cols.Engine.ffn_cols_loop2.body self xs hs c = Result.fail Error.maximumSizeExceeded := by
-  have hpush_fail : ∀ v : alloc.vec.Vec Std.I64,
-      hs.val.length = Std.Usize.max → alloc.vec.Vec.push hs v = Result.fail Error.maximumSizeExceeded := by
-    intro v hv
-    have hno : ¬ ((hs.val.length + 1) ≤ U32.max || (hs.val.length + 1) ≤ Usize.max) := by
-      rw [hv]
-      have h1 : ¬ (Usize.max + 1 ≤ U32.max) := by
-        rcases Usize.bounds_eq with hb | hb
-        · rw [hb, U32.max_eq]; norm_num
-        · rw [hb, U32.max_eq, U64.max_eq]; norm_num
-      have h2 : ¬ (Usize.max + 1 ≤ Usize.max) := by omega
-      intro hc2
-      simp only [Bool.or_eq_true, decide_eq_true_eq] at hc2
-      exact hc2.elim h1 h2
-    unfold alloc.vec.Vec.push
-    simp only []
-    split
-    · rename_i hb
-      exact absurd hb hno
-    · rfl
-  unfold step.cols.Engine.ffn_cols_loop2.body
-  simp only []
-  rw [if_pos (by rw [UScalar.lt_equiv, Slice.len_val]; exact hc)]
-  obtain ⟨v, hv, _⟩ := cols3_from_elem_zeros self.config.n_ff
-  rw [hv]
-  simp only [bind_tc_ok]
-  rw [hpush_fail v hmax]
-  simp only [bind_tc_fail]
-
-/-- **The `ffn_cols_loop2` loop, from any cursor at or below the column count.** Every appended
-column is a zero column of width `n_ff`; the accumulator's columns are the input's followed by
-`xs.len - c` zero columns. -/
-theorem cols3_ffn_cols_loop2_spec (self : loader.Engine) (xs : Slice (alloc.vec.Vec Std.I64))
-    (hs : alloc.vec.Vec (alloc.vec.Vec Std.I64)) (c : Std.Usize)
-    (hc : c.val ≤ xs.val.length)
-    (hcap : hs.val.length + (xs.val.length - c.val) ≤ Std.Usize.max) :
-    step.cols.Engine.ffn_cols_loop2 self xs hs c ⦃ o =>
-      cols3_colvals o =
-        cols3_colvals hs ++ cols3_ffnCols self.config.n_ff.val (xs.val.length - c.val) ⦄ := by
-  unfold step.cols.Engine.ffn_cols_loop2
-  apply loop.spec_decr_nat
-    (measure := fun st : alloc.vec.Vec (alloc.vec.Vec Std.I64) × Std.Usize =>
-      xs.val.length - st.2.val)
-    (inv := fun st => c.val ≤ st.2.val ∧ st.2.val ≤ xs.val.length ∧
-      cols3_colvals st.1 = cols3_colvals hs ++
-        cols3_ffnCols self.config.n_ff.val (st.2.val - c.val))
-    (post := fun o : alloc.vec.Vec (alloc.vec.Vec Std.I64) =>
-      cols3_colvals o = cols3_colvals hs ++
-        cols3_ffnCols self.config.n_ff.val (xs.val.length - c.val))
-  · rintro ⟨hs1, c1⟩ ⟨hle1, hle2, hinv⟩
-    dsimp only at hle1 hle2 hinv
-    by_cases hlt : c1.val < xs.val.length
-    · have hcap1 : hs1.val.length < Std.Usize.max := by
-        have hlen : hs1.val.length = hs.val.length + (c1.val - c.val) := by
-          have h := congrArg List.length hinv
-          rw [cols3_colvals_length, List.length_append, cols3_colvals_length,
-            cols3_ffnCols_length] at h
-          exact h
-        rw [hlen]
-        omega
-      obtain ⟨hs2, c2, hbody, hc2val, hvals2⟩ :=
-        cols3_ffn_cols_loop2_body_cont self xs hs1 c1 hlt hcap1
-      rw [WP.spec_equiv_exists]
-      refine ⟨_, hbody, ?_⟩
-      dsimp only
-      refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
-      · rw [hc2val]; omega
-      · rw [hc2val]; omega
-      · have hidx : c2.val - c.val = (c1.val - c.val) + 1 := by rw [hc2val]; omega
-        rw [hvals2, hinv, hidx, cols3_ffnCols_succ, List.append_assoc]
-      · rw [hc2val]; omega
-    · have hge : c1.val = xs.val.length := le_antisymm hle2 (Nat.le_of_not_lt hlt)
-      have hbody := cols3_ffn_cols_loop2_body_done self xs hs1 c1 hlt
-      rw [WP.spec_equiv_exists]
-      refine ⟨_, hbody, ?_⟩
-      dsimp only
-      rw [hinv, hge]
-  · refine ⟨le_refl _, hc, ?_⟩
-    simp [cols3_ffnCols]
-
-/-- **Success law.** From a `Slice.len xs`-capacity buffer at cursor zero, the extracted
-`step.cols.Engine.ffn_cols_loop2` returns one zero column of width `n_ff` per input column. -/
-theorem word_ffn_cols_loop2_ok (self : loader.Engine) (xs : Slice (alloc.vec.Vec Std.I64)) :
-    ∃ hs : alloc.vec.Vec (alloc.vec.Vec Std.I64),
-      step.cols.Engine.ffn_cols_loop2 self xs
-        (alloc.vec.Vec.with_capacity (alloc.vec.Vec Std.I64) (Slice.len xs)) 0#usize = ok hs ∧
-      cols3_colvals hs = cols3_ffnCols self.config.n_ff.val xs.val.length := by
-  have hcap0 : (alloc.vec.Vec.with_capacity (alloc.vec.Vec Std.I64) (Slice.len xs)).val.length +
-      (xs.val.length - (0#usize).val) ≤ Std.Usize.max := by
-    have hp := Slice.length_ineq xs
-    rw [cols3_usize_zero_val, cols3_with_capacity_val, List.length_nil]
-    omega
-  obtain ⟨hs, ho, hpost⟩ := WP.spec_imp_exists
-    (cols3_ffn_cols_loop2_spec self xs
-      (alloc.vec.Vec.with_capacity (alloc.vec.Vec Std.I64) (Slice.len xs)) 0#usize
-      (by rw [cols3_usize_zero_val]; exact Nat.zero_le _) hcap0)
-  refine ⟨hs, ho, ?_⟩
-  rw [hpost, cols3_usize_zero_val, Nat.sub_zero]
-  simp only [cols3_colvals, cols3_with_capacity_val, List.map_nil, List.nil_append]
-
-/-- **Refusal law.** At a cursor below the column count and an accumulator already at
-`Usize.max` length, the extracted `step.cols.Engine.ffn_cols_loop2` body fails with
-`Error.maximumSizeExceeded` and appends nothing. -/
-theorem word_ffn_cols_loop2_refuses (self : loader.Engine) (xs : Slice (alloc.vec.Vec Std.I64))
-    (hs : alloc.vec.Vec (alloc.vec.Vec Std.I64)) (c : Std.Usize)
-    (hc : c.val < xs.val.length) (hmax : hs.val.length = Std.Usize.max) :
-    step.cols.Engine.ffn_cols_loop2.body self xs hs c = Result.fail Error.maximumSizeExceeded :=
-  cols3_ffn_cols_loop2_body_refuses self xs hs c hc hmax
 
 /-! ## §2 · `step.cols.Engine.group_cols_loop2` -/
 

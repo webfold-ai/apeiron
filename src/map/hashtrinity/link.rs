@@ -251,7 +251,10 @@ pub fn build(parent: &[u32], time: &[i64], n_parents: usize) -> Result<Links, Li
         // `i < n <= u32::MAX` (admitted), so the narrowing is exact.
         child[s] = i as u32;
         ordered[s] = time[i];
-        cursor[p] = cursor[p] + 1;
+        // The admission above bounds every cursor by the checked totals, so this add cannot
+        // overflow; wrapping is the translatable spelling of the same value (the pinned Aeneas
+        // refuses the plain OPanic u32 add here, regen-p1).
+        cursor[p] = cursor[p].wrapping_add(1);
         i += 1;
     }
     // Phase 4 — the per-row stable insertion sort: time-ascending rows, and because the

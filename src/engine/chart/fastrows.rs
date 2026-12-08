@@ -48,7 +48,9 @@
 //! `vpmaddubsw`/`vpmaddwd` pass per 32 weights, so the time follows the bytes. The affine
 //! `(scale, min)` terms are `f32` per 16-weight group against per-16-lane activation sums
 //! computed once per call. It is accepted on its measured number, not tuned.
-use crate::format::quant::{self, Q2_K_BLOCK_BYTES, Q4_K_SCALE_SIZE, Q6_K_BLOCK_BYTES, QK_K, Q8_0_BLOCK_BYTES};
+use crate::format::quant::{
+    self, Q2_K_BLOCK_BYTES, Q4_K_SCALE_SIZE, Q6_K_BLOCK_BYTES, Q8_0_BLOCK_BYTES, QK_K,
+};
 
 use super::kcols_q5::{q5_k_group_dots_portable, Q5_K_BLOCK_BYTES};
 use super::portable::{f16_to_fixed_fast_raw, portable_u8_i8_dot};
@@ -56,17 +58,17 @@ use crate::engine::chart_native::GGML_TYPE_Q5_K;
 
 #[cfg(target_arch = "x86_64")]
 use std::arch::x86_64::{
-    __m256i, _mm256_and_si256, _mm256_blend_epi32, _mm256_castsi128_si256,
-    _mm256_castsi256_si128, _mm256_cvtepi8_epi32, _mm256_cvtepi32_ps, _mm256_cvtepu8_epi32,
+    __m256i, _mm256_and_si256, _mm256_blend_epi32, _mm256_castps256_ps128, _mm256_castsi128_si256,
+    _mm256_castsi256_si128, _mm256_cvtepi32_ps, _mm256_cvtepi8_epi32, _mm256_cvtepu8_epi32,
     _mm256_extractf128_ps, _mm256_extracti128_si256, _mm256_fmadd_ps, _mm256_hadd_epi32,
     _mm256_inserti128_si256, _mm256_loadu_ps, _mm256_loadu_si256, _mm256_madd_epi16,
-    _mm256_maddubs_epi16, _mm256_mullo_epi32, _mm256_mul_ps, _mm256_or_si256,
-    _mm256_permutevar8x32_epi32, _mm256_set1_epi8, _mm256_set1_epi16, _mm256_set1_epi32,
+    _mm256_maddubs_epi16, _mm256_mul_ps, _mm256_mullo_epi32, _mm256_or_si256,
+    _mm256_permutevar8x32_epi32, _mm256_set1_epi16, _mm256_set1_epi32, _mm256_set1_epi8,
     _mm256_set1_ps, _mm256_set_ps, _mm256_setr_epi32, _mm256_setzero_ps, _mm256_setzero_si256,
-    _mm256_slli_epi16, _mm256_slli_epi32, _mm256_srli_epi16, _mm256_srli_epi32,
-    _mm256_storeu_ps, _mm256_sub_epi8, _mm256_unpackhi_epi8, _mm256_unpacklo_epi8,
-    _mm256_unpackhi_epi16, _mm256_unpacklo_epi16, _mm_add_epi32, _mm_add_ps, _mm_add_ss,
-    _mm256_castps256_ps128, _mm_cvtss_f32, _mm_loadl_epi64, _mm_movehl_ps, _mm_shuffle_ps,
+    _mm256_slli_epi16, _mm256_slli_epi32, _mm256_srli_epi16, _mm256_srli_epi32, _mm256_storeu_ps,
+    _mm256_sub_epi8, _mm256_unpackhi_epi16, _mm256_unpackhi_epi8, _mm256_unpacklo_epi16,
+    _mm256_unpacklo_epi8, _mm_add_epi32, _mm_add_ps, _mm_add_ss, _mm_cvtss_f32, _mm_loadl_epi64,
+    _mm_movehl_ps, _mm_shuffle_ps,
 };
 
 #[cfg(target_arch = "x86_64")]
@@ -224,7 +226,14 @@ unsafe fn q5_k_row_fast_avx2(
         // SAFETY: the block's 128 packed bytes, 32 `qh` bytes and the four 32-lane code windows
         // are in range by the caller's geometry; AVX2 held.
         let (alo, ahi) = unsafe {
-            q5_k_pair_lanes(ql, qh, codes.as_ptr().add(g0 * 32), codes.as_ptr().add((g0 + 1) * 32), 0, ones)
+            q5_k_pair_lanes(
+                ql,
+                qh,
+                codes.as_ptr().add(g0 * 32),
+                codes.as_ptr().add((g0 + 1) * 32),
+                0,
+                ones,
+            )
         };
         let (blo, bhi) = unsafe {
             q5_k_pair_lanes(
@@ -599,8 +608,8 @@ fn q6_k_row_fast_portable(
                 let mut dot_b = 0i32;
                 let mut l = 0usize;
                 while l < 16 {
-                    dot_a += i32::from(block_codes[128 * n + 32 * c + l])
-                        * i32::from(codes[g * 32 + l]);
+                    dot_a +=
+                        i32::from(block_codes[128 * n + 32 * c + l]) * i32::from(codes[g * 32 + l]);
                     dot_b += i32::from(block_codes[128 * n + 32 * c + 16 + l])
                         * i32::from(codes[g * 32 + 16 + l]);
                     l += 1;
@@ -608,11 +617,8 @@ fn q6_k_row_fast_portable(
                 let sc_lo = i32::from(blk[192 + 8 * n + 2 * c].cast_signed());
                 let sc_hi = i32::from(blk[192 + 8 * n + 2 * c + 1].cast_signed());
                 let gdot = sc_lo * dot_a + sc_hi * dot_b;
-                acc[g - g0] = f32::mul_add(
-                    gdot as f32,
-                    d * act_scale_f32(act_scales[g]),
-                    acc[g - g0],
-                );
+                acc[g - g0] =
+                    f32::mul_add(gdot as f32, d * act_scale_f32(act_scales[g]), acc[g - g0]);
                 c += 1;
             }
             n += 1;
@@ -718,7 +724,11 @@ unsafe fn q8_0_row_fast_avx2(
         let d = f16_scale_f32(unsafe { scale_word(row.as_ptr(), off) })?;
         // SAFETY: the tail block's code bytes and lanes are in range; AVX2 held.
         let dot = unsafe {
-            dot32_ptr_vnni(row.as_ptr().add(off + 2), codes.as_ptr().add(b * 32), x86::avxvnni())
+            dot32_ptr_vnni(
+                row.as_ptr().add(off + 2),
+                codes.as_ptr().add(b * 32),
+                x86::avxvnni(),
+            )
         };
         acc_f = f32::mul_add(dot as f32, d * act_scale_f32(act_scales[b]), acc_f);
     }
@@ -943,8 +953,8 @@ mod tests {
     )]
 
     use super::*;
-    use crate::engine::chart_native::{build_act_plan, ActPlan};
     use crate::engine::chart::QuantAct;
+    use crate::engine::chart_native::{build_act_plan, ActPlan};
 
     /// xorshift64: the deterministic stream the chart's own fixtures use.
     fn next_rand(state: &mut u64) -> u64 {
@@ -1024,12 +1034,13 @@ mod tests {
                 let mut blk = 0usize;
                 while blk < blocks {
                     let o = blk * bb;
-                    let d = f64::from(f16_scale_f32(u16::from_le_bytes([row[o], row[o + 1]]))
-                        .expect("finite fixture scale"));
+                    let d = f64::from(
+                        f16_scale_f32(u16::from_le_bytes([row[o], row[o + 1]]))
+                            .expect("finite fixture scale"),
+                    );
                     let mut l = 0usize;
                     while l < 32 {
-                        w[32 * blk + l] =
-                            d * f64::from(i8::from_le_bytes([row[o + 2 + l]]));
+                        w[32 * blk + l] = d * f64::from(i8::from_le_bytes([row[o + 2 + l]]));
                         l += 1;
                     }
                     blk += 1;
@@ -1039,10 +1050,14 @@ mod tests {
                 let mut blk = 0usize;
                 while blk < blocks {
                     let o = blk * bb;
-                    let d = f64::from(f16_scale_f32(u16::from_le_bytes([row[o], row[o + 1]]))
-                        .expect("finite fixture scale"));
-                    let dmin = f64::from(f16_scale_f32(u16::from_le_bytes([row[o + 2], row[o + 3]]))
-                        .expect("finite fixture scale"));
+                    let d = f64::from(
+                        f16_scale_f32(u16::from_le_bytes([row[o], row[o + 1]]))
+                            .expect("finite fixture scale"),
+                    );
+                    let dmin = f64::from(
+                        f16_scale_f32(u16::from_le_bytes([row[o + 2], row[o + 3]]))
+                            .expect("finite fixture scale"),
+                    );
                     let mut sc = [0u8; Q4_K_SCALE_SIZE];
                     sc.copy_from_slice(&row[o + 4..o + 16]);
                     let qh = &row[o + Q5_K_QH_OFF..o + Q5_K_QH_OFF + 32];
@@ -1058,10 +1073,8 @@ mod tests {
                             );
                             let (sl, ml) = quant::q4_k_scale_min(&sc, 2 * p);
                             let (sh, mh) = quant::q4_k_scale_min(&sc, 2 * p + 1);
-                            w[64 * p + l] =
-                                d * f64::from(sl) * q_lo - dmin * f64::from(ml);
-                            w[64 * p + 32 + l] =
-                                d * f64::from(sh) * q_hi - dmin * f64::from(mh);
+                            w[64 * p + l] = d * f64::from(sl) * q_lo - dmin * f64::from(ml);
+                            w[64 * p + 32 + l] = d * f64::from(sh) * q_hi - dmin * f64::from(mh);
                             l += 1;
                         }
                         p += 1;
@@ -1090,10 +1103,14 @@ mod tests {
             _ => {
                 let mut blk = [0u8; Q2_K_BLOCK_BYTES];
                 blk.copy_from_slice(&row[..Q2_K_BLOCK_BYTES]);
-                let d = f64::from(f16_scale_f32(u16::from_le_bytes([blk[80], blk[81]]))
-                    .expect("finite fixture scale"));
-                let dmin = f64::from(f16_scale_f32(u16::from_le_bytes([blk[82], blk[83]]))
-                    .expect("finite fixture scale"));
+                let d = f64::from(
+                    f16_scale_f32(u16::from_le_bytes([blk[80], blk[81]]))
+                        .expect("finite fixture scale"),
+                );
+                let dmin = f64::from(
+                    f16_scale_f32(u16::from_le_bytes([blk[82], blk[83]]))
+                        .expect("finite fixture scale"),
+                );
                 let mut j = 0usize;
                 while j < n {
                     let s = blk[j / 16];
@@ -1167,9 +1184,8 @@ mod tests {
                     fp.to_bits(),
                     "{name} row {r} @ {n_in}: the portable twin must be bit-identical to AVX2"
                 );
-                let ex_real =
-                    exact(&raw, blocks, &plan, &q).expect("finite fixture scales") as f64
-                        * 2f64.powi(-64);
+                let ex_real = exact(&raw, blocks, &plan, &q).expect("finite fixture scales") as f64
+                    * 2f64.powi(-64);
                 let e_ref = (fv - ref_dot).abs();
                 let e_exact = (ex_real - ref_dot).abs();
                 let e_gap = (fv - ex_real).abs();
@@ -1229,9 +1245,7 @@ mod tests {
             &|row, blocks, codes, act_scales, _xsums, avx| {
                 q6_k_row_fast(row, blocks, codes, act_scales, avx)
             },
-            &|row, blocks, plan, q| {
-                crate::engine::chart::q8act_q6_k_row_fast(row, blocks, q, true)
-            },
+            &|row, blocks, plan, q| crate::engine::chart::q8act_q6_k_row_fast(row, blocks, q, true),
             0x6a09_e667_f3bc_c908,
         );
     }
@@ -1245,9 +1259,7 @@ mod tests {
             &|row, blocks, codes, act_scales, _xsums, avx| {
                 q8_0_row_fast(row, blocks, codes, act_scales, avx)
             },
-            &|row, blocks, plan, q| {
-                crate::engine::chart::q8act_q8_0_row_fast(row, blocks, q, true)
-            },
+            &|row, blocks, plan, q| crate::engine::chart::q8act_q8_0_row_fast(row, blocks, q, true),
             0xbb67_ae85_84ca_a73b,
         );
     }

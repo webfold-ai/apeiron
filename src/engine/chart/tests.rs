@@ -1674,7 +1674,10 @@ fn probe_quant_act_rate() {
 /// weights). `Q2_K` is accepted on its measured number.
 #[test]
 #[ignore = "benchmark"]
-#[allow(clippy::cast_precision_loss, reason = "row-column counts fit f64 exactly")]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "row-column counts fit f64 exactly"
+)]
 fn bench_fast_rows_vs_exact() {
     use std::time::Instant;
 

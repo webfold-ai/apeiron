@@ -904,7 +904,11 @@ mod tests {
         // Per family: the facade equals its kernel on random rows, both twin flags.
         let mut seed = 0x243f_6a88_85a3_08d3u64;
         for (ty, qk, bb) in [
-            (crate::format::quant::GGML_TYPE_Q8_0, ACT_QK, Q8_0_BLOCK_BYTES),
+            (
+                crate::format::quant::GGML_TYPE_Q8_0,
+                ACT_QK,
+                Q8_0_BLOCK_BYTES,
+            ),
             (crate::format::quant::GGML_TYPE_Q2_K, QK_K, Q2_K_BLOCK_BYTES),
             (GGML_TYPE_Q5_K, QK_K, Q5_K_BLOCK_BYTES),
             (crate::format::quant::GGML_TYPE_Q6_K, QK_K, Q6_K_BLOCK_BYTES),
@@ -922,7 +926,13 @@ mod tests {
                         let got = row_dot_fast(ty, row, blocks, &plan, avx)
                             .expect("well-formed admitted call");
                         let want = crate::engine::chart::fastrows::row_dot_fast_cores(
-                            ty, row, blocks, &plan.codes, &plan.act_scales, &plan.xsums, avx,
+                            ty,
+                            row,
+                            blocks,
+                            &plan.codes,
+                            &plan.act_scales,
+                            &plan.xsums,
+                            avx,
                         )
                         .expect("finite scales");
                         assert_eq!(

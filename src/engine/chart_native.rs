@@ -302,6 +302,97 @@ pub fn row_dot_plan(
     )
 }
 
+/// Serves one weight row through the bounded-error fast family — the peregrine
+/// `row_dot_q4_avx2` scheme ([`crate::engine::chart::fastrows`]) applied to `Q5_K`, `Q6_K`,
+/// `Q8_0` and `Q2_K`: each block's codes dot exactly in widening `i32` against [`ActPlan`]'s
+/// codes, and the block scales apply and accumulate in `f32`, within the bound stated in the
+/// `fastrows` module header (the activation half-quantum times the dequantised absolute weight
+/// sum, plus the `f32` accumulation slack with the constants peregrine's
+/// `gguf_fetch_slab_raw_packs_a_native_face_that_serves_within_bound` keeps). The same
+/// [`ActPlan`] the exact family takes — no second activation format. `Q4_K` is not covered: it
+/// stays on the exact path.
+///
+/// The refusals keep the exact facade's shape: [`ChartNativeError::UnsupportedType`] for a type
+/// the family does not cover, [`ChartNativeError::ShortPayload`] for a slice shorter than the
+/// family geometry (or a `blocks` product that overflows `usize`, refused as
+/// [`ChartNativeError::RangeUnproven`] exactly as [`row_dot_native`] refuses it), and
+/// [`ChartNativeError::NonFiniteScale`] for an `Inf`/`NaN` block scale. Nothing is computed on a
+/// refusal. `avx = false` — or a host without AVX2 — runs the portable twin: same bits, same
+/// bound.
+///
+/// # Errors
+///
+/// The [`ChartNativeError`] refusals above; the caller routes the face elsewhere on any of them.
+pub fn row_dot_fast(
+    ggml_type: u32,
+    row: &[u8],
+    blocks: usize,
+    plan: &ActPlan,
+    avx: bool,
+) -> Result<f32, ChartNativeError> {
+    let Some((qk, bb)) = fast_family_table(ggml_type) else {
+        return Err(ChartNativeError::UnsupportedType { ggml_type });
+    };
+    let n_in = qk
+        .checked_mul(blocks)
+        .ok_or(ChartNativeError::RangeUnproven)?;
+    let need_row = bb
+        .checked_mul(blocks)
+        .ok_or(ChartNativeError::RangeUnproven)?;
+    if row.len() < need_row {
+        return Err(ChartNativeError::ShortPayload {
+            need: need_row,
+            have: row.len(),
+        });
+    }
+    if plan.codes.len() != n_in {
+        return Err(ChartNativeError::ShortPayload {
+            need: n_in,
+            have: plan.codes.len(),
+        });
+    }
+    let groups = n_in / ACT_QK;
+    if plan.act_scales.len() != groups {
+        return Err(ChartNativeError::ShortPayload {
+            need: groups,
+            have: plan.act_scales.len(),
+        });
+    }
+    // The affine `Q5_K` reads one `Σ xq` per 32-lane group; the other families ignore the sums,
+    // so the caller may pass anything for them.
+    if ggml_type == GGML_TYPE_Q5_K && plan.xsums.len() < groups {
+        return Err(ChartNativeError::ShortPayload {
+            need: groups,
+            have: plan.xsums.len(),
+        });
+    }
+    crate::engine::chart::fastrows::row_dot_fast_cores(
+        ggml_type,
+        row,
+        blocks,
+        &plan.codes,
+        &plan.act_scales,
+        &plan.xsums,
+        avx,
+    )
+    .ok_or(ChartNativeError::NonFiniteScale)
+}
+
+/// The fast family's table: `(weights per block, bytes per block)` — the geometry every
+/// [`row_dot_fast`] call checks its payloads against. The family covers `Q8_0`, `Q2_K`, `Q5_K`
+/// and `Q6_K`; `Q4_K` stays on the exact path, so this table is deliberately not
+/// [`family_table`].
+fn fast_family_table(ggml_type: u32) -> Option<(usize, usize)> {
+    use crate::format::quant::Q2_K_BLOCK_BYTES;
+    match ggml_type {
+        crate::format::quant::GGML_TYPE_Q8_0 => Some((ACT_QK, Q8_0_BLOCK_BYTES)),
+        crate::format::quant::GGML_TYPE_Q2_K => Some((QK_K, Q2_K_BLOCK_BYTES)),
+        GGML_TYPE_Q5_K => Some((QK_K, Q5_K_BLOCK_BYTES)),
+        crate::format::quant::GGML_TYPE_Q6_K => Some((QK_K, Q6_K_BLOCK_BYTES)),
+        _ => None,
+    }
+}
+
 /// The chart's own finisher for an exact [`row_dot_native`] dot: `round_shift_32` from the
 /// `i128` sum in units of `2^-64·scale` to Q32.32 — in range under the admission the facade
 /// proved, which bounds the sum below `2^95` — then one f32 scale by `2^-32`. An out-of-range
@@ -386,6 +477,7 @@ mod tests {
             crate::format::quant::GGML_TYPE_Q8_0 => Q8_0_BLOCK_BYTES,
             crate::format::quant::GGML_TYPE_Q4_K => Q4_K_BLOCK_BYTES,
             GGML_TYPE_Q5_K => Q5_K_BLOCK_BYTES,
+            crate::format::quant::Q2_K_BLOCK_BYTES => crate::format::quant::Q2_K_BLOCK_BYTES,
             _ => Q6_K_BLOCK_BYTES,
         };
         let row_bytes = blocks * bb;
@@ -406,6 +498,10 @@ mod tests {
                 crate::format::quant::GGML_TYPE_Q4_K | GGML_TYPE_Q5_K => {
                     raw[o..o + 2].copy_from_slice(&d.to_le_bytes());
                     raw[o + 2..o + 4].copy_from_slice(&dmin.to_le_bytes());
+                }
+                crate::format::quant::GGML_TYPE_Q2_K => {
+                    raw[o + 80..o + 82].copy_from_slice(&d.to_le_bytes());
+                    raw[o + 82..o + 84].copy_from_slice(&dmin.to_le_bytes());
                 }
                 _ => {
                     let off = o + bb - 2;
@@ -750,5 +846,94 @@ mod tests {
             2f32.powi(-10) + 2f32.powi(-32)
         );
         assert!(native_dot_to_f32(i128::MAX).is_nan());
+    }
+
+    // ── the fast-row facade ──────────────────────────────────────────────────────────────────
+
+    /// `row_dot_fast` equals its kernels per family on random rows (with and without the AVX2
+    /// flag), refuses the exact family's `Q4_K` and unknown ids, and reports the geometry
+    /// refusals of the exact facade.
+    #[test]
+    fn fast_facade_matches_the_kernels_and_refuses_uncovered_types() {
+        use crate::format::quant::Q2_K_BLOCK_BYTES;
+        // The uncovered faces: `Q4_K` stays on the exact path; unknown ids refuse too.
+        let codes = vec![1i8; ACT_QK];
+        let plan = ActPlan {
+            codes: codes.clone(),
+            act_scales: vec![1i64 << 32; 1],
+            xsums: vec![32, 32],
+        };
+        assert_eq!(
+            row_dot_fast(
+                crate::format::quant::GGML_TYPE_Q4_K,
+                &[0u8; Q4_K_BLOCK_BYTES],
+                1,
+                &plan,
+                false
+            ),
+            Err(ChartNativeError::UnsupportedType {
+                ggml_type: crate::format::quant::GGML_TYPE_Q4_K
+            })
+        );
+        assert_eq!(
+            row_dot_fast(99, &[0u8; Q8_0_BLOCK_BYTES], 1, &plan, false),
+            Err(ChartNativeError::UnsupportedType { ggml_type: 99 })
+        );
+        // Short payload: one `Q8_0` block wants 34 bytes.
+        assert_eq!(
+            row_dot_fast(
+                crate::format::quant::GGML_TYPE_Q8_0,
+                &[0u8; 33],
+                1,
+                &plan,
+                false
+            ),
+            Err(ChartNativeError::ShortPayload { need: 34, have: 33 })
+        );
+        // Codes one lane short of the geometry.
+        let row8 = [0u8; Q8_0_BLOCK_BYTES];
+        let bad = ActPlan {
+            codes: codes[..31].to_vec(),
+            act_scales: vec![1i64 << 32; 1],
+            xsums: vec![0],
+        };
+        assert_eq!(
+            row_dot_fast(crate::format::quant::GGML_TYPE_Q8_0, &row8, 1, &bad, false),
+            Err(ChartNativeError::ShortPayload { need: 32, have: 31 })
+        );
+        // Per family: the facade equals its kernel on random rows, both twin flags.
+        let mut seed = 0x243f_6a88_85a3_08d3u64;
+        for (ty, qk, bb) in [
+            (crate::format::quant::GGML_TYPE_Q8_0, ACT_QK, Q8_0_BLOCK_BYTES),
+            (crate::format::quant::GGML_TYPE_Q2_K, QK_K, Q2_K_BLOCK_BYTES),
+            (GGML_TYPE_Q5_K, QK_K, Q5_K_BLOCK_BYTES),
+            (crate::format::quant::GGML_TYPE_Q6_K, QK_K, Q6_K_BLOCK_BYTES),
+        ] {
+            for blocks in [1usize, 2] {
+                let n_in = qk * blocks;
+                let raw = payload(ty, 2, blocks, 0x3800, 0x3400, seed);
+                seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                let x = random_x(n_in, seed);
+                let xf: Vec<f64> = x.iter().map(|&v| v as f64 / 4_294_967_296.0).collect();
+                let plan = build_act_plan(&xf).expect("fixtures quantize");
+                for r in 0..2 {
+                    let row = &raw[r * blocks * bb..(r + 1) * blocks * bb];
+                    for avx in [false, true] {
+                        let got = row_dot_fast(ty, row, blocks, &plan, avx)
+                            .expect("well-formed admitted call");
+                        let want = crate::engine::chart::fastrows::row_dot_fast_cores(
+                            ty, row, blocks, &plan.codes, &plan.act_scales, &plan.xsums, avx,
+                        )
+                        .expect("finite scales");
+                        assert_eq!(
+                            got.to_bits(),
+                            want.to_bits(),
+                            "fast facade diverged from the kernels (type {ty}, blocks {blocks}, \
+                             avx {avx})"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

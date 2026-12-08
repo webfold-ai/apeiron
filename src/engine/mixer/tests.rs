@@ -2545,3 +2545,685 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k5() {
     println!("fused conv+deltanet k=5 vs Q32 oracle: max |Δo| = {max_abs_diff:.6e}");
     assert!(max_abs_diff < 1e-3, "max abs diff {max_abs_diff:e} >= 1e-3");
 }
+
+// ---------------------------------------------------------------------------
+// The chunk scan: exit pairs, their affine composition, the readout correction.
+//
+// The pair convention and its laws are stated on `delta_chunk_pair`: `a` is the linear part of
+// the chunk's transition (the step map `S ↦ α(I − βkkᵀ)S + βkvᵀ` composed over the chunk, an
+// operator — a scalar exit decay only in the inhibition-free degenerate case), `b` the exit
+// state from the zero entry state, both handed on at a carrier of 1. Every law here is
+// measured against the per-step oracle over the fixture family the chunk discrepancy bound
+// assumes, and asserts a stated bound with its measured maximum printed.
+
+/// The pair applied wordwise: `e[l] = mul_q32(S[l], c)` (the entry carrier folded first, the
+/// identity at the `2³²` the pairs hand on), then
+/// `out[j] = round_shift_32(Σ_l a[j, l]·e[l]) + b[j]` with exact `i128` rows.
+#[allow(
+    clippy::many_single_char_names,
+    reason = "a, b, s, c are the recurrence's symbols"
+)]
+fn apply_pair(
+    a: &[i64],
+    b: &[i64],
+    s: &[i64],
+    c: i64,
+    dk: usize,
+    dv: usize,
+) -> Result<Vec<i64>, StepError> {
+    let mut entry = vec![0i64; dk * dv];
+    for (w, &word) in s.iter().enumerate() {
+        entry[w] = mul_q32(word, c).ok_or(StepError::Overflow)?;
+    }
+    let mut out = vec![0i64; dk * dv];
+    for j in 0..dk {
+        for t in 0..dv {
+            let mut acc: i128 = 0;
+            for l in 0..dk {
+                acc = acc
+                    .checked_add(i128::from(a[j * dk + l]) * i128::from(entry[l * dv + t]))
+                    .ok_or(StepError::Overflow)?;
+            }
+            let scaled = i64::try_from(round_shift_32(acc)).map_err(|_| StepError::Overflow)?;
+            out[j * dv + t] = scaled
+                .checked_add(b[j * dv + t])
+                .ok_or(StepError::Overflow)?;
+        }
+    }
+    Ok(out)
+}
+
+/// The stated exit-state bound of a chunk-scan composition over `pieces`, in whole Q32.32 LSB.
+/// Each piece's one-chunk discrepancy ([`chunk_discrepancy_bounds`]) enters the composed
+/// result twice, once when the pair's probed operator absorbs the entry response and once when
+/// the applied form re-reads it, and the fold multiplies the earlier piece's carry by the
+/// later piece's contracted operator (the step map has spectral norm at most `α < 1` on the
+/// fixture family), so the pieces add without amplification. Four times their sum, plus the
+/// sequential bound over the whole run, holds with the margin the measured maximums print.
+fn scan_state_lsb(pieces: &[usize]) -> i64 {
+    let total: usize = pieces.iter().sum();
+    let per: i64 = pieces.iter().map(|&c| chunk_discrepancy_bounds(c).1).sum();
+    4 * per + chunk_discrepancy_bounds(total).1
+}
+
+/// The stated readout bound of a chunk-scan composition over `pieces`, in whole Q32.32 LSB,
+/// derived as [`scan_state_lsb`] is, on the readout half of the discrepancy bounds.
+fn scan_readout_lsb(pieces: &[usize]) -> i64 {
+    let total: usize = pieces.iter().sum();
+    let per: i64 = pieces.iter().map(|&c| chunk_discrepancy_bounds(c).0).sum();
+    4 * per + chunk_discrepancy_bounds(total).0
+}
+
+/// The sequential oracle over `decay.len()` steps from one entry: every step through
+/// [`delta_head_step_ref`], the readouts collected in order, the exit state left in
+/// `(s, c)` at the deferred carrier.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::many_single_char_names,
+    reason = "s, c, q, k, v are the recurrence's symbols"
+)]
+fn oracle_run(
+    s_ora: &mut [i64],
+    c_ora: &mut i64,
+    q: &[i64],
+    k: &[i64],
+    v: &[i64],
+    decay: &[i64],
+    beta: &[i64],
+    dk: usize,
+    dv: usize,
+) -> Vec<i64> {
+    let steps = decay.len();
+    let mut readouts = Vec::with_capacity(steps * dv);
+    for t in 0..steps {
+        readouts.extend(
+            delta_head_step_ref(
+                s_ora,
+                c_ora,
+                &q[t * dk..(t + 1) * dk],
+                &k[t * dk..(t + 1) * dk],
+                &v[t * dv..(t + 1) * dv],
+                decay[t],
+                beta[t],
+            )
+            .expect("oracle step"),
+        );
+    }
+    readouts
+}
+
+/// The pairs of `pieces` consecutive chunks, folded through [`delta_chunk_compose`] in
+/// sequence order and applied to the entry state words (carrier `2³²`).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::many_single_char_names,
+    reason = "q, k, v are the recurrence's symbols; the fold is the scan itself"
+)]
+fn scan_apply(
+    entry: &[i64],
+    q: &[i64],
+    k: &[i64],
+    v: &[i64],
+    decay: &[i64],
+    beta: &[i64],
+    pieces: &[usize],
+    dk: usize,
+    dv: usize,
+) -> Result<Vec<i64>, StepError> {
+    let mut off_q = 0usize;
+    let mut off_v = 0usize;
+    let mut off_s = 0usize;
+    let mut acc: Option<(Vec<i64>, Vec<i64>)> = None;
+    for &len in pieces {
+        let pair = delta_chunk_pair(
+            &q[off_q..off_q + len * dk],
+            &k[off_q..off_q + len * dk],
+            &v[off_v..off_v + len * dv],
+            &decay[off_s..off_s + len],
+            &beta[off_s..off_s + len],
+            dk,
+            dv,
+            len,
+        )?;
+        off_q += len * dk;
+        off_v += len * dv;
+        off_s += len;
+        acc = Some(match acc {
+            None => pair,
+            Some((pa, pb)) => delta_chunk_compose(&pair.0, &pair.1, &pa, &pb, dk)?,
+        });
+    }
+    let (a, b) = acc.expect("at least one piece");
+    apply_pair(&a, &b, entry, 1_i64 << 32, dk, dv)
+}
+
+/// The xorshift word of the scan fixtures, as a free function so its `&mut u64` borrow never
+/// outlives a call (a closure over `rng` would hold it across the `chunk_case` draws).
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn scan_word(rng: &mut u64, bound: i64) -> i64 {
+    *rng ^= *rng << 13;
+    *rng ^= *rng >> 7;
+    *rng ^= *rng << 17;
+    (*rng as i64) % bound
+}
+
+/// `chunk_scan_composition_matches_oracle`: for every total length `C` from 2 to `CHUNK_MAX`,
+/// the composition of two chunk exit pairs folded through [`delta_chunk_compose`] and applied
+/// to the entry equals the per-step oracle's exit state within the stated bound
+/// ([`scan_state_lsb`], the pieces' `B_S` of [`chunk_discrepancy_bounds`] four times over plus
+/// the sequential bound over the whole run); at selected lengths three and eight pieces compose
+/// too, and `C = 1` is covered by [`chunk_pair_applies_within_bound`]. The measured maximum is
+/// printed.
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs; the loop over the \
+              chunk lengths is the test"
+)]
+fn chunk_scan_composition_matches_oracle() {
+    const N: usize = 16;
+    let one = 1_i64 << 32;
+    let decay_lo = 98 * one / 100 + 1;
+    let decay_span = one / 100 - 1;
+    let q_scale = fixed_rsqrt(i64::try_from(N).expect("N fits i64") << 32).expect("rsqrt");
+    let mut rng = 0x7c15_4d3f_8b2e_a911_u64;
+    let check = |pieces: &[usize], entry: &[i64], case: &ChunkCase| {
+        let (dk, dv) = (N, N);
+        let mut s_ora = entry.to_vec();
+        let mut c_ora = one;
+        oracle_run(
+            &mut s_ora,
+            &mut c_ora,
+            &case.q,
+            &case.k,
+            &case.v,
+            &case.decay,
+            &case.beta,
+            dk,
+            dv,
+        );
+        let applied = scan_apply(
+            entry,
+            &case.q,
+            &case.k,
+            &case.v,
+            &case.decay,
+            &case.beta,
+            pieces,
+            dk,
+            dv,
+        )
+        .expect("scan");
+        // Real states in 2⁻⁶⁴ units: the applied pair sits at carrier 1, the oracle carries
+        // its deferred decay.
+        let dev = applied.iter().enumerate().fold(0i128, |m, (w, &got)| {
+            let real_got = i128::from(one) * i128::from(got);
+            let real_ora = i128::from(c_ora) * i128::from(s_ora[w]);
+            m.max((real_got - real_ora).abs())
+        });
+        let bound = scan_state_lsb(pieces);
+        assert!(
+            dev <= i128::from(bound) << 32,
+            "pieces {pieces:?}: exit-state deviation {dev} (2⁻⁶⁴ units) exceeds the stated \
+             bound {bound} LSB"
+        );
+        (pieces.to_vec(), dev, bound)
+    };
+
+    let mut worst: Option<(Vec<usize>, i128, i64)> = None;
+    for c in 2..=CHUNK_MAX {
+        let entry: Vec<i64> = (0..N * N).map(|_| scan_word(&mut rng, 1 << 28)).collect();
+        let case = chunk_case(&mut rng, c, q_scale, decay_lo, decay_span);
+        for pieces in [vec![c / 2, c - c / 2], vec![1, c - 1]] {
+            let got = check(&pieces, &entry, &case);
+            if worst.as_ref().is_none_or(|w| got.1 > w.1) {
+                worst = Some(got);
+            }
+        }
+    }
+    for (c, pieces) in [
+        (6usize, vec![1usize, 2, 3]),
+        (16, vec![3, 5, 8]),
+        (32, vec![1, 1, 30]),
+        (48, vec![7, 17, 24]),
+        (CHUNK_MAX, vec![8; 8]),
+    ] {
+        let entry: Vec<i64> = (0..N * N).map(|_| scan_word(&mut rng, 1 << 28)).collect();
+        let case = chunk_case(&mut rng, c, q_scale, decay_lo, decay_span);
+        let got = check(&pieces, &entry, &case);
+        if worst.as_ref().is_none_or(|w| got.1 > w.1) {
+            worst = Some(got);
+        }
+    }
+    let (worst_pieces, worst_dev, worst_bound) = worst.expect("at least one sweep");
+    let worst_lsb = i64::try_from((worst_dev >> 32) + 1).expect("deviation fits i64");
+    println!(
+        "chunk scan against the oracle (two, three and eight pieces, C = 2..={CHUNK_MAX}): \
+         worst exit-state deviation {worst_dev} (2⁻⁶⁴ units) = {worst_lsb} LSB of the stated \
+         bound {worst_bound} LSB at pieces {worst_pieces:?}"
+    );
+}
+
+/// `chunk_pair_applies_within_bound`: for every chunk length `C` from 1 to `CHUNK_MAX`, the
+/// exit pair applied to an entry state equals [`delta_head_chunk`]'s real exit state
+/// (`c·s` in 2⁻⁶⁴ units) within the stated bound — three times the piece's own discrepancy
+/// bound. This is the one-chunk law the pairs live on, through the `chunk == 1` shortcut
+/// included, and three extra one-step fixtures run their decay under [`RENORM_THRESHOLD`],
+/// where the oracle folds the carrier into the words and exits at `2³²`.
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs; the loop over the \
+              chunk lengths is the test"
+)]
+fn chunk_pair_applies_within_bound() {
+    const N: usize = 16;
+    let one = 1_i64 << 32;
+    let decay_lo = 98 * one / 100 + 1;
+    let decay_span = one / 100 - 1;
+    let q_scale = fixed_rsqrt(i64::try_from(N).expect("N fits i64") << 32).expect("rsqrt");
+    let mut rng = 0x3d58_4a92_11c7_be03_u64;
+    let (dk, dv) = (N, N);
+    let run_case = |case: &ChunkCase, entry: &[i64], c: usize| -> (i128, i64) {
+        let mut s_ref = entry.to_vec();
+        let mut c_ref = one;
+        delta_head_chunk(
+            &mut s_ref,
+            &mut c_ref,
+            &case.q,
+            &case.k,
+            &case.v,
+            &case.decay,
+            &case.beta,
+            dk,
+            dv,
+            c,
+        )
+        .expect("chunk");
+        let (a, b) = delta_chunk_pair(
+            &case.q,
+            &case.k,
+            &case.v,
+            &case.decay,
+            &case.beta,
+            dk,
+            dv,
+            c,
+        )
+        .expect("pair");
+        let applied = apply_pair(&a, &b, entry, one, dk, dv).expect("apply");
+        let dev = applied.iter().enumerate().fold(0i128, |m, (w, &got)| {
+            let real_got = i128::from(one) * i128::from(got);
+            let real_ref = i128::from(c_ref) * i128::from(s_ref[w]);
+            m.max((real_got - real_ref).abs())
+        });
+        let bound = 3 * chunk_discrepancy_bounds(c).1;
+        assert!(
+            dev <= i128::from(bound) << 32,
+            "chunk {c}: pair applied exit-state deviation {dev} (2⁻⁶⁴ units) exceeds the \
+             stated bound {bound} LSB"
+        );
+        (dev, bound)
+    };
+
+    let mut worst_dev = 0i128;
+    let mut worst_c = 0usize;
+    let mut worst_bound = 0i64;
+    for c in 1..=CHUNK_MAX {
+        let entry: Vec<i64> = (0..N * N).map(|_| scan_word(&mut rng, 1 << 28)).collect();
+        let case = chunk_case(&mut rng, c, q_scale, decay_lo, decay_span);
+        let (dev, bound) = run_case(&case, &entry, c);
+        if dev > worst_dev {
+            worst_dev = dev;
+            worst_c = c;
+            worst_bound = bound;
+        }
+    }
+    // The fold path: one-step chunks whose decay drops below the renormalization threshold,
+    // where the oracle folds the carrier into the words before the write pass.
+    for decay_word in [1 << 23, one / 8, RENORM_THRESHOLD - 1] {
+        let entry: Vec<i64> = (0..N * N).map(|_| scan_word(&mut rng, 1 << 28)).collect();
+        let mut case = chunk_case(&mut rng, 1, q_scale, decay_lo, decay_span);
+        case.decay[0] = decay_word;
+        let (dev, bound) = run_case(&case, &entry, 1);
+        if dev > worst_dev {
+            worst_dev = dev;
+            worst_c = 1;
+            worst_bound = bound;
+        }
+    }
+    let worst_lsb = i64::try_from((worst_dev >> 32) + 1).expect("deviation fits i64");
+    println!(
+        "chunk pair applied against the chunk kernel over C = 1..={CHUNK_MAX} plus the fold \
+         path: worst exit-state deviation {worst_dev} (2⁻⁶⁴ units) = {worst_lsb} LSB of the \
+         stated bound {worst_bound} LSB at chunk {worst_c}"
+    );
+}
+
+/// `chunk_scan_readout_correction_matches_oracle`: for two chunks in sequence, the oracle's
+/// readout of every row of the second chunk equals the corrected form — the row's readout from
+/// the zero entry (`q_t · B_t`, with `B_t` the composed pairs' carry up to the row) plus
+/// [`delta_readout_correct`] against the entry — within the stated bound
+/// ([`scan_readout_lsb`] plus a small constant for the correction's own single-word roundings).
+/// `B_t` and `P_t` are the composed pair of the first chunk and the second chunk's prefix pair
+/// up to and including the row, which is exactly the state and the operator the scan has after
+/// the prefix.
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs; the loop over the \
+              rows is the test"
+)]
+fn chunk_scan_readout_correction_matches_oracle() {
+    const N: usize = 16;
+    let one = 1_i64 << 32;
+    let decay_lo = 98 * one / 100 + 1;
+    let decay_span = one / 100 - 1;
+    let q_scale = fixed_rsqrt(i64::try_from(N).expect("N fits i64") << 32).expect("rsqrt");
+    let mut rng = 0x5e91_0fa3_77b6_d248_u64;
+    let (dk, dv) = (N, N);
+    let mut worst_dev = 0i64;
+    let mut worst_rows = Vec::new();
+    let mut worst_bound = 0i64;
+
+    for c_total in [8usize, 16, 32, CHUNK_MAX] {
+        let c1 = c_total / 2;
+        let c2 = c_total - c1;
+        let entry: Vec<i64> = (0..N * N).map(|_| scan_word(&mut rng, 1 << 28)).collect();
+        let case = chunk_case(&mut rng, c_total, q_scale, decay_lo, decay_span);
+
+        let mut s_ora = entry.clone();
+        let mut c_ora = one;
+        let want = oracle_run(
+            &mut s_ora,
+            &mut c_ora,
+            &case.q,
+            &case.k,
+            &case.v,
+            &case.decay,
+            &case.beta,
+            dk,
+            dv,
+        );
+
+        let pair1 = delta_chunk_pair(
+            &case.q[..c1 * dk],
+            &case.k[..c1 * dk],
+            &case.v[..c1 * dv],
+            &case.decay[..c1],
+            &case.beta[..c1],
+            dk,
+            dv,
+            c1,
+        )
+        .expect("pair 1");
+
+        // Every row of the second chunk: the prefix pair up to and including the row, composed
+        // with the first chunk's pair.
+        for t2 in 0..c2 {
+            let len = t2 + 1;
+            let off = c1 * dk;
+            let off_v = c1 * dv;
+            let prefix = delta_chunk_pair(
+                &case.q[off..(c1 + len) * dk],
+                &case.k[off..(c1 + len) * dk],
+                &case.v[off_v..(c1 + len) * dv],
+                &case.decay[c1..c1 + len],
+                &case.beta[c1..c1 + len],
+                dk,
+                dv,
+                len,
+            )
+            .expect("prefix pair");
+            let (a_t, b_t) =
+                delta_chunk_compose(&prefix.0, &prefix.1, &pair1.0, &pair1.1, dk).expect("compose");
+            // First term: the row's readout from the zero entry state, one exact `i128` dot
+            // and one rounding per value column.
+            let row = (c1 + t2) * dk;
+            let mut got = Vec::with_capacity(dv);
+            for j in 0..dv {
+                let acc: i128 = (0..dk)
+                    .map(|i| i128::from(case.q[row + i]) * i128::from(b_t[i * dv + j]))
+                    .sum();
+                got.push(i64::try_from(round_shift_32(acc)).expect("readout word fits"));
+            }
+            // Second term: the correction against the entry state.
+            let corr =
+                delta_readout_correct(&case.q[row..row + dk], &a_t, &entry).expect("correction");
+            for j in 0..dv {
+                got[j] = got[j].checked_add(corr[j]).expect("corrected readout fits");
+            }
+            let dev = got
+                .iter()
+                .zip(&want[(c1 + t2) * dv..(c1 + t2 + 1) * dv])
+                .fold(0i64, |m, (x, &y)| m.max((x - y).abs()));
+            let bound = scan_readout_lsb(&[c1, t2 + 1]) + 8;
+            assert!(
+                dev <= bound,
+                "C = {c_total}, row {t2} of the second chunk: corrected readout deviation \
+                 {dev} LSB exceeds the stated bound {bound} LSB"
+            );
+            if dev > worst_dev {
+                worst_dev = dev;
+                worst_rows = vec![c_total, t2];
+                worst_bound = bound;
+            }
+        }
+    }
+    println!(
+        "corrected readout against the oracle (every row of the second chunk, C = 8, 16, 32, \
+         {CHUNK_MAX}): worst deviation {worst_dev} LSB of the stated bound {worst_bound} LSB \
+         at (C, row) {worst_rows:?}"
+    );
+}
+
+/// `chunk_compose_identity_is_exact`: `(2³²·I, 0)` is `delta_chunk_compose`'s two-sided unit,
+/// bit for bit, on exit pairs of real fixture chunks.
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn chunk_compose_identity_is_exact() {
+    const N: usize = 16;
+    let one = 1_i64 << 32;
+    let decay_lo = 98 * one / 100 + 1;
+    let decay_span = one / 100 - 1;
+    let q_scale = fixed_rsqrt(i64::try_from(N).expect("N fits i64") << 32).expect("rsqrt");
+    let mut rng = 0x6a07_1d4b_9e25_fc80_u64;
+    let (dk, dv) = (N, N);
+    for c in [1usize, 7, CHUNK_MAX] {
+        let case = chunk_case(&mut rng, c, q_scale, decay_lo, decay_span);
+        let (a, b) = delta_chunk_pair(
+            &case.q,
+            &case.k,
+            &case.v,
+            &case.decay,
+            &case.beta,
+            dk,
+            dv,
+            c,
+        )
+        .expect("pair");
+        let mut eye = vec![0i64; dk * dk];
+        for j in 0..dk {
+            eye[j * dk + j] = one;
+        }
+        let zeros = vec![0i64; dk * dv];
+        let (a_left, b_left) =
+            delta_chunk_compose(&eye, &zeros, &a, &b, dk).expect("left identity");
+        assert_eq!(
+            (a_left, b_left),
+            (a.clone(), b.clone()),
+            "left identity changed the pair at chunk {c}"
+        );
+        let (a_right, b_right) =
+            delta_chunk_compose(&a, &b, &eye, &zeros, dk).expect("right identity");
+        assert_eq!(
+            (a_right, b_right),
+            (a, b),
+            "right identity changed the pair at chunk {c}"
+        );
+    }
+}
+
+/// `chunk_compose_associates_within_bound`: on fixture chunks split into three pieces, folding
+/// the pairs left-associated and right-associated agrees on the composed operator and the
+/// composed carry within the stated bound — eight times the pieces' own discrepancy bounds,
+/// the two fold orders re-rounding the same carries.
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn chunk_compose_associates_within_bound() {
+    const N: usize = 16;
+    let one = 1_i64 << 32;
+    let decay_lo = 98 * one / 100 + 1;
+    let decay_span = one / 100 - 1;
+    let q_scale = fixed_rsqrt(i64::try_from(N).expect("N fits i64") << 32).expect("rsqrt");
+    let mut rng = 0x2f6e_a9c1_44d8_7b05_u64;
+    let (dk, dv) = (N, N);
+    let mut worst_a = 0i64;
+    let mut worst_b = 0i64;
+    let mut worst_c = Vec::new();
+    for (c, pieces) in [
+        (9usize, vec![2usize, 3, 4]),
+        (24, vec![4, 8, 12]),
+        (48, vec![5, 15, 28]),
+    ] {
+        let case = chunk_case(&mut rng, c, q_scale, decay_lo, decay_span);
+        let mut pairs = Vec::new();
+        let (mut off_q, mut off_v, mut off_s) = (0usize, 0usize, 0usize);
+        for &len in &pieces {
+            pairs.push(
+                delta_chunk_pair(
+                    &case.q[off_q..off_q + len * dk],
+                    &case.k[off_q..off_q + len * dk],
+                    &case.v[off_v..off_v + len * dv],
+                    &case.decay[off_s..off_s + len],
+                    &case.beta[off_s..off_s + len],
+                    dk,
+                    dv,
+                    len,
+                )
+                .expect("pair"),
+            );
+            off_q += len * dk;
+            off_v += len * dv;
+            off_s += len;
+        }
+        let (p1, p2, p3) = (&pairs[0], &pairs[1], &pairs[2]);
+        let left_inner = delta_chunk_compose(&p2.0, &p2.1, &p1.0, &p1.1, dk).expect("left in");
+        let left =
+            delta_chunk_compose(&p3.0, &p3.1, &left_inner.0, &left_inner.1, dk).expect("left");
+        let right_inner = delta_chunk_compose(&p3.0, &p3.1, &p2.0, &p2.1, dk).expect("right in");
+        let right =
+            delta_chunk_compose(&right_inner.0, &right_inner.1, &p1.0, &p1.1, dk).expect("right");
+        let dev_a = left
+            .0
+            .iter()
+            .zip(&right.0)
+            .fold(0i64, |m, (x, &y)| m.max((x - y).abs()));
+        let dev_b = left
+            .1
+            .iter()
+            .zip(&right.1)
+            .fold(0i64, |m, (x, &y)| m.max((x - y).abs()));
+        let bound = pieces
+            .iter()
+            .map(|&p| 8 * chunk_discrepancy_bounds(p).1)
+            .sum::<i64>()
+            + 8;
+        assert!(
+            dev_a.max(dev_b) <= bound,
+            "pieces {pieces:?}: associativity deviation {dev_a} (operator) / {dev_b} (carry) \
+             LSB exceeds the stated bound {bound} LSB"
+        );
+        if dev_a.max(dev_b) > worst_a.max(worst_b) {
+            worst_a = dev_a;
+            worst_b = dev_b;
+            worst_c = pieces.clone();
+        }
+    }
+    println!(
+        "chunk compose associativity on three-piece fixtures: worst deviation {worst_a} \
+         (operator) / {worst_b} (carry) LSB at pieces {worst_c:?}"
+    );
+}
+
+/// The scan primitives refuse where [`delta_head_chunk`] refuses (pair), on shape (compose),
+/// and on shape (readout correction).
+#[test]
+fn chunk_scan_refusals() {
+    const N: usize = 8;
+    let one = 1_i64 << 32;
+    let (dk, dv) = (N, N);
+    let q = vec![one; 2 * dk];
+    let k = vec![one; 2 * dk];
+    let v = vec![one; 2 * dv];
+    let decay = vec![99 * one / 100; 2];
+    let beta = vec![one / 2; 2];
+
+    // The pair: chunk length 0 and over CHUNK_MAX, gate length mismatches, geometry
+    // mismatches — `delta_head_chunk`'s own refusals.
+    for (qq, kk, vv, dd, bb, chunk) in [
+        (&q[..], &k[..], &v[..], &decay[..], &beta[..], 0usize),
+        (&q[..], &k[..], &v[..], &decay[..], &beta[..], CHUNK_MAX + 1),
+        (&q[..dk], &k[..], &v[..], &decay[..], &beta[..], 2),
+        (&q[..], &k[..dk], &v[..], &decay[..], &beta[..], 2),
+        (&q[..], &k[..], &v[..dv], &decay[..], &beta[..], 2),
+        (&q[..], &k[..], &v[..], &decay[..1], &beta[..], 2),
+        (&q[..], &k[..], &v[..], &decay[..], &beta[..1], 2),
+    ] {
+        let r = delta_chunk_pair(qq, kk, vv, dd, bb, dk, dv, chunk);
+        assert!(
+            matches!(r, Err(StepError::BadConfig(_))),
+            "pair must refuse with BadConfig, got {r:?}"
+        );
+    }
+    // `dk = 0` refuses.
+    let r = delta_chunk_pair(&q, &k, &v, &decay, &beta, 0, dv, 2);
+    assert!(
+        matches!(r, Err(StepError::BadConfig(_))),
+        "pair dk = 0: {r:?}"
+    );
+
+    // The compose: shape refusals.
+    let eye = vec![one; dk * dk];
+    let carry = vec![one; dk * dv];
+    let empty: Vec<i64> = Vec::new();
+    for (a2, b2, a1, b1, d) in [
+        (&eye[..], &carry[..], &eye[..], &carry[..], 0usize),
+        (&eye[..dk * dk - 1], &carry[..], &eye[..], &carry[..], dk),
+        (&eye[..], &carry[..], &eye[..dk * dk - 1], &carry[..], dk),
+        (&eye[..], &carry[..dk * dv - 1], &eye[..], &carry[..], dk),
+        (&eye[..], &carry[..], &eye[..], &carry[..dk * dv - 1], dk),
+        (&eye[..], &carry[..], &eye[..], &empty[..], dk),
+        (&eye[..], &carry[..], &eye[..], &carry[..dk - 1], dk),
+    ] {
+        let r = delta_chunk_compose(a2, b2, a1, b1, d);
+        assert!(
+            matches!(r, Err(StepError::BadConfig(_))),
+            "compose must refuse with BadConfig, got {r:?}"
+        );
+    }
+
+    // The readout correction: shape refusals.
+    let prefix = vec![one; dk * dk];
+    for (qt, pr, st) in [
+        (&q[..0], &prefix[..], &carry[..]),
+        (&q[..dk], &prefix[..dk * dk - 1], &carry[..]),
+        (&q[..dk], &prefix[..], &carry[..dk - 1]),
+        (&q[..=dk], &prefix[..], &carry[..]),
+    ] {
+        let r = delta_readout_correct(qt, pr, st);
+        assert!(
+            matches!(r, Err(StepError::BadConfig(_))),
+            "readout correction must refuse with BadConfig, got {r:?}"
+        );
+    }
+}

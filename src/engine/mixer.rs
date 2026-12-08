@@ -1860,6 +1860,324 @@ pub fn delta_head_chunk(
     Ok(next_o)
 }
 
+/// The wordwise fold `mul_q32(w, carrier)`: a deferred-decay word state to the real state, the
+/// fold [`delta_head_step_ref`]'s renormalization performs and [`delta_head_chunk`]'s exit
+/// realizes at the reset carrier `2³²`, where it is the identity.
+///
+/// # Errors
+///
+/// Returns [`StepError::Overflow`] when a product leaves `i64`.
+#[allow(
+    dead_code,
+    reason = "the fold of the chunk-scan primitives; its callers are so far the extraction \
+              mirror and the scan laws, and the consuming prefill is a later slice"
+)]
+fn fold_carrier(words: &[i64], carrier: i64) -> Result<Vec<i64>, StepError> {
+    let mut out = Vec::with_capacity(words.len());
+    let mut err: Option<StepError> = None;
+    let mut i = 0usize;
+    while i < words.len() && err.is_none() {
+        match mul_q32(words[i], carrier) {
+            Some(w) => out.push(w),
+            None => err = Some(StepError::Overflow),
+        }
+        i += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok(out)
+}
+
+/// One head's chunk exit pair `(a, b)` for the chunk scan: `a` (`dk × dk`, row major) is the
+/// linear part of the chunk's transition and `b` (`dk × dv`) its exit state from the zero entry
+/// state, both Q32.32 with the chunk's decays folded in, so the pair hands on a carrier of
+/// `2³²` exactly as [`delta_head_chunk`]'s exit does. The design note's scalar exit decay
+/// generalizes to this operator: the head's step map is affine in the state,
+/// `S ↦ α(I − βkkᵀ)S + βkvᵀ` (the contraction the chunk discrepancy bound derives), so over a
+/// chunk the linear part is the `dk × dk` operator `∏ α_t(I − β_tk_tk_tᵀ)` — a scalar only in
+/// the inhibition-free degenerate case — and [`delta_head_chunk`]'s own exit decay, the reset
+/// carrier `2³²`, carries no factor of the transition.
+///
+/// Applied to a kernel entry `(S, c)`, the chunk's exit state is
+/// `round_shift_32(Σ_l a[j, l]·mul_q32(S[l], c)) + b[j]` wordwise — the entry carrier folded
+/// wordwise first, exact `i128` operator rows, one rounding per word — within the LSB bound
+/// the chunk-scan tests measure, for every `chunk` in `1..=CHUNK_MAX`, through
+/// [`delta_head_chunk`]'s `chunk == 1` shortcut included.
+///
+/// `b` is the folded exit of [`delta_head_chunk`] run from the zero entry; column `i` of `a`
+/// is `probe_i − b` on the first value column, where `probe_i` is the folded exit run from the
+/// entry whose state row `i` holds `2³²` and the rest zero. The fold is [`fold_carrier`] at the
+/// run's exit carrier: the identity at `2³²`, and the real-state fold on the `chunk == 1` path,
+/// whose oracle exits at the decayed deferred carrier. The probe runs refuse exactly when the
+/// zero-entry run does: the entry states are inside [`STATE_BOUND`] and every branch the body
+/// takes on them (`c <= 0`, the bound scan, the fold) depends on the gates alone.
+///
+/// # Errors
+///
+/// [`delta_head_chunk`]'s own: its [`StepError::BadConfig`] chunk-length and head-geometry
+/// refusals (the entry state the pair builds always satisfies its own geometry), and its
+/// [`StepError::Overflow`] refusals.
+///
+/// # Complexity
+///
+/// `dk + 1` [`delta_head_chunk`] calls over the chunk's own cost, and `O(dk·(dk + dv))` words
+/// of scratch.
+#[allow(
+    dead_code,
+    reason = "the chunk-scan pair is so far called by the extraction mirror and the scan \
+              laws' tests; the parallel prefill that consumes it is a later slice"
+)]
+#[allow(
+    clippy::many_single_char_names,
+    reason = "a, b, q, k, v, c are the recurrence's symbols"
+)]
+pub fn delta_chunk_pair(
+    q: &[i64],
+    k: &[i64],
+    v: &[i64],
+    decay: &[i64],
+    beta: &[i64],
+    dk: usize,
+    dv: usize,
+    chunk: usize,
+) -> Result<(Vec<i64>, Vec<i64>), StepError> {
+    let mut s = vec![0i64; dk * dv];
+    let mut c = 1i64 << 32;
+    delta_head_chunk(&mut s, &mut c, q, k, v, decay, beta, dk, dv, chunk)?;
+    let b = fold_carrier(&s, c)?;
+    let mut a = vec![0i64; dk * dk];
+    let mut err: Option<StepError> = None;
+    let mut i = 0usize;
+    while i < dk && err.is_none() {
+        let mut probe = vec![0i64; dk * dv];
+        let mut t = 0usize;
+        while t < dv && err.is_none() {
+            probe[i * dv + t] = 1i64 << 32;
+            t += 1;
+        }
+        let mut cp = 1i64 << 32;
+        match delta_head_chunk(&mut probe, &mut cp, q, k, v, decay, beta, dk, dv, chunk) {
+            Ok(_) => match fold_carrier(&probe, cp) {
+                // `bp − b` is the exit's response to the unit state row: column `i` of `a`,
+                // read on value column 0. Both words are within `STATE_BOUND`, so the
+                // difference cannot overflow `i64`; the subtraction is checked as the
+                // carrier's every operation is.
+                Ok(bp) => {
+                    let mut j = 0usize;
+                    while j < dk && err.is_none() {
+                        match bp[j * dv].checked_sub(b[j * dv]) {
+                            Some(w) => a[j * dk + i] = w,
+                            None => err = Some(StepError::Overflow),
+                        }
+                        j += 1;
+                    }
+                }
+                Err(e) => err = Some(e),
+            },
+            Err(e) => err = Some(e),
+        }
+        i += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok((a, b))
+}
+
+/// The affine composition of two chunk exit pairs ([`delta_chunk_pair`]),
+/// `compose((a₂, b₂), (a₁, b₁)) = (a₂·a₁, a₂·b₁ + b₂)` on the Q32.32 grid: the monoid product
+/// the chunk scan folds over. `a₂·a₁` is the matrix product and `a₂·b₁ + b₂` the affine carry;
+/// every product is summed exactly in `i128` and rounded once with [`chunk_narrow`] at the
+/// Q32.32 grid (the `(a·b + 2³¹) >> 32` rounding of [`round_shift_32`]), and every sum and
+/// narrowing is checked, refusing at the carrier's edge exactly as the kernel's carrier does.
+/// Composed against the identity `(2³²·I, 0)` the pair is returned bit for bit.
+///
+/// # Errors
+///
+/// Returns [`StepError::BadConfig`] (`"affine head geometry"`) when `dk` is zero, `a1` or `a2`
+/// does not hold `dk·dk` words, or `b1` and `b2` differ in length or hold no whole `dk` rows.
+/// Returns [`StepError::Overflow`] when an exact sum leaves `i128` or a rounded or added word
+/// leaves `i64`.
+///
+/// # Complexity
+///
+/// `O(dk³ + dk²·dv)` checked `i128` multiply-adds over the output words only.
+#[allow(
+    dead_code,
+    reason = "the chunk-scan composition is so far called by the extraction mirror and the \
+              scan laws' tests; the parallel prefill that consumes it is a later slice"
+)]
+#[allow(
+    clippy::many_single_char_names,
+    reason = "a, b, dk, dv are the recurrence's symbols"
+)]
+pub fn delta_chunk_compose(
+    a2: &[i64],
+    b2: &[i64],
+    a1: &[i64],
+    b1: &[i64],
+    dk: usize,
+) -> Result<(Vec<i64>, Vec<i64>), StepError> {
+    if dk == 0
+        || a1.len() != dk * dk
+        || a2.len() != dk * dk
+        || b1.len() != b2.len()
+        || b1.is_empty()
+        || !b1.len().is_multiple_of(dk)
+    {
+        return Err(StepError::BadConfig(String::from("affine head geometry")));
+    }
+    let dv = b1.len() / dk;
+    let mut a = vec![0i64; dk * dk];
+    let mut err: Option<StepError> = None;
+    let mut i = 0usize;
+    while i < dk && err.is_none() {
+        let mut j = 0usize;
+        while j < dk && err.is_none() {
+            let mut acc: i128 = 0;
+            let mut l = 0usize;
+            while l < dk && err.is_none() {
+                match acc.checked_add(i128::from(a2[i * dk + l]) * i128::from(a1[l * dk + j])) {
+                    Some(sum) => acc = sum,
+                    None => err = Some(StepError::Overflow),
+                }
+                l += 1;
+            }
+            if err.is_none() {
+                match chunk_narrow(acc, 32) {
+                    Ok(w) => a[i * dk + j] = w,
+                    Err(e) => err = Some(e),
+                }
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    let mut b = vec![0i64; b1.len()];
+    let mut r = 0usize;
+    while r < dk && err.is_none() {
+        let mut j = 0usize;
+        while j < dv && err.is_none() {
+            let mut acc: i128 = 0;
+            let mut l = 0usize;
+            while l < dk && err.is_none() {
+                match acc.checked_add(i128::from(a2[r * dk + l]) * i128::from(b1[l * dv + j])) {
+                    Some(sum) => acc = sum,
+                    None => err = Some(StepError::Overflow),
+                }
+                l += 1;
+            }
+            if err.is_none() {
+                match chunk_narrow(acc, 32) {
+                    Ok(scaled) => match scaled.checked_add(b2[r * dv + j]) {
+                        Some(w) => b[r * dv + j] = w,
+                        None => err = Some(StepError::Overflow),
+                    },
+                    Err(e) => err = Some(e),
+                }
+            }
+            j += 1;
+        }
+        r += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok((a, b))
+}
+
+/// The second term of a row's readout, against the chunk's entry state: `q_t · P_t · S_in`,
+/// where `P_t` (`dk × dk`, row major) is the linear part of the chunk's prefix up to the row —
+/// the design note's decay product `D_t` generalized to the operator the exit state satisfies,
+/// for the same reason [`delta_chunk_pair`] generalizes the exit decay. With `B_t` the row's
+/// state from the zero entry state, `readout_t[j] = mul_q32(q_t · B_t)[j] +
+/// delta_readout_correct(...)[j]`: the first term is computed inside the chunk, the correction
+/// is one operator–vector product against the entry state, after the scan. `q_t · P_t` is
+/// transposed first (`y_l = Σ_i P[i, l]·q_t[i]`), so the term is two exact-`i128` dots, each
+/// rounded once with [`chunk_narrow`] at the Q32.32 grid — the bracketing of statement 1's
+/// `R(Ã_j)` and `M(c₂, õ_j)`.
+///
+/// # Errors
+///
+/// Returns [`StepError::BadConfig`] (`"affine head geometry"`) when `q_t` is empty,
+/// `prefix_to_t` does not hold `dk·dk` words, or `entry_state` holds no whole `dk` rows.
+/// Returns [`StepError::Overflow`] when an exact sum leaves `i128` or a rounded word leaves
+/// `i64`.
+///
+/// # Complexity
+///
+/// `O(dk² + dk·dv)` checked `i128` multiply-adds over `O(dk + dv)` output words.
+#[allow(
+    dead_code,
+    reason = "the readout correction is so far called by the extraction mirror and the scan \
+              laws' tests; the parallel prefill that consumes it is a later slice"
+)]
+#[allow(
+    clippy::many_single_char_names,
+    reason = "q, y, P, S are the recurrence's symbols"
+)]
+pub fn delta_readout_correct(
+    q_t: &[i64],
+    prefix_to_t: &[i64],
+    entry_state: &[i64],
+) -> Result<Vec<i64>, StepError> {
+    let dk = q_t.len();
+    if dk == 0
+        || prefix_to_t.len() != dk * dk
+        || entry_state.is_empty()
+        || !entry_state.len().is_multiple_of(dk)
+    {
+        return Err(StepError::BadConfig(String::from("affine head geometry")));
+    }
+    let dv = entry_state.len() / dk;
+    let mut y = vec![0i64; dk];
+    let mut err: Option<StepError> = None;
+    let mut l = 0usize;
+    while l < dk && err.is_none() {
+        let mut acc: i128 = 0;
+        let mut i = 0usize;
+        while i < dk && err.is_none() {
+            match acc.checked_add(i128::from(prefix_to_t[i * dk + l]) * i128::from(q_t[i])) {
+                Some(sum) => acc = sum,
+                None => err = Some(StepError::Overflow),
+            }
+            i += 1;
+        }
+        if err.is_none() {
+            match chunk_narrow(acc, 32) {
+                Ok(w) => y[l] = w,
+                Err(e) => err = Some(e),
+            }
+        }
+        l += 1;
+    }
+    let mut out = Vec::with_capacity(dv);
+    let mut j = 0usize;
+    while j < dv && err.is_none() {
+        let mut acc: i128 = 0;
+        let mut r = 0usize;
+        while r < dk && err.is_none() {
+            match acc.checked_add(i128::from(y[r]) * i128::from(entry_state[r * dv + j])) {
+                Some(sum) => acc = sum,
+                None => err = Some(StepError::Overflow),
+            }
+            r += 1;
+        }
+        if err.is_none() {
+            match chunk_narrow(acc, 32) {
+                Ok(w) => out.push(w),
+                Err(e) => err = Some(e),
+            }
+        }
+        j += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok(out)
+}
+
 /// Step `t` of [`delta_head_chunk`]'s forward substitution and readout: writes `u[t]` and
 /// `out[t]` from the entry state `s0` and the cumulative decays `g`.
 ///

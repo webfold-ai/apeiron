@@ -700,7 +700,7 @@ theorem stored_insert_step_live {s : Tbl (hashtrinity.algebra.Stored U64)}
       unfold word_hashtrinity_insert hashtrinity.Table.insert_merge_last_write
       rw [h]; simp only [bind_tc_ok, uncurry_apply_pair]
     refine ⟨s', hword, ?_⟩
-    obtain ⟨ss, hs', hc⟩ := insert_sent_rep SKS SKS_matches hR.1 k v hk s' hmw
+    obtain ⟨ss, hs', hc⟩ := insert_sent_rep SKS SKS_matches hseed hR.1 k v hk s' hmw
     have hHbits' : Hbits s' B (N + 1) := by
       unfold Hbits at hHbits ⊢
       rw [hbits']

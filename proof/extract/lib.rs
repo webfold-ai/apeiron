@@ -949,6 +949,52 @@ pub fn word_delta_head_chunk(
     mixer::delta_head_chunk(s, c, q, k, v, decay, beta, dk, dv, chunk)
 }
 
+/// The chunk scan's exit pair, rooted at the concrete Q32.32 `i64` word.
+///
+/// This calls the real `src/engine/mixer.rs` body (the zero-entry exit state at the folded
+/// carrier and the probed linear part of the chunk's transition); the wrapper only fixes the
+/// slice and result types.
+pub fn word_delta_chunk_pair(
+    q: &[i64],
+    k: &[i64],
+    v: &[i64],
+    decay: &[i64],
+    beta: &[i64],
+    dk: usize,
+    dv: usize,
+    chunk: usize,
+) -> Result<(Vec<i64>, Vec<i64>), StepError> {
+    mixer::delta_chunk_pair(q, k, v, decay, beta, dk, dv, chunk)
+}
+
+/// The affine composition of two chunk exit pairs, rooted at the concrete Q32.32 `i64` word.
+///
+/// This calls the real `src/engine/mixer.rs` body (the checked `i128` products rounded once
+/// with the kernel's `>> 32` epilogue); the wrapper only fixes the slice and result types.
+pub fn word_delta_chunk_compose(
+    a2: &[i64],
+    b2: &[i64],
+    a1: &[i64],
+    b1: &[i64],
+    dk: usize,
+) -> Result<(Vec<i64>, Vec<i64>), StepError> {
+    mixer::delta_chunk_compose(a2, b2, a1, b1, dk)
+}
+
+/// The readout correction term of a row against the chunk's entry state, rooted at the
+/// concrete Q32.32 `i64` word.
+///
+/// This calls the real `src/engine/mixer.rs` body (the transposed operator-vector product and
+/// the state dot, each one exact `i128` reduction and one rounding); the wrapper only fixes
+/// the slice and result types.
+pub fn word_delta_readout_correct(
+    q_t: &[i64],
+    prefix_to_t: &[i64],
+    entry_state: &[i64],
+) -> Result<Vec<i64>, StepError> {
+    mixer::delta_readout_correct(q_t, prefix_to_t, entry_state)
+}
+
 /// The real exact-integer Walsh–Hadamard rotation, rooted at the concrete Q32.32 `i64` word.
 ///
 /// This calls the real `src/engine/ops/hadamard.rs` body (sign multiply, `k` checked butterfly stages,

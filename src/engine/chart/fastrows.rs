@@ -876,8 +876,9 @@ unsafe fn q2_k_row_fast_avx2(
             let mut j = 0usize;
             while j < 4 {
                 let g = (b * 2 + w) * 8 + 2 * j;
-                // SAFETY: the code window at `g·32` is in range; AVX2 held.
-                let x = unsafe { _mm256_loadu_si256(codes.as_ptr().add(g * 32).cast()) };
+                // SAFETY: the code window at `16·g` (two 16-weight groups, 32 lanes) is in
+                // range; AVX2 held.
+                let x = unsafe { _mm256_loadu_si256(codes.as_ptr().add(g * 16).cast()) };
                 let m2 = _mm256_madd_epi16(_mm256_maddubs_epi16(qv[j], x), ones);
                 let dot_a = unsafe { hsum128(_mm256_castsi256_si128(m2)) };
                 let dot_b = unsafe { hsum128(_mm256_extracti128_si256(m2, 1)) };
@@ -1075,8 +1076,9 @@ mod tests {
                             );
                             let (sl, ml) = quant::q4_k_scale_min(&sc, 2 * p);
                             let (sh, mh) = quant::q4_k_scale_min(&sc, 2 * p + 1);
-                            w[64 * p + l] = d * f64::from(sl) * q_lo as f64 - dmin * f64::from(ml);
-                            w[64 * p + 32 + l] =
+                            w[256 * blk + 64 * p + l] =
+                                d * f64::from(sl) * q_lo as f64 - dmin * f64::from(ml);
+                            w[256 * blk + 64 * p + 32 + l] =
                                 d * f64::from(sh) * q_hi as f64 - dmin * f64::from(mh);
                             l += 1;
                         }
@@ -1195,8 +1197,8 @@ mod tests {
                     fp.to_bits(),
                     "{name} row {r} @ {n_in}: the portable twin must be bit-identical to AVX2"
                 );
-                let ex_real = exact(&raw, blocks, &plan, &q).expect("finite fixture scales") as f64
-                    * 2f64.powi(-64);
+                let ex128 = exact(&raw, blocks, &plan, &q).expect("finite fixture scales");
+                let ex_real = ex128 as f64 * 2f64.powi(-64);
                 let e_ref = (f64::from(fv) - ref_dot).abs();
                 let e_exact = (ex_real - ref_dot).abs();
                 let e_gap = (f64::from(fv) - ex_real).abs();

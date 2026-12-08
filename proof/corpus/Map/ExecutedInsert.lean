@@ -301,52 +301,52 @@ on a non-reserved key preserves `TableRep ∧ OvWF` and updates the canonical ma
 `insertWith (fun new _ => new)`. -/
 theorem insert_preserves_of_resize (hRes : ResizeOK SKS SKC)
     (s : Tbl (hashtrinity.algebra.Stored U64)) (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop)
-    (hR : TableRep s m live) (hW : OvWF s) (hsmall : arenaLen s + mainCount s < nilN)
+    (hseed : s.seed = none) (hR : TableRep s m live) (hW : OvWF s) (hsmall : arenaLen s + mainCount s < nilN)
     (k : U64) (hns : ¬ IsSent k) (v : I64) (s' : Tbl (hashtrinity.algebra.Stored U64))
     (h : word_hashtrinity_insert s k v = ok s') :
     TableRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       OvWF s' := by
-  obtain ⟨⟨hC, hW'⟩, hK, -⟩ := insert_ns_rep SKS SKS_matches SKC skc_set hRes ⟨hR.1, hW⟩ hR.2
+  obtain ⟨⟨hC, hW'⟩, hK, -⟩ := insert_ns_rep SKS SKS_matches SKC skc_set hRes hseed ⟨hR.1, hW⟩ hR.2
     hsmall hns v h
   exact ⟨⟨hC, hK⟩, hW'⟩
 
 /-- **`coord_insert_preserves_of_resize` (`Regen<u64>`).**  The same for `word_coordmap_insert`. -/
 theorem coord_insert_preserves_of_resize (hRes : ResizeOK RKS (fun _ _ => True))
     (s : Tbl (hashtrinity.algebra.Regen U64)) (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop)
-    (hR : CoordRep s m live) (hW : OvWF s) (hsmall : arenaLen s + mainCount s < nilN)
+    (hseed : s.seed = none) (hR : CoordRep s m live) (hW : OvWF s) (hsmall : arenaLen s + mainCount s < nilN)
     (k : U64) (hns : ¬ IsSent k) (v : I64) (s' : Tbl (hashtrinity.algebra.Regen U64))
     (h : word_coordmap_insert s k v = ok s') :
     CoordRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       OvWF s' :=
   (insert_ns_rep RKS RKS_matches (fun _ _ => True) (fun _ _ _ _ _ _ _ _ _ => trivial) hRes
-    ⟨hR, hW⟩ trivial hsmall hns v h).1
+    hseed ⟨hR, hW⟩ trivial hsmall hns v h).1
 
 /-- **`insert_refines_of_resize` (`Stored<u64>`, every key).** -/
 theorem insert_refines_of_resize (hRes : ResizeOK SKS SKC)
     (s : Tbl (hashtrinity.algebra.Stored U64)) (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop)
-    (hR : TableRep s m live) (hW : OvWF s) (hsmall : arenaLen s + mainCount s < nilN)
+    (hseed : s.seed = none) (hR : TableRep s m live) (hW : OvWF s) (hsmall : arenaLen s + mainCount s < nilN)
     (k : U64) (v : I64) (s' : Tbl (hashtrinity.algebra.Stored U64))
     (h : word_hashtrinity_insert s k v = ok s') :
     TableRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       OvWF s' := by
   by_cases hk : IsSent k
-  · obtain ⟨ss, hs, hc⟩ := insert_sent_rep SKS SKS_matches hR.1 k v hk s' h
+  · obtain ⟨ss, hs, hc⟩ := insert_sent_rep SKS SKS_matches hseed hR.1 k v hk s' h
     subst hs
     exact ⟨⟨hc, hR.2.1, hR.2.2⟩, hW⟩
-  · exact insert_preserves_of_resize hRes s m live hR hW hsmall k hk v s' h
+  · exact insert_preserves_of_resize hRes s m live hseed hR hW hsmall k hk v s' h
 
 /-- **`coord_insert_refines_of_resize` (`Regen<u64>`, every key).** -/
 theorem coord_insert_refines_of_resize (hRes : ResizeOK RKS (fun _ _ => True))
     (s : Tbl (hashtrinity.algebra.Regen U64)) (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop)
-    (hR : CoordRep s m live) (hW : OvWF s) (hsmall : arenaLen s + mainCount s < nilN)
+    (hseed : s.seed = none) (hR : CoordRep s m live) (hW : OvWF s) (hsmall : arenaLen s + mainCount s < nilN)
     (k : U64) (v : I64) (s' : Tbl (hashtrinity.algebra.Regen U64))
     (h : word_coordmap_insert s k v = ok s') :
     CoordRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       OvWF s' := by
   by_cases hk : IsSent k
-  · obtain ⟨ss, hs, hc⟩ := insert_sent_rep RKS RKS_matches hR k v hk s' h
+  · obtain ⟨ss, hs, hc⟩ := insert_sent_rep RKS RKS_matches hseed hR k v hk s' h
     subst hs
     exact ⟨hc, hW⟩
-  · exact coord_insert_preserves_of_resize hRes s m live hR hW hsmall k hk v s' h
+  · exact coord_insert_preserves_of_resize hRes s m live hseed hR hW hsmall k hk v s' h
 
 end Apeiron.MapExecuted

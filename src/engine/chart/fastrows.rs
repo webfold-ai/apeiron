@@ -66,9 +66,10 @@ use std::arch::x86_64::{
     _mm256_permutevar8x32_epi32, _mm256_set1_epi16, _mm256_set1_epi32, _mm256_set1_epi8,
     _mm256_set1_ps, _mm256_set_ps, _mm256_setr_epi32, _mm256_setzero_ps, _mm256_setzero_si256,
     _mm256_slli_epi16, _mm256_slli_epi32, _mm256_srli_epi16, _mm256_srli_epi32, _mm256_storeu_ps,
-    _mm256_sub_epi8, _mm256_unpackhi_epi16, _mm256_unpackhi_epi8, _mm256_unpacklo_epi16,
-    _mm256_unpacklo_epi8, _mm_add_epi32, _mm_add_ps, _mm_add_ss, _mm_cvtss_f32, _mm_loadl_epi64,
-    _mm_movehl_ps, _mm_shuffle_ps,
+    _mm256_sub_epi8, _mm_add_epi32, _mm_add_ps, _mm_add_ss, _mm_and_si128, _mm_cvtss_f32,
+    _mm_loadl_epi64, _mm_loadu_si128, _mm_madd_epi16, _mm_maddubs_epi16, _mm_movehl_ps,
+    _mm_set1_epi8, _mm_set1_epi16, _mm_shuffle_ps, _mm_srli_epi16, _mm_unpackhi_epi16,
+    _mm_unpackhi_epi8, _mm_unpacklo_epi16, _mm_unpacklo_epi8,
 };
 
 #[cfg(target_arch = "x86_64")]
@@ -509,7 +510,7 @@ unsafe fn q6_k_row_fast_avx2(
                 _mm256_cvtepi8_epi32(unsafe { _mm_loadl_epi64(base.add(192 + 8 * n).cast()) });
             // The scales duplicated to the dots' pair order, so one `mullo` + `hadd` pairs each
             // (even, odd) 16-lane dot with its own scale — exact `i32` throughout.
-            let srep = _mm256_permutevar8x32_epi32(scv, _mm256_setr_epi32(0, 1, 0, 1, 2, 3, 2, 3));
+            let srep = _mm256_permutevar8x32_epi32(scv, _mm256_setr_epi32(0, 1, 2, 3, 0, 1, 2, 3));
             let m = _mm256_mullo_epi32(dotsv, srep);
             let h = _mm256_hadd_epi32(m, m);
             let g4 = _mm256_permutevar8x32_epi32(h, _mm256_setr_epi32(0, 1, 4, 5, 0, 1, 4, 5));
@@ -841,8 +842,8 @@ unsafe fn q2_k_row_fast_avx2(
     act_scales: &[i64],
     xsums16: &[i32],
 ) -> Option<f32> {
-    let ones = _mm256_set1_epi16(1);
-    let two = _mm256_set1_epi8(0x03);
+    let ones = _mm_set1_epi16(1);
+    let two = _mm_set1_epi8(0x03);
     let mut acc = 0f32;
     let mut b = 0usize;
     while b < blocks {
@@ -854,48 +855,44 @@ unsafe fn q2_k_row_fast_avx2(
         // SAFETY: `off + 16 <= row.len()`.
         sc.copy_from_slice(unsafe { row.get_unchecked(off..off + 16) });
         let qs = row.as_ptr().add(off + 16);
-        let mut w = 0usize;
-        while w < 2 {
-            // SAFETY: the window's 32 qs bytes and its four 32-lane code windows are in range;
+        // One 128-bit window per 16 bytes: the four 2-bit planes interleave within the half
+        // (`unpack` is per 128-bit lane) into four contiguous 16-weight runs, groups
+        // `4·half + j` in order — the same expressions and order the portable twin runs.
+        let mut half = 0usize;
+        while half < 4 {
+            // SAFETY: the window's 16 qs bytes and its four 16-lane code windows are in range;
             // AVX2 held.
-            let bytes = unsafe { _mm256_loadu_si256(qs.add(32 * w).cast()) };
-            let p0 = _mm256_and_si256(bytes, two);
-            let p1 = _mm256_and_si256(_mm256_srli_epi16(bytes, 2), two);
-            let p2 = _mm256_and_si256(_mm256_srli_epi16(bytes, 4), two);
-            let p3 = _mm256_and_si256(_mm256_srli_epi16(bytes, 6), two);
-            let s01lo = _mm256_unpacklo_epi8(p0, p1);
-            let s01hi = _mm256_unpackhi_epi8(p0, p1);
-            let s23lo = _mm256_unpacklo_epi8(p2, p3);
-            let s23hi = _mm256_unpackhi_epi8(p2, p3);
+            let bytes = unsafe { _mm_loadu_si128(qs.add(16 * half).cast()) };
+            let p0 = _mm_and_si128(bytes, two);
+            let p1 = _mm_and_si128(_mm_srli_epi16(bytes, 2), two);
+            let p2 = _mm_and_si128(_mm_srli_epi16(bytes, 4), two);
+            let p3 = _mm_and_si128(_mm_srli_epi16(bytes, 6), two);
+            let s01lo = _mm_unpacklo_epi8(p0, p1);
+            let s01hi = _mm_unpackhi_epi8(p0, p1);
+            let s23lo = _mm_unpacklo_epi8(p2, p3);
+            let s23hi = _mm_unpackhi_epi8(p2, p3);
             let qv = [
-                _mm256_unpacklo_epi16(s01lo, s23lo),
-                _mm256_unpackhi_epi16(s01lo, s23lo),
-                _mm256_unpacklo_epi16(s01hi, s23hi),
-                _mm256_unpackhi_epi16(s01hi, s23hi),
+                _mm_unpacklo_epi16(s01lo, s23lo),
+                _mm_unpackhi_epi16(s01lo, s23lo),
+                _mm_unpacklo_epi16(s01hi, s23hi),
+                _mm_unpackhi_epi16(s01hi, s23hi),
             ];
             let mut j = 0usize;
             while j < 4 {
-                let g = (b * 2 + w) * 8 + 2 * j;
-                // SAFETY: the code window at `16·g` (two 16-weight groups, 32 lanes) is in
-                // range; AVX2 held.
-                let x = unsafe { _mm256_loadu_si256(codes.as_ptr().add(g * 16).cast()) };
-                let m2 = _mm256_madd_epi16(_mm256_maddubs_epi16(qv[j], x), ones);
-                let dot_a = unsafe { hsum128(_mm256_castsi256_si128(m2)) };
-                let dot_b = unsafe { hsum128(_mm256_extracti128_si256(m2, 1)) };
-                let a_idx = g / 2;
-                let s = act_scale_f32(act_scales[a_idx]);
+                let g = b * 16 + half * 4 + j;
+                // SAFETY: the 16-lane code window at `16·g` is in range; AVX2 held.
+                let x = unsafe { _mm_loadu_si128(codes.as_ptr().add(g * 16).cast()) };
+                let m2 = _mm_madd_epi16(_mm_maddubs_epi16(qv[j], x), ones);
+                let dot = unsafe { hsum128(m2) };
+                let s = act_scale_f32(act_scales[g / 2]);
                 let scb = sc[g - b * 16];
                 let coef_a = d * f32::from(scb & 0xF) * s;
-                acc = f32::mul_add(dot_a as f32, coef_a, acc);
+                acc = f32::mul_add(dot as f32, coef_a, acc);
                 let coef_b = -(dmin * f32::from(scb >> 4) * s);
                 acc = f32::mul_add(xsums16[g] as f32, coef_b, acc);
-                let coef_a2 = d * f32::from((sc[g - b * 16 + 1]) & 0xF) * s;
-                acc = f32::mul_add(dot_b as f32, coef_a2, acc);
-                let coef_b2 = -(dmin * f32::from(sc[g - b * 16 + 1] >> 4) * s);
-                acc = f32::mul_add(xsums16[g + 1] as f32, coef_b2, acc);
                 j += 1;
             }
-            w += 1;
+            half += 1;
         }
         b += 1;
     }

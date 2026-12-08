@@ -10,5 +10,6 @@ pub(super) mod matvec;
 pub(super) mod moe;
 pub(super) mod norm;
 pub(super) mod par;
+pub(super) mod planner;
 pub(super) mod rope;
 pub(super) mod sampler;

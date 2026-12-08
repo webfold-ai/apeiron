@@ -143,7 +143,7 @@ pub enum Normalisation {
     },
 }
 
-/// One layer's four activation SyrkAcc, each row-major `w × w` (`[LayerSyrk]`'s field docs name the
+/// One layer's four activation `SyrkAcc`, each row-major `w × w` (`[LayerSyrk]`'s field docs name the
 /// width), plus the token count summed into them.
 ///
 /// The entries are the accumulator's words rendered once by `from_grid`; `tests/learn_fold_basis.rs`
@@ -158,7 +158,7 @@ pub struct LayerSyrk {
     pub gate_up: Vec<f64>,
     /// `Σ_t m_t m_tᵀ`, row-major `n_ff × n_ff`.
     pub down: Vec<f64>,
-    /// Tokens accumulated into this layer's SyrkAcc.
+    /// Tokens accumulated into this layer's `SyrkAcc`.
     pub tokens: u64,
 }
 
@@ -590,14 +590,14 @@ fn get_upper(bytes: &[u8], at: &mut usize, m: &mut [i64], w: usize) {
     }
 }
 
-/// One layer's finished SyrkAcc: the zero-token refusal, then the four mirrored matrices.
+/// One layer's finished `SyrkAcc`: the zero-token refusal, then the four mirrored matrices.
 ///
 /// # Errors
 /// [`CaptureError::Shape`] for a normalisation over zero tokens; [`CaptureError::Overflow`] from
 /// [`mirror`].
 ///
 /// # Complexity
-/// `O(n_embd² + q_out² + n_ff²)`; space one layer's `f64` SyrkAcc.
+/// `O(n_embd² + q_out² + n_ff²)`; space one layer's `f64` `SyrkAcc`.
 fn finish_layer(
     lg: &LayerSyrkQ,
     n_embd: usize,

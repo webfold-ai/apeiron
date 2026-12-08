@@ -99,6 +99,21 @@ jobs:
             ${{ runner.os }}-cargo-test-
             ${{ runner.os }}-cargo-
 
+      - name: Install the pinned glslc (the committed SPIR-V is checked against it)
+        # The freshness tests recompile every committed `.comp` with the `glslc` on PATH and require
+        # byte identity with the committed `.spv`, so the compiler must be one fixed build:
+        # Ubuntu's `glslc` package floats with the runner image (24.04 shipped shaderc 2023.8,
+        # 26.04 ships shaderc 2026.1) and the committed bytes change with the compiler. This step
+        # pins LunarG's Vulkan SDK 1.4.321.1 tarball, verified against the SHA-256 LunarG publishes
+        # for it, and installs its glslc; the SDK's glslang is 15.4.0. The committed coopmat kernels
+        # (attn_coopmat.comp, coopmat_gemm.comp) use GL_EXT_integer_dot_product, which Ubuntu's
+        # shaderc 2023.8 refuses, so the distro package cannot compile those faces. The build box
+        # runs the same tools/fetch-glslc.sh, so CI and the box compile the SPIR-V with
+        # byte-identical compilers.
+        run: |
+          tools/fetch-glslc.sh "$RUNNER_TEMP/glslc"
+          echo "$RUNNER_TEMP/glslc/bin" >> "$GITHUB_PATH"
+
       - name: Run tests
         run: cargo test --workspace --all-features --locked
 
@@ -170,7 +185,7 @@ jobs:
   proof:
     name: Proof (extraction + Lean)
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 350
     env:
       APEIRON_OPAMROOT: /tmp/apeiron-opam
       APEIRON_AENEAS_BUILD_ROOT: /home/runner/aeneas-build
@@ -180,6 +195,41 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Runner headroom (disk, memory, swap for the extraction peak)
+        run: |
+          df -BG / /mnt | sed 's/^/disk-before: /'
+          free -m | sed 's/^/mem-before: /'
+          # The extraction peaks near 15 GB of memory. On the 16 GB runner that
+          # starves the runner agent (the 28932ecf run ended with "lost
+          # communication with the server"), so a swap file keeps it alive.
+          root_dev=$(df --output=source / | tail -1)
+          mnt_dev=$(df --output=source /mnt | tail -1)
+          mnt_free_gb=$(df --output=avail -B1G /mnt | tail -1 | tr -dc '0-9')
+          root_free_gb=$(df --output=avail -B1G / | tail -1 | tr -dc '0-9')
+          # The temporary disk when it is its own device with room; otherwise
+          # what the root disk keeps after the toolchain and the Lean cache.
+          if [ "$mnt_dev" != "$root_dev" ] && [ "$mnt_free_gb" -ge 8 ]; then
+            swap_file=/mnt/apeiron-swap
+            size_gb=$(( mnt_free_gb - 2 ))
+          elif [ "$root_free_gb" -ge 30 ]; then
+            swap_file="$RUNNER_TEMP/apeiron-swap"
+            size_gb=$(( root_free_gb - 22 ))
+          else
+            swap_file=""
+            size_gb=0
+          fi
+          if [ "$size_gb" -gt 16 ]; then size_gb=16; fi
+          if [ "$size_gb" -ge 4 ]; then
+            if sudo fallocate -l "${size_gb}G" "$swap_file" && sudo chmod 600 "$swap_file" \
+              && sudo mkswap "$swap_file" > /dev/null && sudo swapon "$swap_file"; then
+              echo "swap: ${size_gb}G at $swap_file"
+            else
+              echo "swap: could not be added; continuing without it"
+            fi
+          else
+            echo "swap: no room for one; continuing without it"
+          fi
+          free -m | sed 's/^/mem-after: /'
       - name: System packages
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends opam libgmp-dev pkg-config binutils bubblewrap
 
@@ -213,7 +263,7 @@ jobs:
         run: proof/bootstrap.sh --step-timeout 3000
 
       - name: Extraction is fresh
-        run: proof/regen.sh --check
+        run: /usr/bin/time -v proof/regen.sh --check
 
       - name: Lean bridge (Mathlib cache, then build)
         working-directory: proof/corpus

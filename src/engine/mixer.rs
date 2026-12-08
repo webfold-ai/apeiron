@@ -62,6 +62,13 @@
 //!
 //! Every product is the one checked Q32.32 multiply [`mul_q32`]. Heads are independent, so running
 //! them across the pool is bit-identical to the serial loop.
+//!
+//! # Canonical law
+//!
+//! The numbered statements in the documentation of [`delta_head_chunk`] are the canonical law of
+//! the two extraction roots: statement 1 is one [`delta_head_step_ref`] step over the integers
+//! with each rounding named; statement 2 is [`delta_head_chunk`], the same `C` steps composed on
+//! the `2⁻⁴⁰` grid, equal to `C` oracle steps within `B(C)` for every `C` and exactly for `C = 1`.
 
 #![allow(
     clippy::many_single_char_names,
@@ -1220,7 +1227,11 @@ pub(crate) fn l2_normalize(x: &[i64], eps: i64) -> Result<Vec<i64>, StepError> {
     Ok(out)
 }
 
-/// Exact Q32.32 division `round((num · 2³²) / den)` with round to nearest.
+/// Exact Q32.32 division `round((num · 2³²) / den)`, the magnitude to the nearest, ties away from
+/// zero.
+///
+/// Refuses [`StepError::BadConfig`] (`"affine decay factor c <= 0"`) when `den <= 0` and
+/// [`StepError::Overflow`] when the quotient leaves `i64`.
 #[inline]
 fn div_q32(num: i64, den: i64) -> Result<i64, StepError> {
     if den <= 0 {
@@ -1304,11 +1315,29 @@ pub(crate) fn delta_head_step_v0(
 /// 5. One write pass: `S̃ += k · (d / c)ᵀ`.
 ///
 /// Every optimized implementation must match this function bit for bit.
+///
+/// Canonical law: statement 1 in the documentation of [`delta_head_chunk`].
+///
+/// # Errors
+///
+/// Returns [`StepError::BadConfig`] (`"affine head geometry"`), writing nothing, when `s` does not
+/// hold `k.len()·v.len()` words or `q` is not `k.len()` long. Returns [`StepError::Overflow`] when
+/// the decayed `c` or a fold product leaves `i64`, the decayed `c` is not positive, an entry word
+/// exceeds [`STATE_BOUND`], a read, a product, a difference, a sum or the quotient `d / c` leaves
+/// `i64`, or a written word would exceed [`STATE_BOUND`]. A refusal before the write pass leaves
+/// `s` as the fold left it and `c` decayed; one inside the write pass leaves the words before the
+/// refusing word written.
+///
+/// # Complexity
+///
+/// `O(dk·dv)` `i128` multiply-adds and checked products and `O(dv)` space beyond the state: the
+/// fused read pass is one loop over the `dk` rows and the `dv` columns of each, and the fold, the
+/// bound check and the write pass are one loop each over the `dk·dv` words.
 #[allow(
     clippy::many_single_char_names,
     reason = "s, c, q, k, v, d, o are the recurrence symbols"
 )]
-pub(crate) fn delta_head_step_ref(
+pub fn delta_head_step_ref(
     s: &mut [i64],
     c: &mut i64,
     q: &[i64],
@@ -1425,7 +1454,8 @@ pub(crate) fn delta_head_step_ref(
 }
 
 /// Value column `j` of the read pass of [`delta_head_step_ref`]: `(d'_j, o_j)` from the column's
-/// accumulated reads `S̃ᵀk` and `S̃ᵀq̃`.
+/// accumulated reads `S̃ᵀk` and `S̃ᵀq̃`. Refuses with [`StepError::Overflow`] when a narrowing, a
+/// product, the difference or the sum leaves `i64`.
 fn delta_head_row(
     c_val: i64,
     beta: i64,
@@ -1479,25 +1509,38 @@ fn chunk_narrow(v: i128, shift: u32) -> Result<i64, StepError> {
     i64::try_from(chunk_round(v, shift)).map_err(|_| StepError::Overflow)
 }
 
-/// `round(a·b / 2^{64−CHUNK_PREC})`: two Q32.32 words multiplied at the chunk precision.
+/// `round(a·b / 2^{64−CHUNK_PREC})`: two Q32.32 words multiplied at the chunk precision. Refuses
+/// with [`StepError::Overflow`] when the rounded word leaves `i64`.
 #[inline]
 fn mul_q32_prec(a: i64, b: i64) -> Result<i64, StepError> {
     chunk_narrow(i128::from(a) * i128::from(b), 64 - CHUNK_PREC)
 }
 
-/// `round(a·b / 2^32)`: a precision-`CHUNK_PREC` word times a Q32.32 word.
+/// `round(a·b / 2^32)`: a precision-`CHUNK_PREC` word times a Q32.32 word. Refuses with
+/// [`StepError::Overflow`] when the rounded word leaves `i64`.
 #[inline]
 fn mul_prec_q32(a: i64, b: i64) -> Result<i64, StepError> {
     chunk_narrow(i128::from(a) * i128::from(b), 32)
 }
 
-/// `round(a·b / 2^CHUNK_PREC)`: two precision-`CHUNK_PREC` words.
+/// `round(a·b / 2^CHUNK_PREC)`: two precision-`CHUNK_PREC` words. Refuses with
+/// [`StepError::Overflow`] when the rounded word leaves `i64`.
 #[inline]
 fn mul_prec(a: i64, b: i64) -> Result<i64, StepError> {
     chunk_narrow(i128::from(a) * i128::from(b), CHUNK_PREC)
 }
 
-/// `round(⟨a, b⟩ / 2^{64−CHUNK_PREC})`: the Q32.32 inner product at the chunk precision.
+/// `round(⟨a, b⟩ / 2^{64−CHUNK_PREC})`: the Q32.32 inner product at the chunk precision, summed
+/// exactly in `i128` over the shorter slice and rounded once.
+///
+/// # Errors
+///
+/// Returns [`StepError::Overflow`] when the `i128` sum overflows or the rounded word leaves `i64`.
+///
+/// # Complexity
+///
+/// `O(min(|a|, |b|))` checked `i128` multiply-adds and `O(1)` space: one loop over the zipped
+/// slices.
 fn dot_q32_prec(a: &[i64], b: &[i64]) -> Result<i64, StepError> {
     let mut acc: i128 = 0;
     for (&x, &y) in a.iter().zip(b) {
@@ -1513,7 +1556,13 @@ fn dot_q32_prec(a: &[i64], b: &[i64]) -> Result<i64, StepError> {
 ///
 /// # Complexity
 ///
-/// `O(dk · dv)` checked `i128` multiply-adds and `O(dv)` outputs.
+/// `O(dk · dv)` checked `i128` multiply-adds and `O(dv)` outputs: one loop over the rows of `x`
+/// and the `dv` columns of each, then one over the `dv` accumulators.
+///
+/// # Errors
+///
+/// Returns [`StepError::Overflow`] when an `i128` sum overflows or a rounded column leaves `i64`;
+/// the accumulators are then discarded.
 fn state_read_prec(s0: &[i64], dv: usize, x: &[i64]) -> Result<Vec<i64>, StepError> {
     let mut acc = vec![0i128; dv];
     let mut err: Option<StepError> = None;
@@ -1560,6 +1609,92 @@ fn state_read_prec(s0: &[i64], dv: usize, x: &[i64]) -> Result<Vec<i64>, StepErr
 /// are the roundings that reach the Q32.32 carrier. A refusal leaves `s` and `c` untouched.
 /// `chunk == 1` has no composition to amortise and reduces to [`delta_head_step_ref`].
 ///
+/// # Canonical law
+///
+/// The specification the Lean refinement theorems of the two extraction roots,
+/// [`delta_head_step_ref`] and this function, are written against. Words are integers: a Q32.32
+/// word `w` is the real `w / 2³²`, a grid word (precision [`CHUNK_PREC`]) the real `g / 2⁴⁰`, and
+/// `B` is [`STATE_BOUND`]. Every rounding is to the nearest; `R` and the grid products break ties
+/// upward, `Div` away from zero. "Narrowed" refuses with [`StepError::Overflow`] when the value
+/// leaves `i64`:
+///
+/// * `R(v) = (v + 2³¹) >> 32` ([`round_shift_32`]); `M(a, b) = R(a·b)` narrowed ([`mul_q32`]).
+/// * `Div(n, d) = sgn(n)·⌊(|n|·2³² + ⌊d/2⌋) / d⌋` narrowed ([`div_q32`]).
+/// * On the grid, each narrowed: `mul_q32_prec(a, b) = (a·b + 2²³) >> 24` (two Q32.32 words),
+///   `mul_prec_q32(a, b) = (a·b + 2³¹) >> 32` (a grid word times a Q32.32 word) and
+///   `mul_prec(a, b) = (a·b + 2³⁹) >> 40` (two grid words). A dot is summed exactly in `i128` (an
+///   `i128` overflow refuses) and rounded once: `mul_q32_prec(Σ, 1)` for two Q32.32 vectors and
+///   `mul_prec_q32(Σ, 1)` for the grid state against a Q32.32 vector.
+///
+/// Outside this law: `|i64::MIN|` (the entry checks of both statements and statement 1, step 7),
+/// an exact sum of statement 1, step 5 or a rounding bias that leaves `i128`. The code checks
+/// none of them and defines no result there.
+///
+/// 1. **The oracle**, [`delta_head_step_ref`]: one step on the entry state `S` (`dk × dv`, row
+///    major, `S[i,j]` the word of key row `i` and value column `j`) with the deferred decay `c`,
+///    the key `k`, the query `q`, the value `v`, the decay `α` and the gate `β`.
+///    1. Refuse [`StepError::BadConfig`] (`"affine head geometry"`), writing nothing, unless `S`
+///       holds `dk·dv` words and `q` holds `dk`.
+///    2. `c₁ = M(c, α)`. A product that leaves `i64` refuses and leaves `c` at its entry value;
+///       `c₁ <= 0` refuses and leaves `c₁` in `c`.
+///    3. If `c₁ < 2²⁴` ([`RENORM_THRESHOLD`]): `S_i ← M(S_i, c₁)` for `i` in order, refusing at the
+///       first word whose product leaves `i64` (the words before it stay folded), then `c₂ = 2³²`
+///       once every word folded. Otherwise `S` is unchanged and `c₂ = c₁`.
+///    4. Refuse [`StepError::Overflow`] when some `|S_i| > B`; `c` then holds `c₂`.
+///    5. In exact integers, `A_j = Σ_i S[i,j]·k_i`, `Ã_j = Σ_i S[i,j]·q_i` and `K = Σ_i k_i·q_i`;
+///       `K̂ = R(K)`, narrowed.
+///    6. For each `j` in order, stopping at the first refusal: `m̃_j = R(A_j)`, `m_j = M(c₂, m̃_j)`,
+///       `d_j = M(β, v_j − m_j)`, `d′_j = Div(d_j, c₂)`, `õ_j = R(Ã_j)` and
+///       `o_j = M(c₂, õ_j) + M(d_j, K̂)`. A narrowing, a product that leaves `i64` and an `i64`
+///       difference or sum that overflows refuse; `c₂ > 0` by steps 2 and 3, so `Div` never
+///       refuses.
+///    7. For `i` in order with `k_i != 0`, then `j` in order: `w = M(k_i, d′_j)` and
+///       `S[i,j] ← S[i,j] + w` when the sum fits `i64` and `|S[i,j] + w| <= B`; otherwise refuse
+///       at that word, the words before it in this pass staying written. A row with `k_i = 0` is
+///       neither read nor written.
+///    8. `Ok(o)`, the state `S` of step 7 and the decay `c₂`. On a refusal of steps 4–6, `S` is as
+///       step 3 left it and `c` is `c₂`.
+/// 2. **The composition**, this function: `C = chunk` steps `t < C` from the entry `(S, c)`.
+///    1. Refuse [`StepError::BadConfig`] (`"affine chunk length"`) unless `1 <= C <= CHUNK_MAX`
+///       and `decay` and `beta` hold `C` words each; (`"affine head geometry"`) unless `dk >= 1`,
+///       `dv >= 1`, `S` holds `dk·dv` words, `k` and `q` hold `C·dk` and `v` holds `C·dv`;
+///       [`StepError::Overflow`] when `c <= 0` or some `|S_i| > B`. None of these writes `S` or
+///       `c`.
+///    2. `C = 1` is statement 1 on `(q_0, k_0, v_0, α_0, β_0)`.
+///    3. `C >= 2`, every product on the grid and narrowed, and a refusal leaving `S` and `c` as
+///       they entered:
+///       * `S⁰[i,j] = mul_q32_prec(S[i,j], c)`; `G₋₁ = 2⁴⁰` and `G_t = mul_prec_q32(G_{t−1}, α_t)`.
+///       * For `t` in order: `αβ_t = mul_q32_prec(β_t, α_t)`,
+///         `sᵏ_t[j] = mul_prec_q32(Σ_i S⁰[i,j]·k_t[i], 1)`,
+///         `sᵠ_t[j] = mul_prec_q32(Σ_i S⁰[i,j]·q_t[i], 1)` and
+///         `u_t[j] = mul_q32_prec(β_t, v_t[j]) − mul_prec(mul_prec(αβ_t, G_{t−1}), sᵏ_t[j])`.
+///         For `j` from `t − 1` down to `0`, with `D_{t−1} = 2⁴⁰` and
+///         `D_{j−1} = mul_prec_q32(D_j, α_j)`:
+///         `u_t[ℓ] -= mul_prec(mul_prec(mul_prec(αβ_t, D_j), mul_q32_prec(Σ_i k_j[i]·k_t[i], 1)),`
+///         `u_j[ℓ])`. Then `o_t[ℓ] = mul_prec(G_t, sᵠ_t[ℓ])` and, for `j` from `t` down to `0`,
+///         with `D′_t = 2⁴⁰` and `D′_{j−1} = mul_prec_q32(D′_j, α_j)`:
+///         `o_t[ℓ] += mul_prec(mul_prec(D′_j, mul_q32_prec(Σ_i k_j[i]·q_t[i], 1)), u_j[ℓ])`.
+///         Each `-=` and `+=` is checked on `i64`.
+///       * `acc[i,j] = mul_prec(G_{C−1}, S⁰[i,j])`, then for `j` from `C − 1` down to `0`, with
+///         `D″_{C−1} = 2⁴⁰` and `D″_{j−1} = mul_prec_q32(D″_j, α_j)`:
+///         `acc[i,j] += mul_prec(D″_j, mul_prec_q32(k_j[i], u_j[j]))`, the sum checked on `i128`.
+///       * `S′[i,j] = (acc[i,j] + 2⁷) >> 8`, refusing when it leaves `i64` or `|S′[i,j]| > B`;
+///         `o_t[ℓ] = (o_t[ℓ] + 2⁷) >> 8`, narrowed. Then `S ← S′` and `c ← 2³²`.
+///    4. Read against statement 1 applied `C` times from the same entry `(S, c)`, whose exit
+///       state is the real `c_C·S_C`: for every `C`, every readout word `o_t[ℓ]` and every
+///       exit-state word `S′[i,j]` of step 3 equal the oracle's within `B(C)` LSB, and for `C = 1`
+///       exactly. The `chunk_discrepancy_bounds` test helper in `mixer/tests.rs` derives one
+///       `B(C)` for its input family.
+///
+/// # Errors
+///
+/// Returns [`StepError::BadConfig`] (`"affine chunk length"`) when `chunk` is outside
+/// `1..=CHUNK_MAX` or `decay` and `beta` are not `chunk` long, and (`"affine head geometry"`)
+/// when `dk` or `dv` is zero or a slice has the wrong length. Returns [`StepError::Overflow`] when
+/// `c` is not positive, an entry word exceeds [`STATE_BOUND`], a checked product, sum or narrow
+/// leaves its range, or an exit-state word would exceed [`STATE_BOUND`]. No refusal writes `s`
+/// or `c`; `chunk == 1` refuses as [`delta_head_step_ref`] does.
+///
 /// # Complexity
 ///
 /// `O(chunk·dk·dv + chunk²·(dk + dv))` checked `i128` multiply-adds over `O(dk·dv + chunk·dv)`
@@ -1573,7 +1708,7 @@ fn state_read_prec(s0: &[i64], dv: usize, x: &[i64]) -> Result<Vec<i64>, StepErr
               per-step gates are the kernel's input; the chunked stage-1 routing is \
               delta_heads_cols"
 )]
-pub(crate) fn delta_head_chunk(
+pub fn delta_head_chunk(
     s: &mut [i64],
     c: &mut i64,
     q: &[i64],
@@ -1733,6 +1868,11 @@ pub(crate) fn delta_head_chunk(
 /// `O(t·(dk + dv) + dk·dv)` checked `i128` multiply-adds, `O(dv)` scratch words: the two state
 /// reads are `dk·dv` each, and each of the `t` (resp. `t + 1`) substitution (resp. readout)
 /// terms is one `dk` dot and one `dv` row.
+///
+/// # Errors
+///
+/// Returns [`StepError::Overflow`] when a product, sum or narrow of the step leaves its range;
+/// `u[t]` is written once its right-hand side and its substitution have succeeded.
 #[allow(
     clippy::too_many_arguments,
     clippy::many_single_char_names,
@@ -1830,7 +1970,8 @@ fn chunk_step(
     }
 }
 
-/// `β_t v_j − β_g s0k_j` at the chunk precision: one word of the right-hand side.
+/// `β_t v_j − β_g s0k_j` at the chunk precision: one word of the right-hand side. Refuses with
+/// [`StepError::Overflow`] when a rounded product leaves `i64` or the subtraction overflows.
 fn rhs_word(beta_t: i64, v_j: i64, beta_g: i64, s0k_j: i64) -> Result<i64, StepError> {
     let vt = mul_q32_prec(beta_t, v_j)?;
     let sub = mul_prec(beta_g, s0k_j)?;
@@ -1842,6 +1983,11 @@ fn rhs_word(beta_t: i64, v_j: i64, beta_g: i64, s0k_j: i64) -> Result<i64, StepE
 /// # Complexity
 ///
 /// `O(dk + dv)` checked `i128` multiply-adds, `O(1)` scratch.
+///
+/// # Errors
+///
+/// Returns [`StepError::Overflow`] when the dot overflows `i128`, a rounded word leaves `i64` or a
+/// difference overflows `i64`; the words before the refusing one stay subtracted.
 fn subst_term(
     ut: &mut [i64],
     uj: &[i64],
@@ -1860,6 +2006,11 @@ fn subst_term(
 /// # Complexity
 ///
 /// `O(dk + dv)` checked `i128` multiply-adds, `O(1)` scratch.
+///
+/// # Errors
+///
+/// Returns [`StepError::Overflow`] when the dot overflows `i128`, a rounded word leaves `i64` or an
+/// addition overflows `i64`; the words before the refusing one stay added.
 fn readout_term(
     ot: &mut [i64],
     uj: &[i64],
@@ -1878,6 +2029,11 @@ fn readout_term(
 /// # Complexity
 ///
 /// `O(len)` `mul_prec` and checked `i64` add or subtract, `O(1)` scratch.
+///
+/// # Errors
+///
+/// Returns [`StepError::Overflow`] when a rounded product leaves `i64` or the addition or the
+/// subtraction overflows `i64`.
 fn row_axpy_prec(acc: &mut [i64], coef: i64, row: &[i64], subtract: bool) -> Result<(), StepError> {
     let n = acc.len().min(row.len());
     let mut err: Option<StepError> = None;
@@ -1911,6 +2067,11 @@ fn row_axpy_prec(acc: &mut [i64], coef: i64, row: &[i64], subtract: bool) -> Res
 /// # Complexity
 ///
 /// `O(dk·dv)` `mul_prec_q32`, `mul_prec` and checked `i128` adds, `O(1)` scratch.
+///
+/// # Errors
+///
+/// Returns [`StepError::Overflow`] when a rounded product leaves `i64` or the `i128` sum
+/// overflows.
 fn exit_accumulate(
     acc: &mut [i128],
     kj: &[i64],

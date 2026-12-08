@@ -287,11 +287,6 @@ pub fn word_tregex_is_word(b: u8) -> bool {
     term::is_word(b)
 }
 
-/// Real `match_segs` — the linear segment program at `pos`, the engine's verify step.
-pub fn word_tregex_match_segs(segs: &[term::Seg], hay: &[u8], pos: usize) -> Option<usize> {
-    crate::hashtrinity::tregex::match_segs(segs, hay, pos)
-}
-
 // ── The face algebra (`algebra.rs`): the merges, the four value faces and the total read ──────
 //
 // The trait-declaration items (`Coord::coord`, `KeyStore::set`, `KeyReadout::key` and the rest)

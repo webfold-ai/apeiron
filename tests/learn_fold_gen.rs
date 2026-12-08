@@ -332,7 +332,7 @@ impl Moments {
     }
 }
 
-/// Teacher-input SyrkAcc over `cal` for the first `only` layers, plus the same pass's calibration
+/// Teacher-input `SyrkAcc` over `cal` for the first `only` layers, plus the same pass's calibration
 /// moments of layer 0: one tapped prefill per chunk (a fresh `DecodeState`, so a chunk never attends
 /// to its predecessor), folded per layer.
 ///

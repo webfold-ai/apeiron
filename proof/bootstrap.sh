@@ -14,8 +14,9 @@
 #      products are not already present;
 #   4. it strips the symbol/debug metadata and the `.note.gnu.build-id` note from `aeneas`,
 #      `charon` and `charon-driver`, installs them into `--aeneas-home` (default `target/aeneas`)
-#      with `backends/` and `rust-toolchain`, and refuses unless each stripped digest equals its
-#      `PINS` value (`AENEAS_TRANSLATOR_SHA256`, `CHARON_SHA256`, `CHARON_DRIVER_SHA256`);
+#      with `backends/` and `rust-toolchain`, and refuses unless each stripped digest equals a
+#      recorded `PINS` identity (aeneas: an entry of `AENEAS_TRANSLATOR_IDENTITIES` for the
+#      stdlib path it was built at; charon and charon-driver: the original, canonical or host set);
 #   5. it runs `proof/model-patches.sh` so `proof/lakefile.lean`'s `require` resolves.
 #
 # Path-independent identity. `src/dune` keeps `-g` in every OCaml profile, so the raw `dune build`
@@ -25,13 +26,16 @@
 # note, so the installed digest depends on source and toolchain only and reproduces at any build
 # root (measured: three build roots strip to one digest). The pinned
 # AENEAS_TRANSLATOR_SHA256 is the digest of that stripped product; the Charon binaries are stripped
-# and pinned the same way. The build root is a scratch choice, not an identity.
+# and pinned the same way. The build root is a scratch choice, not an identity. The host toolchain
+# still enters the stripped bytes (the OCaml runtime and the Rust startup objects the strip keeps),
+# so `PINS` carries a host set beside the canonical set; for the translator, the build's OCaml
+# stdlib path is recorded per identity in `AENEAS_TRANSLATOR_IDENTITIES`.
 #
 # The OCaml root is part of the toolchain, not a scratch choice: the compiler bakes the absolute
 # standard-library path into the product (the runtime's CAML_LIBRARY_DIR and the stdlib's
 # `Config.standard_library`), so a build against a switch at another root is another identity.
 # `patches/PINS` records each accepted identity with the stdlib path that produced it, and this
-# script accepts a build only when the digest is the one recorded for the path it used.
+# script accepts a build only when its digest is an entry recorded for the path it used.
 #
 # Pinned artifacts:
 #   Aeneas release  https://github.com/AeneasVerif/aeneas/releases/tag/nightly-2026.09.09-505b6ca
@@ -143,6 +147,9 @@ fi
 [ -n "${AENEAS_TRANSLATOR_IDENTITIES:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_IDENTITIES"
 [ -n "${CHARON_CANON_SHA256:-}" ] || die "$PINS has no CHARON_CANON_SHA256"
 [ -n "${CHARON_DRIVER_CANON_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_CANON_SHA256"
+[ -n "${AENEAS_TRANSLATOR_HOST_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_HOST_SHA256"
+[ -n "${CHARON_HOST_SHA256:-}" ] || die "$PINS has no CHARON_HOST_SHA256"
+[ -n "${CHARON_DRIVER_HOST_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_HOST_SHA256"
 [ -n "${AENEAS_COMMIT:-}" ] || die "$PINS has no AENEAS_COMMIT"
 [ -n "${CHARON_COMMIT:-}" ] || die "$PINS has no CHARON_COMMIT"
 [ -n "${AENEAS_PATCH_SHA256:-}" ] || die "$PINS has no AENEAS_PATCH_SHA256"
@@ -169,10 +176,11 @@ ARCHIVE_CACHE=$(resolve_path "$ARCHIVE_CACHE")
 verify_home() {
     [ -f "$AENEAS_HOME/aeneas" ] || die "missing $AENEAS_HOME/aeneas"
     got=$(sha256 "$AENEAS_HOME/aeneas")
-    # Every recorded identity is accepted: the two pins above and each entry of the identity
+    # Every recorded identity is accepted: the three digest sets and each entry of the identity
     # table, which binds a translator to the OCaml stdlib path it was built at.
     aeneas_rc=1
-    if [ "$got" = "$AENEAS_TRANSLATOR_SHA256" ] || [ "$got" = "$AENEAS_TRANSLATOR_CANON_SHA256" ]; then
+    if [ "$got" = "$AENEAS_TRANSLATOR_SHA256" ] || [ "$got" = "$AENEAS_TRANSLATOR_CANON_SHA256" ] \
+        || [ "$got" = "$AENEAS_TRANSLATOR_HOST_SHA256" ]; then
         aeneas_rc=0
     else
         contains_rc=0
@@ -185,19 +193,21 @@ verify_home() {
         fi
     fi
     [ "$aeneas_rc" -eq 0 ] \
-        || die "translator digest $got != a pinned one ($AENEAS_TRANSLATOR_SHA256, $AENEAS_TRANSLATOR_CANON_SHA256, or an entry of AENEAS_TRANSLATOR_IDENTITIES)"
+        || die "translator digest $got != a pinned one ($AENEAS_TRANSLATOR_SHA256, $AENEAS_TRANSLATOR_CANON_SHA256, $AENEAS_TRANSLATOR_HOST_SHA256, or an entry of AENEAS_TRANSLATOR_IDENTITIES)"
     [ -x "$AENEAS_HOME/charon" ] || die "missing executable $AENEAS_HOME/charon"
     got_c=$(sha256 "$AENEAS_HOME/charon")
-    { [ "$got_c" = "$CHARON_SHA256" ] || [ "$got_c" = "$CHARON_CANON_SHA256" ]; } \
-        || die "charon digest $got_c != pinned $CHARON_SHA256 or canonical $CHARON_CANON_SHA256"
+    { [ "$got_c" = "$CHARON_SHA256" ] || [ "$got_c" = "$CHARON_CANON_SHA256" ] \
+        || [ "$got_c" = "$CHARON_HOST_SHA256" ]; } \
+        || die "charon digest $got_c != pinned $CHARON_SHA256, canonical $CHARON_CANON_SHA256 or host $CHARON_HOST_SHA256"
     [ -x "$AENEAS_HOME/charon-driver" ] || die "missing executable $AENEAS_HOME/charon-driver"
     got_d=$(sha256 "$AENEAS_HOME/charon-driver")
-    { [ "$got_d" = "$CHARON_DRIVER_SHA256" ] || [ "$got_d" = "$CHARON_DRIVER_CANON_SHA256" ]; } \
-        || die "charon-driver digest $got_d != pinned $CHARON_DRIVER_SHA256 or canonical $CHARON_DRIVER_CANON_SHA256"
+    { [ "$got_d" = "$CHARON_DRIVER_SHA256" ] || [ "$got_d" = "$CHARON_DRIVER_CANON_SHA256" ] \
+        || [ "$got_d" = "$CHARON_DRIVER_HOST_SHA256" ]; } \
+        || die "charon-driver digest $got_d != pinned $CHARON_DRIVER_SHA256, canonical $CHARON_DRIVER_CANON_SHA256 or host $CHARON_DRIVER_HOST_SHA256"
     [ -d "$AENEAS_HOME/backends/lean" ] || die "missing Aeneas Lean backend at $AENEAS_HOME/backends/lean"
-    log "check: aeneas $got == pinned"
-    log "check: charon $got_c == pinned"
-    log "check: charon-driver $got_d == pinned"
+    log "check: aeneas $got == a recorded identity"
+    log "check: charon $got_c == a recorded identity"
+    log "check: charon-driver $got_d == a recorded identity"
 }
 
 if [ "$CHECK" = 1 ]; then
@@ -340,7 +350,14 @@ AENEAS_STDLIB=$(cat "$AENEAS_STDLIB_FILE")
 # investigation; it never appends to the table and never accepts an unrecorded identity.
 translator_identity_check "$AENEAS_TRANSLATOR_IDENTITIES" "$AENEAS_STDLIB" "$built_aeneas" \
     || die "the translator identity check failed for $AENEAS_STDLIB (see the diagnostic above; the canonical identity $AENEAS_TRANSLATOR_CANON_SHA256 belongs to /tmp/apeiron-opam/default/lib/ocaml)"
-log "aeneas: $built_aeneas == pinned for $AENEAS_STDLIB (stripped identity)"
+if [ "$built_aeneas" = "$AENEAS_TRANSLATOR_CANON_SHA256" ]; then
+    aeneas_set="the canonical identity"
+elif [ "$built_aeneas" = "$AENEAS_TRANSLATOR_HOST_SHA256" ]; then
+    aeneas_set="the host identity"
+else
+    aeneas_set="an entry of AENEAS_TRANSLATOR_IDENTITIES"
+fi
+log "aeneas: $built_aeneas == $aeneas_set for $AENEAS_STDLIB (stripped identity)"
 
 # --- 4. build charon / charon-driver (Rust) ------------------------------------------------------
 # find_bin NAME — the release binary, first in the crate target dir, then the target directory cargo
@@ -391,13 +408,21 @@ CHARON_DRIVER_IDENTITY="$BUILD_ROOT/identity/charon-driver"
 strip_identity "$CHARON_BIN" "$CHARON_IDENTITY"
 strip_identity "$CHARON_DRIVER" "$CHARON_DRIVER_IDENTITY"
 stripped_charon=$(sha256 "$CHARON_IDENTITY")
-[ "$stripped_charon" = "$CHARON_CANON_SHA256" ] \
-    || die "stripped charon $stripped_charon != canonical $CHARON_CANON_SHA256 (build root $BUILD_ROOT)"
+{ [ "$stripped_charon" = "$CHARON_CANON_SHA256" ] || [ "$stripped_charon" = "$CHARON_HOST_SHA256" ]; } \
+    || die "stripped charon $stripped_charon != canonical $CHARON_CANON_SHA256 or host $CHARON_HOST_SHA256 (build root $BUILD_ROOT)"
 stripped_driver=$(sha256 "$CHARON_DRIVER_IDENTITY")
-[ "$stripped_driver" = "$CHARON_DRIVER_CANON_SHA256" ] \
-    || die "stripped charon-driver $stripped_driver != canonical $CHARON_DRIVER_CANON_SHA256 (build root $BUILD_ROOT)"
-log "charon: $stripped_charon == pinned (stripped identity)"
-log "charon-driver: $stripped_driver == pinned (stripped identity)"
+{ [ "$stripped_driver" = "$CHARON_DRIVER_CANON_SHA256" ] || [ "$stripped_driver" = "$CHARON_DRIVER_HOST_SHA256" ]; } \
+    || die "stripped charon-driver $stripped_driver != canonical $CHARON_DRIVER_CANON_SHA256 or host $CHARON_DRIVER_HOST_SHA256 (build root $BUILD_ROOT)"
+if [ "$stripped_charon" = "$CHARON_HOST_SHA256" ]; then
+    log "charon: $stripped_charon == the host identity $CHARON_HOST_SHA256 (stripped identity)"
+else
+    log "charon: $stripped_charon == the canonical identity $CHARON_CANON_SHA256 (stripped identity)"
+fi
+if [ "$stripped_driver" = "$CHARON_DRIVER_HOST_SHA256" ]; then
+    log "charon-driver: $stripped_driver == the host identity $CHARON_DRIVER_HOST_SHA256 (stripped identity)"
+else
+    log "charon-driver: $stripped_driver == the canonical identity $CHARON_DRIVER_CANON_SHA256 (stripped identity)"
+fi
 
 # --- 5. install ----------------------------------------------------------------------------------
 case "$AENEAS_HOME" in
@@ -421,4 +446,4 @@ verify_home
 AENEAS_HOME="$AENEAS_HOME" "$MODEL_PATCHES"
 
 log "installed AENEAS_HOME=$AENEAS_HOME"
-log "OK (aeneas == canonical $AENEAS_TRANSLATOR_CANON_SHA256)"
+log "OK (aeneas == a recorded identity; charon and charon-driver == canonical or host)"

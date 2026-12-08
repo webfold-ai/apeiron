@@ -105,14 +105,17 @@ if [ -z "$PINNED_TRANSLATOR_SHA256" ]; then
 fi
 SELECTED_TRANSLATOR_SHA256=$(sha256sum "$AENEAS" | cut -d' ' -f1)
 CANON_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_CANON_SHA256=//p' "$PROOF_DIR/patches/PINS")
+HOST_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_HOST_SHA256=//p' "$PROOF_DIR/patches/PINS")
 # The identity table binds each accepted translator digest to the OCaml stdlib path it was built
 # at, so a build at another root is a different identity and needs its own reviewed entry. The
-# check accepts the two pins and every recorded entry; it never accepts an unrecorded digest.
+# check accepts the three digest sets (original, canonical, host) and every recorded entry of the
+# table; it never accepts an unrecorded digest.
 # shellcheck source=translator-identity.sh
 . "$PROOF_DIR/translator-identity.sh"
 IDENTITY_TABLE=$(sed -n 's/^AENEAS_TRANSLATOR_IDENTITIES="\(.*\)"$/\1/p' "$PROOF_DIR/patches/PINS")
 translator_ok=1
-if [ "$SELECTED_TRANSLATOR_SHA256" = "$PINNED_TRANSLATOR_SHA256" ] || [ "$SELECTED_TRANSLATOR_SHA256" = "$CANON_TRANSLATOR_SHA256" ]; then
+if [ "$SELECTED_TRANSLATOR_SHA256" = "$PINNED_TRANSLATOR_SHA256" ] || [ "$SELECTED_TRANSLATOR_SHA256" = "$CANON_TRANSLATOR_SHA256" ] \
+    || [ "$SELECTED_TRANSLATOR_SHA256" = "$HOST_TRANSLATOR_SHA256" ]; then
     translator_ok=0
 else
     contains_rc=0
@@ -126,8 +129,8 @@ else
     fi
 fi
 if [ "$translator_ok" -ne 0 ]; then
-    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256 or canonical $CANON_TRANSLATOR_SHA256 or a recorded identity (AENEAS_HOME=$AENEAS_HOME)" >&2
-    echo "tool-identity: a rebuild that does not reproduce a pinned translator has not reproduced the translator; set AENEAS_HOME to the pinned install, or repin deliberately in proof/patches/PINS" >&2
+    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256, canonical $CANON_TRANSLATOR_SHA256, host $HOST_TRANSLATOR_SHA256 or a recorded identity (AENEAS_HOME=$AENEAS_HOME)" >&2
+    echo "tool-identity: a rebuild that does not reproduce a recorded translator has not reproduced the translator; set AENEAS_HOME to the pinned install, or repin deliberately in proof/patches/PINS" >&2
     exit 1
 fi
 echo "tool-identity: OK translator $SELECTED_TRANSLATOR_SHA256 == pinned"
@@ -167,6 +170,7 @@ $REPO_DIR/src/numeric/fixed_trig.rs
 $REPO_DIR/src/format/gguf.rs
 $REPO_DIR/src/format/quant.rs
 $REPO_DIR/src/format/packing.rs
+$REPO_DIR/src/format/nq.rs
 $REPO_DIR/src/engine/mod.rs
 $REPO_DIR/src/engine/num/value.rs
 $REPO_DIR/src/engine/ops/silu.rs
@@ -183,6 +187,7 @@ $REPO_DIR/src/engine/ops/sampler.rs
 $REPO_DIR/src/engine/ops/hadamard.rs
 $REPO_DIR/src/engine/ops/ffn.rs
 $REPO_DIR/src/engine/ops/moe.rs
+$REPO_DIR/src/engine/ops/planner.rs
 $REPO_DIR/src/engine/ops/fused.rs
 $REPO_DIR/src/engine/ops/par.rs
 $REPO_DIR/src/engine/kern/pow2.rs
@@ -220,6 +225,7 @@ $REPO_DIR/src/learn/grad/head.rs
 $REPO_DIR/src/learn/grad/model.rs
 $REPO_DIR/src/learn/gguf.rs
 $REPO_DIR/src/learn/code/e8.rs
+$REPO_DIR/src/learn/code/lloyd.rs
 $REPO_DIR/src/learn/solve/q32.rs
 $REPO_DIR/src/learn/solve/syrk.rs
 $REPO_DIR/src/learn/solve/gemm.rs
@@ -415,10 +421,6 @@ run_extract() {
         --start-from crate::format_port::word_packing_convert_row \
         --start-from crate::format_port::word_quant_q4_k_scale_mins \
         --start-from crate::format_port::word_quant_ggml_type_name \
-        --start-from crate::format_port::word_bpe_hex_val \
-        --start-from crate::format_port::word_bpe_contains_nul \
-        --start-from crate::format_port::word_bpe_is_nl \
-        --start-from crate::format_port::word_bpe_find_sub \
         --start-from crate::coord_port::word_coord_with \
         --start-from crate::coord_port::word_coord_inverse_odd \
         --start-from crate::coord_port::word_coord_bucket \
@@ -625,7 +627,6 @@ run_extract() {
         --start-from crate::hashtrinity_port::word_tregex_match_end \
         --start-from crate::hashtrinity_port::word_tregex_match_range \
         --start-from crate::hashtrinity_port::word_tregex_is_word \
-        --start-from crate::hashtrinity_port::word_tregex_match_segs \
         --start-from crate::table_port::word_table_parallel_phase_absorb \
         --start-from crate::table_port::word_table_parallel_phase_total \
         --start-from crate::table_port::word_table_parallel_reserve_handle_table \
@@ -648,6 +649,11 @@ run_extract() {
         --start-from crate::word_stage_mul \
         --start-from crate::word_route_topk \
         --start-from crate::word_gate_weights \
+        --start-from crate::word_choose_format \
+        --start-from crate::word_plan_tiers \
+        --start-from crate::word_tally_routes \
+        --start-from crate::word_delta_head_step_ref \
+        --start-from crate::word_delta_head_chunk \
         --start-from crate::word_check_fragment \
         --start-from crate::word_policy_decide \
         --start-from crate::word_keccakf \
@@ -703,6 +709,11 @@ run_extract() {
         --start-from crate::learn_port::word_e8_codeword \
         --start-from crate::learn_port::word_e8_nearest \
         --start-from crate::learn_port::word_e8_nearest_scaled \
+        --start-from crate::learn_port::word_nearest_index \
+        --start-from crate::learn_port::word_lloyd_step \
+        --start-from crate::learn_port::word_lloyd_fit \
+        --start-from crate::learn_port::word_ternary_fit \
+        --start-from crate::learn_port::word_sse \
         --start-from crate::solve_port::word_solve_gemm_nn \
         --start-from crate::solve_port::word_solve_gemm_nt \
         --start-from crate::solve_port::word_solve_wsyrk \

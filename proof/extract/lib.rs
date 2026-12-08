@@ -40,17 +40,12 @@ pub mod numeric {
 }
 
 /// Mirror of `crate::format` for the extraction unit: the real `src/engine/error.rs` imports
-/// `crate::format::gguf::GgufError` and `crate::format::quant::QuantError`, and
-/// `src/engine/num/dequant.rs` and `src/engine/ops/matvec.rs` import `crate::format::quant`, so these
-/// aliases name the crate-root modules declared below.
+/// `crate::format::gguf::GgufError` and `crate::format::quant::QuantError`,
+/// `src/engine/num/dequant.rs` and `src/engine/ops/matvec.rs` import `crate::format::quant`, and
+/// the `src/engine/loader.rs`, `src/engine/loader/nq.rs` and `src/engine/kern/nq.rs` mirrors import
+/// `crate::format::nq`, so these aliases name the crate-root modules declared below.
 pub mod format {
-    pub use super::{gguf, packing, quant};
-
-    /// The real `src/format/bpe.rs`, declared in `format_port.rs`; this alias names it at its
-    /// `crate::format::bpe` path so a mirrored reader resolves there.
-    pub mod bpe {
-        pub use crate::format_port::bpe;
-    }
+    pub use super::{gguf, nq, packing, quant};
 }
 
 /// Mirror of the real `src/map/` parent over the crate-root modules, so the absolute
@@ -91,6 +86,8 @@ pub mod hadamard;
 pub mod ffn;
 #[path = "../../src/engine/ops/moe.rs"]
 pub mod moe;
+#[path = "../../src/engine/ops/planner.rs"]
+pub mod planner;
 #[path = "../../src/engine/kern/pow2.rs"]
 pub mod pow2;
 
@@ -109,7 +106,7 @@ pub mod pow2;
 pub mod engine {
     pub use super::{
         attn, chart, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
-        moe, norm, par, rope, sampler, silu, step, trace, value,
+        moe, norm, par, planner, rope, sampler, silu, step, trace, value,
     };
     pub use super::rope::{RopeError, RopeTable};
     /// `src/learn/grad/model.rs` names `crate::engine::dequant_row_fixed`, the real crate's
@@ -123,13 +120,17 @@ pub mod engine {
     }
     /// See [`num`].
     pub mod ops {
-        pub use crate::{ffn, fused, hadamard, lm_head, matvec, moe, norm, par, rope, sampler};
+        pub use crate::{
+            ffn, fused, hadamard, lm_head, matvec, moe, norm, par, planner, rope, sampler,
+        };
     }
 
-    /// The engine refusal type at its real `crate::engine::EngineError` path.
-    pub use super::error::EngineError;
+    /// The engine refusal type and loader tensor key at their real `crate::engine` paths.
+    pub use super::error::{EngineError, TensorKey};
     /// The attention refusal and cache at their real `crate::engine` paths.
     pub use super::attn::{AttnError, KvState};
+    /// The sign-rank product refusal at its real `crate::engine::NqError` path.
+    pub use super::kern::nq::NqError;
     /// The LM-head refusal at its real `crate::engine::LmHeadError` path.
     pub use super::lm_head::LmHeadError;
     /// The projection refusal at its real `crate::engine::MatvecError` path.
@@ -171,6 +172,8 @@ pub use matvec::MatvecError;
 pub mod packing;
 #[path = "../../src/format/quant.rs"]
 pub mod quant;
+#[path = "../../src/format/nq.rs"]
+pub mod nq;
 #[path = "../../src/scalar.rs"]
 pub mod scalar;
 #[path = "../../src/map/table.rs"]
@@ -876,6 +879,76 @@ pub fn word_gate_weights(
     engine::moe::gate_weights(logits, sel, renorm)
 }
 
+/// The real MoE planner format chooser, rooted at the concrete `i64`/`u64` word slices.
+///
+/// This calls the real `src/engine/ops/planner.rs` body (one pass over the table keeping the
+/// least-bytes admissible index); the wrapper only fixes the slice and result types.
+pub fn word_choose_format(
+    err: &[i64],
+    bytes: &[u64],
+    bound: i64,
+) -> Result<usize, engine::planner::PlannerError> {
+    engine::planner::choose_format(err, bytes, bound)
+}
+
+/// The real MoE tier planner, rooted at the concrete `u64` word slices.
+///
+/// This calls the real `src/engine/ops/planner.rs` body (the traffic/bytes expert ranking and the
+/// first-fit fold over tiers); the wrapper only fixes the slice and result types.
+pub fn word_plan_tiers(
+    traffic: &[u64],
+    bytes: &[u64],
+    caps: &[u64],
+) -> Result<Vec<u32>, engine::planner::PlannerError> {
+    engine::planner::plan_tiers(traffic, bytes, caps)
+}
+
+/// The real routed-traffic tally of the MoE planner, rooted at the concrete `u32`/`u64` slices.
+///
+/// This calls the real `src/engine/ops/planner.rs` body (one checked pass over a `route_topk`
+/// window); the wrapper only fixes the slice and result types.
+pub fn word_tally_routes(
+    sel: &[u32],
+    n_experts: usize,
+) -> Result<Vec<u64>, engine::planner::PlannerError> {
+    engine::planner::tally_routes(sel, n_experts)
+}
+
+/// The real Gated `DeltaNet` scalar oracle step, rooted at the concrete Q32.32 `i64` word.
+///
+/// This calls the real `src/engine/mixer.rs` body (the deferred decay, the renormalization fold,
+/// the fused read pass and the rank-1 write pass); the wrapper only fixes the slice and result types.
+pub fn word_delta_head_step_ref(
+    s: &mut [i64],
+    c: &mut i64,
+    q: &[i64],
+    k: &[i64],
+    v: &[i64],
+    decay: i64,
+    beta: i64,
+) -> Result<Vec<i64>, StepError> {
+    mixer::delta_head_step_ref(s, c, q, k, v, decay, beta)
+}
+
+/// The real Gated `DeltaNet` chunked (WY/UT) composition, rooted at the concrete Q32.32 `i64` word.
+///
+/// This calls the real `src/engine/mixer.rs` body (the per-chunk forward substitution at the fixed
+/// grid precision and the one boundary rounding); the wrapper only fixes the slice and result types.
+pub fn word_delta_head_chunk(
+    s: &mut [i64],
+    c: &mut i64,
+    q: &[i64],
+    k: &[i64],
+    v: &[i64],
+    decay: &[i64],
+    beta: &[i64],
+    dk: usize,
+    dv: usize,
+    chunk: usize,
+) -> Result<Vec<i64>, StepError> {
+    mixer::delta_head_chunk(s, c, q, k, v, decay, beta, dk, dv, chunk)
+}
+
 /// The real exact-integer Walsh–Hadamard rotation, rooted at the concrete Q32.32 `i64` word.
 ///
 /// This calls the real `src/engine/ops/hadamard.rs` body (sign multiply, `k` checked butterfly stages,
@@ -945,17 +1018,18 @@ pub fn word_lm_head_fixed(
     engine::lm_head::lm_head_fixed(ggml_type, raw, vocab, n_embd, x)
 }
 
-/// The real `KvState::with_carrier` constructor at the concrete Q32.32 carrier, rooted at the
-/// concrete Q32.32 `i64` word.
+/// The real `KvState::with_carrier` constructor at the Q32 carrier, rooted at the concrete Q32.32
+/// `i64` word.
 ///
 /// This calls the real `src/engine/attn.rs` body, which computes the load-time
 /// `fixed_rsqrt(head_dim)` score scale and allocates one zeroed plane per layer; it does not restate
-/// the geometry guard, the scale call or the plane sizing. The wrapper only fixes the geometry
-/// types and the carrier.
+/// the geometry guard, the scale call or the plane sizing. The wrapper fixes the geometry types and
+/// passes [`attn::KvCarrier::Q32`], the exact fixed-point carrier whose `i64` planes the extracted
+/// [`word_kv_append`]/[`word_attn_head`] bodies read; the `F32` and `I8` carriers stay unextracted.
 ///
 /// **Coverage consequence.** This wrapper replaced a call to `KvState::new`, which is
-/// `Self::with_carrier(.., carrier_from_env())` — an environment read behind a `OnceLock` that the
-/// pinned Aeneas does not model. `KvState::new` and `mixer::carrier_from_env` therefore have zero
+/// `Self::with_carrier(.., kv_carrier_from_env())` — an environment read behind a `OnceLock` that the
+/// pinned Aeneas does not model. `KvState::new` and `attn::kv_carrier_from_env` therefore have zero
 /// extracted coverage: no axiom and no body in the generated corpus covers either, and neither is
 /// checked by `proof/corpus/`. `KvState::new` is not on the production path (production constructs
 /// through `KvState::with_carrier(.., carrier)`), so this states a non-claim rather than an
@@ -973,7 +1047,7 @@ pub fn word_kv_state_new(
         n_head_kv,
         head_dim,
         cap,
-        mixer::Carrier::Q32,
+        attn::KvCarrier::Q32,
     )
 }
 
@@ -1144,6 +1218,7 @@ pub use loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use matvec::{matvec_fixed, row_dot_fixed};
 pub use mixer::AffineState;
 pub use moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
+pub use planner::{choose_format, plan_tiers, tally_routes, PlannerError};
 pub use norm::{rms_norm_fixed, NormError};
 pub use rope::{rope_rotate_fixed, RopeError, RopeTable};
 pub use sampler::{argmax_fixed, top_p_fixed, SamplerError};

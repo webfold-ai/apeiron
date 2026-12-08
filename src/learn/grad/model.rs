@@ -428,8 +428,18 @@ impl Grads {
         let mut v: Vec<&Vec<i64>> = Vec::new();
         for l in &self.layers {
             v.extend([
-                &l.attn_norm, &l.wq, &l.bq, &l.wk, &l.bk, &l.wv, &l.bv, &l.wo, &l.ffn_norm,
-                &l.w_gate, &l.w_up, &l.w_down,
+                &l.attn_norm,
+                &l.wq,
+                &l.bq,
+                &l.wk,
+                &l.bk,
+                &l.wv,
+                &l.bv,
+                &l.wo,
+                &l.ffn_norm,
+                &l.w_gate,
+                &l.w_up,
+                &l.w_down,
             ]);
         }
         v.extend([&self.output_norm, &self.token_embd, &self.lm_head]);
@@ -440,11 +450,25 @@ impl Grads {
         let mut v: Vec<&mut Vec<i64>> = Vec::new();
         for l in &mut self.layers {
             v.extend([
-                &mut l.attn_norm, &mut l.wq, &mut l.bq, &mut l.wk, &mut l.bk, &mut l.wv,
-                &mut l.bv, &mut l.wo, &mut l.ffn_norm, &mut l.w_gate, &mut l.w_up, &mut l.w_down,
+                &mut l.attn_norm,
+                &mut l.wq,
+                &mut l.bq,
+                &mut l.wk,
+                &mut l.bk,
+                &mut l.wv,
+                &mut l.bv,
+                &mut l.wo,
+                &mut l.ffn_norm,
+                &mut l.w_gate,
+                &mut l.w_up,
+                &mut l.w_down,
             ]);
         }
-        v.extend([&mut self.output_norm, &mut self.token_embd, &mut self.lm_head]);
+        v.extend([
+            &mut self.output_norm,
+            &mut self.token_embd,
+            &mut self.lm_head,
+        ]);
         v
     }
 
@@ -463,9 +487,15 @@ impl Grads {
     pub fn merge(&mut self, other: &Grads) -> Result<(), ModelError> {
         let (a, b) = (self.buffers(), other.buffers());
         if a.len() != b.len() || a.iter().zip(&b).any(|(x, y)| x.len() != y.len()) {
-            return Err(ModelError::Shape("Grads::merge: layouts differ".to_string()));
+            return Err(ModelError::Shape(
+                "Grads::merge: layouts differ".to_string(),
+            ));
         }
-        if a.iter().zip(&b).any(|(x, y)| x.iter().zip(y.iter()).any(|(p, q)| p.checked_add(*q).is_none())) {
+        if a.iter().zip(&b).any(|(x, y)| {
+            x.iter()
+                .zip(y.iter())
+                .any(|(p, q)| p.checked_add(*q).is_none())
+        }) {
             return Err(ModelError::Overflow);
         }
         for (x, y) in self.buffers_mut().into_iter().zip(b) {
@@ -514,23 +544,43 @@ impl Grads {
             w.copy_from_slice(s);
             Some(u64::from_le_bytes(w))
         };
-        let n_layer = usize::try_from(rd(5).ok_or_else(|| bad("header"))?).map_err(|_| bad("layers"))?;
+        let n_layer =
+            usize::try_from(rd(5).ok_or_else(|| bad("header"))?).map_err(|_| bad("layers"))?;
         let mut at = 13usize;
-        let mut take = |at: &mut usize| -> Result<Vec<i64>, ModelError> {
-            let len = usize::try_from(rd(*at).ok_or_else(|| bad("truncated length"))?).map_err(|_| bad("length"))?;
+        let take = |at: &mut usize| -> Result<Vec<i64>, ModelError> {
+            let len = usize::try_from(rd(*at).ok_or_else(|| bad("truncated length"))?)
+                .map_err(|_| bad("length"))?;
             *at += 8;
-            let end = len.checked_mul(8).and_then(|n| at.checked_add(n)).ok_or_else(|| bad("length overflow"))?;
+            let end = len
+                .checked_mul(8)
+                .and_then(|n| at.checked_add(n))
+                .ok_or_else(|| bad("length overflow"))?;
             let body = bytes.get(*at..end).ok_or_else(|| bad("truncated words"))?;
             *at = end;
-            Ok(body.chunks_exact(8).map(|c| i64::from_le_bytes(c.try_into().unwrap())).collect())
+            Ok(body
+                .chunks_exact(8)
+                .map(|c| {
+                    let mut w = [0u8; 8];
+                    w.copy_from_slice(c);
+                    i64::from_le_bytes(w)
+                })
+                .collect())
         };
         let mut layers = Vec::with_capacity(n_layer);
         for _ in 0..n_layer {
             layers.push(LayerGrads {
-                attn_norm: take(&mut at)?, wq: take(&mut at)?, bq: take(&mut at)?,
-                wk: take(&mut at)?, bk: take(&mut at)?, wv: take(&mut at)?, bv: take(&mut at)?,
-                wo: take(&mut at)?, ffn_norm: take(&mut at)?, w_gate: take(&mut at)?,
-                w_up: take(&mut at)?, w_down: take(&mut at)?,
+                attn_norm: take(&mut at)?,
+                wq: take(&mut at)?,
+                bq: take(&mut at)?,
+                wk: take(&mut at)?,
+                bk: take(&mut at)?,
+                wv: take(&mut at)?,
+                bv: take(&mut at)?,
+                wo: take(&mut at)?,
+                ffn_norm: take(&mut at)?,
+                w_gate: take(&mut at)?,
+                w_up: take(&mut at)?,
+                w_down: take(&mut at)?,
             });
         }
         let g = Grads {

@@ -121,11 +121,13 @@ pub(super) fn build_nq_table(
         let kind = u8::try_from(kind_at)
             .map_err(|_| EngineError::ConfigMismatch(String::from("nq pack: kind width")))?;
         let name = TensorKey::blk(layer, kind).to_string();
-        if let Some((idx, _)) = entries
-            .iter()
-            .enumerate()
-            .find(|(_, t)| t.name.as_bytes() == name.as_bytes())
-        {
+        let mut found: Option<usize> = None;
+        for (idx, t) in entries.iter().enumerate() {
+            if t.name.as_bytes() == name.as_bytes() && found.is_none() {
+                found = Some(idx);
+            }
+        }
+        if let Some(idx) = found {
             out.entries.push(idx);
         }
     }
@@ -245,7 +247,12 @@ impl crate::engine::loader::Engine {
                 ],
             });
         }
-        let refs: Vec<&[i64]> = xs.iter().map(Vec::as_slice).collect();
+        #[allow(
+            clippy::redundant_closure_for_method_calls,
+            reason = "`map(Vec::as_slice)` is the fn item whose Fn-impl signature crashes \
+                      Charon; the closure is the shape it translates"
+        )]
+        let refs: Vec<&[i64]> = xs.iter().map(|v| v.as_slice()).collect();
         let out = match mode {
             crate::engine::KernelMode::Exact => linear.project_pooled(&refs),
             crate::engine::KernelMode::Q8Act => linear.project_q8_pooled(&refs),

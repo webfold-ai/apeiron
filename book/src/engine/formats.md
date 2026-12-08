@@ -1,6 +1,6 @@
 # Formats
 
-`apeiron::format` reads three things. Every reader returns `Result` and does not panic on file
+`apeiron::format` reads five things. Every reader returns `Result` and does not panic on file
 data. The GGUF reader and `Engine::open` are the crate's untrusted-input surface, and both are
 fuzzed (`fuzz/`).
 
@@ -8,7 +8,9 @@ fuzzed (`fuzz/`).
 |---|---|
 | `format::gguf` | GGUF header, metadata table, tensor directory |
 | `format::quant` | ggml quantisation blocks |
-| `format::bpe` | a HuggingFace `tokenizer.json`: byte-level BPE, ids to text and back |
+| `format::nq` | the NanoQuant pack (`APNQPK01`): ternary sign planes and the packed linear layer |
+| `format::packing` | the fold pack (`APFOLDP1`) |
+| `format::integrity` | the sealed frame the persisted formats share: an FNV-1a checksum and a bounds-checked reader |
 
 ## Quantisation types
 

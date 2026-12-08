@@ -2,15 +2,15 @@
 //! The engine's `Q8Act` activation Gram against its own `Exact` tape.
 //!
 //! One dense `qwen2` layer is written to a GGUF fixture and loaded by the engine. The reference
-//! SyrkAcc are [`SyrkAcc::accumulate`] over the tape of
+//! `SyrkAcc` are [`SyrkAcc::accumulate`] over the tape of
 //! `hocapture::engine_tape_mode(.., KernelMode::Exact)`: Q32.32 words, `i128` products each
-//! rounded once. The compared SyrkAcc are [`SyrkAcc::accumulate_tap`] over `Engine::prefill_tap_cols`
+//! rounded once. The compared `SyrkAcc` are [`SyrkAcc::accumulate_tap`] over `Engine::prefill_tap_cols`
 //! under [`KernelMode::Q8Act`], the production limbed path.
 //!
 //! The two modes are not asserted equal a priori: the test measures the per-entry and
-//! matrix-scaled relative difference of each of the four SyrkAcc and reports it. Under
+//! matrix-scaled relative difference of each of the four `SyrkAcc` and reports it. Under
 //! [`KernelMode::Q8Act`] the projections read an 8-bit quantised copy of each activation, so the
-//! SyrkAcc differ through the hidden state the quantisation moves; `Q8_BOUND` states that
+//! `SyrkAcc` differ through the hidden state the quantisation moves; `Q8_BOUND` states that
 //! difference. The same measurement carries the fold path's own residual, the limb adapter against
 //! the exact `i128` fold: `1.6e-6` of scale on `qkv`, whose input is the same word under both
 //! modes. The tap rows themselves are the words the projections read, so a mutated tap word is the
@@ -60,7 +60,7 @@ const L: usize = 1;
 /// Tokens the fixture runs.
 const TOKENS: [u32; 4] = [1, 2, 3, 4];
 
-/// Relative bound for the [`KernelMode::Q8Act`] SyrkAcc, on the matrix-scale metric: each projection
+/// Relative bound for the [`KernelMode::Q8Act`] `SyrkAcc`, on the matrix-scale metric: each projection
 /// input is quantised to an 8-bit block code, so one activation word moves by at most `2⁻⁸` of its
 /// block scale; the hidden state composes one layer of those projections and a Gram entry sees the
 /// input twice. `2⁻⁵` is 2.8× the measured worst (`down`, `1.1e-2`).
@@ -278,7 +278,7 @@ fn open(tag: &str) -> (Engine, String) {
     (Engine::open(&path).expect("open fixture"), path)
 }
 
-/// The reference SyrkAcc of the fixture: the engine's own `Exact` tape folded by the exact
+/// The reference `SyrkAcc` of the fixture: the engine's own `Exact` tape folded by the exact
 /// accumulator. The `cfg` comes from [`Weights::from_engine`], the same dimensions the engine
 /// holds.
 fn reference(engine: &Engine) -> (Config, Vec<LayerSyrk>) {
@@ -290,7 +290,7 @@ fn reference(engine: &Engine) -> (Config, Vec<LayerSyrk>) {
     (cfg, syrks.finish(Normalisation::Sum).expect("finish"))
 }
 
-/// The four finished SyrkAcc of the same reference tape, as a tuple, for a compact comparison.
+/// The four finished `SyrkAcc` of the same reference tape, as a tuple, for a compact comparison.
 fn quads(g: &[LayerSyrk]) -> Vec<(&[f64], &[f64], &[f64], &[f64])> {
     g.iter()
         .map(|l| {
@@ -354,7 +354,7 @@ fn diff(want: &[LayerSyrk], got: &[LayerSyrk]) -> ([f64; 4], [f64; 4]) {
     (m, s)
 }
 
-/// The engine tap SyrkAcc of `engine` under `mode`.
+/// The engine tap `SyrkAcc` of `engine` under `mode`.
 fn engine_syrks(
     engine: &Engine,
     cfg: &Config,

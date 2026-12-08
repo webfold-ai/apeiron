@@ -175,7 +175,7 @@ fn edit() -> bool {
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
     // A hidden linear teacher.
     let teacher: Vec<f64> = (0..k * d).map(|_| rng.gauss()).collect();
-    let mut make = |rows: usize, rng: &mut Rng| {
+    let make = |rows: usize, rng: &mut Rng| {
         let mut x = vec![0i8; rows * d];
         let mut y = vec![0usize; rows];
         for r in 0..rows {
@@ -519,7 +519,7 @@ fn leace() -> bool {
     let mut rng = Rng(0xD1B5_4A32_D192_ED03);
     let mix: Vec<f64> = (0..d * d).map(|_| rng.gauss() * 0.6).collect();
     let adir: Vec<f64> = (0..d).map(|_| rng.gauss()).collect();
-    let mut gen = |rows: usize, rng: &mut Rng| {
+    let gen = |rows: usize, rng: &mut Rng| {
         let mut x = vec![0i8; rows * d];
         let mut z = vec![0u8; rows];
         for r in 0..rows {

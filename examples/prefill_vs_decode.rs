@@ -10,7 +10,12 @@ use apeiron::engine::KernelMode;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a: Vec<String> = std::env::args().collect();
-    let get = |k: &str| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1)).cloned();
+    let get = |k: &str| {
+        a.iter()
+            .position(|x| x == k)
+            .and_then(|i| a.get(i + 1))
+            .cloned()
+    };
     let model = get("--model").ok_or("--model")?;
     let ids: Vec<u32> = std::fs::read_to_string(get("--ids").ok_or("--ids")?)?
         .split_whitespace()
@@ -32,7 +37,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for &t in &p[1..] {
             tb = engine.next_token_state(&mut sb, t, mode)?;
         }
-        println!("len {n:4}: prefill next {ta:6}  decode-fed next {tb:6}  {}", if ta == tb { "SAME" } else { "DIFFERENT" });
+        println!(
+            "len {n:4}: prefill next {ta:6}  decode-fed next {tb:6}  {}",
+            if ta == tb { "SAME" } else { "DIFFERENT" }
+        );
     }
     Ok(())
 }

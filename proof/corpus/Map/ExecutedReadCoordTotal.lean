@@ -59,13 +59,14 @@ theorem read_val_total_KS (s : Tbl KS) (i : Usize) (x : I64)
 `matches` is `true` on `u64` keys: every branch returns `ok`. -/
 theorem get_coord_total_KS (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
     (s : Tbl KS) (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop)
+    (hseed : s.seed = none)
     (hR : CoreRep ks s m live) (k : U64) :
     ∃ r, hashtrinity.Table.get_coord core.cmp.EqU64 CI ks s k = ok r := by
   have hb := hR.bits_pos
   have hlen := hR.len_pow
   have hb64 := bits_le_64 ks s hlen
   unfold hashtrinity.Table.get_coord
-  rw [coord_of_ok, bind_tc_ok, is_sentinel_ok, bind_tc_ok]
+  rw [coord_of_ok ks hseed, bind_tc_ok, is_sentinel_ok, bind_tc_ok]
   by_cases hs : IsSent k
   · rw [if_pos (by simp [hs])]
     obtain ⟨o, ho⟩ := side_find_total_KS ks hm s.side k k

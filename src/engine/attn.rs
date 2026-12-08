@@ -3946,8 +3946,14 @@ mod tests {
     /// The resident and anonymous kilobytes of every `/proc/self/smaps` region backed by `path`.
     ///
     /// Kernels differ in the field names: older ones report `RssAnon:`/`RssFile:`, this one
-    /// reports `Anonymous:` and only `Rss:`. The file count is the reported `RssFile` when present,
+    /// reports `Anonymous:` and only `Rss:`. `Anonymous:` wins when a kernel reports both, so the
+    /// anonymous count is never doubled. The file count is the reported `RssFile` when present,
     /// else the region's resident pages less its anonymous ones.
+    ///
+    /// A region header is `low-high perms offset dev inode [path]` whatever the permissions are,
+    /// and every header must close the previous region's fields: a read-only neighbour — a
+    /// mprotected RELRO `r--p` block, whose pages were made anonymous by relocation COW — would
+    /// otherwise lend its `Anonymous:` lines to this mapping.
     #[cfg(target_os = "linux")]
     fn smaps_rss(path: &str) -> (u64, u64) {
         fn kb(v: &str) -> u64 {
@@ -3955,6 +3961,24 @@ mod tests {
                 .next()
                 .and_then(|x| x.parse().ok())
                 .unwrap_or(0)
+        }
+        // Two hex address halves, then the four-character permission word: a real region header,
+        // not one of the `Key:` field lines below it.
+        fn is_region_header(line: &str) -> bool {
+            let mut fields = line.split_whitespace();
+            let range = fields.next().unwrap_or("");
+            let perms = fields.next().unwrap_or("");
+            let mut half = range.splitn(2, '-');
+            let low = half.next().unwrap_or("");
+            let high = half.next().unwrap_or("");
+            !low.is_empty()
+                && !high.is_empty()
+                && low.bytes().all(|b| b.is_ascii_hexdigit())
+                && high.bytes().all(|b| b.is_ascii_hexdigit())
+                && perms.len() == 4
+                && perms
+                    .bytes()
+                    .all(|b| matches!(b, b'r' | b'w' | b'x' | b's' | b'p' | b'-'))
         }
         fn flush(anon: &mut u64, file: &mut u64, cur: (u64, u64, u64)) {
             *anon += cur.1;
@@ -3968,14 +3992,14 @@ mod tests {
         let mut anon = 0u64;
         let mut file = 0u64;
         let mut ours = false;
+        let mut named_anon = false;
         let mut cur = (0u64, 0u64, 0u64);
         for line in text.lines() {
-            let header =
-                line.as_bytes().first().is_some_and(u8::is_ascii_hexdigit) && line.contains(" rw");
-            if header {
+            if is_region_header(line) {
                 flush(&mut anon, &mut file, cur);
                 cur = (0, 0, 0);
                 ours = line.trim_end().ends_with(path);
+                named_anon = false;
                 continue;
             }
             if !ours {
@@ -3985,10 +4009,13 @@ mod tests {
                 cur.0 += kb(v);
             }
             if let Some(v) = line.strip_prefix("RssAnon:") {
-                cur.1 += kb(v);
+                if !named_anon {
+                    cur.1 = kb(v);
+                }
             }
             if let Some(v) = line.strip_prefix("Anonymous:") {
-                cur.1 += kb(v);
+                cur.1 = kb(v);
+                named_anon = true;
             }
             if let Some(v) = line.strip_prefix("RssFile:") {
                 cur.2 += kb(v);

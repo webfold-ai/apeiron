@@ -235,7 +235,8 @@ theorem rope_head_witness_ok :
       x'.val.map (fun a => a.val) =
         rotPrefix ropeWitHead.val ropeWitD2.val ropeWitScAt ropeWitD2.val :=
   rotate_head_content ropeWitTable ropeWitHead ropeWitPos ropeWitD2
-    rope_head_domain_witness.1 ropeWitScAt rope_head_domain_witness.2.1
+    rope_head_domain_witness.1 (by simp [ropeWitTable]) ropeWitScAt
+    rope_head_domain_witness.2.1
     rope_head_domain_witness.2.2.1 rope_head_domain_witness.2.2.2
 
 end

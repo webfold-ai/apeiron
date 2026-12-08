@@ -101,6 +101,7 @@ theorem insert_ns_rep (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
       KC coords keys → coords'.val = coords.val.set i.val k → ks.set keys i k = ok keys' →
       KC coords' keys')
     (hRes : ResizeOK ks KC) {s : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
+    (hseed : s.seed = none)
     (hR : RepW ks s m live) (hK : KC s.coords s.keys) (hsmall : arenaLen s + mainCount s < nilN)
     {k : U64} (hns : ¬ IsSent k) (v : I64) {s' : Tbl KS}
     (h : hashtrinity.Table.insert_merge_last_write core.cmp.EqU64 CI ks s k v = ok s') :
@@ -110,7 +111,7 @@ theorem insert_ns_rep (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
   obtain ⟨⟨o, s1⟩, hic, h⟩ := bind_inv h
   unfold hashtrinity.Table.insert_core at hic
   obtain ⟨coord, hco, hic⟩ := bind_inv hic
-  rw [coord_of_ok] at hco
+  rw [coord_of_ok ks hseed] at hco
   have hco' := Result.ok_injective hco
   subst hco'
   obtain ⟨b, hb, hic⟩ := bind_inv hic

@@ -32,9 +32,21 @@ gpu = []
 # features). With it off, the default build contains no `thread_local` and no seam call; the real
 # `SizeOverflow`, `AllocationFailed` and `Capacity` refusal paths are unaffected.
 injection = []
+# Off by default. The SSD cold tier (`src/engine/tier`): the MoE expert cold store and the KV
+# block store backed by iotadb's file-only blob face. Adds the pinned iotadb git dependency;
+# builds without the feature do not resolve it. iotadb's tree needs rustc >= 1.94 (aim-core), so
+# feature builds run on a newer toolchain than the default build's floor.
+iotadb = ["dep:iotadb", "dep:sha2"]
 
 [dependencies]
 apeiron-derive = { path = "derive", version = "0.1.0", optional = true }
+# The SSD cold tier's store (docs/design/moe-ssd-tier.md): content-addressed, fsync-sealed blobs
+# under a data directory, file-only on the executing path. Pinned by rev like the other substrate
+# deps; optional so builds without the `iotadb` feature do not resolve it.
+iotadb = { git = "https://github.com/webfold-ai/iotadb", rev = "33ca3fa9ae38c61a43eca3c43eef19b0dc144118", optional = true }
+# The upload digest iotadb's blob face verifies against; the same pin as the dev-dependency
+# reference oracle, so the package holds one sha2.
+sha2 = { version = "=0.10.9", optional = true }
 
 # The `hashtrinity` git dependency (the REG-1 incumbent) is removed. The count face's executed body
 # is the in-tree port (`src/map/hashtrinity/`, re-exported through `src/map/freq.rs`); the external crate was
@@ -70,3 +82,10 @@ exclude = ["fuzz", "mlperf/sut"]
 # reports a wrong number because a cast lost precision is worse than one that does not compile.
 [lints.clippy]
 pedantic = "warn"
+
+# The cold-tier benchmark needs the `iotadb` feature; the other examples are default-build ones.
+# Without `required-features` a `cargo test --all-targets` on the default build would try to
+# compile the tier API that is not there.
+[[example]]
+name = "moe_tier_bench"
+required-features = ["iotadb"]

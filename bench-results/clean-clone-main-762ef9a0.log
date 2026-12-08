@@ -1,0 +1,46 @@
+apeiron head 762ef9a Merge pull request #50 from webfold-ai/peewee/readme-state
+--- apeiron: locked lib check: cargo check --lib --locked
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron` (lib) generated 7 warnings (run `cargo fix --lib -p apeiron` to apply 3 suggestions)
+    Finished `dev` profile [unoptimized] target(s) in 9.83s
+--- exit 0 at 2026-12-08T01:15:24Z for: cargo check --lib --locked
+--- apeiron: lib tests: cargo test --lib --locked
+failures:
+
+---- gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl' (3900228) panicked at src/gpu/nn/coopmat_gemm.rs:734:9:
+glslc failed: exit status: 1
+
+
+failures:
+    gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl
+
+test result: FAILED. 787 passed; 1 failed; 56 ignored; 0 measured; 0 filtered out; finished in 296.68s
+
+error: test failed, to rerun pass `--lib`
+--- exit 101 at 2026-12-08T01:20:41Z for: cargo test --lib --locked
+--- apeiron: the Lean modules on main: bash -c ls proof/corpus/Numeric/*.lean | tr "\n" " "; echo; for f in MixerChunk LloydCodebook Planner PlannerTiers LloydRounding; do p=proof/corpus/Numeric/$f.lean; if [ -f $p ]; then echo "$f: $(grep -cE "^\s*theorem " $p) theorems"; else echo "$f: absent"; fi; done
+proof/corpus/Numeric/LloydCodebook.lean proof/corpus/Numeric/MixerChunk.lean proof/corpus/Numeric/MoeRouter.lean proof/corpus/Numeric/Planner.lean proof/corpus/Numeric/RmsNormIdeal.lean proof/corpus/Numeric/Scale.lean proof/corpus/Numeric/SiluSaturation.lean 
+MixerChunk: 21 theorems
+LloydCodebook: 17 theorems
+Planner: 24 theorems
+PlannerTiers: absent
+LloydRounding: absent
+--- exit 0 at 2026-12-08T01:20:41Z for: bash -c ls proof/corpus/Numeric/*.lean | tr "\n" " "; echo; for f in MixerChunk LloydCodebook Planner PlannerTiers LloydRounding; do p=proof/corpus/Numeric/$f.lean; if [ -f $p ]; then echo "$f: $(grep -cE "^\s*theorem " $p) theorems"; else echo "$f: absent"; fi; done
+--- apeiron: src/engine/tier on main: bash -c if [ -d src/engine/tier ]; then ls src/engine/tier | tr "\n" " "; else echo absent; fi
+absent
+--- exit 0 at 2026-12-08T01:20:42Z for: bash -c if [ -d src/engine/tier ]; then ls src/engine/tier | tr "\n" " "; else echo absent; fi
+end 2026-12-08T01:20:42Z
+MERGED-CHECK-DONE

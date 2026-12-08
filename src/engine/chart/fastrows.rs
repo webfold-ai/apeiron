@@ -40,6 +40,25 @@
 //! The AVX2 bodies are held at the extraction boundary like the `kcols` twins are: entries in
 //! `proof/boundary-axioms.txt` and hold specs in `proof/regen.sh` (`simd-twin` class, twin named),
 //! so the next full extraction holds them by name.
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "the i32 dot sums (|dot| ≤ 2^22) and 6-bit scale codes convert exactly to f32; \
+              every f32 rounding is inside the stated bound"
+)]
+#![allow(
+    clippy::many_single_char_names,
+    clippy::similar_names,
+    reason = "quantization math uses the standard GGML/llama.cpp single-letter names (d, dmin, \
+              sc, ql, qh), as the rest of the chart does"
+)]
+#![allow(
+    clippy::type_complexity,
+    clippy::too_many_lines,
+    reason = "the per-format fixture harness and its dequant reference mirror the tree's \
+              per-family fixture style (chart::tests::random_payload et al), one block format \
+              per arm"
+)]
 //!
 //! # `Q2_K`
 //!
@@ -1199,7 +1218,7 @@ mod tests {
                 while j < n_in {
                     ref_dot += w[j] * xf[j];
                     let s = plan.act_scales[j / 32] as f64 * F64_Q32_32;
-                    bound += f64::from(w[j].abs()) * s / 2.0;
+                    bound += w[j].abs() * s / 2.0;
                     j += 1;
                 }
                 bound += (bound + 1.0) * 2f64.powi(-32) + 1e-6;

@@ -914,7 +914,7 @@ private theorem rot_one_loop_body_spec (self : rope.RopeTable) (v : alloc.vec.Ve
       exact Nat.div_mul_le_self _ _
     obtain ⟨s1, hrot0, hcont⟩ :=
       rotate_head_content { head_dim := self.head_dim, turns := v, adjacent := false } s pos d2
-        hd2 scAt rfl htrig hfit_s hx_s
+        hd2 rfl scAt htrig hfit_s hx_s
     have hrot : (rope.RopeTable.mk self.head_dim v false).rotate_head s pos =
         ok (core.result.Result.Ok (), s1) := hrot0
     have hs1len : s1.val.length = self.head_dim.val := by

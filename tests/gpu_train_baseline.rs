@@ -47,6 +47,13 @@
 //! ```text
 //! cargo test --release --features gpu --test gpu_train_baseline -- --nocapture
 //! ```
+//!
+//! On a host with no Vulkan device the test does not panic: `device_or_skip` asks the instance
+//! loader once, reports the gate-counted `device-absent: vulkan (this host has no Vulkan device)`
+//! line on its "no device" answer, and returns so the row records a deliberate skip instead of a
+//! failure; on a host with a device every measurement below runs unchanged.
+//! `device_absent_injected_skips_and_reports` proves that branch without hardware by injecting
+//! the "no device" answer.
 #![cfg(feature = "gpu")]
 #![allow(
     clippy::all,
@@ -56,7 +63,7 @@
     reason = "measurement test; lint profile follows the gpu_layer_match/gpu_prefill_match tests"
 )]
 
-use apeiron::engine::testdata::model_path;
+use apeiron::engine::testdata::{device_absent_line, model_path, report_device_absent};
 use apeiron::engine::{Engine, KernelMode};
 use apeiron::format::gguf::Gguf;
 use apeiron::gpu::decode::layer::{embed_step, final_norm_step, rec_nodes, record_layer};
@@ -88,13 +95,49 @@ fn gpu_train_baseline() {
     let Some(model) = model_path(MODEL) else {
         panic!("model fixture {MODEL} not found (set APEIRON_MODELS)");
     };
+    let Some(vk) = device_or_skip(|| unsafe { Vk::load() }) else {
+        return; // deliberate skip: the absent-device line is already reported
+    };
 
-    small_shape(&model);
+    small_shape(&model, &vk);
     production_pp512(&model);
 }
 
+/// The test's device gate, factored so the absent branch is provable without hardware: `load`
+/// answers for the host (the real probe is `Vk::load`; an injected `Err` stands in for a host
+/// with no device). `Ok` arms the GPU sections; `Err` reports the gate-counted `device-absent:`
+/// line once and answers `None` — a deliberate skip, never the old panic.
+fn device_or_skip(load: impl FnOnce() -> Result<Vk, String>) -> Option<Vk> {
+    match load() {
+        Ok(vk) => Some(vk),
+        Err(e) => {
+            eprintln!("gpu_train_baseline: skipping the device arms ({e})");
+            report_device_absent();
+            None
+        }
+    }
+}
+
+/// The no-hardware proof of the device gate: the injected probe answers "no device" (the same
+/// `Err` shape a real `Vk::load` returns under `VK_ICD_FILENAMES=/nonexistent`), and the run
+/// must answer `None` — skip, not arm — with the gate-counted line's wording pinned here.
+#[test]
+fn device_absent_injected_skips_and_reports() {
+    let no_device =
+        || -> Result<Vk, String> { Err("injected: the instance loader found no device".into()) };
+    assert!(
+        device_or_skip(no_device).is_none(),
+        "an absent device must skip the device arms, not arm them"
+    );
+    assert_eq!(
+        device_absent_line(),
+        "device-absent: vulkan (this host has no Vulkan device)",
+        "the gate-counted line's wording is part of the row's contract"
+    );
+}
+
 /// (a) `tests/gpu_layer_match.rs`'s shape and bounds: layer 0 + final norm, positions 0 and 1.
-fn small_shape(model: &str) {
+fn small_shape(model: &str, vk: &Vk) {
     let mut engine = Engine::open(model).expect("engine open");
     engine.config.n_layer = 1;
     let ec = engine.config.clone();
@@ -112,10 +155,6 @@ fn small_shape(model: &str) {
         })
         .collect();
 
-    let vk = match unsafe { Vk::load() } {
-        Ok(vk) => vk,
-        Err(e) => panic!("No Vulkan device available: {e}"),
-    };
     let gguf = Gguf::open(model).expect("gguf open");
     let cfg = LayerCfg {
         hidden: ec.n_embd as u32,
@@ -129,7 +168,7 @@ fn small_shape(model: &str) {
         rope_dims: ec.rot_dims as u32,
         carrier: Carrier::Q8,
     };
-    let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
+    let (g, _stage) = GpuCtx::new(vk).expect("GpuCtx::new");
     let sc = unsafe { Scratch::new(&g, &cfg) }.expect("scratch");
     let lw = unsafe { LayerW::load(&g, &gguf, 0, &cfg) }.expect("layer 0 weights");
     let rows: Vec<Vec<f32>> = TOKENS

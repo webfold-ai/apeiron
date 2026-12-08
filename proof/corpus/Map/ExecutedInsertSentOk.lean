@@ -309,6 +309,7 @@ theorem insert_core_sent_ok {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U6
     (KCS : alloc.vec.Vec U64 → KS → Prop) (htk : TakeKeySideOK ks sz KCS)
     (KC : Slice U64 → KS → Prop)
     {s : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
+    (hseed : s.seed = none)
     (hR : RepW ks s m live) (hK : KC s.coords s.keys) (hcapsz : s.side.cap.val ≤ sz s.side.keys)
     (hKS : KCS s.side.coords s.side.keys)
     {k : U64} (hk : IsSent k) (v : I64)
@@ -318,7 +319,7 @@ theorem insert_core_sent_ok {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U6
       KC s'.coords s'.keys ∧ KCS s'.side.coords s'.side.keys ∧
       s'.side.cap.val ≤ sz s'.side.keys := by
   unfold hashtrinity.Table.insert_core
-  rw [coord_of_ok]
+  rw [coord_of_ok ks hseed]
   simp only [bind_tc_ok]
   rw [is_sentinel_ok]
   simp only [bind_tc_ok]
@@ -376,6 +377,7 @@ theorem insert_core_sent_ok_lin {KS : Type} (ks : hashtrinity.algebra.KeyStore K
     (KCS : alloc.vec.Vec U64 → KS → Prop) (htk : TakeKeySideOK ks sz KCS)
     (KC : Slice U64 → KS → Prop)
     {s : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
+    (hseed : s.seed = none)
     (hR : RepW ks s m live) (hK : KC s.coords s.keys) (hcapsz : s.side.cap.val ≤ sz s.side.keys)
     (hKS : KCS s.side.coords s.side.keys)
     {k : U64} (hk : IsSent k) (v : I64)
@@ -388,7 +390,7 @@ theorem insert_core_sent_ok_lin {KS : Type} (ks : hashtrinity.algebra.KeyStore K
       s'.side.cap.val ≤ sz s'.side.keys ∧
       Hov s' n ∧ Hent s' e ∧ mainCount s' ≤ n ∧ s'.tombs.val = 0 ∧ s'.bits = s.bits := by
   unfold hashtrinity.Table.insert_core
-  rw [coord_of_ok]
+  rw [coord_of_ok ks hseed]
   simp only [bind_tc_ok]
   rw [is_sentinel_ok]
   simp only [bind_tc_ok]

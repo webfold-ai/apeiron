@@ -417,6 +417,18 @@ SERVING_OPAQUE=(
     --opaque 'crate::gguf::host_read_prefix' # host-io: file prefix read
     --opaque 'crate::gguf::host_read_at' # host-io: ranged file read
     --opaque 'crate::gguf::host_read_all' # host-io: whole-file read
+    --opaque 'crate::nq::MappedFile::open' # host-io: the loader's read-only mmap of a weight file; the mapped bytes are the file's bytes (OS contract), no translated twin; the loader roundtrip tests pin the engines built from it
+    --opaque 'crate::loader::Engine::open' # host-io: the file-to-engine load through MappedFile::open; the parse the proofs read is word_gguf_parse_header, extracted; the loader roundtrip tests pin the engines
+    --opaque 'crate::attn::kv_carrier_from_env' # process-flag: APEIRON_KV_CARRIER (OnceLock + env lookup), the carrier_from_env pattern
+    --opaque 'crate::step::softmax::attn_tile_enabled' # process-flag: APEIRON_ATTN_TILE (OnceLock + env lookup), the exact_scan_enabled pattern
+    --opaque 'crate::attn::cert::CertTotals::add' # instrumentation: the certified-read counters' relaxed fetch_add accumulation, the add_read pattern; no value of the extracted computation depends on the counters
+    --opaque 'crate::chart::kcols::Q4KRow::fill' # simd-twin: AVX2 q4_k row fill, twin = the per-group portable loop behind the matmat dispatch
+    --opaque 'crate::chart::kcols::Q6KRow::fill' # simd-twin: AVX2 q6_k row fill, twin = the per-group portable loop behind the matmat dispatch
+    --opaque 'crate::chart::kcols::q6_group_raw' # simd-twin: AVX2 q6 group reader, twin = the per-group portable loop
+    --opaque 'crate::chart::kcols::sum_bytes' # simd-twin: the _mm256_sad_epu8 byte sums, twin = super::portable::block_xsums
+    --opaque 'crate::chart::kcols::pack_cols' # simd-intrinsic: the packed-column reader over unaligned loads, twin = the per-column portable readers
+    --opaque 'crate::hashtrinity::crypto::ecdsa::mask' # host-crypto: the constant-time mask over the black_box optimiser fence; the fence has no model, the hashtrinity crypto tests pin the masked arithmetic
+    --opaque 'crate::hashtrinity::crypto::ecdsa::eq_mask' # host-crypto: the constant-time equality mask over the same fence, the mask pattern
     --opaque 'crate::par::online_threads' # host-config: online CPU count
 )
 

@@ -1372,6 +1372,8 @@ pub fn word_shake256(msg: &[u8], out: &mut [u8]) {
 // item's source span moves.
 #[path = "../../src/map/hashtrinity/mod.rs"]
 pub mod hashtrinity;
+#[path = "links_port.rs"]
+pub mod links_port;
 
 /// Real `hashtrinity::Table::<u64, i64>::new` — the stored-key constructor (`with_bits(3)`).
 pub fn word_hashtrinity_new() -> hashtrinity::Table<u64, i64> {

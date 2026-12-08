@@ -198,6 +198,8 @@ mod algebra;
 mod freq;
 pub use algebra::*;
 pub use freq::*;
+mod link;
+pub use link::*;
 pub mod dense;
 pub use dense::Dense;
 

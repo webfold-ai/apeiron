@@ -13,6 +13,7 @@
 //! | area | modules |
 //! |---|---|
 //! | algebra | `cell`, `scalar`, `numeric`, `kepler`, `carrier`, `exchange` |
+//! | exact complex GEMM | `crt_complex` (CRT over `Z[i]`, baselines, SPIR-V builders) |
 //! | addressing and tables | `coord`, `fold`, `freq`, `table`, `keystore`, `merge`, `pepper` |
 //! | engine | `format` (GGUF, quant unpacking, BPE), `engine`, `attn_cut`, `learn` |
 //! | GPU | `simt`, `simt_nn`, `spirv`, `gpu` (feature `gpu`) |
@@ -25,6 +26,7 @@
 pub mod attn_cut;
 pub mod carrier;
 pub mod cell;
+pub mod crt_complex;
 /// AES-128, ChaCha20-Poly1305, SHA-3/SHAKE and SHA-256. Unaudited; see each module.
 pub mod crypto;
 pub mod engine;

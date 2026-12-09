@@ -30,6 +30,7 @@
 //! | [`ops`] | Ozaki-II 2M complex GEMM, Hermitian real part, diagonal scaling, RoPE |
 //! | [`baselines`] | paper 3M Karatsuba, 4M and 3M floating-point references, compensated oracle |
 //! | [`gpu_spv`] | pure-Rust SPIR-V 1.3 builders for the batched INT8 and `f32`/`f64` tiled GEMMs |
+//! | [`zmod_crt`] | Garner's recombination over `ZMod<P>` residues into a `U192`, the `Z[i]` 2M split over one wide prime |
 //!
 //! The INT8 GEMM is exact: `vpmaddwd` sums pairs of `i16` products into `i32`, and the product of
 //! two `i8` values is at most `2^14`, so the inner dimension is bounded by
@@ -41,6 +42,7 @@ pub mod gemm_i8;
 pub mod gpu_spv;
 pub mod moduli;
 pub mod ops;
+pub mod zmod_crt;
 
 pub use gemm_i8::{gemm_i8_nt, gemm_i8_nt_batched, gemm_i8_nt_scalar};
 pub use moduli::{
@@ -51,6 +53,7 @@ pub use ops::{
     pack_rope_complex_f64, rope_attention_scores_crt_2m_f64, rope_rotate_f64, zgemm_f64_crt_2m,
     zgemm_f64_crt_2m_hermitian, CrtComplexError, CrtConfig, RopePairing, MAX_K_INT8,
 };
+pub use zmod_crt::{center, combine_2m, garner_step, split_2m};
 
 #[cfg(test)]
 mod tests;

@@ -548,6 +548,31 @@ impl U192 {
             Some((self.0[0] as u128) | ((self.0[1] as u128) << 64))
         }
     }
+
+    /// `self mod d` for `d > 0`, or `None` when `d == 0`: one `u128` division per limb, from the
+    /// most significant (the running remainder is below `d`, so `rem << 64 | limb` fits `u128`).
+    ///
+    /// # Complexity
+    ///
+    /// `O(1)`: three `u128` divisions, no allocation.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the running remainder is below d <= u64::MAX, so the narrowing loses nothing"
+    )]
+    #[must_use]
+    pub const fn rem_u64(self, d: u64) -> Option<u64> {
+        if d == 0 {
+            return None;
+        }
+        let d128 = d as u128;
+        let mut r: u128 = 0;
+        let mut i = 3usize;
+        while i > 0 {
+            i -= 1;
+            r = ((r << 64) | self.0[i] as u128) % d128;
+        }
+        Some(r as u64)
+    }
 }
 
 /// Extended Euclidean algorithm returning `(g, x, y)` with `a*x + b*y = g`.

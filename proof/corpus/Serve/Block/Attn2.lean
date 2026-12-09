@@ -273,13 +273,15 @@ under the domain every checked operation stays on its success arm. -/
 theorem attn2_loop0_body_step
     (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first pos : Usize)
     (scale : I64) (scores : alloc.vec.Vec I64) (mx : I64) (s : Usize)
+    (kp : attn.kvplane.KvPlane I64)
+    (hp : kp.inner = attn.kvplane.Inner.Owned kplane)
     (hdom : attn2_Loop0Dom kplane q hd stride first pos scale)
     (hsle : s.val ≤ pos.val)
     (hscores : scores.val.map (fun x => x.val) =
       attn2_Scores kplane q hd stride first scale.val s.val)
     (hmx : mx.val = attn2_RunMax (attn2_Scores kplane q hd stride first scale.val s.val)) :
     ∃ scores' mx' s',
-      attn.KvState.attn_head_loop0.body hd scale q pos kplane stride first scores mx s true none
+      attn.KvState.attn_head_loop0.body hd scale q pos kp stride first scores mx s true none
         = ok (ControlFlow.cont (scores', mx', s', true, none)) ∧
       s'.val = s.val + 1 ∧
       scores'.val.map (fun x => x.val) =
@@ -289,15 +291,23 @@ theorem attn2_loop0_body_step
   have hklen : kplane.val.length ≤ Usize.max := kplane.property
   have hrows := hrow s.val hsle
   have hsle' : s ≤ pos := (UScalar.le_equiv s pos).2 hsle
+  have hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref kp
+      = ok (alloc.vec.Vec.deref kplane) := by
+    simp only [attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref, hp]
+  have hdereflen : (Slice.len (alloc.vec.Vec.deref kplane)).val = kplane.val.length := by
+    simp [alloc.vec.Vec.deref, Slice.from_val]
+  have hderefval : (alloc.vec.Vec.deref kplane).val = kplane.val := by
+    simp [alloc.vec.Vec.deref, Slice.from_val]
   obtain ⟨i1v, hi1eq, hi1val⟩ := WP.spec_imp_exists
     (Usize.mul_spec (x := s) (y := stride) (by omega))
   obtain ⟨basev, hbaseeq, hbaseval⟩ := WP.spec_imp_exists
     (Usize.add_spec (x := first) (y := i1v) (by omega))
-  have hi3val : (core.num.Usize.saturating_sub (alloc.vec.Vec.len kplane) hd).val
-      = kplane.val.length - hd.val := by
-    rw [attn2_usize_saturating_sub_val, attn2_vec_len_val]
+  have hi3val : (core.num.Usize.saturating_sub
+      (Slice.len (alloc.vec.Vec.deref kplane)) hd).val = kplane.val.length - hd.val := by
+    rw [attn2_usize_saturating_sub_val, hdereflen]
     omega
-  have hnotb : ¬ (basev > core.num.Usize.saturating_sub (alloc.vec.Vec.len kplane) hd) := by
+  have hnotb : ¬ (basev > core.num.Usize.saturating_sub
+      (Slice.len (alloc.vec.Vec.deref kplane)) hd) := by
     intro hc
     rw [gt_iff_lt, UScalar.lt_equiv, hi3val] at hc
     omega
@@ -313,9 +323,15 @@ theorem attn2_loop0_body_step
     show endv.val ≤ kplane.val.length
     rw [hendval, hbaseval, hi1val]
     omega
+  have hendle' : ((⟨basev, endv⟩ : core.ops.range.Range Usize).«end»).val ≤
+      (alloc.vec.Vec.deref kplane).val.length := by
+    rw [hderefval]
+    exact hendle
   obtain ⟨s1v, hs1eq, hs1val, hs1len⟩ := WP.spec_imp_exists
-    (alloc.vec.Vec.index_Range_spec kplane ⟨basev, endv⟩ hstart hendle)
-  have hs1val' : s1v.val = List.slice basev.val endv.val kplane.val := by simpa using hs1val
+    (core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec ⟨basev, endv⟩
+      (alloc.vec.Vec.deref kplane) hstart hendle')
+  have hs1val' : s1v.val = List.slice basev.val endv.val kplane.val := by
+    simpa [alloc.vec.Vec.deref, Slice.from_val] using hs1val
   have hs1len0 : s1v.val.length = endv.val - basev.val := by simpa using hs1len
   have hs1row : s1v.val = attn2_Row kplane hd stride first s.val := by
     rw [hs1val', hendval, hbaseval, hi1val]
@@ -422,9 +438,11 @@ theorem attn2_loop0_body_step
     simp only [lift, bind_tc_ok]
     rw [hbaseeq]
     simp only [bind_tc_ok]
+    rw [hderef]
+    simp only [bind_tc_ok]
     rw [if_neg hnotb]
     rw [hendeq]
-    simp only [bind_tc_ok]
+    simp only [bind_tc_ok, Slice.index_SliceIndexRangeUsizeSliceInst]
     rw [hs1eq]
     simp only [bind_tc_ok]
     rw [hraweq]
@@ -461,8 +479,10 @@ reference of the score stage. -/
 theorem attn2_loop0_spec
     (kplane : alloc.vec.Vec I64) (q : Slice I64) (hd stride first pos : Usize) (scale : I64)
     (scores0 : alloc.vec.Vec I64) (hs0 : scores0.val = [])
+    (kp : attn.kvplane.KvPlane I64)
+    (hp : kp.inner = attn.kvplane.Inner.Owned kplane)
     (hdom : attn2_Loop0Dom kplane q hd stride first pos scale) :
-    attn.KvState.attn_head_loop0 hd scale q pos kplane stride first
+    attn.KvState.attn_head_loop0 hd scale q pos kp stride first
       scores0 core.num.I64.MIN 0#usize true none ⦃ b =>
       ∃ sc : alloc.vec.Vec I64, ∃ mm : I64, b = (sc, mm, none) ∧
         sc.val.map (fun x => x.val) =
@@ -487,7 +507,8 @@ theorem attn2_loop0_spec
     rw [hok1, herr]
     by_cases hlt : si.val ≤ pos.val
     · obtain ⟨sc2, mm2, si2, hbody, hsi2, hsc2, hmx2⟩ :=
-        attn2_loop0_body_step kplane q hd stride first pos scale sc mm si hdom hlt hsc hmx
+        attn2_loop0_body_step kplane q hd stride first pos scale sc mm si kp hp hdom hlt hsc
+          hmx
       dsimp only
       rw [hbody]
       refine ⟨⟨rfl, rfl, ?_, hsc2, hmx2⟩, ?_⟩
@@ -500,7 +521,7 @@ theorem attn2_loop0_spec
         intro hc
         exact hlt ((UScalar.le_equiv si pos).1 hc)
       have hsi_eq : si.val = pos.val + 1 := by omega
-      have hbody : attn.KvState.attn_head_loop0.body hd scale q pos kplane stride first
+      have hbody : attn.KvState.attn_head_loop0.body hd scale q pos kp stride first
           sc mm si true none = ok (ControlFlow.done (sc, mm, none)) := by
         rw [attn.KvState.attn_head_loop0.body, if_neg hne]
       dsimp only

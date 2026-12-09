@@ -448,4 +448,79 @@ mod tests {
             Err(HadamardError::Overflow)
         );
     }
+
+    /// The Qwen4-35B-A3B full-attention head width: `block = 256 = 2^8` over Q32.32 words with
+    /// random signs, against the Sylvester oracle entry by entry, and the two properties a rotated
+    /// quantization scheme rests on, each inside the one rounding of the normalisation.
+    ///
+    /// For even `k`, `C[k] = 2^(32 - k/2)` is exact, so `got_i = round((H (s ⊙ x))_i / 16)` and
+    /// `|16 · got_i - (H (s ⊙ x))_i| <= 8`: `got = H(s ⊙ x) / 16 + e` with `|e_i| <= 1/2`, so
+    /// `‖e‖₂ <= 8` words. The Sylvester transform is exact (`Hᵀ H = 256 · I`, `‖H (s ⊙ x)‖₂ =
+    /// 16 ‖x‖₂`, `⟨H (s ⊙ x), H (s ⊙ y)⟩ = 256 ⟨x, y⟩`), hence
+    ///
+    /// ```text
+    /// |‖got_x‖² − ‖x‖²|          <= 16 ‖x‖ + 64
+    /// |⟨got_x, got_y⟩ − ⟨x, y⟩|  <= 8 (‖x‖ + ‖y‖) + 64
+    /// ```
+    ///
+    /// in words and words²: `got_x = H(s ⊙ x)/16 + e_x` with `‖H(s ⊙ x)/16‖ = ‖x‖`.
+    #[test]
+    fn qwen4_head_dim_256_is_sylvester_ordered_and_a_near_isometry() {
+        let (k, n) = (8usize, 256usize);
+        assert_eq!(C[k], 1_i64 << 28);
+        let mut state = 0x0bad_f00d_cafe_1234u64;
+        let x: Vec<i64> = (0..n).map(|_| lcg_next(&mut state)).collect();
+        let y: Vec<i64> = (0..n).map(|_| lcg_next(&mut state)).collect();
+        let signs: Vec<i8> = (0..n)
+            .map(|i| if (i * 11 + 5) % 7 < 3 { -1 } else { 1 })
+            .collect();
+        let (hx, hy) = (
+            naive_sylvester(&x, Some(&signs), k),
+            naive_sylvester(&y, Some(&signs), k),
+        );
+        let (mut gx, mut gy) = (x.clone(), y.clone());
+        fwht_fixed(&mut gx, Some(&signs), n).expect("valid block");
+        fwht_fixed(&mut gy, Some(&signs), n).expect("valid block");
+
+        let norm = |v: &[i64]| -> i128 { v.iter().map(|&a| i128::from(a) * i128::from(a)).sum() };
+        let dot = |a: &[i64], b: &[i64]| -> i128 {
+            a.iter()
+                .zip(b)
+                .map(|(&p, &q)| i128::from(p) * i128::from(q))
+                .sum()
+        };
+        let (nx, ny, nxy) = (norm(&x), norm(&y), dot(&x, &y));
+        // The exact Sylvester identities.
+        assert_eq!(norm(&hx), 256 * nx);
+        assert_eq!(norm(&hy), 256 * ny);
+        assert_eq!(dot(&hx, &hy), 256 * nxy);
+        // The one rounding: `(16 got − H(s ⊙ x))²` summed, against `256 · 8²`.
+        let mut ex2: i128 = 0;
+        let mut ey2: i128 = 0;
+        for i in 0..n {
+            let dx = 16 * i128::from(gx[i]) - i128::from(hx[i]);
+            let dy = 16 * i128::from(gy[i]) - i128::from(hy[i]);
+            assert!(dx.abs() <= 8, "x entry {i}: got {} vs {}/16", gx[i], hx[i]);
+            assert!(dy.abs() <= 8, "y entry {i}: got {} vs {}/16", gy[i], hy[i]);
+            ex2 += dx * dx;
+            ey2 += dy * dy;
+        }
+        assert!(ex2 <= 256 * 64 && ey2 <= 256 * 64, "‖e‖ <= 8 words");
+        // The near-isometry and the dot-product preservation, with `‖x‖ < isqrt(nx) + 1`.
+        let (sx, sy) = (
+            crate::numeric::fixed_rsqrt::isqrt(nx) + 1,
+            crate::numeric::fixed_rsqrt::isqrt(ny) + 1,
+        );
+        assert!(
+            (norm(&gx) - nx).abs() <= 16 * sx + 64,
+            "|‖got_x‖² − ‖x‖²| = {}",
+            (norm(&gx) - nx).abs()
+        );
+        assert!((norm(&gy) - ny).abs() <= 16 * sy + 64);
+        assert!(
+            (dot(&gx, &gy) - nxy).abs() <= 8 * (sx + sy) + 64,
+            "|⟨got_x, got_y⟩ − ⟨x, y⟩| = {}",
+            (dot(&gx, &gy) - nxy).abs()
+        );
+    }
 }

@@ -407,3 +407,128 @@ mod adjacent_pair_tests {
         assert_ne!(adj[0], 0, "adjacent mode pairs slot 1 with slot 0");
     }
 }
+
+#[cfg(test)]
+mod pair_bound_tests {
+    #![allow(
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss,
+        reason = "test-only: Q32.32 words are drawn as i64 and compared against f64-free i128 \n                  bounds; the casts widen or follow an explicit range check"
+    )]
+
+    use super::*;
+    use crate::cell::{Cell, Sigma};
+    use crate::numeric::fixed_rsqrt::isqrt;
+
+    /// A deterministic Q32.32 word in `[-1/4, 1/4)` from a 64-bit LCG state: small enough that
+    /// every square below (`|score|²`, `‖q‖² ‖rot‖²`, about `2^124`) stays inside `i128`.
+    fn word(state: &mut u64) -> i64 {
+        *state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let wide = i64::try_from(*state >> 1).expect("the top 63 bits fit i64");
+        wide % (1i64 << 30) - (1i64 << 29)
+    }
+
+    /// The rotation-invariant elliptic pair bound on the Qwen4-35B-A3B full-attention geometry
+    /// (`head_dim = 256`, `rope_dims = 64`: 32 rotary pairs `(j, j + 32)` and 192 unrotated
+    /// components). For a rotary pair `p`, a query pair `q_p`, a key pair `k_p`, a block-centre
+    /// pair `mu_p` and the rotation `u = cos θ + i·sin θ` the table applies at `pos`,
+    ///
+    /// ```text
+    /// |Re(q_p · conj(u · (k_p − mu_p)))| <= ‖q_p‖₂ · ‖k_p − mu_p‖₂ · |u|,
+    /// ```
+    ///
+    /// because the norm form is multiplicative (`Cell::norm_form`, `normForm_mul`):
+    /// `|q_p · conj(w) · u|² = ‖q_p‖₂² ‖w‖₂² |u|²` exactly over the integers, and a real part is at
+    /// most the modulus. Over the engine's words the rotation is `R_θ` plus rounding: the table's
+    /// `(cos, sin)` is within 16 units of the unit circle (the asserted accuracy of
+    /// `fixed_sin_cos`) plus the angle's own half unit, and each component rounds once, so
+    /// `‖rot‖₂ <= ‖k_p − mu_p‖₂ · (2^32 + 32) / 2^32 + 1` words. Checked exactly in `i128`:
+    /// `score² <= ‖q_p‖² · ‖rot‖²` (Cauchy–Schwarz on the engine's own words), the two-squares
+    /// identity, the near-isometry, and their combination.
+    #[test]
+    fn the_rope_pair_score_is_bounded_by_the_norm_form_product() {
+        let (hd, rope) = (256usize, 64usize);
+        assert_eq!(rope / 2, 32);
+        let table = RopeTable::new(F64::from_f64(10_000_000.0), hd).expect("geometry");
+        assert_eq!(table.turns().len(), hd / 2);
+        let mut state = 0xfeed_face_1234_5678u64;
+        let unit = 1_i128 << 32;
+        let mut worst_isometry = 0i128;
+        for pos in [0u32, 1, 2, 7, 100, 4096, 65_536, 1_000_000] {
+            for draw in 0..64u32 {
+                let j = (draw as usize) % (rope / 2);
+                let (q_re, q_im) = (word(&mut state), word(&mut state));
+                let (k_re, k_im, mu_re, mu_im) = (
+                    word(&mut state),
+                    word(&mut state),
+                    word(&mut state),
+                    word(&mut state),
+                );
+                // The rotated key-centre difference, through the engine's own rotation.
+                let mut x = vec![0i64; hd];
+                x[j] = k_re - mu_re;
+                x[j + rope / 2] = k_im - mu_im;
+                table.rotate_one(&mut x, pos).expect("rotation");
+                let (r0, r1) = (i128::from(x[j]), i128::from(x[j + rope / 2]));
+                let (qr, qi) = (i128::from(q_re), i128::from(q_im));
+                // `score = Re(q · conj(rot)) = q_re r0 + q_im r1`, exact.
+                let score = qr * r0 + qi * r1;
+                let (qn, rn) = (qr * qr + qi * qi, r0 * r0 + r1 * r1);
+                let xn = i128::from(k_re - mu_re) * i128::from(k_re - mu_re)
+                    + i128::from(k_im - mu_im) * i128::from(k_im - mu_im);
+                // Cauchy–Schwarz on the exact words, and the two-squares identity behind it.
+                assert!(score * score <= qn * rn, "pos {pos} draw {draw}");
+                let z_im = qi * r0 - qr * r1;
+                assert_eq!(
+                    score * score + z_im * z_im,
+                    qn * rn,
+                    "|q · conj(rot)|² = |q|² |rot|²"
+                );
+                // The rotation is a near-isometry on the engine's words: `‖rot‖ <= ‖x‖ (2^32+32)/2^32 + 1`.
+                let x_norm = isqrt(xn) + 1;
+                let rot_norm = isqrt(rn);
+                assert!(
+                    rot_norm <= (x_norm * (unit + 32)) / unit + 1,
+                    "pos {pos} draw {draw}: ‖rot‖ {rot_norm} vs ‖x‖ {x_norm}"
+                );
+                worst_isometry = worst_isometry.max(rot_norm - isqrt(xn));
+                // The pair bound: `|score| <= ‖q‖ ‖x‖ (2^32+32)/2^32 + ‖q‖ + 1`.
+                let q_norm = isqrt(qn) + 1;
+                let bound = (q_norm * x_norm * (unit + 32)) / unit + q_norm + 1;
+                assert!(
+                    score.abs() <= bound,
+                    "pos {pos} draw {draw}: |score| {} > bound {bound}",
+                    score.abs()
+                );
+            }
+        }
+        // At position zero the rotation is the identity to within rounding: `|rot − x| <= 1` word.
+        let mut x = vec![0i64; hd];
+        x[3] = word(&mut state);
+        x[3 + rope / 2] = word(&mut state);
+        let before = (x[3], x[3 + rope / 2]);
+        table.rotate_one(&mut x, 0).expect("rotation");
+        assert!(
+            (i128::from(x[3]) - i128::from(before.0)).abs() <= 1
+                && (i128::from(x[3 + rope / 2]) - i128::from(before.1)).abs() <= 1,
+            "position zero is the identity"
+        );
+        // `Cell<i64>` on the elliptic face: the product and its norm form agree with the identity
+        // on small Gaussian integers (where every product fits `i64`).
+        for _ in 0..256 {
+            let q = Cell::of(word(&mut state) % 101, word(&mut state) % 101);
+            let w = Cell::of(word(&mut state) % 101, word(&mut state) % 101);
+            let z = q.checked_mul(Sigma::Elliptic, w).expect("small");
+            assert_eq!(
+                z.norm_form(Sigma::Elliptic),
+                q.norm_form(Sigma::Elliptic) * w.norm_form(Sigma::Elliptic),
+                "normForm_mul"
+            );
+            assert_eq!(z.a, q.a * w.a - q.b * w.b);
+            assert_eq!(z.b, q.a * w.b + q.b * w.a);
+        }
+        println!("rope pair bound: worst ‖rot‖ − ‖x‖ over the draws = {worst_isometry} words");
+    }
+}

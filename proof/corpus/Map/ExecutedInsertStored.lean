@@ -55,6 +55,11 @@ theorem sks_set_total (keys : hashtrinity.algebra.Stored U64) (i : Usize) (k : U
   show g2.val.length = keys.val.length
   exact hgl
 
+/-- **`sks_regen_false`.**  The `Stored<u64>` key store keeps `REGEN`'s trait default (`ok false`),
+so `SideStore::push`'s `massert (¬ ·)` guard passes. -/
+theorem sks_regen_false : SKS.REGEN = ok false := by
+  simp [hashtrinity.algebra.KeyStore.REGEN.default]
+
 /-- **`stored_take_key_is_some`.**  A successful `SKS.take_key` forces its slot to be initialised
 (`some`) and returns the stored key.  This is the kernel fact that refutes the W29 `hTK` premise at
 `SKS`: `Stored::alloc` writes `none`, so the premise's `i.val < sz keys` is insufficient. -/
@@ -274,6 +279,10 @@ theorem stored_side_push_pc (ss : hashtrinity.side.SideStore U64 I64 (hashtrinit
     SKCs ss'.coords ss'.keys ∧ ss'.cap.val ≤ storedSz ss'.keys := by
   unfold hashtrinity.side.SideStore.push at h
   dsimp only at h
+  simp only [bind_tc_ok, hashtrinity.algebra.KeyStore.REGEN.default, massert,
+    Bool.false_eq_true] at h
+  rw [if_pos (show ¬ False from by decide)] at h
+  simp only [bind_tc_ok] at h
   obtain ⟨need, hneed, h⟩ := bind_inv h
   have hneedv : need.val = ss.coords.val.length + 1 := by
     have := (uadd_ok hneed).1
@@ -440,20 +449,24 @@ theorem resize_loop1_side_frame {KS : Type} (ks : hashtrinity.algebra.KeyStore K
     rw [hsf]; exact hside
 
 /-- **`resize_loop0_side_frame`.**  `resize_loop0` only rewrites `coords`/`vals`/`keys` of its source,
-so the side it hands back is the original table's side. -/
+so the side it hands back is the one its state started with (the caller overwrites it).  -/
 theorem resize_loop0_side_frame {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
-    (s b0 : Tbl KS) {r : hashtrinity.side.SideStore U64 I64 KS × Option Ov × Tbl KS}
-    (h : hashtrinity.Table.resize_loop0 core.cmp.EqU64 CI ks s b0 0#usize = ok r) :
-    r.1 = s.side := by
+    (s b0 : Tbl KS) {r : Tbl KS}
+    (h : hashtrinity.Table.resize_loop0 core.cmp.EqU64 CI ks s.coords s.vals s.keys b0
+        0#usize = ok r) :
+    r.side = b0.side := by
   unfold hashtrinity.Table.resize_loop0 at h
-  refine loop_pc (fun (p : Tbl KS × Tbl KS × Usize) => p.1.side = s.side)
-    (fun r => r.1 = s.side)
-    (fun p => hashtrinity.Table.resize_loop0.body core.cmp.EqU64 CI ks p.1 p.2.1 p.2.2)
-    ?_ (s, b0, 0#usize) rfl r h
-  rintro ⟨t, b, i⟩ hside cf hcf
-  dsimp only at hcf
+  refine loop_pc
+    (fun (p : Slice U64 × Slice (core.mem.maybe_uninit.MaybeUninit I64) × KS × Tbl KS × Usize) =>
+      p.2.2.2.1.side = b0.side)
+    (fun r => r.side = b0.side)
+    (fun p => hashtrinity.Table.resize_loop0.body core.cmp.EqU64 CI ks p.1 p.2.1 p.2.2.1
+      p.2.2.2.1 p.2.2.2.2)
+    ?_ (s.coords, s.vals, s.keys, b0, 0#usize) rfl r h
+  rintro ⟨cs, vs, kt, b, i⟩ hside cf hcf
+  dsimp only at hcf hside
   unfold hashtrinity.Table.resize_loop0.body at hcf
-  by_cases hlt : i < Slice.len t.coords
+  by_cases hlt : i < Slice.len cs
   · rw [if_pos hlt] at hcf
     obtain ⟨c, hc, hcf⟩ := bind_inv hcf
     obtain ⟨bl, hbl, hcf⟩ := bind_inv hcf
@@ -463,23 +476,24 @@ theorem resize_loop0_side_frame {KS : Type} (ks : hashtrinity.algebra.KeyStore K
     by_cases hns : IsSent c
     · rw [if_neg (by simpa using hns)] at hcf
       obtain ⟨i2, hi2, hcf⟩ := bind_inv hcf
-      have hcont : cf = ControlFlow.cont (t, b, i2) := (Result.ok_injective hcf).symm
+      have hcont : cf = ControlFlow.cont (cs, vs, kt, b, i2) := (Result.ok_injective hcf).symm
       subst hcont
       exact hside
     · rw [if_pos (by simpa using hns)] at hcf
       obtain ⟨⟨key, tk⟩, htk, hcf⟩ := bind_inv hcf
       obtain ⟨⟨mu, back⟩, hg, hcf⟩ := bind_inv hcf
       obtain ⟨vv, hread, hcf⟩ := bind_inv hcf
-      obtain ⟨cs, hupd, hcf⟩ := bind_inv hcf
+      obtain ⟨cs', hupd, hcf⟩ := bind_inv hcf
       obtain ⟨big1, hpc, hcf⟩ := bind_inv hcf
       obtain ⟨i2, hi2, hcf⟩ := bind_inv hcf
-      have hcont : cf =
-          ControlFlow.cont ({ t with coords := cs, vals := back mu, keys := tk }, big1, i2) :=
+      have hcont : cf = ControlFlow.cont (cs', back mu, tk, big1, i2) :=
         (Result.ok_injective hcf).symm
       subst hcont
+      dsimp only
+      rw [place_capped_side_frame ks b big1 c key vv hpc]
       exact hside
   · rw [if_neg hlt] at hcf
-    have hdone : cf = ControlFlow.done (t.side, t.overflow, b) := (Result.ok_injective hcf).symm
+    have hdone : cf = ControlFlow.done b := (Result.ok_injective hcf).symm
     subst hdone
     exact hside
 
@@ -490,22 +504,22 @@ theorem stored_resize_side {s s' : Tbl (hashtrinity.algebra.Stored U64)} {nb : U
     s'.side = s.side := by
   unfold hashtrinity.Table.resize at h
   obtain ⟨bigger, hwb, h⟩ := bind_inv h
-  obtain ⟨⟨ss, o, b1⟩, hl0, h⟩ := bind_inv h
-  have hss : ss = s.side := resize_loop0_side_frame SKS s bigger hl0
-  obtain ⟨ss1, hs1, h⟩ := bind_inv h
-  simp only [core.mem.replace, core.option.Option.take] at h
-  cases o with
+  obtain ⟨bigger1, hl0, h⟩ := bind_inv h
+  obtain ⟨ss, -, h⟩ := bind_inv h
+  dsimp only [core.mem.replace, core.option.Option.take] at h
+  cases hov : s.overflow with
   | none =>
-    have hs' : s' = { b1 with side := ss } := (Result.ok_injective h).symm
+    rw [hov] at h
+    have hs' : s' = { bigger1 with side := s.side } := (Result.ok_injective h).symm
     subst hs'
-    exact hss
+    rfl
   | some ov =>
+    rw [hov] at h
     obtain ⟨ev, hev, h⟩ := bind_inv h
     obtain ⟨iter, hiter, h⟩ := bind_inv h
-    have hsf := resize_loop1_side_frame SKS iter ({ b1 with side := ss } :
-      Tbl (hashtrinity.algebra.Stored U64)) h
+    have hsf := resize_loop1_side_frame SKS iter
+      ({ bigger1 with side := s.side } : Tbl (hashtrinity.algebra.Stored U64)) h
     rw [hsf]
-    exact hss
 
 /-- **`stored_grow_side`.**  `grow_for_one` either returns the table (side unchanged) or resizes
 (side reset to empty), so a `SKCs`/capacity-carrying side store survives it. -/
@@ -538,7 +552,8 @@ key through `grow_for_one` and the probe (`insert_core_ns_ok`, `KC := SKC`).  Th
 `side.cap ≤ storedSz side.keys`; none of them is a size-only `take_key` premise
 (`sks_take_key_total_false`). -/
 theorem stored_insert_total {s : Tbl (hashtrinity.algebra.Stored U64)}
-    {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop} (hR : RepW SKS s m live)
+    {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop} (hseed : s.seed = none)
+    (hR : RepW SKS s m live)
     (hK : SKC s.coords s.keys) (hKS : SKCs s.side.coords s.side.keys)
     (hcapsz : s.side.cap.val ≤ storedSz s.side.keys)
     (hcap : arenaLen s + mainCount s + 4 ≤ nilN)
@@ -549,7 +564,7 @@ theorem stored_insert_total {s : Tbl (hashtrinity.algebra.Stored U64)}
     ∃ s', word_hashtrinity_insert s k v = ok s' := by
   by_cases hk : IsSent k
   · obtain ⟨s', h, -, -, -⟩ := insert_core_sent_ok SKS SKS_matches storedSz sks_alloc_total sks_set_total
-      SKCs stored_takeKeySideOK SKC hR hK hcapsz hKS hk v
+      sks_regen_false SKCs stored_takeKeySideOK SKC hseed hR hK hcapsz hKS hk v
       (fun ss' hp => stored_side_push_pc s.side k v hKS hcapsz hp)
     refine ⟨s', ?_⟩
     unfold word_hashtrinity_insert hashtrinity.Table.insert_merge_last_write
@@ -557,7 +572,7 @@ theorem stored_insert_total {s : Tbl (hashtrinity.algebra.Stored U64)}
     simp only [bind_tc_ok, uncurry_apply_pair]
   · obtain ⟨s', h, -, -, -⟩ := insert_core_ns_ok SKS SKC resizeOK_stored storedSz sks_alloc_total
       (fun keys i c k => ⟨true, SKS_matches keys i c k⟩) (fun _ => avx2_spec_holds)
-      sks_set_total stored_takeKeyOK hR hK hcap n hHov hmain hn hbits hocc
+      sks_set_total stored_takeKeyOK hseed hR hK hcap n hHov hmain hn hbits hocc
       (by have h : s.keys.val.length = s.coords.val.length := hK.1
           show s.coords.val.length ≤ s.keys.val.length
           omega)
@@ -573,7 +588,8 @@ insert returns a state whose key columns still track their coordinates: the main
 the side facts through `SideStore::push` (`stored_side_push_pc`); the non-reserved branch through
 `grow_for_one` (`stored_grow_side`) and the probe, whose `Vacant` write is `skc_set`. -/
 theorem stored_insert_keycols {s : Tbl (hashtrinity.algebra.Stored U64)}
-    {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop} (hR : RepW SKS s m live)
+    {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop} (hseed : s.seed = none)
+    (hR : RepW SKS s m live)
     (hK : SKC s.coords s.keys) (hKS : SKCs s.side.coords s.side.keys)
     (hcapsz : s.side.cap.val ≤ storedSz s.side.keys)
     (hcap : arenaLen s + mainCount s + 4 ≤ nilN)
@@ -586,7 +602,7 @@ theorem stored_insert_keycols {s : Tbl (hashtrinity.algebra.Stored U64)}
       s'.side.cap.val ≤ storedSz s'.side.keys := by
   by_cases hk : IsSent k
   · obtain ⟨s', h, hK', hKS', hcap'⟩ := insert_core_sent_ok SKS SKS_matches storedSz sks_alloc_total
-      sks_set_total SKCs stored_takeKeySideOK SKC hR hK hcapsz hKS hk v
+      sks_set_total sks_regen_false SKCs stored_takeKeySideOK SKC hseed hR hK hcapsz hKS hk v
       (fun ss' hp => stored_side_push_pc s.side k v hKS hcapsz hp)
     refine ⟨s', ?_, hK', hKS', hcap'⟩
     unfold word_hashtrinity_insert hashtrinity.Table.insert_merge_last_write
@@ -594,7 +610,7 @@ theorem stored_insert_keycols {s : Tbl (hashtrinity.algebra.Stored U64)}
     simp only [bind_tc_ok, uncurry_apply_pair]
   · obtain ⟨s', h, hK', hKS', hcap'⟩ := insert_core_ns_ok SKS SKC resizeOK_stored storedSz
       sks_alloc_total (fun keys i c k => ⟨true, SKS_matches keys i c k⟩) (fun _ => avx2_spec_holds)
-      sks_set_total stored_takeKeyOK hR hK hcap n hHov hmain hn hbits hocc
+      sks_set_total stored_takeKeyOK hseed hR hK hcap n hHov hmain hn hbits hocc
       (by have h : s.keys.val.length = s.coords.val.length := hK.1
           show s.coords.val.length ≤ s.keys.val.length
           omega)
@@ -676,7 +692,7 @@ via `insert_ns_rep`/`insert_sent_rep`, and the joint live-entry frame.  A reserv
 linear in `N` with a `B` fixed across the fold. -/
 theorem stored_insert_step_live {s : Tbl (hashtrinity.algebra.Stored U64)}
     {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop} {N B : Nat}
-    (hP : StoredPre s m live N B) (hN : N * N + N + 4 ≤ nilN)
+    (hseed : s.seed = none) (hP : StoredPre s m live N B) (hN : N * N + N + 4 ≤ nilN)
     (hB : max (2 ^ B) (4 * N) ≤ 2 ^ (UScalarTy.Usize.numBits - 4)) (k : U64) (v : I64) :
     ∃ (s' : Tbl (hashtrinity.algebra.Stored U64)),
       word_hashtrinity_insert s k v = ok s' ∧
@@ -690,8 +706,8 @@ theorem stored_insert_step_live {s : Tbl (hashtrinity.algebra.Stored U64)}
   have hmain : mainCount s ≤ N := hlive.1
   by_cases hk : IsSent k
   · obtain ⟨s', h, hK', hKS', hcap', hHov', -, -, htombs', hbits'⟩ :=
-      insert_core_sent_ok_lin SKS SKS_matches storedSz sks_alloc_total sks_set_total SKCs
-        stored_takeKeySideOK SKC hR hK hcapsz hKS hk v
+      insert_core_sent_ok_lin SKS SKS_matches storedSz sks_alloc_total sks_set_total sks_regen_false SKCs
+        stored_takeKeySideOK SKC hseed hR hK hcapsz hKS hk v
         (fun ss' hp => stored_side_push_pc s.side k v hKS hcapsz hp) N N hHov hHent hmain htombs
     have hmw : hashtrinity.Table.insert_merge_last_write core.cmp.EqU64 CI SKS s k v = ok s' := by
       unfold hashtrinity.Table.insert_merge_last_write
@@ -712,13 +728,14 @@ theorem stored_insert_step_live {s : Tbl (hashtrinity.algebra.Stored U64)}
   · obtain ⟨s', h, hK', hKS', hcap', hHov', -, hHLiv', -, htombs', -, hframe⟩ :=
       insert_core_ns_ok_live SKS SKC resizeOK_stored storedSz sks_alloc_total
         (fun keys i c k => ⟨true, SKS_matches keys i c k⟩) (fun _ => avx2_spec_holds)
-        sks_set_total stored_takeKeyOK hR hK hcap N hHov hlive hN hbits B hHbits hocc htombs hsz
+        sks_set_total stored_takeKeyOK hseed hR hK hcap N hHov hlive hN hbits B hHbits hocc htombs hsz
         skc_set SKCs (fun t ht => stored_grow_side s t hKS hcapsz ht) hk v
     have hmw : hashtrinity.Table.insert_merge_last_write core.cmp.EqU64 CI SKS s k v = ok s' := by
       unfold hashtrinity.Table.insert_merge_last_write
       rw [h]; simp only [bind_tc_ok, uncurry_apply_pair]
     have hsmall : arenaLen s + mainCount s < nilN := by omega
-    have hrep := (insert_ns_rep SKS SKS_matches SKC skc_set resizeOK_stored hR hK hsmall hk v hmw).1
+    have hrep := (insert_ns_rep SKS SKS_matches SKC skc_set resizeOK_stored hseed hR hK hsmall hk v
+      hmw).1
     have hword : word_hashtrinity_insert s k v = ok s' := by
       unfold word_hashtrinity_insert hashtrinity.Table.insert_merge_last_write
       rw [h]; simp only [bind_tc_ok, uncurry_apply_pair]
@@ -733,6 +750,7 @@ the `bits` premise is checked once, not per step. -/
 theorem stored_insert_fold (ks : List (U64 × I64)) :
     ∀ (s : Tbl (hashtrinity.algebra.Stored U64)) (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop)
       (N B : Nat),
+      s.seed = none →
       StoredPre s m live N B →
       (N + ks.length) * (N + ks.length) + (N + ks.length) + 4 ≤ nilN →
       max (2 ^ B) (4 * (N + ks.length)) ≤ 2 ^ (UScalarTy.Usize.numBits - 4) →
@@ -742,10 +760,10 @@ theorem stored_insert_fold (ks : List (U64 × I64)) :
         StoredPre s' m' live' N' B' := by
   induction ks with
   | nil =>
-    intro s m live N B hP _ _
+    intro s m live N B hseed hP _ _
     exact ⟨s, m, live, N, B, rfl, hP⟩
   | cons kv rest ih =>
-    intro s m live N B hP hbud hpre
+    intro s m live N B hseed hP hbud hpre
     simp only [List.length_cons] at hbud hpre
     have hM : N + (rest.length + 1) = (N + 1) + rest.length := by omega
     have hstepN : N * N + N + 4 ≤ nilN := by
@@ -755,7 +773,7 @@ theorem stored_insert_fold (ks : List (U64 × I64)) :
       omega
     have hstep : max (2 ^ B) (4 * N) ≤ 2 ^ (UScalarTy.Usize.numBits - 4) :=
       le_trans (max_le_max (le_refl _) (by omega)) hpre
-    obtain ⟨s1, hword, hP1⟩ := stored_insert_step_live hP hstepN hstep kv.1 kv.2
+    obtain ⟨s1, hword, hP1⟩ := stored_insert_step_live hseed hP hstepN hstep kv.1 kv.2
     have htailN : (N + 1 + rest.length) * (N + 1 + rest.length) +
         (N + 1 + rest.length) + 4 ≤ nilN := by
       rw [← hM]
@@ -763,8 +781,11 @@ theorem stored_insert_fold (ks : List (U64 × I64)) :
     have htail : max (2 ^ B) (4 * ((N + 1) + rest.length)) ≤ 2 ^ (UScalarTy.Usize.numBits - 4) := by
       rw [← hM]
       exact hpre
+    have hseed1 : s1.seed = none := by
+      rw [insert_seed SKS s s1 hseed kv.1 kv.2 hword]
+      exact hseed
     obtain ⟨s', m', live', N', B', hfold, hP'⟩ :=
-      ih s1 (upd kv.1 kv.2 m) (fun c => live c ∨ c = kv.1) (N + 1) B hP1 htailN htail
+      ih s1 (upd kv.1 kv.2 m) (fun c => live c ∨ c = kv.1) (N + 1) B hseed1 hP1 htailN htail
     refine ⟨s', m', live', N', B', ?_, hP'⟩
     rw [List.foldlM_cons, hword]
     simp only [bind_tc_ok]
@@ -775,7 +796,7 @@ theorem with_bits1_SKS_ex :
     ∃ t : Tbl (hashtrinity.algebra.Stored U64),
       hashtrinity.Table.with_bits I64 core.cmp.EqU64 CI SKS 1#u32 = ok t ∧
       t.bits = 1#u32 ∧ t.len.val = 0 ∧ t.tombs.val = 0 ∧
-      t.side.coords.val = [] ∧ t.side.cap = 0#usize := by
+      t.side.coords.val = [] ∧ t.side.cap = 0#usize ∧ t.seed = none := by
   unfold hashtrinity.Table.with_bits
   rw [shl_1_1]
   simp only [bind_tc_ok]
@@ -795,7 +816,7 @@ theorem with_bits1_SKS_ex :
   have ht0' : SKS.alloc 0#usize = ok t0 := ht0
   rw [ht0']
   simp only [bind_tc_ok]
-  exact ⟨_, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- **`stored_insert_witness`.**  The premises of `stored_insert_total` hold jointly at a reachable
 state, the table `with_bits 1` builds at `Stored<u64>`, and the reserved key `EMPTY = 2^64 - 1`
@@ -811,7 +832,7 @@ theorem stored_insert_witness :
       s.len.val + s.tombs.val ≤ s.coords.length ∧
       IsSent 18446744073709551615#u64 ∧
       word_hashtrinity_insert s 18446744073709551615#u64 0#i64 = ok s' := by
-  obtain ⟨t0, hwb, hbits0, hlen0, htombs0, hside, hcap0⟩ := with_bits1_SKS_ex
+  obtain ⟨t0, hwb, hbits0, hlen0, htombs0, hside, hcap0, hseed0⟩ := with_bits1_SKS_ex
   have hT := stored_with_bits_rep 1#u32 (by decide) t0 hwb
   have hR0 : RepW SKS t0 (fun _ => 0#i64) (fun _ => False) :=
     ⟨hT.1, by
@@ -843,7 +864,7 @@ theorem stored_insert_witness :
     simp at hi
   have hcs : t0.side.cap.val ≤ storedSz t0.side.keys := by
     rw [hcap0]; exact Nat.zero_le _
-  obtain ⟨s', h⟩ := stored_insert_total hR0 ⟨hT.2.1, hT.2.2⟩ hKS hcs hcap 0 hHov0
+  obtain ⟨s', h⟩ := stored_insert_total hseed0 hR0 ⟨hT.2.1, hT.2.2⟩ hKS hcs hcap 0 hHov0
     (by omega) (by unfold nilN; omega) hbits3 hocc0 18446744073709551615#u64 0#i64
   exact ⟨t0, (fun _ => 0#i64), (fun _ => False), 0, s', hR0, ⟨hT.2.1, hT.2.2⟩, hKS, hcs, hcap,
     hHov0, by omega, by unfold nilN; omega, hbits3, hocc0, hk, h⟩
@@ -861,7 +882,7 @@ theorem stored_insert_seq (ks : List (U64 × I64))
       hashtrinity.Table.with_bits I64 core.cmp.EqU64 CI SKS 1#u32 = ok t0 ∧
       List.foldlM (fun s kv => word_hashtrinity_insert s kv.1 kv.2) t0 ks = ok s' ∧
       RepW SKS s' m' live' := by
-  obtain ⟨t0, hwb, hbits0, hlen0, htombs0, hside, hcap0⟩ := with_bits1_SKS_ex
+  obtain ⟨t0, hwb, hbits0, hlen0, htombs0, hside, hcap0, hseed0⟩ := with_bits1_SKS_ex
   have hT := stored_with_bits_rep 1#u32 (by decide) t0 hwb
   have hR0 : RepW SKS t0 (fun _ => 0#i64) (fun _ => False) :=
     ⟨hT.1, by
@@ -892,7 +913,7 @@ theorem stored_insert_seq (ks : List (U64 × I64))
   have hP0 : StoredPre t0 (fun _ => 0#i64) (fun _ => False) 0 1 :=
     ⟨hR0, ⟨hT.2.1, hT.2.2⟩, hKS, hcs, hHov0, hHLive0, hHbits0, htombs0⟩
   obtain ⟨s', m', live', N', B', hfold, hP'⟩ :=
-    stored_insert_fold ks t0 (fun _ => 0#i64) (fun _ => False) 0 1 hP0
+    stored_insert_fold ks t0 (fun _ => 0#i64) (fun _ => False) 0 1 hseed0 hP0
       (by simpa using hbud) (by simpa using hpre)
   exact ⟨t0, s', m', live', hwb, hfold, hP'.1⟩
 

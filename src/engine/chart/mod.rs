@@ -45,6 +45,10 @@ mod kcols;
 
 pub(crate) mod kcols_q5;
 
+/// Bounded-error AVX2 row kernels (`Q5_K`/`Q6_K`/`Q8_0`/`Q2_K`) with portable twins: the
+/// peregrine-scheme family the `chart_native` facade serves beside the exact `q8act` rows.
+pub(crate) mod fastrows;
+
 #[cfg(target_arch = "x86_64")]
 pub(crate) use kcols::{
     lane_spread_limit, pack_cols, q4_k_row_lanes_avx2, q6_k_row_lanes_avx2, PackedCols, Q4KRow,

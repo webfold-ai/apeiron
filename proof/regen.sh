@@ -306,6 +306,13 @@ SERVING_OPAQUE=(
     --opaque 'crate::kern::matmat::q5_0_block_kdots_avx2' # simd-twin
     --opaque 'crate::chart::q8_0_row_kcols_avx2' # simd-twin
     --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable
+    --opaque 'crate::chart::fastrows::q5_k_row_fast_avx2' # simd-twin: twin = q5_k_row_fast_portable
+    --opaque 'crate::chart::fastrows::q5_k_pair_lanes' # simd-twin: lanes of kcols_q5 pair core, twin = q5_k_group_dots_portable
+    --opaque 'crate::chart::fastrows::q5_k_scales_vec' # simd-twin: vector get_scale_min_k4, twin = quant::q4_k_scale_min
+    --opaque 'crate::chart::fastrows::q6_k_row_fast_avx2' # simd-twin: twin = q6_k_row_fast_portable
+    --opaque 'crate::chart::fastrows::q6_k_half_lanes' # simd-twin: lanes of x86 q6_k_half_dots, twin = q6_k_row_fast_portable
+    --opaque 'crate::chart::fastrows::q8_0_row_fast_avx2' # simd-twin: twin = q8_0_row_fast_portable
+    --opaque 'crate::chart::fastrows::q2_k_row_fast_avx2' # simd-twin: twin = q2_k_row_fast_portable
     --opaque 'crate::mixer::f32_carrier::stage2_gated_norm_f32_avx2_inner' # simd-twin: twin = stage2_gated_norm_f32_scalar
     --opaque 'crate::mixer::conv_f32::range_avx2' # simd-twin: twin = range_scalar
     --opaque 'crate::attn::f32_core::attn_tile8_avx2' # simd-twin: tile of attn_core_f32_strided_scalar

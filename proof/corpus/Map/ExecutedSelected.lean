@@ -62,7 +62,8 @@ the executed face `executedFace enc` satisfies the read contract of `Map/Selecte
 theorem selectedReadRep_of_tableRep
     (hA : std_detect.detect.arch.x86.avx2_probe = true → Avx2Spec)
     (enc : MapKey → U64) (s : Tbl (hashtrinity.algebra.Stored U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : TableRep s m live)
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
+    (hR : TableRep s m live)
     (default : I64) (hok : ∀ key, ∃ r, word_hashtrinity_get s (enc key) = ok r) :
     SelectedReadRep (executedFace enc) s (fun key => live (enc key))
       (fun key => if live (enc key) then m (enc key) else default) default := by
@@ -71,7 +72,7 @@ theorem selectedReadRep_of_tableRep
       (¬ live (enc key) → r = none) := by
     intro key
     obtain ⟨r, hr⟩ := hok key
-    exact ⟨r, executedFace_read enc s key r hr, get_refines hA s m live hR (enc key) r hr⟩
+    exact ⟨r, executedFace_read enc s key r hr, get_refines hA s m live hseed hR (enc key) r hr⟩
   refine ⟨?_, ?_, ?_⟩
   · intro key
     obtain ⟨r, hrd, hsome, _⟩ := hread key

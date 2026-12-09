@@ -37,45 +37,20 @@ use std::arch::x86_64::{
     _mm_storeu_si128,
 };
 
-/// VEX-encoded `vpdpbusd` accumulating four `u8·i8` products into each `i32` lane: the same
-/// instruction, and the same asm-inlining reason, as the private `x86::dpbusd_vex` (written as `asm!`
-/// so no AVX2→AVX-VNNI inlining barrier or `incompatible_msrv` warning is introduced).
-///
-/// `vpdpbusd(0, q, x)` equals `vpmaddubsw` + `vpmaddwd` lane for lane: `q ≤ 15` and `|x| ≤ 127`, so
-/// `2·15·127 = 3810 < 2^15` and the `i16` widening add cannot saturate.
+/// VEX-encoded `vpdpbusd` accumulating four `u8·i8` products into each `i32` lane from zero: the
+/// private [`x86::dpbusd_vex`] instruction with a zero accumulator, in the same asm-inlining
+/// shape (`q ≤ 15` and `|x| ≤ 127`, so `2·15·127 = 3810 < 2^15` and the `i16` widening add cannot
+/// saturate). `O(1)`.
 ///
 /// # Safety
 ///
 /// The caller must have AVX-VNNI (checked at runtime before the call).
 #[target_feature(enable = "avx2")]
 #[inline]
-unsafe fn dpbusd_zero(q: __m256i, x: __m256i) -> __m256i {
-    let mut acc = _mm256_setzero_si256();
-    // SAFETY: the caller guarantees AVX-VNNI.
-    unsafe {
-        core::arch::asm!(
-            "{{vex}} vpdpbusd {acc}, {q}, {x}",
-            acc = inout(ymm_reg) acc,
-            q = in(ymm_reg) q,
-            x = in(ymm_reg) x,
-            options(pure, nomem, nostack)
-        );
-    }
-    acc
-}
-
-/// `Σ_{pairs} q·x` per `i32` lane for one nibble plane and 32 activation codes, by `vpdpbusd` or the
-/// `vpmaddubsw`/`vpmaddwd` pair; both are exact and lane-identical. `O(1)`.
-///
-/// # Safety
-///
-/// Register arithmetic only; the caller must have AVX2.
-#[target_feature(enable = "avx2")]
-#[inline]
 unsafe fn plane_lanes(q: __m256i, x: __m256i, vnni: bool) -> __m256i {
     if vnni {
         // SAFETY: the caller resolved AVX-VNNI present once per kernel call.
-        unsafe { dpbusd_zero(q, x) }
+        unsafe { x86::dpbusd_vex(_mm256_setzero_si256(), q, x) }
     } else {
         _mm256_madd_epi16(_mm256_maddubs_epi16(q, x), _mm256_set1_epi16(1))
     }
@@ -154,6 +129,21 @@ fn fold_affine(a: &mut i128, w_scale: i64, w_min: i64, act_scale: i64, dot: i32,
     *a += i128::from(act_scale) * inner;
 }
 
+/// `128·sum`: one group's `x + 128` bias from its byte sum. A helper so the checked multiply
+/// lives in a body the pinned Charon resugars: the same product inside the group loops, with an
+/// operand read through a vector sum, keeps its overflow pair and Aeneas refuses it.
+#[inline]
+fn bias_of(sum: i32) -> i32 {
+    sum * 128
+}
+
+/// `md·sc`: one group's coefficient from the block's `f16` mantissa and its `i8` scale byte,
+/// through a helper for the same reason as [`bias_of`].
+#[inline]
+fn coef_of(md: i32, sc: i8) -> i32 {
+    md * i32::from(sc)
+}
+
 /// One `Q4_K` row's exact pre-rounding `i128` sums for `k = acc.len()` columns: `acc[c]` is the value
 /// [`super::q8act_q4_k_row_fast`] returns for `row`, `pairs` and `qs[c]` with `avx = true`, or `None`
 /// where that call refuses (`Inf`/`NaN` block scale, which is row-scoped). `xsums` runs
@@ -183,6 +173,25 @@ pub(crate) unsafe fn q4_k_row_kcols_avx2(
     let total_groups = pairs * 2;
     // Resolved once: the plane cores branch on it per column group, not per plane call.
     let vnni = x86::avxvnni();
+    // The block scales decode once, before the walk: a `?` inside the group walk desugars to an
+    // early exit at loop depth two, a shape the pinned Charon lowers into a loop continue Aeneas
+    // rejects. The refusal stays row-scoped — one non-finite block scale refuses the whole row,
+    // exactly the single-column kernel's documented behavior — and the caller discards `acc`
+    // when the row refuses, so the earlier partial folds the lazy form left behind are unused
+    // either way.
+    let nb = total_groups.div_ceil(8);
+    let mut ds: Vec<i64> = Vec::with_capacity(nb);
+    let mut dmins: Vec<i64> = Vec::with_capacity(nb);
+    let mut b = 0usize;
+    while b < nb {
+        let off = b * Q4_K_BLOCK_BYTES;
+        // SAFETY: `off + 6 <= row.len()` by the caller's geometry.
+        ds.push(f16_to_fixed_fast(unsafe { scale_word(row.as_ptr(), off) })?);
+        dmins.push(f16_to_fixed_fast(unsafe {
+            scale_word(row.as_ptr(), off + 2)
+        })?);
+        b += 1;
+    }
     let mut c0 = 0usize;
     while c0 < k {
         let c1 = if c0 + COL_GROUP < k {
@@ -196,9 +205,8 @@ pub(crate) unsafe fn q4_k_row_kcols_avx2(
             let b = pp / 4;
             let p = pp % 4;
             let off = b * Q4_K_BLOCK_BYTES;
-            // SAFETY: `off + 4 <= row.len()` by the caller's geometry.
-            let d = unsafe { f16_to_fixed_fast(scale_word(row.as_ptr(), off)) }?;
-            let dmin = unsafe { f16_to_fixed_fast(scale_word(row.as_ptr(), off + 2)) }?;
+            let d = ds[b];
+            let dmin = dmins[b];
             let mut sc = [0u8; Q4_K_SCALE_SIZE];
             // SAFETY: `off + 16 <= row.len()` by the caller's geometry.
             sc.copy_from_slice(unsafe { row.get_unchecked(off + 4..off + 16) });
@@ -354,6 +362,20 @@ pub(crate) unsafe fn q6_k_row_kcols_avx2(
 ) -> Option<()> {
     let k = acc.len();
     let total_groups = blocks * 8;
+    // The block scales decode once, before the walk: a `?` inside the group walk desugars to an
+    // early return at loop depth two, a shape the pinned Aeneas refuses ("returns inside of
+    // nested loops"). The refusal stays row-scoped — one non-finite block scale refuses the
+    // whole row, exactly the single-column kernel's documented behavior.
+    let mut ds: Vec<i64> = Vec::with_capacity(blocks);
+    let mut b = 0usize;
+    while b < blocks {
+        let off = b * Q6_K_BLOCK_BYTES;
+        // SAFETY: the block's last two bytes are its `f16` scale.
+        ds.push(f16_to_fixed_fast(unsafe {
+            scale_word(row.as_ptr(), off + Q6_K_BLOCK_BYTES - 2)
+        })?);
+        b += 1;
+    }
     let mut c0 = 0usize;
     while c0 < k {
         let c1 = if c0 + COL_GROUP < k {
@@ -365,9 +387,7 @@ pub(crate) unsafe fn q6_k_row_kcols_avx2(
         while g < total_groups {
             let b = g / 8;
             let off = b * Q6_K_BLOCK_BYTES;
-            // SAFETY: `off + Q6_K_BLOCK_BYTES <= row.len()` by the caller's geometry.
-            let d =
-                unsafe { f16_to_fixed_fast(scale_word(row.as_ptr(), off + Q6_K_BLOCK_BYTES - 2)) }?;
+            let d = ds[b];
             // SAFETY: the block's 210 bytes are in range.
             let base = unsafe { row.as_ptr().add(off) };
             let mut c = c0;
@@ -391,12 +411,12 @@ pub(crate) unsafe fn q6_k_row_kcols_avx2(
                     };
                     let mut i = 0usize;
                     while i < 4 {
-                        // SAFETY: the block's 16 scale bytes sit at `base + 192`, and
-                        // `8n + 2i + 1 < 16`.
-                        let sclo =
-                            i64::from(unsafe { *base.add(192 + 8 * n + 2 * i) }.cast_signed());
-                        let schi =
-                            i64::from(unsafe { *base.add(192 + 8 * n + 2 * i + 1) }.cast_signed());
+                        // The scale bytes read through checked slice indexing: dereferencing raw
+                        // pointers is a shape Aeneas does not support at all, and the checked
+                        // reads panic where the pointer form would be UB — the caller's geometry
+                        // keeps both in range.
+                        let sclo = i64::from(row[off + 192 + 8 * n + 2 * i].cast_signed());
+                        let schi = i64::from(row[off + 192 + 8 * n + 2 * i + 1].cast_signed());
                         let group_dot =
                             sclo * i64::from(dots[2 * i]) + schi * i64::from(dots[2 * i + 1]);
                         // SAFETY: `scales.len() == total_groups > g + 7`.
@@ -503,93 +523,118 @@ pub(crate) fn pack_cols(qs: &[QuantAct], blocks: usize, need_xs: bool) -> Option
     let mut xs_col = vec![0i32; if need_xs { k * blocks } else { 0 }];
     let mut emin = vec![0u32; k];
     let mut spread = vec![0u32; groups];
-    let mut g = 0usize;
-    while g < groups {
+    // The scale shapes are checked once, before the pack: a `return None` inside the lane grid
+    // desugars to an early exit at loop depth two and three, shapes the pinned Charon lowers
+    // into loop continues Aeneas rejects. The verdict is the same: one wrong scale count or one
+    // scale that is not a power of two refuses the whole pack.
+    let mut valid = true;
+    let mut c = 0usize;
+    while valid && c < k {
+        let scales = qs[c].scales();
+        if scales.len() != blocks {
+            valid = false;
+        }
+        let mut b = 0usize;
+        while valid && b < blocks {
+            let s = scales[b];
+            if s < 0 || (s != 0 && s.count_ones() != 1) {
+                valid = false;
+            }
+            b += 1;
+        }
+        c += 1;
+    }
+    if !valid {
+        return None;
+    }
+    let mut group_spread = 0u32;
+    // One flat walk over the lane grid: with the lane loop nested last in the group loop, the
+    // pinned Charon folds the group's back edge into the lane loop's exit branch — a `continue`
+    // targeting the outer loop, which Aeneas rejects. `lane == 0` resets the group spread and
+    // `lane == LANES - 1` publishes it, so the grid writes exactly as the nested form did.
+    let mut gl = 0usize;
+    while gl < groups * LANES {
+        let g = gl / LANES;
+        let lane = gl % LANES;
+        if lane == 0 {
+            group_spread = 0;
+        }
         let lo_c = g * LANES;
         let hi_c = (lo_c + LANES).min(k);
-        let mut group_spread = 0u32;
-        let mut lane = 0usize;
-        while lane < LANES {
-            let c = lo_c + lane;
-            if c < hi_c {
-                let q = &qs[c];
-                let scales = q.scales();
-                if scales.len() != blocks {
-                    return None;
+        let c = lo_c + lane;
+        if c < hi_c {
+            let q = &qs[c];
+            let scales = q.scales();
+            let mut lo = u32::MAX;
+            let mut b = 0usize;
+            while b < blocks {
+                let s = scales[b];
+                if s != 0 {
+                    lo = lo.min(s.trailing_zeros());
                 }
-                let mut lo = u32::MAX;
-                let mut b = 0usize;
-                while b < blocks {
-                    let s = scales[b];
-                    if s < 0 || (s != 0 && s.count_ones() != 1) {
-                        return None;
-                    }
-                    if s != 0 {
-                        lo = lo.min(s.trailing_zeros());
-                    }
-                    b += 1;
-                }
-                let lo = if lo == u32::MAX { 0 } else { lo };
-                emin[c] = lo;
-                let (ei, oi) = if lane.is_multiple_of(2) {
-                    (Some((c - lo_c) / 2), None)
-                } else {
-                    (None, Some((c - lo_c) / 2))
-                };
-                let codes = q.codes();
-                let mut sum_base = 0usize;
-                if need_xs {
-                    sum_base = (g * blocks) * LANES + lane;
-                }
-                let bx: Vec<i32> = if need_xs {
-                    super::portable::block_xsums(codes)
-                } else {
-                    Vec::new()
-                };
-                let mut b = 0usize;
-                while b < blocks {
-                    let s = scales[b];
-                    let sh = if s == 0 { 0 } else { s.trailing_zeros() - lo };
-                    group_spread = group_spread.max(sh);
-                    if let Some(i) = ei {
-                        ke_e[(g * blocks + b) * 4 + i] = i64::from(sh);
-                    }
-                    if let Some(i) = oi {
-                        ke_o[(g * blocks + b) * 4 + i] = i64::from(sh);
-                    }
-                    let mut quad = 0usize;
-                    while quad < 8 {
-                        let at = b * ACT_QK + 4 * quad;
-                        // SAFETY: `codes` holds `blocks·ACT_QK` entries and `at + 4` is inside it;
-                        // the word's four little-endian bytes are the quad's four codes.
-                        let raw = unsafe { codes.as_ptr().add(at).cast::<u32>().read_unaligned() };
-                        words[((g * blocks + b) * 8 + quad) * LANES + lane] = raw ^ 0x8080_8080;
-                        quad += 1;
-                    }
-                    if need_xs {
-                        if let Some(v) = bx.get(b) {
-                            xs[sum_base + b * LANES] = *v;
-                            xs_col[c * blocks + b] = *v;
-                        }
-                    }
-                    b += 1;
-                }
-            } else {
-                // A padding lane: no column, zero shift, a code word whose `x + 128` is `0`.
-                let mut b = 0usize;
-                while b < blocks {
-                    let mut quad = 0usize;
-                    while quad < 8 {
-                        words[((g * blocks + b) * 8 + quad) * LANES + lane] = 0x8080_8080;
-                        quad += 1;
-                    }
-                    b += 1;
-                }
+                b += 1;
             }
-            lane += 1;
+            let lo = if lo == u32::MAX { 0 } else { lo };
+            emin[c] = lo;
+            let (ei, oi) = if lane.is_multiple_of(2) {
+                (Some((c - lo_c) / 2), None)
+            } else {
+                (None, Some((c - lo_c) / 2))
+            };
+            let codes = q.codes();
+            let mut sum_base = 0usize;
+            if need_xs {
+                sum_base = (g * blocks) * LANES + lane;
+            }
+            let bx: Vec<i32> = if need_xs {
+                super::portable::block_xsums(codes)
+            } else {
+                Vec::new()
+            };
+            let mut b = 0usize;
+            while b < blocks {
+                let s = scales[b];
+                let sh = if s == 0 { 0 } else { s.trailing_zeros() - lo };
+                group_spread = group_spread.max(sh);
+                if let Some(i) = ei {
+                    ke_e[(g * blocks + b) * 4 + i] = i64::from(sh);
+                }
+                if let Some(i) = oi {
+                    ke_o[(g * blocks + b) * 4 + i] = i64::from(sh);
+                }
+                let mut quad = 0usize;
+                while quad < 8 {
+                    let at = b * ACT_QK + 4 * quad;
+                    // SAFETY: `codes` holds `blocks·ACT_QK` entries and `at + 4` is inside it;
+                    // the word's four little-endian bytes are the quad's four codes.
+                    let raw = unsafe { codes.as_ptr().add(at).cast::<u32>().read_unaligned() };
+                    words[((g * blocks + b) * 8 + quad) * LANES + lane] = raw ^ 0x8080_8080;
+                    quad += 1;
+                }
+                if need_xs {
+                    if let Some(v) = bx.get(b) {
+                        xs[sum_base + b * LANES] = *v;
+                        xs_col[c * blocks + b] = *v;
+                    }
+                }
+                b += 1;
+            }
+        } else {
+            // A padding lane: no column, zero shift, a code word whose `x + 128` is `0`.
+            let mut b = 0usize;
+            while b < blocks {
+                let mut quad = 0usize;
+                while quad < 8 {
+                    words[((g * blocks + b) * 8 + quad) * LANES + lane] = 0x8080_8080;
+                    quad += 1;
+                }
+                b += 1;
+            }
         }
-        spread[g] = group_spread;
-        g += 1;
+        if lane == LANES - 1 {
+            spread[g] = group_spread;
+        }
+        gl += 1;
     }
     Some(PackedCols {
         groups,
@@ -603,31 +648,10 @@ pub(crate) fn pack_cols(qs: &[QuantAct], blocks: usize, need_xs: bool) -> Option
     })
 }
 
-/// `vpdpbusd` accumulating into `acc`; AVX-VNNI must be present.
-///
-/// # Safety
-///
-/// AVX-VNNI must be present.
-#[target_feature(enable = "avx2")]
-#[inline]
-unsafe fn dpbusd_acc(acc: __m256i, q: __m256i, x: __m256i) -> __m256i {
-    let mut out = acc;
-    // SAFETY: the caller guarantees AVX-VNNI.
-    unsafe {
-        core::arch::asm!(
-            "{{vex}} vpdpbusd {acc}, {q}, {x}",
-            acc = inout(ymm_reg) out,
-            q = in(ymm_reg) q,
-            x = in(ymm_reg) x,
-            options(pure, nomem, nostack)
-        );
-    }
-    out
-}
-
 /// `acc + q·x` per 32-bit lane for four activation bytes and four weight bytes: one `vpdpbusd`
-/// where the host has AVX-VNNI, the `vpmaddubsw`/`vpmaddwd` pair otherwise. Both are exact and
-/// lane-identical (`|2·255·32| < 2^15`, so neither widening step saturates).
+/// where the host has AVX-VNNI (the private [`x86::dpbusd_vex`]), the `vpmaddubsw`/`vpmaddwd` pair
+/// otherwise. Both are exact and lane-identical (`|2·255·32| < 2^15`, so neither widening step
+/// saturates).
 ///
 /// # Safety
 ///
@@ -641,7 +665,7 @@ unsafe fn dpbusd_acc(acc: __m256i, q: __m256i, x: __m256i) -> __m256i {
 unsafe fn lane_acc(acc: __m256i, q: __m256i, x: __m256i, vnni: bool) -> __m256i {
     if vnni {
         // SAFETY: the caller resolved AVX-VNNI present before the kernel call.
-        unsafe { dpbusd_acc(acc, q, x) }
+        unsafe { x86::dpbusd_vex(acc, q, x) }
     } else {
         _mm256_add_epi32(
             acc,
@@ -757,10 +781,16 @@ impl Q4KRow {
                     }
                     // SAFETY: register arithmetic over `vec`, which lives above.
                     let sums = unsafe { sum_bytes(vec) };
-                    self.bias[gi] = 128 * sums[2];
+                    // `128·sum` through the [`bias_of`] helper: a checked multiply feeding a
+                    // `Vec` index assignment inside these group loops keeps its overflow pair,
+                    // a shape Aeneas leaves unresolved; the helper's body resugars.
+                    self.bias[gi] = bias_of(sums[2]);
                     let (s, m) = q4_k_scale_min_at(&sc, 2 * w + half);
-                    self.coef[gi] = md * i32::from(s);
-                    self.cmin[gi] = mm * i32::from(m);
+                    // The coefficient and minimum products take the same helper route: a
+                    // checked multiply whose operand is the opaque scale pair's byte keeps an
+                    // overflow tuple of its own inside this loop.
+                    self.coef[gi] = coef_of(md, s.cast_signed());
+                    self.cmin[gi] = coef_of(mm, m.cast_signed());
                     half += 1;
                 }
                 w += 1;
@@ -769,6 +799,59 @@ impl Q4KRow {
         }
         Some((kmin, kmax))
     }
+}
+
+/// Writes one group's `i128` folds, rounded, into `out[lo_c..hi_c]`: `false` when any lane leaves
+/// `i64`. A helper so the refusal is a plain `return false` at loop depth one — the same arm
+/// inside the column grid is a shape the pinned Charon lowers into a loop break Aeneas rejects.
+#[inline]
+fn round_group(acc8: &[i128], out: &mut [i64], lo_c: usize, hi_c: usize) -> bool {
+    let mut c = lo_c;
+    while c < hi_c {
+        match round_to_i64(acc8[c - lo_c]) {
+            Some(v) => out[c] = v,
+            None => return false,
+        }
+        c += 1;
+    }
+    true
+}
+
+/// Writes the unpacked lane pairs' [`finish`] values of one group into `out`: `false` when any
+/// `finish` refuses. A helper so the refusals are plain `return false`s at loop depth one.
+#[inline]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the group's two lane sums travel with the geometry they index"
+)]
+fn write_lanes(
+    ve: &[i64; LANES / 2],
+    vo: &[i64; LANES / 2],
+    lo_c: usize,
+    hi_c: usize,
+    kmin: u32,
+    p: &PackedCols,
+    out: &mut [i64],
+) -> bool {
+    let mut i = 0usize;
+    while i < LANES / 2 {
+        let c0 = lo_c + 2 * i;
+        let c1 = c0 + 1;
+        if c0 < hi_c {
+            match finish(ve[i], kmin + p.emin[c0]) {
+                Some(v) => out[c0] = v,
+                None => return false,
+            }
+        }
+        if c1 < hi_c {
+            match finish(vo[i], kmin + p.emin[c1]) {
+                Some(v) => out[c1] = v,
+                None => return false,
+            }
+        }
+        i += 1;
+    }
+    true
 }
 
 /// One `Q4_K` row's packed-lane fold: `out[c]` is column `c`'s rounded value, or `false` when a lane
@@ -824,13 +907,8 @@ pub(crate) unsafe fn q4_k_row_lanes_avx2(
             if got.is_none() {
                 return false;
             }
-            let mut c = lo_c;
-            while c < hi_c {
-                match round_to_i64(acc8[c - lo_c]) {
-                    Some(v) => out[c] = v,
-                    None => return false,
-                }
-                c += 1;
+            if !round_group(&acc8, out, lo_c, hi_c) {
+                return false;
             }
         } else {
             let mut acc_e = _mm256_setzero_si256();
@@ -898,23 +976,8 @@ pub(crate) unsafe fn q4_k_row_lanes_avx2(
                 _mm256_storeu_si256(ve.as_mut_ptr().cast::<__m256i>(), acc_e);
                 _mm256_storeu_si256(vo.as_mut_ptr().cast::<__m256i>(), acc_o);
             }
-            let mut i = 0usize;
-            while i < LANES / 2 {
-                let c0 = lo_c + 2 * i;
-                let c1 = c0 + 1;
-                if c0 < hi_c {
-                    match finish(ve[i], kmin + p.emin[c0]) {
-                        Some(v) => out[c0] = v,
-                        None => return false,
-                    }
-                }
-                if c1 < hi_c {
-                    match finish(vo[i], kmin + p.emin[c1]) {
-                        Some(v) => out[c1] = v,
-                        None => return false,
-                    }
-                }
-                i += 1;
+            if !write_lanes(&ve, &vo, lo_c, hi_c, kmin, p, out) {
+                return false;
             }
         }
         g += 1;
@@ -1025,15 +1088,24 @@ impl Q6KRow {
                         let v = _mm256_sub_epi8(raw, _mm256_set1_epi8(32));
                         let gi = b * 8 + 4 * n + j;
                         _mm256_storeu_si256(self.bytes.as_mut_ptr().add(gi * 32).cast(), v);
-                        // The codes are `raw - 32`; the bias's byte sum is the raw sum less `32·16`
-                        // per half, and the `sad` sum is unsigned while `raw` is `0..63`.
+                        // The scales read through checked slice indexing and the products
+                        // through the [`coef_of`] helper: a checked multiply whose operand is
+                        // read through a raw pointer inside these loops keeps its overflow pair
+                        // (Aeneas: "unimplemented binary operation"), and dereferencing raw
+                        // pointers is unsupported outright; the bounds-checked reads panic, the
+                        // pointer form would be UB, and the caller's geometry keeps them in
+                        // range either way.
                         let sums = sum_bytes(raw);
-                        self.bias_lo[gi] = 128 * (sums[0] - 512);
-                        self.bias_hi[gi] = 128 * (sums[1] - 512);
-                        self.coef_lo[gi] =
-                            md * i32::from(base.add(192 + 8 * n + 2 * j).read().cast_signed());
-                        self.coef_hi[gi] =
-                            md * i32::from(base.add(192 + 8 * n + 2 * j + 1).read().cast_signed());
+                        let raw_lo = sums[0] - 512;
+                        let bias_lo = raw_lo * 128;
+                        self.bias_lo[gi] = bias_lo;
+                        let raw_hi = sums[1] - 512;
+                        let bias_hi = raw_hi * 128;
+                        self.bias_hi[gi] = bias_hi;
+                        let scl = row[off + 192 + 8 * n + 2 * j].cast_signed();
+                        let sch = row[off + 192 + 8 * n + 2 * j + 1].cast_signed();
+                        self.coef_lo[gi] = coef_of(md, scl);
+                        self.coef_hi[gi] = coef_of(md, sch);
                         j += 1;
                     }
                 }
@@ -1092,13 +1164,8 @@ pub(crate) unsafe fn q6_k_row_lanes_avx2(
             if got.is_none() {
                 return false;
             }
-            let mut c = lo_c;
-            while c < hi_c {
-                match round_to_i64(acc8[c - lo_c]) {
-                    Some(v) => out[c] = v,
-                    None => return false,
-                }
-                c += 1;
+            if !round_group(&acc8, out, lo_c, hi_c) {
+                return false;
             }
         } else {
             let mut acc_e = _mm256_setzero_si256();
@@ -1162,23 +1229,8 @@ pub(crate) unsafe fn q6_k_row_lanes_avx2(
                 _mm256_storeu_si256(ve.as_mut_ptr().cast::<__m256i>(), acc_e);
                 _mm256_storeu_si256(vo.as_mut_ptr().cast::<__m256i>(), acc_o);
             }
-            let mut i = 0usize;
-            while i < LANES / 2 {
-                let c0 = lo_c + 2 * i;
-                let c1 = c0 + 1;
-                if c0 < hi_c {
-                    match finish(ve[i], kmin + p.emin[c0]) {
-                        Some(v) => out[c0] = v,
-                        None => return false,
-                    }
-                }
-                if c1 < hi_c {
-                    match finish(vo[i], kmin + p.emin[c1]) {
-                        Some(v) => out[c1] = v,
-                        None => return false,
-                    }
-                }
-                i += 1;
+            if !write_lanes(&ve, &vo, lo_c, hi_c, kmin, p, out) {
+                return false;
             }
         }
         g += 1;

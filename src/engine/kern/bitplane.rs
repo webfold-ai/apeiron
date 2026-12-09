@@ -50,7 +50,6 @@
               l, x are the kernel's standard symbols"
 )]
 
-use crate::engine::chart::pool::Excl;
 use crate::engine::chart::task::Task2;
 use std::sync::Arc;
 
@@ -105,8 +104,6 @@ pub(crate) struct BitplaneHead {
     pub(crate) stage1: Vec<u8>,
     /// `rows · blocks · 16` bytes: low-plane bytes for stage 2.
     pub(crate) stage2: Vec<u8>,
-    /// Reusable bounds buffer holding `round(hi(r))` to avoid per-step heap allocation.
-    bounds_buf: Excl<Vec<i64>>,
 }
 
 /// Pool task context for the stage-1 row scan of [`BitplaneHead`] (FORM-PARALLEL D5).
@@ -201,7 +198,6 @@ impl BitplaneHead {
             blocks,
             stage1,
             stage2,
-            bounds_buf: Excl::new(Vec::new()),
         }))
     }
 
@@ -288,6 +284,12 @@ impl BitplaneHead {
         clippy::too_many_lines,
         reason = "two-stage parallel argmax with certified interval reduction"
     )]
+    #[allow(
+        clippy::question_mark,
+        clippy::manual_let_else,
+        reason = "`?` and `let ... else` are the shapes Charon cannot translate in these \
+                  bodies; the matches carry the same early refusals"
+    )]
     pub(crate) fn argmax(&self, q: &QuantAct) -> Option<(u32, usize)> {
         if self.rows == 0
             || q.codes().len() != self.blocks * Q8_0_QK
@@ -321,13 +323,18 @@ impl BitplaneHead {
             pos.push(15 * p);
             neg.push(15 * n);
         }
-        // Stage 1: per row, rounded upper bound, tracking best upper and lower bounds.
-        // Reuses the pre-allocated bounds buffer to avoid per-step heap allocation.
-        let mut bounds_guard = self.bounds_buf.lock();
-        if bounds_guard.len() != self.rows {
-            bounds_guard.resize(self.rows, 0);
+        // Stage 1: per row, rounded upper bound, tracking best upper and lower bounds. The
+        // bounds are a local buffer built here: reusing the pool-held `bounds_buf` needs a
+        // deref of the held guard (`len`, `resize`, whole-value and per-slot writes through it
+        // all crashed the pinned Aeneas, "could not match the contexts"), while a plain local
+        // `Vec` translates. The heap cost is one buffer per call; the values are the same,
+        // because stage 1 writes every row's bound before anything reads it.
+        let mut bounds: Vec<i64> = Vec::with_capacity(self.rows);
+        let mut zeros = 0usize;
+        while zeros < self.rows {
+            bounds.push(0);
+            zeros += 1;
         }
-        let bounds: &mut [i64] = &mut bounds_guard;
 
         let per = self
             .rows
@@ -344,7 +351,7 @@ impl BitplaneHead {
         }
         let avx = avx2();
         let scanned: Result<(), ()> = crate::engine::chart::pool::for_chunks2(
-            bounds,
+            &mut bounds,
             per,
             &mut reduced,
             1,
@@ -391,7 +398,7 @@ impl BitplaneHead {
         // Stage 2: each chunk counts its rows with `bounds[r] >= tau` and keeps its best rounded
         // logit (lowest row); the serial result is the ascending merge of the chunk results.
         let counted: Result<(), ()> = crate::engine::chart::pool::for_chunks2(
-            bounds,
+            &mut bounds,
             per,
             &mut reduced,
             1,
@@ -411,13 +418,24 @@ impl BitplaneHead {
         let mut i = 0usize;
         while i < tasks {
             survivors += reduced[i].count;
-            if reduced[i].has && best.is_none_or(|(bv, _)| reduced[i].best > bv) {
+            let better = match best {
+                Some((bv, _)) => reduced[i].best > bv,
+                None => true,
+            };
+            if reduced[i].has && better {
                 best = Some((reduced[i].best, reduced[i].best_row));
             }
             i += 1;
         }
-        let (_, row) = best?;
-        Some((u32::try_from(row).ok()?, survivors))
+        let (_, row) = match best {
+            Some(pair) => pair,
+            None => return None,
+        };
+        let row = match u32::try_from(row) {
+            Ok(row) => row,
+            Err(_) => return None,
+        };
+        Some((row, survivors))
     }
 
     /// Stage 1 over the chunk `dst` starting at row `start`: writes each row's rounded upper bound

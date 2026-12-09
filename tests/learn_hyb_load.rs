@@ -145,6 +145,7 @@ fn softmax_layer(engine: &Engine, cfg: &Config) -> (usize, LayerLinears) {
 fn qwen35_trunk_loads() {
     let path = model_path();
     if !std::path::Path::new(&path).exists() {
+        apeiron::engine::testdata::report_absent(&path);
         eprintln!("skip qwen35_trunk_loads: {path} absent");
         return;
     }

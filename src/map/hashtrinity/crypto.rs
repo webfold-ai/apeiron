@@ -1289,6 +1289,32 @@ mod ecdsa {
         (t as u64, (t >> 64) as u64)
     }
 
+    /// The reduction half of one CIOS round: one `q·m` mac chain with its carry entering by a
+    /// `.1` projection, the modulus travelling as a parameter. Both are extraction shapes: the
+    /// chain reading `self.m[j]` through `&self` and a destructuring `(t[j - 1], c) = mac(...)`
+    /// assignment inside the nested loop are shapes Aeneas leaves unimplemented.
+    fn mul_reduce(t0: [u64; 6], q: u64, m: &U, s: u128) -> [u64; 6] {
+        let mut t = t0;
+        let t4 = s as u64;
+        let t5 = (s >> 64) as u64;
+        let mut c = 0u64;
+        let mut j = 0usize;
+        while j < 4 {
+            let p = mac(t[j], q, m[j], c);
+            c = p.1;
+            if j > 0 {
+                t[j - 1] = p.0;
+            }
+            j += 1;
+        }
+        t[4] = t4;
+        t[5] = t5;
+        let s = t[4] as u128 + c as u128;
+        t[3] = s as u64;
+        t[4] = t5 + (s >> 64) as u64;
+        t
+    }
+
     /// An odd 256-bit modulus `m` > 2^255 with its Montgomery constants (R = 2^256).
     struct Modulus {
         m: U,
@@ -1344,8 +1370,12 @@ mod ecdsa {
             select(&d, a, mask(br))
         }
         /// Montgomery product `a·b·R⁻¹ mod m` (CIOS) for `a, b < m`; the final subtraction is masked.
+        ///
+        /// One shape here exists only for the extraction: the reduction half lives in
+        /// [`Self::mul_reduce`] with the modulus as a parameter — the mac chain reading
+        /// `self.m[j]` through `&self` inside the nested loop is a shape Aeneas leaves
+        /// unimplemented.
         fn mul(&self, a: &U, b: &U) -> U {
-            let m = &self.m;
             let mut t = [0u64; 6];
             for i in 0..4 {
                 let mut c = 0u64;
@@ -1353,21 +1383,13 @@ mod ecdsa {
                     (t[j], c) = mac(t[j], a[j], b[i], c);
                 }
                 let s = t[4] as u128 + c as u128;
-                t[4] = s as u64;
-                t[5] = (s >> 64) as u64;
                 let q = t[0].wrapping_mul(self.m0inv);
-                let (_, mut c) = mac(t[0], q, m[0], 0);
-                for j in 1..4 {
-                    (t[j - 1], c) = mac(t[j], q, m[j], c);
-                }
-                let s = t[4] as u128 + c as u128;
-                t[3] = s as u64;
-                t[4] = t[5] + (s >> 64) as u64;
+                t = mul_reduce(t, q, &self.m, s);
             }
             // t < 2m: subtract m once if t ≥ m (t[4] is the 2^256 bit).
             ct_probe!();
             let r = [t[0], t[1], t[2], t[3]];
-            let (d, br) = sub4(&r, m);
+            let (d, br) = sub4(&r, &self.m);
             select(&r, &d, mask(t[4] | (br ^ 1)))
         }
         fn to_mont(&self, a: &U) -> U {
@@ -1378,9 +1400,13 @@ mod ecdsa {
         }
         /// Inverse in Montgomery form: `(aR)⁻¹·R² = a⁻¹R`, as `aR^(m−2)` (Fermat). The exponent is
         /// the public modulus, so branching on its bits does not depend on `a`. Maps 0 to 0.
+        ///
+        /// The exponent is built as one array expression rather than `let mut e = self.m; e[0] -= 2`:
+        /// an index assignment followed by reads of the array inside the loop is a shape Aeneas
+        /// leaves unimplemented. `m[0] > 2` for both moduli, so `- 2` cannot underflow, exactly as
+        /// the previous in-place subtraction could not.
         fn inv(&self, a: &U) -> U {
-            let mut e = self.m;
-            e[0] -= 2; // m[0] > 2 for both moduli: no borrow
+            let e = [self.m[0] - 2, self.m[1], self.m[2], self.m[3]];
             let mut r = self.to_mont(&[1, 0, 0, 0]);
             for i in (0..256).rev() {
                 r = self.mul(&r, &r);

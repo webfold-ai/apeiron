@@ -15,7 +15,7 @@ use crate::engine::chart::task::{HeadTask, Task2};
 use crate::engine::loader::{opt_slice, DecodeVectors};
 use crate::engine::trace::{self, Phase};
 use crate::engine::{AttnError, Engine, KernelMode, KvState};
-use std::sync::OnceLock;
+use std::sync::{LazyLock, OnceLock};
 
 /// The `APEIRON_EXACT_SCAN` flag: the per-thread test override, else the process value parsed once
 /// (`OnceLock`) and defaulting to off. [`Engine::softmax_core_block`] reads it on the calling
@@ -38,11 +38,23 @@ const EXACT_SCAN_TILE: usize = 32;
 /// of it; 32 keeps the score stage (`rows · 64` words) inside L2.
 const QUERY_TILE: usize = 32;
 
-/// The `APEIRON_ATTN_TILE` flag: the tiled F32 read unless set to `0`. A same-binary A/B switch,
-/// parsed once per process like [`exact_scan_enabled`]'s environment fallback.
+/// The `APEIRON_ATTN_TILE` flag: opt in (`1`) to the tiled F32/I8 read; off by default. A
+/// same-binary A/B switch, parsed once per process like [`exact_scan_enabled`]'s environment
+/// fallback.
+///
+/// Off is the default because the tile rescales its softmax state once per `KV_TILE`-key tile
+/// while the per-column read ([`KvState::attn_head`], the tile's own bound oracle) rescales once
+/// per position, so the two are different binary32 computations. On the default F32 carrier the
+/// tiled block read diverged from the per-column read at layer 0 of
+/// `engine::tests::qwen25_two_columns_equal_two_single_steps` (its column 0 left the output norm
+/// about 2% off the single step), breaking the column loop's bit-for-bit contract; with the flag
+/// unset the same test is bit-exact. The drift is bounded, not zero
+/// ([`crate::engine::attn::f32_core::attn_core_f32_tile`]'s doc; `TILED_ATTN_OUT_BOUND` in
+/// `tests/engine_tap.rs`), so the switch stays for the measured cold-read batches that accept it.
 fn attn_tile_enabled() -> bool {
-    static FLAG: OnceLock<bool> = OnceLock::new();
-    *FLAG.get_or_init(|| std::env::var("APEIRON_ATTN_TILE").as_deref() != Ok("0"))
+    static FLAG: LazyLock<bool> =
+        LazyLock::new(|| std::env::var("APEIRON_ATTN_TILE").is_ok_and(|v| v == "1"));
+    *FLAG
 }
 
 impl Engine {
@@ -374,7 +386,10 @@ impl Engine {
     /// `APEIRON_EXACT_SCAN=1` stage 3 reads each head through [`KvState::attn_head_fused`]
     /// instead of [`KvState::attn_head`]; that read is not bit-identical to the per-position path,
     /// and the deviation is bounded (`qwen35_exact_scan_attention_block_matches_baseline_within_bound`).
-    /// A refusal leaves the cache unspecified.
+    /// The same holds for the opt-in tiled F32/I8 read (`APEIRON_ATTN_TILE=1`): its per-tile
+    /// rescale is a different binary32 computation than the per-column read's per-position rescale
+    /// ([`attn_tile_enabled`] records the measurement that made it opt-in). A refusal leaves the
+    /// cache unspecified.
     ///
     /// # Complexity
     ///
@@ -459,11 +474,12 @@ impl Engine {
         if let Some(e) = err {
             return Err(e);
         }
-        // Stage 3: attention and gate, one pool task per (column, KV head) — or, on the F32
-        // carrier, per (tile of consecutive columns, KV head), where a tile reads each K/V row once
-        // for all of its columns. With `APEIRON_EXACT_SCAN=1` the per-column read is the fused
-        // `(m, den, num)` fold; the flag is resolved here, on the calling thread, so the pool
-        // workers run one path for the whole dispatch.
+        // Stage 3: attention and gate, one pool task per (column, KV head) — or, when
+        // `APEIRON_ATTN_TILE=1` opts in on the F32/I8 carrier, per (tile of consecutive columns,
+        // KV head), where a tile reads each K/V row once for all of its columns. With
+        // `APEIRON_EXACT_SCAN=1` the per-column read is the fused `(m, den, num)` fold; the flag is
+        // resolved here, on the calling thread, so the pool workers run one path for the whole
+        // dispatch.
         //
         // The per-column task `t = n·n_kv + h` owns fold position `n`, whose key column is
         // `fold_col(n, k)`. A contiguous range of the speed-weighted split then alternates cheap and
@@ -472,9 +488,11 @@ impl Engine {
         // cache and `last`, so the permutations leave every word bit-identical; the gather after
         // the dispatch restores the tip's block order.
         let fused = exact_scan_enabled();
-        // The tile entry rescales once per key tile (llama.cpp's tiled flash attention), so it
-        // replaces the F32 and I8 carriers' per-column dispatch; the exact-scan fold and the Q32
-        // oracle keep the per-column path.
+        // The tile entry rescales once per key tile (llama.cpp's tiled flash attention), so where
+        // it applies it replaces the F32 and I8 carriers' per-column dispatch — opt-in only
+        // (`APEIRON_ATTN_TILE=1`), because that per-tile rescale is a different binary32
+        // computation than the per-column read's per-position rescale and the column loop's
+        // contract is bit-for-bit; the exact-scan fold and the Q32 oracle keep the per-column path.
         let tile_on = attn_tile_enabled()
             && !fused
             && k > 1

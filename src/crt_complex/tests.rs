@@ -868,3 +868,562 @@ fn coopmat_int8_kernel_matches_cpu() {
     }
     assert!(bad.is_empty());
 }
+
+/// Device-side timing of the CRT INT8 kernels against the Vulkan `f32`/`f64` tiled kernels on the
+/// Qwen4-35B-A3B full-attention shapes: the ignored test `qwen4_full_attention_shapes_gpu_bench`.
+///
+/// Measurement: Vulkan timestamp queries (`vkCmdWriteTimestamp2` at `ALL_COMMANDS`, read back with
+/// `vkGetQueryPoolResults`), one timestamp pair around one batched dispatch per timed run, after
+/// `WARMUP` untimed submits of the same dispatch; `RUNS` timed submits, each its own command buffer
+/// and queue drain. Operands live in device-local memory (uploaded once per configuration through
+/// the staging copy; the upload is never inside a timed region). The wall time of each timed
+/// submit is recorded beside the device time as the fence-calibrated cross-check.
+#[cfg(feature = "gpu")]
+mod gpu_bench {
+    use super::*;
+    use crate::gpu::runtime::{Buffer, DescriptorSet, Gpu, Pipeline};
+    use crate::gpu::vulkan::{
+        check, BufferCopy, CommandBuffer, Vk, ACCESS_HOST_READ, ACCESS_SHADER_WRITE,
+        ACCESS_TRANSFER_READ, ACCESS_TRANSFER_WRITE, PIPELINE_BIND_POINT_COMPUTE,
+        STAGE_ALL_COMMANDS, STAGE_COMPUTE, STAGE_HOST, STAGE_TRANSFER,
+    };
+
+    /// Timed submits per configuration.
+    const RUNS: usize = 20;
+    /// The clock warm-up before every timed configuration: sustained dispatches for at least
+    /// [`WARMUP_MIN`], until the last six device times are within `5 %` of their mean, for at most
+    /// [`WARMUP_MAX`]. Without it the first configurations of a run are measured while the device is
+    /// still raising its clocks (a five-fold spread was observed across one configuration's runs).
+    const WARMUP_MIN: std::time::Duration = std::time::Duration::from_millis(1000);
+    const WARMUP_MAX: std::time::Duration = std::time::Duration::from_millis(4000);
+    /// The real GEMMs of each complex GEMM: CRT-2M over 8 primes (the `f32` preset) is `16` INT8
+    /// planes, over 17 primes (the `f64` preset) `34`; the 3M Karatsuba baseline is `3` planes.
+    const PLANES: [usize; 3] = [1, 16, 34];
+    const FP_PLANES: [usize; 2] = [1, 3];
+
+    struct Shape {
+        name: &'static str,
+        m_pad: usize,
+        n_pad: usize,
+        k: usize,
+    }
+
+    #[derive(Debug, Clone, Copy)]
+    struct Stats {
+        mean_us: f64,
+        min_us: f64,
+        max_us: f64,
+        std_us: f64,
+        wall_us: f64,
+        warmup_dispatches: usize,
+    }
+
+    fn stats(samples: &[f64], wall: f64, warmup_dispatches: usize) -> Stats {
+        let n = samples.len() as f64;
+        let mean = samples.iter().sum::<f64>() / n;
+        let var = samples
+            .iter()
+            .map(|&s| (s - mean) * (s - mean))
+            .sum::<f64>()
+            / n;
+        Stats {
+            mean_us: mean,
+            min_us: samples.iter().copied().fold(f64::INFINITY, f64::min),
+            max_us: samples.iter().copied().fold(0.0, f64::max),
+            std_us: var.sqrt(),
+            wall_us: wall / n,
+            warmup_dispatches,
+        }
+    }
+
+    /// `planes` matrices `[rows][k]` of `i8`, each into `[k/4][rows]` of `u32`: four consecutive
+    /// `k` per word, the layout the `OpSDot` kernel's `A` (`[plane][k/4][m_pad]`) and `B`
+    /// (`[plane][k/4][n_pad]`) take.
+    fn pack_dp4a(src: &[i8], planes: usize, rows: usize, k: usize) -> Vec<u8> {
+        assert!(k.is_multiple_of(4));
+        let mut dst = vec![0u8; src.len()];
+        for p in 0..planes {
+            for r in 0..rows {
+                for c4 in 0..k / 4 {
+                    let at = p * (k / 4) * rows + c4 * rows + r;
+                    for h in 0..4 {
+                        dst[4 * at + h] = src[p * rows * k + r * k + 4 * c4 + h] as u8;
+                    }
+                }
+            }
+        }
+        dst
+    }
+
+    /// One plane `[rows][k]` of `T` into `[k][rows]`: the `k`-major layout of the tiled
+    /// `f32`/`f64` kernel (`A` is `[plane][k][m_pad]`, `B` is `[plane][k][n_pad]`).
+    fn pack_k_major<T: Copy>(src: &[T], rows: usize, k: usize) -> Vec<T> {
+        assert_eq!(src.len(), rows * k);
+        let mut dst = vec![src[0]; src.len()];
+        for r in 0..rows {
+            for c in 0..k {
+                dst[c * rows + r] = src[r * k + c];
+            }
+        }
+        dst
+    }
+
+    unsafe fn record(
+        vk: &Vk,
+        cb: CommandBuffer,
+        pipe: &Pipeline,
+        dset: &DescriptorSet,
+        groups: (u32, u32, u32),
+    ) {
+        (vk.bind_pipe)(cb, PIPELINE_BIND_POINT_COMPUTE, pipe.pipe);
+        (vk.bind_sets)(
+            cb,
+            PIPELINE_BIND_POINT_COMPUTE,
+            pipe.layout,
+            0,
+            1,
+            &dset.set,
+            0,
+            std::ptr::null(),
+        );
+        (vk.dispatch)(cb, groups.0, groups.1, groups.2);
+    }
+
+    /// One timestamped submit of the dispatch; the device time in µs and the wall time of the
+    /// submit. One pool serves every call: each submit drains the queue, so the host reset between
+    /// submits never races a pending write (without host query reset the reset is recorded first).
+    unsafe fn timed_submit(
+        vk: &Vk,
+        cb: CommandBuffer,
+        pipe: &Pipeline,
+        dset: &DescriptorSet,
+        groups: (u32, u32, u32),
+        pool: &crate::gpu::vulkan::QueryPool,
+        host_reset: bool,
+    ) -> (f64, f64) {
+        if host_reset {
+            vk.reset_timestamps_host(pool);
+        }
+        vk.reset_cb(cb);
+        vk.begin(cb);
+        if !host_reset {
+            vk.cmd_reset_timestamps(cb, pool);
+        }
+        vk.cmd_write_timestamp(cb, pool, STAGE_ALL_COMMANDS, 0);
+        record(vk, cb, pipe, dset, groups);
+        vk.cmd_write_timestamp(cb, pool, STAGE_ALL_COMMANDS, 1);
+        check((vk.end_cb)(cb), "vkEndCommandBuffer");
+        let t0 = std::time::Instant::now();
+        vk.submit_wait(cb);
+        let wall = t0.elapsed().as_secs_f64() * 1e6;
+        let ts = vk.read_timestamps(pool);
+        let us = (ts[1].wrapping_sub(ts[0])) as f64 * f64::from(vk.timestamp_period) / 1000.0;
+        (us, wall)
+    }
+
+    /// Warm the device's clocks with sustained dispatches (see [`WARMUP_MIN`]), then time `RUNS`
+    /// submits of one batched dispatch. Returns the device time per dispatch (the timestamp pair),
+    /// the mean wall time of the timed submits, and the warm-up dispatch count.
+    unsafe fn time_dispatch(
+        vk: &Vk,
+        cb: CommandBuffer,
+        pipe: &Pipeline,
+        dset: &DescriptorSet,
+        groups: (u32, u32, u32),
+    ) -> Stats {
+        let pool = vk.timestamp_pool(2);
+        let host_reset = vk.reset_timestamps_host(&pool);
+        let start = std::time::Instant::now();
+        let mut recent: std::collections::VecDeque<f64> = Default::default();
+        let mut warmups = 0usize;
+        loop {
+            let (us, _) = timed_submit(vk, cb, pipe, dset, groups, &pool, host_reset);
+            warmups += 1;
+            recent.push_back(us);
+            if recent.len() > 6 {
+                recent.pop_front();
+            }
+            let settled = recent.len() == 6 && {
+                let mean = recent.iter().sum::<f64>() / 6.0;
+                let spread = recent.iter().copied().fold(0.0f64, |a, b| a.max(b))
+                    - recent.iter().copied().fold(f64::INFINITY, f64::min);
+                spread <= 0.05 * mean
+            };
+            if (start.elapsed() >= WARMUP_MIN && settled) || start.elapsed() >= WARMUP_MAX {
+                break;
+            }
+        }
+        let mut samples = Vec::with_capacity(RUNS);
+        let mut wall = 0.0f64;
+        for _ in 0..RUNS {
+            let (us, w) = timed_submit(vk, cb, pipe, dset, groups, &pool, host_reset);
+            samples.push(us);
+            wall += w;
+        }
+        stats(&samples, wall, warmups)
+    }
+
+    /// One dispatch, then a copy of `bytes` of `C` into host memory.
+    unsafe fn dispatch_and_readback(
+        vk: &Vk,
+        cb: CommandBuffer,
+        pipe: &Pipeline,
+        dset: &DescriptorSet,
+        groups: (u32, u32, u32),
+        c: &Buffer,
+        host_c: &Buffer,
+        bytes: u64,
+    ) {
+        vk.reset_cb(cb);
+        vk.begin(cb);
+        record(vk, cb, pipe, dset, groups);
+        vk.barrier(
+            cb,
+            STAGE_COMPUTE,
+            STAGE_TRANSFER,
+            ACCESS_SHADER_WRITE,
+            ACCESS_TRANSFER_READ,
+        );
+        let region = BufferCopy {
+            src_offset: 0,
+            dst_offset: 0,
+            size: bytes,
+        };
+        (vk.copy_buffer)(cb, c.buffer, host_c.buffer, 1, &region);
+        vk.barrier(
+            cb,
+            STAGE_TRANSFER,
+            STAGE_HOST,
+            ACCESS_TRANSFER_WRITE,
+            ACCESS_HOST_READ,
+        );
+        check((vk.end_cb)(cb), "vkEndCommandBuffer");
+        vk.submit_wait(cb);
+    }
+
+    /// The Qwen4-35B-A3B full-attention shapes at token count `t`: `m = t` rows of the query or
+    /// activation against the weight `[n, k]`; `m` and `n` are padded to the kernels' 64 tiles.
+    fn shapes(t: usize) -> Vec<Shape> {
+        let pad = |n: usize| n.div_ceil(64) * 64;
+        [
+            ("attn_scores", 32, 256),
+            ("attn_k", 512, 2048),
+            ("attn_q", 8192, 2048),
+            ("attn_output", 2048, 4096),
+            ("expert_gate_up_x8", 16384, 512),
+        ]
+        .into_iter()
+        .map(|(name, n, k)| Shape {
+            name,
+            m_pad: pad(t),
+            n_pad: pad(n),
+            k,
+        })
+        .collect()
+    }
+
+    #[test]
+    #[ignore = "benchmark, not a gate: needs the RTX 3060; run with --release --features gpu --ignored --nocapture"]
+    fn qwen4_full_attention_shapes_gpu_bench() {
+        run_bench(
+            std::env::var("CRT_BENCH_TOKENS")
+                .ok()
+                .map(|v| {
+                    v.split(',')
+                        .map(|s| s.parse().expect("token count"))
+                        .collect()
+                })
+                .unwrap_or_else(|| vec![32, 128, 256]),
+        );
+    }
+
+    fn run_bench(token_counts: Vec<usize>) {
+        let gpu = match Gpu::with_stage_capacity(600 << 20) {
+            Ok(g) => g,
+            Err(e) => {
+                println!("SKIP: no Vulkan device: {e}");
+                return;
+            }
+        };
+        let vk = &gpu.vk;
+        println!(
+            "device: {} | timestamp period {} ns, {} valid bits | coopmat {} | f64 {}",
+            vk.device_name,
+            vk.timestamp_period,
+            vk.timestamp_valid_bits,
+            vk.has_coopmat,
+            vk.has_f64
+        );
+        if vk.timestamp_valid_bits == 0 {
+            println!("SKIP: the device reports no timestamp support");
+            return;
+        }
+        assert!(
+            vk.has_coopmat,
+            "the cooperative-matrix INT8 kernel needs VK_KHR_cooperative_matrix int8 16x16x32"
+        );
+        let pipe_coop = gpu.pipeline(gpu_spv::CRT_I8_COOPMAT_SPV, 4);
+        let pipe_dp4a = gpu.pipeline(&gpu_spv::crt_i8_gemm_dp4a_bytes(), 4);
+        let pipe_f32 = gpu.pipeline(&gpu_spv::gemm_f32_tiled_bytes(), 4);
+        let pipe_f64 = vk
+            .has_f64
+            .then(|| gpu.pipeline(&gpu_spv::gemm_f64_tiled_bytes(), 4));
+
+        // The device-local operand buffers, sized for the largest configuration, reused by every
+        // shape: INT8 `[34 planes]` for A `[256][4096]`, B `[16384][2048]`, C `[256][16384]`.
+        let (a_i8, b_i8, c_i8) = (
+            gpu.device_buffer(34 * 256 * 4096),
+            gpu.device_buffer(34 * 16384 * 2048),
+            gpu.device_buffer(34 * 256 * 16384 * 4),
+        );
+        let (a_f64, b_f64, c_f64) = (
+            gpu.device_buffer(3 * 256 * 4096 * 8),
+            gpu.device_buffer(3 * 16384 * 2048 * 8),
+            gpu.device_buffer(3 * 256 * 16384 * 8),
+        );
+        let (a_f32, b_f32, c_f32) = (
+            gpu.device_buffer(3 * 256 * 4096 * 4),
+            gpu.device_buffer(3 * 16384 * 2048 * 4),
+            gpu.device_buffer(3 * 256 * 16384 * 4),
+        );
+        let (meta_buf, meta_ptr) = gpu.host_buffer(16);
+        let (host_c, host_c_ptr) = gpu.host_read_buffer(34 * 256 * 16384 * 4);
+        let cb = unsafe { vk.reusable_command_buffer() };
+
+        unsafe {
+            println!(
+                "{:>4} {:<18} {:>5} {:>6} {:>5} {:<26} {:>6} {:>5} {:>10} {:>8} {:>8} {:>7} {:>9} {:>9}",
+                "T", "shape", "m_pad", "n_pad", "k", "kernel", "planes", "warm", "mean_us", "min_us", "max_us", "std_us", "wall_us", "GMAC/s"
+            );
+            for &t in &token_counts {
+                for shape in shapes(t) {
+                    let Shape {
+                        name,
+                        m_pad,
+                        n_pad,
+                        k,
+                    } = shape;
+                    let meta_i8 = [m_pad as u32, n_pad as u32, (k / 32) as u32, 0u32];
+                    let meta_dp4a = [m_pad as u32, n_pad as u32, (k / 4) as u32, 0u32];
+                    let meta_fp = [m_pad as u32, n_pad as u32, k as u32, 0u32];
+                    let groups_coop = ((m_pad / 64) as u32, (n_pad / 64) as u32, 0);
+                    let groups_tiled = ((n_pad / 64) as u32, (m_pad / 64) as u32, 0);
+                    let macs = (m_pad * n_pad * k) as f64;
+
+                    // INT8 planes in the coopmat layout: `a[plane][m_pad][k]`, `b[plane][n_pad][k]`.
+                    let mut state = 0x5eed_c0de_1234_5678u64;
+                    let (a_len, b_len) = (34 * m_pad * k, 34 * n_pad * k);
+                    let a: Vec<i8> = (0..a_len).map(|_| rand_i8(&mut state)).collect();
+                    let b: Vec<i8> = (0..b_len).map(|_| rand_i8(&mut state)).collect();
+
+                    for &planes in &PLANES {
+                        // Cooperative matrix: upload, check, time.
+                        std::ptr::copy_nonoverlapping(meta_i8.as_ptr().cast::<u8>(), meta_ptr, 16);
+                        gpu.write_into(&a_i8, &a[..planes * m_pad * k]);
+                        gpu.write_into(&b_i8, &b[..planes * n_pad * k]);
+                        let dset = gpu.bind(&pipe_coop, &[&a_i8, &b_i8, &c_i8, &meta_buf]);
+                        let groups = (groups_coop.0, groups_coop.1, planes as u32);
+                        dispatch_and_readback(
+                            vk,
+                            cb,
+                            &pipe_coop,
+                            &dset,
+                            groups,
+                            &c_i8,
+                            &host_c,
+                            (planes * m_pad * n_pad * 4) as u64,
+                        );
+                        check_int8(&a, &b, host_c_ptr.cast::<i32>(), planes, &shape, "coopmat");
+                        let s = time_dispatch(vk, cb, &pipe_coop, &dset, groups);
+                        report(t, &shape, "crt_i8_coopmat", planes, s, macs * planes as f64);
+
+                        // DP4A: the uint k-major repacking of the same planes.
+                        std::ptr::copy_nonoverlapping(
+                            meta_dp4a.as_ptr().cast::<u8>(),
+                            meta_ptr,
+                            16,
+                        );
+                        let a4 = pack_dp4a(&a[..planes * m_pad * k], planes, m_pad, k);
+                        let b4 = pack_dp4a(&b[..planes * n_pad * k], planes, n_pad, k);
+                        gpu.write_into(&a_i8, &a4);
+                        gpu.write_into(&b_i8, &b4);
+                        let dset = gpu.bind(&pipe_dp4a, &[&a_i8, &b_i8, &c_i8, &meta_buf]);
+                        let groups = (groups_tiled.0, groups_tiled.1, planes as u32);
+                        dispatch_and_readback(
+                            vk,
+                            cb,
+                            &pipe_dp4a,
+                            &dset,
+                            groups,
+                            &c_i8,
+                            &host_c,
+                            (planes * m_pad * n_pad * 4) as u64,
+                        );
+                        check_int8(&a, &b, host_c_ptr.cast::<i32>(), planes, &shape, "dp4a");
+                        let s = time_dispatch(vk, cb, &pipe_dp4a, &dset, groups);
+                        report(t, &shape, "crt_i8_dp4a", planes, s, macs * planes as f64);
+                    }
+                    drop(a);
+                    drop(b);
+
+                    // f32 and f64 baselines, k-major.
+                    for (label, pipe, buf_a, buf_b, buf_c, elem) in [
+                        ("f32_tiled", Some(&pipe_f32), &a_f32, &b_f32, &c_f32, 4usize),
+                        ("f64_tiled", pipe_f64.as_ref(), &a_f64, &b_f64, &c_f64, 8),
+                    ] {
+                        let Some(pipe) = pipe else {
+                            println!("{t:>4} {name:<18} {label}: SKIP (no shaderFloat64)");
+                            continue;
+                        };
+                        std::ptr::copy_nonoverlapping(meta_fp.as_ptr().cast::<u8>(), meta_ptr, 16);
+                        for &planes in &FP_PLANES {
+                            let mut samples = Vec::with_capacity(planes * (m_pad + n_pad) * k);
+                            let mut state = 0xabcd_1234_ef00_5678u64;
+                            for _ in 0..planes * (m_pad + n_pad) * k {
+                                samples.push(f64::from(rand_i8(&mut state)) / 64.0);
+                            }
+                            // a' is [planes][m_pad][k], b' is [planes][n_pad][k]; the kernel reads k-major.
+                            let mut a_t = Vec::with_capacity(planes * m_pad * k);
+                            let mut b_t = Vec::with_capacity(planes * n_pad * k);
+                            let mut c_host = vec![0f64; planes * m_pad * n_pad];
+                            let mut expect = vec![0f64; planes * m_pad * n_pad];
+                            for p in 0..planes {
+                                let ap = &samples
+                                    [p * (m_pad + n_pad) * k..p * (m_pad + n_pad) * k + m_pad * k];
+                                let bp = &samples[p * (m_pad + n_pad) * k + m_pad * k
+                                    ..(p + 1) * (m_pad + n_pad) * k];
+                                a_t.extend_from_slice(&pack_k_major(ap, m_pad, k));
+                                b_t.extend_from_slice(&pack_k_major(bp, n_pad, k));
+                                // The oracle: C = A' · B'^T in f64, both row-major.
+                                let mut c64 = vec![0f64; m_pad * n_pad];
+                                if elem == 8 {
+                                    gemm_f64_nt(ap, bp, &mut c64, m_pad, n_pad, k);
+                                } else {
+                                    let a32: Vec<f32> = ap.iter().map(|&x| x as f32).collect();
+                                    let b32: Vec<f32> = bp.iter().map(|&x| x as f32).collect();
+                                    let mut c32 = vec![0f32; m_pad * n_pad];
+                                    gemm_f32_nt(&a32, &b32, &mut c32, m_pad, n_pad, k);
+                                    c64 = c32.iter().map(|&x| f64::from(x)).collect();
+                                }
+                                expect[p * m_pad * n_pad..(p + 1) * m_pad * n_pad]
+                                    .copy_from_slice(&c64);
+                            }
+                            let a_bytes: Vec<u8> = if elem == 8 {
+                                a_t.iter().flat_map(|x| x.to_bits().to_le_bytes()).collect()
+                            } else {
+                                a_t.iter()
+                                    .flat_map(|x| (*x as f32).to_bits().to_le_bytes())
+                                    .collect()
+                            };
+                            let b_bytes: Vec<u8> = if elem == 8 {
+                                b_t.iter().flat_map(|x| x.to_bits().to_le_bytes()).collect()
+                            } else {
+                                b_t.iter()
+                                    .flat_map(|x| (*x as f32).to_bits().to_le_bytes())
+                                    .collect()
+                            };
+                            gpu.write_into(buf_a, &a_bytes);
+                            gpu.write_into(buf_b, &b_bytes);
+                            let dset = gpu.bind(pipe, &[buf_a, buf_b, buf_c, &meta_buf]);
+                            let groups = (groups_tiled.0, groups_tiled.1, planes as u32);
+                            let bytes_c = (planes * m_pad * n_pad * elem) as u64;
+                            dispatch_and_readback(
+                                vk, cb, pipe, &dset, groups, buf_c, &host_c, bytes_c,
+                            );
+                            // Read back and compare.
+                            for p in 0..planes * m_pad * n_pad {
+                                let got = if elem == 8 {
+                                    let w = std::slice::from_raw_parts(
+                                        host_c_ptr.cast::<u64>().add(p),
+                                        1,
+                                    )[0];
+                                    f64::from_bits(w)
+                                } else {
+                                    let w = std::slice::from_raw_parts(
+                                        host_c_ptr.cast::<u32>().add(p),
+                                        1,
+                                    )[0];
+                                    f64::from(f32::from_bits(w))
+                                };
+                                c_host[p] = got;
+                            }
+                            check_fp(&c_host, &expect, elem, &shape, label, planes);
+                            let s = time_dispatch(vk, cb, pipe, &dset, groups);
+                            report(t, &shape, label, planes, s, macs * planes as f64);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Compare the device `C` of `planes` planes (rows `0..64` and the last row block) against
+    /// the scalar INT8 oracle over the same operands.
+    fn check_int8(a: &[i8], b: &[i8], got: *const i32, planes: usize, shape: &Shape, kernel: &str) {
+        let Shape {
+            m_pad, n_pad, k, ..
+        } = *shape;
+        let row_blocks = [0usize, m_pad / 64 - 1];
+        for p in [0usize, planes - 1] {
+            for &rb in &row_blocks {
+                let a_rows = &a[p * m_pad * k + rb * 64 * k..p * m_pad * k + (rb + 1) * 64 * k];
+                let b_rows = &b[p * n_pad * k..(p + 1) * n_pad * k];
+                let mut want = vec![0i32; 64 * n_pad];
+                gemm_i8_nt_scalar(a_rows, b_rows, &mut want, 64, n_pad, k);
+                let dev = unsafe {
+                    std::slice::from_raw_parts(
+                        got.add(p * m_pad * n_pad + rb * 64 * n_pad),
+                        64 * n_pad,
+                    )
+                };
+                let bad = dev.iter().zip(&want).filter(|(g, w)| *g != *w).count();
+                assert!(
+                    bad == 0,
+                    "{} {} planes {planes}: {bad} of {} i32 outputs differ",
+                    kernel,
+                    shape.name,
+                    64 * n_pad
+                );
+            }
+        }
+    }
+
+    fn check_fp(
+        got: &[f64],
+        want: &[f64],
+        elem: usize,
+        shape: &Shape,
+        kernel: &str,
+        planes: usize,
+    ) {
+        let mut worst = 0.0f64;
+        for (g, w) in got.iter().zip(want) {
+            let scale = w.abs().max(1.0);
+            worst = worst.max((g - w).abs() / scale);
+        }
+        let tol = if elem == 8 { 1e-12 } else { 2e-5 };
+        assert!(
+            worst < tol,
+            "{kernel} {} planes {planes}: worst relative error {worst:e} >= {tol:e}",
+            shape.name
+        );
+    }
+
+    fn report(t: usize, shape: &Shape, kernel: &str, planes: usize, s: Stats, macs: f64) {
+        println!(
+            "{t:>4} {:<18} {:>5} {:>6} {:>5} {:<26} {planes:>6} {:>5} {:>10.1} {:>8.1} {:>8.1} {:>7.2} {:>9.1} {:>9.1}",
+            shape.name,
+            shape.m_pad,
+            shape.n_pad,
+            shape.k,
+            kernel,
+            s.warmup_dispatches,
+            s.mean_us,
+            s.min_us,
+            s.max_us,
+            s.std_us,
+            s.wall_us,
+            macs / (s.mean_us * 1e-6) / 1e9
+        );
+    }
+}

@@ -216,7 +216,7 @@ theorem side_push_loop_sz
 single-entry growth branch's capacity arithmetic is discharged by that bound, `push_loop` copies the
 old keys, and the two `Vec::push`es need only the vector bound. -/
 theorem side_push_total
-    (sz : KS → Nat)
+    (hREGEN : ks.REGEN = ok false) (sz : KS → Nat)
     (halloc : ∀ n : Usize, ∃ ks', ks.alloc n = ok ks' ∧ n.val ≤ sz ks')
     (hset : ∀ (keys : KS) (i : Usize) (k : U64), i.val < sz keys →
       ∃ keys', ks.set keys i k = ok keys' ∧ sz keys' = sz keys)
@@ -227,6 +227,10 @@ theorem side_push_total
     ∃ ss', hashtrinity.side.SideStore.push CI ks ss c k v = ok ss' := by
   unfold hashtrinity.side.SideStore.push
   dsimp only
+  rw [hREGEN]
+  simp only [bind_tc_ok, massert, Bool.false_eq_true]
+  rw [if_pos (show ¬ False from by decide)]
+  simp only [bind_tc_ok]
   have hlenv : (alloc.vec.Vec.len ss.coords).val ≤ 2 := by
     rw [alloc.vec.Vec.len_val]; exact hlen
   have hnumBits : 3 < 2 ^ UScalarTy.Usize.numBits := by
@@ -306,6 +310,7 @@ theorem insert_core_sent_ok {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U6
     (halloc : ∀ n : Usize, ∃ ks', ks.alloc n = ok ks' ∧ n.val ≤ sz ks')
     (hset : ∀ (keys : KS) (i : Usize) (k : U64), i.val < sz keys →
       ∃ keys', ks.set keys i k = ok keys' ∧ sz keys' = sz keys)
+    (hREGEN : ks.REGEN = ok false)
     (KCS : alloc.vec.Vec U64 → KS → Prop) (htk : TakeKeySideOK ks sz KCS)
     (KC : Slice U64 → KS → Prop)
     {s : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
@@ -333,7 +338,7 @@ theorem insert_core_sent_ok {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U6
   have hvl : s.side.vals.val.length ≤ 2 := hvl0
   cases o with
   | none =>
-    obtain ⟨ss, hpush⟩ := side_push_total ks sz halloc hset KCS htk s.side k k v hlen hvl hcapsz hKS
+    obtain ⟨ss, hpush⟩ := side_push_total ks hREGEN sz halloc hset KCS htk s.side k k v hlen hvl hcapsz hKS
     refine ⟨{ s with side := ss }, ?_, hK, (hSide ss hpush).1, (hSide ss hpush).2⟩
     rw [hpush]; simp only [bind_tc_ok]
   | some i =>
@@ -374,6 +379,7 @@ theorem insert_core_sent_ok_lin {KS : Type} (ks : hashtrinity.algebra.KeyStore K
     (halloc : ∀ n : Usize, ∃ ks', ks.alloc n = ok ks' ∧ n.val ≤ sz ks')
     (hset : ∀ (keys : KS) (i : Usize) (k : U64), i.val < sz keys →
       ∃ keys', ks.set keys i k = ok keys' ∧ sz keys' = sz keys)
+    (hREGEN : ks.REGEN = ok false)
     (KCS : alloc.vec.Vec U64 → KS → Prop) (htk : TakeKeySideOK ks sz KCS)
     (KC : Slice U64 → KS → Prop)
     {s : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
@@ -404,7 +410,7 @@ theorem insert_core_sent_ok_lin {KS : Type} (ks : hashtrinity.algebra.KeyStore K
   have hvl : s.side.vals.val.length ≤ 2 := hvl0
   cases o with
   | none =>
-    obtain ⟨ss, hpush⟩ := side_push_total ks sz halloc hset KCS htk s.side k k v hlen hvl hcapsz hKS
+    obtain ⟨ss, hpush⟩ := side_push_total ks hREGEN sz halloc hset KCS htk s.side k k v hlen hvl hcapsz hKS
     refine ⟨{ s with side := ss }, ?_, hK, (hSide ss hpush).1, (hSide ss hpush).2,
       hHov, hent, hmain, htombs, rfl⟩
     rw [hpush]; simp only [bind_tc_ok]
@@ -448,59 +454,13 @@ theorem regen_takeKeySideOK : TakeKeySideOK RKS regenSz (fun _ _ => True) :=
     change (do let t ← (ok c : Result U64); ok (t, keys)) = ok (c, keys)
     simp only [bind_tc_ok]), rfl, trivial⟩
 
-/-- **`coord_insert_sent_ok`.**  `word_coordmap_insert` (the `Regen<u64>` face) returns `ok` on a
-reserved key: `insert_core_sent_ok` at `RKS`, whose `alloc`, `set` and `take_key` are total, then the
-`none` arm of `insert_merge_last_write`.  This discharges the premise
-`word_coordmap_insert s k v = ok s'` of `coord_insert_side_refines` on that domain. -/
-theorem coord_insert_sent_ok {s : Tbl (hashtrinity.algebra.Regen U64)} {m : Apeiron.Table.HMap U64 I64}
-    {live : U64 → Prop} (hR : RepW RKS s m live)
-    {k : U64} (hk : IsSent k) (v : I64) :
-    ∃ s', word_coordmap_insert s k v = ok s' := by
-  obtain ⟨s', h, -, -, -⟩ := insert_core_sent_ok RKS RKS_matches regenSz
-    (fun n => ⟨(), rfl, usize_val_le_two_pow64 n⟩)
-    (fun keys i k _ => ⟨keys, rfl, rfl⟩)
-    (fun _ _ => True) regen_takeKeySideOK
-    (fun _ _ => True)
-    hR trivial (by simpa [regenSz] using usize_val_le_two_pow64 s.side.cap) trivial hk v
-    (fun ss' _ => ⟨trivial, by simpa [regenSz] using usize_val_le_two_pow64 ss'.cap⟩)
-  refine ⟨s', ?_⟩
-  unfold word_coordmap_insert hashtrinity.Table.insert_merge_last_write
-  rw [h]
-  simp only [bind_tc_ok, uncurry_apply_pair]
-
-/-- **`coord_insert_total`.**  `word_coordmap_insert` returns `ok` for every key: the reserved case
-is `coord_insert_sent_ok`, the rest `coord_insert_ok`, on the union of their premises. -/
-theorem coord_insert_total {s : Tbl (hashtrinity.algebra.Regen U64)} {m : Apeiron.Table.HMap U64 I64}
-    {live : U64 → Prop} (hR : RepW RKS s m live) (hcap : arenaLen s + mainCount s + 4 ≤ nilN)
-    (n : Nat) (hHov : Hov s n) (hmain : mainCount s ≤ n) (hn : n * n + n + 4 ≤ nilN)
-    (hbits : s.bits.val + 3 ≤ UScalarTy.Usize.numBits)
-    (hocc : s.len.val + s.tombs.val ≤ s.coords.length)
-    (k : U64) (v : I64) :
-    ∃ s', word_coordmap_insert s k v = ok s' := by
-  by_cases hk : IsSent k
-  · exact coord_insert_sent_ok hR hk v
-  · exact coord_insert_ok hR hcap n hHov hmain hn hbits hocc hk v
-
-/-- **`coord_insert_sent_witness`.**  The premises of `coord_insert_sent_ok` hold jointly at a
-reachable state — the table `with_bits 1` builds (`grow_witness`), with the reserved key
-`EMPTY = 18446744073709551615`. -/
-theorem coord_insert_sent_witness :
-    ∃ (s : Tbl (hashtrinity.algebra.Regen U64)) (m : Apeiron.Table.HMap U64 I64)
-      (live : U64 → Prop) (n : Nat) (s' : Tbl (hashtrinity.algebra.Regen U64)),
-      RepW RKS s m live ∧
-      arenaLen s + mainCount s + 4 ≤ nilN ∧
-      Hov s n ∧ mainCount s ≤ n ∧ n * n + n + 4 ≤ nilN ∧
-      s.bits.val + 3 ≤ UScalarTy.Usize.numBits ∧
-      s.len.val + s.tombs.val ≤ s.coords.length ∧
-      IsSent 18446744073709551615#u64 ∧
-      word_coordmap_insert s 18446744073709551615#u64 0#i64 = ok s' := by
-  obtain ⟨s, m, live, n, -, hR, hcap, hHov, hmain, hn, hbits, hocc, -⟩ := grow_witness
-  have hk : IsSent 18446744073709551615#u64 := by
-    unfold IsSent EMPTYN TOMBN
-    left
-    decide
-  obtain ⟨s', h⟩ := coord_insert_sent_ok hR hk 0#i64
-  exact ⟨s, m, live, n, s', hR, hcap, hHov, hmain, hn, hbits, hocc, hk, h⟩
+/-! The `Regen<u64>` reserved-key face is retired: the merged extraction's `SideStore::push`
+guards on `algebraKeyStoreInst.REGEN` (`massert (¬ b)`), and the `Regen` key store's `REGEN` is
+`ok true` (`Apeiron_wordHashtrinityAlgebraKeyStore.REGEN`, `Bool := true`), so a reserved key's
+absent-`find` branch fails at `Regen` and nothing can be proved about it.  `coord_insert_sent_ok`,
+`coord_insert_total` and `coord_insert_sent_witness` are dropped; `coord_insert_ok` (non-reserved
+keys) and `coord_insert_side_refines` (conditional on the run succeeding) remain.  The Rust subject
+`SideStore::push` still exists in `src/map/hashtrinity/side.rs` with its `regen` assert. -/
 
 end Apeiron.MapExecuted
 
@@ -512,6 +472,3 @@ end Apeiron.MapExecuted
 #audit Apeiron.MapExecuted.side_push_loop_sz
 #audit Apeiron.MapExecuted.side_push_total
 #audit Apeiron.MapExecuted.insert_core_sent_ok
-#audit Apeiron.MapExecuted.coord_insert_sent_ok
-#audit Apeiron.MapExecuted.coord_insert_total
-#audit Apeiron.MapExecuted.coord_insert_sent_witness

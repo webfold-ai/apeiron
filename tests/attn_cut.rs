@@ -442,7 +442,11 @@ fn floored_softmax_accounts_the_dropped_mass_and_certifies_the_full_softmax() {
     let dropped = (n - 1) as f64;
     let want_ez = dropped * (-16.0f64).exp();
     assert!((p.ez - want_ez).abs() <= want_ez * 1e-12, "ez={}", p.ez);
-    assert!((p.en - vmax * want_ez).abs() <= vmax * want_ez * 1e-12, "en={}", p.en);
+    assert!(
+        (p.en - vmax * want_ez).abs() <= vmax * want_ez * 1e-12,
+        "en={}",
+        p.en
+    );
 
     // The unaccounted read of the same scores reports no error at all...
     let exact = Part::exact(&scores, &values, dim, mk);
@@ -454,5 +458,8 @@ fn floored_softmax_accounts_the_dropped_mass_and_certifies_the_full_softmax() {
     assert_eq!(bound, expected_bound);
     assert!((bound - 2.0 * vmax * want_ez).abs() <= bound * 1e-12);
     // ...and it still agrees with the full scan within the certificate.
-    assert!((out[0] - out_un[0]).abs() <= bound, "out={out:?} un={out_un:?} bound={bound}");
+    assert!(
+        (out[0] - out_un[0]).abs() <= bound,
+        "out={out:?} un={out_un:?} bound={bound}"
+    );
 }

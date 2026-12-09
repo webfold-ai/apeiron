@@ -4,6 +4,10 @@
 #
 #   proof/regen.sh            regenerate ApeironWord.lean and build the Lean package
 #   proof/regen.sh --check    fail if regeneration differs from the committed Lean file
+#   proof/regen.sh --classify-log <log>
+#                             classify a kept aeneas log's warnings with the waiver below and
+#                             exit: 0 iff every [Warn line is in a waived class; no extraction
+#                             runs, so a run that died at the gate can be judged in seconds
 #
 # The tools are not vendored. By default they are read from `target/aeneas/`, the layout the pinned
 # archive unpacks to. Point `AENEAS_HOME` at another installation (for example Penglai's) to use it
@@ -15,6 +19,40 @@ set -eu
 PROOF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_DIR=$(CDPATH= cd -- "$PROOF_DIR/.." && pwd)
 EXTRACT_DIR="$PROOF_DIR/extract"
+
+# The warning waiver, shared by the live gate in run_extract and --classify-log. Every Aeneas
+# warning is an error except these classes. Aeneas's std table predates the pinned rustc's
+# `Iterator::{last,zip,collect,rev}` and `Step::{forward,backward}_overflowing`; a loop over a
+# range reaches those trait declarations although no extracted body calls the missing items
+# (collect and rev entered with fold_port::fit::icm::sweep_blocks, regen-4). An unknown external
+# definition is not waived here: it surfaces as an `axiom` and `audit` rejects it unless
+# `boundary-axioms.txt` names it.
+unwaived_warnings() {
+    sed 's/\x1b\[[0-9;]*m//g' "$1" | sed -n '/^\[Warn/p' |
+        sed "/trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item '\(last\|zip\|collect\|rev\)'/d" |
+        sed "/trait decl 'core::iter::range::Step', could not find the information for item '\(forward\|backward\)_overflowing'/d" |
+        sed '/The crate contains extracted external, unknown definitions/d'
+}
+
+report_unwaived() {
+    echo "aeneas: warning outside the waived classes (warnings are errors):" >&2
+    unwaived_warnings "$1" >&2
+    # Name the body too: with the trace the log's last `- function:` header is the function the
+    # translator was on when the run ended; without it no function is known and nothing prints.
+    sed 's/\x1b\[[0-9;]*m//g' "$1" | sed -n 's/^- function: //p' | tail -1 |
+        sed 's/^/aeneas: last translated function: /' >&2
+}
+
+if [ "${1:-}" = "--classify-log" ]; then
+    log=${2:-}
+    [ -n "$log" ] && [ -f "$log" ] || { echo "usage: regen.sh --classify-log <aeneas log>" >&2; exit 2; }
+    if [ -n "$(unwaived_warnings "$log")" ]; then
+        report_unwaived "$log"
+        exit 1
+    fi
+    echo "classify-log: $log: no warning outside the waived classes"
+    exit 0
+fi
 
 AENEAS_HOME=${AENEAS_HOME:-"$REPO_DIR/target/aeneas"}
 LINK="$REPO_DIR/target/aeneas"
@@ -209,6 +247,7 @@ $REPO_DIR/src/crypto/aes.rs
 $REPO_DIR/src/map/hashtrinity/mod.rs
 $REPO_DIR/src/map/hashtrinity/algebra.rs
 $REPO_DIR/src/map/hashtrinity/freq.rs
+$REPO_DIR/src/map/hashtrinity/link.rs
 $REPO_DIR/src/map/hashtrinity/hex.rs
 $REPO_DIR/src/map/hashtrinity/base64.rs
 $REPO_DIR/src/map/hashtrinity/seed.rs
@@ -257,6 +296,7 @@ $EXTRACT_DIR/learn_port.rs
 $EXTRACT_DIR/solve_port.rs
 $EXTRACT_DIR/grad_solve_port.rs
 $EXTRACT_DIR/hashtrinity_port.rs
+$EXTRACT_DIR/links_port.rs
 $EXTRACT_DIR/ports/format_port.rs
 $EXTRACT_DIR/coord_port.rs
 $EXTRACT_DIR/ports/fit_port.rs
@@ -300,12 +340,26 @@ sha256sum $SOURCE_FILES
 # class per line: simd-intrinsic, f32, thread, ffi, unsafe-ptr, unsupported:<construct>,
 # extraction-cost (a body whose translation drives Aeneas past the extraction memory bound; the
 # resulting axiom is recorded in `boundary-axioms.txt`).
+#
+# Pattern form (regen-6 root cause, 2026-12-08): Charon matches these patterns with its name
+# matcher (charon/src/name_matcher). `_` parses to a Glob and matches any path element, including
+# the unnamed inherent-impl element an inherent method's path carries; a spelled type name parses
+# to an Ident, which matches only `PathElem::Ident` and can never match an impl element. A method
+# hold therefore writes `_` for the impl component (`crate::mod::_::method`), as the pre-existing
+# kern::nq and step::cols method holds already did. An unmatched --opaque pattern is silent (no
+# hold, body translated, internals surface as axioms the audit rejects).
 SERVING_OPAQUE=(
     --opaque 'crate::chart::x86' # simd-twin: AVX2 row kernels, twin = chart::portable
     --opaque 'crate::kern::gemm::x86' # simd-twin: AVX2 GEMM rows, twin = the scalar gemm path
     --opaque 'crate::kern::bitplane::x86' # simd-twin: AVX2 bitplane interval, twin = the scalar bitplane path
     --opaque 'crate::kern::matmat::q5_0_block_kdots_avx2' # simd-twin
+    --opaque 'crate::kern::matmat::pooled_rows' # unsupported: the q4/q6 lane-carrier borrow chain (q4.as_mut().unwrap()) emits the borrow-flavored Option::unwrap (a (T, back) pair) the pinned model's plain Option.unwrap cannot type, so the emitted loop body is ill-typed Lean; every alternative loan shape aborts the pinned Aeneas pre-pass (the ffn_cols_tap probe16 evidence). Twin = the per-group portable loop the matmat dispatch falls back to; the pooled_q4_k_matches_per_column and pooled_q6_k_matches_per_column tests pin the pooled path against the per-column oracle
     --opaque 'crate::chart::q8_0_row_kcols_avx2' # simd-twin
+    --opaque 'crate::chart::kcols::q4_k_row_kcols_avx2' # simd-twin: twin = the single-column q4_k_row_avx2 words
+    --opaque 'crate::chart::kcols::q6_k_row_kcols_avx2' # simd-twin: twin = the single-column q6_k_row_avx2 words
+    --opaque 'crate::chart::kcols::q4_k_row_lanes_avx2' # simd-twin: twin = the per-group portable loop behind the matmat dispatch
+    --opaque 'crate::chart::kcols::q6_k_row_lanes_avx2' # simd-twin: twin = the per-group portable loop behind the matmat dispatch
+    --opaque 'crate::chart::q5_0_row_kcols_avx2' # simd-twin: twin = the single-column q5_0_row_avx2 words
     --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable
     --opaque 'crate::chart::fastrows::q5_k_row_fast_avx2' # simd-twin: twin = q5_k_row_fast_portable
     --opaque 'crate::chart::fastrows::q5_k_pair_lanes' # simd-twin: lanes of kcols_q5 pair core, twin = q5_k_group_dots_portable
@@ -318,9 +372,41 @@ SERVING_OPAQUE=(
     --opaque 'crate::mixer::conv_f32::range_avx2' # simd-twin: twin = range_scalar
     --opaque 'crate::attn::f32_core::attn_tile8_avx2' # simd-twin: tile of attn_core_f32_strided_scalar
     --opaque 'crate::attn::f32_core::attn_core_f32_strided_avx2_inner' # simd-twin: twin = attn_core_f32_strided_scalar
+    --opaque 'crate::attn::f32_core::attn_core_tile_avx2_inner' # simd-twin: twin = attn_core_tile_scalar
+    --opaque 'crate::attn::i8::attn_core_i8_group_avx2_inner' # simd-twin: twin = attn_core_i8_group_scalar
+    --opaque 'crate::attn::cert::KvBlockIndex::add_read' # instrumentation: running certified-read fetch_add counters; no effect on computed values
     --opaque 'crate::mixer::f32_carrier::delta_step_f32_avx2_inner' # simd-twin: twin = delta_step_f32_scalar
     --opaque 'crate::kern::lut::block_inners_avx2' # simd-twin: scalar block inner of the Pq2 LUT row
     --opaque 'crate::kern::lut::tile_accs_avx2' # simd-twin: scalar tile accumulate of the Pq2 LUT
+    --opaque 'crate::kern::nq::sign_dot_avx2' # simd-twin: i64-lane sign dot, twin = the scalar sign_dot! body in sign_dot_i64
+    --opaque 'crate::kern::nq::sign_dot_planes_avx2' # simd-twin: byte-plane sign dot, twin = the scalar sign_dot! body in sign_dot_i64
+    --opaque 'crate::kern::nq::code_select_avx2' # simd-twin: vector code select, twin = code_select_twin
+    --opaque 'crate::kern::nq::code_select_rows_avx2' # simd-twin: vector row-block code select, twin = code_select_rows_twin
+    --opaque 'crate::kern::nq::code_select_row_cols_avx2' # simd-intrinsic: eight-column tile reader; its caller keeps the blocked loop when it refuses
+    --opaque 'crate::format::quant::q3_k_codes' # unsupported: the pinned Aeneas' value converter crashes on this body's bare-place slice borrows (tvalue_to_texpr "option is None", translate_crate_to_pure abort); no translated twin, the decode has no second implementation; the format::quant q3_k roundtrip tests pin it against the reference decode
+    --opaque 'crate::step::cols::_::proj_cols' # unsupported: the pinned Aeneas' value converter crashes on this body (same tvalue_to_texpr "option is None" abort, identified as the third crasher by the sequential -log SymbolicToPureExpressions trace on the merged tree); the let-else with the closure-capturing Option::filter, the deferred-init slice local and the Option<&[QuantAct]> parameter have no translatable form (the as_slice reshape is in and still crashes); twin = the extracted per-column readers it dispatches to; the matmat multi-column-equals-per-column tests pin the dispatch
+    --opaque 'crate::step::cols::_::ffn_cols_tap' # unsupported: the tap-buffer loan chains (gate_flat.as_mut().unwrap().as_mut_slice()) emit the borrow-flavored Option::unwrap ((T, back) pair) the pinned model's plain Option.unwrap cannot type, so the emitted body is ill-typed Lean; the probe16 trials of every alternative loan shape (raw &mut places, as_deref_mut, as_mut, tuple matches, nested single-loan matches) abort the pinned Aeneas pre-pass. Twin = the extracted per-column readers it dispatches to (ffn_q8act_at, ffn_single_sched, proj_cols' per-column readers); the columns-match-per-column tests pin the columns
+    --opaque 'crate::kern::nq::_::project_pooled_shape' # unsupported: the pinned Aeneas' value converter hits a raw-pointer cast inside this body (SymbolicToPureExpressions:581) and its loop join refuses the borrow state; no translated twin, the shape scan has no second implementation; the_pooled_block_is_bit_equal_at_every_block pins the pooled path, guard included, against the per-column reference
+    --opaque 'crate::kern::nq::_::project_pooled_u_band' # unsupported: the pinned Aeneas dereferences a raw pointer inside this body (InterpPaths:112) and its loop join refuses the borrow state; twin = the serial per-row projection path; the_pooled_readers_equal_the_per_column_readers equates them
+    --opaque 'crate::kern::nq::_::project_pooled_v_band' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpMatchCtxs:230); twin = the serial per-row projection path; the_pooled_readers_equal_the_per_column_readers equates them
+    --opaque 'crate::kern::nq::_::project_with' # unsupported: the pinned Aeneas' loop join cannot match this body's contexts (InterpJoin:1542); twin = the per-column reference path; the_kernel_equals_the_sequential_staged_product and the_nq_prefill_agrees_with_the_per_column_prefill pin it
+    --opaque 'crate::kern::nq::_::project_row' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpMatchCtxs:230); no translated twin, this is the scalar row projector itself; the_pooled_readers_equal_the_per_column_readers and the_kernel_equals_the_sequential_staged_product drive it against their references
+    --opaque 'crate::kern::nq::_::project_v_band' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpMatchCtxs:230); twin = the serial per-row V projection; the_pooled_readers_equal_the_per_column_readers equates them
+    --opaque 'crate::kern::nq::_::project_rows_band' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpMatchCtxs:230); twin = the serial rows path; the_pooled_readers_equal_the_per_column_readers equates them
+    --opaque 'crate::kern::nq::_::store_u_band' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpMatchCtxs:230); twin = the serial per-row store path; the_kernel_equals_the_sequential_staged_product pins it
+    --opaque 'crate::kern::nq::t_build' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpMatchCtxs:230); twin = project_with's inline max-abs and t loop, the same arithmetic; the_nq_prefill_agrees_with_the_per_column_prefill pins it
+    --opaque 'crate::kern::nq::build_stages' # unsupported: the pinned Aeneas' loop join cannot match this body's contexts (InterpJoin:1542); twin = the serial per-column reader build; the_pooled_readers_equal_the_per_column_readers equates them
+    --opaque 'crate::kern::nq::_::dot' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpMatchCtxs:230); twin = the exact scalar sources it dispatches to (sign_dot! in sign_dot_i64, the ternary and Q8 block readers); the_kernel_equals_the_sequential_staged_product pins it end to end
+    --opaque 'crate::kern::nq::_::dot_rows' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpBorrows:2111); twin = the per-row dot loop; the_blocked_code_source_equals_the_per_row_source equates them
+    --opaque 'crate::kern::nq::_::dot_rows2' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpBorrows:2111); twin = two per-row sources; the_two_column_source_equals_two_per_row_sources equates them
+    --opaque 'crate::kern::nq::_::dot_row' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpBorrows:2157); twin = the per-column reader loop; the_wide_source_equals_eight_per_column_sources equates them
+    --opaque 'crate::kern::nq::_::selected_row_cols' # unsupported: the pinned Aeneas' join cannot match the branch over this axiom call's result (InterpJoin:777); no scalar twin: the eight-column tile reader; its caller keeps the blocked per-stage loop when it refuses, so the extracted scalar path computes the same dots; the_wide_source_equals_eight_per_column_sources pins it
+    --opaque 'crate::kern::nq::_::selected_rows' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpBorrows:2111); twin = the per-row selected entry; the_blocked_code_source_equals_the_per_row_source equates them
+    --opaque 'crate::kern::nq::_::selected_rows2' # unsupported: the pinned Aeneas' loop join refuses this body's borrow state (InterpBorrows:2111); twin = two per-row selected_rows calls; the_two_column_source_equals_two_per_row_sources equates them
+    --opaque 'crate::kern::nq::_::eq' # unsupported: the pinned Aeneas cannot pull the bound &'static str out of the NqError::Packed match (the equality's str::as_bytes helper marks its call unreachable); Display plumbing, no theorem reads it
+    --opaque 'crate::kern::nq::_::col_reader' # unsupported: the pinned Aeneas refuses the stage reader's tuple build (borrow of the Q8 reader across the pair); its caller Stage::cols assembles the group from these
+    --opaque 'crate::kern::nq::_::cols' # unsupported: the pinned Aeneas refuses the group-reader assembly loop (nested borrows); its callers keep the per-column fallback loops, the same arithmetic
+    --opaque 'crate::kern::bitplane::_::argmax' # thread: two-stage parallel argmax over the engine pool whose held-guard reads crash the pinned Aeneas; the serial certified-interval path and the kern::bitplane tests cover the result
     --opaque 'crate::kern::limb::simd' # simd-twin: AVX2 block digit split, twin = the scalar split_digits/split_block body
     --opaque 'crate::mixer::f32_carrier::exp_f32_avx2' # simd-twin: twin = exp_f32_scalar
     --opaque 'crate::mixer::f32_carrier::silu_f32_avx2' # simd-twin: twin = silu_f32_scalar
@@ -345,9 +431,21 @@ SERVING_OPAQUE=(
     --opaque 'crate::mixer::head_slices_setting' # process-flag: APEIRON_HEAD_SLICES
     --opaque 'crate::trace' # instrumentation: counters and APEIRON_TRACE; no effect on computed values
     --opaque 'crate::loader::optional_f64' # load-config: GGUF float metadata (f32/f64/int widening)
+    --opaque 'crate::rope::q32_turn' # float boundary: the Q32.32 turn scaling is one f64 division and rounding; the pinned Aeneas interpreter has no float values (the rope tests pin the float behaviour)
     --opaque 'crate::gguf::host_read_prefix' # host-io: file prefix read
     --opaque 'crate::gguf::host_read_at' # host-io: ranged file read
     --opaque 'crate::gguf::host_read_all' # host-io: whole-file read
+    --opaque 'crate::nq::_::open' # host-io: the loader's read-only mmap of a weight file (MappedFile::open); the mapped bytes are the file's bytes (OS contract), no translated twin; the loader roundtrip tests pin the engines built from it
+    --opaque 'crate::loader::_::open' # host-io: the file-to-engine load through MappedFile::open (Engine::open); the parse the proofs read is word_gguf_parse_header, extracted; the loader roundtrip tests pin the engines
+    --opaque 'crate::attn::kv_carrier_from_env' # process-flag: APEIRON_KV_CARRIER (OnceLock + env lookup), the carrier_from_env pattern
+    --opaque 'crate::step::softmax::attn_tile_enabled' # process-flag: APEIRON_ATTN_TILE (OnceLock + env lookup), the exact_scan_enabled pattern
+    --opaque 'crate::attn::cert::_::add' # instrumentation: the certified-read counters' relaxed fetch_add accumulation (CertTotals::add), the add_read pattern; no value of the extracted computation depends on the counters
+    --opaque 'crate::chart::kcols::_::fill' # simd-twin: the AVX2 q4_k and q6_k row fills (Q4KRow::fill, Q6KRow::fill), twin = the per-group portable loop behind the matmat dispatch
+    --opaque 'crate::chart::kcols::q6_group_raw' # simd-twin: AVX2 q6 group reader, twin = the per-group portable loop
+    --opaque 'crate::chart::kcols::sum_bytes' # simd-twin: the _mm256_sad_epu8 byte sums, twin = super::portable::block_xsums
+    --opaque 'crate::chart::kcols::pack_cols' # simd-intrinsic: the packed-column reader over unaligned loads, twin = the per-column portable readers
+    --opaque 'crate::hashtrinity::crypto::ecdsa::mask' # host-crypto: the constant-time mask over the black_box optimiser fence; the fence has no model, the hashtrinity crypto tests pin the masked arithmetic
+    --opaque 'crate::hashtrinity::crypto::ecdsa::eq_mask' # host-crypto: the constant-time equality mask over the same fence, the mask pattern
     --opaque 'crate::par::online_threads' # host-config: online CPU count
 )
 
@@ -684,6 +782,9 @@ run_extract() {
         --start-from crate::word_count_offsets \
         --start-from crate::word_count_slot \
         --start-from crate::word_count_aggregate \
+        --start-from crate::links_port::word_links_build \
+        --start-from crate::links_port::word_links_visible \
+        --start-from crate::links_port::word_links_window \
         --start-from crate::word_syrk_i8_fold \
         --start-from crate::word_sd_binary_block \
         --start-from crate::word_onebit_total_bits \
@@ -884,28 +985,23 @@ run_extract() {
         --offline \
         --lib \
         --target-dir "$EXTRACT_TARGET"
-    # Every Aeneas warning is an error except the classes below. Aeneas's std table predates the
-    # pinned rustc's `Iterator::{last,zip}` and `Step::{forward,backward}_overflowing`; a loop over a
-    # range reaches those trait declarations although no extracted body calls the missing items.
-    # An unknown external definition is not waived here: it surfaces as an `axiom` and `audit`
-    # rejects it unless `boundary-axioms.txt` names it.
     ae_log=$(mktemp)
-    if ! "$AENEAS" -backend lean -dest "$dest_dir" -no-progress-bar "$llbc" >"$ae_log" 2>&1; then
+    # AENEAS_TRACE=1 adds the `- function:` headers of the SymbolicToPureExpressions pass to the
+    # log: crash-round diagnostics only (the last header before the `Uncaught exception`
+    # backtrace names the body). Logging changes no extraction output; the option is inert when
+    # the variable is unset and leaves the tool-identity check untouched.
+    if ! "$AENEAS" -backend lean -dest "$dest_dir" -no-progress-bar ${AENEAS_TRACE:+-log SymbolicToPureExpressions} "$llbc" >"$ae_log" 2>&1; then
         cat "$ae_log" >&2
         rm -f "$ae_log"
         exit 1
     fi
     cat "$ae_log"
-    unwaived=$(sed 's/\x1b\[[0-9;]*m//g' "$ae_log" | sed -n '/^\[Warn/p' |
-        sed "/trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item '\(last\|zip\)'/d" |
-        sed "/trait decl 'core::iter::range::Step', could not find the information for item '\(forward\|backward\)_overflowing'/d" |
-        sed '/The crate contains extracted external, unknown definitions/d')
-    rm -f "$ae_log"
-    if [ -n "$unwaived" ]; then
-        echo "aeneas: warning outside the waived classes (warnings are errors):" >&2
-        echo "$unwaived" >&2
+    if [ -n "$(unwaived_warnings "$ae_log")" ]; then
+        report_unwaived "$ae_log"
+        rm -f "$ae_log"
         exit 1
     fi
+    rm -f "$ae_log"
     # Aeneas may leave blanks at line ends; normalize both regeneration and freshness output.
     sed -i 's/[[:blank:]]*$//' "$dest_dir/$GENERATED"
     # The patched model defines the externals in `strip-modeled-axioms.py`; drop their stubs so the

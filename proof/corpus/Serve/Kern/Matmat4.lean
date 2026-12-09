@@ -114,14 +114,18 @@ theorem matmat4_hcast_val (n_in : Usize) (h : n_in.val < 2 ^ 127) :
 
 /-! ## The `fast_bound_ok` value spec -/
 
-/-- The driver returns `matmat4_fastBoundRef` of the running magnitude maximum when both checked
-`i128` products (`32 · top` and `(32 · top) · 127`) are in range and `n_in` fits `i128`. -/
+/-- The driver returns `matmat4_fastBoundRef` of the running magnitude maximum when the running
+maximum `·127` guard stays below `i64::MAX` (hpre), both checked `i128` products (`32 · top` and
+`(32 · top) · 127`) are in range and `n_in` fits `i128`. The extraction now picks the branch with
+`narrow = true`, which adds the guard on the running maximum and the checked `32 · top` /
+`(32 · top) · 127` products ahead of the saturating bound chain. -/
 theorem word_matmat4_fast_bound_ok_ok (n_in : Usize) (top : I128) (q : chart.QuantAct)
     (hsz : q.scales.val.length < Usize.max)
     (hn : n_in.val < 2 ^ 127)
+    (hpre : ¬ ((9223372036854775807 : Int) < matmat4_satMul (matmat3_smaxRef q) 127))
     (hlo : -2 ^ 127 ≤ 32 * top.val) (hhi : 32 * top.val < 2 ^ 127)
     (hlo1 : -2 ^ 127 ≤ 32 * top.val * 127) (hhi1 : 32 * top.val * 127 < 2 ^ 127) :
-    kern.matmat.fast_bound_ok n_in top q ⦃ r =>
+    kern.matmat.fast_bound_ok n_in top true q ⦃ r =>
       r = matmat4_fastBoundRef n_in.val top.val (matmat3_smaxRef q) ⦄ := by
   unfold kern.matmat.fast_bound_ok
   obtain ⟨s0, hs0, hs0v⟩ := WP.spec_imp_exists (word_matmat3_fast_bound_ok_loop_ok q hsz)
@@ -129,28 +133,37 @@ theorem word_matmat4_fast_bound_ok_ok (n_in : Usize) (top : I128) (q : chart.Qua
   simp only [bind_tc_ok]
   step*
   simp only [lift, bind_tc_ok]
-  have hi2v : i2.val = matmat4_satMul (matmat3_smaxRef q) (32 * top.val * 127) := by
-    rw [i2_post, i1_post, i_post, hs0v]
-  by_cases hc : i2 > core.convert.num.FromI128I64.from core.num.I64.MAX
-  · rw [if_pos hc]
-    rw [WP.spec_ok]
+  have hi0v : i.val = matmat4_satMul (matmat3_smaxRef q) 127 := by
+    rw [i_post, hs0v]
+  rw [if_neg (by
+    intro hlt
+    apply hpre
+    have h := (IScalar.lt_equiv _ _).mp hlt
+    rw [matmat4_from_I64MAX_val, hi0v] at h
+    exact h)]
+  rw [if_pos (by trivial)]
+  step*
+  · have hguard : i4 > core.convert.num.FromI128I64.from core.num.I64.MAX := by assumption
     unfold matmat4_fastBoundRef
+    have hi4v : i4.val = matmat4_satMul (matmat3_smaxRef q) (32 * top.val * 127) := by
+      rw [i4_post, i3_post, i2_post, hs0v]
     have hcv : (9223372036854775807 : Int) < matmat4_satMul (matmat3_smaxRef q) (32 * top.val * 127) := by
-      have h := (IScalar.lt_equiv _ _).mp hc
-      rw [matmat4_from_I64MAX_val, hi2v] at h
+      have h := (IScalar.lt_equiv _ _).mp hguard
+      rw [matmat4_from_I64MAX_val, hi4v] at h
       exact h
     rw [if_pos hcv]
-  · rw [if_neg hc]
+  · have hguard : ¬ (i4 > core.convert.num.FromI128I64.from core.num.I64.MAX) := by assumption
     unfold matmat4_fastBoundRef
+    have hi4v : i4.val = matmat4_satMul (matmat3_smaxRef q) (32 * top.val * 127) := by
+      rw [i4_post, i3_post, i2_post, hs0v]
     have hcv : ¬ ((9223372036854775807 : Int) < matmat4_satMul (matmat3_smaxRef q) (32 * top.val * 127)) := by
-      intro h
-      apply hc
-      exact (IScalar.lt_equiv _ _).mpr (by simpa only [matmat4_from_I64MAX_val, hi2v] using h)
+      intro hlt
+      apply hguard
+      exact (IScalar.lt_equiv _ _).mpr (by simpa only [matmat4_from_I64MAX_val, hi4v] using hlt)
     rw [if_neg hcv]
-    step*
-    have hi5v : i5.val = matmat4_f16MaxFixed := by assumption
+    have hi7v : i7.val = matmat4_f16MaxFixed := by assumption
     simp only [IScalar.lt_equiv]
-    rw [bound_post, i8_post, i7_post, i6_post, hi5v, matmat4_hcast_val n_in hn, hs0v,
+    rw [bound_post, i10_post, i9_post, i8_post, hi7v, matmat4_hcast_val n_in hn, hs0v,
         matmat4_I128_MAX_val, matmat4_I128_max_lit]
 
 /-! ## Refusals: the checked products overflow -/
@@ -172,37 +185,63 @@ theorem matmat4_I128_mul_overflow (x y : I128)
     omega)]
   rfl
 
-/-- The driver refuses when the first checked product `32 · top` overflows `i128`. -/
+/-- The driver refuses when the first checked product `32 · top` overflows `i128` and the running
+maximum `·127` guard does not fire first (hpre). -/
 theorem word_matmat4_fast_bound_ok_refuses (n_in : Usize) (top : I128) (q : chart.QuantAct)
     (hsz : q.scales.val.length < Usize.max)
+    (hpre : ¬ ((9223372036854775807 : Int) < matmat4_satMul (matmat3_smaxRef q) 127))
     (h : ¬ (I128.min ≤ 32 * top.val ∧ 32 * top.val ≤ I128.max)) :
-    kern.matmat.fast_bound_ok n_in top q = fail .integerOverflow := by
+    kern.matmat.fast_bound_ok n_in top true q = fail .integerOverflow := by
   unfold kern.matmat.fast_bound_ok
-  obtain ⟨s0, hs0, _⟩ := WP.spec_imp_exists (word_matmat3_fast_bound_ok_loop_ok q hsz)
+  obtain ⟨s0, hs0, hs0v⟩ := WP.spec_imp_exists (word_matmat3_fast_bound_ok_loop_ok q hsz)
   rw [hs0]
   simp only [bind_tc_ok]
+  obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists
+    (matmat4_saturating_mul_spec s0 127#i128)
+  rw [hi]
+  simp only [lift, bind_tc_ok]
+  rw [if_neg (by
+    intro hlt
+    apply hpre
+    have h := (IScalar.lt_equiv _ _).mp hlt
+    rw [matmat4_from_I64MAX_val, hiv, hs0v] at h
+    exact h)]
+  rw [if_pos (by trivial)]
   rw [matmat4_I128_mul_overflow 32#i128 top (by
     rw [show (32#i128).val = 32 from by norm_num]
     exact h)]
   simp only [bind_tc_fail]
 
-/-- The driver refuses when the second checked product `(32 · top) · 127` overflows `i128`. -/
+/-- The driver refuses when the second checked product `(32 · top) · 127` overflows `i128` (with the
+`32 · top` product and the running maximum `·127` guard in range, hpre). -/
 theorem word_matmat4_fast_bound_ok_refuses_scale (n_in : Usize) (top : I128) (q : chart.QuantAct)
     (hsz : q.scales.val.length < Usize.max)
+    (hpre : ¬ ((9223372036854775807 : Int) < matmat4_satMul (matmat3_smaxRef q) 127))
     (h1 : I128.min ≤ 32 * top.val ∧ 32 * top.val ≤ I128.max)
     (h2 : ¬ (I128.min ≤ 32 * top.val * 127 ∧ 32 * top.val * 127 ≤ I128.max)) :
-    kern.matmat.fast_bound_ok n_in top q = fail .integerOverflow := by
+    kern.matmat.fast_bound_ok n_in top true q = fail .integerOverflow := by
   unfold kern.matmat.fast_bound_ok
-  obtain ⟨s0, hs0, _⟩ := WP.spec_imp_exists (word_matmat3_fast_bound_ok_loop_ok q hsz)
+  obtain ⟨s0, hs0, hs0v⟩ := WP.spec_imp_exists (word_matmat3_fast_bound_ok_loop_ok q hsz)
   rw [hs0]
   simp only [bind_tc_ok]
-  obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists (I128.mul_spec (x := 32#i128) (y := top) (by
+  obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists
+    (matmat4_saturating_mul_spec s0 127#i128)
+  rw [hi]
+  simp only [lift, bind_tc_ok]
+  rw [if_neg (by
+    intro hlt
+    apply hpre
+    have h := (IScalar.lt_equiv _ _).mp hlt
+    rw [matmat4_from_I64MAX_val, hiv, hs0v] at h
+    exact h)]
+  rw [if_pos (by trivial)]
+  obtain ⟨i2, hi2, hi2v⟩ := WP.spec_imp_exists (I128.mul_spec (x := 32#i128) (y := top) (by
     rw [show (32#i128).val = 32 from by norm_num]; exact h1.1)
     (by rw [show (32#i128).val = 32 from by norm_num]; exact h1.2))
-  rw [hi]
+  rw [hi2]
   simp only [bind_tc_ok]
-  rw [matmat4_I128_mul_overflow i 127#i128 (by
-    rw [hiv, show (32#i128).val = 32 from by norm_num, show (127#i128).val = 127 from by norm_num]
+  rw [matmat4_I128_mul_overflow i2 127#i128 (by
+    rw [hi2v, show (32#i128).val = 32 from by norm_num, show (127#i128).val = 127 from by norm_num]
     exact h2)]
   simp only [bind_tc_fail]
 
@@ -218,7 +257,7 @@ theorem matmat4_fast_family_loop0_body_admits (n_in : Usize) (qs : Slice chart.Q
     (blocks : Usize) (c : Usize) (hc : c.val < qs.val.length)
     (hlen : (qs.val[c.val]'hc).codes.val.length = n_in.val)
     (hblk : (qs.val[c.val]'hc).scales.val.length = blocks.val)
-    (hfb : kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[c.val]'hc) = ok true)
+    (hfb : kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[c.val]'hc) = ok true)
     (hmag : chart.QuantAct.magnitude (qs.val[c.val]'hc) = ok (chart.ActMagnitude.Exact 0#i128))
     (hinc : c.val + 1 ≤ Usize.max) :
     kern.matmat.fast_family_loop0.body n_in qs blocks c true ⦃ r =>
@@ -254,7 +293,7 @@ theorem word_matmat4_fast_family_loop0_ok (n_in : Usize) (qs : Slice chart.Quant
     (hlen : ∀ (j : Nat) (hj : j < qs.val.length), (qs.val[j]'hj).codes.val.length = n_in.val)
     (hblk : ∀ (j : Nat) (hj : j < qs.val.length), (qs.val[j]'hj).scales.val.length = blocks.val)
     (hfb : ∀ (j : Nat) (hj : j < qs.val.length),
-      kern.matmat.fast_bound_ok n_in 128#i128 (qs.val[j]'hj) = ok true)
+      kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok true)
     (hmag : ∀ (j : Nat) (hj : j < qs.val.length),
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
     kern.matmat.fast_family_loop0 n_in qs blocks 0#usize true ⦃ r => r = true ⦄ := by
@@ -287,7 +326,7 @@ theorem matmat4_fast_family_loop1_body_admits (n_in : Usize) (qs : Slice chart.Q
     (blocks : Usize) (c : Usize) (hc : c.val < qs.val.length)
     (hlen : (qs.val[c.val]'hc).codes.val.length = n_in.val)
     (hblk : (qs.val[c.val]'hc).scales.val.length = blocks.val)
-    (hfb : kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[c.val]'hc) = ok true)
+    (hfb : kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[c.val]'hc) = ok true)
     (hmag : chart.QuantAct.magnitude (qs.val[c.val]'hc) = ok (chart.ActMagnitude.Exact 0#i128))
     (hinc : c.val + 1 ≤ Usize.max) :
     kern.matmat.fast_family_loop1.body n_in qs blocks c true ⦃ r =>
@@ -321,7 +360,7 @@ theorem word_matmat4_fast_family_loop1_ok (n_in : Usize) (qs : Slice chart.Quant
     (hlen : ∀ (j : Nat) (hj : j < qs.val.length), (qs.val[j]'hj).codes.val.length = n_in.val)
     (hblk : ∀ (j : Nat) (hj : j < qs.val.length), (qs.val[j]'hj).scales.val.length = blocks.val)
     (hfb : ∀ (j : Nat) (hj : j < qs.val.length),
-      kern.matmat.fast_bound_ok n_in 16#i128 (qs.val[j]'hj) = ok true)
+      kern.matmat.fast_bound_ok n_in 16#i128 true (qs.val[j]'hj) = ok true)
     (hmag : ∀ (j : Nat) (hj : j < qs.val.length),
       chart.QuantAct.magnitude (qs.val[j]'hj) = ok (chart.ActMagnitude.Exact 0#i128)) :
     kern.matmat.fast_family_loop1 n_in qs blocks 0#usize true ⦃ r => r = true ⦄ := by

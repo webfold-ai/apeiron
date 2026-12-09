@@ -73,7 +73,7 @@ pub(super) fn avxvnni() -> bool {
 /// Caller must ensure AVX-VNNI is supported at runtime.
 #[target_feature(enable = "avx2")]
 #[inline]
-unsafe fn dpbusd_vex(mut acc: __m256i, u: __m256i, x: __m256i) -> __m256i {
+pub(super) unsafe fn dpbusd_vex(mut acc: __m256i, u: __m256i, x: __m256i) -> __m256i {
     core::arch::asm!(
         "{{vex}} vpdpbusd {acc}, {u}, {x}",
         acc = inout(ymm_reg) acc,

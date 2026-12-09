@@ -215,26 +215,29 @@ pub(super) fn attn_core_i8_group_scalar(
     let mut den = vec![F32::ZERO; group];
 
     // Position 0 seeds every slot: `m = score`, `den = 1`, `acc = v_row · v_scale`.
+    // Every loop below carries a `bool` failure flag and stops on the first refusal, so no early
+    // return appears inside a loop body; the refusals, arithmetic and order are unchanged.
     let k_scale0 = ks[0] * scale;
+    let mut ok = true;
     let mut g = 0usize;
-    while g < group {
+    while g < group && ok {
         let lo = g * head_dim;
         let score = dot_codes(&q[lo..lo + head_dim], &kc[..head_dim], head_dim) * k_scale0;
         if !score.is_finite() {
-            return Err(AttnError::Overflow);
-        }
-        m[g] = score;
-        den[g] = F32::ONE;
-        let vs0 = vs[0];
-        let mut i = 0usize;
-        while i < head_dim {
-            acc[lo + i] = F32::from_i64(i64::from(vc[i])) * vs0;
-            i += 1;
+            ok = false;
+        } else {
+            m[g] = score;
+            den[g] = F32::ONE;
+            let vs0 = vs[0];
+            let mut i = 0usize;
+            while i < head_dim {
+                acc[lo + i] = F32::from_i64(i64::from(vc[i])) * vs0;
+                i += 1;
+            }
         }
         g += 1;
     }
 
-    let mut ok = true;
     let mut s = 1usize;
     while s < count && ok {
         let row = s * head_dim;
@@ -271,24 +274,32 @@ pub(super) fn attn_core_i8_group_scalar(
         return Err(AttnError::Overflow);
     }
 
+    let mut err: Option<AttnError> = None;
     let mut g = 0usize;
-    while g < group {
+    while g < group && ok {
         let d = den[g];
         if d.le(F32::ZERO) || !d.is_finite() {
-            return Err(AttnError::ZeroSum);
-        }
-        let lo = g * head_dim;
-        let inv = F32::ONE / d;
-        let mut i = 0usize;
-        while i < head_dim {
-            let res = acc[lo + i] * inv;
-            if !res.is_finite() {
-                return Err(AttnError::Overflow);
+            err = Some(AttnError::ZeroSum);
+            ok = false;
+        } else {
+            let lo = g * head_dim;
+            let inv = F32::ONE / d;
+            let mut i = 0usize;
+            while i < head_dim && ok {
+                let res = acc[lo + i] * inv;
+                if !res.is_finite() {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                } else {
+                    out[lo + i] = res;
+                }
+                i += 1;
             }
-            out[lo + i] = res;
-            i += 1;
         }
         g += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
     }
     Ok(())
 }

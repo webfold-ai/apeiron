@@ -47,9 +47,25 @@
     clippy::many_single_char_names,
     reason = "`x`, `t`, `z`, `y`, `U`, `V` are the derivation's names; the section counters are short"
 )]
+#![allow(
+    clippy::manual_let_else,
+    clippy::question_mark,
+    clippy::redundant_pattern_matching,
+    clippy::manual_unwrap_or_default,
+    clippy::manual_unwrap_or,
+    clippy::unwrap_or_default,
+    clippy::single_match_else,
+    clippy::too_many_arguments,
+    reason = "the pinned Aeneas does not translate `?`, `let ... else`, `is_some()` on an axiom \
+              call's result, or an indexed store under `unwrap_or`, in these bodies, and the \
+              band stores carry the protocol's arguments; the match and flag shapes carry the \
+              same early refusals and the same values"
+)]
 
-use crate::engine::chart::pool::{for_chunks2, Pool};
-use crate::engine::chart::task::Task2;
+#[cfg(test)]
+use crate::engine::chart::pool::Pool;
+use crate::engine::chart::pool::{chunks_mut_global, for_chunks2, width_global};
+use crate::engine::chart::task::{ChunkTask, Task2};
 use crate::engine::chart::{quant_act, QuantAct};
 use crate::engine::kern::pow2::act_scale;
 use crate::engine::num::dequant::{bf16_to_fixed, f16_to_fixed};
@@ -57,7 +73,7 @@ use crate::engine::num::value::mul_q32;
 use crate::format::nq::{PackedLinear, Plane};
 
 /// A refused sign-rank product or factor decode.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum NqError {
     /// The activation width is not the linear's input width.
     Shape {
@@ -112,6 +128,94 @@ impl core::fmt::Display for NqError {
 }
 
 impl std::error::Error for NqError {}
+
+impl PartialEq for NqError {
+    // Hand-written instead of `derive(PartialEq)`: the derived body crashed the pinned Aeneas
+    // on the `&'static str` field ("new value doesn't have the same type as its destination"),
+    // and binding both `str` fields in one match arm crashed at the arm itself. The variant kind
+    // and the `str`-carrying variant's scalars are therefore read through single-field accessors
+    // and the `str` is compared byte by byte (`str` equality itself crashes the pinned Aeneas;
+    // `str::as_bytes` is an admitted boundary operation). Every variant of this closed enum is
+    // listed, so the accessors' wildcard arms are unreachable for equal kinds.
+    fn eq(&self, other: &Self) -> bool {
+        if nq_error_kind(self) != nq_error_kind(other) {
+            return false;
+        }
+        match (self, other) {
+            (Self::Shape { x, n_in }, Self::Shape { x: ox, n_in: on }) => x == ox && n_in == on,
+            (Self::Packed { .. }, Self::Packed { .. }) => {
+                str_bytes_eq(packed_field_bytes(self), packed_field_bytes(other))
+                    && packed_have(self) == packed_have(other)
+                    && packed_expected(self) == packed_expected(other)
+            }
+            (Self::Scale { bits }, Self::Scale { bits: obits }) => bits == obits,
+            (
+                Self::SalientIndex { index, inn },
+                Self::SalientIndex {
+                    index: oindex,
+                    inn: oinn,
+                },
+            ) => index == oindex && inn == oinn,
+            (Self::Overflow, Self::Overflow) => true,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for NqError {}
+
+/// The variant of a [`NqError`] as a plain integer: `core::mem::discriminant` has no extracted
+/// model, and unit patterns bind nothing.
+fn nq_error_kind(e: &NqError) -> u8 {
+    match e {
+        NqError::Shape { .. } => 0,
+        NqError::Packed { .. } => 1,
+        NqError::Scale { .. } => 2,
+        NqError::SalientIndex { .. } => 3,
+        NqError::Overflow => 4,
+    }
+}
+
+/// [`NqError::Packed`]'s field name as its bytes; see [`PartialEq for NqError`]. The `str` itself
+/// cannot come out of the match: returning the bound value crashed the pinned Aeneas, while
+/// `str::as_bytes` is an admitted boundary operation.
+fn packed_field_bytes(e: &NqError) -> &'static [u8] {
+    match e {
+        NqError::Packed { field, .. } => field.as_bytes(),
+        _ => &[],
+    }
+}
+
+/// [`NqError::Packed`]'s found length; see [`PartialEq for NqError`].
+fn packed_have(e: &NqError) -> usize {
+    match e {
+        NqError::Packed { have, .. } => *have,
+        _ => 0,
+    }
+}
+
+/// [`NqError::Packed`]'s required length; see [`PartialEq for NqError`].
+fn packed_expected(e: &NqError) -> usize {
+    match e {
+        NqError::Packed { expected, .. } => *expected,
+        _ => 0,
+    }
+}
+
+/// Byte equality of two byte slices; see [`PartialEq for NqError`].
+fn str_bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0usize;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
 
 /// The sign dot `Σ (1 − 2·bit)·t[i]` of one packed row, written once for both accumulator widths.
 ///
@@ -604,12 +708,22 @@ impl<'a> CodeTerms<'a> {
             // SAFETY: `vector` names AVX2; `codes.len()` covers the terms, `ones` covers every
             // block bit, `shift_vecs` covers `blocks` (checked above), and the lane bound above
             // keeps every lane sum inside `i32` with the total inside `i64`.
-            unsafe { code_select_avx2(codes, scales, &shift_vecs, e_min, &ones, codes.len())? }
+            match unsafe { code_select_avx2(codes, scales, &shift_vecs, e_min, &ones, codes.len()) }
+            {
+                Some(v) => v,
+                None => return None,
+            }
         } else {
-            i64::try_from(code_select_twin(codes, scales, &ones, codes.len())).ok()?
+            match i64::try_from(code_select_twin(codes, scales, &ones, codes.len())) {
+                Ok(v) => v,
+                Err(_) => return None,
+            }
         };
         #[cfg(not(target_arch = "x86_64"))]
-        let sum = i64::try_from(code_select_twin(codes, scales, &ones, codes.len())).ok()?;
+        let sum = match i64::try_from(code_select_twin(codes, scales, &ones, codes.len())) {
+            Ok(v) => v,
+            Err(_) => return None,
+        };
         Some(Self {
             codes,
             scales,
@@ -623,16 +737,23 @@ impl<'a> CodeTerms<'a> {
     /// The quantized selection `Σ_b S_b·Σ_{bit=1} codes[j]` of `words` over `codes[..len]`, or
     /// `None` when a caller's length is outside this reader (the caller then keeps the exact
     /// form). The sign dot is `sum − 2·selected`.
+    #[inline(never)]
     fn selected(&self, words: &[u32], len: usize) -> Option<i64> {
         if len > self.codes.len() || words.len() < len.div_ceil(32) {
             return None;
         }
         #[cfg(target_arch = "x86_64")]
-        if self.vector {
+        let vector = self.vector;
+        #[cfg(not(target_arch = "x86_64"))]
+        let vector = false;
+        if vector {
             // SAFETY: `vector` names AVX2; `len <= codes.len()` and `words` covers `len` bits
             // (checked above); `shift_vecs` and `scales` cover `len.div_ceil(32)` blocks, and
             // `CodeTerms::new` admitted only a lane sum inside `i32` and a total inside `i64`.
-            return unsafe {
+            // The axiom call's result goes through the same match grammar as in
+            // [`Self::new`]: the pinned Aeneas marked a bound-then-returned or `is_some`-tested
+            // result unreachable in these bodies and everything they are inlined into.
+            let picked = match unsafe {
                 code_select_avx2(
                     self.codes,
                     self.scales,
@@ -641,7 +762,11 @@ impl<'a> CodeTerms<'a> {
                     words,
                     len,
                 )
+            } {
+                Some(v) => Some(v),
+                None => return None,
             };
+            return picked;
         }
         i64::try_from(code_select_twin(self.codes, self.scales, words, len)).ok()
     }
@@ -655,6 +780,7 @@ impl<'a> CodeTerms<'a> {
     ///
     /// `O(rows·len)` terms in the vector source, which reads this activation's codes and shift
     /// vectors once per 32-term block instead of once per row; `O(1)` space beyond `out`.
+    #[inline(never)]
     fn selected_rows(
         &self,
         words: &[u32],
@@ -667,18 +793,23 @@ impl<'a> CodeTerms<'a> {
         if len > self.codes.len() || self.shift_vecs.len() < blocks || stride < blocks {
             return false;
         }
-        let Some(span) = rows.checked_mul(stride) else {
-            return false;
+        let span = match rows.checked_mul(stride) {
+            Some(span) => span,
+            None => return false,
         };
         if words.len() < span || out.len() < rows {
             return false;
         }
         #[cfg(target_arch = "x86_64")]
-        if self.vector {
+        let vector = self.vector;
+        #[cfg(not(target_arch = "x86_64"))]
+        let vector = false;
+        if vector {
             // SAFETY: `vector` names AVX2; the length, row-span, shift and code bounds were
             // checked above; `shift_vecs` and `scales` cover `blocks`; and `CodeTerms::new`
-            // admitted only a lane sum inside `i32` and a total inside `i64`, per row.
-            if unsafe {
+            // admitted only a lane sum inside `i32` and a total inside `i64`, per row. The
+            // axiom call's result is matched, not `is_some`-tested, as in [`Self::selected`].
+            let served = match unsafe {
                 code_select_rows_avx2(
                     self.codes,
                     self.scales,
@@ -690,9 +821,11 @@ impl<'a> CodeTerms<'a> {
                     len,
                     out,
                 )
-            }
-            .is_some()
-            {
+            } {
+                Some(()) => true,
+                None => false,
+            };
+            if served {
                 return true;
             }
         }
@@ -701,6 +834,7 @@ impl<'a> CodeTerms<'a> {
 
     /// The same domain check as [`CodeTerms::selected_rows`] for `rows` rows written to an output
     /// of `out_len`; the two-column entry uses it for both stages before it dispatches.
+    #[inline(never)]
     fn serves(
         &self,
         words: &[u32],
@@ -710,8 +844,9 @@ impl<'a> CodeTerms<'a> {
         out_len: usize,
     ) -> bool {
         let blocks = len.div_ceil(32);
-        let Some(span) = rows.checked_mul(stride) else {
-            return false;
+        let span = match rows.checked_mul(stride) {
+            Some(span) => span,
+            None => return false,
         };
         len <= self.codes.len()
             && self.shift_vecs.len() >= blocks
@@ -741,16 +876,14 @@ impl<'a> CodeTerms<'a> {
     ///
     /// `O(8·len)` terms: `len/32` blocks of one word load, one expansion and `8·6` vector
     /// operations, then one horizontal fold per column. `O(1)` space beyond `out`.
-    fn selected_row_cols<const N: usize>(
-        cols: &[ColRef<'_>; N],
-        words: &[u32],
-        len: usize,
-        out: &mut [i64; N],
-    ) -> bool {
+    #[inline(never)]
+    fn selected_row_cols(cols: &[ColRef<'_>], words: &[u32], len: usize, out: &mut [i64]) -> bool {
         let blocks = len.div_ceil(32);
         let mut c = 0usize;
-        while c < N {
-            let col = &cols[c];
+        while c < cols.len() {
+            // The element is copied out first (`ColRef` is `Copy`): a borrow of an indexed
+            // place's field is the nested borrow the pinned Aeneas refuses.
+            let col = cols[c];
             if len > col.codes.len()
                 || col.shift_vecs.len() < blocks
                 || col.scales.len() < blocks
@@ -760,12 +893,31 @@ impl<'a> CodeTerms<'a> {
             }
             c += 1;
         }
+        let mut vector = true;
+        let mut c = 0usize;
+        while c < cols.len() {
+            // The element is copied out first (`ColRef` is `Copy`): the compound read
+            // through the indexed place's field crashed the pinned Aeneas.
+            let col = cols[c];
+            if !col.vector {
+                vector = false;
+            }
+            c += 1;
+        }
         #[cfg(target_arch = "x86_64")]
-        if cols.iter().all(|c| c.vector) {
-            // SAFETY: `vector` names AVX2 on every column; the length, block and word bounds were
-            // checked above, and `CodeTerms::new` admitted only a lane sum inside `i32` and a
-            // total inside `i64`, per column.
-            if unsafe { code_select_row_cols_avx2(cols, words, len, out) }.is_some() {
+        let avx2_path = true;
+        #[cfg(not(target_arch = "x86_64"))]
+        let avx2_path = false;
+        if vector && avx2_path {
+            // SAFETY: `vector` names AVX2 on every column; the length, block and word bounds
+            // were checked above, and `CodeTerms::new` admitted only a lane sum inside `i32`
+            // and a total inside `i64`, per column. The axiom call's result is matched, not
+            // `is_some`-tested, as in [`Self::selected`].
+            let served = match unsafe { code_select_row_cols_avx2(cols, words, len, out) } {
+                Some(()) => true,
+                None => false,
+            };
+            if served {
                 return true;
             }
         }
@@ -787,6 +939,7 @@ impl<'a> CodeTerms<'a> {
         clippy::too_many_arguments,
         reason = "two columns' readers and outputs; the arguments are the pair's input"
     )]
+    #[inline(never)]
     fn selected_rows2(
         &self,
         other: &Self,
@@ -803,11 +956,18 @@ impl<'a> CodeTerms<'a> {
             return false;
         }
         #[cfg(target_arch = "x86_64")]
-        if self.vector && other.vector {
+        // The two reads are `&`, not `&&`: both operands are pure field reads, so the value is
+        // the same, and the pinned Aeneas marked this `&&` (two readers' fields) unreachable in
+        // this body while `serves`' pure conjunction passes.
+        let both = self.vector & other.vector;
+        #[cfg(not(target_arch = "x86_64"))]
+        let both = false;
+        if both {
             // SAFETY: `vector` names AVX2; both stages passed `serves`, so each has its length,
             // row span, shift and code bounds; `CodeTerms::new` admitted only a lane sum inside
-            // `i32` and a total inside `i64`, per column and per row.
-            if unsafe {
+            // `i32` and a total inside `i64`, per column and per row. The axiom call's result is
+            // matched, not `is_some`-tested, as in [`Self::selected`].
+            let served = match unsafe {
                 code_select_rows2_avx2(
                     self.codes,
                     self.scales,
@@ -824,9 +984,11 @@ impl<'a> CodeTerms<'a> {
                     out_a,
                     out_b,
                 )
-            }
-            .is_some()
-            {
+            } {
+                Some(()) => true,
+                None => false,
+            };
+            if served {
                 return true;
             }
         }
@@ -1107,7 +1269,9 @@ fn nq_cols() -> usize {
     *COLS.get_or_init(|| {
         parse_cols(
             std::env::var("APEIRON_NQ_COLS").ok().as_deref(),
-            Pool::global().width(),
+            // The free wrapper, not `Pool::global()`: the extraction cannot translate a call
+            // that returns the `&'static` pool (see `project_with`).
+            width_global(),
         )
     })
 }
@@ -1383,11 +1547,11 @@ unsafe fn lane_sum(lane: std::arch::x86_64::__m256i) -> i64 {
     clippy::cast_ptr_alignment,
     reason = "loadu admits the unaligned block pointer"
 )]
-unsafe fn code_select_row_cols_avx2<const N: usize>(
-    cols: &[ColRef<'_>; N],
+unsafe fn code_select_row_cols_avx2(
+    cols: &[ColRef<'_>],
     words: &[u32],
     len: usize,
-    out: &mut [i64; N],
+    out: &mut [i64],
 ) -> Option<()> {
     use std::arch::x86_64::{
         __m256i, _mm256_add_epi32, _mm256_and_si256, _mm256_loadu_si256, _mm256_madd_epi16,
@@ -1407,7 +1571,7 @@ unsafe fn code_select_row_cols_avx2<const N: usize>(
         0, 0,
     );
     let ones = _mm256_set1_epi16(1);
-    let mut acc = [_mm256_setzero_si256(); N];
+    let mut acc = vec![_mm256_setzero_si256(); cols.len()];
     let mut b = 0usize;
     while b < full {
         let word = words[b];
@@ -1415,7 +1579,7 @@ unsafe fn code_select_row_cols_avx2<const N: usize>(
         let nibble = _mm256_shuffle_epi8(spread, repeat);
         let select = _mm256_shuffle_epi8(select_one, _mm256_and_si256(nibble, digit_mask));
         let mut c = 0usize;
-        while c < N {
+        while c < cols.len() {
             // SAFETY: the caller's per-column bounds cover both planes at block `b`.
             let plane =
                 unsafe { _mm256_loadu_si256(cols[c].codes.as_ptr().add(b * 32).cast::<__m256i>()) };
@@ -1429,7 +1593,7 @@ unsafe fn code_select_row_cols_avx2<const N: usize>(
     }
     let tail = full * 32;
     let mut c = 0usize;
-    while c < N {
+    while c < cols.len() {
         // SAFETY: AVX2 is the caller's contract; the lane bound makes the sum exact.
         let mut total = i128::from(unsafe { lane_sum(acc[c]) }) << cols[c].e_min;
         if tail < len {
@@ -1631,7 +1795,9 @@ impl Stage<'_> {
         }
         if let Some(codes) = &self.codes {
             if let Some(selected) = codes.selected(words, len) {
-                return i128::from(codes.sum) - 2 * i128::from(selected);
+                // The arithmetic lands in a local before the return, as in [`Self::dot_rows`].
+                let dot = i128::from(codes.sum) - 2 * i128::from(selected);
+                return dot;
             }
         }
         if let Some(terms) = &self.terms {
@@ -1656,8 +1822,13 @@ impl Stage<'_> {
             if let Some(codes) = &self.codes {
                 let mut selected = [0i64; NQ_BLOCK_MAX];
                 if codes.selected_rows(words, stride, rows, len, &mut selected[..rows]) {
-                    for (slot, &sel) in out.iter_mut().take(rows).zip(&selected[..rows]) {
-                        *slot = i128::from(codes.sum) - 2 * i128::from(sel);
+                    let mut r = 0usize;
+                    while r < rows {
+                        // The arithmetic lands in a local before the store, as in
+                        // [`Self::dot_rows2`].
+                        let dot = i128::from(codes.sum) - 2 * i128::from(selected[r]);
+                        out[r] = dot;
+                        r += 1;
                     }
                     return;
                 }
@@ -1698,8 +1869,9 @@ impl Stage<'_> {
         {
             return false;
         }
-        let (Some(a), Some(b)) = (self.codes.as_ref(), other.codes.as_ref()) else {
-            return false;
+        let (a, b) = match (&self.codes, &other.codes) {
+            (Some(a), Some(b)) => (a, b),
+            _ => return false,
         };
         let mut sel_a = [0i64; NQ_BLOCK_MAX];
         let mut sel_b = [0i64; NQ_BLOCK_MAX];
@@ -1714,9 +1886,15 @@ impl Stage<'_> {
         ) {
             return false;
         }
-        for i in 0..rows {
-            out_a[i] = i128::from(a.sum) - 2 * i128::from(sel_a[i]);
-            out_b[i] = i128::from(b.sum) - 2 * i128::from(sel_b[i]);
+        let mut i = 0usize;
+        while i < rows {
+            // The arithmetic lands in locals before the stores: the compound right side on an
+            // indexed place crashed the pinned Aeneas.
+            let dot_a = i128::from(a.sum) - 2 * i128::from(sel_a[i]);
+            let dot_b = i128::from(b.sum) - 2 * i128::from(sel_b[i]);
+            out_a[i] = dot_a;
+            out_b[i] = dot_b;
+            i += 1;
         }
         true
     }
@@ -1732,52 +1910,83 @@ impl Stage<'_> {
     /// # Complexity
     ///
     /// `O(1)`: eight view reads and no work in `len`.
-    fn cols<'s, const N: usize>(stages: &[&'s Self; N]) -> Option<StageCols<'s, N>> {
-        let mut cols = [ColRef {
-            codes: &[],
-            scales: &[],
-            shift_vecs: &[],
-            e_min: 0,
-            vector: false,
-        }; N];
-        let mut sums = [0i64; N];
-        let mut c = 0usize;
-        while c < N {
-            let Some(codes) = &stages[c].codes else {
-                return None;
-            };
-            cols[c] = codes.col_ref();
-            sums[c] = codes.sum;
-            c += 1;
+    #[allow(
+        clippy::question_mark,
+        clippy::manual_let_else,
+        reason = "`?` and `let ... else` are the shapes Charon cannot translate in these \
+                  bodies; the match carries the same early refusal"
+    )]
+    fn cols<'s>(stages: &[&'s Self]) -> Option<StageCols<'s>> {
+        let mut cols: Vec<ColRef<'s>> = Vec::with_capacity(stages.len());
+        let mut sums: Vec<i64> = Vec::with_capacity(stages.len());
+        let mut ok = true;
+        for stage in stages {
+            // The reader is pushed column by column: a group is assembled once, in order, and
+            // a column without a Q8 reader refuses the whole group. The refusal is a flag, not
+            // an early return: a return inside this loop crashed the pinned Aeneas.
+            match stage.col_reader() {
+                Some((read, sum)) => {
+                    cols.push(read);
+                    sums.push(sum);
+                }
+                None => ok = false,
+            }
+        }
+        if !ok {
+            return None;
         }
         Some(StageCols { cols, sums })
     }
+
+    /// The stage's Q8 reader as the wide tile's column input, with its dequantized total;
+    /// [`Self::cols`] assembles a group from these. `None` when the stage has no Q8 reader.
+    /// The pair is built in the arm and wrapped after: the pinned Aeneas marked the wrapped
+    /// tuple unreachable.
+    #[allow(
+        clippy::question_mark,
+        reason = "`?` is the shape Charon cannot translate in these bodies; the match carries \
+                  the same early refusal"
+    )]
+    fn col_reader(&self) -> Option<(ColRef<'_>, i64)> {
+        let read = match &self.codes {
+            Some(codes) => (codes.col_ref(), codes.sum),
+            None => return None,
+        };
+        Some(read)
+    }
 }
 
-/// `N` adjacent activation readers of a column group, assembled once for all of a row band's
-/// output rows; see [`Stage::cols`].
-struct StageCols<'a, const N: usize> {
-    cols: [ColRef<'a>; N],
-    sums: [i64; N],
+/// The adjacent activation readers of a column group, assembled once for all of a row band's
+/// output rows; see [`Stage::cols`]. The readers are a `Vec` rather than an array of the group's
+/// const width: the pinned Aeneas crashed on the const-generic array indexing, and the group's
+/// length is fixed at assembly.
+struct StageCols<'a> {
+    cols: Vec<ColRef<'a>>,
+    sums: Vec<i64>,
 }
 
-impl<const N: usize> StageCols<'_, N> {
-    /// The sign dots of one factor row's `words` against the group's `N` columns, one bit
+impl StageCols<'_> {
+    /// The sign dots of one factor row's `words` against the group's columns, one bit
     /// expansion of each 32-term block shared by all of them. `false` leaves `out` partially
     /// written, and the caller keeps its two-column or per-row loop, which is the same
-    /// arithmetic.
+    /// arithmetic. `out` holds one slot per column, in the assembled order.
     ///
     /// # Complexity
     ///
     /// `O(N·len)` terms with one word expansion per 32 terms; `O(1)` space beyond `out`.
-    fn dot_row(&self, words: &[u32], len: usize, out: &mut [i128; N]) -> bool {
-        let mut sel = [0i64; N];
+    fn dot_row(&self, words: &[u32], len: usize, out: &mut [i128]) -> bool {
+        let mut sel = vec![0i64; self.cols.len()];
         if !CodeTerms::selected_row_cols(&self.cols, words, len, &mut sel) {
             return false;
         }
         let mut c = 0usize;
-        while c < N {
-            out[c] = i128::from(self.sums[c]) - 2 * i128::from(sel[c]);
+        while c < self.cols.len() {
+            // The reads are copied into locals and the arithmetic lands in a local before the
+            // store: the compound right side on an indexed place crashed the pinned Aeneas.
+            let sum = self.sums[c];
+            let picked = sel[c];
+            let dot = i128::from(sum) - 2 * i128::from(picked);
+            out[c] = dot;
             c += 1;
         }
         true
@@ -1996,9 +2205,9 @@ impl NqLinear {
     }
 
     #[allow(
-        clippy::redundant_closure,
-        reason = "`and_then(CodeTerms::new)` is the fn item whose Fn-impl signature crashes \
-                  Charon; the closures are the shape it translates"
+        clippy::too_many_lines,
+        reason = "the three reader setups (t, z, x) and the refusal flag are one protocol; \
+                  splitting the bodies apart would restate the bound bookkeeping"
     )]
     fn project_with(&self, x: &[i64], reader: Reader) -> Result<Vec<i64>, NqError> {
         if x.len() != self.inn {
@@ -2025,41 +2234,56 @@ impl NqLinear {
         // When the bound fits `i64`, every partial sum does too and the narrow source is exact. The
         // product saturates because the factors can leave `u128`; a saturated bound is simply not
         // narrow and takes the wide source.
-        let bound_v = u128::from(max_abs_t).saturating_mul(self.inn as u128);
-        let narrow_v = bound_v <= i64::MAX as u128;
+        let narrow_v = match u128::from(max_abs_t).checked_mul(self.inn as u128) {
+            Some(bound_v) => bound_v <= i64::MAX as u128,
+            // A product that leaves `u128` is not narrow, exactly as its saturated value.
+            None => false,
+        };
         let q8 = reader == Reader::Q8;
         let ternary = reader == Reader::Ternary;
-        let t_ternary = if ternary { TernaryTerms::new(&t) } else { None };
-        let t_q = if q8 { quant_act(&t) } else { None };
-        let t_codes = t_q.as_ref().and_then(|x| CodeTerms::new(x));
+        // The readers are built unconditionally and picked after: both constructors are pure,
+        // and the borrowing value inside an `if` arm crashed the pinned Aeneas ("could not
+        // match the contexts") in these bodies.
+        let built_ternary = TernaryTerms::new(&t);
+        let t_ternary = if ternary { built_ternary } else { None };
+        let built_q = quant_act(&t);
+        let t_q = if q8 { built_q } else { None };
+        let t_codes = match &t_q {
+            Some(tq) => CodeTerms::new(tq),
+            None => None,
+        };
+        let built_terms = Terms::new(&t);
+        // The emptiness tests go through the concrete-switch helper, not `is_none()`: the
+        // pinned Aeneas has no model for `Option::is_some`/`is_none` (both extract opaque),
+        // and an opaque call's bool in this straight-line tail of the max-abs loop refused
+        // the join.
+        let t_terms = if option_is_none(&t_codes) && option_is_none(&t_ternary) && narrow_v {
+            Some(built_terms)
+        } else {
+            None
+        };
         let t_stage = Stage {
             wide: &t,
-            terms: (t_codes.is_none() && t_ternary.is_none() && narrow_v).then(|| Terms::new(&t)),
+            terms: t_terms,
             codes: t_codes,
             ternary: t_ternary,
         };
-        let pool = Pool::global();
-        let width = pool.width().max(1);
+        // The pool is the thread trust boundary: extracted bodies call the free global wrappers,
+        // never `Pool::global()` (pool.rs: a call that returns the `&'static` pool does not
+        // translate), and each band body runs as a `ChunkTask` context, not a closure (task.rs).
+        let width = width_global().max(1);
         let mut z: Vec<i64> = vec![0; self.rank];
         let z_chunk = self.rank.div_ceil(width.saturating_mul(4)).max(1);
         let overflow = std::sync::atomic::AtomicBool::new(false);
-        pool.chunks_mut(&mut z, z_chunk, &|_, at, zs| {
-            let mut d = 0usize;
-            while d < zs.len() {
-                let k = at + d;
-                let vrow = &self.v[k * self.v_words..(k + 1) * self.v_words];
-                let Some(dot) = i64::try_from(t_stage.dot(vrow, self.inn)).ok() else {
-                    overflow.store(true, std::sync::atomic::Ordering::Relaxed);
-                    d += 1;
-                    continue;
-                };
-                match mul_q32(dot, self.s_mid[k]) {
-                    Some(v) => zs[d] = v,
-                    None => overflow.store(true, std::sync::atomic::Ordering::Relaxed),
-                }
-                d += 1;
-            }
-        });
+        chunks_mut_global(
+            &mut z,
+            z_chunk,
+            &VBandTask {
+                linear: self,
+                stage: &t_stage,
+                overflow: &overflow,
+            },
+        );
         if overflow.load(std::sync::atomic::Ordering::Relaxed) {
             return Err(NqError::Overflow);
         }
@@ -2070,14 +2294,28 @@ impl NqLinear {
         for &v in &z {
             max_abs_z = max_abs_z.max(v.unsigned_abs());
         }
-        let bound_u = u128::from(max_abs_z).saturating_mul(self.rank as u128);
-        let narrow_u = bound_u <= i64::MAX as u128;
-        let z_ternary = if ternary { TernaryTerms::new(&z) } else { None };
-        let z_q = if q8 { quant_act(&z) } else { None };
-        let z_codes = z_q.as_ref().and_then(|x| CodeTerms::new(x));
+        let narrow_u = match u128::from(max_abs_z).checked_mul(self.rank as u128) {
+            Some(bound_u) => bound_u <= i64::MAX as u128,
+            None => false,
+        };
+        // Built unconditionally and picked after, as in the `t` stage above.
+        let built_ternary = TernaryTerms::new(&z);
+        let z_ternary = if ternary { built_ternary } else { None };
+        let built_q = quant_act(&z);
+        let z_q = if q8 { built_q } else { None };
+        let z_codes = match &z_q {
+            Some(zq) => CodeTerms::new(zq),
+            None => None,
+        };
+        let built_terms = Terms::new(&z);
+        let z_terms = if option_is_none(&z_codes) && option_is_none(&z_ternary) && narrow_u {
+            Some(built_terms)
+        } else {
+            None
+        };
         let z_stage = Stage {
             wide: &z,
-            terms: (z_codes.is_none() && z_ternary.is_none() && narrow_u).then(|| Terms::new(&z)),
+            terms: z_terms,
             codes: z_codes,
             ternary: z_ternary,
         };
@@ -2091,22 +2329,37 @@ impl NqLinear {
             0
         };
         // The dense sign dot sums `inn` activation words; it is narrow exactly when that bound is.
-        let bound_x = u128::from(max_abs_x).saturating_mul(self.inn as u128);
-        let narrow_x = residual && bound_x <= i64::MAX as u128;
+        let narrow_x = residual
+            && match u128::from(max_abs_x).checked_mul(self.inn as u128) {
+                Some(bound_x) => bound_x <= i64::MAX as u128,
+                None => false,
+            };
+        // Built unconditionally and picked after, as in the `t` stage above.
+        let built_ternary = TernaryTerms::new(x);
         let x_ternary = if ternary && residual {
-            TernaryTerms::new(x)
+            built_ternary
         } else {
             None
         };
-        let x_q = if q8 && residual { quant_act(x) } else { None };
-        let x_codes = x_q.as_ref().and_then(|x| CodeTerms::new(x));
+        let built_q = quant_act(x);
+        let x_q = if q8 && residual { built_q } else { None };
+        let x_codes = match &x_q {
+            Some(xq) => CodeTerms::new(xq),
+            None => None,
+        };
+        let built_terms = Terms::new(x);
+        let x_terms = if option_is_none(&x_codes) && option_is_none(&x_ternary) && narrow_x {
+            Some(built_terms)
+        } else {
+            None
+        };
         let x_stage = Stage {
             wide: x,
-            terms: (x_codes.is_none() && x_ternary.is_none() && narrow_x).then(|| Terms::new(x)),
+            terms: x_terms,
             codes: x_codes,
             ternary: x_ternary,
         };
-        let y = self.project_rows(pool, &z_stage, &x_stage, &overflow);
+        let y = self.project_rows(&z_stage, &x_stage, &overflow);
         if overflow.load(std::sync::atomic::Ordering::Relaxed) {
             return Err(NqError::Overflow);
         }
@@ -2213,22 +2466,38 @@ impl NqLinear {
             return Ok(Vec::new());
         }
         let mut xi = 0usize;
-        let mut shape_err: Option<NqError> = None;
-        while xi < xs.len() && shape_err.is_none() {
-            if xs[xi].len() != self.inn {
-                shape_err = Some(NqError::Shape {
-                    x: xs[xi].len(),
-                    n_in: self.inn,
-                });
+        // The guard is three scalars: an `Option` local assigned inside this loop refused in
+        // every shape it tried (a `NqError` local, then a `(usize, usize)` tuple). The guard
+        // keeps the first offender, which the serial scan reported.
+        let mut shape_bad = false;
+        let mut bad_xl = 0usize;
+        let mut bad_n_in = 0usize;
+        // The bound is a local before the loop: the per-iteration `self.inn` projections
+        // through the borrowed receiver refused this loop's join (the `t_build` grammar).
+        let inn = self.inn;
+        while xi < xs.len() && !shape_bad {
+            // The column reference is copied out first (`&[i64]` is `Copy`) and the length is
+            // read from the local: `xs[xi].len()` — a call on an indexed place — and the
+            // iterator's double reference both crashed the pinned Aeneas.
+            let x = xs[xi];
+            let xl = x.len();
+            if xl != inn {
+                shape_bad = true;
+                bad_xl = xl;
+                bad_n_in = inn;
             }
             xi += 1;
         }
-        if let Some(e) = shape_err {
-            return Err(e);
+        if shape_bad {
+            return Err(NqError::Shape {
+                x: bad_xl,
+                n_in: bad_n_in,
+            });
         }
         // `t_j = round(s_pre_j · x_j / 2^32)` for every column, and each column's `V` bound.
-        let pool = Pool::global();
-        let width = pool.width().max(1);
+        // See `project_with`: extracted bodies call the pool's free global wrappers, never
+        // `Pool::global()`.
+        let width = width_global().max(1);
         let cols = pack_chunk(k, width);
         let mut t: Vec<i64> = vec![0; k * self.inn];
         let mut narrow_t: Vec<bool> = vec![false; k];
@@ -2241,7 +2510,12 @@ impl NqLinear {
         for_chunks2(&mut t, self.inn * cols, &mut narrow_t, cols, &build)?;
         let t_q = quantized_columns(&t, self.inn, reader);
         let mut t_masks = ternary_columns(&t, self.inn, reader);
-        let t_cols: Vec<&[i64]> = t.chunks_exact(self.inn).collect();
+        let mut t_cols: Vec<&[i64]> = Vec::with_capacity(k);
+        let mut ti = 0usize;
+        while ti < k {
+            t_cols.push(&t[ti * self.inn..(ti + 1) * self.inn]);
+            ti += 1;
+        }
         let t_stages = build_stages(&t_cols, &narrow_t, &t_q, &mut t_masks);
         let overflow = std::sync::atomic::AtomicBool::new(false);
         // The `V` stage: every factor row is read once and folded against all `k` activation
@@ -2253,102 +2527,18 @@ impl NqLinear {
         // per column, so at width `k` it paid `k` times the weight bytes.
         let row_task = self.rank.div_ceil(width.saturating_mul(2)).max(1);
         let mut zr: Vec<i64> = vec![0; self.rank * k];
-        pool.chunks_mut(&mut zr, row_task * k, &|_, at, zs| {
-            let r0 = at / k;
-            let rows = zs.len() / k;
-            let mut dots = [0i128; NQ_BLOCK_MAX];
-            let mut dots2 = [0i128; NQ_BLOCK_MAX];
-            let mut dots8 = [0i128; 8];
-            // Group outer, row inner: a group's readers are assembled once for the band, and a
-            // group that refuses leaves the previous groups complete. The pair loop below redoes
-            // the refused columns for the band; its stores are assignments, so a re-run is the
-            // same value.
-            let mut wide_to = 0usize;
-            let mut grouping = wide;
-            while grouping && wide_to + NQ_TILE_COLS <= k {
-                let base = wide_to;
-                let tiles: [&Stage<'_>; NQ_TILE_COLS] =
-                    std::array::from_fn(|c| &t_stages[base + c]);
-                if let Some(group) = Stage::cols(&tiles) {
-                    let mut r = 0usize;
-                    let mut served = true;
-                    while r < rows && served {
-                        let row = &self.v[(r0 + r) * self.v_words..];
-                        if group.dot_row(row, self.inn, &mut dots8) {
-                            let mut c = 0usize;
-                            while c < NQ_TILE_COLS {
-                                match i64::try_from(dots8[c])
-                                    .ok()
-                                    .and_then(|dot| mul_q32(dot, self.s_mid[r0 + r]))
-                                {
-                                    Some(v) => zs[r * k + base + c] = v,
-                                    None => {
-                                        overflow.store(true, std::sync::atomic::Ordering::Relaxed);
-                                    }
-                                }
-                                c += 1;
-                            }
-                        } else {
-                            served = false;
-                        }
-                        r += 1;
-                    }
-                    if served {
-                        wide_to = base + NQ_TILE_COLS;
-                    } else {
-                        grouping = false;
-                    }
-                } else {
-                    grouping = false;
-                }
-            }
-            let mut i0 = 0usize;
-            while i0 < rows {
-                let n = block.max(1).min(rows - i0);
-                let plane = &self.v[(r0 + i0) * self.v_words..];
-                let mut store = |col: usize, ds: &[i128]| {
-                    let mut d = 0usize;
-                    while d < ds.len() {
-                        match i64::try_from(ds[d]).ok() {
-                            Some(dot) => {
-                                let r = r0 + i0 + d;
-                                match mul_q32(dot, self.s_mid[r]) {
-                                    Some(v) => zs[(i0 + d) * k + col] = v,
-                                    None => {
-                                        overflow.store(true, std::sync::atomic::Ordering::Relaxed);
-                                    }
-                                }
-                            }
-                            None => overflow.store(true, std::sync::atomic::Ordering::Relaxed),
-                        }
-                        d += 1;
-                    }
-                };
-                let mut cc = wide_to;
-                while cc < k {
-                    if cc + 1 < k
-                        && t_stages[cc].dot_rows2(
-                            &t_stages[cc + 1],
-                            plane,
-                            self.v_words,
-                            n,
-                            self.inn,
-                            &mut dots[..n],
-                            &mut dots2[..n],
-                        )
-                    {
-                        store(cc, &dots[..n]);
-                        store(cc + 1, &dots2[..n]);
-                        cc += 2;
-                    } else {
-                        t_stages[cc].dot_rows(plane, self.v_words, n, self.inn, &mut dots[..n]);
-                        store(cc, &dots[..n]);
-                        cc += 1;
-                    }
-                }
-                i0 += n;
-            }
-        });
+        chunks_mut_global(
+            &mut zr,
+            row_task * k,
+            &VPassTask {
+                linear: self,
+                t_stages: &t_stages,
+                k,
+                wide,
+                block,
+                overflow: &overflow,
+            },
+        );
         if overflow.load(std::sync::atomic::Ordering::Relaxed) {
             return Err(NqError::Overflow);
         }
@@ -2356,31 +2546,46 @@ impl NqLinear {
         // stage. Parallel over columns: each task reads one strided column and writes it
         // contiguously.
         let mut z: Vec<i64> = vec![0; k * self.rank];
-        pool.chunks_mut(&mut z, self.rank, &|_, at, zs| {
-            let c = at / self.rank;
-            let mut r = 0usize;
-            while r < zs.len() {
-                zs[r] = zr[r * k + c];
-                r += 1;
-            }
-        });
-        // The `U` stage's per-column bound: `rank·max|z|` decides the narrow source.
+        chunks_mut_global(
+            &mut z,
+            self.rank,
+            &TransposeTask {
+                zr: &zr,
+                k,
+                rank: self.rank,
+            },
+        );
+        // The `U` stage's per-column bound: `rank·max|z|` decides the narrow source. The bound
+        // list is built by index: a closure over the elements' `u128` product crashed the
+        // pinned Aeneas here.
         let mut max_abs_z: Vec<u64> = vec![0; k];
-        pool.chunks_mut(&mut max_abs_z, cols, &|_, c0, ms| {
-            let mut j = 0usize;
-            while j < ms.len() {
-                let col = &z[(c0 + j) * self.rank..(c0 + j + 1) * self.rank];
-                ms[j] = col.iter().map(|v| v.unsigned_abs()).max().unwrap_or(0);
-                j += 1;
-            }
-        });
-        let narrow_z: Vec<bool> = max_abs_z
-            .iter()
-            .map(|&m| u128::from(m).saturating_mul(self.rank as u128) <= i64::MAX as u128)
-            .collect();
+        chunks_mut_global(
+            &mut max_abs_z,
+            cols,
+            &MaxAbsTask {
+                z: &z,
+                rank: self.rank,
+            },
+        );
+        let mut narrow_z: Vec<bool> = Vec::with_capacity(k);
+        let mut ni = 0usize;
+        while ni < max_abs_z.len() {
+            narrow_z.push(
+                match u128::from(max_abs_z[ni]).checked_mul(self.rank as u128) {
+                    Some(bound) => bound <= i64::MAX as u128,
+                    None => false,
+                },
+            );
+            ni += 1;
+        }
         let z_q = quantized_columns(&z, self.rank, reader);
         let mut z_masks = ternary_columns(&z, self.rank, reader);
-        let z_cols: Vec<&[i64]> = z.chunks_exact(self.rank).collect();
+        let mut z_cols: Vec<&[i64]> = Vec::with_capacity(k);
+        let mut zi = 0usize;
+        while zi < k {
+            z_cols.push(&z[zi * self.rank..(zi + 1) * self.rank]);
+            zi += 1;
+        }
         let z_stages = build_stages(&z_cols, &narrow_z, &z_q, &mut z_masks);
         // The dense residual reads `x`; a pack without a residual layer skips that stage. The
         // sparse correction indexes `x` directly and needs no reader at all.
@@ -2390,9 +2595,21 @@ impl NqLinear {
             let mut c = 0usize;
             while c < xs.len() {
                 let x = xs[c];
-                let max_abs_x = x.iter().map(|v| v.unsigned_abs()).max().unwrap_or(0);
-                let bound = u128::from(max_abs_x).saturating_mul(self.inn as u128);
-                narrow_x[c] = residual && bound <= i64::MAX as u128;
+                let mut max_abs_x = 0u64;
+                let mut xi = 0usize;
+                while xi < x.len() {
+                    let a = x[xi].unsigned_abs();
+                    if a > max_abs_x {
+                        max_abs_x = a;
+                    }
+                    xi += 1;
+                }
+                let narrow = residual
+                    && match u128::from(max_abs_x).checked_mul(self.inn as u128) {
+                        Some(bound) => bound <= i64::MAX as u128,
+                        None => false,
+                    };
+                narrow_x[c] = narrow;
                 c += 1;
             }
         }
@@ -2404,95 +2621,35 @@ impl NqLinear {
         // row-major; the gather below writes the per-column outputs.
         let row_task = self.out.div_ceil(width.saturating_mul(2)).max(1);
         let mut yr: Vec<i64> = vec![0; self.out * k];
-        pool.chunks_mut(&mut yr, row_task * k, &|_, at, ys| {
-            let r0 = at / k;
-            let rows = ys.len() / k;
-            let mut dots = [0i128; NQ_BLOCK_MAX];
-            let mut dots2 = [0i128; NQ_BLOCK_MAX];
-            let mut dots8 = [0i128; 8];
-            let mut wide_to = 0usize;
-            let mut grouping = wide;
-            while grouping && wide_to + NQ_TILE_COLS <= k {
-                let base = wide_to;
-                let tiles: [&Stage<'_>; NQ_TILE_COLS] =
-                    std::array::from_fn(|c| &z_stages[base + c]);
-                if let Some(group) = Stage::cols(&tiles) {
-                    let mut i = 0usize;
-                    let mut served = true;
-                    while i < rows && served {
-                        let row = &self.u[(r0 + i) * self.u_words..];
-                        if group.dot_row(row, self.rank, &mut dots8) {
-                            let mut c = 0usize;
-                            while c < NQ_TILE_COLS {
-                                match self.project_row(r0 + i, dots8[c], &x_stages[base + c]) {
-                                    Some(v) => ys[i * k + base + c] = v,
-                                    None => {
-                                        overflow.store(true, std::sync::atomic::Ordering::Relaxed);
-                                    }
-                                }
-                                c += 1;
-                            }
-                        } else {
-                            served = false;
-                        }
-                        i += 1;
-                    }
-                    if served {
-                        wide_to = base + NQ_TILE_COLS;
-                    } else {
-                        grouping = false;
-                    }
-                } else {
-                    grouping = false;
-                }
-            }
-            let mut i0 = 0usize;
-            while i0 < rows {
-                let n = block.max(1).min(rows - i0);
-                let plane = &self.u[(r0 + i0) * self.u_words..];
-                let mut store = |col: usize, ds: &[i128]| {
-                    let x_stage = &x_stages[col];
-                    let mut d = 0usize;
-                    while d < ds.len() {
-                        match self.project_row(r0 + i0 + d, ds[d], x_stage) {
-                            Some(v) => ys[(i0 + d) * k + col] = v,
-                            None => overflow.store(true, std::sync::atomic::Ordering::Relaxed),
-                        }
-                        d += 1;
-                    }
-                };
-                let mut cc = wide_to;
-                while cc < k {
-                    if cc + 1 < k
-                        && z_stages[cc].dot_rows2(
-                            &z_stages[cc + 1],
-                            plane,
-                            self.u_words,
-                            n,
-                            self.rank,
-                            &mut dots[..n],
-                            &mut dots2[..n],
-                        )
-                    {
-                        store(cc, &dots[..n]);
-                        store(cc + 1, &dots2[..n]);
-                        cc += 2;
-                    } else {
-                        z_stages[cc].dot_rows(plane, self.u_words, n, self.rank, &mut dots[..n]);
-                        store(cc, &dots[..n]);
-                        cc += 1;
-                    }
-                }
-                i0 += n;
-            }
-        });
+        chunks_mut_global(
+            &mut yr,
+            row_task * k,
+            &UPassTask {
+                linear: self,
+                z_stages: &z_stages,
+                x_stages: &x_stages,
+                k,
+                wide,
+                block,
+                overflow: &overflow,
+            },
+        );
         if overflow.load(std::sync::atomic::Ordering::Relaxed) {
             return Err(NqError::Overflow);
         }
         let mut out = Vec::with_capacity(k);
-        for c in 0..k {
-            let col: Vec<i64> = (0..self.out).map(|r| yr[r * k + c]).collect();
+        // The gather runs by index: a range-`map` closure writing through the row-major `yr`
+        // crashed the pinned Aeneas here.
+        let mut c = 0usize;
+        while c < k {
+            let mut col: Vec<i64> = Vec::with_capacity(self.out);
+            let mut r = 0usize;
+            while r < self.out {
+                col.push(yr[r * k + c]);
+                r += 1;
+            }
             out.push(col);
+            c += 1;
         }
         Ok(out)
     }
@@ -2505,34 +2662,24 @@ impl NqLinear {
     /// both stages.
     fn project_rows(
         &self,
-        pool: &Pool,
         z: &Stage<'_>,
         x: &Stage<'_>,
         overflow: &std::sync::atomic::AtomicBool,
     ) -> Vec<i64> {
-        let width = pool.width().max(1);
+        let width = width_global().max(1);
         let mut y: Vec<i64> = vec![0; self.out];
         let y_chunk = self.out.div_ceil(width.saturating_mul(4)).max(1);
-        pool.chunks_mut(&mut y, y_chunk, &|_, at, ys| {
-            for (d, slot) in ys.iter_mut().enumerate() {
-                match self.project_one_row(at + d, z, x) {
-                    Some(v) => *slot = v,
-                    None => overflow.store(true, std::sync::atomic::Ordering::Relaxed),
-                }
-            }
-        });
+        chunks_mut_global(
+            &mut y,
+            y_chunk,
+            &RowsTask {
+                linear: self,
+                z,
+                x,
+                overflow,
+            },
+        );
         y
-    }
-
-    /// Output row `i`: the `U` sign dot, the post-scale, the sparse correction and every dense
-    /// residual, rounded once. `None` is the checked refusal the caller records in its flag.
-    ///
-    /// # Complexity
-    ///
-    /// `O(rank + k + res_layers·inn)` checked operations; `O(1)` space.
-    fn project_one_row(&self, i: usize, z: &Stage<'_>, x: &Stage<'_>) -> Option<i64> {
-        let urow = &self.u[i * self.u_words..(i + 1) * self.u_words];
-        self.project_row(i, z.dot(urow, self.rank), x)
     }
 
     /// Output row `i` from its `U` sign dot: the post-scale, the sparse correction and every dense
@@ -2548,27 +2695,46 @@ impl NqLinear {
     /// # Complexity
     ///
     /// `O(1 + k + res_layers·inn)` checked operations; `O(1)` space.
+    #[allow(
+        clippy::question_mark,
+        clippy::manual_let_else,
+        reason = "`?` and `let ... else` are the shapes Charon cannot translate in these \
+                  bodies; the matches carry the same early refusals"
+    )]
     fn project_row(&self, i: usize, dot: i128, x: &Stage<'_>) -> Option<i64> {
-        #[allow(
-            clippy::question_mark,
-            clippy::manual_let_else,
-            reason = "`?` and `let ... else` are the shapes Charon cannot translate in these \
-                      bodies; the match carries the same early refusal"
-        )]
-        let low = match dot.checked_mul(i128::from(self.s_post[i])) {
+        // The indexed reads are locals before the calls, and both loops read only locals: the
+        // indexed reads in call arguments, and the per-iteration projections through the
+        // borrowed receivers, crashed the pinned Aeneas' borrow bookkeeping here, as in
+        // `t_build`.
+        let post = self.s_post[i];
+        let low = match dot.checked_mul(i128::from(post)) {
             Some(low) => low,
             None => return None,
         };
+        // The slice fields come out as borrowed slice locals once, and the bounds are plain
+        // integers: the loops then index plain locals.
+        let k = self.k;
+        let salient_idx: &[u32] = &self.salient_idx;
+        let salient: &[i64] = &self.salient;
+        let x_wide = x.wide;
+        let res_layers = self.res_layers;
+        let out = self.out;
+        let res_words = self.res_words;
+        let res: &[u32] = &self.res;
+        let inn = self.inn;
+        let s_res: &[i64] = &self.s_res;
         let mut corr: i128 = 0;
         let mut refused = false;
         let mut c = 0usize;
-        while c < self.k && !refused {
-            let src = self.salient_idx[c] as usize;
-            match i128::from(self.salient[i * self.k + c])
-                .checked_mul(i128::from(x.wide[src]))
-                .and_then(|term| corr.checked_add(term))
-            {
-                Some(next) => corr = next,
+        while c < k && !refused {
+            let src = salient_idx[c] as usize;
+            let w = salient[i * k + c];
+            let xv = x_wide[src];
+            match i128::from(w).checked_mul(i128::from(xv)) {
+                Some(term) => match corr.checked_add(term) {
+                    Some(next) => corr = next,
+                    None => refused = true,
+                },
                 None => refused = true,
             }
             c += 1;
@@ -2577,17 +2743,18 @@ impl NqLinear {
         // `corr`, so the row keeps one rounding after every term is added. The bits in `U` and
         // `V` are consumed as a product, so their shared inversion cancels; a residual plane is
         // read once, and the negated stage dot restores the format's bit-1-is-`+1` convention.
-        let mut res: i128 = 0;
+        let mut res_dot: i128 = 0;
         let mut l = 0usize;
-        while l < self.res_layers && !refused {
-            let at = (l * self.out + i) * self.res_words;
-            let srow = &self.res[at..at + self.res_words];
-            let dot = -x.dot(srow, self.inn);
-            match dot
-                .checked_mul(i128::from(self.s_res[l * self.out + i]))
-                .and_then(|term| res.checked_add(term))
-            {
-                Some(next) => res = next,
+        while l < res_layers && !refused {
+            let at = (l * out + i) * res_words;
+            let srow = &res[at..at + res_words];
+            let dot = -x.dot(srow, inn);
+            let s = s_res[l * out + i];
+            match dot.checked_mul(i128::from(s)) {
+                Some(term) => match res_dot.checked_add(term) {
+                    Some(next) => res_dot = next,
+                    None => refused = true,
+                },
                 None => refused = true,
             }
             l += 1;
@@ -2595,11 +2762,552 @@ impl NqLinear {
         if refused {
             return None;
         }
-        let v = low
-            .checked_add(corr)?
-            .checked_add(res)?
-            .checked_add(1_i128 << 31)?;
+        let v = match low.checked_add(corr) {
+            Some(v) => v,
+            None => return None,
+        };
+        let v = match v.checked_add(res_dot) {
+            Some(v) => v,
+            None => return None,
+        };
+        let v = match v.checked_add(1_i128 << 31) {
+            Some(v) => v,
+            None => return None,
+        };
         i64::try_from(v >> 32).ok()
+    }
+
+    /// One `V` band of [`NqLinear::project_with`]: `z_k = round(s_mid_k·dot(v_k, t) / 2^32)` for
+    /// the band's rows. A refusal stores into `overflow` and leaves the row at zero, the pooled
+    /// path's protocol; the body moved out of the pool closure so it extracts.
+    ///
+    /// # Complexity
+    ///
+    /// `O(rows·rank)` checked operations; `O(1)` space beyond the caller's buffers.
+    fn project_v_band(
+        &self,
+        at: usize,
+        zs: &mut [i64],
+        t_stage: &Stage<'_>,
+        overflow: &std::sync::atomic::AtomicBool,
+    ) {
+        let mut d = 0usize;
+        while d < zs.len() {
+            let k = at + d;
+            // The row reads to the band's end, as in the pooled bands: the closed range was one
+            // of this body's refusal shapes, and the reader reads only `inn` words of it.
+            let vrow = &self.v[k * self.v_words..];
+            // The narrow read and the store use `store_v_band`'s grammar: the refusal flag is
+            // set before and beside the matches, the buffer is zero-initialised, and the store
+            // always lands, so the skipped store is the same value.
+            let mut refused = false;
+            // The dot lands in a local first: the call inside the `try_from` argument refused
+            // where the two-step form translates (`project_rows_band`'s grammar).
+            let dot128 = t_stage.dot(vrow, self.inn);
+            let narrowed = i64::try_from(dot128);
+            let dot = match narrowed {
+                Ok(dot) => dot,
+                Err(_) => {
+                    refused = true;
+                    0
+                }
+            };
+            let mut v = 0i64;
+            if !refused {
+                let scaled = mul_q32(dot, self.s_mid[k]);
+                if scaled.is_none() {
+                    refused = true;
+                }
+                v = match scaled {
+                    Some(v) => v,
+                    None => 0,
+                };
+            }
+            zs[d] = v;
+            if refused {
+                overflow.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            d += 1;
+        }
+    }
+
+    /// One band of [`NqLinear::project_rows`]: one output row per `ys` slot — the `U` sign dot,
+    /// then the post-scale, sparse correction and residual of [`NqLinear::project_row`]. The
+    /// row's two steps are written out here; the pinned Aeneas crashed on the
+    /// [`NqLinear::project_one_row`] call at this site.
+    fn project_rows_band(
+        &self,
+        at: usize,
+        ys: &mut [i64],
+        z: &Stage<'_>,
+        x: &Stage<'_>,
+        overflow: &std::sync::atomic::AtomicBool,
+    ) {
+        let mut d = 0usize;
+        while d < ys.len() {
+            let i = at + d;
+            let urow = &self.u[i * self.u_words..(i + 1) * self.u_words];
+            // The dot is computed into a local first: the call in the match scrutinee crashed
+            // the pinned Aeneas at this site. The row and the store are separate, as in
+            // [`Self::store_v_band`].
+            let dot = z.dot(urow, self.rank);
+            let row_out = self.project_row(i, dot, x);
+            let v = match row_out {
+                Some(v) => v,
+                None => 0,
+            };
+            ys[d] = v;
+            if row_out.is_none() {
+                overflow.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            d += 1;
+        }
+    }
+
+    /// `project_pooled_shape`'s `V` band: one contiguous band of factor rows folded against
+    /// every activation column, the moved-out body of the pooled dispatch closure. Group outer,
+    /// row inner: a group's readers are assembled once for the band, and a group that refuses
+    /// leaves the previous groups complete. The pair loop below redoes the refused columns for
+    /// the band; its stores are assignments, so a re-run is the same value.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the band's inputs are one protocol: the stages, the shape and the refusal flag"
+    )]
+    fn project_pooled_v_band(
+        &self,
+        at: usize,
+        zs: &mut [i64],
+        t_stages: &[Stage<'_>],
+        k: usize,
+        wide: bool,
+        block: usize,
+        overflow: &std::sync::atomic::AtomicBool,
+    ) {
+        let r0 = at / k;
+        let rows = zs.len() / k;
+        let mut dots = [0i128; NQ_BLOCK_MAX];
+        let mut dots2 = [0i128; NQ_BLOCK_MAX];
+        let mut dots8 = [0i128; 8];
+        let mut wide_to = 0usize;
+        let mut grouping = wide;
+        while grouping && wide_to + NQ_TILE_COLS <= k {
+            let base = wide_to;
+            // The group's readers are one array expression: an indexed write of a borrow
+            // (`tiles[tc] = &t_stages[base + tc]`) is the nested borrow the pinned Aeneas
+            // refuses, and a closure yielding the element is the abstraction it cannot end.
+            let tiles: [&Stage<'_>; NQ_TILE_COLS] = [
+                &t_stages[base],
+                &t_stages[base + 1],
+                &t_stages[base + 2],
+                &t_stages[base + 3],
+                &t_stages[base + 4],
+                &t_stages[base + 5],
+                &t_stages[base + 6],
+                &t_stages[base + 7],
+            ];
+            if let Some(group) = Stage::cols(&tiles) {
+                let mut r = 0usize;
+                let mut served = true;
+                while r < rows && served {
+                    let row = &self.v[(r0 + r) * self.v_words..];
+                    if group.dot_row(row, self.inn, &mut dots8) {
+                        let mut c = 0usize;
+                        while c < NQ_TILE_COLS {
+                            // The dot and the store are separate: an indexed write inside a
+                            // match arm crashed the pinned Aeneas, and the buffers are
+                            // zero-initialised, so the refusal default is the same value.
+                            // The indexed read lands in a local first: reads in call arguments
+                            // refused the loop join (`t_build`'s grammar).
+                            let dot_i = dots8[c];
+                            let dot = match i64::try_from(dot_i) {
+                                Ok(dot) => dot,
+                                Err(_) => {
+                                    overflow.store(true, std::sync::atomic::Ordering::Relaxed);
+                                    0
+                                }
+                            };
+                            let scaled = mul_q32(dot, self.s_mid[r0 + r]);
+                            let v = match scaled {
+                                Some(v) => v,
+                                None => 0,
+                            };
+                            zs[r * k + base + c] = v;
+                            if scaled.is_none() {
+                                overflow.store(true, std::sync::atomic::Ordering::Relaxed);
+                            }
+                            c += 1;
+                        }
+                    } else {
+                        served = false;
+                    }
+                    r += 1;
+                }
+                if served {
+                    wide_to = base + NQ_TILE_COLS;
+                } else {
+                    grouping = false;
+                }
+            } else {
+                grouping = false;
+            }
+        }
+        let mut i0 = 0usize;
+        while i0 < rows {
+            let n = block.max(1).min(rows - i0);
+            let plane = &self.v[(r0 + i0) * self.v_words..];
+            let mut cc = wide_to;
+            while cc < k {
+                if cc + 1 < k
+                    && t_stages[cc].dot_rows2(
+                        &t_stages[cc + 1],
+                        plane,
+                        self.v_words,
+                        n,
+                        self.inn,
+                        &mut dots[..n],
+                        &mut dots2[..n],
+                    )
+                {
+                    self.store_v_band(r0, i0, zs, k, cc, &dots[..n], overflow);
+                    self.store_v_band(r0, i0, zs, k, cc + 1, &dots2[..n], overflow);
+                    cc += 2;
+                } else {
+                    t_stages[cc].dot_rows(plane, self.v_words, n, self.inn, &mut dots[..n]);
+                    self.store_v_band(r0, i0, zs, k, cc, &dots[..n], overflow);
+                    cc += 1;
+                }
+            }
+            i0 += n;
+        }
+    }
+
+    /// [`Self::project_pooled_v_band`]'s per-column store: the band's dots rounded through
+    /// [`mul_q32`] into the column-major `zs`, refusals setting `overflow`. The body moved out
+    /// of the per-row closure: the pinned Aeneas crashed on the multi-capture `Fn` impl's
+    /// `call_mut`, and a method is the same store in the same order.
+    fn store_v_band(
+        &self,
+        r0: usize,
+        i0: usize,
+        zs: &mut [i64],
+        k: usize,
+        col: usize,
+        ds: &[i128],
+        overflow: &std::sync::atomic::AtomicBool,
+    ) {
+        let mut d = 0usize;
+        while d < ds.len() {
+            // The dot and the store are separate: an indexed write inside a match arm crashed
+            // the pinned Aeneas, and the buffers are zero-initialised, so the refusal default
+            // is the same value.
+            let mut refused = false;
+            let dot = match i64::try_from(ds[d]) {
+                Ok(dot) => dot,
+                Err(_) => {
+                    refused = true;
+                    0
+                }
+            };
+            let scaled = mul_q32(dot, self.s_mid[r0 + i0 + d]);
+            if scaled.is_none() {
+                refused = true;
+            }
+            let v = match scaled {
+                Some(v) => v,
+                None => 0,
+            };
+            zs[(i0 + d) * k + col] = v;
+            if refused {
+                overflow.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            d += 1;
+        }
+    }
+
+    /// `project_pooled_shape`'s `U` band: the `z_stages` readers folded against `x_stages`, the
+    /// moved-out body of the pooled dispatch closure; the store's refusals set `overflow`.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the band's inputs are one protocol: both stages' readers, the shape and the flag"
+    )]
+    fn project_pooled_u_band(
+        &self,
+        at: usize,
+        ys: &mut [i64],
+        z_stages: &[Stage<'_>],
+        x_stages: &[Stage<'_>],
+        k: usize,
+        wide: bool,
+        block: usize,
+        overflow: &std::sync::atomic::AtomicBool,
+    ) {
+        let r0 = at / k;
+        let rows = ys.len() / k;
+        let mut dots = [0i128; NQ_BLOCK_MAX];
+        let mut dots2 = [0i128; NQ_BLOCK_MAX];
+        let mut dots8 = [0i128; 8];
+        let mut wide_to = 0usize;
+        let mut grouping = wide;
+        while grouping && wide_to + NQ_TILE_COLS <= k {
+            let base = wide_to;
+            // One array expression, as in the `V` band: the indexed borrow write crashed the
+            // pinned Aeneas.
+            let tiles: [&Stage<'_>; NQ_TILE_COLS] = [
+                &z_stages[base],
+                &z_stages[base + 1],
+                &z_stages[base + 2],
+                &z_stages[base + 3],
+                &z_stages[base + 4],
+                &z_stages[base + 5],
+                &z_stages[base + 6],
+                &z_stages[base + 7],
+            ];
+            if let Some(group) = Stage::cols(&tiles) {
+                let mut i = 0usize;
+                let mut served = true;
+                while i < rows && served {
+                    let row = &self.u[(r0 + i) * self.u_words..];
+                    if group.dot_row(row, self.rank, &mut dots8) {
+                        let mut c = 0usize;
+                        while c < NQ_TILE_COLS {
+                            // The row and the store are separate, as in the `V` band.
+                            // The indexed reads land in locals first: reads in call arguments
+                            // refused the loop join (`t_build`'s grammar).
+                            let dots = dots8[c];
+                            let x_stage = &x_stages[base + c];
+                            let row_out = self.project_row(r0 + i, dots, x_stage);
+                            let v = match row_out {
+                                Some(v) => v,
+                                None => 0,
+                            };
+                            ys[i * k + base + c] = v;
+                            if row_out.is_none() {
+                                overflow.store(true, std::sync::atomic::Ordering::Relaxed);
+                            }
+                            c += 1;
+                        }
+                    } else {
+                        served = false;
+                    }
+                    i += 1;
+                }
+                if served {
+                    wide_to = base + NQ_TILE_COLS;
+                } else {
+                    grouping = false;
+                }
+            } else {
+                grouping = false;
+            }
+        }
+        let mut i0 = 0usize;
+        while i0 < rows {
+            let n = block.max(1).min(rows - i0);
+            let plane = &self.u[(r0 + i0) * self.u_words..];
+            let mut cc = wide_to;
+            while cc < k {
+                if cc + 1 < k
+                    && z_stages[cc].dot_rows2(
+                        &z_stages[cc + 1],
+                        plane,
+                        self.u_words,
+                        n,
+                        self.rank,
+                        &mut dots[..n],
+                        &mut dots2[..n],
+                    )
+                {
+                    self.store_u_band(r0, i0, ys, k, cc, &x_stages[cc], &dots[..n], overflow);
+                    self.store_u_band(
+                        r0,
+                        i0,
+                        ys,
+                        k,
+                        cc + 1,
+                        &x_stages[cc + 1],
+                        &dots2[..n],
+                        overflow,
+                    );
+                    cc += 2;
+                } else {
+                    z_stages[cc].dot_rows(plane, self.u_words, n, self.rank, &mut dots[..n]);
+                    self.store_u_band(r0, i0, ys, k, cc, &x_stages[cc], &dots[..n], overflow);
+                    cc += 1;
+                }
+            }
+            i0 += n;
+        }
+    }
+
+    /// [`Self::project_pooled_u_band`]'s per-column store: the band's output rows through
+    /// [`Self::project_row`], refusals setting `overflow`. The body moved out of the per-row
+    /// closure for the same reason as [`Self::store_v_band`]; the stage is an argument, not a
+    /// capture (a borrow of an indexed slice element captured by a closure crashed the pinned
+    /// Aeneas).
+    fn store_u_band(
+        &self,
+        r0: usize,
+        i0: usize,
+        ys: &mut [i64],
+        k: usize,
+        col: usize,
+        x_stage: &Stage<'_>,
+        ds: &[i128],
+        overflow: &std::sync::atomic::AtomicBool,
+    ) {
+        let mut d = 0usize;
+        while d < ds.len() {
+            // The row and the store are separate, as in [`Self::store_v_band`], and the dot
+            // lands in a local first: indexed reads in call arguments refused the loop join
+            // (`t_build`'s grammar).
+            let dot = ds[d];
+            let row_out = self.project_row(r0 + i0 + d, dot, x_stage);
+            let v = match row_out {
+                Some(v) => v,
+                None => 0,
+            };
+            ys[(i0 + d) * k + col] = v;
+            if row_out.is_none() {
+                overflow.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            d += 1;
+        }
+    }
+}
+
+/// [`NqLinear::project_with`]'s `V` pass as a [`ChunkTask`] context. The pool's dispatch entries
+/// take a user trait impl, not a closure: a std `Fn*` impl generated for a closure does not match
+/// the hand-written model trait (`chart/task.rs`, FORM-PARALLEL D5).
+struct VBandTask<'a> {
+    linear: &'a NqLinear,
+    stage: &'a Stage<'a>,
+    overflow: &'a std::sync::atomic::AtomicBool,
+}
+
+impl ChunkTask<i64> for VBandTask<'_> {
+    fn run(&self, _c: usize, at: usize, zs: &mut [i64]) {
+        self.linear
+            .project_v_band(at, zs, self.stage, self.overflow);
+    }
+}
+
+/// [`NqLinear::project_rows`]'s output bands; see [`VBandTask`].
+struct RowsTask<'a> {
+    linear: &'a NqLinear,
+    z: &'a Stage<'a>,
+    x: &'a Stage<'a>,
+    overflow: &'a std::sync::atomic::AtomicBool,
+}
+
+impl ChunkTask<i64> for RowsTask<'_> {
+    fn run(&self, _c: usize, at: usize, ys: &mut [i64]) {
+        self.linear
+            .project_rows_band(at, ys, self.z, self.x, self.overflow);
+    }
+}
+
+/// `project_pooled_shape`'s `V` stage bands; see [`VBandTask`].
+struct VPassTask<'a> {
+    linear: &'a NqLinear,
+    t_stages: &'a [Stage<'a>],
+    k: usize,
+    wide: bool,
+    block: usize,
+    overflow: &'a std::sync::atomic::AtomicBool,
+}
+
+impl ChunkTask<i64> for VPassTask<'_> {
+    fn run(&self, _c: usize, at: usize, zs: &mut [i64]) {
+        self.linear.project_pooled_v_band(
+            at,
+            zs,
+            self.t_stages,
+            self.k,
+            self.wide,
+            self.block,
+            self.overflow,
+        );
+    }
+}
+
+/// `project_pooled_shape`'s `U` stage bands; see [`VBandTask`].
+struct UPassTask<'a> {
+    linear: &'a NqLinear,
+    z_stages: &'a [Stage<'a>],
+    x_stages: &'a [Stage<'a>],
+    k: usize,
+    wide: bool,
+    block: usize,
+    overflow: &'a std::sync::atomic::AtomicBool,
+}
+
+impl ChunkTask<i64> for UPassTask<'_> {
+    fn run(&self, _c: usize, at: usize, ys: &mut [i64]) {
+        self.linear.project_pooled_u_band(
+            at,
+            ys,
+            self.z_stages,
+            self.x_stages,
+            self.k,
+            self.wide,
+            self.block,
+            self.overflow,
+        );
+    }
+}
+
+/// `project_pooled_shape`'s row-major to column-major transpose; see [`VBandTask`].
+struct TransposeTask<'a> {
+    zr: &'a [i64],
+    k: usize,
+    rank: usize,
+}
+
+impl ChunkTask<i64> for TransposeTask<'_> {
+    fn run(&self, _c: usize, at: usize, zs: &mut [i64]) {
+        transpose_band(self.zr, self.k, self.rank, at, zs);
+    }
+}
+
+/// [`TransposeTask`]'s band: one strided column of `zr` gathered into `zs`, contiguous.
+fn transpose_band(zr: &[i64], k: usize, rank: usize, at: usize, zs: &mut [i64]) {
+    let col = at / rank;
+    let mut r = 0usize;
+    while r < zs.len() {
+        zs[r] = zr[r * k + col];
+        r += 1;
+    }
+}
+
+/// `project_pooled_shape`'s per-column `max|z|`; see [`VBandTask`].
+struct MaxAbsTask<'a> {
+    z: &'a [i64],
+    rank: usize,
+}
+
+impl ChunkTask<u64> for MaxAbsTask<'_> {
+    fn run(&self, _c: usize, start: usize, ms: &mut [u64]) {
+        max_abs_band(self.z, self.rank, start, ms);
+    }
+}
+
+/// [`MaxAbsTask`]'s band: the largest `|word|` of each of the band's contiguous columns of
+/// `rank` words, `0` for an empty column.
+fn max_abs_band(z: &[i64], rank: usize, start: usize, ms: &mut [u64]) {
+    let mut j = 0usize;
+    while j < ms.len() {
+        let col0 = (start + j) * rank;
+        let mut m = 0u64;
+        let mut t = 0usize;
+        while t < rank {
+            let a = z[col0 + t].unsigned_abs();
+            if a > m {
+                m = a;
+            }
+            t += 1;
+        }
+        ms[j] = m;
+        j += 1;
     }
 }
 
@@ -2655,18 +3363,37 @@ fn t_build(
         let mut max_abs_t = 0u64;
         let mut j = 0usize;
         while j < inn && !overflow {
-            match mul_q32(x[j], s_pre[j]) {
-                Some(v) => {
-                    max_abs_t = max_abs_t.max(v.unsigned_abs());
-                    ts[at + j] = v;
-                }
-                None => overflow = true,
+            // The arguments are read into locals before the call: the indexed reads in the
+            // call arguments crashed the pinned Aeneas' borrow bookkeeping here. The store is
+            // outside the match and `ts` is zero-initialised.
+            let xj = x[j];
+            let sp = s_pre[j];
+            let product = mul_q32(xj, sp);
+            let v = match product {
+                Some(v) => v,
+                None => 0,
+            };
+            let a = v.unsigned_abs();
+            if a > max_abs_t {
+                max_abs_t = a;
+            }
+            ts[at + j] = v;
+            // The refusal flag trails the store: the leading `is_none` branch above the match
+            // refused this loop's join where this order translates (the extraction this body
+            // had before the last reshape).
+            if product.is_none() {
+                overflow = true;
             }
             j += 1;
         }
         if !overflow {
-            let bound = u128::from(max_abs_t).saturating_mul(inn as u128);
-            narrow[c] = bound <= i64::MAX as u128;
+            // The write takes a local: an indexed write whose right side is a `match` crashed
+            // the pinned Aeneas.
+            let narrow_v = match u128::from(max_abs_t).checked_mul(inn as u128) {
+                Some(bound) => bound <= i64::MAX as u128,
+                None => false,
+            };
+            narrow[c] = narrow_v;
         }
         c += 1;
     }
@@ -2685,17 +3412,40 @@ fn t_build(
 /// `O(k·n)` time and space in the column count `k` and width `n`, split over `⌈k/cols⌉` tasks.
 fn quantized_columns(flat: &[i64], n: usize, reader: Reader) -> Vec<Option<QuantAct>> {
     let k = flat.len() / n;
-    let mut out: Vec<Option<QuantAct>> = (0..k).map(|_| None).collect();
+    let mut out: Vec<Option<QuantAct>> = Vec::with_capacity(k);
+    let mut i = 0usize;
+    while i < k {
+        out.push(None);
+        i += 1;
+    }
     if reader != Reader::Q8 || k == 0 {
         return out;
     }
-    let cols = pack_chunk(k, Pool::global().width().max(1));
-    Pool::global().chunks_mut(&mut out, cols, &|_, c0, qs| {
-        for (j, slot) in qs.iter_mut().enumerate() {
-            *slot = quant_act(&flat[(c0 + j) * n..(c0 + j + 1) * n]);
-        }
-    });
+    let cols = pack_chunk(k, width_global().max(1));
+    chunks_mut_global(&mut out, cols, &QuantColsTask { flat, n });
     out
+}
+
+/// [`quantized_columns`]'s Q8 bands; see [`VBandTask`].
+struct QuantColsTask<'a> {
+    flat: &'a [i64],
+    n: usize,
+}
+
+impl ChunkTask<Option<QuantAct>> for QuantColsTask<'_> {
+    fn run(&self, _c: usize, start: usize, qs: &mut [Option<QuantAct>]) {
+        quant_cols_band(self.flat, self.n, start, qs);
+    }
+}
+
+/// [`QuantColsTask`]'s band: one Q8 reader per contiguous column of `n` words, the same
+/// per-column [`quant_act`] the serial loop calls.
+fn quant_cols_band(flat: &[i64], n: usize, start: usize, qs: &mut [Option<QuantAct>]) {
+    let mut j = 0usize;
+    while j < qs.len() {
+        qs[j] = quant_act(&flat[(start + j) * n..(start + j + 1) * n]);
+        j += 1;
+    }
 }
 
 /// The ternary reader over `flat`'s columns of `n` words each, or one empty slot per column under
@@ -2704,17 +3454,25 @@ fn quantized_columns(flat: &[i64], n: usize, reader: Reader) -> Vec<Option<Quant
 /// # Complexity
 ///
 /// `O(k·n)` time and `O(k·n/64)` space.
-#[allow(
-    clippy::redundant_closure,
-    reason = "`map(TernaryTerms::new)` is the fn item whose Fn-impl signature crashes Charon; \
-              the closure is the shape it translates"
-)]
 fn ternary_columns(flat: &[i64], n: usize, reader: Reader) -> Vec<Option<TernaryTerms>> {
+    let k = flat.len() / n;
+    let mut out: Vec<Option<TernaryTerms>> = Vec::with_capacity(k);
+    // The columns are pushed by index with a full-range expression: a closure whose result
+    // borrows its argument has an Fn-impl the pinned Aeneas cannot end.
     if reader == Reader::Ternary {
-        flat.chunks_exact(n).map(|x| TernaryTerms::new(x)).collect()
+        let mut at = 0usize;
+        while at + n <= flat.len() {
+            out.push(TernaryTerms::new(&flat[at..at + n]));
+            at += n;
+        }
     } else {
-        (0..flat.len() / n).map(|_| None).collect()
+        let mut i = 0usize;
+        while i < k {
+            out.push(None);
+            i += 1;
+        }
     }
+    out
 }
 
 /// The Q8 reader over separate column slices, or one empty slot per column when the reader does
@@ -2745,6 +3503,41 @@ fn ternary_slices(xs: &[&[i64]], reader: Reader, residual: bool) -> Vec<Option<T
     }
 }
 
+/// One column's Q8 reader, straight line: the match on the `Option<QuantAct>` borrows nothing
+/// across a loop here, where the same match on the iterated reference inside
+/// [`build_stages`]'s loop refused the join.
+#[allow(
+    clippy::ref_option,
+    reason = "the caller keeps its `&Option<QuantAct>` slice element: `Option::as_ref` has \
+              no extracted model, so the signature must take the option by reference"
+)]
+fn code_terms_of(q: &Option<QuantAct>) -> Option<CodeTerms<'_>> {
+    match q {
+        Some(x) => CodeTerms::new(x),
+        None => None,
+    }
+}
+
+/// `Option::is_none` without the opaque call: the pinned Aeneas has no model for
+/// `Option::is_some`/`is_none` (both extract opaque), so the readers' emptiness tests switch
+/// on the discriminant instead.
+#[inline(never)]
+#[allow(
+    clippy::redundant_pattern_matching,
+    reason = "`is_none` is the opaque call this helper replaces"
+)]
+#[allow(
+    clippy::ref_option,
+    reason = "the caller keeps its `&Option<T>` local: `Option::as_ref` has no extracted \
+              model, so the signature must take the option by reference"
+)]
+fn option_is_none<T>(opt: &Option<T>) -> bool {
+    match opt {
+        Some(_) => false,
+        None => true,
+    }
+}
+
 /// The readers of a column group: one [`Stage`] per column, its Q8 codes built from `quant`, its
 /// ternary masks taken from `masks`, and its exact planes when no block reader applies and the
 /// column's narrow bound holds. The slices `quant` and `masks` are indexed by column and are
@@ -2759,22 +3552,26 @@ fn build_stages<'a>(
     quant: &'a [Option<QuantAct>],
     masks: &mut [Option<TernaryTerms>],
 ) -> Vec<Stage<'a>> {
-    #[allow(
-        clippy::redundant_closure,
-        reason = "`and_then(CodeTerms::new)` is the fn item whose Fn-impl signature crashes \
-                  Charon; the closure is the shape it translates"
-    )]
-    let mut codes: Vec<Option<CodeTerms<'a>>> = quant
-        .iter()
-        .map(|q| q.as_ref().and_then(|x| CodeTerms::new(x)))
-        .collect();
+    let mut codes: Vec<Option<CodeTerms>> = Vec::with_capacity(quant.len());
+    // The readers build through the straight-line helper, indexed by column: the iterator's
+    // opaque `next` plus the match on the iterated reference refused this loop's join
+    // (`quant_cols_band`'s indexed grammar).
+    let mut q = 0usize;
+    while q < quant.len() {
+        codes.push(code_terms_of(&quant[q]));
+        q += 1;
+    }
     let mut stages = Vec::with_capacity(narrow.len());
     let mut c = 0usize;
     while c < cols.len() {
         let wide = cols[c];
         let code = codes[c].take();
         let ternary = masks[c].take();
-        let terms = (code.is_none() && ternary.is_none() && narrow[c]).then(|| Terms::new(wide));
+        let terms = if option_is_none(&code) && option_is_none(&ternary) && narrow[c] {
+            Some(Terms::new(wide))
+        } else {
+            None
+        };
         stages.push(Stage {
             wide,
             terms,

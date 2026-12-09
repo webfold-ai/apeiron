@@ -79,28 +79,28 @@ theorem coord_map_get_refines (s : Tbl (hashtrinity.algebra.Regen U64))
 /-- **`map_insert_refines` (`Stored<u64>`, every key).**  The last-write insert refines `insertWith`
 and raises the arena plus the main count by at most one. -/
 theorem map_insert_refines (s : Tbl (hashtrinity.algebra.Stored U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : MapRep s m live)
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none) (hR : MapRep s m live)
     (hsmall : arenaLen s + mainCount s < nilN) (k : U64) (v : I64)
     (s' : Tbl (hashtrinity.algebra.Stored U64)) (h : word_hashtrinity_insert s k v = ok s') :
     MapRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       arenaLen s' + mainCount s' ≤ arenaLen s + mainCount s + 1 := by
   by_cases hk : IsSent k
-  · obtain ⟨ss, hs, hc⟩ := insert_sent_rep SKS SKS_matches hR.1.1 k v hk s' h
+  · obtain ⟨ss, hs, hc⟩ := insert_sent_rep SKS SKS_matches hseed hR.1.1 k v hk s' h
     subst hs
     exact ⟨⟨⟨hc, hR.1.2.1, hR.1.2.2⟩, hR.2⟩, by show arenaLen s + mainCount s ≤ _; omega⟩
   · obtain ⟨⟨hC, hW'⟩, hK, hle⟩ :=
-      insert_ns_rep SKS SKS_matches SKC skc_set resizeOK_stored ⟨hR.1.1, hR.2⟩ hR.1.2 hsmall hk v h
+      insert_ns_rep SKS SKS_matches SKC skc_set resizeOK_stored hseed ⟨hR.1.1, hR.2⟩ hR.1.2 hsmall hk v h
     exact ⟨⟨⟨hC, hK⟩, hW'⟩, hle⟩
 
 /-- **`coord_map_insert_refines` (`Regen<u64>`, every key).** -/
 theorem coord_map_insert_refines (s : Tbl (hashtrinity.algebra.Regen U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : CoordMapRep s m live)
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none) (hR : CoordMapRep s m live)
     (hsmall : arenaLen s + mainCount s < nilN) (k : U64) (v : I64)
     (s' : Tbl (hashtrinity.algebra.Regen U64)) (h : word_coordmap_insert s k v = ok s') :
     CoordMapRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       arenaLen s' + mainCount s' ≤ arenaLen s + mainCount s + 1 := by
   by_cases hk : IsSent k
-  · obtain ⟨ss, hs, hc⟩ := insert_sent_rep RKS RKS_matches hR.1 k v hk s' h
+  · obtain ⟨ss, hs, hc⟩ := insert_sent_rep RKS RKS_matches hseed hR.1 k v hk s' h
     subst hs
     exact ⟨⟨hc, hR.2⟩, by show arenaLen s + mainCount s ≤ _; omega⟩
   · obtain ⟨⟨hC, hW'⟩, -, hle⟩ :=

@@ -9,6 +9,11 @@
 //!   causality within the block.
 //! - Affine layers update their state column by column, in token order.
 //!
+//! The one documented exception is the opt-in tiled F32/I8 attention read (`APEIRON_ATTN_TILE=1`,
+//! [`Engine::softmax_core_block`]'s stage 3): its per-tile rescale is a different binary32
+//! computation than the per-column read's, bounded but not bit-identical. With the flag unset
+//! (the default) the contract above holds on every carrier.
+//!
 //! `compose_final` is the `k = 1` case: one implementation of the layer loop for every model,
 //! schedule and kernel mode. `k = 1` keeps the single-column projection groups, so its speed and
 //! its bits are unchanged.

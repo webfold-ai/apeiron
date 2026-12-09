@@ -288,7 +288,7 @@ theorem grow_pow_bound (b : Nat) (hb : b + 3 ≤ UScalarTy.Usize.numBits) :
 theorem with_bits1_RKS_ex' :
     ∃ t : Tbl (hashtrinity.algebra.Regen U64),
       hashtrinity.Table.with_bits I64 core.cmp.EqU64 CI RKS 1#u32 = ok t ∧
-      t.bits = 1#u32 ∧ t.len.val = 0 ∧ t.tombs.val = 0 := by
+      t.bits = 1#u32 ∧ t.len.val = 0 ∧ t.tombs.val = 0 ∧ t.seed = none := by
   unfold hashtrinity.Table.with_bits
   rw [shl_1_1]
   simp only [bind_tc_ok]
@@ -303,7 +303,7 @@ theorem with_bits1_RKS_ex' :
   unfold hashtrinity.side.SideStore.empty
   simp only [hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.alloc,
     bind_tc_ok]
-  exact ⟨_, rfl, rfl, rfl, rfl⟩
+  exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- **`grow_for_one_ok`.**  `Table::grow_for_one` returns `ok`.  Its body reads the occupancy
 `len + tombs` and compares `(len + tombs + 1)·LOAD_DEN` with `cap·LOAD_NUM`; with three bits of
@@ -396,8 +396,9 @@ theorem grow_witness :
       Hov s n ∧ mainCount s ≤ n ∧ n * n + n + 4 ≤ nilN ∧
       s.bits.val + 3 ≤ UScalarTy.Usize.numBits ∧
       s.len.val + s.tombs.val ≤ s.coords.length ∧
-      hashtrinity.Table.grow_for_one core.cmp.EqU64 CI RKS s = ok s1 := by
-  obtain ⟨t0, hwb, hbits0, hlen0, htombs0⟩ := with_bits1_RKS_ex'
+      hashtrinity.Table.grow_for_one core.cmp.EqU64 CI RKS s = ok s1 ∧
+      s.seed = none := by
+  obtain ⟨t0, hwb, hbits0, hlen0, htombs0, ht0s⟩ := with_bits1_RKS_ex'
   have hR0 : RepW RKS t0 (fun _ => 0#i64) (fun _ => False) :=
     ⟨with_bits_rep RKS 1#u32 (by decide) t0 hwb, by
       unfold OvWF; rw [with_bits_overflow RKS 1#u32 t0 hwb]; trivial⟩
@@ -426,7 +427,7 @@ theorem grow_witness :
     (fun _ _ => True) regen_takeKeyOK
     hR0 trivial hcap0 0 hHov0 (by omega) (by omega) hbits3 hocc0 (regen_sz_inv t0)
   exact ⟨t0, (fun _ => 0#i64), (fun _ => False), 0, s1, hR0, hcap0, hHov0,
-    by omega, by omega, hbits3, hocc0, hs1⟩
+    by omega, by omega, hbits3, hocc0, hs1, ht0s⟩
 
 end Apeiron.MapExecuted
 

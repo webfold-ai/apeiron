@@ -1,0 +1,101 @@
+#version 460
+// Batched INT8 -> INT32 GEMM C[p] = A[p] * B[p]^T over M16N16K32 cooperative matrices.
+// Consumer: `src/crt_complex/gpu_spv.rs` (`CRT_I8_COOPMAT_SPV`).
+//
+// Layout:
+// - `a`: [planes][m_pad][k_blocks * 2] uvec4 (16 signed int8 per uvec4, k contiguous, k_pad = k_blocks * 32)
+// - `b`: [planes][n_pad][k_blocks * 2] uvec4 (16 signed int8 per uvec4, k contiguous)
+// - `c`: [planes][m_pad][n_pad] int32 row-major
+// - `meta`: [m_pad, n_pad, k_blocks, 0]
+//
+// Preconditions: m_pad % 64 == 0, n_pad % 64 == 0, k_blocks >= 1.
+// Dispatch: (m_pad / 64, n_pad / 64, planes).
+
+#extension GL_KHR_cooperative_matrix : require
+#extension GL_KHR_memory_scope_semantics : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require
+#extension GL_EXT_control_flow_attributes : require
+#extension GL_KHR_shader_subgroup_basic : require
+
+layout(local_size_x = 128, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, std430) readonly buffer A_ { uvec4 a[]; };
+layout(set = 0, binding = 1, std430) readonly buffer B_ { uvec4 b[]; };
+layout(set = 0, binding = 2, std430) writeonly buffer C_ { int c[]; };
+layout(set = 0, binding = 3, std430) readonly buffer M_ { uint meta[]; };
+
+// 64 rows/cols x (2 data uvec4 + 1 pad uvec4) avoids shared-memory bank conflicts.
+#define AS4 3u
+shared uvec4 sA[64u * AS4];
+shared uvec4 sB[64u * AS4];
+
+#define FRAG_A coopmat<int8_t, gl_ScopeSubgroup, 16, 32, gl_MatrixUseA>
+#define FRAG_B coopmat<int8_t, gl_ScopeSubgroup, 32, 16, gl_MatrixUseB>
+#define FRAG_I coopmat<int32_t, gl_ScopeSubgroup, 16, 16, gl_MatrixUseAccumulator>
+
+void main() {
+    const uint m_pad = meta[0];
+    const uint n_pad = meta[1];
+    const uint k_blocks = meta[2];
+    const uint plane = gl_WorkGroupID.z;
+    const uint row0 = gl_WorkGroupID.x * 64u;
+    const uint col0 = gl_WorkGroupID.y * 64u;
+    const uint rs = k_blocks * 2u;
+
+    const uint lid = gl_LocalInvocationIndex;
+    const uint ld_r = lid >> 1u;
+    const uint ld_c = lid & 1u;
+    const uint base_a = (plane * m_pad + row0 + ld_r) * rs;
+    const uint base_b = (plane * n_pad + col0 + ld_r) * rs;
+
+    const uint sg = gl_SubgroupID;
+    const uint sg_r = (sg >> 1u) * 32u;
+    const uint sg_c = (sg & 1u) * 32u;
+
+    FRAG_I acc[4];
+    [[unroll]] for (uint f = 0u; f < 4u; ++f) {
+        acc[f] = FRAG_I(0);
+    }
+
+    uvec4 ra = a[base_a + ld_c];
+    uvec4 rb = b[base_b + ld_c];
+
+    for (uint blk = 0u; blk < k_blocks; ++blk) {
+        sA[ld_r * AS4 + ld_c] = ra;
+        sB[ld_r * AS4 + ld_c] = rb;
+        barrier();
+
+        if (blk + 1u < k_blocks) {
+            const uint next_off = (blk + 1u) * 2u + ld_c;
+            ra = a[base_a + next_off];
+            rb = b[base_b + next_off];
+        }
+
+        FRAG_A am[2];
+        FRAG_B bm[2];
+        [[unroll]] for (uint i = 0u; i < 2u; ++i) {
+            coopMatLoad(am[i], sA, (sg_r + 16u * i) * AS4, AS4,
+                        gl_CooperativeMatrixLayoutRowMajor);
+            coopMatLoad(bm[i], sB, (sg_c + 16u * i) * AS4, AS4,
+                        gl_CooperativeMatrixLayoutColumnMajor);
+        }
+        [[unroll]] for (uint i = 0u; i < 2u; ++i) {
+            [[unroll]] for (uint j = 0u; j < 2u; ++j) {
+                acc[i * 2u + j] = coopMatMulAdd(am[i], bm[j], acc[i * 2u + j]);
+            }
+        }
+
+        if (blk + 1u < k_blocks) {
+            barrier();
+        }
+    }
+
+    const uint base_c = plane * m_pad * n_pad;
+    [[unroll]] for (uint i = 0u; i < 2u; ++i) {
+        [[unroll]] for (uint j = 0u; j < 2u; ++j) {
+            const uint at = base_c + (row0 + sg_r + 16u * i) * n_pad + col0 + sg_c + 16u * j;
+            coopMatStore(acc[i * 2u + j], c, at, n_pad, gl_CooperativeMatrixLayoutRowMajor);
+        }
+    }
+}

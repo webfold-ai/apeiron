@@ -92,6 +92,11 @@ text = "glslc output of the same-named .comp."
 glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
 
 [[origin]]
+glob = "src/gpu/spirv/crt_i8_coopmat.spv"
+text = "glslc output of the same-named .comp."
+glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
+
+[[origin]]
 glob = "src/gpu/spirv/inv_map.spv"
 text = "glslc output of the same-named .comp."
 glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]

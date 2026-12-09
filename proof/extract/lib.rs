@@ -1263,7 +1263,10 @@ pub use lm_head::LmHeadError;
 pub use loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use matvec::{matvec_fixed, row_dot_fixed};
 pub use mixer::AffineState;
-pub use moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
+pub use moe::{
+    gate_weights, moe_ffn_fixed, moe_ffn_fixed_counted, route_topk, ExpertWeights, MoeError,
+    MoeStats,
+};
 pub use planner::{choose_format, plan_tiers, tally_routes, PlannerError};
 pub use norm::{rms_norm_fixed, NormError};
 pub use rope::{rope_rotate_fixed, RopeError, RopeTable};

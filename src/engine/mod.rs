@@ -239,7 +239,10 @@ pub use self::ops::ffn::{
 pub use self::ops::hadamard::{fwht_fixed, HadamardError};
 pub use self::ops::lm_head::LmHeadError;
 pub use self::ops::matvec::{matvec_fixed, row_dot_fixed, MatvecError};
-pub use self::ops::moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
+pub use self::ops::moe::{
+    gate_weights, moe_ffn_fixed, moe_ffn_fixed_counted, route_topk, ExpertWeights, MoeError,
+    MoeStats,
+};
 pub use self::ops::norm::{rms_norm_fixed, NormError};
 pub use self::ops::planner::{choose_format, plan_tiers, tally_routes, PlannerError};
 pub use self::ops::rope::{rope_rotate_fixed, RopeError, RopeTable};

@@ -1948,6 +1948,7 @@ impl KvState {
         let mut skip_blocks = 0u64;
         let mut scanned_blocks = 0u64;
         let mut skipped_positions = 0u64;
+        let mut floored_positions = 0u64;
         let mut skip: Vec<bool> = Vec::with_capacity(nb);
         // The failure flags live here from the first loop on: every loop below stops on the first
         // refusal, so no early return appears inside a loop body.
@@ -2078,6 +2079,15 @@ impl KvState {
                 while s < s1 && ok {
                     match exp_at(scores[cursor], mx) {
                         Ok(e) => {
+                            if e == 0 {
+                                // The key is below the `-16` floor: its true mass is dropped.
+                                if let Some(c) = floored_positions.checked_add(1) {
+                                    floored_positions = c;
+                                } else {
+                                    err = Some(AttnError::Overflow);
+                                    ok = false;
+                                }
+                            }
                             if let Some(t) = total.checked_add(i128::from(e)) {
                                 total = t;
                                 exps.push(e);
@@ -2186,6 +2196,7 @@ impl KvState {
         stats.scanned = scanned_blocks;
         stats.skipped = skip_blocks;
         stats.skipped_positions = skipped_positions;
+        stats.floored = floored_positions;
         index.add_read(stats);
         Ok(())
     }
@@ -2847,6 +2858,7 @@ impl KvState {
     reason = "test harnesses, carrier comparisons and multi-token sequence setups"
 )]
 mod tests {
+    use super::cert::floor_dropped_mass_q32;
     use super::*;
 
     /// A deterministic Q32.32 word in `[-4·ONE, 4·ONE)` from a 64-bit LCG state.
@@ -3745,6 +3757,49 @@ mod tests {
         assert_eq!(stats.scanned + stats.skipped, stats.blocks);
         assert_eq!(stats.skipped, 7, "every block but the maximum is certified");
         assert_eq!(stats.skipped_positions, 56);
+        // The skipped positions are certified below the -16 floor: their mass is accounted.
+        assert_eq!(stats.floored, 0);
+        assert_eq!(stats.dropped_mass_q32(), floor_dropped_mass_q32(56));
+    }
+
+    #[test]
+    fn certified_read_accounts_the_keys_floored_inside_a_scanned_block() {
+        // One full block: key 0 is the maximum, keys 1..8 are 18 nats below it (the score is
+        // scaled by 1/sqrt(head_dim) = 0.5), so the block cannot be certified out (its own bound
+        // spans the maximum) but seven of its keys saturate at the -16 floor.
+        let (n_head, n_head_kv, hd, cap, block) = (1usize, 1usize, 4usize, 8usize, 8usize);
+        let mut kv =
+            KvState::with_carrier(1, n_head, n_head_kv, hd, cap, KvCarrier::Q32).expect("geometry");
+        let mut seed = 0x0303_5EED_0000_0002u64;
+        let mut s = 0usize;
+        while s < cap {
+            let base = if s == 0 { ONE } else { -8 * ONE };
+            let k = vec![base; n_head_kv * hd];
+            let mut v = vec![0i64; n_head_kv * hd];
+            let mut i = 0usize;
+            while i < v.len() {
+                v[i] = word(&mut seed);
+                i += 1;
+            }
+            assert_eq!(kv.append(0, &k, &v), Ok(s));
+            s += 1;
+        }
+        kv.enable_block_index(block).expect("index");
+        let mut full = kv.clone();
+        full.disable_block_index();
+        let q = [ONE; 4];
+        let mut got = [0i64; 4];
+        let mut want = [0i64; 4];
+        let mut stats = CertStats::default();
+        kv.attn_head_certified(0, 0, &q, cap - 1, &mut got, &mut stats)
+            .expect("certified read");
+        full.attn_head(0, 0, &q, cap - 1, &mut want)
+            .expect("full scan");
+        assert_eq!(got, want, "the floored keys still read identically");
+        assert_eq!(stats.blocks, 1);
+        assert_eq!(stats.skipped, 0);
+        assert_eq!(stats.floored, 7, "seven keys saturated at the floor");
+        assert_eq!(stats.dropped_mass_q32(), floor_dropped_mass_q32(7));
     }
 
     #[test]

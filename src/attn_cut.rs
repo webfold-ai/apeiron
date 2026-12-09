@@ -51,6 +51,10 @@ pub enum CutError {
     NonFiniteBound,
 }
 
+/// The softmax floor in nats: a key whose shifted score is below `-16` has a zero numerator on
+/// the fixed-point path (`exp_at` in the attention read, `exp_shifted` in the `MoE` gate).
+pub const SOFTMAX_FLOOR_NATS: f64 = 16.0;
+
 /// A max-shifted partial softmax sum with its error budgets, all in frame `m`.
 ///
 /// `n[j] = Σ e^{sᵢ−m}·vᵢ[j]`, `z = Σ e^{sᵢ−m}` over the keys the part stands for; the true sums
@@ -140,6 +144,21 @@ impl Part {
             ez,
             m: mk,
         }
+    }
+
+    /// Summary of `count` dropped keys of value dimension `dim`, each with `|v| ≤ vmax` and
+    /// score `≤ mk − 16`, in frame `m = mk`: the mass the engine's `-16` softmax floor discards
+    /// (`exp_at`/`exp_shifted` return a zero numerator below `-16·ONE`).
+    ///
+    /// This is [`Part::dropped`] at `delta = 16`. The true denominator of the dropped keys is at
+    /// most `count·e^-16` and their numerator at most `vmax` times that, so `ez = count·e^-16`,
+    /// `en = vmax·ez`: the certified read's bound carries the discarded mass instead of the
+    /// weights being silently renormalised over the survivors.
+    ///
+    /// Complexity: `O(dim)` words, one `exp`.
+    #[must_use]
+    pub fn floor_dropped(dim: usize, count: usize, vmax: f64, mk: f64) -> Self {
+        Part::dropped(dim, count, SOFTMAX_FLOOR_NATS, vmax, mk)
     }
 
     /// Rebase to frame `big ≥ self.m`: scale all four sums by `e^{m−big}` (`≤ 1`).

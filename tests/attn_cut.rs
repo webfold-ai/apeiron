@@ -15,7 +15,7 @@
     reason = "an exact zero bound and exact identity merges are the claims"
 )]
 
-use apeiron::attn_cut::{certified_read, CutError, Part};
+use apeiron::attn_cut::{certified_read, CutError, Part, SOFTMAX_FLOOR_NATS};
 
 const ROUND: f64 = 1e-13;
 
@@ -375,4 +375,44 @@ fn delta_zero_ties_are_certified() {
         out[0]
     );
     assert!((bound - 2.0).abs() < 1e-15, "bound {bound}"); // (1*1 + 1*1) / 1
+}
+
+#[test]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the key count is read as f64 only to compare against the real e^-16 table"
+)]
+fn floor_dropped_part_accounts_the_worst_case_mass() {
+    // The engine's -16 softmax floor sets a key's numerator to 0. N·e^-16 is the worst-case
+    // denominator mass it can drop; with |v| <= V = 1 the certified bound carries (1+V)·N·e^-16.
+    let e16 = (-16.0f64).exp();
+    for (n, table) in [(2048usize, 2.3e-4), (65_536, 7.4e-3), (1_000_000, 0.113)] {
+        let p = Part::floor_dropped(1, n, 1.0, 0.0);
+        let want = n as f64 * e16;
+        assert_eq!(p.z, 0.0, "dropped keys contribute no stand-in denominator");
+        assert!(
+            (p.ez - want).abs() <= want * 1e-12,
+            "N={n} ez={} want={want}",
+            p.ez
+        );
+        assert!(
+            (p.en - want).abs() <= want * 1e-12,
+            "N={n} en={} want={want}",
+            p.en
+        );
+        // One surviving key at the frame maximum: Z' = 1, so the read's bound is the
+        // accounted mass itself, not a fraction of it.
+        let kept = Part::exact(&[0.0f32], &[1.0f32], 1, 0.0);
+        let (_, bound) = certified_read(&[kept, p], 1.0).expect("read");
+        assert!(
+            (bound - 2.0 * want).abs() <= 2.0 * want * 1e-12,
+            "N={n} bound={bound}"
+        );
+        assert!(
+            (bound / (2.0 * table) - 1.0).abs() < 5e-2,
+            "N={n} bound={bound} table={table}"
+        );
+    }
+    assert_eq!(SOFTMAX_FLOOR_NATS, 16.0);
+    assert_eq!(Part::floor_dropped(1, 0, 1.0, 0.0), Part::empty(1));
 }

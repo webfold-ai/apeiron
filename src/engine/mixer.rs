@@ -5182,3 +5182,6 @@ impl AffineLayer {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod scan_geometry_tests;

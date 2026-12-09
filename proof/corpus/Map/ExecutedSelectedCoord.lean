@@ -63,7 +63,8 @@ m (enc key) else default`.  The read's totality (`coord_get_refines_total`) ente
 `ok` premise remains. -/
 theorem coord_selectedReadRep_of_coordRep
     (enc : MapKey → U64) (s : Tbl (hashtrinity.algebra.Regen U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : CoordRep s m live)
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
+    (hR : CoordRep s m live)
     (default : I64) :
     SelectedReadRep (coordExecutedFace enc) s (fun key => live (enc key))
       (fun key => if live (enc key) then m (enc key) else default) default := by
@@ -71,7 +72,7 @@ theorem coord_selectedReadRep_of_coordRep
       (∀ v, r = some v ↔ live (enc key) ∧ v = Apeiron.Table.get m (enc key)) ∧
       (¬ live (enc key) → r = none) := by
     intro key
-    obtain ⟨r, hr, hspec, hnone⟩ := coord_get_refines_total s m live hR (enc key)
+    obtain ⟨r, hr, hspec, hnone⟩ := coord_get_refines_total s m live hseed hR (enc key)
     exact ⟨r, coordExecutedFace_read enc s key r hr, hspec, hnone⟩
   refine ⟨?_, ?_, ?_⟩
   · intro key
@@ -106,9 +107,10 @@ theorem coordSelectedReadRep_total
       (fun key => if enc key ∈ xs.map Prod.fst then
         Apeiron.Table.get (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (enc key)
         else default) default := by
-  obtain ⟨hR, _⟩ := coord_build_refines n xs hlen s h
+  obtain ⟨hR, -, hseed⟩ := coord_build_refines n xs hlen s h
   have h := coord_selectedReadRep_of_coordRep enc s
-    (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (fun c => c ∈ xs.map Prod.fst) hR.1 default
+    (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (fun c => c ∈ xs.map Prod.fst) hseed hR.1
+    default
   refine ⟨fun key => h.liveSet key, ?_, ?_⟩
   · intro key hlive
     rw [h.get_live key hlive]
@@ -149,8 +151,8 @@ theorem coord_build_get_total
           k ∈ xs.map Prod.fst ∧
           v = Apeiron.Table.get (Apeiron.Table.build (fun new _ => new) 0#i64 xs) k) ∧
       (k ∉ xs.map Prod.fst → r = none) := by
-  obtain ⟨hR, _⟩ := coord_build_refines n xs hlen s h
-  obtain ⟨r, hr⟩ := coord_get_ok_of_coordRep s _ _ hR.1 k
+  obtain ⟨hR, -, hseed⟩ := coord_build_refines n xs hlen s h
+  obtain ⟨r, hr⟩ := coord_get_ok_of_coordRep s _ _ hseed hR.1 k
   exact ⟨r, hr, coord_build_get_refines n xs hlen s h k r hr⟩
 
 end Apeiron.MapExecuted

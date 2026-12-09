@@ -168,13 +168,15 @@ end
 
 /-! ## The `Regen<u64>` face -/
 
-/-- **Totality of the executed read (`Regen<u64>`, `word_coordmap_get`).**  On a `CoordRep` state,
-the read returns `ok` for every key: the same `get_coord` body as the `Stored` face, at `RKS`, with
-`RKS_matches` supplying the key-store contract.  No premise beyond the representation. -/
+/-- **Totality of the executed read (`Regen<u64>`, `word_coordmap_get`).**  On a `CoordRep` state
+with a `none` seed (the read dispatches `coord_of` on the seed), the read returns `ok` for every
+key: the same `get_coord` body as the `Stored` face, at `RKS`, with `RKS_matches` supplying the
+key-store contract. -/
 theorem coord_get_ok_of_coordRep (s : Tbl (hashtrinity.algebra.Regen U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : CoordRep s m live) (k : U64) :
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
+    (hR : CoordRep s m live) (k : U64) :
     ∃ r, word_coordmap_get s k = ok r := by
-  obtain ⟨o, ho⟩ := get_coord_total_KS RKS RKS_matches s m live hR k
+  obtain ⟨o, ho⟩ := get_coord_total_KS RKS RKS_matches s m live hseed hR k
   unfold word_coordmap_get hashtrinity.Table.get
   rw [ho]; simp only [bind_tc_ok]
   cases o with
@@ -185,11 +187,12 @@ theorem coord_get_ok_of_coordRep (s : Tbl (hashtrinity.algebra.Regen U64))
 returns `ok r`, with `r = some v` exactly when `live k` and `v = Apeiron.Table.get m k`, and `none`
 off the live set. -/
 theorem coord_get_refines_total (s : Tbl (hashtrinity.algebra.Regen U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : CoordRep s m live) (k : U64) :
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
+    (hR : CoordRep s m live) (k : U64) :
     ∃ r, word_coordmap_get s k = ok r ∧
       (∀ v, r = some v ↔ live k ∧ v = Apeiron.Table.get m k) ∧ (¬ live k → r = none) := by
-  obtain ⟨r, hr⟩ := coord_get_ok_of_coordRep s m live hR k
-  exact ⟨r, hr, coord_get_refines (fun _ => avx2_spec_holds) s m live hR k r hr⟩
+  obtain ⟨r, hr⟩ := coord_get_ok_of_coordRep s m live hseed hR k
+  exact ⟨r, hr, coord_get_refines (fun _ => avx2_spec_holds) s m live hseed hR k r hr⟩
 
 end Apeiron.MapExecuted
 

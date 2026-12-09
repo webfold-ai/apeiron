@@ -805,7 +805,7 @@ theorem probe_capped_with_total {KS : Type} (ks : hashtrinity.algebra.KeyStore K
     rw [hpm]
     simp only [bind_tc_ok]
     obtain ⟨r, hr⟩ := probe_capped_with_loop_total ks hm s.coords s.vals s.keys s.side s.overflow
-      s.bits s.len s.tombs s._k c home q hbits hlen hhome hits empties hh256 he256
+      s.bits s.len s.tombs s.seed s._k c home q hbits hlen hhome hits empties hh256 he256
     exact ⟨r, hr⟩
   · rw [if_neg hle]
     exact probe_capped_cold_total ks hm s c home q hbits hb64 hlen hhome
@@ -1197,12 +1197,14 @@ theorem get_coord_total (s : Tbl (hashtrinity.algebra.Stored U64))
             obtain ⟨r, hr⟩ := Overflow.get_total o1 T hE hB hS k
             exact ⟨r, hr⟩
 
-/-- **Totality of the executed read (`Stored<u64>`).**  On a `MapRep` state, the read returns `ok`
+/-- **Totality of the executed read (`Stored<u64>`).**  On a `MapRep` state with a `none` seed (the
+classic refinement path; the read dispatches `coord_of` on the seed), the read returns `ok`
 for every key: each executed loop terminates (`loop_tot_inv`), so `hok` is discharged. -/
 theorem get_ok_of_mapRep (s : Tbl (hashtrinity.algebra.Stored U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : MapRep s m live) (k : U64) :
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
+    (hR : MapRep s m live) (k : U64) :
     ∃ r, word_hashtrinity_get s k = ok r := by
-  obtain ⟨o, ho⟩ := get_coord_total s m live hR.1 k
+  obtain ⟨o, ho⟩ := get_coord_total s m live hseed hR.1 k
   unfold word_hashtrinity_get hashtrinity.Table.get
   rw [ho]; simp only [bind_tc_ok]
   cases o with

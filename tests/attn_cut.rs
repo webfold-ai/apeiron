@@ -416,3 +416,43 @@ fn floor_dropped_part_accounts_the_worst_case_mass() {
     assert_eq!(SOFTMAX_FLOOR_NATS, 16.0);
     assert_eq!(Part::floor_dropped(1, 0, 1.0, 0.0), Part::empty(1));
 }
+
+#[test]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the key count is read as f64 only to compare against the real e^-16 table"
+)]
+fn floored_softmax_accounts_the_dropped_mass_and_certifies_the_full_softmax() {
+    // A long-context read: one key at the maximum, 4095 keys more than 16 nats below it. The
+    // engine maps the latter to a zero numerator; their true mass is the dropped term.
+    let n = 4096usize;
+    let dim = 1usize;
+    let mut scores = vec![-20.0f32; n];
+    scores[0] = 0.0;
+    let mut values = vec![0.0f32; n];
+    values[0] = 3.0;
+    for (i, v) in values.iter_mut().enumerate().skip(1) {
+        *v = if i % 2 == 0 { 0.5 } else { -0.25 };
+    }
+    let vmax = 0.5f64;
+    let mk = 0.0f64;
+
+    let p = Part::floored_softmax(&scores, &values, dim, mk);
+    assert_eq!(p.z, 1.0, "only the maximum key survives the floor");
+    let dropped = (n - 1) as f64;
+    let want_ez = dropped * (-16.0f64).exp();
+    assert!((p.ez - want_ez).abs() <= want_ez * 1e-12, "ez={}", p.ez);
+    assert!((p.en - vmax * want_ez).abs() <= vmax * want_ez * 1e-12, "en={}", p.en);
+
+    // The unaccounted read of the same scores reports no error at all...
+    let exact = Part::exact(&scores, &values, dim, mk);
+    let (out_un, bound_un) = certified_read(&[exact], vmax).expect("unaccounted read");
+    assert_eq!(bound_un, 0.0);
+    // ...while the accounted read's bound is exactly the dropped term, ...
+    let expected_bound = (p.en + vmax * p.ez) / p.z;
+    let (out, bound) = certified_read(&[p], vmax).expect("accounted read");
+    assert_eq!(bound, expected_bound);
+    assert!((bound - 2.0 * vmax * want_ez).abs() <= bound * 1e-12);
+    // ...and it still agrees with the full scan within the certificate.
+    assert!((out[0] - out_un[0]).abs() <= bound, "out={out:?} un={out_un:?} bound={bound}");
+}

@@ -1,6 +1,6 @@
-# State of this fork, 8 December 2026
+# State of this fork, 9 December 2026
 
-The branches, what each holds, and the evidence for every row. `main` is at `762ef9a0`. Every
+The branches, what each holds, and the evidence for every row. `main` is at `3cf1ee4`. Every
 number links to a file in a branch or to the description of the pull request that holds it.
 
 ## How to read this page
@@ -9,45 +9,64 @@ number links to a file in a branch or to the description of the pull request tha
 - The gates and the proof pipeline ran on one Linux build box (8 cores, 71 GB RAM, nightly-2026-04-14,
   the pinned Charon, Aeneas, Lean and glslc). Hosted CI has not run on these branches: the account
   has no CI minutes.
-- The theorem counts are counts of `theorem` lines in each module, read on 8 December 2026.
+- The theorem counts are counts of `theorem` lines in each module, read on 9 December 2026.
 
-## 1. `main` at `762ef9a0`
+## 1. `main` at `3cf1ee4`
 
-Pull requests #45, #46, #47 and #50 were merged into `main` on 8 December 2026. From a clean
-clone on the build box ([receipt](../bench-results/clean-clone-main-762ef9a0.log), rustc 1.96.0,
-offline):
+Pull requests #51, #52, #53, #54, #55 and #56 were merged into `main` by yokoszn between
+2026-12-08T23:59:00Z and 2026-12-09T00:01:10Z (10:59 to 11:01 +1100 on 9 December 2026). #57
+was merged into `peewee/gate-honesty` fifteen seconds after that (2026-12-09T00:01:25Z, merge
+commit `5a8d4f9`), after #56 had merged that branch into `main`, so it is not on `main`. From a
+clean clone on the build box ([receipt](../bench-results/clean-clone-main-3cf1ee4.log),
+nightly-2026-04-14, rustc 1.97.0-nightly, offline, locked):
 
-- `cargo check --lib --locked`: exit 0. The library compiles on `main` again.
-- `cargo test --lib --locked`: 787 passed, 1 failed, 56 ignored. The failure is
-  `gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl`, a freshness test that recompiles a
-  shader with the glslc on `PATH` and compares bytes; the build box has glslc 2023.8, and the
-  committed files were regenerated with the pinned LunarG SDK 1.4.321.1.
+- `cargo check --lib --locked`: exit 0.
+- `cargo test --lib --locked`: 793 passed, 1 failed, 56 ignored. The failure is
+  `gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl`, the SPIR-V freshness test, which
+  needs a `glslc` on `PATH`; this clean clone ran without one, so the comparison could not run
+  ("glslc must be on PATH"). It is the same test that failed on 8 December for the opposite
+  reason (a wrong glslc on `PATH`); the committed SPIR-V is pinned to LunarG SDK 1.4.321.1.
+- `python3 proof/audit-extraction.py proof/ApeironWord.lean proof/boundary-axioms.txt`: exit 0,
+  "no sorry/admit; 0 unlisted axioms", "boundary items admitted (166)" — the extraction that #52
+  regenerated matches its 166-entry boundary list at `3cf1ee4`.
+- `cargo fmt --all -- --check`: exit 1 with exactly one diff, the `#[allow(..., reason = ...)]`
+  attribute at `src/engine/loader/nq.rs:218`; the fix is draft PR #61.
 - On `main`: the MoE planner (`src/engine/ops/planner.rs`), the Lloyd codebook
-  (`src/learn/code/lloyd.rs`), the chunked DeltaNet law (`src/engine/mixer.rs`), the host
+  (`src/learn/code/lloyd.rs`), the chunked DeltaNet laws (`src/engine/mixer.rs`), the host
   translator identities in `PINS`, the pinned glslc and the regenerated SPIR-V, the relational
-  links of #45, and three Lean modules with 62 theorems.
+  links of #45, the boundary holds with the regenerated `proof/ApeironWord.lean` and the
+  166-entry `proof/boundary-axioms.txt` (#52), the `smaps` region-header fix (#53), the opt-in
+  tiled attention core (#54), the DeltaNet chunk pair, its composition and the readout
+  correction with the three-root extraction `proof/ChunkScanRoots.lean` (#55), and the
+  gate-honesty report of #56 (a missing model fixture is reported, never silently skipped);
+  four Lean modules with 78 theorems.
 
 ## 2. Branches
 
 | branch, head | what it holds | pull request |
 |---|---|---|
-| `main`, `762ef9a0` | as above | #45, #46, #47, #50 merged |
+| `main`, `3cf1ee4` | as above | #51, #52, #53, #54, #55, #56 merged; heads read 9 December 2026 |
 | `peewee/main-primitives` | `main`'s kernels as #46 had them, with the SSD cold tier of #49 merged in: `src/engine/tier` behind the `iotadb` feature (`SsdStore` over iotaDB blobs, `ExpertTier` with a byte-budgeted LRU, a prefetch worker, `moe_ffn_fixed_tiered` and a prerouter seam, `SsdKvTier`), `docs/design/moe-ssd-tier.md`, the `moe_tier_bench` harness and its receipts | #49 merged into this branch, not into `main` |
-| `peewee/lean-proofs`, `f076f3bc` | the five Lean modules on the ten roots (137 theorems): the three of `main` and `PlannerTiers.lean`, `LloydRounding.lean` | none yet |
-| `peewee/q5k-kernel`, `52e664c7`, and `peewee/q5k-export`, `c4632984` | the Q5_K row kernel computed from the file's own bytes, and the public facade `apeiron::engine::chart_native` | none yet; omnigenous pins `c4632984` |
-| `peewee/proof-gate-attn` `920d23e5`, `peewee/proof-gate-cols` `dc49c05d`, `peewee/proof-gate-nq` `46db532f` | the proof-gate repairs: bodies the translator refuses are held at the boundary with an entry, or reshaped; `kern/nq.rs` has 17 such entries and no refusal left | none; merged on the build box |
-| `peewee/proof-gate-merge` (on the build box only, `863fc1a`, not pushed) | the three repair branches merged onto `peewee/main-primitives`, with `q3_k_codes` and `step::cols::Engine::proj_cols` held at the boundary; every pre-pass refusal of the merged tree is held, and the full extraction has stopped three times in the translator on a body the log did not name; the fourth run, with the body named in the log, is under way | none yet |
-| `peewee/gate-tests`, `bd1b89f5` | a pinned glslc (LunarG SDK 1.4.321.1) and the 20 SPIR-V files regenerated; 18 freshness tests, fmt and clippy green on the build box | #48, closed; the commit is on `main` with #46 |
+| `peewee/lean-proofs`, `f076f3bc` | the five Lean modules on the ten roots (137 theorems): the first three of `main` and `PlannerTiers.lean`, `LloydRounding.lean` | none yet |
+| `peewee/q5k-kernel`, `52e664c7`, and `peewee/q5k-export`, `32ce0a5c` | `q5k-export` holds the facade commit `c4632984`, which omnigenous pins, and since #58 merged into it on 9 December 2026 (00:02:11Z) the fast row kernels of `23b133b` | #58 merged into this branch; the follow-up is [#60](https://github.com/webfold-ai/apeiron/pull/60), draft, onto this branch |
+| `peewee/fast-rows`, `ab09ecc` | the fast row kernels for Q5_K, Q6_K, Q8_0 and Q2_K beside the exact plan kernels, with the extraction unit compiling and the seven AVX2 bodies held at the boundary | [#60](https://github.com/webfold-ai/apeiron/pull/60), draft, onto `peewee/q5k-export` |
+| `peewee/fmt-nq-attribute`, `edf75a3` | the one-attribute fix for the `nq.rs:218` fmt diff above | [#61](https://github.com/webfold-ai/apeiron/pull/61), draft, onto `main` |
+| `peewee/proof-gate-main` | the audited gate line: the holds of #52 as merged, and on the build box (only) the branch continues at `8106c80` at the time of reading (13:18 +1100 on 9 December), porting the Lean corpus under `proof/corpus` onto that extraction; not pushed | #52 merged into `main` |
+| `peewee/gate-honesty`, `5a8d4f9` | #56 merged this branch into `main` at `2222860`, so the missing-fixture report of #56 is on `main`; #57 then merged `peewee/gate-device` into this branch, so `51314d3` — `gpu_train_baseline` reporting an absent Vulkan device instead of panicking — is on this branch and not on `main` | #56 merged into `main`; #57 merged into this branch after that |
 
 ## 3. What is proved
 
 The Rust bodies are extracted by `proof/regen.sh` (Charon, then Aeneas, at pinned revisions) into
 `proof/Wave1TenRoots.lean`; `proof/reproduce-ten-roots.sh` re-extracts them in 13 seconds and matches
-the file byte for byte. Each module proves laws about the extracted body.
+the file byte for byte. The three DeltaNet roots of `MixerChunkScan.lean` have their own restricted
+extraction, `proof/ChunkScanRoots.lean`, regenerated byte-identically by
+`proof/reproduce-chunk-scan-roots.sh` from `proof/chunk-scan-roots.txt`. Each module proves laws
+about the extracted body.
 
 | module | branch | theorems | laws |
 |---|---|---:|---|
 | [`MixerChunk.lean`](https://github.com/webfold-ai/apeiron/blob/main/proof/corpus/Numeric/MixerChunk.lean) | `main` | 21 | the twelve refusals of `delta_head_chunk`; a one-step chunk equals the per-step oracle `delta_head_step_ref` on the readout, the exit state and the exit decay |
+| [`MixerChunkScan.lean`](https://github.com/webfold-ai/apeiron/blob/main/proof/corpus/Numeric/MixerChunkScan.lean) | `main` | 16 | the chunk scan of the Gated DeltaNet head: refinement of the extracted exit-pair, affine-composition and readout-correction primitives (`word_delta_chunk_pair`, `word_delta_chunk_compose`, `word_delta_readout_correct`) |
 | [`LloydCodebook.lean`](https://github.com/webfold-ai/apeiron/blob/main/proof/corpus/Numeric/LloydCodebook.lean) | `main` | 17 | L1: `word_nearest_index` returns the codebook index of least squared distance, lowest on ties |
 | [`Planner.lean`](https://github.com/webfold-ai/apeiron/blob/main/proof/corpus/Numeric/Planner.lean) | `main` | 24 | the refusals of `word_choose_format`; C1 and C2 in `word_choose_format_ok`; T1 in `word_tally_routes_ok`; T2 in `word_tally_routes_refuse` |
 | [`PlannerTiers.lean`](https://github.com/webfold-ai/apeiron/blob/peewee/lean-proofs/proof/corpus/Numeric/PlannerTiers.lean) | `peewee/lean-proofs` | 50 | `plan_tiers_ok_spec`; P1 `word_plan_tiers_fits`; P2 `word_plan_tiers_one_home`; P3 `word_plan_tiers_maximal`; T3 `word_tally_routes_no_overflow` |
@@ -55,14 +74,24 @@ the file byte for byte. Each module proves laws about the extracted body.
 
 Axioms: the three standard ones (`propext`, `Classical.choice`, `Quot.sound`) and, in
 `MixerChunk.lean`, four standard-library boundary declarations of the generated module. No `sorry`.
+That read is of 8 December 2026, before #55 added `MixerChunkScan.lean`; it has not been repeated
+at `3cf1ee4`.
 
 Not proved: P4 of the planner, L6 of the codebook, the chunk laws for two steps or more.
 
 ## 4. What is not done
 
-- `proof/ApeironWord.lean`, the full corpus, is not regenerated. On the merged tree the translator
-  still stops on bodies of `main`'s own code outside the ten roots; one run of the extraction
-  takes about two hours and each repair round is one run.
+- The two-pass regeneration of `proof/ApeironWord.lean` from `main`'s own source (Charon, then
+  Aeneas) has not been run since #53, #54, #55 and #56 merged: there is no record of a run, and
+  the extraction on `main` is the one #52 regenerated and audited.
+- The Lean corpus under `proof/corpus` is being ported onto that extraction on the branch that
+  continues `peewee/proof-gate-main` (on the build box only, `8106c80` at the time of reading,
+  not pushed). No corpus `lake build` of `main` at `3cf1ee4` is on record, so the theorem counts
+  above are counts of `theorem` lines, not a build result.
+- The fmt diff at `src/engine/loader/nq.rs:218` ([#61](https://github.com/webfold-ai/apeiron/pull/61), draft) is not on `main`.
+- The fastrows follow-up of #58 ([#60](https://github.com/webfold-ai/apeiron/pull/60), draft) is
+  drafted onto `peewee/q5k-export`, not onto `main`; its seven boundary entries return when a
+  word root reaches the fastrows kernels.
 - `peewee/lean-proofs` is not on `main`, so the corpus `lake build` on `main` does not compile
   the two later modules.
 - The SSD cold tier (#49) is on `peewee/main-primitives`, not on `main`.

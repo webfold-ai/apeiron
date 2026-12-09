@@ -788,3 +788,83 @@ fn presets_name_the_recommended_counts() {
     assert!(CrtConfig::preset_f32(ScalingMode::Fast).num_moduli <= PRIMES_1_MOD_4.len());
     assert!(CrtConfig::preset_f64(ScalingMode::Fast).num_moduli <= PRIMES_1_MOD_4.len());
 }
+
+#[cfg(feature = "gpu")]
+#[test]
+#[ignore = "needs a Vulkan device with cooperative matrix support"]
+fn coopmat_int8_kernel_matches_cpu() {
+    use crate::gpu::vulkan::{
+        check, Vk, ACCESS_HOST_READ, ACCESS_SHADER_WRITE, BUFFER_USAGE_STORAGE,
+        MEMORY_HOST_COHERENT, MEMORY_HOST_VISIBLE, PIPELINE_BIND_POINT_COMPUTE, STAGE_COMPUTE,
+        STAGE_HOST,
+    };
+    let vk = match unsafe { Vk::load() } {
+        Ok(vk) => vk,
+        Err(e) => {
+            println!("SKIP: no Vulkan device: {e}");
+            return;
+        }
+    };
+    // One plane, one 64x64x32 tile: the shader's M16N16K32 cooperative-matrix layout.
+    const M: usize = 64;
+    const N: usize = 64;
+    const K: usize = 32;
+    let mut state = 0x00c0_ffee_1234_5678u64;
+    let a: Vec<i8> = (0..M * K).map(|_| rand_i8(&mut state)).collect();
+    let b: Vec<i8> = (0..N * K).map(|_| rand_i8(&mut state)).collect();
+    let mut want = vec![0i32; M * N];
+    gemm_i8_nt_scalar(&a, &b, &mut want, M, N, K);
+
+    let meta = [M as u32, N as u32, 1u32, 0u32];
+    let bytes_a = M * K;
+    let bytes_b = N * K;
+    let bytes_c = M * N * 4;
+    let host = MEMORY_HOST_VISIBLE | MEMORY_HOST_COHERENT;
+    let got = unsafe {
+        let (ba, ma) = vk
+            .buffer(bytes_a as u64, BUFFER_USAGE_STORAGE, host)
+            .expect("a");
+        let (bb, mb) = vk
+            .buffer(bytes_b as u64, BUFFER_USAGE_STORAGE, host)
+            .expect("b");
+        let (bc, mc) = vk
+            .buffer(bytes_c as u64, BUFFER_USAGE_STORAGE, host)
+            .expect("c");
+        let (bm, mm) = vk.buffer(16, BUFFER_USAGE_STORAGE, host).expect("meta");
+        std::ptr::copy_nonoverlapping(a.as_ptr().cast::<u8>(), vk.map(ma).cast(), bytes_a);
+        std::ptr::copy_nonoverlapping(b.as_ptr().cast::<u8>(), vk.map(mb).cast(), bytes_b);
+        std::ptr::copy_nonoverlapping(meta.as_ptr().cast::<u8>(), vk.map(mm).cast(), 16);
+        let (layout, dset) = vk.ssbo_set(&[ba, bb, bc, bm]);
+        let pipe = vk.pipeline(gpu_spv::CRT_I8_COOPMAT_SPV, layout);
+        let cb = vk.command_buffer();
+        vk.begin(cb);
+        (vk.bind_pipe)(cb, PIPELINE_BIND_POINT_COMPUTE, pipe);
+        (vk.bind_sets)(
+            cb,
+            PIPELINE_BIND_POINT_COMPUTE,
+            layout,
+            0,
+            1,
+            &dset,
+            0,
+            std::ptr::null(),
+        );
+        (vk.dispatch)(cb, 1, 1, 1);
+        vk.barrier(
+            cb,
+            STAGE_COMPUTE,
+            STAGE_HOST,
+            ACCESS_SHADER_WRITE,
+            ACCESS_HOST_READ,
+        );
+        check((vk.end_cb)(cb), "vkEndCommandBuffer");
+        vk.submit_wait(cb);
+        std::slice::from_raw_parts(vk.map(mc).cast::<i32>(), M * N).to_vec()
+    };
+    let bad: Vec<usize> = (0..M * N).filter(|&i| got[i] != want[i]).collect();
+    println!("coopmat int8: {} of {} differ", bad.len(), M * N);
+    for &i in bad.iter().take(5) {
+        println!("  {}: device {} cpu {}", i, got[i], want[i]);
+    }
+    assert!(bad.is_empty());
+}

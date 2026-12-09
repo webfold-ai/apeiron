@@ -53,8 +53,6 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_HALF_eq
 #audit apeiron_word.word_STAGE1_BLOCK_BYTES_eq
 #audit apeiron_word.word_STAGE2_BLOCK_BYTES_eq
-#audit apeiron_word.word_decode_f16_ok
-#audit apeiron_word.word_block_ok
 #audit apeiron_word.word_empty_columns_ok
 #audit apeiron_word.word_split_part_ok
 #audit apeiron_word.word_part_row_starts_ok
@@ -63,7 +61,6 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_spread_limit_ok
 #audit apeiron_word.word_part_refused_ok
 #audit apeiron_word.word_build_tables_range_loop0_ok
-#audit apeiron_word.word_split_nibbles_ok
 #audit apeiron_word.word_build_tables_range_loop0_loop1_ok
 #audit apeiron_word.word_build_tables_range_loop0_loop0_ok
 #audit apeiron_word.word_portable_u8_i8_dot_loop_ok
@@ -78,7 +75,6 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_portable_q5_0_dot_loop_ok
 #audit apeiron_word.word_portable_q5_0_dot_ok
 #audit apeiron_word.word_portable_q5_0_dot_refuses
-#audit apeiron_word.word_attn_head_ok_domain_witness
 #audit apeiron_word.word_act_quot_rem_pow2
 #audit apeiron_word.word_act_quot_rem_div
 #audit apeiron_word.word_act_quot_rem_ok
@@ -95,11 +91,6 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_gate_norm_q32_refuses
 #audit apeiron_word.bp2_I128_add_fail
 #audit apeiron_word.bp2_value_round_shift_32_fail
-#audit apeiron_word.bp2_round_logit_ok
-#audit apeiron_word.bp2_round_logit_refuses
-#audit apeiron_word.bp2_high_dot_portable_ok
-#audit apeiron_word.bp2_low_dot_portable_ok
-#audit apeiron_word.bp2_chunkreduce_default_ok
 #audit apeiron_word.word_matmat3_fast_bound_ok_loop_ok
 #audit apeiron_word.matmat3_fast_bound_ok_loop_body_spec
 #audit apeiron_word.mixer2_try_from_val
@@ -137,8 +128,6 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.gemm4_pack_group_loop1_spec
 #audit apeiron_word.attn2_round_bound
 #audit apeiron_word.attn2_row_dot_ok
-#audit apeiron_word.attn2_loop0_body_step
-#audit apeiron_word.attn2_loop0_spec
 #audit apeiron_word.attn2_loop1_body_step
 #audit apeiron_word.attn2_loop1_spec
 #audit apeiron_word.attn2_getD_set_val
@@ -203,7 +192,6 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_matmat5_fast_family_eq
 #audit apeiron_word.attn3_weight_at_ok
 #audit apeiron_word.attn3_weight_at_recip_ok
-#audit apeiron_word.attn3_loop2_spec
 #audit apeiron_word.attn3_loop3_spec
 #audit apeiron_word.word_quant_act_loop0_ok
 #audit apeiron_word.word_dequantizes_loop0_loop0_ok

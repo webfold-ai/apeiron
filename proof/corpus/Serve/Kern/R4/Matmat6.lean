@@ -13,15 +13,13 @@ namespace apeiron_word
 open Aeneas Aeneas.Std Result ControlFlow
 
 /-!
-# Serving kernel group `kern.matmat` (part 6): `row_accs`, `pooled_rows`, `pooled_q8_0`,
-`matmat_q8act`
+# Serving kernel group `kern.matmat` (part 6): `row_accs`, `pooled_rows`, `matmat_q8act`
 
 Helpers of the `matmat_q8act` route (`src/engine/kern/matmat.rs`):
 
 * `row_accs` (`:482-528`) accumulates, per output column, the `i32` dot row against the live columns'
   scales (`:504-519`), bailing on the first `i64`/`i128` overflow.
 * `pooled_rows` (`:247-284`) writes `round_shift_32`-scaled accumulator rows into the caller's `dst`.
-* `pooled_q8_0` (`:320-353`) materialises the `q8_0` activations as one `Vec<i64>` per output column.
 * `matmat_q8act` (`:160-240`) drives `row_accs` per output row and resolves each column's accumulator
   (`:198-206`) or falls a `Live` column back (`:188-191`).
 
@@ -135,12 +133,6 @@ theorem matmat6_loop3_eq_loop0 : kern.matmat.matmat_q8act_loop3 = kern.matmat.ma
   unfold kern.matmat.matmat_q8act_loop3 kern.matmat.matmat_q8act_loop0
   rfl
 
-theorem matmat6_pooled_fill_eq_loop0 : kern.matmat.pooled_q8_0_loop0 =
-    kern.matmat.matmat_q8act_loop0 := by
-  funext n_out k columns c
-  unfold kern.matmat.pooled_q8_0_loop0 kern.matmat.matmat_q8act_loop0
-  rfl
-
 /-- **Fill loop law (`loop3`).** The third `matmat_q8act` fill loop is the first. -/
 theorem word_matmat6_fill_loop3_ok (n_out k : Std.Usize)
     (columns : alloc.vec.Vec (alloc.vec.Vec Std.I64)) (c : Std.Usize)
@@ -148,15 +140,6 @@ theorem word_matmat6_fill_loop3_ok (n_out k : Std.Usize)
     kern.matmat.matmat_q8act_loop3 n_out k columns c ⦃ r =>
       r.val = matmat6_fillApp n_out columns.val (k.val - c.val) ⦄ := by
   rw [matmat6_loop3_eq_loop0]
-  exact word_matmat6_fill_loop0_ok n_out k columns c hc hcap
-
-/-- **Fill loop law (`pooled_q8_0_loop0`).** The `pooled_q8_0` fill loop is the first. -/
-theorem word_matmat6_pooled_fill_ok (n_out k : Std.Usize)
-    (columns : alloc.vec.Vec (alloc.vec.Vec Std.I64)) (c : Std.Usize)
-    (hc : c.val ≤ k.val) (hcap : columns.val.length + (k.val - c.val) ≤ Std.Usize.max) :
-    kern.matmat.pooled_q8_0_loop0 n_out k columns c ⦃ r =>
-      r.val = matmat6_fillApp n_out columns.val (k.val - c.val) ⦄ := by
-  rw [matmat6_pooled_fill_eq_loop0]
   exact word_matmat6_fill_loop0_ok n_out k columns c hc hcap
 
 /-! ## §2 · Column-state comparison -/

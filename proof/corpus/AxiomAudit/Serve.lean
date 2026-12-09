@@ -219,7 +219,6 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_quant_act_refuses
 #audit apeiron_word.word_matmat6_fill_loop0_ok
 #audit apeiron_word.word_matmat6_fill_loop3_ok
-#audit apeiron_word.word_matmat6_pooled_fill_ok
 #audit apeiron_word.matmat6_colstate_eq_live
 #audit apeiron_word.matmat6_colstate_eq_live_ne
 #audit apeiron_word.word_matmat6_rowaccs_skip_ok

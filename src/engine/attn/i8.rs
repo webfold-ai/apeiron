@@ -782,4 +782,289 @@ mod tests {
         assert!(codes[3] > 100, "positive extreme took {}", codes[3]);
         assert!(codes[5] < -100, "negative extreme took {}", codes[5]);
     }
+
+    /// Mixed quantization on the Qwen4-35B-A3B full-attention geometry (`head_dim = 256`, a
+    /// group of 8 query heads per KV head, 32 keys): K and V as `i8` codes with a per-row binary32
+    /// scale, Q unquantized. With `eps_s = max_j |s'_j - s_j|` the score error, `eps_v =
+    /// max_{j,i} |v'_{j,i} - v_{j,i}|` the value error and `V = max_j |v_j|_inf`, the output error
+    /// is bounded per component by
+    ///
+    /// ```text
+    /// |out'_i - out_i| <= 2 · V · eps_s + eps_v,
+    /// ```
+    ///
+    /// because the score perturbation puts the softmax ratio `p'_j / p_j` in `[e^-2eps_s, e^2eps_s]`
+    /// (the exponential mechanism's bound), a ratio bound of `e^2eps_s` puts the two distributions
+    /// `tanh(eps_s)` apart in total variation, and `sum_j p'_j = 1`: so `|p'_j - p_j| <= eps_s` and
+    /// `sum_j |p'_j - p_j| <= 2 · tanh(eps_s) <= 2 · eps_s`. The bound is checked in `f64` on the
+    /// exact model of the carrier (`code · scale`), the lemmas with it, and the carrier's own
+    /// binary32 group read is checked against the `f64` model. Every row is first rotated by the
+    /// exact Walsh-Hadamard transform of `ops::hadamard` (`fwht_fixed`, Sylvester order, block =
+    /// 256) with random signs: the rotation a rotated-quantization scheme applies before the codes.
+    ///
+    /// Three data sets make each term of the bound necessary: K and V both random; K exact
+    /// (integer Q32.32 words, exact codes, `eps_s = 0`, so the bound is `eps_v` alone and a
+    /// positive error exceeds the bound without that term) and V random; V exact and K random
+    /// (the bound is `2 · V · eps_s` alone).
+    #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one geometry, read in order: the rotation, the codes, the exact and mixed models, \
+                  the lemmas, the output bound and the carrier's own read"
+    )]
+    fn the_mixed_quantization_error_is_bounded_by_two_v_eps_s_plus_eps_v() {
+        use crate::engine::ops::hadamard::fwht_fixed;
+
+        fn real(word: F32) -> f64 {
+            f64::from(f32::from_bits(word.to_bits()))
+        }
+
+        fn softmax(scores: &[f64]) -> Vec<f64> {
+            let top = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let exps: Vec<f64> = scores.iter().map(|&x| (x - top).exp()).collect();
+            let total: f64 = exps.iter().sum();
+            exps.iter().map(|&x| x / total).collect()
+        }
+
+        fn rotate(rows: &mut [i64], hd: usize, signs: &[i8]) {
+            for row in rows.chunks_mut(hd) {
+                fwht_fixed(row, Some(signs), hd).expect("head_dim 256 is 2^8");
+            }
+        }
+
+        /// Integer Q32.32 words in `[-126, 126]` with `127` in the first slot of every row, so
+        /// `quantise_row` takes the unit scale and the codes are the integers themselves: an
+        /// exact quantisation.
+        fn integer_words(len: usize, seed: &mut u64) -> Vec<i64> {
+            (0..len)
+                .map(|at| {
+                    let n = if at % HD == 0 {
+                        127
+                    } else {
+                        (lcg(seed) >> 24) % 127
+                    };
+                    n * (1i64 << 32)
+                })
+                .collect()
+        }
+
+        const HD: usize = 256;
+        const GROUP: usize = 8;
+        const COUNT: usize = 32;
+
+        /// The whole exercise on one data set: `(worst error/bound, eps_s, eps_v, V)`.
+        fn check(
+            label: &str,
+            query_words: &[i64],
+            key_words: &[i64],
+            value_words: &[i64],
+        ) -> (f64, f64, f64, f64) {
+            let scale = 1.0f64 / f64::from(u32::try_from(HD).expect("head_dim fits u32")).sqrt();
+            // The unquantized model in `f64`, from the same Q32.32 words the carrier reads.
+            let query: Vec<f64> = query_words.iter().map(|&w| real(q32_to_f32(w))).collect();
+            let keys: Vec<f64> = key_words.iter().map(|&w| real(q32_to_f32(w))).collect();
+            let values: Vec<f64> = value_words.iter().map(|&w| real(q32_to_f32(w))).collect();
+            // The carrier's codes and per-row scales, and the `code · scale` model in `f64`.
+            let (mut key_codes, mut value_codes) = (vec![0i8; COUNT * HD], vec![0i8; COUNT * HD]);
+            let (mut key_scales, mut value_scales) =
+                (vec![F32::ZERO; COUNT], vec![F32::ZERO; COUNT]);
+            for pos in 0..COUNT {
+                key_scales[pos] = quantise_row(
+                    &key_words[pos * HD..(pos + 1) * HD],
+                    &mut key_codes[pos * HD..(pos + 1) * HD],
+                )
+                .expect("key row");
+                value_scales[pos] = quantise_row(
+                    &value_words[pos * HD..(pos + 1) * HD],
+                    &mut value_codes[pos * HD..(pos + 1) * HD],
+                )
+                .expect("value row");
+            }
+            let keys_hat: Vec<f64> = (0..COUNT * HD)
+                .map(|at| real(F32::from_i64(i64::from(key_codes[at])) * key_scales[at / HD]))
+                .collect();
+            let values_hat: Vec<f64> = (0..COUNT * HD)
+                .map(|at| real(F32::from_i64(i64::from(value_codes[at])) * value_scales[at / HD]))
+                .collect();
+            let eps_v = values
+                .iter()
+                .zip(&values_hat)
+                .map(|(&exact, &mixed)| (exact - mixed).abs())
+                .fold(0.0f64, f64::max);
+            let value_max = values.iter().fold(0.0f64, |top, &x| top.max(x.abs()));
+            assert!(value_max > 0.0, "{label}: the exercise has values");
+
+            let mut mixed_output: Vec<f64> = vec![0.0; GROUP * HD];
+            let mut worst_ratio = 0.0f64;
+            let mut worst_eps_s = 0.0f64;
+            let mut worst_over_score_term = 0.0f64;
+            let mut worst_over_value_term = 0.0f64;
+            let mut worst_error = 0.0f64;
+            for slot in 0..GROUP {
+                let query_slot = &query[slot * HD..(slot + 1) * HD];
+                let (scores, scores_mixed): (Vec<f64>, Vec<f64>) = (0..COUNT)
+                    .map(|pos| {
+                        let exact: f64 = query_slot
+                            .iter()
+                            .zip(&keys[pos * HD..(pos + 1) * HD])
+                            .map(|(&a, &b)| a * b)
+                            .sum();
+                        let mixed: f64 = query_slot
+                            .iter()
+                            .zip(&keys_hat[pos * HD..(pos + 1) * HD])
+                            .map(|(&a, &b)| a * b)
+                            .sum();
+                        (exact * scale, mixed * scale)
+                    })
+                    .unzip();
+                let eps_s = scores
+                    .iter()
+                    .zip(&scores_mixed)
+                    .map(|(&exact, &mixed)| (exact - mixed).abs())
+                    .fold(0.0f64, f64::max);
+                worst_eps_s = worst_eps_s.max(eps_s);
+                let (weights, weights_mixed) = (softmax(&scores), softmax(&scores_mixed));
+                // The lemmas: the ratio bound, then the total variation it implies, then the
+                // component bound `|p' - p| <= TV`.
+                let l1: f64 = weights
+                    .iter()
+                    .zip(&weights_mixed)
+                    .map(|(&exact, &mixed)| (exact - mixed).abs())
+                    .sum();
+                for pos in 0..COUNT {
+                    // A weight that underflows in the `f64` model has no ratio to bound.
+                    if weights[pos] > 0.0 && weights_mixed[pos] > 0.0 {
+                        let ratio = weights_mixed[pos] / weights[pos];
+                        assert!(
+                            ratio >= (-2.0 * eps_s).exp() * (1.0 - 1e-12)
+                                && ratio <= (2.0 * eps_s).exp() * (1.0 + 1e-12),
+                            "{label} slot {slot} pos {pos}: softmax ratio {ratio} outside e^[+-2 eps_s], eps_s {eps_s}"
+                        );
+                    }
+                    assert!(
+                        (weights_mixed[pos] - weights[pos]).abs() <= eps_s,
+                        "{label} slot {slot} pos {pos}: |p' - p| {} > eps_s {eps_s}",
+                        (weights_mixed[pos] - weights[pos]).abs()
+                    );
+                }
+                assert!(
+                    l1 <= 2.0 * eps_s.tanh() * (1.0 + 1e-12),
+                    "{label} slot {slot}: L1 {l1} > 2 tanh(eps_s)"
+                );
+                // The output bound `2 · V · eps_s + eps_v`, per component.
+                let eps_s_term = 2.0 * value_max * eps_s;
+                let bound = eps_s_term + eps_v;
+                for col in 0..HD {
+                    let output: f64 = weights
+                        .iter()
+                        .enumerate()
+                        .map(|(pos, &weight)| weight * values[pos * HD + col])
+                        .sum();
+                    let output_mixed: f64 = weights_mixed
+                        .iter()
+                        .enumerate()
+                        .map(|(pos, &weight)| weight * values_hat[pos * HD + col])
+                        .sum();
+                    let error = (output_mixed - output).abs();
+                    assert!(
+                        error <= bound,
+                        "{label} slot {slot} col {col}: output error {error} > 2 V eps_s + eps_v = {bound}"
+                    );
+                    worst_ratio = worst_ratio.max(error / bound);
+                    worst_error = worst_error.max(error);
+                    // How far each term of the bound alone is from the error (above 1: that term
+                    // is necessary here); a term that is zero on this data set is skipped.
+                    if eps_s_term > 0.0 {
+                        worst_over_score_term = worst_over_score_term.max(error / eps_s_term);
+                    }
+                    if eps_v > 0.0 {
+                        worst_over_value_term = worst_over_value_term.max(error / eps_v);
+                    }
+                    mixed_output[slot * HD + col] = output_mixed;
+                }
+            }
+            assert!(
+                worst_ratio > 0.0,
+                "{label}: the bound is exercised: worst error/bound {worst_ratio}"
+            );
+
+            // The carrier's own binary32 group read is the `f64` mixed model to binary32 precision.
+            let query_f32: Vec<F32> = query_words.iter().map(|&w| q32_to_f32(w)).collect();
+            // `1 / sqrt(256) = 1/16` is exact in binary32, so the narrowing loses nothing.
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "1/16 is a dyadic binary32 value; the cast is exact"
+            )]
+            let scale_bits = (scale as f32).to_bits();
+            let mut output = vec![F32::ZERO; GROUP * HD];
+            attn_core_i8_group_scalar(
+                &query_f32,
+                GROUP,
+                &key_codes,
+                &value_codes,
+                &key_scales,
+                &value_scales,
+                HD,
+                COUNT,
+                F32::from_bits(scale_bits),
+                &mut output,
+            )
+            .expect("i8 group read");
+            let mut worst_carrier = 0.0f64;
+            for at in 0..GROUP * HD {
+                let got = real(output[at]);
+                let difference = (got - mixed_output[at]).abs();
+                // The carrier's binary32 dot products round each of the 32 terms: an allowance
+                // of `1e-6 · V` per output covers that (32 · 2^-24 · V < 2e-6 · V).
+                let tolerance = 1e-5 * (1.0 + mixed_output[at].abs()) + 1e-6 * value_max;
+                assert!(
+                    difference <= tolerance,
+                    "{label} slot {at}: carrier {got} vs f64 model {} (difference {difference} > {tolerance})",
+                    mixed_output[at]
+                );
+                worst_carrier = worst_carrier.max(difference);
+            }
+            // The exercise in numbers: the score error, the value error, and how far each term
+            // of the bound alone is from the worst error (above 1: that term is necessary).
+            println!(
+                "{label}: hd={HD} group={GROUP} count={COUNT} eps_s<={worst_eps_s:e} eps_v={eps_v:e} V={value_max:e} worst error={worst_error:e} error/bound={worst_ratio:.3} error/(2 V eps_s)={worst_over_score_term:.3} error/eps_v={worst_over_value_term:.3} carrier-vs-model<={worst_carrier:e}"
+            );
+            (worst_ratio, worst_eps_s, eps_v, value_max)
+        }
+
+        let mut seed = 0x1234_5678_9abc_def0u64;
+        let signs: Vec<i8> = (0..HD)
+            .map(|col| if (col * 7 + 3) % 5 < 2 { -1 } else { 1 })
+            .collect();
+        let mut query_words: Vec<i64> = (0..GROUP * HD).map(|_| lcg(&mut seed)).collect();
+        rotate(&mut query_words, HD, &signs);
+
+        let mut key_words: Vec<i64> = (0..COUNT * HD).map(|_| lcg(&mut seed)).collect();
+        let mut value_words: Vec<i64> = (0..COUNT * HD).map(|_| lcg(&mut seed)).collect();
+        rotate(&mut key_words, HD, &signs);
+        rotate(&mut value_words, HD, &signs);
+        let (_, eps_s, eps_v, _) = check("K and V random", &query_words, &key_words, &value_words);
+        assert!(eps_s > 0.0 && eps_v > 0.0);
+
+        // K exact: integer words (unrotated, since the rotation's `/16` rounds) quantise to
+        // exact codes, so `eps_s = 0` and the bound is `eps_v` alone.
+        let key_words: Vec<i64> = integer_words(COUNT * HD, &mut seed);
+        let (_, eps_s, _, _) = check("K exact, V random", &query_words, &key_words, &value_words);
+        assert!(
+            eps_s.to_bits() == 0,
+            "exact key codes give exact scores: eps_s {eps_s:e}"
+        );
+
+        // V exact, K random again: the bound is `2 · V · eps_s` alone.
+        let value_words: Vec<i64> = integer_words(COUNT * HD, &mut seed);
+        let mut key_words: Vec<i64> = (0..COUNT * HD).map(|_| lcg(&mut seed)).collect();
+        rotate(&mut key_words, HD, &signs);
+        let (worst, _, eps_v, _) =
+            check("K random, V exact", &query_words, &key_words, &value_words);
+        assert!(
+            eps_v.to_bits() == 0,
+            "exact value codes give exact values: eps_v {eps_v:e}"
+        );
+        assert!(worst > 0.0);
+    }
 }

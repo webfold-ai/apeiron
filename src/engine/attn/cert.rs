@@ -451,7 +451,7 @@ fn clamp_i64(v: i128) -> i64 {
 mod tests {
     use super::*;
     use crate::engine::attn::KvCarrier;
-    use crate::engine::attn::{score_at, KvState, KvStorage};
+    use crate::engine::attn::{exp_at, score_at, KvState, KvStorage};
     use crate::engine::ONE;
 
     /// A deterministic Q32.32 word in `[-4·ONE, 4·ONE)` from a 64-bit LCG state.
@@ -556,5 +556,158 @@ mod tests {
         assert_eq!(clamp_i64(i128::from(i64::MAX) + 1), i64::MAX);
         assert_eq!(clamp_i64(i128::from(i64::MIN) - 1), i64::MIN);
         assert_eq!(clamp_i64(-3), -3);
+    }
+
+    /// The `i8` carrier stores a row as `code · scale` (`super::super::i8`). Quantise every block
+    /// centre that way, re-measure the radius against the quantized centre over the block's exact
+    /// keys, and the Hölder bound still covers every exact score: the centre's quantization error
+    /// is inside the radius, never outside the bound. A block certified out against the quantized
+    /// centre has every `exp_at` word exactly zero, so the certified read equals the full scan word
+    /// for word. Geometry: Qwen4-35B-A3B full attention, `head_dim = 256`, two KV heads, sixteen
+    /// query heads, 32-position blocks over 256 keys.
+    #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one geometry, read in order: the keys, the full scans, the quantized centres, the \
+                  certified reads and the bound checks"
+    )]
+    fn a_quantized_center_keeps_the_certificate_sound_and_the_skip_exact() {
+        use super::super::f32_core::f32_to_q32_checked;
+        use super::super::i8::quantise_row;
+        use crate::engine::num::fp::F32;
+
+        let (n_head, n_head_kv, hd, block, keys) = (16usize, 2usize, 256usize, 32usize, 256usize);
+        let mut kv =
+            KvState::with_carrier(1, n_head, n_head_kv, hd, keys, KvCarrier::Q32).expect("geom");
+        let mut seed = 0x00c0_ffee_1234_5678u64;
+        // Keys that make blocks skip: the first block is the pivot `q0` itself (a high score for
+        // every query near `q0`, so a high lower bound); the other seven are `-q0 / 16` plus a
+        // little noise, a centre near `-5` against the pivot's score of about `85`.
+        let q0: Vec<i64> = (0..hd).map(|_| word(&mut seed)).collect();
+        let mut s = 0usize;
+        while s < keys {
+            let k: Vec<i64> = (0..n_head_kv * hd)
+                .map(|i| {
+                    if s < block {
+                        q0[i % hd]
+                    } else {
+                        -q0[i % hd] / 16 + word(&mut seed) / 64
+                    }
+                })
+                .collect();
+            let v: Vec<i64> = (0..n_head_kv * hd).map(|_| word(&mut seed)).collect();
+            assert_eq!(kv.append(0, &k, &v), Ok(s));
+            s += 1;
+        }
+        let kplane = match &kv.storage {
+            KvStorage::Q32 { k, .. } => &k[0],
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } => unreachable!(),
+        };
+        let mut index = KvBlockIndex::new(1, n_head_kv, hd, block);
+        index.rebuild_layer(0, kplane, keys);
+
+        // The full scans first, with no index installed: `attn_head` routes to the certified read
+        // as soon as one is.
+        let group = n_head / n_head_kv;
+        let draws = 64usize;
+        let queries: Vec<Vec<i64>> = (0..draws)
+            .map(|_| q0.iter().map(|&w| w + word(&mut seed) / 4).collect())
+            .collect();
+        let mut full: Vec<Vec<i64>> = Vec::with_capacity(draws);
+        for (draw, q) in queries.iter().enumerate() {
+            let mut out = vec![0i64; hd];
+            kv.attn_head(0, draw % n_head, q, keys - 1, &mut out)
+                .expect("full scan");
+            full.push(out);
+        }
+
+        // Quantize the centres; the radius is re-measured against each quantized centre.
+        let width = n_head_kv * hd;
+        let mut changed = 0usize;
+        let mut grew = 0usize;
+        let mut kvh = 0usize;
+        while kvh < n_head_kv {
+            let mut b = 0usize;
+            while b < keys / block {
+                let summary = &mut index.summaries[0][kvh][b];
+                let (mu, radius) = (summary.mu.clone(), summary.radius);
+                let mut codes = vec![0i8; hd];
+                let scale = quantise_row(&mu, &mut codes).expect("the centre is finite");
+                let mu_q: Vec<i64> = codes
+                    .iter()
+                    .map(|&c| {
+                        f32_to_q32_checked(F32::from_i64(i64::from(c)) * scale)
+                            .expect("code * scale is a Q32.32 word")
+                    })
+                    .collect();
+                let mut radius_q: i128 = 0;
+                for pos in b * block..(b + 1) * block {
+                    let mut dev: i128 = 0;
+                    for col in 0..hd {
+                        dev += i128::from(kplane[pos * width + kvh * hd + col] - mu_q[col]).abs();
+                    }
+                    radius_q = radius_q.max(dev);
+                }
+                if mu_q != mu {
+                    changed += 1;
+                }
+                if radius_q > radius {
+                    grew += 1;
+                }
+                summary.mu = mu_q;
+                summary.radius = radius_q;
+                b += 1;
+            }
+            kvh += 1;
+        }
+        assert!(
+            changed > 0 && grew > 0,
+            "the quantized centres differ from the exact ones ({changed}) and the radii grow ({grew})"
+        );
+        kv.blocks = Some(index);
+
+        let index = kv.blocks.as_ref().expect("installed");
+        let mut skipped_total = 0u64;
+        for (draw, q) in queries.iter().enumerate() {
+            let q_head = draw % n_head;
+            let kvh = q_head / group;
+            let mut certified = vec![0i64; hd];
+            let mut stats = CertStats::default();
+            kv.attn_head_certified(0, q_head, q, keys - 1, &mut certified, &mut stats)
+                .expect("certified read");
+            assert_eq!(
+                certified, full[draw],
+                "draw {draw}: the skip changes no output word"
+            );
+            skipped_total += stats.skipped;
+            let scores: Vec<i64> = (0..keys)
+                .map(|s| score_at(kplane, q, kv.scale, n_head_kv, kvh, hd, s).expect("score"))
+                .collect();
+            let mx = scores.iter().copied().max().expect("keys");
+            let mut b = 0usize;
+            while b < keys / block {
+                let (lb, ub) = index
+                    .bounds(0, kvh, b, keys, q, kv.scale)
+                    .expect("a complete block has a bound");
+                for (offset, &score) in scores[b * block..(b + 1) * block].iter().enumerate() {
+                    assert!(
+                        lb <= score && score <= ub,
+                        "draw {draw} block {b} pos {}: {score} outside [{lb}, {ub}]",
+                        b * block + offset
+                    );
+                }
+                if ub < mx - 16 * ONE {
+                    for &score in &scores[b * block..(b + 1) * block] {
+                        assert_eq!(
+                            exp_at(score, mx),
+                            Ok(0),
+                            "a block certified out has the exact zero word"
+                        );
+                    }
+                }
+                b += 1;
+            }
+        }
+        assert!(skipped_total > 0, "the exercise needs a skip");
     }
 }

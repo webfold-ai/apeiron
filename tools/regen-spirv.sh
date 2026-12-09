@@ -32,6 +32,7 @@ glslc "${A[@]}" "${S}/admm_map.comp"         -o "${S}/admm_map.spv"
 glslc "${A[@]}" "${S}/inv_map.comp"          -o "${S}/inv_map.spv"
 glslc "${A[@]}" "${S}/rank1_map.comp"        -o "${S}/rank1_map.spv"
 glslc "${A[@]}" "${S}/splitk_reduce.comp"    -o "${S}/splitk_reduce.spv"
+glslc "${A[@]}" "${S}/crt_i8_coopmat.comp"   -o "${S}/crt_i8_coopmat.spv"
 
 # src/gpu/spirv: the coopmat faces (attn_coopmat.comp is one file, three faces).
 glslc "${A[@]}" "${S}/attn_coopmat.comp"                    -o "${S}/attn_coopmat.spv"

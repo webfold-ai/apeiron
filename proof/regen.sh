@@ -750,6 +750,9 @@ run_extract() {
         --start-from crate::word_tally_routes \
         --start-from crate::word_delta_head_step_ref \
         --start-from crate::word_delta_head_chunk \
+        --start-from crate::word_delta_chunk_pair \
+        --start-from crate::word_delta_chunk_compose \
+        --start-from crate::word_delta_readout_correct \
         --start-from crate::word_check_fragment \
         --start-from crate::word_policy_decide \
         --start-from crate::word_keccakf \

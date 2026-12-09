@@ -87,7 +87,8 @@ refusals on the `Q32` carrier. The `F32` carrier arm is out of scope (it dispatc
 complete pre-stage refusal surface (the loop-carried refusals — `ExpOutOfRange`, the checked
 `i128` `Overflow` and `ZeroSum` — are downstream of these guards). -/
 theorem word_attn_head_refuses (state : attn.KvState) (layer q_head pos : Usize)
-    (q out : Slice I64) (hcar : carrierQ32 state) (len : Usize)
+    (q out : Slice I64) (hcar : carrierQ32 state)
+    (hblocks : core.option.Option.is_some state.blocks = false) (len : Usize)
     (hlen : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
       state.occupied layer = ok len) :
     -- `layer ≥ n_layer` refuses `LayerOutOfRange`.
@@ -119,14 +120,17 @@ theorem word_attn_head_refuses (state : attn.KvState) (layer q_head pos : Usize)
         word_attn_head state layer q_head q pos out =
           ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro h; exact word_attn_head_layer_refuses state layer q_head q out pos hcar h
-  · intro hlayer h; exact word_attn_head_head_refuses state layer q_head q out pos hcar hlayer h
+  · intro h; exact word_attn_head_layer_refuses state layer q_head q out pos hcar hblocks h
+  · intro hlayer h
+    exact word_attn_head_head_refuses state layer q_head q out pos hcar hblocks hlayer h
   · intro hlayer hhead h
-    exact word_attn_head_q_len_refuses state layer q_head q out pos hcar hlayer hhead h
+    exact word_attn_head_q_len_refuses state layer q_head q out pos hcar hblocks hlayer hhead h
   · intro hlayer hhead hq h
-    exact word_attn_head_out_len_refuses state layer q_head q out pos hcar hlayer hhead hq h
+    exact word_attn_head_out_len_refuses state layer q_head q out pos hcar hblocks hlayer hhead
+      hq h
   · intro hlayer hhead hq hout h
-    exact word_attn_head_pos_refuses state layer q_head q out pos hcar hlayer hhead hq hout len hlen h
+    exact word_attn_head_pos_refuses state layer q_head q out pos hcar hblocks hlayer hhead hq
+      hout len hlen h
 
 /-! ## The positive target -/
 
@@ -157,13 +161,13 @@ example (h : carrierQ32 attnOneState) :
       = ok (core.result.Result.Err
           (attn.AttnError.LayerOutOfRange (1#usize) (1#usize)), attnZeroRow) :=
   word_attn_head_layer_refuses attnOneState (1#usize) (0#usize) attnZeroRow attnZeroRow
-    (0#usize) h (by simp [attnOneState])
+    (0#usize) h (by simp [attnOneState]) (by simp [attnOneState])
 
 /-- The `attn_domain_v2` precondition of the positive target is inhabited (non-vacuity of
 `word_attn_head_ok`'s domain), re-exported from `Numeric.Attn.SoftmaxPerturb`. -/
 theorem word_attn_head_ok_domain_witness :
     attn_domain_v2 attnOneState 0#usize 0#usize 0#usize attnZeroRow attnZeroRow
-      attnOnePlanes attnOnePlanes attnOnePlane attnOnePlane :=
+      attnOnePlanes attnOnePlanes attnOnePlaneKv attnOnePlaneKv attnOnePlane attnOnePlane :=
   attn_domain_v2_witness
 
 end

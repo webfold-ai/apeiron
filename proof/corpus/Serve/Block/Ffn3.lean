@@ -627,14 +627,12 @@ example (x : Slice Std.I64) (h : chart.ffn.quant_act_pooled x = ok none) :
   · cases hsome
   · exact hq
 
-/-! ## §5 · `chart.ffn.swiglu_cols_carrier`: the geometry refusals
+/-! ## §5 · `chart.ffn.swiglu_cols_carrier`: RETIRED
 
-`src/engine/chart/ffn.rs:493`. `swiglu_cols_carrier` first requires the `up` and `out` column
-buffers to have one entry per `gate` column; each mismatch returns
-`Err FfnError.BadGeometry` with `out` unchanged, before any column is written. The two theorems
-state the two refusal conditions; the positive path is the per-column loop over `mixer.Carrier`,
-whose body is the boundary (`chart.ffn.swiglu_cols_carrier` pushes through
-`mixer.carrier_from_env`, an environment read outside this refinement). -/
+The regenerated extraction no longer contains `chart.ffn.swiglu_cols_carrier` (the function still
+exists at `src/engine/chart/ffn.rs:533` but is unreachable from the regen root set, like
+`kern.lut`'s `split_nibbles`). The two refusal theorems and their non-vacuity example are removed;
+the corpus no longer states the geometry refusals of the pooled swiglu-columns driver. -/
 
 /-- `1` is a valid `usize` length bound, so a one-element list is a slice. -/
 lemma ffn3_one_le_usize_max : (1 : Nat) ≤ Usize.max := by
@@ -646,60 +644,14 @@ lemma ffn3_one_le_usize_max : (1 : Nat) ≤ Usize.max := by
 lemma ffn3_zero_le_usize_max : (0 : Nat) ≤ Usize.max :=
   Nat.zero_le _
 
-theorem word_swiglu_cols_refuses_up (gate up out : Slice (alloc.vec.Vec Std.I64))
-    (carrier : mixer.Carrier) (h : up.val.length ≠ gate.val.length) :
-    chart.ffn.swiglu_cols_carrier gate up out carrier
-      = ok (core.result.Result.Err ffn.FfnError.BadGeometry, out) := by
-  unfold chart.ffn.swiglu_cols_carrier
-  rw [if_pos (by
-    rw [bne_iff_ne]
-    intro heq
-    exact h (by
-      have hv : (Slice.len up).val = (Slice.len gate).val := congrArg UScalar.val heq
-      rw [Slice.len_val up, Slice.len_val gate] at hv
-      exact hv))]
+/-! ## §6 · `chart.ffn.swiglu_one`: RETIRED, the conversion lemma kept
 
-theorem word_swiglu_cols_refuses_out (gate up out : Slice (alloc.vec.Vec Std.I64))
-    (carrier : mixer.Carrier) (hk : up.val.length = gate.val.length)
-    (h : out.val.length ≠ gate.val.length) :
-    chart.ffn.swiglu_cols_carrier gate up out carrier
-      = ok (core.result.Result.Err ffn.FfnError.BadGeometry, out) := by
-  unfold chart.ffn.swiglu_cols_carrier
-  have hkn : (Slice.len up).val = (Slice.len gate).val := by
-    rw [Slice.len_val up, Slice.len_val gate]; exact hk
-  have hkeq : Slice.len up = Slice.len gate := UScalar.eq_of_val_eq hkn
-  rw [if_neg (by rw [bne_iff_ne]; exact fun hne => hne hkeq)]
-  rw [if_pos (by
-    rw [bne_iff_ne]
-    intro heq
-    exact h (by
-      have hv : (Slice.len out).val = (Slice.len gate).val := congrArg UScalar.val heq
-      rw [Slice.len_val out, Slice.len_val gate] at hv
-      exact hv))]
-
-/-- Non-vacuity of §5: one `up` entry against an empty `gate` satisfies the refusal hypothesis
-jointly with any `out` and `carrier`, and the refusal is the one the headline names. -/
-example (v : alloc.vec.Vec Std.I64) (out : Slice (alloc.vec.Vec Std.I64))
-    (carrier : mixer.Carrier) :
-    chart.ffn.swiglu_cols_carrier
-        (Slice.from ([] : List (alloc.vec.Vec Std.I64)) ffn3_zero_le_usize_max)
-        (Slice.from ([v] : List (alloc.vec.Vec Std.I64)) ffn3_one_le_usize_max)
-        out carrier
-      = ok (core.result.Result.Err ffn.FfnError.BadGeometry, out) :=
-  word_swiglu_cols_refuses_up
-    (Slice.from ([] : List (alloc.vec.Vec Std.I64)) ffn3_zero_le_usize_max)
-    (Slice.from ([v] : List (alloc.vec.Vec Std.I64)) ffn3_one_le_usize_max)
-    out carrier (by simp)
-
-/-! ## §6 · `chart.ffn.swiglu_one`: the value claim with the conversion discharged
-
-`src/engine/chart/ffn.rs:246`. `Serve/Ffn2.lean`'s `word_swiglu_one_ok` proves the same value claim
-but takes the `i128 → i64` step as the hypothesis `htry`. The Aeneas model defines
-`I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from` (`target/aeneas-model/lean/Aeneas/Std/
-Scalar/CoreConvertNum.lean:882`) as `if I64.min ≤ x.val ∧ x.val ≤ I64.max then ok (Ok ⟨ofInt 64
-x.val⟩) else ok (Err ())`, so here that step is discharged from the model and the headline carries
-no hypothesis about an unmodeled external. The remaining hypotheses are the `Int` bounds the body
-would trap on: the `i128` product, its `+ 2^31` bias, and the `i64` range of `swigluRef`'s result. -/
+The regenerated extraction no longer contains `chart.ffn.swiglu_one` (the private
+`src/engine/chart/ffn.rs` value kernel is unreachable from the regen root set, like
+`kern.lut`'s `split_nibbles`). The closed headline `word_swiglu_one_ok_closed` is removed and the
+corpus no longer states the value claim against the extracted body; `Serve.Ffn2.word_swiglu_one_ok`
+keeps the hypothesis-relative form over the reference `swigluRef`. The `i128 → i64` conversion
+lemma below is extraction-independent and stays. -/
 
 /-- An `Int` in the `i64` range has `BitVec.ofInt 64` value equal to itself. -/
 lemma ffn3_i64_ofInt_val (x : Int) (h : I64.min ≤ x ∧ x ≤ I64.max) :
@@ -714,46 +666,6 @@ lemma ffn3_i64_ofInt_val (x : Int) (h : I64.min ≤ x ∧ x ≤ I64.max) :
     rw [I64.max_eq] at h2
     have : (2 ^ (64 - 1) : Int) = 9223372036854775808 := by norm_num
     rw [this]; omega
-
-theorem word_swiglu_one_ok_closed (gate up : I64) (s : I64)
-    (hs : ffn.silu_fixed gate = ok (core.result.Result.Ok s))
-    (hprodlo : I128.min ≤ s.val * up.val)
-    (hprodhi : s.val * up.val ≤ I128.max)
-    (hrlo : I128.min ≤ s.val * up.val + 2147483648)
-    (hrhi : s.val * up.val + 2147483648 ≤ I128.max)
-    (hlo : I64.min ≤ swigluRef s.val up.val) (hhi : swigluRef s.val up.val ≤ I64.max) :
-    ∃ out : I64, chart.ffn.swiglu_one gate up = ok (core.result.Result.Ok out) ∧
-      out.val = swigluRef s.val up.val := by
-  unfold chart.ffn.swiglu_one
-  rw [hs]
-  simp only [bind_tc_ok]
-  have hb1 : core.result.Result.Insts.CoreOpsTry.branch (T := I64) (E := ffn.FfnError)
-        (core.result.Result.Ok s)
-      = ok (core.ops.control_flow.ControlFlow.Continue
-              (B := core.result.Result core.convert.Infallible ffn.FfnError) s) := rfl
-  rw [hb1]
-  simp only [bind_tc_ok, lift]
-  obtain ⟨p, i2, hp, hi2, hi2v⟩ :=
-    word_swiglu_one_round gate up s hs hprodlo hprodhi hrlo hrhi
-  rw [hp]
-  simp only [core.option.Option.ok_or_some, bind_tc_ok]
-  have hb2 : core.result.Result.Insts.CoreOpsTry.branch (T := I128) (E := ffn.FfnError)
-        (core.result.Result.Ok p)
-      = ok (core.ops.control_flow.ControlFlow.Continue
-              (B := core.result.Result core.convert.Infallible ffn.FfnError) p) := rfl
-  rw [hb2]
-  simp only [bind_tc_ok]
-  rw [hi2]
-  simp only [bind_tc_ok]
-  have hbnd : I64.min ≤ i2.val ∧ i2.val ≤ I64.max := by rw [hi2v]; exact ⟨hlo, hhi⟩
-  have htf : I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from i2
-      = ok (core.result.Result.Ok (⟨BitVec.ofInt 64 i2.val⟩ : I64)) := by
-    unfold I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from
-    rw [if_pos hbnd]
-  rw [htf]
-  simp only [bind_tc_ok, core.result.Result.map_err_ok]
-  refine ⟨⟨BitVec.ofInt 64 i2.val⟩, rfl, ?_⟩
-  rw [ffn3_i64_ofInt_val i2.val hbnd, hi2v]
 
 /-- Non-vacuity of §6: the `i64`-range hypothesis is satisfiable at a concrete `i128` value, and the
 converted `i64` then carries that value — the equality the headline's conclusion names. -/
@@ -792,9 +704,6 @@ headlines print the three plus the externals their statements name. The opaque e
 #print axioms ffn3_lane_body_done_lane
 #print axioms ffn3_lane_body_done_ok
 #print axioms word_quantize_ok
-#print axioms word_swiglu_cols_refuses_up
-#print axioms word_swiglu_cols_refuses_out
 #print axioms ffn3_i64_ofInt_val
-#print axioms word_swiglu_one_ok_closed
 
 end apeiron_word

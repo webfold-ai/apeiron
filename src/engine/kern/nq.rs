@@ -744,8 +744,7 @@ impl<'a> CodeTerms<'a> {
         }
         #[cfg(target_arch = "x86_64")]
         let vector = self.vector;
-        #[cfg(not(target_arch = "x86_64"))]
-        let vector = false;
+        #[cfg(target_arch = "x86_64")]
         if vector {
             // SAFETY: `vector` names AVX2; `len <= codes.len()` and `words` covers `len` bits
             // (checked above); `shift_vecs` and `scales` cover `len.div_ceil(32)` blocks, and
@@ -802,8 +801,7 @@ impl<'a> CodeTerms<'a> {
         }
         #[cfg(target_arch = "x86_64")]
         let vector = self.vector;
-        #[cfg(not(target_arch = "x86_64"))]
-        let vector = false;
+        #[cfg(target_arch = "x86_64")]
         if vector {
             // SAFETY: `vector` names AVX2; the length, row-span, shift and code bounds were
             // checked above; `shift_vecs` and `scales` cover `blocks`; and `CodeTerms::new`
@@ -913,10 +911,13 @@ impl<'a> CodeTerms<'a> {
             // were checked above, and `CodeTerms::new` admitted only a lane sum inside `i32`
             // and a total inside `i64`, per column. The axiom call's result is matched, not
             // `is_some`-tested, as in [`Self::selected`].
+            #[cfg(target_arch = "x86_64")]
             let served = match unsafe { code_select_row_cols_avx2(cols, words, len, out) } {
                 Some(()) => true,
                 None => false,
             };
+            #[cfg(not(target_arch = "x86_64"))]
+            let served = false;
             if served {
                 return true;
             }
@@ -960,8 +961,7 @@ impl<'a> CodeTerms<'a> {
         // the same, and the pinned Aeneas marked this `&&` (two readers' fields) unreachable in
         // this body while `serves`' pure conjunction passes.
         let both = self.vector & other.vector;
-        #[cfg(not(target_arch = "x86_64"))]
-        let both = false;
+        #[cfg(target_arch = "x86_64")]
         if both {
             // SAFETY: `vector` names AVX2; both stages passed `serves`, so each has its length,
             // row span, shift and code bounds; `CodeTerms::new` admitted only a lane sum inside

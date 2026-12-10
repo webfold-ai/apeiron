@@ -44,6 +44,34 @@ pub struct CertStats {
     pub skipped: u64,
     /// Positions in the skipped blocks: the keys and values that were not read.
     pub skipped_positions: u64,
+    /// Scanned positions whose softmax numerator saturated to `0` at the `-16` floor. Together
+    /// with [`CertStats::skipped_positions`] (certified below the floor) these are the keys whose
+    /// true mass the floor discarded.
+    pub floored: u64,
+}
+
+impl CertStats {
+    /// Worst-case denominator mass dropped by the `-16` softmax floor in this read, in Q32.32
+    /// units of the unshifted maximum key, via [`floor_dropped_mass_q32`].
+    #[must_use]
+    pub fn dropped_mass_q32(&self) -> u128 {
+        floor_dropped_mass_q32(self.skipped_positions) + floor_dropped_mass_q32(self.floored)
+    }
+}
+
+/// `ceil(e^-16 · 2^32) = 484`: a Q32.32 upper bound on one floored key's true softmax numerator
+/// (`e^-16 · 2^32 = 483.33`).
+pub const EXP_FLOOR_MASS_Q32: u64 = 484;
+
+/// Worst-case denominator mass dropped by the `-16` softmax floor over `count` keys, in Q32.32
+/// units of the unshifted maximum key: `count · 484`.
+///
+/// Each floored key has true mass `< e^-16` while the maximum key contributes exactly `2^32`, so
+/// the relative dropped mass is below `count·e^-16`: `2.3e-4` at `2048`, `7.4e-3` at `65_536`
+/// and `0.113` at `1_000_000`.
+#[must_use]
+pub fn floor_dropped_mass_q32(count: u64) -> u128 {
+    u128::from(count) * u128::from(EXP_FLOOR_MASS_Q32)
 }
 
 /// The running totals of every certified read through one index.
@@ -53,6 +81,7 @@ struct CertTotals {
     scanned: AtomicU64,
     skipped: AtomicU64,
     skipped_positions: AtomicU64,
+    floored: AtomicU64,
 }
 
 impl Clone for CertTotals {
@@ -62,6 +91,7 @@ impl Clone for CertTotals {
             scanned: AtomicU64::new(self.scanned.load(Ordering::Relaxed)),
             skipped: AtomicU64::new(self.skipped.load(Ordering::Relaxed)),
             skipped_positions: AtomicU64::new(self.skipped_positions.load(Ordering::Relaxed)),
+            floored: AtomicU64::new(self.floored.load(Ordering::Relaxed)),
         }
     }
 }
@@ -73,6 +103,7 @@ impl CertTotals {
         self.skipped.fetch_add(stats.skipped, Ordering::Relaxed);
         self.skipped_positions
             .fetch_add(stats.skipped_positions, Ordering::Relaxed);
+        self.floored.fetch_add(stats.floored, Ordering::Relaxed);
     }
 
     fn get(&self) -> CertStats {
@@ -81,6 +112,7 @@ impl CertTotals {
             scanned: self.scanned.load(Ordering::Relaxed),
             skipped: self.skipped.load(Ordering::Relaxed),
             skipped_positions: self.skipped_positions.load(Ordering::Relaxed),
+            floored: self.floored.load(Ordering::Relaxed),
         }
     }
 }
@@ -556,6 +588,34 @@ mod tests {
         assert_eq!(clamp_i64(i128::from(i64::MAX) + 1), i64::MAX);
         assert_eq!(clamp_i64(i128::from(i64::MIN) - 1), i64::MIN);
         assert_eq!(clamp_i64(-3), -3);
+    }
+
+    #[test]
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the Q32.32 integer mass is read as f64 only to compare against the real e^-16 table"
+    )]
+    fn floor_dropped_mass_matches_the_worst_case_table() {
+        // The item's table is N·e^-16, the relative denominator mass the -16 floor may drop.
+        let e16 = (-16.0f64).exp();
+        for (count, table) in [(2048u64, 2.3e-4), (65_536, 7.4e-3), (1_000_000, 0.113)] {
+            let mass = floor_dropped_mass_q32(count) as f64 / 4_294_967_296.0;
+            let want = count as f64 * e16;
+            // Sound (an upper bound) and tight to the carried table's two significant digits.
+            assert!(
+                mass >= want,
+                "N={count}: {mass} below the true worst case {want}"
+            );
+            assert!((mass - want) / want < 1e-2, "N={count}: {mass} vs {want}");
+            assert!(
+                (mass / table - 1.0).abs() < 5e-2,
+                "N={count}: {mass} vs table {table}"
+            );
+        }
+        // The integer form is exactly count·484, the Q32.32 ceil of e^-16.
+        assert_eq!(floor_dropped_mass_q32(2048), 2048 * 484);
+        assert_eq!(floor_dropped_mass_q32(0), 0);
+        assert_eq!(EXP_FLOOR_MASS_Q32, 484);
     }
 
     /// The `i8` carrier stores a row as `code · scale` (`super::super::i8`). Quantise every block

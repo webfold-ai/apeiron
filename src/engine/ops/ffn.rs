@@ -1,6 +1,6 @@
 //! The dense FFN (`SwiGLU`) block and its scalar `SiLU` (port-map row 6).
 
-use super::matvec::MatvecError;
+use super::matvec::{matvec_check, MatvecError};
 use super::par::{matvec_rows_chunked, row_chunk_budget};
 use crate::engine::num::value::round_shift_32;
 
@@ -129,6 +129,39 @@ pub fn ffn_fixed(
         Ok((y, _)) => Ok(y),
         Err(e) => Err(e),
     }
+}
+
+/// The geometry checks [`ffn_fixed`] performs before any dot product, with no FFN compute.
+///
+/// The routed `MoE` FFN skips a selected expert whose gate weight is exactly `0`. Skipping must
+/// keep [`ffn_fixed`]'s refusals, so this runs the same up-front checks on the same projections:
+/// a nonempty activation, a nonzero hidden width, and each projection's quant, width and payload
+/// length. No weight row is read, so the skipped expert's reads are still saved.
+///
+/// # Errors
+///
+/// [`FfnError::BadGeometry`] for a zero `n_ff` or an empty `x`, and [`FfnError::Matvec`] for a
+/// projection refusal ([`matvec_check`]'s). A refusal that needs the weights themselves (a
+/// malformed block, a dot overflow) is data-dependent and is not detected here.
+///
+/// # Complexity
+///
+/// `O(1)` time and space: three geometry checks, no row visited.
+pub fn ffn_check_geometry(
+    gate: ProjWeights<'_>,
+    up: ProjWeights<'_>,
+    down: ProjWeights<'_>,
+    n_ff: usize,
+    x: &[i64],
+) -> Result<(), FfnError> {
+    let n_embd = x.len();
+    if n_ff == 0 || n_embd == 0 {
+        return Err(FfnError::BadGeometry);
+    }
+    matvec_check(gate.ggml_type, gate.raw, n_ff, n_embd, n_embd)?;
+    matvec_check(up.ggml_type, up.raw, n_ff, n_embd, n_embd)?;
+    matvec_check(down.ggml_type, down.raw, n_embd, n_ff, n_ff)?;
+    Ok(())
 }
 
 /// [`ffn_fixed`] with the gate, up and `SwiGLU` vectors retained: the same block bit for bit, plus

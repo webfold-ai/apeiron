@@ -19,10 +19,20 @@
 //! dominates the error: `|r|^8 / 8! <= 5.2e-9` for `|r| <= ln 2 / 2`.
 //!
 //! Accuracy, measured by the dense-sample unit test over the whole window. The asserted combined
-//! bound `|result / 2^32 - exp(x / 2^32)| <= 1e-8 * exp(x / 2^32) + 4 / 2^32` holds. The max
-//! relative error is `8.44e-9` for `x >= 0` (asserted `<= 1e-8`) and `3.43e-7` for `x >= -8`,
-//! below the `2^-20` target; below `x = -8` the fixed-point grid, not the algorithm, sets the
-//! relative error, since the output `483` units at `x = -16` makes half a unit `6.9e-4` relative.
+//! bound `|result / 2^32 - exp(x / 2^32)| <= 1e-8 * exp(x / 2^32) + 4 / 2^32` holds on the sampled
+//! grid; it is a dense-sample bound, not a proof. The max relative error is `8.44e-9` for `x >= 0`
+//! (asserted `<= 1e-8`) and `3.43e-7` for `x >= -8`, below the `2^-20` target; below `x = -8` the
+//! fixed-point grid, not the algorithm, sets the relative error, since the output `483` units at
+//! `x = -16` makes half a unit `6.9e-4` relative.
+//!
+//! What is proved in Lean is the looser combined bound `2^-20 * exp(x) + 4 / 2^32`
+//! (`fixed_exp_refines_proved`, `proof/corpus/Numeric/Engine/Exp/Part4.lean`); `2^-20 = 9.54e-7`
+//! is a hundred times `1e-8`, so the tight relative constant asserted here is not established. The
+//! walkthrough's Python replica measured a max error of `21.4` units near `x = -0.35`, `3.43e-7`
+//! relative for `x >= -8` and `fixed_exp(-16 * ONE) = 483` against the true `483.33`; the last two
+//! are reproduced by this tree (the `x >= -8` target and the endpoint value), while the `21.4`-unit
+//! figure is the replica's: the dense sample here measures at most `6.23` units over the whole
+//! window, so that figure is quoted from the walkthrough, not asserted.
 //!
 //! The body is split into three named helpers ([`exp_reduce`], [`exp_horner`], [`exp_scale`]) so
 //! the extracted Aeneas term has call/bind boundaries rather than one flat `do` block; the
@@ -212,7 +222,7 @@ mod tests {
     #[test]
     fn zero_and_boundaries() {
         assert_eq!(fixed_exp(0), Ok(ONE));
-        assert!(fixed_exp(-16 * ONE).is_ok());
+        assert_eq!(fixed_exp(-16 * ONE), Ok(483));
         assert!(fixed_exp(21 * ONE).is_ok());
         assert_eq!(fixed_exp(-16 * ONE - 1), Err(ExpError::OutOfRange));
         assert_eq!(fixed_exp(21 * ONE + 1), Err(ExpError::OutOfRange));

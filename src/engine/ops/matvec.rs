@@ -116,6 +116,59 @@ pub fn row_dot_fixed(w_row: &[i64], x: &[i64]) -> Result<i64, MatvecError> {
     Ok(rounded as i64)
 }
 
+/// The up-front geometry checks shared by [`matvec_fixed`] and [`matvec_check`]: a supported
+/// quant, a matching activation width, and a payload holding `n_out` whole rows. Returns
+/// `(blocks_per_row, row_bytes, payload_bytes_needed)`.
+///
+/// The checks and their order are exactly [`matvec_fixed`]'s: the quant test first, then the
+/// activation width, then the two `usize` products, then the payload length.
+fn matvec_geometry(
+    ggml_type: u32,
+    raw: &[u8],
+    n_out: usize,
+    n_in: usize,
+    x_len: usize,
+) -> Result<(usize, usize, usize), MatvecError> {
+    let (qk, bb) =
+        quant::block_geom(ggml_type).ok_or(MatvecError::UnsupportedQuant { ggml_type })?;
+    if x_len != n_in {
+        return Err(MatvecError::ShapeMismatch { x: x_len, n_in });
+    }
+    let blocks = n_in.div_ceil(qk);
+    let row_bytes = blocks.checked_mul(bb).ok_or(MatvecError::LengthOverflow)?;
+    let need = n_out
+        .checked_mul(row_bytes)
+        .ok_or(MatvecError::LengthOverflow)?;
+    if raw.len() < need {
+        return Err(MatvecError::ShortPayload {
+            need,
+            have: raw.len(),
+        });
+    }
+    Ok((blocks, row_bytes, need))
+}
+
+/// The geometry part of [`matvec_fixed`] alone, with no weight row read and no dot product.
+///
+/// A caller that must keep [`matvec_fixed`]'s refusals while skipping its work (the zero-weight
+/// expert of the routed `MoE` FFN) runs this instead.
+///
+/// # Errors
+///
+/// Exactly [`matvec_fixed`]'s up-front refusals: [`MatvecError::UnsupportedQuant`],
+/// [`MatvecError::ShapeMismatch`], [`MatvecError::LengthOverflow`] and
+/// [`MatvecError::ShortPayload`]. A malformed block or a dot overflow inside a well-shaped payload
+/// is data-dependent and is not detected without reading the rows.
+pub fn matvec_check(
+    ggml_type: u32,
+    raw: &[u8],
+    n_out: usize,
+    n_in: usize,
+    x_len: usize,
+) -> Result<(), MatvecError> {
+    matvec_geometry(ggml_type, raw, n_out, n_in, x_len).map(|_| ())
+}
+
 /// The fixed-point projection kernel of port-map row 4: one Q32.32 weight row per output.
 ///
 /// `raw` is the row-major payload of an `n_out × n_in` weight matrix of ggml type `ggml_type`, with
@@ -153,22 +206,7 @@ pub fn matvec_fixed(
     n_in: usize,
     x: &[i64],
 ) -> Result<Vec<i64>, MatvecError> {
-    let (qk, bb) =
-        quant::block_geom(ggml_type).ok_or(MatvecError::UnsupportedQuant { ggml_type })?;
-    if x.len() != n_in {
-        return Err(MatvecError::ShapeMismatch { x: x.len(), n_in });
-    }
-    let blocks = n_in.div_ceil(qk);
-    let row_bytes = blocks.checked_mul(bb).ok_or(MatvecError::LengthOverflow)?;
-    let need = n_out
-        .checked_mul(row_bytes)
-        .ok_or(MatvecError::LengthOverflow)?;
-    if raw.len() < need {
-        return Err(MatvecError::ShortPayload {
-            need,
-            have: raw.len(),
-        });
-    }
+    let (_, row_bytes, need) = matvec_geometry(ggml_type, raw, n_out, n_in, x.len())?;
     let mut out: Vec<i64> = Vec::with_capacity(n_out);
     let mut row_buf: Vec<i64> = Vec::with_capacity(n_in);
     let mut o = 0usize;

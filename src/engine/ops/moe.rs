@@ -16,7 +16,7 @@
 //! round-to-nearest division `round(e · 2^32 / Σ e)` of the attention weight step. No float appears
 //! on the executing path.
 
-use super::ffn::{ffn_fixed, FfnError, ProjWeights};
+use super::ffn::{ffn_check_geometry, ffn_fixed, FfnError, ProjWeights};
 use super::matvec::{matvec_fixed, MatvecError};
 use crate::engine::num::value::{div_round_nearest, round_shift_32};
 use crate::engine::ONE;
@@ -55,6 +55,18 @@ pub enum MoeError {
     Matvec(MatvecError),
     /// An expert or the shared FFN refused through [`FfnError`].
     Ffn(FfnError),
+}
+
+/// Counters from one routed `MoE` FFN token.
+///
+/// [`moe_ffn_fixed_counted`] fills it; [`moe_ffn_fixed`] discards it. The counters only record
+/// work, no value of the output depends on them, and they saturate at `u64::MAX` rather than
+/// refusing: a caller that pre-loads a counter can never turn a successful FFN into an error.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct MoeStats {
+    /// Selected experts whose gate weight was exactly `0`, so the dense FFN compute was not run:
+    /// one saved read of that expert's gate, up and down weights each.
+    pub experts_skipped: u64,
 }
 
 /// One expert's three dense `SwiGLU` projections plus its hidden width, the argument
@@ -359,8 +371,10 @@ pub fn gate_weights(logits: &[i64], sel: &[u32], renorm: bool) -> Result<Vec<i64
 /// The router projection is [`matvec_fixed`] over the `experts.len()` rows of `router`; the logits
 /// feed [`route_topk`] and [`gate_weights`]. Each selected expert is evaluated by the proved dense
 /// [`ffn_fixed`] and combined by a checked `i128` multiply-accumulate `Σ_e w_e·y_e`, reduced once
-/// through the value-path epilogue [`round_shift_32`]. The shared expert, always active, is
-/// evaluated by the same dense path and added to the reduced routed sum.
+/// through the value-path epilogue [`round_shift_32`]. A selected expert whose gate weight is
+/// exactly `0` is not evaluated: `0 · y` is exactly `0`, so the output is unchanged and the reads
+/// of that expert's weights are saved ([`moe_ffn_fixed_counted`] counts them). The shared expert,
+/// always active, is evaluated by the same dense path and added to the reduced routed sum.
 ///
 /// # Errors
 ///
@@ -368,7 +382,9 @@ pub fn gate_weights(logits: &[i64], sel: &[u32], renorm: bool) -> Result<Vec<i64
 /// `k = 0` or `k > experts.len()`, [`MoeError::IndexOutOfRange`] from [`gate_weights`],
 /// [`MoeError::Matvec`] for a router shape, payload or quant refusal, [`MoeError::Ffn`] for an
 /// expert or shared FFN refusal, and [`MoeError::Overflow`] when an accumulation or narrowing
-/// leaves its range. Nothing is clamped.
+/// leaves its range. Nothing is clamped. A selected expert whose gate weight is `0` is not
+/// computed, but its geometry is still validated ([`ffn_check_geometry`]), so it refuses exactly
+/// as an evaluated expert would on the up-front checks.
 ///
 /// # Complexity
 ///
@@ -391,6 +407,37 @@ pub fn moe_ffn_fixed(
     renorm: bool,
     x: &[i64],
 ) -> Result<Vec<i64>, MoeError> {
+    let mut stats = MoeStats::default();
+    moe_ffn_fixed_counted(router, experts, shared, k, renorm, x, &mut stats)
+}
+
+/// [`moe_ffn_fixed`], reporting the work it saved in `stats`.
+///
+/// A selected expert whose gate weight is exactly `0` contributes exactly `0` to the checked
+/// `i128` multiply-accumulate (`0 · y = 0` for every `y`), so its [`ffn_fixed`] call is skipped and
+/// `stats.experts_skipped` counts it. The output is bit-identical to evaluating every selected
+/// expert; only the reads of the skipped experts' weights are saved.
+///
+/// # Errors
+///
+/// The same as [`moe_ffn_fixed`]; `stats` never adds one (it saturates).
+#[allow(
+    clippy::many_single_char_names,
+    clippy::cast_possible_truncation,
+    reason = "the kernel keeps the engine's short names (`k`, `x`, `e`, `i`) so the extracted body \
+              reads like `matvec_fixed` and `attn_head`; the one `as i64` narrowing is range-checked \
+              against i128::from(i64::MAX)/i64::MIN immediately before it, and `i64::try_from` emits \
+              an unmodeled external the fail-closed extraction audit rejects"
+)]
+pub fn moe_ffn_fixed_counted(
+    router: ProjWeights<'_>,
+    experts: &[ExpertWeights<'_>],
+    shared: Option<ExpertWeights<'_>>,
+    k: usize,
+    renorm: bool,
+    x: &[i64],
+    stats: &mut MoeStats,
+) -> Result<Vec<i64>, MoeError> {
     if x.is_empty() {
         return Err(MoeError::EmptyInput);
     }
@@ -407,29 +454,43 @@ pub fn moe_ffn_fixed(
     let mut ok = true;
     let mut err: Option<MoeError> = None;
     while e < sel.len() && ok {
-        let expert = &experts[sel[e] as usize];
-        match ffn_fixed(expert.gate, expert.up, expert.down, expert.n_ff, x) {
-            Ok(y) => {
-                let w = i128::from(weights[e]);
-                let mut i = 0usize;
-                while i < n_in && ok {
-                    if let Some(prod) = i128::from(y[i]).checked_mul(w) {
-                        if let Some(s) = acc[i].checked_add(prod) {
-                            acc[i] = s;
+        if weights[e] == 0 {
+            // `0 · y` is exactly `0` in `i128`, so the expert's output cannot reach `acc`. The
+            // dense FFN's up-front geometry checks still run, so a degenerate expert refuses
+            // exactly as it would when evaluated, while no weight row is read.
+            let expert = &experts[sel[e] as usize];
+            if let Err(fe) = ffn_check_geometry(expert.gate, expert.up, expert.down, expert.n_ff, x)
+            {
+                err = Some(MoeError::Ffn(fe));
+                ok = false;
+            } else {
+                stats.experts_skipped = stats.experts_skipped.saturating_add(1);
+            }
+        } else {
+            let expert = &experts[sel[e] as usize];
+            match ffn_fixed(expert.gate, expert.up, expert.down, expert.n_ff, x) {
+                Ok(y) => {
+                    let w = i128::from(weights[e]);
+                    let mut i = 0usize;
+                    while i < n_in && ok {
+                        if let Some(prod) = i128::from(y[i]).checked_mul(w) {
+                            if let Some(s) = acc[i].checked_add(prod) {
+                                acc[i] = s;
+                            } else {
+                                err = Some(MoeError::Overflow);
+                                ok = false;
+                            }
                         } else {
                             err = Some(MoeError::Overflow);
                             ok = false;
                         }
-                    } else {
-                        err = Some(MoeError::Overflow);
-                        ok = false;
+                        i += 1;
                     }
-                    i += 1;
                 }
-            }
-            Err(fe) => {
-                err = Some(MoeError::Ffn(fe));
-                ok = false;
+                Err(fe) => {
+                    err = Some(MoeError::Ffn(fe));
+                    ok = false;
+                }
             }
         }
         e += 1;
@@ -876,6 +937,190 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// The unskipped combination: the specification [`moe_ffn_fixed`] documents, with every
+    /// selected expert evaluated by the dense FFN regardless of its gate weight. This is the
+    /// other path the zero-weight skip is compared against, bit for bit.
+    fn moe_ffn_unskipped(
+        router: ProjWeights<'_>,
+        experts: &[ExpertWeights<'_>],
+        shared: Option<ExpertWeights<'_>>,
+        k: usize,
+        renorm: bool,
+        x: &[i64],
+    ) -> Vec<i64> {
+        let n_in = x.len();
+        let logits =
+            matvec_fixed(router.ggml_type, router.raw, experts.len(), n_in, x).expect("logits");
+        let sel = route_topk(&logits, k).expect("top k");
+        let weights = gate_weights(&logits, &sel, renorm).expect("weights");
+        let mut acc: Vec<i128> = vec![0; n_in];
+        for (j, &e) in sel.iter().enumerate() {
+            let expert = &experts[e as usize];
+            let y = ffn_fixed(expert.gate, expert.up, expert.down, expert.n_ff, x).expect("ffn");
+            let w = i128::from(weights[j]);
+            for i in 0..n_in {
+                acc[i] += i128::from(y[i]) * w;
+            }
+        }
+        let mut out: Vec<i64> = acc
+            .iter()
+            .map(|&a| i64::try_from(round_shift_32(a)).expect("reduced into i64"))
+            .collect();
+        if let Some(sh) = shared {
+            let sy = ffn_fixed(sh.gate, sh.up, sh.down, sh.n_ff, x).expect("shared");
+            for (o, s) in out.iter_mut().zip(sy) {
+                *o += s;
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn moe_zero_weight_selected_experts_are_skipped_bit_identically() {
+        const N_IN: usize = 2;
+        const N_FF: usize = 2;
+        // Four experts with distinct router logits: 1, -17, -18, 0.5 (times ONE when x is ONE).
+        // The 17-nat gaps put the second and third router rows more than 16 nats below the
+        // maximum, so their softmax numerators saturate to 0 and their gate weights are exactly 0.
+        let router_bits: [u16; 4 * N_IN] = [
+            0x3C00, 0x0000, // 1.0
+            0xCC40, 0x0000, // -17.0
+            0xCC80, 0x0000, // -18.0
+            0x3800, 0x0000, // 0.5
+        ];
+        let router_raw = moe_f16_raw(&router_bits);
+        let router = ProjWeights {
+            ggml_type: GGML_TYPE_F16,
+            raw: &router_raw,
+        };
+        let x_bits: [u16; N_IN] = [0x3C00, 0x3800]; // 1.0, 0.5
+        let x_fixed: Vec<i64> = x_bits
+            .iter()
+            .map(|&b| f16_to_fixed(b).expect("finite"))
+            .collect();
+
+        let mut seed = 0x5EED_0303_0000_0001u64;
+        let mut expert_raw: Vec<[Vec<u8>; 3]> = Vec::new();
+        for _ in 0..4 {
+            let mut g = [0u16; N_FF * N_IN];
+            let mut u = [0u16; N_FF * N_IN];
+            let mut d = [0u16; N_IN * N_FF];
+            for slot in &mut g {
+                *slot = moe_pick(&mut seed);
+            }
+            for slot in &mut u {
+                *slot = moe_pick(&mut seed);
+            }
+            for slot in &mut d {
+                *slot = moe_pick(&mut seed);
+            }
+            expert_raw.push([moe_f16_raw(&g), moe_f16_raw(&u), moe_f16_raw(&d)]);
+        }
+        let shared_raw = expert_raw[0].clone();
+        let shared = moe_expert(&shared_raw[0], &shared_raw[1], &shared_raw[2], N_FF);
+
+        // Fixture 1: k = 3, one zero-weight selected expert in both renorm modes.
+        // Fixture 2: k = 4, three zero-weight selected experts.
+        let mut total_skipped = 0u64;
+        for k in [3usize, 4] {
+            let experts: Vec<ExpertWeights> = expert_raw
+                .iter()
+                .map(|r| moe_expert(&r[0], &r[1], &r[2], N_FF))
+                .collect();
+            for renorm in [true, false] {
+                let logits =
+                    matvec_fixed(GGML_TYPE_F16, &router_raw, 4, N_IN, &x_fixed).expect("logits");
+                let sel = route_topk(&logits, k).expect("top k");
+                let weights = gate_weights(&logits, &sel, renorm).expect("weights");
+                let zeros = weights.iter().filter(|&&w| w == 0).count();
+                assert!(zeros > 0, "fixture must select a zero-weight expert");
+
+                let mut stats = MoeStats::default();
+                let got = moe_ffn_fixed_counted(
+                    router,
+                    &experts,
+                    Some(shared),
+                    k,
+                    renorm,
+                    &x_fixed,
+                    &mut stats,
+                )
+                .expect("counted ffn");
+                let want = moe_ffn_unskipped(router, &experts, Some(shared), k, renorm, &x_fixed);
+                assert_eq!(
+                    got, want,
+                    "k={k} renorm={renorm}: skipped path not bit-identical"
+                );
+                assert_eq!(
+                    stats.experts_skipped,
+                    u64::try_from(zeros).expect("small"),
+                    "k={k} renorm={renorm}: saved reads not counted"
+                );
+                total_skipped += stats.experts_skipped;
+            }
+        }
+        assert!(total_skipped > 0, "no zero-weight expert was ever skipped");
+    }
+
+    #[test]
+    fn moe_zero_weight_expert_is_skipped_but_still_validated() {
+        // A zero-weight selected expert keeps the dense FFN's up-front refusals: a degenerate
+        // geometry still refuses (nothing is read, the check is O(1)), while a valid one is
+        // skipped and its read is counted.
+        const N_IN: usize = 1;
+        const N_FF: usize = 1;
+        let router_bits: [u16; 2] = [0x3C00, 0xCC40]; // 1.0, -17.0
+        let router_raw = moe_f16_raw(&router_bits);
+        let router = ProjWeights {
+            ggml_type: GGML_TYPE_F16,
+            raw: &router_raw,
+        };
+        let good_raw = moe_f16_raw(&[0x3C00]);
+        let good = moe_expert(&good_raw, &good_raw, &good_raw, N_FF);
+        let degenerate = moe_expert(&good_raw, &good_raw, &good_raw, 0);
+        let x = [ONE];
+
+        // k = 2 selects the degenerate expert with weight 0: it refuses exactly as an evaluated
+        // expert does, and the successful-skip counter stays at zero.
+        let mut stats = MoeStats::default();
+        assert_eq!(
+            moe_ffn_fixed_counted(router, &[good, degenerate], None, 2, true, &x, &mut stats),
+            Err(MoeError::Ffn(FfnError::BadGeometry))
+        );
+        assert_eq!(stats.experts_skipped, 0);
+
+        // A valid zero-weight expert is skipped, counted, and the output is the unskipped one.
+        let experts = [good, good];
+        let mut stats = MoeStats::default();
+        let out = moe_ffn_fixed_counted(router, &experts, None, 2, true, &x, &mut stats)
+            .expect("the valid zero-weight expert is skipped");
+        assert_eq!(stats.experts_skipped, 1);
+        assert_eq!(out, moe_ffn_unskipped(router, &experts, None, 2, true, &x));
+        assert_eq!(out.len(), N_IN);
+    }
+
+    #[test]
+    fn moe_stats_saturate_instead_of_refusing() {
+        // A caller-supplied counter at u64::MAX must not turn a successful FFN into an error.
+        const N_IN: usize = 1;
+        const N_FF: usize = 1;
+        let router_raw = moe_f16_raw(&[0x3C00, 0xCC40]); // logits 1.0, -17.0
+        let router = ProjWeights {
+            ggml_type: GGML_TYPE_F16,
+            raw: &router_raw,
+        };
+        let raw = moe_f16_raw(&[0x3C00]);
+        let expert = moe_expert(&raw, &raw, &raw, N_FF);
+        let x = [ONE];
+        let mut stats = MoeStats {
+            experts_skipped: u64::MAX,
+        };
+        let out = moe_ffn_fixed_counted(router, &[expert, expert], None, 2, true, &x, &mut stats)
+            .expect("the counter saturates, the FFN succeeds");
+        assert_eq!(stats.experts_skipped, u64::MAX);
+        assert_eq!(out.len(), N_IN);
     }
 
     #[test]

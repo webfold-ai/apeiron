@@ -15,7 +15,7 @@
     reason = "an exact zero bound and exact identity merges are the claims"
 )]
 
-use apeiron::attn_cut::{certified_read, CutError, Part};
+use apeiron::attn_cut::{certified_read, CutError, Part, SOFTMAX_FLOOR_NATS};
 
 const ROUND: f64 = 1e-13;
 
@@ -375,4 +375,91 @@ fn delta_zero_ties_are_certified() {
         out[0]
     );
     assert!((bound - 2.0).abs() < 1e-15, "bound {bound}"); // (1*1 + 1*1) / 1
+}
+
+#[test]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the key count is read as f64 only to compare against the real e^-16 table"
+)]
+fn floor_dropped_part_accounts_the_worst_case_mass() {
+    // The engine's -16 softmax floor sets a key's numerator to 0. N·e^-16 is the worst-case
+    // denominator mass it can drop; with |v| <= V = 1 the certified bound carries (1+V)·N·e^-16.
+    let e16 = (-16.0f64).exp();
+    for (n, table) in [(2048usize, 2.3e-4), (65_536, 7.4e-3), (1_000_000, 0.113)] {
+        let p = Part::floor_dropped(1, n, 1.0, 0.0);
+        let want = n as f64 * e16;
+        assert_eq!(p.z, 0.0, "dropped keys contribute no stand-in denominator");
+        assert!(
+            (p.ez - want).abs() <= want * 1e-12,
+            "N={n} ez={} want={want}",
+            p.ez
+        );
+        assert!(
+            (p.en - want).abs() <= want * 1e-12,
+            "N={n} en={} want={want}",
+            p.en
+        );
+        // One surviving key at the frame maximum: Z' = 1, so the read's bound is the
+        // accounted mass itself, not a fraction of it.
+        let kept = Part::exact(&[0.0f32], &[1.0f32], 1, 0.0);
+        let (_, bound) = certified_read(&[kept, p], 1.0).expect("read");
+        assert!(
+            (bound - 2.0 * want).abs() <= 2.0 * want * 1e-12,
+            "N={n} bound={bound}"
+        );
+        assert!(
+            (bound / (2.0 * table) - 1.0).abs() < 5e-2,
+            "N={n} bound={bound} table={table}"
+        );
+    }
+    assert_eq!(SOFTMAX_FLOOR_NATS, 16.0);
+    assert_eq!(Part::floor_dropped(1, 0, 1.0, 0.0), Part::empty(1));
+}
+
+#[test]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the key count is read as f64 only to compare against the real e^-16 table"
+)]
+fn floored_softmax_accounts_the_dropped_mass_and_certifies_the_full_softmax() {
+    // A long-context read: one key at the maximum, 4095 keys more than 16 nats below it. The
+    // engine maps the latter to a zero numerator; their true mass is the dropped term.
+    let n = 4096usize;
+    let dim = 1usize;
+    let mut scores = vec![-20.0f32; n];
+    scores[0] = 0.0;
+    let mut values = vec![0.0f32; n];
+    values[0] = 3.0;
+    for (i, v) in values.iter_mut().enumerate().skip(1) {
+        *v = if i % 2 == 0 { 0.5 } else { -0.25 };
+    }
+    let vmax = 0.5f64;
+    let mk = 0.0f64;
+
+    let p = Part::floored_softmax(&scores, &values, dim, mk);
+    assert_eq!(p.z, 1.0, "only the maximum key survives the floor");
+    let dropped = (n - 1) as f64;
+    let want_ez = dropped * (-16.0f64).exp();
+    assert!((p.ez - want_ez).abs() <= want_ez * 1e-12, "ez={}", p.ez);
+    assert!(
+        (p.en - vmax * want_ez).abs() <= vmax * want_ez * 1e-12,
+        "en={}",
+        p.en
+    );
+
+    // The unaccounted read of the same scores reports no error at all...
+    let exact = Part::exact(&scores, &values, dim, mk);
+    let (out_un, bound_un) = certified_read(&[exact], vmax).expect("unaccounted read");
+    assert_eq!(bound_un, 0.0);
+    // ...while the accounted read's bound is exactly the dropped term, ...
+    let expected_bound = (p.en + vmax * p.ez) / p.z;
+    let (out, bound) = certified_read(&[p], vmax).expect("accounted read");
+    assert_eq!(bound, expected_bound);
+    assert!((bound - 2.0 * vmax * want_ez).abs() <= bound * 1e-12);
+    // ...and it still agrees with the full scan within the certificate.
+    assert!(
+        (out[0] - out_un[0]).abs() <= bound,
+        "out={out:?} un={out_un:?} bound={bound}"
+    );
 }

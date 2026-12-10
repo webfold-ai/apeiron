@@ -1,0 +1,52 @@
+apeiron head 3cf1ee4 (origin/main 3cf1ee46d82c907eb63c9c257c309ebaea557f43), detached
+clean clone on the build box; run 2026-12-09T02:14:39Z to
+2026-12-09T02:16:20Z UTC; toolchain nightly-2026-04-14
+(rustc 1.97.0-nightly (17584a181 2026-04-13), the nightly-2026-04-14 toolchain); CARGO_HOME=/home/ctown-admin/factory/.cargo-home,,
+--offline, --locked, CARGO_BUILD_JOBS=4, nice -n 10
+--- apeiron: locked lib check: cargo check --lib --locked
+warning: `apeiron` (lib) generated 7 warnings (run `cargo fix --lib -p apeiron` to apply 3 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.84s
+--- exit 0 (RECEIPT-CHECK-RC=0) for: cargo check --lib --locked --offline
+--- apeiron: lib tests: cargo test --lib --locked
+thread 'gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl' (871329) panicked at src/gpu/nn/coopmat_gemm.rs:733:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+    gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl
+test result: FAILED. 793 passed; 1 failed; 56 ignored; 0 measured; 0 filtered out; finished in 72.35s
+
+error: test failed, to rerun pass `--lib`
+--- exit 101 (RECEIPT-TEST-RC=101) for: cargo test --lib --locked --offline
+--- apeiron: the extraction audit: python3 proof/audit-extraction.py proof/ApeironWord.lean proof/boundary-axioms.txt
+audit-extraction: proof/ApeironWord.lean: no sorry/admit; 0 unlisted axioms
+audit-extraction: boundary items admitted (166): ['Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter', 'MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter', 'Shared0T.Insts.CoreFmtDisplay.fmt', 'SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter', 'Slice.Insts.AllocBorrowToOwnedVec.to_owned', 'Str.Insts.CoreFmtDisplay.fmt', 'alloc.borrow.Cow.Insts.CoreConvertAsRef.as_ref', 'alloc.boxed.Box.new_uninit', 'alloc.boxed.BoxMaybeUninit.write', 'alloc.fmt.format', 'alloc.string.ToString.Blanket.to_string', 'alloc.sync.Arc', 'alloc.sync.Arc.Insts.CoreCloneClone.clone', 'alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref', 'alloc.sync.Arc.new', 'alloc.vec.Vec.Insts.CoreBorrowBorrowSlice.borrow', 'alloc.vec.Vec.Insts.CoreCloneClone.clone_from', 'alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend', 'alloc.vec.Vec.as_slice', 'alloc.vec.Vec.reserve', 'alloc.vec.Vec.reserve_exact', 'alloc.vec.Vec.spare_capacity_mut', 'attn.cert.CertTotals.add', 'attn.f32_core.attn_core_f32_strided_avx2_inner', 'attn.f32_core.attn_core_tile_avx2_inner', 'attn.i8.attn_core_i8_group_avx2_inner', 'attn.kv_carrier_from_env', 'chart.Q4_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2', 'chart.Q5_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2', 'chart.Q6_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2', 'chart.Q8_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2', 'chart.kcols.pack_cols', 'chart.pool.Excl', 'chart.pool.Excl.get_mut', 'chart.pool.Excl.lock', 'chart.pool.Excl.new', 'chart.pool.FirstErr', 'chart.pool.FirstErr.new', 'chart.pool.FirstErr.record', 'chart.pool.FirstErr.take', 'chart.pool.Flag', 'chart.pool.Flag.get', 'chart.pool.Flag.new', 'chart.pool.Flag.set', 'chart.pool.Held', 'chart.pool.Held.Insts.CoreOpsDerefDeref.deref', 'chart.pool.Held.Insts.CoreOpsDerefDerefMut.deref_mut', 'chart.pool.chunks.PBand', 'chart.pool.chunks.PBand.push', 'chart.pool.chunks.PBand.rows', 'chart.pool.chunks.for_chunks', 'chart.pool.chunks.for_chunks2', 'chart.pool.chunks.for_chunks3', 'chart.pool.chunks.for_chunks4', 'chart.pool.chunks.for_pbands', 'chart.pool.chunks.for_vec_chunks', 'chart.pool.chunks.set_written_len', 'chart.pool.chunks.set_written_lens', 'chart.pool.chunks_mut_global', 'chart.pool.run_global', 'chart.pool.width_global', 'chart.x86.avx2', 'chart.x86.dot16_i8', 'chart.x86.dot32_i8', 'chart.x86.q4_k_window_dot', 'chart.x86.tiled2', 'core.array.iter.IntoIter', 'core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next', 'core.core_arch.x86.__m256', 'core.core_arch.x86.avx._mm256_loadu_ps', 'core.core_arch.x86.avx._mm256_storeu_ps', 'core.f32.F32.from_bits', 'core.hint.must_use', 'core.num.U8.is_ascii_alphanumeric', 'core.ops.range.Range.Insts.CoreOpsRangeRangeBounds.end_bound', 'core.ops.range.Range.Insts.CoreOpsRangeRangeBounds.start_bound', 'core.option.Option.Insts.CoreCloneClone.clone', 'core.option.Option.Insts.CoreCloneClone.clone_from', 'core.option.Option.is_none_or', 'core.option.Option.map', 'core.option.Option.map_or', 'core.option.Option.ok_or_else', 'core.option.Option.unwrap_or_default', 'core.option.Option.unwrap_or_else', 'core.option.OptionShared0T.copied', 'core.ptr.copy_nonoverlapping', 'core.ptr.mut_ptr.RawPtrMutT.add', 'core.ptr.mut_ptr.RawPtrMutT.cast', 'core.ptr.mut_ptr.RawPtrMutT.write', 'core.result.Result.and_then', 'core.result.Result.map', 'core.result.Result.or_else', 'core.result.Result.unwrap_or', 'core.slice.Slice.as_mut_ptr', 'core.slice.Slice.copy_within', 'core.slice.Slice.first', 'core.slice.raw.from_raw_parts', 'core.slice.raw.from_raw_parts_mut', 'core.slice.raw.from_ref', 'core.str.Str.as_bytes', 'core.str.converts.from_utf8', 'core.str.error.Utf8Error', 'core.sync.atomic.Atomic', 'core.sync.atomic.private.Align8', 'fp.prim.add', 'fp.prim.cpu_avx2_fma', 'fp.prim.div', 'fp.prim.eps_q32', 'fp.prim.eq', 'fp.prim.f64_positive_finite', 'fp.prim.fma', 'fp.prim.from_i64', 'fp.prim.le', 'fp.prim.lt', 'fp.prim.max', 'fp.prim.mul', 'fp.prim.rope_turn', 'fp.prim.round_ties_even', 'fp.prim.sqrt', 'fp.prim.sub', 'fp.prim.to_i32_sat', 'hashtrinity.crypto.ecdsa.eq_mask', 'hashtrinity.crypto.ecdsa.mask', 'kern.bitplane.BitplaneHead.argmax', 'kern.gemm.x86.rows', 'kern.limb.simd.split_block_avx2', 'kern.lut.block_inners_avx2', 'kern.lut.tile_accs_avx2', 'kern.matmat.pooled_rows', 'kern.matmat.q5_0_block_kdots_avx2', 'kern.nq.NqError.Insts.CoreCmpPartialEqNqError.eq', 'kern.nq.NqLinear.project_with', 'loader.Engine.open', 'mixer.carrier_from_env', 'mixer.conv_f32.range_avx2', 'mixer.delta_head_step_fast', 'mixer.exact_scan', 'mixer.f32_carrier.conv_silu_tap4_avx2', 'mixer.f32_carrier.delta_step_f32_avx2_inner', 'mixer.f32_carrier.l2_normalize_f32_in_place_avx2_inner', 'mixer.f32_carrier.stage2_gated_norm_f32_avx2_inner', 'mixer.head_slices_setting', 'par.matvec_rows_chunked', 'par.online_threads', 'rope.q32_turn', 'solve_port.chol.trailing_update_pool', 'solve_port.gemm.block_rows_pool', 'solve_port.inv.invert_columns_pool', 'solve_port.syrk.block_rows_pool', 'std.collections.hash.map.HashMap', 'std.hash.random.RandomState', 'std.sync.once_lock.OnceLock', 'std.sync.once_lock.OnceLock.get_or_init', 'std.sync.poison.mutex.Mutex', 'std_detect.detect.arch.x86.__is_feature_detected.avxvnni', 'std_detect.detect.arch.x86.__is_feature_detected.fma', 'step.bitplane_enabled', 'step.cols.Engine.ffn_cols_tap', 'step.cols.Engine.proj_cols', 'step.prefill_block', 'step.softmax.attn_tile_enabled', 'step.softmax.exact_scan_enabled', 'trace.Span', 'trace.macs', 'trace.q8_bytes', 'trace.span']
+(one explanation line per admitted item follows in the full run log, kept on the build box
+at ~/factory/.target/fastrows-check/state-receipts/receipts.log)
+--- exit 0 (RECEIPT-AUDIT-RC=0) for: python3 proof/audit-extraction.py proof/ApeironWord.lean proof/boundary-axioms.txt
+--- apeiron: fmt: cargo fmt --all -- --check
+Diff in src/engine/loader/nq.rs:218:
+         // The Some constructor passed pointfree to `map` emits a call_once axiom the pinned
+         // Aeneas cannot shape (the generated impl def is ill-typed Lean); the closure spelling
+         // uses the same machinery as the two `or_else` closures above, which translate.
+-        #[allow(clippy::redundant_closure, reason = "the pointfree Some constructor emits \
+-            ill-typed Lean; see proof/boundary-axioms.txt")]
++        #[allow(
++            clippy::redundant_closure,
++            reason = "the pointfree Some constructor emits \
++            ill-typed Lean; see proof/boundary-axioms.txt"
++        )]
+         out.map(|v| Some(v)).map_err(crate::engine::StepError::Nq)
+     }
+ 
+RECEIPT-FMT-RC=1
+RECEIPTS-END 2026-12-09T02:16:20Z
+--- exit 1 (RECEIPT-FMT-RC=1) for: cargo fmt --all -- --check
+--- apeiron: the Lean modules on main: bash -c for f in MixerChunk MixerChunkScan LloydCodebook Planner PlannerTiers LloydRounding; do p=proof/corpus/Numeric/$f.lean; if [ -f $p ]; then echo "$f: $(grep -cE "^theorem " $p) theorems"; else echo "$f: absent"; fi; done
+MixerChunk: 21 theorems
+MixerChunkScan: 16 theorems
+LloydCodebook: 17 theorems
+Planner: 24 theorems
+PlannerTiers: absent
+LloydRounding: absent
+--- exit 0 for: the theorem-count loop above
+end 2026-12-09T02:16:20Z

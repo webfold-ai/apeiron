@@ -96,6 +96,10 @@ fn stage_block(
     err
 }
 
+/// Joint complex floating-point extension; separate from the checked integer extraction.
+#[path = "register/spinor.rs"]
+pub mod spinor;
+
 #[cfg(test)]
 mod tests {
     use super::{stage_mul, RegisterError};

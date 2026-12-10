@@ -25,8 +25,9 @@ In this repository's terms: `J` is a matrix of Q32.32 words, and `G` is the **ex
 columns, which is what `syrk` / `wsyrk` computes (`src/learn/solve/syrk.rs:317`). `G` is symmetric
 and, on an immersion, positive definite: it has a Cholesky factor `G = LLᵀ` (`chol_factor`,
 `src/learn/solve/chol.rs:469`) and an SPD solve (`chol_solve`, `src/learn/solve/chol.rs:878`). The
-paper's `m` is the dimension of the input manifold, not the hidden width; for the torus with time it
-is 3 (App. A1.8 of the paper).
+paper's `m` is the dimension of the input manifold, not the hidden width; for the torus `m = 2`,
+and with time as a separate coordinate the input-time manifold is `m + 1 = 3`-dimensional with a
+`3 × 3` pullback metric (App. A1.8 of the paper).
 
 The distance between two such metrics is the **spectral ratio** of the pencil `(G, G′)`:
 
@@ -80,7 +81,7 @@ missing is the derivative of the state with respect to `θ`, not the state itsel
 | top-`r` symmetric eigenpairs (Q32.32) | `top_eigh`, `src/learn/solve/eig.rs:840` | `λ₁` (and the cone diagnostic) |
 | DeltaNet chunk state, its linear part, composition and readout correction | `delta_head_chunk`, `src/engine/mixer.rs:1757`; `delta_chunk_pair`, `:1981`; `delta_chunk_compose`, `:2061`; `delta_readout_correct`, `:2166` | the forward state map `S_t(θ)` and its affine composition |
 | served DeltaNet chunk | `webfold-ai/omnigenous` `serving/peregrine/src/serve/model/deltanet.rs:358`; the step at `:134` | the same object on the serving path |
-| routed MoE FFN | `route_topk`, `src/engine/ops/moe.rs:222`; `moe_topk_module`, `src/gpu/nn/moe.rs:41` | nothing for MSA directly: routing is piecewise |
+| routed MoE FFN | `route_topk`, `src/engine/ops/moe.rs:234`; `moe_topk_module`, `src/gpu/nn/moe.rs:41` | nothing for MSA directly: routing is piecewise |
 | whole-model backward for a scalar loss (attention schedule) | `backward`, `src/learn/grad/model.rs:651` | a VJP for one scalar, not a Jacobian; refuses affine layers at `src/learn/grad/load.rs:395` |
 
 ## 4. NOT-IMPL
@@ -115,11 +116,12 @@ The honest statement is that this is a new surface, not a kernel swap.
 4. **The pencil solve on device.** `top_eigh` is a CPU Q32.32 routine; a generalised eigenpair for
    `m = 3` is a `3 × 3` pencil and can be done on the host, so this part is cheap and does not need a
    GPU kernel.
-5. **The cost.** With `m = 5` input coordinates (θ₁, θ₂, go, and time), a `101 × 101` torus grid and
-   20 time points, `m` sweeps per point is about `10⁷` chunk evaluations of the served DeltaNet
-   stack. That is not a run; the design must cut the grid and the time points first (e.g. `11 × 11`
-   and 5), which is the same trade the paper makes with its `101 × 101` grid for a `n = 100`
-   model.
+5. **The cost.** With `m + 1 = 3` input-time coordinates (θ₁, θ₂, time), a torus grid and 20 time
+   points, `m + 1` sweeps per point is about `6 × 10⁵` chunk evaluations of the served DeltaNet stack
+   (at `101 × 101` points; the paper states no grid for the torus task, and its only `101 × 101`
+   grid is App. A3.1's plane/Swiss-roll simulation). That is not a run; the design must cut the grid
+   and the time points first (e.g. `11 × 11` and 5), which is the same kind of trade the paper makes
+   with its `101 × 101` grid in App. A3.1.
 
 Until (1) and (2) exist, MSA is `NOT-IMPL` in this stack, and the honest deliverable is this note
 and the pre-registered experiment in the research repository's `docs/RESEARCH-MSA-2603.28764.md`.

@@ -90,6 +90,27 @@ def thousands(n):
     return f"{n:,}"
 
 
+def load_summary(path):
+    """The `.load` sampler file beside a log: samples, the 1-minute load's min/median/max, and the
+    share of samples in which another lane's cargo / rustc was running."""
+    p = os.path.splitext(path)[0] + ".load"
+    if not os.path.exists(p):
+        return None
+    loads, busy, n = [], 0, 0
+    with open(p, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            m = re.search(r"load=([0-9.]+) .*builders_cpu=([0-9.]+)", line)
+            if not m:
+                continue
+            n += 1
+            loads.append(float(m.group(1)))
+            busy += float(m.group(2)) > 0
+    if not n:
+        return None
+    loads.sort()
+    return n, loads[0], loads[len(loads) // 2], loads[-1], busy
+
+
 def run_section(path, rows, texts):
     g = first(rows, "geometry")
     gg = first(rows, "gguf")
@@ -124,6 +145,16 @@ def run_section(path, rows, texts):
         out.append(f"| prefill | {pf[0]['tokens']} tokens in {float(pf[0]['seconds']):.1f} s |")
     if end:
         out.append(f"| whole run | {float(end['seconds']):.1f} s |")
+    ls = load_summary(path)
+    if ls:
+        n, lo, med, hi, busy = ls
+        out.append(f"| the box during the run | 8 cores (AMD Ryzen 7 5700X, AVX2, no AVX-VNNI); 1-minute load average "
+                   f"min {lo:.1f}, median {med:.1f}, max {hi:.1f} over {n} ten-second samples; another lane's "
+                   f"`cargo`/`rustc` was running in {busy} of them. The timings are single runs under that load. |")
+    if g and g.get("architecture") != "qwen2":
+        out.append("| note | the prompt ids are the Qwen2.5 tokenizer's (no tokenizer for this checkpoint was on the box "
+                   "or the workstation), so its text is not meaningful; the run shows the loader and the pool read at "
+                   "another geometry. |")
     out.append("")
 
     out.append("### Decodes\n")
@@ -167,8 +198,9 @@ def run_section(path, rows, texts):
 
     out.append("### Resident KV bytes against context\n")
     out.append("A cache at each capacity, every position written, allocated in turn: the pool's own accounting "
-               "(`bytes_per_position × capacity`) beside the `RssAnon` rise the allocation caused. The Q32 planes "
-               "are written at construction on main, so a cache is resident at full capacity from allocation.\n")
+               "(`bytes_per_position × capacity`) beside the `RssAnon` rise the allocation caused. On main a cache is "
+               "resident at full capacity from its construction, bar one lazily mapped value plane of the per-layer "
+               "cache at the larger capacities (the note under the projection explains it).\n")
     out.append("| capacity (tokens) | baseline: `bytes_per_position × cap` | baseline: `RssAnon` rise | identity pool: accounting | identity pool: rise | k = 1 pool: accounting | k = 1 pool: rise |")
     out.append("|---:|---:|---:|---:|---:|---:|---:|")
     caps = sorted({int(f["capacity"]) for k, f in rows if k == "bytes" and f.get("label", "").startswith("sweep-")})
@@ -187,7 +219,7 @@ def geometry_words(g):
     return 2 * int(g["n_head_kv"]) * int(g["head_dim"]) * int(g["n_layer"])
 
 
-def projection_section(g, rb):
+def projection_section(g, rb, rows):
     """The projection table: measured bytes per KV word, applied to Qwen4-35B-A3B's geometry."""
     out = []
     out.append("## Projection to Qwen4-35B-A3B geometry (arithmetic, not a run)\n")
@@ -199,13 +231,25 @@ def projection_section(g, rb):
     rss = int(rb["rss_anon_delta"])
     words = geometry_words(g) * cap
     bpw_acc, bpw_rss = acc / words, rss / words
+    # The pools' rise is the cleaner cross-check: a converted pool is written row by row, so all
+    # of its planes are resident; the per-layer cache's zeroed blank plane is moved, not cloned,
+    # into its value planes and stays unmapped until the first write.
+    ratios = []
+    for f in rows:
+        if f[0] == "bytes" and (f[1].get("label", "").startswith("sweep-k1") or f[1].get("label", "").startswith("sweep-identity")):
+            a, r = int(f[1]["accounting"]), int(f[1]["rss_anon_delta"])
+            if a:
+                ratios.append(r / a)
+    pool_ratio = min(ratios) if ratios else float("nan")
     w35 = 2 * QWEN4_35B["n_head_kv"] * QWEN4_35B["head_dim"] * QWEN4_35B["kv_layers"]
     w35_k1 = 2 * QWEN4_35B["n_head_kv"] * QWEN4_35B["head_dim"]
     out.append(
-        f"Measured on this run: the run's own per-layer cache at capacity {cap:,} accounts for {acc:,} bytes and raised "
-        f"`RssAnon` by {rss:,} bytes, over {words:,} KV words: **{bpw_acc:.4f} bytes per word accounted, "
-        f"{bpw_rss:.4f} measured** (one Q32.32 word per K and per V entry). The projection applies that "
-        f"measured bytes-per-word to the geometry item 328 read from the Qwen4-35B-A3B checkpoint "
+        f"Measured on this run: the run's own per-layer cache at capacity {cap:,} accounts for {acc:,} bytes "
+        f"({bpw_acc:.4f} per KV word, one Q32.32 word per K and per V entry) and raised `RssAnon` by {rss:,} bytes "
+        f"({bpw_rss:.4f} per word: 47 of its 48 planes, see below). The pools are the cleaner cross-check: a converted "
+        f"pool is written row by row, and the `RssAnon` rise of the identity pool and of the k = 1 pool is at least "
+        f"{pool_ratio * 100:.2f}% of its accounting at every swept capacity. The projection applies the accounted "
+        f"**{bpw_acc:.4f} bytes per word** to the geometry item 328 read from the Qwen4-35B-A3B checkpoint "
         f"(n_head_kv {QWEN4_35B['n_head_kv']}, head_dim {QWEN4_35B['head_dim']}, {QWEN4_35B['kv_layers']} KV-carrying "
         f"attention layers): {w35:,} words per position at k = L, {w35_k1:,} at k = 1.\n"
     )
@@ -228,6 +272,14 @@ def projection_section(g, rb):
         f"k = 1, by the same arithmetic. On this run's proxy the same line is reached at "
         f"{VRAM_GIB * GIB / (bpw_acc * geometry_words(g)):,.0f} tokens (k = L) and "
         f"{VRAM_GIB * GIB / (bpw_acc * 2 * int(g['n_head_kv']) * int(g['head_dim'])):,.0f} tokens (k = 1).\n"
+    )
+    out.append(
+        "Why the per-layer cache's rise is one plane short at large capacities: its constructor "
+        "(`KvState::with_carrier`, Q32) builds the value planes with `vec![blank; n_layer]`, which moves the zeroed "
+        "`blank` plane into the last slot and clones it `n_layer - 1` times; the moved plane is lazily mapped until its "
+        "first write. A standalone probe repeating the pattern outside the engine rises 23 planes for 24 value planes "
+        "at 2, 4 and 8 MiB, and the first write to the last plane raises `RssAnon` by one page. Harmless for the "
+        "engine's results (the first append materialises the plane) and not pool code.\n"
     )
     out.append(
         "The carrier is Q32.32 (8 bytes a word). A 2-byte carrier would scale every number by 1/4 and move no crossing "
@@ -421,11 +473,40 @@ def chart(path, rows, g, tag):
 
 
 
+def kernel_compare(path_a, path_b):
+    """The two projection kernels on this box, each from one named log: prefill seconds and the
+    baseline's ms per token at the same context. Single runs; the box's load differed."""
+    cells = []
+    for path in (path_a, path_b):
+        rows, _ = parse_log(path)
+        beg, pf, d = first(rows, "begin"), None, first(rows, "decode", name="baseline")
+        for k, f in rows:
+            if k == "prefill" and "tokens" in f:
+                pf = f
+        if not (beg and pf and d):
+            return ""
+        cells.append((os.path.basename(path), beg.get("kernel"), pf["tokens"], float(pf["seconds"]),
+                      float(d["ms_per_token"]), first(rows, "decode", name="identity").get("logit_max_abs_diff")))
+    out = ["## The two projection kernels on this box (single runs, from the two named logs)\n",
+           "| log | `--kernel` | prefill tokens | prefill s | baseline ms/token at that context | identity control |",
+           "|---|---|---:|---:|---:|---|"]
+    for name, kernel, tokens, secs, ms, same in cells:
+        out.append(f"| `{name}` | `{kernel}` | {tokens} | {secs:.1f} | {ms:.1f} | {same} |")
+    a, b = cells
+    out.append("")
+    out.append(f"On this AVX2-only CPU (`q8act` is `generate`'s default): the prefill {b[3] / a[3]:.1f}x faster under "
+               f"`{a[1]}`, the single-step decode {a[4] / b[4]:.1f}x faster under `{b[1]}`. Two single runs at different "
+               f"times under different load; a pointer for the kernel owners, not a graded performance claim.\n")
+    return "\n".join(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("logs", nargs="+")
     ap.add_argument("--out", required=True)
     ap.add_argument("--commit", default=None, help="the source commit the binary was built from")
+    ap.add_argument("--kernels", nargs=2, default=None, metavar=("Q8ACT_LOG", "EXACT_LOG"),
+                    help="add the kernel comparison section from these two logs")
     args = ap.parse_args()
 
     parts = []
@@ -460,7 +541,9 @@ def main():
             parts[0] = "\n".join(head) + "\n" + parts[0]
             os.makedirs(args.out, exist_ok=True)
             chart(os.path.join(args.out, "chart.svg"), rows, g, (first(rows, "begin") or {}).get("tag", "run"))
-            parts.append(projection_section(g, rb))
+            parts.append(projection_section(g, rb, rows))
+    if args.kernels:
+        parts.append(kernel_compare(*args.kernels))
     text = "\n".join(parts)
     with open(os.path.join(args.out, "table.md"), "w", encoding="utf-8") as fh:
         fh.write(text + "\n")

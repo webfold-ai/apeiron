@@ -22,10 +22,8 @@ G(p) = J(p)ᵀ J(p) ∈ R^{m×m},   J(p) = ∂(φ ∘ ψ)/∂p
 ```
 
 In this repository's terms: `J` is a matrix of Q32.32 words, and `G` is the **exact Gram** of its
-columns, which is what `syrk` / `wsyrk` computes (`src/learn/solve/syrk.rs:317`); the decider in
-`webfold-research` folds its design with `gram_fold_i8` at the apeiron revision it pins
-(`benchmarks/src/serve/decider.rs:14-17, 33`). `G` is symmetric and, on an immersion,
-positive definite: it has a Cholesky factor `G = LLᵀ` (`chol_factor`,
+columns, which is what `syrk` / `wsyrk` computes (`src/learn/solve/syrk.rs:317`). `G` is symmetric
+and, on an immersion, positive definite: it has a Cholesky factor `G = LLᵀ` (`chol_factor`,
 `src/learn/solve/chol.rs:469`) and an SPD solve (`chol_solve`, `src/learn/solve/chol.rs:878`). The
 paper's `m` is the dimension of the input manifold, not the hidden width; for the torus with time it
 is 3 (App. A1.8 of the paper).
@@ -67,9 +65,10 @@ The paper's §3.2 trains two models on the two-torus `T² = S¹ × S¹`:
 For this stack the task is attractive because the DeltaNet mixer is exactly the paper's model class
 `S_t = A_t S_{t−1} + B_t`: the state after a chunk is affine in the entry state,
 `S ↦ a·S + b`, with `a = ∏ α_t(I − β_t k_t k_tᵀ)` (`delta_chunk_pair`, `src/engine/mixer.rs:1981`,
-documented at `:1900-1965`). At the served geometry `dk = dv = 128` (the checkpoint's
-`ssm.state_size`), a
-trained vs untrained comparison and an RNN control is a direct reuse of the paper's design. What is
+documented at `:1900-1965`). At the served geometry, per head `dk = dv = 128` (`head_dim`, read
+from `ssm.state_size`; `webfold-ai/omnigenous`
+`serving/peregrine/src/serve/model/deltanet.rs:65`), a trained vs untrained comparison and an RNN
+control is a direct reuse of the paper's design. What is
 missing is the derivative of the state with respect to `θ`, not the state itself.
 
 ## 3. Primitives that exist
@@ -117,10 +116,10 @@ The honest statement is that this is a new surface, not a kernel swap.
    `m = 3` is a `3 × 3` pencil and can be done on the host, so this part is cheap and does not need a
    GPU kernel.
 5. **The cost.** With `m = 5` input coordinates (θ₁, θ₂, go, and time), a `101 × 101` torus grid and
-   20 time points, `m` sweeps per point is about `10⁷` chunk evaluations of a 30-layer DeltaNet
+   20 time points, `m` sweeps per point is about `10⁷` chunk evaluations of the served DeltaNet
    stack. That is not a run; the design must cut the grid and the time points first (e.g. `11 × 11`
    and 5), which is the same trade the paper makes with its `101 × 101` grid for a `n = 100`
    model.
 
 Until (1) and (2) exist, MSA is `NOT-IMPL` in this stack, and the honest deliverable is this note
-and the pre-registered experiment in `webfold-research` `docs/RESEARCH-MSA-2603.28764.md`.
+and the pre-registered experiment in the research repository's `docs/RESEARCH-MSA-2603.28764.md`.

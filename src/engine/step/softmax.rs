@@ -194,7 +194,7 @@ impl Engine {
         let vectors = self.decode_vectors();
         let (mut query, mut key, value) = Self::softmax_bias_add(qkv, vectors, layer, c)?;
         let gate = Self::softmax_gate_split(&mut query, n_head, hd, cfg.attn_gate)?;
-        let pos = kv.occupied(slot).map_err(StepError::Kv)?;
+        let pos = kv.position(slot).map_err(StepError::Kv)?;
         let pos_u32 = u32::try_from(pos).map_err(|_| StepError::LengthOverflow)?;
         Self::softmax_qk_rope(
             vectors,
@@ -423,7 +423,7 @@ impl Engine {
         let k = qkv[0].len();
         let gated = cfg.attn_gate;
         let vectors = self.decode_vectors();
-        let pos0 = kv.occupied(slot).map_err(StepError::Kv)?;
+        let pos0 = kv.position(slot).map_err(StepError::Kv)?;
         // Stage 1: per column `[query | key | value | gate]`.
         let stride = 2 * q_out + 2 * kv_out;
         let mut prep = vec![0i64; k * stride];

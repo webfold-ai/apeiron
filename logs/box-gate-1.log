@@ -1,0 +1,503 @@
+=== cargo fmt --all -- --check ===
+16:03:35 avail=16330MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
+Diff in <mirror>/src/engine/attn/pool.rs:174:
+                                     av += wt * i128::from(sv[l][base + w]);
+                                 }
+                             }
+-                            dk[c][base + w] =
+-                                i64::try_from(round_shift_32(ak)).map_err(|_| PoolError::Weights)?;
+-                            dv[c][base + w] =
+-                                i64::try_from(round_shift_32(av)).map_err(|_| PoolError::Weights)?;
++                            dk[c][base + w] = i64::try_from(round_shift_32(ak))
++                                .map_err(|_| PoolError::Weights)?;
++                            dv[c][base + w] = i64::try_from(round_shift_32(av))
++                                .map_err(|_| PoolError::Weights)?;
+                         }
+                     }
+                 }
+Diff in <mirror>/src/engine/attn/pool.rs:234:
+ 
+     /// A Q32.32 cache with `tokens` positions appended to every layer, each layer's rows drawn
+     /// from its own stream so the layers differ.
+-    fn filled(n_layer: usize, n_head_kv: usize, head_dim: usize, cap: usize, tokens: usize) -> KvState {
++    fn filled(
++        n_layer: usize,
++        n_head_kv: usize,
++        head_dim: usize,
++        cap: usize,
++        tokens: usize,
++    ) -> KvState {
+         let n_head = n_head_kv * 2;
+-        let mut kv = KvState::with_carrier(n_layer, n_head, n_head_kv, head_dim, cap, KvCarrier::Q32)
+-            .expect("geometry");
++        let mut kv =
++            KvState::with_carrier(n_layer, n_head, n_head_kv, head_dim, cap, KvCarrier::Q32)
++                .expect("geometry");
+         let width = n_head_kv * head_dim;
+         let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+         for _ in 0..tokens {
+Diff in <mirror>/src/engine/attn/pool.rs:255:
+     /// This is the first test of the pool and the pre-registered control of item 327 §1.4.
+     #[test]
+     fn identity_router_reproduces_baseline_bit_for_bit() {
+-        for (n_layer, n_head_kv, head_dim, cap, tokens) in
+-            [(6usize, 2usize, 8usize, 64usize, 5usize), (10, 4, 128, 32, 3)]
+-        {
++        for (n_layer, n_head_kv, head_dim, cap, tokens) in [
++            (6usize, 2usize, 8usize, 64usize, 5usize),
++            (10, 4, 128, 32, 3),
++        ] {
+             let base = filled(n_layer, n_head_kv, head_dim, cap, tokens);
+             let channel_of: Vec<usize> = (0..n_layer).collect();
+             let mut weights = vec![0i64; n_layer * n_layer];
+Diff in <mirror>/src/engine/attn/pool.rs:305:
+     /// ratio is the measured one, for `k ∈ {1, 2, 4, 8}`.
+     #[test]
+     fn static_mixture_bytes_fall_by_the_channel_count() {
+-        let (n_layer, n_head_kv, head_dim, cap, tokens) = (8usize, 4usize, 128usize, 4096usize, 2usize);
++        let (n_layer, n_head_kv, head_dim, cap, tokens) =
++            (8usize, 4usize, 128usize, 4096usize, 2usize);
+         let base = filled(n_layer, n_head_kv, head_dim, cap, tokens);
+         let base_bytes = base.bytes_per_position_kv();
+         for k in [1usize, 2, 4, 8] {
+Diff in <mirror>/src/engine/attn/pool.rs:369:
+             _ => unreachable!("Q32"),
+         };
+         pool.set_frozen_position(tokens - 1);
+-        assert_eq!(pool.append(0, &vec![0; width], &vec![0; width]), Ok(tokens - 1));
++        assert_eq!(
++            pool.append(0, &vec![0; width], &vec![0; width]),
++            Ok(tokens - 1)
++        );
+         assert_eq!(pool.position(0), Ok(tokens - 1));
+         let after = match &pool.storage {
+             KvStorage::Q32 { k, v } => (k[0].to_vec(), v[0].to_vec()),
+Diff in <mirror>/src/engine/attn/pool.rs:397:
+         );
+         let f32base = KvState::with_carrier(4, 2, 1, 4, 8, KvCarrier::F32).expect("geometry");
+         assert_eq!(
+-            f32base.convert_to_pool(2, &[0, 1, 0, 1], &[ONE / 2; 8]).unwrap_err(),
++            f32base
++                .convert_to_pool(2, &[0, 1, 0, 1], &[ONE / 2; 8])
++                .unwrap_err(),
+             PoolError::Carrier
+         );
+     }
+Diff in <mirror>/src/engine/attn.rs:23:
+ mod pool;
+ 
+ pub use self::cert::CertStats;
+-pub use self::pool::PoolError;
+ use self::kvplane::{KvFileError, KvMap, KvPlane};
+ use self::pool::Pool;
++pub use self::pool::PoolError;
+ 
+ /// The numerical carrier of the key/value cache: the dial `APEIRON_KV_CARRIER` selects.
+ ///
+Diff in <mirror>/src/engine/loader/nq.rs:218:
+         // The Some constructor passed pointfree to `map` emits a call_once axiom the pinned
+         // Aeneas cannot shape (the generated impl def is ill-typed Lean); the closure spelling
+         // uses the same machinery as the two `or_else` closures above, which translate.
+-        #[allow(clippy::redundant_closure, reason = "the pointfree Some constructor emits \
+-            ill-typed Lean; see proof/boundary-axioms.txt")]
++        #[allow(
++            clippy::redundant_closure,
++            reason = "the pointfree Some constructor emits \
++            ill-typed Lean; see proof/boundary-axioms.txt"
++        )]
+         out.map(|v| Some(v)).map_err(crate::engine::StepError::Nq)
+     }
+ 
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:39:
+     clippy::cast_possible_wrap,
+     reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+ )]
+-fn chunk_case(rng: &mut u64, chunk: usize, q_scale: i64, decay_lo: i64, decay_span: i64) -> ChunkCase {
++fn chunk_case(
++    rng: &mut u64,
++    chunk: usize,
++    q_scale: i64,
++    decay_lo: i64,
++    decay_span: i64,
++) -> ChunkCase {
+     let one = 1_i64 << 32;
+     let key_norm_max = one + one / 1000;
+     let query_norm_max = 26 * one / 100;
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:78:
+         beta.push(word(1 << 31).abs() + (1 << 30));
+         decay.push(decay_lo + word(decay_span).abs());
+     }
+-    ChunkCase { q, k, v, beta, decay }
++    ChunkCase {
++        q,
++        k,
++        v,
++        beta,
++        decay,
++    }
+ }
+ 
+ /// The sequential oracle over `decay.len()` steps from one entry: every step through
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:137:
+                     .ok_or(StepError::Overflow)?;
+             }
+             let scaled = i64::try_from(round_shift_32(acc)).map_err(|_| StepError::Overflow)?;
+-            out[j * N + t] = scaled.checked_add(b[j * N + t]).ok_or(StepError::Overflow)?;
++            out[j * N + t] = scaled
++                .checked_add(b[j * N + t])
++                .ok_or(StepError::Overflow)?;
+         }
+     }
+     Ok(out)
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:226:
+         let mut s_ora = entry.clone();
+         let mut c_ora = one;
+         oracle_run(
+-            &mut s_ora, &mut c_ora, &case.q, &case.k, &case.v, &case.decay, &case.beta,
++            &mut s_ora,
++            &mut c_ora,
++            &case.q,
++            &case.k,
++            &case.v,
++            &case.decay,
++            &case.beta,
+         );
+         let applied = scan_apply(
+-            &entry, &case.q, &case.k, &case.v, &case.decay, &case.beta, &pieces,
++            &entry,
++            &case.q,
++            &case.k,
++            &case.v,
++            &case.decay,
++            &case.beta,
++            &pieces,
+         )
+         .expect("scan");
+         let dev = worst_dev(&applied, &s_ora, c_ora);
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:281:
+         let mut s_ora = entry.clone();
+         let mut c_ora = one;
+         let want = oracle_run(
+-            &mut s_ora, &mut c_ora, &case.q, &case.k, &case.v, &case.decay, &case.beta,
++            &mut s_ora,
++            &mut c_ora,
++            &case.q,
++            &case.k,
++            &case.v,
++            &case.decay,
++            &case.beta,
+         );
+         let pair1 = delta_chunk_pair(
+             &case.q[..c1 * N],
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:318:
+                     .sum();
+                 got.push(i64::try_from(round_shift_32(acc)).expect("readout word fits"));
+             }
+-            let corr = delta_readout_correct(&case.q[row..row + N], &a_t, &entry)
+-                .expect("correction");
++            let corr =
++                delta_readout_correct(&case.q[row..row + N], &a_t, &entry).expect("correction");
+             for j in 0..N {
+                 got[j] = got[j].checked_add(corr[j]).expect("corrected readout fits");
+             }
+Diff in <mirror>/tests/pool_perplexity.rs:14:
+ //!   cargo test --release --test pool_perplexity -- --ignored --nocapture
+ //! ```
+ 
+-use apeiron::engine::KvState;
+ use apeiron::engine::loader::Engine;
++use apeiron::engine::KvState;
+ use std::time::Instant;
+ 
+ /// Cross-entropy of one target token under Q32.32 logits, in nats.
+Diff in <mirror>/tests/pool_perplexity.rs:43:
+         let logits = engine.step_logits(kv, tokens[t]).expect("step");
+         if t + 1 < tokens.len() {
+             let target = usize::try_from(tokens[t + 1]).expect("id fits usize");
+-            assert!(target < logits.len(), "target {target} outside the vocabulary");
++            assert!(
++                target < logits.len(),
++                "target {target} outside the vocabulary"
++            );
+             nll += cross_entropy(&logits, target);
+         }
+     }
+=== cargo clippy -p apeiron --release --tests ===
+16:03:45 avail=15837MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
+16:03:55 avail=16582MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
+16:04:05 avail=16368MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
+16:04:15 avail=16187MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
+16:04:25 avail=16284MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+warning: unused import: `super::super::*`
+warning: unused import: `lin::*`
+warning: struct `Inline` is never constructed
+   --> src/engine/chart/pool.rs:830:19
+warning: function `inline` is never used
+   --> src/engine/chart/pool.rs:833:15
+warning: function `pin_beside_worker` is never used
+warning: function `beside_worker` is never used
+warning: item in documentation is missing backticks
+ --> src/engine/attn/pool.rs:4:5
+warning: usage of wildcard import
+  --> src/engine/attn/pool.rs:17:5
+warning: this function has too many lines (114/100)
+  --> src/engine/attn/pool.rs:92:5
+warning: the loop variable `c` is used to index `channel_of`
+   --> src/engine/attn/pool.rs:107:18
+warning: using `contains()` instead of `iter().any()` is more efficient
+   --> src/engine/attn/pool.rs:135:12
+warning: it looks like you're manually copying between slices
+   --> src/engine/attn/pool.rs:155:9
+warning: this function's return value is unnecessarily wrapped by `Result`
+    --> src/engine/attn.rs:1262:5
+warning: this function has too many lines (101/100)
+    --> src/engine/attn.rs:1441:5
+warning: function `pin_beside_worker` is never used
+warning: `apeiron` (lib) generated 15 warnings (run `cargo clippy --fix --lib -p apeiron -- ` to apply 6 suggestions)
+warning: item in documentation is missing backticks
+ --> src/engine/mixer/scan_geometry_tests.rs:1:32
+warning: item in documentation is missing backticks
+  --> src/engine/mixer/scan_geometry_tests.rs:22:27
+warning: item in documentation is missing backticks
+warning: `apeiron` (test "gpu_norm_backward") generated 1 warning (run `cargo clippy --fix --test "gpu_norm_backward" -p apeiron -- ` to apply 1 suggestion)
+warning: item in documentation is missing backticks
+warning: item in documentation is missing backticks
+warning: item in documentation is missing backticks
+warning: casting `i64` to `f64` may cause a loss of precision (`i64` is 64 bits wide, but `f64`'s mantissa is only 52 bits wide)
+warning: casting `i64` to `f64` may cause a loss of precision (`i64` is 64 bits wide, but `f64`'s mantissa is only 52 bits wide)
+warning: casting `i64` to `f64` may cause a loss of precision (`i64` is 64 bits wide, but `f64`'s mantissa is only 52 bits wide)
+warning: casting `usize` to `f64` may cause a loss of precision (`usize` can be up to 64 bits wide depending on the target architecture, but `f64`'s mantissa is only 52 bits wide)
+warning: casting `usize` to `f64` may cause a loss of precision (`usize` can be up to 64 bits wide depending on the target architecture, but `f64`'s mantissa is only 52 bits wide)
+warning: casting `usize` to `f64` may cause a loss of precision (`usize` can be up to 64 bits wide depending on the target architecture, but `f64`'s mantissa is only 52 bits wide)
+warning: casting `usize` to `f64` may cause a loss of precision (`usize` can be up to 64 bits wide depending on the target architecture, but `f64`'s mantissa is only 52 bits wide)
+warning: casting `usize` to `f64` may cause a loss of precision (`usize` can be up to 64 bits wide depending on the target architecture, but `f64`'s mantissa is only 52 bits wide)
+warning: casting `usize` to `f64` may cause a loss of precision (`usize` can be up to 64 bits wide depending on the target architecture, but `f64`'s mantissa is only 52 bits wide)
+warning: `apeiron` (test "pool_perplexity") generated 12 warnings (run `cargo clippy --fix --test "pool_perplexity" -p apeiron -- ` to apply 3 suggestions)
+warning: item in documentation is missing backticks
+warning: `apeiron` (test "gpu_train_step") generated 1 warning (run `cargo clippy --fix --test "gpu_train_step" -p apeiron -- ` to apply 1 suggestion)
+warning: item in documentation is missing backticks
+warning: `apeiron` (test "gpu_norm_fwd") generated 1 warning (run `cargo clippy --fix --test "gpu_norm_fwd" -p apeiron -- ` to apply 1 suggestion)
+warning: item in documentation is missing backticks
+warning: `apeiron` (test "gpu_swiglu") generated 1 warning (run `cargo clippy --fix --test "gpu_swiglu" -p apeiron -- ` to apply 1 suggestion)
+warning: `apeiron` (lib test) generated 13 warnings (10 duplicates) (run `cargo clippy --fix --lib -p apeiron --tests -- ` to apply 2 suggestions)
+warning: item in documentation is missing backticks
+warning: `apeiron` (test "gpu_rope") generated 1 warning (run `cargo clippy --fix --test "gpu_rope" -p apeiron -- ` to apply 1 suggestion)
+=== cargo test filter engine::attn::tests ===
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.05s
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
+
+running 19 tests
+test engine::attn::tests::attn_head_f32_carrier_matches_oracle ... ok
+test engine::attn::tests::attn_head_key_outer_output_matches_component_oracle ... ok
+test engine::attn::tests::carrier_explicit_selection ... ok
+test engine::attn::tests::attn_head_group_matches_the_per_head_read ... ok
+test engine::attn::tests::attn_head_group_refuses_a_bad_group_slice ... ok
+test engine::attn::tests::certified_read_after_truncate_and_reappend_equals_full_scan ... ok
+test engine::attn::tests::hoisted_row_base_matches_plane_index_oracles ... ok
+test engine::attn::tests::first_refusing_key_matches_weights_vec_shape ... ok
+test engine::attn::tests::i8_group_read_matches_a_float_oracle ... ok
+test engine::attn::tests::file_backed_f32_state_matches_owned_f32_state ... ok
+test engine::attn::tests::i8_group_read_equals_the_per_head_reads ... ok
+test engine::attn::tests::certified_read_equals_full_scan_and_skips_distant_blocks ... ok
+test engine::attn::tests::inline_weight_fold_matches_weights_vec_oracle ... ok
+test engine::attn::tests::truncate_and_rollback_hold_for_both_carriers ... ok
+test engine::attn::tests::mapped_cache_pages_are_file_backed ... ok
+test engine::attn::tests::file_backed_state_matches_owned_state ... ok
+test engine::attn::tests::the_tile_group_read_agrees_with_the_per_column_read ... ok
+test engine::attn::tests::the_i8_tile_group_read_agrees_with_the_per_column_read ... ok
+test engine::attn::tests::weight_at_recip_matches_weight_at_oracle ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 872 filtered out; finished in 0.00s
+
+=== cargo test filter engine::mixer::tests::chunk_scan ===
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
+
+running 3 tests
+test engine::mixer::tests::chunk_scan_refusals ... ok
+corrected readout against the oracle (every row of the second chunk, C = 8, 16, 32, 64): worst deviation 2 LSB of the stated bound 2905 LSB at (C, row) [32, 3]
+test engine::mixer::tests::chunk_scan_readout_correction_matches_oracle ... ok
+chunk scan against the oracle (two, three and eight pieces, C = 2..=64): worst exit-state deviation 17782363127 (2⁻⁶⁴ units) = 5 LSB of the stated bound 32220 LSB at pieces [1, 33]
+test engine::mixer::tests::chunk_scan_composition_matches_oracle ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 888 filtered out; finished in 0.27s
+
+=== cargo test filter engine::mixer::tests::chunk_pair ===
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
+
+running 1 test
+16:04:35 avail=17997MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
+chunk pair applied against the chunk kernel over C = 1..=64 plus the fold path: worst exit-state deviation 8589934592 (2⁻⁶⁴ units) = 3 LSB of the stated bound 123 LSB at chunk 1
+test engine::mixer::tests::chunk_pair_applies_within_bound ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 890 filtered out; finished in 0.16s
+
+=== cargo test filter engine::mixer::tests::chunk_exit ===
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
+
+running 1 test
+chunk against steps over C = 1..=64: worst readout deviation 2 LSB, worst exit-state deviation 16305598140 (2⁻⁶⁴ units), readout deviation at most 27‰ of its bound
+test engine::mixer::tests::chunk_exit_matches_steps_for_every_chunk_length ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 890 filtered out; finished in 0.01s
+
+=== cargo test filter engine::mixer::tests::chunk_compose ===
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
+
+running 2 tests
+chunk compose associativity on three-piece fixtures: worst deviation 1 (operator) / 1 (carry) LSB at pieces [2, 3, 4]
+test engine::mixer::tests::chunk_compose_associates_within_bound ... ok
+test engine::mixer::tests::chunk_compose_identity_is_exact ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 889 filtered out; finished in 0.01s
+

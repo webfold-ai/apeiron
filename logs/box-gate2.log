@@ -1,0 +1,120 @@
+=== cargo clippy -p apeiron --release --tests ===
+16:11:56 avail=17225MB cmd=timeout 1750 sh box-gate2.sh
+16:12:06 avail=15035MB cmd=timeout 1750 sh box-gate2.sh
+16:12:16 avail=11305MB cmd=timeout 1750 sh box-gate2.sh
+clippy exit 0
+3:  --> src/engine/chart/pool.rs:70:16
+23:   --> src/engine/chart/pool.rs:830:19
+31:   --> src/engine/chart/pool.rs:833:15
+=== cargo test filter engine::attn::pool::tests ===
+   Compiling apeiron v0.1.0 (<mirror>)
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+16:12:26 avail=14995MB cmd=timeout 1750 sh box-gate2.sh
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+16:12:36 avail=12713MB cmd=timeout 1750 sh box-gate2.sh
+16:12:46 avail=12280MB cmd=timeout 1750 sh box-gate2.sh
+16:12:56 avail=16087MB cmd=timeout 1750 sh box-gate2.sh
+warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 39.24s
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
+
+running 4 tests
+test engine::attn::pool::tests::conversion_refuses_bad_bookkeeping ... ok
+test engine::attn::pool::tests::pooled_append_refuses_and_frozen_append_is_a_noop ... ok
+test engine::attn::pool::tests::identity_router_reproduces_baseline_bit_for_bit ... ok
+test engine::attn::pool::tests::static_mixture_bytes_fall_by_the_channel_count ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 887 filtered out; finished in 0.43s
+
+=== cargo test filter engine::mixer::scan_geometry_tests ===
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
+
+running 2 tests
+state C= 2 pieces=[1, 1] worst=  4 LSB bound=416 inside=yes
+readout C= 2 row= 0 worst=  1 LSB bound=212 inside=yes
+readout C= 2 row= 0 worst=  1 LSB bound=212 inside=yes
+readout C= 2 row= 0 worst=  1 LSB bound=212 inside=yes
+readout C= 4 row= 0 worst=  2 LSB bound=289 inside=yes
+state C= 4 pieces=[2, 2] worst=  3 LSB bound=905 inside=yes
+readout C= 4 row= 1 worst=  2 LSB bound=367 inside=yes
+readout C= 4 row= 1 worst=  2 LSB bound=367 inside=yes
+state C= 8 pieces=[4, 4] worst=  4 LSB bound=2116 inside=yes
+readout C= 8 row= 0 worst=  2 LSB bound=468 inside=yes
+readout C= 8 row= 2 worst=  2 LSB bound=644 inside=yes
+readout C= 8 row= 3 worst=  1 LSB bound=744 inside=yes
+state C=16 pieces=[8, 8] worst=  5 LSB bound=5578 inside=yes
+readout C=16 row= 0 worst=  2 LSB bound=961 inside=yes
+readout C=16 row= 4 worst=  1 LSB bound=1388 inside=yes
+readout C=16 row= 7 worst=  2 LSB bound=1829 inside=yes
+state C=32 pieces=[16, 16] worst=  5 LSB bound=18011 inside=yes
+readout C=32 row= 0 worst=  1 LSB bound=2529 inside=yes
+readout C=32 row= 8 worst=  1 LSB bound=3782 inside=yes
+readout C=32 row=15 worst=  1 LSB bound=5632 inside=yes
+state C=64 pieces=[32, 32] worst=  5 LSB bound=83003 inside=yes
+state worst: C=16 5 LSB of bound 5578 LSB
+test engine::mixer::scan_geometry_tests::qwen4_scan_state_at_delta_geometry ... ok
+readout C=64 row= 0 worst=  1 LSB bound=9260 inside=yes
+readout C=64 row=16 worst=  1 LSB bound=14450 inside=yes
+16:13:06 avail=15484MB cmd=timeout 1750 sh box-gate2.sh
+readout C=64 row=31 worst=  1 LSB bound=25286 inside=yes
+readout worst: C=4 row=0 2 LSB of bound 289 LSB
+test engine::mixer::scan_geometry_tests::qwen4_scan_readout_at_delta_geometry ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 889 filtered out; finished in 2.76s
+

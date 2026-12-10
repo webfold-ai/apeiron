@@ -225,7 +225,7 @@ mod step;
 mod tests;
 
 pub use self::attn::f32_core::attn_core_f32_strided;
-pub use self::attn::{AttnError, KvState};
+pub use self::attn::{AttnError, KvState, PoolError};
 pub use self::error::{EngineError, TensorKey};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};

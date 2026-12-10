@@ -1,0 +1,65 @@
+    Checking apeiron v0.1.0 (<mirror>)
+warning: unused import: `place::pin_beside_worker`
+  --> src/engine/chart/pool.rs:70:16
+   |
+70 | pub(crate) use place::pin_beside_worker;
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::super::*`
+  --> src/gpu/nn/fwd/lin.rs:19:5
+   |
+19 | use super::super::*;
+   |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `lin::*`
+  --> src/gpu/nn/fwd/mod.rs:11:9
+   |
+11 | pub use lin::*;
+   |         ^^^^^^
+
+error[E0433]: cannot find type `AttnError` in this scope
+   --> src/engine/attn/pool.rs:376:17
+    |
+376 |             Err(AttnError::BadGeometry)
+    |                 ^^^^^^^^^ use of undeclared type `AttnError`
+    |
+help: consider importing one of these enums
+    |
+224 +     use crate::engine::AttnError;
+    |
+224 +     use crate::learn::grad::attn::AttnError;
+    |
+
+warning: struct `Inline` is never constructed
+   --> src/engine/chart/pool.rs:830:19
+    |
+830 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inline` is never used
+   --> src/engine/chart/pool.rs:833:15
+    |
+833 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0433`.
+warning: `apeiron` (lib test) generated 3 warnings (3 duplicates)
+error: could not compile `apeiron` (lib test) due to 1 previous error; 3 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+warning: `apeiron` (lib) generated 7 warnings (run `cargo clippy --fix --lib -p apeiron -- ` to apply 3 suggestions)

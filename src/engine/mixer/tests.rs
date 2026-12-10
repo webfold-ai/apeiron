@@ -973,7 +973,7 @@ fn ceil_div(a: i64, b: i64) -> i64 {
 ///   oracle's side and `2.3 + C(1.3Û + 1) + 256` on the chunk's. In units of `g`:
 ///   `B_S = A + Z + 2C + 257` for an exit-state word and
 ///   `B_O = 0.3(A + Z) + 256(4.9Σ + 3.9) + 2.3 + C(1.3Û + 1) + 256` for a readout word.
-fn chunk_discrepancy_bounds(chunk: usize) -> (i64, i64) {
+pub(super) fn chunk_discrepancy_bounds(chunk: usize) -> (i64, i64) {
     let c = i64::try_from(chunk).expect("chunk <= CHUNK_MAX");
     // Units: g/10⁴, so that Σ = (20 000 + 3 750·C)/10⁴ and Û = (40 000 + 3 750·C)/10⁴.
     let s1 = c * (c + 1) / 2;
@@ -2600,7 +2600,7 @@ fn apply_pair(
 /// later piece's contracted operator (the step map has spectral norm at most `α < 1` on the
 /// fixture family), so the pieces add without amplification. Four times their sum, plus the
 /// sequential bound over the whole run, holds with the margin the measured maximums print.
-fn scan_state_lsb(pieces: &[usize]) -> i64 {
+pub(super) fn scan_state_lsb(pieces: &[usize]) -> i64 {
     let total: usize = pieces.iter().sum();
     let per: i64 = pieces.iter().map(|&c| chunk_discrepancy_bounds(c).1).sum();
     4 * per + chunk_discrepancy_bounds(total).1
@@ -2608,7 +2608,7 @@ fn scan_state_lsb(pieces: &[usize]) -> i64 {
 
 /// The stated readout bound of a chunk-scan composition over `pieces`, in whole Q32.32 LSB,
 /// derived as [`scan_state_lsb`] is, on the readout half of the discrepancy bounds.
-fn scan_readout_lsb(pieces: &[usize]) -> i64 {
+pub(super) fn scan_readout_lsb(pieces: &[usize]) -> i64 {
     let total: usize = pieces.iter().sum();
     let per: i64 = pieces.iter().map(|&c| chunk_discrepancy_bounds(c).0).sum();
     4 * per + chunk_discrepancy_bounds(total).0

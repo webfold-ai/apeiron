@@ -36,6 +36,7 @@ done for this book.
 | Hall, M. J. W. and Reginatto, M. "Schrödinger equation from an exact uncertainty principle." *J. Phys. A* 35, 2002, 3289–3303. doi:10.1088/0305-4470/35/14/310; arXiv:quant-ph/0102069 | `exact_uncertainty` (their eq. 19, `δx ΔN = ℏ/2`), the Cramér–Rao route to Heisenberg (`cramer_rao`, `heisenberg_from_cr`) | arXiv v2 retrieved; §3.4 (eq. 19 and the Cramér–Rao step) and the references read |
 | Werner, R. F. and Farrelly, T. "Uncertainty from Heisenberg to today." *Found. Phys.* 49, 2019, 460–491. doi:10.1007/s10701-019-00265-z; arXiv:1904.06139 | the Heisenberg, Kennard, Weyl and Robertson history | arXiv v1 retrieved; the history of the preparation relation read |
 | Bloch, Y. and Cohen, E. "The identification of mean quantum potential with Fisher information leads to a strong uncertainty relation." *Found. Phys.* 52, 2022, 117. doi:10.1007/s10701-022-00638-x; arXiv:2210.07732 | `integral_rho_Q` (their eq. 13) and its translation-invariance premise | arXiv v1 retrieved; §§I–II read |
+| Cayco-Gajic, N. A. and Pellegrino, A. *Geometry-Aware Similarity Metrics for Neural Representations on Riemannian and Statistical Manifolds.* arXiv:2603.28764, 2026 (NeurIPS 2026 Oral) | the pullback metric `G = JᵀJ`, the spectral-ratio distance on SPD matrices, and the input-time pullback metric, `docs/design/msa-pullback-metric.md` | arXiv v2 retrieved; read in full (37 pp.) |
 
 ## The comparators
 

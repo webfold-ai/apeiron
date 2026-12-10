@@ -37,7 +37,10 @@
 //! generation of the scalar body, MXCSR state and the hardware are outside every claim.
 
 use super::AttnError;
-use crate::engine::mixer::f32_carrier::{exp_f32_avx2, exp_f32_scalar, q32_to_f32};
+use crate::engine::mixer::f32_carrier::{exp_f32_scalar, q32_to_f32};
+
+#[cfg(target_arch = "x86_64")]
+use crate::engine::mixer::f32_carrier::exp_f32_avx2;
 use crate::engine::num::fp::F32;
 
 #[cfg(target_arch = "x86_64")]

@@ -418,7 +418,6 @@ open apeiron_word
 #audit apeiron_word.attn_numerator_facts
 #audit apeiron_word.attn_stage_compose
 #audit apeiron_word.attn_stage_compose_closed
-#audit apeiron_word.attn_domain_v2_witness
 -- Attention-downstream wave (lead-authorized): `Numeric.AttnLoopScore`, `Numeric.AttnLoopOutput`,
 -- `Numeric.AttnHeadWindowsScore`, `Numeric.AttnHeadWindowsValue` and `Numeric.AttnHeadRefines`
 -- moved to `work/wip/attn-downstream/`, so all of their rows below are dead and dropped:
@@ -668,7 +667,6 @@ open apeiron_word
 #audit apeiron_word.rotate_refuses
 #audit apeiron_word.rope_two_head_witness
 -- Nous.Model.AttnStage
-#audit Nous.Model.attnRef_lipschitz
 -- `attnHeadStage_dom_witness` is dropped from `Nous.Model.AttnStage` with `attnHeadStage`
 -- (lead-authorized attention-downstream wave).
 -- Nous.Model.BlockGroundedWitness

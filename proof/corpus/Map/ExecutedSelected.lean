@@ -114,9 +114,9 @@ theorem selectedReadRep_reachable
       (fun key => if enc key ∈ xs.map Prod.fst then
         Apeiron.Table.get (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (enc key)
         else default) default := by
-  obtain ⟨hR, _⟩ := build_refines n xs hlen s h
+  obtain ⟨hR, -, hseed⟩ := build_refines n xs hlen s h
   have h := selectedReadRep_of_tableRep (fun _ => avx2_spec_holds) enc s
-    (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (fun c => c ∈ xs.map Prod.fst) hR.1
+    (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (fun c => c ∈ xs.map Prod.fst) hseed hR.1
     default hok
   refine ⟨fun key => h.liveSet key, ?_, ?_⟩
   · intro key hlive
@@ -165,10 +165,10 @@ theorem selectedReadRep_total
       (fun key => if enc key ∈ xs.map Prod.fst then
         Apeiron.Table.get (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (enc key)
         else default) default := by
-  obtain ⟨hR, _⟩ := build_refines n xs hlen s h
+  obtain ⟨hR, -, hseed⟩ := build_refines n xs hlen s h
   exact selectedReadRep_reachable enc n xs hlen s h
     (fun key => get_ok_of_mapRep s (Apeiron.Table.build (fun new _ => new) 0#i64 xs)
-      (fun c => c ∈ xs.map Prod.fst) hR (enc key)) default
+      (fun c => c ∈ xs.map Prod.fst) hseed hR (enc key)) default
 
 open Classical in
 /-- **The executed read refines the canonical build read on every reachable state, no `hok`.**

@@ -666,24 +666,29 @@ structural conjuncts hold on every reachable state (`attn_domain_v2_structural`,
 The windows suffice: `Numeric/AttnHeadWindowsScore.lean` and `Numeric/AttnHeadWindowsValue.lean`
 derive every loop window from them. -/
 def attn_domain_v2 (state : attn.KvState) (layer q_head pos : Usize) (q out : Slice I64)
-    (k v : alloc.vec.Vec (alloc.vec.Vec I64)) (kplane vplane : alloc.vec.Vec I64) : Prop :=
+    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64))
+    (kplane vplane : attn.kvplane.KvPlane I64)
+    (kwords vwords : alloc.vec.Vec I64) : Prop :=
   attn_domain state layer q_head pos q out ∧
   (∃ len : Usize, state.occupied.val[layer.val]? = some len ∧ pos.val < len.val) ∧
   (∃ r : I64, r.val = (state.head_dim.val : ℤ) * (2 : ℤ) ^ (32 : ℕ) ∧
     word_fixed_rsqrt r = ok (core.result.Result.Ok state.scale)) ∧
+  state.blocks = none ∧
   state.storage = attn.KvStorage.Q32 k v ∧
   k.val[layer.val]? = some kplane ∧ v.val[layer.val]? = some vplane ∧
-  kplane.val.length = state.n_head_kv.val * state.cap.val * state.head_dim.val ∧
-  vplane.val.length = state.n_head_kv.val * state.cap.val * state.head_dim.val ∧
+  kplane.inner = attn.kvplane.Inner.Owned kwords ∧
+  vplane.inner = attn.kvplane.Inner.Owned vwords ∧
+  kwords.slice.val.length = state.n_head_kv.val * state.cap.val * state.head_dim.val ∧
+  vwords.slice.val.length = state.n_head_kv.val * state.cap.val * state.head_dim.val ∧
   (∀ s, s ≤ pos.val → ∀ krow : Slice I64,
-    krow.val = planeRow kplane.val state.n_head_kv.val state.head_dim.val
+    krow.val = planeRow kwords.slice.val state.n_head_kv.val state.head_dim.val
       (q_head.val / (state.n_head.val / state.n_head_kv.val)) s →
     row_dot_domain krow q) ∧
-  (∀ sc ∈ scoreList kplane.val q.val state.n_head_kv.val state.head_dim.val
+  (∀ sc ∈ scoreList kwords.slice.val q.val state.n_head_kv.val state.head_dim.val
       (q_head.val / (state.n_head.val / state.n_head_kv.val)) state.scale.val pos.val,
     |sc| ≤ (2 : ℤ) ^ (62 : ℕ)) ∧
   (∀ s, s ≤ pos.val → ∀ i, i < state.head_dim.val →
-    |((planeRow vplane.val state.n_head_kv.val state.head_dim.val
+    |((planeRow vwords.slice.val state.n_head_kv.val state.head_dim.val
       (q_head.val / (state.n_head.val / state.n_head_kv.val)) s).getD i 0#i64).val|
       ≤ (2 : ℤ) ^ (62 : ℕ)) ∧
   pos.val + 1 ≤ 2 ^ 30
@@ -698,9 +703,10 @@ equation are the two hypotheses `Numeric.EngineAttnRefinement`'s `attn_head_refi
 (`read_discriminant` is opaque, so neither is dischargeable from a concrete state). -/
 def attn_head_refines_v2 : Prop :=
   ∀ (state : attn.KvState) (layer q_head pos : Usize) (q out : Slice I64)
-    (k v : alloc.vec.Vec (alloc.vec.Vec I64)) (kplane vplane : alloc.vec.Vec I64),
-    attn_domain_v2 state layer q_head pos q out k v kplane vplane →
-    carrierQ32 state →
+    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64))
+    (kplane vplane : attn.kvplane.KvPlane I64) (kwords vwords : alloc.vec.Vec I64),
+    attn_domain_v2 state layer q_head pos q out k v kplane vplane kwords vwords →
+    carrierQ32 state → carrierI8False state →
     state.storage = attn.KvStorage.Q32 k v →
     ∃ out' : Slice I64,
       word_attn_head state layer q_head q pos out = ok (core.result.Result.Ok (), out') ∧
@@ -708,9 +714,9 @@ def attn_head_refines_v2 : Prop :=
       ∀ i : ℕ, i < state.head_dim.val →
         let kvh := q_head.val / (state.n_head.val / state.n_head_kv.val)
         let hdim : ℝ := (state.head_dim.val : ℝ)
-        let sc := idealScoreList kplane.val q.val state.n_head_kv.val state.head_dim.val
+        let sc := idealScoreList kwords.slice.val q.val state.n_head_kv.val state.head_dim.val
           kvh hdim pos.val
-        let vs := valueList vplane.val state.n_head_kv.val state.head_dim.val kvh pos.val i
+        let vs := valueList vwords.slice.val state.n_head_kv.val state.head_dim.val kvh pos.val i
         |toReal (out'.val.getD i 0#i64) - denseAttnReal (listAbsMax sc) sc (toRealList vs)|
           ≤ attnErrBoundV2 (pos.val + 1) (listAbsMax (toRealList vs))
               (scoreErrV2 hdim (listAbsMax sc) |toReal state.scale|)
@@ -735,36 +741,43 @@ value row. -/
 def attnOnePlane : alloc.vec.Vec I64 :=
   alloc.vec.Vec.from [0#i64] (by simpa using attn_one_le_usize_max)
 
-def attnOnePlanes : alloc.vec.Vec (alloc.vec.Vec I64) :=
-  alloc.vec.Vec.from [attnOnePlane] (by simpa using attn_one_le_usize_max)
+/-- The one-wide zero plane, owned. -/
+def attnOnePlaneKv : attn.kvplane.KvPlane I64 :=
+  { inner := attn.kvplane.Inner.Owned attnOnePlane }
+
+def attnOnePlanes : alloc.vec.Vec (attn.kvplane.KvPlane I64) :=
+  alloc.vec.Vec.from [attnOnePlaneKv] (by simpa using attn_one_le_usize_max)
 
 /-- `attnOnePlanes` at layer 0 is the zero plane. -/
-theorem attnOnePlanes_index : attnOnePlanes.val[0]? = some attnOnePlane := rfl
+theorem attnOnePlanes_index : attnOnePlanes.val[0]? = some attnOnePlaneKv := rfl
 
 /-- A one-layer, one-head, one-position state with one appended zero key/value and the
 `fixed_rsqrt` scale. -/
 def attnOneState : attn.KvState :=
-  { carrier := mixer.Carrier.Q32, n_layer := 1#usize, n_head := 1#usize, n_head_kv := 1#usize,
+  { carrier := attn.KvCarrier.Q32, n_layer := 1#usize, n_head := 1#usize, n_head_kv := 1#usize,
     head_dim := 1#usize, cap := 1#usize, scale := attnUnitScale,
     occupied := alloc.vec.Vec.from [1#usize] (by simpa using attn_one_le_usize_max),
-    storage := attn.KvStorage.Q32 attnOnePlanes attnOnePlanes }
+    storage := attn.KvStorage.Q32 attnOnePlanes attnOnePlanes,
+    map := none, blocks := none }
 
 /-- **Joint witness.** `attnOneState` at layer 0, head 0, position 0 satisfies every conjunct
 of `attn_domain_v2` at once. -/
 theorem attn_domain_v2_witness :
     attn_domain_v2 attnOneState 0#usize 0#usize 0#usize attnZeroRow attnZeroRow
-      attnOnePlanes attnOnePlanes attnOnePlane attnOnePlane := by
+      attnOnePlanes attnOnePlanes attnOnePlaneKv attnOnePlaneKv attnOnePlane attnOnePlane := by
   have hspec := Classical.choose_spec
     (fixed_rsqrt_refines_proved (4294967296#i64) attn_unit_radicand_window)
   refine ⟨?_, ⟨1#usize, by simp [attnOneState], by simp⟩, ⟨4294967296#i64, by simp [attnOneState],
-    hspec.1⟩, by simp [attnOneState], attnOnePlanes_index, attnOnePlanes_index,
-    by simp [attnOneState, attnOnePlane], by simp [attnOneState, attnOnePlane], ?_, ?_, ?_, by simp⟩
+    hspec.1⟩, by simp [attnOneState], by simp [attnOneState], attnOnePlanes_index,
+    attnOnePlanes_index, rfl, rfl, by simp [attnOneState, attnOnePlane, alloc.vec.Vec.from,
+      Slice.from_val], by simp [attnOneState, attnOnePlane, alloc.vec.Vec.from, Slice.from_val],
+    ?_, ?_, ?_, by simp⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       simp [attnOneState, attnZeroRow, Slice.from_val]
   · intro s hs krow hk
     simp at hs
     subst hs
-    simp [attnOneState, attnOnePlanes, planeRow] at hk
+    simp [attnOneState, attnOnePlane, planeRow] at hk
     refine ⟨?_, ?_, ?_, ?_⟩
     · simp [hk, attnZeroRow, Slice.from_val]
     · intro k hk1 hk2
@@ -775,14 +788,14 @@ theorem attn_domain_v2_witness :
     · simp [dotPrefix, hk, attnZeroRow, Slice.from_val, divRoundNearest]
     · simp [dotPrefix, hk, attnZeroRow, Slice.from_val, divRoundNearest]
   · intro sc hsc
-    simp [scoreList, planeRow, attnOneState, attnZeroRow, Slice.from_val, attnScoreInt,
-      divRoundNearest] at hsc
+    simp [scoreList, planeRow, attnOneState, attnOnePlane, attnZeroRow, Slice.from_val,
+      attnScoreInt, divRoundNearest] at hsc
     subst hsc
     norm_num
   · intro s hs i hi
     simp [attnOneState] at hs hi
     subst hs; subst hi
-    simp [planeRow, attnOneState, attnOnePlane]
+    simp [planeRow, attnOneState, attnOnePlane, alloc.vec.Vec.from, Slice.from_val]
 
 end
 

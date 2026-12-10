@@ -27,7 +27,8 @@ the row-dot module.
   (`RowLength`) and capacity (`CapacityExceeded`) refusals are exact equalities leaving the
   state unchanged, and `word_kv_append_ok` is the success law: the returned position is
   `occupied[layer]`, it increments that lane to `pos + 1`, and it writes the two
-  `n_head_kv·head_dim`-wide row blocks at `[pos·width, (pos+1)·width)`.
+  `n_head_kv·head_dim`-wide row blocks at `[pos·width, (pos+1)·width)` into the owned `KvPlane`
+  rows of `self.storage` (`self.blocks = none`, the constructor's shape).
 
 The `toReal` denotation is the Q32.32 reading from `Numeric.Scale`; the argmax law is stated
 over the integers and lifted to the reals by strict order preservation.
@@ -300,39 +301,64 @@ theorem argmaxAt_real (logits : Slice I64) (best : Nat) (h : argmaxAt logits bes
   exact ⟨fun j hj => toReal_le_toReal (hmax j hj),
     fun j hj => toReal_lt_toReal (hstrict j hj)⟩
 
+/-- The owned-plane `deref_mut` arm, reduced: the plane's row slice and the back-closure
+rebuilding the plane from a written slice, with the continuation applied. -/
+theorem stp_kplaneDerefMut_Owned {T β : Type} {words : alloc.vec.Vec T}
+    (f : (Slice T) × (Slice T → attn.kvplane.KvPlane T) → Result β) :
+    (do let (s, d) ← attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
+          { inner := attn.kvplane.Inner.Owned words }
+        f (s, d)) =
+      f (words.slice,
+        fun s1 => { inner := attn.kvplane.Inner.Owned (alloc.vec.Vec.ofSlice s1) }) := by
+  simp [attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut, alloc.vec.Vec.deref_mut,
+    lift, bind_tc_ok, uncurry_apply_pair]
+
 /-! ## The attention KV-state constructor
 
-`attn.KvState.with_carrier` is the port-map row 5 allocator: five zero-parameter guards, the GQA
-divisibility guard, the `fixed_rsqrt` window, and the two checked plane products. The refusals
-below are the guard equalities; `word_kv_state_new_geometry` reads the geometry directly off
-the `Ok` record. -/
+`attn.KvState.with_carrier` is the port-map row 5 allocator. The geometry guards (five
+zero-parameter checks, the GQA divisibility check, the `fixed_rsqrt` window and the two checked
+plane products) moved into `attn.checked_geometry` in the regen-7 extraction; `with_carrier`
+branches on its outcome and builds the `Q32` planes. The refusals below are the guard
+equalities; `word_kv_state_new_geometry` reads the geometry directly off the `Ok` record. -/
 
 /-- **Zero `n_layer`.** Returns `Err BadGeometry` exactly. -/
 theorem word_kv_state_new_layer_zero (n_head n_head_kv head_dim cap : Usize) :
     word_kv_state_new 0#usize n_head n_head_kv head_dim cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry,
+    core.result.Result.Insts.CoreOpsTry.branch, bind_tc_ok,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from]
 
 /-- **Zero `n_head`.** Returns `Err BadGeometry` exactly when `n_layer` is nonzero. -/
 theorem word_kv_state_new_head_zero (n_layer n_head_kv head_dim cap : Usize)
     (h : n_layer ≠ 0#usize) :
     word_kv_state_new n_layer 0#usize n_head_kv head_dim cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry,
+    core.result.Result.Insts.CoreOpsTry.branch, bind_tc_ok,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, h]
 
 /-- **Zero `n_head_kv`.** Returns `Err BadGeometry` exactly when the earlier guards pass. -/
 theorem word_kv_state_new_kv_zero (n_layer n_head head_dim cap : Usize)
     (h1 : n_layer ≠ 0#usize) (h2 : n_head ≠ 0#usize) :
     word_kv_state_new n_layer n_head 0#usize head_dim cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h1, h2]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry,
+    core.result.Result.Insts.CoreOpsTry.branch, bind_tc_ok,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, h1, h2]
 
 /-- **Zero `head_dim`.** Returns `Err BadGeometry` exactly when the earlier guards pass. -/
 theorem word_kv_state_new_head_dim_zero (n_layer n_head n_head_kv cap : Usize)
     (h1 : n_layer ≠ 0#usize) (h2 : n_head ≠ 0#usize) (h3 : n_head_kv ≠ 0#usize) :
     word_kv_state_new n_layer n_head n_head_kv 0#usize cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h1, h2, h3]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry,
+    core.result.Result.Insts.CoreOpsTry.branch, bind_tc_ok,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, h1, h2, h3]
 
 /-- **Zero `cap`.** Returns `Err BadGeometry` exactly when the earlier guards pass. -/
 theorem word_kv_state_new_cap_zero (n_layer n_head n_head_kv head_dim : Usize)
@@ -340,7 +366,10 @@ theorem word_kv_state_new_cap_zero (n_layer n_head n_head_kv head_dim : Usize)
     (h4 : head_dim ≠ 0#usize) :
     word_kv_state_new n_layer n_head n_head_kv head_dim 0#usize =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h1, h2, h3, h4]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry,
+    core.result.Result.Insts.CoreOpsTry.branch, bind_tc_ok,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from, h1, h2, h3, h4]
 
 /-- **GQA divisibility.** A nonzero remainder `n_head % n_head_kv` returns `Err BadGeometry`
 exactly when the zero guards pass. -/
@@ -349,8 +378,11 @@ theorem word_kv_state_new_not_multiple (nl nh nk hd cap : Usize)
     (h4 : hd ≠ 0#usize) (h5 : cap ≠ 0#usize) (h6 : nh.val % nk.val ≠ 0) :
     word_kv_state_new nl nh nk hd cap =
       ok (core.result.Result.Err attn.AttnError.BadGeometry) := by
-  simp [word_kv_state_new, attn.KvState.with_carrier, h1, h2, h3, h4, h5,
-    core.num.Usize.is_multiple_of, UScalar.is_multiple_of, h6]
+  simp [word_kv_state_new, attn.KvState.with_carrier, attn.checked_geometry, h1, h2, h3, h4,
+    h5, core.num.Usize.is_multiple_of, UScalar.is_multiple_of, h6,
+    core.result.Result.Insts.CoreOpsTry.branch, bind_tc_ok,
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+    core.convert.FromSame.from]
 
 /-- **`Ok`-arm geometry projection.** With the five zero guards and the GQA divisibility guard
 passing, any `Ok` result of the extracted constructor carries the geometry of its inputs: the
@@ -364,7 +396,7 @@ theorem word_kv_state_new_geometry (nl nh nk hd cap : Usize) (s : attn.KvState)
     (h4 : hd ≠ 0#usize) (h5 : cap ≠ 0#usize) (h6 : nh.val % nk.val = 0)
     (h : word_kv_state_new nl nh nk hd cap = ok (core.result.Result.Ok s)) :
     s.n_layer = nl ∧ s.n_head = nh ∧ s.n_head_kv = nk ∧ s.head_dim = hd ∧ s.cap = cap := by
-  unfold word_kv_state_new attn.KvState.with_carrier at h
+  unfold word_kv_state_new attn.KvState.with_carrier attn.checked_geometry at h
   rw [if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5] at h
   have hb : core.num.Usize.is_multiple_of nh nk = ok true := by
     simp [core.num.Usize.is_multiple_of, UScalar.is_multiple_of, h6]
@@ -372,6 +404,9 @@ theorem word_kv_state_new_geometry (nl nh nk hd cap : Usize) (s : attn.KvState)
   simp only [lift, bind_tc_ok] at h
   by_cases hneg : UScalar.hcast IScalarTy.I64 hd < 0#i64
   · rw [if_pos hneg] at h
+    simp only [core.result.Result.Insts.CoreOpsTry.branch, bind_tc_ok,
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+      core.convert.FromSame.from] at h
     exfalso; have hc := congrArg Result.match h; simp at hc
   · rw [if_neg hneg] at h
     cases hONE : engine.ONE with
@@ -385,11 +420,11 @@ theorem word_kv_state_new_geometry (nl nh nk hd cap : Usize) (s : attn.KvState)
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
           core.convert.FromSame.from] at h
         exfalso; have hc := congrArg Result.match h; simp at hc
-      | some v =>
+      | some vv =>
         rw [hmul] at h
         simp only [core.option.Option.ok_or_some, core.result.Result.Insts.CoreOpsTry.branch,
           bind_tc_ok] at h
-        cases hr1 : fixed_rsqrt.fixed_rsqrt v with
+        cases hr1 : fixed_rsqrt.fixed_rsqrt vv with
         | ret w =>
           rw [hr1, bind_tc_ok] at h
           cases hw : w with
@@ -398,76 +433,101 @@ theorem word_kv_state_new_geometry (nl nh nk hd cap : Usize) (s : attn.KvState)
             simp only [core.result.Result.map_err_ok, bind_tc_ok] at h
             cases hnk : nk.checked_mul cap with
             | none =>
-              simp only [hnk] at h
-              exfalso; have hc := congrArg Result.match h; simp at hc
+              simp only [hnk, bind_tc_ok,
+                core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+                core.convert.FromSame.from] at h
+              simp at h
             | some x =>
               simp only [hnk] at h
               cases hx : x.checked_mul hd with
               | none =>
-                simp only [hx] at h
-                exfalso; have hc := congrArg Result.match h; simp at hc
+                simp only [hx,
+                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
+                  core.convert.FromSame.from] at h
+                simp at h
               | some plane =>
-                simp only [hx] at h
+                simp only [hx, bind_tc_ok] at h
+                have hkv : (do
+                    let v ← alloc.vec.from_elem core.clone.CloneI64 0#i64 plane
+                    let blank ← attn.kvplane.KvPlane.owned v
+                    let kp ← attn.kvplane.KvPlane.Insts.CoreCloneClone.clone core.clone.CloneI64 blank
+                    let k ← alloc.vec.from_elem
+                        (attn.kvplane.KvPlane.Insts.CoreCloneClone core.clone.CloneI64) kp nl
+                    let v1 ← alloc.vec.from_elem
+                        (attn.kvplane.KvPlane.Insts.CoreCloneClone core.clone.CloneI64) blank nl
+                    let v2 ← alloc.vec.from_elem core.clone.CloneUsize 0#usize nl
+                    ok (core.result.Result.Ok { carrier := attn.KvCarrier.Q32, n_layer := nl, n_head := nh, n_head_kv := nk, head_dim := hd, cap := cap, scale := val1, occupied := v2, storage := attn.KvStorage.Q32 k v1, map := none, blocks := none })) =
+                  ok (core.result.Result.Ok s) := h
+                clear h
                 cases hblank : alloc.vec.from_elem core.clone.CloneI64 0#i64 plane with
                 | ret blank =>
-                  rw [hblank, bind_tc_ok] at h
-                  cases hv : alloc.vec.CloneVec.clone core.clone.CloneI64 blank with
-                  | ret vv =>
-                    rw [hv, bind_tc_ok] at h
-                    cases hk : alloc.vec.from_elem
-                        (core.clone.CloneallocvecVec core.clone.CloneI64) vv nl with
-                    | ret kk =>
-                      rw [hk, bind_tc_ok] at h
-                      cases hv1 : alloc.vec.from_elem
-                          (core.clone.CloneallocvecVec core.clone.CloneI64) blank nl with
-                      | ret vv1 =>
-                        rw [hv1, bind_tc_ok] at h
-                        cases hv2 : alloc.vec.from_elem core.clone.CloneUsize 0#usize nl with
-                        | ret vv2 =>
-                          rw [hv2, bind_tc_ok] at h
-                          simp only [bind_tc_ok] at h
-                          have hs : s = { carrier := mixer.Carrier.Q32, n_layer := nl, n_head := nh, n_head_kv := nk, head_dim := hd, cap := cap, scale := val1, occupied := vv2, storage := attn.KvStorage.Q32 kk vv1 } := by
-                            apply (core.result.Result.Ok.injEq _ _).mp
-                            exact (Result.ok_injective h).symm
-                          subst hs
-                          simp
+                  rw [hblank, bind_tc_ok] at hkv
+                  cases howned : attn.kvplane.KvPlane.owned blank with
+                  | ret blankp =>
+                    rw [howned, bind_tc_ok] at hkv
+                    cases hkp : attn.kvplane.KvPlane.Insts.CoreCloneClone.clone
+                        core.clone.CloneI64 blankp with
+                    | ret kpp =>
+                      rw [hkp, bind_tc_ok] at hkv
+                      cases hk1 : alloc.vec.from_elem
+                          (attn.kvplane.KvPlane.Insts.CoreCloneClone core.clone.CloneI64) kpp nl with
+                      | ret kk =>
+                        rw [hk1, bind_tc_ok] at hkv
+                        cases hvv1 : alloc.vec.from_elem
+                            (attn.kvplane.KvPlane.Insts.CoreCloneClone core.clone.CloneI64) blankp nl with
+                        | ret vv1 =>
+                          rw [hvv1, bind_tc_ok] at hkv
+                          cases hvv2 : alloc.vec.from_elem core.clone.CloneUsize 0#usize nl with
+                          | ret vv2 =>
+                            rw [hvv2, bind_tc_ok] at hkv
+                            have hs : s = { carrier := attn.KvCarrier.Q32, n_layer := nl, n_head := nh, n_head_kv := nk, head_dim := hd, cap := cap, scale := val1, occupied := vv2, storage := attn.KvStorage.Q32 kk vv1, map := none, blocks := none } := by
+                              apply (core.result.Result.Ok.injEq _ _).mp
+                              exact (Result.ok_injective hkv).symm
+                            subst hs
+                            simp
+                          | vis e k =>
+                            rw [hvv2] at hkv
+                            exfalso; have hc := congrArg Result.match hkv; simp at hc
+                          | div =>
+                            rw [hvv2] at hkv
+                            exfalso; have hc := congrArg Result.match hkv; simp at hc
                         | vis e k =>
-                          rw [hv2] at h
-                          exfalso; have hc := congrArg Result.match h; simp at hc
+                          rw [hvv1] at hkv
+                          exfalso; have hc := congrArg Result.match hkv; simp at hc
                         | div =>
-                          rw [hv2] at h
-                          exfalso; have hc := congrArg Result.match h; simp at hc
+                          rw [hvv1] at hkv
+                          exfalso; have hc := congrArg Result.match hkv; simp at hc
                       | vis e k =>
-                        rw [hv1] at h
-                        exfalso; have hc := congrArg Result.match h; simp at hc
+                        rw [hk1] at hkv
+                        exfalso; have hc := congrArg Result.match hkv; simp at hc
                       | div =>
-                        rw [hv1] at h
-                        exfalso; have hc := congrArg Result.match h; simp at hc
+                        rw [hk1] at hkv
+                        exfalso; have hc := congrArg Result.match hkv; simp at hc
                     | vis e k =>
-                      rw [hk] at h
-                      exfalso; have hc := congrArg Result.match h; simp at hc
+                      rw [hkp] at hkv
+                      exfalso; have hc := congrArg Result.match hkv; simp at hc
                     | div =>
-                      rw [hk] at h
-                      exfalso; have hc := congrArg Result.match h; simp at hc
+                      rw [hkp] at hkv
+                      exfalso; have hc := congrArg Result.match hkv; simp at hc
                   | vis e k =>
-                    rw [hv] at h
-                    exfalso; have hc := congrArg Result.match h; simp at hc
+                    rw [howned] at hkv
+                    exfalso; have hc := congrArg Result.match hkv; simp at hc
                   | div =>
-                    rw [hv] at h
-                    exfalso; have hc := congrArg Result.match h; simp at hc
+                    rw [howned] at hkv
+                    exfalso; have hc := congrArg Result.match hkv; simp at hc
                 | vis e k =>
-                  rw [hblank] at h
-                  exfalso; have hc := congrArg Result.match h; simp at hc
+                  rw [hblank] at hkv
+                  exfalso; have hc := congrArg Result.match hkv; simp at hc
                 | div =>
-                  rw [hblank] at h
-                  exfalso; have hc := congrArg Result.match h; simp at hc
+                  rw [hblank] at hkv
+                  exfalso; have hc := congrArg Result.match hkv; simp at hc
           | Err e =>
             rw [hw] at h
-            simp only [core.result.Result.map_err_err, bind_tc_ok,
-              attn.KvState.with_carrier.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError.call_once,
+            simp only [attn.checked_geometry.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError.call_once,
+              core.result.Result.map_err_err, bind_tc_ok,
               core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
               core.convert.FromSame.from] at h
-            exfalso; have hc := congrArg Result.match h; simp at hc
+            exfalso; simp at h
         | vis e k =>
           rw [hr1] at h
           exfalso; have hc := congrArg Result.match h; simp at hc
@@ -557,42 +617,61 @@ theorem word_kv_append_capacity_refusal (self : attn.KvState) (layer : Usize)
   simp only [bind_tc_ok]
   rw [if_pos hge]
 
-/-- **Success law.** With an in-range layer, the checked width, both row blocks at that width, a
-non-full layer and the checked position arithmetic succeeding, `append` returns `pos = occupied[layer]`,
-increments `occupied[layer]` to `v3 = pos + 1`, and writes the two `n_head_kv·head_dim`-wide row
-blocks at `[pos·width, (pos+1)·width)` into the `Q32` planes of `self.storage` (the extracted
-body matches on `self.storage`, so the `F32` arm is out of this statement's reach; the `carrier`
-field of the state and of the constructor's result are `mixer.Carrier.Q32`). The two range writes are the
-`setSlice!` at the checked product `v1`; the five extracted `index_mut` threads
-(`index_mut_back`…`index_mut_back4`) are reduced by their `@[step]` specs (`Vec.set` for the
-addressable lane, `Vec.setSlice!` for the range) before the record is reassembled.
+/-- The `Q32` plane row write as a value: an owned plane's row vector with its
+`[start, start + rows.length)` range replaced by `rows`; a mapped plane passes through unchanged
+(the `Q32` states this module's constructor builds are always owned). This is the value the
+extracted `Vec.index_mut` → `KvPlane.deref_mut` → `Slice`-range `index_mut` → `copy_from_slice`
+composite leaves at the addressed lane of `self.storage`. -/
+def stp_kplaneSetRows (p : attn.kvplane.KvPlane I64) (start : Nat) (rows : List I64) :
+    attn.kvplane.KvPlane I64 :=
+  match p.inner with
+  | attn.kvplane.Inner.Owned words =>
+    { inner := attn.kvplane.Inner.Owned
+        (alloc.vec.Vec.ofSlice (Slice.setSlice! words.slice start rows)) }
+  | other => { inner := other }
 
-**Statement change against the pre-`with_carrier` artifact.** The old statement named the
-non-extracted `attn.KvState.new` and projected the removed `self.k` / `self.v` fields. The live
-artifact stores the planes in `self.storage : attn.KvStorage` and matches on it, so the planes are
-now explicit parameters `k v` with the hypothesis `self.storage = attn.KvStorage.Q32 k v`, and the
-result carries `storage := attn.KvStorage.Q32 …`. The written law is unchanged in content. -/
+/-- **Success law.** With an in-range layer, the checked width, both row blocks at that width, a
+non-full layer, the checked position arithmetic succeeding, no block index (`self.blocks = none`,
+the shape `word_kv_state_new` builds) and both addressed planes owned, `append` returns
+`pos = occupied[layer]`, increments `occupied[layer]` to `v3 = pos + 1`, and writes the two
+`n_head_kv·head_dim`-wide row blocks at `[pos·width, (pos+1)·width)` into the owned planes of
+`self.storage` (the extracted body matches on `self.storage`, so the `F32` arm is out of this
+statement's reach). Each addressed lane is read by `Vec.index_mut`, opened by the plane's
+`deref_mut`, written by the `Slice`-range `index_mut` + `copy_from_slice`, and closed by the
+`index_mut_back`/`deref_mut_back` composites (`Vec.set` for the lane, `Slice.setSlice!` for the
+range); `seal_completed_block` returns the state unchanged at `blocks = none`.
+
+**Statement change against the pre-`KvPlane` artifact (quoted in the commit body).** The storage
+planes are now `attn.kvplane.KvPlane I64`: the old bare-`Vec (Vec I64)` lane bounds
+(`hkend`/`hvend`) became owned-plane witnesses carrying the bound (`hko`/`hvo`), the success run
+additionally requires `self.blocks = none` (the new block bookkeeping is unmodeled otherwise),
+and the range write is `stp_kplaneSetRows` (plane + `Slice.setSlice!` on the owned vector)
+instead of `Vec.setSlice!`. The written law is unchanged in content. -/
 theorem word_kv_append_ok (self : attn.KvState) (layer : Usize)
-    (k_rows v_rows : Slice I64) (k v : alloc.vec.Vec (alloc.vec.Vec I64)) (w v1 v2 v3 : Usize)
+    (k_rows v_rows : Slice I64) (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64))
+    (w v1 v2 v3 : Usize)
     (hlayer : ¬ self.n_layer ≤ layer)
     (hw_eq : self.n_head_kv.checked_mul self.head_dim = some w)
     (hk : Slice.len k_rows = w) (hv : Slice.len v_rows = w)
     (hstor : self.storage = attn.KvStorage.Q32 k v)
+    (hblocks : self.blocks = none)
     (hbnd : layer.val < self.occupied.length)
     (hcap : ¬ self.cap ≤ (self.occupied.val[layer.val]).val)
     (hbndk : layer.val < k.length) (hbndv : layer.val < v.length)
+    (hko : ∃ words, (k.val[layer.val]).inner = attn.kvplane.Inner.Owned words ∧
+      v2.val ≤ words.slice.length)
+    (hvo : ∃ words, (v.val[layer.val]).inner = attn.kvplane.Inner.Owned words ∧
+      v2.val ≤ words.slice.length)
     (hmul : (self.occupied.val[layer.val]).checked_mul w = some v1)
     (hadd : v1.checked_add w = some v2)
-    (hadd3 : (self.occupied.val[layer.val]).checked_add 1#usize = some v3)
-    (hkend : v2.val ≤ (k.val[layer.val]).length)
-    (hvend : v2.val ≤ (v.val[layer.val]).length) :
+    (hadd3 : (self.occupied.val[layer.val]).checked_add 1#usize = some v3) :
     word_kv_append self layer k_rows v_rows =
       ok (core.result.Result.Ok (self.occupied.val[layer.val]),
         { self with
             occupied := self.occupied.set layer v3,
             storage := attn.KvStorage.Q32
-              (k.set layer (alloc.vec.Vec.setSlice! (k.val[layer.val]) v1.val k_rows.val))
-              (v.set layer (alloc.vec.Vec.setSlice! (v.val[layer.val]) v1.val v_rows.val)) }) ∧
+              (k.set layer (stp_kplaneSetRows (k.val[layer.val]) v1.val k_rows.val))
+              (v.set layer (stp_kplaneSetRows (v.val[layer.val]) v1.val v_rows.val)) }) ∧
       v3.val = (self.occupied.val[layer.val]).val + 1 := by
   constructor
   · unfold word_kv_append attn.KvState.append
@@ -621,44 +700,64 @@ theorem word_kv_append_ok (self : attn.KvState) (layer : Usize)
     have hle : v1 ≤ v2 := by rw [UScalar.le_equiv]; omega
     have hklen : k_rows.length = w.val := by rw [← Slice.len_val, hk]
     have hvlen : v_rows.length = w.val := by rw [← Slice.len_val, hv]
-    -- k: addressable lane
+    -- k: addressable lane (a plane)
     obtain ⟨p1, hp1_eq, hp1_spec⟩ := WP.spec_imp_exists
       (alloc.vec.Vec.index_mut_usize_spec k layer hbndk)
     rcases p1 with ⟨kplane, kback⟩
     rw [alloc.vec.Vec.index_mut_slice_index, hp1_eq]
     simp only [bind_tc_ok, uncurry_apply_pair]
     rw [hp1_spec.1]
-    -- k: row range
+    -- k: the plane is owned; deref_mut opens it (helper lemma, no let-chain)
+    obtain ⟨kwords, hkw, hkbnd⟩ := hko
+    have hpk : k.val[layer.val] =
+        ({ inner := attn.kvplane.Inner.Owned kwords } : attn.kvplane.KvPlane I64) :=
+      congrArg (fun p => ({ inner := p } : attn.kvplane.KvPlane I64)) hkw
+    rw [hpk]
+    simp only [attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut,
+      alloc.vec.Vec.deref_mut, lift, bind_tc_ok, uncurry_apply_pair,
+      Aeneas.Std.Slice.index_mut_SliceIndexRangeUsizeSliceInst]
+    -- k: row range on the opened slice
     obtain ⟨p2, hp2_eq, hp2_spec⟩ := WP.spec_imp_exists
-      (alloc.vec.Vec.index_mut_Range_spec (k.val[layer.val])
-        { start := v1, «end» := v2 } hle hkend)
+      (core.slice.index.SliceIndexRangeUsizeSlice.index_mut.step_spec
+        { start := v1, «end» := v2 } kwords.slice hle hkbnd)
     rcases p2 with ⟨kslice, kback1⟩
     rw [hp2_eq]
     simp only [bind_tc_ok, uncurry_apply_pair]
     have hlenk : kslice.length = k_rows.length := by
-      rw [hp2_spec.2.1, hwv2, hklen]
+      rw [hp2_spec.2.1]
+      dsimp only
+      rw [hwv2, hklen]
     have hcsk : core.slice.Slice.copy_from_slice core.marker.CopyI64 kslice k_rows = ok k_rows := by
       obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists
         (core.slice.Slice.copy_from_slice.step_spec core.marker.CopyI64 kslice k_rows hlenk)
       rw [hy, hyv]
     rw [hcsk]
     simp only [bind_tc_ok]
-    -- v: addressable lane
+    -- v: addressable lane (a plane)
     obtain ⟨q1, hq1_eq, hq1_spec⟩ := WP.spec_imp_exists
       (alloc.vec.Vec.index_mut_usize_spec v layer hbndv)
     rcases q1 with ⟨vplane, vback⟩
     rw [alloc.vec.Vec.index_mut_slice_index, hq1_eq]
     simp only [bind_tc_ok, uncurry_apply_pair]
     rw [hq1_spec.1]
-    -- v: row range
+    -- v: the plane is owned; deref_mut opens it (helper lemma, no let-chain)
+    obtain ⟨vwords, hvw, hvbnd⟩ := hvo
+    have hpv : v.val[layer.val] =
+        ({ inner := attn.kvplane.Inner.Owned vwords } : attn.kvplane.KvPlane I64) :=
+      congrArg (fun p => ({ inner := p } : attn.kvplane.KvPlane I64)) hvw
+    rw [hpv]
+    simp only [bind_tc_ok, uncurry_apply_pair]
+    -- v: row range on the opened slice
     obtain ⟨q2, hq2_eq, hq2_spec⟩ := WP.spec_imp_exists
-      (alloc.vec.Vec.index_mut_Range_spec (v.val[layer.val])
-        { start := v1, «end» := v2 } hle hvend)
+      (core.slice.index.SliceIndexRangeUsizeSlice.index_mut.step_spec
+        { start := v1, «end» := v2 } vwords.slice hle hvbnd)
     rcases q2 with ⟨vslice, vback3⟩
     rw [hq2_eq]
     simp only [bind_tc_ok, uncurry_apply_pair]
     have hlenv : vslice.length = v_rows.length := by
-      rw [hq2_spec.2.1, hwv2, hvlen]
+      rw [hq2_spec.2.1]
+      dsimp only
+      rw [hwv2, hvlen]
     have hcsv : core.slice.Slice.copy_from_slice core.marker.CopyI64 vslice v_rows = ok v_rows := by
       obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists
         (core.slice.Slice.copy_from_slice.step_spec core.marker.CopyI64 vslice v_rows hlenv)
@@ -671,7 +770,17 @@ theorem word_kv_append_ok (self : attn.KvState) (layer : Usize)
     rcases p4 with ⟨occval, occback⟩
     rw [alloc.vec.Vec.index_mut_slice_index, hp4_eq]
     simp only [bind_tc_ok, uncurry_apply_pair]
-    rw [hp2_spec.2.2 k_rows, hp1_spec.2, hq2_spec.2.2 v_rows, hq1_spec.2, hp4_spec.2]
+    -- the re-read of the incremented lane, then the no-block-index seal
+    have hidx : alloc.vec.Vec.index_usize (occback v3) layer = ok v3 := by
+      rw [hp4_spec.2]
+      simp only [alloc.vec.Vec.index_usize]
+      simp at *
+      simp [*]
+    rw [alloc.vec.Vec.index_slice_index, hidx]
+    simp only [bind_tc_ok, attn.KvState.seal_completed_block, hblocks]
+    rw [hp2_spec.2.2 k_rows, hq2_spec.2.2 v_rows, hp1_spec.2, hq1_spec.2, hp4_spec.2]
+    simp only [stp_kplaneSetRows]
+    simp
   · have h := Usize.checked_add_bv_spec (self.occupied.val[layer.val]) 1#usize
     simp only [hadd3] at h
     exact h.2.1

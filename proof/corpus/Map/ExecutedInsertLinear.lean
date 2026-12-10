@@ -264,51 +264,55 @@ theorem resize_loop0_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
     (hcb0 : arenaLen b0 + mainCount b0 = 0) (hb0o : b0.overflow = none)
     (hb0live : Hlive b0 0)
     (hsz_s : s.coords.val.length ≤ sz s.keys) (hsz_b0 : b0.coords.val.length ≤ sz b0.keys) :
-    ∃ r, hashtrinity.Table.resize_loop0 core.cmp.EqU64 CI ks s b0 0#usize = ok r ∧
-      Hlive r.2.2 (mainCount s) := by
+    ∃ r, hashtrinity.Table.resize_loop0 core.cmp.EqU64 CI ks s.coords s.vals s.keys b0
+      0#usize = ok r ∧
+      Hlive r (mainCount s) := by
   obtain ⟨r, hr⟩ := resize_loop0_ok ks sz hm hA hset KC hTK hR hK hcap b0 hb0 hcb0 hb0o hsz_s hsz_b0
   refine ⟨r, hr, ?_⟩
   unfold hashtrinity.Table.resize_loop0 at hr
   refine loop_pc
-    (fun p : Tbl KS × Tbl KS × Usize =>
-      p.1.coords.val.length = s.coords.val.length ∧
-      (∀ d, p.2.2.val ≤ d → p.1.coords.val[d]? = s.coords.val[d]?) ∧
-      p.1.vals.val = s.vals.val ∧
-      p.1.side = s.side ∧ p.1.overflow = s.overflow ∧
-      0 < p.2.1.bits.val ∧
-      p.2.1.coords.val.length = 2 ^ p.2.1.bits.val ∧
-      p.2.1.vals.val.length = p.2.1.coords.val.length ∧
-      BigInit p.2.1 ∧
-      p.2.1.len.val ≤ (s.coords.val.take p.2.2.val).countP (fun c => decide (¬ IsSent c)) ∧
-      Hov p.2.1 ((s.coords.val.take p.2.2.val).countP (fun c => decide (¬ IsSent c))) ∧
-      Hent p.2.1 (0 + (s.coords.val.take p.2.2.val).countP (fun c => decide (¬ IsSent c))) ∧
-      p.2.2.val ≤ s.coords.val.length ∧
-      p.1.coords.val.length ≤ sz p.1.keys ∧
-      p.2.1.coords.val.length ≤ sz p.2.1.keys ∧
-      KC p.1.coords p.1.keys ∧
-      Hlive p.2.1 ((s.coords.val.take p.2.2.val).countP (fun c => decide (¬ IsSent c))))
-    (fun r => Hlive r.2.2 (mainCount s))
-    (fun p : Tbl KS × Tbl KS × Usize =>
-      hashtrinity.Table.resize_loop0.body core.cmp.EqU64 CI ks p.1 p.2.1 p.2.2)
-    ?_ (s, b0, 0#usize) ?_ r hr
-  · rintro ⟨t, b, i⟩ ⟨hA1, hB, hC, hE1, hE2, hbitsb, hlenb, hslb, hBig, hlenbnd, hHov,
+    (fun p : (Slice U64) × (Slice (core.mem.maybe_uninit.MaybeUninit I64)) × KS × (Tbl KS) ×
+      Usize =>
+      p.1.val.length = s.coords.val.length ∧
+      (∀ d, p.2.2.2.2.val ≤ d → p.1.val[d]? = s.coords.val[d]?) ∧
+      p.2.1.val = s.vals.val ∧
+      0 < p.2.2.2.1.bits.val ∧
+      p.2.2.2.1.coords.val.length = 2 ^ p.2.2.2.1.bits.val ∧
+      p.2.2.2.1.vals.val.length = p.2.2.2.1.coords.val.length ∧
+      BigInit p.2.2.2.1 ∧
+      p.2.2.2.1.len.val ≤ (s.coords.val.take p.2.2.2.2.val).countP (fun c => decide (¬ IsSent c)) ∧
+      Hov p.2.2.2.1 ((s.coords.val.take p.2.2.2.2.val).countP (fun c => decide (¬ IsSent c))) ∧
+      Hent p.2.2.2.1
+        (0 + (s.coords.val.take p.2.2.2.2.val).countP (fun c => decide (¬ IsSent c))) ∧
+      p.2.2.2.2.val ≤ s.coords.val.length ∧
+      p.1.val.length ≤ sz p.2.2.1 ∧
+      p.2.2.2.1.coords.val.length ≤ sz p.2.2.2.1.keys ∧
+      KC p.1 p.2.2.1 ∧
+      Hlive p.2.2.2.1 ((s.coords.val.take p.2.2.2.2.val).countP (fun c => decide (¬ IsSent c))))
+    (fun r => Hlive r (mainCount s))
+    (fun p : (Slice U64) × (Slice (core.mem.maybe_uninit.MaybeUninit I64)) × KS × (Tbl KS) ×
+      Usize =>
+      hashtrinity.Table.resize_loop0.body core.cmp.EqU64 CI ks p.1 p.2.1 p.2.2.1
+        p.2.2.2.1 p.2.2.2.2)
+    ?_ (s.coords, s.vals, s.keys, b0, 0#usize) ?_ r hr
+  · rintro ⟨ts, vs, kt, b, i⟩ ⟨hA1, hB, hC, hbitsb, hlenb, hslb, hBig, hlenbnd, hHov,
       hHent, hib, hszs, hszb, hKt, hHLive⟩ cf hcf
     dsimp only at *
     unfold hashtrinity.Table.resize_loop0.body at hcf
-    by_cases hlt : i < Slice.len t.coords
+    by_cases hlt : i < Slice.len ts
     · rw [if_pos hlt] at hcf
-      have hltv : i.val < t.coords.val.length := by
-        have h := (UScalar.lt_equiv i (Slice.len t.coords)).mp hlt
+      have hltv : i.val < ts.val.length := by
+        have h := (UScalar.lt_equiv i (Slice.len ts)).mp hlt
         rwa [Slice.len_val] at h
       have hit : i.val < s.coords.val.length := by rw [← hA1]; exact hltv
       obtain ⟨c, hc, hcf⟩ := bind_inv hcf
-      have htc : t.coords.val[i.val]? = some c := slice_index_ok t.coords i c hc
+      have htc : ts.val[i.val]? = some c := slice_index_ok ts i c hc
       have hsc : s.coords.val[i.val]? = some c := by rw [← hB i.val le_rfl]; exact htc
       rw [is_live_ok] at hcf; simp only [bind_tc_ok] at hcf
       by_cases hsent : IsSent c
       · rw [if_neg (by simpa using hsent)] at hcf
         obtain ⟨i2, hi2, hcf⟩ := bind_inv hcf
-        have hh : cf = ControlFlow.cont (t, b, i2) := (Result.ok_injective hcf).symm
+        have hh : cf = ControlFlow.cont (ts, vs, kt, b, i2) := (Result.ok_injective hcf).symm
         rw [hh]; dsimp only
         have hi2v : i2.val = i.val + 1 := by
           have := (uadd_ok hi2).1; rw [val_1_usize] at this; exact this
@@ -316,7 +320,7 @@ theorem resize_loop0_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
             (s.coords.val.take i.val).countP (fun c => decide (¬ IsSent c)) := by
           rw [hi2v, countP_take_succ (fun c => decide (¬ IsSent c)) s.coords.val i.val c hsc]
           simp [hsent]
-        refine ⟨hA1, (fun d hd => hB d (by omega)), hC, hE1, hE2, hbitsb, hlenb, hslb, hBig,
+        refine ⟨hA1, (fun d hd => hB d (by omega)), hC, hbitsb, hlenb, hslb, hBig,
           ?_, ?_, ?_, ?_, hszs, hszb, hKt, ?_⟩
         · rw [hcnt]; exact hlenbnd
         · rw [hcnt]; exact hHov
@@ -325,17 +329,16 @@ theorem resize_loop0_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
         · rw [hcnt]; exact hHLive
       · rw [if_pos (by simpa using hsent)] at hcf
         obtain ⟨⟨key, keys'⟩, htk, hcf⟩ := bind_inv hcf
-        obtain ⟨kt, htk2, hszkt, hKpres⟩ := hTK t.coords t.keys i c hKt htc hsent
+        obtain ⟨knew, htk2, hszkt, hKpres⟩ := hTK ts kt i c hKt htc hsent
         have hkey : key = c := congrArg Prod.fst (Result.ok_injective (htk.symm.trans htk2))
         obtain ⟨⟨mu, back⟩, hg, hcf⟩ := bind_inv hcf
-        obtain ⟨hmu, hback⟩ := get_unchecked_mut_ok t.vals i mu back hg
+        obtain ⟨hmu, hback⟩ := get_unchecked_mut_ok vs i mu back hg
         obtain ⟨v, hread, hcf⟩ := bind_inv hcf
         obtain ⟨cs, hupd, hcf⟩ := bind_inv hcf
         obtain ⟨big1, hpc, hcf⟩ := bind_inv hcf
         rw [hkey] at hpc
         obtain ⟨i2, hi2, hcf⟩ := bind_inv hcf
-        have hh : cf = ControlFlow.cont
-            ({ t with coords := cs, vals := back mu, keys := keys' }, big1, i2) :=
+        have hh : cf = ControlFlow.cont (cs, back mu, keys', big1, i2) :=
           (Result.ok_injective hcf).symm
         rw [hh]; dsimp only
         have hi2v : i2.val = i.val + 1 := by
@@ -373,11 +376,11 @@ theorem resize_loop0_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
         have hHLive' : Hlive big1
             ((s.coords.val.take i2.val).countP (fun c => decide (¬ IsSent c))) := by
           rw [hcnt]; exact hHLiveL'
-        have hupd' : cs.val = t.coords.val.set i.val hashtrinity.EMPTY :=
-          slice_update_ok t.coords cs i hashtrinity.EMPTY hupd
+        have hupd' : cs.val = ts.val.set i.val hashtrinity.EMPTY :=
+          slice_update_ok ts cs i hashtrinity.EMPTY hupd
         have hvals : (back mu).val = s.vals.val := by
           rw [hback, Slice.set_val_eq, list_set_self _ _ _ hmu, hC]
-        refine ⟨?_, ?_, hvals, hE1, hE2, ?_, ?_, ?_,
+        refine ⟨?_, ?_, hvals, ?_, ?_, ?_,
           place_capped_bigInit ks b big1 c v hpc hBig, ?_, hHov', hHent', ?_, ?_, ?_, ?_, ?_⟩
         · rw [hupd', List.length_set]; exact hA1
         · intro d hd
@@ -388,28 +391,28 @@ theorem resize_loop0_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
         · rw [hslf2, hlenf2]; exact hslb
         · rw [hcnt]; omega
         · omega
-        · have hkeys' : keys' = kt := congrArg Prod.snd (Result.ok_injective (htk.symm.trans htk2))
+        · have hkeys' : keys' = knew := congrArg Prod.snd (Result.ok_injective (htk.symm.trans htk2))
           rw [hupd', List.length_set, hkeys', hszkt]
           exact hszs
         · rw [hlenf2, hszb']; exact hszb
-        · have hkeys' : keys' = kt := congrArg Prod.snd (Result.ok_injective (htk.symm.trans htk2))
+        · have hkeys' : keys' = knew := congrArg Prod.snd (Result.ok_injective (htk.symm.trans htk2))
           rw [hkeys']
           exact hKpres cs hupd'
         · exact hHLive'
     · rw [if_neg hlt] at hcf
-      have hh : cf = ControlFlow.done (t.side, t.overflow, b) := (Result.ok_injective hcf).symm
+      have hh : cf = ControlFlow.done b := (Result.ok_injective hcf).symm
       rw [hh]; dsimp only
       have hge : s.coords.val.length ≤ i.val := by
-        have h1 : ¬ i.val < t.coords.val.length := by
+        have h1 : ¬ i.val < ts.val.length := by
           intro h
-          exact hlt ((UScalar.lt_equiv i (Slice.len t.coords)).mpr (by
+          exact hlt ((UScalar.lt_equiv i (Slice.len ts)).mpr (by
             rw [Slice.len_val]; simp only [Slice.length]; exact h))
         rw [hA1] at h1
         omega
       have hmain : (s.coords.val.take i.val).countP (fun c => decide (¬ IsSent c)) = mainCount s := by
         rw [List.take_of_length_le hge]; rfl
       rw [← hmain]; exact hHLive
-  · refine ⟨rfl, (fun d _ => rfl), rfl, rfl, rfl, hb0.1.bits_pos, hb0.1.len_pow, hb0.1.vals_len,
+  · refine ⟨rfl, (fun d _ => rfl), rfl, hb0.1.bits_pos, hb0.1.len_pow, hb0.1.vals_len,
       ?_, ?_, ?_, ?_, Nat.zero_le _, hsz_s, hsz_b0, hK, ?_⟩
     · exact fun j c' hc hns => ⟨m c', (hb0.1.main_val j c' hc hns).2⟩
     · have hb0len : b0.len.val = 0 := by rw [hb0.1.len_count]; omega
@@ -552,28 +555,38 @@ theorem resize_hov_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
   obtain ⟨bigger, hwb, hbitsb, hlenbb, hslbb, hlenb0, hovnone, hBigb, hHov0b, hszbb⟩ :=
     with_bits_ex ks sz halloc new_bits hbits
   rw [hwb] at hres; simp only [bind_tc_ok] at hres
-  have hb0C : CoreRep ks bigger m (fun _ => False) :=
-    rep_map_congr ks (m' := m) (with_bits_rep ks new_bits hpos bigger hwb) (fun _ h => h.elim)
-  have hb0 : RepW ks bigger m (LowMain s 0) := by
-    refine repW_live_congr ks ⟨hb0C, by unfold OvWF; rw [hovnone]; trivial⟩ (fun c => ?_)
+  obtain ⟨bc0, bv0, bk0, bs0, bo0, bbt0, bl0, btm0, bse0, bkk0⟩ := bigger
+  let b0s : Tbl KS := hashtrinity.Table.mk bc0 bv0 bk0 bs0 bo0 bbt0 bl0 btm0 s.seed bkk0
+  have hovnones : b0s.overflow = none := hovnone
+  have hszbbs : b0s.coords.val.length ≤ sz b0s.keys := hszbb
+  have hb0C : CoreRep ks b0s m (fun _ => False) := by
+    obtain ⟨f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12⟩ :=
+      rep_map_congr ks (m' := m)
+        (with_bits_rep ks new_bits hpos
+          ({ coords := bc0, vals := bv0, keys := bk0, side := bs0, overflow := bo0, bits := bbt0,
+              len := bl0, tombs := btm0, seed := bse0, _k := bkk0 } : Tbl KS) hwb)
+        (fun _ h => h.elim)
+    exact ⟨f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12⟩
+  have hb0 : RepW ks b0s m (LowMain s 0) := by
+    refine repW_live_congr ks ⟨hb0C, by unfold OvWF; rw [hovnones]; trivial⟩ (fun c => ?_)
     exact ⟨False.elim, fun ⟨_, d, hd, _⟩ => absurd hd (Nat.not_lt_zero d)⟩
-  have hcb0 : arenaLen bigger + mainCount bigger = 0 := by
-    have h1 : arenaLen bigger = 0 := by unfold arenaLen; rw [hovnone]
+  have hcb0 : arenaLen b0s + mainCount b0s = 0 := by
+    have h1 : arenaLen b0s = 0 := by unfold arenaLen; rw [hovnones]
     rw [h1, mainCount_zero ks hb0C]
-  have hb0live : Hlive bigger 0 := Hlive_of_overflow_none hovnone (by omega)
-  obtain ⟨r, hr, hbr, hcr, hvr, hBigr, hlenr, hHovr, hHentr, hside, hovf, hszr⟩ :=
-    resize_loop0_ok_hov_strong ks sz hm hA hset KC hTK hR hK hcap bigger hb0 hcb0 hovnone 0
-      (Hent_none hovnone) hsz_s hszbb
+  have hb0live : Hlive b0s 0 := Hlive_of_overflow_none hovnones (by omega)
+  obtain ⟨r, hr, hbr, hcr, hvr, hBigr, hlenr, hHovr, hHentr, hszr⟩ :=
+    resize_loop0_ok_hov_strong ks sz hm hA hset KC hTK hR hK hcap b0s hb0 hcb0 hovnones 0
+      (Hent_none hovnones) hsz_s hszbbs
   obtain ⟨rL, hrL, hHLive0⟩ :=
-    resize_loop0_live ks sz hm hA hset KC hTK hR hK hcap bigger hb0 hcb0 hovnone hb0live hsz_s hszbb
+    resize_loop0_live ks sz hm hA hset KC hTK hR hK hcap b0s hb0 hcb0 hovnones hb0live hsz_s hszbbs
   have hrr : rL = r := Result.ok_injective (hrL.symm.trans hr)
-  have hHL0 : Hlive r.2.2 (mainCount s) := hrr ▸ hHLive0
+  have hHL0 : Hlive r (mainCount s) := hrr ▸ hHLive0
   rw [hr] at hres; simp only [bind_tc_ok] at hres
   obtain ⟨ss1, hss1, hres⟩ := bind_inv hres
-  rcases r with ⟨ss0, o, b1⟩
   simp only [core.mem.replace, core.option.Option.take] at hres
-  cases o with
+  cases hov0 : s.overflow with
   | none =>
+    rw [hov0] at hres
     have hle : mainCount s ≤ C := hlive.1
     have hs1 : Hov s1 (mainCount s) := by
       rw [(Result.ok_injective hres).symm]
@@ -588,7 +601,8 @@ theorem resize_hov_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
     exact ⟨Hov_mono hs1 hle, Hent_mono he1 (by omega), Hlive_mono hl1 hle,
       (Hlive_mono hl1 hle).1⟩
   | some ov =>
-    have hso : s.overflow = some ov := hovf.symm
+    rw [hov0] at hres
+    have hso : s.overflow = some ov := hov0
     have hov : ∀ ov T, s.overflow = some ov → OInv ov T →
         (idxs T).length + ((idxs T).map (remLen ov.nodes)).sum < Usize.max := by
       intro ov T hs hI
@@ -627,7 +641,7 @@ theorem resize_hov_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
       let v ← hashtrinity.overflow.Overflow.into_entries CI ov
       let iter ← alloc.vec.IntoIteratorVec.into_iter v
       hashtrinity.Table.resize_loop1 core.cmp.EqU64 CI ks iter
-        { b1 with side := ss0 }) = ok s1 at hres
+        { r with side := s.side }) = ok s1 at hres
     rw [hesIn] at hres; simp only [bind_tc_ok] at hres
     obtain ⟨iter, hiter, hres⟩ := bind_inv hres
     unfold alloc.vec.IntoIteratorVec.into_iter at hiter
@@ -635,13 +649,13 @@ theorem resize_hov_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
     have hcap1 : mainCount s + es.val.length + 4 ≤ nilN := by
       have := hvcap ov T hso hI
       omega
-    have hHlive_t0 : Hlive ({ b1 with side := ss0 } : Tbl KS) (mainCount s) := by
+    have hHlive_t0 : Hlive ({ r with side := s.side } : Tbl KS) (mainCount s) := by
       rw [Hlive_side]; exact hHL0
     obtain ⟨r2, hr2, hHov2, hHent2, hHLive2⟩ :=
-      resize_loop1_live ks sz hm hA hset es.val hes (t0 := { b1 with side := ss0 })
+      resize_loop1_live ks sz hm hA hset es.val hes (t0 := { r with side := s.side })
         (mainCount s) (0 + mainCount s)
         hbr hcr hvr hBigr hlenr hHovr
-        (show Hent { b1 with side := ss0 } (0 + mainCount s) from hHentr)
+        (show Hent { r with side := s.side } (0 + mainCount s) from hHentr)
         hHlive_t0 hcap1 (by simpa using hszr) iter (by rw [hies])
     have hs1eq : s1 = r2 := Result.ok_injective (hres.symm.trans hr2)
     subst hs1eq
@@ -1200,6 +1214,7 @@ theorem insert_core_ns_ok_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS
       ∃ keys', ks.set keys i k = ok keys' ∧ sz keys' = sz keys)
     (hTK : TakeKeyOK ks sz KC)
     {s : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
+    (hseed : s.seed = none)
     (hR : RepW ks s m live) (hK : KC s.coords s.keys) (hcap : arenaLen s + mainCount s + 4 ≤ nilN)
     (C : Nat) (hHov : Hov s C) (hlive : Hlive s C) (hC : C * C + C + 4 ≤ nilN)
     (hbits : s.bits.val + 3 ≤ UScalarTy.Usize.numBits)
@@ -1231,7 +1246,7 @@ theorem insert_core_ns_ok_live {KS : Type} (ks : hashtrinity.algebra.KeyStore KS
   have hs1f : Hbits s1 B₀ C :=
     grow_for_one_hbits ks hR.1.bits_pos hR.1.len_pow (by rw [hR.1.len_count]; exact hmain) hHbits hg
   obtain ⟨s', h, hK', hKS', hcap', hHov', hHent', hHLiv', hmain', htombs', hbits'⟩ :=
-    insert_core_ns_ok_lin_gen_live ks KC sz hm hA hset KCS hR1 hK1 hSide1 hcap1 hbits1 hlen1 hsl1 hsz1
+    insert_core_ns_ok_lin_gen_live ks KC sz hm hA hset KCS hseed hR1 hK1 hSide1 hcap1 hbits1 hlen1 hsl1 hsz1
       C C s1.bits.val C hHov1 hHent1 hHLive1 hmc1 (by omega) (le_refl _) htombs1 hKCset hns v hg
   have hbits_le : s'.bits.val ≤ s.bits.val + 1 := by omega
   have hframe : Hbits s' B₀ (C + 1) := by

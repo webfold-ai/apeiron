@@ -246,6 +246,7 @@ theorem push1_spec (ss : hashtrinity.side.SideStore U64 I64 (hashtrinity.algebra
         ss'.vals.val.length = 1 ⦄ := by
   unfold hashtrinity.side.SideStore.push
   step*
+  · simp [hashtrinity.algebra.KeyStore.REGEN.default]
   have hl0 : ss.coords.len.val = 0 := by simp [alloc.vec.Vec.len, h0]
   have hi1' : i1.val = 0 := by rw [i1_post, hc]; rfl
   have hn' : need.val = 1 := by rw [need_post, hl0]
@@ -292,6 +293,7 @@ theorem push2_spec (ss : hashtrinity.side.SideStore U64 I64 (hashtrinity.algebra
     hashtrinity.side.SideStore.push CI SKS ss c k v ⦃ _ => True ⦄ := by
   unfold hashtrinity.side.SideStore.push
   step*
+  · simp [hashtrinity.algebra.KeyStore.REGEN.default]
   have hl1 : ss.coords.len.val = 1 := by simp [alloc.vec.Vec.len, h1]
   obtain ⟨g2, hg2, -⟩ := stored_set_ex ss.keys ss.coords.len k (by rw [hk, hl1]; decide)
   rw [hg2]
@@ -316,7 +318,8 @@ theorem push2_spec (ss : hashtrinity.side.SideStore U64 I64 (hashtrinity.algebra
 theorem with_bits3_ex :
     ∃ s0 : Tbl (hashtrinity.algebra.Stored U64),
       hashtrinity.Table.with_bits I64 core.cmp.EqU64 CI SKS 3#u32 = ok s0 ∧
-        s0.side.coords.val = [] ∧ s0.side.vals.val = [] ∧ s0.side.cap = 0#usize := by
+        s0.side.coords.val = [] ∧ s0.side.vals.val = [] ∧ s0.side.cap = 0#usize ∧
+        s0.seed = none := by
   unfold hashtrinity.Table.with_bits
   rw [shl_1_3]
   simp only [bind_tc_ok]
@@ -336,7 +339,7 @@ theorem with_bits3_ex :
   have ht0' : SKS.alloc 0#usize = ok t0 := ht0
   rw [ht0']
   simp only [bind_tc_ok]
-  exact ⟨_, rfl, rfl, rfl, rfl⟩
+  exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem insert_sent_ex (s : Tbl (hashtrinity.algebra.Stored U64)) (k : U64) (v : I64)
     (hseed : s.seed = none)
@@ -402,19 +405,19 @@ theorem build_witness_exec :
       hashtrinity.TOMB = ok t ∧ t.val = TOMBN ∧
       execBuild 4#usize [(hashtrinity.EMPTY, 5#i64), (t, 7#i64)] = ok s := by
   obtain ⟨t, htt, htv⟩ := TOMB_ok
-  obtain ⟨s0, hs0, h0c, h0v, h0cap⟩ := with_bits3_ex
+  obtain ⟨s0, hs0, h0c, h0v, h0cap, hs0seed⟩ := with_bits3_ex
   have hsE : IsSent hashtrinity.EMPTY := Or.inl EMPTY_val
   have hsT : IsSent t := Or.inr htv
   -- first insert
   obtain ⟨p1, hp1e, hp1c, hp1cap, hp1k, hp1v⟩ := WP.spec_imp_exists
     (push1_spec s0.side hashtrinity.EMPTY hashtrinity.EMPTY 5#i64 h0c h0v h0cap)
   have hf1 := find_none_empty SKS s0.side hashtrinity.EMPTY hashtrinity.EMPTY h0c
-  have hi1 := insert_sent_ex s0 hashtrinity.EMPTY 5#i64 hsE p1 hf1 hp1e
+  have hi1 := insert_sent_ex s0 hashtrinity.EMPTY 5#i64 hs0seed hsE p1 hf1 hp1e
   -- second insert
   obtain ⟨p2, hp2e, -⟩ := WP.spec_imp_exists
     (push2_spec ({ s0 with side := p1 }).side t t 7#i64 (by simp [hp1c]) (by simp [hp1v]) hp1cap hp1k)
   have hf2 := find_none_one ({ s0 with side := p1 }).side hashtrinity.EMPTY t t hp1c (EMPTY_ne_TOMB t htv)
-  have hi2 := insert_sent_ex { s0 with side := p1 } t 7#i64 hsT p2 hf2 hp2e
+  have hi2 := insert_sent_ex { s0 with side := p1 } t 7#i64 hs0seed hsT p2 hf2 hp2e
   refine ⟨t, { { s0 with side := p1 } with side := p2 }, htt, htv, ?_⟩
   unfold execBuild word_hashtrinity_with_capacity hashtrinity.TableKVStored.with_capacity
   rw [bits_for_four]
@@ -439,7 +442,8 @@ theorem build_refines_witness :
   have hlen : ([(hashtrinity.EMPTY, 5#i64), (t, 7#i64)] : List (U64 × I64)).length < nilN := by
     show 2 < nilN
     unfold nilN; decide
-  refine ⟨_, s, rfl, hlen, ?_, hs, build_refines _ _ hlen s hs⟩
+  obtain ⟨hM, hle, -⟩ := build_refines _ _ hlen s hs
+  refine ⟨_, s, rfl, hlen, ?_, hs, hM, hle⟩
   have hne := EMPTY_ne_TOMB t htv
   simp [hne]
 

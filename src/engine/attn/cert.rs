@@ -253,6 +253,20 @@ impl KvBlockIndex {
     }
 }
 
+/// The plane row base of position `pos` for a `width`-wide, `first`-offset plane, or `None` when
+/// a checked chain leaves `usize`. The loop-free home of the chain [`summarise`] checks per
+/// position; its `?` forms are the early returns the translator refuses inside loops.
+fn plane_base(pos: usize, width: usize, first: usize) -> Option<usize> {
+    pos.checked_mul(width)?.checked_add(first)
+}
+
+/// The word of `kplane` at `base + col`, or `None` when the index leaves `usize` or the plane.
+/// The loop-free home of the chain [`summarise`] checks per column.
+fn plane_word(kplane: &[i64], base: usize, col: usize) -> Option<i64> {
+    let i = base.checked_add(col)?;
+    Some(*kplane.get(i)?)
+}
+
 /// The mean/radius summary of block `b` for one KV head, or `None` when the block is outside the
 /// plane or an accumulation leaves `i128`.
 ///
@@ -277,19 +291,48 @@ fn summarise(
     if end.checked_mul(width)? > kplane.len() {
         return None;
     }
+    // The sum and deviation passes carry a `bool` failure flag instead of the `?` forms: a `?`
+    // inside these nested loops is an early return the translator refuses, and the refusal value
+    // is the same `None` either way. The checked chains themselves live in the loop-free helpers
+    // [`plane_base`]/[`plane_word`]: a closure argument inside these loops (`and_then`) is an
+    // abstraction the translator cannot end, so no call below carries one.
+    let mut ok = true;
     let mut sum: Vec<i128> = vec![0i128; head_dim];
     let mut pos = start;
-    while pos < end {
-        let base = pos.checked_mul(width)?.checked_add(first)?;
-        let mut col = 0usize;
-        while col < head_dim {
-            let word = i128::from(*kplane.get(base.checked_add(col)?)?);
-            sum[col] = sum[col].checked_add(word)?;
-            col += 1;
+    while pos < end && ok {
+        match plane_base(pos, width, first) {
+            Some(base) => {
+                let mut col = 0usize;
+                while col < head_dim && ok {
+                    match plane_word(kplane, base, col) {
+                        Some(word) => match sum[col].checked_add(i128::from(word)) {
+                            Some(total) => {
+                                sum[col] = total;
+                            }
+                            None => {
+                                ok = false;
+                            }
+                        },
+                        None => {
+                            ok = false;
+                        }
+                    }
+                    col += 1;
+                }
+            }
+            None => {
+                ok = false;
+            }
         }
         pos += 1;
     }
-    let width_i = i128::try_from(block).ok()?;
+    if !ok {
+        return None;
+    }
+    // `block` is a count; the house form of the widening is a same-width cast into `u64` and
+    // `i128::from`, because `i128::try_from(usize)` emits an unmodeled external the fail-closed
+    // extraction audit rejects (the try_from refusal is unreachable at the widths it builds for).
+    let width_i = i128::from(block as u64);
     let mut mu: Vec<i64> = Vec::with_capacity(head_dim);
     let mut col = 0usize;
     while col < head_dim {
@@ -298,19 +341,42 @@ fn summarise(
     }
     let mut radius: i128 = 0;
     pos = start;
-    while pos < end {
-        let base = pos.checked_mul(width)?.checked_add(first)?;
-        let mut dev: i128 = 0;
-        let mut col = 0usize;
-        while col < head_dim {
-            let delta = i128::from(*kplane.get(base.checked_add(col)?)?) - i128::from(mu[col]);
-            dev = dev.checked_add(delta.abs())?;
-            col += 1;
-        }
-        if dev > radius {
-            radius = dev;
+    while pos < end && ok {
+        match plane_base(pos, width, first) {
+            Some(base) => {
+                let mut dev: i128 = 0;
+                let mut col = 0usize;
+                while col < head_dim && ok {
+                    match plane_word(kplane, base, col) {
+                        Some(word) => {
+                            let delta = i128::from(word) - i128::from(mu[col]);
+                            match dev.checked_add(delta.abs()) {
+                                Some(total) => {
+                                    dev = total;
+                                }
+                                None => {
+                                    ok = false;
+                                }
+                            }
+                        }
+                        None => {
+                            ok = false;
+                        }
+                    }
+                    col += 1;
+                }
+                if ok && dev > radius {
+                    radius = dev;
+                }
+            }
+            None => {
+                ok = false;
+            }
         }
         pos += 1;
+    }
+    if !ok {
+        return None;
     }
     Some(BlockSummary { mu, radius })
 }

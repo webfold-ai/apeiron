@@ -174,7 +174,7 @@ private theorem rot_head_content_body (v : alloc.vec.Vec U64) (pos : U32) (d2 : 
     (htrig : ∀ i, i < d2.val → ∃ t, RopeTrigAt v pos i t (scAt i))
     (hfit : RotHeadFits x_orig d2 scAt)
     (st : Slice I64 × Usize × Bool) (hst : RotHeadContentInv x_orig d2 scAt st) :
-    (rope.RopeTable.rotate_head_loop.body v pos d2 st.1 st.2.1 st.2.2) ⦃ r =>
+    (rope.RopeTable.rotate_head_loop.body v false pos d2 st.1 st.2.1 st.2.2) ⦃ r =>
       match r with
       | .done y => y.2 = true ∧ y.1.val.map (fun a => a.val) = rotPrefix x_orig.val d2.val scAt d2.val
       | .cont st' => RotHeadContentInv x_orig d2 scAt st' ∧
@@ -211,6 +211,7 @@ private theorem rot_head_content_body (v : alloc.vec.Vec U64) (pos : U32) (d2 : 
     have hi6_eq : i6 = aq := IScalar.eq_of_val_eq hi6_val
     rw [hi6_eq, hscq]
     simp only [bind_tc_ok]
+    rw [if_neg (by trivial)]
     step*
     all_goals (first
       | exact rh_prod_max _ _ hcos
@@ -246,15 +247,15 @@ private theorem rot_head_content_body (v : alloc.vec.Vec U64) (pos : U32) (d2 : 
       constructor <;> omega
     · rename_i hsub hadd
       have hlenxq : jq.val < xq.val.length := by simp only [Slice.length] at h1; omega
-      have hlenma : i7.val < xq.val.length := by
-        simp only [Slice.length] at h1; rw [i7_post]; omega
+      have hlenma : x.val < xq.val.length := by
+        simp only [Slice.length] at h1; rw [x_post]; omega
       have hxv0 : x0.val = (x_orig.val.getD jq.val 0#i64).val := by
         rw [x0_post]
         exact rotPrefix_read x_orig.val d2.val scAt jq.val jq.val xq.val hmap hjlt (Or.inl rfl) hlenxq
       have hyv0 : x1.val = (x_orig.val.getD (jq.val + d2.val) 0#i64).val := by
         rw [x1_post]
-        have h := rotPrefix_read x_orig.val d2.val scAt jq.val i7.val xq.val hmap hjlt (Or.inr i7_post) hlenma
-        rw [h, i7_post]
+        have h := rotPrefix_read x_orig.val d2.val scAt jq.val x.val xq.val hmap hjlt (Or.inr x_post) hlenma
+        rw [h, x_post]
       have hp00abs : |p00.val| ≤ (2 : ℤ) ^ 96 := by rw [p00_post]; exact rh_prod _ _ hcos
       have hp01abs : |p01.val| ≤ (2 : ℤ) ^ 96 := by rw [p01_post]; exact rh_prod _ _ hsin
       have hp10abs : |p10.val| ≤ (2 : ℤ) ^ 96 := by rw [p10_post]; exact rh_prod _ _ hcos
@@ -339,7 +340,7 @@ private theorem rot_head_content_body (v : alloc.vec.Vec U64) (pos : U32) (d2 : 
         simpa [Slice.length] using h1
       · omega
       · simp only [Slice.set_val_eq, List.map_set]
-        rw [hmap, hw0, hw1, j1_post, rotPrefix_succ _ _ _ _ hjlt, i7_post]
+        rw [hmap, hw0, hw1, j1_post, rotPrefix_succ _ _ _ _ hjlt, x_post]
       · omega
   · rw [if_neg hlt]
     simp only [Aeneas.Std.WP.spec_ok]
@@ -357,11 +358,12 @@ theorem rotate_head_loop_content (v : alloc.vec.Vec U64) (pos : U32) (d2 : Usize
     (x0 : Slice I64) (scAt : ℕ → fixed_trig.SinCos)
     (htrig : ∀ i, i < d2.val → ∃ t, RopeTrigAt v pos i t (scAt i))
     (hfit : RotHeadFits x0 d2 scAt) (hx : 2 * d2.val ≤ x0.length) :
-    ∃ x' : Slice I64, rope.RopeTable.rotate_head_loop v x0 pos d2 0#usize true = ok (x', true) ∧
+    ∃ x' : Slice I64,
+      rope.RopeTable.rotate_head_loop v false x0 pos d2 0#usize true = ok (x', true) ∧
       x'.val.map (fun a => a.val) = rotPrefix x0.val d2.val scAt d2.val := by
   have hspec : loop
       (fun (st : Slice I64 × Usize × Bool) =>
-        rope.RopeTable.rotate_head_loop.body v pos d2 st.1 st.2.1 st.2.2)
+        rope.RopeTable.rotate_head_loop.body v false pos d2 st.1 st.2.1 st.2.2)
       (x0, 0#usize, true) ⦃ r => r.2 = true ∧
         r.1.val.map (fun a => a.val) = rotPrefix x0.val d2.val scAt d2.val ⦄ := by
     apply loop.spec_decr_nat
@@ -389,12 +391,14 @@ theorem rotate_head_loop_content (v : alloc.vec.Vec U64) (pos : U32) (d2 : Usize
 denoting `rotPrefix x d2 scAt d2`: entry `i < d2` is the first `ropePairInt` component of pair `i`,
 entry `d2 + i` the second. -/
 theorem rotate_head_content (self : rope.RopeTable) (x : Slice I64) (pos : U32) (d2 : Usize)
-    (hd2 : self.head_dim / 2#usize = ok d2) (scAt : ℕ → fixed_trig.SinCos)
+    (hd2 : self.head_dim / 2#usize = ok d2) (hadj : self.adjacent = false)
+    (scAt : ℕ → fixed_trig.SinCos)
     (htrig : ∀ i, i < d2.val → ∃ t, RopeTrigAt self.turns pos i t (scAt i))
     (hfit : RotHeadFits x d2 scAt) (hx : 2 * d2.val ≤ x.length) :
     ∃ x' : Slice I64, rope.RopeTable.rotate_head self x pos = ok (core.result.Result.Ok (), x') ∧
       x'.val.map (fun a => a.val) = rotPrefix x.val d2.val scAt d2.val := by
   obtain ⟨x', hl, hm⟩ := rotate_head_loop_content self.turns pos d2 x scAt htrig hfit hx
+  rw [← hadj] at hl
   exact ⟨x', rotate_head_success_eq self x pos d2 x' hd2 hl, hm⟩
 
 /-! ## Component-wise real bound -/
@@ -423,7 +427,8 @@ private theorem rh_entry (xs : List I64) (r : List ℤ) (hm : xs.map (fun a => a
 rotary index `j < d2` the written entries at `j` and `j + d2` are within the
 `rope_pair_spec_proved` bound of `ropeRot θ` applied to the original pair, `θ = toReal angle_j`. -/
 theorem rotate_head_bound (self : rope.RopeTable) (x : Slice I64) (pos : U32) (d2 : Usize)
-    (hd2 : self.head_dim / 2#usize = ok d2) (scAt : ℕ → fixed_trig.SinCos)
+    (hd2 : self.head_dim / 2#usize = ok d2) (hadj : self.adjacent = false)
+    (scAt : ℕ → fixed_trig.SinCos)
     (htrig : ∀ i, i < d2.val → ∃ t, RopeTrigAt self.turns pos i t (scAt i))
     (hfit : RotHeadFits x d2 scAt) (hx : 2 * d2.val ≤ x.length) :
     ∃ x' : Slice I64, rope.RopeTable.rotate_head self x pos = ok (core.result.Result.Ok (), x') ∧
@@ -442,7 +447,7 @@ theorem rotate_head_bound (self : rope.RopeTable) (x : Slice I64) (pos : U32) (d
           (((|(x.val.getD j 0#i64).val| : ℤ) : ℝ) +
               ((|(x.val.getD (j + d2.val) 0#i64).val| : ℤ) : ℝ)) / q32 *
             (epsExp + trig_floor) + 1 / (2 * q32) := by
-  obtain ⟨x', hrun, hm⟩ := rotate_head_content self x pos d2 hd2 scAt htrig hfit hx
+  obtain ⟨x', hrun, hm⟩ := rotate_head_content self x pos d2 hd2 hadj scAt htrig hfit hx
   refine ⟨x', hrun, ?_⟩
   intro j hj
   have hxl : 2 * d2.val ≤ x.val.length := hx

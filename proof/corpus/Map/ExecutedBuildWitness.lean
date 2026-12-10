@@ -339,12 +339,13 @@ theorem with_bits3_ex :
   exact ⟨_, rfl, rfl, rfl, rfl⟩
 
 theorem insert_sent_ex (s : Tbl (hashtrinity.algebra.Stored U64)) (k : U64) (v : I64)
+    (hseed : s.seed = none)
     (hk : IsSent k) (ss : hashtrinity.side.SideStore U64 I64 (hashtrinity.algebra.Stored U64))
     (hf : hashtrinity.side.SideStore.find CI SKS s.side k k = ok none)
     (hp : hashtrinity.side.SideStore.push CI SKS s.side k k v = ok ss) :
     word_hashtrinity_insert s k v = ok { s with side := ss } := by
   unfold word_hashtrinity_insert hashtrinity.Table.insert_merge_last_write hashtrinity.Table.insert_core
-  rw [coord_of_ok]
+  rw [coord_of_ok SKS hseed]
   simp only [bind_tc_ok]
   rw [is_sentinel_ok]
   simp only [bind_tc_ok]

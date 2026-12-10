@@ -13,9 +13,11 @@
     `tiles = ⌈n_out/align⌉`, `t = max (min (min chunks (2·width)) tiles) 1`,
     `per = ⌈tiles/t⌉·align`, `tasks = ⌈n_out/per⌉` (or `(align, 0)` when `n_out = 0`). The `Delegate`
     arm panics.
-  * `chart.ffn.swiglu_one` (`chart/ffn.rs:246`) — `round(silu(gate)·up / 2^32)` in checked integer
-    arithmetic, relative to the extracted silu body `ffn.silu_fixed` (whose real-valued refinement
-    is `word_silu_fixed_spec`, `Numeric/Engine/Silu.lean`).
+  * the `swiglu_one` value `round(silu(gate)·up / 2^32)` in checked integer arithmetic, relative
+    to the extracted silu body `ffn.silu_fixed` (whose real-valued refinement is
+    `word_silu_fixed_spec`, `Numeric/Engine/Silu.lean`). The `chart.ffn.swiglu_one` body itself is
+    no longer held by the regen-7 extraction (its private Rust twins are `kern::gemm::swiglu_one`
+    and `kern::tp::swiglu_one`, not extraction roots); the driver theorems over it are retired.
   * `chart.quant_act` (`chart/mod.rs:250`) — the Q8 activation quantiser. SKIPPED (see §4).
 
   Boundaries skipped here, with reason:
@@ -26,8 +28,8 @@
     (`chart.pool.chunks.for_vec_chunks`) and `mixer.carrier_from_env`.
   * `ActPtr::write_scales`/`write_codes`: `unsafe` raw-pointer writes, no memory model.
   * `I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from`: an unmodeled external (`axiom` in
-    `ApeironWord`, the `proof/regen.sh` opaque list). `word_swiglu_one_ok` is stated *relative to
-    its result*, the boundary this proof does not reach.
+    `ApeironWord`, the `proof/regen.sh` opaque list). The retired `word_swiglu_one_ok` was stated
+    *relative to its result*, the boundary that proof did not reach.
   * `chart.quant_act` (`chart.quant_act_loop0`, its inner absmax loop, `QuantAct.dequantizes`): a
     `Vec::push` loop whose invariant is over the growable model `Vec` and the scale power-of-two
     search. §4 states what is missing.
@@ -528,13 +530,15 @@ example :
     decide
   rw [hp4, ht3]
 
-/-! ## §3 · `chart.ffn.swiglu_one`: `round(silu(gate)·up / 2^32)`
+/-! ## §3 · The `swiglu_one` value: `round(silu(gate)·up / 2^32)`
 
-`src/engine/chart/ffn.rs:246`. The body is `silu_fixed(gate)?`, then the checked `i128` product
-`i128::from(s) * i128::from(up)`, then `value::round_shift_32`, then `i64::try_from` mapped to
-`FfnError::Overflow`. The reference value is `roundShift32 (s · up)` (the `round_shift_32` of
-`Numeric/Engine/Rope.lean`). The `i64::try_from` step is the unmodeled external: the headline is
-stated relative to its result. -/
+The merged extraction no longer holds the `chart.ffn.swiglu_one` body (`src/engine/chart/ffn.rs`
+no longer defines it; private identical twins live at `src/engine/kern/gemm.rs:901` and
+`src/engine/kern/tp.rs:53`, neither an extraction root of this regen). What survives provably is
+the value computation: from the extracted silu body `ffn.silu_fixed`, the checked `i128` product
+`i128::from(s) * i128::from(up)` and `value::round_shift_32` reach `i64::try_from` with the
+reference value `roundShift32 (s · up)` (the `round_shift_32` of `Numeric/Engine/Rope.lean`).
+The three driver theorems over the removed body are retired (see the retirement note below). -/
 
 /-- The reference value of the element: half-biased rounding of the product `s · up` (with
 `roundShift32 v = (v + 2^31) >>> 32`). -/
@@ -573,77 +577,16 @@ theorem word_swiglu_one_round (gate up : I64) (s : I64)
     refine ⟨p, i2, hcm, hi2, ?_⟩
     rw [hi2v, hv, swigluRef]
 
-/-- **`chart.ffn.swiglu_one` success.** Given the silu outcome `s`, the in-range `i128` product and
-round-shift argument, and the outcome of the unmodeled `i64::try_from` (an `Ok`), the body returns
-`ok (Ok out)`. The `try_from` hypothesis is the trust boundary this proof does not cross.
-`proved` relative to it. -/
-theorem word_swiglu_one_ok (gate up : I64) (s : I64)
-    (hs : ffn.silu_fixed gate = ok (core.result.Result.Ok s))
-    (hprodlo : I128.min ≤ s.val * up.val)
-    (hprodhi : s.val * up.val ≤ I128.max)
-    (hrlo : I128.min ≤ s.val * up.val + 2147483648)
-    (hrhi : s.val * up.val + 2147483648 ≤ I128.max)
-    (htry : ∀ i2 : I128, i2.val = swigluRef s.val up.val →
-      ∃ out : I64,
-        I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from i2 = ok (core.result.Result.Ok out)) :
-    ∃ out : I64, chart.ffn.swiglu_one gate up = ok (core.result.Result.Ok out) := by
-  unfold chart.ffn.swiglu_one
-  rw [hs]
-  simp only [bind_tc_ok]
-  have hb1 : core.result.Result.Insts.CoreOpsTry.branch (T := I64) (E := ffn.FfnError)
-        (core.result.Result.Ok s)
-      = ok (core.ops.control_flow.ControlFlow.Continue
-              (B := core.result.Result core.convert.Infallible ffn.FfnError) s) := rfl
-  rw [hb1]
-  simp only [bind_tc_ok, lift]
-  obtain ⟨p, i2, hp, hi2, hi2v⟩ :=
-    word_swiglu_one_round gate up s hs hprodlo hprodhi hrlo hrhi
-  rw [hp]
-  simp only [core.option.Option.ok_or_some, bind_tc_ok]
-  have hb2 : core.result.Result.Insts.CoreOpsTry.branch (T := I128) (E := ffn.FfnError)
-        (core.result.Result.Ok p)
-      = ok (core.ops.control_flow.ControlFlow.Continue
-              (B := core.result.Result core.convert.Infallible ffn.FfnError) p) := rfl
-  rw [hb2]
-  simp only [bind_tc_ok]
-  rw [hi2]
-  simp only [bind_tc_ok]
-  obtain ⟨out, hout⟩ := htry i2 hi2v
-  rw [hout]
-  simp only [bind_tc_ok, core.result.Result.map_err_ok]
-  exact ⟨out, rfl⟩
-
-/-- **`chart.ffn.swiglu_one` refusal: silu error.** When `ffn.silu_fixed` returns `Err e`, the body
-returns `ok (Err e)`; the error propagates through the `?`/`from_residual` path. `proved`. -/
-theorem word_swiglu_one_silu_err (gate up : I64) (e : ffn.FfnError)
-    (h : ffn.silu_fixed gate = ok (core.result.Result.Err e)) :
-    chart.ffn.swiglu_one gate up = ok (core.result.Result.Err e) := by
-  unfold chart.ffn.swiglu_one
-  rw [h]
-  simp only [bind_tc_ok,
-    core.result.Result.Insts.CoreOpsTry.branch,
-    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
-    core.convert.FromSame, core.convert.FromSame.from]
-
-/-- **`chart.ffn.swiglu_one` refusal: product overflow.** When the checked `i128` product refused,
-the body returns `ok (Err FfnError.Overflow)` from the `ok_or`/`from_residual` path. `proved`. -/
-theorem word_swiglu_one_mul_err (gate up : I64) (s : I64)
-    (hs : ffn.silu_fixed gate = ok (core.result.Result.Ok s))
-    (hov : I128.checked_mul (core.convert.num.FromI128I64.from s)
-        (core.convert.num.FromI128I64.from up) = none) :
-    chart.ffn.swiglu_one gate up = ok (core.result.Result.Err ffn.FfnError.Overflow) := by
-  unfold chart.ffn.swiglu_one
-  rw [hs]
-  simp only [bind_tc_ok]
-  have hb1 : core.result.Result.Insts.CoreOpsTry.branch (T := I64) (E := ffn.FfnError)
-        (core.result.Result.Ok s)
-      = ok (core.ops.control_flow.ControlFlow.Continue
-              (B := core.result.Result core.convert.Infallible ffn.FfnError) s) := rfl
-  rw [hb1]
-  simp only [bind_tc_ok, lift, hov, core.option.Option.ok_or_none,
-    core.result.Result.Insts.CoreOpsTry.branch,
-    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual,
-    core.convert.FromSame, core.convert.FromSame.from]
+/- **`chart.ffn.swiglu_one`: RETIRED with the regen-7 extraction.** The merged extraction no
+longer holds the `chart.ffn.swiglu_one` body. The corpus once proved `word_swiglu_one_ok`,
+`word_swiglu_one_silu_err` and `word_swiglu_one_mul_err` against it (the success law relative to
+the unmodeled `i64::try_from`). The subject still exists in the Rust source as the private twins
+`kern::gemm::swiglu_one` (`src/engine/kern/gemm.rs:901`) and `kern::tp::swiglu_one`
+(`src/engine/kern/tp.rs:53`), both documented as identical to the removed `chart::ffn` body, but
+neither is an extraction root in this regen; only the backward `learn_port.dense.swiglu_one_bwd`
+is held (from `src/learn/grad/dense.rs:660`). The corpus no longer states anything about a
+forward `swiglu_one`; §3 keeps the value result `word_swiglu_one_round`, which does not mention
+the removed body. -/
 
 /-! ### Non-vacuity of §3 -/
 
@@ -672,9 +615,6 @@ is the loop invariant and the `QuantAct.dequantizes` refusal correspondence; it 
 #print axioms word_proj_split_chart_ok
 #print axioms word_proj_split_rows_ok
 #print axioms word_proj_split_delegate
-#print axioms word_swiglu_one_ok
 #print axioms word_swiglu_one_round
-#print axioms word_swiglu_one_silu_err
-#print axioms word_swiglu_one_mul_err
 
 end apeiron_word

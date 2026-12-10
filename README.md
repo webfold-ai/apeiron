@@ -1,6 +1,33 @@
 # apeiron
 
 ![apeiron](assets/social-card.png)
+## This fork: Webfold's kernel substrate (state on 8 December 2026)
+
+This fork is where the kernels of [omnigenous](https://github.com/webfold-ai/omnigenous), the training and inference stack, are written and proved: a Rust body is extracted with Charon and Aeneas to Lean 4, its laws are proved there, and omniguous consumes it through public facades. The upstream README follows this section unchanged; its figures are upstream's. The map of branches, with the evidence for each row, is [docs/STATE.md](docs/STATE.md).
+
+**`main` at `1be86dd2` does not pass its own gate.** The library does not compile (`src/gpu/nn/pool.rs`) and the extraction unit does not build under the pinned toolchain. Both are repaired in [#46](https://github.com/webfold-ai/apeiron/pull/46), which is where the work below lives until it merges.
+
+| what | where | state | evidence |
+|---|---|---|---|
+| MoE tier planner: `choose_format` (laws C1 to C3), `plan_tiers` (P1 to P4), `tally_routes` (T1 to T3) | `src/engine/ops/planner.rs`, [#46](https://github.com/webfold-ai/apeiron/pull/46) | tested, partly proved | 19 tests; `Planner.lean`, 24 theorems (C1, C2, T1, T2) on the branch of #46; `PlannerTiers.lean`, 50 theorems (P1, P2, P3, T3) on `peewee/lean-proofs` |
+| Lloyd codebook: `nearest_index`, `lloyd_step`, `sse`, `lloyd_fit`, `ternary_fit` (laws L1 to L7), integer Q32.32 | `src/learn/code/lloyd.rs`, #46 | tested, partly proved | 8 tests; `LloydCodebook.lean`, 17 theorems (L1) on the branch of #46; `LloydRounding.lean`, 25 theorems (L2 to L5, L7) on `peewee/lean-proofs` |
+| chunked gated DeltaNet: `delta_head_chunk` against the per-step oracle `delta_head_step_ref`, both public at `apeiron::engine` | `src/engine/mixer.rs`, #46 | tested, the one-step law proved | 25 tests on the chunk, 45 in the module; `MixerChunk.lean`, 21 theorems |
+| Q5_K row kernel computed from the file's own bytes, and the public facade `apeiron::engine::chart_native` | `peewee/q5k-kernel` (`52e664c7`), `peewee/q5k-export` (`c4632984`); no pull request yet | tested; omnigenous [#34](https://github.com/webfold-ai/omnigenous/pull/34) pins `c4632984` | |
+| SSD cold tier for experts and KV over iotaDB blobs: `SsdStore`, `ExpertTier`, `SsdKvTier`, `moe_ffn_fixed_tiered` | `src/engine/tier`, behind the `iotadb` feature, [#49](https://github.com/webfold-ai/apeiron/pull/49) | tested, measured | 19 tests; our run on a Ryzen 9 9950X3D desktop, [receipt](https://github.com/webfold-ai/apeiron/blob/twn-lloyd/feat-ssd-moe-cold/bench/moe-tier/moe_tier_bench.md) on the branch of #49: experts static in RAM 81.2 tok/s, experts tiered to SSD 26.9 tok/s and 30.1 tok/s with the prerouter, logits asserted bit-identical. The prerouter is fitted on a synthetic fixture's routing traces, not on a real model's |
+| relational links on the hash table: CSR link store, anchor cut, time-window kernels | [#45](https://github.com/webfold-ai/apeiron/pull/45) | open | |
+| gate repairs: a pinned glslc with the 20 SPIR-V files regenerated, and `engine_tap` | `peewee/gate-tests`, `peewee/tap-test2`, folded into the branch of #46 | green on the build box | |
+
+**How the proofs are made.** `proof/regen.sh` extracts the Rust bodies with Charon and Aeneas at pinned revisions. `proof/reproduce-ten-roots.sh` re-extracts the ten roots of #46 in 13 seconds and matches `proof/Wave1TenRoots.lean` byte for byte. `lake build` in `proof/corpus` checks the theorems, and `AxiomAudit.lean` lists the axioms they use: the three standard ones and, in `MixerChunk.lean`, four standard-library boundary declarations of the generated module; no `sorry`. All of this ran on one Linux build box with nightly-2026-04-14 and the pinned tools; it has not run on a hosted runner.
+
+**Not done.** Law P4 of the planner, law L6 of the codebook, and the chunk laws for two steps or more. The full corpus, `proof/ApeironWord.lean`, is not regenerated: the translator still refuses or crashes on bodies of `main`'s own code outside the ten roots, and one repair round is a run of about two hours. The two later Lean modules are on `peewee/lean-proofs`, not yet on the branch of #46. #46 and #49 are open.
+
+**Engine runs on the build box, CPU, release, no llama.cpp** (tree `f85f16e` of #46): Qwen2.5-0.5B-Instruct Q8_0 through `examples/generate` gives decode 1.58 tok/s and prefill 7.86 tok/s; with `--kernel exact` the top 8 logits are within 3e-6 of a float64 reference built from the file's weights on Qwen3-0.6B. These are recorded in the description of #46; the logs are not in this repository.
+
+---
+
+# Upstream README: [sanguinehost/apeiron](https://github.com/sanguinehost/apeiron), unchanged
+
+The text from here to the "Fork notice" is upstream's README as this fork received it. Its figures are upstream's recorded measurements, each linked to its receipt; they were not re-run for this fork.
 
 A Rust library for the algebra `R[x]/(x² − σ)`, a growable hash table built on it, and an inference
 engine for GGUF models that runs on the CPU and, through Vulkan, on the GPU. The algebra and the

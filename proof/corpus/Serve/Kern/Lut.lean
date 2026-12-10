@@ -2,11 +2,14 @@
 Integer refinement of the extracted `PQ2_0` lookup-table kernels (`src/engine/kern/lut.rs`),
 group `kern.lut`.
 
-The Rust is the serving kernel of the chart `N`-projection: `split_nibbles` unpacks a byte into its
-even- and odd-indexed bit planes, `build_tables_range` builds the per-group activation table
+The Rust is the serving kernel of the chart `N`-projection: `build_tables_range` builds the
+per-group activation table
 (`p` coefficients, then the `P + 508` byte planes `lo`/`hi`), `block_inners_portable` and
 `tile_accs_portable` accumulate the row dot, and the `*_bound_ok` predicates choose the accumulator
-width.
+width. `split_nibbles` (its `Pq2Lut::from_pq2_0` caller is no longer reachable, so the regen-7
+extraction prunes it) is retired from this file: `word_split_nibbles_ok` was removed and the
+`splitBit`/`splitLo`/`splitHi` model below is what the corpus no longer states against the
+extraction.
 
 Each theorem states what the extracted body computes against a plain-`Nat`/`Int` reference that does
 not restate the Rust loop. Grade: `proved` for the named theorem, `tested` for the `cargo test` in
@@ -77,63 +80,14 @@ lemma split_or_add (p x c : Nat) (hp : p < 2 ^ c) :
 lemma splitPart_succ (b parity c : Nat) :
     splitPart b parity (c + 1) = splitPart b parity c + splitBit b parity c * 2 ^ c := rfl
 
-/-- `split_nibbles byte = ok (lo, hi)` with `lo = splitLo byte.val`, `hi = splitHi byte.val`
-(the Rust loop `split_nibbles_loop` with its `step*`-discharged `i + 1`/shift side conditions). -/
-theorem word_split_nibbles_ok (byte : Std.U8) :
-    ∃ lo hi : Std.U8,
-      kern.lut.split_nibbles byte = ok (lo, hi) ∧
-      lo.val = splitLo byte.val ∧ hi.val = splitHi byte.val := by
-  have hspec : kern.lut.split_nibbles byte ⦃ r =>
-      r.1.val = splitLo byte.val ∧ r.2.val = splitHi byte.val ⦄ := by
-    unfold kern.lut.split_nibbles kern.lut.split_nibbles_loop
-    apply loop.spec_decr_nat
-      (measure := fun st : Std.U8 × Std.U8 × Std.Usize => 4 - st.2.2.val)
-      (inv := fun st => st.1.val = splitPart byte.val 0 st.2.2.val ∧
-        st.2.2.val ≤ 4 ∧ st.2.1.val = splitPart byte.val 1 st.2.2.val)
-      (post := fun r : Std.U8 × Std.U8 => r.1.val = splitLo byte.val ∧ r.2.val = splitHi byte.val)
-    · rintro ⟨lo, hi, c⟩ ⟨hlo, hc4, hhi⟩
-      dsimp only
-      unfold kern.lut.split_nibbles_loop.body
-      by_cases hc : c < 4#usize
-      · rw [if_pos hc]
-        simp only [lift, bind_tc_ok]
-        step*
-        have hcv : c.val < 4 := by scalar_tac
-        have hone : (1#u8 : Std.U8).val = 1 := by decide
-        have hbit0 : (i1 &&& 1#u8).val = splitBit byte.val 0 c.val := by
-          rw [UScalar.val_and, hone, i1_post, i_post, Nat.and_one_is_mod, splitBit]
-          norm_num
-        have hbit1 : (i5 &&& 1#u8).val = splitBit byte.val 1 c.val := by
-          rw [UScalar.val_and, hone, i5_post, i4_post, i_post, Nat.and_one_is_mod, splitBit]
-        have hsz : U8.size = 256 := by simp [U8.size, U8.numBits]
-        have hpow : ∀ k : Nat, splitBit byte.val k c.val * 2 ^ c.val ≤ 2 ^ c.val := by
-          intro k
-          have hb : splitBit byte.val k c.val ≤ 1 :=
-            Nat.le_of_lt_succ (splitBit_lt_two byte.val k c.val)
-          calc splitBit byte.val k c.val * 2 ^ c.val ≤ 1 * 2 ^ c.val := Nat.mul_le_mul_right _ hb
-            _ = 2 ^ c.val := one_mul _
-        have hlt256 : 2 ^ c.val < 256 := by
-          calc 2 ^ c.val ≤ 2 ^ 3 := Nat.pow_le_pow_right (by norm_num) (by omega)
-            _ = 8 := by norm_num
-            _ < 256 := by norm_num
-        have hi3 : i3.val = splitBit byte.val 0 c.val <<< c.val := by
-          rw [i3_post, hbit0, hsz, Nat.shiftLeft_eq, Nat.mod_eq_of_lt]
-          exact lt_of_le_of_lt (hpow 0) hlt256
-        have hi7 : i7.val = splitBit byte.val 1 c.val <<< c.val := by
-          rw [i7_post, hbit1, hsz, Nat.shiftLeft_eq, Nat.mod_eq_of_lt]
-          exact lt_of_le_of_lt (hpow 1) hlt256
-        refine ⟨?_, by rw [c1_post]; omega, ?_, by rw [c1_post]; omega⟩
-        · rw [UScalar.val_or, hlo, hi3, split_or_add _ _ _ (splitPart_lt byte.val 0 c.val),
-              Nat.shiftLeft_eq, c1_post, ← splitPart_succ]
-        · rw [UScalar.val_or, hhi, hi7, split_or_add _ _ _ (splitPart_lt byte.val 1 c.val),
-              Nat.shiftLeft_eq, c1_post, ← splitPart_succ]
-      · rw [if_neg hc]
-        have hc_eq : c.val = 4 := by scalar_tac
-        rw [hc_eq] at hlo hhi
-        exact ⟨by simpa [splitLo] using hlo, by simpa [splitHi] using hhi⟩
-    · exact ⟨rfl, by norm_num, rfl⟩
-  rcases WP.spec_imp_exists hspec with ⟨r, hr, h1, h2⟩
-  exact ⟨r.1, r.2, hr, h1, h2⟩
+/-! ## `kern.lut.split_nibbles` (retired)
+
+`word_split_nibbles_ok` was retired against the regen-7 extraction: `kern.lut.split_nibbles` /
+`kern.lut.split_nibbles_loop` are no longer emitted (their caller `Pq2Lut::from_pq2_0` is
+unreachable in the merged tree, so Charon prunes them), and no boundary axiom carries the body.
+The statement the corpus no longer states was: `∃ lo hi, kern.lut.split_nibbles byte = ok (lo, hi)
+∧ lo.val = splitLo byte.val ∧ hi.val = splitHi byte.val`. The plain-`Nat` interleave model below
+is kept as the record of that statement. -/
 
 /-! ## `kern.lut.build_tables_range` loop 2 (the `P + 508` byte-plane encoder)
 
@@ -413,6 +367,5 @@ example : ∀ k, k < 8 →
 
 end apeiron_word
 
-#print axioms apeiron_word.word_split_nibbles_ok
 #print axioms apeiron_word.word_build_tables_range_loop0_loop1_ok
 #print axioms apeiron_word.word_build_tables_range_loop0_loop0_ok

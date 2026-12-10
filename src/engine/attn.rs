@@ -311,6 +311,27 @@ fn plane_offsets(plane_bytes: usize, layer: usize) -> Option<(usize, usize)> {
     Some((k, v))
 }
 
+/// The half-open span `[s0, s1)` of block `b` clipped to `slots`, or `None` when a checked chain
+/// leaves `usize`. This is the chain [`KvState::attn_head_certified`] carries as a `?` per block;
+/// as a loop-body `?` it is an early return the translator refuses, so the loops match on this
+/// helper and record [`AttnError::Overflow`] through their failure flags instead.
+fn block_span(block: usize, b: usize, slots: usize) -> Option<(usize, usize)> {
+    let s0 = block.checked_mul(b)?;
+    let s1 = core::cmp::min(s0.checked_add(block)?, slots);
+    Some((s0, s1))
+}
+
+/// The query row `[lo, hi)` of group slot `g` and its head index `base + g`, or `None` when a
+/// checked chain leaves `usize`. This is the per-head chain [`KvState::attn_head_group`] carries
+/// as a `?` per slot; inside the slot loop that is an early return the translator refuses, so the
+/// loop matches on this helper and records [`AttnError::Overflow`] through its failure flag.
+fn group_span(head_dim: usize, g: usize, base: usize) -> Option<(usize, usize, usize)> {
+    let lo = g.checked_mul(head_dim)?;
+    let hi = lo.checked_add(head_dim)?;
+    let head = base.checked_add(g)?;
+    Some((lo, hi, head))
+}
+
 /// The single-token key/value cache of port-map row 5: one flat Q32.32 or binary32 plane per layer.
 ///
 /// Keys and values are stored position-major, so position `p` carries all `n_head_kv` rows
@@ -1928,23 +1949,54 @@ impl KvState {
         let mut scanned_blocks = 0u64;
         let mut skipped_positions = 0u64;
         let mut skip: Vec<bool> = Vec::with_capacity(nb);
+        // The failure flags live here from the first loop on: every loop below stops on the first
+        // refusal, so no early return appears inside a loop body.
+        let mut ok = true;
+        let mut err: Option<AttnError> = None;
         b = 0usize;
-        while b < nb {
-            let s0 = block.checked_mul(b).ok_or(AttnError::Overflow)?;
-            let s1 = core::cmp::min(s0.checked_add(block).ok_or(AttnError::Overflow)?, slots);
-            let positions = u64::try_from(s1 - s0).map_err(|_| AttnError::Overflow)?;
-            let skippable = match bnds[b] {
-                Some((_, ub)) => ub < limit,
-                None => false,
-            };
-            skip.push(skippable);
-            if skippable {
-                skip_blocks = skip_blocks.checked_add(1).ok_or(AttnError::Overflow)?;
-                skipped_positions = skipped_positions
-                    .checked_add(positions)
-                    .ok_or(AttnError::Overflow)?;
+        while b < nb && ok {
+            let (s0, s1) = if let Some(span) = block_span(block, b, slots) {
+                span
             } else {
-                scanned_blocks = scanned_blocks.checked_add(1).ok_or(AttnError::Overflow)?;
+                err = Some(AttnError::Overflow);
+                ok = false;
+                (0, 0)
+            };
+            let positions = if ok {
+                if let Ok(v) = u64::try_from(s1 - s0) {
+                    v
+                } else {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                    0
+                }
+            } else {
+                0
+            };
+            if ok {
+                let skippable = if let Some((_, ub)) = bnds[b] {
+                    ub < limit
+                } else {
+                    false
+                };
+                skip.push(skippable);
+                if skippable {
+                    if let (Some(blocks), Some(words)) = (
+                        skip_blocks.checked_add(1),
+                        skipped_positions.checked_add(positions),
+                    ) {
+                        skip_blocks = blocks;
+                        skipped_positions = words;
+                    } else {
+                        err = Some(AttnError::Overflow);
+                        ok = false;
+                    }
+                } else if let Some(scanned) = scanned_blocks.checked_add(1) {
+                    scanned_blocks = scanned;
+                } else {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                }
             }
             b += 1;
         }
@@ -1952,15 +2004,18 @@ impl KvState {
         // Scores over the scanned blocks only, in ascending position order.
         let mut scores: Vec<i64> = Vec::with_capacity(slots);
         let mut mx = i64::MIN;
-        let mut ok = true;
-        let mut err: Option<AttnError> = None;
         b = 0usize;
         while b < nb && ok {
             if skip[b] {
                 b += 1;
             } else {
-                let s0 = block.checked_mul(b).ok_or(AttnError::Overflow)?;
-                let s1 = core::cmp::min(s0.checked_add(block).ok_or(AttnError::Overflow)?, slots);
+                let (s0, s1) = if let Some(span) = block_span(block, b, slots) {
+                    span
+                } else {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                    (0, 0)
+                };
                 let mut s = s0;
                 while s < s1 && ok {
                     let base = first + s * stride;
@@ -2012,8 +2067,13 @@ impl KvState {
             if skip[b] {
                 b += 1;
             } else {
-                let s0 = block.checked_mul(b).ok_or(AttnError::Overflow)?;
-                let s1 = core::cmp::min(s0.checked_add(block).ok_or(AttnError::Overflow)?, slots);
+                let (s0, s1) = if let Some(span) = block_span(block, b, slots) {
+                    span
+                } else {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                    (0, 0)
+                };
                 let mut s = s0;
                 while s < s1 && ok {
                     match exp_at(scores[cursor], mx) {
@@ -2054,8 +2114,13 @@ impl KvState {
             if skip[b] {
                 b += 1;
             } else {
-                let s0 = block.checked_mul(b).ok_or(AttnError::Overflow)?;
-                let s1 = core::cmp::min(s0.checked_add(block).ok_or(AttnError::Overflow)?, slots);
+                let (s0, s1) = if let Some(span) = block_span(block, b, slots) {
+                    span
+                } else {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                    (0, 0)
+                };
                 let mut s = s0;
                 while s < s1 && ok {
                     let w = match recip {
@@ -2368,19 +2433,37 @@ impl KvState {
             return self.attn_head_group_i8(layer, kv_head, queries, pos, outs, group, width);
         }
         let first_head = kv_head.checked_mul(group).ok_or(AttnError::Overflow)?;
+        // The per-slot failure flags: the loop stops on the first refusal, so no early return
+        // appears inside the loop body and the caller sees the same first error either way.
+        let mut ok = true;
+        let mut err: Option<AttnError> = None;
         let mut g = 0usize;
-        while g < group {
-            let lo = g.checked_mul(self.head_dim).ok_or(AttnError::Overflow)?;
-            let hi = lo.checked_add(self.head_dim).ok_or(AttnError::Overflow)?;
-            let head = first_head.checked_add(g).ok_or(AttnError::Overflow)?;
-            let query = &queries[lo..hi];
-            let out = &mut outs[lo..hi];
-            if tile == 0 {
-                self.attn_head(layer, head, query, pos, out)?;
+        while g < group && ok {
+            if let Some((lo, hi, head)) = group_span(self.head_dim, g, first_head) {
+                let read = if tile == 0 {
+                    self.attn_head(layer, head, &queries[lo..hi], pos, &mut outs[lo..hi])
+                } else {
+                    self.attn_head_fused(
+                        layer,
+                        head,
+                        &queries[lo..hi],
+                        pos,
+                        tile,
+                        &mut outs[lo..hi],
+                    )
+                };
+                if let Err(e) = read {
+                    err = Some(e);
+                    ok = false;
+                }
             } else {
-                self.attn_head_fused(layer, head, query, pos, tile, out)?;
+                err = Some(AttnError::Overflow);
+                ok = false;
             }
             g += 1;
+        }
+        if let Some(e) = err {
+            return Err(e);
         }
         Ok(())
     }

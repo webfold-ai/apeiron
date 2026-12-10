@@ -234,7 +234,7 @@ pub enum KernelMode {
 /// How a step sources each tensor payload: [`Sched::Resident`] the executing borrowed path,
 /// [`Sched::Sequential`] the unchunked oracle (owned `read_range` in tests, the resident slice on
 /// wasm32, one [`matvec_fixed`] in both).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Sched {
     Resident,
     #[cfg(any(test, target_arch = "wasm32"))]
@@ -1592,9 +1592,15 @@ impl Engine {
         let keys = [part_key(layer, 0), part_key(layer, 1), part_key(layer, 2)];
         // A packed linear has no GGUF payload for the fused group to read; the three separate
         // calls take the sign-rank product.
-        if keys.iter().any(|&key| self.nq_linear(key).is_some())
-            || !matches!(sched, Sched::Resident)
-            || !matches!(mode, KernelMode::Q8Act | KernelMode::Ternary)
+        // The three keys test directly and the schedule and kernel compare by value: the pinned
+        // Aeneas refuses this body over the `matches!` expansion (its internal macro match cannot
+        // join the branch contexts) and the `any` closure's loop join; the disjuncts here select
+        // the same cases.
+        if self.nq_linear(keys[0]).is_some()
+            || self.nq_linear(keys[1]).is_some()
+            || self.nq_linear(keys[2]).is_some()
+            || sched != Sched::Resident
+            || (mode != KernelMode::Q8Act && mode != KernelMode::Ternary)
         {
             return self.step_qkv_separate(&keys, outs, n_in, x, sched, mode);
         }

@@ -209,13 +209,36 @@ pub struct KvPlane<T> {
     inner: Inner<T>,
 }
 
+/// The typed first element of one plane range inside a [`KvMap`], in both views. The
+/// `*mut u8 -> *mut T` view is taken once, in [`KvPlane::mapped`], so `Deref`/`DerefMut` build
+/// their slices from ready element pointers: Charon translates `Deref` bodies and refuses a
+/// pointer cast whose pointee is a generic parameter (`Raw ptr casts are only supported between
+/// pointers to literal types`), which is what both the per-access `.cast::<T>()` and the implicit
+/// `*mut T -> *const T` coercion of a `from_raw_parts` argument were.
+#[cfg(target_os = "linux")]
+struct MappedPtr<T> {
+    /// The shared view for [`Deref`].
+    shared: *const T,
+    /// The exclusive view for [`DerefMut`].
+    excl: *mut T,
+}
+
+// SAFETY: as `KvMap`'s `Send`/`Sync`, restricted to `T`: `KvState` reads a plane only through
+// `&self` and writes it only through `&mut self`, and every plane range is a disjoint sub-range
+// of the one mapping, so a `MappedPtr` never admits two concurrent accesses. The `T` bounds keep
+// `KvPlane<T>`'s auto traits exactly what they were when the mapped variant stored no pointer.
+#[cfg(target_os = "linux")]
+unsafe impl<T: Send> Send for MappedPtr<T> {}
+#[cfg(target_os = "linux")]
+unsafe impl<T: Sync> Sync for MappedPtr<T> {}
+
 enum Inner<T> {
     Owned(Vec<T>),
     #[cfg(target_os = "linux")]
     Mapped {
         map: Arc<KvMap>,
-        /// Byte offset of the first element inside `map`.
-        off: usize,
+        /// First element of the plane range inside `map`.
+        ptr: MappedPtr<T>,
         /// Element count.
         len: usize,
         elem: PhantomData<T>,
@@ -248,10 +271,16 @@ impl<T> KvPlane<T> {
         if !off.is_multiple_of(core::mem::align_of::<T>()) || end > map.len() {
             return Err(KvFileError::BadRange);
         }
+        // SAFETY: `end <= map.len()` and `off`'s alignment for `T` were checked above, so `off`
+        // stays inside the live mapping and the cast views whole `T`s.
+        let first = unsafe { map.ptr.add(off).cast::<T>() };
         Ok(Self {
             inner: Inner::Mapped {
                 map,
-                off,
+                ptr: MappedPtr {
+                    shared: first,
+                    excl: first,
+                },
                 len,
                 elem: PhantomData,
             },
@@ -277,11 +306,11 @@ impl<T> Deref for KvPlane<T> {
         match &self.inner {
             Inner::Owned(words) => words,
             #[cfg(target_os = "linux")]
-            Inner::Mapped { map, off, len, .. } => {
+            Inner::Mapped { ptr, len, .. } => {
                 // SAFETY: `mapped` checked the alignment and extent against the live mapping, the
                 // mapping is writable but this borrow is shared, and the slice does not outlive
                 // `self`.
-                unsafe { core::slice::from_raw_parts(map.ptr.add(*off).cast::<T>(), *len) }
+                unsafe { core::slice::from_raw_parts(ptr.shared, *len) }
             }
         }
     }
@@ -292,11 +321,11 @@ impl<T> DerefMut for KvPlane<T> {
         match &mut self.inner {
             Inner::Owned(words) => words,
             #[cfg(target_os = "linux")]
-            Inner::Mapped { map, off, len, .. } => {
+            Inner::Mapped { ptr, len, .. } => {
                 // SAFETY: as `deref`, plus `&mut self`: this plane range is disjoint from every
                 // other plane range in the same mapping, and no shared borrow of this plane exists
                 // while the exclusive borrow is live.
-                unsafe { core::slice::from_raw_parts_mut(map.ptr.add(*off).cast::<T>(), *len) }
+                unsafe { core::slice::from_raw_parts_mut(ptr.excl, *len) }
             }
         }
     }
@@ -316,7 +345,7 @@ impl<T: core::fmt::Debug> core::fmt::Debug for KvPlane<T> {
         match &self.inner {
             Inner::Owned(words) => words.fmt(f),
             #[cfg(target_os = "linux")]
-            Inner::Mapped { len, .. } => write!(f, "Mapped({len} words)"),
+            Inner::Mapped { map, len, .. } => write!(f, "Mapped({len} words of {map:?})"),
         }
     }
 }

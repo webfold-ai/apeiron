@@ -73,7 +73,6 @@ use crate::format::quant::{
 
 use super::kcols_q5::{q5_k_group_dots_portable, Q5_K_BLOCK_BYTES};
 use super::portable::{f16_to_fixed_fast_raw, portable_u8_i8_dot};
-use crate::engine::chart_native::GGML_TYPE_Q5_K;
 
 #[cfg(target_arch = "x86_64")]
 use std::arch::x86_64::{
@@ -91,6 +90,13 @@ use std::arch::x86_64::{
 
 #[cfg(target_arch = "x86_64")]
 use super::x86::{self, dot32_lanes, dot32_ptr_vnni, hsum128, reduce4, scale_word};
+
+/// The `Q5_K` ggml type id (13). Declared here rather than taken from the serving facade
+/// [`crate::engine::chart_native::GGML_TYPE_Q5_K`], so `chart` does not depend on a module the
+/// extraction unit does not mirror; the tests pin this constant to the facade's so the two
+/// cannot drift. The `Q6_K`/`Q8_0`/`Q2_K` arms name `format::quant` directly and so cannot
+/// drift at all.
+const GGML_TYPE_Q5_K: u32 = 13;
 
 /// Byte offset of a `Q5_K` block's 32 `qh` high-bit bytes: `f16 d`, `f16 dmin`, `scales[12]`
 /// (the layout constants of [`super::kcols_q5`], restated here as literals of the same block).
@@ -989,6 +995,14 @@ mod tests {
     use super::*;
     use crate::engine::chart::QuantAct;
     use crate::engine::chart_native::{build_act_plan, ActPlan};
+
+    /// The local `Q5_K` type id cannot drift from the serving facade's: the facade is the
+    /// family's id authority. The `Q6_K`/`Q8_0`/`Q2_K` arms name `format::quant` directly, so
+    /// they cannot drift at all.
+    #[test]
+    fn q5_k_type_id_matches_the_facade() {
+        assert_eq!(GGML_TYPE_Q5_K, crate::engine::chart_native::GGML_TYPE_Q5_K);
+    }
 
     /// xorshift64: the deterministic stream the chart's own fixtures use.
     fn next_rand(state: &mut u64) -> u64 {

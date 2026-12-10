@@ -1,6 +1,6 @@
 === cargo fmt --all -- --check ===
 16:03:35 avail=16330MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:174:
+Diff in <mirror>/src/engine/attn/pool.rs:174:
                                      av += wt * i128::from(sv[l][base + w]);
                                  }
                              }
@@ -15,7 +15,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:
                          }
                      }
                  }
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:234:
+Diff in <mirror>/src/engine/attn/pool.rs:234:
  
      /// A Q32.32 cache with `tokens` positions appended to every layer, each layer's rows drawn
      /// from its own stream so the layers differ.
@@ -36,7 +36,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:
          let width = n_head_kv * head_dim;
          let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
          for _ in 0..tokens {
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:255:
+Diff in <mirror>/src/engine/attn/pool.rs:255:
      /// This is the first test of the pool and the pre-registered control of item 327 §1.4.
      #[test]
      fn identity_router_reproduces_baseline_bit_for_bit() {
@@ -50,7 +50,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:
              let base = filled(n_layer, n_head_kv, head_dim, cap, tokens);
              let channel_of: Vec<usize> = (0..n_layer).collect();
              let mut weights = vec![0i64; n_layer * n_layer];
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:305:
+Diff in <mirror>/src/engine/attn/pool.rs:305:
      /// ratio is the measured one, for `k ∈ {1, 2, 4, 8}`.
      #[test]
      fn static_mixture_bytes_fall_by_the_channel_count() {
@@ -60,7 +60,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:
          let base = filled(n_layer, n_head_kv, head_dim, cap, tokens);
          let base_bytes = base.bytes_per_position_kv();
          for k in [1usize, 2, 4, 8] {
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:369:
+Diff in <mirror>/src/engine/attn/pool.rs:369:
              _ => unreachable!("Q32"),
          };
          pool.set_frozen_position(tokens - 1);
@@ -72,7 +72,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:
          assert_eq!(pool.position(0), Ok(tokens - 1));
          let after = match &pool.storage {
              KvStorage::Q32 { k, v } => (k[0].to_vec(), v[0].to_vec()),
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:397:
+Diff in <mirror>/src/engine/attn/pool.rs:397:
          );
          let f32base = KvState::with_carrier(4, 2, 1, 4, 8, KvCarrier::F32).expect("geometry");
          assert_eq!(
@@ -83,7 +83,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn/pool.rs:
              PoolError::Carrier
          );
      }
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn.rs:23:
+Diff in <mirror>/src/engine/attn.rs:23:
  mod pool;
  
  pub use self::cert::CertStats;
@@ -94,7 +94,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/attn.rs:23:
  
  /// The numerical carrier of the key/value cache: the dial `APEIRON_KV_CARRIER` selects.
  ///
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/loader/nq.rs:218:
+Diff in <mirror>/src/engine/loader/nq.rs:218:
          // The Some constructor passed pointfree to `map` emits a call_once axiom the pinned
          // Aeneas cannot shape (the generated impl def is ill-typed Lean); the closure spelling
          // uses the same machinery as the two `or_else` closures above, which translate.
@@ -108,7 +108,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/loader/nq.rs:
          out.map(|v| Some(v)).map_err(crate::engine::StepError::Nq)
      }
  
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_geometry_tests.rs:39:
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:39:
      clippy::cast_possible_wrap,
      reason = "xorshift words reinterpreted as signed fixed-point test inputs"
  )]
@@ -123,7 +123,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_ge
      let one = 1_i64 << 32;
      let key_norm_max = one + one / 1000;
      let query_norm_max = 26 * one / 100;
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_geometry_tests.rs:78:
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:78:
          beta.push(word(1 << 31).abs() + (1 << 30));
          decay.push(decay_lo + word(decay_span).abs());
      }
@@ -138,7 +138,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_ge
  }
  
  /// The sequential oracle over `decay.len()` steps from one entry: every step through
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_geometry_tests.rs:137:
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:137:
                      .ok_or(StepError::Overflow)?;
              }
              let scaled = i64::try_from(round_shift_32(acc)).map_err(|_| StepError::Overflow)?;
@@ -149,7 +149,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_ge
          }
      }
      Ok(out)
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_geometry_tests.rs:226:
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:226:
          let mut s_ora = entry.clone();
          let mut c_ora = one;
          oracle_run(
@@ -174,7 +174,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_ge
          )
          .expect("scan");
          let dev = worst_dev(&applied, &s_ora, c_ora);
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_geometry_tests.rs:281:
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:281:
          let mut s_ora = entry.clone();
          let mut c_ora = one;
          let want = oracle_run(
@@ -189,7 +189,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_ge
          );
          let pair1 = delta_chunk_pair(
              &case.q[..c1 * N],
-Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_geometry_tests.rs:318:
+Diff in <mirror>/src/engine/mixer/scan_geometry_tests.rs:318:
                      .sum();
                  got.push(i64::try_from(round_shift_32(acc)).expect("readout word fits"));
              }
@@ -200,7 +200,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/src/engine/mixer/scan_ge
              for j in 0..N {
                  got[j] = got[j].checked_add(corr[j]).expect("corrected readout fits");
              }
-Diff in /home/ctown-admin/factory/sweep-328-experiments/tests/pool_perplexity.rs:14:
+Diff in <mirror>/tests/pool_perplexity.rs:14:
  //!   cargo test --release --test pool_perplexity -- --ignored --nocapture
  //! ```
  
@@ -210,7 +210,7 @@ Diff in /home/ctown-admin/factory/sweep-328-experiments/tests/pool_perplexity.rs
  use std::time::Instant;
  
  /// Cross-entropy of one target token under Q32.32 logits, in nats.
-Diff in /home/ctown-admin/factory/sweep-328-experiments/tests/pool_perplexity.rs:43:
+Diff in <mirror>/tests/pool_perplexity.rs:43:
          let logits = engine.step_logits(kv, tokens[t]).expect("step");
          if t + 1 < tokens.len() {
              let target = usize::try_from(tokens[t + 1]).expect("id fits usize");
@@ -315,7 +315,7 @@ warning: function `pin_beside_worker` is never used
 
 warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 0.05s
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/sweep-328-experiments/release/deps/apeiron-b5208675d5507306)
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
 
 running 19 tests
 test engine::attn::tests::attn_head_f32_carrier_matches_oracle ... ok
@@ -371,7 +371,7 @@ warning: function `pin_beside_worker` is never used
 
 warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 0.01s
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/sweep-328-experiments/release/deps/apeiron-b5208675d5507306)
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
 
 running 3 tests
 test engine::mixer::tests::chunk_scan_refusals ... ok
@@ -413,7 +413,7 @@ warning: function `pin_beside_worker` is never used
 
 warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 0.01s
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/sweep-328-experiments/release/deps/apeiron-b5208675d5507306)
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
 
 running 1 test
 16:04:35 avail=17997MB cmd=timeout 1750 sh box-gate.sh engine::attn::tests engine::mixer::tests::chunk_scan engine::mixer::tests::chunk_pair engine::mixer::tests::chunk_exit engine::mixer::tests::chunk_compose
@@ -453,7 +453,7 @@ warning: function `pin_beside_worker` is never used
 
 warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 0.01s
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/sweep-328-experiments/release/deps/apeiron-b5208675d5507306)
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
 
 running 1 test
 chunk against steps over C = 1..=64: worst readout deviation 2 LSB, worst exit-state deviation 16305598140 (2⁻⁶⁴ units), readout deviation at most 27‰ of its bound
@@ -492,7 +492,7 @@ warning: function `pin_beside_worker` is never used
 
 warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 0.01s
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/sweep-328-experiments/release/deps/apeiron-b5208675d5507306)
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
 
 running 2 tests
 chunk compose associativity on three-piece fixtures: worst deviation 1 (operator) / 1 (carry) LSB at pieces [2, 3, 4]

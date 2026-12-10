@@ -1,4 +1,4 @@
-    Checking apeiron v0.1.0 (/home/ctown-admin/factory/sweep-328-experiments)
+    Checking apeiron v0.1.0 (<mirror>)
 warning: unused import: `place::pin_beside_worker`
   --> src/engine/chart/pool.rs:70:16
    |

@@ -282,8 +282,8 @@ fn qwen4_scan_state_at_delta_geometry() {
 /// The registered experiment 2, corrected readout: for each chunk length in [`LENGTHS`], the
 /// oracle's readout of sampled rows of the second chunk equals the corrected form within
 /// [`scan_readout_lsb`] plus the correction's own rounding constant (8 LSB, the same constant the
-/// shared test uses). Every row would be `O(C²)` prefix pairs; the sampled rows `{0, C/2, C−1}`
-/// are the measurement parameter, and the table names the row.
+/// shared test uses). Every row would be `O(C²)` prefix pairs; the sampled rows `{0, c2/2, c2−1}`
+/// of the second chunk (`c2 = C − c1`) are the measurement parameter, and the table names the row.
 #[test]
 #[allow(
     clippy::cast_possible_wrap,

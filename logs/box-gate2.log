@@ -7,7 +7,7 @@ clippy exit 0
 23:   --> src/engine/chart/pool.rs:830:19
 31:   --> src/engine/chart/pool.rs:833:15
 === cargo test filter engine::attn::pool::tests ===
-   Compiling apeiron v0.1.0 (/home/ctown-admin/factory/sweep-328-experiments)
+   Compiling apeiron v0.1.0 (<mirror>)
 warning: unused import: `place::pin_beside_worker`
   --> src/engine/chart/pool.rs:70:16
    |
@@ -42,7 +42,7 @@ warning: function `pin_beside_worker` is never used
 16:12:56 avail=16087MB cmd=timeout 1750 sh box-gate2.sh
 warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 39.24s
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/sweep-328-experiments/release/deps/apeiron-b5208675d5507306)
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
 
 running 4 tests
 test engine::attn::pool::tests::conversion_refuses_bad_bookkeeping ... ok
@@ -83,7 +83,7 @@ warning: function `pin_beside_worker` is never used
 
 warning: `apeiron` (lib test) generated 4 warnings (run `cargo fix --lib -p apeiron --tests` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 0.01s
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/sweep-328-experiments/release/deps/apeiron-b5208675d5507306)
+     Running unittests src/lib.rs (<target>/release/deps/apeiron-b5208675d5507306)
 
 running 2 tests
 state C= 2 pieces=[1, 1] worst=  4 LSB bound=416 inside=yes

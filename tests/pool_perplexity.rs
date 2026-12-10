@@ -10,7 +10,7 @@
 //! Ignored by default (it needs a checkpoint). Run on the build box:
 //!
 //! ```sh
-//! APEIRON_PPL_MODEL=/home/ctown-admin/models/q05b-q8_0.gguf \
+//! APEIRON_PPL_MODEL=~/models/q05b-q8_0.gguf \
 //!   cargo test --release --test pool_perplexity -- --ignored --nocapture
 //! ```
 

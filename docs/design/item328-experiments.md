@@ -5,7 +5,7 @@
 | Orca item | 328 |
 | Operately task | `orca-item-328-deciding-GnZqLsz3z4OHR4kLRi6Ail` |
 | Registration | item 327 report, sha256 `35a34a00b04a6764cebf0665cf6f8d818388747911e08dad48caf55eb735accc`, §1.4 and §2.4 |
-| Worktree / branch | `sweep-328-experiments` on `origin/main` `434c2c15` |
+| Worktree / branch | `sweep-328-experiments-r2` on `origin/main` `434c2c15` |
 | `max_rounds` | 2 (the PR review loop of experiment 1) |
 | Box budget | 8 box round-trips for builds; at most 6 hours of box compute across both experiments, each long run under `timeout` |
 | Used | 7 round-trips, well inside 6 hours of compute |
@@ -17,18 +17,18 @@ are measurement parameters and are stated with every number.
 
 ### 1.1 The model geometry (exact, read from the checkpoint)
 
-Read from the GGUF metadata and tensor directory of
-`/mnt/rammodel/qwen4-35b-a3b-ud-q4_k_m/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf` on the box
+Read from the GGUF metadata and tensor directory of the Qwen4-35B-A3B-UD-Q4_K_M checkpoint
+(`Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf`) on the build box
 (2026-12-09; size and name verified, not the contents):
 
 | input | value | source |
 |---|---|---|
 | `n_head_kv` | 2 | `qwen4exp.attention.head_count_kv` |
 | `head_dim` (K and V) | 256 | `qwen4exp.attention.key_length` / `value_length` |
-| KV-carrying attention layers | 10 | blocks 3, 7, …, 39 of the 40-block trunk (`blk.N.attn_k.weight` present); the other 30 are DeltaNet (`ssm.*`) |
-| carrier bytes | Q32 8, F32 4, I8 1 + a scale per row | `src/engine/attn.rs:1281` `bytes_per_position` |
+| KV-carrying attention layers | 10 in the trunk | blocks 3, 7, …, 39 of the 40-block trunk (`blk.N.attn_k.weight` present); the other 30 are DeltaNet (`ssm.*`); `block_count` is 41 and the nextn block also carries `attn_k` / `v` |
+| carrier bytes | Q32 8, F32 4, I8 1 + a scale per row | `src/engine/attn.rs:1286` `bytes_per_position` |
 
-`bytes_per_position = 2·n_head_kv·head_dim·k·carrier` (`src/engine/attn.rs:1281`, extended to read
+`bytes_per_position = 2·n_head_kv·head_dim·k·carrier` (`src/engine/attn.rs:1286`, extended to read
 the pool's bookkeeping). Q32, one position:
 
 | k | KV plane bytes | pool bookkeeping (amortised, cap = 1 048 576) | bytes/position | cut vs k = 10 |
@@ -41,7 +41,8 @@ the pool's bookkeeping). Q32, one position:
 
 Bookkeeping is `8·L + 8·k·L` bytes per cache (the layer→channel map and the Q32.32 weight table),
 constant, amortised over `cap`; at `cap = 1 048 576` it is 1 byte per position. The geometry's
-ceiling is 10× because ten layers carry KV.
+ceiling is 10× because ten trunk layers carry KV; the 41st block is the nextn block, which also
+carries `attn_k` / `v`.
 
 ### 1.2 The perplexity column (proxy, measured)
 
@@ -100,6 +101,10 @@ every key and value plane word for word and every attention read, at two geometr
 PR: see the item's report / worker_done. Tests on the box: 4 pool tests pass
 (`engine::attn::pool::tests`, `logs/box-gate2.log:48-53`).
 
+The committed `logs/` are masked copies: the build-mirror directory is `<mirror>`, the cargo target
+directory `<target>`, any other home-directory prefix `~`, a host name `the build box`, a login name
+`a user (name removed)`; no line was added or removed.
+
 ## 2. PHOTON two-chunk scan at the real DeltaNet geometry
 
 `dk = dv = 128` (`qwen4exp.ssm.state_size = 128`), chunk lengths 2, 4, 8, 16, 32, 64, against the
@@ -112,19 +117,36 @@ per-step oracle `delta_head_step_ref`. The bounds are the shared scan tests' own
 |---|---|---|---|---|---|---|
 | 2 | 4 | 416 | yes | 1 | 212 | yes |
 | 4 | 3 | 905 | yes | 2 | 367 | yes |
-| 8 | 4 | 2 116 | yes | 2 | 644 | yes |
+| 8 | 4 | 2 116 | yes | 2 | 744 | yes |
 | 16 | 5 | 5 578 | yes | 2 | 1 829 | yes |
 | 32 | 5 | 18 011 | yes | 1 | 5 632 | yes |
 | 64 | 5 | 83 003 | yes | 1 | 25 286 | yes |
 
-The readout rows are sampled (`{0, C/2, C−1}` of the second chunk); the bound column is the largest
-bound among the sampled rows and the worst column their largest deviation. Source:
-`logs/box-gate2.log` (the `state C=` / `readout C=` lines).
+The readout rows are sampled (`{0, c2/2, c2−1}` of the second chunk, `c2 = C − c1`; `src/engine/mixer/scan_geometry_tests.rs:333`);
+the bound column is the largest bound among the sampled rows and the worst column their largest
+deviation. Source: `logs/box-gate2.log` (the `state C=` / `readout C=` lines; the C=8 bound 744 is
+`:100`).
 
 **Verdict: Go.** Every deviation is inside the stated bounds, per the registered criterion (*Go
 iff every deviation is inside the bounds; No-Go if any case exceeds them*).
 
-## 3. What was not run, and why
+## 3. Comparisons named by the review
+
+Each citation was fetched and its abstract read on 2026-12-10; one sentence each on whether it is a
+like-for-like comparison for cross-layer KV sharing at this geometry.
+
+- **CLA** (Cross-Layer Attention), Brandon et al., arXiv:2405.12981, read 2026-12-10: it shares key
+  and value heads between adjacent layers for another 2× KV reduction at nearly MQA accuracy, so it
+  is like-for-like as cross-layer KV sharing, but its sharing is between adjacent layers only, not a
+  k-way pool with a router over ten layers.
+- **YOCO**, Sun et al., arXiv:2405.05254, read 2026-12-10: it caches KV once in a self-decoder and
+  reuses it in a cross-decoder through cross-attention, so it is like-for-like in that every layer
+  reads one KV cache, but that cache is one attention stack's, not a pooled mixture of ten layers' KV.
+- **Mamba-2 SSD**, Dao and Gu, arXiv:2405.21060, read 2026-12-10: it is a state-space-duality
+  framework whose Mamba-2 layer refines a selective SSM, so it is not like-for-like - it carries a
+  recurrent state, not an attention KV cache to share across layers.
+
+## 4. What was not run, and why
 
 - **Qwen4-35B-A3B end to end** (bytes and perplexity at the real model): the GPU decode refuses
   MoE/DeltaNet (`src/gpu/decode/model.rs:9,13`) and the CPU loader has no Qwen4 block mix.
@@ -138,7 +160,7 @@ iff every deviation is inside the bounds; No-Go if any case exceeds them*).
   `src/engine/loader/nq.rs` on `origin/main`, untouched by this branch; every file this branch
   changes is `rustfmt --check` clean.
 
-## 4. Ready-to-post comment for item 328
+## 5. Ready-to-post comment for item 328
 
 > Both registered experiments ran on the box (7 of 8 round-trips, under the build rule).
 > **1 WhiteMatter bytes:** at Qwen4-35B-A3B's real geometry (n_head_kv 2, head_dim 256, 10 KV

@@ -117,7 +117,7 @@ pub(super) fn q4_k_scale_min_at(sc: &[u8], j: usize) -> (u8, u8) {
 
 /// Horizontal sum of the four `i32` lanes of `v`.
 #[inline]
-unsafe fn hsum128(v: __m128i) -> i32 {
+pub(super) unsafe fn hsum128(v: __m128i) -> i32 {
     // SAFETY: register arithmetic only; no memory and no lanes outside `v`.
     unsafe {
         // [a+b, b+a, c+d, d+c] then add the two 64-bit halves.
@@ -147,7 +147,7 @@ unsafe fn hsum256(v: __m256i) -> i32 {
 /// `32·128·127 < 2^21`.
 #[target_feature(enable = "avx2")]
 #[inline]
-unsafe fn reduce4(p0: __m256i, p1: __m256i, p2: __m256i, p3: __m256i) -> __m128i {
+pub(super) unsafe fn reduce4(p0: __m256i, p1: __m256i, p2: __m256i, p3: __m256i) -> __m128i {
     // SAFETY: register arithmetic only; no memory and no lanes outside the four vectors.
     let h01 = _mm256_hadd_epi32(p0, p1);
     let h23 = _mm256_hadd_epi32(p2, p3);
@@ -174,7 +174,7 @@ unsafe fn reduce4(p0: __m256i, p1: __m256i, p2: __m256i, p3: __m256i) -> __m128i
 /// Therefore, `vpdpbusd` and the `vpmaddubsw` + `vpmaddwd` chain produce identically bit-exact results.
 #[target_feature(enable = "avx2")]
 #[inline]
-unsafe fn dot32_lanes(c: __m256i, x: __m256i) -> __m256i {
+pub(super) unsafe fn dot32_lanes(c: __m256i, x: __m256i) -> __m256i {
     // SAFETY: register arithmetic only; no memory and no lanes outside the two vectors.
     if avxvnni() {
         // SAFETY: AVX-VNNI detected at runtime.

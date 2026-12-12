@@ -32,6 +32,11 @@ gpu = []
 # features). With it off, the default build contains no `thread_local` and no seam call; the real
 # `SizeOverflow`, `AllocationFailed` and `Capacity` refusal paths are unaffected.
 injection = []
+# Off by default. The SSD cold tier (`src/engine/tier`): the `MoE` expert cold store and the KV
+# block store, one digest-verified file per record over `std::fs` and the in-tree
+# `crypto::sha256`. No dependency; the default build stays zero-dep, and the feature-gated
+# modules stay outside the Charon/Aeneas extraction unit.
+cold-tier = []
 
 [dependencies]
 apeiron-derive = { path = "derive", version = "0.1.0", optional = true }
@@ -52,6 +57,13 @@ libc = "0.2"
 # bench/example digests.
 blake3 = "=1.8.7"
 sha2 = "=0.10.9"
+
+# The cold-tier example needs the `cold-tier` feature; the other examples are default-build ones.
+# Without `required-features` a `cargo test --all-targets` on the default build would try to
+# compile the tier API that is not there.
+[[example]]
+name = "moe_tier_bench"
+required-features = ["cold-tier"]
 
 [workspace]
 members = ["derive", "fold-abi"]

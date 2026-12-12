@@ -197,6 +197,11 @@
 //!
 //! [`prefix`] provides KV prefix caching on Apeiron's growable table primitive. [`trace`] is the
 //! opt-in per-phase wall-clock attribution the benchmark harness reads.
+//!
+//! The `cold-tier` feature adds [`tier`](crate::engine::tier), the SSD cold tier: the `MoE` expert
+//! cold store with routing-prediction prefetch and the KV block store, one digest-verified file
+//! per record over `std::fs` and the in-tree SHA-256; see `docs/design/moe-ssd-tier.md` for the
+//! tier model and the paper mapping.
 
 pub mod loader;
 pub mod prefix;
@@ -223,6 +228,8 @@ mod ops;
 mod step;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "cold-tier")]
+pub mod tier;
 
 pub use self::attn::f32_core::attn_core_f32_strided;
 pub use self::attn::{AttnError, KvState, PoolError};
@@ -249,3 +256,5 @@ pub use self::ops::rope::{rope_rotate_fixed, RopeError, RopeTable};
 pub use self::ops::sampler::{argmax_fixed, top_p_fixed, SamplerError};
 pub use self::step::cold_store::{ColdStore, ColdStoreError};
 pub use self::step::{DecodeState, KernelMode, MtpState, SpecStats, StepError, StepResult};
+#[cfg(feature = "cold-tier")]
+pub use self::tier::{ExpertTier, SsdKvTier, TierError};

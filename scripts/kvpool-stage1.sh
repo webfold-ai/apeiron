@@ -3,6 +3,8 @@
 # baseline caches, logits files and meta files.
 set -u
 export CARGO_BUILD_JOBS=2
+export CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_INCREMENTAL=0
 export CARGO_TARGET_DIR=/home/ctown-admin/factory/.target/gurnard-kvpool
 export APEIRON_PPL_MODEL=/home/ctown-admin/factory/peewee-models/models/gguf/qwen05b-Q4_K_M.gguf
 export APEIRON_KV_CARRIER=q32

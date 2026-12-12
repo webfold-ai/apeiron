@@ -338,8 +338,12 @@ impl RidgeMap {
     }
 }
 
-/// Cholesky-solve `A Z = B` in place; `A` is `d x d` symmetric positive definite (row-major, only
-/// the lower triangle read), `B` is `d x nrhs` row-major. Refuses a non-positive pivot (the
+/// Cholesky-solve `A Z = Bᵀ` in place: `A` is `d x d` symmetric positive definite (row-major,
+/// only the lower triangle read) and `B` is `d x d` row-major; the code reads `b[c * d + i]` as
+/// component `i` of right-hand side `c`, which for a row-major `B` means it solves
+/// `A X = Bᵀ` and leaves `X[i][j]` at `b[i * d + j]`. Callers feed the cross-Gram TRANSPOSED
+/// (`h[j * d + i] = Σ xc_i yc_j`) so that `X = A⁻¹B` comes out at the transposed addresses and
+/// `w[j * d + i] = X[i][j]` is the out-major ridge solution. Refuses a non-positive pivot (the
 /// lambda-0 arm on a singular Gram), so the caller can skip that shrinkage.
 fn chol_solve(a: &mut [f64], b: &mut [f64], d: usize, nrhs: usize) -> Option<()> {
     for i in 0..d {
@@ -433,7 +437,10 @@ fn fit_with_grams(
         for i in 0..d {
             let xc = x[p * d + i] - gm.xm[i];
             for j in 0..d {
-                h[i * d + j] += xc * (y[p * d + j] - ym[j]);
+                // Transposed cross-Gram: h[j * d + i] = Σ xc_i yc_j. `chol_solve` reads rhs `c`
+                // as row `c` of its input, so feeding Hᵀ makes its X = A⁻¹H land transposed and
+                // `w[j * d + i] = h[i * d + j]` below is the out-major ridge solution W[j][i].
+                h[j * d + i] += xc * (y[p * d + j] - ym[j]);
             }
         }
     }

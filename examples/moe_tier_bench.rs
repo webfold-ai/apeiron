@@ -537,166 +537,604 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
         clamped,
     }
 }
-/// Round `v` onto the f16 grid, as a real number, exactly — the local twin of the quant
-/// module's private helper, byte-for-byte, for the arm-level encoders below.
-fn f16_grid(v: f64) -> f64 {
-    fixed_to_real(f16_bits_to_fixed(f32_to_f16_rne(v as f32)).unwrap_or(0))
-}
-/// Q4_K: per 256 weights, eight 32-weight groups; group `g` decodes to
-/// `d·sc_g·q − dmin·m_g` with 6-bit `sc_g`, `m_g` and 4-bit codes. The encoder mirrors
-/// `quant.rs::dequant_q4_k_block` byte for byte: `sc_b[j]` carries scale `j`'s low six bits and
-/// scale `j+4`'s high two, `sc_b[j+4]` carries min `j`'s low six bits and min `j+4`'s fields.
-fn quantize_q4_k(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() / 256 * 144);
-    for sup in w.chunks(256) {
-        let mut mins = [0.0_f64; 8];
-        let mut maxs = [0.0_f64; 8];
-        for g in 0..8 {
-            let grp = &sup[g * 32..g * 32 + 32];
-            mins[g] = grp.iter().cloned().fold(f64::INFINITY, f64::min);
-            maxs[g] = grp.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-        }
-        let max_span = (0..8).map(|g| maxs[g] - mins[g]).fold(0.0_f64, f64::max);
-        let max_neg = (0..8).map(|g| -mins[g]).fold(0.0_f64, f64::max);
-        let mut d = f16_grid((max_span / (15.0 * 63.0)).max(1e-12));
-        let mut dmin = f16_grid((max_neg / 63.0).max(1e-12));
-        let mut sc = [0_u32; 8];
-        let mut mg = [0_u32; 8];
-        let mut codes = [0_u8; 256];
-        let mut fits = false;
-        for _ in 0..8 {
-            fits = true;
-            for g in 0..8 {
-                let span = maxs[g] - mins[g];
-                let need_sc = (span / (15.0 * d)).ceil();
-                if need_sc > 63.0 || !need_sc.is_finite() {
-                    fits = false;
-                    break;
-                }
-                let need_m = ((-mins[g]) / dmin).ceil();
-                if need_m > 63.0 || !need_m.is_finite() {
-                    fits = false;
-                    break;
-                }
-                sc[g] = (need_sc as u32).max(1);
-                mg[g] = need_m as u32;
-                let step = d * sc[g] as f64;
-                let base = dmin * mg[g] as f64;
-                for l in 0..32 {
-                    let q = ((sup[g * 32 + l] + base) / step).round();
-                    codes[g * 32 + l] = q.clamp(0.0, 15.0) as u8;
-                }
-            }
-            if fits {
-                break;
-            }
-            d = f16_grid(d * 1.5);
-            dmin = f16_grid(dmin * 1.5);
-        }
-        let mut block = Vec::with_capacity(144);
-        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
-        block.extend_from_slice(&f32_to_f16_rne(dmin as f32).to_le_bytes());
-        let mut scb = [0_u8; 12];
-        for j in 0..4 {
-            scb[j] = (sc[j] as u8 & 63) | (((sc[j + 4] as u8) >> 4) << 6);
-            scb[j + 4] = (mg[j] as u8 & 63) | (((mg[j + 4] as u8) >> 4) << 6);
-            scb[8 + j] = ((sc[j + 4] as u8) & 15) | (((mg[j + 4] as u8) & 15) << 4);
-        }
-        block.extend_from_slice(&scb);
-        for b in 0..4 {
-            for l in 0..32 {
-                let lo = codes[64 * b + l] & 15;
-                let hi = codes[64 * b + 32 + l] & 15;
-                block.push(lo | (hi << 4));
+/// One tiered decode pass: `tokens` greedy steps over a tier whose cache starts cold.
+fn run_tiered(
+    tier: &ExpertTier,
+    fixture: &Fixture,
+    layers: usize,
+    experts: usize,
+    k: usize,
+    tokens: usize,
+    first_id: usize,
+) -> (std::time::Duration, Vec<i64>, f64) {
+    let t0 = Instant::now();
+    let mut x = fixture.embed_row(first_id);
+    let mut nll_sum: f64 = 0.0;
+    let mut last_logits = Vec::new();
+    for step in 0..tokens {
+        for layer in 0..layers {
+            let y = tier
+                .moe_ffn_fixed_tiered(layer, fixture.router_at(layer, experts), None, k, true, &x)
+                .expect("tiered ffn");
+            for (xi, yi) in x.iter_mut().zip(&y) {
+                *xi = xi.saturating_add(*yi);
             }
         }
-        out.extend_from_slice(&block);
+        let logits = fixture.logits(&x);
+        nll_sum += nll_of(&logits, target_of(step));
+        last_logits = logits;
+        let id = argmax(&last_logits);
+        x = fixture.embed_row(id);
     }
+    (t0.elapsed(), last_logits, nll_sum)
+}
+
+/// Matrix product of row-major matrices.
+fn mat_mul(a: &[Vec<f64>], b: &[Vec<f64>]) -> Vec<Vec<f64>> {
+    let n = a.len();
+    let m = b.first().map_or(0, Vec::len);
+    let p = b.len();
+    let mut out = vec![vec![0.0_f64; m]; n];
+    for (i, row) in a.iter().enumerate() {
+        for (k, &aik) in row.iter().enumerate() {
+            for (j, bkj) in b[k].iter().enumerate() {
+                out[i][j] += aik * bkj;
+            }
+        }
+        let _ = m;
+    }
+    let _ = p;
     out
 }
-/// Q2_K: per 256 weights, sixteen 16-weight groups; group `g` decodes to
-/// `d·scL_g·q − dmin·scH_g` with 4-bit fields and packed two-bit codes in the fan order
-/// `q2_k_codes` spells out. The encoder mirrors it byte for byte.
-fn quantize_q2_k(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() / 256 * 84);
-    for sup in w.chunks(256) {
-        let mut mins = [0.0_f64; 16];
-        let mut maxs = [0.0_f64; 16];
-        for g in 0..16 {
-            let grp = &sup[g * 16..g * 16 + 16];
-            mins[g] = grp.iter().cloned().fold(f64::INFINITY, f64::min);
-            maxs[g] = grp.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+
+/// The largest singular value of `m`, by power iteration on `mᵀm` (the fit head's scale bound).
+fn sigma_max(m: &[Vec<f64>], iters: usize) -> f64 {
+    let n = m.len();
+    let p = m.first().map_or(0, Vec::len);
+    let mut v = vec![1.0_f64 / (p as f64).sqrt(); p];
+    let mut sigma = 0.0_f64;
+    for _ in 0..iters {
+        // w = mᵀ (m v)
+        let mv: Vec<f64> = (0..n)
+            .map(|i| m[i].iter().zip(&v).map(|(a, b)| a * b).sum())
+            .collect();
+        let w: Vec<f64> = (0..p)
+            .map(|j| (0..n).map(|i| m[i][j] * mv[i]).sum())
+            .collect();
+        let norm = w.iter().map(|x| x * x).sum::<f64>().sqrt();
+        if norm <= 1e-300 {
+            return 0.0;
         }
-        let max_pos = (0..16).map(|g| maxs[g]).fold(0.0_f64, f64::max);
-        let max_neg = (0..16).map(|g| -mins[g]).fold(0.0_f64, f64::max);
-        let mut d = f16_grid((max_pos / (3.0 * 15.0)).max(1e-12));
-        let mut dmin = f16_grid((max_neg / 15.0).max(1e-12));
-        let mut scl = [0_u32; 16];
-        let mut sch = [0_u32; 16];
-        let mut codes = [0_u8; 256];
-        let mut fits = false;
-        for _ in 0..8 {
-            fits = true;
-            for g in 0..16 {
-                let need_h = ((-mins[g]) / dmin).ceil();
-                let need_l =
-                    ((maxs[g] + dmin * (-mins[g] / dmin).floor().max(0.0)) / (3.0 * d)).ceil();
-                if need_h > 15.0 || !need_h.is_finite() || need_l > 15.0 || !need_l.is_finite() {
-                    fits = false;
-                    break;
-                }
-                sch[g] = (need_h as u32).min(15);
-                scl[g] = (need_l as u32).max(1).min(15);
-                let step = d * scl[g] as f64;
-                let base = dmin * sch[g] as f64;
-                for l in 0..16 {
-                    let q = ((sup[g * 16 + l] + base) / step).round();
-                    codes[g * 16 + l] = q.clamp(0.0, 3.0) as u8;
-                }
-            }
-            if fits {
-                break;
-            }
-            d = f16_grid(d * 1.5);
-            dmin = f16_grid(dmin * 1.5);
+        sigma = norm;
+        for (vj, &wj) in v.iter_mut().zip(&w) {
+            *vj = wj / norm;
         }
-        let mut block = Vec::with_capacity(84);
-        let mut scales = [0_u8; 16];
-        for g in 0..16 {
-            scales[g] = ((scl[g] as u8) & 15) | (((sch[g] as u8) & 15) << 4);
-        }
-        block.extend_from_slice(&scales);
-        let mut qs = [0_u8; 64];
-        let mut y = 0usize;
-        for half in 0..2 {
-            let base = half * 32;
-            for round in 0..4 {
-                let shift = 2 * round;
-                for plane in 0..2 {
-                    let lo = plane * 16;
-                    for l in 0..16 {
-                        qs[base + l + lo] |= codes[y] << shift;
-                        y += 1;
+    }
+    sigma
+}
+
+/// The polar factor of the fit head: the closest column-orthonormal map (`QᵀQ = I`, entries
+/// bounded by 1, spectral norm 1), by the Newton–Schulz iteration `Y ← Y(3I − YᵀY)/2` after a
+/// sigma_max scaling. The hilbnet transport-map parametrization's delivering form: the f16 grid
+/// can no longer overflow a head whose entries the parametrization bounds by 1, which closes the
+/// defect class the unconstrained ridge fit exposed.
+fn polar_head(head: &[Vec<f64>]) -> Vec<Vec<f64>> {
+    let n = head.len();
+    let p = head.first().map_or(0, Vec::len);
+    let mut scale = sigma_max(head, 24) / 1.05;
+    if !scale.is_finite() || scale <= 1e-300 {
+        scale = 1.0;
+    }
+    let mut y: Vec<Vec<f64>> = head
+        .iter()
+        .map(|row| row.iter().map(|v| v / scale).collect())
+        .collect();
+    for _ in 0..12 {
+        let yty = {
+            let yt = {
+                let mut t = vec![vec![0.0_f64; n]; p];
+                for i in 0..n {
+                    for j in 0..p {
+                        t[j][i] = y[i][j];
                     }
                 }
+                t
+            };
+            mat_mul(&yt, &y)
+        };
+        // y(3I − yᵀy)/2, column form
+        let mut next = vec![vec![0.0_f64; p]; n];
+        for i in 0..n {
+            for j in 0..p {
+                let mut acc = 0.0_f64;
+                for k in 0..p {
+                    acc += y[i][k] * yty[k][j];
+                }
+                next[i][j] = 1.5 * y[i][j] - 0.5 * acc;
             }
         }
-        block.extend_from_slice(&qs);
-        block.extend_from_slice(&f32_to_f16_rne(d as f32).to_le_bytes());
-        block.extend_from_slice(&f32_to_f16_rne(dmin as f32).to_le_bytes());
-        out.extend_from_slice(&block);
+        y = next;
     }
-    out
+    y
 }
-/// Re-seal real weights as the F16 payload the reference layout holds.
-fn payload_f16_from_real(w: &[f64]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w.len() * 2);
-    for v in w {
-        out.extend_from_slice(&f32_to_f16_rne(*v as f32).to_le_bytes());
+
+/// The timing row of one layout: per-pass tokens/second values.
+struct Timing {
+    tps: Vec<f64>,
+}
+
+fn parse_args() -> Args {
+    let mut args = Args {
+        tokens: 64,
+        layers: 4,
+        experts: 32,
+        k: 2,
+        budget_experts: 4,
+        head: String::from("ridge"),
+        out: PathBuf::from("bench/moe-tier"),
+    };
+    for pair in std::env::args().skip(1).collect::<Vec<String>>().chunks(2) {
+        if pair.len() != 2 {
+            continue;
+        }
+        let value = pair[1].parse::<usize>();
+        match pair[0].as_str() {
+            "--tokens" => {
+                if let Ok(v) = value {
+                    args.tokens = v;
+                }
+            }
+            "--layers" => {
+                if let Ok(v) = value {
+                    args.layers = v;
+                }
+            }
+            "--experts" => {
+                if let Ok(v) = value {
+                    args.experts = v;
+                }
+            }
+            "--k" => {
+                if let Ok(v) = value {
+                    args.k = v;
+                }
+            }
+            "--budget-experts" => {
+                if let Ok(v) = value {
+                    args.budget_experts = v;
+                }
+            }
+            "--head" => args.head = pair[1].clone(),
+            "--out" => args.out = PathBuf::from(&pair[1]),
+            other => eprintln!("ignored argument {other}"),
+        }
+    }
+    args
+}
+
+/// The small exact f16 palette of the `moe.rs` tests: `0`, `±0.125`, `±0.25`, `±0.5`, `±1`, `±2`.
+const PALETTE: [u16; 11] = [
+    0x0000, 0x3000, 0xB000, 0x3400, 0xB400, 0x3800, 0xB800, 0x3C00, 0xBC00, 0x4000, 0xC000,
+];
+
+/// The weight palette of the synthetic checkpoint: `0`, `±2^-14`, `±2^-13`. A routed FFN's
+/// per-layer gain is the square of its activation scale times its width, so full-size palette
+/// weights overflow the Q32.32 domain within one decode step's four layers; weights at `2^-13`
+/// keep the residual bounded for the whole run. The embedding and LM head keep the `PALETTE`
+/// range, so the activations that enter the first layer stay the `±2` the parity step uses.
+const TINY_PALETTE: [u16; 5] = [0x0000, 0x0800, 0x8800, 0x1000, 0x9000];
+
+/// Deterministic pseudo-random `u64` (Knuth's LCG).
+struct Lcg(u64);
+
+impl Lcg {
+    fn next(&mut self) -> u64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        self.0
+    }
+
+    fn pick_bits(&mut self) -> u16 {
+        let at = self.next() % 11;
+        PALETTE[usize::try_from(at).unwrap_or(0)]
+    }
+
+    fn pick_tiny(&mut self) -> u16 {
+        let at = self.next() % 5;
+        TINY_PALETTE[usize::try_from(at).unwrap_or(0)]
+    }
+}
+
+/// A row-major `F16` payload of `n_words` palette values, little-endian.
+fn f16_payload(n_words: usize, seed: u64) -> Vec<u8> {
+    let mut rng = Lcg(seed);
+    let mut out = Vec::with_capacity(n_words * 2);
+    for _ in 0..n_words {
+        out.extend_from_slice(&rng.pick_bits().to_le_bytes());
     }
     out
 }
 
+/// A row-major `F16` payload of `n_words` `TINY_PALETTE` values: the checkpoint's weights.
+fn f16_payload_tiny(n_words: usize, seed: u64) -> Vec<u8> {
+    let mut rng = Lcg(seed);
+    let mut out = Vec::with_capacity(n_words * 2);
+    for _ in 0..n_words {
+        out.extend_from_slice(&rng.pick_tiny().to_le_bytes());
+    }
+    out
+}
+
+/// `n` Q32.32 activations of palette magnitude, exactly representable.
+fn x_vector(n: usize, seed: u64) -> Vec<i64> {
+    let mut rng = Lcg(seed);
+    (0..n)
+        .map(|_| apeiron::engine::f16_to_fixed(rng.pick_bits()).unwrap_or(0))
+        .collect()
+}
+
+/// The synthetic checkpoint: expert payloads per layer, router rows per layer, embedding rows and
+/// the LM head. Every payload is an f16 row-major array of palette values.
+struct Fixture {
+    gates: Vec<Vec<u8>>,
+    ups: Vec<Vec<u8>>,
+    downs: Vec<Vec<u8>>,
+    routers: Vec<Vec<u8>>,
+    embed: Vec<u8>,
+    head: Vec<u8>,
+}
+
+impl Fixture {
+    fn new(layers: usize, experts: usize, seed: u64) -> Fixture {
+        let mut rng = Lcg(seed);
+        let mut gates = Vec::with_capacity(layers * experts);
+        let mut ups = Vec::with_capacity(layers * experts);
+        let mut downs = Vec::with_capacity(layers * experts);
+        for _ in 0..layers {
+            for _ in 0..experts {
+                gates.push(f16_payload_tiny(N_FF * N_IN, rng.next() | 1));
+                ups.push(f16_payload_tiny(N_FF * N_IN, rng.next() | 1));
+                downs.push(f16_payload_tiny(N_IN * N_FF, rng.next() | 1));
+            }
+        }
+        let mut routers = Vec::with_capacity(layers);
+        for _ in 0..layers {
+            routers.push(f16_payload_tiny(experts * N_IN, rng.next() | 1));
+        }
+        Fixture {
+            gates,
+            ups,
+            downs,
+            routers,
+            embed: f16_payload(VOCAB * N_IN, rng.next() | 1),
+            head: f16_payload(VOCAB * N_IN, rng.next() | 1),
+        }
+    }
+
+    /// One expert's payloads at `(layer, expert)`, the RAM-resident layout.
+    fn expert_at<'a>(&'a self, layer: usize, expert: usize, experts: usize) -> ExpertWeights<'a> {
+        let at = layer * experts + expert;
+        ExpertWeights {
+            gate: ProjWeights {
+                ggml_type: GGML_TYPE_F16,
+                raw: &self.gates[at],
+            },
+            up: ProjWeights {
+                ggml_type: GGML_TYPE_F16,
+                raw: &self.ups[at],
+            },
+            down: ProjWeights {
+                ggml_type: GGML_TYPE_F16,
+                raw: &self.downs[at],
+            },
+            n_ff: N_FF,
+        }
+    }
+
+    fn router_at(&self, layer: usize, _experts: usize) -> ProjWeights<'_> {
+        ProjWeights {
+            ggml_type: GGML_TYPE_F16,
+            raw: &self.routers[layer],
+        }
+    }
+
+    /// One embedding row, dequantized exactly to Q32.32 (the load boundary).
+    fn embed_row(&self, id: usize) -> Vec<i64> {
+        f16_row_fixed(&self.embed, id, N_IN)
+    }
+
+    /// The LM-head logits of one residual vector: `vocab` dot products, one round-to-nearest
+    /// `>> 32` epilogue each, the engine's value path.
+    fn logits(&self, x: &[i64]) -> Vec<i64> {
+        (0..VOCAB)
+            .map(|v| {
+                let row = f16_row_fixed(&self.head, v, N_IN);
+                let mut acc: i128 = 0;
+                for (w, xi) in row.iter().zip(x) {
+                    acc += i128::from(*w) * i128::from(*xi);
+                }
+                let rounded = (acc + (1_i128 << 31)) >> 32;
+                i64::try_from(rounded).unwrap_or(i64::MAX)
+            })
+            .collect()
+    }
+}
+
+/// One f16 row of an LE-byte table, dequantized exactly to Q32.32.
+fn f16_row_fixed(bytes: &[u8], row: usize, width: usize) -> Vec<i64> {
+    let start = row * width * 2;
+    let bits = &bytes[start..start + width * 2];
+    bits.chunks_exact(2)
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .map(|bits| apeiron::engine::f16_to_fixed(bits).unwrap_or(0))
+        .collect()
+}
+
+/// The index of the maximal logit, ties to the lowest index — `argmax_fixed`'s greedy draw.
+fn argmax(logits: &[i64]) -> usize {
+    let mut best = 0usize;
+    for (i, &v) in logits.iter().enumerate() {
+        if v > logits[best] {
+            best = i;
+        }
+    }
+    best
+}
+
+/// The fixed NLL target of decode step `step`: fixed pseudo-data, independent of the model's own
+/// output, identical across layouts.
+fn target_of(step: usize) -> u32 {
+    u32::try_from((7 * step + 13) % VOCAB).unwrap_or(0)
+}
+
+/// The fixed-point NLL contribution of `target` under `logits`, in host f64: the measurement
+/// boundary, like the RoPE table's load-time float; the executing path stays integer.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "the perplexity is a host-side f64 measurement over exact integer logits"
+)]
+fn nll_of(logits: &[i64], target: u32) -> f64 {
+    let scale = apeiron::engine::ONE as f64;
+    let vals: Vec<f64> = logits.iter().map(|&l| l as f64 / scale).collect();
+    let mx = vals.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    let exps: Vec<f64> = vals.iter().map(|&v| (v - mx).exp()).collect();
+    let total: f64 = exps.iter().sum();
+    let at = usize::try_from(target).unwrap_or(0);
+    let pt = exps.get(at).copied().unwrap_or(1.0) / total;
+    -pt.max(1e-300).ln()
+}
+
+/// One RAM decode pass: `tokens` greedy steps, every expert resident.
+///
+/// With `capture` set, the pass also records every layer's `MoE` input and the router logits
+/// [`route_topk`] consumed there — the training pairs of the prerouter seed. The recorded logits
+/// come from the same proved [`matvec_fixed`] call the FFN makes internally, so the pairs are the
+/// executed routing's own inputs and targets, bit for bit.
+#[allow(
+    clippy::too_many_lines,
+    reason = "the pass body is the decode loop's six straight stages; splitting it would hide \
+              the capture contract this harness measures"
+)]
+fn run_ram(
+    fixture: &Fixture,
+    layers: usize,
+    experts: usize,
+    k: usize,
+    tokens: usize,
+    first_id: usize,
+    capture: bool,
+) -> (
+    std::time::Duration,
+    Vec<i64>,
+    f64,
+    Vec<Vec<Vec<i64>>>,
+    Vec<Vec<Vec<i64>>>,
+) {
+    let t0 = Instant::now();
+    let mut x = fixture.embed_row(first_id);
+    let mut nll_sum: f64 = 0.0;
+    let mut last_logits = Vec::new();
+    let mut xs: Vec<Vec<Vec<i64>>> = Vec::new();
+    let mut logits_all: Vec<Vec<Vec<i64>>> = Vec::new();
+    for step in 0..tokens {
+        let mut step_xs = Vec::with_capacity(layers);
+        let mut step_logits = Vec::with_capacity(layers);
+        for layer in 0..layers {
+            let experts_here: Vec<ExpertWeights<'_>> = (0..experts)
+                .map(|e| fixture.expert_at(layer, e, experts))
+                .collect();
+            let router = fixture.router_at(layer, experts);
+            // The router logits, from the same proved kernel the FFN calls internally.
+            let logits = matvec_fixed(router.ggml_type, router.raw, experts, x.len(), &x)
+                .expect("router projection");
+            if capture {
+                step_xs.push(x.clone());
+                step_logits.push(logits.clone());
+            }
+            let y = moe_ffn_fixed(router, &experts_here, None, k, true, &x).expect("ram ffn");
+            for (xi, yi) in x.iter_mut().zip(&y) {
+                *xi = xi.saturating_add(*yi);
+            }
+        }
+        if capture {
+            xs.push(step_xs);
+            logits_all.push(step_logits);
+        }
+        let logits = fixture.logits(&x);
+        nll_sum += nll_of(&logits, target_of(step));
+        last_logits = logits;
+        let id = argmax(&last_logits);
+        x = fixture.embed_row(id);
+    }
+    (t0.elapsed(), last_logits, nll_sum, xs, logits_all)
+}
+
+/// The closed-form ridge seed of the prerouter head (the modelfold `foldtrain` face): fold the
+/// capture set into the normal equations — one Gram accumulate `U = XᵀX + λI`, one cross term
+/// `C = XᵀY`, one Cholesky solve — and return the unique head `W = U⁻¹C`
+/// (`Train.ridgeHead_unique`). One pass over the pairs, no epochs, no learning rate; the fit runs
+/// on host `f64` copies of the Q32.32 words (divide by `2^32`), the same load boundary the
+/// `RoPE` table uses.
+///
+/// # Errors / fallbacks
+///
+/// `U` is SPD by construction plus λ; if a Cholesky pivot is not positive the λ is bumped ×10 and
+/// the factorization restarts, at most 8 times. Returns `None` only if the capture set is empty.
+fn fit_ridge_head(xs: &[Vec<i64>], ys: &[Vec<i64>], lambda_scale: f64) -> Option<Vec<Vec<f64>>> {
+    let n_in = xs.first()?.len();
+    let n_out = ys.first()?.len();
+    let n = xs.len().min(ys.len());
+    if n == 0 {
+        return None;
+    }
+    // `ONE` is `1 << 32`; a `u32::try_from` of it FAILS, and an `unwrap_or(1)` here would run
+    // the whole fit in raw Q32.32 units - the desktop log's lambda 8.6e17 and condition ~1e20
+    // were exactly that. `as f64` is exact (2^32 < 2^53).
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "the fit's unit conversion: ONE = 2^32 is exactly representable in f64"
+    )]
+    let scale = apeiron::engine::ONE as f64;
+    let mut u = vec![0.0_f64; n_in * n_in];
+    let mut c = vec![0.0_f64; n_in * n_out];
+    for (x, y) in xs.iter().take(n).zip(ys.iter().take(n)) {
+        let xr: Vec<f64> = x.iter().map(|&v| v as f64 / scale).collect();
+        let yr: Vec<f64> = y.iter().map(|&v| v as f64 / scale).collect();
+        for (i, &xi) in xr.iter().enumerate() {
+            for (j, &xj) in xr.iter().enumerate() {
+                u[i * n_in + j] += xi * xj;
+            }
+            for (o, &yo) in yr.iter().enumerate() {
+                c[i * n_out + o] += xi * yo;
+            }
+        }
+    }
+    let trace: f64 = (0..n_in).map(|i| u[i * n_in + i]).sum();
+    let mut lambda = lambda_scale * trace / n_in as f64;
+    for attempt in 0..8 {
+        let mut a = u.clone();
+        for i in 0..n_in {
+            a[i * n_in + i] += lambda;
+        }
+        let Some(l) = cholesky(&mut a, n_in) else {
+            eprintln!("ridge attempt {attempt}: lambda {lambda:.3e} failed the pivot floor");
+            lambda = if lambda <= 0.0 { 1e-9 } else { lambda * 10.0 };
+            continue;
+        };
+        // Solve L·Lᵀ·W = C by forward and back substitution, in place into `w`.
+        let mut w = c.clone();
+        for o in 0..n_out {
+            for i in 0..n_in {
+                let mut s = w[i * n_out + o];
+                for p in 0..i {
+                    s -= l[i * n_in + p] * w[p * n_out + o];
+                }
+                w[i * n_out + o] = s / l[i * n_in + i];
+            }
+            for i in (0..n_in).rev() {
+                let mut s = w[i * n_out + o];
+                for p in (i + 1)..n_in {
+                    // Lᵀ is read from the LOWER triangle: Lᵀ[i][p] = L[p][i]. The upper triangle
+                    // of `a` still holds the original matrix, not the factor.
+                    s -= l[p * n_in + i] * w[p * n_out + o];
+                }
+                w[i * n_out + o] = s / l[i * n_in + i];
+            }
+        }
+        // A numerically destroyed solve (a pivot barely above the floor) shows up as a non-finite
+        // or grid-overflowing head; treat both like a failed pivot and take more ridge, so the
+        // quantizer's clamp is a belt-and-braces a healthy seed never hits.
+        let max_w = w.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        let finite = w.iter().all(|v| v.is_finite());
+        if finite && max_w <= 65504.0 {
+            return Some(
+                (0..n_in)
+                    .map(|i| (0..n_out).map(|o| w[i * n_out + o]).collect())
+                    .collect(),
+            );
+        }
+        eprintln!(
+            "ridge attempt {attempt}: lambda {lambda:.3e} solved but max|w| = {max_w:.3e}, finite = {finite}"
+        );
+        lambda = if lambda <= 0.0 { 1e-9 } else { lambda * 10.0 };
+    }
+    eprintln!("ridge fit exhausted: n = {n}, n_in = {n_in}, lambda_scale = {lambda_scale}");
+    None
+}
+
+/// The in-place Cholesky factorization `A = L·Lᵀ` of an `n × n` SPD matrix. A pivot at or below
+/// the `1e-12` floor — numerically zero against this Gram's `O(tr/n)` scale — is a failure, not
+/// a factor: the caller takes more ridge.
+fn cholesky(a: &mut [f64], n: usize) -> Option<&[f64]> {
+    for j in 0..n {
+        let mut d = a[j * n + j];
+        for p in 0..j {
+            d -= a[j * n + p] * a[j * n + p];
+        }
+        if d <= 1e-12 {
+            return None;
+        }
+        let dj = d.sqrt();
+        a[j * n + j] = dj;
+        for i in (j + 1)..n {
+            let mut s = a[i * n + j];
+            for p in 0..j {
+                s -= a[i * n + p] * a[j * n + p];
+            }
+            a[i * n + j] = s / dj;
+        }
+    }
+    Some(a)
+}
+
+/// A fitted head quantized onto the f16 grid and laid out as an `n_out × n_in` row-major F16
+/// payload, the exact form [`matvec_fixed`] consumes. `quant_error` records the largest relative
+/// weight error the grid introduced, for the receipt.
+struct F16Head {
+    raw: Vec<u8>,
+    quant_error: f64,
+    /// Weights the f16 finite-range clamp touched; a healthy seed reports zero.
+    clamped: usize,
+}
+
+fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
+    let n_in = w.len();
+    let n_out = w.first().map_or(0, Vec::len);
+    let mut raw = Vec::with_capacity(n_in * n_out * 2);
+    let mut quant_error = 0.0_f64;
+    let mut clamped = 0usize;
+    // The relative-error readout ignores weights the grid rightly sends to zero or stores
+    // subnormally: a head entry under a thousandth of the largest entry sits in f16's subnormal
+    // band, is numerically noise, and its 100% relative error would bury the real figure.
+    let max_weight = w.iter().flatten().fold(0.0_f64, |m, v| m.max(v.abs()));
+    let floor = max_weight * 1e-3;
+    for o in 0..n_out {
+        for i in 0..n_in {
+            // Clamp onto the f16 finite range: a magnitude at or past 65520 would encode as ±∞
+            // and the engine's exact dequant refuses non-finite scales (fail-loud). The count
+            // lands in the receipt; a healthy seed clamps nothing.
+            let v = w[i][o].clamp(-65504.0, 65504.0);
+            if v != w[i][o] {
+                clamped += 1;
+            }
+            let bits = f32_to_f16_rne(v as f32);
+            raw.extend_from_slice(&bits.to_le_bytes());
+            let executed_fixed = f16_bits_to_fixed(bits).unwrap_or(0);
+            let executed = fixed_to_real(executed_fixed);
+            let target = w[i][o];
+            if target.abs() > floor {
+                quant_error = quant_error.max(((executed - target) / target).abs());
+            }
+        }
+    }
+    F16Head {
+        raw,
+        quant_error,
+        clamped,
+    }
+}
 /// One tiered decode pass: `tokens` greedy steps over a tier whose cache starts cold.
 fn run_tiered(
     tier: &ExpertTier,
@@ -1016,7 +1454,7 @@ fn main() -> ExitCode {
         // them past the f16 grid (the desktop run refused one at bits 0xFE00, -Inf, through the
         // engine's exact dequant). A strong ridge sends them to zero; the informative directions
         // survive.
-        let mut w = match fit_ridge_head(&xs_train, &ys_train, 1e-3) {
+        let w = match fit_ridge_head(&xs_train, &ys_train, 1e-3) {
             Some(w) => w,
             // The pair refuses its head: the tier falls back to carried selection there, and
             // the receipt says so. A missing head is a prefetch miss, never a wrong answer.
@@ -1267,9 +1705,6 @@ fn main() -> ExitCode {
     }
     let mut receipts: Vec<(String, ArmReceipt)> = Vec::new();
 
-    let ram_capture = |layers: usize, experts: usize, k: usize, tokens: usize, first_id: usize| {
-        run_ram(&fixture, layers, experts, k, tokens, first_id, true)
-    };
 
     for (label, uniform, ladder, predictor_mode) in &arms {
         let arm_dir = dir.join(label.replace(' ', "_"));

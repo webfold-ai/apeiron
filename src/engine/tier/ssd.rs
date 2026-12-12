@@ -437,9 +437,7 @@ mod tests {
         // Damage one payload byte under the store's own feet.
         let path = dir.0.join("records/kv/0/0/1");
         let mut raw = std::fs::read(&path).expect("file");
-        let last = raw.len() - 1;
         raw[0] ^= 0xff;
-        let _kept = last;
         std::fs::write(&path, &raw).expect("rewrite");
         assert!(matches!(
             store.read_words("kv/0/0/1"),

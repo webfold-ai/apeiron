@@ -157,6 +157,11 @@ fn norm_relative(a: &[i64], b: &[i64]) -> f64 {
     num.sqrt() / den.sqrt()
 }
 
+/// `real` split into `row_len`-wide rows, in order.
+fn rows_of<'a>(real: &'a [f64], row_len: usize) -> Vec<&'a [f64]> {
+    real.chunks(row_len).collect()
+}
+
 /// A tier over one scratch directory with every expert sealed in `types` — one precision per
 /// expert, all three payloads in it.
 fn open_published(dir: &PathBuf, types: [u32; 3], fixture: &Fixture) -> ExpertTier {
@@ -164,9 +169,6 @@ fn open_published(dir: &PathBuf, types: [u32; 3], fixture: &Fixture) -> ExpertTi
     for layer in 0..GEOM.layers {
         for e in 0..GEOM.experts {
             let src = &fixture.experts[layer][e];
-            fn rows_of(real: &[f64], row_len: usize) -> Vec<&[f64]> {
-                real.chunks(row_len).collect()
-            }
             let payload = |t: u32, real: &[f64], raw: &[u8], row_len: usize| -> Vec<u8> {
                 if t == GGML_TYPE_F16 {
                     raw.to_vec()

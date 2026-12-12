@@ -1,5 +1,5 @@
-//! The MoE cold-tier micro-benchmark: the static-RAM split against the tiered layout on a small
-//! synthetic MoE checkpoint, written as a JSON receipt and a Markdown summary under `bench/moe-tier/`.
+//! The `MoE` cold-tier micro-benchmark: the static-RAM split against the tiered layout on a small
+//! synthetic `MoE` checkpoint, written as a JSON receipt and a Markdown summary under `bench/moe-tier/`.
 //!
 //! Run:
 //! `cargo run --release --locked --features cold-tier --example moe_tier_bench --
@@ -29,6 +29,19 @@
 //!
 //! Timing runs on the host as found; the receipt records the CPU model and the git HEAD so a
 //! rerun on another machine is not confused with this one.
+
+#![allow(
+    clippy::many_single_char_names,
+    clippy::cast_precision_loss,
+    clippy::float_cmp,
+    clippy::type_complexity,
+    clippy::needless_range_loop,
+    reason = "the harness is host-side measurement code: the ridge fit, the Cholesky solve and \
+              the polar transport keep the kernel's mathematical short names (n, u, c, a, l, w, s) \
+              and run in f64 over exact integer words, the timing figures are host f64, the f16 \
+              comparisons are exact by contract (the parity witness), and the returned tuples are \
+              the receipt's own shape; the executing decode path stays integer"
+)]
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -106,7 +119,7 @@ fn parse_args() -> Args {
                     args.budget_experts = v;
                 }
             }
-            "--head" => args.head = pair[1].clone(),
+            "--head" => args.head.clone_from(&pair[1]),
             "--out" => args.out = PathBuf::from(&pair[1]),
             other => eprintln!("ignored argument {other}"),
         }
@@ -216,7 +229,7 @@ impl Fixture {
     }
 
     /// One expert's payloads at `(layer, expert)`, the RAM-resident layout.
-    fn expert_at<'a>(&'a self, layer: usize, expert: usize, experts: usize) -> ExpertWeights<'a> {
+    fn expert_at(&self, layer: usize, expert: usize, experts: usize) -> ExpertWeights<'_> {
         let at = layer * experts + expert;
         ExpertWeights {
             gate: ProjWeights {
@@ -292,7 +305,7 @@ fn target_of(step: usize) -> u32 {
 }
 
 /// The fixed-point NLL contribution of `target` under `logits`, in host f64: the measurement
-/// boundary, like the RoPE table's load-time float; the executing path stays integer.
+/// boundary, like the `RoPE` table's load-time float; the executing path stays integer.
 #[allow(
     clippy::cast_precision_loss,
     reason = "the perplexity is a host-side f64 measurement over exact integer logits"
@@ -300,7 +313,7 @@ fn target_of(step: usize) -> u32 {
 fn nll_of(logits: &[i64], target: u32) -> f64 {
     let scale = apeiron::engine::ONE as f64;
     let vals: Vec<f64> = logits.iter().map(|&l| l as f64 / scale).collect();
-    let mx = vals.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    let mx = vals.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let exps: Vec<f64> = vals.iter().map(|&v| (v - mx).exp()).collect();
     let total: f64 = exps.iter().sum();
     let at = usize::try_from(target).unwrap_or(0);
@@ -615,7 +628,7 @@ fn sigma_max(m: &[Vec<f64>], iters: usize) -> f64 {
 
 /// The polar factor of the fit head: the closest column-orthonormal map (`QᵀQ = I`, entries
 /// bounded by 1, spectral norm 1), by the Newton–Schulz iteration `Y ← Y(3I − YᵀY)/2` after a
-/// sigma_max scaling. The hilbnet transport-map parametrization's delivering form: the f16 grid
+/// `sigma_max` scaling. The hilbnet transport-map parametrization's delivering form: the f16 grid
 /// can no longer overflow a head whose entries the parametrization bounds by 1, which closes the
 /// defect class the unconstrained ridge fit exposed.
 fn polar_head(head: &[Vec<f64>]) -> Vec<Vec<f64>> {
@@ -658,12 +671,23 @@ fn polar_head(head: &[Vec<f64>]) -> Vec<Vec<f64>> {
     y
 }
 
+/// One arm's receipt row: per-pass figures plus the last pass's identity witness.
+struct ArmReceipt {
+    tps: Vec<f64>,
+    reads: Vec<u64>,
+    bytes: Vec<u64>,
+    hits: Vec<u64>,
+    enqueued: Vec<u64>,
+    ppl: Vec<f64>,
+    published_bytes: u64,
+    last_logits: Vec<i64>,
+    last_stats: apeiron::engine::tier::TierStatsSnapshot,
+}
+
 /// The timing row of one layout: per-pass tokens/second values.
 struct Timing {
     tps: Vec<f64>,
 }
-
-
 
 /// A JSON string literal with the two escapes that can appear here (quotes and backslash).
 fn serde_style_json_string(value: &str) -> String {
@@ -707,8 +731,7 @@ fn git_head() -> String {
         .output()
         .ok()
         .and_then(|out| String::from_utf8(out.stdout).ok())
-        .map(|s| s.trim().to_string())
-        .unwrap_or_else(|| String::from("unknown"))
+        .map_or_else(|| String::from("unknown"), |s| s.trim().to_string())
 }
 
 #[allow(
@@ -722,7 +745,7 @@ fn main() -> ExitCode {
     let (layers, experts, k, tokens) = (args.layers, args.experts, args.k, args.tokens);
 
     println!("fixture: {layers} layers x {experts} experts, k = {k}, n_embd = {N_IN}, n_ff = {N_FF}, vocab = {VOCAB}");
-    let fixture = Fixture::new(layers, experts, 0xa5e110d);
+    let fixture = Fixture::new(layers, experts, 0x0a5e_110d);
     let per_expert_bytes = (2 * N_FF * N_IN + N_IN * N_FF) * 2;
     let resident_bytes = per_expert_bytes * experts * layers;
     println!("expert bytes: {per_expert_bytes} x {experts} x {layers} = {resident_bytes}");
@@ -831,16 +854,11 @@ fn main() -> ExitCode {
         // them past the f16 grid (the desktop run refused one at bits 0xFE00, -Inf, through the
         // engine's exact dequant). A strong ridge sends them to zero; the informative directions
         // survive.
-        let w = match fit_ridge_head(&xs_train, &ys_train, 1e-3) {
-            Some(w) => w,
-            // The pair refuses its head: the tier falls back to carried selection there, and
-            // the receipt says so. A missing head is a prefetch miss, never a wrong answer.
-            None => {
-                skipped_pairs += 1;
-                heads.push(None);
-                thresholds.push(0);
-                continue;
-            }
+        let Some(w) = fit_ridge_head(&xs_train, &ys_train, 1e-3) else {
+            skipped_pairs += 1;
+            heads.push(None);
+            thresholds.push(0);
+            continue;
         };
         let head = quantize_head_f16(&w);
         quant_error = quant_error.max(head.quant_error);
@@ -1052,7 +1070,7 @@ fn main() -> ExitCode {
     }
     let mut order: Vec<usize> = (0..counts.len()).collect();
     order.sort_unstable_by(|a, b| counts[*b].cmp(&counts[*a]).then(a.cmp(b)));
-    let hot_cut = (counts.len() + 3) / 4;
+    let hot_cut = counts.len().div_ceil(4);
     let warm_cut = hot_cut + counts.len() * 7 / 20;
     let class_of = |index: usize| -> usize {
         let rank = order
@@ -1069,17 +1087,6 @@ fn main() -> ExitCode {
     };
 
     #[derive(Clone, Default)]
-    struct ArmReceipt {
-        tps: Vec<f64>,
-        reads: Vec<u64>,
-        bytes: Vec<u64>,
-        hits: Vec<u64>,
-        enqueued: Vec<u64>,
-        ppl: Vec<f64>,
-        published_bytes: u64,
-        last_logits: Vec<i64>,
-        last_stats: apeiron::engine::tier::TierStatsSnapshot,
-    }
     let mut receipts: Vec<(String, ArmReceipt)> = Vec::new();
 
     for (label, uniform, ladder, predictor_mode) in &arms {
@@ -1224,8 +1231,8 @@ fn main() -> ExitCode {
             md,
             "| {label} | {:.2} | {:.2} | {:.2} | {mean_reads:.0} | {mean_bytes:.0} | {mean_ppl:.3e} | {delta:+.3} | {hits}/{enq} ({:.1}%) |",
             r.tps.iter().sum::<f64>() / PASSES as f64,
-            r.tps.iter().cloned().fold(f64::INFINITY, f64::min),
-            r.tps.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
+            r.tps.iter().copied().fold(f64::INFINITY, f64::min),
+            r.tps.iter().copied().fold(f64::NEG_INFINITY, f64::max),
             100.0 * hits as f64 / enq as f64
         );
     }
@@ -1271,21 +1278,23 @@ fn main() -> ExitCode {
         if idx > 0 {
             json.push(',');
         }
-        json.push_str(&format!(
+        let _ = write!(
+            json,
             "{{\"label\": {label:?}, \"tps\": [{}], \"reads_pass\": {mean_reads:.1}, \"ssd_bytes_pass\": {mean_bytes:.1}, \"hits\": {}, \"enqueued\": {}, \"ppl\": {:.6e}}}",
             r.tps.iter().map(|v| format!("{v:.2}")).collect::<Vec<_>>().join(", "),
             r.hits.last().copied().unwrap_or(0),
             r.enqueued.last().copied().unwrap_or(0),
             r.ppl.last().copied().unwrap_or(0.0)
-        ));
+        );
     }
     json.push_str("],\"cpu\":");
     json.push_str(&serde_style_json_string(&cpu_model()));
     json.push_str(",\"head\":");
     json.push_str(&serde_style_json_string(&git_head()));
-    json.push_str(&format!(
+    let _ = write!(
+        json,
         ",\"layers\": {layers}, \"experts\": {experts}, \"k\": {k}, \"tokens\": {tokens}, \"passes\": {PASSES}, \"budget_bytes\": {budget}, \"head_class\": {head_class:?}}}\n"
-    ));
+    );
     std::fs::write(&json_path, json).expect("write json");
     println!("wrote {} and {}", md_path.display(), json_path.display());
     ExitCode::SUCCESS

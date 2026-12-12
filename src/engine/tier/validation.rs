@@ -16,7 +16,7 @@
 //! 3. **Provenance invariance.** The same expert served from a cold fetch and from the warm
 //!    cache yields identical outputs: provenance is not an input to the numerics.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::experts::{ExpertGeometry, ExpertTier};
 use super::quant::{fixed_to_real, payload_to_real, quantize_rows};
@@ -158,13 +158,13 @@ fn norm_relative(a: &[i64], b: &[i64]) -> f64 {
 }
 
 /// `real` split into `row_len`-wide rows, in order.
-fn rows_of<'a>(real: &'a [f64], row_len: usize) -> Vec<&'a [f64]> {
+fn rows_of(real: &[f64], row_len: usize) -> Vec<&[f64]> {
     real.chunks(row_len).collect()
 }
 
 /// A tier over one scratch directory with every expert sealed in `types` — one precision per
 /// expert, all three payloads in it.
-fn open_published(dir: &PathBuf, types: [u32; 3], fixture: &Fixture) -> ExpertTier {
+fn open_published(dir: &Path, types: [u32; 3], fixture: &Fixture) -> ExpertTier {
     let tier = ExpertTier::open(dir, GEOM, GGML_TYPE_F16, 8 * 1024 * 1024).expect("tier open");
     for layer in 0..GEOM.layers {
         for e in 0..GEOM.experts {
@@ -262,8 +262,8 @@ fn f16_staged_path_matches_the_resident_reference_exactly() {
 
 /// Check 2 — the quantized ladder and the mixed assignment stay within their stated
 /// norm-relative tolerances of the resident reference on every sampled state. The bounds are
-/// stated from each rung's own precision (q8_0 one part in 127, q4_k one part in 15, PQ2_0 four
-/// levels over 128), not tuned to the observed values. Q2_K is the footprint rung of the
+/// stated from each rung's own precision (`q8_0` one part in 127, `q4_k` one part in 15, `PQ2_0` four
+/// levels over 128), not tuned to the observed values. `Q2_K` is the footprint rung of the
 /// mixed-lean receipt, not a validated quality rung: at palette scale its four-level codes
 /// measured a ~1.6 norm-relative output error in a prior desktop run, so its role is footprint
 /// and the receipt says so.
@@ -311,7 +311,7 @@ fn quantized_ladder_stays_within_the_stated_tolerance() {
         .collect();
     let mut order: Vec<usize> = (0..counts.len()).collect();
     order.sort_unstable_by(|a, b| counts[*b].cmp(&counts[*a]).then(a.cmp(b)));
-    let hot_cut = (counts.len() + 3) / 4;
+    let hot_cut = counts.len().div_ceil(4);
     let warm_cut = hot_cut + counts.len() * 7 / 20;
     let mixed_ladder = [GGML_TYPE_Q8_0, GGML_TYPE_Q4_K, GGML_TYPE_PQ2_0];
     let dir: PathBuf = scratch("validation-mixed").0.clone();

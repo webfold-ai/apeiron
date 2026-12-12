@@ -36,15 +36,6 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Instant;
 
-/// The full-selection trace parser (`[moe-trace]` lines): shared with
-/// `examples/trace_hitrate.rs`, which owns the format.
-#[allow(
-    dead_code,
-    reason = "the included example's main is not this binary's entry"
-)]
-#[path = "trace_hitrate.rs"]
-mod tracehit;
-
 use apeiron::engine::tier::experts::ExpertGeometry;
 use apeiron::engine::tier::quant::{f32_to_f16_rne, fixed_to_real, payload_to_real, quantize_rows};
 use apeiron::engine::tier::Predictor;
@@ -72,8 +63,6 @@ struct Args {
     budget_experts: usize,
     head: String,
     out: PathBuf,
-    trace: Option<PathBuf>,
-    route_trace: Option<PathBuf>,
 }
 
 fn parse_args() -> Args {
@@ -85,8 +74,6 @@ fn parse_args() -> Args {
         budget_experts: 4,
         head: String::from("ridge"),
         out: PathBuf::from("bench/moe-tier"),
-        trace: None,
-        route_trace: None,
     };
     for pair in std::env::args().skip(1).collect::<Vec<String>>().chunks(2) {
         if pair.len() != 2 {
@@ -121,8 +108,6 @@ fn parse_args() -> Args {
             }
             "--head" => args.head = pair[1].clone(),
             "--out" => args.out = PathBuf::from(&pair[1]),
-            "--trace" => args.trace = Some(PathBuf::from(&pair[1])),
-            "--route-trace" => args.route_trace = Some(PathBuf::from(&pair[1])),
             other => eprintln!("ignored argument {other}"),
         }
     }
@@ -1137,131 +1122,6 @@ fn main() -> ExitCode {
         }
     });
 
-    // The real-trace arm. With `--trace` (the `[moe-trace]` text stream) or
-    // `--route-trace` (the serving engine's SERVEFOLD_ROUTE_TRACE_FILE binary stream),
-    // print the carried-selection and temporal hit rates through the same code as
-    // `trace_hitrate`, and fit the pooled set-to-set transition predictor of the
-    // MoE-Infinity sparsity-aware family:
-    // `co[p][e] = |{t : p ∈ E(L,t), e ∈ E(L+1,t)}|`, pooled over the trace's layer pairs
-    // (the fixture's layer count is smaller, so per-trace-layer models do not map onto it).
-    // The predictor scores experts by their carried-conditioned transition mass and
-    // prefetches the top-k, padding from the carried set when the model abstains. The FIT
-    // is from the real serving trace; the replay executes on the fixture, so the arm
-    // measures the predictor's cache value on the harness geometry, not end-to-end serving.
-    let sets_from_trace: Option<
-        Vec<std::collections::HashMap<u32, std::collections::HashSet<u32>>>,
-    > = if let Some(path) = args.route_trace.as_ref() {
-        let shown = path.display().to_string();
-        let records = tracehit::parse_route_trace(&shown)
-            .unwrap_or_else(|e| panic!("route-trace {shown}: {e}"));
-        if records.is_empty() {
-            panic!("route-trace {shown}: no complete records");
-        }
-        let grouped = tracehit::route_sets(&records);
-        println!(
-            "route-trace {shown}: {} records, {} tokens",
-            records.len(),
-            grouped.len()
-        );
-        Some(grouped.into_iter().map(|(_, s)| s).collect())
-    } else {
-        args.trace.as_ref().map(|path| {
-            let shown = path.display().to_string();
-            let acc = tracehit::parse(&shown).unwrap_or_else(|e| panic!("trace {shown}: {e}"));
-            if acc.is_empty() {
-                panic!("trace {shown}: no [moe-trace] lines");
-            }
-            tracehit::group_tokens(&acc)
-                .into_iter()
-                .map(|tok| {
-                    let mut m = std::collections::HashMap::new();
-                    for a in tok {
-                        m.entry(a.layer).or_insert_with(|| {
-                            let mut s = std::collections::HashSet::new();
-                            s.insert(a.expert);
-                            s
-                        });
-                    }
-                    m
-                })
-                .collect()
-        })
-    };
-    let trace_predictor: Option<Predictor> =
-        sets_from_trace.as_ref().map(|all_sets| -> Predictor {
-            let shown = args
-                .route_trace
-                .as_ref()
-                .map(|p| p.display().to_string())
-                .or_else(|| args.trace.as_ref().map(|p| p.display().to_string()))
-                .unwrap_or_default();
-            for line in tracehit::rate_lines_sets(all_sets, k, experts, None, None) {
-                println!("trace {shown}: {line}");
-            }
-            let e_usz = experts;
-            let mut co = vec![0_u64; e_usz * e_usz];
-            for tok in all_sets {
-                let mut layers: Vec<u32> = tok.keys().copied().collect();
-                layers.sort_unstable();
-                for w in layers.windows(2) {
-                    let (l0, l1) = (w[0], w[1]);
-                    if l1 != l0 + 1 {
-                        continue;
-                    }
-                    for p in &tok[&l0] {
-                        for e in &tok[&l1] {
-                            if usize::try_from(*p).unwrap_or(e_usz) < e_usz
-                                && usize::try_from(*e).unwrap_or(e_usz) < e_usz
-                            {
-                                // The guard above bounds both indices below e_usz; the casts are
-                                // lossless by that construction (clippy::cast_possible_truncation
-                                // is the pedantic warning the guard answers).
-                                #[allow(
-                                    clippy::cast_possible_truncation,
-                                    clippy::cast_sign_loss,
-                                    reason = "bounded by the guard above: p, e < e_usz"
-                                )]
-                                let (pi, ei) = (*p as usize, *e as usize);
-                                co[pi * e_usz + ei] += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            let co = Arc::new(co);
-            Arc::new(
-                move |_layer: usize, _x: &[i64], _logits: &[i64], carried: &[u32]| -> Vec<u32> {
-                    let mut scores = vec![0_u64; e_usz];
-                    for p in carried {
-                        let pi = usize::try_from(*p).unwrap_or(e_usz);
-                        if pi >= e_usz {
-                            continue;
-                        }
-                        for (e, c) in co[pi * e_usz..(pi + 1) * e_usz].iter().enumerate() {
-                            scores[e] += c;
-                        }
-                    }
-                    let mut order: Vec<usize> = (0..e_usz).collect();
-                    order.sort_by(|&a, &b| scores[b].cmp(&scores[a]).then(a.cmp(&b)));
-                    let mut sel: Vec<u32> = order
-                        .into_iter()
-                        .filter(|&e| scores[e] > 0)
-                        .map(|e| u32::try_from(e).unwrap_or(u32::MAX))
-                        .take(k)
-                        .collect();
-                    for c in carried {
-                        if sel.len() == k {
-                            break;
-                        }
-                        if !sel.contains(c) {
-                            sel.push(*c);
-                        }
-                    }
-                    sel
-                },
-            )
-        });
-
     // The temporal predictor: the real chat trace's dominant signal. On
     // `chat.bin` (1406 tokens, 40 layers, k = 8 of 256) the adjacent-layer carry the
     // tier defaults to holds 3.2 %, the blend dilutes to 19.6 %, and the temporal
@@ -1328,14 +1188,6 @@ fn main() -> ExitCode {
             Some(GGML_TYPE_F16),
             [GGML_TYPE_F16; 3],
             "polar",
-        ));
-    }
-    if trace_predictor.is_some() {
-        arms.push((
-            String::from("f16-tracefreq"),
-            Some(GGML_TYPE_F16),
-            [GGML_TYPE_F16; 3],
-            "tracefreq",
         ));
     }
     // The temporal arm runs unconditionally: its predictor needs no trace input, and the
@@ -1465,11 +1317,6 @@ fn main() -> ExitCode {
 
         match *predictor_mode {
             "ridge" => tier.set_predictor(Some(Arc::clone(&predictor))),
-            "tracefreq" => {
-                if let Some(tp) = &trace_predictor {
-                    tier.set_predictor(Some(Arc::clone(tp)));
-                }
-            }
             "temporal" => tier.set_predictor(Some(Arc::clone(&temporal_predictor))),
             _ => tier.set_predictor(None),
         }
@@ -1483,10 +1330,6 @@ fn main() -> ExitCode {
             if *predictor_mode != "carried" {
                 tier.set_predictor(match *predictor_mode {
                     "polar" => Some(Arc::clone(&polar_predictor)),
-                    "tracefreq" => match &trace_predictor {
-                        Some(tp) => Some(Arc::clone(tp)),
-                        None => None,
-                    },
                     "temporal" => Some(Arc::clone(&temporal_predictor)),
                     _ => Some(Arc::clone(&predictor)),
                 });

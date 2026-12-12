@@ -45,8 +45,9 @@ capture branch `twn-lloyd/trace-capture` at **33f83ceb** (on PeeWee's `peewee/vr
 layer L expert E hit|miss` line per routed expert use, at the tier-1 cache hit return, at
 the miss exit, and at the GPU pool's resident-hit validation (`run_hits`, kind
 `hit pool` — a pool hit is a selection, never a disk fetch). The flag arms before the tier
-gate, so the trace works with tiers off too. `trace_hitrate` and the harness's `--trace`
-mode consume the stream.
+gate, so the trace works with tiers off too. The stream's analysis lives upstream in
+omnigenous `tools/route-sim` (see `tools/route-sim/LANE-RECEIPTS.md` there); the harness's
+trace-parsing arm was removed with the parser, whose job route-sim owns.
 
 ## What the trace is
 

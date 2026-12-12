@@ -1,0 +1,64 @@
+From: twn-lloyd <liamflloyd@proton.me>
+Subject: [PATCH] tiers: env-gated full-selection trace at the fetch chokepoint
+
+For the real-trace prerouter refit (apeiron tier lane). fetch_expert is the one
+place every routed expert use passes: cache hits return at the touch, misses fall
+through to the pack. Logging both, env-gated, gives the full executed selection
+per (token, layer) — the hit stream the serving journal lacks. Tokens are
+reconstructed offline from the layer-reset grouping (every decode token walks
+layers 0..N in order, its experts consecutive), the same parse the miss-stream
+receipt uses, so no token counter is needed in the hot path.
+
+One line per access, eprintln under SERVEFOLD_TIER_TRACE=1:
+
+  [moe-trace] <unix_ms> layer <l> expert <e> hit|miss
+
+Cost when unset: one atomic load per routed expert use. Cost when set: one
+eprintln per access (~328/token on the 35B) — capture runs only, never serving.
+
+--- a/serving/peregrine/src/serve/model/tiers.rs
++++ b/serving/peregrine/src/serve/model/tiers.rs
+@@ -62,6 +62,9 @@ pub static TIER_FETCHES: AtomicU64 = AtomicU64::new(0);
+ pub static TIER_CACHE_HITS: AtomicU64 = AtomicU64::new(0);
++/// Set by SERVEFOLD_TIER_TRACE=1: one eprintln per routed expert use (hit or
++/// miss) with a millisecond clock, the full-selection trace for the prerouter
++/// refit. Checked once per call; capture runs only.
++pub static TIER_TRACE: AtomicBool = AtomicBool::new(false);
+@@ pub fn tier_opts_from_env() -> Option<TierOpts> {
++    if std::env::var("SERVEFOLD_TIER_TRACE").as_deref() == Ok("1") {
++        TIER_TRACE.store(true, Ordering::Relaxed);
++    }
+@@ pub fn fetch_expert(
+ ) -> Result<Arc<ExpertW>, TierError> {
++    let t_trace = TIER_TRACE.load(Ordering::Relaxed);
++    let t_ms = || {
++        std::time::SystemTime::now()
++            .duration_since(std::time::UNIX_EPOCH)
++            .map(|d| d.as_millis())
++            .unwrap_or(0)
++    };
+     {
+         let mut cache = tier_lock(&table.cache);
+         if let Some(hit) = cache.touch(expert) {
+             TIER_FETCHES.fetch_add(1, Relaxed);
+             TIER_CACHE_HITS.fetch_add(1, Relaxed);
+             TIER_FETCH_BYTES.fetch_add(table.bytes[expert], Relaxed);
++            if t_trace {
++                eprintln!("[moe-trace] {} layer {layer} expert {expert} hit", t_ms());
++            }
+             return Ok(hit);
+         }
+     }
+@@ (at the miss exit, beside the existing [moe-tiers] eprintln)
++    if t_trace {
++        eprintln!("[moe-trace] {} layer {layer} expert {expert} miss", t_ms());
++    }
+     TIER_FETCHES.fetch_add(1, Relaxed);
+@@ (PoolGpu::run_hits, the GPU pool's resident-hit return — PeeWee's addition request:
++    // with the pool on, a pool-resident hit never reaches fetch_expert; the same line
++    // keeps the selection stream complete when the pool serves.
++    if TIER_TRACE.load(Ordering::Relaxed) {
++        eprintln!("[moe-trace] {} layer {layer} expert {expert} hit pool", t_ms());
++    }
+ (the parser treats a trailing `pool` token as a hit; `Access.hit` stays true and the
+ kind stays "hit" — a pool hit is a selection, never a disk fetch.)

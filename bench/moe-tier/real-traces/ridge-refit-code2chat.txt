@@ -1,0 +1,50 @@
+# REVERSE refit, FIT HALF ONLY: ridge_fit_refit over code.bin + code.x (492600 records).
+# The score pass (score chat) never ran: it panicked at ridge_fit_refit.rs:361, "read
+# score x: NotFound" — chat.x was cleaned from the build box after the earlier refit
+# runs, and the box keeps no model copy, so the hidden-state export needs a desktop
+# serving window to re-land. The logits-head counterpart of this arm DID run offline:
+# xtrace-code2chatx-lam10.txt (55.9 recall@8).
+# Fit-half read: 39/39 pairs fitted, in-sample mean 5.67/8 (70.8%), top-1 94-100% per
+# pair, zero restarts, zero f16 clamps.
+# ridge-head refit over code.bin + code.x: 492600 records
+# per adjacent-layer pair (L -> L+1): fit W: x_L -> logits_L+1
+# cols: pair rows lam restarts max_rel_err clamped hit8 loo_hit8 top1
+0->1  12314 5.322e-1   0 6.211e-2  0       5.000/8 in-sample 12086/12314 top1
+1->2  12315 5.506e-1   0 1.000e0   0       6.000/8 in-sample 12289/12315 top1
+2->3  12315 7.808e-1   0 1.000e0   0       6.000/8 in-sample 12309/12315 top1
+3->4  12315 8.773e-1   0 6.680e-1  0       6.000/8 in-sample 12299/12315 top1
+4->5  12315 9.675e-1   0 1.841e-1  0       6.000/8 in-sample 12240/12315 top1
+5->6  12315 1.054e0    0 1.000e0   0       6.000/8 in-sample 12288/12315 top1
+6->7  12315 1.943e0    0 1.000e0   0       6.000/8 in-sample 12279/12315 top1
+7->8  12315 2.088e0    0 1.000e0   0       6.000/8 in-sample 12298/12315 top1
+8->9  12315 1.179e0    0 1.000e0   0       6.000/8 in-sample 12241/12315 top1
+9->10 12315 1.121e0    0 1.527e-1  0       6.000/8 in-sample 12217/12315 top1
+10->11 12315 1.187e0    0 1.280e-1  0       6.000/8 in-sample 12249/12315 top1
+11->12 12315 9.006e-1   0 2.528e-1  0       6.000/8 in-sample 12237/12315 top1
+12->13 12315 1.035e0    0 1.000e0   0       6.000/8 in-sample 12203/12315 top1
+13->14 12315 1.136e0    0 1.000e0   0       5.000/8 in-sample 12007/12315 top1
+14->15 12315 1.551e0    0 1.000e0   0       5.000/8 in-sample 11969/12315 top1
+15->16 12315 1.308e0    0 1.000e0   0       6.000/8 in-sample 12153/12315 top1
+16->17 12315 1.262e0    0 4.754e-1  0       6.000/8 in-sample 12220/12315 top1
+17->18 12315 1.865e0    0 1.000e0   0       5.000/8 in-sample 12045/12315 top1
+18->19 12315 1.487e0    0 1.088e-1  0       5.000/8 in-sample 11610/12315 top1
+19->20 12315 2.044e0    0 1.000e0   0       6.000/8 in-sample 12181/12315 top1
+20->21 12315 2.377e0    0 1.000e0   0       6.000/8 in-sample 12200/12315 top1
+21->22 12315 2.078e0    0 3.170e-1  0       5.000/8 in-sample 12123/12315 top1
+22->23 12315 3.479e0    0 1.334e-1  0       5.000/8 in-sample 12069/12315 top1
+23->24 12315 4.076e0    0 1.000e0   0       5.000/8 in-sample 11939/12315 top1
+24->25 12315 3.524e0    0 2.596e-1  0       6.000/8 in-sample 12208/12315 top1
+25->26 12315 3.266e0    0 1.000e0   0       5.000/8 in-sample 12180/12315 top1
+26->27 12315 6.590e0    0 1.000e0   0       5.000/8 in-sample 11777/12315 top1
+27->28 12315 4.206e0    0 1.422e-1  0       6.000/8 in-sample 12193/12315 top1
+28->29 12315 3.886e0    0 1.631e-1  0       6.000/8 in-sample 12282/12315 top1
+29->30 12315 4.445e0    0 1.000e0   0       5.000/8 in-sample 11752/12315 top1
+30->31 12315 3.446e0    0 2.129e-1  0       5.000/8 in-sample 11718/12315 top1
+31->32 12315 5.565e0    0 1.354e-1  0       6.000/8 in-sample 12263/12315 top1
+32->33 12315 6.380e0    0 2.512e-1  0       6.000/8 in-sample 12257/12315 top1
+33->34 12315 6.931e0    0 2.940e-1  0       6.000/8 in-sample 12164/12315 top1
+34->35 12315 6.353e0    0 1.000e0   0       5.000/8 in-sample 11943/12315 top1
+35->36 12315 5.689e0    0 1.000e0   0       6.000/8 in-sample 12170/12315 top1
+36->37 12315 7.374e0    0 1.000e0   0       6.000/8 in-sample 12111/12315 top1
+37->38 12315 8.798e0    0 1.000e0   0       6.000/8 in-sample 12248/12315 top1
+38->39 12315 7.106e0    0 2.958e-1  0       6.000/8 in-sample 12268/12315 top1

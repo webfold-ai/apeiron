@@ -1,4 +1,4 @@
-//! GPU row-batched RMSNorm forward (`gpu::nn::norm_fwd::rmsnorm_fwd_module`) against the CPU
+//! GPU row-batched `RMSNorm` forward (`gpu::nn::norm_fwd::rmsnorm_fwd_module`) against the CPU
 //! Q32.32 reference `learn::grad::dense::rmsnorm_fwd`, one row at a time.
 //!
 //! The kernel computes `r = (mean(x²) + eps)^(-1/2)` with the same shared 256-lane tree reduce and

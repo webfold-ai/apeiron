@@ -38,10 +38,16 @@ mod x86;
 #[cfg(target_arch = "x86_64")]
 use x86::{q4_k_scale_min_at, scale_word};
 
-mod portable;
+pub(crate) mod portable;
 
 #[cfg(target_arch = "x86_64")]
 mod kcols;
+
+pub(crate) mod kcols_q5;
+
+/// Bounded-error AVX2 row kernels (`Q5_K`/`Q6_K`/`Q8_0`/`Q2_K`) with portable twins: the
+/// peregrine-scheme family the `chart_native` facade serves beside the exact `q8act` rows.
+pub(crate) mod fastrows;
 
 #[cfg(target_arch = "x86_64")]
 pub(crate) use kcols::{
@@ -77,10 +83,11 @@ const ACT_QK: usize = 32;
 /// before use.
 #[derive(Default)]
 pub(crate) struct QuantAct {
-    /// Per activation block `b`, the scale `S_b`.
-    scales: Vec<i64>,
-    /// Per activation element `j`, the code `xq_j`.
-    codes: Vec<i8>,
+    /// Per activation block `b`, the scale `S_b`. `pub(crate)` so the `chart_native` export
+    /// facade reads the plan it hands to consumers instead of copying through accessors.
+    pub(crate) scales: Vec<i64>,
+    /// Per activation element `j`, the code `xq_j`; see `scales`.
+    pub(crate) codes: Vec<i8>,
 }
 
 /// The outcome of [`QuantAct::magnitude`]: the exact Q32.32 magnitude, a product that leaves `i64`
@@ -1163,7 +1170,12 @@ pub(super) unsafe fn q6_k_row_avx2(
 }
 
 /// `Q8_0` fast row dispatching to the unified accumulator.
-fn q8act_q8_0_row_fast(row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Option<i128> {
+pub(crate) fn q8act_q8_0_row_fast(
+    row: &[u8],
+    blocks: usize,
+    q: &QuantAct,
+    avx: bool,
+) -> Option<i128> {
     q8act_accumulate_row::<Q8_0Decoder>(row, blocks * ACT_QK, q, &[], avx)
 }
 
@@ -1173,7 +1185,7 @@ fn q8act_q5_0_row_fast(row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Op
 }
 
 /// `Q4_K` fast row dispatching to the unified accumulator.
-fn q8act_q4_k_row_fast(
+pub(crate) fn q8act_q4_k_row_fast(
     row: &[u8],
     pairs: usize,
     q: &QuantAct,
@@ -1184,7 +1196,12 @@ fn q8act_q4_k_row_fast(
 }
 
 /// `Q6_K` fast row dispatching to the unified accumulator.
-fn q8act_q6_k_row_fast(row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Option<i128> {
+pub(crate) fn q8act_q6_k_row_fast(
+    row: &[u8],
+    blocks: usize,
+    q: &QuantAct,
+    avx: bool,
+) -> Option<i128> {
     q8act_accumulate_row::<Q6_KDecoder>(row, blocks * QK_K, q, &[], avx)
 }
 

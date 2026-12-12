@@ -8,6 +8,10 @@ pub mod lin;
 pub mod norm;
 pub mod rope;
 pub use head::*;
+#[allow(
+    unused_imports,
+    reason = "re-export for the feature-gated nn callers (`gpu::nn::train` paths)"
+)]
 pub use lin::*;
 pub use norm::*;
 pub use rope::*;

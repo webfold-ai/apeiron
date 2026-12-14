@@ -149,6 +149,32 @@ fn u192_is_an_exact_192_bit_integer() {
 }
 
 #[test]
+fn u192_to_f64_handles_192_bit_boundary_and_ties() {
+    // `2^191` has `bit_len() == 192` (`shift == 128`, `s == 64`); must not panic or mis-shift.
+    let two_191 = U192([0, 0, 1u64 << 63]);
+    assert_eq!(two_191.bit_len(), 192);
+    assert_eq!(two_191.to_f64(), 2.0f64.powi(191));
+
+    // `U192::MAX = 2^192 - 1` rounds to `2^192` in IEEE-754 binary64.
+    let max = U192([u64::MAX, u64::MAX, u64::MAX]);
+    assert_eq!(max.bit_len(), 192);
+    assert_eq!(max.to_f64(), 2.0f64.powi(192));
+
+    // `2^191 - 1` (`bit_len() == 191`, `shift == 127`, `s == 63`) rounds to `2^191`.
+    let just_below = U192([u64::MAX, u64::MAX, (1u64 << 63) - 1]);
+    assert_eq!(just_below.bit_len(), 191);
+    assert_eq!(just_below.to_f64(), 2.0f64.powi(191));
+
+    // Round-to-nearest-ties-to-even at `bit_len() == 192`: ULP at `2^191` is `2^139`, halfway is
+    // `2^191 + 2^138` (`bit 10` of limb 2). Exact tie rounds down to even (`2^191`); adding 1 in
+    // limb 0 sets the sticky bit and rounds up to `2^191 + 2^139`.
+    let tie = U192([0, 0, (1u64 << 63) | (1u64 << 10)]);
+    assert_eq!(tie.to_f64(), 2.0f64.powi(191));
+    let above_tie = U192([1, 0, (1u64 << 63) | (1u64 << 10)]);
+    assert_eq!(above_tie.to_f64(), 2.0f64.powi(191) + 2.0f64.powi(139));
+}
+
+#[test]
 fn modulus_tables_are_valid_and_coprime() {
     for (set, table) in all_modulus_sets() {
         for mm in table {

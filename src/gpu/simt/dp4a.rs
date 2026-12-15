@@ -571,7 +571,7 @@ it 4.0 and pointless"
     for (id, v) in consts {
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
     }
-    w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0f32.to_bits()]);
+    w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0u32]);
     w.extend([(4 << 16) | OP_CONSTANT, SINT, C_S0, 0]);
     // main
     w.extend([(5 << 16) | OP_FUNCTION, VOID, MAIN, 0, FNTY]);
@@ -1032,7 +1032,7 @@ pub fn gemv_dp4a_batch_module(m: u32, k: u32, local: u32, carrier: Carrier, bt: 
     let shifts: Vec<u32> = (1..dots_per_word).map(|l| uconst(wbits * l)).collect();
     let c_jf: Vec<u32> = (0..bt).map(|j| uconst(j)).collect();
     let f32_0 = id!();
-    const_words.extend([(4 << 16) | OP_CONSTANT, float, f32_0, 0f32.to_bits()]);
+    const_words.extend([(4 << 16) | OP_CONSTANT, float, f32_0, 0u32]);
     let sint_0 = id!();
     const_words.extend([(4 << 16) | OP_CONSTANT, sint, sint_0, 0]);
 

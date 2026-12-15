@@ -958,3 +958,64 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod chart_fold_tests {
+    #![allow(
+        clippy::cast_possible_truncation,
+        reason = "test-only reference arithmetic: the Q32.32 scale of 0.5 or 1.0 is an exact small \
+                  integer multiple of the unit, and the codes are 0..3"
+    )]
+
+    use super::*;
+    use crate::format::quant::PQ2_0_BLOCK_BYTES;
+
+    /// Q32.32 of a finite `f16` scale used here (0.5 and 1.0 are exact).
+    fn q32(half: u16) -> i64 {
+        crate::engine::num::dequant::f16_to_fixed(half).expect("finite test scale")
+    }
+
+    /// The reference sum, which forms the weight per element (the kernel under test does not).
+    fn weight_sum(raw: &[u8], x: &[i64], k: usize) -> i64 {
+        let mut y = 0_i64;
+        for i in 0..k.min(x.len()) {
+            let block = i / 128;
+            let lane = i % 128;
+            let blk = &raw[block * PQ2_0_BLOCK_BYTES..(block + 1) * PQ2_0_BLOCK_BYTES];
+            let d = q32(u16::from_le_bytes([blk[0], blk[1]]));
+            let code = (blk[2 + lane / 4] >> (2 * (lane % 4))) & 3;
+            y = y.wrapping_add((i64::from(code) - 1).wrapping_mul(d).wrapping_mul(x[i]));
+        }
+        y
+    }
+
+    #[test]
+    fn chart_fold_matches_the_weight_sum() {
+        let mut raw = vec![0u8; 2 * PQ2_0_BLOCK_BYTES];
+        raw[..2].copy_from_slice(&0x3800_u16.to_le_bytes()); // 0.5
+        raw[PQ2_0_BLOCK_BYTES..PQ2_0_BLOCK_BYTES + 2].copy_from_slice(&0x3C00_u16.to_le_bytes()); // 1.0
+        for j in 0..32 {
+            raw[2 + j] = (j as u8).wrapping_mul(37).wrapping_add(11);
+            raw[PQ2_0_BLOCK_BYTES + 2 + j] = (j as u8).wrapping_mul(53).wrapping_add(7);
+        }
+        let x: Vec<i64> = (0..256).map(|i| (i as i64 % 17) - 8).collect();
+        assert_eq!(chart_fold_pq2_row(&raw, &x, x.len()), weight_sum(&raw, &x, x.len()));
+        // every code value appears somewhere in the two blocks, so q = 3 as 2x is exercised
+        assert_eq!(chart_fold_pq2_row(&raw, &x, 37), weight_sum(&raw, &x, 37));
+    }
+
+    #[test]
+    fn chart_fold_ignores_a_refused_tail() {
+        let mut raw = vec![0u8; PQ2_0_BLOCK_BYTES];
+        raw[..2].copy_from_slice(&0x3C00_u16.to_le_bytes());
+        raw[2] = 0b1110_0100;
+        let x = [1_i64, 1, 1, 1];
+        let one = 1_i64 << 32; // Q32.32 of the 1.0 scale
+        // codes 0,1,2,3 → (q−1)·d·x = −1 + 0 + 1 + 2, in Q32.32
+        assert_eq!(chart_fold_pq2_row(&raw, &x, 4), 2 * one);
+        // k beyond the row: the second block is refused and contributes nothing
+        assert_eq!(chart_fold_pq2_row(&raw, &x, 4), chart_fold_pq2_row(&raw, &x, 128));
+        // k beyond the activation slice: lanes with no x are skipped
+        assert_eq!(chart_fold_pq2_row(&raw, &x, 128), 2 * one);
+    }
+}

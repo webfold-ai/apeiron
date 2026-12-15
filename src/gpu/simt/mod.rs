@@ -56,10 +56,12 @@
 
 pub mod dp4a;
 pub mod gemv;
+pub mod hadamard;
 mod superblock;
 
 pub use dp4a::*;
 pub use gemv::*;
+pub use hadamard::*;
 pub use superblock::*;
 
 /// The three compute faces — the trinity, same as the table's merges.

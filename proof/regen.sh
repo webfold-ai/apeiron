@@ -316,6 +316,7 @@ $REPO_DIR/src/engine/kern/limb.rs
 $EXTRACT_DIR/ports/limb_port.rs
 $REPO_DIR/src/gpu/mod.rs
 $REPO_DIR/src/gpu/simt/mod.rs
+$REPO_DIR/src/gpu/simt/hadamard.rs
 $REPO_DIR/src/gpu/nn/mod.rs
 $REPO_DIR/src/gpu/nn/glue.rs
 $EXTRACT_DIR/ports/gpu_port.rs
@@ -754,6 +755,7 @@ run_extract() {
         --start-from crate::word_argmax_fixed \
         --start-from crate::word_fwht_fixed \
         --start-from crate::word_chart_fold_pq2_row \
+        --start-from crate::word_pq2_0_chart_layout \
         --start-from crate::word_stage_mul \
         --start-from crate::word_route_topk \
         --start-from crate::word_gate_weights \
@@ -952,6 +954,8 @@ run_extract() {
         --start-from crate::gpu_port::word_gpu_add_inplace_module \
         --start-from crate::gpu_port::word_gpu_commit_advance_module \
         --start-from crate::gpu_port::word_gpu_copy_vec_module \
+        --start-from crate::gpu_port::word_gpu_fwht_fixed_module \
+        --start-from crate::gpu_port::word_gpu_gemv_dp4a_q2_module \
         --start-from crate::gpu_nn_port::word_gpu_kb_ensure_f16 \
         --start-from crate::gpu_nn_port::word_gpu_kb_ssbo_f16 \
         --start-from crate::gpu_nn_port::word_gpu_kb_load_f16 \

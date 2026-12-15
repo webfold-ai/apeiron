@@ -58,6 +58,11 @@ fn q1_q2_block(raw: &[u8], block: usize) -> Result<(i64, [u8; 16]), EngineError>
 ///
 /// Public because the chart fold reads the same code order and the serving path names the
 /// block geometry through it.
+///
+/// # Errors
+///
+/// [`EngineError::Quant`]`(`[`QuantError::Truncated`]`)` when the 34-byte block leaves `raw`,
+/// [`EngineError::NonFiniteScale`] for an `Inf`/`NaN` scale.
 pub fn pq2_0_block(raw: &[u8], block: usize) -> Result<(i64, [u8; 32]), EngineError> {
     let blk = block_slice(raw, block, PQ2_0_BLOCK_BYTES)?;
     let scale = read_scale(blk, 0)?;
@@ -82,35 +87,126 @@ pub fn pq2_0_block(raw: &[u8], block: usize) -> Result<(i64, [u8; 32]), EngineEr
 ///
 /// Temporal: `O(k)` lane steps. Spatial: `O(1)` beyond the inputs (one 32-byte block image).
 /// Arithmetic is wrapping `i64`; the result denotes that sum in `ZMod (2^64)`.
+#[must_use]
+#[allow(
+    clippy::single_match,
+    reason = "the explicit `match` with an empty `Err` arm is the shape the pinned Charon/Aeneas \
+              fragment lowers; `if let` and let-else desugar through unmodeled constructs, as in \
+              `src/engine/ops/hadamard.rs`"
+)]
 pub fn chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
     let blocks = k.div_ceil(PQ2_0_QK);
-    let mut y = 0_i64;
+    let mut sum = 0_i64;
     let mut block = 0usize;
     while block < blocks {
         match pq2_0_block(row, block) {
-            Ok((d, qs)) => {
+            Ok((scale, qs)) => {
                 let base = block * PQ2_0_QK;
                 let take = PQ2_0_QK.min(k - base);
                 let mut acc = 0_i64;
                 let mut lane = 0usize;
                 while lane < take {
                     if base + lane < x.len() {
-                        let m = lane / 4;
-                        let l = lane % 4;
-                        let code = (qs[m] >> (2 * l)) & 3;
+                        let byte = lane / 4;
+                        let phase = lane % 4;
+                        let code = (qs[byte] >> (2 * phase)) & 3;
                         acc = acc.wrapping_add(
                             i64::from(code).wrapping_sub(1).wrapping_mul(x[base + lane]),
                         );
                     }
                     lane += 1;
                 }
-                y = y.wrapping_add(d.wrapping_mul(acc));
+                sum = sum.wrapping_add(scale.wrapping_mul(acc));
             }
             Err(_) => {}
         }
         block += 1;
     }
-    y
+    sum
+}
+
+/// The `PQ2_0` chart layout the device integer-dot GEMV reads
+/// (`gpu::simt::dp4a::gemv_dp4a_pq2_module`): a pure permutation of the file bytes through
+/// [`pq2_0_block`]'s order, no arithmetic on them.
+///
+/// `raw` is the `m × k` tensor, row-major: `groups = k / 128` 34-byte blocks per row, block `g` of
+/// row `r` at `r·groups·34 + g·34`. Returns `(codes, scales)`:
+///
+/// * `codes[c·m + r]` (`c < groups·8`) is the little-endian `u32` of the four code bytes
+///   `4·(c mod 8) … 4·(c mod 8)+3` of block `c / 8`, row `r` — weights `16c … 16c+15` in the file's
+///   own order, the k-packed word the kernel dots;
+/// * `scales[g·⌈m/2⌉ + r/2]` holds the two scale bytes of block `g` of row `r` (the even row in the
+///   low half, the odd row shifted 16; the high half is `0` when `m` is odd), byte-copied: the file's
+///   `f16 d` is never requantized and no second scale word exists (`lo = −d` is formed in the kernel).
+///
+/// Temporal: O(m·k/16) byte steps (one word per 16 weights, one scale word per two rows per
+/// block). Spatial: O(1) beyond the two outputs.
+///
+/// # Errors
+///
+/// [`EngineError::Quant`]`(`[`QuantError::Truncated`]`)` when `raw` is not exactly
+/// `m·groups·34` bytes, [`EngineError::LengthOverflow`] when that product does not fit `usize`.
+///
+/// # Panics
+///
+/// On `m == 0` or `groups == 0`.
+pub fn pq2_0_chart_layout(
+    raw: &[u8],
+    m: usize,
+    groups: usize,
+) -> Result<(Vec<u32>, Vec<u32>), EngineError> {
+    assert!(
+        m >= 1 && groups >= 1,
+        "pq2_0_chart_layout: m and groups must be at least 1"
+    );
+    let row_bytes = groups * PQ2_0_BLOCK_BYTES;
+    let need = m
+        .checked_mul(row_bytes)
+        .ok_or(EngineError::LengthOverflow)?;
+    if raw.len() != need {
+        return Err(EngineError::Quant(
+            crate::format::quant::QuantError::Truncated {
+                need,
+                have: raw.len(),
+            },
+        ));
+    }
+    let words = groups * (PQ2_0_QK / 16);
+    let mut codes = vec![0u32; words * m];
+    let mut chunk = 0usize;
+    while chunk < words {
+        let blk = chunk / (PQ2_0_QK / 16);
+        let off = 2 + 4 * (chunk % (PQ2_0_QK / 16));
+        let mut row = 0usize;
+        while row < m {
+            let base = row * row_bytes + blk * PQ2_0_BLOCK_BYTES + off;
+            codes[chunk * m + row] =
+                u32::from_le_bytes([raw[base], raw[base + 1], raw[base + 2], raw[base + 3]]);
+            row += 1;
+        }
+        chunk += 1;
+    }
+    let mrow = m.div_ceil(2);
+    let mut scales = vec![0u32; mrow * groups];
+    let mut grp = 0usize;
+    while grp < groups {
+        let mut pair = 0usize;
+        while pair < mrow {
+            let r0 = 2 * pair;
+            let base0 = r0 * row_bytes + grp * PQ2_0_BLOCK_BYTES;
+            let lo = u32::from(raw[base0]) | u32::from(raw[base0 + 1]) << 8;
+            let hi = if r0 + 1 < m {
+                let base1 = base0 + row_bytes;
+                u32::from(raw[base1]) | u32::from(raw[base1 + 1]) << 8
+            } else {
+                0
+            };
+            scales[grp * mrow + pair] = lo | hi << 16;
+            pair += 1;
+        }
+        grp += 1;
+    }
+    Ok((codes, scales))
 }
 
 /// `TQ2_0` block `block`'s `f16` scale (Q32.32) and 64 code bytes: `qs`@0, `d`@64.
@@ -963,8 +1059,11 @@ mod tests {
 mod chart_fold_tests {
     #![allow(
         clippy::cast_possible_truncation,
+        clippy::cast_lossless,
+        clippy::needless_range_loop,
         reason = "test-only reference arithmetic: the Q32.32 scale of 0.5 or 1.0 is an exact small \
-                  integer multiple of the unit, and the codes are 0..3"
+                  integer multiple of the unit, the codes are 0..3, and the weight-per-element \
+                  reference indexes its inputs by lane"
     )]
 
     use super::*;
@@ -999,7 +1098,10 @@ mod chart_fold_tests {
             raw[PQ2_0_BLOCK_BYTES + 2 + j] = (j as u8).wrapping_mul(53).wrapping_add(7);
         }
         let x: Vec<i64> = (0..256).map(|i| (i as i64 % 17) - 8).collect();
-        assert_eq!(chart_fold_pq2_row(&raw, &x, x.len()), weight_sum(&raw, &x, x.len()));
+        assert_eq!(
+            chart_fold_pq2_row(&raw, &x, x.len()),
+            weight_sum(&raw, &x, x.len())
+        );
         // every code value appears somewhere in the two blocks, so q = 3 as 2x is exercised
         assert_eq!(chart_fold_pq2_row(&raw, &x, 37), weight_sum(&raw, &x, 37));
     }
@@ -1011,11 +1113,84 @@ mod chart_fold_tests {
         raw[2] = 0b1110_0100;
         let x = [1_i64, 1, 1, 1];
         let one = 1_i64 << 32; // Q32.32 of the 1.0 scale
-        // codes 0,1,2,3 → (q−1)·d·x = −1 + 0 + 1 + 2, in Q32.32
+                               // codes 0,1,2,3 → (q−1)·d·x = −1 + 0 + 1 + 2, in Q32.32
         assert_eq!(chart_fold_pq2_row(&raw, &x, 4), 2 * one);
         // k beyond the row: the second block is refused and contributes nothing
-        assert_eq!(chart_fold_pq2_row(&raw, &x, 4), chart_fold_pq2_row(&raw, &x, 128));
+        assert_eq!(
+            chart_fold_pq2_row(&raw, &x, 4),
+            chart_fold_pq2_row(&raw, &x, 128)
+        );
         // k beyond the activation slice: lanes with no x are skipped
         assert_eq!(chart_fold_pq2_row(&raw, &x, 128), 2 * one);
+    }
+
+    /// The chart layout is the file bytes permuted through `pq2_0_block`'s order: every code word
+    /// is the four `qs` bytes of its chunk, and every scale half is the block header's two bytes,
+    /// even rows low and odd rows high (zero-padded at odd `m`).
+    #[test]
+    fn chart_layout_is_the_block_order() {
+        let (rows, groups) = (3usize, 2usize);
+        let mut rng = 0xdead_beef_u64;
+        let mut next = move || {
+            rng = rng
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (rng >> 33) as u8
+        };
+        let mut raw = vec![0u8; rows * groups * PQ2_0_BLOCK_BYTES];
+        for (i, b) in raw.iter_mut().enumerate() {
+            *b = next();
+            if i % PQ2_0_BLOCK_BYTES < 2 {
+                // a finite f16 scale: exponent bits below 31
+                *b &= 0x3F;
+            }
+        }
+        let (codes, scales) = pq2_0_chart_layout(&raw, rows, groups).expect("whole tensor");
+        assert_eq!(codes.len(), rows * groups * (PQ2_0_QK / 16));
+        assert_eq!(scales.len(), groups * rows.div_ceil(2));
+        let words = groups * (PQ2_0_QK / 16);
+        let mut chunk = 0usize;
+        while chunk < words {
+            let mut r = 0usize;
+            while r < rows {
+                let row =
+                    &raw[r * groups * PQ2_0_BLOCK_BYTES..(r + 1) * groups * PQ2_0_BLOCK_BYTES];
+                let (_, qs) = pq2_0_block(row, chunk / (PQ2_0_QK / 16)).expect("block");
+                let off = 4 * (chunk % (PQ2_0_QK / 16));
+                assert_eq!(
+                    codes[chunk * rows + r],
+                    u32::from_le_bytes([qs[off], qs[off + 1], qs[off + 2], qs[off + 3]]),
+                    "chunk={chunk} r={r}"
+                );
+                r += 1;
+            }
+            chunk += 1;
+        }
+        let mrow = rows.div_ceil(2);
+        let mut grp = 0usize;
+        while grp < groups {
+            let mut pair = 0usize;
+            while pair < mrow {
+                let even_row = 2 * pair;
+                let at = even_row * groups * PQ2_0_BLOCK_BYTES + grp * PQ2_0_BLOCK_BYTES;
+                let lo = u32::from(raw[at]) | u32::from(raw[at + 1]) << 8;
+                let hi = if even_row + 1 < rows {
+                    let at1 = at + groups * PQ2_0_BLOCK_BYTES;
+                    u32::from(raw[at1]) | u32::from(raw[at1 + 1]) << 8
+                } else {
+                    0
+                };
+                assert_eq!(
+                    scales[grp * mrow + pair],
+                    lo | hi << 16,
+                    "g={grp} pair={pair}"
+                );
+                pair += 1;
+            }
+            grp += 1;
+        }
+        // a length that is not rows·groups·34 is refused
+        assert!(pq2_0_chart_layout(&raw[..1], rows, groups).is_err());
+        assert!(pq2_0_chart_layout(&raw, rows + 1, groups).is_err());
     }
 }

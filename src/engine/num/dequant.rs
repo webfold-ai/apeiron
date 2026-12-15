@@ -13,7 +13,7 @@ use crate::engine::EngineError;
 #[path = "dequant_lowbit.rs"]
 mod lowbit;
 
-pub use lowbit::{chart_fold_pq2_row, pq2_0_block};
+pub use lowbit::{chart_fold_pq2_row, pq2_0_block, pq2_0_chart_layout};
 
 /// Decode an `f16` bit pattern into Q32.32 exactly.
 ///

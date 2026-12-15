@@ -1004,6 +1004,19 @@ pub fn word_chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
     dequant::chart_fold_pq2_row(row, x, k)
 }
 
+/// The real PQ2_0 chart layout, rooted at the concrete byte slice and `usize` geometry.
+///
+/// This calls the real `src/engine/num/dequant_lowbit.rs` body (the k-packed code words and the
+/// row-packed `f16` scale words, a permutation of the file bytes through `pq2_0_block`'s order);
+/// the wrapper only fixes the slice and result types.
+pub fn word_pq2_0_chart_layout(
+    raw: &[u8],
+    m: usize,
+    groups: usize,
+) -> Result<(Vec<u32>, Vec<u32>), EngineError> {
+    dequant::pq2_0_chart_layout(raw, m, groups)
+}
+
 /// The real exact-integer Walsh–Hadamard rotation, rooted at the concrete Q32.32 `i64` word.
 ///
 /// This calls the real `src/engine/ops/hadamard.rs` body (sign multiply, `k` checked butterfly stages,

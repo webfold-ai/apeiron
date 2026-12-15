@@ -225,7 +225,9 @@ mod error;
 pub(crate) mod kern;
 mod mixer;
 pub mod num;
-mod ops;
+/// `pub(crate)` because the device form `gpu::simt::hadamard` reads the FWHT `C` table and
+/// `MAX_K` the CPU rotation scales by, the way `gpu::limb` reads `kern::limb`.
+pub(crate) mod ops;
 mod step;
 #[cfg(test)]
 mod tests;
@@ -239,7 +241,7 @@ pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use self::mixer::{delta_head_chunk, delta_head_step_ref, AffineState};
 pub use self::num::dequant::{
-    chart_fold_pq2_row, dequant_row_fixed, f16_to_fixed, pq2_0_block,
+    chart_fold_pq2_row, dequant_row_fixed, f16_to_fixed, pq2_0_block, pq2_0_chart_layout,
 };
 pub use self::num::f32_convert::{f32_to_fixed, F32Error};
 pub use self::num::value::fixed_vector_checksum;

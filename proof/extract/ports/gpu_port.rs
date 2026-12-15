@@ -4,22 +4,24 @@
 //! only carries the monomorphic roots. Every wrapper calls the real builder body and restates no
 //! SPIR-V word; the wrappers fix the concrete `u32` argument and `Vec<u32>` return types.
 
-/// Real `gpu::simt::dp4a::gemv_dp4a_module` at the Q2 chart carrier with concrete geometry.
+/// Real `gpu::simt::dp4a::gemv_dp4a_pq2_module`: the integer-dot GEMV over the PQ2_0 file's own
+/// 128-weight scale group, with concrete geometry.
 ///
-/// The wrapper fixes `m = 4`, `k = 64`, `local = 1`, `segments = 1` and `Carrier::Q2`, so the
-/// extracted body would be the real sixteen-codes-per-word DP4A builder, not a restatement of it.
-///
-/// **Not registered in `regen.sh`.** The pinned Aeneas exceeds the 20 GiB extraction cap on this
-/// body: the run was OOM-killed after 8 min 45 s (cap 20 GiB, swap 0). The root stays here so the
-/// geometry is named, but no extracted definition claims it.
+/// The wrapper fixes `m = 4`, `k = 128` (one scale group) and `local = 4`, so the extracted body is
+/// the real per-group DP4A builder (four 32-wide sub-sums, the one `f16 d` per group, `lo = -d`
+/// formed in the kernel), not a restatement of it. The per-32 `Carrier::Q2` form
+/// (`gemv_dp4a_module`) is not rooted: its body exceeds the fixed 20 GiB extraction cap.
 pub fn word_gpu_gemv_dp4a_q2_module() -> Vec<u32> {
-    crate::gpu::simt::dp4a::gemv_dp4a_module(
-        4,
-        64,
-        1,
-        1,
-        crate::gpu::simt::Carrier::Q2,
-    )
+    crate::gpu::simt::dp4a::gemv_dp4a_pq2_module(4, 128, 4)
+}
+
+/// Real `gpu::simt::hadamard::fwht_fixed_module` with concrete geometry.
+///
+/// The wrapper fixes `block = 64 = 2^6` and `local = 64`, so the extracted body is the real device
+/// `fwht_fixed` emitter (sign multiply, six butterfly stages, the exact normalization), not a
+/// restatement of it.
+pub fn word_gpu_fwht_fixed_module() -> Vec<u32> {
+    crate::gpu::simt::hadamard::fwht_fixed_module(64, 64)
 }
 
 /// Real `gpu::nn::two_level_chart_buffer`.

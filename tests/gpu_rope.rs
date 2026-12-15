@@ -1,4 +1,4 @@
-//! GPU RoPE forward and adjoint (`gpu::nn::rope_fwd_module`, `gpu::nn::rope_bwd_module`) against
+//! GPU `RoPE` forward and adjoint (`gpu::nn::rope_fwd_module`, `gpu::nn::rope_bwd_module`) against
 //! the Q32.32 CPU oracle `learn::grad::attn::{rope_fwd, rope_bwd}`.
 //!
 //! The phase tables are host inputs: with `f32` device trigonometry they cannot reproduce the

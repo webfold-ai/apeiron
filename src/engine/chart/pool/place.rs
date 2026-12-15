@@ -20,6 +20,10 @@ use std::sync::OnceLock;
 /// # Complexity
 ///
 /// `O(c)` sysfs reads for `c` performance CPUs on the first call of the process, `O(1)` after.
+#[allow(
+    dead_code,
+    reason = "called by `learn::nanoquant::step`, which the default feature set does not build"
+)]
 pub(crate) fn pin_beside_worker() {
     static CPU: OnceLock<Option<usize>> = OnceLock::new();
     let cpu = *CPU.get_or_init(|| {
@@ -42,6 +46,10 @@ pub(crate) fn pin_beside_worker() {
 /// # Complexity
 ///
 /// `O(s)` in the length of one sibling list.
+#[allow(
+    dead_code,
+    reason = "the sibling lookup serves `pin_beside_worker`, off under the default features"
+)]
 fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
     let worker = *p_cpus.get(1)?;
     let list = siblings(worker)?;

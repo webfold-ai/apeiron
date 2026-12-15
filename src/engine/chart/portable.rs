@@ -160,7 +160,7 @@ pub(super) fn portable_q4_k_window_dots(qs: &[u8], xq_lo: &[i8], xq_hi: &[i8]) -
 /// # Complexity
 ///
 /// `O(n)` time and `O(n/32)` space.
-pub(super) fn block_xsums(codes: &[i8]) -> Vec<i32> {
+pub(crate) fn block_xsums(codes: &[i8]) -> Vec<i32> {
     let mut out: Vec<i32> = Vec::with_capacity(codes.len() / ACT_QK);
     let mut base = 0usize;
     while base + ACT_QK <= codes.len() {

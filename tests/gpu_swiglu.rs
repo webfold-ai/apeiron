@@ -1,4 +1,4 @@
-//! GPU SwiGLU forward and backward (`gpu::nn::act::swiglu_*_module`) against the Q32.32 CPU
+//! GPU `SwiGLU` forward and backward (`gpu::nn::act::swiglu_*_module`) against the Q32.32 CPU
 //! reference `learn::grad::dense::{swiglu_fwd, swiglu_bwd}`.
 //!
 //! The kernels are one thread per element: `out = silu(gate)·up` and

@@ -67,6 +67,10 @@ pub(crate) use chunks::{
     for_chunks, for_chunks2, for_chunks3, for_chunks4, for_pbands, for_vec_chunks, set_written_len,
     set_written_lens, PBand,
 };
+#[allow(
+    unused_imports,
+    reason = "re-export for the nanoquant step's affinity call, behind its own feature"
+)]
 pub(crate) use place::pin_beside_worker;
 
 use super::task::{ChunkTask, IndexTask};
@@ -827,9 +831,17 @@ thread_local! {
 /// dispatch and which runs beside another dispatcher: the order-96 host leaves of the device
 /// inverse, one per ADMM side thread, took the `learn::nanoquant` fit (blk.23 `ffn_down`, r 768,
 /// 100 iterations) from 1.855 to 1.784 s, means of 3 interleaved runs.
+#[allow(
+    dead_code,
+    reason = "serves the `learn::nanoquant` fit threads, which the default feature set does not build"
+)]
 pub(crate) struct Inline(bool);
 
 /// An [`Inline`] guard on the current thread; dropping it restores the previous mode.
+#[allow(
+    dead_code,
+    reason = "serves the `learn::nanoquant` fit threads, which the default feature set does not build"
+)]
 pub(crate) fn inline() -> Inline {
     Inline(INLINE.with(|c| c.replace(true)))
 }

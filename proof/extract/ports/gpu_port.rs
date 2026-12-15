@@ -7,19 +7,30 @@
 /// Real `gpu::simt::dp4a::gemv_dp4a_pq2_module`: the integer-dot GEMV over the PQ2_0 file's own
 /// 128-weight scale group, with concrete geometry.
 ///
-/// The wrapper fixes `m = 4`, `k = 128` (one scale group) and `local = 4`, so the extracted body is
-/// the real per-group DP4A builder (four 32-wide sub-sums, the one `f16 d` per group, `lo = -d`
-/// formed in the kernel), not a restatement of it. The per-32 `Carrier::Q2` form
-/// (`gemv_dp4a_module`) is not rooted: its body exceeds the fixed 20 GiB extraction cap.
+/// The wrapper fixes `m = 4`, `k = 128` (one scale group) and `local = 4`, so the extracted body
+/// would be the real per-group DP4A builder (four 32-wide sub-sums, the one `f16 d` per group,
+/// `lo = -d` formed in the kernel), not a restatement of it.
+///
+/// **Not registered in `regen.sh` (measured, Orca item 562).** Alone this root extracts in 9 s at
+/// a 1.1 GB peak; the full extraction of the merged tree is OOM-killed at the fixed 20 GiB cap
+/// with or without the lane's roots (62–68 min in, after a 13.5–14 GB plateau). The per-32
+/// `Carrier::Q2` form (`gemv_dp4a_module`) is not rooted either: its body alone exceeds the cap.
+/// The root stays so the geometry is named; the kernel is pinned by `tests/gpu_dp4a_pq2.rs`.
 pub fn word_gpu_gemv_dp4a_q2_module() -> Vec<u32> {
     crate::gpu::simt::dp4a::gemv_dp4a_pq2_module(4, 128, 4)
 }
 
 /// Real `gpu::simt::hadamard::fwht_fixed_module` with concrete geometry.
 ///
-/// The wrapper fixes `block = 64 = 2^6` and `local = 64`, so the extracted body is the real device
-/// `fwht_fixed` emitter (sign multiply, six butterfly stages, the exact normalization), not a
-/// restatement of it.
+/// The wrapper fixes `block = 64 = 2^6` and `local = 64`, so the extracted body would be the real
+/// device `fwht_fixed` emitter (sign multiply, six butterfly stages, the exact normalization), not
+/// a restatement of it.
+///
+/// **Not registered in `regen.sh` (measured, Orca item 562).** Alone this root extracts in 8 s at
+/// a 1.1 GB peak; the full extraction of the merged tree is OOM-killed at the fixed 20 GiB cap
+/// with or without the lane's roots (62–68 min in, after a 13.5–14 GB plateau). The root stays so the
+/// geometry is named; the kernel is pinned bit-identical to the CPU rotation by
+/// `tests/gpu_fwht_fixed.rs`.
 pub fn word_gpu_fwht_fixed_module() -> Vec<u32> {
     crate::gpu::simt::hadamard::fwht_fixed_module(64, 64)
 }

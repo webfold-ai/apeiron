@@ -2,6 +2,19 @@
 
 All notable changes are documented in this file.
 
+## Unreleased
+
+### Features
+
+- **gpu:** the device `fwht_fixed` (`gpu::simt::hadamard`), bit-identical to the CPU rotation on
+  the device self-test, and the PQ2_0 integer-dot GEMV over the file's own 128-weight scale group
+  (`gpu::simt::dp4a::gemv_dp4a_pq2_module`) with its chart layout (`engine::pq2_0_chart_layout`)
+  (Orca item 562)
+- **proof:** the Walsh–Hadamard laws on the extraction basis: `fwht_int_involution` and the
+  signed rotation's orthogonality (`fwht_int_signed_orthogonal`), kernel-checked; the PQ2_0 chart
+  fold (`chart_fold_pq2_eq`) and the per-group DP4A fold law are stated against two new CPU
+  extraction roots and wait for a full extraction that fits the 20 GiB cap (Orca item 562)
+
 ## [0.2.0] - 2026-12-15
 
 ### Features

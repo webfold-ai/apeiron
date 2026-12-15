@@ -77,7 +77,9 @@ The authoritative Charon selection is the `--start-from` entries in `regen.sh`. 
   --start-from crate::word_{stored,regen}_relocate_{entry,all} \
   --start-from crate::word_{stored,regen}_apply_pending_and_commit \
   --start-from crate::word_{stored,regen}_publish_prepared \
-  --start-from crate::word_capacity_bound_holds
+  --start-from crate::word_capacity_bound_holds \
+  --start-from crate::word_{chart_fold_pq2_row,pq2_0_chart_layout} \
+  --start-from crate::gpu_port::word_{gpu_fwht_fixed_module,gpu_gemv_dp4a_q2_module}
 ```
 
 `regen.sh` also prints the SHA-256 digest of every extraction source, and `--check` re-extracts from the current sources and fails on any
@@ -261,6 +263,75 @@ All are total `ok` equalities for every full-width input and every dial value, w
 The acceptance proofs select the branch by source-word equality of the two `I64` slots
 (`word_cell_eq_eq`) and carry the result over with `word_elastic_exchange_denote`; they never infer
 word equality from `ZMod (2^64)` equality.
+
+### PQ2_0 chart fold and the Walsh–Hadamard laws
+
+The Bonsai/PQ2_0 serving path reads its weights through `engine::num::pq2_0_block` (the 34-byte
+block reader, `pub`, re-exported at the engine root) and folds a row without forming a weight
+value: `engine::chart_fold_pq2_row(row, x, k)` accumulates each block's signed code sum
+`Σ (q − 1)·x` in wrapping `i64` and multiplies by the block scale once. The rotation on the
+activation side is `engine::fwht_fixed` (`fwht_int` is re-exported beside it).
+`engine::pq2_0_chart_layout(raw, m, groups)` is the pure permutation of the file bytes into the
+device chart (codes as `u32` words, the `f16` scale one per 128 weights).
+
+Device kernels, both pinned to the CPU kernels by tests on the box's RTX 3060 (`tested`):
+
+- `gpu::simt::hadamard::fwht_fixed_module`, the device form of `fwht_fixed`: the sign vector, `k`
+  butterfly stages, the one normalized rounding with the `i128` product reproduced from 32-bit
+  limbs, the three `Overflow` refusals through a status word; `tests/gpu_fwht_fixed.rs` holds the
+  device output bit-identical to the CPU rotation (33,684 entries over `k ∈ {1,2,3,5,6,7,8,10,12}`)
+  and the refusals equal;
+- `gpu::simt::dp4a::gemv_dp4a_pq2_module`, the integer-dot GEMV over the file's own 128-weight
+  scale group, `d·(Σ₁₂₈ q·x) − d·(Σ₁₂₈ x)` in four 32-wide DP4A sub-sums with `lo = −d` formed in
+  the kernel; `tests/gpu_dp4a_pq2.rs` holds it to the CPU fold (worst relative error 1.3e-8 at
+  `(m, k) ∈ {(1,128), (4,128), (37,512), (64,1024)}`). The per-32 `Carrier::Q2` builder
+  `gemv_dp4a_module` is unchanged for its other users.
+
+Extraction roots (`proof/extract/ports/`): `word_chart_fold_pq2_row` and `word_pq2_0_chart_layout`
+are in `regen.sh`'s `--start-from` list. `gpu_port::word_gpu_fwht_fixed_module` and
+`gpu_port::word_gpu_gemv_dp4a_q2_module` name the two device builders with concrete geometry but
+are **not registered**: alone, each lane root extracts in 5–9 s at a 1.1 GB peak (`measured`,
+`.item-562/measure-roots.log`), and the full extraction of the merged tree is OOM-killed at the
+fixed 20 GiB cap with or without them (three runs on the box: 62, 68 and 67 min in, anon-rss
+20.9 GB, after a 13.5–14 GB plateau; `.item-562/regen-{4,5,6}.log`). Until a full run fits, the
+committed `ApeironWord.lean` is the stale one from `origin/main` (its CI reports "Extraction is
+fresh" failing), and `Numeric.Engine.Matvec` does not elaborate against it.
+
+`proof/corpus/Numeric/Hadamard/Involution.lean` builds on the box against the committed bridge.
+Its theorems `fwhtRef_involution_block`, `fwhtRef_involution`, `smulList_involution`,
+`smulList_map_mul_left`, `fwht_int_involution` and `fwht_int_signed_orthogonal` are `proved`:
+`#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`
+(`.item-562/print-axioms-involution.log`).
+
+- `fwhtRef_involution_block`, `fwhtRef_involution` and `fwht_int_involution`: the unnormalized
+  core applied twice returns the input scaled by `block` (`H·H = block·1`), under the window that
+  keeps the second pass's checked arithmetic from overflowing;
+- `smulList_involution`, `smulList_map_mul_left` and `fwht_int_signed_orthogonal`: the fold
+  rotates by `R = H·S/√block` (signs, butterflies, one normalization) and relies on `R` being
+  orthogonal; in integer form the extracted sign multiply, `fwht_int` twice and the sign multiply
+  again return the input scaled by `block`, under the `3k` window (`|x_i|·2^(3k) ≤ 2^63 − 1`: the
+  sign multiply keeps the magnitude, the first pass scales by `2^k`). The one-sided composition
+  is not an involution and no theorem claims it: at `block = 2` `(H·S)²` is a quarter-turn, and
+  the normalization adds one rounding per pass (the involution test in
+  `src/engine/ops/hadamard.rs` bounds that by 2).
+
+Two modules are stated against the extraction and **not yet elaborated** on the box, because their
+import chain reaches `Numeric.Engine.Matvec`, which needs a fresh extraction (above). They are
+drafts until the bridge is regenerated:
+
+- `proof/corpus/Numeric/Dequant/Pq2ChartFold.lean`: `pq2_code_order` (the extracted
+  `pq2_0_block` puts weight `4m + l` at bits `2l..2l+2` of byte `m` of its `qs` image, the order
+  the fold reads; this one built before the merge) and `chart_fold_pq2_eq` (the extracted
+  `chart_fold_pq2_row` returns `y` with `denote y = chartFoldRef row x (min k x.len)`, the signed
+  sum `Σ (q_i − 1)·d_{b(i)}·x_i` over the first `min k x.len` lanes in `ZMod (2^64)`, on a row
+  whose `⌈k/128⌉` blocks are whole with finite scales; lanes past `x` read `0`);
+- `proof/corpus/Numeric/Matvec/Dp4aPq2.lean`: `dp4a_group_fold_int`
+  (`Σ (d·q − d)·x = d·Σ q·x − d·Σ x` over the four 32-wide sub-sums), `dp4a_group_term_eq` (the
+  kernel's real-arithmetic term equals the signed sum when the activation quantization is exact)
+  and `chartFoldRef_group_eq` (the CPU fold's reference over one block is `d·((Σ q·x) − (Σ x))`,
+  the form the kernel's epilogue takes).
+
+All are registered in `AxiomAudit/Remaining.lean`.
 
 ### Historical fixed-shard table refinement
 

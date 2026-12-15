@@ -954,8 +954,6 @@ run_extract() {
         --start-from crate::gpu_port::word_gpu_add_inplace_module \
         --start-from crate::gpu_port::word_gpu_commit_advance_module \
         --start-from crate::gpu_port::word_gpu_copy_vec_module \
-        --start-from crate::gpu_port::word_gpu_fwht_fixed_module \
-        --start-from crate::gpu_port::word_gpu_gemv_dp4a_q2_module \
         --start-from crate::gpu_nn_port::word_gpu_kb_ensure_f16 \
         --start-from crate::gpu_nn_port::word_gpu_kb_ssbo_f16 \
         --start-from crate::gpu_nn_port::word_gpu_kb_load_f16 \

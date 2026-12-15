@@ -4,6 +4,9 @@ import Nous.Model.HyperbolicAttention
 import Nous.Model.OneBitAttention
 import Numeric.OneBit.SigmaDelta
 import Numeric.Hadamard.HiddenPerm
+import Numeric.Dequant.Pq2ChartFold
+import Numeric.Hadamard.Involution
+import Numeric.Matvec.Dp4aPq2
 import Numeric.OneBit.Units
 import Numeric.OneBit.SignPlanes
 
@@ -567,6 +570,12 @@ open apeiron_word
 #audit apeiron_word.pq2_0_block_ok
 #audit apeiron_word.dequant_q2_0_row_spec
 #audit apeiron_word.dequant_row_fixed_q2_0
+-- Numeric.Dequant.Pq2ChartFold (the PQ2_0 ternary chart fold on the extraction basis)
+#audit apeiron_word.pq2_code_order
+#audit apeiron_word.scale_mul_laneSum
+#audit apeiron_word.sum_range_partition
+#audit apeiron_word.chartFoldRef_partition
+#audit apeiron_word.chart_fold_pq2_eq
 -- Numeric.DequantTQ2_0
 #audit apeiron_word.tq2_0_block_ok
 #audit apeiron_word.dequant_tq2_0_row_spec
@@ -653,6 +662,14 @@ open apeiron_word
 #audit apeiron_word.fwht_fixed_spec
 #audit apeiron_word.fwht_fixed_refines
 #audit apeiron_word.fwht_fixed_refines_sylvester
+-- Numeric.Hadamard.Involution (the exact involution the activation-side fold relies on)
+#audit apeiron_word.fwhtRef_involution
+#audit apeiron_word.fwht_int_involution
+-- Numeric.Matvec.Dp4aPq2 (the per-128 scale-group fold law of the PQ2_0 DP4A gemv)
+#audit apeiron_word.sum_group_eq
+#audit apeiron_word.dp4a_group_fold_int
+#audit apeiron_word.dp4a_group_term_eq
+#audit apeiron_word.chartFoldRef_group_eq
 -- Numeric.KvReachable (attn_domain_v2 structural reachability)
 -- Moved to `work/wip/attn-downstream/`: `KvReachable_inv`, `attn_domain_v2_structural` and
 -- `attn_head_refines_reachable` are dropped with it (lead-authorized).

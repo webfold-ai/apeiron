@@ -534,6 +534,9 @@ fn quantize_head_f16(w: &[Vec<f64>]) -> F16Head {
             if v != w[i][o] {
                 clamped += 1;
             }
+            // The clamp above bounds v to the f16 range; the f64 -> f32
+            // narrowing is the encoder's input contract, not a precision loss.
+            #[allow(clippy::cast_possible_truncation)]
             let bits = f32_to_f16_rne(v as f32);
             raw.extend_from_slice(&bits.to_le_bytes());
             let executed_fixed = f16_bits_to_fixed(bits).unwrap_or(0);
@@ -672,6 +675,7 @@ fn polar_head(head: &[Vec<f64>]) -> Vec<Vec<f64>> {
 }
 
 /// One arm's receipt row: per-pass figures plus the last pass's identity witness.
+#[derive(Clone, Default)]
 struct ArmReceipt {
     tps: Vec<f64>,
     reads: Vec<u64>,
@@ -1086,7 +1090,6 @@ fn main() -> ExitCode {
         }
     };
 
-    #[derive(Clone, Default)]
     let mut receipts: Vec<(String, ArmReceipt)> = Vec::new();
 
     for (label, uniform, ladder, predictor_mode) in &arms {
@@ -1139,8 +1142,10 @@ fn main() -> ExitCode {
             _ => tier.set_predictor(None),
         }
 
-        let mut receipt = ArmReceipt::default();
-        receipt.published_bytes = published;
+        let mut receipt = ArmReceipt {
+            published_bytes: published,
+            ..ArmReceipt::default()
+        };
         let mut pass_logits: Vec<Vec<i64>> = Vec::new();
         for pass in 0..PASSES {
             drop(tier);
@@ -1211,8 +1216,8 @@ fn main() -> ExitCode {
     let _ = writeln!(md, "| CPU | {} |", cpu_model());
     let _ = writeln!(md, "| git HEAD | {} |", git_head());
     let _ = writeln!(md);
-    let _ = writeln!(md, "| arm | tok/s mean | min | max | reads/pass | ssd bytes/pass | ppl | ppl delta (ln) | hit rate |");
-    let _ = writeln!(md, "|---|---|---|---|---|---|---|---|---|");
+    let _ = writeln!(md, "| arm | tok/s mean | min | max | reads/pass | ssd bytes/pass | published B | ppl | ppl delta (ln) | hit rate |");
+    let _ = writeln!(md, "|---|---|---|---|---|---|---|---|---|---|");
     for (label, r) in &receipts {
         let mean_reads = r.reads.iter().sum::<u64>() as f64 / PASSES as f64;
         let mean_bytes = r.bytes.iter().sum::<u64>() as f64 / PASSES as f64;
@@ -1229,10 +1234,11 @@ fn main() -> ExitCode {
         let enq = r.enqueued.last().copied().unwrap_or(1).max(1);
         let _ = writeln!(
             md,
-            "| {label} | {:.2} | {:.2} | {:.2} | {mean_reads:.0} | {mean_bytes:.0} | {mean_ppl:.3e} | {delta:+.3} | {hits}/{enq} ({:.1}%) |",
+            "| {label} | {:.2} | {:.2} | {:.2} | {mean_reads:.0} | {mean_bytes:.0} | {} | {mean_ppl:.3e} | {delta:+.3} | {hits}/{enq} ({:.1}%) |",
             r.tps.iter().sum::<f64>() / PASSES as f64,
             r.tps.iter().copied().fold(f64::INFINITY, f64::min),
             r.tps.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+            r.published_bytes,
             100.0 * hits as f64 / enq as f64
         );
     }
@@ -1291,9 +1297,9 @@ fn main() -> ExitCode {
     json.push_str(&serde_style_json_string(&cpu_model()));
     json.push_str(",\"head\":");
     json.push_str(&serde_style_json_string(&git_head()));
-    let _ = write!(
+    let _ = writeln!(
         json,
-        ",\"layers\": {layers}, \"experts\": {experts}, \"k\": {k}, \"tokens\": {tokens}, \"passes\": {PASSES}, \"budget_bytes\": {budget}, \"head_class\": {head_class:?}}}\n"
+        ",\"layers\": {layers}, \"experts\": {experts}, \"k\": {k}, \"tokens\": {tokens}, \"passes\": {PASSES}, \"budget_bytes\": {budget}, \"head_class\": {head_class:?}}}"
     );
     std::fs::write(&json_path, json).expect("write json");
     println!("wrote {} and {}", md_path.display(), json_path.display());

@@ -290,46 +290,41 @@ Device kernels, both pinned to the CPU kernels by tests on the box's RTX 3060 (`
 Extraction roots (`proof/extract/ports/`): `word_chart_fold_pq2_row` and `word_pq2_0_chart_layout`
 are in `regen.sh`'s `--start-from` list. `gpu_port::word_gpu_fwht_fixed_module` and
 `gpu_port::word_gpu_gemv_dp4a_q2_module` name the two device builders with concrete geometry but
-are **not registered**: alone, each lane root extracts in 5–9 s at a 1.1 GB peak (`measured`,
-`.item-562/measure-roots.log`), and the full extraction of the merged tree is OOM-killed at the
-fixed 20 GiB cap with or without them (three runs on the box: 62, 68 and 67 min in, anon-rss
-20.9 GB, after a 13.5–14 GB plateau; `.item-562/regen-{4,5,6}.log`). Until a full run fits, the
-committed `ApeironWord.lean` is the stale one from `origin/main` (its CI reports "Extraction is
-fresh" failing), and `Numeric.Engine.Matvec` does not elaborate against it.
+are **not registered**: alone, each lane root extracts in 5–9 s at a 1.1 GB peak (`measured`, `proof/regen.sh`; the lane's
+scratch logs under .item-562/ on the box), and the full extraction of the merged tree is OOM-killed at a
+20 GiB cap with or without them (three runs on the box: 62, 68 and 67 min in, anon-rss 20.9 GB,
+after a 13.5–14 GB plateau; regen-4/5/6 logs, .item-562/ on the box).
 
-`proof/corpus/Numeric/Hadamard/Involution.lean` builds on the box against the committed bridge.
-Its theorems `fwhtRef_involution_block`, `fwhtRef_involution`, `smulList_involution`,
-`smulList_map_mul_left`, `fwht_int_involution` and `fwht_int_signed_orthogonal` are `proved`:
-`#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound`
-(`.item-562/print-axioms-involution.log`).
+The committed `ApeironWord.lean` is the item-303 rig's regeneration of the merged tree, `measured`
+with `proof/regen.sh`: one plain run under a systemd-run scope with MemoryMax=28G and
+MemorySwapMax=0, alone, timeout 14400, OCAMLRUNPARAM=o=40; Aeneas 5,347 s, wall 5,364 s (1:29:23),
+cgroup memory.peak 23.7 GB (22.07 GiB), oom_kill 0 (regen-7.log and peak-regen-7.log,
+.item-562/ on the box). `regen.sh --check` on the same rig: extraction is fresh, wall 5,300 s,
+memory.peak 24.3 GB, oom_kill 0 (check-7.log, .item-562/ on the box). The audit's 166 admitted boundary items match the extraction
+exactly; the eight chart.fastrows and chart.ffn.swiglu_f32_avx2_8_into entries PR 58 added to the
+allowlist are in no committed extraction (PR 58's own included) and are removed.
+`Numeric.Engine.Matvec` unfolds the extracted matvec_geometry body before its block_geom
+rewrite (the prologue ?-operator shape).
 
-- `fwhtRef_involution_block`, `fwhtRef_involution` and `fwht_int_involution`: the unnormalized
-  core applied twice returns the input scaled by `block` (`H·H = block·1`), under the window that
-  keeps the second pass's checked arithmetic from overflowing;
-- `smulList_involution`, `smulList_map_mul_left` and `fwht_int_signed_orthogonal`: the fold
-  rotates by `R = H·S/√block` (signs, butterflies, one normalization) and relies on `R` being
-  orthogonal; in integer form the extracted sign multiply, `fwht_int` twice and the sign multiply
-  again return the input scaled by `block`, under the `3k` window (`|x_i|·2^(3k) ≤ 2^63 − 1`: the
-  sign multiply keeps the magnitude, the first pass scales by `2^k`). The one-sided composition
-  is not an involution and no theorem claims it: at `block = 2` `(H·S)²` is a quarter-turn, and
-  the normalization adds one rounding per pass (the involution test in
-  `src/engine/ops/hadamard.rs` bounds that by 2).
+`Numeric/Dequant/Pq2ChartFold.lean` and `Numeric/Matvec/Dp4aPq2.lean` build on the box against
+the regenerated bridge. Their theorems are `proved`: `#print axioms` lists only `propext`,
+`Classical.choice` and `Quot.sound` (print-axioms.log, .item-562/ on the box).
 
-Two modules are stated against the extraction and **not yet elaborated** on the box, because their
-import chain reaches `Numeric.Engine.Matvec`, which needs a fresh extraction (above). They are
-drafts until the bridge is regenerated:
-
-- `proof/corpus/Numeric/Dequant/Pq2ChartFold.lean`: `pq2_code_order` (the extracted
-  `pq2_0_block` puts weight `4m + l` at bits `2l..2l+2` of byte `m` of its `qs` image, the order
-  the fold reads; this one built before the merge) and `chart_fold_pq2_eq` (the extracted
-  `chart_fold_pq2_row` returns `y` with `denote y = chartFoldRef row x (min k x.len)`, the signed
-  sum `Σ (q_i − 1)·d_{b(i)}·x_i` over the first `min k x.len` lanes in `ZMod (2^64)`, on a row
-  whose `⌈k/128⌉` blocks are whole with finite scales; lanes past `x` read `0`);
-- `proof/corpus/Numeric/Matvec/Dp4aPq2.lean`: `dp4a_group_fold_int`
-  (`Σ (d·q − d)·x = d·Σ q·x − d·Σ x` over the four 32-wide sub-sums), `dp4a_group_term_eq` (the
-  kernel's real-arithmetic term equals the signed sum when the activation quantization is exact)
-  and `chartFoldRef_group_eq` (the CPU fold's reference over one block is `d·((Σ q·x) − (Σ x))`,
-  the form the kernel's epilogue takes).
+- `pq2_code_order`: the extracted block reader puts weight 4m + l at bits 2l..2l+2 of byte m
+  of its qs image, the order the fold reads.
+- `chart_fold_pq2_eq`: with the row's ⌈k/128⌉ blocks whole with finite scales and k + 128 within
+  usize (the extracted checked block · 128 and base + lane stay on their ok sides), the extracted
+  fold returns y whose `denote` is `chartFoldRef` at min k x.len: the signed sum
+  Σ (q_i − 1)·d_{b(i)}·x_i over the first min k x.len lanes in ZMod (2^64); lanes past the
+  activation read 0.
+- `foldLane_loop_spec` and `foldBlock_loop_spec`: the lane loop and the block loop of the
+  extracted fold, each a decreasing-measure induction over the loop body; the reference lemmas
+  are `scale_mul_laneSum`, `sum_range_partition` and `chartFoldRef_partition`.
+- `dp4a_group_fold_int`: Σ (d·q − d)·x = d·Σ q·x − d·Σ x over the four 32-wide sub-sums, the
+  integer form of the dot-product factorization `chart_factor` states at W = M = d;
+  `dp4a_group_term_eq`: the kernel's real-arithmetic term equals the signed sum when the
+  activation quantization sx_b·xq_i = x_i is exact; `chartFoldRef_group_eq`: the CPU fold's
+  reference over one block is d·((Σ q·x) − (Σ x)), the form the kernel's epilogue takes.
 
 All are registered in `AxiomAudit/Remaining.lean`.
 

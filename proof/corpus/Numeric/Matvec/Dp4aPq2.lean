@@ -32,25 +32,48 @@ open Aeneas Aeneas.Std Result
 
 noncomputable section
 
-/-- The 128 lanes of a scale group as four 32-wide sub-blocks. -/
-def fin128AsPair : Fin 128 ≃ Fin 4 × Fin 32 :=
-  (finCongr (by norm_num : (4 : ℕ) * 32 = 128)).trans finProdFinEquiv
+/-- Lane `j` of sub-block `b` of a scale group: lane `32·b + j`. -/
+def grp (b : Fin 4) (j : Fin 32) : Fin 128 := ⟨32 * b.val + j.val, by omega⟩
 
-/-- Lane `j` of sub-block `b` of a scale group. -/
-def grp (b : Fin 4) (j : Fin 32) : Fin 128 := fin128AsPair.symm (b, j)
+/-- The sub-block of lane `i`: `i / 32`. -/
+def sub4 (i : Fin 128) : Fin 4 := ⟨i.val / 32, by omega⟩
 
-@[simp] theorem grp_val (b : Fin 4) (j : Fin 32) : (grp b j).val = 32 * b.val + j.val := by
-  simp [grp, fin128AsPair, finProdFinEquiv]
+@[simp] theorem grp_val (b : Fin 4) (j : Fin 32) : (grp b j).val = 32 * b.val + j.val := rfl
 
 @[simp] theorem grp_div (b : Fin 4) (j : Fin 32) : (grp b j).val / 32 = b.val := by
   simp only [grp_val]
   omega
 
+theorem sub4_grp (b : Fin 4) (j : Fin 32) : sub4 (grp b j) = b := by
+  apply Fin.ext
+  simp only [sub4, grp_val]
+  omega
+
+/-- The lanes of a scale group, as the four sub-blocks: `(b, j) ↦ 32·b + j`. -/
+def pairGrp : Fin 4 × Fin 32 ≃ Fin 128 where
+  toFun p := grp p.1 p.2
+  invFun i := (sub4 i, ⟨i.val % 32, by omega⟩)
+  left_inv := by
+    rintro ⟨b, j⟩
+    apply Prod.ext
+    · apply Fin.ext
+      simp [grp, sub4]
+      omega
+    · apply Fin.ext
+      simp [grp]
+  right_inv i := by
+    apply Fin.ext
+    simp [grp, sub4]
+    omega
+
 /-- A sum over the group is the sum over its four sub-blocks, for any additive target. -/
 theorem sum_group_eq {M : Type*} [AddCommMonoid M] (f : Fin 128 → M) :
     (∑ b : Fin 4, ∑ j : Fin 32, f (grp b j)) = ∑ i : Fin 128, f i := by
-  rw [← Fintype.sum_prod_type]
-  exact Fintype.sum_equiv fin128AsPair.symm (fun p => f (fin128AsPair.symm p)) f (fun _ => rfl)
+  calc (∑ b : Fin 4, ∑ j : Fin 32, f (grp b j))
+      = ∑ p : Fin 4 × Fin 32, f (pairGrp p) :=
+        (Fintype.sum_prod_type (f := fun p => f (pairGrp p))).symm
+    _ = ∑ i : Fin 128, f i :=
+        Fintype.sum_equiv pairGrp (fun p => f (pairGrp p)) f (fun _ => rfl)
 
 /-- **The integer group fold.** Over the 128 lanes of one scale group, with the two sums taken as
 the four 32-wide sub-sums the kernel accumulates: `Σ (d·q − d)·x = d·Σ q·x − d·Σ x`. -/
@@ -60,9 +83,7 @@ theorem dp4a_group_fold_int (d : ℤ) (q x : Fin 128 → ℤ) :
         d * (∑ b : Fin 4, ∑ j : Fin 32, x (grp b j)) := by
   rw [sum_group_eq (fun i => q i * x i), sum_group_eq (fun i => x i), Finset.mul_sum,
     Finset.mul_sum, ← Finset.sum_sub_distrib]
-  congr 1
-  ext i
-  ring
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- The kernel's group term: `d·(Σ_b sx_b·Σ₃₂ q·xq) − d·(Σ₃₂ x)`, the four sub-blocks `b < 4`. -/
 def dp4aGroupTerm (d : ℝ) (sx : Fin 4 → ℝ) (q xq : Fin 128 → ℤ) (x : Fin 128 → ℝ) : ℝ :=
@@ -71,32 +92,28 @@ def dp4aGroupTerm (d : ℝ) (sx : Fin 4 → ℝ) (q xq : Fin 128 → ℤ) (x : F
 
 /-- **The signed sum** the CPU fold computes over one group: `Σ (q−1)·d·x`. -/
 def signedFold (d : ℝ) (q : Fin 128 → ℤ) (x : Fin 128 → ℝ) : ℝ :=
-  ∑ i : Fin 128, (q i - 1) * d * x i
+  ∑ i : Fin 128, ((q i : ℝ) - 1) * d * x i
 
 /-- **The fold law.** When the activation quantization is exact on the group (`sx_b·xq_i = x_i`
 for lane `i` of sub-block `b`), the kernel's group term is the signed sum: the DP4A path forms
 no weight value. -/
 theorem dp4a_group_term_eq (d : ℝ) (sx : Fin 4 → ℝ) (q xq : Fin 128 → ℤ) (x : Fin 128 → ℝ)
-    (hexact : ∀ i : Fin 128, sx (i.val / 32) * (xq i : ℝ) = x i) :
+    (hexact : ∀ i : Fin 128, sx (sub4 i) * (xq i : ℝ) = x i) :
     dp4aGroupTerm d sx q xq x = signedFold d q x := by
   unfold dp4aGroupTerm signedFold
+  -- each sub-block's `sx_b · Σ q·xq` is `Σ q·x` on that sub-block
   have hqsum : (∑ b : Fin 4, sx b * (∑ j : Fin 32, ((q (grp b j) * xq (grp b j) : ℤ) : ℝ))) =
       ∑ i : Fin 128, (q i : ℝ) * x i := by
-    have step1 : (∑ b : Fin 4, sx b * (∑ j : Fin 32, ((q (grp b j) * xq (grp b j) : ℤ) : ℝ))) =
-        ∑ b : Fin 4, ∑ j : Fin 32, ((q (grp b j) : ℝ) * x (grp b j)) := by
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [← Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      push_cast
-      rw [← hexact (grp b j), grp_div]
-      ring
-    rw [step1, sum_group_eq]
+    rw [← sum_group_eq (fun i => (q i : ℝ) * x i)]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    push_cast
+    rw [← hexact (grp b j), sub4_grp]
+    ring
   rw [hqsum, sum_group_eq (fun i => x i), Finset.mul_sum, Finset.mul_sum,
     ← Finset.sum_sub_distrib]
-  congr 1
-  ext i
-  push_cast
-  ring
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- **The block of the CPU fold in the kernel's form.** Over one PQ2_0 block `b`, the CPU fold's
 `ZMod (2^64)` reference for the 128 lanes `i = 128·b + l`, read in `pq2_0_block`'s order, is
@@ -115,12 +132,21 @@ theorem chartFoldRef_group_eq (raw : Slice U8) (x : Slice I64) (b : ℕ) :
     have hl128 : l < 128 := Finset.mem_range.mp hl
     unfold pq2_0Trit
     rw [show (128 * b + l) / 128 = b by omega, show (128 * b + l) % 128 = l by omega]
-  rw [mul_sub, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  congr 1
-  refine Finset.sum_congr rfl fun l hl => ?_
-  rw [hcode l hl]
-  push_cast
-  ring
+  have hterm : ∀ l ∈ Finset.range 128,
+      (pq2_0Trit raw (128 * b + l) : ZMod (2 ^ 64)) *
+          ((pq2_0ScaleRef raw b : ℤ) : ZMod (2 ^ 64)) * denote (x.val.getD (128 * b + l) 0#i64) =
+      ((pq2_0ScaleRef raw b : ℤ) : ZMod (2 ^ 64)) * (pq2_0Code raw b l : ZMod (2 ^ 64)) *
+            denote (x.val.getD (128 * b + l) 0#i64) -
+        ((pq2_0ScaleRef raw b : ℤ) : ZMod (2 ^ 64)) * denote (x.val.getD (128 * b + l) 0#i64) := by
+    intro l hl
+    rw [hcode l hl]
+    push_cast
+    ring
+  rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, mul_sub, Finset.mul_sum,
+    Finset.mul_sum]
+  refine congrArg (fun s => s - ∑ l ∈ Finset.range 128,
+    ((pq2_0ScaleRef raw b : ℤ) : ZMod (2 ^ 64)) * denote (x.val.getD (128 * b + l) 0#i64)) ?_
+  exact Finset.sum_congr rfl fun l _ => by ring
 
 end
 

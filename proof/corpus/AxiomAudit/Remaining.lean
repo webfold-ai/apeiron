@@ -572,9 +572,14 @@ open apeiron_word
 #audit apeiron_word.dequant_row_fixed_q2_0
 -- Numeric.Dequant.Pq2ChartFold (the PQ2_0 ternary chart fold on the extraction basis)
 #audit apeiron_word.pq2_code_order
+#audit apeiron_word.laneTerm_past
 #audit apeiron_word.scale_mul_laneSum
 #audit apeiron_word.sum_range_partition
 #audit apeiron_word.chartFoldRef_partition
+#audit apeiron_word.foldLane_body_step
+#audit apeiron_word.foldLane_loop_spec
+#audit apeiron_word.foldBlock_body_step
+#audit apeiron_word.foldBlock_loop_spec
 #audit apeiron_word.chart_fold_pq2_eq
 -- Numeric.DequantTQ2_0
 #audit apeiron_word.tq2_0_block_ok
@@ -663,9 +668,16 @@ open apeiron_word
 #audit apeiron_word.fwht_fixed_refines
 #audit apeiron_word.fwht_fixed_refines_sylvester
 -- Numeric.Hadamard.Involution (the exact involution the activation-side fold relies on)
+#audit apeiron_word.fwhtRef_involution_block
 #audit apeiron_word.fwhtRef_involution
+#audit apeiron_word.smulList_involution
+#audit apeiron_word.smulList_map_mul_left
 #audit apeiron_word.fwht_int_involution
+#audit apeiron_word.fwht_int_signed_orthogonal
 -- Numeric.Matvec.Dp4aPq2 (the per-128 scale-group fold law of the PQ2_0 DP4A gemv)
+#audit apeiron_word.grp_val
+#audit apeiron_word.grp_div
+#audit apeiron_word.sub4_grp
 #audit apeiron_word.sum_group_eq
 #audit apeiron_word.dp4a_group_fold_int
 #audit apeiron_word.dp4a_group_term_eq

@@ -13,6 +13,8 @@ use crate::engine::EngineError;
 #[path = "dequant_lowbit.rs"]
 mod lowbit;
 
+pub use lowbit::{chart_fold_pq2_row, pq2_0_block};
+
 /// Decode an `f16` bit pattern into Q32.32 exactly.
 ///
 /// Every finite `f16` is an integer multiple of `2^-24`, hence of the `2^-32` unit, so the result

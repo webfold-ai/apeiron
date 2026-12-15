@@ -54,8 +54,8 @@
 // reproduces exactly the name set the single file had, private items included.
 // ---------------------------------------------------------------------------------------------
 
-mod dp4a;
-mod gemv;
+pub mod dp4a;
+pub mod gemv;
 mod superblock;
 
 pub use dp4a::*;

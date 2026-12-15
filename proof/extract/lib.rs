@@ -995,6 +995,15 @@ pub fn word_delta_readout_correct(
     mixer::delta_readout_correct(q_t, prefix_to_t, entry_state)
 }
 
+/// The real PQ2_0 chart fold, rooted at the concrete Q32.32 `i64` word.
+///
+/// This calls the real `src/engine/num/dequant_lowbit.rs` body (the 34-byte block reader, the
+/// per-block integer code sum and the one scale multiply); the wrapper only fixes the slice and
+/// result types. It forms no weight value.
+pub fn word_chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
+    dequant::chart_fold_pq2_row(row, x, k)
+}
+
 /// The real exact-integer Walsh–Hadamard rotation, rooted at the concrete Q32.32 `i64` word.
 ///
 /// This calls the real `src/engine/ops/hadamard.rs` body (sign multiply, `k` checked butterfly stages,

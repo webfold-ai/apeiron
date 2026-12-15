@@ -223,7 +223,7 @@ pub(crate) mod chart;
 mod error;
 pub(crate) mod kern;
 mod mixer;
-pub(crate) mod num;
+pub mod num;
 mod ops;
 mod step;
 #[cfg(test)]
@@ -237,13 +237,15 @@ pub use self::error::{EngineError, TensorKey};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use self::mixer::{delta_head_chunk, delta_head_step_ref, AffineState};
-pub use self::num::dequant::{dequant_row_fixed, f16_to_fixed};
+pub use self::num::dequant::{
+    chart_fold_pq2_row, dequant_row_fixed, f16_to_fixed, pq2_0_block,
+};
 pub use self::num::f32_convert::{f32_to_fixed, F32Error};
 pub use self::num::value::fixed_vector_checksum;
 pub use self::ops::ffn::{
     ffn_fixed, ffn_fixed_tapped, silu_fixed, FfnError, FfnStages, ProjWeights,
 };
-pub use self::ops::hadamard::{fwht_fixed, HadamardError};
+pub use self::ops::hadamard::{fwht_fixed, fwht_int, HadamardError};
 pub use self::ops::lm_head::LmHeadError;
 pub use self::ops::matvec::{matvec_fixed, row_dot_fixed, MatvecError};
 pub use self::ops::moe::{

@@ -55,7 +55,10 @@ fn q1_q2_block(raw: &[u8], block: usize) -> Result<(i64, [u8; 16]), EngineError>
 }
 
 /// `PQ2_0` block `block`'s `f16` scale (Q32.32) and 32 code bytes: `d`@0, `qs`@2.
-fn pq2_0_block(raw: &[u8], block: usize) -> Result<(i64, [u8; 32]), EngineError> {
+///
+/// Public because the chart fold reads the same code order and the serving path names the
+/// block geometry through it.
+pub fn pq2_0_block(raw: &[u8], block: usize) -> Result<(i64, [u8; 32]), EngineError> {
     let blk = block_slice(raw, block, PQ2_0_BLOCK_BYTES)?;
     let scale = read_scale(blk, 0)?;
     let mut qs = [0u8; 32];
@@ -65,6 +68,49 @@ fn pq2_0_block(raw: &[u8], block: usize) -> Result<(i64, [u8; 32]), EngineError>
         k += 1;
     }
     Ok((scale, qs))
+}
+
+/// The `PQ2_0` chart fold in Q32.32: `y = Σ_i (q_i − 1)·d_{b(i)}·x_i` over the first `k` lanes.
+///
+/// The code of lane `i` is read through [`pq2_0_block`]'s order: block `b = i / 128`, byte
+/// `m = (i % 128) / 4`, bits `2l..2l+2` for `l = i % 4`. No weight value is formed: the per-block
+/// code sum is accumulated as an integer and multiplied by the block scale once.
+///
+/// Total with a stated domain: lanes are folded while `i < k` and `i < x.len()`, and a block the
+/// reader refuses (short row, non-finite scale) contributes nothing. On a well-formed row of
+/// `ceil(k / 128)` complete blocks with finite scales this is exactly the sum above.
+///
+/// Temporal: `O(k)` lane steps. Spatial: `O(1)` beyond the inputs (one 32-byte block image).
+/// Arithmetic is wrapping `i64`; the result denotes that sum in `ZMod (2^64)`.
+pub fn chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
+    let blocks = k.div_ceil(PQ2_0_QK);
+    let mut y = 0_i64;
+    let mut block = 0usize;
+    while block < blocks {
+        match pq2_0_block(row, block) {
+            Ok((d, qs)) => {
+                let base = block * PQ2_0_QK;
+                let take = PQ2_0_QK.min(k - base);
+                let mut acc = 0_i64;
+                let mut lane = 0usize;
+                while lane < take {
+                    if base + lane < x.len() {
+                        let m = lane / 4;
+                        let l = lane % 4;
+                        let code = (qs[m] >> (2 * l)) & 3;
+                        acc = acc.wrapping_add(
+                            i64::from(code).wrapping_sub(1).wrapping_mul(x[base + lane]),
+                        );
+                    }
+                    lane += 1;
+                }
+                y = y.wrapping_add(d.wrapping_mul(acc));
+            }
+            Err(_) => {}
+        }
+        block += 1;
+    }
+    y
 }
 
 /// `TQ2_0` block `block`'s `f16` scale (Q32.32) and 64 code bytes: `qs`@0, `d`@64.

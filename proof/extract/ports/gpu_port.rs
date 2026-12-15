@@ -4,6 +4,20 @@
 //! only carries the monomorphic roots. Every wrapper calls the real builder body and restates no
 //! SPIR-V word; the wrappers fix the concrete `u32` argument and `Vec<u32>` return types.
 
+/// Real `gpu::simt::dp4a::gemv_dp4a_module` at the Q2 chart carrier with concrete geometry.
+///
+/// The wrapper fixes `m = 4`, `k = 64`, `local = 1`, `segments = 1` and `Carrier::Q2`, so the
+/// extracted body is the real sixteen-codes-per-word DP4A builder, not a restatement of it.
+pub fn word_gpu_gemv_dp4a_q2_module() -> Vec<u32> {
+    crate::gpu::simt::dp4a::gemv_dp4a_module(
+        4,
+        64,
+        1,
+        1,
+        crate::gpu::simt::Carrier::Q2,
+    )
+}
+
 /// Real `gpu::nn::two_level_chart_buffer`.
 pub fn word_gpu_two_level_chart_buffer(sub: &[u32], sup: &[u32]) -> Vec<u32> {
     crate::gpu::nn::two_level_chart_buffer(sub, sup)

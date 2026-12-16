@@ -6,12 +6,16 @@ description = "The two-slot algebra R[x]/(x^2 - sigma), and the table that falls
 readme = "README.md"
 authors = ["Lucas 'Paperboy' Rose-Winters"]
 license = "Apache-2.0"
+repository = "https://github.com/webfold-ai/apeiron"
 keywords = ["hashmap", "hash", "algebra", "deterministic", "hashdos"]
 categories = ["data-structures", "algorithms", "concurrency"]
 # 1.89 stabilised the AVX-512 and AVX-VNNI target features, so `is_x86_feature_detected!("avxvnni")`
 # in the engine kernels compiles. `cargo +1.87 check --lib` fails on it (E0658); `cargo +1.89.0
 # check --lib --locked` passes.
 rust-version = "1.89"
+# Published to the organization's private registry only, never to crates.io: the
+# registry is named `freighter` in a developer/CI Cargo config (see README.md).
+publish = ["freighter"]
 
 [features]
 # Off by default, so the ordinary build of this crate still has **zero** dependencies. Turning it

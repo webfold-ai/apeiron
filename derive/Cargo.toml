@@ -3,7 +3,10 @@ name = "apeiron-derive"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
+repository = "https://github.com/webfold-ai/apeiron"
 description = "#[derive(Coord)] and #[derive(Packed)] for apeiron."
+# The organization's private registry only, never crates.io (see README.md).
+publish = ["freighter"]
 
 [lib]
 proc-macro = true

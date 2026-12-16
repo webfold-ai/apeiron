@@ -610,6 +610,24 @@ impl Kb {
         self.ins(OP_BRANCH, &[end_l]);
         self.ins(OP_LABEL, &[end_l]);
     }
+    /// `if cond { then } else { els }` — the two-armed form of [`Kb::iff`]; closure and receiver
+    /// threaded exactly as there (`FnOnce(Kb) -> Kb`, one type on all three sides). The QSA
+    /// indexer's selection fold needs the else arm: a lane either folds its pair or writes the
+    /// sentinel, and a selection without an else would leave the merge block ill-typed.
+    fn iff_else(&mut self, cond: u32, then: impl FnOnce(Kb) -> Kb, els: impl FnOnce(Kb) -> Kb) {
+        let (then_l, else_l, end_l) = (self.id(), self.id(), self.id());
+        self.ins(OP_SELECTION_MERGE, &[end_l, 0]);
+        self.ins(OP_BRANCH_CONDITIONAL, &[cond, then_l, else_l]);
+        self.ins(OP_LABEL, &[then_l]);
+        let k = core::mem::replace(self, Kb::new());
+        *self = then(k);
+        self.ins(OP_BRANCH, &[end_l]);
+        self.ins(OP_LABEL, &[else_l]);
+        let k = core::mem::replace(self, Kb::new());
+        *self = els(k);
+        self.ins(OP_BRANCH, &[end_l]);
+        self.ins(OP_LABEL, &[end_l]);
+    }
     /// `for c in start..bound { body(self, c) }` — a structured loop; `c` is the loaded counter.
     /// Closure and receiver threaded as in [`Kb::iff`].
     pub(crate) fn loop_u(&mut self, start: u32, bound: u32, body: impl FnOnce(Kb, u32) -> Kb) {

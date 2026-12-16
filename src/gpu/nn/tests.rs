@@ -109,6 +109,34 @@ fn modules_walk() {
             fused_rope_kv_module(8, 2, 256, 2048, 1e7, 0, 64, true),
         ),
         ("copyvec", copy_vec_module(1024, 0)),
+        // The serving chain's forms (the qwen4exp port), at the shapes that chain builds them
+        // at: the delta-net folds and the row-block rule, the glue and moe folds, and the sparse
+        // indexer family — key append, query prepare, pool build, score, the pair scan and fold.
+        ("dnconvf1", deltanet_conv_silu_fold_module(10240, 4, 1)),
+        ("dnconvf4", deltanet_conv_silu_fold_module(10240, 4, 4)),
+        ("dngkf1", deltanet_gk_fold_module(48, 1)),
+        ("dngkf4", deltanet_gk_fold_module(48, 4)),
+        (
+            "dngatefs",
+            deltanet_gate_norm_fold_module(128, 48, 1e-6, true, 4),
+        ),
+        (
+            "dngatefl",
+            deltanet_gate_norm_fold_module(128, 48, 1e-6, false, 4),
+        ),
+        ("dnrulerb", deltanet_rule_rb_module(128, 48, 16, (0, 0, 0))),
+        ("attnsplitf1", attn_qgate_split_fold_module(16, 2, 256, 1)),
+        ("attnsplitf4", attn_qgate_split_fold_module(16, 2, 256, 4)),
+        ("siluqf1", silu_mul_q_fold_module(1024, 1024, 8, 1)),
+        ("siluqf4", silu_mul_q_fold_module(1024, 1024, 8, 4)),
+        ("siluqslotf1", silu_mul_q_slot_fold_module(1024, 8, 1)),
+        ("siluqslotf4", silu_mul_q_slot_fold_module(1024, 8, 4)),
+        ("idxappend", idx_key_append_module(128)),
+        ("idxqprep", idx_q_prepare_module(16, 128, 1e-6, 128, 1e6)),
+        ("idxpool", idx_pool_build_module(128, 4, 1e-6, 128, 1e6)),
+        ("idxscore", idx_score_module(16, 128, 4)),
+        ("idxpairscan", idx_pair_scan_module(16, 12288, 2048, 4)),
+        ("idxpairfold", idx_pair_fold_module(16, 12288, 2048, 4)),
     ];
     for (name, m) in mods {
         assert_eq!(m[0], SPV_MAGIC, "{name}");

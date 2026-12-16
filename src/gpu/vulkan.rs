@@ -1092,6 +1092,14 @@ pub struct Vk {
     pub has_coopmat: bool,
     /// `shaderFloat64` supported and enabled (only on the `has_bda` feature chain).
     pub has_f64: bool,
+    /// **The allocation high-water mark** (Orca item 578): bytes of device-local memory this
+    /// runtime has allocated through [`Vk::buffer`] and still holds (this runtime never frees), and
+    /// the peak of that sum. Interior-mutable counters on `&self`: every allocation path takes
+    /// `&self`, and the serving chain reads the peak at each stage boundary (the per-stage table's
+    /// `dev_peak_MiB` is THIS process's share, where `nvidia-smi` is the card's total). Host-memory
+    /// imports ([`Vk::buffer_from_mapping`]) are not device-local and do not count.
+    alloc_bytes: std::sync::atomic::AtomicU64,
+    alloc_peak: std::sync::atomic::AtomicU64,
 }
 
 impl Vk {
@@ -1753,6 +1761,8 @@ impl Vk {
             }),
             has_coopmat,
             has_f64,
+            alloc_bytes: std::sync::atomic::AtomicU64::new(0),
+            alloc_peak: std::sync::atomic::AtomicU64::new(0),
         })
     }
 
@@ -1967,11 +1977,53 @@ impl Vk {
             (self.alloc_mem)(self.device, &mai, std::ptr::null(), &mut memory),
             "vkAllocateMemory",
         );
+        self.account_alloc(req.size, index);
         check(
             (self.bind_buf)(self.device, buffer, memory, 0),
             "vkBindBufferMemory",
         );
         Some((buffer, memory))
+    }
+
+    /// Count one successful `vkAllocateMemory` of `bytes` at memory type `index` into the
+    /// allocation high-water mark when the type's heap is device-local (Orca item 578).
+    fn account_alloc(&self, bytes: u64, index: u32) {
+        let heap = self.mem.memory_types[index as usize].heap_index as usize;
+        let device_local = heap < self.mem.memory_heap_count as usize
+            && self.mem.memory_heaps[heap].flags & MEMORY_DEVICE_LOCAL != 0;
+        if !device_local {
+            return;
+        }
+        let total = self
+            .alloc_bytes
+            .fetch_add(bytes, std::sync::atomic::Ordering::Relaxed)
+            + bytes;
+        self.alloc_peak
+            .fetch_max(total, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Bytes of device-local memory this runtime holds (the allocation high-water mark's level;
+    /// Orca item 578).
+    pub fn allocation_bytes(&self) -> u64 {
+        self.alloc_bytes.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// The peak of [`Vk::allocation_bytes`] since [`Vk::load`] or the last [`Vk::reset_allocation_peak`].
+    pub fn allocation_peak_bytes(&self) -> u64 {
+        self.alloc_peak.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Re-arm the peak at the current level (a stage-boundary instrument resets it per stage).
+    ///
+    /// Not atomic against a concurrent allocation on another thread: a `Vk::buffer` landing
+    /// between the level load and the peak store leaves the peak below the level until the next
+    /// allocation bumps it. The instrument's reader runs on the chain's own thread, between
+    /// stages, where no allocation races it; a multi-threaded caller re-arms after its threads
+    /// join.
+    pub fn reset_allocation_peak(&self) {
+        let now = self.allocation_bytes();
+        self.alloc_peak
+            .store(now, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// **A buffer whose memory is an `mmap` of a FILE — the KV's disk tier.**
@@ -2376,6 +2428,84 @@ impl Vk {
             .collect();
         (self.update_dsets)(self.device, n, writes.as_ptr(), 0, std::ptr::null());
         (layout, dset)
+    }
+
+    /// The count of distinct storage-buffer bindings a SPIR-V module declares: the highest
+    /// `OpDecorate Binding` over its `StorageBuffer` variables, plus one (0 when the module
+    /// declares none, or is not SPIR-V). [`Vk::ssbo_set_checked`] refuses a handle list that
+    /// under-covers this count, so a step can no longer bind four handles to a six-binding
+    /// module and silently renumber every later binding. Ported from the serving crate's vendored
+    /// copy of this runtime (Orca item 578); the serving chain's device tests audit every recorded
+    /// step's handle count against it.
+    pub fn storage_binding_count(code: &[u8]) -> u32 {
+        // OpVariable is 59 in this stack's own encoding table (`gpu::nn::Kb` — the same table every
+        // module here is built from); 43 is OpConstant.
+        const OP_VARIABLE: u16 = 59;
+        const OP_DECORATE: u16 = 71;
+        const STORAGE_BUFFER_CLASS: u32 = 12;
+        const DECORATION_BINDING: u32 = 33;
+        if code.len() % 4 != 0 {
+            return 0;
+        }
+        let words: Vec<u32> = code
+            .chunks_exact(4)
+            .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        if words.first() != Some(&0x0723_0203) {
+            return 0;
+        }
+        // two passes: decorations may precede their target's OpVariable in the stream
+        let mut ssbos: Vec<u32> = Vec::new();
+        let mut i = 5; // the five header words
+        while i < words.len() {
+            let (wc, op) = ((words[i] >> 16) as usize, (words[i] & 0xffff) as u16);
+            if wc == 0 {
+                break; // a zero word count cannot advance; refuse to spin
+            }
+            // OpVariable: result type, result id, storage class
+            if op == OP_VARIABLE && i + 3 < words.len() && words[i + 3] == STORAGE_BUFFER_CLASS {
+                ssbos.push(words[i + 2]);
+            }
+            i += wc;
+        }
+        let mut best: Option<u32> = None;
+        let mut i = 5;
+        while i < words.len() {
+            let (wc, op) = ((words[i] >> 16) as usize, (words[i] & 0xffff) as u16);
+            if wc == 0 {
+                break;
+            }
+            // OpDecorate: target, decoration, operand — Binding keeps the bound value at +3
+            if op == OP_DECORATE && i + 3 < words.len() && words[i + 2] == DECORATION_BINDING {
+                if ssbos.contains(&words[i + 1]) {
+                    best = Some(best.map_or(words[i + 3], |b| b.max(words[i + 3])));
+                }
+            }
+            i += wc;
+        }
+        best.map_or(0, |b| b + 1)
+    }
+
+    /// [`Vk::ssbo_set`] with the module's declared binding count as a floor: a handle list that
+    /// under-covers it is refused at RECORD time, by name, instead of renumbering every later
+    /// binding at dispatch (Orca item 578).
+    ///
+    /// # Safety
+    /// as [`Vk::ssbo_set`].
+    pub unsafe fn ssbo_set_checked(
+        &self,
+        code: &[u8],
+        buffers: &[Handle],
+        step: &str,
+    ) -> (Handle, Handle) {
+        let declared = Self::storage_binding_count(code);
+        assert!(
+            buffers.len() as u32 >= declared,
+            "gpu::vulkan::ssbo_set_checked: step '{step}' under-binds {} handles against a module \
+             declaring {declared} storage-buffer bindings — refusing at record time",
+            buffers.len(),
+        );
+        self.ssbo_set(buffers)
     }
 
     /// A compute pipeline from SPIR-V bytes over `layout`, entry `main`.

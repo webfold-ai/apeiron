@@ -98,15 +98,15 @@ impl Kb {
 /// `Ok(q)` is `q = round_half_away(x · 2^32)`; `Err` is the same refusal the device reports
 /// through its status word ([`F32Error::NonFinite`], [`F32Error::OutOfRange`]), and no value is
 /// clamped. Complexity: O(1) time and space.
-pub fn word_f32_to_q32(v: f32) -> Result<i64, F32Error> {
-    f32_to_fixed(F32::from_bits(v.to_bits()))
+pub fn word_f32_to_q32(bits: u32) -> Result<i64, F32Error> {
+    f32_to_fixed(F32::from_bits(bits))
 }
 
 /// The CPU twin of [`q32_to_f32_module`]: the existing Q32.32 readout, `rne(x) / 2^32`.
 ///
 /// Complexity: O(1) time and space.
-pub fn word_q32_to_f32(x: i64) -> f32 {
-    f32::from_bits(F32::from_q32(x).to_bits())
+pub fn word_q32_to_f32(x: i64) -> u32 {
+    F32::from_q32(x).to_bits()
 }
 
 /// One int8 activation chart, exactly as `quantize_vec_module`/`emit_quantize_from_shared`
@@ -115,12 +115,12 @@ pub fn word_q32_to_f32(x: i64) -> f32 {
 pub struct ActChart {
     /// The packed int8 activation words, `dpw`-deinterleaved (`n / 4` words).
     pub xq: Vec<u32>,
-    /// The per-32-block scale `max(|x|, 1e-12) / 127`.
-    pub scale: Vec<f32>,
-    /// The per-32-block sum `Σ x`.
-    pub sum: Vec<f32>,
-    /// The rounded code per element, as f32 (the value the pack multiplied by the scale).
-    pub code: Vec<f32>,
+    /// The per-32-block scale `max(|x|, 1e-12) / 127`, as its binary32 bit pattern.
+    pub scale: Vec<u32>,
+    /// The per-32-block sum `Σ x`, as its binary32 bit pattern.
+    pub sum: Vec<u32>,
+    /// The rounded code per element, as the binary32 bit pattern of the integer.
+    pub code: Vec<u32>,
 }
 
 /// The int8 activation chart of `x`, the arithmetic of `emit_quantize_from_shared`.
@@ -130,13 +130,13 @@ pub struct ActChart {
 /// `4c + l` holds the four codes at `k = 16c + 4j + l`, byte `j` (the DP4A phase order).
 ///
 /// Complexity: O(n) time and O(n) space.
-pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
+pub fn quantize_chart_ref(x: &[u32], dpw: u32) -> ActChart {
     let n = x.len();
     let blocks = n / 32;
-    let mut scale: Vec<f32> = Vec::with_capacity(blocks);
-    let mut sum: Vec<f32> = Vec::with_capacity(blocks);
+    let mut scale: Vec<u32> = Vec::with_capacity(blocks);
+    let mut sum: Vec<u32> = Vec::with_capacity(blocks);
     // pushed in element order (`vec![0.0; n]` is an f32 constant the pinned Aeneas refuses)
-    let mut code: Vec<f32> = Vec::with_capacity(n);
+    let mut code: Vec<u32> = Vec::with_capacity(n);
     // All arithmetic is the engine's `F32` carrier: the pinned Aeneas translates its operations
     // (as the listed boundary primitives) and refuses raw f32 binops. The conversions at the
     // edges are bit reinterpretations.
@@ -154,7 +154,7 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
         let mut ssum: F32 = zero;
         let mut j = 0usize;
         while j < 32 {
-            let v = F32::from_bits(x[base + j].to_bits());
+            let v = F32::from_bits(x[base + j]);
             let a = v.abs();
             if a.gt(amax) {
                 amax = a;
@@ -166,11 +166,11 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
             amax = tiny;
         }
         let s = amax * inv127;
-        scale.push(f32::from_bits(s.to_bits()));
-        sum.push(f32::from_bits(ssum.to_bits()));
+        scale.push(s.to_bits());
+        sum.push(ssum.to_bits());
         let mut j = 0usize;
         while j < 32 {
-            let v = F32::from_bits(x[base + j].to_bits());
+            let v = F32::from_bits(x[base + j]);
             let q = v / s;
             let adj = if q.gt(zero) { half } else { nhalf };
             let qa = q + adj;
@@ -182,7 +182,7 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
                 qa
             };
             let qi = qc.to_i32_sat();
-            code.push(f32::from_bits(F32::from_i64(i64::from(qi)).to_bits()));
+            code.push(F32::from_i64(i64::from(qi)).to_bits());
             j += 1;
         }
         b += 1;
@@ -204,7 +204,7 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
                 clippy::cast_sign_loss,
                 reason = "the code is an integer in [-127, 127]; the low byte is the int8 image"
             )]
-            let byte = (F32::from_bits(code[idx].to_bits()).to_i32_sat()) as u8;
+            let byte = (F32::from_bits(code[idx]).to_i32_sat()) as u8;
             word |= u32::from(byte) << (8 * j);
             j += 1;
         }
@@ -224,17 +224,17 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
 ///
 /// This is the CPU reference of `quantize_residual_module` and the two-pass reconstruction
 /// `x ≈ sx·xq + rx·rq` the GEMV form sums. Complexity: O(n) time and O(n) space.
-pub fn quantize_residual_ref(x: &[f32], dpw: u32) -> (ActChart, ActChart, Vec<f32>) {
+pub fn quantize_residual_ref(x: &[u32], dpw: u32) -> (ActChart, ActChart, Vec<u32>) {
     let first = quantize_chart_ref(x, dpw);
     let n = x.len();
-    let mut resid: Vec<f32> = Vec::with_capacity(n);
+    let mut resid: Vec<u32> = Vec::with_capacity(n);
     let mut i = 0usize;
     while i < n {
-        let s = F32::from_bits(first.scale[i / 32].to_bits());
-        let c = F32::from_bits(first.code[i].to_bits());
-        let v = F32::from_bits(x[i].to_bits());
+        let s = F32::from_bits(first.scale[i / 32]);
+        let c = F32::from_bits(first.code[i]);
+        let v = F32::from_bits(x[i]);
         let r = v - s * c;
-        resid.push(f32::from_bits(r.to_bits()));
+        resid.push(r.to_bits());
         i += 1;
     }
     let second = quantize_chart_ref(&resid, dpw);
@@ -589,8 +589,9 @@ pub mod q32_device {
         Ok(out)
     }
 
-    /// The device `q32_to_f32` over `x`, the same values as [`F32::from_q32`].
-    pub fn q32_to_f32_device(gpu: &Gpu, x: &[i64]) -> Vec<F32> {
+    /// The device `q32_to_f32` over `x`, as binary32 bit patterns: the same values as
+    /// [`F32::from_q32`].
+    pub fn q32_to_f32_device(gpu: &Gpu, x: &[i64]) -> Vec<u32> {
         let n = x.len();
         if n == 0 {
             return Vec::new();
@@ -610,8 +611,7 @@ pub mod q32_device {
             dset,
             groups: ((n as u32).div_ceil(local), 1),
         }]);
-        let vals = unsafe { std::slice::from_raw_parts(op.cast::<u32>(), n) };
-        vals.iter().map(|&b| F32::from_bits(b)).collect()
+        unsafe { std::slice::from_raw_parts(op.cast::<u32>(), n).to_vec() }
     }
 
     /// The device residual quantizer: the two charts plus the residual vector.
@@ -749,15 +749,11 @@ mod tests {
             0x7fc0_0000,
         ] {
             let v = F32::from_bits(bits);
-            assert_eq!(
-                word_f32_to_q32(f32::from_bits(bits)),
-                f32_to_fixed(v),
-                "{bits:#x}"
-            );
+            assert_eq!(word_f32_to_q32(bits), f32_to_fixed(v), "{bits:#x}");
         }
         let cases = [0i64, 1, -1, 1 << 32, -(1 << 32), i64::MAX, i64::MIN];
         for &x in &cases {
-            assert_eq!(word_q32_to_f32(x).to_bits(), F32::from_q32(x).to_bits());
+            assert_eq!(word_q32_to_f32(x), F32::from_q32(x).to_bits());
         }
     }
 
@@ -765,23 +761,24 @@ mod tests {
     /// chart is the chart of the residual it returns.
     #[test]
     fn residual_reference_reconstructs() {
-        let x: Vec<f32> = (0..256)
-            .map(|i| ((i * 37 % 101) as f32 - 50.0) * 0.017)
+        let x: Vec<u32> = (0..256)
+            .map(|i| (((i * 37 % 101) as f32 - 50.0) * 0.017).to_bits())
             .collect();
         let (a, b, r) = quantize_residual_ref(&x, 2);
         assert_eq!(a.scale.len(), 8);
         assert_eq!(b.scale.len(), 8);
         let mut i = 0usize;
         while i < x.len() {
-            let rec = a.scale[i / 32] * a.code[i] + b.scale[i / 32] * b.code[i];
-            let one_pass = a.scale[i / 32] * a.code[i];
+            let xv = f32::from_bits(x[i]);
+            let rec = f32::from_bits(a.scale[i / 32]) * f32::from_bits(a.code[i])
+                + f32::from_bits(b.scale[i / 32]) * f32::from_bits(b.code[i]);
+            let one_pass = f32::from_bits(a.scale[i / 32]) * f32::from_bits(a.code[i]);
             // the residual pass never reconstructs worse than the one-pass chart
             assert!(
-                (x[i] - rec).abs() <= (x[i] - one_pass).abs() + 1e-6,
-                "i={i}: x={} rec={rec} one={one_pass}",
-                x[i]
+                (xv - rec).abs() <= (xv - one_pass).abs() + 1e-6,
+                "i={i}: x={xv} rec={rec} one={one_pass}"
             );
-            assert!((x[i] - one_pass - r[i]).abs() < 1e-6);
+            assert!((xv - one_pass - f32::from_bits(r[i])).abs() < 1e-6);
             i += 1;
         }
     }

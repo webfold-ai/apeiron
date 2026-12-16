@@ -80,11 +80,11 @@ fn f32_to_q32_matches_the_engine_conversion() {
             good.push(v);
         }
     }
-    good.retain(|&v| word_f32_to_q32(v).is_ok());
+    good.retain(|&v| word_f32_to_q32(v.to_bits()).is_ok());
     let dev = f32_to_q32_device(&gpu, &good).expect("in-range values");
     let mut worst = 0u64;
     for (i, &v) in good.iter().enumerate() {
-        let cpu = word_f32_to_q32(v).expect("cpu");
+        let cpu = word_f32_to_q32(v.to_bits()).expect("cpu");
         assert_eq!(dev[i], cpu, "bits {:#x}", v.to_bits());
         worst = worst.max(dev[i].unsigned_abs());
     }
@@ -93,7 +93,7 @@ fn f32_to_q32_matches_the_engine_conversion() {
     for &bad in &[f32::INFINITY, f32::NEG_INFINITY, f32::NAN] {
         assert_eq!(
             f32_to_q32_device(&gpu, &[bad]),
-            word_f32_to_q32(bad).map(|q| vec![q]),
+            word_f32_to_q32(bad.to_bits()).map(|q| vec![q]),
             "bits {:#x}",
             bad.to_bits()
         );
@@ -101,7 +101,7 @@ fn f32_to_q32_matches_the_engine_conversion() {
     for &bad in &[f32::MAX, f32::MIN, 2f32.powi(63), -(2f32.powi(63))] {
         assert_eq!(
             f32_to_q32_device(&gpu, &[bad]),
-            word_f32_to_q32(bad).map(|q| vec![q]),
+            word_f32_to_q32(bad.to_bits()).map(|q| vec![q]),
             "bits {:#x}",
             bad.to_bits()
         );
@@ -133,7 +133,7 @@ fn q32_to_f32_matches_the_engine_readout() {
     }
     let dev = q32_to_f32_device(&gpu, &xs);
     for (i, &x) in xs.iter().enumerate() {
-        assert_eq!(dev[i].to_bits(), word_q32_to_f32(x).to_bits(), "x = {x}");
+        assert_eq!(dev[i], word_q32_to_f32(x), "x = {x}");
     }
     println!("{} words read back bit-identically", xs.len());
 }
@@ -186,11 +186,12 @@ fn residual_quantizer_matches_the_reference() {
     let dpw = 4u32;
     let mut state = 0x9e37_79b9_7f4a_7c15u64;
     let x = activation(n, &mut state);
-    let (a1, _a2, _r) = quantize_residual_ref(&x, dpw);
+    let xb: Vec<u32> = x.iter().map(|v| v.to_bits()).collect();
+    let (a1, _a2, _r) = quantize_residual_ref(&xb, dpw);
     let (xq, sx, xs, rq, rx, rs) = quantize_residual_device(&gpu, &x, dpw);
     for b in 0..n / 32 {
-        assert_eq!(sx[b].to_bits(), a1.scale[b].to_bits(), "sx[{b}]");
-        assert_eq!(xs[b].to_bits(), a1.sum[b].to_bits(), "xs[{b}]");
+        assert_eq!(sx[b], f32::from_bits(a1.scale[b]), "sx[{b}]");
+        assert_eq!(xs[b], f32::from_bits(a1.sum[b]), "xs[{b}]");
         // the residual scale is the second pass's own absmax/127, never above the first's
         assert!(rx[b] <= sx[b] * 1.000_001, "rx[{b}] grew");
     }

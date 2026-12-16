@@ -137,49 +137,52 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
     let mut sum: Vec<f32> = Vec::with_capacity(blocks);
     // pushed in element order (`vec![0.0; n]` is an f32 constant the pinned Aeneas refuses)
     let mut code: Vec<f32> = Vec::with_capacity(n);
-    let inv127: f32 = 1.0 / 127.0;
-    let tiny: f32 = 1e-12;
+    // All arithmetic is the engine's `F32` carrier: the pinned Aeneas translates its operations
+    // (as the listed boundary primitives) and refuses raw f32 binops. The conversions at the
+    // edges are bit reinterpretations.
+    let inv127: F32 = F32::from_bits(0x3c01_0204);
+    let tiny: F32 = F32::from_bits(0x2b8c_bccc);
+    let zero: F32 = F32::from_bits(0x0000_0000);
+    let half: F32 = F32::from_bits(0x3f00_0000);
+    let nhalf: F32 = F32::from_bits(0xbf00_0000);
+    let hi: F32 = F32::from_bits(0x42fe_0000);
+    let lo: F32 = F32::from_bits(0xc2fe_0000);
     let mut b = 0usize;
     while b < blocks {
         let base = 32 * b;
-        let mut amax: f32 = 0.0;
-        let mut ssum: f32 = 0.0;
+        let mut amax: F32 = zero;
+        let mut ssum: F32 = zero;
         let mut j = 0usize;
         while j < 32 {
-            let v = x[base + j];
+            let v = F32::from_bits(x[base + j].to_bits());
             let a = v.abs();
-            if a > amax {
+            if a.gt(amax) {
                 amax = a;
             }
-            ssum += v;
+            ssum = ssum + v;
             j += 1;
         }
-        if amax < tiny {
+        if amax.lt(tiny) {
             amax = tiny;
         }
         let s = amax * inv127;
-        scale.push(s);
-        sum.push(ssum);
+        scale.push(f32::from_bits(s.to_bits()));
+        sum.push(f32::from_bits(ssum.to_bits()));
         let mut j = 0usize;
         while j < 32 {
-            let q = x[base + j] / s;
-            let adj = if q > 0.0 { 0.5 } else { -0.5 };
+            let v = F32::from_bits(x[base + j].to_bits());
+            let q = v / s;
+            let adj = if q.gt(zero) { half } else { nhalf };
             let qa = q + adj;
-            let lo: f32 = -127.0;
-            let hi: f32 = 127.0;
-            let qc = if qa > hi {
+            let qc = if qa.gt(hi) {
                 hi
-            } else if qa < lo {
+            } else if qa.lt(lo) {
                 lo
             } else {
                 qa
             };
-            #[allow(
-                clippy::cast_possible_truncation,
-                reason = "|qc| <= 127 is clamped above, so the integer is exact in f32"
-            )]
-            let qi = qc as i32;
-            code.push(qi as f32);
+            let qi = qc.to_i32_sat();
+            code.push(f32::from_bits(F32::from_i64(i64::from(qi)).to_bits()));
             j += 1;
         }
         b += 1;
@@ -201,7 +204,7 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
                 clippy::cast_sign_loss,
                 reason = "the code is an integer in [-127, 127]; the low byte is the int8 image"
             )]
-            let byte = (code[idx] as i32) as u8;
+            let byte = (F32::from_bits(code[idx].to_bits()).to_i32_sat()) as u8;
             word |= u32::from(byte) << (8 * j);
             j += 1;
         }
@@ -227,8 +230,11 @@ pub fn quantize_residual_ref(x: &[f32], dpw: u32) -> (ActChart, ActChart, Vec<f3
     let mut resid: Vec<f32> = Vec::with_capacity(n);
     let mut i = 0usize;
     while i < n {
-        let s = first.scale[i / 32];
-        resid.push(x[i] - s * first.code[i]);
+        let s = F32::from_bits(first.scale[i / 32].to_bits());
+        let c = F32::from_bits(first.code[i].to_bits());
+        let v = F32::from_bits(x[i].to_bits());
+        let r = v - s * c;
+        resid.push(f32::from_bits(r.to_bits()));
         i += 1;
     }
     let second = quantize_chart_ref(&resid, dpw);

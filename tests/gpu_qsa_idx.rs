@@ -352,24 +352,11 @@ fn score_matches_the_f64_reference_over_the_complete_pools() {
     assert!(worst <= bound, "score exceeds its bound");
 }
 
-#[test]
-fn cut_keeps_the_top_pools_head_shared_with_the_tail_and_strikes_the_winners() {
-    let Some(vk) = load() else {
-        return;
-    };
-    let (nh, top_pools) = (16usize, 8usize);
-    let mut rng = Lcg(0x5a17_c0de_0005);
-    // distinct scores with a few exact ties (whole numbers) so the lower-id tie rule is exercised
-    let scores: Vec<f32> = (0..NB)
-        .map(|i| {
-            if i % 7 == 3 {
-                1.0
-            } else {
-                ((rng.unit() * 50.0) as i32) as f32
-            }
-        })
-        .collect();
-    let pos = 21usize; // 5 complete pools + a tail of 2 positions: n_pool = 5, tail pool 5
+/// One cut case: `pos + 1` positions scored per head from `scores` (head-shared), the pair
+/// scan + fold run, and the kept lists read back against the reference cut — the top
+/// `top_pools` of the COMPLETE pools by score descending, ties to the lower pool id, then the
+/// tail pool when there is one — with the winners struck in the score buffer.
+fn run_cut_case(vk: &Vk, nh: usize, top_pools: usize, pos: usize, scores: &[f32]) {
     let n_pool = (pos + 1) / KPOOL;
     let tail = (pos + 1) % KPOOL != 0;
     let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
@@ -454,6 +441,43 @@ fn cut_keeps_the_top_pools_head_shared_with_the_tail_and_strikes_the_winners() {
     println!(
         "cut: pos {pos}, n_pool {n_pool}, tail {tail}: kept {expect:?} head-shared across {nh} heads, {n_expect} each, winners struck"
     );
+}
+
+#[test]
+fn cut_keeps_the_top_pools_head_shared_with_the_tail_and_strikes_the_winners() {
+    let Some(vk) = load() else {
+        return;
+    };
+    let (nh, top_pools) = (16usize, 8usize);
+    let mut rng = Lcg(0x5a17_c0de_0005);
+    // distinct scores with a few exact ties (whole numbers) so the lower-id tie rule is exercised
+    let scores: Vec<f32> = (0..NB)
+        .map(|i| {
+            if i % 7 == 3 {
+                1.0
+            } else {
+                ((rng.unit() * 50.0) as i32) as f32
+            }
+        })
+        .collect();
+    // 5 complete pools + a tail of 2 positions: n_pool = 5, tail pool 5 — `top_pools` 8 keeps
+    // every complete pool, so this case exercises the strike and the tail, not the cut itself
+    run_cut_case(&vk, nh, top_pools, 21, &scores);
+}
+
+/// THE STRICT CUT: fewer seats than complete pools, with ties across the cut line. Seven
+/// complete pools scoring `[5, 7, 7, 1, 7, 0, 7]` for 3 seats: the three 7s tie exactly and
+/// the lower pool ids win (`[1, 2, 4]`, not 6); the tail pool (7) is appended after them; every
+/// non-winner keeps its score. The scan runs one lane (its documented `(1,1,1)` dispatch) over
+/// all heads, so the head-shared form is measured too.
+#[test]
+fn the_strict_cut_resolves_ties_to_the_lower_pool_id_across_the_cut_line() {
+    let Some(vk) = load() else {
+        return;
+    };
+    let scores = [5.0f32, 7.0, 7.0, 1.0, 7.0, 0.0, 7.0, 2.0];
+    // 7 complete pools + a tail of 2 positions (pos 29): n_pool = 7, tail pool 7; 3 seats
+    run_cut_case(&vk, 16, 3, 29, &scores);
 }
 
 #[test]

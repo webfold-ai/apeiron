@@ -596,9 +596,9 @@ pub fn deltanet_rule_lpr(hd: u32) -> u32 {
 /// scheduling-dependent order: the pairing is a function of the lane id, so a run reproduces bit
 /// for bit on the same card. The grouping differs from the old strict `i = 0..hd` walk, so the
 /// last bits of `dot_k` — hence of `delta`, the stored state and `dot_q`, hence `o` — differ from
-/// the one-lane form; `qwen4_device_tests` grade the chain against the CPU reference at worst
-/// |dev| ≤ 5% of the row scale (their hardware-calibrated floor is ≈1.7% on this card), and the
-/// `[gpuprof-acc]` walk prints the measured distance over the profile run.
+/// the one-lane form; the serving chain's device tests grade the chain against the CPU
+/// reference at worst |dev| ≤ 5 % of the row scale (their hardware-calibrated floor is ≈1.7 %
+/// on this card), and the chain's profiler prints the measured distance over a profile run.
 ///
 /// **`off` = `(q, k, v)` element offsets into their bindings**, which is what lets a chain bind ONE
 /// buffer three times instead of copying. The conv emits q, k and v fused in a single `[conv_dim]`

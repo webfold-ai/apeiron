@@ -99,6 +99,12 @@ fn allocation_high_water_mark_counts_device_local_bytes_and_peaks() {
         after_host >= after_5,
         "the level never falls (this runtime never frees)"
     );
+    // the exclusion is ASSERTED, not just printed: a host-visible buffer must not move the
+    // device-local mark (delete the `if !device_local { return; }` in `Vk::buffer` and this fails)
+    assert_eq!(
+        after_host, after_5,
+        "a host-visible 2 MiB buffer moved the device-local allocation mark"
+    );
     vk.reset_allocation_peak();
     assert_eq!(
         vk.allocation_peak_bytes(),

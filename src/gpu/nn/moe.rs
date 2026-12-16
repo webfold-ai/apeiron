@@ -313,9 +313,11 @@ pub fn silu_mul_q_slot_bytes(dff: u32, dpw: u32) -> Vec<u8> {
 /// Bindings: 0 = g (f32, the gemv output — g and u are the same buffer, `u_off` apart), 1 = u,
 /// 2 = xq (packed codes), 3 = scales, 4 = xs. Dispatch `groups = (1, n_used)`.
 /// **`segs` — the gateup gemv's split-K fold** (`deltanet_conv_silu_module`'s contract): when
-/// the gateup gemv ran `fold=true` (no stage-2 reduce), the gate and up rows hold `segs`
-/// partial rows of `2·dff` and this kernel finalises row `slot` in place, ascending `j` —
-/// the F32 reduce's own order, its exact replacement. `segs = 1` is the pre-fold read.
+/// the gateup gemv ran `fold=true` (no stage-2 reduce), each slot holds `segs` partial rows of
+/// `2·dff` — partial row `r` of slot `s` at `(s·segs + r)·2·dff`, the gemv's `[slot][row]`
+/// layout — and this kernel finalises each slot in place, ascending `r` (the F32 reduce's own
+/// order, its exact replacement); the outputs keep their per-slot strides. `segs = 1` is the
+/// pre-fold read, the existing kernel's address.
 pub fn silu_mul_q_slot_fold_module(dff: u32, dpw: u32, segs: u32) -> Vec<u32> {
     const WG: u32 = 256;
     let mut k = Kb::new();
@@ -330,8 +332,11 @@ pub fn silu_mul_q_slot_fold_module(dff: u32, dpw: u32, segs: u32) -> Vec<u32> {
     let tid = k.gid_comp(0);
     let slot = k.gid_comp(1);
 
-    // the three strides this slot owns
-    let c_in = k.cu(2 * dff); //   the gemv writes [slot · 2·dff]
+    // the three strides this slot owns. The partial rows of slot `s` start at `s·segs·2·dff`
+    // (row `r` at `(s·segs + r)·2·dff`): the gemv wrote `segs` partial rows per slot, so a
+    // slot's stride is its whole partial block — `slot·2·dff` addressed slot 1's row 0 onto
+    // slot 0's row 1 whenever `segs > 1`. `segs = 1` keeps the existing kernel's address.
+    let c_in = k.cu(segs * 2 * dff); // the gemv writes [slot · segs · 2·dff]
     let in_base = k.imul(slot, c_in);
     let c_q = k.cu(dff / 4); //    one u32 per 4 codes
     let q_base = k.imul(slot, c_q);

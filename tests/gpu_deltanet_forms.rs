@@ -231,7 +231,7 @@ fn gate_norm_fold_matches_the_existing_module() {
         return;
     };
     for segs in [1usize, 4] {
-        let mut rng = Lcg(&0x6a7e_0000_0000 + segs as u64);
+        let mut rng = Lcg(0x6a7e_0000_0000 + segs as u64);
         let inputs = vec![
             (0..VD).map(|_| rng.unit() as f32).collect(),
             (0..segs * VD).map(|_| rng.unit() as f32).collect(),

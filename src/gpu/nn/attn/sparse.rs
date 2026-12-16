@@ -1880,8 +1880,8 @@ pub fn idx_key_append_bytes(d: u32) -> Vec<u8> {
 /// **One pool's pooled key, built the token its pool completes.** Pool `p` builds ONLY ON THE
 /// TOKEN IT COMPLETES (`(p+1)·kpool == pos+1`); its members never change after that, so the row
 /// is written ONCE and re-read by every later step's scorer — the mean (the per-token
-/// `n·idx_dim` walk) runs once per pool, not once per token. (The guard read `≤` until
-/// 2026-12-09: every COMPLETE pool re-built every token — at 49k positions 12288 workgroups of
+/// `n·idx_dim` walk) runs once per pool, not once per token. (Until the basis port the guard
+/// read `≤`: every COMPLETE pool was re-built every token — at 49k positions 12288 workgroups of
 /// idempotent rewrite per token, the `box-gpu-profile` receipt's score class. The build is
 /// forward-only exact: the hc chain's state machine cannot rewind, so a completed pool's row is
 /// never re-derived.) The pooled key is the mean of the RAW indexer keys over the pool's
@@ -1896,6 +1896,12 @@ pub fn idx_key_append_bytes(d: u32) -> Vec<u8> {
 /// Dispatch ≥ `nb` workgroups (each guards itself), 64 lanes.
 pub fn idx_pool_build_module(d: u32, kpool: u32, eps: f32, rope_dims: u32, theta: f32) -> Vec<u32> {
     const LOCAL: u32 = 64;
+    // the rope pairs are walked by lane: half a workgroup per pair, so a head wider than
+    // `2·LOCAL` would silently leave its outer pairs unrotated (the chain's heads are 128)
+    assert!(
+        rope_dims <= 2 * LOCAL,
+        "idx_pool_build_module: rope_dims {rope_dims} exceeds the 2·{LOCAL} lanes that rotate it"
+    );
     let mut k = Kb::new();
     let plane = k.ssbo_f(0);
     let kn = k.ssbo_f(1);
@@ -2050,6 +2056,12 @@ pub fn idx_pool_build_bytes(d: u32, kpool: u32, eps: f32, rope_dims: u32, theta:
 /// (f32, `idx_dim`), 2 = `params` (u32, `[0]` = pos). Dispatch (1, 1, 1).
 pub fn idx_q_prepare_module(nqh: u32, d: u32, eps: f32, rope_dims: u32, theta: f32) -> Vec<u32> {
     const LOCAL: u32 = 64;
+    // the rope pairs are walked by lane: half a workgroup per pair, so a head wider than
+    // `2·LOCAL` would silently leave its outer pairs unrotated (the chain's heads are 128)
+    assert!(
+        rope_dims <= 2 * LOCAL,
+        "idx_q_prepare_module: rope_dims {rope_dims} exceeds the 2·{LOCAL} lanes that rotate it"
+    );
     let mut k = Kb::new();
     let iq = k.ssbo_f(0);
     let qn = k.ssbo_f(1);
@@ -2182,8 +2194,8 @@ pub fn idx_q_prepare_bytes(nqh: u32, d: u32, eps: f32, rope_dims: u32, theta: f3
 /// lane id — no atomics on floats, no scheduling-dependent order, so a run reproduces bit for
 /// bit on the same card), and lane 0 relus each head's dot and sums them in head order `0..nqh`
 /// — the OLD order for everything above one head's dot; only the grouping INSIDE each head's dot
-/// changed, the last-bit change `qwen4_device_tests`' 5%-of-row-scale grader bounds and
-/// `[gpuprof-acc]` measures. Incomplete pools never SCORE: the guard reads
+/// changed, the last-bit change the serving chain's device tests bound (5 % of the row scale)
+/// and its profiler measures. Incomplete pools never SCORE: the guard reads
 /// `n_pool = (pos+1)/kpool` out of `params`, the same count the CPU's `n / kpool` walk scores,
 /// and everything the pool's lanes compute otherwise lands in shared slots only the guarded
 /// store writes out. Scores land in the layer's scratch row, NOT shared — at kpool 4 and tmax
@@ -2232,6 +2244,12 @@ pub fn idx_q_prepare_bytes(nqh: u32, d: u32, eps: f32, rope_dims: u32, theta: f3
 /// is marginally ahead, and it cuts the query's L2 traffic 25 MB → 6.3 MB a token.
 pub fn idx_score_module(nqh: u32, d: u32, kpool: u32) -> Vec<u32> {
     const LOCAL: u32 = 256;
+    // `lph = LOCAL / nqh` lanes per head: in a release build an `nqh` above LOCAL makes it 0
+    // and the shader divides by zero — refused here, where the caller reads it
+    assert!(
+        nqh <= LOCAL,
+        "idx_score_module: nqh {nqh} exceeds the {LOCAL} lanes per workgroup"
+    );
     const POOLS: u32 = 4;
     debug_assert!(
         nqh >= 1 && (LOCAL / POOLS) % nqh == 0,
@@ -2419,9 +2437,9 @@ pub fn idx_score_bytes(nqh: u32, d: u32, kpool: u32) -> Vec<u8> {
 /// the selection is head-shared. `nb` is the kept list's row stride: `ceil(tmax/kpool)`, the
 /// SAME count `flash_partial` derives from `(tmax, blk)`, so its addressing holds.
 ///
-/// [`idx_topk_serial_bytes`]'s ONE-LANE form as committed at 07cb7433, kept ONLY for the timing
-/// comparison against the split cut (`qwen4_device_tests::idx_topk_cut_timings`) — the
-/// chain never dispatches it. `ntop · n_pool` serial reads: the shape the split cut must
+/// ONE-LANE form, kept ONLY for the serving chain's timing comparison against the split cut
+/// (the chain's cut-timing and fold-sentinel tests build it from here) — the chain never
+/// dispatches it on the serving path. `ntop · n_pool` serial reads: the shape the split cut must
 /// beat.
 #[allow(clippy::too_many_arguments)]
 #[doc(hidden)]
@@ -2491,9 +2509,9 @@ pub fn idx_topk_serial_bytes(nh: u32, nb: u32, top_pools: u32, kpool: u32) -> Ve
 /// tie) and storing its `(best, index)` pair into the global scratch; lane 0 sets
 /// `pairu[64] = 0`. THE DISPATCHED FORM AT EVERY POOL COUNT.
 ///
-/// MEASURED 2026-12-10 (the fold-sentinel test + a buffer probe, 5/5 runs, on the box's
-/// 3060, driver 580.196.07): an in-kernel ONE-LANE branch — the 07cb7433 walk below
-/// `IDX_SPLIT_MIN_POOLS` (c66be3e7) — is NOT dispatchable on this driver. With the walk's
+/// MEASURED on the build box's RTX 3060 (the fold-sentinel test + a buffer probe, 5 of 5
+/// runs): an in-kernel ONE-LANE branch — the one-lane walk below `IDX_SPLIT_MIN_POOLS` — is
+/// NOT dispatchable on this driver. With the walk's
 /// stores coming from one lane of the workgroup, the FOLD dispatch's loads raced past BOTH
 /// recorded pipeline barriers and read PRE-SENTINEL memory: kept came back 0xFFFFFFFF from
 /// the poison pairs, and a buffer probe showed the scan's own stores correct on the host
@@ -2501,7 +2519,7 @@ pub fn idx_topk_serial_bytes(nh: u32, nb: u32, top_pools: u32, kpool: u32) -> Ve
 /// a workgroup barrier plus a full-workgroup re-store of lane 0's results, then an
 /// all-lanes relay-exclusion walk — failed identically, while the pairs branch's
 /// full-workgroup handoff has never raced (it is the shape the two-dispatch cut was proven
-/// with). The pairs form is EXACT at every pool count (`idx_topk_cut_timings`:
+/// with). The pairs form is EXACT at every pool count (the chain's cut-timing test:
 /// kept/nkept/strikes equal to the one-lane form at 128-1024 pools), so the dispatched
 /// scan is the pairs form everywhere and the crossover stays where it is measured — in the
 /// printed table. The one-lane form lives on as `idx_topk_serial_bytes` (LocalSize 1,
@@ -2511,8 +2529,8 @@ pub fn idx_topk_serial_bytes(nh: u32, nb: u32, top_pools: u32, kpool: u32) -> Ve
 /// No barrier, no fold here: the handoff to the fold stage rides the recorded pipeline
 /// barrier between the two dispatches — the same mechanism every other kernel handoff in
 /// this file uses. A ONE-KERNEL fold (over a shared array AND over global scratch) was
-/// built and measured on 2026-12-09 and is WRONG on this driver: its early fold loads race
-/// the scan's stores past the workgroup barrier (`idx_topk_probe_dump`: the pos-7 fold
+/// built and measured, and is WRONG on this driver: its early fold loads race
+/// the scan's stores past the workgroup barrier (the chain's probe dump: the pos-7 fold
 /// picked pool 1 over pool 0 while the final scratch held pool 0's pair all along — the
 /// loads read pre-store values; the slot-rotated and UniformMemory-barrier variants failed
 /// identically). The fold reads the flag and returns immediately when the serial path
@@ -2575,9 +2593,9 @@ pub fn idx_pair_scan_bytes(nh: u32, nb: u32, top_pools: u32, kpool: u32) -> Vec<
 }
 
 /// The MEASURED crossover between the one-lane serial cut and the 64-lane pair split — the
-/// pool count above which the split form wins on the box's 3060 (read off
-/// `idx_topk_cut_timings`' printed table with the owner's 25% margin toward the serial
-/// side: the forms tie at ~384 pools, 384 × 0.75 = 288). MEASURED 2026-12-10 to also be
+/// pool count above which the split form wins on the build box's RTX 3060 (read off the
+/// chain's cut-timing table with the owner's 25% margin toward the serial
+/// side: the forms tie at ~384 pools, 384 × 0.75 = 288). MEASURED to also be
 /// the pool count BELOW which the dispatched scan must NOT take the one-lane form: with
 /// the walk's stores coming from one lane of the workgroup, the fold dispatch's loads
 /// raced past both recorded pipeline barriers and read pre-sentinel memory (the
@@ -2605,7 +2623,7 @@ pub const IDX_SPLIT_MIN_POOLS: u32 = 288;
 ///   re-scanning the other 63 lanes.
 ///
 /// Single-lane by construction — every load and store is program-ordered per invocation,
-/// the 07cb7433 shape's safety at `n_top · (128 + n_pool/64)` reads instead of its
+/// the one-lane shape's safety at `n_top · (128 + n_pool/64)` reads instead of its
 /// `n_top · n_pool`. LocalSize 1, dispatch (1, 1, 1), a SECOND dispatch after the scan's.
 ///
 /// Bindings: 0 = `scores` (f32, `nb`, read-write: scratched), 1 = `params` (u32), 2 = `kept`

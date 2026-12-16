@@ -1281,18 +1281,10 @@ pub fn attn_qgate_split_fold_module(nh: u32, nkv: u32, hd: u32, segs: u32) -> Ve
         // beside it at `+hd`. k/v element `i` lives at `2·qn + (i − qn)` — the whole point of
         // the split.
         //
-        // ONE guarded straight-line block with SELECTS, no sibling branches: this module used to
-        // emit two sibling `iff`s inside this guard (the q/gate half, then the k/v half), and it
-        // was the only module in the file with that structure — every other one guards once and
-        // nests. It was rewritten to this form while the qwen4exp fixture's split output looked
-        // like deterministic garbage; the follow-up probe (GpuChain3, 2026-12-08) exonerated the
-        // emission — the garbage was the fixture's own BF16 `attn_q_norm` gain bytes (4.96e36)
-        // multiplied through the QK-norm, and later the pseudorandom weight scales saturating
-        // the f16 KV cache — but the select form stays: it loads only in-bounds indices (the
-        // inactive lane's index is clamped, never dereferenced past the row) and stores both
-        // outputs unconditionally under the one guard, which is the shape every other module in
-        // this file uses; the gate lanes past `qn` receive 0 and are never read by the output
-        // gate.
+        // ONE guarded straight-line block with SELECTS for the two reads: the inactive lane's
+        // index is clamped, never dereferenced past the row. `dst` is stored under the one guard
+        // (every lane has a `dst` element — q/k/v all land there); `gate` is stored under `is_q`
+        // only, because it has `nh·hd` elements and no k/v ones.
         let h_raw = k.udiv(i, chd);
         let lane = k.umod(i, chd);
         let c0u = k.cu(0);
@@ -1362,9 +1354,14 @@ pub fn attn_qgate_split_fold_module(nh: u32, nkv: u32, hd: u32, segs: u32) -> Ve
             });
             k.load_var_f(gacc)
         };
-        let zero = k.cf(0.0);
-        let gv = k.e(OP_SELECT, k.float, &[is_q, s_g, zero]);
-        k.store_f(gate, i, gv);
+        // the gate store is guarded by `is_q`: binding 2 is `nh·hd` floats, and the k/v lanes
+        // have no gate element to write. The vendored form stored 0.0 there unconditionally —
+        // `2·nkv·hd` floats past the buffer, per gated attention layer per token, under a runtime
+        // that runs `robustBufferAccess` off (the review of PR 81 measured it against a poison).
+        k.iff(is_q, |mut k| {
+            k.store_f(gate, i, s_g);
+            k
+        });
         k
     });
     k.finish(LOCAL)

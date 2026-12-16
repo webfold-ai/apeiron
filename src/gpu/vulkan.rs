@@ -2014,6 +2014,12 @@ impl Vk {
     }
 
     /// Re-arm the peak at the current level (a stage-boundary instrument resets it per stage).
+    ///
+    /// Not atomic against a concurrent allocation on another thread: a `Vk::buffer` landing
+    /// between the level load and the peak store leaves the peak below the level until the next
+    /// allocation bumps it. The instrument's reader runs on the chain's own thread, between
+    /// stages, where no allocation races it; a multi-threaded caller re-arms after its threads
+    /// join.
     pub fn reset_allocation_peak(&self) {
         let now = self.allocation_bytes();
         self.alloc_peak

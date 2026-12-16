@@ -34,7 +34,7 @@ impl Kb {
     /// The `WorkgroupId.x` builtin, lazily made. The row a workgroup owns is a function of WHICH
     /// workgroup it is, which `GlobalInvocationId` can only recover by dividing out the local
     /// size.
-    fn wg_index(&mut self) -> u32 {
+    pub(super) fn wg_index(&mut self) -> u32 {
         if self.wgid == 0 {
             let ptr_in_v3 = self.id();
             let uv3 = self.uvec3;

@@ -1901,7 +1901,10 @@ pub fn idx_pool_build_module(d: u32, kpool: u32, eps: f32, rope_dims: u32, theta
     let kn = k.ssbo_f(1);
     let pooled = k.ssbo_f(2);
     let params = k.ssbo_u(3);
-    let p = k.gid_comp(0);
+    // the POOL is the workgroup (the vendored form read `GlobalInvocationId.x`, which in a
+    // 64-lane workgroup is `64·wg + lane`: its guard admitted one thread per dispatch and the
+    // pooled row was one lane's stride — `tests/gpu_qsa_idx.rs` pins the whole row)
+    let p = k.wg_index();
     let lane = k.local_index();
     let cl = k.cu(LOCAL);
     let cd = k.cu(d);
@@ -1918,8 +1921,15 @@ pub fn idx_pool_build_module(d: u32, kpool: u32, eps: f32, rope_dims: u32, theta
     let end = k.imul(pend, ckp);
     let guard = k.e(OP_IEQ, k.bool_t, &[end, n]);
     k.iff(guard, |mut k| {
-        let pbase = k.imul(p, ckp); // the pool's FIRST member's position
-        let rowbase = k.imul(pbase, cd);
+        let pbase = k.imul(p, ckp); // the pool's FIRST member's position (the plane and rope base)
+        let rowbase = k.imul(pbase, cd); // ... in the PLANE (one row per position)
+                                         // THE POOLED ROW is pool `p`'s own (`nb·idx_dim` rows, stride `idx_dim`): the row the
+                                         // scorer reads and the vendored buffer layout sizes. The vendored form addressed it by
+                                         // the pool's first-member POSITION (`pbase·idx_dim` = `p·kpool` rows down): every pool
+                                         // past the first landed in another pool's row, and past `nb/kpool` pools PAST the
+                                         // buffer's end — an out-of-bounds storage write on every attention layer at long
+                                         // contexts. The plane reads keep the position base; only the pooled row moves.
+        let prow = k.imul(p, cd);
         // pass A: per owned element, sum the pool's members and store the MEAN as a temp; the
         // row's Σx² accumulates per lane for the RMS
         let sumsq = k.fvar_f();
@@ -1940,7 +1950,7 @@ pub fn idx_pool_build_module(d: u32, kpool: u32, eps: f32, rope_dims: u32, theta
             });
             let s = k.load_var_f(acc);
             let mean = k.fdiv(s, kpoolf);
-            let dst = k.iadd(rowbase, i);
+            let dst = k.iadd(prow, i);
             k.store_f(pooled, dst, mean);
             let q0 = k.load_var_f(sumsq);
             let msq = k.fmul(mean, mean);
@@ -1975,7 +1985,7 @@ pub fn idx_pool_build_module(d: u32, kpool: u32, eps: f32, rope_dims: u32, theta
         let inv = k.shared_load(red, redp, c0);
         // pass B: RMS with the gain — the row is now the POOLED KEY pre-rope
         k.loop_step(lane, cd, cl, |k, i| {
-            let dst = k.iadd(rowbase, i);
+            let dst = k.iadd(prow, i);
             let v = k.load_f(pooled, dst);
             let g = k.load_f(kn, i);
             let vi = k.fmul(v, inv);
@@ -2006,7 +2016,7 @@ pub fn idx_pool_build_module(d: u32, kpool: u32, eps: f32, rope_dims: u32, theta
                 let ang = k.fsub(a1, nc2);
                 let co = k.ext1(GLSL_COS, ang);
                 let sn = k.ext1(GLSL_SIN, ang);
-                let i0 = k.iadd(rowbase, lane);
+                let i0 = k.iadd(prow, lane);
                 let i1 = k.iadd(i0, chalf);
                 let x0 = k.load_f(pooled, i0);
                 let x1 = k.load_f(pooled, i1);
@@ -2051,9 +2061,15 @@ pub fn idx_q_prepare_module(nqh: u32, d: u32, eps: f32, rope_dims: u32, theta: f
     let cnqh = k.cu(nqh);
     let c0 = k.cu(0);
     let z = k.cf(0.0);
-    let gid = k.gid_comp(0);
+    // THE WORKGROUP, not the global id: this kernel is ONE 64-lane workgroup, and the extra
+    // workgroups a caller may dispatch must no-op as a whole. The vendored form read
+    // `GlobalInvocationId.x` here, which inside a 64-lane workgroup is `64·wg + lane` — so
+    // `gid.x < 1` admitted ONE lane (lane 0) of the one workgroup and the other 63 never ran
+    // (the query rows stayed raw on 62 of every 64 lanes; `tests/gpu_qsa_idx.rs` measures the
+    // prepared row against its reference and is what caught it).
+    let wg = k.wg_index();
     let c1g = k.cu(1);
-    let guard = k.ult(gid, c1g);
+    let guard = k.ult(wg, c1g);
     k.iff(guard, |mut k| {
         let invd = k.cf(1.0 / d as f32);
         let ce = k.cf(eps);

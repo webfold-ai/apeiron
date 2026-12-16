@@ -1236,3 +1236,223 @@ pub fn copy_vec_module(n: u32, src_off: u32) -> Vec<u32> {
 pub fn copy_vec_bytes(n: u32, src_off: u32) -> Vec<u8> {
     bytes(copy_vec_module(n, src_off))
 }
+
+// ── THE SPLIT-K FOLD FORMS (Orca item 578) ─────────────────────────────────────────────────────
+// Ported additively from the serving crate's vendored copy of this module: the gated-q split and
+// the quantising SwiGLU with `segs` partial rows folded in place (ascending, the F32 reduce's
+// order). `segs = 1` is the existing kernel's arithmetic; the existing modules are untouched.
+/// **De-interleave a GATED q projection** — `[(q_h, gate_h) × nh | k | v]` → `[q | k | v]` + `gate`.
+///
+/// Qwen3.5/3.8 set `attn_output_gate`, and then `q_proj` emits TWO `hd`-wide vectors per head: the
+/// query and a gate that multiplies the attention output before the o-projection
+/// (`attn_step`, hybrid.rs:78). So the q stride is `2·hd`, the k/v split lands at `nh·2·hd`, and
+/// every kernel downstream — `fused_rope_kv`, `qk_norm_module`, `flash_partial_module` — computes
+/// its base as `head·hd` off a `qn = nh·hd`.
+///
+/// Threading a stride through all three was the alternative. This is one dispatch per attention
+/// layer (16 of 64 blocks at 27B) that hands them the layout they already agree on, and leaves the
+/// three most performance-critical kernels in the decode path untouched. The gate lands contiguous,
+/// which is what [`attn_gate_apply_module`] then wants.
+///
+/// Bindings: 0 = `qkv_in` (f32, `nh·2·hd + 2·nkv·hd`), 1 = `qkv_out` (f32, `nh·hd + 2·nkv·hd`),
+/// 2 = `gate` (f32, `nh·hd`). Dispatch ≥ `nh·hd + 2·nkv·hd`.
+/// `segs` — the qkv gemv's split-K fold (`make_gemv`'s `fold=true` contract): when the gemv
+/// ran folded (no stage-2 reduce), `src` holds `segs` partial rows of the gemv's `m` and each
+/// element sums them ascending, the F32 reduce's own order, its exact replacement. Under the
+/// output gate this split is the projection's ONE consumer, so the fold is free; `segs = 1`
+/// is the pre-fold read.
+pub fn attn_qgate_split_fold_module(nh: u32, nkv: u32, hd: u32, segs: u32) -> Vec<u32> {
+    const LOCAL: u32 = 256;
+    let qn = nh * hd;
+    let kvn = 2 * nkv * hd;
+    let mut k = Kb::new();
+    let src = k.ssbo_f(0);
+    let dst = k.ssbo_f(1);
+    let gate = k.ssbo_f(2);
+    let i = k.gid_comp(0);
+    let ctot = k.cu(qn + kvn);
+    let guard = k.ult(i, ctot);
+    k.iff(guard, |mut k| {
+        let cqn = k.cu(qn);
+        let chd = k.cu(hd);
+        let c2 = k.cu(2);
+        let is_q = k.ult(i, cqn);
+        // q element `i` is head `i/hd`, lane `i%hd`, living at `head·2·hd + lane`; the gate sits
+        // beside it at `+hd`. k/v element `i` lives at `2·qn + (i − qn)` — the whole point of
+        // the split.
+        //
+        // ONE guarded straight-line block with SELECTS, no sibling branches: this module used to
+        // emit two sibling `iff`s inside this guard (the q/gate half, then the k/v half), and it
+        // was the only module in the file with that structure — every other one guards once and
+        // nests. It was rewritten to this form while the qwen4exp fixture's split output looked
+        // like deterministic garbage; the follow-up probe (GpuChain3, 2026-12-08) exonerated the
+        // emission — the garbage was the fixture's own BF16 `attn_q_norm` gain bytes (4.96e36)
+        // multiplied through the QK-norm, and later the pseudorandom weight scales saturating
+        // the f16 KV cache — but the select form stays: it loads only in-bounds indices (the
+        // inactive lane's index is clamped, never dereferenced past the row) and stores both
+        // outputs unconditionally under the one guard, which is the shape every other module in
+        // this file uses; the gate lanes past `qn` receive 0 and are never read by the output
+        // gate.
+        let h_raw = k.udiv(i, chd);
+        let lane = k.umod(i, chd);
+        let c0u = k.cu(0);
+        let h = k.e(OP_SELECT, k.uint, &[is_q, h_raw, c0u]);
+        let h2 = k.imul(h, c2);
+        let qb = k.imul(h2, chd);
+        let qi = k.iadd(qb, lane);
+        let gi = k.iadd(qi, chd);
+        let offv = k.e(OP_ISUB, k.uint, &[i, cqn]);
+        let koff = k.e(OP_SELECT, k.uint, &[is_q, c0u, offv]);
+        let csrc0 = k.cu(2 * qn);
+        let si = k.iadd(csrc0, koff);
+        // the three fold accumulators: declared here, inside the guard (this builder's
+        // variables live where they are declared), rewritten before every read — the sum is
+        // ascending `r`, the F32 reduce's own order
+        let crow = k.cu(2 * qn + kvn);
+        let c0 = k.cu(0);
+        let csegs = k.cu(segs);
+        let zf = k.cf(0.0);
+        let qacc = k.fvar_f();
+        let kacc = k.fvar_f();
+        let gacc = k.fvar_f();
+        let s_q = if segs == 1 {
+            k.load_f(src, qi)
+        } else {
+            k.store_var(qacc, zf);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, crow);
+                let vi = k.iadd(ro, qi);
+                let t = k.load_f(src, vi);
+                let a0 = k.load_var_f(qacc);
+                let a1 = k.fadd(a0, t);
+                k.store_var(qacc, a1);
+                k
+            });
+            k.load_var_f(qacc)
+        };
+        let s_k = if segs == 1 {
+            k.load_f(src, si)
+        } else {
+            k.store_var(kacc, zf);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, crow);
+                let vi = k.iadd(ro, si);
+                let t = k.load_f(src, vi);
+                let a0 = k.load_var_f(kacc);
+                let a1 = k.fadd(a0, t);
+                k.store_var(kacc, a1);
+                k
+            });
+            k.load_var_f(kacc)
+        };
+        let qv = k.e(OP_SELECT, k.float, &[is_q, s_q, s_k]);
+        k.store_f(dst, i, qv);
+        let s_g = if segs == 1 {
+            k.load_f(src, gi)
+        } else {
+            k.store_var(gacc, zf);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, crow);
+                let vi = k.iadd(ro, gi);
+                let t = k.load_f(src, vi);
+                let a0 = k.load_var_f(gacc);
+                let a1 = k.fadd(a0, t);
+                k.store_var(gacc, a1);
+                k
+            });
+            k.load_var_f(gacc)
+        };
+        let zero = k.cf(0.0);
+        let gv = k.e(OP_SELECT, k.float, &[is_q, s_g, zero]);
+        k.store_f(gate, i, gv);
+        k
+    });
+    k.finish(LOCAL)
+}
+
+/// [`attn_qgate_split_fold_module`] as bytes.
+pub fn attn_qgate_split_fold_bytes(nh: u32, nkv: u32, hd: u32, segs: u32) -> Vec<u8> {
+    bytes(attn_qgate_split_fold_module(nh, nkv, hd, segs))
+}
+
+/// **SiLU gate fused with the activation quantize — one dispatch, emits the DP4A chart.** The
+/// down-proj GEMV read `silu → f32 → block_scale → pack → int8` (3 dispatches, an f32 round-trip);
+/// here one workgroup computes `g/(1+e^{−g})·u` into shared and quantizes it in place, so the
+/// f32 never lands in global. `u` at binding 1 offset `u_off` (the fused gate/up buffer). Bindings:
+/// 0 = g, 1 = u, 2 = XQ, 3 = scales, 4 = XS. Dispatch (1,1,1). n = dff.
+/// `segs` — the gate/up gemv's split-K fold (`silu_mul_q_slot_module`'s contract): when the
+/// gate/up gemv ran `fold=true` (no stage-2 reduce), `g` and `u` hold `segs` partial rows of
+/// `n + u_off` — the gemv's `m` — and this kernel finalises the row in place, ascending `r`,
+/// the F32 reduce's own order, its exact replacement. `segs = 1` is the pre-fold read.
+pub fn silu_mul_q_fold_module(n: u32, u_off: u32, dpw: u32, segs: u32) -> Vec<u32> {
+    const WG: u32 = 256;
+    let mut k = Kb::new();
+    let g = k.ssbo_f(0);
+    let u = k.ssbo_f(1);
+    let xq = k.ssbo_u(2);
+    let scales = k.ssbo_f(3);
+    let xs = k.ssbo_f(4);
+    let (nrm, nrmp) = k.shared_f32(n);
+    let sint = k.sint_ty();
+    let tid = k.gid_comp(0);
+    let cwg = k.cu(WG);
+    let cn = k.cu(n);
+    let cuo = k.cu(u_off);
+    let crow = k.cu(n + u_off);
+    let c0 = k.cu(0);
+    let csegs = k.cu(segs);
+    let zf = k.cf(0.0);
+    // the two fold accumulators: declared here, outside the element loop (this builder's
+    // variables live where they are declared), rewritten before every read
+    let gacc = k.fvar_f();
+    let uacc = k.fvar_f();
+    k.loop_step(tid, cn, cwg, |k, i| {
+        let gv = if segs == 1 {
+            k.load_f(g, i)
+        } else {
+            k.store_var(gacc, zf);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, crow);
+                let vi = k.iadd(ro, i);
+                let t = k.load_f(g, vi);
+                let a0 = k.load_var_f(gacc);
+                let a1 = k.fadd(a0, t);
+                k.store_var(gacc, a1);
+                k
+            });
+            k.load_var_f(gacc)
+        };
+        let ui = k.iadd(i, cuo);
+        let uv = if segs == 1 {
+            k.load_f(u, ui)
+        } else {
+            k.store_var(uacc, zf);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, crow);
+                let vi = k.iadd(ro, ui);
+                let t = k.load_f(u, vi);
+                let a0 = k.load_var_f(uacc);
+                let a1 = k.fadd(a0, t);
+                k.store_var(uacc, a1);
+                k
+            });
+            k.load_var_f(uacc)
+        };
+        let f = k.float;
+        let ng = k.e(OP_FNEG, f, &[gv]);
+        let eg = k.ext1(GLSL_EXP, ng);
+        let one = k.cf(1.0);
+        let den = k.fadd(one, eg);
+        let sil = k.fdiv(gv, den);
+        let ov = k.fmul(sil, uv);
+        k.shared_store(nrm, nrmp, i, ov);
+    });
+    k.wg_barrier();
+    k.emit_quantize_from_shared(nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None);
+    k.finish(WG)
+}
+
+/// `silu_mul_q_fold_module` as bytes.
+pub fn silu_mul_q_fold_bytes(n: u32, u_off: u32, dpw: u32, segs: u32) -> Vec<u8> {
+    bytes(silu_mul_q_fold_module(n, u_off, dpw, segs))
+}

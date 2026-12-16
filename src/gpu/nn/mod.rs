@@ -57,6 +57,7 @@ mod coopmat_gemm;
 mod deltanet;
 pub mod fwd;
 mod glue;
+mod glue_q32;
 mod gridsync;
 mod moe;
 mod norm;
@@ -75,6 +76,7 @@ pub use coop::*;
 pub use coopmat_gemm::*;
 pub use deltanet::*;
 pub use glue::*;
+pub use glue_q32::*;
 pub use gridsync::*;
 pub use moe::*;
 pub use norm::*;
@@ -138,6 +140,7 @@ const OP_BRANCH_CONDITIONAL: u32 = 250;
 const OP_RETURN: u32 = 253;
 const OP_FCONVERT: u32 = 115;
 const CAP_STORAGE_BUFFER_16BIT_ACCESS: u32 = 4433;
+const CAP_INT64: u32 = 11; //            Capability.Int64 (device shaderInt64)
 
 // enums (spirv.core.grammar.json operand_kinds)
 const CAP_SHADER: u32 = 1;
@@ -226,6 +229,11 @@ pub(crate) struct Kb {
     ptr_sb_u: u32,
     ptr_fn_f: u32,
     ptr_fn_u: u32,
+    // ── the 64-bit integer face (Q32.32 words), created on first use so every existing
+    //    module keeps its exact id layout: the Q32.32 glue is the only user.
+    slong: u32,
+    ulong: u32,
+    int64: bool, // a 64-bit integer type was made: emit Capability.Int64
     ptr_sb_buf_f: u32,
     ptr_sb_buf_u: u32,
     gid: u32,
@@ -264,6 +272,9 @@ impl Kb {
             ptr_sb_u: 0,
             ptr_fn_f: 0,
             ptr_fn_u: 0,
+            slong: 0,
+            ulong: 0,
+            int64: false,
             ptr_sb_buf_f: 0,
             ptr_sb_buf_u: 0,
             gid: 0,
@@ -483,6 +494,35 @@ impl Kb {
     pub(crate) fn fvar_u(&mut self) -> u32 {
         let t = self.ptr_fn_u;
         self.fvar(t)
+    }
+    /// The signed 64-bit type, created on first use.
+    pub(crate) fn slong_ty(&mut self) -> u32 {
+        if self.slong == 0 {
+            let id = self.id();
+            self.ty(OP_TYPE_INT, &[id, 64, 1]);
+            self.slong = id;
+            self.int64 = true;
+        }
+        self.slong
+    }
+    /// The unsigned 64-bit type, created on first use.
+    pub(crate) fn ulong_ty(&mut self) -> u32 {
+        if self.ulong == 0 {
+            let id = self.id();
+            self.ty(OP_TYPE_INT, &[id, 64, 0]);
+            self.ulong = id;
+            self.int64 = true;
+        }
+        self.ulong
+    }
+    /// An unsigned 64-bit constant (two operand words: low, high).
+    pub(crate) fn cu64(&mut self, v: u64) -> u32 {
+        let t = self.ulong_ty();
+        let id = self.id();
+        let lo = v as u32;
+        let hi = (v >> 32) as u32;
+        self.ty(OP_CONSTANT, &[t, id, lo, hi]);
+        id
     }
     pub(crate) fn load_var_f(&mut self, var: u32) -> u32 {
         let f = self.float;
@@ -708,6 +748,9 @@ impl Kb {
         let mut w = vec![SPV_MAGIC, SPV_VERSION_1_3, 0, self.next, 0];
         // SPIR-V logical layout: ALL OpCapability first, THEN ALL OpExtension.
         push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
+        if self.int64 {
+            push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_INT64]);
+        }
         if self.f16_storage {
             push_all(
                 &mut w,
@@ -1099,6 +1142,11 @@ impl Kb {
         // this workgroup owns one SLOT of a routed batch. `None` keeps the emitted words
         // byte-identical to the single-vector form, which every existing caller relies on.
         slot_base: Option<(u32, u32)>,
+        // Two-pass residual: `(var, ptr)` shared arrays receiving each element's rounded code and
+        // its residual `x - sx*code` as the pack visits it. `None` emits no extra instruction, so
+        // the one-pass modules stay byte-identical.
+        qout: Option<(u32, u32)>,
+        rout: Option<(u32, u32)>,
     ) {
         let cwg = self.cu(wg);
         // the per-block scale crosses threads (written by block owners, read by every word lane):
@@ -1182,6 +1230,19 @@ impl Kb {
                 let q1 = k.e(OP_EXT_INST, f, &[gl, GLSL_FMIN, qa, hi]);
                 let q2 = k.e(OP_EXT_INST, f, &[gl, GLSL_FMAX2, q1, lo]);
                 let si = k.e(OP_CONVERT_F_TO_S, sint, &[q2]);
+                // the CODE the byte carries (the truncation of the clamped value), not `q2`:
+                // the residual is `v - sx*code`, and the pack stores `code`.
+                if qout.is_some() || rout.is_some() {
+                    let qf = k.e(OP_CONVERT_S_TO_F, f, &[si]);
+                    if let Some((qv, qp)) = qout {
+                        k.shared_store(qv, qp, idx, qf);
+                    }
+                    if let Some((rv, rp)) = rout {
+                        let sq = k.fmul(sx, qf);
+                        let rr = k.fsub(v, sq);
+                        k.shared_store(rv, rp, idx, rr);
+                    }
+                }
                 let u = k.uint;
                 let ub = k.e(OP_BITCAST, u, &[si]);
                 let cff = k.cu(0xFF);

@@ -64,3 +64,38 @@ pub fn word_gpu_commit_advance_module(slot: u32) -> Vec<u32> {
 pub fn word_gpu_copy_vec_module(n: u32, src_off: u32) -> Vec<u32> {
     crate::gpu::nn::copy_vec_module(n, src_off)
 }
+
+// ── Orca item 573: the Q32.32 glue and the residual quantizer ─────────────────────────────────
+
+/// Real `gpu::nn::word_f32_to_q32` (the CPU twin of the device `f32_to_q32`): the existing
+/// `engine::num::f32_convert::f32_to_fixed` body, not a restatement of the rounding.
+pub fn word_f32_to_q32(v: f32) -> Result<i64, crate::f32_convert::F32Error> {
+    crate::gpu::nn::word_f32_to_q32(v)
+}
+
+/// Real `gpu::nn::word_q32_to_f32` (the CPU twin of the device `q32_to_f32`): the existing
+/// `engine::num::fp::F32::from_q32` body.
+pub fn word_q32_to_f32(x: i64) -> f32 {
+    crate::gpu::nn::word_q32_to_f32(x)
+}
+
+/// Real `gpu::nn::quantize_residual_ref` (the CPU twin of the residual quantizer): two passes of
+/// the one-pass activation chart, the second over `x - sx*xq`.
+pub fn word_quantize_residual_ref(x: &[f32], dpw: u32) -> crate::gpu::nn::ActChart {
+    crate::gpu::nn::quantize_residual_ref(x, dpw).0
+}
+
+/// Real `gpu::nn::f32_to_q32_module` at `n = 64`, `local = 64`.
+pub fn word_gpu_f32_to_q32_module() -> Vec<u32> {
+    crate::gpu::nn::f32_to_q32_module(64, 64)
+}
+
+/// Real `gpu::nn::q32_to_f32_module` at `n = 64`, `local = 64`.
+pub fn word_gpu_q32_to_f32_module() -> Vec<u32> {
+    crate::gpu::nn::q32_to_f32_module(64, 64)
+}
+
+/// Real `gpu::nn::quantize_residual_module` at `n = 256`, `dpw = 2`.
+pub fn word_gpu_quantize_residual_module() -> Vec<u32> {
+    crate::gpu::nn::quantize_residual_module(256, 2)
+}

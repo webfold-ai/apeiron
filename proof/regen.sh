@@ -319,6 +319,7 @@ $REPO_DIR/src/gpu/simt/mod.rs
 $REPO_DIR/src/gpu/simt/hadamard.rs
 $REPO_DIR/src/gpu/nn/mod.rs
 $REPO_DIR/src/gpu/nn/glue.rs
+$REPO_DIR/src/gpu/nn/glue_q32.rs
 $EXTRACT_DIR/ports/gpu_port.rs
 $EXTRACT_DIR/ports/gpu_nn_port.rs
 $REPO_DIR/src/gpu/runtime.rs
@@ -954,6 +955,12 @@ run_extract() {
         --start-from crate::gpu_port::word_gpu_add_inplace_module \
         --start-from crate::gpu_port::word_gpu_commit_advance_module \
         --start-from crate::gpu_port::word_gpu_copy_vec_module \
+        --start-from crate::gpu_port::word_f32_to_q32 \
+        --start-from crate::gpu_port::word_q32_to_f32 \
+        --start-from crate::gpu_port::word_quantize_residual_ref \
+        --start-from crate::gpu_port::word_gpu_f32_to_q32_module \
+        --start-from crate::gpu_port::word_gpu_q32_to_f32_module \
+        --start-from crate::gpu_port::word_gpu_quantize_residual_module \
         --start-from crate::gpu_nn_port::word_gpu_kb_ensure_f16 \
         --start-from crate::gpu_nn_port::word_gpu_kb_ssbo_f16 \
         --start-from crate::gpu_nn_port::word_gpu_kb_load_f16 \

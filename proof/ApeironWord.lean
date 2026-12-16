@@ -9728,12 +9728,12 @@ def attn.alloc_i8_storage
   ok (attn.KvStorage.I8 v2 v3 v4 v5)
 
 /-- [apeiron_word::engine::FIXED_FRAC_BITS]
-    Source: 'lib.rs', lines 154:4-154:40
+    Source: 'lib.rs', lines 155:4-155:40
     Visibility: public -/
 @[global_simps, irreducible] def engine.FIXED_FRAC_BITS : Std.U32 := 32#u32
 
 /-- [apeiron_word::engine::ONE]
-    Source: 'lib.rs', lines 156:4-156:46
+    Source: 'lib.rs', lines 157:4-157:46
     Visibility: public -/
 @[global_simps, irreducible]
 def engine.ONE : Result Std.I64 := 1#i64 <<< engine.FIXED_FRAC_BITS
@@ -68007,7 +68007,7 @@ def quant.ggml_type_name (t : Std.U32) : Result String := do
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "UNKNOWN")
 
 /-- [apeiron_word::gpu::nn::push_all]: loop body 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 796:4-799:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 839:4-842:5 -/
 @[rust_loop_body]
 def gpu.nn.push_all_loop.body
   (xs : Slice Std.U32) (dst : alloc.vec.Vec Std.U32) (i : Std.Usize) :
@@ -68024,7 +68024,7 @@ def gpu.nn.push_all_loop.body
   else ok (done dst)
 
 /-- [apeiron_word::gpu::nn::push_all]: loop 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 796:4-799:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 839:4-842:5 -/
 @[rust_loop]
 def gpu.nn.push_all_loop
   (dst : alloc.vec.Vec Std.U32) (xs : Slice Std.U32) (i : Std.Usize) :
@@ -68035,7 +68035,7 @@ def gpu.nn.push_all_loop
     (dst, i)
 
 /-- [apeiron_word::gpu::nn::push_all]:
-    Source: '../../src/gpu/nn/mod.rs', lines 794:0-800:1 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 837:0-843:1 -/
 @[reducible]
 def gpu.nn.push_all
   (dst : alloc.vec.Vec Std.U32) (xs : Slice Std.U32) :
@@ -68044,7 +68044,7 @@ def gpu.nn.push_all
   gpu.nn.push_all_loop dst xs 0#usize
 
 /-- [apeiron_word::gpu::nn::Kb]
-    Source: '../../src/gpu/nn/mod.rs', lines 203:0-238:1 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 206:0-246:1 -/
 structure gpu.nn.Kb where
   deco : alloc.vec.Vec Std.U32
   tycon : alloc.vec.Vec Std.U32
@@ -68070,6 +68070,9 @@ structure gpu.nn.Kb where
   ptr_sb_u : Std.U32
   ptr_fn_f : Std.U32
   ptr_fn_u : Std.U32
+  slong : Std.U32
+  ulong : Std.U32
+  int64 : Bool
   ptr_sb_buf_f : Std.U32
   ptr_sb_buf_u : Std.U32
   gid : Std.U32
@@ -68081,7 +68084,7 @@ structure gpu.nn.Kb where
   sg_arith : Bool
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ty]:
-    Source: '../../src/gpu/nn/mod.rs', lines 389:4-393:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 400:4-404:5 -/
 def gpu.nn.Kb.ty
   (self : gpu.nn.Kb) (opcode : Std.U32) (operands : Slice Std.U32) :
   Result gpu.nn.Kb
@@ -68096,17 +68099,17 @@ def gpu.nn.Kb.ty
   ok { self with tycon := v1 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::id]:
-    Source: '../../src/gpu/nn/mod.rs', lines 379:4-383:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 390:4-394:5 -/
 def gpu.nn.Kb.id (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let i ← self.next + 1#u32
   ok (self.next, { self with next := i })
 
 /-- [apeiron_word::gpu::nn::OP_CONSTANT]
-    Source: '../../src/gpu/nn/mod.rs', lines 103:0-103:28 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 105:0-105:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONSTANT : Std.U32 := 43#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]: loop body 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 409:8-415:9 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 420:8-426:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.cu_loop.body
   (self : gpu.nn.Kb) (v : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -68115,9 +68118,9 @@ def gpu.nn.Kb.cu_loop.body
     Std.U32) × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
     × Std.U32 × Std.U32 × Std.U32 × Bool × Bool × Std.U32 × Std.U32 ×
     Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
-    × Std.U32 × Std.U32 × Std.U32 × Std.U32 × (alloc.vec.Vec (Std.U32 ×
-    Std.U32)) × (alloc.vec.Vec (Std.U32 × Std.U32)) × Std.U32 × Std.U32 ×
-    Bool × (Option Std.U32)))
+    × Std.U32 × Std.U32 × Bool × Std.U32 × Std.U32 × Std.U32 × Std.U32
+    × (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec (Std.U32 ×
+    Std.U32)) × Std.U32 × Std.U32 × Bool × (Option Std.U32)))
   := do
   let i1 := alloc.vec.Vec.len self.ucache
   if i < i1
@@ -68135,12 +68138,13 @@ def gpu.nn.Kb.cu_loop.body
       self.glsl, self.void_t, self.fnty, self.uint, self.float, self.float16,
       self.ptr_sb_buf_f16, self.ptr_sb_f16, self.f16_storage, self.dp4a,
       self.sint0, self.ptr_fn_s, self.bool_t, self.uvec3, self.vec2f,
-      self.ptr_sb_f, self.ptr_sb_u, self.ptr_fn_f, self.ptr_fn_u,
-      self.ptr_sb_buf_f, self.ptr_sb_buf_u, self.gid, self.main_id,
-      self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
+      self.ptr_sb_f, self.ptr_sb_u, self.ptr_fn_f, self.ptr_fn_u, self.slong,
+      self.ulong, self.int64, self.ptr_sb_buf_f, self.ptr_sb_buf_u, self.gid,
+      self.main_id, self.ucache, self.fcache, self.lii, self.wgid,
+      self.sg_arith, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]: loop 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 409:8-415:9 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 420:8-426:9 -/
 @[rust_loop]
 def gpu.nn.Kb.cu_loop
   (self : gpu.nn.Kb) (v : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -68148,21 +68152,22 @@ def gpu.nn.Kb.cu_loop
     Std.U32) × (alloc.vec.Vec Std.U32) × Std.U32 × Std.U32 × Std.U32 ×
     Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Bool ×
     Bool × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 ×
-    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
-    × (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec (Std.U32 ×
-    Std.U32)) × Std.U32 × Std.U32 × Bool × (Option Std.U32))
+    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Bool × Std.U32 ×
+    Std.U32 × Std.U32 × Std.U32 × (alloc.vec.Vec (Std.U32 × Std.U32)) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)) × Std.U32 × Std.U32 × Bool ×
+    (Option Std.U32))
   := do
   loop
     (fun (i1, hit1) => gpu.nn.Kb.cu_loop.body self v i1 hit1)
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]:
-    Source: '../../src/gpu/nn/mod.rs', lines 406:4-426:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 417:4-437:5 -/
 def gpu.nn.Kb.cu
   (self : gpu.nn.Kb) (v : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v1, v2, v3, v4, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
-    i12, i13, i14, i15, i16, i17, i18, i19, i20, i21, v5, v6, i22, i23, b2,
-    hit) ←
+    i12, i13, i14, i15, i16, i17, i18, i19, b2, i20, i21, i22, i23, v5, v6,
+    i24, i25, b3, hit) ←
     gpu.nn.Kb.cu_loop self v 0#usize none
   match hit with
   | none =>
@@ -68193,15 +68198,18 @@ def gpu.nn.Kb.cu
           ptr_sb_u := i15,
           ptr_fn_f := i16,
           ptr_fn_u := i17,
-          ptr_sb_buf_f := i18,
-          ptr_sb_buf_u := i19,
-          gid := i20,
-          main_id := i21,
+          slong := i18,
+          ulong := i19,
+          int64 := b2,
+          ptr_sb_buf_f := i20,
+          ptr_sb_buf_u := i21,
+          gid := i22,
+          main_id := i23,
           ucache := v5,
           fcache := v6,
-          lii := i22,
-          wgid := i23,
-          sg_arith := b2
+          lii := i24,
+          wgid := i25,
+          sg_arith := b3
         }
     let s ← lift (Array.to_slice (Array.make 3#usize [ self1.uint, id, v ]))
     let self2 ← gpu.nn.Kb.ty self1 gpu.nn.OP_CONSTANT s
@@ -68234,19 +68242,22 @@ def gpu.nn.Kb.cu
         ptr_sb_u := i15,
         ptr_fn_f := i16,
         ptr_fn_u := i17,
-        ptr_sb_buf_f := i18,
-        ptr_sb_buf_u := i19,
-        gid := i20,
-        main_id := i21,
+        slong := i18,
+        ulong := i19,
+        int64 := b2,
+        ptr_sb_buf_f := i20,
+        ptr_sb_buf_u := i21,
+        gid := i22,
+        main_id := i23,
         ucache := v5,
         fcache := v6,
-        lii := i22,
-        wgid := i23,
-        sg_arith := b2
+        lii := i24,
+        wgid := i25,
+        sg_arith := b3
       })
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ins]:
-    Source: '../../src/gpu/nn/mod.rs', lines 394:4-397:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 405:4-408:5 -/
 def gpu.nn.Kb.ins
   (self : gpu.nn.Kb) (opcode : Std.U32) (operands : Slice Std.U32) :
   Result gpu.nn.Kb
@@ -68261,7 +68272,7 @@ def gpu.nn.Kb.ins
   ok { self with body := v1 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::e]:
-    Source: '../../src/gpu/nn/mod.rs', lines 399:4-405:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 410:4-416:5 -/
 def gpu.nn.Kb.e
   (self : gpu.nn.Kb) (opcode : Std.U32) (ty : Std.U32) (args : Slice Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -68277,11 +68288,11 @@ def gpu.nn.Kb.e
   ok (res, self2)
 
 /-- [apeiron_word::gpu::nn::OP_ACCESS_CHAIN]
-    Source: '../../src/gpu/nn/mod.rs', lines 109:0-109:32 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 111:0-111:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_ACCESS_CHAIN : Std.U32 := 65#u32
 
 /-- [apeiron_word::gpu::nn::OP_STORE]
-    Source: '../../src/gpu/nn/mod.rs', lines 108:0-108:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 110:0-110:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_STORE : Std.U32 := 62#u32
 
 /-- [apeiron_word::gpu::nn::attn::attn_dp4a::{apeiron_word::gpu::nn::Kb}::store_u]:
@@ -68308,30 +68319,30 @@ def gpu.simt.SPV_VERSION_1_3 : Std.U32 := 66304#u32
 @[global_simps, irreducible] def gpu.simt.SPV_MAGIC : Std.U32 := 119734787#u32
 
 /-- [apeiron_word::gpu::nn::CAP_DOT_INPUT_4X8_PACKED]
-    Source: '../../src/gpu/nn/mod.rs', lines 1392:0-1392:43 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 1467:0-1467:43 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_DOT_INPUT_4X8_PACKED : Std.U32 := 6018#u32
 
 /-- [apeiron_word::gpu::nn::CAP_GROUP_NON_UNIFORM_ARITHMETIC]
-    Source: '../../src/gpu/nn/mod.rs', lines 1391:0-1391:49 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 1466:0-1466:49 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_GROUP_NON_UNIFORM_ARITHMETIC : Std.U32 := 63#u32
 
 /-- [apeiron_word::gpu::nn::CAP_GROUP_NON_UNIFORM]
-    Source: '../../src/gpu/nn/mod.rs', lines 1390:0-1390:38 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 1465:0-1465:38 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_GROUP_NON_UNIFORM : Std.U32 := 61#u32
 
 /-- [apeiron_word::gpu::nn::CAP_DOT_PRODUCT]
-    Source: '../../src/gpu/nn/mod.rs', lines 1389:0-1389:34 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 1464:0-1464:34 -/
 @[global_simps, irreducible] def gpu.nn.CAP_DOT_PRODUCT : Std.U32 := 6019#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXTENSION]
-    Source: '../../src/gpu/nn/mod.rs', lines 1383:0-1383:29 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 1458:0-1458:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXTENSION : Std.U32 := 10#u32
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 178:4-181:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 181:4-184:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop0.body
   (sb : Slice Std.U8) (bytes : alloc.vec.Vec Std.U8) (j : Std.Usize) :
@@ -68348,7 +68359,7 @@ def gpu.nn.lit_string_loop0.body
   else ok (done bytes)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 178:4-181:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 181:4-184:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop0
   (sb : Slice Std.U8) (bytes : alloc.vec.Vec Std.U8) (j : Std.Usize) :
@@ -68359,7 +68370,7 @@ def gpu.nn.lit_string_loop0
     (bytes, j)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 1:
-    Source: '../../src/gpu/nn/mod.rs', lines 183:4-185:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 186:4-188:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop1.body
   (bytes : alloc.vec.Vec Std.U8) :
@@ -68373,7 +68384,7 @@ def gpu.nn.lit_string_loop1.body
   else ok (done bytes)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 1:
-    Source: '../../src/gpu/nn/mod.rs', lines 183:4-185:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 186:4-188:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop1
   (bytes : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
@@ -68382,7 +68393,7 @@ def gpu.nn.lit_string_loop1
     bytes
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 2:
-    Source: '../../src/gpu/nn/mod.rs', lines 188:4-195:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 191:4-198:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop2.body
   (bytes : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -68424,7 +68435,7 @@ def gpu.nn.lit_string_loop2.body
   else ok (done out)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 2:
-    Source: '../../src/gpu/nn/mod.rs', lines 188:4-195:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 191:4-198:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop2
   (bytes : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -68436,7 +68447,7 @@ def gpu.nn.lit_string_loop2
     (out, i)
 
 /-- [apeiron_word::gpu::nn::lit_string]:
-    Source: '../../src/gpu/nn/mod.rs', lines 174:0-197:1 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 177:0-200:1 -/
 def gpu.nn.lit_string (s : Str) : Result (alloc.vec.Vec Std.U32) := do
   let sb ← core.str.Str.as_bytes s
   let bytes ← gpu.nn.lit_string_loop0 sb (alloc.vec.Vec.new Std.U8) 0#usize
@@ -68445,68 +68456,72 @@ def gpu.nn.lit_string (s : Str) : Result (alloc.vec.Vec Std.U32) := do
   gpu.nn.lit_string_loop2 bytes2 (alloc.vec.Vec.new Std.U32) 0#usize
 
 /-- [apeiron_word::gpu::nn::MODE_LOCAL_SIZE]
-    Source: '../../src/gpu/nn/mod.rs', lines 147:0-147:32 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 150:0-150:32 -/
 @[global_simps, irreducible] def gpu.nn.MODE_LOCAL_SIZE : Std.U32 := 17#u32
 
 /-- [apeiron_word::gpu::nn::MEM_GLSL450]
-    Source: '../../src/gpu/nn/mod.rs', lines 146:0-146:27 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 149:0-149:27 -/
 @[global_simps, irreducible] def gpu.nn.MEM_GLSL450 : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::ADDR_LOGICAL]
-    Source: '../../src/gpu/nn/mod.rs', lines 145:0-145:28 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 148:0-148:28 -/
 @[global_simps, irreducible] def gpu.nn.ADDR_LOGICAL : Std.U32 := 0#u32
 
 /-- [apeiron_word::gpu::nn::MODEL_GL_COMPUTE]
-    Source: '../../src/gpu/nn/mod.rs', lines 144:0-144:32 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 147:0-147:32 -/
 @[global_simps, irreducible] def gpu.nn.MODEL_GL_COMPUTE : Std.U32 := 5#u32
 
 /-- [apeiron_word::gpu::nn::CAP_SHADER]
-    Source: '../../src/gpu/nn/mod.rs', lines 143:0-143:26 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 146:0-146:26 -/
 @[global_simps, irreducible] def gpu.nn.CAP_SHADER : Std.U32 := 1#u32
 
+/-- [apeiron_word::gpu::nn::CAP_INT64]
+    Source: '../../src/gpu/nn/mod.rs', lines 143:0-143:26 -/
+@[global_simps, irreducible] def gpu.nn.CAP_INT64 : Std.U32 := 11#u32
+
 /-- [apeiron_word::gpu::nn::CAP_STORAGE_BUFFER_16BIT_ACCESS]
-    Source: '../../src/gpu/nn/mod.rs', lines 140:0-140:50 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 142:0-142:50 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_STORAGE_BUFFER_16BIT_ACCESS : Std.U32 := 4433#u32
 
 /-- [apeiron_word::gpu::nn::OP_RETURN]
-    Source: '../../src/gpu/nn/mod.rs', lines 138:0-138:27 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 140:0-140:27 -/
 @[global_simps, irreducible] def gpu.nn.OP_RETURN : Std.U32 := 253#u32
 
 /-- [apeiron_word::gpu::nn::OP_LABEL]
-    Source: '../../src/gpu/nn/mod.rs', lines 135:0-135:26 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 137:0-137:26 -/
 @[global_simps, irreducible] def gpu.nn.OP_LABEL : Std.U32 := 248#u32
 
 /-- [apeiron_word::gpu::nn::OP_FUNCTION_END]
-    Source: '../../src/gpu/nn/mod.rs', lines 105:0-105:32 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 107:0-107:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_FUNCTION_END : Std.U32 := 56#u32
 
 /-- [apeiron_word::gpu::nn::OP_FUNCTION]
-    Source: '../../src/gpu/nn/mod.rs', lines 104:0-104:28 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 106:0-106:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_FUNCTION : Std.U32 := 54#u32
 
 /-- [apeiron_word::gpu::nn::OP_CAPABILITY]
-    Source: '../../src/gpu/nn/mod.rs', lines 93:0-93:30 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 95:0-95:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_CAPABILITY : Std.U32 := 17#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXECUTION_MODE]
-    Source: '../../src/gpu/nn/mod.rs', lines 92:0-92:34 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 94:0-94:34 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXECUTION_MODE : Std.U32 := 16#u32
 
 /-- [apeiron_word::gpu::nn::OP_ENTRY_POINT]
-    Source: '../../src/gpu/nn/mod.rs', lines 91:0-91:31 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 93:0-93:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_ENTRY_POINT : Std.U32 := 15#u32
 
 /-- [apeiron_word::gpu::nn::OP_MEMORY_MODEL]
-    Source: '../../src/gpu/nn/mod.rs', lines 90:0-90:32 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 92:0-92:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_MEMORY_MODEL : Std.U32 := 14#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXT_INST_IMPORT]
-    Source: '../../src/gpu/nn/mod.rs', lines 88:0-88:35 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 90:0-90:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXT_INST_IMPORT : Std.U32 := 11#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::finish]:
-    Source: '../../src/gpu/nn/mod.rs', lines 706:4-788:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 746:4-831:5 -/
 def gpu.nn.Kb.finish
   (self : gpu.nn.Kb) («local» : Std.U32) :
   Result (alloc.vec.Vec Std.U32)
@@ -68524,6 +68539,15 @@ def gpu.nn.Kb.finish
     lift (Array.to_slice (Array.make 2#usize [ i1, gpu.nn.CAP_SHADER ]))
   let ret1 ← gpu.nn.push_all ret s
   let w ←
+    if self1.int64
+    then
+      do
+      let i2 ← lift (i ||| gpu.nn.OP_CAPABILITY)
+      let s1 ←
+        lift (Array.to_slice (Array.make 2#usize [ i2, gpu.nn.CAP_INT64 ]))
+      gpu.nn.push_all ret1 s1
+    else ok ret1
+  let w1 ←
     if self1.f16_storage
     then
       do
@@ -68531,9 +68555,9 @@ def gpu.nn.Kb.finish
       let s1 ←
         lift (Array.to_slice
           (Array.make 2#usize [ i2, gpu.nn.CAP_STORAGE_BUFFER_16BIT_ACCESS ]))
-      gpu.nn.push_all ret1 s1
-    else ok ret1
-  let w1 ←
+      gpu.nn.push_all w s1
+    else ok w
+  let w2 ←
     if self1.sg_arith
     then
       do
@@ -68541,14 +68565,14 @@ def gpu.nn.Kb.finish
       let s1 ←
         lift (Array.to_slice
           (Array.make 2#usize [ i2, gpu.nn.CAP_GROUP_NON_UNIFORM ]))
-      let w2 ← gpu.nn.push_all w s1
+      let w3 ← gpu.nn.push_all w1 s1
       let i3 ← lift (i ||| gpu.nn.OP_CAPABILITY)
       let s2 ←
         lift (Array.to_slice
           (Array.make 2#usize [ i3, gpu.nn.CAP_GROUP_NON_UNIFORM_ARITHMETIC ]))
-      gpu.nn.push_all w2 s2
-    else ok w
-  let (b, w2) ←
+      gpu.nn.push_all w3 s2
+    else ok w1
+  let (b, w3) ←
     if self1.dp4a
     then
       do
@@ -68556,15 +68580,15 @@ def gpu.nn.Kb.finish
       let s1 ←
         lift (Array.to_slice
           (Array.make 2#usize [ i2, gpu.nn.CAP_DOT_PRODUCT ]))
-      let w3 ← gpu.nn.push_all w1 s1
+      let w4 ← gpu.nn.push_all w2 s1
       let i3 ← lift (i ||| gpu.nn.OP_CAPABILITY)
       let s2 ←
         lift (Array.to_slice
           (Array.make 2#usize [ i3, gpu.nn.CAP_DOT_INPUT_4X8_PACKED ]))
-      let w4 ← gpu.nn.push_all w3 s2
-      ok (true, w4)
-    else ok (false, w1)
-  let w3 ←
+      let w5 ← gpu.nn.push_all w4 s2
+      ok (true, w5)
+    else ok (false, w2)
+  let w4 ←
     if b
     then
       do
@@ -68574,26 +68598,26 @@ def gpu.nn.Kb.finish
       let i4 ← 1#u32 + i3
       let i5 ← i4 <<< 16#i32
       let i6 ← lift (i5 ||| gpu.nn.OP_EXTENSION)
-      let w4 ← alloc.vec.Vec.push w2 i6
+      let w5 ← alloc.vec.Vec.push w3 i6
       let s1 := alloc.vec.Vec.deref ext
-      gpu.nn.push_all w4 s1
-    else ok w2
+      gpu.nn.push_all w5 s1
+    else ok w3
   let g ← gpu.nn.lit_string (toStr "GLSL.std.450")
   let i2 := alloc.vec.Vec.len g
   let i3 ← lift (UScalar.cast .U32 i2)
   let i4 ← 2#u32 + i3
   let i5 ← i4 <<< 16#i32
   let i6 ← lift (i5 ||| gpu.nn.OP_EXT_INST_IMPORT)
-  let w4 ← alloc.vec.Vec.push w3 i6
-  let w5 ← alloc.vec.Vec.push w4 self1.glsl
+  let w5 ← alloc.vec.Vec.push w4 i6
+  let w6 ← alloc.vec.Vec.push w5 self1.glsl
   let s1 := alloc.vec.Vec.deref g
-  let w6 ← gpu.nn.push_all w5 s1
+  let w7 ← gpu.nn.push_all w6 s1
   let i7 ← 3#u32 <<< 16#i32
   let i8 ← lift (i7 ||| gpu.nn.OP_MEMORY_MODEL)
   let s2 ←
     lift (Array.to_slice
       (Array.make 3#usize [ i8, gpu.nn.ADDR_LOGICAL, gpu.nn.MEM_GLSL450 ]))
-  let w7 ← gpu.nn.push_all w6 s2
+  let w8 ← gpu.nn.push_all w7 s2
   let y1 ←
     lift (Std.Array.to_slice (Array.make 1#usize [ self1.gid ] : Array Std.U32
       1#usize))
@@ -68615,15 +68639,15 @@ def gpu.nn.Kb.finish
   let i14 ← i11 + i13
   let i15 ← i14 <<< 16#i32
   let i16 ← lift (i15 ||| gpu.nn.OP_ENTRY_POINT)
-  let w8 ← alloc.vec.Vec.push w7 i16
+  let w9 ← alloc.vec.Vec.push w8 i16
   let s3 ←
     lift (Array.to_slice
       (Array.make 2#usize [ gpu.nn.MODEL_GL_COMPUTE, self1.main_id ]))
-  let w9 ← gpu.nn.push_all w8 s3
+  let w10 ← gpu.nn.push_all w9 s3
   let s4 := alloc.vec.Vec.deref main
-  let w10 ← gpu.nn.push_all w9 s4
+  let w11 ← gpu.nn.push_all w10 s4
   let s5 := alloc.vec.Vec.deref iface1
-  let w11 ← gpu.nn.push_all w10 s5
+  let w12 ← gpu.nn.push_all w11 s5
   let i17 ← 6#u32 <<< 16#i32
   let i18 ← lift (i17 ||| gpu.nn.OP_EXECUTION_MODE)
   let s6 ←
@@ -68631,11 +68655,11 @@ def gpu.nn.Kb.finish
       (Array.make 6#usize [
         i18, self1.main_id, gpu.nn.MODE_LOCAL_SIZE, «local», 1#u32, 1#u32
         ]))
-  let w12 ← gpu.nn.push_all w11 s6
+  let w13 ← gpu.nn.push_all w12 s6
   let s7 := alloc.vec.Vec.deref self1.deco
-  let w13 ← gpu.nn.push_all w12 s7
+  let w14 ← gpu.nn.push_all w13 s7
   let s8 := alloc.vec.Vec.deref self1.tycon
-  let w14 ← gpu.nn.push_all w13 s8
+  let w15 ← gpu.nn.push_all w14 s8
   let i19 ← 5#u32 <<< 16#i32
   let i20 ← lift (i19 ||| gpu.nn.OP_FUNCTION)
   let s9 ←
@@ -68643,24 +68667,24 @@ def gpu.nn.Kb.finish
       (Array.make 5#usize [
         i20, self1.void_t, self1.main_id, 0#u32, self1.fnty
         ]))
-  let w15 ← gpu.nn.push_all w14 s9
+  let w16 ← gpu.nn.push_all w15 s9
   let i21 ← lift (i ||| gpu.nn.OP_LABEL)
   let s10 ← lift (Array.to_slice (Array.make 2#usize [ i21, entry_l ]))
-  let w16 ← gpu.nn.push_all w15 s10
+  let w17 ← gpu.nn.push_all w16 s10
   let s11 := alloc.vec.Vec.deref self1.fvars
-  let w17 ← gpu.nn.push_all w16 s11
+  let w18 ← gpu.nn.push_all w17 s11
   let s12 := alloc.vec.Vec.deref self1.body
-  let w18 ← gpu.nn.push_all w17 s12
+  let w19 ← gpu.nn.push_all w18 s12
   let i22 ← 1#u32 <<< 16#i32
   let i23 ← lift (i22 ||| gpu.nn.OP_RETURN)
   let s13 ← lift (Array.to_slice (Array.make 1#usize [ i23 ]))
-  let w19 ← gpu.nn.push_all w18 s13
+  let w20 ← gpu.nn.push_all w19 s13
   let i24 ← lift (i22 ||| gpu.nn.OP_FUNCTION_END)
   let s14 ← lift (Array.to_slice (Array.make 1#usize [ i24 ]))
-  gpu.nn.push_all w19 s14
+  gpu.nn.push_all w20 s14
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::deco]:
-    Source: '../../src/gpu/nn/mod.rs', lines 384:4-388:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 395:4-399:5 -/
 def gpu.nn.Kb.impl.deco
   (self : gpu.nn.Kb) (words : Slice Std.U32) : Result gpu.nn.Kb := do
   let i := Slice.len words
@@ -68677,89 +68701,89 @@ def gpu.nn.Kb.impl.deco
   ok { self with deco := v1 }
 
 /-- [apeiron_word::gpu::nn::BUILTIN_GLOBAL_INVOCATION_ID]
-    Source: '../../src/gpu/nn/mod.rs', lines 157:0-157:45 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 160:0-160:45 -/
 @[global_simps, irreducible]
 def gpu.nn.BUILTIN_GLOBAL_INVOCATION_ID : Std.U32 := 28#u32
 
 /-- [apeiron_word::gpu::nn::DEC_OFFSET]
-    Source: '../../src/gpu/nn/mod.rs', lines 156:0-156:27 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 159:0-159:27 -/
 @[global_simps, irreducible] def gpu.nn.DEC_OFFSET : Std.U32 := 35#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BUILT_IN]
-    Source: '../../src/gpu/nn/mod.rs', lines 153:0-153:29 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 156:0-156:29 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BUILT_IN : Std.U32 := 11#u32
 
 /-- [apeiron_word::gpu::nn::DEC_ARRAY_STRIDE]
-    Source: '../../src/gpu/nn/mod.rs', lines 152:0-152:32 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 155:0-155:32 -/
 @[global_simps, irreducible] def gpu.nn.DEC_ARRAY_STRIDE : Std.U32 := 6#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BLOCK]
-    Source: '../../src/gpu/nn/mod.rs', lines 151:0-151:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 154:0-154:25 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BLOCK : Std.U32 := 2#u32
 
 /-- [apeiron_word::gpu::nn::SC_FUNCTION]
-    Source: '../../src/gpu/nn/mod.rs', lines 150:0-150:27 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 153:0-153:27 -/
 @[global_simps, irreducible] def gpu.nn.SC_FUNCTION : Std.U32 := 7#u32
 
 /-- [apeiron_word::gpu::nn::SC_INPUT]
-    Source: '../../src/gpu/nn/mod.rs', lines 149:0-149:24 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 152:0-152:24 -/
 @[global_simps, irreducible] def gpu.nn.SC_INPUT : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::SC_STORAGE_BUFFER]
-    Source: '../../src/gpu/nn/mod.rs', lines 148:0-148:34 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 151:0-151:34 -/
 @[global_simps, irreducible] def gpu.nn.SC_STORAGE_BUFFER : Std.U32 := 12#u32
 
 /-- [apeiron_word::gpu::nn::OP_MEMBER_DECORATE]
-    Source: '../../src/gpu/nn/mod.rs', lines 111:0-111:35 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 113:0-113:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_MEMBER_DECORATE : Std.U32 := 72#u32
 
 /-- [apeiron_word::gpu::nn::OP_DECORATE]
-    Source: '../../src/gpu/nn/mod.rs', lines 110:0-110:28 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 112:0-112:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_DECORATE : Std.U32 := 71#u32
 
 /-- [apeiron_word::gpu::nn::OP_VARIABLE]
-    Source: '../../src/gpu/nn/mod.rs', lines 106:0-106:28 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 108:0-108:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_VARIABLE : Std.U32 := 59#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_FUNCTION]
-    Source: '../../src/gpu/nn/mod.rs', lines 102:0-102:33 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 104:0-104:33 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_FUNCTION : Std.U32 := 33#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_POINTER]
-    Source: '../../src/gpu/nn/mod.rs', lines 101:0-101:32 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 103:0-103:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_POINTER : Std.U32 := 32#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_STRUCT]
-    Source: '../../src/gpu/nn/mod.rs', lines 100:0-100:31 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 102:0-102:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_STRUCT : Std.U32 := 30#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_RUNTIME_ARRAY]
-    Source: '../../src/gpu/nn/mod.rs', lines 99:0-99:38 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 101:0-101:38 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_TYPE_RUNTIME_ARRAY : Std.U32 := 29#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_VECTOR]
-    Source: '../../src/gpu/nn/mod.rs', lines 98:0-98:31 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 100:0-100:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_VECTOR : Std.U32 := 23#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_FLOAT]
-    Source: '../../src/gpu/nn/mod.rs', lines 97:0-97:30 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 99:0-99:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_FLOAT : Std.U32 := 22#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_INT]
-    Source: '../../src/gpu/nn/mod.rs', lines 96:0-96:28 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 98:0-98:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_INT : Std.U32 := 21#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_BOOL]
-    Source: '../../src/gpu/nn/mod.rs', lines 95:0-95:29 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 97:0-97:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_BOOL : Std.U32 := 20#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_VOID]
-    Source: '../../src/gpu/nn/mod.rs', lines 94:0-94:29 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 96:0-96:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_VOID : Std.U32 := 19#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::new]:
-    Source: '../../src/gpu/nn/mod.rs', lines 241:4-329:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 249:4-340:5 -/
 def gpu.nn.Kb.new : Result gpu.nn.Kb := do
   let (i, k) ←
     gpu.nn.Kb.id
@@ -68788,6 +68812,9 @@ def gpu.nn.Kb.new : Result gpu.nn.Kb := do
         ptr_sb_u := 0#u32,
         ptr_fn_f := 0#u32,
         ptr_fn_u := 0#u32,
+        slong := 0#u32,
+        ulong := 0#u32,
+        int64 := false,
         ptr_sb_buf_f := 0#u32,
         ptr_sb_buf_u := 0#u32,
         gid := 0#u32,
@@ -68918,20 +68945,20 @@ def gpu.nn.Kb.new : Result gpu.nn.Kb := do
   ok { k46 with ptr_sb_buf_f := pbf, ptr_sb_buf_u := pbu }
 
 /-- [apeiron_word::gpu::nn::OP_BRANCH_CONDITIONAL]
-    Source: '../../src/gpu/nn/mod.rs', lines 137:0-137:39 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 139:0-139:39 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_BRANCH_CONDITIONAL : Std.U32 := 250#u32
 
 /-- [apeiron_word::gpu::nn::OP_BRANCH]
-    Source: '../../src/gpu/nn/mod.rs', lines 136:0-136:27 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 138:0-138:27 -/
 @[global_simps, irreducible] def gpu.nn.OP_BRANCH : Std.U32 := 249#u32
 
 /-- [apeiron_word::gpu::nn::OP_SELECTION_MERGE]
-    Source: '../../src/gpu/nn/mod.rs', lines 134:0-134:36 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 136:0-136:36 -/
 @[global_simps, irreducible] def gpu.nn.OP_SELECTION_MERGE : Std.U32 := 247#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::iff]:
-    Source: '../../src/gpu/nn/mod.rs', lines 603:4-612:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 643:4-652:5 -/
 def gpu.nn.Kb.iff
   {T0 : Type} (coreopsfunctionFnOnceT0TupleKbKbInst : core.ops.function.FnOnce
   T0 gpu.nn.Kb gpu.nn.Kb) (self : gpu.nn.Kb) (cond : Std.U32) («then» : T0) :
@@ -68954,11 +68981,11 @@ def gpu.nn.Kb.iff
   gpu.nn.Kb.ins self7 gpu.nn.OP_LABEL s4
 
 /-- [apeiron_word::gpu::nn::OP_ULESS_THAN]
-    Source: '../../src/gpu/nn/mod.rs', lines 125:0-125:31 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 127:0-127:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_ULESS_THAN : Std.U32 := 176#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ult]:
-    Source: '../../src/gpu/nn/mod.rs', lines 574:4-577:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 614:4-617:5 -/
 def gpu.nn.Kb.ult
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -68967,16 +68994,16 @@ def gpu.nn.Kb.ult
   gpu.nn.Kb.e self gpu.nn.OP_ULESS_THAN self.bool_t s
 
 /-- [apeiron_word::gpu::nn::OP_COMPOSITE_EXTRACT]
-    Source: '../../src/gpu/nn/mod.rs', lines 113:0-113:37 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 115:0-115:37 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_COMPOSITE_EXTRACT : Std.U32 := 81#u32
 
 /-- [apeiron_word::gpu::nn::OP_LOAD]
-    Source: '../../src/gpu/nn/mod.rs', lines 107:0-107:24 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 109:0-109:24 -/
 @[global_simps, irreducible] def gpu.nn.OP_LOAD : Std.U32 := 61#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::gid_comp]:
-    Source: '../../src/gpu/nn/mod.rs', lines 518:4-522:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 558:4-562:5 -/
 def gpu.nn.Kb.gid_comp
   (self : gpu.nn.Kb) (comp : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ self.gid ]))
@@ -68985,15 +69012,15 @@ def gpu.nn.Kb.gid_comp
   gpu.nn.Kb.e self1 gpu.nn.OP_COMPOSITE_EXTRACT self.uint s1
 
 /-- [apeiron_word::gpu::nn::DEC_DESCRIPTOR_SET]
-    Source: '../../src/gpu/nn/mod.rs', lines 155:0-155:35 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 158:0-158:35 -/
 @[global_simps, irreducible] def gpu.nn.DEC_DESCRIPTOR_SET : Std.U32 := 34#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BINDING]
-    Source: '../../src/gpu/nn/mod.rs', lines 154:0-154:28 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 157:0-157:28 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BINDING : Std.U32 := 33#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_u]:
-    Source: '../../src/gpu/nn/mod.rs', lines 465:4-472:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 476:4-483:5 -/
 def gpu.nn.Kb.ssbo_u
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (var, self1) ← gpu.nn.Kb.id self
@@ -69018,7 +69045,7 @@ def gpu.nn.Kb.ssbo_u
   ok (var, self4)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f]:
-    Source: '../../src/gpu/nn/mod.rs', lines 456:4-463:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 467:4-474:5 -/
 def gpu.nn.Kb.ssbo_f
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (var, self1) ← gpu.nn.Kb.id self
@@ -69043,11 +69070,11 @@ def gpu.nn.Kb.ssbo_f
   ok (var, self4)
 
 /-- [apeiron_word::gpu::nn::OP_UMOD]
-    Source: '../../src/gpu/nn/mod.rs', lines 123:0-123:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 125:0-125:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_UMOD : Std.U32 := 137#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umod]:
-    Source: '../../src/gpu/nn/mod.rs', lines 536:4-539:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 576:4-579:5 -/
 def gpu.nn.Kb.umod
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69056,11 +69083,11 @@ def gpu.nn.Kb.umod
   gpu.nn.Kb.e self gpu.nn.OP_UMOD self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_UDIV]
-    Source: '../../src/gpu/nn/mod.rs', lines 121:0-121:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 123:0-123:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_UDIV : Std.U32 := 134#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::udiv]:
-    Source: '../../src/gpu/nn/mod.rs', lines 532:4-535:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 572:4-575:5 -/
 def gpu.nn.Kb.udiv
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69069,11 +69096,11 @@ def gpu.nn.Kb.udiv
   gpu.nn.Kb.e self gpu.nn.OP_UDIV self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_IMUL]
-    Source: '../../src/gpu/nn/mod.rs', lines 119:0-119:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 121:0-121:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_IMUL : Std.U32 := 132#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::imul]:
-    Source: '../../src/gpu/nn/mod.rs', lines 528:4-531:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 568:4-571:5 -/
 def gpu.nn.Kb.imul
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69082,11 +69109,11 @@ def gpu.nn.Kb.imul
   gpu.nn.Kb.e self gpu.nn.OP_IMUL self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_IADD]
-    Source: '../../src/gpu/nn/mod.rs', lines 115:0-115:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 117:0-117:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_IADD : Std.U32 := 128#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::iadd]:
-    Source: '../../src/gpu/nn/mod.rs', lines 524:4-527:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 564:4-567:5 -/
 def gpu.nn.Kb.iadd
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69095,7 +69122,7 @@ def gpu.nn.Kb.iadd
   gpu.nn.Kb.e self gpu.nn.OP_IADD self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_u]:
-    Source: '../../src/gpu/nn/mod.rs', lines 511:4-516:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 551:4-556:5 -/
 def gpu.nn.Kb.load_u
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69107,7 +69134,7 @@ def gpu.nn.Kb.load_u
   gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.uint s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f]:
-    Source: '../../src/gpu/nn/mod.rs', lines 505:4-510:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 545:4-550:5 -/
 def gpu.nn.Kb.store_f
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
   Result gpu.nn.Kb
@@ -69119,17 +69146,17 @@ def gpu.nn.Kb.store_f
   gpu.nn.Kb.ins self2 gpu.nn.OP_STORE s1
 
 /-- [apeiron_word::gpu::nn::GLSL_UNPACK_HALF2X16]
-    Source: '../../src/gpu/nn/mod.rs', lines 171:0-171:37 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 174:0-174:37 -/
 @[global_simps, irreducible]
 def gpu.nn.GLSL_UNPACK_HALF2X16 : Std.U32 := 62#u32
 
 /-- [apeiron_word::gpu::nn::OP_VECTOR_EXTRACT_DYNAMIC]
-    Source: '../../src/gpu/nn/mod.rs', lines 112:0-112:42 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 114:0-114:42 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_VECTOR_EXTRACT_DYNAMIC : Std.U32 := 77#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXT_INST]
-    Source: '../../src/gpu/nn/mod.rs', lines 89:0-89:28 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 91:0-91:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXT_INST : Std.U32 := 12#u32
 
 /-- [apeiron_word::gpu::nn::glue::embed_f16_module::{closure}]
@@ -69198,11 +69225,11 @@ def gpu.nn.glue.embed_f16_module
   gpu.nn.Kb.finish k7 «local»
 
 /-- [apeiron_word::gpu::nn::OP_FNEG]
-    Source: '../../src/gpu/nn/mod.rs', lines 816:0-816:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 859:0-859:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FNEG : Std.U32 := 127#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext1]:
-    Source: '../../src/gpu/nn/mod.rs', lines 583:4-586:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 623:4-626:5 -/
 def gpu.nn.Kb.ext1
   (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69211,11 +69238,11 @@ def gpu.nn.Kb.ext1
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FDIV]
-    Source: '../../src/gpu/nn/mod.rs', lines 122:0-122:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 124:0-124:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FDIV : Std.U32 := 136#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fdiv]:
-    Source: '../../src/gpu/nn/mod.rs', lines 570:4-573:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 610:4-613:5 -/
 def gpu.nn.Kb.fdiv
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69224,11 +69251,11 @@ def gpu.nn.Kb.fdiv
   gpu.nn.Kb.e self gpu.nn.OP_FDIV self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FMUL]
-    Source: '../../src/gpu/nn/mod.rs', lines 120:0-120:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 122:0-122:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FMUL : Std.U32 := 133#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fmul]:
-    Source: '../../src/gpu/nn/mod.rs', lines 559:4-562:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 599:4-602:5 -/
 def gpu.nn.Kb.fmul
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69237,11 +69264,11 @@ def gpu.nn.Kb.fmul
   gpu.nn.Kb.e self gpu.nn.OP_FMUL self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FADD]
-    Source: '../../src/gpu/nn/mod.rs', lines 116:0-116:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 118:0-118:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FADD : Std.U32 := 129#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fadd]:
-    Source: '../../src/gpu/nn/mod.rs', lines 551:4-554:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 591:4-594:5 -/
 def gpu.nn.Kb.fadd
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69250,7 +69277,7 @@ def gpu.nn.Kb.fadd
   gpu.nn.Kb.e self gpu.nn.OP_FADD self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f]:
-    Source: '../../src/gpu/nn/mod.rs', lines 499:4-504:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 539:4-544:5 -/
 def gpu.nn.Kb.load_f
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69262,7 +69289,7 @@ def gpu.nn.Kb.load_f
   gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.float s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]: loop body 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 437:8-443:9 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 448:8-454:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.cf_bits_loop.body
   (self : gpu.nn.Kb) (bits : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -69271,9 +69298,9 @@ def gpu.nn.Kb.cf_bits_loop.body
     Std.U32) × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
     × Std.U32 × Std.U32 × Std.U32 × Bool × Bool × Std.U32 × Std.U32 ×
     Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
-    × Std.U32 × Std.U32 × Std.U32 × Std.U32 × (alloc.vec.Vec (Std.U32 ×
-    Std.U32)) × (alloc.vec.Vec (Std.U32 × Std.U32)) × Std.U32 × Std.U32 ×
-    Bool × (Option Std.U32)))
+    × Std.U32 × Std.U32 × Bool × Std.U32 × Std.U32 × Std.U32 × Std.U32
+    × (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec (Std.U32 ×
+    Std.U32)) × Std.U32 × Std.U32 × Bool × (Option Std.U32)))
   := do
   let i1 := alloc.vec.Vec.len self.fcache
   if i < i1
@@ -69291,12 +69318,13 @@ def gpu.nn.Kb.cf_bits_loop.body
       self.glsl, self.void_t, self.fnty, self.uint, self.float, self.float16,
       self.ptr_sb_buf_f16, self.ptr_sb_f16, self.f16_storage, self.dp4a,
       self.sint0, self.ptr_fn_s, self.bool_t, self.uvec3, self.vec2f,
-      self.ptr_sb_f, self.ptr_sb_u, self.ptr_fn_f, self.ptr_fn_u,
-      self.ptr_sb_buf_f, self.ptr_sb_buf_u, self.gid, self.main_id,
-      self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
+      self.ptr_sb_f, self.ptr_sb_u, self.ptr_fn_f, self.ptr_fn_u, self.slong,
+      self.ulong, self.int64, self.ptr_sb_buf_f, self.ptr_sb_buf_u, self.gid,
+      self.main_id, self.ucache, self.fcache, self.lii, self.wgid,
+      self.sg_arith, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]: loop 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 437:8-443:9 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 448:8-454:9 -/
 @[rust_loop]
 def gpu.nn.Kb.cf_bits_loop
   (self : gpu.nn.Kb) (bits : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -69304,21 +69332,22 @@ def gpu.nn.Kb.cf_bits_loop
     Std.U32) × (alloc.vec.Vec Std.U32) × Std.U32 × Std.U32 × Std.U32 ×
     Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Bool ×
     Bool × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 ×
-    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
-    × (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec (Std.U32 ×
-    Std.U32)) × Std.U32 × Std.U32 × Bool × (Option Std.U32))
+    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Bool × Std.U32 ×
+    Std.U32 × Std.U32 × Std.U32 × (alloc.vec.Vec (Std.U32 × Std.U32)) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)) × Std.U32 × Std.U32 × Bool ×
+    (Option Std.U32))
   := do
   loop
     (fun (i1, hit1) => gpu.nn.Kb.cf_bits_loop.body self bits i1 hit1)
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]:
-    Source: '../../src/gpu/nn/mod.rs', lines 434:4-454:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 445:4-465:5 -/
 def gpu.nn.Kb.cf_bits
   (self : gpu.nn.Kb) (bits : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
-    i12, i13, i14, i15, i16, i17, i18, i19, i20, i21, v4, v5, i22, i23, b2,
-    hit) ←
+    i12, i13, i14, i15, i16, i17, i18, i19, b2, i20, i21, i22, i23, v4, v5,
+    i24, i25, b3, hit) ←
     gpu.nn.Kb.cf_bits_loop self bits 0#usize none
   match hit with
   | none =>
@@ -69349,15 +69378,18 @@ def gpu.nn.Kb.cf_bits
           ptr_sb_u := i15,
           ptr_fn_f := i16,
           ptr_fn_u := i17,
-          ptr_sb_buf_f := i18,
-          ptr_sb_buf_u := i19,
-          gid := i20,
-          main_id := i21,
+          slong := i18,
+          ulong := i19,
+          int64 := b2,
+          ptr_sb_buf_f := i20,
+          ptr_sb_buf_u := i21,
+          gid := i22,
+          main_id := i23,
           ucache := v4,
           fcache := v5,
-          lii := i22,
-          wgid := i23,
-          sg_arith := b2
+          lii := i24,
+          wgid := i25,
+          sg_arith := b3
         }
     let s ←
       lift (Array.to_slice (Array.make 3#usize [ self1.float, id, bits ]))
@@ -69391,19 +69423,22 @@ def gpu.nn.Kb.cf_bits
         ptr_sb_u := i15,
         ptr_fn_f := i16,
         ptr_fn_u := i17,
-        ptr_sb_buf_f := i18,
-        ptr_sb_buf_u := i19,
-        gid := i20,
-        main_id := i21,
+        slong := i18,
+        ulong := i19,
+        int64 := b2,
+        ptr_sb_buf_f := i20,
+        ptr_sb_buf_u := i21,
+        gid := i22,
+        main_id := i23,
         ucache := v4,
         fcache := v5,
-        lii := i22,
-        wgid := i23,
-        sg_arith := b2
+        lii := i24,
+        wgid := i25,
+        sg_arith := b3
       })
 
 /-- [apeiron_word::gpu::nn::GLSL_EXP]
-    Source: '../../src/gpu/nn/mod.rs', lines 163:0-163:25 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 166:0-166:25 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_EXP : Std.U32 := 27#u32
 
 /-- [apeiron_word::gpu::nn::glue::silu_mul_module::{closure}]
@@ -69507,7 +69542,7 @@ def gpu.nn.glue.add_inplace_module
   gpu.nn.Kb.finish k6 «local»
 
 /-- [apeiron_word::gpu::nn::OP_IEQ]
-    Source: '../../src/gpu/nn/mod.rs', lines 815:0-815:24 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 858:0-858:24 -/
 @[global_simps, irreducible] def gpu.nn.OP_IEQ : Std.U32 := 170#u32
 
 /-- [apeiron_word::gpu::nn::glue::commit_advance_module::{closure}]
@@ -69612,131 +69647,541 @@ def gpu.nn.glue.copy_vec_module
       k5 guard (src_off, i, src, dst)
   gpu.nn.Kb.finish k6 gpu.nn.glue.copy_vec_module.LOCAL
 
-/-- [apeiron_word::gpu::nn::OP_CONVERT_U_TO_F]
-    Source: '../../src/gpu/nn/mod.rs', lines 114:0-114:35 -/
-@[global_simps, irreducible] def gpu.nn.OP_CONVERT_U_TO_F : Std.U32 := 112#u32
+/-- [apeiron_word::gpu::nn::glue_q32::OP_LOGICAL_NOT]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 30:0-30:32 -/
+@[global_simps, irreducible]
+def gpu.nn.glue_q32.OP_LOGICAL_NOT : Std.U32 := 168#u32
 
-/-- [apeiron_word::gpu::nn::OP_FSUB]
-    Source: '../../src/gpu/nn/mod.rs', lines 118:0-118:25 -/
-@[global_simps, irreducible] def gpu.nn.OP_FSUB : Std.U32 := 131#u32
+/-- [apeiron_word::gpu::nn::glue_q32::OP_LOGICAL_OR]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 31:0-31:31 -/
+@[global_simps, irreducible]
+def gpu.nn.glue_q32.OP_LOGICAL_OR : Std.U32 := 166#u32
 
-/-- [apeiron_word::gpu::nn::OP_BITWISE_AND]
-    Source: '../../src/gpu/nn/mod.rs', lines 132:0-132:32 -/
-@[global_simps, irreducible] def gpu.nn.OP_BITWISE_AND : Std.U32 := 199#u32
+/-- [apeiron_word::gpu::nn::glue_q32::OP_INOT_EQUAL]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 32:0-32:31 -/
+@[global_simps, irreducible]
+def gpu.nn.glue_q32.OP_INOT_EQUAL : Std.U32 := 171#u32
 
-/-- [apeiron_word::gpu::nn::OP_LOOP_MERGE]
-    Source: '../../src/gpu/nn/mod.rs', lines 133:0-133:31 -/
-@[global_simps, irreducible] def gpu.nn.OP_LOOP_MERGE : Std.U32 := 246#u32
+/-- [apeiron_word::gpu::nn::glue_q32::OP_ULESS_THAN_EQUAL]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 33:0-33:37 -/
+@[global_simps, irreducible]
+def gpu.nn.glue_q32.OP_ULESS_THAN_EQUAL : Std.U32 := 178#u32
 
-/-- [apeiron_word::gpu::nn::OP_FCONVERT]
-    Source: '../../src/gpu/nn/mod.rs', lines 139:0-139:29 -/
-@[global_simps, irreducible] def gpu.nn.OP_FCONVERT : Std.U32 := 115#u32
+/-- [apeiron_word::gpu::nn::glue_q32::OP_SHIFT_RIGHT_LOGICAL]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 34:0-34:40 -/
+@[global_simps, irreducible]
+def gpu.nn.glue_q32.OP_SHIFT_RIGHT_LOGICAL : Std.U32 := 194#u32
 
-/-- [apeiron_word::gpu::nn::GLSL_FMA]
-    Source: '../../src/gpu/nn/mod.rs', lines 170:0-170:25 -/
-@[global_simps, irreducible] def gpu.nn.GLSL_FMA : Std.U32 := 50#u32
+/-- [apeiron_word::gpu::nn::glue_q32::OP_U_CONVERT]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 35:0-35:30 -/
+@[global_simps, irreducible]
+def gpu.nn.glue_q32.OP_U_CONVERT : Std.U32 := 113#u32
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ensure_f16]:
-    Source: '../../src/gpu/nn/mod.rs', lines 332:4-351:5 -/
-def gpu.nn.Kb.ensure_f16 (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
-  if self.f16_storage
-  then ok self
-  else
-    let (f16, self1) ← gpu.nn.Kb.id { self with f16_storage := true }
-    let s ← lift (Array.to_slice (Array.make 2#usize [ f16, 16#u32 ]))
-    let self2 ←
-      gpu.nn.Kb.ty { self1 with float16 := f16 } gpu.nn.OP_TYPE_FLOAT s
-    let (psf16, self3) ← gpu.nn.Kb.id self2
-    let s1 ←
-      lift (Array.to_slice
-        (Array.make 3#usize [ psf16, gpu.nn.SC_STORAGE_BUFFER, f16 ]))
-    let self4 ←
-      gpu.nn.Kb.ty { self3 with ptr_sb_f16 := psf16 } gpu.nn.OP_TYPE_POINTER s1
-    let (rta_f16, self5) ← gpu.nn.Kb.id self4
-    let (buf_f16, self6) ← gpu.nn.Kb.id self5
-    let (pbf16, self7) ← gpu.nn.Kb.id self6
-    let s2 ← lift (Array.to_slice (Array.make 2#usize [ rta_f16, f16 ]))
-    let self8 ← gpu.nn.Kb.ty self7 gpu.nn.OP_TYPE_RUNTIME_ARRAY s2
-    let s3 ← lift (Array.to_slice (Array.make 2#usize [ buf_f16, rta_f16 ]))
-    let self9 ← gpu.nn.Kb.ty self8 gpu.nn.OP_TYPE_STRUCT s3
-    let s4 ←
-      lift (Array.to_slice
-        (Array.make 3#usize [ pbf16, gpu.nn.SC_STORAGE_BUFFER, buf_f16 ]))
-    let self10 ← gpu.nn.Kb.ty self9 gpu.nn.OP_TYPE_POINTER s4
-    let s5 ←
-      lift (Array.to_slice
-        (Array.make 4#usize [
-          gpu.nn.OP_DECORATE, rta_f16, gpu.nn.DEC_ARRAY_STRIDE, 2#u32
-          ]))
-    let self11 ← gpu.nn.Kb.impl.deco self10 s5
-    let s6 ←
-      lift (Array.to_slice
-        (Array.make 3#usize [ gpu.nn.OP_DECORATE, buf_f16, gpu.nn.DEC_BLOCK ]))
-    let self12 ← gpu.nn.Kb.impl.deco self11 s6
-    let s7 ←
-      lift (Array.to_slice
-        (Array.make 5#usize [
-          gpu.nn.OP_MEMBER_DECORATE, buf_f16, 0#u32, gpu.nn.DEC_OFFSET, 0#u32
-          ]))
-    let self13 ← gpu.nn.Kb.impl.deco self12 s7
-    ok { self13 with ptr_sb_buf_f16 := pbf16 }
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f16]:
-    Source: '../../src/gpu/nn/mod.rs', lines 353:4-361:5 -/
-def gpu.nn.Kb.ssbo_f16
-  (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
-  let self1 ← gpu.nn.Kb.ensure_f16 self
-  let (id, self2) ← gpu.nn.Kb.id self1
-  let s ←
-    lift (Array.to_slice
-      (Array.make 3#usize [
-        self1.ptr_sb_buf_f16, id, gpu.nn.SC_STORAGE_BUFFER
-        ]))
-  let self3 ← gpu.nn.Kb.ty self2 gpu.nn.OP_VARIABLE s
-  let s1 ←
-    lift (Array.to_slice
-      (Array.make 4#usize [
-        gpu.nn.OP_DECORATE, id, gpu.nn.DEC_DESCRIPTOR_SET, 0#u32
-        ]))
-  let self4 ← gpu.nn.Kb.impl.deco self3 s1
-  let s2 ←
-    lift (Array.to_slice
-      (Array.make 4#usize [
-        gpu.nn.OP_DECORATE, id, gpu.nn.DEC_BINDING, binding
-        ]))
-  let self5 ← gpu.nn.Kb.impl.deco self4 s2
-  ok (id, self5)
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f16]:
-    Source: '../../src/gpu/nn/mod.rs', lines 363:4-369:5 -/
-def gpu.nn.Kb.load_f16
-  (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::shr]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 38:4-41:5 -/
+def gpu.nn.glue_q32.Kb.shr
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
   := do
-  let (c0, self1) ← gpu.nn.Kb.cu self 0#u32
-  let s ← lift (Array.to_slice (Array.make 3#usize [ buf, c0, idx ]))
-  let (p, self2) ← gpu.nn.Kb.e self1 gpu.nn.OP_ACCESS_CHAIN self.ptr_sb_f16 s
-  let s1 ← lift (Array.to_slice (Array.make 1#usize [ p ]))
-  let (h, self3) ← gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.float16 s1
-  let s2 ← lift (Array.to_slice (Array.make 1#usize [ h ]))
-  gpu.nn.Kb.e self3 gpu.nn.OP_FCONVERT self.float s2
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.glue_q32.OP_SHIFT_RIGHT_LOGICAL self.uint s
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f16]:
-    Source: '../../src/gpu/nn/mod.rs', lines 371:4-377:5 -/
-def gpu.nn.Kb.store_f16
-  (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
-  Result gpu.nn.Kb
+/-- [apeiron_word::gpu::nn::OP_SHIFT_LEFT_LOGICAL]
+    Source: '../../src/gpu/nn/mod.rs', lines 132:0-132:39 -/
+@[global_simps, irreducible]
+def gpu.nn.OP_SHIFT_LEFT_LOGICAL : Std.U32 := 196#u32
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::shl]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 42:4-45:5 -/
+def gpu.nn.glue_q32.Kb.shl
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
   := do
-  let (c0, self1) ← gpu.nn.Kb.cu self 0#u32
-  let s ← lift (Array.to_slice (Array.make 3#usize [ buf, c0, idx ]))
-  let (p, self2) ← gpu.nn.Kb.e self1 gpu.nn.OP_ACCESS_CHAIN self.ptr_sb_f16 s
-  let s1 ← lift (Array.to_slice (Array.make 1#usize [ val ]))
-  let (h, self3) ← gpu.nn.Kb.e self2 gpu.nn.OP_FCONVERT self.float16 s1
-  let s2 ← lift (Array.to_slice (Array.make 2#usize [ p, h ]))
-  gpu.nn.Kb.ins self3 gpu.nn.OP_STORE s2
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_SHIFT_LEFT_LOGICAL self.uint s
+
+/-- [apeiron_word::gpu::nn::OP_BITWISE_AND]
+    Source: '../../src/gpu/nn/mod.rs', lines 134:0-134:32 -/
+@[global_simps, irreducible] def gpu.nn.OP_BITWISE_AND : Std.U32 := 199#u32
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::band]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 46:4-49:5 -/
+def gpu.nn.glue_q32.Kb.band
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_BITWISE_AND self.uint s
+
+/-- [apeiron_word::gpu::nn::OP_BITWISE_OR]
+    Source: '../../src/gpu/nn/mod.rs', lines 865:0-865:31 -/
+@[global_simps, irreducible] def gpu.nn.OP_BITWISE_OR : Std.U32 := 197#u32
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::bor]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 50:4-53:5 -/
+def gpu.nn.glue_q32.Kb.bor
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_BITWISE_OR self.uint s
+
+/-- [apeiron_word::gpu::nn::OP_ISUB]
+    Source: '../../src/gpu/nn/mod.rs', lines 119:0-119:25 -/
+@[global_simps, irreducible] def gpu.nn.OP_ISUB : Std.U32 := 130#u32
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::isub]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 54:4-57:5 -/
+def gpu.nn.glue_q32.Kb.isub
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_ISUB self.uint s
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::ieq]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 58:4-61:5 -/
+def gpu.nn.glue_q32.Kb.ieq
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_IEQ self.bool_t s
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::ine]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 62:4-65:5 -/
+def gpu.nn.glue_q32.Kb.ine
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.glue_q32.OP_INOT_EQUAL self.bool_t s
+
+/-- [apeiron_word::gpu::nn::OP_UGE]
+    Source: '../../src/gpu/nn/mod.rs', lines 866:0-866:24 -/
+@[global_simps, irreducible] def gpu.nn.OP_UGE : Std.U32 := 174#u32
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::uge]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 66:4-69:5 -/
+def gpu.nn.glue_q32.Kb.uge
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_UGE self.bool_t s
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::ule]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 70:4-73:5 -/
+def gpu.nn.glue_q32.Kb.ule
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.glue_q32.OP_ULESS_THAN_EQUAL self.bool_t s
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::lor]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 74:4-77:5 -/
+def gpu.nn.glue_q32.Kb.lor
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
+  gpu.nn.Kb.e self gpu.nn.glue_q32.OP_LOGICAL_OR self.bool_t s
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::lnot]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 78:4-81:5 -/
+def gpu.nn.glue_q32.Kb.lnot
+  (self : gpu.nn.Kb) (a : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
+  let s ← lift (Array.to_slice (Array.make 1#usize [ a ]))
+  gpu.nn.Kb.e self gpu.nn.glue_q32.OP_LOGICAL_NOT self.bool_t s
+
+/-- [apeiron_word::gpu::nn::OP_SELECT]
+    Source: '../../src/gpu/nn/mod.rs', lines 126:0-126:27 -/
+@[global_simps, irreducible] def gpu.nn.OP_SELECT : Std.U32 := 169#u32
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::sel_u]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 83:4-86:5 -/
+def gpu.nn.glue_q32.Kb.sel_u
+  (self : gpu.nn.Kb) (cond : Std.U32) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 3#usize [ cond, a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_SELECT self.uint s
+
+/-- [apeiron_word::gpu::nn::glue_q32::{apeiron_word::gpu::nn::Kb}::sel_b]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 88:4-91:5 -/
+def gpu.nn.glue_q32.Kb.sel_b
+  (self : gpu.nn.Kb) (cond : Std.U32) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ← lift (Array.to_slice (Array.make 3#usize [ cond, a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_SELECT self.bool_t s
+
+/-- [apeiron_word::gpu::nn::glue_q32::word_f32_to_q32]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 101:0-103:1
+    Visibility: public -/
+def gpu.nn.glue_q32.word_f32_to_q32
+  (bits : Std.U32) :
+  Result (core.result.Result Std.I64 f32_convert.F32Error)
+  := do
+  let f ← fp.F32.from_bits bits
+  f32_convert.f32_to_fixed f
+
+/-- [apeiron_word::gpu::nn::glue_q32::word_q32_to_f32]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 108:0-110:1
+    Visibility: public -/
+def gpu.nn.glue_q32.word_q32_to_f32 (x : Std.I64) : Result Std.U32 := do
+  let f ← fp.F32.from_q32 x
+  fp.F32.to_bits f
+
+/-- [apeiron_word::gpu::nn::glue_q32::ActChart]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 115:0-124:1
+    Visibility: public -/
+structure gpu.nn.glue_q32.ActChart where
+  xq : alloc.vec.Vec Std.U32
+  scale : alloc.vec.Vec Std.U32
+  sum : alloc.vec.Vec Std.U32
+  code : alloc.vec.Vec Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop body 1:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 156:8-164:9
+    Visibility: public -/
+@[rust_loop_body]
+def gpu.nn.glue_q32.quantize_chart_ref_loop0_loop0.body
+  (x : Slice Std.U32) (base : Std.Usize) (amax : fp.F32) (ssum : fp.F32)
+  (j : Std.Usize) :
+  Result (ControlFlow (fp.F32 × fp.F32 × Std.Usize) (fp.F32 × fp.F32))
+  := do
+  if j < 32#usize
+  then
+    let i ← base + j
+    let i1 ← Slice.index_usize x i
+    let v ← fp.F32.from_bits i1
+    let a ← fp.F32.abs v
+    let b ← fp.F32.gt a amax
+    let amax1 ← if b
+                  then ok a
+                  else ok amax
+    let ssum1 ← fp.F32.Insts.CoreOpsArithAddF32F32.add ssum v
+    let j1 ← j + 1#usize
+    ok (cont (amax1, ssum1, j1))
+  else ok (done (amax, ssum))
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop 1:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 156:8-164:9
+    Visibility: public -/
+@[rust_loop]
+def gpu.nn.glue_q32.quantize_chart_ref_loop0_loop0
+  (x : Slice Std.U32) (base : Std.Usize) (amax : fp.F32) (ssum : fp.F32)
+  (j : Std.Usize) :
+  Result (fp.F32 × fp.F32)
+  := do
+  loop
+    (fun (amax1, ssum1, j1) =>
+      gpu.nn.glue_q32.quantize_chart_ref_loop0_loop0.body x base amax1 ssum1
+      j1)
+    (amax, ssum, j)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop body 2:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 172:8-187:9
+    Visibility: public -/
+@[rust_loop_body]
+def gpu.nn.glue_q32.quantize_chart_ref_loop0_loop1.body
+  (x : Slice Std.U32) (zero : fp.F32) (half : fp.F32) (nhalf : fp.F32)
+  (hi : fp.F32) (lo : fp.F32) (base : Std.Usize) (s : fp.F32)
+  (code : alloc.vec.Vec Std.U32) (j : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × Std.Usize) (alloc.vec.Vec
+    Std.U32))
+  := do
+  if j < 32#usize
+  then
+    let i ← base + j
+    let i1 ← Slice.index_usize x i
+    let v ← fp.F32.from_bits i1
+    let q ← fp.F32.Insts.CoreOpsArithDivF32F32.div v s
+    let b ← fp.F32.gt q zero
+    let adj ← if b
+                then ok half
+                else ok nhalf
+    let qa ← fp.F32.Insts.CoreOpsArithAddF32F32.add q adj
+    let b1 ← fp.F32.gt qa hi
+    let qc ←
+      if b1
+      then ok hi
+      else do
+           let b2 ← fp.F32.lt qa lo
+           if b2
+           then ok lo
+           else ok qa
+    let qi ← fp.F32.to_i32_sat qc
+    let i2 ← lift (core.convert.num.FromI64I32.from qi)
+    let f ← fp.F32.from_i64 i2
+    let i3 ← fp.F32.to_bits f
+    let code1 ← alloc.vec.Vec.push code i3
+    let j1 ← j + 1#usize
+    ok (cont (code1, j1))
+  else ok (done code)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop 2:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 172:8-187:9
+    Visibility: public -/
+@[rust_loop]
+def gpu.nn.glue_q32.quantize_chart_ref_loop0_loop1
+  (x : Slice Std.U32) (code : alloc.vec.Vec Std.U32) (zero : fp.F32)
+  (half : fp.F32) (nhalf : fp.F32) (hi : fp.F32) (lo : fp.F32)
+  (base : Std.Usize) (s : fp.F32) (j : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  loop
+    (fun (code1, j1) => gpu.nn.glue_q32.quantize_chart_ref_loop0_loop1.body x
+      zero half nhalf hi lo base s code1 j1)
+    (code, j)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop body 0:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 151:4-189:5
+    Visibility: public -/
+@[rust_loop_body]
+def gpu.nn.glue_q32.quantize_chart_ref_loop0.body
+  (x : Slice Std.U32) (blocks : Std.Usize) (inv127 : fp.F32) (tiny : fp.F32)
+  (zero : fp.F32) (half : fp.F32) (nhalf : fp.F32) (hi : fp.F32) (lo : fp.F32)
+  (scale : alloc.vec.Vec Std.U32) (sum : alloc.vec.Vec Std.U32)
+  (code : alloc.vec.Vec Std.U32) (b : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) ×
+    (alloc.vec.Vec Std.U32) × Std.Usize) ((alloc.vec.Vec Std.U32) ×
+    (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32)))
+  := do
+  if b < blocks
+  then
+    let base ← 32#usize * b
+    let (amax, ssum) ←
+      gpu.nn.glue_q32.quantize_chart_ref_loop0_loop0 x base zero zero 0#usize
+    let b1 ← fp.F32.lt amax tiny
+    let amax1 ← if b1
+                  then ok tiny
+                  else ok amax
+    let s ← fp.F32.Insts.CoreOpsArithMulF32F32.mul amax1 inv127
+    let i ← fp.F32.to_bits s
+    let scale1 ← alloc.vec.Vec.push scale i
+    let i1 ← fp.F32.to_bits ssum
+    let sum1 ← alloc.vec.Vec.push sum i1
+    let code1 ←
+      gpu.nn.glue_q32.quantize_chart_ref_loop0_loop1 x code zero half nhalf hi
+        lo base s 0#usize
+    let b2 ← b + 1#usize
+    ok (cont (scale1, sum1, code1, b2))
+  else ok (done (scale, sum, code))
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop 0:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 151:4-189:5
+    Visibility: public -/
+@[rust_loop]
+def gpu.nn.glue_q32.quantize_chart_ref_loop0
+  (x : Slice Std.U32) (blocks : Std.Usize) (scale : alloc.vec.Vec Std.U32)
+  (sum : alloc.vec.Vec Std.U32) (code : alloc.vec.Vec Std.U32)
+  (inv127 : fp.F32) (tiny : fp.F32) (zero : fp.F32) (half : fp.F32)
+  (nhalf : fp.F32) (hi : fp.F32) (lo : fp.F32) (b : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32))
+  := do
+  loop
+    (fun (scale1, sum1, code1, b1) =>
+      gpu.nn.glue_q32.quantize_chart_ref_loop0.body x blocks inv127 tiny zero
+      half nhalf hi lo scale1 sum1 code1 b1)
+    (scale, sum, code, b)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop body 4:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 200:8-210:9
+    Visibility: public -/
+@[rust_loop_body]
+def gpu.nn.glue_q32.quantize_chart_ref_loop1_loop0.body
+  (code : alloc.vec.Vec Std.U32) (cdpw : Std.Usize) (ll : Std.Usize)
+  (base0 : Std.Usize) (word : Std.U32) (j : Std.Usize) :
+  Result (ControlFlow (Std.U32 × Std.Usize) Std.U32)
+  := do
+  if j < 4#usize
+  then
+    let i ← base0 + ll
+    let i1 ← j * cdpw
+    let idx ← i + i1
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) code
+        idx
+    let f ← fp.F32.from_bits i2
+    let i3 ← fp.F32.to_i32_sat f
+    let byte ← lift (IScalar.hcast .U8 i3)
+    let i4 ← lift (core.convert.num.FromU32U8.from byte)
+    let i5 ← 8#usize * j
+    let i6 ← i4 <<< i5
+    let word1 ← lift (word ||| i6)
+    let j1 ← j + 1#usize
+    ok (cont (word1, j1))
+  else ok (done word)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop 4:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 200:8-210:9
+    Visibility: public -/
+@[rust_loop]
+def gpu.nn.glue_q32.quantize_chart_ref_loop1_loop0
+  (code : alloc.vec.Vec Std.U32) (cdpw : Std.Usize) (ll : Std.Usize)
+  (base0 : Std.Usize) (word : Std.U32) (j : Std.Usize) :
+  Result Std.U32
+  := do
+  loop
+    (fun (word1, j1) => gpu.nn.glue_q32.quantize_chart_ref_loop1_loop0.body
+      code cdpw ll base0 word1 j1)
+    (word, j)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop body 3:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 194:4-213:5
+    Visibility: public -/
+@[rust_loop_body]
+def gpu.nn.glue_q32.quantize_chart_ref_loop1.body
+  (code : alloc.vec.Vec Std.U32) (words : Std.Usize) (cdpw : Std.Usize)
+  (xq : alloc.vec.Vec Std.U32) (c : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × Std.Usize) (alloc.vec.Vec
+    Std.U32))
+  := do
+  if c < words
+  then
+    let cc ← c / cdpw
+    let ll ← c % cdpw
+    let i ← cc * 4#usize
+    let base0 ← i * cdpw
+    let word ←
+      gpu.nn.glue_q32.quantize_chart_ref_loop1_loop0 code cdpw ll base0 0#u32
+        0#usize
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        xq c
+    let c1 ← c + 1#usize
+    let xq1 := index_mut_back word
+    ok (cont (xq1, c1))
+  else ok (done xq)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]: loop 3:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 194:4-213:5
+    Visibility: public -/
+@[rust_loop]
+def gpu.nn.glue_q32.quantize_chart_ref_loop1
+  (code : alloc.vec.Vec Std.U32) (words : Std.Usize)
+  (xq : alloc.vec.Vec Std.U32) (cdpw : Std.Usize) (c : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  loop
+    (fun (xq1, c1) => gpu.nn.glue_q32.quantize_chart_ref_loop1.body code words
+      cdpw xq1 c1)
+    (xq, c)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_chart_ref]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 133:0-220:1
+    Visibility: public -/
+def gpu.nn.glue_q32.quantize_chart_ref
+  (x : Slice Std.U32) (dpw : Std.U32) : Result gpu.nn.glue_q32.ActChart := do
+  let n := Slice.len x
+  let blocks ← n / 32#usize
+  let scale := alloc.vec.Vec.with_capacity Std.U32 blocks
+  let sum := alloc.vec.Vec.with_capacity Std.U32 blocks
+  let code := alloc.vec.Vec.with_capacity Std.U32 n
+  let inv127 ← fp.F32.from_bits 1006699012#u32
+  let tiny ← fp.F32.from_bits 730643660#u32
+  let zero ← fp.F32.from_bits 0#u32
+  let half ← fp.F32.from_bits 1056964608#u32
+  let nhalf ← fp.F32.from_bits 3204448256#u32
+  let hi ← fp.F32.from_bits 1123942400#u32
+  let lo ← fp.F32.from_bits 3271426048#u32
+  let (scale1, sum1, code1) ←
+    gpu.nn.glue_q32.quantize_chart_ref_loop0 x blocks scale sum code inv127
+      tiny zero half nhalf hi lo 0#usize
+  let words ← n / 4#usize
+  let xq ← alloc.vec.from_elem core.clone.CloneU32 0#u32 words
+  let i ← core.cmp.Ord.max.default core.cmp.OrdU32 dpw 1#u32
+  let cdpw ← lift (UScalar.cast .Usize i)
+  let xq1 ←
+    gpu.nn.glue_q32.quantize_chart_ref_loop1 code1 words xq cdpw 0#usize
+  ok { xq := xq1, scale := scale1, sum := sum1, code := code1 }
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_residual_ref]: loop body 0:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 232:4-239:5
+    Visibility: public -/
+@[rust_loop_body]
+def gpu.nn.glue_q32.quantize_residual_ref_loop.body
+  (x : Slice Std.U32) (first : gpu.nn.glue_q32.ActChart) (n : Std.Usize)
+  (resid : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × Std.Usize)
+    (gpu.nn.glue_q32.ActChart × (alloc.vec.Vec Std.U32)))
+  := do
+  if i < n
+  then
+    let i1 ← i / 32#usize
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        first.scale i1
+    let s ← fp.F32.from_bits i2
+    let i3 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
+        first.code i
+    let c ← fp.F32.from_bits i3
+    let i4 ← Slice.index_usize x i
+    let v ← fp.F32.from_bits i4
+    let f ← fp.F32.Insts.CoreOpsArithMulF32F32.mul s c
+    let r ← fp.F32.Insts.CoreOpsArithSubF32F32.sub v f
+    let i5 ← fp.F32.to_bits r
+    let resid1 ← alloc.vec.Vec.push resid i5
+    let i6 ← i + 1#usize
+    ok (cont (resid1, i6))
+  else ok (done (first, resid))
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_residual_ref]: loop 0:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 232:4-239:5
+    Visibility: public -/
+@[rust_loop]
+def gpu.nn.glue_q32.quantize_residual_ref_loop
+  (x : Slice Std.U32) (first : gpu.nn.glue_q32.ActChart) (n : Std.Usize)
+  (resid : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result (gpu.nn.glue_q32.ActChart × (alloc.vec.Vec Std.U32))
+  := do
+  loop
+    (fun (resid1, i1) => gpu.nn.glue_q32.quantize_residual_ref_loop.body x
+      first n resid1 i1)
+    (resid, i)
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_residual_ref]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 227:0-242:1
+    Visibility: public -/
+def gpu.nn.glue_q32.quantize_residual_ref
+  (x : Slice Std.U32) (dpw : Std.U32) :
+  Result (gpu.nn.glue_q32.ActChart × gpu.nn.glue_q32.ActChart ×
+    (alloc.vec.Vec Std.U32))
+  := do
+  let first ← gpu.nn.glue_q32.quantize_chart_ref x dpw
+  let n := Slice.len x
+  let resid := alloc.vec.Vec.with_capacity Std.U32 n
+  let (first1, resid1) ←
+    gpu.nn.glue_q32.quantize_residual_ref_loop x first n resid 0#usize
+  let s := alloc.vec.Vec.deref resid1
+  let second ← gpu.nn.glue_q32.quantize_chart_ref s dpw
+  ok (first1, second, resid1)
+
+/-- [apeiron_word::gpu::nn::OP_BITCAST]
+    Source: '../../src/gpu/nn/mod.rs', lines 864:0-864:28 -/
+@[global_simps, irreducible] def gpu.nn.OP_BITCAST : Std.U32 := 124#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_var]:
+    Source: '../../src/gpu/nn/mod.rs', lines 535:4-537:5 -/
+def gpu.nn.Kb.store_var
+  (self : gpu.nn.Kb) (var : Std.U32) (val : Std.U32) : Result gpu.nn.Kb := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ var, val ]))
+  gpu.nn.Kb.ins self gpu.nn.OP_STORE s
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_u]:
+    Source: '../../src/gpu/nn/mod.rs', lines 531:4-534:5 -/
+def gpu.nn.Kb.load_var_u
+  (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
+  let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
+  gpu.nn.Kb.e self gpu.nn.OP_LOAD self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar]:
-    Source: '../../src/gpu/nn/mod.rs', lines 473:4-478:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 484:4-489:5 -/
 def gpu.nn.Kb.fvar
   (self : gpu.nn.Kb) (ptr_ty : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, self1) ← gpu.nn.Kb.id self
@@ -69749,49 +70194,782 @@ def gpu.nn.Kb.fvar
   let v2 ← gpu.nn.push_all v1 s
   ok (v, { self1 with fvars := v2 })
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_f]:
-    Source: '../../src/gpu/nn/mod.rs', lines 479:4-482:5 -/
-def gpu.nn.Kb.fvar_f (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
-  gpu.nn.Kb.fvar self self.ptr_fn_f
-
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_u]:
-    Source: '../../src/gpu/nn/mod.rs', lines 483:4-486:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 494:4-497:5 -/
 def gpu.nn.Kb.fvar_u (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   gpu.nn.Kb.fvar self self.ptr_fn_u
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_f]:
-    Source: '../../src/gpu/nn/mod.rs', lines 487:4-490:5 -/
-def gpu.nn.Kb.load_var_f
-  (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
-  let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
-  gpu.nn.Kb.e self gpu.nn.OP_LOAD self.float s
+/-- [apeiron_word::gpu::nn::OP_LOGICAL_AND]
+    Source: '../../src/gpu/nn/mod.rs', lines 131:0-131:32 -/
+@[global_simps, irreducible] def gpu.nn.OP_LOGICAL_AND : Std.U32 := 167#u32
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_u]:
-    Source: '../../src/gpu/nn/mod.rs', lines 491:4-494:5 -/
-def gpu.nn.Kb.load_var_u
-  (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
-  let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
-  gpu.nn.Kb.e self gpu.nn.OP_LOAD self.uint s
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#5}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 429:19-434:9 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_5 := Std.U32 × Std.U32
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_var]:
-    Source: '../../src/gpu/nn/mod.rs', lines 495:4-497:5 -/
-def gpu.nn.Kb.store_var
-  (self : gpu.nn.Kb) (var : Std.U32) (val : Std.U32) : Result gpu.nn.Kb := do
-  let s ← lift (Array.to_slice (Array.make 2#usize [ var, val ]))
-  gpu.nn.Kb.ins self gpu.nn.OP_STORE s
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#5}<'_0, '_1>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 429:19-434:9 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_5.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_5)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1) := c
+  let (c0, tupled_args1) ← gpu.nn.Kb.cu tupled_args 0#u32
+  let (bv, tupled_args2) ← gpu.nn.Kb.load_var_u tupled_args1 i
+  gpu.nn.attn.attn_dp4a.Kb.store_u tupled_args2 i1 c0 bv
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::mandala]:
-    Source: '../../src/gpu/nn/mod.rs', lines 546:4-550:5 -/
-def gpu.nn.Kb.mandala
-  (self : gpu.nn.Kb) (idx : Std.U32) (mask : Std.U32) :
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#5}<'_0, '_1>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 429:19-434:9 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_5.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_5 gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_5.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#4}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 404:22-417:9 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_4 := Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#4}<'_0, '_1>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 404:22-417:9 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_4.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_4)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1) := c
+  let (c0, tupled_args1) ← gpu.nn.Kb.cu tupled_args 0#u32
+  let (lo, tupled_args2) ← gpu.nn.Kb.load_var_u tupled_args1 i
+  let (hi, tupled_args3) ← gpu.nn.Kb.load_var_u tupled_args2 i1
+  let (nlo, tupled_args4) ← gpu.nn.glue_q32.Kb.isub tupled_args3 c0 lo
+  let (nz, tupled_args5) ← gpu.nn.glue_q32.Kb.ine tupled_args4 lo c0
+  let (one, tupled_args6) ← gpu.nn.Kb.cu tupled_args5 1#u32
+  let (brw, tupled_args7) ← gpu.nn.glue_q32.Kb.sel_u tupled_args6 nz one c0
+  let (nhi0, tupled_args8) ← gpu.nn.glue_q32.Kb.isub tupled_args7 c0 hi
+  let (nhi, tupled_args9) ← gpu.nn.glue_q32.Kb.isub tupled_args8 nhi0 brw
+  let tupled_args10 ← gpu.nn.Kb.store_var tupled_args9 i nlo
+  gpu.nn.Kb.store_var tupled_args10 i1 nhi
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#4}<'_0, '_1>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 404:22-417:9 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_4.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_4 gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_4.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#3}::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 396:25-400:13 -/
+@[reducible]
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.closure := Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#3}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#3}::{closure}<'_0>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 396:25-400:13 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.closure)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (two, tupled_args1) ← gpu.nn.Kb.cu tupled_args 2#u32
+  gpu.nn.Kb.store_var tupled_args1 c two
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#3}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#3}::{closure}<'_0>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 396:25-400:13 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.closure gpu.nn.Kb
+  gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#3}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 392:25-402:9 -/
+@[reducible]
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3 := Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#3}<'_0>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 392:25-402:9 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (c0, tupled_args1) ← gpu.nn.Kb.cu tupled_args 0#u32
+  let (bv, tupled_args2) ← gpu.nn.Kb.load_var_u tupled_args1 c
+  let (clean, tupled_args3) ← gpu.nn.glue_q32.Kb.ieq tupled_args2 bv c0
+  gpu.nn.Kb.iff
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+    tupled_args3 clean c
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#3}<'_0>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 392:25-402:9 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3 gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#2}::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 365:22-376:13 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.closure :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#2}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#2}::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 365:22-376:13 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.closure)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3) := c
+  let (one, tupled_args1) ← gpu.nn.Kb.cu tupled_args 1#u32
+  let (c1, tupled_args2) ← gpu.nn.Kb.cu tupled_args1 1#u32
+  let (sm1, tupled_args3) ← gpu.nn.glue_q32.Kb.isub tupled_args2 i c1
+  let (half, tupled_args4) ← gpu.nn.glue_q32.Kb.shl tupled_args3 one sm1
+  let (sum, tupled_args5) ← gpu.nn.Kb.iadd tupled_args4 i1 half
+  let (r, tupled_args6) ← gpu.nn.glue_q32.Kb.shr tupled_args5 sum i
+  let tupled_args7 ← gpu.nn.Kb.store_var tupled_args6 i2 r
+  let (c0, tupled_args8) ← gpu.nn.Kb.cu tupled_args7 0#u32
+  gpu.nn.Kb.store_var tupled_args8 i3 c0
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#2}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#2}::{closure}<'_0, '_1, '_2, '_3>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 365:22-376:13 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.closure gpu.nn.Kb
+  gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#2}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 359:22-378:9 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2 :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#2}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 359:22-378:9 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3) := c
+  let (c118, k) ← gpu.nn.Kb.cu tupled_args 118#u32
+  let (sh, k1) ← gpu.nn.glue_q32.Kb.isub k c118 i
+  let (c24, k2) ← gpu.nn.Kb.cu k1 24#u32
+  let (le, k3) ← gpu.nn.glue_q32.Kb.ule k2 sh c24
+  gpu.nn.Kb.iff
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+    k3 le (sh, i1, i2, i3)
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#2}<'_0, '_1, '_2, '_3>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 359:22-378:9 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2 gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure#1}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 345:28-353:17 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure_1 :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure#1}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 345:28-353:17 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure_1)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3) := c
+  let (c0, tupled_args1) ← gpu.nn.Kb.cu tupled_args 0#u32
+  let tupled_args2 ← gpu.nn.Kb.store_var tupled_args1 i c0
+  let (c32, tupled_args3) ← gpu.nn.Kb.cu tupled_args2 32#u32
+  let (d, tupled_args4) ← gpu.nn.glue_q32.Kb.isub tupled_args3 i1 c32
+  let (hi, tupled_args5) ← gpu.nn.glue_q32.Kb.shl tupled_args4 i2 d
+  gpu.nn.Kb.store_var tupled_args5 i3 hi
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure#1}<'_0, '_1, '_2, '_3>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 345:28-353:17 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure_1
+  gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{closure#1}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 335:30-341:21 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure_1
+  :=
+  Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{closure#1}<'_0, '_1, '_2>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 335:30-341:21 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c :
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure_1)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2) := c
+  let (c32, tupled_args1) ← gpu.nn.Kb.cu tupled_args 32#u32
+  let (d, tupled_args2) ← gpu.nn.glue_q32.Kb.isub tupled_args1 c32 i
+  let (hi, tupled_args3) ← gpu.nn.glue_q32.Kb.shr tupled_args2 i1 d
+  gpu.nn.Kb.store_var tupled_args3 i2 hi
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{closure#1}<'_0, '_1, '_2>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 335:30-341:21 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure_1
+  gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 329:31-333:21 -/
+@[reducible]
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure
+  :=
+  Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{closure}<'_0>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 329:31-333:21 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c :
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (c0, tupled_args1) ← gpu.nn.Kb.cu tupled_args 0#u32
+  gpu.nn.Kb.store_var tupled_args1 c c0
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}::{closure}<'_0>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 329:31-333:21 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure
+  gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 324:26-343:17 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 324:26-343:17 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3) := c
+  let (lo, tupled_args1) ← gpu.nn.glue_q32.Kb.shl tupled_args i i1
+  let tupled_args2 ← gpu.nn.Kb.store_var tupled_args1 i2 lo
+  let (c0, tupled_args3) ← gpu.nn.Kb.cu tupled_args2 0#u32
+  let (is0, tupled_args4) ← gpu.nn.glue_q32.Kb.ieq tupled_args3 i1 c0
+  let tupled_args5 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      tupled_args4 is0 i3
+  let (nz, tupled_args6) ← gpu.nn.glue_q32.Kb.ine tupled_args5 i1 c0
+  gpu.nn.Kb.iff
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb
+    tupled_args6 nz (i1, i, i3)
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}::{closure}<'_0, '_1, '_2, '_3>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 324:26-343:17 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure
+  gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 320:22-355:13 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1 :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 320:22-355:13 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3) := c
+  let (c32, k) ← gpu.nn.Kb.cu tupled_args 32#u32
+  let (lt, k1) ← gpu.nn.Kb.ult k i c32
+  let k2 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k1 lt (i1, i, i2, i3)
+  let (ge32, k3) ← gpu.nn.glue_q32.Kb.uge k2 i c32
+  gpu.nn.Kb.iff
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb
+    k3 ge32 (i2, i, i1, i3)
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure#1}<'_0, '_1, '_2, '_3>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 320:22-355:13 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1 gpu.nn.Kb
+  gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure}::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 312:29-316:17 -/
+@[reducible]
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.closure :=
+  Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure}::{closure}<'_0>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 312:29-316:17 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.closure)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (two, tupled_args1) ← gpu.nn.Kb.cu tupled_args 2#u32
+  gpu.nn.Kb.store_var tupled_args1 c two
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure}::{closure}<'_0>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 312:29-316:17 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.closure gpu.nn.Kb
+  gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 308:24-318:13 -/
+@[reducible]
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure := Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure}<'_0>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 308:24-318:13 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (c0, tupled_args1) ← gpu.nn.Kb.cu tupled_args 0#u32
+  let (bv, tupled_args2) ← gpu.nn.Kb.load_var_u tupled_args1 c
+  let (clean, tupled_args3) ← gpu.nn.glue_q32.Kb.ieq tupled_args2 bv c0
+  gpu.nn.Kb.iff
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+    tupled_args3 clean c
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}::{closure}<'_0>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 308:24-318:13 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure gpu.nn.Kb
+  gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 302:18-357:9 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1 :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}<'_0, '_1, '_2, '_3, '_4>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 302:18-357:9 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3, i4) := c
+  let (c118, k) ← gpu.nn.Kb.cu tupled_args 118#u32
+  let (kk, k1) ← gpu.nn.glue_q32.Kb.isub k i c118
+  let (c40, k2) ← gpu.nn.Kb.cu k1 40#u32
+  let (over, k3) ← gpu.nn.Kb.ult k2 c40 kk
+  let k4 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k3 over i1
+  let (ok1, k5) ← gpu.nn.glue_q32.Kb.ule k4 kk c40
+  gpu.nn.Kb.iff
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb
+    k5 ok1 (kk, i2, i3, i4)
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure#1}<'_0, '_1, '_2, '_3, '_4>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 302:18-357:9 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1 gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 290:20-294:9 -/
+@[reducible]
+def gpu.nn.glue_q32.f32_to_q32_module.closure.closure := Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure}<'_0>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 290:20-294:9 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure.closure)
+  (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (one, tupled_args1) ← gpu.nn.Kb.cu tupled_args 1#u32
+  gpu.nn.Kb.store_var tupled_args1 c one
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}::{closure}<'_0>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 290:20-294:9 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce gpu.nn.glue_q32.f32_to_q32_module.closure.closure
+  gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 266:17-436:5 -/
+def gpu.nn.glue_q32.f32_to_q32_module.closure :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 266:17-436:5 -/
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.f32_to_q32_module.closure) (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3) := c
+  let (v, k) ← gpu.nn.Kb.load_f tupled_args i i1
+  let s ← lift (Array.to_slice (Array.make 1#usize [ v ]))
+  let (bits, k1) ← gpu.nn.Kb.e k gpu.nn.OP_BITCAST k.uint s
+  let (c0, k2) ← gpu.nn.Kb.cu k1 0#u32
+  let (c31, k3) ← gpu.nn.Kb.cu k2 31#u32
+  let (sign, k4) ← gpu.nn.glue_q32.Kb.shr k3 bits c31
+  let (c23, k5) ← gpu.nn.Kb.cu k4 23#u32
+  let (e0, k6) ← gpu.nn.glue_q32.Kb.shr k5 bits c23
+  let (cff, k7) ← gpu.nn.Kb.cu k6 255#u32
+  let (expo, k8) ← gpu.nn.glue_q32.Kb.band k7 e0 cff
+  let (cfrac, k9) ← gpu.nn.Kb.cu k8 8388607#u32
+  let (frac, k10) ← gpu.nn.glue_q32.Kb.band k9 bits cfrac
+  let (is_sub, k11) ← gpu.nn.glue_q32.Kb.ieq k10 expo c0
+  let (one, k12) ← gpu.nn.Kb.cu k11 1#u32
+  let (ee, k13) ← gpu.nn.glue_q32.Kb.sel_u k12 is_sub one expo
+  let (c80, k14) ← gpu.nn.Kb.cu k13 8388608#u32
+  let (mfull, k15) ← gpu.nn.glue_q32.Kb.bor k14 frac c80
+  let (m, k16) ← gpu.nn.glue_q32.Kb.sel_u k15 is_sub frac mfull
+  let (bad, k17) ← gpu.nn.Kb.fvar_u k16
+  let k18 ← gpu.nn.Kb.store_var k17 bad c0
+  let (c255, k19) ← gpu.nn.Kb.cu k18 255#u32
+  let (isnf, k20) ← gpu.nn.glue_q32.Kb.ieq k19 expo c255
+  let k21 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k20 isnf bad
+  let (mlo, k22) ← gpu.nn.Kb.fvar_u k21
+  let (mhi, k23) ← gpu.nn.Kb.fvar_u k22
+  let k24 ← gpu.nn.Kb.store_var k23 mlo c0
+  let k25 ← gpu.nn.Kb.store_var k24 mhi c0
+  let (c118, k26) ← gpu.nn.Kb.cu k25 118#u32
+  let (ge, k27) ← gpu.nn.glue_q32.Kb.uge k26 ee c118
+  let k28 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.closure_1.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k27 ge (ee, bad, m, mlo, mhi)
+  let (not_ge, k29) ← gpu.nn.glue_q32.Kb.lnot k28 ge
+  let k30 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.closure_2.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k29 not_ge (ee, m, mlo, mhi)
+  let (lo, k31) ← gpu.nn.Kb.load_var_u k30 mlo
+  let (hi, k32) ← gpu.nn.Kb.load_var_u k31 mhi
+  let (c2p63, k33) ← gpu.nn.Kb.cu k32 2147483648#u32
+  let (hi_ok, k34) ← gpu.nn.Kb.ult k33 hi c2p63
+  let (hi_eq, k35) ← gpu.nn.glue_q32.Kb.ieq k34 hi c2p63
+  let (c01, k36) ← gpu.nn.Kb.cu k35 0#u32
+  let (lo_eq, k37) ← gpu.nn.glue_q32.Kb.ieq k36 lo c01
+  let s1 ← lift (Array.to_slice (Array.make 2#usize [ hi_eq, lo_eq ]))
+  let (edge, k38) ←
+    gpu.nn.Kb.e k37 gpu.nn.OP_LOGICAL_AND tupled_args.bool_t s1
+  let (neg_ok, k39) ← gpu.nn.glue_q32.Kb.lor k38 hi_ok edge
+  let (is_neg, k40) ← gpu.nn.glue_q32.Kb.ine k39 sign c01
+  let (in_range, k41) ← gpu.nn.glue_q32.Kb.sel_b k40 is_neg neg_ok hi_ok
+  let (out_range, k42) ← gpu.nn.glue_q32.Kb.lnot k41 in_range
+  let k43 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.closure_3.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k42 out_range bad
+  let k44 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.closure_4.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k43 is_neg (mlo, mhi)
+  let (c2, k45) ← gpu.nn.Kb.cu k44 2#u32
+  let (i21, k46) ← gpu.nn.Kb.imul k45 i1 c2
+  let (lo1, k47) ← gpu.nn.Kb.load_var_u k46 mlo
+  let k48 ← gpu.nn.attn.attn_dp4a.Kb.store_u k47 i2 i21 lo1
+  let (c1, k49) ← gpu.nn.Kb.cu k48 1#u32
+  let (i2p, k50) ← gpu.nn.Kb.iadd k49 i21 c1
+  let (hi1, k51) ← gpu.nn.Kb.load_var_u k50 mhi
+  let k52 ← gpu.nn.attn.attn_dp4a.Kb.store_u k51 i2 i2p hi1
+  let (bv, k53) ← gpu.nn.Kb.load_var_u k52 bad
+  let (c02, k54) ← gpu.nn.Kb.cu k53 0#u32
+  let (bnz, k55) ← gpu.nn.glue_q32.Kb.ine k54 bv c02
+  gpu.nn.Kb.iff
+    gpu.nn.glue_q32.f32_to_q32_module.closure.closure_5.Insts.CoreOpsFunctionFnOnceTupleKbKb
+    k55 bnz (bad, i3)
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::f32_to_q32_module::{closure}<'_0, '_1, '_2, '_3>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 266:17-436:5 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.f32_to_q32_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce gpu.nn.glue_q32.f32_to_q32_module.closure
+  gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.f32_to_q32_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::f32_to_q32_module]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 258:0-438:1
+    Visibility: public -/
+def gpu.nn.glue_q32.f32_to_q32_module
+  (n : Std.U32) («local» : Std.U32) : Result (alloc.vec.Vec Std.U32) := do
+  let k ← gpu.nn.Kb.new
+  let (xin, k1) ← gpu.nn.Kb.ssbo_f k 0#u32
+  let (out, k2) ← gpu.nn.Kb.ssbo_u k1 1#u32
+  let (status, k3) ← gpu.nn.Kb.ssbo_u k2 2#u32
+  let (i, k4) ← gpu.nn.Kb.gid_comp k3 0#u32
+  let (cn, k5) ← gpu.nn.Kb.cu k4 n
+  let (guard, k6) ← gpu.nn.Kb.ult k5 i cn
+  let k7 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.f32_to_q32_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k6 guard (xin, i, out, status)
+  gpu.nn.Kb.finish k7 «local»
+
+/-- [apeiron_word::gpu::nn::OP_CONVERT_S_TO_F]
+    Source: '../../src/gpu/nn/mod.rs', lines 1463:0-1463:35 -/
+@[global_simps, irreducible] def gpu.nn.OP_CONVERT_S_TO_F : Std.U32 := 111#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ulong_ty]:
+    Source: '../../src/gpu/nn/mod.rs', lines 509:4-517:5 -/
+def gpu.nn.Kb.ulong_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
+  if self.ulong = 0#u32
+  then
+    let (id, self1) ← gpu.nn.Kb.id self
+    let s ← lift (Array.to_slice (Array.make 3#usize [ id, 64#u32, 0#u32 ]))
+    let self2 ← gpu.nn.Kb.ty self1 gpu.nn.OP_TYPE_INT s
+    ok (id, { self2 with ulong := id, int64 := true })
+  else ok (self.ulong, self)
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu64]:
+    Source: '../../src/gpu/nn/mod.rs', lines 519:4-526:5 -/
+def gpu.nn.Kb.cu64
+  (self : gpu.nn.Kb) (v : Std.U64) : Result (Std.U32 × gpu.nn.Kb) := do
+  let (t, self1) ← gpu.nn.Kb.ulong_ty self
+  let (id, self2) ← gpu.nn.Kb.id self1
+  let lo ← lift (UScalar.cast .U32 v)
+  let i ← v >>> 32#i32
+  let hi ← lift (UScalar.cast .U32 i)
+  let s ← lift (Array.to_slice (Array.make 4#usize [ t, id, lo, hi ]))
+  let self3 ← gpu.nn.Kb.ty self2 gpu.nn.OP_CONSTANT s
+  ok (id, self3)
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::slong_ty]:
+    Source: '../../src/gpu/nn/mod.rs', lines 499:4-507:5 -/
+def gpu.nn.Kb.slong_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
+  if self.slong = 0#u32
+  then
+    let (id, self1) ← gpu.nn.Kb.id self
+    let s ← lift (Array.to_slice (Array.make 3#usize [ id, 64#u32, 1#u32 ]))
+    let self2 ← gpu.nn.Kb.ty self1 gpu.nn.OP_TYPE_INT s
+    ok (id, { self2 with slong := id, int64 := true })
+  else ok (self.slong, self)
+
+/-- [apeiron_word::gpu::nn::glue_q32::q32_to_f32_module::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 458:17-479:5 -/
+def gpu.nn.glue_q32.q32_to_f32_module.closure := Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::q32_to_f32_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::q32_to_f32_module::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 458:17-479:5 -/
+def
+  gpu.nn.glue_q32.q32_to_f32_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+  (c : gpu.nn.glue_q32.q32_to_f32_module.closure) (tupled_args : gpu.nn.Kb) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2) := c
+  let (c2, tupled_args1) ← gpu.nn.Kb.cu tupled_args 2#u32
+  let (i21, tupled_args2) ← gpu.nn.Kb.imul tupled_args1 i c2
+  let (lo, tupled_args3) ← gpu.nn.Kb.load_u tupled_args2 i1 i21
+  let (c1, tupled_args4) ← gpu.nn.Kb.cu tupled_args3 1#u32
+  let (i2p, tupled_args5) ← gpu.nn.Kb.iadd tupled_args4 i21 c1
+  let (hi, tupled_args6) ← gpu.nn.Kb.load_u tupled_args5 i1 i2p
+  let (ul, tupled_args7) ← gpu.nn.Kb.ulong_ty tupled_args6
+  let s ← lift (Array.to_slice (Array.make 1#usize [ lo ]))
+  let (lo64, tupled_args8) ←
+    gpu.nn.Kb.e tupled_args7 gpu.nn.glue_q32.OP_U_CONVERT ul s
+  let s1 ← lift (Array.to_slice (Array.make 1#usize [ hi ]))
+  let (hi64w, tupled_args9) ←
+    gpu.nn.Kb.e tupled_args8 gpu.nn.glue_q32.OP_U_CONVERT ul s1
+  let (c32, tupled_args10) ← gpu.nn.Kb.cu64 tupled_args9 32#u64
+  let s2 ← lift (Array.to_slice (Array.make 2#usize [ hi64w, c32 ]))
+  let (hi64, tupled_args11) ←
+    gpu.nn.Kb.e tupled_args10 gpu.nn.OP_SHIFT_LEFT_LOGICAL ul s2
+  let s3 ← lift (Array.to_slice (Array.make 2#usize [ hi64, lo64 ]))
+  let (mag, tupled_args12) ←
+    gpu.nn.Kb.e tupled_args11 gpu.nn.OP_BITWISE_OR ul s3
+  let (sl, tupled_args13) ← gpu.nn.Kb.slong_ty tupled_args12
+  let s4 ← lift (Array.to_slice (Array.make 1#usize [ mag ]))
+  let (s5, tupled_args14) ← gpu.nn.Kb.e tupled_args13 gpu.nn.OP_BITCAST sl s4
+  let s6 ← lift (Array.to_slice (Array.make 1#usize [ s5 ]))
+  let (fv, k) ←
+    gpu.nn.Kb.e tupled_args14 gpu.nn.OP_CONVERT_S_TO_F tupled_args14.float s6
+  let (inv, k1) ← gpu.nn.Kb.cf_bits k 796917760#u32
+  let (o, k2) ← gpu.nn.Kb.fmul k1 fv inv
+  gpu.nn.Kb.store_f k2 i2 i o
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::q32_to_f32_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::q32_to_f32_module::{closure}<'_0, '_1, '_2>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 458:17-479:5 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.q32_to_f32_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+  : core.ops.function.FnOnce gpu.nn.glue_q32.q32_to_f32_module.closure
+  gpu.nn.Kb gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.q32_to_f32_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::q32_to_f32_module]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 451:0-481:1
+    Visibility: public -/
+def gpu.nn.glue_q32.q32_to_f32_module
+  (n : Std.U32) («local» : Std.U32) : Result (alloc.vec.Vec Std.U32) := do
+  let k ← gpu.nn.Kb.new
+  let (xin, k1) ← gpu.nn.Kb.ssbo_u k 0#u32
+  let (out, k2) ← gpu.nn.Kb.ssbo_f k1 1#u32
+  let (i, k3) ← gpu.nn.Kb.gid_comp k2 0#u32
+  let (cn, k4) ← gpu.nn.Kb.cu k3 n
+  let (guard, k5) ← gpu.nn.Kb.ult k4 i cn
+  let k6 ←
+    gpu.nn.Kb.iff
+      gpu.nn.glue_q32.q32_to_f32_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
+      k5 guard (i, xin, out)
+  gpu.nn.Kb.finish k6 «local»
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure#1}::{closure}]
+    Source: '../../src/gpu/nn/mod.rs', lines 1227:32-1270:13 -/
+def gpu.nn.Kb.emit_quantize_from_shared.closure_1.closure :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Option
+  (Std.U32 × Std.U32) × Option (Std.U32 × Std.U32) × Std.U32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_store]:
+    Source: '../../src/gpu/nn/mod.rs', lines 926:4-929:5 -/
+def gpu.nn.Kb.shared_store
+  (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32)
+  (val : Std.U32) :
+  Result gpu.nn.Kb
+  := do
+  let s ← lift (Array.to_slice (Array.make 2#usize [ var, idx ]))
+  let (p, self1) ← gpu.nn.Kb.e self gpu.nn.OP_ACCESS_CHAIN ptr_el s
+  let s1 ← lift (Array.to_slice (Array.make 2#usize [ p, val ]))
+  gpu.nn.Kb.ins self1 gpu.nn.OP_STORE s1
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_load]:
+    Source: '../../src/gpu/nn/mod.rs', lines 921:4-925:5 -/
+def gpu.nn.Kb.shared_load
+  (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
   := do
-  let (m, self1) ← gpu.nn.Kb.cu self mask
-  let s ← lift (Array.to_slice (Array.make 2#usize [ idx, m ]))
-  gpu.nn.Kb.e self1 gpu.nn.OP_BITWISE_AND self.uint s
+  let s ← lift (Array.to_slice (Array.make 2#usize [ var, idx ]))
+  let (p, self1) ← gpu.nn.Kb.e self gpu.nn.OP_ACCESS_CHAIN ptr_el s
+  let s1 ← lift (Array.to_slice (Array.make 1#usize [ p ]))
+  gpu.nn.Kb.e self1 gpu.nn.OP_LOAD self.float s1
+
+/-- [apeiron_word::gpu::nn::GLSL_FMAX2]
+    Source: '../../src/gpu/nn/mod.rs', lines 868:0-868:27 -/
+@[global_simps, irreducible] def gpu.nn.GLSL_FMAX2 : Std.U32 := 40#u32
+
+/-- [apeiron_word::gpu::nn::GLSL_FMIN]
+    Source: '../../src/gpu/nn/mod.rs', lines 867:0-867:26 -/
+@[global_simps, irreducible] def gpu.nn.GLSL_FMIN : Std.U32 := 37#u32
+
+/-- [apeiron_word::gpu::nn::OP_CONVERT_F_TO_S]
+    Source: '../../src/gpu/nn/mod.rs', lines 863:0-863:35 -/
+@[global_simps, irreducible] def gpu.nn.OP_CONVERT_F_TO_S : Std.U32 := 110#u32
+
+/-- [apeiron_word::gpu::nn::OP_FSUB]
+    Source: '../../src/gpu/nn/mod.rs', lines 120:0-120:25 -/
+@[global_simps, irreducible] def gpu.nn.OP_FSUB : Std.U32 := 131#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fsub]:
-    Source: '../../src/gpu/nn/mod.rs', lines 555:4-558:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 595:4-598:5 -/
 def gpu.nn.Kb.fsub
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69799,51 +70977,124 @@ def gpu.nn.Kb.fsub
   let s ← lift (Array.to_slice (Array.make 2#usize [ a, b ]))
   gpu.nn.Kb.e self gpu.nn.OP_FSUB self.float s
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fma]:
-    Source: '../../src/gpu/nn/mod.rs', lines 566:4-569:5 -/
-def gpu.nn.Kb.fma
-  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) (c : Std.U32) :
-  Result (Std.U32 × gpu.nn.Kb)
+/-- [apeiron_word::gpu::nn::OP_FORD_GREATER_THAN]
+    Source: '../../src/gpu/nn/mod.rs', lines 128:0-128:38 -/
+@[global_simps, irreducible]
+def gpu.nn.OP_FORD_GREATER_THAN : Std.U32 := 186#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure#1}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7, '_8>}::call_once]:
+    Source: '../../src/gpu/nn/mod.rs', lines 1227:32-1270:13 -/
+def
+  gpu.nn.Kb.emit_quantize_from_shared.closure_1.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+  (c : gpu.nn.Kb.emit_quantize_from_shared.closure_1.closure)
+  (tupled_args : (gpu.nn.Kb × Std.U32)) :
+  Result gpu.nn.Kb
   := do
-  let s ←
+  let (i, i1, i2, i3, i4, i5, o, o1, i6) := c
+  let (k, b) := tupled_args
+  let (bd, k1) ← gpu.nn.Kb.imul k b i
+  let (idx, k2) ← gpu.nn.Kb.iadd k1 i1 bd
+  let (v, k3) ← gpu.nn.Kb.shared_load k2 i2 i3 idx
+  let (q, k4) ← gpu.nn.Kb.fdiv k3 v i4
+  let (half, k5) ← gpu.nn.Kb.cf_bits k4 1056964608#u32
+  let (nhalf, k6) ← gpu.nn.Kb.cf_bits k5 3204448256#u32
+  let (zf, k7) ← gpu.nn.Kb.cf_bits k6 0#u32
+  let s ← lift (Array.to_slice (Array.make 2#usize [ q, zf ]))
+  let (pos, k8) ← gpu.nn.Kb.e k7 gpu.nn.OP_FORD_GREATER_THAN k7.bool_t s
+  let s1 ← lift (Array.to_slice (Array.make 3#usize [ pos, half, nhalf ]))
+  let (adj, k9) ← gpu.nn.Kb.e k8 gpu.nn.OP_SELECT k8.float s1
+  let (qa, k10) ← gpu.nn.Kb.fadd k9 q adj
+  let (hi, k11) ← gpu.nn.Kb.cf_bits k10 1123942400#u32
+  let (lo, k12) ← gpu.nn.Kb.cf_bits k11 3271426048#u32
+  let s2 ←
     lift (Array.to_slice
-      (Array.make 5#usize [ self.glsl, gpu.nn.GLSL_FMA, a, b, c ]))
-  gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::utof]:
-    Source: '../../src/gpu/nn/mod.rs', lines 578:4-581:5 -/
-def gpu.nn.Kb.utof
-  (self : gpu.nn.Kb) (a : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
-  let s ← lift (Array.to_slice (Array.make 1#usize [ a ]))
-  gpu.nn.Kb.e self gpu.nn.OP_CONVERT_U_TO_F self.float s
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext2]:
-    Source: '../../src/gpu/nn/mod.rs', lines 587:4-590:5 -/
-def gpu.nn.Kb.ext2
-  (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) (y : Std.U32) :
-  Result (Std.U32 × gpu.nn.Kb)
-  := do
-  let s ←
-    lift (Array.to_slice (Array.make 4#usize [ self.glsl, inst, x, y ]))
-  gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
-
-/-- [apeiron_word::gpu::nn::GLSL_UMIN]
-    Source: '../../src/gpu/nn/mod.rs', lines 1478:0-1478:26 -/
-@[global_simps, irreducible] def gpu.nn.GLSL_UMIN : Std.U32 := 38#u32
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umin]:
-    Source: '../../src/gpu/nn/mod.rs', lines 593:4-596:5 -/
-def gpu.nn.Kb.umin
-  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
-  Result (Std.U32 × gpu.nn.Kb)
-  := do
-  let s ←
+      (Array.make 4#usize [ k12.glsl, gpu.nn.GLSL_FMIN, qa, hi ]))
+  let (q1, k13) ← gpu.nn.Kb.e k12 gpu.nn.OP_EXT_INST k8.float s2
+  let s3 ←
     lift (Array.to_slice
-      (Array.make 4#usize [ self.glsl, gpu.nn.GLSL_UMIN, a, b ]))
-  gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.uint s
+      (Array.make 4#usize [ k12.glsl, gpu.nn.GLSL_FMAX2, q1, lo ]))
+  let (q2, k14) ← gpu.nn.Kb.e k13 gpu.nn.OP_EXT_INST k8.float s3
+  let s4 ← lift (Array.to_slice (Array.make 1#usize [ q2 ]))
+  let (si, k15) ← gpu.nn.Kb.e k14 gpu.nn.OP_CONVERT_F_TO_S i5 s4
+  let b1 := core.option.Option.is_some o
+  let k16 ←
+    if b1
+    then
+      do
+      let s5 ← lift (Array.to_slice (Array.make 1#usize [ si ]))
+      let (qf, k17) ← gpu.nn.Kb.e k15 gpu.nn.OP_CONVERT_S_TO_F k8.float s5
+      let k18 ←
+        match o with
+        | none => ok k17
+        | some p => let (qv, qp) := p
+                    gpu.nn.Kb.shared_store k17 qv qp idx qf
+      match o1 with
+      | none => ok k18
+      | some p =>
+        let (rv, rp) := p
+        let (sq, k19) ← gpu.nn.Kb.fmul k18 i4 qf
+        let (rr, k20) ← gpu.nn.Kb.fsub k19 v sq
+        gpu.nn.Kb.shared_store k20 rv rp idx rr
+    else
+      let b2 := core.option.Option.is_some o1
+      if b2
+      then
+        do
+        let s5 ← lift (Array.to_slice (Array.make 1#usize [ si ]))
+        let (qf, k17) ← gpu.nn.Kb.e k15 gpu.nn.OP_CONVERT_S_TO_F k8.float s5
+        let k18 ←
+          match o with
+          | none => ok k17
+          | some p => let (qv, qp) := p
+                      gpu.nn.Kb.shared_store k17 qv qp idx qf
+        match o1 with
+        | none => ok k18
+        | some p =>
+          let (rv, rp) := p
+          let (sq, k19) ← gpu.nn.Kb.fmul k18 i4 qf
+          let (rr, k20) ← gpu.nn.Kb.fsub k19 v sq
+          gpu.nn.Kb.shared_store k20 rv rp idx rr
+      else ok k15
+  let s5 ← lift (Array.to_slice (Array.make 1#usize [ si ]))
+  let (ub, k17) ← gpu.nn.Kb.e k16 gpu.nn.OP_BITCAST k16.uint s5
+  let (cff, k18) ← gpu.nn.Kb.cu k17 255#u32
+  let s6 ← lift (Array.to_slice (Array.make 2#usize [ ub, cff ]))
+  let (byte, k19) ← gpu.nn.Kb.e k18 gpu.nn.OP_BITWISE_AND k16.uint s6
+  let (c8, k20) ← gpu.nn.Kb.cu k19 8#u32
+  let (sh, k21) ← gpu.nn.Kb.imul k20 b c8
+  let s7 ← lift (Array.to_slice (Array.make 2#usize [ byte, sh ]))
+  let (shifted, k22) ←
+    gpu.nn.Kb.e k21 gpu.nn.OP_SHIFT_LEFT_LOGICAL k16.uint s7
+  let (w0, k23) ← gpu.nn.Kb.load_var_u k22 i6
+  let s8 ← lift (Array.to_slice (Array.make 2#usize [ w0, shifted ]))
+  let (w1, k24) ← gpu.nn.Kb.e k23 gpu.nn.OP_BITWISE_OR k16.uint s8
+  gpu.nn.Kb.store_var k24 i6 w1
+
+/-- Trait implementation: [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure#1}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure#1}::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7, '_8>}]
+    Source: '../../src/gpu/nn/mod.rs', lines 1227:32-1270:13 -/
+@[reducible]
+def
+  gpu.nn.Kb.emit_quantize_from_shared.closure_1.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+  : core.ops.function.FnOnce
+  gpu.nn.Kb.emit_quantize_from_shared.closure_1.closure (gpu.nn.Kb × Std.U32)
+  gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.Kb.emit_quantize_from_shared.closure_1.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure#1}]
+    Source: '../../src/gpu/nn/mod.rs', lines 1209:35-1281:9 -/
+def gpu.nn.Kb.emit_quantize_from_shared.closure_1 :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 ×
+  Std.U32 × Option (Std.U32 × Std.U32) × Option (Std.U32 × Std.U32) ×
+  Option (Std.U32 × Std.U32) × Std.U32
+
+/-- [apeiron_word::gpu::nn::OP_LOOP_MERGE]
+    Source: '../../src/gpu/nn/mod.rs', lines 135:0-135:31 -/
+@[global_simps, irreducible] def gpu.nn.OP_LOOP_MERGE : Std.U32 := 246#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::loop_u]:
-    Source: '../../src/gpu/nn/mod.rs', lines 615:4-638:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 655:4-678:5 -/
 def gpu.nn.Kb.loop_u
   {T0 : Type} (coreopsfunctionFnOnceT0PairKbU32KbInst :
   core.ops.function.FnOnce T0 (gpu.nn.Kb × Std.U32) gpu.nn.Kb)
@@ -69889,13 +71140,669 @@ def gpu.nn.Kb.loop_u
   let s10 ← lift (Array.to_slice (Array.make 1#usize [ merge ]))
   gpu.nn.Kb.ins self24 gpu.nn.OP_LABEL s10
 
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure#1}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7, '_8, '_9, '_10, '_11>}::call_once]:
+    Source: '../../src/gpu/nn/mod.rs', lines 1209:35-1281:9 -/
+def
+  gpu.nn.Kb.emit_quantize_from_shared.closure_1.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+  (c : gpu.nn.Kb.emit_quantize_from_shared.closure_1)
+  (tupled_args : (gpu.nn.Kb × Std.U32)) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3, i4, i5, i6, i7, o, o1, o2, i8) := c
+  let (k, t) := tupled_args
+  let (cwt, k1) ← gpu.nn.Kb.cu k i
+  let (off, k2) ← gpu.nn.Kb.imul k1 t cwt
+  let (c1, k3) ← gpu.nn.Kb.iadd k2 i1 off
+  let (cdpw, k4) ← gpu.nn.Kb.cu k3 i2
+  let (cc, k5) ← gpu.nn.Kb.udiv k4 c1 cdpw
+  let (ll, k6) ← gpu.nn.Kb.umod k5 c1 cdpw
+  let i9 ← 4#u32 * i2
+  let (c4d, k7) ← gpu.nn.Kb.cu k6 i9
+  let (base0, k8) ← gpu.nn.Kb.imul k7 cc c4d
+  let (base, k9) ← gpu.nn.Kb.iadd k8 base0 ll
+  let (c32, k10) ← gpu.nn.Kb.cu k9 32#u32
+  let (kb0, k11) ← gpu.nn.Kb.udiv k10 base0 c32
+  let (sx, k12) ← gpu.nn.Kb.shared_load k11 i3 i4 kb0
+  let (word, k13) ← gpu.nn.Kb.fvar_u k12
+  let (z, k14) ← gpu.nn.Kb.cu k13 0#u32
+  let k15 ← gpu.nn.Kb.store_var k14 word z
+  let (c0u, k16) ← gpu.nn.Kb.cu k15 0#u32
+  let (four, k17) ← gpu.nn.Kb.cu k16 4#u32
+  let k18 ←
+    gpu.nn.Kb.loop_u
+      gpu.nn.Kb.emit_quantize_from_shared.closure_1.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+      k17 c0u four (cdpw, base, i5, i6, sx, i7, o, o1, word)
+  let (wv, k19) ← gpu.nn.Kb.load_var_u k18 word
+  let (c0b, k20) ← gpu.nn.Kb.cu k19 0#u32
+  let (k21, co) ←
+    match o2 with
+    | none => ok (k20, c1)
+    | some p =>
+      do
+      let (qb, _) := p
+      let (co1, k22) ← gpu.nn.Kb.iadd k20 qb c1
+      ok (k22, co1)
+  let s ← lift (Array.to_slice (Array.make 3#usize [ i8, c0b, co ]))
+  let (p, k22) ← gpu.nn.Kb.e k21 gpu.nn.OP_ACCESS_CHAIN k19.ptr_sb_u s
+  let s1 ← lift (Array.to_slice (Array.make 2#usize [ p, wv ]))
+  gpu.nn.Kb.ins k22 gpu.nn.OP_STORE s1
+
+/-- Trait implementation: [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure#1}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7, '_8, '_9, '_10, '_11>}]
+    Source: '../../src/gpu/nn/mod.rs', lines 1209:35-1281:9 -/
+@[reducible]
+def
+  gpu.nn.Kb.emit_quantize_from_shared.closure_1.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+  : core.ops.function.FnOnce gpu.nn.Kb.emit_quantize_from_shared.closure_1
+  (gpu.nn.Kb × Std.U32) gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.Kb.emit_quantize_from_shared.closure_1.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure}::{closure}]
+    Source: '../../src/gpu/nn/mod.rs', lines 1176:32-1189:13 -/
+def gpu.nn.Kb.emit_quantize_from_shared.closure.closure :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::GLSL_FABS]
+    Source: '../../src/gpu/nn/mod.rs', lines 861:0-861:25 -/
+@[global_simps, irreducible] def gpu.nn.GLSL_FABS : Std.U32 := 4#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext2]:
+    Source: '../../src/gpu/nn/mod.rs', lines 627:4-630:5 -/
+def gpu.nn.Kb.ext2
+  (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) (y : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ←
+    lift (Array.to_slice (Array.make 4#usize [ self.glsl, inst, x, y ]))
+  gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_f]:
+    Source: '../../src/gpu/nn/mod.rs', lines 527:4-530:5 -/
+def gpu.nn.Kb.load_var_f
+  (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
+  let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
+  gpu.nn.Kb.e self gpu.nn.OP_LOAD self.float s
+
+/-- [apeiron_word::gpu::nn::GLSL_FMAX]
+    Source: '../../src/gpu/nn/mod.rs', lines 170:0-170:26 -/
+@[global_simps, irreducible] def gpu.nn.GLSL_FMAX : Std.U32 := 40#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_once]:
+    Source: '../../src/gpu/nn/mod.rs', lines 1176:32-1189:13 -/
+def
+  gpu.nn.Kb.emit_quantize_from_shared.closure.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+  (c : gpu.nn.Kb.emit_quantize_from_shared.closure.closure)
+  (tupled_args : (gpu.nn.Kb × Std.U32)) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3, i4) := c
+  let (k, j) := tupled_args
+  let (idx, k1) ← gpu.nn.Kb.iadd k i j
+  let (v, k2) ← gpu.nn.Kb.shared_load k1 i1 i2 idx
+  let s ←
+    lift (Array.to_slice (Array.make 3#usize [ k2.glsl, gpu.nn.GLSL_FABS, v ]))
+  let (av, k3) ← gpu.nn.Kb.e k2 gpu.nn.OP_EXT_INST k2.float s
+  let (m0, k4) ← gpu.nn.Kb.load_var_f k3 i3
+  let (m1, k5) ← gpu.nn.Kb.ext2 k4 gpu.nn.GLSL_FMAX m0 av
+  let k6 ← gpu.nn.Kb.store_var k5 i3 m1
+  let (s0, k7) ← gpu.nn.Kb.load_var_f k6 i4
+  let (s1, k8) ← gpu.nn.Kb.fadd k7 s0 v
+  gpu.nn.Kb.store_var k8 i4 s1
+
+/-- Trait implementation: [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure}::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure}::{closure}<'_0, '_1, '_2, '_3, '_4>}]
+    Source: '../../src/gpu/nn/mod.rs', lines 1176:32-1189:13 -/
+@[reducible]
+def
+  gpu.nn.Kb.emit_quantize_from_shared.closure.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+  : core.ops.function.FnOnce
+  gpu.nn.Kb.emit_quantize_from_shared.closure.closure (gpu.nn.Kb × Std.U32)
+  gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.Kb.emit_quantize_from_shared.closure.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure}]
+    Source: '../../src/gpu/nn/mod.rs', lines 1162:34-1202:9 -/
+def gpu.nn.Kb.emit_quantize_from_shared.closure :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32 × Option (Std.U32 × Std.U32) ×
+  Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_f]:
+    Source: '../../src/gpu/nn/mod.rs', lines 490:4-493:5 -/
+def gpu.nn.Kb.fvar_f (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
+  gpu.nn.Kb.fvar self self.ptr_fn_f
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7, '_8>}::call_once]:
+    Source: '../../src/gpu/nn/mod.rs', lines 1162:34-1202:9 -/
+def
+  gpu.nn.Kb.emit_quantize_from_shared.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+  (c : gpu.nn.Kb.emit_quantize_from_shared.closure)
+  (tupled_args : (gpu.nn.Kb × Std.U32)) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3, o, i4, i5, i6, i7) := c
+  let (k, t) := tupled_args
+  let (cwt, k1) ← gpu.nn.Kb.cu k i
+  let (off, k2) ← gpu.nn.Kb.imul k1 t cwt
+  let (b, k3) ← gpu.nn.Kb.iadd k2 i1 off
+  let (c32, k4) ← gpu.nn.Kb.cu k3 32#u32
+  let (base, k5) ← gpu.nn.Kb.imul k4 b c32
+  let (mxv, k6) ← gpu.nn.Kb.fvar_f k5
+  let (sumv, k7) ← gpu.nn.Kb.fvar_f k6
+  let (tiny, k8) ← gpu.nn.Kb.cf_bits k7 730643660#u32
+  let k9 ← gpu.nn.Kb.store_var k8 mxv tiny
+  let (z, k10) ← gpu.nn.Kb.cf_bits k9 0#u32
+  let k11 ← gpu.nn.Kb.store_var k10 sumv z
+  let (c0u, k12) ← gpu.nn.Kb.cu k11 0#u32
+  let (c32b, k13) ← gpu.nn.Kb.cu k12 32#u32
+  let k14 ←
+    gpu.nn.Kb.loop_u
+      gpu.nn.Kb.emit_quantize_from_shared.closure.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+      k13 c0u c32b (base, i2, i3, mxv, sumv)
+  let (mx, k15) ← gpu.nn.Kb.load_var_f k14 mxv
+  let (inv127, k16) ← gpu.nn.Kb.cf_bits k15 1006699012#u32
+  let (sc, k17) ← gpu.nn.Kb.fmul k16 mx inv127
+  let (k18, bo) ←
+    match o with
+    | none => ok (k17, b)
+    | some p =>
+      do
+      let (_, bb) := p
+      let (bo1, k19) ← gpu.nn.Kb.iadd k17 bb b
+      ok (k19, bo1)
+  let k19 ← gpu.nn.Kb.store_f k18 i4 bo sc
+  let k20 ← gpu.nn.Kb.shared_store k19 i5 i6 b sc
+  let (sm, k21) ← gpu.nn.Kb.load_var_f k20 sumv
+  gpu.nn.Kb.store_f k21 i7 bo sm
+
+/-- Trait implementation: [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6, '_7, '_8>}]
+    Source: '../../src/gpu/nn/mod.rs', lines 1162:34-1202:9 -/
+@[reducible]
+def
+  gpu.nn.Kb.emit_quantize_from_shared.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+  : core.ops.function.FnOnce gpu.nn.Kb.emit_quantize_from_shared.closure
+  (gpu.nn.Kb × Std.U32) gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.Kb.emit_quantize_from_shared.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::SEM_WG_ACQREL]
+    Source: '../../src/gpu/nn/mod.rs', lines 899:0-899:33 -/
+@[global_simps, irreducible] def gpu.nn.SEM_WG_ACQREL : Std.U32 := 264#u32
+
+/-- [apeiron_word::gpu::nn::SCOPE_WORKGROUP]
+    Source: '../../src/gpu/nn/mod.rs', lines 897:0-897:31 -/
+@[global_simps, irreducible] def gpu.nn.SCOPE_WORKGROUP : Std.U32 := 2#u32
+
+/-- [apeiron_word::gpu::nn::OP_CONTROL_BARRIER]
+    Source: '../../src/gpu/nn/mod.rs', lines 895:0-895:36 -/
+@[global_simps, irreducible] def gpu.nn.OP_CONTROL_BARRIER : Std.U32 := 224#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::wg_barrier]:
+    Source: '../../src/gpu/nn/mod.rs', lines 931:4-935:5 -/
+def gpu.nn.Kb.wg_barrier (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
+  let (sc, self1) ← gpu.nn.Kb.cu self gpu.nn.SCOPE_WORKGROUP
+  let (sem, self2) ← gpu.nn.Kb.cu self1 gpu.nn.SEM_WG_ACQREL
+  let s ← lift (Array.to_slice (Array.make 3#usize [ sc, sc, sem ]))
+  gpu.nn.Kb.ins self2 gpu.nn.OP_CONTROL_BARRIER s
+
+/-- [apeiron_word::gpu::nn::SC_WORKGROUP]
+    Source: '../../src/gpu/nn/mod.rs', lines 896:0-896:28 -/
+@[global_simps, irreducible] def gpu.nn.SC_WORKGROUP : Std.U32 := 4#u32
+
+/-- [apeiron_word::gpu::nn::OP_TYPE_ARRAY]
+    Source: '../../src/gpu/nn/mod.rs', lines 894:0-894:30 -/
+@[global_simps, irreducible] def gpu.nn.OP_TYPE_ARRAY : Std.U32 := 28#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_f32]:
+    Source: '../../src/gpu/nn/mod.rs', lines 911:4-920:5 -/
+def gpu.nn.Kb.shared_f32
+  (self : gpu.nn.Kb) (len : Std.U32) :
+  Result ((Std.U32 × Std.U32) × gpu.nn.Kb)
+  := do
+  let (clen, self1) ← gpu.nn.Kb.cu self len
+  let (arr, self2) ← gpu.nn.Kb.id self1
+  let (ptr_arr, self3) ← gpu.nn.Kb.id self2
+  let (var, self4) ← gpu.nn.Kb.id self3
+  let (ptr_el, self5) ← gpu.nn.Kb.id self4
+  let s ←
+    lift (Array.to_slice (Array.make 3#usize [ arr, self5.float, clen ]))
+  let self6 ← gpu.nn.Kb.ty self5 gpu.nn.OP_TYPE_ARRAY s
+  let s1 ←
+    lift (Array.to_slice
+      (Array.make 3#usize [ ptr_arr, gpu.nn.SC_WORKGROUP, arr ]))
+  let self7 ← gpu.nn.Kb.ty self6 gpu.nn.OP_TYPE_POINTER s1
+  let s2 ←
+    lift (Array.to_slice
+      (Array.make 3#usize [ ptr_arr, var, gpu.nn.SC_WORKGROUP ]))
+  let self8 ← gpu.nn.Kb.ty self7 gpu.nn.OP_VARIABLE s2
+  let s3 ←
+    lift (Array.to_slice
+      (Array.make 3#usize [ ptr_el, gpu.nn.SC_WORKGROUP, self5.float ]))
+  let self9 ← gpu.nn.Kb.ty self8 gpu.nn.OP_TYPE_POINTER s3
+  ok ((var, ptr_el), self9)
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::emit_quantize_from_shared]:
+    Source: '../../src/gpu/nn/mod.rs', lines 1129:4-1282:5 -/
+def gpu.nn.Kb.emit_quantize_from_shared
+  (self : gpu.nn.Kb) (nrm : Std.U32) (nrmp : Std.U32) (xq : Std.U32)
+  (scales : Std.U32) (xs : Std.U32) (n : Std.U32) (dpw : Std.U32)
+  (sint : Std.U32) (tid : Std.U32) (wg : Std.U32)
+  (slot_base : Option (Std.U32 × Std.U32))
+  (qout : Option (Std.U32 × Std.U32)) (rout : Option (Std.U32 × Std.U32)) :
+  Result gpu.nn.Kb
+  := do
+  let (_, self1) ← gpu.nn.Kb.cu self wg
+  let i ← n / 32#u32
+  let ((ssc, sscp), self2) ← gpu.nn.Kb.shared_f32 self1 i
+  let (_, self3) ← gpu.nn.Kb.cu self2 i
+  let i1 ← i + wg
+  let i2 ← i1 - 1#u32
+  let i3 ← i2 / wg
+  let (iters, self4) ← gpu.nn.Kb.cu self3 i3
+  let (czero, self5) ← gpu.nn.Kb.cu self4 0#u32
+  let self6 ←
+    gpu.nn.Kb.loop_u
+      gpu.nn.Kb.emit_quantize_from_shared.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+      self5 czero iters (wg, tid, nrm, nrmp, slot_base, scales, ssc, sscp, xs)
+  let self7 ← gpu.nn.Kb.wg_barrier self6
+  let i4 ← n / 4#u32
+  let (_, self8) ← gpu.nn.Kb.cu self7 i4
+  let i5 ← i4 + wg
+  let i6 ← i5 - 1#u32
+  let i7 ← i6 / wg
+  let (witers, self9) ← gpu.nn.Kb.cu self8 i7
+  let (wzero, self10) ← gpu.nn.Kb.cu self9 0#u32
+  gpu.nn.Kb.loop_u
+    gpu.nn.Kb.emit_quantize_from_shared.closure_1.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+    self10 wzero witers (wg, tid, dpw, ssc, sscp, nrm, nrmp, sint, qout, rout,
+    slot_base, xq)
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop body 0:
+    Source: '../../src/gpu/nn/mod.rs', lines 875:8-881:9 -/
+@[rust_loop_body]
+def gpu.nn.Kb.sint_ty_loop.body
+  (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
+  Result (ControlFlow (Std.Usize × (Option Std.U32)) ((alloc.vec.Vec Std.U32)
+    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32) × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
+    × Std.U32 × Std.U32 × Std.U32 × Bool × Bool × Std.U32 × Std.U32 ×
+    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
+    × Std.U32 × Std.U32 × Bool × Std.U32 × Std.U32 × Std.U32 × Std.U32
+    × (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec (Std.U32 ×
+    Std.U32)) × Std.U32 × Std.U32 × Bool × (Option Std.U32)))
+  := do
+  let i1 := alloc.vec.Vec.len self.ucache
+  if i < i1
+  then
+    let (v, id) ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
+        Std.U32)) self.ucache i
+    let hit1 ← if v = core.num.U32.MAX
+                 then ok (some id)
+                 else ok hit
+    let i2 ← i + 1#usize
+    ok (cont (i2, hit1))
+  else
+    ok (done (self.deco, self.tycon, self.fvars, self.body, self.next,
+      self.glsl, self.void_t, self.fnty, self.uint, self.float, self.float16,
+      self.ptr_sb_buf_f16, self.ptr_sb_f16, self.f16_storage, self.dp4a,
+      self.sint0, self.ptr_fn_s, self.bool_t, self.uvec3, self.vec2f,
+      self.ptr_sb_f, self.ptr_sb_u, self.ptr_fn_f, self.ptr_fn_u, self.slong,
+      self.ulong, self.int64, self.ptr_sb_buf_f, self.ptr_sb_buf_u, self.gid,
+      self.main_id, self.ucache, self.fcache, self.lii, self.wgid,
+      self.sg_arith, hit))
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop 0:
+    Source: '../../src/gpu/nn/mod.rs', lines 875:8-881:9 -/
+@[rust_loop]
+def gpu.nn.Kb.sint_ty_loop
+  (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
+    Std.U32) × (alloc.vec.Vec Std.U32) × Std.U32 × Std.U32 × Std.U32 ×
+    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Bool ×
+    Bool × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 ×
+    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Bool × Std.U32 ×
+    Std.U32 × Std.U32 × Std.U32 × (alloc.vec.Vec (Std.U32 × Std.U32)) ×
+    (alloc.vec.Vec (Std.U32 × Std.U32)) × Std.U32 × Std.U32 × Bool ×
+    (Option Std.U32))
+  := do
+  loop
+    (fun (i1, hit1) => gpu.nn.Kb.sint_ty_loop.body self i1 hit1)
+    (i, hit)
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]:
+    Source: '../../src/gpu/nn/mod.rs', lines 872:4-891:5 -/
+def gpu.nn.Kb.sint_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
+  let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
+    i12, i13, i14, i15, i16, i17, i18, i19, b2, i20, i21, i22, i23, v4, v5,
+    i24, i25, b3, hit) ←
+    gpu.nn.Kb.sint_ty_loop self 0#usize none
+  match hit with
+  | none =>
+    let (id, self1) ←
+      gpu.nn.Kb.id
+        {
+          deco := v,
+          tycon := v1,
+          fvars := v2,
+          body := v3,
+          next := i,
+          glsl := i1,
+          void_t := i2,
+          fnty := i3,
+          uint := i4,
+          float := i5,
+          float16 := i6,
+          ptr_sb_buf_f16 := i7,
+          ptr_sb_f16 := i8,
+          f16_storage := b,
+          dp4a := b1,
+          sint0 := i9,
+          ptr_fn_s := i10,
+          bool_t := i11,
+          uvec3 := i12,
+          vec2f := i13,
+          ptr_sb_f := i14,
+          ptr_sb_u := i15,
+          ptr_fn_f := i16,
+          ptr_fn_u := i17,
+          slong := i18,
+          ulong := i19,
+          int64 := b2,
+          ptr_sb_buf_f := i20,
+          ptr_sb_buf_u := i21,
+          gid := i22,
+          main_id := i23,
+          ucache := v4,
+          fcache := v5,
+          lii := i24,
+          wgid := i25,
+          sg_arith := b3
+        }
+    let s ← lift (Array.to_slice (Array.make 3#usize [ id, 32#u32, 1#u32 ]))
+    let self2 ← gpu.nn.Kb.ty self1 gpu.nn.OP_TYPE_INT s
+    let v6 ← alloc.vec.Vec.push self2.ucache (core.num.U32.MAX, id)
+    ok (id, { self2 with ucache := v6 })
+  | some id =>
+    ok (id,
+      {
+        deco := v,
+        tycon := v1,
+        fvars := v2,
+        body := v3,
+        next := i,
+        glsl := i1,
+        void_t := i2,
+        fnty := i3,
+        uint := i4,
+        float := i5,
+        float16 := i6,
+        ptr_sb_buf_f16 := i7,
+        ptr_sb_f16 := i8,
+        f16_storage := b,
+        dp4a := b1,
+        sint0 := i9,
+        ptr_fn_s := i10,
+        bool_t := i11,
+        uvec3 := i12,
+        vec2f := i13,
+        ptr_sb_f := i14,
+        ptr_sb_u := i15,
+        ptr_fn_f := i16,
+        ptr_fn_u := i17,
+        slong := i18,
+        ulong := i19,
+        int64 := b2,
+        ptr_sb_buf_f := i20,
+        ptr_sb_buf_u := i21,
+        gid := i22,
+        main_id := i23,
+        ucache := v4,
+        fcache := v5,
+        lii := i24,
+        wgid := i25,
+        sg_arith := b3
+      })
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_residual_module::{closure}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 518:27-525:5 -/
+def gpu.nn.glue_q32.quantize_residual_module.closure :=
+  Std.U32 × Std.U32 × Std.U32 × Std.U32
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_residual_module::WG]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 500:4-500:24 -/
+@[global_simps, irreducible]
+def gpu.nn.glue_q32.quantize_residual_module.WG : Std.U32 := 256#u32
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_residual_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::quantize_residual_module::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 518:27-525:5 -/
+def
+  gpu.nn.glue_q32.quantize_residual_module.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+  (c : gpu.nn.glue_q32.quantize_residual_module.closure)
+  (tupled_args : (gpu.nn.Kb × Std.U32)) :
+  Result gpu.nn.Kb
+  := do
+  let (i, i1, i2, i3) := c
+  let (k, t) := tupled_args
+  let (cwg, k1) ← gpu.nn.Kb.cu k gpu.nn.glue_q32.quantize_residual_module.WG
+  let (off, k2) ← gpu.nn.Kb.imul k1 t cwg
+  let (i4, k3) ← gpu.nn.Kb.iadd k2 i off
+  let (v, k4) ← gpu.nn.Kb.load_f k3 i1 i4
+  gpu.nn.Kb.shared_store k4 i2 i3 i4 v
+
+/-- Trait implementation: [apeiron_word::gpu::nn::glue_q32::quantize_residual_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue_q32::quantize_residual_module::{closure}<'_0, '_1, '_2, '_3>}]
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 518:27-525:5 -/
+@[reducible]
+def
+  gpu.nn.glue_q32.quantize_residual_module.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+  : core.ops.function.FnOnce gpu.nn.glue_q32.quantize_residual_module.closure
+  (gpu.nn.Kb × Std.U32) gpu.nn.Kb := {
+  call_once :=
+    gpu.nn.glue_q32.quantize_residual_module.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
+}
+
+/-- [apeiron_word::gpu::nn::glue_q32::quantize_residual_module]:
+    Source: '../../src/gpu/nn/glue_q32.rs', lines 499:0-547:1
+    Visibility: public -/
+def gpu.nn.glue_q32.quantize_residual_module
+  (n : Std.U32) (dpw : Std.U32) : Result (alloc.vec.Vec Std.U32) := do
+  let k ← gpu.nn.Kb.new
+  let (inp, k1) ← gpu.nn.Kb.ssbo_f k 0#u32
+  let (xq, k2) ← gpu.nn.Kb.ssbo_u k1 1#u32
+  let (scales, k3) ← gpu.nn.Kb.ssbo_f k2 2#u32
+  let (xs, k4) ← gpu.nn.Kb.ssbo_f k3 3#u32
+  let (rq, k5) ← gpu.nn.Kb.ssbo_u k4 4#u32
+  let (rscales, k6) ← gpu.nn.Kb.ssbo_f k5 5#u32
+  let (rs, k7) ← gpu.nn.Kb.ssbo_f k6 6#u32
+  let ((nrm, nrmp), k8) ← gpu.nn.Kb.shared_f32 k7 n
+  let ((qbuf, qbufp), k9) ← gpu.nn.Kb.shared_f32 k8 n
+  let (sint, k10) ← gpu.nn.Kb.sint_ty k9
+  let (tid, k11) ← gpu.nn.Kb.gid_comp k10 0#u32
+  let (_, k12) ← gpu.nn.Kb.cu k11 gpu.nn.glue_q32.quantize_residual_module.WG
+  let (_, k13) ← gpu.nn.Kb.cu k12 n
+  let i ← n + gpu.nn.glue_q32.quantize_residual_module.WG
+  let i1 ← i - 1#u32
+  let i2 ← i1 / gpu.nn.glue_q32.quantize_residual_module.WG
+  let (iters, k14) ← gpu.nn.Kb.cu k13 i2
+  let (czero, k15) ← gpu.nn.Kb.cu k14 0#u32
+  let k16 ←
+    gpu.nn.Kb.loop_u
+      gpu.nn.glue_q32.quantize_residual_module.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb
+      k15 czero iters (tid, inp, nrm, nrmp)
+  let k17 ← gpu.nn.Kb.wg_barrier k16
+  let k18 ←
+    gpu.nn.Kb.emit_quantize_from_shared k17 nrm nrmp xq scales xs n dpw sint
+      tid gpu.nn.glue_q32.quantize_residual_module.WG none (some (qbuf, qbufp))
+      (some (qbuf, qbufp))
+  let k19 ← gpu.nn.Kb.wg_barrier k18
+  let k20 ←
+    gpu.nn.Kb.emit_quantize_from_shared k19 qbuf qbufp rq rscales rs n dpw sint
+      tid gpu.nn.glue_q32.quantize_residual_module.WG none none none
+  gpu.nn.Kb.finish k20 gpu.nn.glue_q32.quantize_residual_module.WG
+
+/-- [apeiron_word::gpu::nn::OP_CONVERT_U_TO_F]
+    Source: '../../src/gpu/nn/mod.rs', lines 116:0-116:35 -/
+@[global_simps, irreducible] def gpu.nn.OP_CONVERT_U_TO_F : Std.U32 := 112#u32
+
+/-- [apeiron_word::gpu::nn::OP_FCONVERT]
+    Source: '../../src/gpu/nn/mod.rs', lines 141:0-141:29 -/
+@[global_simps, irreducible] def gpu.nn.OP_FCONVERT : Std.U32 := 115#u32
+
+/-- [apeiron_word::gpu::nn::GLSL_FMA]
+    Source: '../../src/gpu/nn/mod.rs', lines 173:0-173:25 -/
+@[global_simps, irreducible] def gpu.nn.GLSL_FMA : Std.U32 := 50#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ensure_f16]:
+    Source: '../../src/gpu/nn/mod.rs', lines 343:4-362:5 -/
+def gpu.nn.Kb.ensure_f16 (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
+  if self.f16_storage
+  then ok self
+  else
+    let (f16, self1) ← gpu.nn.Kb.id { self with f16_storage := true }
+    let s ← lift (Array.to_slice (Array.make 2#usize [ f16, 16#u32 ]))
+    let self2 ←
+      gpu.nn.Kb.ty { self1 with float16 := f16 } gpu.nn.OP_TYPE_FLOAT s
+    let (psf16, self3) ← gpu.nn.Kb.id self2
+    let s1 ←
+      lift (Array.to_slice
+        (Array.make 3#usize [ psf16, gpu.nn.SC_STORAGE_BUFFER, f16 ]))
+    let self4 ←
+      gpu.nn.Kb.ty { self3 with ptr_sb_f16 := psf16 } gpu.nn.OP_TYPE_POINTER s1
+    let (rta_f16, self5) ← gpu.nn.Kb.id self4
+    let (buf_f16, self6) ← gpu.nn.Kb.id self5
+    let (pbf16, self7) ← gpu.nn.Kb.id self6
+    let s2 ← lift (Array.to_slice (Array.make 2#usize [ rta_f16, f16 ]))
+    let self8 ← gpu.nn.Kb.ty self7 gpu.nn.OP_TYPE_RUNTIME_ARRAY s2
+    let s3 ← lift (Array.to_slice (Array.make 2#usize [ buf_f16, rta_f16 ]))
+    let self9 ← gpu.nn.Kb.ty self8 gpu.nn.OP_TYPE_STRUCT s3
+    let s4 ←
+      lift (Array.to_slice
+        (Array.make 3#usize [ pbf16, gpu.nn.SC_STORAGE_BUFFER, buf_f16 ]))
+    let self10 ← gpu.nn.Kb.ty self9 gpu.nn.OP_TYPE_POINTER s4
+    let s5 ←
+      lift (Array.to_slice
+        (Array.make 4#usize [
+          gpu.nn.OP_DECORATE, rta_f16, gpu.nn.DEC_ARRAY_STRIDE, 2#u32
+          ]))
+    let self11 ← gpu.nn.Kb.impl.deco self10 s5
+    let s6 ←
+      lift (Array.to_slice
+        (Array.make 3#usize [ gpu.nn.OP_DECORATE, buf_f16, gpu.nn.DEC_BLOCK ]))
+    let self12 ← gpu.nn.Kb.impl.deco self11 s6
+    let s7 ←
+      lift (Array.to_slice
+        (Array.make 5#usize [
+          gpu.nn.OP_MEMBER_DECORATE, buf_f16, 0#u32, gpu.nn.DEC_OFFSET, 0#u32
+          ]))
+    let self13 ← gpu.nn.Kb.impl.deco self12 s7
+    ok { self13 with ptr_sb_buf_f16 := pbf16 }
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f16]:
+    Source: '../../src/gpu/nn/mod.rs', lines 364:4-372:5 -/
+def gpu.nn.Kb.ssbo_f16
+  (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
+  let self1 ← gpu.nn.Kb.ensure_f16 self
+  let (id, self2) ← gpu.nn.Kb.id self1
+  let s ←
+    lift (Array.to_slice
+      (Array.make 3#usize [
+        self1.ptr_sb_buf_f16, id, gpu.nn.SC_STORAGE_BUFFER
+        ]))
+  let self3 ← gpu.nn.Kb.ty self2 gpu.nn.OP_VARIABLE s
+  let s1 ←
+    lift (Array.to_slice
+      (Array.make 4#usize [
+        gpu.nn.OP_DECORATE, id, gpu.nn.DEC_DESCRIPTOR_SET, 0#u32
+        ]))
+  let self4 ← gpu.nn.Kb.impl.deco self3 s1
+  let s2 ←
+    lift (Array.to_slice
+      (Array.make 4#usize [
+        gpu.nn.OP_DECORATE, id, gpu.nn.DEC_BINDING, binding
+        ]))
+  let self5 ← gpu.nn.Kb.impl.deco self4 s2
+  ok (id, self5)
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f16]:
+    Source: '../../src/gpu/nn/mod.rs', lines 374:4-380:5 -/
+def gpu.nn.Kb.load_f16
+  (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let (c0, self1) ← gpu.nn.Kb.cu self 0#u32
+  let s ← lift (Array.to_slice (Array.make 3#usize [ buf, c0, idx ]))
+  let (p, self2) ← gpu.nn.Kb.e self1 gpu.nn.OP_ACCESS_CHAIN self.ptr_sb_f16 s
+  let s1 ← lift (Array.to_slice (Array.make 1#usize [ p ]))
+  let (h, self3) ← gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.float16 s1
+  let s2 ← lift (Array.to_slice (Array.make 1#usize [ h ]))
+  gpu.nn.Kb.e self3 gpu.nn.OP_FCONVERT self.float s2
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f16]:
+    Source: '../../src/gpu/nn/mod.rs', lines 382:4-388:5 -/
+def gpu.nn.Kb.store_f16
+  (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
+  Result gpu.nn.Kb
+  := do
+  let (c0, self1) ← gpu.nn.Kb.cu self 0#u32
+  let s ← lift (Array.to_slice (Array.make 3#usize [ buf, c0, idx ]))
+  let (p, self2) ← gpu.nn.Kb.e self1 gpu.nn.OP_ACCESS_CHAIN self.ptr_sb_f16 s
+  let s1 ← lift (Array.to_slice (Array.make 1#usize [ val ]))
+  let (h, self3) ← gpu.nn.Kb.e self2 gpu.nn.OP_FCONVERT self.float16 s1
+  let s2 ← lift (Array.to_slice (Array.make 2#usize [ p, h ]))
+  gpu.nn.Kb.ins self3 gpu.nn.OP_STORE s2
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::mandala]:
+    Source: '../../src/gpu/nn/mod.rs', lines 586:4-590:5 -/
+def gpu.nn.Kb.mandala
+  (self : gpu.nn.Kb) (idx : Std.U32) (mask : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let (m, self1) ← gpu.nn.Kb.cu self mask
+  let s ← lift (Array.to_slice (Array.make 2#usize [ idx, m ]))
+  gpu.nn.Kb.e self1 gpu.nn.OP_BITWISE_AND self.uint s
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fma]:
+    Source: '../../src/gpu/nn/mod.rs', lines 606:4-609:5 -/
+def gpu.nn.Kb.fma
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) (c : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ←
+    lift (Array.to_slice
+      (Array.make 5#usize [ self.glsl, gpu.nn.GLSL_FMA, a, b, c ]))
+  gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::utof]:
+    Source: '../../src/gpu/nn/mod.rs', lines 618:4-621:5 -/
+def gpu.nn.Kb.utof
+  (self : gpu.nn.Kb) (a : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
+  let s ← lift (Array.to_slice (Array.make 1#usize [ a ]))
+  gpu.nn.Kb.e self gpu.nn.OP_CONVERT_U_TO_F self.float s
+
+/-- [apeiron_word::gpu::nn::GLSL_UMIN]
+    Source: '../../src/gpu/nn/mod.rs', lines 1553:0-1553:26 -/
+@[global_simps, irreducible] def gpu.nn.GLSL_UMIN : Std.U32 := 38#u32
+
+/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umin]:
+    Source: '../../src/gpu/nn/mod.rs', lines 633:4-636:5 -/
+def gpu.nn.Kb.umin
+  (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
+  Result (Std.U32 × gpu.nn.Kb)
+  := do
+  let s ←
+    lift (Array.to_slice
+      (Array.make 4#usize [ self.glsl, gpu.nn.GLSL_UMIN, a, b ]))
+  gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.uint s
+
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}]
-    Source: '../../src/gpu/nn/mod.rs', lines 660:34-669:13 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 700:34-709:13 -/
 def gpu.nn.Kb.fold_bias_store.closure :=
   Std.U32 × Std.U32 × Std.U32 × Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: '../../src/gpu/nn/mod.rs', lines 660:34-669:13 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 700:34-709:13 -/
 def
   gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
   (c : gpu.nn.Kb.fold_bias_store.closure)
@@ -69913,7 +71820,7 @@ def
   gpu.nn.Kb.store_var k6 i3 a1
 
 /-- Trait implementation: [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: '../../src/gpu/nn/mod.rs', lines 660:34-669:13 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 700:34-709:13 -/
 @[reducible]
 def gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb :
   core.ops.function.FnOnce gpu.nn.Kb.fold_bias_store.closure (gpu.nn.Kb ×
@@ -69923,7 +71830,7 @@ def gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb :
 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store]:
-    Source: '../../src/gpu/nn/mod.rs', lines 643:4-680:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 683:4-720:5 -/
 def gpu.nn.Kb.fold_bias_store
   (self : gpu.nn.Kb) (src : Std.U32) (bias : Option Std.U32) (dst : Std.U32)
   (i : Std.U32) (n : Std.U32) (segs : Std.U32) :
@@ -69958,7 +71865,7 @@ def gpu.nn.Kb.fold_bias_store
   gpu.nn.Kb.store_f self2 dst i out1
 
 /-- [apeiron_word::gpu::nn::bytes]: loop body 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 805:4-812:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 848:4-855:5 -/
 @[rust_loop_body]
 def gpu.nn.bytes_loop.body
   (words : alloc.vec.Vec Std.U32) (out : alloc.vec.Vec Std.U8) (i : Std.Usize)
@@ -69986,7 +71893,7 @@ def gpu.nn.bytes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::gpu::nn::bytes]: loop 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 805:4-812:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 848:4-855:5 -/
 @[rust_loop]
 def gpu.nn.bytes_loop
   (words : alloc.vec.Vec Std.U32) (out : alloc.vec.Vec Std.U8) (i : Std.Usize)
@@ -69998,232 +71905,14 @@ def gpu.nn.bytes_loop
     (out, i)
 
 /-- [apeiron_word::gpu::nn::bytes]:
-    Source: '../../src/gpu/nn/mod.rs', lines 802:0-814:1 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 845:0-857:1 -/
 @[reducible]
 def gpu.nn.bytes
   (words : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U8) := do
   gpu.nn.bytes_loop words (alloc.vec.Vec.new Std.U8) 0#usize
 
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop body 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 832:8-838:9 -/
-@[rust_loop_body]
-def gpu.nn.Kb.sint_ty_loop.body
-  (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
-  Result (ControlFlow (Std.Usize × (Option Std.U32)) ((alloc.vec.Vec Std.U32)
-    × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32) × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
-    × Std.U32 × Std.U32 × Std.U32 × Bool × Bool × Std.U32 × Std.U32 ×
-    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
-    × Std.U32 × Std.U32 × Std.U32 × Std.U32 × (alloc.vec.Vec (Std.U32 ×
-    Std.U32)) × (alloc.vec.Vec (Std.U32 × Std.U32)) × Std.U32 × Std.U32 ×
-    Bool × (Option Std.U32)))
-  := do
-  let i1 := alloc.vec.Vec.len self.ucache
-  if i < i1
-  then
-    let (v, id) ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (Std.U32 ×
-        Std.U32)) self.ucache i
-    let hit1 ← if v = core.num.U32.MAX
-                 then ok (some id)
-                 else ok hit
-    let i2 ← i + 1#usize
-    ok (cont (i2, hit1))
-  else
-    ok (done (self.deco, self.tycon, self.fvars, self.body, self.next,
-      self.glsl, self.void_t, self.fnty, self.uint, self.float, self.float16,
-      self.ptr_sb_buf_f16, self.ptr_sb_f16, self.f16_storage, self.dp4a,
-      self.sint0, self.ptr_fn_s, self.bool_t, self.uvec3, self.vec2f,
-      self.ptr_sb_f, self.ptr_sb_u, self.ptr_fn_f, self.ptr_fn_u,
-      self.ptr_sb_buf_f, self.ptr_sb_buf_u, self.gid, self.main_id,
-      self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop 0:
-    Source: '../../src/gpu/nn/mod.rs', lines 832:8-838:9 -/
-@[rust_loop]
-def gpu.nn.Kb.sint_ty_loop
-  (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) × (alloc.vec.Vec
-    Std.U32) × (alloc.vec.Vec Std.U32) × Std.U32 × Std.U32 × Std.U32 ×
-    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Bool ×
-    Bool × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 ×
-    Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
-    × (alloc.vec.Vec (Std.U32 × Std.U32)) × (alloc.vec.Vec (Std.U32 ×
-    Std.U32)) × Std.U32 × Std.U32 × Bool × (Option Std.U32))
-  := do
-  loop
-    (fun (i1, hit1) => gpu.nn.Kb.sint_ty_loop.body self i1 hit1)
-    (i, hit)
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]:
-    Source: '../../src/gpu/nn/mod.rs', lines 829:4-848:5 -/
-def gpu.nn.Kb.sint_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
-  let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
-    i12, i13, i14, i15, i16, i17, i18, i19, i20, i21, v4, v5, i22, i23, b2,
-    hit) ←
-    gpu.nn.Kb.sint_ty_loop self 0#usize none
-  match hit with
-  | none =>
-    let (id, self1) ←
-      gpu.nn.Kb.id
-        {
-          deco := v,
-          tycon := v1,
-          fvars := v2,
-          body := v3,
-          next := i,
-          glsl := i1,
-          void_t := i2,
-          fnty := i3,
-          uint := i4,
-          float := i5,
-          float16 := i6,
-          ptr_sb_buf_f16 := i7,
-          ptr_sb_f16 := i8,
-          f16_storage := b,
-          dp4a := b1,
-          sint0 := i9,
-          ptr_fn_s := i10,
-          bool_t := i11,
-          uvec3 := i12,
-          vec2f := i13,
-          ptr_sb_f := i14,
-          ptr_sb_u := i15,
-          ptr_fn_f := i16,
-          ptr_fn_u := i17,
-          ptr_sb_buf_f := i18,
-          ptr_sb_buf_u := i19,
-          gid := i20,
-          main_id := i21,
-          ucache := v4,
-          fcache := v5,
-          lii := i22,
-          wgid := i23,
-          sg_arith := b2
-        }
-    let s ← lift (Array.to_slice (Array.make 3#usize [ id, 32#u32, 1#u32 ]))
-    let self2 ← gpu.nn.Kb.ty self1 gpu.nn.OP_TYPE_INT s
-    let v6 ← alloc.vec.Vec.push self2.ucache (core.num.U32.MAX, id)
-    ok (id, { self2 with ucache := v6 })
-  | some id =>
-    ok (id,
-      {
-        deco := v,
-        tycon := v1,
-        fvars := v2,
-        body := v3,
-        next := i,
-        glsl := i1,
-        void_t := i2,
-        fnty := i3,
-        uint := i4,
-        float := i5,
-        float16 := i6,
-        ptr_sb_buf_f16 := i7,
-        ptr_sb_f16 := i8,
-        f16_storage := b,
-        dp4a := b1,
-        sint0 := i9,
-        ptr_fn_s := i10,
-        bool_t := i11,
-        uvec3 := i12,
-        vec2f := i13,
-        ptr_sb_f := i14,
-        ptr_sb_u := i15,
-        ptr_fn_f := i16,
-        ptr_fn_u := i17,
-        ptr_sb_buf_f := i18,
-        ptr_sb_buf_u := i19,
-        gid := i20,
-        main_id := i21,
-        ucache := v4,
-        fcache := v5,
-        lii := i22,
-        wgid := i23,
-        sg_arith := b2
-      })
-
-/-- [apeiron_word::gpu::nn::OP_TYPE_ARRAY]
-    Source: '../../src/gpu/nn/mod.rs', lines 851:0-851:30 -/
-@[global_simps, irreducible] def gpu.nn.OP_TYPE_ARRAY : Std.U32 := 28#u32
-
-/-- [apeiron_word::gpu::nn::OP_CONTROL_BARRIER]
-    Source: '../../src/gpu/nn/mod.rs', lines 852:0-852:36 -/
-@[global_simps, irreducible] def gpu.nn.OP_CONTROL_BARRIER : Std.U32 := 224#u32
-
-/-- [apeiron_word::gpu::nn::SC_WORKGROUP]
-    Source: '../../src/gpu/nn/mod.rs', lines 853:0-853:28 -/
-@[global_simps, irreducible] def gpu.nn.SC_WORKGROUP : Std.U32 := 4#u32
-
-/-- [apeiron_word::gpu::nn::SCOPE_WORKGROUP]
-    Source: '../../src/gpu/nn/mod.rs', lines 854:0-854:31 -/
-@[global_simps, irreducible] def gpu.nn.SCOPE_WORKGROUP : Std.U32 := 2#u32
-
-/-- [apeiron_word::gpu::nn::SEM_WG_ACQREL]
-    Source: '../../src/gpu/nn/mod.rs', lines 856:0-856:33 -/
-@[global_simps, irreducible] def gpu.nn.SEM_WG_ACQREL : Std.U32 := 264#u32
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_f32]:
-    Source: '../../src/gpu/nn/mod.rs', lines 868:4-877:5 -/
-def gpu.nn.Kb.shared_f32
-  (self : gpu.nn.Kb) (len : Std.U32) :
-  Result ((Std.U32 × Std.U32) × gpu.nn.Kb)
-  := do
-  let (clen, self1) ← gpu.nn.Kb.cu self len
-  let (arr, self2) ← gpu.nn.Kb.id self1
-  let (ptr_arr, self3) ← gpu.nn.Kb.id self2
-  let (var, self4) ← gpu.nn.Kb.id self3
-  let (ptr_el, self5) ← gpu.nn.Kb.id self4
-  let s ←
-    lift (Array.to_slice (Array.make 3#usize [ arr, self5.float, clen ]))
-  let self6 ← gpu.nn.Kb.ty self5 gpu.nn.OP_TYPE_ARRAY s
-  let s1 ←
-    lift (Array.to_slice
-      (Array.make 3#usize [ ptr_arr, gpu.nn.SC_WORKGROUP, arr ]))
-  let self7 ← gpu.nn.Kb.ty self6 gpu.nn.OP_TYPE_POINTER s1
-  let s2 ←
-    lift (Array.to_slice
-      (Array.make 3#usize [ ptr_arr, var, gpu.nn.SC_WORKGROUP ]))
-  let self8 ← gpu.nn.Kb.ty self7 gpu.nn.OP_VARIABLE s2
-  let s3 ←
-    lift (Array.to_slice
-      (Array.make 3#usize [ ptr_el, gpu.nn.SC_WORKGROUP, self5.float ]))
-  let self9 ← gpu.nn.Kb.ty self8 gpu.nn.OP_TYPE_POINTER s3
-  ok ((var, ptr_el), self9)
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_load]:
-    Source: '../../src/gpu/nn/mod.rs', lines 878:4-882:5 -/
-def gpu.nn.Kb.shared_load
-  (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32) :
-  Result (Std.U32 × gpu.nn.Kb)
-  := do
-  let s ← lift (Array.to_slice (Array.make 2#usize [ var, idx ]))
-  let (p, self1) ← gpu.nn.Kb.e self gpu.nn.OP_ACCESS_CHAIN ptr_el s
-  let s1 ← lift (Array.to_slice (Array.make 1#usize [ p ]))
-  gpu.nn.Kb.e self1 gpu.nn.OP_LOAD self.float s1
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_store]:
-    Source: '../../src/gpu/nn/mod.rs', lines 883:4-886:5 -/
-def gpu.nn.Kb.shared_store
-  (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32)
-  (val : Std.U32) :
-  Result gpu.nn.Kb
-  := do
-  let s ← lift (Array.to_slice (Array.make 2#usize [ var, idx ]))
-  let (p, self1) ← gpu.nn.Kb.e self gpu.nn.OP_ACCESS_CHAIN ptr_el s
-  let s1 ← lift (Array.to_slice (Array.make 2#usize [ p, val ]))
-  gpu.nn.Kb.ins self1 gpu.nn.OP_STORE s1
-
-/-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::wg_barrier]:
-    Source: '../../src/gpu/nn/mod.rs', lines 888:4-892:5 -/
-def gpu.nn.Kb.wg_barrier (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
-  let (sc, self1) ← gpu.nn.Kb.cu self gpu.nn.SCOPE_WORKGROUP
-  let (sem, self2) ← gpu.nn.Kb.cu self1 gpu.nn.SEM_WG_ACQREL
-  let s ← lift (Array.to_slice (Array.make 3#usize [ sc, sc, sem ]))
-  gpu.nn.Kb.ins self2 gpu.nn.OP_CONTROL_BARRIER s
-
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::strided_idx]:
-    Source: '../../src/gpu/nn/mod.rs', lines 894:4-900:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 937:4-943:5 -/
 def gpu.nn.Kb.strided_idx
   (self : gpu.nn.Kb) (tid : Std.U32) (t : Std.U32) (wg : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -70236,7 +71925,7 @@ def gpu.nn.Kb.strided_idx
     gpu.nn.Kb.iadd self1 tid off
 
 /-- [apeiron_word::gpu::nn::ChartScale]
-    Source: '../../src/gpu/nn/mod.rs', lines 1411:0-1420:1
+    Source: '../../src/gpu/nn/mod.rs', lines 1486:0-1495:1
     Visibility: public -/
 structure gpu.nn.ChartScale where
   dm : Std.U32
@@ -70244,13 +71933,13 @@ structure gpu.nn.ChartScale where
   mrow : Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::ChartScale}::dm]:
-    Source: '../../src/gpu/nn/mod.rs', lines 1424:4-1430:5
+    Source: '../../src/gpu/nn/mod.rs', lines 1499:4-1505:5
     Visibility: public -/
 def gpu.nn.ChartScale.impl.dm (dm : Std.U32) : Result gpu.nn.ChartScale := do
   ok { dm, sup_off := 0#u32, mrow := 0#u32 }
 
 /-- [apeiron_word::gpu::nn::two_level_chart_buffer]:
-    Source: '../../src/gpu/nn/mod.rs', lines 1450:0-1455:1
+    Source: '../../src/gpu/nn/mod.rs', lines 1525:0-1530:1
     Visibility: public -/
 def gpu.nn.two_level_chart_buffer
   (sub : Slice Std.U32) (sup : Slice Std.U32) :
@@ -70264,12 +71953,12 @@ def gpu.nn.two_level_chart_buffer
   alloc.vec.Vec.extend_from_slice core.clone.CloneU32 v1 sup
 
 /-- [apeiron_word::gpu::nn::BUILTIN_LOCAL_INVOCATION_INDEX]
-    Source: '../../src/gpu/nn/mod.rs', lines 1460:0-1460:47 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 1535:0-1535:47 -/
 @[global_simps, irreducible]
 def gpu.nn.BUILTIN_LOCAL_INVOCATION_INDEX : Std.U32 := 29#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::local_index]:
-    Source: '../../src/gpu/nn/mod.rs', lines 1464:4-1476:5 -/
+    Source: '../../src/gpu/nn/mod.rs', lines 1539:4-1551:5 -/
 def gpu.nn.Kb.local_index
   (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let self1 ←
@@ -142364,7 +144053,7 @@ def learn_port.word_ternary_fit
   learn_port.lloyd.ternary_fit x
 
 /-- [apeiron_word::word_mul]:
-    Source: 'lib.rs', lines 191:0-193:1
+    Source: 'lib.rs', lines 192:0-194:1
     Visibility: public -/
 def word_mul
   (a : cell.Cell Std.I64) (sigma : cell.Sigma) (b : cell.Cell Std.I64) :
@@ -142373,14 +144062,14 @@ def word_mul
   cell.Cell.mul I64.Insts.Apeiron_wordScalarRing a sigma b
 
 /-- [apeiron_word::word_norm]:
-    Source: 'lib.rs', lines 196:0-198:1
+    Source: 'lib.rs', lines 197:0-199:1
     Visibility: public -/
 def word_norm
   (a : cell.Cell Std.I64) (sigma : cell.Sigma) : Result Std.I64 := do
   cell.Cell.norm_form I64.Insts.Apeiron_wordScalarRing a sigma
 
 /-- [apeiron_word::word_point_density]:
-    Source: 'lib.rs', lines 205:0-207:1
+    Source: 'lib.rs', lines 206:0-208:1
     Visibility: public -/
 def word_point_density
   (sigma : cell.Sigma) (amplitude : Std.I64) (direction : cell.Cell Std.I64) :
@@ -142390,7 +144079,7 @@ def word_point_density
     direction
 
 /-- [apeiron_word::word_point_flux]:
-    Source: 'lib.rs', lines 210:0-218:1
+    Source: 'lib.rs', lines 211:0-219:1
     Visibility: public -/
 def word_point_flux
   (sigma : cell.Sigma) (amplitude : Std.I64) (direction : cell.Cell Std.I64)
@@ -142401,7 +144090,7 @@ def word_point_flux
     previous next
 
 /-- [apeiron_word::word_conservative_density_step]:
-    Source: 'lib.rs', lines 222:0-229:1
+    Source: 'lib.rs', lines 223:0-230:1
     Visibility: public -/
 def word_conservative_density_step
   (density : Std.I64) (incoming : Std.I64) (outgoing : Std.I64)
@@ -142411,14 +144100,14 @@ def word_conservative_density_step
   carrier.conservative_density_step density incoming outgoing source
 
 /-- [apeiron_word::word_diffusive_flux_half]:
-    Source: 'lib.rs', lines 232:0-234:1
+    Source: 'lib.rs', lines 233:0-235:1
     Visibility: public -/
 def word_diffusive_flux_half
   (left : Std.I64) (right : Std.I64) : Result (Option Std.I64) := do
   carrier.diffusive_flux_half left right
 
 /-- [apeiron_word::word_diffusive_line3_step]:
-    Source: 'lib.rs', lines 238:0-243:1
+    Source: 'lib.rs', lines 239:0-244:1
     Visibility: public -/
 def word_diffusive_line3_step
   (old : carrier.DensityLine3) (source : carrier.DensityLine3) :
@@ -142427,7 +144116,7 @@ def word_diffusive_line3_step
   carrier.diffusive_line3_step old source
 
 /-- [apeiron_word::word_exchange_impulse]:
-    Source: 'lib.rs', lines 246:0-248:1
+    Source: 'lib.rs', lines 247:0-249:1
     Visibility: public -/
 def word_exchange_impulse
   (p : cell.Cell Std.I64) (q : cell.Cell Std.I64) :
@@ -142436,7 +144125,7 @@ def word_exchange_impulse
   exchange.exchange_impulse I64.Insts.Apeiron_wordScalarRing p q
 
 /-- [apeiron_word::word_elastic_exchange]:
-    Source: 'lib.rs', lines 251:0-253:1
+    Source: 'lib.rs', lines 252:0-254:1
     Visibility: public -/
 def word_elastic_exchange
   (p : cell.Cell Std.I64) (q : cell.Cell Std.I64) :
@@ -142445,7 +144134,7 @@ def word_elastic_exchange
   exchange.elastic_exchange I64.Insts.Apeiron_wordScalarRing p q
 
 /-- [apeiron_word::word_accept_derived_impulse]:
-    Source: 'lib.rs', lines 260:0-266:1
+    Source: 'lib.rs', lines 261:0-267:1
     Visibility: public -/
 def word_accept_derived_impulse
   (p : cell.Cell Std.I64) (q : cell.Cell Std.I64) (claimed : cell.Cell Std.I64)
@@ -142455,7 +144144,7 @@ def word_accept_derived_impulse
   exchange.accept_derived_impulse I64.Insts.Apeiron_wordScalarRing p q claimed
 
 /-- [apeiron_word::word_i64_codec_encode]:
-    Source: 'lib.rs', lines 307:0-313:1
+    Source: 'lib.rs', lines 308:0-314:1
     Visibility: public -/
 def word_i64_codec_encode
   (sigma : cell.Sigma) (key : Std.I64) : Result Std.U64 := do
@@ -142465,7 +144154,7 @@ def word_i64_codec_encode
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma sigma key address
 
 /-- [apeiron_word::word_i64_codec_decode]:
-    Source: 'lib.rs', lines 316:0-320:1
+    Source: 'lib.rs', lines 317:0-321:1
     Visibility: public -/
 def word_i64_codec_decode
   (sigma : cell.Sigma) (identity : Std.U64) : Result Std.I64 := do
@@ -142473,7 +144162,7 @@ def word_i64_codec_decode
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma sigma identity
 
 /-- [apeiron_word::word_regen_hold]:
-    Source: 'lib.rs', lines 323:0-333:1
+    Source: 'lib.rs', lines 324:0-334:1
     Visibility: public -/
 def word_regen_hold
   (sigma : cell.Sigma) (key : Std.I64) :
@@ -142488,7 +144177,7 @@ def word_regen_hold
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma) sigma key address
 
 /-- [apeiron_word::word_regen_matches]:
-    Source: 'lib.rs', lines 336:0-347:1
+    Source: 'lib.rs', lines 337:0-348:1
     Visibility: public -/
 def word_regen_matches
   (sigma : cell.Sigma) (held : table.keyrep.Regen table.keyrep.I64WordCodec)
@@ -142504,7 +144193,7 @@ def word_regen_matches
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma) sigma held key address
 
 /-- [apeiron_word::word_regen_key_owned]:
-    Source: 'lib.rs', lines 350:0-358:1
+    Source: 'lib.rs', lines 351:0-359:1
     Visibility: public -/
 def word_regen_key_owned
   (sigma : cell.Sigma) (held : table.keyrep.Regen table.keyrep.I64WordCodec) :
@@ -142517,7 +144206,7 @@ def word_regen_key_owned
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma) sigma held
 
 /-- [apeiron_word::word_regen_address_held]:
-    Source: 'lib.rs', lines 361:0-370:1
+    Source: 'lib.rs', lines 362:0-371:1
     Visibility: public -/
 def word_regen_address_held
   (sigma : cell.Sigma) (held : table.keyrep.Regen table.keyrep.I64WordCodec) :
@@ -142530,7 +144219,7 @@ def word_regen_address_held
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma) () sigma held
 
 /-- [apeiron_word::word_stored_table_get_at]:
-    Source: 'lib.rs', lines 383:0-385:1
+    Source: 'lib.rs', lines 384:0-386:1
     Visibility: public -/
 def word_stored_table_get_at
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -142544,7 +144233,7 @@ def word_stored_table_get_at
     state sigma key
 
 /-- [apeiron_word::word_stored_table_build_at]:
-    Source: 'lib.rs', lines 399:0-404:1
+    Source: 'lib.rs', lines 400:0-405:1
     Visibility: public -/
 def word_stored_table_build_at
   (default : Std.I64) (kvs : Slice ((cell.Sigma × Std.I64) × Std.I64)) :
@@ -142559,7 +144248,7 @@ def word_stored_table_build_at
     table.WordMerge.Insts.Apeiron_wordTableMergeI64 () default kvs ()
 
 /-- [apeiron_word::word_regen_table_get_at]:
-    Source: 'lib.rs', lines 416:0-418:1
+    Source: 'lib.rs', lines 417:0-419:1
     Visibility: public -/
 def word_regen_table_get_at
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -142574,7 +144263,7 @@ def word_regen_table_get_at
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma)) state sigma key
 
 /-- [apeiron_word::word_regen_table_build_at]:
-    Source: 'lib.rs', lines 433:0-438:1
+    Source: 'lib.rs', lines 434:0-439:1
     Visibility: public -/
 def word_regen_table_build_at
   (default : Std.I64) (kvs : Slice ((cell.Sigma × Std.I64) × Std.I64)) :
@@ -142592,7 +144281,7 @@ def word_regen_table_build_at
     table.WordMerge.Insts.Apeiron_wordTableMergeI64 () default kvs ()
 
 /-- [apeiron_word::word_stored_prepared_shard_get]:
-    Source: 'lib.rs', lines 441:0-447:1
+    Source: 'lib.rs', lines 442:0-448:1
     Visibility: public -/
 def word_stored_prepared_shard_get
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -142607,7 +144296,7 @@ def word_stored_prepared_shard_get
     state sigma key
 
 /-- [apeiron_word::word_stored_prepared_shard_apply]:
-    Source: 'lib.rs', lines 451:0-459:1
+    Source: 'lib.rs', lines 452:0-460:1
     Visibility: public -/
 def word_stored_prepared_shard_apply
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -142625,7 +144314,7 @@ def word_stored_prepared_shard_apply
   ok (state1, result)
 
 /-- [apeiron_word::word_regen_prepared_shard_get]:
-    Source: 'lib.rs', lines 462:0-464:1
+    Source: 'lib.rs', lines 463:0-465:1
     Visibility: public -/
 def word_regen_prepared_shard_get
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -142641,7 +144330,7 @@ def word_regen_prepared_shard_get
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma)) state sigma key
 
 /-- [apeiron_word::word_regen_prepared_shard_apply]:
-    Source: 'lib.rs', lines 468:0-476:1
+    Source: 'lib.rs', lines 469:0-477:1
     Visibility: public -/
 def word_regen_prepared_shard_apply
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -142663,7 +144352,7 @@ def word_regen_prepared_shard_apply
   ok (state1, result)
 
 /-- [apeiron_word::word_stored_apply_get]:
-    Source: 'lib.rs', lines 484:0-486:1
+    Source: 'lib.rs', lines 485:0-487:1
     Visibility: public -/
 def word_stored_apply_get
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -142677,7 +144366,7 @@ def word_stored_apply_get
     state decision
 
 /-- [apeiron_word::word_stored_apply_insert]:
-    Source: 'lib.rs', lines 493:0-505:1
+    Source: 'lib.rs', lines 494:0-506:1
     Visibility: public -/
 def word_stored_apply_insert
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -142700,7 +144389,7 @@ def word_stored_apply_insert
     ok (state1, some (key1, value1))
 
 /-- [apeiron_word::word_regen_apply_get]:
-    Source: 'lib.rs', lines 508:0-510:1
+    Source: 'lib.rs', lines 509:0-511:1
     Visibility: public -/
 def word_regen_apply_get
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -142715,7 +144404,7 @@ def word_regen_apply_get
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma)) state decision
 
 /-- [apeiron_word::word_regen_apply_insert]:
-    Source: 'lib.rs', lines 513:0-525:1
+    Source: 'lib.rs', lines 514:0-526:1
     Visibility: public -/
 def word_regen_apply_insert
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -142741,7 +144430,7 @@ def word_regen_apply_insert
     ok (state1, some (key1, value1))
 
 /-- [apeiron_word::word_schedule_is_complete]:
-    Source: 'lib.rs', lines 528:0-533:1
+    Source: 'lib.rs', lines 529:0-534:1
     Visibility: public -/
 def word_schedule_is_complete
   (loads : Array Std.Usize 256#usize) (workers : Std.Usize) : Result Bool := do
@@ -142749,37 +144438,37 @@ def word_schedule_is_complete
   table.partition.Schedule.is_complete s
 
 /-- [apeiron_word::word_coord_finish]:
-    Source: 'lib.rs', lines 538:0-540:1
+    Source: 'lib.rs', lines 539:0-541:1
     Visibility: public -/
 def word_coord_finish (h : Std.U64) : Result Std.U64 := do
   coord.finish h
 
 /-- [apeiron_word::word_coord_spread]:
-    Source: 'lib.rs', lines 546:0-548:1
+    Source: 'lib.rs', lines 547:0-549:1
     Visibility: public -/
 def word_coord_spread (x : Std.U64) : Result coord.Addr := do
   coord.spread x
 
 /-- [apeiron_word::word_coord_unspread]:
-    Source: 'lib.rs', lines 551:0-553:1
+    Source: 'lib.rs', lines 552:0-554:1
     Visibility: public -/
 def word_coord_unspread (id : Std.U64) : Result Std.U64 := do
   coord.unspread id
 
 /-- [apeiron_word::word_coord_id]:
-    Source: 'lib.rs', lines 559:0-561:1
+    Source: 'lib.rs', lines 560:0-562:1
     Visibility: public -/
 def word_coord_id (address : coord.Addr) : Result Std.U64 := do
   ok address.id
 
 /-- [apeiron_word::word_coord_place]:
-    Source: 'lib.rs', lines 567:0-569:1
+    Source: 'lib.rs', lines 568:0-570:1
     Visibility: public -/
 def word_coord_place (address : coord.Addr) : Result Std.U64 := do
   ok address.place
 
 /-- [apeiron_word::word_stored_relocate_entry]:
-    Source: 'lib.rs', lines 577:0-588:1
+    Source: 'lib.rs', lines 578:0-589:1
     Visibility: public -/
 def word_stored_relocate_entry
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -142798,7 +144487,7 @@ def word_stored_relocate_entry
     state plan reserved entry_at
 
 /-- [apeiron_word::word_regen_relocate_entry]:
-    Source: 'lib.rs', lines 594:0-605:1
+    Source: 'lib.rs', lines 595:0-606:1
     Visibility: public -/
 def word_regen_relocate_entry
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -142819,7 +144508,7 @@ def word_regen_relocate_entry
     entry_at
 
 /-- [apeiron_word::word_stored_relocate_all]:
-    Source: 'lib.rs', lines 613:0-623:1
+    Source: 'lib.rs', lines 614:0-624:1
     Visibility: public -/
 def word_stored_relocate_all
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -142837,7 +144526,7 @@ def word_stored_relocate_all
     state plan reserved
 
 /-- [apeiron_word::word_regen_relocate_all]:
-    Source: 'lib.rs', lines 628:0-638:1
+    Source: 'lib.rs', lines 629:0-639:1
     Visibility: public -/
 def word_regen_relocate_all
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -142857,7 +144546,7 @@ def word_regen_relocate_all
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma)) state plan reserved
 
 /-- [apeiron_word::word_stored_apply_pending_and_commit]:
-    Source: 'lib.rs', lines 647:0-666:1
+    Source: 'lib.rs', lines 648:0-667:1
     Visibility: public -/
 def word_stored_apply_pending_and_commit
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -142877,7 +144566,7 @@ def word_stored_apply_pending_and_commit
     sigma value held address
 
 /-- [apeiron_word::word_regen_apply_pending_and_commit]:
-    Source: 'lib.rs', lines 672:0-691:1
+    Source: 'lib.rs', lines 673:0-692:1
     Visibility: public -/
 def word_regen_apply_pending_and_commit
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -142901,7 +144590,7 @@ def word_regen_apply_pending_and_commit
     sigma value held address
 
 /-- [apeiron_word::word_stored_publish_prepared]:
-    Source: 'lib.rs', lines 699:0-706:1
+    Source: 'lib.rs', lines 700:0-707:1
     Visibility: public -/
 def word_stored_publish_prepared
   (result : core.result.Result (table.RebuildPlan × (table.RebuildReserved
@@ -142912,7 +144601,7 @@ def word_stored_publish_prepared
   table.resources.publish_prepared result
 
 /-- [apeiron_word::word_regen_publish_prepared]:
-    Source: 'lib.rs', lines 712:0-719:1
+    Source: 'lib.rs', lines 713:0-720:1
     Visibility: public -/
 def word_regen_publish_prepared
   (result : core.result.Result (table.RebuildPlan × (table.RebuildReserved
@@ -142925,7 +144614,7 @@ def word_regen_publish_prepared
   table.resources.publish_prepared result
 
 /-- [apeiron_word::word_capacity_bound_holds]:
-    Source: 'lib.rs', lines 724:0-726:1
+    Source: 'lib.rs', lines 725:0-727:1
     Visibility: public -/
 def word_capacity_bound_holds
   (required_len : Std.Usize) (observed_capacity : Std.Usize) :
@@ -142934,40 +144623,40 @@ def word_capacity_bound_holds
   table.resources.capacity_bound_holds required_len observed_capacity
 
 /-- [apeiron_word::word_fixed_exp]:
-    Source: 'lib.rs', lines 733:0-735:1
+    Source: 'lib.rs', lines 734:0-736:1
     Visibility: public -/
 def word_fixed_exp
   (x : Std.I64) : Result (core.result.Result Std.I64 fixed_exp.ExpError) := do
   fixed_exp.fixed_exp x
 
 /-- [apeiron_word::word_act_scale]:
-    Source: 'lib.rs', lines 740:0-742:1
+    Source: 'lib.rs', lines 741:0-743:1
     Visibility: public -/
 def word_act_scale (absmax : Std.U64) : Result (Option Std.U64) := do
   pow2.act_scale absmax
 
 /-- [apeiron_word::word_f16_split]:
-    Source: 'lib.rs', lines 747:0-749:1
+    Source: 'lib.rs', lines 748:0-750:1
     Visibility: public -/
 def word_f16_split (h : Std.U16) : Result (Option (Std.I32 × Std.U32)) := do
   pow2.f16_split h
 
 /-- [apeiron_word::word_pow2_finish]:
-    Source: 'lib.rs', lines 754:0-756:1
+    Source: 'lib.rs', lines 755:0-757:1
     Visibility: public -/
 def word_pow2_finish
   (acc : Std.I64) (s : Std.U32) : Result (Option Std.I64) := do
   pow2.finish acc s
 
 /-- [apeiron_word::word_silu_fixed]:
-    Source: 'lib.rs', lines 763:0-765:1
+    Source: 'lib.rs', lines 764:0-766:1
     Visibility: public -/
 def word_silu_fixed
   (v : Std.I64) : Result (core.result.Result Std.I64 silu.SiluError) := do
   silu.silu_fixed v
 
 /-- [apeiron_word::word_rms_norm_fixed]:
-    Source: 'lib.rs', lines 773:0-778:1
+    Source: 'lib.rs', lines 774:0-779:1
     Visibility: public -/
 def word_rms_norm_fixed
   (row : Slice Std.I64) (eps_fixed : Std.I64) :
@@ -142976,7 +144665,7 @@ def word_rms_norm_fixed
   norm.rms_norm_fixed row eps_fixed
 
 /-- [apeiron_word::word_rope_rotate_fixed]:
-    Source: 'lib.rs', lines 785:0-792:1
+    Source: 'lib.rs', lines 786:0-793:1
     Visibility: public -/
 def word_rope_rotate_fixed
   (q : Slice Std.I64) (k : Slice Std.I64) (pos : Std.U32)
@@ -142987,7 +144676,7 @@ def word_rope_rotate_fixed
   rope.rope_rotate_fixed q k pos table
 
 /-- [apeiron_word::word_fixed_rsqrt]:
-    Source: 'lib.rs', lines 796:0-798:1
+    Source: 'lib.rs', lines 797:0-799:1
     Visibility: public -/
 def word_fixed_rsqrt
   (x : Std.I64) :
@@ -142996,7 +144685,7 @@ def word_fixed_rsqrt
   fixed_rsqrt.fixed_rsqrt x
 
 /-- [apeiron_word::word_fixed_sin_cos]:
-    Source: 'lib.rs', lines 802:0-804:1
+    Source: 'lib.rs', lines 803:0-805:1
     Visibility: public -/
 def word_fixed_sin_cos
   (x : Std.I64) :
@@ -143005,7 +144694,7 @@ def word_fixed_sin_cos
   fixed_trig.fixed_sin_cos x
 
 /-- [apeiron_word::word_gguf_parse_header]:
-    Source: 'lib.rs', lines 810:0-812:1
+    Source: 'lib.rs', lines 811:0-813:1
     Visibility: public -/
 def word_gguf_parse_header
   (buf : Slice Std.U8) :
@@ -143016,7 +144705,7 @@ def word_gguf_parse_header
   gguf.parse_header buf i1
 
 /-- [apeiron_word::word_q4_k_codes]:
-    Source: 'lib.rs', lines 818:0-820:1
+    Source: 'lib.rs', lines 819:0-821:1
     Visibility: public -/
 def word_q4_k_codes
   (blk : Slice Std.U8) :
@@ -143025,7 +144714,7 @@ def word_q4_k_codes
   quant.q4_k_codes blk
 
 /-- [apeiron_word::word_q6_k_codes]:
-    Source: 'lib.rs', lines 836:0-838:1
+    Source: 'lib.rs', lines 837:0-839:1
     Visibility: public -/
 def word_q6_k_codes
   (blk : Slice Std.U8) :
@@ -143034,7 +144723,7 @@ def word_q6_k_codes
   quant.q6_k_codes blk
 
 /-- [apeiron_word::word_packing_decode_block]:
-    Source: 'lib.rs', lines 855:0-860:1
+    Source: 'lib.rs', lines 856:0-861:1
     Visibility: public -/
 def word_packing_decode_block
   (p : packing.Packing) (raw : Slice Std.U8) :
@@ -143043,7 +144732,7 @@ def word_packing_decode_block
   packing.Packing.decode_block p raw
 
 /-- [apeiron_word::word_route_topk]:
-    Source: 'lib.rs', lines 866:0-868:1
+    Source: 'lib.rs', lines 867:0-869:1
     Visibility: public -/
 def word_route_topk
   (logits : Slice Std.I64) (k : Std.Usize) :
@@ -143052,7 +144741,7 @@ def word_route_topk
   moe.route_topk logits k
 
 /-- [apeiron_word::word_gate_weights]:
-    Source: 'lib.rs', lines 874:0-880:1
+    Source: 'lib.rs', lines 875:0-881:1
     Visibility: public -/
 def word_gate_weights
   (logits : Slice Std.I64) (sel : Slice Std.U32) (renorm : Bool) :
@@ -143061,7 +144750,7 @@ def word_gate_weights
   moe.gate_weights logits sel renorm
 
 /-- [apeiron_word::word_choose_format]:
-    Source: 'lib.rs', lines 886:0-892:1
+    Source: 'lib.rs', lines 887:0-893:1
     Visibility: public -/
 def word_choose_format
   (err : Slice Std.I64) (bytes : Slice Std.U64) (bound : Std.I64) :
@@ -143070,7 +144759,7 @@ def word_choose_format
   planner.choose_format err bytes bound
 
 /-- [apeiron_word::word_plan_tiers]:
-    Source: 'lib.rs', lines 898:0-904:1
+    Source: 'lib.rs', lines 899:0-905:1
     Visibility: public -/
 def word_plan_tiers
   (traffic : Slice Std.U64) (bytes : Slice Std.U64) (caps : Slice Std.U64) :
@@ -143079,7 +144768,7 @@ def word_plan_tiers
   planner.plan_tiers traffic bytes caps
 
 /-- [apeiron_word::word_tally_routes]:
-    Source: 'lib.rs', lines 910:0-915:1
+    Source: 'lib.rs', lines 911:0-916:1
     Visibility: public -/
 def word_tally_routes
   (sel : Slice Std.U32) (n_experts : Std.Usize) :
@@ -143088,7 +144777,7 @@ def word_tally_routes
   planner.tally_routes sel n_experts
 
 /-- [apeiron_word::word_delta_head_step_ref]:
-    Source: 'lib.rs', lines 921:0-931:1
+    Source: 'lib.rs', lines 922:0-932:1
     Visibility: public -/
 def word_delta_head_step_ref
   (s : Slice Std.I64) (c : Std.I64) (q : Slice Std.I64) (k : Slice Std.I64)
@@ -143099,7 +144788,7 @@ def word_delta_head_step_ref
   mixer.delta_head_step_ref s c q k v decay beta
 
 /-- [apeiron_word::word_delta_head_chunk]:
-    Source: 'lib.rs', lines 937:0-950:1
+    Source: 'lib.rs', lines 938:0-951:1
     Visibility: public -/
 def word_delta_head_chunk
   (s : Slice Std.I64) (c : Std.I64) (q : Slice Std.I64) (k : Slice Std.I64)
@@ -143111,7 +144800,7 @@ def word_delta_head_chunk
   mixer.delta_head_chunk s c q k v decay beta dk dv chunk
 
 /-- [apeiron_word::word_delta_chunk_pair]:
-    Source: 'lib.rs', lines 957:0-968:1
+    Source: 'lib.rs', lines 958:0-969:1
     Visibility: public -/
 def word_delta_chunk_pair
   (q : Slice Std.I64) (k : Slice Std.I64) (v : Slice Std.I64)
@@ -143123,7 +144812,7 @@ def word_delta_chunk_pair
   mixer.delta_chunk_pair q k v decay beta dk dv chunk
 
 /-- [apeiron_word::word_delta_chunk_compose]:
-    Source: 'lib.rs', lines 974:0-982:1
+    Source: 'lib.rs', lines 975:0-983:1
     Visibility: public -/
 def word_delta_chunk_compose
   (a2 : Slice Std.I64) (b2 : Slice Std.I64) (a1 : Slice Std.I64)
@@ -143134,7 +144823,7 @@ def word_delta_chunk_compose
   mixer.delta_chunk_compose a2 b2 a1 b1 dk
 
 /-- [apeiron_word::word_delta_readout_correct]:
-    Source: 'lib.rs', lines 990:0-996:1
+    Source: 'lib.rs', lines 991:0-997:1
     Visibility: public -/
 def word_delta_readout_correct
   (q_t : Slice Std.I64) (prefix_to_t : Slice Std.I64)
@@ -143144,7 +144833,7 @@ def word_delta_readout_correct
   mixer.delta_readout_correct q_t prefix_to_t entry_state
 
 /-- [apeiron_word::word_chart_fold_pq2_row]:
-    Source: 'lib.rs', lines 1003:0-1005:1
+    Source: 'lib.rs', lines 1004:0-1006:1
     Visibility: public -/
 def word_chart_fold_pq2_row
   (row : Slice Std.U8) (x : Slice Std.I64) (k : Std.Usize) :
@@ -143153,7 +144842,7 @@ def word_chart_fold_pq2_row
   dequant.lowbit.chart_fold_pq2_row row x k
 
 /-- [apeiron_word::word_pq2_0_chart_layout]:
-    Source: 'lib.rs', lines 1012:0-1018:1
+    Source: 'lib.rs', lines 1013:0-1019:1
     Visibility: public -/
 def word_pq2_0_chart_layout
   (raw : Slice Std.U8) (m : Std.Usize) (groups : Std.Usize) :
@@ -143163,7 +144852,7 @@ def word_pq2_0_chart_layout
   dequant.lowbit.pq2_0_chart_layout raw m groups
 
 /-- [apeiron_word::word_fwht_fixed]:
-    Source: 'lib.rs', lines 1024:0-1030:1
+    Source: 'lib.rs', lines 1025:0-1031:1
     Visibility: public -/
 def word_fwht_fixed
   (x : Slice Std.I64) (signs : Option (Slice Std.I8)) (block : Std.Usize) :
@@ -143172,7 +144861,7 @@ def word_fwht_fixed
   hadamard.fwht_fixed x signs block
 
 /-- [apeiron_word::word_stage_mul]:
-    Source: 'lib.rs', lines 1037:0-1044:1
+    Source: 'lib.rs', lines 1038:0-1045:1
     Visibility: public -/
 def word_stage_mul
   (x : Slice Std.I64) (span : Std.Usize) (w : cell.Cell Std.I64)
@@ -143182,7 +144871,7 @@ def word_stage_mul
   register.stage_mul x span w sigma
 
 /-- [apeiron_word::word_matvec_fixed]:
-    Source: 'lib.rs', lines 1052:0-1060:1
+    Source: 'lib.rs', lines 1053:0-1061:1
     Visibility: public -/
 def word_matvec_fixed
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
@@ -143192,7 +144881,7 @@ def word_matvec_fixed
   matvec.matvec_fixed ggml_type raw n_out n_in x
 
 /-- [apeiron_word::word_row_dot_fixed]:
-    Source: 'lib.rs', lines 1067:0-1069:1
+    Source: 'lib.rs', lines 1068:0-1070:1
     Visibility: public -/
 def word_row_dot_fixed
   (w_row : Slice Std.I64) (x : Slice Std.I64) :
@@ -143201,7 +144890,7 @@ def word_row_dot_fixed
   matvec.row_dot_fixed w_row x
 
 /-- [apeiron_word::word_lm_head_fixed]:
-    Source: 'lib.rs', lines 1079:0-1087:1
+    Source: 'lib.rs', lines 1080:0-1088:1
     Visibility: public -/
 def word_lm_head_fixed
   (ggml_type : Std.U32) (raw : Slice Std.U8) (vocab : Std.Usize)
@@ -143211,7 +144900,7 @@ def word_lm_head_fixed
   lm_head.lm_head_fixed ggml_type raw vocab n_embd x
 
 /-- [apeiron_word::word_kv_state_new]:
-    Source: 'lib.rs', lines 1105:0-1120:1
+    Source: 'lib.rs', lines 1106:0-1121:1
     Visibility: public -/
 def word_kv_state_new
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
@@ -143222,7 +144911,7 @@ def word_kv_state_new
     attn.KvCarrier.Q32
 
 /-- [apeiron_word::word_engine_open]:
-    Source: 'lib.rs', lines 1125:0-1127:1
+    Source: 'lib.rs', lines 1126:0-1128:1
     Visibility: public -/
 def word_engine_open
   (path : Str) :
@@ -143231,7 +144920,7 @@ def word_engine_open
   loader.Engine.open path
 
 /-- [apeiron_word::word_engine_prefill_state]:
-    Source: 'lib.rs', lines 1131:0-1138:1
+    Source: 'lib.rs', lines 1132:0-1139:1
     Visibility: public -/
 def word_engine_prefill_state
   (engine : loader.Engine) (st : step.DecodeState) (tokens : Slice Std.U32)
@@ -143241,7 +144930,7 @@ def word_engine_prefill_state
   step.Engine.prefill_state engine st tokens mode
 
 /-- [apeiron_word::word_engine_next_token_state]:
-    Source: 'lib.rs', lines 1142:0-1149:1
+    Source: 'lib.rs', lines 1143:0-1150:1
     Visibility: public -/
 def word_engine_next_token_state
   (engine : loader.Engine) (st : step.DecodeState) (token_id : Std.U32)
@@ -143251,7 +144940,7 @@ def word_engine_next_token_state
   step.Engine.next_token_state engine st token_id mode
 
 /-- [apeiron_word::word_engine_generate_speculative]:
-    Source: 'lib.rs', lines 1153:0-1160:1
+    Source: 'lib.rs', lines 1154:0-1161:1
     Visibility: public -/
 def word_engine_generate_speculative
   (engine : loader.Engine) (prompt : Slice Std.U32) (n : Std.Usize)
@@ -143262,7 +144951,7 @@ def word_engine_generate_speculative
   step.spec.Engine.generate_speculative engine prompt n draft_rows
 
 /-- [apeiron_word::word_kv_append]:
-    Source: 'lib.rs', lines 1166:0-1173:1
+    Source: 'lib.rs', lines 1167:0-1174:1
     Visibility: public -/
 def word_kv_append
   (state : attn.KvState) (layer : Std.Usize) (k_rows : Slice Std.I64)
@@ -143272,7 +144961,7 @@ def word_kv_append
   attn.KvState.append state layer k_rows v_rows
 
 /-- [apeiron_word::word_attn_head]:
-    Source: 'lib.rs', lines 1180:0-1189:1
+    Source: 'lib.rs', lines 1181:0-1190:1
     Visibility: public -/
 def word_attn_head
   (state : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
@@ -143282,7 +144971,7 @@ def word_attn_head
   attn.KvState.attn_head state layer q_head q pos out
 
 /-- [apeiron_word::word_argmax_fixed]:
-    Source: 'lib.rs', lines 1195:0-1197:1
+    Source: 'lib.rs', lines 1196:0-1198:1
     Visibility: public -/
 def word_argmax_fixed
   (logits : Slice Std.I64) :
@@ -143291,7 +144980,7 @@ def word_argmax_fixed
   sampler.argmax_fixed logits
 
 /-- [apeiron_word::word_check_fragment]:
-    Source: 'lib.rs', lines 1221:0-1223:1
+    Source: 'lib.rs', lines 1222:0-1224:1
     Visibility: public -/
 def word_check_fragment
   (words : Slice Std.U32) :
@@ -143300,7 +144989,7 @@ def word_check_fragment
   spirv.check.check_fragment words
 
 /-- [apeiron_word::word_policy_decide]:
-    Source: 'lib.rs', lines 1239:0-1248:1
+    Source: 'lib.rs', lines 1240:0-1249:1
     Visibility: public -/
 def word_policy_decide
   (rules : Slice policy.decide.Rule) (atoms : Slice policy.decide.Atom)
@@ -143311,38 +145000,38 @@ def word_policy_decide
   policy.decide.decide rules atoms facts known action want
 
 /-- [apeiron_word::word_keccakf]:
-    Source: 'lib.rs', lines 1314:0-1316:1
+    Source: 'lib.rs', lines 1315:0-1317:1
     Visibility: public -/
 def word_keccakf
   (state : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
   crypto.keccak_f1600 state
 
 /-- [apeiron_word::word_sha3_256]:
-    Source: 'lib.rs', lines 1321:0-1323:1
+    Source: 'lib.rs', lines 1322:0-1324:1
     Visibility: public -/
 def word_sha3_256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   crypto.sha3_256 msg
 
 /-- [apeiron_word::word_sha3_512]:
-    Source: 'lib.rs', lines 1326:0-1328:1
+    Source: 'lib.rs', lines 1327:0-1329:1
     Visibility: public -/
 def word_sha3_512 (msg : Slice Std.U8) : Result (Array Std.U8 64#usize) := do
   crypto.sha3_512 msg
 
 /-- [apeiron_word::word_sha256]:
-    Source: 'lib.rs', lines 1334:0-1336:1
+    Source: 'lib.rs', lines 1335:0-1337:1
     Visibility: public -/
 def word_sha256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   sha256.sha256 msg
 
 /-- [apeiron_word::word_sha256d]:
-    Source: 'lib.rs', lines 1342:0-1344:1
+    Source: 'lib.rs', lines 1343:0-1345:1
     Visibility: public -/
 def word_sha256d (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   sha256.sha256d msg
 
 /-- [apeiron_word::word_chacha20poly1305_encrypt]:
-    Source: 'lib.rs', lines 1357:0-1364:1
+    Source: 'lib.rs', lines 1358:0-1365:1
     Visibility: public -/
 def word_chacha20poly1305_encrypt
   (key : Array Std.U8 32#usize) (nonce : Array Std.U8 12#usize)
@@ -143352,7 +145041,7 @@ def word_chacha20poly1305_encrypt
   chacha.chacha20poly1305_encrypt key nonce aad plaintext
 
 /-- [apeiron_word::word_chacha20poly1305_decrypt]:
-    Source: 'lib.rs', lines 1372:0-1379:1
+    Source: 'lib.rs', lines 1373:0-1380:1
     Visibility: public -/
 def word_chacha20poly1305_decrypt
   (key : Array Std.U8 32#usize) (nonce : Array Std.U8 12#usize)
@@ -143362,7 +145051,7 @@ def word_chacha20poly1305_decrypt
   chacha.chacha20poly1305_decrypt key nonce aad ciphertext_and_tag
 
 /-- [apeiron_word::word_aes128_encrypt_block]:
-    Source: 'lib.rs', lines 1392:0-1397:1
+    Source: 'lib.rs', lines 1393:0-1398:1
     Visibility: public -/
 def word_aes128_encrypt_block
   (key : Array Std.U8 16#usize) (block : Array Std.U8 16#usize) :
@@ -143371,7 +145060,7 @@ def word_aes128_encrypt_block
   aes.aes128_encrypt_block key block
 
 /-- [apeiron_word::word_aes128_decrypt_block]:
-    Source: 'lib.rs', lines 1405:0-1410:1
+    Source: 'lib.rs', lines 1406:0-1411:1
     Visibility: public -/
 def word_aes128_decrypt_block
   (key : Array Std.U8 16#usize) (block : Array Std.U8 16#usize) :
@@ -143380,7 +145069,7 @@ def word_aes128_decrypt_block
   aes.aes128_decrypt_block key block
 
 /-- [apeiron_word::word_hashtrinity_new]:
-    Source: 'lib.rs', lines 1452:0-1454:1
+    Source: 'lib.rs', lines 1453:0-1455:1
     Visibility: public -/
 def word_hashtrinity_new
   :
@@ -143391,7 +145080,7 @@ def word_hashtrinity_new
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord
 
 /-- [apeiron_word::word_hashtrinity_with_capacity]:
-    Source: 'lib.rs', lines 1457:0-1459:1
+    Source: 'lib.rs', lines 1458:0-1460:1
     Visibility: public -/
 def word_hashtrinity_with_capacity
   (cap : Std.Usize) :
@@ -143402,7 +145091,7 @@ def word_hashtrinity_with_capacity
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord cap
 
 /-- [apeiron_word::word_hashtrinity_get]:
-    Source: 'lib.rs', lines 1462:0-1467:1
+    Source: 'lib.rs', lines 1463:0-1468:1
     Visibility: public -/
 def word_hashtrinity_get
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Stored
@@ -143419,7 +145108,7 @@ def word_hashtrinity_get
   | some _ => ok o
 
 /-- [apeiron_word::word_hashtrinity_insert]:
-    Source: 'lib.rs', lines 1471:0-1478:1
+    Source: 'lib.rs', lines 1472:0-1479:1
     Visibility: public -/
 def word_hashtrinity_insert
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Stored
@@ -143434,7 +145123,7 @@ def word_hashtrinity_insert
     value
 
 /-- [apeiron_word::word_coordmap_coordinate_with_capacity]:
-    Source: 'lib.rs', lines 1481:0-1483:1
+    Source: 'lib.rs', lines 1482:0-1484:1
     Visibility: public -/
 def word_coordmap_coordinate_with_capacity
   (cap : Std.Usize) :
@@ -143445,7 +145134,7 @@ def word_coordmap_coordinate_with_capacity
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoordInv core.cmp.EqU64 cap
 
 /-- [apeiron_word::word_coordmap_get]:
-    Source: 'lib.rs', lines 1486:0-1491:1
+    Source: 'lib.rs', lines 1487:0-1492:1
     Visibility: public -/
 def word_coordmap_get
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Regen
@@ -143463,7 +145152,7 @@ def word_coordmap_get
   | some _ => ok o
 
 /-- [apeiron_word::word_coordmap_insert]:
-    Source: 'lib.rs', lines 1494:0-1501:1
+    Source: 'lib.rs', lines 1495:0-1502:1
     Visibility: public -/
 def word_coordmap_insert
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Regen
@@ -143478,21 +145167,21 @@ def word_coordmap_insert
     value
 
 /-- [apeiron_word::word_count_home]:
-    Source: 'lib.rs', lines 1507:0-1509:1
+    Source: 'lib.rs', lines 1508:0-1510:1
     Visibility: public -/
 def word_count_home (c : Std.U64) : Result Std.Usize := do
   hashtrinity.freq.FreqMapKI64.count_home
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord c
 
 /-- [apeiron_word::word_count_admit]:
-    Source: 'lib.rs', lines 1512:0-1514:1
+    Source: 'lib.rs', lines 1513:0-1515:1
     Visibility: public -/
 def word_count_admit (n : Std.Usize) (count_max : Std.U64) : Result Bool := do
   hashtrinity.freq.FreqMapKI64.count_admit
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord n count_max
 
 /-- [apeiron_word::word_count_histogram]:
-    Source: 'lib.rs', lines 1517:0-1519:1
+    Source: 'lib.rs', lines 1518:0-1520:1
     Visibility: public -/
 def word_count_histogram
   (keys : Slice Std.U64) (homes : Slice Std.U8) (hist : Slice Std.U32) :
@@ -143502,7 +145191,7 @@ def word_count_histogram
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord keys homes hist
 
 /-- [apeiron_word::word_count_offsets]:
-    Source: 'lib.rs', lines 1522:0-1530:1
+    Source: 'lib.rs', lines 1523:0-1531:1
     Visibility: public -/
 def word_count_offsets
   (counts : Slice Std.U32) (w : Std.Usize) (n : Std.Usize)
@@ -143513,7 +145202,7 @@ def word_count_offsets
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord counts w n bstart woff
 
 /-- [apeiron_word::word_count_slot]:
-    Source: 'lib.rs', lines 1533:0-1535:1
+    Source: 'lib.rs', lines 1534:0-1536:1
     Visibility: public -/
 def word_count_slot
   (off : Slice Std.Usize) (h : Std.U8) :
@@ -143523,7 +145212,7 @@ def word_count_slot
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord off h
 
 /-- [apeiron_word::word_count_aggregate]:
-    Source: 'lib.rs', lines 1538:0-1540:1
+    Source: 'lib.rs', lines 1539:0-1541:1
     Visibility: public -/
 def word_count_aggregate
   (routed : Slice Std.U64) (lo : Std.Usize) (hi : Std.Usize) :
@@ -143533,7 +145222,7 @@ def word_count_aggregate
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord routed lo hi
 
 /-- [apeiron_word::word_syrk_i8_fold]:
-    Source: 'lib.rs', lines 1550:0-1557:1
+    Source: 'lib.rs', lines 1551:0-1558:1
     Visibility: public -/
 def word_syrk_i8_fold
   (g : alloc.vec.Vec Std.I64) (x : Slice Std.I8) (rows : Std.Usize)
@@ -143543,7 +145232,7 @@ def word_syrk_i8_fold
   syrk_i8.syrk_fold g x rows d
 
 /-- [apeiron_word::word_sd_binary_block]:
-    Source: 'lib.rs', lines 1569:0-1571:1
+    Source: 'lib.rs', lines 1570:0-1572:1
     Visibility: public -/
 def word_sd_binary_block
   (w : Slice Std.I64) (a : Std.I64) (s : Slice Std.I8) :
@@ -143552,50 +145241,50 @@ def word_sd_binary_block
   sigma_delta.sd_binary_block w a s
 
 /-- [apeiron_word::word_onebit_total_bits]:
-    Source: 'lib.rs', lines 1581:0-1583:1
+    Source: 'lib.rs', lines 1582:0-1584:1
     Visibility: public -/
 def word_onebit_total_bits
   (c : onebit_bits.Cfg) : Result (Option Std.U64) := do
   onebit_bits.total_bits c
 
 /-- [apeiron_word::word_onebit_bits_sign]:
-    Source: 'lib.rs', lines 1586:0-1588:1
+    Source: 'lib.rs', lines 1587:0-1589:1
     Visibility: public -/
 def word_onebit_bits_sign (c : onebit_bits.Cfg) : Result (Option Std.U64) := do
   onebit_bits.bits_sign c
 
 /-- [apeiron_word::word_onebit_bits_r]:
-    Source: 'lib.rs', lines 1591:0-1593:1
+    Source: 'lib.rs', lines 1592:0-1594:1
     Visibility: public -/
 def word_onebit_bits_r (c : onebit_bits.Cfg) : Result (Option Std.U64) := do
   onebit_bits.bits_r c
 
 /-- [apeiron_word::word_onebit_bits_c]:
-    Source: 'lib.rs', lines 1596:0-1598:1
+    Source: 'lib.rs', lines 1597:0-1599:1
     Visibility: public -/
 def word_onebit_bits_c (c : onebit_bits.Cfg) : Result (Option Std.U64) := do
   onebit_bits.bits_c c
 
 /-- [apeiron_word::word_onebit_bits_d]:
-    Source: 'lib.rs', lines 1601:0-1603:1
+    Source: 'lib.rs', lines 1602:0-1604:1
     Visibility: public -/
 def word_onebit_bits_d (c : onebit_bits.Cfg) : Result (Option Std.U64) := do
   onebit_bits.bits_d c
 
 /-- [apeiron_word::word_onebit_bits_corr]:
-    Source: 'lib.rs', lines 1606:0-1608:1
+    Source: 'lib.rs', lines 1607:0-1609:1
     Visibility: public -/
 def word_onebit_bits_corr (c : onebit_bits.Cfg) : Result (Option Std.U64) := do
   onebit_bits.bits_corr c
 
 /-- [apeiron_word::word_onebit_params]:
-    Source: 'lib.rs', lines 1611:0-1613:1
+    Source: 'lib.rs', lines 1612:0-1614:1
     Visibility: public -/
 def word_onebit_params (c : onebit_bits.Cfg) : Result (Option Std.U64) := do
   onebit_bits.params c
 
 /-- [apeiron_word::word_onebit_index_bits]:
-    Source: 'lib.rs', lines 1616:0-1618:1
+    Source: 'lib.rs', lines 1617:0-1619:1
     Visibility: public -/
 def word_onebit_index_bits
   (c : onebit_bits.Cfg) : Result (Option Std.U64) := do
@@ -149287,6 +150976,48 @@ def gpu_port.word_gpu_commit_advance_module
 def gpu_port.word_gpu_copy_vec_module
   (n : Std.U32) (src_off : Std.U32) : Result (alloc.vec.Vec Std.U32) := do
   gpu.nn.glue.copy_vec_module n src_off
+
+/-- [apeiron_word::gpu_port::word_f32_to_q32]:
+    Source: 'ports/gpu_port.rs', lines 72:0-74:1
+    Visibility: public -/
+def gpu_port.word_f32_to_q32
+  (v : Std.U32) :
+  Result (core.result.Result Std.I64 f32_convert.F32Error)
+  := do
+  gpu.nn.glue_q32.word_f32_to_q32 v
+
+/-- [apeiron_word::gpu_port::word_q32_to_f32]:
+    Source: 'ports/gpu_port.rs', lines 78:0-80:1
+    Visibility: public -/
+def gpu_port.word_q32_to_f32 (x : Std.I64) : Result Std.U32 := do
+  gpu.nn.glue_q32.word_q32_to_f32 x
+
+/-- [apeiron_word::gpu_port::word_quantize_residual_ref]:
+    Source: 'ports/gpu_port.rs', lines 84:0-86:1
+    Visibility: public -/
+def gpu_port.word_quantize_residual_ref
+  (x : Slice Std.U32) (dpw : Std.U32) : Result gpu.nn.glue_q32.ActChart := do
+  let (ac, _, _) ← gpu.nn.glue_q32.quantize_residual_ref x dpw
+  ok ac
+
+/-- [apeiron_word::gpu_port::word_gpu_f32_to_q32_module]:
+    Source: 'ports/gpu_port.rs', lines 89:0-91:1
+    Visibility: public -/
+def gpu_port.word_gpu_f32_to_q32_module : Result (alloc.vec.Vec Std.U32) := do
+  gpu.nn.glue_q32.f32_to_q32_module 64#u32 64#u32
+
+/-- [apeiron_word::gpu_port::word_gpu_q32_to_f32_module]:
+    Source: 'ports/gpu_port.rs', lines 94:0-96:1
+    Visibility: public -/
+def gpu_port.word_gpu_q32_to_f32_module : Result (alloc.vec.Vec Std.U32) := do
+  gpu.nn.glue_q32.q32_to_f32_module 64#u32 64#u32
+
+/-- [apeiron_word::gpu_port::word_gpu_quantize_residual_module]:
+    Source: 'ports/gpu_port.rs', lines 99:0-101:1
+    Visibility: public -/
+def gpu_port.word_gpu_quantize_residual_module
+  : Result (alloc.vec.Vec Std.U32) := do
+  gpu.nn.glue_q32.quantize_residual_module 256#u32 2#u32
 
 /-- [apeiron_word::gpu_runtime_port::word_gpu_runtime_stage_align]:
     Source: 'ports/gpu_runtime_port.rs', lines 12:0-14:1

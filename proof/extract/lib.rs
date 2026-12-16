@@ -144,6 +144,7 @@ pub mod engine {
     /// absolute `crate::engine::` paths rather than `super::`).
     pub use super::{
         argmax_fixed, f16_to_fixed, f32_to_fixed, ffn_fixed, ffn_fixed_tapped, fwht_fixed,
+        F32Error,
         matvec_fixed, row_dot_fixed, rms_norm_fixed, silu_fixed, top_p_fixed, FfnError, FfnStages,
         HadamardError, NormError, ProjWeights,
     };

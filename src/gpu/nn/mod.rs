@@ -1156,7 +1156,11 @@ impl Kb {
         let (ssc, sscp) = self.shared_f32(n / 32);
         // per-block absmax → scale + block sum
         let cblk = self.cu(n / 32);
-        self.loop_step(tid, cblk, cwg, |k, b| {
+        let _ = cblk;
+        let iters = self.cu((n / 32).div_ceil(wg));
+        let czero = self.cu(0);
+        self.loop_u(czero, iters, |mut k, t| {
+            let b = k.strided_idx(tid, t, wg);
             let c32 = k.cu(32);
             let base = k.imul(b, c32);
             let mxv = k.fvar_f();
@@ -1192,11 +1196,16 @@ impl Kb {
             k.shared_store(ssc, sscp, b, sc);
             let sm = k.load_var_f(sumv);
             k.store_f(xs, bo, sm);
+            k
         });
         self.wg_barrier();
         // per-word int8 pack, deinterleaved for dpw
         let cwords = self.cu(n / 4);
-        self.loop_step(tid, cwords, cwg, |k, c| {
+        let _ = cwords;
+        let witers = self.cu((n / 4).div_ceil(wg));
+        let wzero = self.cu(0);
+        self.loop_u(wzero, witers, |mut k, t| {
+            let c = k.strided_idx(tid, t, wg);
             let cdpw = k.cu(dpw);
             let cc = k.udiv(c, cdpw);
             let ll = k.umod(c, cdpw);
@@ -1264,6 +1273,7 @@ impl Kb {
             };
             let p = k.e(OP_ACCESS_CHAIN, psu, &[xq, c0b, co]);
             k.ins(OP_STORE, &[p, wv]);
+            k
         });
     }
     /// `emit_quantize_from_shared`'s twin that writes the DP4A chart to SHARED (`xqs`/`sxs`/`xss`)

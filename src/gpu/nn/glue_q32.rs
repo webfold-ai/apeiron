@@ -512,9 +512,14 @@ pub fn quantize_residual_module(n: u32, dpw: u32) -> Vec<u32> {
     let tid = k.gid_comp(0);
     let cwg = k.cu(WG);
     let cn = k.cu(n);
-    k.loop_step(tid, cn, cwg, |k, i| {
+    let _ = (cn, cwg);
+    let iters = k.cu(n.div_ceil(WG));
+    let czero = k.cu(0);
+    k.loop_u(czero, iters, |mut k, t| {
+        let i = k.strided_idx(tid, t, WG);
         let v = k.load_f(inp, i);
         k.shared_store(nrm, nrmp, i, v);
+        k
     });
     k.wg_barrier();
     k.emit_quantize_from_shared(

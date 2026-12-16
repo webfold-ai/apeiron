@@ -513,7 +513,7 @@ pub fn quantize_residual_module(n: u32, dpw: u32) -> Vec<u32> {
     let cwg = k.cu(WG);
     let cn = k.cu(n);
     let _ = (cn, cwg);
-    let iters = k.cu(n.div_ceil(WG));
+    let iters = k.cu((n + WG - 1) / WG);
     let czero = k.cu(0);
     k.loop_u(czero, iters, |mut k, t| {
         let cwg = k.cu(WG);

@@ -1157,7 +1157,7 @@ impl Kb {
         // per-block absmax → scale + block sum
         let cblk = self.cu(n / 32);
         let _ = cblk;
-        let iters = self.cu((n / 32).div_ceil(wg));
+        let iters = self.cu((n / 32 + wg - 1) / wg);
         let czero = self.cu(0);
         self.loop_u(czero, iters, |mut k, t| {
             let cwt = k.cu(wg);
@@ -1204,7 +1204,7 @@ impl Kb {
         // per-word int8 pack, deinterleaved for dpw
         let cwords = self.cu(n / 4);
         let _ = cwords;
-        let witers = self.cu((n / 4).div_ceil(wg));
+        let witers = self.cu((n / 4 + wg - 1) / wg);
         let wzero = self.cu(0);
         self.loop_u(wzero, witers, |mut k, t| {
             let cwt = k.cu(wg);

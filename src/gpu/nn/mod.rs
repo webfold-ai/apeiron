@@ -1160,7 +1160,9 @@ impl Kb {
         let iters = self.cu((n / 32).div_ceil(wg));
         let czero = self.cu(0);
         self.loop_u(czero, iters, |mut k, t| {
-            let b = k.strided_idx(tid, t, wg);
+            let cwt = k.cu(wg);
+            let off = k.imul(t, cwt);
+            let b = k.iadd(tid, off);
             let c32 = k.cu(32);
             let base = k.imul(b, c32);
             let mxv = k.fvar_f();
@@ -1205,7 +1207,9 @@ impl Kb {
         let witers = self.cu((n / 4).div_ceil(wg));
         let wzero = self.cu(0);
         self.loop_u(wzero, witers, |mut k, t| {
-            let c = k.strided_idx(tid, t, wg);
+            let cwt = k.cu(wg);
+            let off = k.imul(t, cwt);
+            let c = k.iadd(tid, off);
             let cdpw = k.cu(dpw);
             let cc = k.udiv(c, cdpw);
             let ll = k.umod(c, cdpw);

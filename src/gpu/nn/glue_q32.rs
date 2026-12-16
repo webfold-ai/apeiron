@@ -554,7 +554,6 @@ pub fn quantize_residual_bytes(n: u32, dpw: u32) -> Vec<u8> {
 #[cfg(feature = "gpu")]
 pub mod q32_device {
     use super::{add_inplace_bytes, f32_to_q32_bytes, q32_to_f32_bytes, quantize_residual_bytes};
-    use crate::engine::num::fp::F32;
     use crate::engine::F32Error;
     use crate::gpu::runtime::{Dispatch, Gpu};
     use crate::gpu::simt::dp4a::gemv_dp4a_pq2_bytes;

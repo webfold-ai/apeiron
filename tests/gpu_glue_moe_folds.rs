@@ -197,10 +197,17 @@ fn qgate_split_fold_matches_the_split_and_stays_inside_the_gate_buffer() {
         println!(
             "qgate split fold segs={segs}: dst bit-identical to attn_qgate_split: {dst_same}; gate[0..nh·hd] bit-identical: {gate_same}; the {KVN} floats behind the gate buffer: {at_poison} at the poison, {zeroed} zeroed"
         );
-        assert!(dst_same, "dst drifted from the existing split at segs={segs}");
-        assert!(gate_same, "the gate drifted from the existing split at segs={segs}");
+        assert!(
+            dst_same,
+            "dst drifted from the existing split at segs={segs}"
+        );
+        assert!(
+            gate_same,
+            "the gate drifted from the existing split at segs={segs}"
+        );
         assert_eq!(
-            at_poison, KVN,
+            at_poison,
+            KVN,
             "the fold form wrote {} floats past the nh·hd gate buffer at segs={segs}",
             KVN - at_poison
         );

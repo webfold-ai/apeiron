@@ -208,6 +208,15 @@ fn residual_quantizer_matches_the_reference() {
         one_num += (v - one) * (v - one);
         two_num += (v - two) * (v - two);
         den += v * v;
+        // the pointwise bound the bridge states: the second pass rounds its residual to
+        // nearest, so |x - (sx*q1 + rx*q2)| <= rx/2 (the clamp is reached only at the
+        // block absmax, where the residual is exactly zero).
+        assert!(
+            (v - two).abs() <= f64::from(rx[b]) / 2.0 + 1e-9,
+            "i={i}: |x - rec| = {} > rx/2 = {}",
+            (v - two).abs(),
+            f64::from(rx[b]) / 2.0
+        );
     }
     let one_worst = (one_num / den).sqrt();
     let two_worst = (two_num / den).sqrt();

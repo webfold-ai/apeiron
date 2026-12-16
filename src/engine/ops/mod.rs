@@ -4,7 +4,9 @@
 
 pub(super) mod ffn;
 pub(super) mod fused;
-pub(super) mod hadamard;
+/// `pub(crate)` because the device form `gpu::simt::hadamard` reads the same `C` table and
+/// `MAX_K` the CPU rotation scales by.
+pub(crate) mod hadamard;
 pub(super) mod lm_head;
 pub(super) mod matvec;
 pub(super) mod moe;

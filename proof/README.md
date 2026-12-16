@@ -77,7 +77,9 @@ The authoritative Charon selection is the `--start-from` entries in `regen.sh`. 
   --start-from crate::word_{stored,regen}_relocate_{entry,all} \
   --start-from crate::word_{stored,regen}_apply_pending_and_commit \
   --start-from crate::word_{stored,regen}_publish_prepared \
-  --start-from crate::word_capacity_bound_holds
+  --start-from crate::word_capacity_bound_holds \
+  --start-from crate::word_{chart_fold_pq2_row,pq2_0_chart_layout} \
+  --start-from crate::gpu_port::word_{gpu_fwht_fixed_module,gpu_gemv_dp4a_q2_module}
 ```
 
 `regen.sh` also prints the SHA-256 digest of every extraction source, and `--check` re-extracts from the current sources and fails on any
@@ -261,6 +263,70 @@ All are total `ok` equalities for every full-width input and every dial value, w
 The acceptance proofs select the branch by source-word equality of the two `I64` slots
 (`word_cell_eq_eq`) and carry the result over with `word_elastic_exchange_denote`; they never infer
 word equality from `ZMod (2^64)` equality.
+
+### PQ2_0 chart fold and the Walsh–Hadamard laws
+
+The Bonsai/PQ2_0 serving path reads its weights through `engine::num::pq2_0_block` (the 34-byte
+block reader, `pub`, re-exported at the engine root) and folds a row without forming a weight
+value: `engine::chart_fold_pq2_row(row, x, k)` accumulates each block's signed code sum
+`Σ (q − 1)·x` in wrapping `i64` and multiplies by the block scale once. The rotation on the
+activation side is `engine::fwht_fixed` (`fwht_int` is re-exported beside it).
+`engine::pq2_0_chart_layout(raw, m, groups)` is the pure permutation of the file bytes into the
+device chart (codes as `u32` words, the `f16` scale one per 128 weights).
+
+Device kernels, both pinned to the CPU kernels by tests on the box's RTX 3060 (`tested`):
+
+- `gpu::simt::hadamard::fwht_fixed_module`, the device form of `fwht_fixed`: the sign vector, `k`
+  butterfly stages, the one normalized rounding with the `i128` product reproduced from 32-bit
+  limbs, the three `Overflow` refusals through a status word; `tests/gpu_fwht_fixed.rs` holds the
+  device output bit-identical to the CPU rotation (33,684 entries over `k ∈ {1,2,3,5,6,7,8,10,12}`)
+  and the refusals equal;
+- `gpu::simt::dp4a::gemv_dp4a_pq2_module`, the integer-dot GEMV over the file's own 128-weight
+  scale group, `d·(Σ₁₂₈ q·x) − d·(Σ₁₂₈ x)` in four 32-wide DP4A sub-sums with `lo = −d` formed in
+  the kernel; `tests/gpu_dp4a_pq2.rs` holds it to the CPU fold (worst relative error 1.3e-8 at
+  `(m, k) ∈ {(1,128), (4,128), (37,512), (64,1024)}`). The per-32 `Carrier::Q2` builder
+  `gemv_dp4a_module` is unchanged for its other users.
+
+Extraction roots (`proof/extract/ports/`): `word_chart_fold_pq2_row` and `word_pq2_0_chart_layout`
+are in `regen.sh`'s `--start-from` list. `gpu_port::word_gpu_fwht_fixed_module` and
+`gpu_port::word_gpu_gemv_dp4a_q2_module` name the two device builders with concrete geometry but
+are **not registered**: alone, each lane root extracts in 5–9 s at a 1.1 GB peak (`measured`, `proof/regen.sh`; the lane's
+scratch logs under .item-562/ on the box), and the full extraction of the merged tree is OOM-killed at a
+20 GiB cap with or without them (three runs on the box: 62, 68 and 67 min in, anon-rss 20.9 GB,
+after a 13.5–14 GB plateau; regen-4/5/6 logs, .item-562/ on the box).
+
+The committed `ApeironWord.lean` is the item-303 rig's regeneration of the merged tree, `measured`
+with `proof/regen.sh`: one plain run under a systemd-run scope with MemoryMax=28G and
+MemorySwapMax=0, alone, timeout 14400, OCAMLRUNPARAM=o=40; Aeneas 5,347 s, wall 5,364 s (1:29:23),
+cgroup memory.peak 23.7 GB (22.07 GiB), oom_kill 0 (regen-7.log and peak-regen-7.log,
+.item-562/ on the box). `regen.sh --check` on the same rig: extraction is fresh, wall 5,300 s,
+memory.peak 24.3 GB, oom_kill 0 (check-7.log, .item-562/ on the box). The audit's 166 admitted boundary items match the extraction
+exactly; the eight chart.fastrows and chart.ffn.swiglu_f32_avx2_8_into entries PR 58 added to the
+allowlist are in no committed extraction (PR 58's own included) and are removed.
+`Numeric.Engine.Matvec` unfolds the extracted matvec_geometry body before its block_geom
+rewrite (the prologue ?-operator shape).
+
+`Numeric/Dequant/Pq2ChartFold.lean` and `Numeric/Matvec/Dp4aPq2.lean` build on the box against
+the regenerated bridge. Their theorems are `proved`: `#print axioms` lists only `propext`,
+`Classical.choice` and `Quot.sound` (print-axioms.log, .item-562/ on the box).
+
+- `pq2_code_order`: the extracted block reader puts weight 4m + l at bits 2l..2l+2 of byte m
+  of its qs image, the order the fold reads.
+- `chart_fold_pq2_eq`: with the row's ⌈k/128⌉ blocks whole with finite scales and k + 128 within
+  usize (the extracted checked block · 128 and base + lane stay on their ok sides), the extracted
+  fold returns y whose `denote` is `chartFoldRef` at min k x.len: the signed sum
+  Σ (q_i − 1)·d_{b(i)}·x_i over the first min k x.len lanes in ZMod (2^64); lanes past the
+  activation read 0.
+- `foldLane_loop_spec` and `foldBlock_loop_spec`: the lane loop and the block loop of the
+  extracted fold, each a decreasing-measure induction over the loop body; the reference lemmas
+  are `scale_mul_laneSum`, `sum_range_partition` and `chartFoldRef_partition`.
+- `dp4a_group_fold_int`: Σ (d·q − d)·x = d·Σ q·x − d·Σ x over the four 32-wide sub-sums, the
+  integer form of the dot-product factorization `chart_factor` states at W = M = d;
+  `dp4a_group_term_eq`: the kernel's real-arithmetic term equals the signed sum when the
+  activation quantization sx_b·xq_i = x_i is exact; `chartFoldRef_group_eq`: the CPU fold's
+  reference over one block is d·((Σ q·x) − (Σ x)), the form the kernel's epilogue takes.
+
+All are registered in `AxiomAudit/Remaining.lean`.
 
 ### Historical fixed-shard table refinement
 

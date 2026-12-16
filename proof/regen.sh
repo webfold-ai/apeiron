@@ -217,6 +217,7 @@ $REPO_DIR/src/engine/ops/rope.rs
 $REPO_DIR/src/engine/error.rs
 $REPO_DIR/src/engine/num/f32_convert.rs
 $REPO_DIR/src/engine/num/dequant.rs
+$REPO_DIR/src/engine/num/dequant_lowbit.rs
 $REPO_DIR/src/engine/ops/matvec.rs
 $REPO_DIR/src/engine/attn.rs
 $REPO_DIR/src/engine/mixer.rs
@@ -236,6 +237,9 @@ $REPO_DIR/src/policy/decide.rs
 $REPO_DIR/src/engine/loader.rs
 $REPO_DIR/src/engine/step.rs
 $REPO_DIR/src/engine/chart/mod.rs
+$REPO_DIR/src/engine/chart/fastrows.rs
+$REPO_DIR/src/engine/chart/kcols_q5.rs
+$REPO_DIR/src/engine/chart_native.rs
 $REPO_DIR/src/engine/kern/mod.rs
 $REPO_DIR/src/engine/trace.rs
 $REPO_DIR/src/numeric/fixed_ln.rs
@@ -312,6 +316,7 @@ $REPO_DIR/src/engine/kern/limb.rs
 $EXTRACT_DIR/ports/limb_port.rs
 $REPO_DIR/src/gpu/mod.rs
 $REPO_DIR/src/gpu/simt/mod.rs
+$REPO_DIR/src/gpu/simt/hadamard.rs
 $REPO_DIR/src/gpu/nn/mod.rs
 $REPO_DIR/src/gpu/nn/glue.rs
 $EXTRACT_DIR/ports/gpu_port.rs
@@ -360,6 +365,13 @@ SERVING_OPAQUE=(
     --opaque 'crate::chart::kcols::q6_k_row_lanes_avx2' # simd-twin: twin = the per-group portable loop behind the matmat dispatch
     --opaque 'crate::chart::q5_0_row_kcols_avx2' # simd-twin: twin = the single-column q5_0_row_avx2 words
     --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable
+    --opaque 'crate::chart::fastrows::q5_k_row_fast_avx2' # simd-twin: twin = q5_k_row_fast_portable
+    --opaque 'crate::chart::fastrows::q5_k_pair_lanes' # simd-twin: lanes of kcols_q5 pair core, twin = q5_k_group_dots_portable
+    --opaque 'crate::chart::fastrows::q5_k_scales_vec' # simd-twin: vector get_scale_min_k4, twin = quant::q4_k_scale_min
+    --opaque 'crate::chart::fastrows::q6_k_row_fast_avx2' # simd-twin: twin = q6_k_row_fast_portable
+    --opaque 'crate::chart::fastrows::q6_k_half_lanes' # simd-twin: lanes of x86 q6_k_half_dots, twin = q6_k_row_fast_portable
+    --opaque 'crate::chart::fastrows::q8_0_row_fast_avx2' # simd-twin: twin = q8_0_row_fast_portable
+    --opaque 'crate::chart::fastrows::q2_k_row_fast_avx2' # simd-twin: twin = q2_k_row_fast_portable
     --opaque 'crate::mixer::f32_carrier::stage2_gated_norm_f32_avx2_inner' # simd-twin: twin = stage2_gated_norm_f32_scalar
     --opaque 'crate::mixer::conv_f32::range_avx2' # simd-twin: twin = range_scalar
     --opaque 'crate::attn::f32_core::attn_tile8_avx2' # simd-twin: tile of attn_core_f32_strided_scalar
@@ -742,6 +754,8 @@ run_extract() {
         --start-from crate::word_attn_head \
         --start-from crate::word_argmax_fixed \
         --start-from crate::word_fwht_fixed \
+        --start-from crate::word_chart_fold_pq2_row \
+        --start-from crate::word_pq2_0_chart_layout \
         --start-from crate::word_stage_mul \
         --start-from crate::word_route_topk \
         --start-from crate::word_gate_weights \

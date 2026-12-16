@@ -105,7 +105,7 @@ pub mod pow2;
 /// under the engine mirror.
 pub mod engine {
     pub use super::{
-        attn, chart, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
+        attn, chart, chart_native, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
         moe, norm, par, planner, rope, sampler, silu, step, trace, value,
     };
     pub use super::rope::{RopeError, RopeTable};
@@ -995,6 +995,28 @@ pub fn word_delta_readout_correct(
     mixer::delta_readout_correct(q_t, prefix_to_t, entry_state)
 }
 
+/// The real PQ2_0 chart fold, rooted at the concrete Q32.32 `i64` word.
+///
+/// This calls the real `src/engine/num/dequant_lowbit.rs` body (the 34-byte block reader, the
+/// per-block integer code sum and the one scale multiply); the wrapper only fixes the slice and
+/// result types. It forms no weight value.
+pub fn word_chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
+    dequant::chart_fold_pq2_row(row, x, k)
+}
+
+/// The real PQ2_0 chart layout, rooted at the concrete byte slice and `usize` geometry.
+///
+/// This calls the real `src/engine/num/dequant_lowbit.rs` body (the k-packed code words and the
+/// row-packed `f16` scale words, a permutation of the file bytes through `pq2_0_block`'s order);
+/// the wrapper only fixes the slice and result types.
+pub fn word_pq2_0_chart_layout(
+    raw: &[u8],
+    m: usize,
+    groups: usize,
+) -> Result<(Vec<u32>, Vec<u32>), EngineError> {
+    dequant::pq2_0_chart_layout(raw, m, groups)
+}
+
 /// The real exact-integer Walsh–Hadamard rotation, rooted at the concrete Q32.32 `i64` word.
 ///
 /// This calls the real `src/engine/ops/hadamard.rs` body (sign multiply, `k` checked butterfly stages,
@@ -1244,6 +1266,8 @@ pub mod loader;
 pub mod step;
 #[path = "../../src/engine/chart/mod.rs"]
 pub mod chart;
+#[path = "../../src/engine/chart_native.rs"]
+pub mod chart_native;
 #[path = "../../src/engine/kern/mod.rs"]
 pub mod kern;
 #[path = "../../src/engine/trace.rs"]

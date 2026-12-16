@@ -1,4 +1,4 @@
-//! GPU RMSNorm backward (`gpu::nn::rmsnorm_bwd_module`) against the CPU Q32.32 reference
+//! GPU `RMSNorm` backward (`gpu::nn::rmsnorm_bwd_module`) against the CPU Q32.32 reference
 //! `learn::grad::dense::rmsnorm_bwd` at the training contract's bound.
 //!
 //! Contract (`tests/gpu_train_baseline.rs`): every gradient entry is within `FD_TOL = 2^14`

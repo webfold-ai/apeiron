@@ -135,7 +135,8 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
     let blocks = n / 32;
     let mut scale: Vec<f32> = Vec::with_capacity(blocks);
     let mut sum: Vec<f32> = Vec::with_capacity(blocks);
-    let mut code: Vec<f32> = vec![0.0; n];
+    // pushed in element order (`vec![0.0; n]` is an f32 constant the pinned Aeneas refuses)
+    let mut code: Vec<f32> = Vec::with_capacity(n);
     let inv127: f32 = 1.0 / 127.0;
     let tiny: f32 = 1e-12;
     let mut b = 0usize;
@@ -178,7 +179,7 @@ pub fn quantize_chart_ref(x: &[f32], dpw: u32) -> ActChart {
                 reason = "|qc| <= 127 is clamped above, so the integer is exact in f32"
             )]
             let qi = qc as i32;
-            code[base + j] = qi as f32;
+            code.push(qi as f32);
             j += 1;
         }
         b += 1;

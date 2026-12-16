@@ -8,7 +8,10 @@
 // - `c`: [planes][m_pad][n_pad] int32 row-major
 // - `meta`: [m_pad, n_pad, k_blocks, 0]
 //
-// Preconditions: m_pad % 64 == 0, n_pad % 64 == 0, k_blocks >= 1.
+// Preconditions: m_pad % 64 == 0, n_pad % 64 == 0, k_blocks >= 1, and subgroup size == 32
+// (`gl_ScopeSubgroup` M16N16K32 fragments and the `sg >> 1` / `sg & 1` quadrant mapping assume
+// 4 subgroups of 32 lanes across 128 threads; there is no runtime subgroup-size check; satisfied
+// on the target NVIDIA RTX 3060).
 // Dispatch: (m_pad / 64, n_pad / 64, planes).
 
 #extension GL_KHR_cooperative_matrix : require

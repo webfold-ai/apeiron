@@ -60,6 +60,41 @@ pub fn gemv_dp4a_batch_rt_module(
     bt: u32,
     rt: u32,
 ) -> Vec<u32> {
+    gemv_dp4a_batch_rt_seg_module(m, k, local, carrier, bt, rt, 1, 0)
+}
+
+/// **The split-K form of the row-tiled batch GEMM** — the SAME kernel as
+/// [`gemv_dp4a_batch_rt_module`] with the k walk cut into `segments` windows, exactly as
+/// [`gemv_dp4a_module`](crate::gpu::simt::dp4a::gemv_dp4a_module) cuts the decode gemv.
+///
+/// The per-32-block epilogue (`(d·float(Σqx))·sx + lo·Σx`, folded into an f32 chain) is the one
+/// already emitted above and by the decode gemv, and the window arithmetic is the gemv's:
+/// `SEG = ceil(blocks/segments)`, segment `s` walks `[s·SEG, min((s+1)·SEG, blocks))`. Segment `s`
+/// writes its f32 partials to plane `s` of `out`, at `s·(m·batch) + i·m + r` (`i` the batch
+/// element), which is the layout the SAME reduce kernel reads: `gemv(m·batch, segments)` at
+/// [`Carrier::F32`] with the ones vector, i.e. `y[i·m+r] = Σ_s partial[s·(m·batch) + i·m+r]`
+/// summed serially in segment order. Two forms of one definition therefore produce bit-identical
+/// output for the same `(m, k, segments)`: same block terms, same windows, same fold order.
+///
+/// `batch` is the PADDED token count (a multiple of `bt`, the caller zero-pads), and is the
+/// partial-plane stride; it is unused at `segments == 1`, where the module is byte-identical to
+/// [`gemv_dp4a_batch_rt_module`]. Dispatch `(ceil(m/(local·rt)), batch/bt, segments)`.
+#[allow(clippy::too_many_arguments)]
+pub fn gemv_dp4a_batch_rt_seg_module(
+    m: u32,
+    k: u32,
+    local: u32,
+    carrier: Carrier,
+    bt: u32,
+    rt: u32,
+    segments: u32,
+    batch: u32,
+) -> Vec<u32> {
+    assert!(segments >= 1, "at least one k segment");
+    assert!(
+        segments == 1 || batch >= 1,
+        "a split batch needs its padded token count: it is the partial-plane stride"
+    );
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
     assert!(
         carrier.is_chart(),
@@ -135,6 +170,19 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
         .collect();
     let c_j: Vec<u32> = (0..bt).map(&mut uconst).collect();
     let shifts: Vec<u32> = (1..dots_per_word).map(|l| uconst(wbits * l)).collect();
+    // Split-K: the same two compile-time constants the decode gemv forms (`C_SEG`, and the
+    // partial-plane stride this kernel needs because it writes a whole batch of columns).
+    let split_k = segments > 1;
+    let c_seg = if split_k {
+        Some(uconst(blocks.div_ceil(segments)))
+    } else {
+        None
+    };
+    let c_stride = if split_k {
+        Some(uconst(m * batch))
+    } else {
+        None
+    };
     let f32_0 = id!();
     const_words.extend([(4 << 16) | OP_CONSTANT, float, f32_0, 0f32.to_bits()]);
     let sint_0 = id!();
@@ -166,6 +214,20 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     e!((4 << 16) | OP_LOAD, uvec3, widv, wid);
     e!((5 << 16) | OP_COMPOSITE_EXTRACT, uint, wgx, widv, 0);
     e!((5 << 16) | OP_COMPOSITE_EXTRACT, uint, tile, widv, 1);
+    // Split-K: `z` is the k window, exactly as `y` is in the decode gemv. `W0 = z·SEG`,
+    // `WEND = min(W0 + SEG, blocks)`; at `segments == 1` no instruction is emitted and the
+    // module is byte-identical to the unsplit kernel.
+    let (w0, wend) = if split_k {
+        let (s_idx, w0, wend_raw, over, wend) = (id!(), id!(), id!(), id!(), id!());
+        e!((5 << 16) | OP_COMPOSITE_EXTRACT, uint, s_idx, widv, 2);
+        e!((5 << 16) | OP_IMUL, uint, w0, s_idx, c_seg.unwrap());
+        e!((5 << 16) | OP_IADD, uint, wend_raw, w0, c_seg.unwrap());
+        e!((5 << 16) | OP_ULESS_THAN, bool_t, over, c_blocks, wend_raw);
+        e!((6 << 16) | OP_SELECT, uint, wend, over, c_blocks, wend_raw);
+        (Some((s_idx, w0)), Some(wend))
+    } else {
+        (None, None)
+    };
     let (slab, row0) = (id!(), id!());
     e!((5 << 16) | OP_IMUL, uint, slab, wgx, c_slab);
     e!((5 << 16) | OP_IADD, uint, row0, slab, lane);
@@ -207,7 +269,7 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     for a in &acc {
         e!((3 << 16) | OP_STORE, *a, f32_0);
     }
-    e!((3 << 16) | OP_STORE, cvar, c_u0);
+    e!((3 << 16) | OP_STORE, cvar, w0.map_or(c_u0, |(_, w0)| w0));
     e!((2 << 16) | OP_BRANCH, b_ohdr);
     // ── the walk over 32-blocks ─────────────────────────────────────────────────────────────────
     e!((2 << 16) | OP_LABEL, b_ohdr);
@@ -216,7 +278,13 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     e!((2 << 16) | OP_LABEL, b_ochk);
     let (ochk_c, ocond) = (id!(), id!());
     e!((4 << 16) | OP_LOAD, uint, ochk_c, cvar);
-    e!((5 << 16) | OP_ULESS_THAN, bool_t, ocond, ochk_c, c_blocks);
+    e!(
+        (5 << 16) | OP_ULESS_THAN,
+        bool_t,
+        ocond,
+        ochk_c,
+        wend.unwrap_or(c_blocks)
+    );
     e!((4 << 16) | OP_BRANCH_CONDITIONAL, ocond, b_obody, b_omerge);
     e!((2 << 16) | OP_LABEL, b_obody);
     let bb = id!();
@@ -372,6 +440,16 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
             let (o1, ob, accf, pout) = (id!(), id!(), id!(), id!());
             e!((5 << 16) | OP_IMUL, uint, o1, ij[j], c_m);
             e!((5 << 16) | OP_IADD, uint, ob, o1, row[u]);
+            // Split-K partials: plane `z` of a `[segments][m·batch]` buffer, the layout the f32
+            // reduce gemv reads (`W[j·(m·batch) + r]`).
+            let ob = if let (Some((s_idx, _)), Some(stride)) = (w0, c_stride) {
+                let (p1, p2) = (id!(), id!());
+                e!((5 << 16) | OP_IMUL, uint, p1, s_idx, stride);
+                e!((5 << 16) | OP_IADD, uint, p2, p1, ob);
+                p2
+            } else {
+                ob
+            };
             e!((4 << 16) | OP_LOAD, float, accf, acc[u * bt as usize + j]);
             e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, pout, v_out, c_u0, ob);
             e!((3 << 16) | OP_STORE, pout, accf);
@@ -537,9 +615,28 @@ pub fn gemv_dp4a_batch_rt_bytes(
         .collect()
 }
 
+/// [`gemv_dp4a_batch_rt_seg_module`] as bytes.
+#[allow(clippy::too_many_arguments)]
+pub fn gemv_dp4a_batch_rt_seg_bytes(
+    m: u32,
+    k: u32,
+    local: u32,
+    carrier: Carrier,
+    bt: u32,
+    rt: u32,
+    segments: u32,
+    batch: u32,
+) -> Vec<u8> {
+    gemv_dp4a_batch_rt_seg_module(m, k, local, carrier, bt, rt, segments, batch)
+        .iter()
+        .flat_map(|w| w.to_le_bytes())
+        .collect()
+}
+
 #[cfg(test)]
 mod batch_rt_plane_tests {
     use super::gemv_dp4a_batch_rt_module;
+    use super::gemv_dp4a_batch_rt_seg_module;
     use super::Carrier;
 
     /// **A two-plane chart is REFUSED, not silently folded on plane A alone.**
@@ -561,6 +658,41 @@ mod batch_rt_plane_tests {
         let b = gemv_dp4a_batch_rt_module(64, 128, 128, Carrier::Q4, 8, 4);
         assert!(b.len() > 1024, "Q4 emitted nothing usable");
         assert_eq!(b[0], 0x0723_0203, "Q4 must begin with the SPIR-V magic");
+    }
+
+    /// **`segments == 1` is the unsplit kernel, byte for byte** — the split is an added schedule,
+    /// not a second kernel. A byte drift here would silently re-time (and re-round) the whole
+    /// prefill path that never asked for split-K.
+    #[test]
+    fn one_segment_is_byte_identical_to_the_unsplit_module() {
+        for (m, k, bt, rt, carrier) in [
+            (64u32, 128u32, 8u32, 4u32, Carrier::Q4),
+            (512, 256, 4, 8, Carrier::Q8),
+            (96, 288, 8, 2, Carrier::Q2),
+        ] {
+            assert_eq!(
+                gemv_dp4a_batch_rt_seg_module(m, k, 128, carrier, bt, rt, 1, 0),
+                gemv_dp4a_batch_rt_module(m, k, 128, carrier, bt, rt),
+                "{m}x{k} {carrier:?} bt{bt} rt{rt}: segments=1 must be the unsplit module"
+            );
+        }
+    }
+
+    /// A split emits a different module (the window prologue and the partial-plane store), and it
+    /// still walks: the `z` grid axis is read, the counter starts at `z·SEG` and stops at `WEND`.
+    #[test]
+    fn a_split_emits_the_window_and_the_partial_store() {
+        let unsplit = gemv_dp4a_batch_rt_module(64, 128, 128, Carrier::Q4, 8, 4);
+        let split = gemv_dp4a_batch_rt_seg_module(64, 128, 128, Carrier::Q4, 8, 4, 4, 8);
+        assert_ne!(unsplit, split, "the split schedule must change the module");
+        assert_eq!(
+            split[0], 0x0723_0203,
+            "split must begin with the SPIR-V magic"
+        );
+        assert!(
+            split.len() > unsplit.len(),
+            "the window prologue adds words"
+        );
     }
 }
 

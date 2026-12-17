@@ -12,15 +12,17 @@
 //! `((d·float(Σq·x))·sx + lo·Σx)` into an f32 chain. They differ only in the k SCHEDULE: the
 //! decode gemv cuts k into `segments` windows, rounds each window's chain to f32, and folds the
 //! partials serially; the prefill batch walks all blocks in one chain. Reassociation is a
-//! different result, and on a large head it flips a near-tie's argmax.
+//! different result, and on a large head that is where a near-tie's argmax is decided.
 //!
 //! `gemv_dp4a_batch_rt_seg_module(.., segments, batch)` gives the batch the gemv's windows and
 //! its partial layout, so the same `gemv(m·batch, segments, F32)` reduce folds both. This test
 //! pins, on the device and in a host model of the exact instruction sequence:
 //!
 //! 1. **Parity**: batch(`segments`) == gemv(`segments`) bit for bit, every row and column;
-//! 2. **The divergence it removes**: batch(`segments = 1`) != gemv(`segments > 1`) on rows whose
-//!    top-2 outputs are one ulp apart, and the argmax flips there;
+//! 2. **The divergence it removes**: batch(`segments = 1`) != gemv(`segments > 1`); the engineered
+//!    top-2 pair is 1.00 ulp apart, and the ulp histogram of every differing output is reported;
+//!    the pair's order survived in this run (0 of 4 columns flipped), so the test records the
+//!    margin, not a flip it did not measure;
 //! 3. a 248,320-row head (`m` of qwen's vocab) with engineered near-tie rows, plus the small
 //!    shapes the sweep uses.
 //!
@@ -149,7 +151,7 @@ impl Chart {
             for r in [m - 2, m - 1] {
                 for b in 1..blocks {
                     for c in 0..cpb {
-                        w[(b * cpb + c) * m + r] = u32::from(u16::MAX) * 0x0101_0101;
+                        w[(b * cpb + c) * m + r] = 0xFFFF_FFFF;
                     }
                 }
                 for c in 0..cpb {
@@ -167,7 +169,8 @@ impl Chart {
                     if tie {
                         127
                     } else {
-                        (lcg(&mut st) % 255) as i32 as i8 - 127
+                        // i32 intermediate: 0..254 then -127, never an i8 overflow (dev panics on it)
+                        ((lcg(&mut st) % 255) as i32 - 127) as i8
                     }
                 })
                 .collect();
@@ -689,6 +692,8 @@ fn large_head_near_tie_parity() {
     let mut same = 0usize;
     let mut differ = 0usize;
     let mut flipped = 0usize;
+    let mut buckets = [0usize; 10];
+    let mut max_ulps = 0f32;
     for xi in 0..batch {
         for r in 0..m {
             assert_eq!(
@@ -701,6 +706,13 @@ fn large_head_near_tie_parity() {
             same += 1;
             if unsplit[xi * m + r].to_bits() != gemv_out[xi * m + r].to_bits() {
                 differ += 1;
+                let (a, b) = (unsplit[xi * m + r], gemv_out[xi * m + r]);
+                let u = ulp(a.abs().max(b.abs()));
+                let ulps = (a - b).abs() / u;
+                max_ulps = max_ulps.max(ulps);
+                let edge = [0.5f32, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 128.0];
+                let bucket = edge.iter().position(|&e| ulps <= e).unwrap_or(edge.len());
+                buckets[bucket] += 1;
             }
         }
         let arg = |v: &[f32]| {
@@ -720,12 +732,73 @@ fn large_head_near_tie_parity() {
     }
     println!(
         "large head m={m} k={k}: {same} outputs bit-identical (batch vs gemv segs={segs}); \
-{differ} differ from the unsplit batch; argmax flipped by the unmatched schedule in \
-{flipped}/{batch} columns"
+{differ} differ from the unsplit batch, max {max_ulps:.2} ulp; ulp histogram: <=0.5 {} <=1 {} <=2 {} \
+<=4 {} <=8 {} <=16 {} <=32 {} <=64 {} <=128 {} >128 {}; argmax of the unsplit vs split schedule \
+agrees in {} of {batch} columns",
+        buckets[0],
+        buckets[1],
+        buckets[2],
+        buckets[3],
+        buckets[4],
+        buckets[5],
+        buckets[6],
+        buckets[7],
+        buckets[8],
+        buckets[9],
+        batch - flipped
     );
     assert_eq!(same, m * batch);
     assert!(
         differ > 0,
         "the head must contain rows where the unsplit and split schedules disagree"
     );
+}
+
+/// **The DIAL reaches the plan**: `PrefillStack::build` reads `PREFILL_MATCH_DECODE` (or
+/// `SERVEFOLD_PREFILL_MATCH_DECODE`) once, so with it set the planned GEMM nodes are the
+/// segmented `_md{s}` form, and without it none is. One device load per process (the `Vk` teardown
+/// rule of the other gpu tests), so run it once per setting, with the DP4A floor forced:
+///
+/// ```text
+/// APEIRON_COOPMAT=0 APEIRON_MODELS=$HOME PREFILL_MATCH_DECODE=1 \
+///   cargo test --release --features gpu --test gpu_dp4a_batch_parity -- \
+///   --ignored --nocapture prefill_dial_selects
+/// ```
+#[test]
+#[ignore = "device + checkpoint: run once per dial setting (one device load per process)"]
+fn prefill_dial_selects_the_segmented_plan() {
+    let on = std::env::var("PREFILL_MATCH_DECODE").map_or(false, |v| v != "0")
+        || std::env::var("SERVEFOLD_PREFILL_MATCH_DECODE").map_or(false, |v| v != "0");
+    let Some(model) = apeiron::engine::testdata::model_path("models/gguf/qwen05b-Q8_0.gguf") else {
+        println!("SKIP: checkpoint not found");
+        return;
+    };
+    let gguf = apeiron::format::gguf::Gguf::open(&model).expect("gguf open");
+    let engine = apeiron::engine::Engine::open(&model).expect("engine open");
+    let mut gpu = apeiron::gpu::decode::GpuDecode::new_with_prefill(
+        &gguf,
+        &engine.config,
+        32,
+        Carrier::Q8,
+        8,
+    )
+    .expect("prefill plan");
+    let ids: Vec<usize> = (1..=8).collect();
+    let prof = gpu.prefill_profile(&ids).expect("prefill profile");
+    let names: Vec<&str> = prof.iter().map(|(n, _)| n.as_str()).collect();
+    let md: Vec<&&str> = names.iter().filter(|n| n.contains("_md")).collect();
+    println!(
+        "dial {}: {} of {} plan nodes are segmented: {md:?}",
+        if on { "ON" } else { "OFF" },
+        md.len(),
+        names.len()
+    );
+    if on {
+        assert!(
+            !md.is_empty(),
+            "dial ON must plan the segmented GEMM (run with APEIRON_COOPMAT=0 so the DP4A floor is taken)"
+        );
+    } else {
+        assert!(md.is_empty(), "dial OFF must plan the unsplit GEMM");
+    }
 }

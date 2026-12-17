@@ -660,20 +660,39 @@ mod batch_rt_plane_tests {
         assert_eq!(b[0], 0x0723_0203, "Q4 must begin with the SPIR-V magic");
     }
 
-    /// **`segments == 1` is the unsplit kernel, byte for byte** — the split is an added schedule,
-    /// not a second kernel. A byte drift here would silently re-time (and re-round) the whole
-    /// prefill path that never asked for split-K.
+    /// **`segments == 1` is the module `origin/main` ships** - the pin is main's byte stream
+    /// (length and FNV-1a over the SPIR-V words), captured at 06205c0f from the same three shapes,
+    /// so a drift is a red test rather than a function compared with its own delegate. The split
+    /// is an added schedule, not a second kernel: when it is off nothing new is emitted.
     #[test]
-    fn one_segment_is_byte_identical_to_the_unsplit_module() {
-        for (m, k, bt, rt, carrier) in [
-            (64u32, 128u32, 8u32, 4u32, Carrier::Q4),
-            (512, 256, 4, 8, Carrier::Q8),
-            (96, 288, 8, 2, Carrier::Q2),
+    fn one_segment_is_the_shipped_module() {
+        for (m, k, bt, rt, carrier, len, fnv) in [
+            (
+                64u32,
+                128u32,
+                8u32,
+                4u32,
+                Carrier::Q4,
+                9489usize,
+                0xd7a6_0386_c16b_dd43u64,
+            ),
+            (512, 256, 4, 8, Carrier::Q8, 9605, 0x8148_2ada_d786_9d83),
+            (96, 288, 8, 2, Carrier::Q2, 5547, 0xacd5_90c7_ca38_084d),
         ] {
+            let b = gemv_dp4a_batch_rt_seg_module(m, k, 128, carrier, bt, rt, 1, 0);
             assert_eq!(
-                gemv_dp4a_batch_rt_seg_module(m, k, 128, carrier, bt, rt, 1, 0),
-                gemv_dp4a_batch_rt_module(m, k, 128, carrier, bt, rt),
-                "{m}x{k} {carrier:?} bt{bt} rt{rt}: segments=1 must be the unsplit module"
+                b.len(),
+                len,
+                "{m}x{k} {carrier:?} bt{bt} rt{rt}: the unsplit module length moved"
+            );
+            let mut h = 0xcbf2_9ce4_8422_2325u64;
+            for w in &b {
+                h ^= u64::from(*w);
+                h = h.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+            assert_eq!(
+                h, fnv,
+                "{m}x{k} {carrier:?} bt{bt} rt{rt}: the unsplit module is not main's byte stream"
             );
         }
     }

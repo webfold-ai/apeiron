@@ -19,7 +19,7 @@
 //! The residual quantizer is the two-pass activation chart the item-523 lane measured at 3.2e-4:
 //! the int8 chart of `x` (per-32 absmax scale and sum, the one-pass `quantize_vec` chart), then
 //! the int8 chart of its residual `x − sx·xq`. The device kernel reuses
-//! [`Kb::emit_quantize_from_shared`] for both passes; the CPU reference is
+//! [`Kb::emit_quantize_from_shared_taps`] for both passes; the CPU reference is
 //! [`quantize_residual_ref`]. The two-pass GEMV form is `y = gemv(chart_x) + gemv(chart_r)`.
 
 use super::*;
@@ -490,7 +490,8 @@ pub fn q32_to_f32_bytes(n: u32, local: u32) -> Vec<u8> {
 ///
 /// One workgroup stages `x` in shared memory, runs the one-pass chart into `xq`/`sx`/`xs` while
 /// keeping each element's code and residual in shared, then runs the SAME chart on the residual
-/// into `rq`/`rx`/`rs`. Both passes are [`Kb::emit_quantize_from_shared`]; the residual is
+/// into `rq`/`rx`/`rs`. Both passes are [`Kb::emit_quantize_from_shared_taps`], the guarded
+/// round-strided form of the one-pass emitter (the shape the extraction admits); the residual is
 /// `x − sx·code`, computed where both are in registers.
 ///
 /// Bindings: 0 = x (f32, n), 1 = xq (u32, n/4), 2 = sx (f32, n/32), 3 = xs (f32, n/32),
@@ -524,7 +525,7 @@ pub fn quantize_residual_module(n: u32, dpw: u32) -> Vec<u32> {
         k
     });
     k.wg_barrier();
-    k.emit_quantize_from_shared(
+    k.emit_quantize_from_shared_taps(
         nrm,
         nrmp,
         xq,
@@ -540,7 +541,7 @@ pub fn quantize_residual_module(n: u32, dpw: u32) -> Vec<u32> {
         Some((qbuf, qbufp)),
     );
     k.wg_barrier();
-    k.emit_quantize_from_shared(
+    k.emit_quantize_from_shared_taps(
         qbuf, qbufp, rq, rscales, rs, n, dpw, sint, tid, WG, None, None, None,
     );
     k.finish(WG)

@@ -283,8 +283,6 @@ pub fn silu_mul_q_slot_module(dff: u32, dpw: u32) -> Vec<u32> {
         tid,
         WG,
         Some((q_base, b_base)),
-        None,
-        None,
     );
     k.finish(WG)
 }
@@ -412,8 +410,6 @@ pub fn silu_mul_q_slot_fold_module(dff: u32, dpw: u32, segs: u32) -> Vec<u32> {
         tid,
         WG,
         Some((q_base, b_base)),
-        None,
-        None,
     );
     k.finish(WG)
 }

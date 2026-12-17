@@ -1445,9 +1445,7 @@ pub fn silu_mul_q_fold_module(n: u32, u_off: u32, dpw: u32, segs: u32) -> Vec<u3
         k.shared_store(nrm, nrmp, i, ov);
     });
     k.wg_barrier();
-    k.emit_quantize_from_shared(
-        nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None, None, None,
-    );
+    k.emit_quantize_from_shared(nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None);
     k.finish(WG)
 }
 

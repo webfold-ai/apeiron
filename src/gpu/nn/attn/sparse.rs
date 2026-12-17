@@ -602,6 +602,77 @@ pub fn flash_partial_module(
     v8: bool,
     nb_list: u32,
 ) -> Vec<u32> {
+    flash_partial_impl(
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, false,
+    )
+}
+
+/// [`flash_partial_module`] in the knot form with **no score crossing a lane through memory**
+/// (Orca item 633). Same signature and bindings; `knot` must be set and `compact` is refused.
+///
+/// MEASURED on the build box's RTX 3060 (driver 580.196.07), the qwen4exp serving chain at
+/// tmax 4096 / nsplit 32 / blk 4 / hd 256 (two independent pairs of fresh runs) and, in
+/// isolation, `tests/gpu_flash_partial_repeat.rs`: in the shared-stage form, from the first
+/// position whose slice holds 33 keys, a few (head, split) workgroups per dispatch read back from
+/// the workgroup's shared score array values pass 1 had not written for their slice — the slice
+/// max exact, the slice sum impossible (Σ exp(s − m) = 206 over at most 33 terms of at most 1,
+/// where the other run read 3.4) — so the serving chain's attention output moved by 20–50 % of
+/// the row scale between two runs whose every input was bit-identical, 12–13 of 512 workgroups
+/// per dispatch in the isolated test. Staging the scores in the workgroup's own output row in
+/// global memory instead left 1–2 workgroups per dispatch doing the same through global memory,
+/// and an explicit storage-buffer memory barrier beside every control barrier crashed the driver.
+/// It is the class the cut's scan→fold handoff left shared memory for on 2026-12-09.
+///
+/// Here pass 2 (the exponential sum) and pass 3 (the output) RECOMPUTE each key's score in
+/// registers — the same operations pass 1 performs, through one closure, so every value is the
+/// one the shared stage would have carried — and no score or probability is stored or loaded
+/// across a lane at all. The price is the DP4A dot per (dim, key) in pass 3 instead of a shared
+/// load: 5× the dot work of the staged form inside the flash, a negligible share of the serving
+/// step the chain measured it on (the step is host-seam bound). The max and sum reductions of
+/// `red` (the workgroup tree) are unchanged: the max was exact in every failing dispatch, and
+/// the sum is exact once its inputs are.
+#[allow(clippy::too_many_arguments)]
+pub fn flash_partial_recompute_module(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    knot: bool,
+    compact: bool,
+    v8: bool,
+    nb_list: u32,
+) -> Vec<u32> {
+    assert!(
+        knot,
+        "flash_partial_recompute_module: the recompute form is the knot (kept-list) form"
+    );
+    assert!(
+        !compact,
+        "flash_partial_recompute_module: the compact pool form keeps the shared stage"
+    );
+    flash_partial_impl(
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, true,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn flash_partial_impl(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    knot: bool,
+    compact: bool,
+    v8: bool,
+    nb_list: u32,
+    recompute: bool,
+) -> Vec<u32> {
     const WG: u32 = 64;
     assert!(
         knot || !compact,
@@ -863,12 +934,11 @@ pub fn flash_partial_module(
                     (v, soff, None)
                 }
             };
-            // pass 1: score → psh[v−v0], local max (valid keys only)
-            let lmax = k.fvar_f();
-            let neg = k.cf(-1.0e30);
-            k.store_var(lmax, neg);
-            let v0l = k.iadd(v0, lane);
-            k.loop_step(v0l, v1, cwg, |k, v| {
+            // pass 1: score → psh[v−v0], local max (valid keys only). The score is ONE closure
+            // (the key's address, the DP4A dot, the K scale, the poison select): pass 1 stores it
+            // (staged form) or only folds it, and the recompute form calls it again in passes 2 and
+            // 3 — the same operations on the same inputs, so the same bits (Orca item 633).
+            let score_of = |k: &mut Kb, v: u32| -> (u32, u32, Option<u32>, u32) {
                 let (s, soff, valid) = key_of(k, v);
                 // the score dot in the DP4A chart: ⟨qq, Kq[·,s]⟩ integer, ×scale·sq·sk[s] (4×
                 // throughput + K one byte not two). `fold_in_the_seed_chart` on the SCORE.
@@ -886,7 +956,17 @@ pub fn flash_partial_module(
                 } else {
                     sc0
                 };
-                k.shared_store(psh, pshp, soff, sc);
+                (s, soff, valid, sc)
+            };
+            let lmax = k.fvar_f();
+            let neg = k.cf(-1.0e30);
+            k.store_var(lmax, neg);
+            let v0l = k.iadd(v0, lane);
+            k.loop_step(v0l, v1, cwg, |k, v| {
+                let (_s, soff, _valid, sc) = score_of(k, v);
+                if !recompute {
+                    k.shared_store(psh, pshp, soff, sc);
+                }
                 let m0 = k.load_var_f(lmax);
                 let m1 = k.ext2(GLSL_FMAX, m0, sc);
                 k.store_var(lmax, m1);
@@ -901,8 +981,14 @@ pub fn flash_partial_module(
             let z2 = k.cf(0.0);
             k.store_var(lsum, z2);
             k.loop_step(v0l, v1, cwg, |k, v| {
-                let (_s, soff, valid) = key_of(k, v);
-                let sv = k.shared_load(psh, pshp, soff);
+                let (s_, soff, valid, sv) = if recompute {
+                    let (s, soff, valid, sc) = score_of(k, v);
+                    (s, soff, valid, sc)
+                } else {
+                    let (_s, soff, valid) = key_of(k, v);
+                    let sv = k.shared_load(psh, pshp, soff);
+                    (_s, soff, valid, sv)
+                };
                 let dd = k.fsub(sv, m);
                 let e0 = k.ext1(GLSL_EXP, dd);
                 // FORCE poison → 0, not via underflow: an ALL-poison slice has m = −1e30 = the poison
@@ -928,7 +1014,7 @@ pub fn flash_partial_module(
                     // `e0`, not `e`: an invalid key's scale may be uninitialised, and `0·NaN` is
                     // NaN. The SELECT below zeroes the product outright, which a multiply cannot.
                     Some(vsc) => {
-                        let si = k.iadd(vbase0, _s);
+                        let si = k.iadd(vbase0, s_);
                         let lam = k.load_f(vsc, si);
                         let p0 = k.fmul(e0, lam);
                         if let Some(vd) = valid {
@@ -940,7 +1026,9 @@ pub fn flash_partial_module(
                     }
                     None => e,
                 };
-                k.shared_store(psh, pshp, soff, stored);
+                if !recompute {
+                    k.shared_store(psh, pshp, soff, stored);
+                }
                 // the DENOMINATOR is the unscaled Σ exp — `λ` belongs to V, not to the softmax
                 let s0v = k.load_var_f(lsum);
                 let s1v = k.fadd(s0v, e);
@@ -957,8 +1045,40 @@ pub fn flash_partial_module(
                 let z = k.cf(0.0);
                 k.store_var(acc, z);
                 k.loop_u(v0, v1, |mut k, v| {
-                    let (s, soff, valid) = key_of(&mut k, v);
-                    let p = k.shared_load(psh, pshp, soff); // 0 for poisoned slots (pass 2)
+                    let (s, soff, valid, sc) = if recompute {
+                        score_of(&mut k, v)
+                    } else {
+                        let (s, soff, valid) = key_of(&mut k, v);
+                        (s, soff, valid, 0)
+                    };
+                    let p = if recompute {
+                        // the probability recomputed in registers (Orca item 633): the operations
+                        // pass 2 performed on this key, so the value the stage would have carried
+                        let dd = k.fsub(sc, m);
+                        let e0 = k.ext1(GLSL_EXP, dd);
+                        match vsc {
+                            Some(vsc) => {
+                                let si = k.iadd(vbase0, s);
+                                let lam = k.load_f(vsc, si);
+                                let p0 = k.fmul(e0, lam);
+                                if let Some(vd) = valid {
+                                    let zf = k.cf(0.0);
+                                    k.e(OP_SELECT, k.float, &[vd, p0, zf])
+                                } else {
+                                    p0
+                                }
+                            }
+                            None => match valid {
+                                Some(vd) => {
+                                    let zf = k.cf(0.0);
+                                    k.e(OP_SELECT, k.float, &[vd, e0, zf])
+                                }
+                                None => e0,
+                            },
+                        }
+                    } else {
+                        k.shared_load(psh, pshp, soff) // 0 for poisoned slots (pass 2)
+                    };
                     let vi1 = k.iadd(vbase0, s);
                     // int8: Vq[(kvh·tmax + s)·(hd/4) + i/4], byte i%4. The scale is already in `p`.
                     let vv0 = if vsc.is_some() {

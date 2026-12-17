@@ -33,7 +33,7 @@ use crate::gpu::nn::{
     attn_prefill_coopmat_bytes, coopmat_gemm_bytes, coopmat_gemm_chart_bytes, coopmat_gemm_groups,
     coopmat_gemm_split_bytes, coopmat_gemm_swiglu_bytes, ATTN_COOP_ROWS, TILE_BM, TILE_BN, TILE_KB,
 };
-use crate::gpu::simt::gemv_dp4a_batch_rt_bytes;
+use crate::gpu::simt::{gemv_bytes, gemv_dp4a_batch_rt_bytes, gemv_dp4a_batch_rt_seg_bytes};
 
 /// Largest batch tile any node picks; activation scratch is padded to a multiple of it so every
 /// node's `ceil(n/bt)*bt` rows stay inside zeroed memory (fold `PREFILL_BT_MAX`). It is the
@@ -314,6 +314,38 @@ impl PrefillStack {
         let bcap = (bp * kmax / 32).next_power_of_two();
         let (xq, xsc, xsm) = (z(qcap), z(bcap), z(bcap));
         let dummy = g.up_f32(&[0f32]);
+        // ── the opt-in matched-schedule mode ────────────────────────────────────────────────────
+        // When on, a prefill DP4A GEMM that would split under the decode policy runs the SAME k
+        // windows and the SAME f32 fold as the decode gemv (`gemv_dp4a_batch_rt_seg_module` + the
+        // f32 reduce), so prefill and decode are bit-identical for one projection. OFF by default:
+        // matching the schedule costs prefill 3.3x-10.9x on the 0.5B's projection shapes
+        // (measured, item 616), so the product path keeps the unsplit batch. `SERVEFOLD_` is the
+        // servefold chain's spelling of the same dial, read too so the wrapper and the crate agree.
+        let match_decode =
+            envu("PREFILL_MATCH_DECODE", 0) != 0 || envu("SERVEFOLD_PREFILL_MATCH_DECODE", 0) != 0;
+        let pf_ones = if match_decode {
+            g.up_f32(&vec![1.0f32; kmax / 32 + 1])
+        } else {
+            dummy
+        };
+        let pf_part = if match_decode {
+            // the largest partial plane any DP4A projection in this plan writes:
+            // `segs(m, k/32) * bp * m` f32
+            let need = [
+                (qkvm as usize, hidden_u),
+                (hidden_u, qn as usize),
+                (2 * dff_u, hidden_u),
+                (hidden_u, dff_u),
+                (vocab as usize, hidden_u),
+            ]
+            .iter()
+            .map(|&(m, k)| segs(m as u32, k as u32 / 32) as usize * bp * m)
+            .max()
+            .unwrap_or(1);
+            z(need)
+        } else {
+            dummy
+        };
         let (kc_p, ks_p, vc_p, vs_p) = (
             z(nkv_u * hd_u * tmax_u),
             z(tmax_u * nkv_u),
@@ -461,13 +493,38 @@ impl PrefillStack {
                     ));
                 } else {
                     let (bt, rt) = prefill_tile(m, k, cr, lw);
-                    plan.push(pl.node(
-                        format!("gemm_{m}_{k}_{cr:?}_{bt}_{rt}"),
-                        move || gemv_dp4a_batch_rt_bytes(m, k, lw, cr, bt, rt),
-                        $bufs,
-                        m.div_ceil(lw * rt),
-                        Gy::Tiles(bt),
-                    ));
+                    let s = segs(m, k / 32);
+                    if match_decode && s > 1 {
+                        // the decode gemv's schedule: `s` k windows, partial plane `z`, the same
+                        // f32 reduce over them (`m*bp` outputs, `bp` the padded token count)
+                        let bufs = $bufs;
+                        let mut n = pl.node(
+                            format!("gemm_{m}_{k}_{cr:?}_{bt}_{rt}_md{s}"),
+                            move || {
+                                gemv_dp4a_batch_rt_seg_bytes(m, k, lw, cr, bt, rt, s, bp as u32)
+                            },
+                            &[bufs[0], bufs[1], pf_part, bufs[3], bufs[4], bufs[5]],
+                            m.div_ceil(lw * rt),
+                            Gy::Tiles(bt),
+                        );
+                        n.gz = s;
+                        plan.push(n);
+                        plan.push(pl.node(
+                            format!("reduce_{m}_{s}"),
+                            move || gemv_bytes(m * bp as u32, s, lw, 1, Carrier::F32),
+                            &[pf_part, pf_ones, bufs[2]],
+                            (m * bp as u32).div_ceil(lw),
+                            Gy::One,
+                        ));
+                    } else {
+                        plan.push(pl.node(
+                            format!("gemm_{m}_{k}_{cr:?}_{bt}_{rt}"),
+                            move || gemv_dp4a_batch_rt_bytes(m, k, lw, cr, bt, rt),
+                            $bufs,
+                            m.div_ceil(lw * rt),
+                            Gy::Tiles(bt),
+                        ));
+                    }
                 }
             }};
         }

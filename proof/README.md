@@ -365,6 +365,13 @@ Mutation control: in a throwaway copy of `ApeironWord.lean`, changing the expone
 `fp.F32.to_q32` from `118` to `117` breaks `to_q32_simulation` and the law built on it; restoring
 the committed file builds the module green (`.item-573/mutation-1.log` on the build box).
 
+Launch rule for the 28G rig, as text: start `proof/regen.sh` only when MemAvailable of
+`/proc/meminfo` read in MB is at least 29,500 (the field is kB; a script that compares it with
+29500 never refuses), `/` has at least 8,000 MB free and no other `aeneas -backend` or
+`charon cargo` is running; then under `systemd-run --user --scope -p MemoryMax=28G
+-p MemorySwapMax=0` with `timeout`, recording `free -m` before and `memory.peak`, wall and the
+exit code after.
+
 ### Historical fixed-shard table refinement
 
 This section records revision-bound evidence for the retired fixed-shard root set. Its modules remain

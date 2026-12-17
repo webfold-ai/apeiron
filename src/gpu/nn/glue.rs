@@ -985,6 +985,28 @@ pub fn flash_partial_bytes(
         nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list,
     ))
 }
+
+/// [`flash_partial_recompute_module`](crate::gpu::nn::attn::sparse::flash_partial_recompute_module)
+/// as bytes — the knot form with no score crossing a lane through memory (Orca item 633); same
+/// bindings as [`flash_partial_bytes`].
+#[allow(clippy::too_many_arguments)]
+pub fn flash_partial_recompute_bytes(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    knot: bool,
+    compact: bool,
+    v8: bool,
+    nb_list: u32,
+) -> Vec<u8> {
+    bytes(flash_partial_recompute_module(
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list,
+    ))
+}
 /// [`flash_partial_fold_module`] as bytes — `flash_partial` with the `fused_rope_kv_fold` prologue
 /// folded in (the `DEC_ROPEFLASH` path).
 #[allow(clippy::too_many_arguments)]

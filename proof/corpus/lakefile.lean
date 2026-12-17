@@ -167,6 +167,13 @@ lean_lib ApeironWordBridge where
     -- Extracted `solve_port.syrk` (`wsyrk`, `hadamard_into`) refusal chain and bound scans against the
     -- `ℤ` model (`Learn/Solve/WsyrkSpec.lean`, `Wsyrk.lean`); `WsyrkWitness.lean` inhabits the domain and each refusal arm.
     `Learn.Solve.WsyrkSpec, `Learn.Solve.Wsyrk, `Learn.Solve.WsyrkWitness,
+    -- The Q32.32 boundary conversion (`Numeric/Engine/Q32Glue.lean`): the extracted `fp.F32.to_q32`
+    -- rounding law against `q32Ideal` and the two-pass reconstruction bound over the int8 grids.
+    -- PR 80 committed the module on no build path: `ApeironWordBridge` lists roots without a
+    -- glob, and `AxiomAudit.Remaining` neither imported nor audited it, so its 63 `#print
+    -- axioms` rows were never evaluated by the gate. Imported and `#audit`-ed by
+    -- `AxiomAudit.Remaining`; registered.
+    `Numeric.Engine.Q32Glue,
     `AxiomAudit, `Joint.WordBridge,
     -- The Vulkan handoff contract (`Gpu/Handoff.lean`): the pure `src/gpu/runtime.rs` handoff
     -- (binding order, staged upload order, one submit, inter-dispatch barrier, scatter

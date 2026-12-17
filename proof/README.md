@@ -356,14 +356,37 @@ sx·q1` and the second chart of the residual, `|x − (sx·q1 + rx·q2)| ≤ rx/
 `inv127 = 0x3c01_0204`, `hi = 0x42fe_0000`, `lo = 0xc2fe_0000` (`glue_*`). The hypotheses are
 the properties of the `fp.prim` set the chart's loops rely on (exact `div`, `mul`, `add`, `sub`,
 the comparisons, `to_i32_sat` on an integer-valued float); the theorems name none of the
-primitives, so their axiom lists are the standard three. The primitives themselves are `tested`
-by `cargo test -p apeiron --features gpu --test gpu_glue_q32` (`tests/gpu_glue_q32.rs`: the CPU
-arm is the control), not `proved`; the float chart's agreement with its ideal is the trust
+primitives, so their axiom lists are the standard three. The primitives themselves are `tested`,
+not `proved`, by `cargo test -p apeiron --features gpu --test gpu_glue_q32`
+(`tests/gpu_glue_q32.rs`; each test skips without a Vulkan compute device). The four tests of
+that file compare the device kernels with the CPU references of `src/gpu/nn/glue_q32.rs`:
+residual_quantizer_matches_the_reference runs the device quantizer on a generated 64-block fixture
+(k = 8192) against the CPU quantize_residual_ref - the per-32 scales and sums bit-exact, rx ≤ sx,
+the pointwise |x − (sx·q1 + rx·q2)| ≤ rx/2 of the bound, the two-pass relative L2 under 1e-3 and an
+order below the one-pass, the residual sums within 1e-5; f32_to_q32_matches_the_engine_conversion
+checks the device f32_to_q32 bit-exact against the CPU word_f32_to_q32 on the in-range words
+including the i64 boundary, and the NonFinite/OutOfRange refusals; q32_to_f32_matches_the_engine_readout
+checks the device readout against word_q32_to_f32; two_pass_gemv_matches_the_pq2_fold checks the
+two-pass GEMV against the exact f64 PQ2 fold over the device's own reconstruction within
+2e-5·(1 + bound). The float chart's agreement with its ideal is the trust
 boundary.
 
 Mutation control: in a throwaway copy of `ApeironWord.lean`, changing the exponent bias of
 `fp.F32.to_q32` from `118` to `117` breaks `to_q32_simulation` and the law built on it; restoring
-the committed file builds the module green (`.item-573/mutation-1.log` on the build box).
+the committed file builds the module green (`.item-573/mutation-2.log` on the build box, run on
+this module: red at `Numeric/Engine/Q32Glue.lean:644:17`, green restored).
+
+Gate registration: `Numeric.Engine.Q32Glue` is a root of `ApeironWordBridge`
+(`proof/corpus/lakefile.lean`) and `AxiomAudit/Remaining.lean` imports it and `#audit`s its 63
+theorems, so a `lake build` of the gate compiles the module and a `sorry` under any headline fails
+the build. On the build box: as a root, `lake build Numeric.Engine.Q32Glue` is green
+(`.item-573/audit-2.log`); `lake build AxiomAudit.Remaining` does not reach the rows, because the
+import list of `AxiomAudit/Core.lean` carries `Numeric/Engine/Sampler.lean` and
+`Numeric/Engine/Attn.lean`, which do not compile against the regenerated extraction on `main` as
+it stands (`Sampler.lean:459` fields missing, `Attn.lean:369` onward; `.item-573/audit-2.log`);
+the 63 rows under the same `#audit` macro in a mirror-only module are green, 63 names each within
+the three (`.item-573/audit-3.log`), and a `sorry` under that macro fails the build
+(`.item-573/audit-4.log`).
 
 Launch rule for the 28G rig, as text: start `proof/regen.sh` only when MemAvailable of
 `/proc/meminfo` read in MB is at least 29,500 (the field is kB; a script that compares it with

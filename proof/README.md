@@ -328,6 +328,43 @@ the regenerated bridge. Their theorems are `proved`: `#print axioms` lists only 
 
 All are registered in `AxiomAudit/Remaining.lean`.
 
+### The Q32.32 glue laws
+
+`Numeric/Engine/Q32Glue.lean` links the extracted Q32.32 boundary conversion to its ideal.
+`fp.F32.to_q32` is the pure-integer body of `gpu::nn::glue_q32::word_f32_to_q32`
+(`f32_convert::f32_to_fixed`). Its rounding law is `proved`: for every binary32 pattern, the
+extracted conversion computes `q32Ideal` - `i64 = round(x · 2^32)`, rounded half away from
+zero, when it fits `i64` and `none` otherwise - and the glue root refuses with `NonFinite`
+exactly for exponent 255 and `OutOfRange` otherwise (`to_q32_ideal`, `word_f32_to_q32_ideal`);
+a successful word is within one half-ulp of `x · 2^32` (`to_q32_within_half_ulp`). The proof
+is a simulation: the spec `to_q32_spec` runs phase by phase through the extracted chain
+(`to_q32_mag_phase` for the two magnitude branches, `to_q32_tail_eq` for the shared range-and-sign
+tail), and `to_q32_spec_ideal` identifies the spec with `q32Ideal` through the two rounding laws
+of the algorithm's shift forms (`roundHalfAway_mul_pow`, `roundHalfAway_div_pow`). The
+specification layer applies the sign bit in `q32Scaled`; the layer PR 80 merged omitted it, so
+its `q32Ideal` was the magnitude's image. `fp.F32.to_q32` is pure integer arithmetic, so the
+law depends only on the standard axioms; `fp.F32.is_finite` is the exponent-field test
+(`is_finite_eq`), also pure.
+
+The two-pass reconstruction bound is stated over the int8 grids of one 32-block with the `F32`
+primitives abstract (`ResidualChart`): given the first-pass scale `sx = max(tiny, max|x|) ·
+inv127`, the codes `chartCode sx x = clamp127 (roundHalfAway (x / sx))`, the residual `x −
+sx·q1` and the second chart of the residual, `|x − (sx·q1 + rx·q2)| ≤ rx/2` against the one-pass
+`|x − sx·q1| ≤ sx/2`, and `rx ≤ sx/254` when `2·tiny ≤ A · inv127`
+(`two_pass_reconstruction_bound`, `one_pass_reconstruction_bound`, `two_pass_residual_scale_le`,
+`two_pass_refines_one_pass`), instantiated at the extracted constants `tiny = 0x2b8c_bccc`,
+`inv127 = 0x3c01_0204`, `hi = 0x42fe_0000`, `lo = 0xc2fe_0000` (`glue_*`). The hypotheses are
+the properties of the `fp.prim` set the chart's loops rely on (exact `div`, `mul`, `add`, `sub`,
+the comparisons, `to_i32_sat` on an integer-valued float); the theorems name none of the
+primitives, so their axiom lists are the standard three. The primitives themselves are `tested`
+by `cargo test -p apeiron --features gpu --test gpu_glue_q32` (`tests/gpu_glue_q32.rs`: the CPU
+arm is the control), not `proved`; the float chart's agreement with its ideal is the trust
+boundary.
+
+Mutation control: in a throwaway copy of `ApeironWord.lean`, changing the exponent bias of
+`fp.F32.to_q32` from `118` to `117` breaks `to_q32_simulation` and the law built on it; restoring
+the committed file builds the module green (`.item-573/mutation-1.log` on the build box).
+
 ### Historical fixed-shard table refinement
 
 This section records revision-bound evidence for the retired fixed-shard root set. Its modules remain

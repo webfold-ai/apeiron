@@ -46,8 +46,6 @@ struct Chart {
     w: Vec<u32>,
     /// `(d, lo)` f16 pair per (block, row), one u32: `f16(d) | f16(lo) << 16`
     dm: Vec<u32>,
-    /// one int8 activation row per batch element, `k` long
-    x: Vec<Vec<i8>>,
     /// the phase-deinterleaved u32 activation words, per batch element
     xq: Vec<Vec<u32>>,
     /// `Σ₃₂ x` per (batch element, block)
@@ -160,7 +158,6 @@ impl Chart {
             }
             w[0 * m + (m - 1)] = 1;
         }
-        let mut x = Vec::with_capacity(batch);
         let mut xq = Vec::with_capacity(batch);
         let mut xs = Vec::with_capacity(batch);
         let sx = vec![vec![1.0f32; blocks]; batch];
@@ -196,7 +193,6 @@ impl Chart {
                         .sum::<i32>() as f32
                 })
                 .collect();
-            x.push(row);
             xq.push(words);
             xs.push(sums);
         }
@@ -209,7 +205,6 @@ impl Chart {
             carrier,
             w,
             dm,
-            x,
             xq,
             xs,
             sx,

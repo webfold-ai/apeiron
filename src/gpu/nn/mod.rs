@@ -1143,6 +1143,15 @@ impl Kb {
     /// shared: per-32-block absmax → `scales[b]` + block sum → `xs[b]` (a `wg_barrier` closes the
     /// scales), then per-word int8 pack deinterleaved for `dpw` → `xq[c]`. The `block_scale` +
     /// `actquant_pack` pair folded into a producer kernel, reading shared not global.
+    ///
+    /// The one-pass form, which every single-vector and slot caller takes: each lane walks
+    /// `(tid..n/32).step_by(wg)` and then `(tid..n/4).step_by(wg)` through [`Kb::loop_step`], so a
+    /// lane past either range touches nothing. That bound is what the shape `n/32 < wg` lives on
+    /// (dff 1024 is 32 blocks in a 256-lane group, the serving chain's shared pair): the
+    /// round-strided form with `b = tid + t·wg` and no bound that PR 80 (Orca item 573) put here
+    /// had the lanes `b ≥ n/32` write `scales`/`xs` past their `n/32` entries and the shared scale
+    /// array past its end, into the pack stage's reads (Orca item 631). The two-pass residual
+    /// quantizer takes the guarded round-strided twin, [`Kb::emit_quantize_from_shared_taps`].
     #[allow(clippy::too_many_arguments)]
     fn emit_quantize_from_shared(
         &mut self,
@@ -1160,11 +1169,6 @@ impl Kb {
         // this workgroup owns one SLOT of a routed batch. `None` keeps the emitted words
         // byte-identical to the single-vector form, which every existing caller relies on.
         slot_base: Option<(u32, u32)>,
-        // Two-pass residual: `(var, ptr)` shared arrays receiving each element's rounded code and
-        // its residual `x - sx*code` as the pack visits it. `None` emits no extra instruction, so
-        // the one-pass modules stay byte-identical.
-        qout: Option<(u32, u32)>,
-        rout: Option<(u32, u32)>,
     ) {
         let cwg = self.cu(wg);
         // the per-block scale crosses threads (written by block owners, read by every word lane):
@@ -1172,131 +1176,228 @@ impl Kb {
         // `scales` SSBO is the cross-invocation storage race (GLSL450: a WorkgroupMemory barrier
         // does not make a storage-buffer write visible to another invocation).
         let (ssc, sscp) = self.shared_f32(n / 32);
+        let (block_ofs, word_ofs) = (slot_base.map(|(_, bb)| bb), slot_base.map(|(qb, _)| qb));
         // per-block absmax → scale + block sum
         let cblk = self.cu(n / 32);
-        let _ = cblk;
+        self.loop_step(tid, cblk, cwg, |k, b| {
+            let kb = core::mem::replace(k, Kb::new());
+            *k = Self::quant_block_stage(kb, b, nrm, nrmp, ssc, sscp, scales, xs, block_ofs);
+        });
+        self.wg_barrier();
+        // per-word int8 pack, deinterleaved for dpw
+        let cwords = self.cu(n / 4);
+        self.loop_step(tid, cwords, cwg, |k, c| {
+            let kb = core::mem::replace(k, Kb::new());
+            *k = Self::quant_pack_stage(
+                kb, c, nrm, nrmp, ssc, sscp, xq, dpw, sint, word_ofs, None, None,
+            );
+        });
+    }
+    /// [`Kb::emit_quantize_from_shared`]'s round-strided twin, for the two-pass residual quantizer:
+    /// `t ∈ [0, ⌈(n/32)/wg⌉)` with `b = tid + t·wg`, each visit guarded by `b < n/32`, and the pack
+    /// stage likewise by `c < n/4`; the two optional shared taps receive each element's rounded code
+    /// (`qout`) and its residual `x − sx·code` (`rout`) as the pack visits it, and `None` emits no
+    /// extra instruction. The by-value closure shape [`Kb::loop_u`] takes is the one the extraction
+    /// admits (`loop_step`'s `&mut Kb` body does not typecheck in the generated Lean;
+    /// `proof/extract/ports/gpu_nn_port.rs`), so the extracted root `word_gpu_quantize_residual_module`
+    /// builds through this form and nothing else does. The guards carry the bound `loop_step` has
+    /// built in: without them the lanes `b ≥ n/32` write past the scales, the sums and the shared
+    /// scale array, and the lanes `c ≥ n/4` past `xq`.
+    #[allow(clippy::too_many_arguments)]
+    fn emit_quantize_from_shared_taps(
+        &mut self,
+        nrm: u32,
+        nrmp: u32,
+        xq: u32,
+        scales: u32,
+        xs: u32,
+        n: u32,
+        dpw: u32,
+        sint: u32,
+        tid: u32,
+        wg: u32,
+        slot_base: Option<(u32, u32)>,
+        qout: Option<(u32, u32)>,
+        rout: Option<(u32, u32)>,
+    ) {
+        // the per-block scale crosses threads (written by block owners, read by every word lane):
+        // it travels through workgroup memory, which `wg_barrier` orders. Reaching it through the
+        // `scales` SSBO is the cross-invocation storage race (GLSL450: a WorkgroupMemory barrier
+        // does not make a storage-buffer write visible to another invocation).
+        let (ssc, sscp) = self.shared_f32(n / 32);
+        let (block_ofs, word_ofs) = (slot_base.map(|(_, bb)| bb), slot_base.map(|(qb, _)| qb));
+        // per-block absmax → scale + block sum
+        let cblk = self.cu(n / 32);
         let iters = self.cu((n / 32 + wg - 1) / wg);
         let czero = self.cu(0);
         self.loop_u(czero, iters, |mut k, t| {
             let cwt = k.cu(wg);
             let off = k.imul(t, cwt);
             let b = k.iadd(tid, off);
-            let c32 = k.cu(32);
-            let base = k.imul(b, c32);
-            let mxv = k.fvar_f();
-            let sumv = k.fvar_f();
-            let tiny = k.cf_bits(0x2b8c_bccc);
-            k.store_var(mxv, tiny);
-            let z = k.cf_bits(0x0000_0000);
-            k.store_var(sumv, z);
-            let c0u = k.cu(0);
-            let c32b = k.cu(32);
-            k.loop_u(c0u, c32b, |mut k, j| {
-                let idx = k.iadd(base, j);
-                let v = k.shared_load(nrm, nrmp, idx);
-                let f = k.float;
-                let gl = k.glsl;
-                let av = k.e(OP_EXT_INST, f, &[gl, GLSL_FABS, v]);
-                let m0 = k.load_var_f(mxv);
-                let m1 = k.ext2(GLSL_FMAX, m0, av);
-                k.store_var(mxv, m1);
-                let s0 = k.load_var_f(sumv);
-                let s1 = k.fadd(s0, v);
-                k.store_var(sumv, s1);
-                k
+            let inb = k.ult(b, cblk);
+            k.iff(inb, |k| {
+                Self::quant_block_stage(k, b, nrm, nrmp, ssc, sscp, scales, xs, block_ofs)
             });
-            let mx = k.load_var_f(mxv);
-            let inv127 = k.cf_bits(0x3c01_0204);
-            let sc = k.fmul(mx, inv127);
-            let bo = match slot_base {
-                Some((_, bb)) => k.iadd(bb, b),
-                None => b,
-            };
-            k.store_f(scales, bo, sc);
-            k.shared_store(ssc, sscp, b, sc);
-            let sm = k.load_var_f(sumv);
-            k.store_f(xs, bo, sm);
             k
         });
         self.wg_barrier();
         // per-word int8 pack, deinterleaved for dpw
         let cwords = self.cu(n / 4);
-        let _ = cwords;
         let witers = self.cu((n / 4 + wg - 1) / wg);
         let wzero = self.cu(0);
         self.loop_u(wzero, witers, |mut k, t| {
             let cwt = k.cu(wg);
             let off = k.imul(t, cwt);
             let c = k.iadd(tid, off);
-            let cdpw = k.cu(dpw);
-            let cc = k.udiv(c, cdpw);
-            let ll = k.umod(c, cdpw);
-            let c4d = k.cu(4 * dpw);
-            let base0 = k.imul(cc, c4d);
-            let base = k.iadd(base0, ll);
-            let c32 = k.cu(32);
-            let kb0 = k.udiv(base0, c32);
-            let sx = k.shared_load(ssc, sscp, kb0);
-            let word = k.fvar_u();
-            let z = k.cu(0);
-            k.store_var(word, z);
-            let c0u = k.cu(0);
-            let four = k.cu(4);
-            k.loop_u(c0u, four, |mut k, b| {
-                let bd = k.imul(b, cdpw);
-                let idx = k.iadd(base, bd);
-                let v = k.shared_load(nrm, nrmp, idx);
-                let q = k.fdiv(v, sx);
-                let half = k.cf_bits(0x3f00_0000);
-                let nhalf = k.cf_bits(0xbf00_0000);
-                let zf = k.cf_bits(0x0000_0000);
-                let bt = k.bool_t;
-                let pos = k.e(OP_FORD_GREATER_THAN, bt, &[q, zf]);
-                let f = k.float;
-                let adj = k.e(OP_SELECT, f, &[pos, half, nhalf]);
-                let qa = k.fadd(q, adj);
-                let hi = k.cf_bits(0x42fe_0000);
-                let lo = k.cf_bits(0xc2fe_0000);
-                let gl = k.glsl;
-                let q1 = k.e(OP_EXT_INST, f, &[gl, GLSL_FMIN, qa, hi]);
-                let q2 = k.e(OP_EXT_INST, f, &[gl, GLSL_FMAX2, q1, lo]);
-                let si = k.e(OP_CONVERT_F_TO_S, sint, &[q2]);
-                // the CODE the byte carries (the truncation of the clamped value), not `q2`:
-                // the residual is `v - sx*code`, and the pack stores `code`.
-                if qout.is_some() || rout.is_some() {
-                    let qf = k.e(OP_CONVERT_S_TO_F, f, &[si]);
-                    if let Some((qv, qp)) = qout {
-                        k.shared_store(qv, qp, idx, qf);
-                    }
-                    if let Some((rv, rp)) = rout {
-                        let sq = k.fmul(sx, qf);
-                        let rr = k.fsub(v, sq);
-                        k.shared_store(rv, rp, idx, rr);
-                    }
-                }
-                let u = k.uint;
-                let ub = k.e(OP_BITCAST, u, &[si]);
-                let cff = k.cu(0xFF);
-                let byte = k.e(OP_BITWISE_AND, u, &[ub, cff]);
-                let c8 = k.cu(8);
-                let sh = k.imul(b, c8);
-                let shifted = k.e(OP_SHIFT_LEFT_LOGICAL, u, &[byte, sh]);
-                let w0 = k.load_var_u(word);
-                let w1 = k.e(OP_BITWISE_OR, u, &[w0, shifted]);
-                k.store_var(word, w1);
-                k
+            let inc = k.ult(c, cwords);
+            k.iff(inc, |k| {
+                Self::quant_pack_stage(
+                    k, c, nrm, nrmp, ssc, sscp, xq, dpw, sint, word_ofs, qout, rout,
+                )
             });
-            let wv = k.load_var_u(word);
-            let psu = k.ptr_sb_u;
-            let c0b = k.cu(0);
-            let co = match slot_base {
-                Some((qb, _)) => k.iadd(qb, c),
-                None => c,
-            };
-            let p = k.e(OP_ACCESS_CHAIN, psu, &[xq, c0b, co]);
-            k.ins(OP_STORE, &[p, wv]);
             k
         });
+    }
+    /// The per-block stage of the two quantize emitters for block `b` of `nrm`: absmax → the scale
+    /// into `scales[b]` and the shared scale array, block sum → `xs[b]`. `block_ofs` is the routed
+    /// slot's block base (`slot_base.1` of [`Kb::emit_quantize_from_shared`]).
+    #[allow(clippy::too_many_arguments)]
+    fn quant_block_stage(
+        mut k: Kb,
+        b: u32,
+        nrm: u32,
+        nrmp: u32,
+        ssc: u32,
+        sscp: u32,
+        scales: u32,
+        xs: u32,
+        block_ofs: Option<u32>,
+    ) -> Kb {
+        let c32 = k.cu(32);
+        let base = k.imul(b, c32);
+        let mxv = k.fvar_f();
+        let sumv = k.fvar_f();
+        let tiny = k.cf_bits(0x2b8c_bccc);
+        k.store_var(mxv, tiny);
+        let z = k.cf_bits(0x0000_0000);
+        k.store_var(sumv, z);
+        let c0u = k.cu(0);
+        let c32b = k.cu(32);
+        k.loop_u(c0u, c32b, |mut k, j| {
+            let idx = k.iadd(base, j);
+            let v = k.shared_load(nrm, nrmp, idx);
+            let f = k.float;
+            let gl = k.glsl;
+            let av = k.e(OP_EXT_INST, f, &[gl, GLSL_FABS, v]);
+            let m0 = k.load_var_f(mxv);
+            let m1 = k.ext2(GLSL_FMAX, m0, av);
+            k.store_var(mxv, m1);
+            let s0 = k.load_var_f(sumv);
+            let s1 = k.fadd(s0, v);
+            k.store_var(sumv, s1);
+            k
+        });
+        let mx = k.load_var_f(mxv);
+        let inv127 = k.cf_bits(0x3c01_0204);
+        let sc = k.fmul(mx, inv127);
+        let bo = match block_ofs {
+            Some(bb) => k.iadd(bb, b),
+            None => b,
+        };
+        k.store_f(scales, bo, sc);
+        k.shared_store(ssc, sscp, b, sc);
+        let sm = k.load_var_f(sumv);
+        k.store_f(xs, bo, sm);
+        k
+    }
+    /// The per-word pack stage of the two quantize emitters for word `c` of `xq`: the four int8
+    /// codes of `nrm` at the `dpw`-deinterleaved positions, against the block scale the block stage
+    /// left in shared. `word_ofs` is the routed slot's word base (`slot_base.0`). With the taps, the
+    /// code (`qout`) and the residual `x − sx·code` (`rout`) of each element go to shared as the
+    /// pack visits it.
+    #[allow(clippy::too_many_arguments)]
+    fn quant_pack_stage(
+        mut k: Kb,
+        c: u32,
+        nrm: u32,
+        nrmp: u32,
+        ssc: u32,
+        sscp: u32,
+        xq: u32,
+        dpw: u32,
+        sint: u32,
+        word_ofs: Option<u32>,
+        qout: Option<(u32, u32)>,
+        rout: Option<(u32, u32)>,
+    ) -> Kb {
+        let cdpw = k.cu(dpw);
+        let cc = k.udiv(c, cdpw);
+        let ll = k.umod(c, cdpw);
+        let c4d = k.cu(4 * dpw);
+        let base0 = k.imul(cc, c4d);
+        let base = k.iadd(base0, ll);
+        let c32 = k.cu(32);
+        let kb0 = k.udiv(base0, c32);
+        let sx = k.shared_load(ssc, sscp, kb0);
+        let word = k.fvar_u();
+        let z = k.cu(0);
+        k.store_var(word, z);
+        let c0u = k.cu(0);
+        let four = k.cu(4);
+        k.loop_u(c0u, four, |mut k, b| {
+            let bd = k.imul(b, cdpw);
+            let idx = k.iadd(base, bd);
+            let v = k.shared_load(nrm, nrmp, idx);
+            let q = k.fdiv(v, sx);
+            let half = k.cf_bits(0x3f00_0000);
+            let nhalf = k.cf_bits(0xbf00_0000);
+            let zf = k.cf_bits(0x0000_0000);
+            let bt = k.bool_t;
+            let pos = k.e(OP_FORD_GREATER_THAN, bt, &[q, zf]);
+            let f = k.float;
+            let adj = k.e(OP_SELECT, f, &[pos, half, nhalf]);
+            let qa = k.fadd(q, adj);
+            let hi = k.cf_bits(0x42fe_0000);
+            let lo = k.cf_bits(0xc2fe_0000);
+            let gl = k.glsl;
+            let q1 = k.e(OP_EXT_INST, f, &[gl, GLSL_FMIN, qa, hi]);
+            let q2 = k.e(OP_EXT_INST, f, &[gl, GLSL_FMAX2, q1, lo]);
+            let si = k.e(OP_CONVERT_F_TO_S, sint, &[q2]);
+            // the CODE the byte carries (the truncation of the clamped value), not `q2`:
+            // the residual is `v - sx*code`, and the pack stores `code`.
+            if qout.is_some() || rout.is_some() {
+                let qf = k.e(OP_CONVERT_S_TO_F, f, &[si]);
+                if let Some((qv, qp)) = qout {
+                    k.shared_store(qv, qp, idx, qf);
+                }
+                if let Some((rv, rp)) = rout {
+                    let sq = k.fmul(sx, qf);
+                    let rr = k.fsub(v, sq);
+                    k.shared_store(rv, rp, idx, rr);
+                }
+            }
+            let u = k.uint;
+            let ub = k.e(OP_BITCAST, u, &[si]);
+            let cff = k.cu(0xFF);
+            let byte = k.e(OP_BITWISE_AND, u, &[ub, cff]);
+            let c8 = k.cu(8);
+            let sh = k.imul(b, c8);
+            let shifted = k.e(OP_SHIFT_LEFT_LOGICAL, u, &[byte, sh]);
+            let w0 = k.load_var_u(word);
+            let w1 = k.e(OP_BITWISE_OR, u, &[w0, shifted]);
+            k.store_var(word, w1);
+            k
+        });
+        let wv = k.load_var_u(word);
+        let psu = k.ptr_sb_u;
+        let c0b = k.cu(0);
+        let co = match word_ofs {
+            Some(qb) => k.iadd(qb, c),
+            None => c,
+        };
+        let p = k.e(OP_ACCESS_CHAIN, psu, &[xq, c0b, co]);
+        k.ins(OP_STORE, &[p, wv]);
+        k
     }
     /// `emit_quantize_from_shared`'s twin that writes the DP4A chart to SHARED (`xqs`/`sxs`/`xss`)
     /// instead of global SSBOs — the co-reduction form for [`gemv_dp4a_norm_module`]: the quantized

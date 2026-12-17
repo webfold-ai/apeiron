@@ -328,9 +328,7 @@ pub fn rmsnorm_module(
     if quantize_out {
         k.rmsnorm_wg(x, g, shv, shp, n, eps, tid, WG, NormOut::Shared(nrm, nrmp));
         k.wg_barrier();
-        k.emit_quantize_from_shared(
-            nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None, None, None,
-        );
+        k.emit_quantize_from_shared(nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None);
     } else {
         k.rmsnorm_wg(x, g, shv, shp, n, eps, tid, WG, NormOut::Global(out));
     }
@@ -1315,9 +1313,7 @@ pub fn silu_mul_q_module(n: u32, u_off: u32, dpw: u32) -> Vec<u32> {
         k.shared_store(nrm, nrmp, i, ov);
     });
     k.wg_barrier();
-    k.emit_quantize_from_shared(
-        nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None, None, None,
-    );
+    k.emit_quantize_from_shared(nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None);
     k.finish(WG)
 }
 
@@ -1342,9 +1338,7 @@ pub fn quantize_vec_module(n: u32, dpw: u32) -> Vec<u32> {
         k.shared_store(nrm, nrmp, i, v);
     });
     k.wg_barrier();
-    k.emit_quantize_from_shared(
-        nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None, None, None,
-    );
+    k.emit_quantize_from_shared(nrm, nrmp, xq, scales, xs, n, dpw, sint, tid, WG, None);
     k.finish(WG)
 }
 

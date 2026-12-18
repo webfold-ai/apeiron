@@ -46,8 +46,6 @@ pub(crate) const OP_ULESS_THAN: u32 = 176;
 pub(crate) const OP_SLESS_THAN_EQUAL: u32 = 179;
 /// OpShiftRightArithmetic.
 pub(crate) const OP_SHIFT_RIGHT_ARITHMETIC: u32 = 195;
-/// OpConvertFToS.
-pub(crate) const OP_CONVERT_F_TO_S: u32 = 110;
 /// The type and id plumbing one emitter gives the exact-fold helpers.
 pub(crate) struct ExactCtx {
     /// The 32-bit unsigned integer type (the f32 bitcast's target).
@@ -359,30 +357,6 @@ impl ExactCtx {
         body.extend([(3 << 16) | OP_STORE, ptr, v]);
     }
 
-    /// `acc += p << s` on the `(hi, lo)` pair of `s64` function variables, for `0 ≤ s < 64`.
-    pub fn add_shifted(&mut self, body: &mut Vec<u32>, acc_lo: u32, acc_hi: u32, p: u32, s: u32) {
-        let c1 = self.c(1);
-        let c63 = self.c(63);
-        let old_lo = self.load(body, acc_lo);
-        let shifted_lo = self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, p, s);
-        let new_lo = self.bin(body, OP_IADD, self.s64, old_lo, shifted_lo);
-        // shifted_hi = P >> (64 − s), via (P >> (63 − s)) >> 1 so s = 0 is defined.
-        let inv = self.bin(body, OP_ISUB, self.s64, c63, s);
-        let top = self.bin(body, OP_SHIFT_RIGHT_ARITHMETIC, self.s64, p, inv);
-        let shifted_hi = self.bin(body, OP_SHIFT_RIGHT_ARITHMETIC, self.s64, top, c1);
-        // carry = (new_lo as u64) < (old_lo as u64)
-        let nlu = self.un(body, OP_BITCAST, self.u64, new_lo);
-        let olu = self.un(body, OP_BITCAST, self.u64, old_lo);
-        let carry_b = self.ult(body, nlu, olu);
-        let c0 = self.c(0);
-        let carry = self.select(body, carry_b, c1, c0);
-        let old_hi = self.load(body, acc_hi);
-        let tmp = self.bin(body, OP_IADD, self.s64, old_hi, shifted_hi);
-        let new_hi = self.bin(body, OP_IADD, self.s64, tmp, carry);
-        self.store(body, acc_lo, new_lo);
-        self.store(body, acc_hi, new_hi);
-    }
-
     /// The 64-bit word `(hi32 << 32) | lo32`, as `s64` (a bit pattern, not a magnitude).
     pub fn join_words(&mut self, body: &mut Vec<u32>, lo32: u32, hi32: u32) -> u32 {
         let c32 = self.c(32);
@@ -392,161 +366,6 @@ impl ExactCtx {
         self.bin(body, OP_BITWISE_OR, self.s64, lo, hi)
     }
 
-    /// One block's `d·q·sx + lo·xs` into `(acc_hi, acc_lo)`.
-    pub fn block(
-        &mut self,
-        body: &mut Vec<u32>,
-        acc_lo: u32,
-        acc_hi: u32,
-        d_bits: u32,
-        lo_bits: u32,
-        sx: u32,
-        q: u32,
-        xs: u32,
-    ) {
-        let c48 = self.c(48);
-        let d = self.widen_u(body, d_bits);
-        let lo = self.widen_u(body, lo_bits);
-        let sx = self.f32_to_f16_bits(body, sx);
-        let (md, ed) = self.f16_parts(body, d);
-        let (ms, es) = self.f16_parts(body, sx);
-        let (ml, el) = self.f16_parts(body, lo);
-        let q = self.widen_s(body, q);
-        let xs = self.widen_s(body, xs);
-        let mds = self.bin(body, OP_IMUL, self.s64, md, ms);
-        let p = self.bin(body, OP_IMUL, self.s64, mds, q);
-        let s = self.bin(body, OP_IADD, self.s64, ed, es);
-        let s = self.bin(body, OP_IADD, self.s64, s, c48);
-        self.add_shifted(body, acc_lo, acc_hi, p, s);
-        let l = self.bin(body, OP_IMUL, self.s64, ml, xs);
-        let s2 = self.bin(body, OP_IADD, self.s64, el, c48);
-        self.add_shifted(body, acc_lo, acc_hi, l, s2);
-    }
-
-    /// The single rounding: the 128-bit accumulator at scale `2^-48` to `f32`, nearest-even.
-    ///
-    /// The integer magnitude is below `2^109`, so the result's exponent is in `[−48, 61]`,
-    /// inside the f32 normal range. The body is `numeric::exact_fold::round_scaled_to_f32`.
-    #[allow(clippy::too_many_lines)]
-    pub fn round_to_f32(&mut self, body: &mut Vec<u32>, acc_lo: u32, acc_hi: u32) -> u32 {
-        let c0 = self.c(0);
-        let c1 = self.c(1);
-        let c23 = self.c(23);
-        let c31 = self.c(31);
-        let c63 = self.c(63);
-        let c64 = self.c(64);
-        let c79 = self.c(79);
-        let c7f = self.c(0x7f_ffff);
-        let a_lo = self.load(body, acc_lo);
-        let a_hi = self.load(body, acc_hi);
-        let neg = self.slt(body, a_hi, c0);
-        // magnitude: (hi, lo) = 0 − (a_hi, a_lo)
-        let nlo = self.bin(body, OP_ISUB, self.s64, c0, a_lo);
-        let nz = self.ine(body, a_lo, c0);
-        let borrow = self.select(body, nz, c1, c0);
-        let nhi0 = self.bin(body, OP_ISUB, self.s64, c0, a_hi);
-        let nhi = self.bin(body, OP_ISUB, self.s64, nhi0, borrow);
-        let mag_lo = self.select(body, neg, nlo, a_lo);
-        let mag_hi = self.select(body, neg, nhi, a_hi);
-        // h = 64 + FindSMsb(hi) when hi != 0, else FindSMsb(lo)
-        let hi_nz = self.ine(body, mag_hi, c0);
-        let msb_hi = self.msb64(body, mag_hi);
-        let msb_hi64 = self.bin(body, OP_IADD, self.s64, msb_hi, c64);
-        let msb_lo = self.msb64(body, mag_lo);
-        let h = self.select(body, hi_nz, msb_hi64, msb_lo);
-        let lt23 = self.slt(body, h, c23);
-        let sh_r = self.bin(body, OP_ISUB, self.s64, h, c23);
-        let ge64 = self.bin(body, OP_SGREATER_THAN_EQUAL, self.bool_t, sh_r, c64);
-        let sr = self.bin(body, OP_BITWISE_AND, self.s64, sh_r, c63);
-        // right shift of (hi:lo) by sr, for sh_r < 64
-        let lo_a_hi = {
-            let t = self.bin(body, OP_ISUB, self.s64, c63, sr);
-            let t = self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, mag_hi, t);
-            self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, t, c1)
-        };
-        let lo_a = {
-            let t = self.bin(body, OP_SHIFT_RIGHT_LOGICAL, self.s64, mag_lo, sr);
-            self.bin(body, OP_BITWISE_OR, self.s64, t, lo_a_hi)
-        };
-        let hi_a = self.bin(body, OP_SHIFT_RIGHT_LOGICAL, self.s64, mag_hi, sr);
-        // for sh_r >= 64
-        let lo_b = {
-            let t = self.bin(body, OP_ISUB, self.s64, sh_r, c64);
-            self.bin(body, OP_SHIFT_RIGHT_LOGICAL, self.s64, mag_hi, t)
-        };
-        let m_lo = self.select(body, ge64, lo_b, lo_a);
-        let _ = hi_a;
-        // 24 bits: the implicit leading 1 at bit 23 and the 23 fraction bits. Kept whole so the
-        // round-to-even overflow (mant == 2^24) is visible; only the assembly masks the fraction.
-        let mant_r = m_lo;
-        // guard and sticky at bit sh_r − 1
-        let gpos = self.bin(body, OP_ISUB, self.s64, sh_r, c1);
-        let g_ge64 = self.bin(body, OP_SGREATER_THAN_EQUAL, self.bool_t, gpos, c64);
-        let g_sr = self.bin(body, OP_BITWISE_AND, self.s64, gpos, c63);
-        let g_word = self.select(body, g_ge64, mag_hi, mag_lo);
-        let g_shifted = self.bin(body, OP_SHIFT_RIGHT_LOGICAL, self.s64, g_word, g_sr);
-        let guard_r = self.bin(body, OP_BITWISE_AND, self.s64, g_shifted, c1);
-        let mask = {
-            let one = self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, c1, g_sr);
-            self.bin(body, OP_ISUB, self.s64, one, c1)
-        };
-        let s_word = self.bin(body, OP_BITWISE_AND, self.s64, g_word, mask);
-        let low_word = self.select(body, g_ge64, mag_lo, c0);
-        let s_all = self.bin(body, OP_BITWISE_OR, self.s64, s_word, low_word);
-        let mut sticky_r = self.ine(body, s_all, c0);
-        let no_frac = self.ieq(body, sh_r, c0);
-        let zero64 = self.c(0);
-        let guard_r = self.select(body, no_frac, zero64, guard_r);
-        let not_no_frac = self.un(body, OP_LOGICAL_NOT, self.bool_t, no_frac);
-        sticky_r = self.bin(body, OP_LOGICAL_AND, self.bool_t, not_no_frac, sticky_r);
-        // h < 23: shift the low word left, no guard/sticky
-        let sh_l = self.bin(body, OP_ISUB, self.s64, c23, h);
-        let mant_l = self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, mag_lo, sh_l);
-        let mant = self.select(body, lt23, mant_l, mant_r);
-        let guard = self.select(body, lt23, c0, guard_r);
-        let not_lt = self.un(body, OP_LOGICAL_NOT, self.bool_t, lt23);
-        let sticky = self.bin(body, OP_LOGICAL_AND, self.bool_t, not_lt, sticky_r);
-        let lowbit = self.bin(body, OP_BITWISE_AND, self.s64, mant, c1);
-        let odd = self.ine(body, lowbit, c0);
-        let any = self.bin(body, OP_LOGICAL_OR, self.bool_t, sticky, odd);
-        let guard_nz = self.ine(body, guard, c0);
-        let round_up = self.bin(body, OP_LOGICAL_AND, self.bool_t, guard_nz, any);
-        let inc = self.select(body, round_up, c1, c0);
-        let mant2 = self.bin(body, OP_IADD, self.s64, mant, inc);
-        let e = self.bin(body, OP_IADD, self.s64, h, c79);
-        let c24 = self.c(1 << 24);
-        let overflow = self.ieq(body, mant2, c24);
-        let mant3 = {
-            let shifted = self.bin(body, OP_SHIFT_RIGHT_LOGICAL, self.s64, mant2, c1);
-            self.select(body, overflow, shifted, mant2)
-        };
-        let bump = self.select(body, overflow, c1, c0);
-        let e2 = self.bin(body, OP_IADD, self.s64, e, bump);
-        let mant_frac = self.bin(body, OP_BITWISE_AND, self.s64, mant3, c7f);
-        let sign = {
-            let s = self.select(body, neg, c1, c0);
-            self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, s, c31)
-        };
-        let e23 = self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, e2, c23);
-        let bits = self.bin(body, OP_BITWISE_OR, self.s64, sign, e23);
-        let bits = self.bin(body, OP_BITWISE_OR, self.s64, bits, mant_frac);
-        let bits32 = self.un(body, OP_U_CONVERT, self.u32_ty, bits);
-        let out = self.id();
-        body.extend([(4 << 16) | OP_BITCAST, self.f32_ty, out, bits32]);
-        let mag_zero = self.ieq(body, mag_hi, c0);
-        let mag_zero2 = self.ieq(body, mag_lo, c0);
-        let is_zero = self.bin(body, OP_LOGICAL_AND, self.bool_t, mag_zero, mag_zero2);
-        let r = self.id();
-        body.extend([
-            (6 << 16) | OP_SELECT,
-            self.f32_ty,
-            r,
-            is_zero,
-            self.f32_zero,
-            out,
-        ]);
-        r
-    }
     /// Decode a finite f32 (in an `s64` bit pattern) to `(m, e)` with `value = m·2^e`.
     pub fn f32_parts(&mut self, body: &mut Vec<u32>, h: u32) -> (u32, u32) {
         let c0 = self.c(0);

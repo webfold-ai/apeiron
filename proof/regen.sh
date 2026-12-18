@@ -144,7 +144,7 @@ tool_sha256 "$AENEAS"
 [ -n "${CHARON_VERSION:-}" ] \
     || { echo "tool-identity: FAIL proof/patches/PINS has no CHARON_VERSION" >&2; exit 2; }
 SELECTED_AENEAS_VERSION=$("$AENEAS" -version 2>&1 || true)
-translator_version_check_aeneas "$AENEAS_VERSION" "$SELECTED_AENEAS_VERSION" \
+translator_version_check_aeneas "$AENEAS_VERSION" "$AENEAS_COMMIT" "$SELECTED_AENEAS_VERSION" \
     || { echo "tool-identity: FAIL aeneas is not the pinned version (AENEAS_HOME=$AENEAS_HOME)" >&2; exit 1; }
 SELECTED_CHARON_VERSION=$("$CHARON" version 2>&1 || true)
 translator_version_check_charon "$CHARON_VERSION" "$SELECTED_CHARON_VERSION" \

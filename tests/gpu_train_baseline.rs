@@ -71,7 +71,12 @@ const MODEL: &str = "models/gguf/qwen05b-Q4_K_M.gguf";
 /// Token ids and per-position bounds, identical to `tests/gpu_layer_match.rs`.
 const TOKENS: [usize; 2] = [9707, 11];
 const TMAX: u32 = 128;
-const BOUNDS: [f64; 2] = [2.7e-2, 9.0e-2];
+// Re-pinned for the exact fixed-point fold (item 619), measured on the RTX 3060 against
+// the same CPU `KernelMode::Exact` reference: pos 0 2.6989e-2 (v0.4.2) -> 3.0014e-2 (exact),
+// pos 1 5.1665e-2 -> 5.2614e-2. The residual is the GPU chart's int8 activation quantisation
+// against the CPU Q32 carrier, not the f32 reassociation the exact form removes; the bounds
+// keep a ~10% margin over the measured exact values.
+const BOUNDS: [f64; 2] = [3.3e-2, 6.0e-2];
 /// Production prefill shape (pp512) and the paired-run protocol.
 const PP: usize = 512;
 const PAIRS: usize = 5;

@@ -154,13 +154,24 @@ ARCHIVE_CACHE=$(resolve_path "$ARCHIVE_CACHE")
 [ "$AENEAS_HOME" != "/" ] || die "refusing --aeneas-home /"
 [ "$BUILD_ROOT" != "/" ] || die "refusing --build-root /"
 
-# opam_listing — `name version` for every installed package of the switch, empty when opam or
-# the switch is absent.
+# opam_listing — `name version` for every installed package of the switch, empty when the
+# switch is absent. opam is used when it is installed; otherwise the switch's own
+# `.opam-switch/switch-state` (the same opam 2.0 export format as proof/opam-switch.export) is
+# read for the packages TRANSLATOR_OPAM_PINS names, so the check runs on a box that has the
+# switch but not the opam binary.
 opam_listing() {
-    command -v opam >/dev/null 2>&1 || return 0
-    [ -d "$OPAMROOT_DIR/$OPAM_SWITCH" ] || return 0
-    opam list --root "$OPAMROOT_DIR" --switch "$OPAM_SWITCH" --installed \
-        --columns=name,version 2>/dev/null | awk '$1 !~ /^#/ && NF >= 2 { print $1, $2 }'
+    if command -v opam >/dev/null 2>&1 && [ -d "$OPAMROOT_DIR/$OPAM_SWITCH" ]; then
+        opam list --root "$OPAMROOT_DIR" --switch "$OPAM_SWITCH" --installed \
+            --columns=name,version 2>/dev/null | awk '$1 !~ /^#/ && NF >= 2 { print $1, $2 }'
+        return 0
+    fi
+    _state="$OPAMROOT_DIR/$OPAM_SWITCH/.opam-switch/switch-state"
+    [ -f "$_state" ] || return 0
+    for _key in $TRANSLATOR_OPAM_PINS; do
+        _v=$(translator_version_expected "$_state" "$_key")
+        [ -n "$_v" ] && printf '%s %s\n' "$_key" "$_v"
+    done
+    return 0
 }
 
 verify_home() {

@@ -274,6 +274,15 @@ fn modules() -> Vec<(&'static str, Vec<u32>)> {
             "flashpartial_knot_v8",
             flash_partial_module(14, 2, 64, 2048, 0.125, 8, 64, true, false, true, 0),
         ),
+        // the compact forms (binding 10 = slot; under v8 binding 11 = the pool's psv, Orca item 646)
+        (
+            "flashpartial_compact",
+            flash_partial_module(14, 2, 64, 2048, 0.125, 8, 64, true, true, false, 0),
+        ),
+        (
+            "flashpartial_compact_v8",
+            flash_partial_module(14, 2, 64, 2048, 0.125, 8, 64, true, true, true, 0),
+        ),
         (
             "thetascan",
             theta_scan_module(14, 2, 64, 2048, 0.125, 64, 8),
@@ -477,6 +486,7 @@ fn modules() -> Vec<(&'static str, Vec<u32>)> {
         ("moe_topk", moe_topk_module(64, 4, true, true, 1.0)),
         ("moe_silu_slot", silu_mul_q_slot_module(4864, 2)),
         ("pool_fill", pool_fill_module(2, 64, 2048, 16, 4, 128)),
+        ("pool_fill_v8", pool_fill_v8_module(2, 64, 2048, 16, 4, 128)),
         ("gridsync", gridsync_module(4, 8, 256, 256)),
         ("nulldispatch", nulldispatch_module(256, 256)),
         // deltanet + gated attention

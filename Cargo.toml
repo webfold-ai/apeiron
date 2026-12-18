@@ -69,6 +69,11 @@ sha2 = "=0.10.9"
 name = "moe_tier_bench"
 required-features = ["cold-tier"]
 
+# The item-615 submission-overhead experiment drives the Vulkan decode path.
+[[example]]
+name = "submit_overhead"
+required-features = ["gpu"]
+
 [workspace]
 members = ["derive", "fold-abi"]
 # `fuzz` builds under a sanitizer with its own flags and its own lockfile; it is a sibling

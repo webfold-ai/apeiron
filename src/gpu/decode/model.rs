@@ -219,7 +219,7 @@ impl GpuDecode {
                 let dec_prof = envu("DEC_PROF", 0);
                 let cb = vk.command_buffer();
                 vk.begin(cb);
-                let (prof_pool, prof_labels, n_disp) = if dec_prof >= 2 {
+                let (prof_pool, prof_labels, mut n_disp) = if dec_prof >= 2 {
                     // Lower-overhead in-chain schemes (DECODE-ATTRIB T5/T6). `DEC_PROF` selects the
                     // stamp set and the `vkCmdWriteTimestamp2` stage:
                     //   2 sparse / 3 full  at `STAGE_ALL_COMMANDS`;
@@ -430,6 +430,30 @@ impl GpuDecode {
                     n_disp += rec_step(&vk, cb, &amax2);
                     (None, Vec::new(), n_disp)
                 };
+                // `DEC_REPEAT` = K: record the step's dispatch tape K times into this one command
+                // buffer, a full compute barrier between copies, so one submission runs K copies
+                // of the same work on the same buffers. The item-615 submission-overhead
+                // experiment's treatment A (a COST measurement, not a correctness one): only the
+                // first copy is timestamped when `DEC_PROF=1`, so `step_profile` reports one copy.
+                let repeat = envu("DEC_REPEAT", 1).max(1);
+                for _ in 1..repeat {
+                    vk.barrier(
+                        cb,
+                        STAGE_COMPUTE,
+                        STAGE_COMPUTE,
+                        ACCESS_SHADER_WRITE,
+                        ACCESS_SHADER_READ | ACCESS_SHADER_WRITE,
+                    );
+                    n_disp += rec_step(&vk, cb, &embed_node);
+                    for l in &layers {
+                        n_disp += rec_nodes(&vk, cb, l);
+                    }
+                    n_disp += rec_step(&vk, cb, &final_rms);
+                    n_disp += rec_step(&vk, cb, &final_rms_f32);
+                    n_disp += rec_nodes(&vk, cb, std::slice::from_ref(&lm_head));
+                    n_disp += rec_step(&vk, cb, &amax1);
+                    n_disp += rec_step(&vk, cb, &amax2);
+                }
                 vk.barrier(
                     cb,
                     STAGE_COMPUTE,
@@ -492,6 +516,14 @@ impl GpuDecode {
     /// One decode step: write `(pos, tok)`, replay the recorded chain, return the full logit row
     /// (the mapped HOST_CACHED window; valid until the next step).
     pub fn step(&mut self, pos: usize, tok: usize) -> &[f32] {
+        self.submit(pos, tok);
+        self.readback()
+    }
+
+    /// The submission half of [`GpuDecode::step`]: write `(pos, tok)` and submit the recorded
+    /// chain, waiting for the queue to drain. Split out so a measurement can time the host
+    /// submission (`vkQueueSubmit` + the queue wait) apart from the host readback below.
+    pub fn submit(&mut self, pos: usize, tok: usize) {
         assert!(
             (pos as u32) < self.tmax,
             "gpu decode: pos {pos} exceeds tmax {}",
@@ -502,6 +534,13 @@ impl GpuDecode {
             self.params_map.write_volatile(pos as u32);
             self.params_map.add(1).write_volatile(tok as u32);
             self.vk.submit_wait(self.cb);
+        }
+    }
+
+    /// The host readback half of [`GpuDecode::step`]: copy the mapped hidden row into `hout` and
+    /// return the mapped logit row.
+    pub fn readback(&mut self) -> &[f32] {
+        unsafe {
             for (o, i) in self.hout.iter_mut().zip(0..self.hidden) {
                 *o = *self.hidden_map.add(i) as f64;
             }

@@ -132,46 +132,26 @@ if [ -e "$CHARON_DRIVER" ]; then
 fi
 tool_sha256 "$AENEAS"
 
-# Fail-closed tool identity (added 2026-10-05). The block above PRINTS the tool digests; this
-# asserts the selected translator is the pinned one. Before this, an ambient `AENEAS_HOME` (see the
-# header) could select a different translator and change the evidence's tool identity with no
-# refusal — the script only printed the digest. A repin is deliberate: edit `proof/patches/PINS`.
-PINNED_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_SHA256=//p' "$PROOF_DIR/patches/PINS")
-if [ -z "$PINNED_TRANSLATOR_SHA256" ]; then
-    echo "tool-identity: FAIL proof/patches/PINS has no AENEAS_TRANSLATOR_SHA256" >&2
-    exit 2
-fi
+# Tool identity: VERSION is the acceptance. The owner's answer on item 618: "I don't fucking
+# care for commit pins. Semver's". The digest is printed above and recorded here, never compared:
+# it names the build this evidence came from, and nothing refuses because it is not in a list.
+# shellcheck source=patches/PINS
+. "$PROOF_DIR/patches/PINS"
+# shellcheck source=translator-version.sh
+. "$PROOF_DIR/translator-version.sh"
+[ -n "${AENEAS_VERSION:-}" ] \
+    || { echo "tool-identity: FAIL proof/patches/PINS has no AENEAS_VERSION" >&2; exit 2; }
+[ -n "${CHARON_VERSION:-}" ] \
+    || { echo "tool-identity: FAIL proof/patches/PINS has no CHARON_VERSION" >&2; exit 2; }
+SELECTED_AENEAS_VERSION=$("$AENEAS" -version 2>&1 || true)
+translator_version_check_aeneas "$AENEAS_VERSION" "$AENEAS_COMMIT" "$SELECTED_AENEAS_VERSION" \
+    || { echo "tool-identity: FAIL aeneas is not the pinned version (AENEAS_HOME=$AENEAS_HOME)" >&2; exit 1; }
+SELECTED_CHARON_VERSION=$("$CHARON" version 2>&1 || true)
+translator_version_check_charon "$CHARON_VERSION" "$SELECTED_CHARON_VERSION" \
+    || { echo "tool-identity: FAIL charon is not the pinned version (AENEAS_HOME=$AENEAS_HOME)" >&2; exit 1; }
 SELECTED_TRANSLATOR_SHA256=$(sha256sum "$AENEAS" | cut -d' ' -f1)
-CANON_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_CANON_SHA256=//p' "$PROOF_DIR/patches/PINS")
-HOST_TRANSLATOR_SHA256=$(sed -n 's/^AENEAS_TRANSLATOR_HOST_SHA256=//p' "$PROOF_DIR/patches/PINS")
-# The identity table binds each accepted translator digest to the OCaml stdlib path it was built
-# at, so a build at another root is a different identity and needs its own reviewed entry. The
-# check accepts the three digest sets (original, canonical, host) and every recorded entry of the
-# table; it never accepts an unrecorded digest.
-# shellcheck source=translator-identity.sh
-. "$PROOF_DIR/translator-identity.sh"
-IDENTITY_TABLE=$(sed -n 's/^AENEAS_TRANSLATOR_IDENTITIES="\(.*\)"$/\1/p' "$PROOF_DIR/patches/PINS")
-translator_ok=1
-if [ "$SELECTED_TRANSLATOR_SHA256" = "$PINNED_TRANSLATOR_SHA256" ] || [ "$SELECTED_TRANSLATOR_SHA256" = "$CANON_TRANSLATOR_SHA256" ] \
-    || [ "$SELECTED_TRANSLATOR_SHA256" = "$HOST_TRANSLATOR_SHA256" ]; then
-    translator_ok=0
-else
-    contains_rc=0
-    translator_identity_contains "$IDENTITY_TABLE" "$SELECTED_TRANSLATOR_SHA256" || contains_rc=$?
-    if [ "$contains_rc" -eq 2 ]; then
-        echo "tool-identity: FAIL the aeneas identity table in proof/patches/PINS is malformed" >&2
-        exit 1
-    fi
-    if [ "$contains_rc" -eq 0 ]; then
-        translator_ok=0
-    fi
-fi
-if [ "$translator_ok" -ne 0 ]; then
-    echo "tool-identity: FAIL selected translator sha256=$SELECTED_TRANSLATOR_SHA256 != pinned $PINNED_TRANSLATOR_SHA256, canonical $CANON_TRANSLATOR_SHA256, host $HOST_TRANSLATOR_SHA256 or a recorded identity (AENEAS_HOME=$AENEAS_HOME)" >&2
-    echo "tool-identity: a rebuild that does not reproduce a recorded translator has not reproduced the translator; set AENEAS_HOME to the pinned install, or repin deliberately in proof/patches/PINS" >&2
-    exit 1
-fi
-echo "tool-identity: OK translator $SELECTED_TRANSLATOR_SHA256 == pinned"
+translator_record_digest "tool-identity: aeneas" "$SELECTED_TRANSLATOR_SHA256" "recorded, not compared"
+echo "tool-identity: OK aeneas $AENEAS_VERSION charon $CHARON_VERSION"
 
 echo "== source =="
 # Every listed source must exist: a missing live source fails the digest stage instead of being

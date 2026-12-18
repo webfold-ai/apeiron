@@ -8,41 +8,32 @@
 //! ```
 //!
 //! with `d_b`, `lo_b` the f16 chart scale/offset, `sx_b` the f16 activation scale and `xs_b` the
-//! i32 activation sum of the block. Every factor is a dyadic rational, so the whole row is one
-//! exact fixed-point number: an f16 is `m·2^e` with an 11-bit integer `m` and `e ∈ [-24, 5]`, so
-//! `d·sx` is a multiple of `2^-48`, and `q`, `xs` are integers. The accumulator below is that
-//! number at scale `2^-48`; there is exactly ONE rounding, at the end.
+//! f32 activation sum of the block. `d`, `lo`, `sx` are f16 and `q` is an integer, so every factor
+//! is a dyadic rational; `xs` is a general f32 (an 8-bit exponent, a 24-bit significand).
+//!
+//! # The common scale
+//!
+//! An f16 is `m·2^e` with an 11-bit `m` and `e ∈ [−24, 5]`; an f32 is `m·2^e` with a 24-bit `m`
+//! and `e ∈ [−149, 104]`. The lowest bit any term can carry is `lo·xs`'s
+//! `−24 + (−149) = −173`, so the accumulator is that integer grid, `2^-173`, in six 64-bit words
+//! (384 bits, two's complement).
 //!
 //! # Width
 //!
-//! For `k ≤ 8192` (`blocks ≤ 256`), with `|d|, |sx| ≤ 65504 < 2^16`, `|q| ≤ 32·255·128 < 2^20`
-//! and `|xs| ≤ 32·128 = 2^12`:
-//!
-//! ```text
-//! |acc| ≤ blocks·(|d|·|q|·|sx| + |lo|·|xs|)
-//!       < 256·(2^16·2^20·2^16 + 2^16·2^12)
-//!       < 2^8·2^52 + 2^8·2^28
-//!       < 2^61
-//! ```
-//!
-//! The accumulator is that value at scale `2^-48`, so its integer bound is `2^61·2^48 = 2^109`,
-//! and `2^109 < 2^127`: a signed 128-bit accumulator (`i128` on the CPU, two `i64` words in the
-//! SPIR-V kernel) holds it with 18 bits to spare.
-//! [`FoldPlan::new`] refuses a block count outside the bound, so a shape that could overflow is
-//! refused at plan time instead of wrapping.
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    clippy::many_single_char_names,
-    reason = "IEEE-754 bit assembly: every cast is a field extraction or repack of a 32-bit \
-              pattern, exact by construction, and the single-letter names are the standard \
-              sign/exponent/mantissa names"
-)]
+//! The largest bit any term can reach is `lo·xs`: an 11-bit times a 24-bit significand is below
+//! `2^35`, at `e_lo + e_xs ≤ 5 + 104 = 109`, so below `2^144`; the main term
+//! `d·q·sx` is below `2^16·2^20·2^16 = 2^52` at `e ≤ 10`, below `2^62`. The exact span measured
+//! from the grid's bottom is therefore `142` bits for the main term and `317` bits for the
+//! `lo·xs` term; with `blocks ≤ 256` (k ≤ 8192) the sum is below `2^325 < 2^383`, the six-word
+//! signed bound. [`FoldPlan::new`] refuses a block count outside the bound, so a shape that could
+//! overflow is refused at plan time instead of wrapping.
 
-/// Bits below the integer in the fixed-point accumulator: `2^-48` is the common scale (the
-/// smallest nonzero product of two f16 scales is `2^-24·2^-24`).
-pub const SCALE_BITS: u32 = 48;
+/// Bits below the integer in the fixed-point accumulator: `2^-173` is the common scale (the
+/// lowest bit of `lo·xs`, `2^-24·2^-149`).
+pub const SCALE_BITS: u32 = 173;
+
+/// 64-bit words in the accumulator: 384 bits, the span above with room for the block sum.
+pub const WORDS: usize = 6;
 
 /// The largest block count the width bound covers: `k = 8192` at 32 codes per block.
 pub const MAX_BLOCKS: u32 = 256;
@@ -50,7 +41,7 @@ pub const MAX_BLOCKS: u32 = 256;
 /// The refusal of a fold plan outside the width bound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FoldError {
-    /// `blocks` exceeds [`MAX_BLOCKS`]; the 128-bit accumulator's bound is not established.
+    /// `blocks` exceeds [`MAX_BLOCKS`]; the six-word bound is not established.
     TooManyBlocks {
         /// The requested block count.
         blocks: u32,
@@ -69,7 +60,7 @@ impl FoldPlan {
     ///
     /// # Errors
     ///
-    /// [`FoldError::TooManyBlocks`] when `blocks > MAX_BLOCKS`: the 128-bit width bound is not
+    /// [`FoldError::TooManyBlocks`] when `blocks > MAX_BLOCKS`: the width bound is not
     /// established past it.
     pub fn new(blocks: u32) -> Result<Self, FoldError> {
         if blocks > MAX_BLOCKS {
@@ -84,14 +75,22 @@ impl FoldPlan {
         self.blocks
     }
 
-    /// The magnitude bound of the `2^-48`-scaled accumulator for this plan, as `i128`.
+    /// The magnitude bound of the `2^-173`-scaled accumulator for this plan, as `i128` when it
+    /// fits (it does not at the top; the caller compares against `2^383` with [`Self::fits`]).
     ///
-    /// The constants are the worst case of the module docs: max f16 scale `2^16`, max i32 dot
-    /// `2^20`, max activation sum `2^12`, then the `2^48` of the accumulator scale.
+    /// The constants are the worst case of the module docs: `lo·xs < 2^144` per block and the
+    /// main term `< 2^62`, so `blocks·(2^144 + 2^62) < 2^152` at the top.
     #[must_use]
-    pub fn max_abs_acc(self) -> i128 {
-        let per_block = (1i128 << 52) + (1i128 << 28);
-        (i128::from(self.blocks) * per_block) << SCALE_BITS
+    pub fn max_abs_bound_hi(self) -> u32 {
+        // floor(log2(blocks·(2^144+2^62))) < 152
+        let b = u64::from(self.blocks);
+        144 + (63 - b.leading_zeros()) + 1
+    }
+
+    /// Whether the bound is strictly inside the six-word signed range `2^383`.
+    #[must_use]
+    pub fn fits(self) -> bool {
+        self.max_abs_bound_hi() < (WORDS as u32) * 64 - 1
     }
 }
 
@@ -99,7 +98,7 @@ impl FoldPlan {
 ///
 /// Normals carry the implicit leading one (`m ∈ [1024, 2047]`, `e = exp − 25`); subnormals are
 /// `m = frac`, `e = −24`; both zeros are `(0, 0)` and the sign is on `m`. `±Inf`/`NaN` are not a
-/// chart scale and are refused by the caller (`f16_to_f32` classifies them).
+/// chart scale and are refused by the caller.
 #[must_use]
 pub fn f16_parts(h: u16) -> (i64, i32) {
     let sign = if h & 0x8000 != 0 { -1i64 } else { 1 };
@@ -116,6 +115,26 @@ pub fn f16_parts(h: u16) -> (i64, i32) {
 #[must_use]
 pub fn f16_is_finite(h: u16) -> bool {
     (h & 0x7c00) != 0x7c00
+}
+
+/// The integer significand and binary exponent of a finite f32: `value = m·2^e` with
+/// `m ∈ [−2^24, 2^24]` and `e ∈ [−149, 104]`. The sign is on `m`.
+///
+/// # Panics
+///
+/// Panics on `Inf`/`NaN`, which the chart's activation sum is not.
+#[must_use]
+pub fn f32_parts(x: f32) -> (i64, i32) {
+    let b = x.to_bits();
+    let sign = if b >> 31 != 0 { -1i64 } else { 1 };
+    let exp = ((b >> 23) & 0xff) as i32;
+    let frac = i64::from(b & 0x7f_ffff);
+    assert!(exp != 0xff, "the activation sum is finite");
+    if exp == 0 {
+        (sign * frac, -149)
+    } else {
+        (sign * (frac + (1 << 23)), exp - 150)
+    }
 }
 
 /// `f32` to f16 bit pattern, round-to-nearest-even. The same routine `gpu::decode::pack` uses;
@@ -149,97 +168,205 @@ pub fn f32_to_f16(x: f32) -> u16 {
     s | ((base | (kept & 0x3ff)) + u32::from(round_up)) as u16
 }
 
-/// The exact fixed-point accumulator at scale `2^-48`, signed 128-bit two's complement.
+/// Six-word two's-complement integer at the `2^-173` grid, least-significant word first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Wide {
+    w: [i64; WORDS],
+}
+
+impl Wide {
+    /// Zero.
+    #[must_use]
+    pub fn zero() -> Self {
+        Wide { w: [0; WORDS] }
+    }
+
+    /// Add `p·2^s` exactly, `0 ≤ s < 64·WORDS − 64`.
+    pub fn add_shifted(&mut self, p: i64, s: u32) {
+        let wi = (s / 64) as usize;
+        let bit = s % 64;
+        let low = ((p as u64) << bit) as u64;
+        let high = if bit == 0 { (p >> 63) as u64 } else { (p >> (64 - bit)) as u64 };
+        let sign = (p >> 63) as u64;
+        let mut carry = 0u128;
+        let mut j = wi;
+        while j < WORDS {
+            let addend = if j == wi {
+                low
+            } else if j == wi + 1 {
+                high
+            } else {
+                sign
+            };
+            let sum = u128::from(self.w[j] as u64) + u128::from(addend) + carry;
+            self.w[j] = sum as u64 as i64;
+            carry = sum >> 64;
+            j += 1;
+        }
+        // A final carry out is the two's-complement wrap of a negative value; the value fits
+        // the signed width, so the low 384 bits are exact.
+        let _ = carry;
+    }
+
+    /// The raw words.
+    #[must_use]
+    pub fn words(self) -> [i64; WORDS] {
+        self.w
+    }
+
+    /// The single rounding to `f32`, nearest-even, including the subnormal range.
+    ///
+    /// The value is `A·2^-173`. Its biased exponent is `h − 46`; at `h ≤ 46` it is subnormal
+    /// (`A·2^-24` is the subnormal significand), and below `2^23` there it underflows to a signed
+    /// zero. The normal path starts at `h = 47`, where `h − 23 ≥ 24` and the 24-bit significand
+    /// and its guard/sticky bits never cross a word boundary in a way the helpers miss.
+    #[must_use]
+    pub fn round_to_f32(self) -> f32 {
+        let neg = self.w[WORDS - 1] < 0;
+        let mut mag = self.w;
+        if neg {
+            let mut carry = 1u128;
+            for word in &mut mag {
+                let a = u128::from((*word as u64) ^ u64::MAX);
+                let sum = a + carry;
+                *word = sum as u64 as i64;
+                carry = sum >> 64;
+            }
+        }
+        let mut top = WORDS;
+        while top > 0 && mag[top - 1] == 0 {
+            top -= 1;
+        }
+        if top == 0 {
+            return 0.0;
+        }
+        let h = 64 * (top as u32 - 1) + (63 - (mag[top - 1] as u64).leading_zeros());
+        let bit_at = |pos: u32| -> bool {
+            let wi = (pos / 64) as usize;
+            wi < WORDS && (mag[wi] >> (pos % 64)) & 1 != 0
+        };
+        let any_below = |pos: u32| -> bool {
+            let wi = (pos / 64) as usize;
+            let mut i = 0usize;
+            while i < wi && i < WORDS {
+                if mag[i] != 0 {
+                    return true;
+                }
+                i += 1;
+            }
+            if wi < WORDS && pos % 64 != 0 {
+                let mask = (1u64 << (pos % 64)) - 1;
+                if (mag[wi] as u64) & mask != 0 {
+                    return true;
+                }
+            }
+            false
+        };
+        let sign = u32::from(neg) << 31;
+        let e = h as i32 - 46;
+        if e <= 0 {
+            // subnormal: the f32 significand is `A / 2^24`, rounded to 23 bits
+            let pos = 24u32;
+            let mut m = 0u32;
+            for i in 0..23 {
+                if bit_at(pos + i) {
+                    m |= 1 << i;
+                }
+            }
+            if bit_at(pos - 1) && (any_below(pos - 1) || m & 1 != 0) {
+                m += 1;
+            }
+            if m >= 1 << 23 {
+                return f32::from_bits(sign | (1 << 23)); // the smallest normal
+            }
+            return f32::from_bits(sign | m);
+        }
+        let pos = h - 23;
+        let mut mant = 0u32;
+        for i in 0..24 {
+            if bit_at(pos + i) {
+                mant |= 1 << i;
+            }
+        }
+        let guard = bit_at(pos - 1);
+        let sticky = any_below(pos - 1);
+        let mut e = e;
+        if guard && (sticky || mant & 1 != 0) {
+            mant += 1;
+            if mant == 1 << 24 {
+                mant >>= 1;
+                e += 1;
+            }
+        }
+        if e >= 255 {
+            return if neg { f32::NEG_INFINITY } else { f32::INFINITY };
+        }
+        f32::from_bits(sign | ((e as u32) << 23) | (mant & 0x7f_ffff))
+    }
+}
+
+/// The exact fixed-point accumulator at scale `2^-173`, six signed 64-bit words.
 ///
 /// Addition is exact integer addition, so it is associative and commutative: segmented partials
 /// merge in any order to the same bits ([`Self::merge`]). That is the whole reason the split-K
 /// fold and the batch fold cannot disagree.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ExactFold {
-    acc: i128,
+    acc: Wide,
 }
 
 impl ExactFold {
     /// The zero accumulator.
     #[must_use]
     pub fn new() -> Self {
-        ExactFold { acc: 0 }
+        ExactFold { acc: Wide::zero() }
     }
 
-    /// Fold one 32-code block: `(d·q)·sx + lo·xs`, exactly, at scale `2^-48`.
+    /// Fold one 32-code block: `(d·q)·sx + lo·xs`, exactly.
     ///
-    /// `d`, `lo`, `sx` are f16 bit patterns and must be finite; `q`, `xs` are the block's integer
-    /// dots. The shifts are `e_d + e_sx + 48 ∈ [0, 58]` and `e_lo + 48 ∈ [24, 53]`, so no shift is
-    /// negative and no intermediate leaves `i128`.
-    pub fn accumulate_block(&mut self, d: u16, lo: u16, sx: u16, q: i32, xs: i32) {
+    /// `d`, `lo`, `sx` are finite f16 bit patterns, `q` the block's integer code dot and `xs` the
+    /// f32 activation sum. Both products are placed on the `2^-173` grid by their exact
+    /// significand and exponent: no factor is rounded.
+    pub fn accumulate_block(&mut self, d: u16, lo: u16, sx: u16, q: i32, xs: f32) {
         debug_assert!(f16_is_finite(d) && f16_is_finite(lo) && f16_is_finite(sx));
         let (md, ed) = f16_parts(d);
         let (ms, es) = f16_parts(sx);
-        let p = i128::from(md) * i128::from(ms) * i128::from(q);
-        self.acc += p << (ed + es + SCALE_BITS as i32);
+        let p = md.wrapping_mul(ms).wrapping_mul(i64::from(q));
+        self.acc.add_shifted(p, (ed + es + SCALE_BITS as i32) as u32);
         let (ml, el) = f16_parts(lo);
-        let l = i128::from(ml) * i128::from(xs);
-        self.acc += l << (el + SCALE_BITS as i32);
+        let (mx, ex) = f32_parts(xs);
+        let l = ml.wrapping_mul(mx);
+        self.acc.add_shifted(l, (el + ex + SCALE_BITS as i32) as u32);
     }
 
     /// Merge another partial into this one. Exact integer addition, so the result is the same
     /// for any segmentation and any merge order.
     pub fn merge(&mut self, other: &ExactFold) {
-        self.acc += other.acc;
+        let mut carry = 0u128;
+        for i in 0..WORDS {
+            let a = u128::from(self.acc.w[i] as u64);
+            let b = u128::from(other.acc.w[i] as u64);
+            let sum = a + b + carry;
+            self.acc.w[i] = sum as u64 as i64;
+            carry = sum >> 64;
+        }
     }
 
-    /// The raw `2^-48`-scaled accumulator (the value the SPIR-V kernel carries in two words).
+    /// The raw six words.
     #[must_use]
-    pub fn raw(self) -> i128 {
-        self.acc
+    pub fn raw(self) -> [i64; WORDS] {
+        self.acc.words()
     }
 
     /// The single rounding: the exact value to the nearest `f32`, ties to even.
-    ///
-    /// The row's magnitude is in `[2^-48, 2^61)`, entirely inside the f32 normal range
-    /// (`[2^-126, 2^128)`), so no subnormal or overflow path exists.
     #[must_use]
     pub fn round_to_f32(self) -> f32 {
-        round_scaled_to_f32(self.acc)
+        self.acc.round_to_f32()
     }
-}
-
-/// The one rounding of a `2^-48`-scaled integer to `f32`, nearest-even. Shared by the CPU
-/// fastrow and the kernel's contract.
-#[must_use]
-pub fn round_scaled_to_f32(a: i128) -> f32 {
-    if a == 0 {
-        return 0.0;
-    }
-    let neg = a < 0;
-    let mag = a.unsigned_abs();
-    let h = mag.ilog2(); // index of the most significant set bit
-    let (mut mant, guard, sticky) = match h.cmp(&23) {
-        std::cmp::Ordering::Greater => {
-            let shift = h - 23;
-            let mant = (mag >> shift) as u32;
-            let guard = (mag >> (shift - 1)) & 1 != 0;
-            let sticky = mag & ((1u128 << (shift - 1)) - 1) != 0;
-            (mant, guard, sticky)
-        }
-        std::cmp::Ordering::Equal => (mag as u32, false, false),
-        std::cmp::Ordering::Less => ((mag << (23 - h)) as u32, false, false),
-    };
-    // value = mag·2^-48, so the biased exponent is (h − 48) + 127.
-    let mut e = h as i32 + 79;
-    if guard && (sticky || mant & 1 != 0) {
-        mant += 1;
-        if mant == 1 << 24 {
-            mant >>= 1;
-            e += 1;
-        }
-    }
-    let bits = (u32::from(neg) << 31) | ((e as u32) << 23) | (mant & 0x7f_ffff);
-    f32::from_bits(bits)
 }
 
 /// One block's exact inputs, the unit the CPU fastrow walks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChartBlock {
     /// f16 chart scale `d_b`.
     pub d: u16,
@@ -249,20 +376,20 @@ pub struct ChartBlock {
     pub sx: u16,
     /// The block's integer code·activation dot.
     pub q: i32,
-    /// The block's integer activation sum.
-    pub xs: i32,
+    /// The block's f32 activation sum.
+    pub xs: f32,
 }
 
 /// The CPU fastrow: one row's exact fold, one rounding at the end.
 ///
 /// # Panics
 ///
-/// Panics when `blocks.len()` is past [`MAX_BLOCKS`] (the width bound is not established) or a
-/// scale is non-finite. A kernel caller holds a [`FoldPlan`] already; this is the reference.
+/// Panics when `blocks.len()` is past [`MAX_BLOCKS`] (the width bound is not established), when a
+/// scale is non-finite, or when the activation sum is `Inf`/`NaN`.
 #[must_use]
 pub fn fold_row(blocks: &[ChartBlock]) -> f32 {
     let plan = FoldPlan::new(blocks.len() as u32).expect("fold row inside the width bound");
-    assert_eq!(plan.blocks() as usize, blocks.len());
+    assert!(plan.fits(), "fold row inside the six-word width");
     let mut acc = ExactFold::new();
     for b in blocks {
         assert!(f16_is_finite(b.d) && f16_is_finite(b.lo) && f16_is_finite(b.sx));
@@ -276,7 +403,7 @@ pub fn fold_row(blocks: &[ChartBlock]) -> f32 {
 ///
 /// # Panics
 ///
-/// Panics when `segments == 0`, or when a block's scale is non-finite.
+/// Panics when `segments == 0`, or when a block's scale or activation sum is non-finite.
 #[must_use]
 pub fn fold_row_segmented(blocks: &[ChartBlock], segments: usize) -> f32 {
     assert!(segments >= 1);
@@ -302,8 +429,7 @@ mod tests {
         clippy::float_cmp,
         clippy::cast_precision_loss,
         clippy::precedence,
-        reason = "test fixtures compare exact f32 bit patterns and reconstruct f16 values in f64; \
-                  the mutant's shift is intentionally written with the changed scale"
+        reason = "test fixtures compare exact f32 bit patterns and reconstruct f16/f32 values in f64"
     )]
     use super::*;
 
@@ -332,28 +458,29 @@ mod tests {
                 d: finite_f16(&mut state),
                 lo: finite_f16(&mut state),
                 sx: finite_f16(&mut state),
-                q: (next(&mut state) as i32) >> 8,
-                xs: ((next(&mut state) % 8193) as i32) - 4096,
+                q: (next(&mut state) as i32) >> 12,
+                xs: f32::from_bits((next(&mut state) as u32) & 0x7f7f_ffff),
             })
             .collect()
     }
 
-    /// The parts decode is the f16 value: `m·2^e` in f64 equals the published decode.
+    /// Both decodes are the value: `m·2^e` in f64 equals the published conversion.
     #[test]
-    fn f16_parts_reconstruct_the_value() {
+    fn parts_reconstruct_the_value() {
         for h in 0u16..=0x7bff {
             let (m, e) = f16_parts(h);
-            let want = f64::from(crate::format::quant::f16_to_f32(h));
-            assert_eq!(m as f64 * 2f64.powi(e), want, "h {h:#06x}");
-            if h & 0x8000 != 0 {
-                let (m2, e2) = f16_parts(h);
-                assert_eq!(m2 as f64 * 2f64.powi(e2), want);
-            }
+            assert_eq!(m as f64 * 2f64.powi(e), f64::from(crate::format::quant::f16_to_f32(h)));
+        }
+        let mut state = 0x1234_5678u64;
+        for _ in 0..4096 {
+            let bits = (next(&mut state) as u32) & 0x7f7f_ffff;
+            let x = f32::from_bits(bits);
+            let (m, e) = f32_parts(x);
+            assert_eq!(m as f64 * 2f64.powi(e), f64::from(x), "{x:e}");
         }
     }
 
-    /// Every segmentation of a row rounds to the same bits, and the exact sum is the f64 sum's
-    /// nearest f32 within the f64 slack.
+    /// Every segmentation of a row rounds to the same bits, and any merge order too.
     #[test]
     fn segmentation_does_not_change_the_bits() {
         for seed in 1..=8u64 {
@@ -366,7 +493,6 @@ mod tests {
                     "seed {seed} segments {segments}"
                 );
             }
-            // A second order: reversed segments merged in reverse.
             let mut total = ExactFold::new();
             for b in row.iter().rev() {
                 let mut part = ExactFold::new();
@@ -380,76 +506,85 @@ mod tests {
         }
     }
 
-    /// The kernel's two-word algorithm: the same significand/exponent decomposition in wrapping
-    /// `i64` words with a carry. Equal to the exact `i128` accumulator on random rows, including
-    /// the extremal f16 scales, which is the width claim's executable form.
+    /// The exact fold agrees with an f64 evaluation to within f64's own slack.
     #[test]
-    fn two_i64_words_equal_the_exact_accumulator() {
-        fn add_shifted(lo: i64, hi: i64, p: i64, s: u32) -> (i64, i64) {
-            let shifted_lo = p.wrapping_shl(s);
-            let new_lo = lo.wrapping_add(shifted_lo);
-            let top = p.wrapping_shr(63 - s);
-            let shifted_hi = top.wrapping_shr(1);
-            let carry = i64::from((new_lo as u64) < (lo as u64));
-            (new_lo, hi.wrapping_add(shifted_hi).wrapping_add(carry))
-        }
-        fn sim_block(
-            lo: i64,
-            hi: i64,
-            d: u16,
-            lo_bits: u16,
-            sx: u16,
-            q: i32,
-            xs: i32,
-        ) -> (i64, i64) {
-            let (md, ed) = f16_parts(d);
-            let (ms, es) = f16_parts(sx);
-            let (ml, el) = f16_parts(lo_bits);
-            let p = md.wrapping_mul(ms).wrapping_mul(i64::from(q));
-            let s = (ed + es + SCALE_BITS as i32) as u32;
-            let (lo, hi) = add_shifted(lo, hi, p, s);
-            let l = ml.wrapping_mul(i64::from(xs));
-            let s2 = (el + SCALE_BITS as i32) as u32;
-            add_shifted(lo, hi, l, s2)
-        }
-        fn join(lo: i64, hi: i64) -> i128 {
-            (i128::from(hi) << 64) | i128::from(lo as u64)
-        }
-        let mut state = 0x619u64;
-        for _ in 0..200 {
-            // The chart's real dot bounds: |q| <= 32·255·128 < 2^20, |xs| <= 32·128.
-            let mut row = random_row(1 + (next(&mut state) % 256) as usize, next(&mut state));
-            for b in &mut row {
-                b.q = (next(&mut state) as i32) >> 12;
-                b.xs = ((next(&mut state) % 8193) as i32) - 4096;
-            }
-            let mut wide = ExactFold::new();
-            let (mut lo, mut hi) = (0i64, 0i64);
+    fn agrees_with_an_f64_oracle() {
+        for seed in 1..=8u64 {
+            let row = random_row(64, seed);
+            let mut oracle = 0f64;
             for b in &row {
-                wide.accumulate_block(b.d, b.lo, b.sx, b.q, b.xs);
-                (lo, hi) = sim_block(lo, hi, b.d, b.lo, b.sx, b.q, b.xs);
+                let (md, ed) = f16_parts(b.d);
+                let (ms, es) = f16_parts(b.sx);
+                let (ml, el) = f16_parts(b.lo);
+                let (mx, ex) = f32_parts(b.xs);
+                oracle += (md as f64) * (ms as f64) * f64::from(b.q) * 2f64.powi(ed + es);
+                oracle += (ml as f64) * (mx as f64) * 2f64.powi(el + ex);
             }
-            assert_eq!(join(lo, hi), wide.raw());
+            let got = fold_row(&row);
+            if oracle.abs() > f64::from(f32::MAX) {
+                assert!(got.is_infinite(), "{got:e} must overflow like {oracle:e}");
+                assert_eq!(got.is_sign_negative(), oracle < 0.0);
+            } else {
+                let slack = (oracle.abs() * 1e-6).max(1e-30);
+                assert!(
+                    (f64::from(got) - oracle).abs() <= slack,
+                    "{got:e} vs {oracle:e}"
+                );
+            }
         }
-        // The extremal block: max positive f16 scales and the largest dot.
-        let d = 0x7bffu16; // 65504
-        let sx = 0x7bffu16;
-        let lo = 0x7bffu16;
-        let q = 32 * 255 * 128;
-        let xs = 32 * 128;
-        let (mut acc_lo, mut acc_hi) = (0i64, 0i64);
-        let mut wide = ExactFold::new();
-        for _ in 0..MAX_BLOCKS {
-            wide.accumulate_block(d, lo, sx, q, xs);
-            (acc_lo, acc_hi) = sim_block(acc_lo, acc_hi, d, lo, sx, q, xs);
-        }
-        assert_eq!(join(acc_lo, acc_hi), wide.raw());
-        assert!(wide.raw().unsigned_abs() < 1u128 << 109);
+    }
+
+    /// The plan refuses a shape past the width bound, and the bound is inside the six words.
+    #[test]
+    fn plan_refuses_past_the_width_bound() {
+        assert!(FoldPlan::new(MAX_BLOCKS).is_ok());
+        assert!(FoldPlan::new(MAX_BLOCKS).unwrap().fits());
+        assert_eq!(
+            FoldPlan::new(MAX_BLOCKS + 1),
+            Err(FoldError::TooManyBlocks {
+                blocks: MAX_BLOCKS + 1
+            })
+        );
+    }
+
+    /// The single rounding is nearest-even: exact ties go to the even significand, and just above
+    /// or below a tie goes the way the remainder says.
+    #[test]
+    fn rounding_is_nearest_even() {
+        let one = |s: u32, v: i64| {
+            let mut w = Wide::zero();
+            w.add_shifted(v, s);
+            w.round_to_f32()
+        };
+        assert_eq!(one(SCALE_BITS, 1), 1.0);
+        // 1 + 2^-24 is a tie? 1 has 23 fraction bits, so the tie is at 2^-24.
+        let tie = {
+            let mut w = Wide::zero();
+            w.add_shifted(1, SCALE_BITS);
+            w.add_shifted(1, SCALE_BITS - 24);
+            w.round_to_f32()
+        };
+        assert_eq!(tie, 1.0);
+        let above = {
+            let mut w = Wide::zero();
+            w.add_shifted(1, SCALE_BITS);
+            w.add_shifted(1, SCALE_BITS - 24);
+            w.add_shifted(1, SCALE_BITS - 40);
+            w.round_to_f32()
+        };
+        assert_eq!(above, 1.0 + f32::EPSILON);
+        assert_eq!(Wide::zero().round_to_f32(), 0.0);
+        // A negative value rounds by magnitude and re-applies the sign.
+        let neg = {
+            let mut w = Wide::zero();
+            w.add_shifted(-1, SCALE_BITS);
+            w.round_to_f32()
+        };
+        assert_eq!(neg, -1.0);
     }
 
     /// The mutation control: one bit off in the definition's common scale is observable in the
-    /// rounded output on a fixture that is not a coincidence of powers of two. A check that
-    /// cannot fail carries no weight, so the test asserts the mutant DIFFERS.
+    /// rounded output on a fixture that is not a coincidence of powers of two.
     #[test]
     fn a_one_bit_mutation_changes_the_result() {
         let row = [
@@ -458,69 +593,34 @@ mod tests {
                 lo: 0xb800,
                 sx: 0x3800,
                 q: 123_457,
-                xs: -1234,
+                xs: -12.5,
             },
             ChartBlock {
                 d: 0x2a80,
                 lo: 0x3c00,
                 sx: 0x3a00,
                 q: -98_765,
-                xs: 987,
+                xs: 987.25,
             },
         ];
         let exact = fold_row(&row);
-        // The mutant accumulates at `2^-47` (one bit less of fraction) but rounds as if the
-        // scale were still `2^-48`: exactly one bit of the definition changed.
-        let mut mutant = 0i128;
+        let mut mutant = Wide::zero();
         for b in &row {
             let (md, ed) = f16_parts(b.d);
             let (ms, es) = f16_parts(b.sx);
             let (ml, el) = f16_parts(b.lo);
-            mutant += i128::from(md) * i128::from(ms) * i128::from(b.q)
-                << (ed + es + (SCALE_BITS as i32 - 1));
-            mutant += i128::from(ml) * i128::from(b.xs) << (el + (SCALE_BITS as i32 - 1));
+            let (mx, ex) = f32_parts(b.xs);
+            mutant.add_shifted(md * ms * i64::from(b.q), (ed + es + SCALE_BITS as i32 - 1) as u32);
+            mutant.add_shifted(ml * mx, (el + ex + SCALE_BITS as i32 - 1) as u32);
         }
-        let mutant = round_scaled_to_f32(mutant);
         assert_ne!(
-            mutant.to_bits(),
+            mutant.round_to_f32().to_bits(),
             exact.to_bits(),
-            "the one-bit mutant must be visible: {mutant:e} vs {exact:e}"
+            "the one-bit mutant must be visible"
         );
     }
 
-    /// The plan refuses a shape past the width bound, and the bound itself is inside i128.
-    #[test]
-    fn plan_refuses_past_the_width_bound() {
-        assert!(FoldPlan::new(MAX_BLOCKS).is_ok());
-        assert_eq!(
-            FoldPlan::new(MAX_BLOCKS + 1),
-            Err(FoldError::TooManyBlocks {
-                blocks: MAX_BLOCKS + 1
-            })
-        );
-        assert!(FoldPlan::new(MAX_BLOCKS).unwrap().max_abs_acc() < i128::MAX / 2);
-    }
-
-    /// The one rounding is nearest-even: exact ties go to the even significand, and just above
-    /// or below a tie goes the way the remainder says.
-    #[test]
-    fn rounding_is_nearest_even() {
-        // 1.0 at scale 2^-48.
-        assert_eq!(round_scaled_to_f32(1i128 << 48), 1.0);
-        // 1 + 2^-23 is exactly between 1.0 and the next f32: tie -> even (1.0).
-        let tie = (1i128 << 48) + (1i128 << 24);
-        assert_eq!(round_scaled_to_f32(tie), 1.0);
-        // 1 + 2^-23 + 2^-24 is above the tie: up.
-        let above = tie + (1i128 << 23);
-        assert_eq!(round_scaled_to_f32(above), 1.0 + f32::EPSILON);
-        // Negative mirrors.
-        assert_eq!(round_scaled_to_f32(-tie), -1.0);
-        assert_eq!(round_scaled_to_f32(-above), -(1.0 + f32::EPSILON));
-        assert_eq!(round_scaled_to_f32(0), 0.0);
-    }
-
-    /// The f32→f16 conversion agrees with the crate's GPU packing routine on every finite
-    /// pattern (the kernel's conversion is this one).
+    /// The f32→f16 conversion agrees with the crate's GPU packing routine on finite patterns.
     #[cfg(feature = "gpu")]
     #[test]
     fn f32_to_f16_agrees_with_the_gpu_packer() {

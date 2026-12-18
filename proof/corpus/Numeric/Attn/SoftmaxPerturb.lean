@@ -758,7 +758,7 @@ def attnOneState : attn.KvState :=
     head_dim := 1#usize, cap := 1#usize, scale := attnUnitScale,
     occupied := alloc.vec.Vec.from [1#usize] (by simpa using attn_one_le_usize_max),
     storage := attn.KvStorage.Q32 attnOnePlanes attnOnePlanes,
-    map := none, blocks := none }
+    map := none, blocks := none, pool := none, frozen := none }
 
 /-- **Joint witness.** `attnOneState` at layer 0, head 0, position 0 satisfies every conjunct
 of `attn_domain_v2` at once. -/

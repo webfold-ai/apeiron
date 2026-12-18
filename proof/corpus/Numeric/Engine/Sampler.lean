@@ -456,7 +456,7 @@ theorem word_kv_state_new_geometry (nl nh nk hd cap : Usize) (s : attn.KvState)
                     let v1 ← alloc.vec.from_elem
                         (attn.kvplane.KvPlane.Insts.CoreCloneClone core.clone.CloneI64) blank nl
                     let v2 ← alloc.vec.from_elem core.clone.CloneUsize 0#usize nl
-                    ok (core.result.Result.Ok { carrier := attn.KvCarrier.Q32, n_layer := nl, n_head := nh, n_head_kv := nk, head_dim := hd, cap := cap, scale := val1, occupied := v2, storage := attn.KvStorage.Q32 k v1, map := none, blocks := none })) =
+                    ok (core.result.Result.Ok { carrier := attn.KvCarrier.Q32, n_layer := nl, n_head := nh, n_head_kv := nk, head_dim := hd, cap := cap, scale := val1, occupied := v2, storage := attn.KvStorage.Q32 k v1, map := none, blocks := none, pool := none, frozen := none })) =
                   ok (core.result.Result.Ok s) := h
                 clear h
                 cases hblank : alloc.vec.from_elem core.clone.CloneI64 0#i64 plane with
@@ -480,7 +480,7 @@ theorem word_kv_state_new_geometry (nl nh nk hd cap : Usize) (s : attn.KvState)
                           cases hvv2 : alloc.vec.from_elem core.clone.CloneUsize 0#usize nl with
                           | ret vv2 =>
                             rw [hvv2, bind_tc_ok] at hkv
-                            have hs : s = { carrier := attn.KvCarrier.Q32, n_layer := nl, n_head := nh, n_head_kv := nk, head_dim := hd, cap := cap, scale := val1, occupied := vv2, storage := attn.KvStorage.Q32 kk vv1, map := none, blocks := none } := by
+                            have hs : s = { carrier := attn.KvCarrier.Q32, n_layer := nl, n_head := nh, n_head_kv := nk, head_dim := hd, cap := cap, scale := val1, occupied := vv2, storage := attn.KvStorage.Q32 kk vv1, map := none, blocks := none, pool := none, frozen := none } := by
                               apply (core.result.Result.Ok.injEq _ _).mp
                               exact (Result.ok_injective hkv).symm
                             subst hs
@@ -558,22 +558,25 @@ unchanged. -/
 theorem word_kv_append_row_length_k (self : attn.KvState) (layer : Usize)
     (k_rows v_rows : Slice I64) (w : Usize)
     (hlayer : ¬ self.n_layer ≤ layer)
+    (hfrozen : self.frozen = none) (hpool : self.pool = none)
     (hw_eq : self.n_head_kv.checked_mul self.head_dim = some w)
     (hk : ¬ Slice.len k_rows = w) :
     word_kv_append self layer k_rows v_rows =
       ok (core.result.Result.Err (attn.AttnError.RowLength w (Slice.len k_rows)), self) := by
   have hne : (Slice.len k_rows != w) = true := by simpa using hk
   unfold word_kv_append attn.KvState.append
-  rw [if_neg hlayer, hw_eq]
-  simp only [lift, bind_tc_ok, core.option.Option.ok_or_some,
-    core.result.Result.Insts.CoreOpsTry.branch]
-  rw [hne]
-  simp
+  have hpool' : ¬ core.option.Option.is_some self.pool = true := by
+    simp [hpool, core.option.Option.is_some]
+  rw [if_neg hlayer, hfrozen, if_neg hpool', hw_eq]
+  simp [attn.KvState.slot, hpool, lift, core.option.Option.ok_or_some, core.result.Result.Insts.CoreOpsTry.branch]
+  intro h
+  exact absurd h (by simpa using hk)
 
 /-- **Width refusal (values).** Same as the key arm with matching `k_rows` and short `v_rows`. -/
 theorem word_kv_append_row_length_v (self : attn.KvState) (layer : Usize)
     (k_rows v_rows : Slice I64) (w : Usize)
     (hlayer : ¬ self.n_layer ≤ layer)
+    (hfrozen : self.frozen = none) (hpool : self.pool = none)
     (hw_eq : self.n_head_kv.checked_mul self.head_dim = some w)
     (hk : Slice.len k_rows = w)
     (hv : ¬ Slice.len v_rows = w) :
@@ -582,11 +585,18 @@ theorem word_kv_append_row_length_v (self : attn.KvState) (layer : Usize)
   have hnek : (Slice.len k_rows != w) = false := by simp [hk]
   have hnev : (Slice.len v_rows != w) = true := by simpa using hv
   unfold word_kv_append attn.KvState.append
-  rw [if_neg hlayer, hw_eq]
-  simp only [lift, bind_tc_ok, core.option.Option.ok_or_some,
-    core.result.Result.Insts.CoreOpsTry.branch]
-  rw [hnek, hnev]
-  simp
+  have hpool' : ¬ core.option.Option.is_some self.pool = true := by
+    simp [hpool, core.option.Option.is_some]
+  rw [if_neg hlayer, hfrozen, if_neg hpool', hw_eq]
+  simp [attn.KvState.slot, hpool, lift, core.option.Option.ok_or_some, core.result.Result.Insts.CoreOpsTry.branch]
+  have hk' : k_rows.val.length = w.val := by
+    have h := Slice.len_val k_rows
+    rw [hk] at h
+    simpa [Slice.length] using h.symm
+  have hv' : ¬ v_rows.val.length = w.val := by
+    intro h
+    exact hv (UScalar.eq_of_val_eq (by simpa [Slice.len, Slice.length] using h))
+  rw [if_pos hk', if_neg hv']
 
 /-- **Capacity refusal.** With an in-range layer, the checked width, both row blocks at that
 width and a full layer (`cap ≤ occupied[layer]`), append returns `Err CapacityExceeded cap`
@@ -594,6 +604,7 @@ exactly and leaves the state unchanged. The guards precede every allocation. -/
 theorem word_kv_append_capacity_refusal (self : attn.KvState) (layer : Usize)
     (k_rows v_rows : Slice I64) (w : Usize)
     (hlayer : ¬ self.n_layer ≤ layer)
+    (hfrozen : self.frozen = none) (hpool : self.pool = none)
     (hw_eq : self.n_head_kv.checked_mul self.head_dim = some w)
     (hk : Slice.len k_rows = w) (hv : Slice.len v_rows = w)
     (hbnd : layer.val < self.occupied.length)
@@ -608,14 +619,22 @@ theorem word_kv_append_capacity_refusal (self : attn.KvState) (layer : Usize)
     rw [UScalar.le_equiv, hpos_val]
     exact hpos
   unfold word_kv_append attn.KvState.append
-  rw [if_neg hlayer, hw_eq]
-  simp only [lift, bind_tc_ok, core.option.Option.ok_or_some,
-    core.result.Result.Insts.CoreOpsTry.branch]
-  rw [hnek, hnev]
-  simp only [Bool.false_eq_true, if_false]
-  rw [alloc.vec.Vec.index_slice_index, hpos_eq]
+  have hpool' : ¬ core.option.Option.is_some self.pool = true := by
+    simp [hpool, core.option.Option.is_some]
+  rw [if_neg hlayer, hfrozen, if_neg hpool', hw_eq]
+  simp [attn.KvState.slot, hpool, lift, core.option.Option.ok_or_some, core.result.Result.Insts.CoreOpsTry.branch]
+  have hk' : k_rows.val.length = w.val := by
+    have h := Slice.len_val k_rows
+    rw [hk] at h
+    simpa [Slice.length] using h.symm
+  have hv' : v_rows.val.length = w.val := by
+    have h := Slice.len_val v_rows
+    rw [hv] at h
+    simpa [Slice.length] using h.symm
+  rw [if_pos hk', if_pos hv']
+  rw [hpos_eq]
   simp only [bind_tc_ok]
-  rw [if_pos hge]
+  rw [if_pos ((UScalar.le_equiv _ _).1 hge)]
 
 /-- The `Q32` plane row write as a value: an owned plane's row vector with its
 `[start, start + rows.length)` range replaced by `rows`; a mapped plane passes through unchanged
@@ -651,6 +670,7 @@ theorem word_kv_append_ok (self : attn.KvState) (layer : Usize)
     (k_rows v_rows : Slice I64) (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64))
     (w v1 v2 v3 : Usize)
     (hlayer : ¬ self.n_layer ≤ layer)
+    (hfrozen : self.frozen = none) (hpool : self.pool = none)
     (hw_eq : self.n_head_kv.checked_mul self.head_dim = some w)
     (hk : Slice.len k_rows = w) (hv : Slice.len v_rows = w)
     (hstor : self.storage = attn.KvStorage.Q32 k v)
@@ -675,10 +695,13 @@ theorem word_kv_append_ok (self : attn.KvState) (layer : Usize)
       v3.val = (self.occupied.val[layer.val]).val + 1 := by
   constructor
   · unfold word_kv_append attn.KvState.append
-    rw [if_neg hlayer, hw_eq]
+    have hpool' : ¬ core.option.Option.is_some self.pool = true := by
+      simp [hpool, core.option.Option.is_some]
+    rw [if_neg hlayer, hfrozen, if_neg hpool', hw_eq]
     have hnek : (Slice.len k_rows != w) = false := by simp [hk]
     have hnev : (Slice.len v_rows != w) = false := by simp [hv]
-    simp only [lift, bind_tc_ok, core.option.Option.ok_or_some,
+    simp only [hpool, attn.KvState.slot, bind_tc_ok, lift,
+      core.option.Option.ok_or_some,
       core.result.Result.Insts.CoreOpsTry.branch]
     rw [hnek, hnev]
     simp only [Bool.false_eq_true, if_false]
@@ -777,7 +800,7 @@ theorem word_kv_append_ok (self : attn.KvState) (layer : Usize)
       simp at *
       simp [*]
     rw [alloc.vec.Vec.index_slice_index, hidx]
-    simp only [bind_tc_ok, attn.KvState.seal_completed_block, hblocks]
+    simp only [bind_tc_ok, attn.KvState.slot, attn.KvState.seal_completed_block, hblocks]
     rw [hp2_spec.2.2 k_rows, hq2_spec.2.2 v_rows, hp1_spec.2, hq1_spec.2, hp4_spec.2]
     simp only [stp_kplaneSetRows]
     simp

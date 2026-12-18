@@ -360,30 +360,33 @@ theorem softmaxWeights_shift_invariant (m m' : ℝ) (sc : List ℝ) :
 theorem word_attn_head_layer_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hblocks : core.option.Option.is_some state.blocks = false)
+    (hpool : state.pool = none)
     (h : layer ≥ state.n_layer) :
     word_attn_head state layer q_head q pos out =
       ok (core.result.Result.Err
         (attn.AttnError.LayerOutOfRange layer state.n_layer), out) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_pos h]
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok, attn.KvState.slot, hpool]
+  simp only [if_neg (carrier_eq_ne (other := attn.KvCarrier.F32) hcar), if_neg (ne_true_of_eq_false hblocks), if_pos h]
 
 /-- **Query-head refusal.** `q_head ≥ n_head` returns `Err HeadOutOfRange` exactly. -/
 theorem word_attn_head_head_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hblocks : core.option.Option.is_some state.blocks = false)
+    (hpool : state.pool = none)
     (hlayer : ¬ (layer ≥ state.n_layer)) (h : q_head ≥ state.n_head) :
     word_attn_head state layer q_head q pos out =
       ok (core.result.Result.Err
         (attn.AttnError.HeadOutOfRange q_head state.n_head), out) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer, if_pos h]
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok, attn.KvState.slot, hpool]
+  rw [if_neg (carrier_eq_ne (other := attn.KvCarrier.F32) hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer, if_pos h]
 
 /-- **Query width refusal.** A query row not `head_dim` wide returns `Err RowLength` exactly. -/
 theorem word_attn_head_q_len_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hblocks : core.option.Option.is_some state.blocks = false)
+    (hpool : state.pool = none)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (h : q.val.length ≠ state.head_dim.val) :
     word_attn_head state layer q_head q pos out =
@@ -396,14 +399,15 @@ theorem word_attn_head_q_len_refuses (state : attn.KvState) (layer q_head : Usiz
     exact h hv
   have hcond : (Slice.len q != state.head_dim) = true := by simpa using hne
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok, attn.KvState.slot, hpool]
+  rw [if_neg (carrier_eq_ne (other := attn.KvCarrier.F32) hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
     if_neg hhead, if_pos hcond]
 
 /-- **Output width refusal.** An output row not `head_dim` wide returns `Err RowLength` exactly. -/
 theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hblocks : core.option.Option.is_some state.blocks = false)
+    (hpool : state.pool = none)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (h : out.val.length ≠ state.head_dim.val) :
@@ -417,8 +421,8 @@ theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Us
     exact h hv
   have hcond : (Slice.len out != state.head_dim) = true := by simpa using hne
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok, attn.KvState.slot, hpool]
+  rw [if_neg (carrier_eq_ne (other := attn.KvCarrier.F32) hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
     if_neg hhead, if_neg (ne_true_of_eq_false hq), if_pos hcond]
 
 /-- **Position refusal.** A position at or past the layer's appended count returns
@@ -426,6 +430,7 @@ theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Us
 theorem word_attn_head_pos_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hblocks : core.option.Option.is_some state.blocks = false)
+    (hpool : state.pool = none)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (hout : (Slice.len out != state.head_dim) = false)
@@ -436,8 +441,8 @@ theorem word_attn_head_pos_refuses (state : attn.KvState) (layer q_head : Usize)
     word_attn_head state layer q_head q pos out =
       ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok, attn.KvState.slot, hpool]
+  rw [if_neg (carrier_eq_ne (other := attn.KvCarrier.F32) hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
     if_neg hhead, if_neg (ne_true_of_eq_false hq), if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
@@ -454,6 +459,7 @@ theorem word_attn_head_unfold (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hcar8 : carrierI8False state)
     (hblocks : core.option.Option.is_some state.blocks = false)
+    (hpool : state.pool = none)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (hout : (Slice.len out != state.head_dim) = false)
@@ -537,8 +543,8 @@ theorem word_attn_head_unfold (state : attn.KvState) (layer q_head : Usize)
         | attn.KvStorage.I8 _ _ _ _ =>
           ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok, attn.KvState.slot, hpool]
+  rw [if_neg (carrier_eq_ne (other := attn.KvCarrier.F32) hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
     if_neg hhead, if_neg (ne_true_of_eq_false hq), if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
@@ -565,6 +571,7 @@ theorem word_attn_head_slots_overflow (state : attn.KvState) (layer q_head : Usi
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hcar8 : carrierI8False state)
     (hblocks : core.option.Option.is_some state.blocks = false)
+    (hpool : state.pool = none)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (hout : (Slice.len out != state.head_dim) = false)
@@ -588,8 +595,8 @@ theorem word_attn_head_slots_overflow (state : attn.KvState) (layer q_head : Usi
     word_attn_head state layer q_head q pos out =
       ok (core.result.Result.Err attn.AttnError.Overflow, out) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok, attn.KvState.slot, hpool]
+  rw [if_neg (carrier_eq_ne (other := attn.KvCarrier.F32) hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
     if_neg hhead, if_neg (ne_true_of_eq_false hq), if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]

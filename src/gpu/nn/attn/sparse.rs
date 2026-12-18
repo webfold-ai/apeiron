@@ -590,8 +590,11 @@ threshold can satisfy it",
 /// the degenerate selector that keeps every cone block). Slices split the LIST, not positions —
 /// kept blocks distribute evenly across WGs however concentrated the relevance, and a dead block
 /// is never touched (no per-block test in any pass; the old `ub>θ` re-check is gone with the θ/ub
-/// bindings). Bindings: 0=q 1=K(int8) 2=V(f16) 3=partial_o 4=partial_m 5=partial_l 6=params 7=sk
-/// [knot: 8=kept 9=nkept]. Dispatch `(nh·nsplit, 1, 1)` at LocalSize WG. `blk > 0` always.
+/// bindings). Bindings: 0=q 1=K(int8) 2=V(f16, or int8 under `v8`) 3=partial_o 4=partial_m 5=partial_l
+/// 6=params 7=sk [knot: 8=kept 9=nkept] [compact: 10=slot]. The int8 V's per-token scale is the
+/// next free binding — 8 dense, 10 knot, 11 compact — and under `compact` it is the POOL's scale
+/// plane `psv` (Orca item 646: `pool_fill_v8_module` writes it). Dispatch `(nh·nsplit, 1, 1)` at
+/// LocalSize WG. `blk > 0` always.
 #[allow(clippy::too_many_arguments)]
 pub fn flash_partial_module(
     nh: u32,
@@ -611,14 +614,16 @@ pub fn flash_partial_module(
         knot || !compact,
         "compact addressing is meaningless without the kept list"
     );
-    // The compact POOL's V plane is a byte-for-byte copy of the KV's (`pool_fill` moves it as
-    // opaque u32 words), so an int8 V there needs a pool V-SCALE plane beside `psk` — which does
-    // not exist. Refused by name rather than served against a scale that is not there: this is the
-    // class of defect `[AC4-LOADER]` names, where the wrong plane still produces tokens.
-    assert!(
-        !(v8 && compact),
-        "int8 V has no compact-pool form yet (pool_fill would need a psv plane beside psk)"
-    );
+    // COMPACT + int8 V (Orca item 646). The pool's V plane is `pool_fill_v8_module`'s: the int8
+    // codes, position-major at the pool's stride — `pv8[(kvh·ppos + s)·(hd/4) + w]`, a
+    // byte-for-byte copy of the cache's — and binding 11 is the pool's V-scale plane
+    // `psv[kvh·ppos + s]`, the twin of `psk` on binding 7. Every fetch below is the cache's own
+    // index expression with `tmax = ppos`, so the compact form reads the same bytes the
+    // non-compact one reads and the two are bit-identical (`tests/gpu_kv_int8v_compact.rs`).
+    // Before this the pair was refused by name — `pool_fill` had no `psv` plane to write — and
+    // the device chain kept V at f16 beside the int8 K: 1544 against 1040 B per position per
+    // layer at its geometry (nkv 2, hd 256). Bindings are positional: a caller that binds no
+    // `psv` reads an unbound descriptor, which is the caller's contract, stated here by name.
     let group = nh / nkv.max(1);
     let nblocks = tmax.div_ceil(blk);
     // ── THE KEPT LIST'S ROW STRIDE IS NOT THIS KERNEL'S BLOCK COUNT ────────────────────────────
@@ -659,6 +664,7 @@ pub fn flash_partial_module(
     let slotb = compact.then(|| k.ssbo_u(10));
     // COMPUTED, for the reason `fused_rope_kv_fold_module`'s twin gives: bindings are positional
     // and 8-10 are optional, so a fixed number mis-addresses every buffer with the knot off.
+    // Under compact the plane is the pool's `psv`, at the pool's stride (the note above).
     let vsc_bind = if compact {
         11
     } else if knot {
@@ -666,7 +672,7 @@ pub fn flash_partial_module(
     } else {
         8
     };
-    let vsc = v8.then(|| k.ssbo_f(vsc_bind)); // per-token V absmax scale vsc[kvh·tmax + pos]
+    let vsc = v8.then(|| k.ssbo_f(vsc_bind)); // per-token V absmax scale vsc[kvh·tmax + pos]; the pool's psv under compact
     let (qq, qqp) = k.shared_u32(hd / 4); // the packed int8 query (DP4A vec1), built once per WG
     let kseg = knot.then(|| k.shared_u32(slice_max / blk + 2)); // the slice's kept range, preloaded
     let sseg = compact.then(|| k.shared_u32(slice_max / blk + 2)); // ...and its pool slots

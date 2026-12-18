@@ -167,6 +167,10 @@ pub fn theta_scan_module(
         k.wg_barrier();
         k.tree_reduce(red, redp, WG, lane, true);
         let mlb = k.shared_load(red, redp, c0);
+        // the red[0] reuse barrier, the twin of flash_partial_module's (Orca item 633): the next
+        // write into red is absmax_reduce_global's red[lane] — lane 0's into red[0] — with no
+        // barrier of its own before that store; every lane has now taken mlb out of red[0]
+        k.wg_barrier();
         let isz = k.e(OP_IEQ, k.bool_t, &[lane, c0]);
         k.iff(isz, |mut k| {
             k.store_f(pmax, hs, mlb); // pmax now carries the per-slice max lower bound
@@ -896,6 +900,15 @@ pub fn flash_partial_module(
             k.wg_barrier();
             k.tree_reduce(red, redp, WG, lane, true);
             let m = k.shared_load(red, redp, c0);
+            // THE red[0] REUSE BARRIER (Orca item 633): every lane has now read m out of red[0];
+            // pass 2 below ends with each lane storing its partial sum into red[lane] — lane 0's
+            // into red[0] — and without this barrier a lane of a later-scheduled warp could read
+            // m AFTER that store and exponentiate against a partial sum. MEASURED on the build
+            // box's RTX 3060 (driver 580.196.07): 12-14 of 512 (head, split) workgroups per dispatch
+            // at the serving chain's shape, the slice max exact (lane 0 writes it from its own,
+            // program-ordered read) and the slice sum impossible; 0 of 144 differing reads over
+            // 48 dispatches x 2 positions x 3 runs with this barrier (apeiron PR 88's review).
+            k.wg_barrier();
             // pass 2: exp(score − m) into psh, local sum — the same virtual drive
             let lsum = k.fvar_f();
             let z2 = k.cf(0.0);
@@ -1598,6 +1611,12 @@ pub fn flash_partial_fold_module(
                 k.tree_reduce(red, redp, WG, lane, true);
                 k.shared_load(red, redp, c0)
             };
+            if !v2 {
+                // the red[0] reuse barrier, the twin of flash_partial_module's (Orca item 633):
+                // pass 2 stores its partial sums into red[lane] — lane 0's into red[0], where
+                // every lane has just read m — and nothing else separated the two
+                k.wg_barrier();
+            }
             // pass 2: exp(score − m) into psh, local sum (v8 = false ⇒ the unscaled exp).
             let lsum = k.fvar_f();
             let z2 = k.cf(0.0);

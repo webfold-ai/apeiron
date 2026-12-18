@@ -361,6 +361,30 @@ contiguous run and `[sub][sup]` per projection has no per-expert stride"
                             // phase temporaries at 320 + l·8 (l <= 3) -> <= 351, mirroring the 200 + l·8 convention above
     const Q3_BOUND: u32 = 352;
 
+    // ── The exact fixed-point fold, ids 353.. (the served f16 chart face) ─────────────────────
+    // The accumulator is one s64 at scale 2^-48 (`numeric::exact_fold`'s width bound), so the
+    // brief's second word is only the sign extension. `EXACT_BASE` leaves 352..399 to the named
+    // ids below and starts the helper's temporaries at 400.
+    const ACC64LO: u32 = 353; //  the low s64 accumulator word (function variable)
+    const ACC64HI: u32 = 361; //  the high s64 accumulator word (function variable)
+    const C_M16: u32 = 354; //     0xffff, the DM half mask
+    const QLOAD: u32 = 355; //     ACCQVAR loaded for the block
+    const XSI: u32 = 356; //       XSV as i32 (an integer-valued f32)
+    const DBITS: u32 = 357; //     DMW & 0xffff
+    const LOBITS: u32 = 358; //    DMW >> 16
+    const SINT64: u32 = 359; //    OpTypeInt 64 1
+    const PTR_FN_S64: u32 = 360; // pointer to s64, function storage
+    const UINT64: u32 = 362; //    OpTypeInt 64 0
+    const LOV: u32 = 363; //       the low accumulator word, loaded
+    const HIV: u32 = 364; //       the high accumulator word, loaded
+    const IDX2: u32 = 365; //      2·output index (the i64 partial's first word)
+    const IDX2B: u32 = 366; //     the second word
+    const LOW32: u32 = 367; //     low word as u32
+    const HI32: u32 = 368; //      high word as u32
+    const LOWF: u32 = 369; //      low word bitcast to f32 (the OUT store's type)
+    const HIF: u32 = 370; //       high word bitcast to f32
+    const EXACT_BASE: u32 = 400; // first helper temporary
+
     // Conditional bound, unlike the MoE ids (240..252) which already fit under 260: the two-level
     // temporaries do not, and bumping unconditionally would change one header word in every
     // module this emitter produces.
@@ -378,11 +402,26 @@ it 4.0 and pointless"
     } else {
         BOUND
     };
+    // The exact fold is the served f16 chart face (single-level, one code plane). The two-level
+    // face's `d` is a product of a u8 and an f16, and Q3's plane B is a different code layout;
+    // both keep their f32 epilogue until their scale face is fp16 too.
+    let exact = dyn_sx && !two_level && !q3;
+    let mut exact_ctx = if exact {
+        let mut c =
+            super::exact::ExactCtx::new(UINT, SINT64, UINT64, BOOL, FLOAT, C_F0, GLSL, EXACT_BASE);
+        c.prewarm();
+        Some(c)
+    } else {
+        None
+    };
     let mut w = vec![SPV_MAGIC, SPV_VERSION_1_3, 0, bound, 0];
     // capabilities → extensions → imports → memory model (the spec's logical-layout order)
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_DOT_PRODUCT]);
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_DOT_INPUT_4X8_PACKED]);
+    if exact {
+        w.extend([(2 << 16) | OP_CAPABILITY, 11]); // Capability Int64
+    }
     let ext = lit_string("SPV_KHR_integer_dot_product");
     w.push(((1 + ext.len() as u32) << 16) | OP_EXTENSION);
     w.extend(&ext);
@@ -440,6 +479,10 @@ it 4.0 and pointless"
     w.extend([(3 << 16) | OP_TYPE_FUNCTION, FNTY, VOID]);
     w.extend([(4 << 16) | OP_TYPE_INT, UINT, 32, 0]);
     w.extend([(4 << 16) | OP_TYPE_INT, SINT, 32, 1]);
+    if exact {
+        w.extend([(4 << 16) | OP_TYPE_INT, SINT64, 64, 1]);
+        w.extend([(4 << 16) | OP_TYPE_INT, UINT64, 64, 0]);
+    }
     w.extend([(3 << 16) | OP_TYPE_FLOAT, FLOAT, 32]);
     w.extend([(2 << 16) | OP_TYPE_BOOL, BOOL]);
     w.extend([(4 << 16) | OP_TYPE_VECTOR, UVEC3, UINT, 3]);
@@ -519,6 +562,9 @@ it 4.0 and pointless"
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_U, SC_FUNCTION, UINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_S, SC_FUNCTION, SINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_F, SC_FUNCTION, FLOAT]);
+    if exact {
+        w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_S64, SC_FUNCTION, SINT64]);
+    }
     // constants
     let mut consts: Vec<(u32, u32)> = vec![
         (C_U0, 0),
@@ -568,11 +614,17 @@ it 4.0 and pointless"
             (C_NEG80, 0xffff_ff80),
         ]);
     }
+    if exact {
+        consts.extend([(C_U16, 16), (C_M16, 0xffff)]);
+    }
     for (id, v) in consts {
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
     }
     w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0u32]);
     w.extend([(4 << 16) | OP_CONSTANT, SINT, C_S0, 0]);
+    if let Some(c) = &exact_ctx {
+        w.extend(&c.consts);
+    }
     // main
     w.extend([(5 << 16) | OP_FUNCTION, VOID, MAIN, 0, FNTY]);
     w.extend([(2 << 16) | OP_LABEL, B_ENTRY]);
@@ -580,6 +632,10 @@ it 4.0 and pointless"
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_U, JVAR, SC_FUNCTION]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S, ACCQVAR, SC_FUNCTION]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCVAR, SC_FUNCTION]);
+    if exact {
+        w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S64, ACC64LO, SC_FUNCTION]);
+        w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S64, ACC64HI, SC_FUNCTION]);
+    }
     w.extend([(4 << 16) | OP_LOAD, UVEC3, GIDV, GID]);
     w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, UINT, R, GIDV, 0]);
     if grid_y {
@@ -616,6 +672,11 @@ it 4.0 and pointless"
         if segments > 1 { W0 } else { C_U0 },
     ]);
     w.extend([(3 << 16) | OP_STORE, ACCVAR, C_F0]);
+    if exact {
+        let z = exact_ctx.as_mut().unwrap().c(0);
+        w.extend([(3 << 16) | OP_STORE, ACC64LO, z]);
+        w.extend([(3 << 16) | OP_STORE, ACC64HI, z]);
+    }
     if two_level {
         // ── ROW-INVARIANT half of the two-level decode, hoisted out of the block loop ──
         // `sup[R]`, its unpack, and the row-parity shift depend only on R. Emitting them here
@@ -849,22 +910,31 @@ it 4.0 and pointless"
     w.extend([(5 << 16) | OP_IADD, UINT, JN, J2, C_U1]);
     w.extend([(3 << 16) | OP_STORE, JVAR, JN]);
     w.extend([(2 << 16) | OP_BRANCH, B_IHDR]);
-    // block epilogue: acc += d'·float(Σqx) + m·XS_b
+    // block epilogue: the exact fixed-point term, or the old f32 chain on the faces the exact
+    // form does not cover yet (two-level, Q3, the premultiplied bench face).
     w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
-    w.extend([(4 << 16) | OP_LOAD, SINT, ACCQF_S, ACCQVAR]);
-    w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, ACCQF, ACCQF_S]);
-    w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
-    let dq_final = if dyn_sx {
-        w.extend([(5 << 16) | OP_FMUL, FLOAT, DQS, DQ, SXV]);
-        DQS
+    if let Some(ctx) = exact_ctx.as_mut() {
+        w.extend([(4 << 16) | OP_LOAD, SINT, QLOAD, ACCQVAR]);
+        w.extend([(4 << 16) | super::exact::OP_CONVERT_F_TO_S, SINT, XSI, XSV]);
+        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, DBITS, DMW, C_M16]);
+        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, LOBITS, DMW, C_U16]);
+        ctx.block(&mut w, ACC64LO, ACC64HI, DBITS, LOBITS, SXV, QLOAD, XSI);
     } else {
-        DQ
-    };
-    w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
-    w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, dq_final, MXS]);
-    w.extend([(4 << 16) | OP_LOAD, FLOAT, AB0, ACCVAR]);
-    w.extend([(5 << 16) | OP_FADD, FLOAT, AB1, AB0, SUM2]);
-    w.extend([(3 << 16) | OP_STORE, ACCVAR, AB1]);
+        w.extend([(4 << 16) | OP_LOAD, SINT, ACCQF_S, ACCQVAR]);
+        w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, ACCQF, ACCQF_S]);
+        w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
+        let dq_final = if dyn_sx {
+            w.extend([(5 << 16) | OP_FMUL, FLOAT, DQS, DQ, SXV]);
+            DQS
+        } else {
+            DQ
+        };
+        w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
+        w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, dq_final, MXS]);
+        w.extend([(4 << 16) | OP_LOAD, FLOAT, AB0, ACCVAR]);
+        w.extend([(5 << 16) | OP_FADD, FLOAT, AB1, AB0, SUM2]);
+        w.extend([(3 << 16) | OP_STORE, ACCVAR, AB1]);
+    }
     w.extend([(2 << 16) | OP_BRANCH, B_OCONT]);
     w.extend([(2 << 16) | OP_LABEL, B_OCONT]);
     w.extend([(4 << 16) | OP_LOAD, UINT, CTR2, CVAR]);
@@ -872,27 +942,59 @@ it 4.0 and pointless"
     w.extend([(3 << 16) | OP_STORE, CVAR, CTRN]);
     w.extend([(2 << 16) | OP_BRANCH, B_OHDR]);
     w.extend([(2 << 16) | OP_LABEL, B_OMERGE]);
-    w.extend([(4 << 16) | OP_LOAD, FLOAT, ACCF, ACCVAR]);
-    // MUL_ROUTED_WEIGHT: one FMUL per output element, once, after the whole k-fold has landed in
-    // f32 — never inside the block loop (that would scale `m·XS` per block as well as `d·Σqx`, the
-    // same result but `blocks` times the arithmetic). The slot stays its own row of OUT.
-    let stored = if weighted {
-        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PSWT, SWT, C_U0, S]);
-        w.extend([(4 << 16) | OP_LOAD, FLOAT, SWTV, PSWT]);
-        w.extend([(5 << 16) | OP_FMUL, FLOAT, ACCW, SWTV, ACCF]);
-        ACCW
+    if exact && segments > 1 {
+        // Split-K exact: the partial is the two-word integer, stored as its two u32 words
+        // bitcast into the f32 OUT buffer. The i64 reduce (`gemv_i64_reduce_module`) adds them
+        // exactly (integer addition is associative) and rounds ONCE per output, so the result
+        // is independent of the segmentation.
+        w.extend([(4 << 16) | OP_LOAD, SINT64, LOV, ACC64LO]);
+        w.extend([(4 << 16) | OP_LOAD, SINT64, HIV, ACC64HI]);
+        w.extend([(5 << 16) | OP_IADD, UINT, IDX2, OI2, OI2]);
+        w.extend([(5 << 16) | OP_IADD, UINT, IDX2B, IDX2, C_U1]);
+        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, LOW32, LOV]);
+        w.extend([(4 << 16) | OP_BITCAST, FLOAT, LOWF, LOW32]);
+        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, POUT, OUT, C_U0, IDX2]);
+        w.extend([(3 << 16) | OP_STORE, POUT, LOWF]);
+        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, HI32, HIV]);
+        w.extend([(4 << 16) | OP_BITCAST, FLOAT, HIF, HI32]);
+        w.extend([
+            (6 << 16) | OP_ACCESS_CHAIN,
+            PTR_SB_F,
+            POUT,
+            OUT,
+            C_U0,
+            IDX2B,
+        ]);
+        w.extend([(3 << 16) | OP_STORE, POUT, HIF]);
     } else {
-        ACCF
-    };
-    w.extend([
-        (6 << 16) | OP_ACCESS_CHAIN,
-        PTR_SB_F,
-        POUT,
-        OUT,
-        C_U0,
-        if grid_y { OI2 } else { R },
-    ]);
-    w.extend([(3 << 16) | OP_STORE, POUT, stored]);
+        let accf = if let Some(ctx) = exact_ctx.as_mut() {
+            ctx.round_to_f32(&mut w, ACC64LO, ACC64HI)
+        } else {
+            w.extend([(4 << 16) | OP_LOAD, FLOAT, ACCF, ACCVAR]);
+            ACCF
+        };
+        // MUL_ROUTED_WEIGHT: one FMUL per output element, once, after the whole k-fold has landed
+        // in f32 — never inside the block loop (that would scale `m·XS` per block as well as
+        // `d·Σqx`, the same result but `blocks` times the arithmetic). The slot stays its own row
+        // of OUT.
+        let stored = if weighted {
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PSWT, SWT, C_U0, S]);
+            w.extend([(4 << 16) | OP_LOAD, FLOAT, SWTV, PSWT]);
+            w.extend([(5 << 16) | OP_FMUL, FLOAT, ACCW, SWTV, accf]);
+            ACCW
+        } else {
+            accf
+        };
+        w.extend([
+            (6 << 16) | OP_ACCESS_CHAIN,
+            PTR_SB_F,
+            POUT,
+            OUT,
+            C_U0,
+            if grid_y { OI2 } else { R },
+        ]);
+        w.extend([(3 << 16) | OP_STORE, POUT, stored]);
+    }
     w.extend([(2 << 16) | OP_BRANCH, B_ENDIF]);
     w.extend([(2 << 16) | OP_LABEL, B_ENDIF]);
     w.extend([(1 << 16) | OP_RETURN]);
@@ -927,6 +1029,245 @@ pub fn gemv_dp4a_dyn_bytes_sc(
     two_level: bool,
 ) -> Vec<u8> {
     gemv_dp4a_module_moe_sc(m, k, local, segments, carrier, true, None, two_level)
+        .iter()
+        .flat_map(|w| w.to_le_bytes())
+        .collect()
+}
+
+/// **The exact split-K reduce** for the DP4A fold: `out[idx] = round_once(Σ_s partial[s][idx])`.
+///
+/// The split gemv stores its two-word fixed-point partial per segment (the `i64` pair at
+/// `2·(s·m_total + idx)` of the partial buffer, bitcast into f32 words). Integer addition is
+/// associative and commutative, so this sum is the SAME 128-bit value whatever the segmentation
+/// was, and the single rounding here is the only rounding in the whole fold. `m_total` is
+/// `m·batch` for the batch GEMM, `m` for the decode gemv.
+///
+/// Bindings: 0 = partials (u32, `2·segments·m_total` words), 1 = out (f32, `m_total` words).
+/// Dispatch `(ceil(m_total/local), 1, 1)`.
+pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u32> {
+    assert!(m_total >= 1, "the reduce needs at least one output");
+    assert!(segments >= 1, "at least one partial");
+    assert!(local >= 1, "local size must be at least one");
+    let mut idc = 0u32;
+    macro_rules! id {
+        () => {{
+            idc += 1;
+            idc
+        }};
+    }
+    let (void, fnty, uint, float, bool_t, uvec3) = (id!(), id!(), id!(), id!(), id!(), id!());
+    let (ptr_in_uvec3, gid) = (id!(), id!());
+    let (rta_u, buf_u, ptr_sb_buf_u, rta_f, buf_f, ptr_sb_buf_f) =
+        (id!(), id!(), id!(), id!(), id!(), id!());
+    let (v_part, v_out) = (id!(), id!());
+    let (ptr_sb_u, ptr_sb_f, ptr_fn_u, ptr_fn_s64, glsl, main) =
+        (id!(), id!(), id!(), id!(), id!(), id!());
+    let (s64, u64) = (id!(), id!());
+
+    let mut const_words: Vec<u32> = Vec::new();
+    let mut cvals: Vec<(u32, u32)> = Vec::new();
+    let mut uconst = |v: u32| -> u32 {
+        if let Some(&(_, cid)) = cvals.iter().find(|&&(val, _)| val == v) {
+            return cid;
+        }
+        idc += 1;
+        let cid = idc;
+        cvals.push((v, cid));
+        const_words.extend([(4 << 16) | OP_CONSTANT, uint, cid, v]);
+        cid
+    };
+    let c_u0 = uconst(0);
+    let c_u1 = uconst(1);
+    let c_2m = uconst(2 * m_total);
+    let c_seg = uconst(segments);
+    let f32_0 = id!();
+    const_words.extend([(4 << 16) | OP_CONSTANT, float, f32_0, 0f32.to_bits()]);
+
+    let (b_entry, b_hdr, b_chk, b_body, b_cont, b_merge) =
+        (id!(), id!(), id!(), id!(), id!(), id!());
+    let (svar, acc_lo, acc_hi) = (id!(), id!(), id!());
+
+    let mut body: Vec<u32> = Vec::new();
+    macro_rules! e {
+        ($($x:expr),* $(,)?) => { body.extend([$($x),*]) };
+    }
+    e!((2 << 16) | OP_LABEL, b_entry);
+    e!((4 << 16) | OP_VARIABLE, ptr_fn_u, svar, SC_FUNCTION);
+    e!((4 << 16) | OP_VARIABLE, ptr_fn_s64, acc_lo, SC_FUNCTION);
+    e!((4 << 16) | OP_VARIABLE, ptr_fn_s64, acc_hi, SC_FUNCTION);
+    let gidv = id!();
+    let r = id!();
+    e!((4 << 16) | OP_LOAD, uvec3, gidv, gid);
+    e!((5 << 16) | OP_COMPOSITE_EXTRACT, uint, r, gidv, 0);
+
+    let mut ctx = super::exact::ExactCtx::new(uint, s64, u64, bool_t, float, f32_0, glsl, idc + 1);
+    ctx.prewarm();
+    const_words.extend(&ctx.consts);
+    idc = ctx.next - 1;
+
+    let z = ctx.c(0);
+    e!((3 << 16) | OP_STORE, acc_lo, z);
+    e!((3 << 16) | OP_STORE, acc_hi, z);
+    e!((3 << 16) | OP_STORE, svar, c_u0);
+    e!((2 << 16) | OP_BRANCH, b_hdr);
+    e!((2 << 16) | OP_LABEL, b_hdr);
+    e!((4 << 16) | OP_LOOP_MERGE, b_merge, b_cont, 0);
+    e!((2 << 16) | OP_BRANCH, b_chk);
+    e!((2 << 16) | OP_LABEL, b_chk);
+    let sv = id!();
+    let cond = id!();
+    e!((4 << 16) | OP_LOAD, uint, sv, svar);
+    e!((5 << 16) | OP_ULESS_THAN, bool_t, cond, sv, c_seg);
+    e!((4 << 16) | OP_BRANCH_CONDITIONAL, cond, b_body, b_merge);
+    e!((2 << 16) | OP_LABEL, b_body);
+    let two_r = id!();
+    let s2m = id!();
+    let base = id!();
+    e!((5 << 16) | OP_IADD, uint, two_r, r, r);
+    e!((5 << 16) | OP_IMUL, uint, s2m, sv, c_2m);
+    e!((5 << 16) | OP_IADD, uint, base, s2m, two_r);
+    let p0 = id!();
+    let w0 = id!();
+    e!(
+        (6 << 16) | OP_ACCESS_CHAIN,
+        ptr_sb_u,
+        p0,
+        v_part,
+        c_u0,
+        base
+    );
+    e!((4 << 16) | OP_LOAD, uint, w0, p0);
+    let base1 = id!();
+    let p1 = id!();
+    let w1 = id!();
+    e!((5 << 16) | OP_IADD, uint, base1, base, c_u1);
+    e!(
+        (6 << 16) | OP_ACCESS_CHAIN,
+        ptr_sb_u,
+        p1,
+        v_part,
+        c_u0,
+        base1
+    );
+    e!((4 << 16) | OP_LOAD, uint, w1, p1);
+    let word = ctx.join_words(&mut body, w0, w1);
+    ctx.add_word(&mut body, acc_lo, acc_hi, word);
+    e!((2 << 16) | OP_BRANCH, b_cont);
+    e!((2 << 16) | OP_LABEL, b_cont);
+    let s2 = id!();
+    let sn = id!();
+    e!((4 << 16) | OP_LOAD, uint, s2, svar);
+    e!((5 << 16) | OP_IADD, uint, sn, s2, c_u1);
+    e!((3 << 16) | OP_STORE, svar, sn);
+    e!((2 << 16) | OP_BRANCH, b_hdr);
+    e!((2 << 16) | OP_LABEL, b_merge);
+    let y = ctx.round_to_f32(&mut body, acc_lo, acc_hi);
+    let pout = id!();
+    e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, pout, v_out, c_u0, r);
+    e!((3 << 16) | OP_STORE, pout, y);
+    e!((1 << 16) | OP_RETURN);
+
+    let bound = idc + 1;
+    let mut w: Vec<u32> = Vec::new();
+    w.extend([SPV_MAGIC, SPV_VERSION_1_3, 0, bound, 0]);
+    w.extend([(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
+    w.extend([(2 << 16) | OP_CAPABILITY, 11]); // Int64
+    let g = lit_string("GLSL.std.450");
+    w.push(((2 + g.len() as u32) << 16) | OP_EXT_INST_IMPORT);
+    w.push(glsl);
+    w.extend(&g);
+    w.extend([(3 << 16) | OP_MEMORY_MODEL, ADDR_LOGICAL, MEM_GLSL450]);
+    let mn = lit_string("main");
+    w.push(((3 + mn.len() as u32 + 1) << 16) | OP_ENTRY_POINT);
+    w.extend([MODEL_GL_COMPUTE, main]);
+    w.extend(&mn);
+    w.push(gid);
+    w.extend([
+        (6 << 16) | OP_EXECUTION_MODE,
+        main,
+        MODE_LOCAL_SIZE,
+        local,
+        1,
+        1,
+    ]);
+    w.extend([
+        (4 << 16) | OP_DECORATE,
+        gid,
+        DEC_BUILT_IN,
+        BUILTIN_GLOBAL_INVOCATION_ID,
+    ]);
+    w.extend([(4 << 16) | OP_DECORATE, rta_u, DEC_ARRAY_STRIDE, 4]);
+    w.extend([(3 << 16) | OP_DECORATE, buf_u, DEC_BLOCK]);
+    w.extend([(5 << 16) | OP_MEMBER_DECORATE, buf_u, 0, DEC_OFFSET, 0]);
+    w.extend([(4 << 16) | OP_DECORATE, rta_f, DEC_ARRAY_STRIDE, 4]);
+    w.extend([(3 << 16) | OP_DECORATE, buf_f, DEC_BLOCK]);
+    w.extend([(5 << 16) | OP_MEMBER_DECORATE, buf_f, 0, DEC_OFFSET, 0]);
+    for (var, binding) in [(v_part, 0u32), (v_out, 1)] {
+        w.extend([(4 << 16) | OP_DECORATE, var, DEC_DESCRIPTOR_SET, 0]);
+        w.extend([(4 << 16) | OP_DECORATE, var, DEC_BINDING, binding]);
+    }
+    w.extend([(2 << 16) | OP_TYPE_VOID, void]);
+    w.extend([(3 << 16) | OP_TYPE_FUNCTION, fnty, void]);
+    w.extend([(4 << 16) | OP_TYPE_INT, uint, 32, 0]);
+    w.extend([(4 << 16) | OP_TYPE_INT, s64, 64, 1]);
+    w.extend([(4 << 16) | OP_TYPE_INT, u64, 64, 0]);
+    w.extend([(3 << 16) | OP_TYPE_FLOAT, float, 32]);
+    w.extend([(2 << 16) | OP_TYPE_BOOL, bool_t]);
+    w.extend([(4 << 16) | OP_TYPE_VECTOR, uvec3, uint, 3]);
+    w.extend([(4 << 16) | OP_TYPE_POINTER, ptr_in_uvec3, SC_INPUT, uvec3]);
+    w.extend([(4 << 16) | OP_VARIABLE, ptr_in_uvec3, gid, SC_INPUT]);
+    w.extend([(3 << 16) | OP_TYPE_RUNTIME_ARRAY, rta_u, uint]);
+    w.extend([(3 << 16) | OP_TYPE_STRUCT, buf_u, rta_u]);
+    w.extend([
+        (4 << 16) | OP_TYPE_POINTER,
+        ptr_sb_buf_u,
+        SC_STORAGE_BUFFER,
+        buf_u,
+    ]);
+    w.extend([(3 << 16) | OP_TYPE_RUNTIME_ARRAY, rta_f, float]);
+    w.extend([(3 << 16) | OP_TYPE_STRUCT, buf_f, rta_f]);
+    w.extend([
+        (4 << 16) | OP_TYPE_POINTER,
+        ptr_sb_buf_f,
+        SC_STORAGE_BUFFER,
+        buf_f,
+    ]);
+    w.extend([
+        (4 << 16) | OP_VARIABLE,
+        ptr_sb_buf_u,
+        v_part,
+        SC_STORAGE_BUFFER,
+    ]);
+    w.extend([
+        (4 << 16) | OP_VARIABLE,
+        ptr_sb_buf_f,
+        v_out,
+        SC_STORAGE_BUFFER,
+    ]);
+    w.extend([
+        (4 << 16) | OP_TYPE_POINTER,
+        ptr_sb_u,
+        SC_STORAGE_BUFFER,
+        uint,
+    ]);
+    w.extend([
+        (4 << 16) | OP_TYPE_POINTER,
+        ptr_sb_f,
+        SC_STORAGE_BUFFER,
+        float,
+    ]);
+    w.extend([(4 << 16) | OP_TYPE_POINTER, ptr_fn_u, SC_FUNCTION, uint]);
+    w.extend([(4 << 16) | OP_TYPE_POINTER, ptr_fn_s64, SC_FUNCTION, s64]);
+    w.extend(&const_words);
+    w.extend([(5 << 16) | OP_FUNCTION, void, main, 0, fnty]);
+    w.extend(&body);
+    w.extend([(1 << 16) | OP_FUNCTION_END]);
+    w
+}
+
+/// [`gemv_i64_reduce_module`] as bytes.
+pub fn gemv_i64_reduce_bytes(m_total: u32, segments: u32, local: u32) -> Vec<u8> {
+    gemv_i64_reduce_module(m_total, segments, local)
         .iter()
         .flat_map(|w| w.to_le_bytes())
         .collect()

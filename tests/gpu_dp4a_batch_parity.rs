@@ -32,7 +32,7 @@
 
 use apeiron::gpu::decode::pack::f32_to_f16;
 use apeiron::gpu::runtime::{DescriptorSet, Dispatch, Gpu, Pipeline};
-use apeiron::gpu::simt::dp4a::gemv_dp4a_dyn_bytes_sc;
+use apeiron::gpu::simt::dp4a::{gemv_dp4a_dyn_bytes_sc, gemv_i64_reduce_bytes};
 use apeiron::gpu::simt::{gemv_bytes, gemv_dp4a_batch_rt_seg_bytes, Carrier};
 use apeiron::gpu::vulkan::{check, PIPELINE_BIND_POINT_COMPUTE, STAGE_ALL_COMMANDS};
 
@@ -382,11 +382,21 @@ fn run_shape(
         let xqb = gpu.upload(&ch.xq[xi]);
         let xsb = gpu.upload(&ch.xs[xi]);
         let sxb = gpu.upload(&ch.sx[xi]);
-        let (part, pp) = gpu.host_read_buffer(ch.m * segments as usize * 4);
+        // The exact split stores the two i64 words per output, so the partial plane is twice
+        // the f32 size and the reduce is the exact i64 one.
+        let (part, pp) = gpu.host_read_buffer(ch.m * segments as usize * 8);
         let (out, op) = gpu.host_read_buffer(ch.m * 4);
         let dset = gpu.bind(&gemv_pipe, &[&w, &xqb, &part, &dm, &xsb, &sxb]);
-        let red_pipe = gpu.pipeline(&gemv_bytes(m, segments, local, 1, Carrier::F32), 3);
-        let dset2 = gpu.bind(&red_pipe, &[&part, &ones, &out]);
+        let red_pipe = if segments > 1 {
+            gpu.pipeline(&gemv_i64_reduce_bytes(m, segments, local), 2)
+        } else {
+            gpu.pipeline(&gemv_bytes(m, segments, local, 1, Carrier::F32), 3)
+        };
+        let dset2 = if segments > 1 {
+            gpu.bind(&red_pipe, &[&part, &out])
+        } else {
+            gpu.bind(&red_pipe, &[&part, &ones, &out])
+        };
         unsafe {
             dispatch3(gpu, &gemv_pipe, &dset, (m.div_ceil(local), segments, 1));
             gpu.run(&[Dispatch {
@@ -415,14 +425,22 @@ fn run_shape(
     let xqb = gpu.upload(&xq_all);
     let xsb = gpu.upload(&xs_all);
     let sxb = gpu.upload(&sx_all);
-    let (part, _) = gpu.host_read_buffer(segments as usize * ch.m * batch_p as usize * 4);
+    let (part, _) = gpu.host_read_buffer(segments as usize * ch.m * batch_p as usize * 8);
     let (out, op) = gpu.host_read_buffer(ch.m * batch_p as usize * 4);
     let dset = gpu.bind(&batch_pipe, &[&w, &xqb, &part, &dm, &xsb, &sxb]);
-    let red_pipe = gpu.pipeline(
-        &gemv_bytes(m * batch_p, segments, local, 1, Carrier::F32),
-        3,
-    );
-    let dset2 = gpu.bind(&red_pipe, &[&part, &ones, &out]);
+    let red_pipe = if segments > 1 {
+        gpu.pipeline(&gemv_i64_reduce_bytes(m * batch_p, segments, local), 2)
+    } else {
+        gpu.pipeline(
+            &gemv_bytes(m * batch_p, segments, local, 1, Carrier::F32),
+            3,
+        )
+    };
+    let dset2 = if segments > 1 {
+        gpu.bind(&red_pipe, &[&part, &out])
+    } else {
+        gpu.bind(&red_pipe, &[&part, &ones, &out])
+    };
     unsafe {
         dispatch3(
             gpu,

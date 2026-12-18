@@ -6,7 +6,10 @@
 //!
 //! Faithful port of fold `modelfold/tests/simt.rs`, adapted to `apeiron::gpu::simt`.
 
-use apeiron::gpu::simt::{gemv_bytes, gemv_dp4a_bytes, rmsnorm_bytes, spv_bytes, Carrier, Op};
+use apeiron::gpu::simt::{
+    gemv_bytes, gemv_dp4a_batch_rt_bytes, gemv_dp4a_bytes, gemv_dp4a_dyn_bytes,
+    gemv_i64_reduce_bytes, rmsnorm_bytes, spv_bytes, Carrier, Op,
+};
 use std::io::Write;
 use std::process::Command;
 
@@ -84,6 +87,49 @@ fn dp4a_module_validates() {
         ] {
             let label = format!("gemv_dp4a_{}_{m}x{k}_s{sg}", carrier.name());
             match spirv_val(&gemv_dp4a_bytes(m, k, l, sg, carrier), &label) {
+                None => {
+                    eprintln!("SKIP: spirv-val not installed");
+                    return;
+                }
+                Some(ok) => assert!(ok, "{label}: rejected by spirv-val"),
+            }
+            let label = format!("gemv_dp4a_dyn_{}_{m}x{k}_s{sg}", carrier.name());
+            match spirv_val(&gemv_dp4a_dyn_bytes(m, k, l, sg, carrier), &label) {
+                None => {
+                    eprintln!("SKIP: spirv-val not installed");
+                    return;
+                }
+                Some(ok) => assert!(ok, "{label}: rejected by spirv-val"),
+            }
+        }
+    }
+}
+
+/// The exact split-K reduce validates (two-word integer partials, one rounding).
+#[test]
+fn i64_reduce_module_validates() {
+    for (m, segments) in [(64u32, 1u32), (8192, 8), (248_320, 4)] {
+        let label = format!("gemv_i64_reduce_{m}x{segments}");
+        match spirv_val(&gemv_i64_reduce_bytes(m, segments, 256), &label) {
+            None => {
+                eprintln!("SKIP: spirv-val not installed");
+                return;
+            }
+            Some(ok) => assert!(ok, "{label}: rejected by spirv-val"),
+        }
+    }
+}
+
+/// The exact row-tiled batch GEMM validates (two-word fixed-point accumulator, Int64).
+#[test]
+fn batch_module_validates() {
+    for carrier in [Carrier::Q8, Carrier::Q4, Carrier::Q2] {
+        for (m, k, bt, rt) in [(64u32, 128u32, 8u32, 4u32), (512, 256, 4, 8)] {
+            let label = format!("gemv_dp4a_batch_{}_{m}x{k}", carrier.name());
+            match spirv_val(
+                &gemv_dp4a_batch_rt_bytes(m, k, 128, carrier, bt, rt),
+                &label,
+            ) {
                 None => {
                     eprintln!("SKIP: spirv-val not installed");
                     return;

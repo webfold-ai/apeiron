@@ -55,6 +55,7 @@
 // ---------------------------------------------------------------------------------------------
 
 pub mod dp4a;
+pub(crate) mod exact;
 pub mod gemv;
 pub mod hadamard;
 mod superblock;

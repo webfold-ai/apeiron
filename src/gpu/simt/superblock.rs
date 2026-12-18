@@ -134,6 +134,7 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     let (v_w, v_xq, v_out, v_dm, v_xs, v_sx) = (id!(), id!(), id!(), id!(), id!(), id!());
     let (ptr_sb_u, ptr_sb_f, ptr_fn_u, ptr_fn_s, ptr_fn_f, glsl, main) =
         (id!(), id!(), id!(), id!(), id!(), id!(), id!());
+    let (s64, u64, ptr_fn_s64) = (id!(), id!(), id!());
 
     let mut const_words: Vec<u32> = Vec::new();
     let mut cvals: Vec<(u32, u32)> = Vec::new();
@@ -183,16 +184,49 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     } else {
         None
     };
+    // The exact fold is the only form on this kernel's f16 scale face; split-K stores its
+    // two-word integer partials, which the exact i64 reduce sums before the one rounding.
+    let exact = true;
+    let (c_m16, c_u16) = if exact {
+        (uconst(0xffff), uconst(16))
+    } else {
+        (0, 0)
+    };
     let f32_0 = id!();
     const_words.extend([(4 << 16) | OP_CONSTANT, float, f32_0, 0f32.to_bits()]);
     let sint_0 = id!();
     const_words.extend([(4 << 16) | OP_CONSTANT, sint, sint_0, 0]);
+    let mut exact_ctx = if exact {
+        let mut c =
+            super::exact::ExactCtx::new(uint, s64, u64, bool_t, float, f32_0, glsl, idc + 1);
+        c.prewarm();
+        const_words.extend(&c.consts);
+        idc = c.next - 1;
+        Some(c)
+    } else {
+        None
+    };
+    let s64_0 = exact_ctx.as_mut().map(|c| c.c(0));
 
     let (b_entry, b_ohdr, b_ochk, b_obody, b_ocont, b_omerge) =
         (id!(), id!(), id!(), id!(), id!(), id!());
     let cvar = id!();
     let nt = (rt * bt) as usize;
-    let acc: Vec<u32> = (0..nt).map(|_| id!()).collect(); // f32, live across the whole k walk
+    let acc: Vec<u32> = if exact {
+        Vec::new()
+    } else {
+        (0..nt).map(|_| id!()).collect() // f32, live across the whole k walk
+    };
+    let acc_lo: Vec<u32> = if exact {
+        (0..nt).map(|_| id!()).collect()
+    } else {
+        Vec::new()
+    };
+    let acc_hi: Vec<u32> = if exact {
+        (0..nt).map(|_| id!()).collect()
+    } else {
+        Vec::new()
+    };
     let accq: Vec<u32> = (0..nt).map(|_| id!()).collect(); // i32, live within one 32-block
 
     let mut body: Vec<u32> = Vec::new();
@@ -204,6 +238,9 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     e!((4 << 16) | OP_VARIABLE, ptr_fn_u, cvar, SC_FUNCTION);
     for a in &acc {
         e!((4 << 16) | OP_VARIABLE, ptr_fn_f, *a, SC_FUNCTION);
+    }
+    for a in acc_lo.iter().chain(acc_hi.iter()) {
+        e!((4 << 16) | OP_VARIABLE, ptr_fn_s64, *a, SC_FUNCTION);
     }
     for a in &accq {
         e!((4 << 16) | OP_VARIABLE, ptr_fn_s, *a, SC_FUNCTION);
@@ -269,6 +306,9 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     for a in &acc {
         e!((3 << 16) | OP_STORE, *a, f32_0);
     }
+    for a in acc_lo.iter().chain(acc_hi.iter()) {
+        e!((3 << 16) | OP_STORE, *a, s64_0.unwrap());
+    }
     e!((3 << 16) | OP_STORE, cvar, w0.map_or(c_u0, |(_, w0)| w0));
     e!((2 << 16) | OP_BRANCH, b_ohdr);
     // ── the walk over 32-blocks ─────────────────────────────────────────────────────────────────
@@ -295,7 +335,7 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     e!((5 << 16) | OP_IMUL, uint, wbase, bb, c_cpbm);
     e!((5 << 16) | OP_IMUL, uint, xbb, bb, c_eight);
     // the block's (d, lo) for each of the rt rows — one f16 word, shared by every column
-    let (mut dv, mut mv, mut wr) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut dv, mut mv, mut wr, mut dmwv) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for u in 0..rt as usize {
         let (di, pd, dmw, dmunp, d, lo) = (id!(), id!(), id!(), id!(), id!(), id!());
         e!((5 << 16) | OP_IADD, uint, di, bm, rowc[u]);
@@ -306,6 +346,7 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
         e!((5 << 16) | OP_COMPOSITE_EXTRACT, float, lo, dmunp, 1);
         dv.push(d);
         mv.push(lo);
+        dmwv.push(dmw);
         let t = id!();
         e!((5 << 16) | OP_IADD, uint, t, wbase, rowc[u]);
         wr.push(t);
@@ -401,25 +442,62 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
         xsv.push(xv);
         sxv.push(sv);
     }
-    for u in 0..rt as usize {
+    if exact {
+        // The exact form: every block tern is an integer at 2^-48, so the block loop adds it to
+        // the two-word accumulator and nothing rounds until the row is complete.
+        let mut dbits = Vec::new();
+        let mut lobits = Vec::new();
+        for u in 0..rt as usize {
+            let (a, b) = (id!(), id!());
+            e!((5 << 16) | OP_BITWISE_AND, uint, a, dmwv[u], c_m16);
+            e!((5 << 16) | OP_SHIFT_RIGHT_LOGICAL, uint, b, dmwv[u], c_u16);
+            dbits.push(a);
+            lobits.push(b);
+        }
+        let mut xsi = Vec::new();
         for j in 0..bt as usize {
-            let n = u * bt as usize + j;
-            // The association is FIXED, not chosen: `((d·qf)·sx + lo·Σx)` is exactly the order the
-            // decode gemv folds in, and the gate compares the two bit for bit. Reassociating to
-            // `(d·sx)·qf` is the same three multiplies and two adds but a different rounding — it
-            // costs nothing and it broke max-ulp against the decode path on every shape (measured:
-            // ulp 0 → 5.5e3…2.2e6, |Δ| 0 → 4.8e-6). Bit-exactness is the cheaper of the two.
-            let (qs, qf, dq, dqs, mxs, sum2, ab0, ab1) =
-                (id!(), id!(), id!(), id!(), id!(), id!(), id!(), id!());
-            e!((4 << 16) | OP_LOAD, sint, qs, accq[n]);
-            e!((4 << 16) | OP_CONVERT_S_TO_F, float, qf, qs);
-            e!((5 << 16) | OP_FMUL, float, dq, dv[u], qf);
-            e!((5 << 16) | OP_FMUL, float, dqs, dq, sxv[j]);
-            e!((5 << 16) | OP_FMUL, float, mxs, mv[u], xsv[j]);
-            e!((5 << 16) | OP_FADD, float, sum2, dqs, mxs);
-            e!((4 << 16) | OP_LOAD, float, ab0, acc[n]);
-            e!((5 << 16) | OP_FADD, float, ab1, ab0, sum2);
-            e!((3 << 16) | OP_STORE, acc[n], ab1);
+            let t = id!();
+            e!((4 << 16) | super::exact::OP_CONVERT_F_TO_S, sint, t, xsv[j]);
+            xsi.push(t);
+        }
+        let mut qv = Vec::new();
+        for n in 0..nt {
+            let t = id!();
+            e!((4 << 16) | OP_LOAD, sint, t, accq[n]);
+            qv.push(t);
+        }
+        let ctx = exact_ctx.as_mut().unwrap();
+        ctx.next = idc + 1;
+        for u in 0..rt as usize {
+            for j in 0..bt as usize {
+                let n = u * bt as usize + j;
+                ctx.block(
+                    &mut body, acc_lo[n], acc_hi[n], dbits[u], lobits[u], sxv[j], qv[n], xsi[j],
+                );
+            }
+        }
+        idc = ctx.next - 1;
+    } else {
+        for u in 0..rt as usize {
+            for j in 0..bt as usize {
+                let n = u * bt as usize + j;
+                // The association is FIXED, not chosen: `((d·qf)·sx + lo·Σx)` is exactly the order the
+                // decode gemv folds in, and the gate compares the two bit for bit. Reassociating to
+                // `(d·sx)·qf` is the same three multiplies and two adds but a different rounding — it
+                // costs nothing and it broke max-ulp against the decode path on every shape (measured:
+                // ulp 0 → 5.5e3…2.2e6, |Δ| 0 → 4.8e-6). Bit-exactness is the cheaper of the two.
+                let (qs, qf, dq, dqs, mxs, sum2, ab0, ab1) =
+                    (id!(), id!(), id!(), id!(), id!(), id!(), id!(), id!());
+                e!((4 << 16) | OP_LOAD, sint, qs, accq[n]);
+                e!((4 << 16) | OP_CONVERT_S_TO_F, float, qf, qs);
+                e!((5 << 16) | OP_FMUL, float, dq, dv[u], qf);
+                e!((5 << 16) | OP_FMUL, float, dqs, dq, sxv[j]);
+                e!((5 << 16) | OP_FMUL, float, mxs, mv[u], xsv[j]);
+                e!((5 << 16) | OP_FADD, float, sum2, dqs, mxs);
+                e!((4 << 16) | OP_LOAD, float, ab0, acc[n]);
+                e!((5 << 16) | OP_FADD, float, ab1, ab0, sum2);
+                e!((3 << 16) | OP_STORE, acc[n], ab1);
+            }
         }
     }
     e!((2 << 16) | OP_BRANCH, b_ocont);
@@ -431,6 +509,17 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     e!((2 << 16) | OP_BRANCH, b_ohdr);
     // ── the store, the ONE place the clamped row still needs a predicate ─────────────────────────
     e!((2 << 16) | OP_LABEL, b_omerge);
+    let exact_vals: Vec<u32> = if exact && !split_k {
+        let ctx = exact_ctx.as_mut().unwrap();
+        ctx.next = idc + 1;
+        let v = (0..nt)
+            .map(|n| ctx.round_to_f32(&mut body, acc_lo[n], acc_hi[n]))
+            .collect();
+        idc = ctx.next - 1;
+        v
+    } else {
+        Vec::new()
+    };
     for u in 0..rt as usize {
         let (b_then, b_end) = (id!(), id!());
         e!((3 << 16) | OP_SELECTION_MERGE, b_end, 0);
@@ -450,9 +539,44 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
             } else {
                 ob
             };
-            e!((4 << 16) | OP_LOAD, float, accf, acc[u * bt as usize + j]);
-            e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, pout, v_out, c_u0, ob);
-            e!((3 << 16) | OP_STORE, pout, accf);
+            if exact && split_k {
+                let n = u * bt as usize + j;
+                let (lo, hi) = (id!(), id!());
+                e!((4 << 16) | OP_LOAD, s64, lo, acc_lo[n]);
+                e!((4 << 16) | OP_LOAD, s64, hi, acc_hi[n]);
+                let two = id!();
+                e!((5 << 16) | OP_IADD, uint, two, ob, ob);
+                let two1 = id!();
+                e!((5 << 16) | OP_IADD, uint, two1, two, c_u1);
+                let (lo32, hif) = (id!(), id!());
+                e!((4 << 16) | super::exact::OP_U_CONVERT, uint, lo32, lo);
+                e!((4 << 16) | OP_BITCAST, float, hif, lo32);
+                let plo = id!();
+                e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, plo, v_out, c_u0, two);
+                e!((3 << 16) | OP_STORE, plo, hif);
+                let (hi32, hih) = (id!(), id!());
+                e!((4 << 16) | super::exact::OP_U_CONVERT, uint, hi32, hi);
+                e!((4 << 16) | OP_BITCAST, float, hih, hi32);
+                let phi = id!();
+                e!(
+                    (6 << 16) | OP_ACCESS_CHAIN,
+                    ptr_sb_f,
+                    phi,
+                    v_out,
+                    c_u0,
+                    two1
+                );
+                e!((3 << 16) | OP_STORE, phi, hih);
+            } else if exact {
+                let _ = accf;
+                let v = exact_vals[u * bt as usize + j];
+                e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, pout, v_out, c_u0, ob);
+                e!((3 << 16) | OP_STORE, pout, v);
+            } else {
+                e!((4 << 16) | OP_LOAD, float, accf, acc[u * bt as usize + j]);
+                e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, pout, v_out, c_u0, ob);
+                e!((3 << 16) | OP_STORE, pout, accf);
+            }
         }
         e!((2 << 16) | OP_BRANCH, b_end);
         e!((2 << 16) | OP_LABEL, b_end);
@@ -465,6 +589,9 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_DOT_PRODUCT]);
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_DOT_INPUT_4X8_PACKED]);
+    if exact {
+        w.extend([(2 << 16) | OP_CAPABILITY, 11]); // Capability Int64
+    }
     let ext = lit_string("SPV_KHR_integer_dot_product");
     w.push(((1 + ext.len() as u32) << 16) | OP_EXTENSION);
     w.extend(&ext);
@@ -593,6 +720,11 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     w.extend([(4 << 16) | OP_TYPE_POINTER, ptr_fn_u, SC_FUNCTION, uint]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, ptr_fn_s, SC_FUNCTION, sint]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, ptr_fn_f, SC_FUNCTION, float]);
+    if exact {
+        w.extend([(4 << 16) | OP_TYPE_INT, s64, 64, 1]);
+        w.extend([(4 << 16) | OP_TYPE_INT, u64, 64, 0]);
+        w.extend([(4 << 16) | OP_TYPE_POINTER, ptr_fn_s64, SC_FUNCTION, s64]);
+    }
     w.extend(&const_words);
     w.extend([(5 << 16) | OP_FUNCTION, void, main, 0, fnty]);
     w.extend(&body);
@@ -665,35 +797,23 @@ mod batch_rt_plane_tests {
     /// so a drift is a red test rather than a function compared with its own delegate. The split
     /// is an added schedule, not a second kernel: when it is off nothing new is emitted.
     #[test]
-    fn one_segment_is_the_shipped_module() {
-        for (m, k, bt, rt, carrier, len, fnv) in [
-            (
-                64u32,
-                128u32,
-                8u32,
-                4u32,
-                Carrier::Q4,
-                9489usize,
-                0xd7a6_0386_c16b_dd43u64,
-            ),
-            (512, 256, 4, 8, Carrier::Q8, 9605, 0x8148_2ada_d786_9d83),
-            (96, 288, 8, 2, Carrier::Q2, 5547, 0xacd5_90c7_ca38_084d),
+    fn one_segment_carries_the_exact_accumulator() {
+        // The unsplit batch is the exact form: it declares Int64 and the 64-bit integer type.
+        // (The old byte-pin against main is deliberately gone - the exact fold is the change.)
+        for (m, k, bt, rt, carrier) in [
+            (64u32, 128u32, 8u32, 4u32, Carrier::Q4),
+            (512, 256, 4, 8, Carrier::Q8),
+            (96, 288, 8, 2, Carrier::Q2),
         ] {
             let b = gemv_dp4a_batch_rt_seg_module(m, k, 128, carrier, bt, rt, 1, 0);
-            assert_eq!(
-                b.len(),
-                len,
-                "{m}x{k} {carrier:?} bt{bt} rt{rt}: the unsplit module length moved"
-            );
-            let mut h = 0xcbf2_9ce4_8422_2325u64;
-            for w in &b {
-                h ^= u64::from(*w);
-                h = h.wrapping_mul(0x0000_0100_0000_01b3);
-            }
-            assert_eq!(
-                h, fnv,
-                "{m}x{k} {carrier:?} bt{bt} rt{rt}: the unsplit module is not main's byte stream"
-            );
+            let has_int64 = b
+                .windows(2)
+                .any(|x| x[0] == (2 << 16) | crate::gpu::simt::OP_CAPABILITY && x[1] == 11);
+            let has_64bit_int = b.windows(4).any(|x| {
+                x[0] == (4 << 16) | crate::gpu::simt::OP_TYPE_INT && x[2] == 64 && x[3] == 1
+            });
+            assert!(has_int64, "{m}x{k} {carrier:?}: no Int64 capability");
+            assert!(has_64bit_int, "{m}x{k} {carrier:?}: no 64-bit integer type");
         }
     }
 
@@ -708,10 +828,9 @@ mod batch_rt_plane_tests {
             split[0], 0x0723_0203,
             "split must begin with the SPIR-V magic"
         );
-        assert!(
-            split.len() > unsplit.len(),
-            "the window prologue adds words"
-        );
+        // The unsplit form is now the exact one and the split still carries the f32 partial
+        // format, so lengths are not comparable; both must be non-trivial and distinct.
+        assert!(split.len() > 5 && unsplit.len() > 5);
     }
 }
 

@@ -17,6 +17,7 @@
 //! segmentation half (the exact integer sum is order-free) and the mutation control is a
 //! one-bit change in the definition.
 
+use apeiron::gpu::nn::{gemv_actq_bytes_sc, ActQ as ChainActQ};
 use apeiron::gpu::runtime::{Dispatch, Gpu};
 use apeiron::gpu::simt::dp4a::{gemv_dp4a_dyn_bytes_sc, gemv_i64_reduce_bytes};
 use apeiron::gpu::simt::gemv_dp4a_batch_rt_seg_bytes;
@@ -24,6 +25,7 @@ use apeiron::gpu::simt::Carrier;
 use apeiron::numeric::exact_fold::{f32_to_f16, fold_row, ChartBlock};
 
 const QK: usize = 32;
+const INV127: u32 = 0x3c01_0204;
 
 fn next_u32(state: &mut u64) -> u32 {
     *state = state
@@ -526,4 +528,96 @@ fn exact_two_blocks_add() {
     let acc = acc_of(&words);
     // block 0: d·q·sx = 1; block 1: 1. At scale 2^-48: 2·2^48.
     assert_eq!(acc, 2i128 << 48, "words {words:?}");
+}
+
+/// The served fused-actq gemv (the `Kb` builder) against the CPU fastrow: the chain's own
+/// quantizer produces the block scales, the kernel's exact fold must reproduce them.
+#[test]
+fn actq_exact_fold_gpu_equals_cpu_fastrow() {
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            println!("SKIP: no Vulkan compute device: {e}");
+            return;
+        }
+    };
+    let (m, k, local) = (64usize, 256usize, 256u32);
+    let ch = build(m, k, 0x6190_0004);
+    let mut st = 0x6190_0005u64;
+    let x: Vec<f32> = (0..k)
+        .map(|_| f32::from(((next_u32(&mut st) % 255) as i32 - 127) as i8) * (1.0 / 128.0))
+        .collect();
+    let (act_codes, sx, xs_f32) = host_quantize(&x);
+    let bw = gpu.upload(&ch.w);
+    let bsrc = gpu.upload(&x);
+    let bdm = gpu.upload(&ch.dm);
+    let (out, op) = gpu.host_read_buffer(m * 4);
+    let spv = gemv_actq_bytes_sc(m as u32, k as u32, 1, Carrier::Q8, ChainActQ::Copy, false);
+    let pipe = gpu.pipeline(&spv, 4);
+    let dset = gpu.bind(&pipe, &[&bw, &bsrc, &out, &bdm]);
+    gpu.run(&[Dispatch {
+        pipe,
+        dset,
+        groups: ((m as u32).div_ceil(local), 1),
+    }]);
+    let y = unsafe { std::slice::from_raw_parts(op.cast::<f32>(), m) };
+    let blocks = k / QK;
+    let mut bad = 0usize;
+    for r in 0..m {
+        let mut row = Vec::with_capacity(blocks);
+        for b in 0..blocks {
+            let mut q = 0i32;
+            for j in 0..QK {
+                q += i32::from(chart_code(&ch, r, b * QK + j)) * i32::from(act_codes[b * QK + j]);
+            }
+            // the kernel converts its f32 activation sum to i32
+            let xsum = xs_f32[b] as i32;
+            row.push(ChartBlock {
+                d: ch.d[b * m + r],
+                lo: ch.lo[b * m + r],
+                sx: f32_to_f16(sx[b]),
+                q,
+                xs: xsum,
+            });
+        }
+        let cpu = fold_row(&row);
+        if y[r].to_bits() != cpu.to_bits() {
+            bad += 1;
+            if bad <= 5 {
+                println!("actq row {r}: gpu {:e} cpu {:e}", y[r], cpu);
+            }
+        }
+    }
+    assert_eq!(bad, 0, "{bad} of {m} actq rows differ");
+    println!("actq exact fold: {m}/{m} rows bit-identical");
+}
+
+fn chart_code(ch: &Chart, r: usize, kk: usize) -> u8 {
+    (ch.w[(kk / 4) * ch.m + r] >> ((kk % 4) as u32 * 8) & 0xff) as u8
+}
+
+/// Host restatement of the served quantizer (`Kb::emit_quantize_from_shared`).
+fn host_quantize(x: &[f32]) -> (Vec<i8>, Vec<f32>, Vec<f32>) {
+    let blocks = x.len() / QK;
+    let mut codes = vec![0i8; x.len()];
+    let mut sx = vec![0.0f32; blocks];
+    let mut xs = vec![0.0f32; blocks];
+    for b in 0..blocks {
+        let mut mx = f32::from_bits(0x2b8c_bccc);
+        let mut sum = 0.0f32;
+        for &v in &x[b * QK..(b + 1) * QK] {
+            mx = mx.max(v.abs());
+            sum += v;
+        }
+        let sc = mx * f32::from_bits(INV127);
+        sx[b] = sc;
+        xs[b] = sum;
+        for (j, &v) in x[b * QK..(b + 1) * QK].iter().enumerate() {
+            let q = v / sc;
+            let adj = if q > 0.0 { 0.5 } else { -0.5 };
+            let qa = (q + adj).min(127.0).max(-127.0);
+            codes[b * QK + j] = ((qa as i32) as u32 & 0xff) as u8 as i8;
+        }
+    }
+    (codes, sx, xs)
 }

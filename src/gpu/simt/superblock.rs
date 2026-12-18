@@ -197,8 +197,7 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     let sint_0 = id!();
     const_words.extend([(4 << 16) | OP_CONSTANT, sint, sint_0, 0]);
     let mut exact_ctx = if exact {
-        let mut c =
-            super::exact::ExactCtx::new(uint, s64, u64, bool_t, float, f32_0, glsl, idc + 1);
+        let mut c = super::exact::ExactCtx::new(uint, s64, u64, bool_t, float, f32_0, idc + 1);
         c.prewarm();
         const_words.extend(&c.consts);
         idc = c.next - 1;

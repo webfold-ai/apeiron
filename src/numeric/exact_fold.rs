@@ -438,6 +438,47 @@ mod tests {
         assert!(wide.raw().unsigned_abs() < 1u128 << 109);
     }
 
+    /// The mutation control: one bit off in the definition's common scale is observable in the
+    /// rounded output on a fixture that is not a coincidence of powers of two. A check that
+    /// cannot fail carries no weight, so the test asserts the mutant DIFFERS.
+    #[test]
+    fn a_one_bit_mutation_changes_the_result() {
+        let row = [
+            ChartBlock {
+                d: 0x3c01,
+                lo: 0xb800,
+                sx: 0x3800,
+                q: 123_457,
+                xs: -1234,
+            },
+            ChartBlock {
+                d: 0x2a80,
+                lo: 0x3c00,
+                sx: 0x3a00,
+                q: -98_765,
+                xs: 987,
+            },
+        ];
+        let exact = fold_row(&row);
+        // The mutant accumulates at `2^-47` (one bit less of fraction) but rounds as if the
+        // scale were still `2^-48`: exactly one bit of the definition changed.
+        let mut mutant = 0i128;
+        for b in &row {
+            let (md, ed) = f16_parts(b.d);
+            let (ms, es) = f16_parts(b.sx);
+            let (ml, el) = f16_parts(b.lo);
+            mutant += i128::from(md) * i128::from(ms) * i128::from(b.q)
+                << (ed + es + (SCALE_BITS as i32 - 1));
+            mutant += i128::from(ml) * i128::from(b.xs) << (el + (SCALE_BITS as i32 - 1));
+        }
+        let mutant = round_scaled_to_f32(mutant);
+        assert_ne!(
+            mutant.to_bits(),
+            exact.to_bits(),
+            "the one-bit mutant must be visible: {mutant:e} vs {exact:e}"
+        );
+    }
+
     /// The plan refuses a shape past the width bound, and the bound itself is inside i128.
     #[test]
     fn plan_refuses_past_the_width_bound() {

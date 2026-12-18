@@ -383,6 +383,7 @@ contiguous run and `[sub][sup]` per projection has no per-expert stride"
     const HI32: u32 = 368; //      high word as u32
     const LOWF: u32 = 369; //      low word bitcast to f32 (the OUT store's type)
     const HIF: u32 = 370; //       high word bitcast to f32
+    const POUT2: u32 = 371; //     the second partial word's store pointer
     const EXACT_BASE: u32 = 400; // first helper temporary
 
     // Conditional bound, unlike the MoE ids (240..252) which already fit under 260: the two-level
@@ -408,7 +409,7 @@ it 4.0 and pointless"
     let exact = dyn_sx && !two_level && !q3;
     let mut exact_ctx = if exact {
         let mut c =
-            super::exact::ExactCtx::new(UINT, SINT64, UINT64, BOOL, FLOAT, C_F0, GLSL, EXACT_BASE);
+            super::exact::ExactCtx::new(UINT, SINT64, UINT64, BOOL, FLOAT, C_F0, EXACT_BASE);
         c.prewarm();
         Some(c)
     } else {
@@ -960,12 +961,12 @@ it 4.0 and pointless"
         w.extend([
             (6 << 16) | OP_ACCESS_CHAIN,
             PTR_SB_F,
-            POUT,
+            POUT2,
             OUT,
             C_U0,
             IDX2B,
         ]);
-        w.extend([(3 << 16) | OP_STORE, POUT, HIF]);
+        w.extend([(3 << 16) | OP_STORE, POUT2, HIF]);
     } else {
         let accf = if let Some(ctx) = exact_ctx.as_mut() {
             ctx.round_to_f32(&mut w, ACC64LO, ACC64HI)
@@ -999,6 +1000,11 @@ it 4.0 and pointless"
     w.extend([(2 << 16) | OP_LABEL, B_ENDIF]);
     w.extend([(1 << 16) | OP_RETURN]);
     w.extend([(1 << 16) | OP_FUNCTION_END]);
+    // The exact helper allocates ids past the hand-pinned range; the header's bound was written
+    // before the body was emitted, so patch it to cover every result id.
+    if let Some(c) = &exact_ctx {
+        w[3] = w[3].max(c.next);
+    }
     w
 }
 
@@ -1100,7 +1106,7 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     e!((4 << 16) | OP_LOAD, uvec3, gidv, gid);
     e!((5 << 16) | OP_COMPOSITE_EXTRACT, uint, r, gidv, 0);
 
-    let mut ctx = super::exact::ExactCtx::new(uint, s64, u64, bool_t, float, f32_0, glsl, idc + 1);
+    let mut ctx = super::exact::ExactCtx::new(uint, s64, u64, bool_t, float, f32_0, idc + 1);
     ctx.prewarm();
     const_words.extend(&ctx.consts);
     idc = ctx.next - 1;
@@ -1150,8 +1156,10 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
         base1
     );
     e!((4 << 16) | OP_LOAD, uint, w1, p1);
+    ctx.next = idc + 1;
     let word = ctx.join_words(&mut body, w0, w1);
     ctx.add_word(&mut body, acc_lo, acc_hi, word);
+    idc = ctx.next - 1;
     e!((2 << 16) | OP_BRANCH, b_cont);
     e!((2 << 16) | OP_LABEL, b_cont);
     let s2 = id!();
@@ -1161,7 +1169,9 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     e!((3 << 16) | OP_STORE, svar, sn);
     e!((2 << 16) | OP_BRANCH, b_hdr);
     e!((2 << 16) | OP_LABEL, b_merge);
+    ctx.next = idc + 1;
     let y = ctx.round_to_f32(&mut body, acc_lo, acc_hi);
+    idc = ctx.next - 1;
     let pout = id!();
     e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, pout, v_out, c_u0, r);
     e!((3 << 16) | OP_STORE, pout, y);

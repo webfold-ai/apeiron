@@ -28,6 +28,8 @@ pub(crate) const OP_S_CONVERT: u32 = 114;
 pub(crate) const OP_ISUB: u32 = 130;
 /// OpLogicalOr.
 pub(crate) const OP_LOGICAL_OR: u32 = 166;
+/// OpLogicalNot.
+pub(crate) const OP_LOGICAL_NOT: u32 = 168;
 /// OpLogicalAnd.
 pub(crate) const OP_LOGICAL_AND: u32 = 167;
 /// OpIEqual.
@@ -46,9 +48,6 @@ pub(crate) const OP_SLESS_THAN_EQUAL: u32 = 179;
 pub(crate) const OP_SHIFT_RIGHT_ARITHMETIC: u32 = 195;
 /// OpConvertFToS.
 pub(crate) const OP_CONVERT_F_TO_S: u32 = 110;
-/// GLSL.std.450 `FindSMsb`: the index of the most significant set bit.
-pub(crate) const GLSL_FIND_SMSB: u32 = 74;
-
 /// The type and id plumbing one emitter gives the exact-fold helpers.
 pub(crate) struct ExactCtx {
     /// The 32-bit unsigned integer type (the f32 bitcast's target).
@@ -63,8 +62,6 @@ pub(crate) struct ExactCtx {
     pub f32_ty: u32,
     /// A float zero constant of `f32_ty`.
     pub f32_zero: u32,
-    /// The GLSL.std.450 import id.
-    pub glsl: u32,
     /// The next free result id (the caller reads it back to size the bound).
     pub next: u32,
     /// Constant instructions, spliced into the types/constants section.
@@ -82,7 +79,6 @@ impl ExactCtx {
         bool_t: u32,
         f32_ty: u32,
         f32_zero: u32,
-        glsl: u32,
         first_id: u32,
     ) -> Self {
         ExactCtx {
@@ -92,7 +88,6 @@ impl ExactCtx {
             bool_t,
             f32_ty,
             f32_zero,
-            glsl,
             next: first_id,
             consts: Vec::new(),
             cache: Vec::new(),
@@ -107,6 +102,9 @@ impl ExactCtx {
             -10,
             0,
             1,
+            2,
+            4,
+            8,
             10,
             13,
             14,
@@ -204,7 +202,9 @@ impl ExactCtx {
 
     /// `OpUConvert` a 32-bit unsigned value to `s64` (zero-extended).
     pub fn widen_u(&mut self, body: &mut Vec<u32>, v: u32) -> u32 {
-        self.un(body, OP_U_CONVERT, self.s64, v)
+        // UConvert's result type must be unsigned: widen in u64, then reinterpret as s64.
+        let wide = self.un(body, OP_U_CONVERT, self.u64, v);
+        self.un(body, OP_BITCAST, self.s64, wide)
     }
 
     /// Decode an f16 bit pattern (in an `s64`) to `(m, e)` with `value = m·2^e`.
@@ -313,6 +313,24 @@ impl ExactCtx {
         let r = self.select(body, big, inf, normal);
         let r = self.select(body, tiny, s, r);
         self.select(body, is_nan, nan_v, r)
+    }
+
+    /// Index of the most significant set bit of `x` (0 for zero, which the caller filters).
+    /// A fixed six-step binary search: no 64-bit `GLSL.std.450` instruction, which some drivers
+    /// do not implement (a 64-bit `FindSMsb` crashed the NVIDIA pipeline compiler).
+    fn msb64(&mut self, body: &mut Vec<u32>, x: u32) -> u32 {
+        let mut y = x;
+        let mut r = self.c(0);
+        let c0 = self.c(0);
+        for sh in [32i64, 16, 8, 4, 2, 1] {
+            let csh = self.c(sh);
+            let t = self.bin(body, OP_SHIFT_RIGHT_LOGICAL, self.s64, y, csh);
+            let nz = self.ine(body, t, c0);
+            y = self.select(body, nz, t, y);
+            let rp = self.bin(body, OP_IADD, self.s64, r, csh);
+            r = self.select(body, nz, rp, r);
+        }
+        r
     }
 
     fn load(&mut self, body: &mut Vec<u32>, ptr: u32) -> u32 {
@@ -432,25 +450,9 @@ impl ExactCtx {
         let mag_hi = self.select(body, neg, nhi, a_hi);
         // h = 64 + FindSMsb(hi) when hi != 0, else FindSMsb(lo)
         let hi_nz = self.ine(body, mag_hi, c0);
-        let msb_hi = self.id();
-        body.extend([
-            (6 << 16) | OP_EXT_INST,
-            self.s64,
-            msb_hi,
-            self.glsl,
-            GLSL_FIND_SMSB,
-            mag_hi,
-        ]);
+        let msb_hi = self.msb64(body, mag_hi);
         let msb_hi64 = self.bin(body, OP_IADD, self.s64, msb_hi, c64);
-        let msb_lo = self.id();
-        body.extend([
-            (6 << 16) | OP_EXT_INST,
-            self.s64,
-            msb_lo,
-            self.glsl,
-            GLSL_FIND_SMSB,
-            mag_lo,
-        ]);
+        let msb_lo = self.msb64(body, mag_lo);
         let h = self.select(body, hi_nz, msb_hi64, msb_lo);
         let lt23 = self.slt(body, h, c23);
         let sh_r = self.bin(body, OP_ISUB, self.s64, h, c23);
@@ -497,7 +499,8 @@ impl ExactCtx {
         let mant_l = self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, mag_lo, sh_l);
         let mant = self.select(body, lt23, mant_l, mant_r);
         let guard = self.select(body, lt23, c0, guard_r);
-        let sticky = self.select(body, lt23, c0, sticky_r);
+        let not_lt = self.un(body, OP_LOGICAL_NOT, self.bool_t, lt23);
+        let sticky = self.bin(body, OP_LOGICAL_AND, self.bool_t, not_lt, sticky_r);
         let lowbit = self.bin(body, OP_BITWISE_AND, self.s64, mant, c1);
         let odd = self.ine(body, lowbit, c0);
         let any = self.bin(body, OP_LOGICAL_OR, self.bool_t, sticky, odd);

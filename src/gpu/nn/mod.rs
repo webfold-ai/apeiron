@@ -560,10 +560,9 @@ impl Kb {
         let bool_t = self.bool_t;
         let f32_ty = self.float;
         let f32_zero = self.cf(0.0);
-        let glsl = self.glsl;
         let first = self.next;
         let mut ctx = crate::gpu::simt::exact::ExactCtx::new(
-            u32_ty, s64, u64, bool_t, f32_ty, f32_zero, glsl, first,
+            u32_ty, s64, u64, bool_t, f32_ty, f32_zero, first,
         );
         ctx.prewarm();
         let consts = ctx.consts.clone();

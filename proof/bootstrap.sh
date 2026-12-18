@@ -155,14 +155,19 @@ ARCHIVE_CACHE=$(resolve_path "$ARCHIVE_CACHE")
 [ "$BUILD_ROOT" != "/" ] || die "refusing --build-root /"
 
 # opam_listing — `name version` for every installed package of the switch, empty when the
-# switch is absent. opam is used when it is installed; otherwise the switch's own
-# `.opam-switch/switch-state` (the same opam 2.0 export format as proof/opam-switch.export) is
-# read for the packages TRANSLATOR_OPAM_PINS names, so the check runs on a box that has the
-# switch but not the opam binary.
+# switch is absent, and a refusal (1) when opam is present but its listing fails: a gate that
+# cannot establish its answer fails closed rather than skipping the check. opam is used when it
+# is installed; otherwise the switch's own `.opam-switch/switch-state` (the same opam 2.0 export
+# format as proof/opam-switch.export) is read for the packages TRANSLATOR_OPAM_PINS names, so the
+# check runs on a box that has the switch but not the opam binary.
 opam_listing() {
     if command -v opam >/dev/null 2>&1 && [ -d "$OPAMROOT_DIR/$OPAM_SWITCH" ]; then
-        opam list --root "$OPAMROOT_DIR" --switch "$OPAM_SWITCH" --installed \
-            --columns=name,version 2>/dev/null | awk '$1 !~ /^#/ && NF >= 2 { print $1, $2 }'
+        _listing=$(opam list --root "$OPAMROOT_DIR" --switch "$OPAM_SWITCH" --installed \
+            --columns=name,version 2>&1) || {
+            printf 'bootstrap: opam list failed for %s/%s: %s\n' "$OPAMROOT_DIR" "$OPAM_SWITCH" "$_listing" >&2
+            return 1
+        }
+        printf '%s\n' "$_listing" | awk '$1 !~ /^#/ && NF >= 2 { print $1, $2 }'
         return 0
     fi
     _state="$OPAMROOT_DIR/$OPAM_SWITCH/.opam-switch/switch-state"
@@ -181,8 +186,10 @@ verify_home() {
     [ -d "$AENEAS_HOME/backends/lean" ] || die "missing Aeneas Lean backend at $AENEAS_HOME/backends/lean"
 
     # Version is the acceptance. The switch is compared with the export; the binaries report
-    # their own version. No digest is compared.
-    opam_installed=$(opam_listing)
+    # their own version. No digest is compared. An errored listing is a refusal, not a skip.
+    if ! opam_installed=$(opam_listing); then
+        die "cannot establish the opam switch's package versions; refusing rather than skipping the check"
+    fi
     if [ -n "$opam_installed" ]; then
         translator_version_check_opam "$SCRIPT_DIR/opam-switch.export" "$opam_installed" \
             || die "the opam switch at $OPAMROOT_DIR/$OPAM_SWITCH does not match proof/opam-switch.export"
@@ -191,7 +198,7 @@ verify_home() {
         log "check: no opam switch at $OPAMROOT_DIR/$OPAM_SWITCH; the switch is not checked (the installed binaries are)"
     fi
     aeneas_version=$(timeout 60 "$AENEAS_HOME/aeneas" -version 2>&1 || true)
-    translator_version_check_aeneas "$AENEAS_VERSION" "$aeneas_version" \
+    translator_version_check_aeneas "$AENEAS_VERSION" "$AENEAS_COMMIT" "$aeneas_version" \
         || die "aeneas is not the pinned version (reported: $aeneas_version)"
     charon_version=$(timeout 60 "$AENEAS_HOME/charon" version 2>&1 || true)
     translator_version_check_charon "$CHARON_VERSION" "$charon_version" \
@@ -345,7 +352,7 @@ AENEAS_STDLIB=$(cat "$AENEAS_STDLIB_FILE")
 # Version is the acceptance. The stdlib path and the stripped digest are recorded: the path is a
 # build input of the digest, and the digest names this build in the receipt.
 built_aeneas_version=$(timeout 60 "$AENEAS_IDENTITY" -version 2>&1 || true)
-translator_version_check_aeneas "$AENEAS_VERSION" "$built_aeneas_version" \
+translator_version_check_aeneas "$AENEAS_VERSION" "$AENEAS_COMMIT" "$built_aeneas_version" \
     || die "the built aeneas is not version $AENEAS_VERSION (reported: $built_aeneas_version)"
 log "aeneas: version $AENEAS_VERSION for $AENEAS_STDLIB (stripped digest $built_aeneas recorded)"
 

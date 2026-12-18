@@ -66,18 +66,37 @@ translator_version_check_opam() {
     return 0
 }
 
-# translator_version_check_aeneas VERSION OUTPUT
-#   VERSION is the release tag (for example nightly-2026.09.09-505b6ca). The translator prints
-#   its short commit (`aeneas 505b6ca3-dirty`), so either the whole tag or its trailing commit
-#   names the version. Returns 0 on a match, 1 otherwise.
+# translator_version_check_aeneas VERSION COMMIT OUTPUT
+#   VERSION is the release tag (for example nightly-2026.09.09-505b6ca), COMMIT the full pinned
+#   commit and OUTPUT what `aeneas -version` printed (`aeneas 505b6ca3-dirty`). The binary reports a
+#   short commit, so the token is taken whole (never as a substring of OUTPUT) and must be a hex
+#   abbreviation of COMMIT, 7..40 characters: an abbreviation of the pinned commit is accepted, a
+#   superstring of it (`505b6cabc`) or any other token is refused.
 translator_version_check_aeneas() {
     _version=$1
-    _output=$2
-    _commit=${_version##*-}
-    case "$_output" in
-        *"$_version"*|*"$_commit"*) return 0 ;;
+    _commit=$2
+    _output=$3
+    _token=$(printf '%s\n' "$_output" | awk 'NR == 1 { print $2 }')
+    _token=${_token%-dirty}
+    _why=""
+    case "$_token" in
+        "") _why="it reports no version" ;;
+        *[!0-9a-f]*) _why="'$_token' is not a hex commit abbreviation" ;;
     esac
-    echo "translator-version: aeneas reports '$_output', not pinned version $_version" >&2
+    if [ -z "$_why" ]; then
+        if [ "${#_token}" -lt 7 ] || [ "${#_token}" -gt 40 ]; then
+            _why="'$_token' is not a commit abbreviation (7..40 hex characters)"
+        else
+            case "$_commit" in
+                "$_token"*) : ;;
+                *) _why="'$_token' is not an abbreviation of the pinned commit $_commit" ;;
+            esac
+        fi
+    fi
+    if [ -z "$_why" ]; then
+        return 0
+    fi
+    echo "translator-version: aeneas reports '$_output' (version $_version, commit $_commit): $_why" >&2
     return 1
 }
 

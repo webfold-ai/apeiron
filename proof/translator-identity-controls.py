@@ -93,6 +93,7 @@ def main() -> int:
         c.check(f"PINS pins {key}", bool(pin.get(key)), f"missing in {pins}")
 
     aeneas_version = pin.get("AENEAS_VERSION", "")
+    aeneas_commit = pin.get("AENEAS_COMMIT", "")
     charon_version = pin.get("CHARON_VERSION", "")
     opam_pins = pin.get("TRANSLATOR_OPAM_PINS", "").split()
 
@@ -163,14 +164,18 @@ def main() -> int:
     print("the aeneas version")
     for output, accepted in [
         ("aeneas 505b6ca3-dirty", True),
+        ("aeneas 505b6ca", True),
         ("aeneas 505b6ca3", True),
+        ("aeneas 505b6cabc", False),
+        ("aeneas 505b6ca-extra", False),
         ("aeneas abcdef12-dirty", False),
         ("aeneas nightly-2026.09.10-abcdef", False),
         ("", False),
     ]:
         rc, _, err = run_shell(
-            'translator_version_check_aeneas "$VERSION" "$OUTPUT"',
+            'translator_version_check_aeneas "$VERSION" "$COMMIT" "$OUTPUT"',
             VERSION=aeneas_version,
+            COMMIT=aeneas_commit,
             OUTPUT=output,
         )
         c.check(
@@ -182,6 +187,7 @@ def main() -> int:
     print("the charon version")
     for output, accepted in [
         (f"{charon_version} (b104e24fea7d721b71e6c39fd70f26ff20bc0980)", True),
+        (f"{charon_version}0 (b104e24fea7d721b71e6c39fd70f26ff20bc0980)", False),
         ("0.1.253 (b104e24fea7d721b71e6c39fd70f26ff20bc0980)", False),
         ("", False),
     ]:

@@ -858,8 +858,10 @@ proof/regen.sh --check          # prints: extraction is fresh
   to that clone; the measured route cost above is the current figure. `bootstrap.sh`
   reuses pinned products already present at `--build-root`, so a machine that already holds the
   toolchain does not rebuild it; a machine that does not needs `opam` with the OCaml closure of `proof/opam-switch.export`
-  (`opam init --bare --disable-sandboxing --root ~/.cache/apeiron/opamroot`, then
-  `opam switch import proof/opam-switch.export --switch default --root ~/.cache/apeiron/opamroot`), the
+  at the root `bootstrap.sh` reads: `--opamroot`, else `$APEIRON_OPAMROOT`, else `$OPAMROOT`,
+  else `$HOME/.opam` (`opam init --bare --disable-sandboxing --root "$APEIRON_OPAMROOT"`, then
+  `opam switch import proof/opam-switch.export --switch default --root "$APEIRON_OPAMROOT"`; the
+  build box sets `APEIRON_OPAMROOT=$HOME/.cache/apeiron/opamroot`), the
   `nightly-2026-08-18` Rust toolchain carrying `rustc-dev` and `miri`, and binutils `strip`.
 - Tool identity: the translator is accepted by VERSION - the opam switch against
   `proof/opam-switch.export`, Aeneas and Charon against their pinned versions in

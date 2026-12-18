@@ -233,7 +233,7 @@ impl ExactCtx {
         let e_sub = self.bin(body, OP_ISUB, self.s64, c0, c24);
         let e = self.select(body, normal, e_norm, e_sub);
         let neg = self.bin(body, OP_ISUB, self.s64, c0, m_abs);
-        let is_neg = self.ine(body, sign, c1);
+        let is_neg = self.ieq(body, sign, c1);
         let m = self.select(body, is_neg, neg, m_abs);
         (m, e)
     }
@@ -265,7 +265,7 @@ impl ExactCtx {
         let e = self.bin(body, OP_BITWISE_AND, self.s64, e, c255);
         let m = self.bin(body, OP_BITWISE_AND, self.s64, b, c7f);
         let e16 = self.bin(body, OP_ISUB, self.s64, e, c112); // e − 127 + 15
-        let is_nan = self.ine(body, e, c255);
+        let is_nan = self.ieq(body, e, c255);
         let big = self.bin(body, OP_SGREATER_THAN_EQUAL, self.bool_t, e16, c31);
         let sub = self.bin(body, OP_SLESS_THAN_EQUAL, self.bool_t, e16, c0);
         let tiny = self.slt(body, e16, cm10);
@@ -376,18 +376,19 @@ impl ExactCtx {
         self.bin(body, OP_BITWISE_OR, self.s64, lo, hi)
     }
 
-    /// `(hi:lo) += word`, a full 64-bit two's-complement addend.
-    pub fn add_word(&mut self, body: &mut Vec<u32>, acc_lo: u32, acc_hi: u32, word: u32) {
+    /// `(hi:lo) += (w_hi:w_lo)`, a full 128-bit two's-complement addend.
+    pub fn add_128(&mut self, body: &mut Vec<u32>, acc_lo: u32, acc_hi: u32, w_lo: u32, w_hi: u32) {
         let c1 = self.c(1);
         let c0 = self.c(0);
         let old_lo = self.load(body, acc_lo);
-        let new_lo = self.bin(body, OP_IADD, self.s64, old_lo, word);
+        let new_lo = self.bin(body, OP_IADD, self.s64, old_lo, w_lo);
         let nlu = self.un(body, OP_BITCAST, self.u64, new_lo);
         let olu = self.un(body, OP_BITCAST, self.u64, old_lo);
         let carry_b = self.ult(body, nlu, olu);
         let carry = self.select(body, carry_b, c1, c0);
         let old_hi = self.load(body, acc_hi);
-        let new_hi = self.bin(body, OP_IADD, self.s64, old_hi, carry);
+        let mid = self.bin(body, OP_IADD, self.s64, old_hi, w_hi);
+        let new_hi = self.bin(body, OP_IADD, self.s64, mid, carry);
         self.store(body, acc_lo, new_lo);
         self.store(body, acc_hi, new_hi);
     }
@@ -493,7 +494,12 @@ impl ExactCtx {
         let s_word = self.bin(body, OP_BITWISE_AND, self.s64, g_word, mask);
         let low_word = self.select(body, g_ge64, mag_lo, c0);
         let s_all = self.bin(body, OP_BITWISE_OR, self.s64, s_word, low_word);
-        let sticky_r = self.ine(body, s_all, c0);
+        let mut sticky_r = self.ine(body, s_all, c0);
+        let no_frac = self.ieq(body, sh_r, c0);
+        let zero64 = self.c(0);
+        let guard_r = self.select(body, no_frac, zero64, guard_r);
+        let not_no_frac = self.un(body, OP_LOGICAL_NOT, self.bool_t, no_frac);
+        sticky_r = self.bin(body, OP_LOGICAL_AND, self.bool_t, not_no_frac, sticky_r);
         // h < 23: shift the low word left, no guard/sticky
         let sh_l = self.bin(body, OP_ISUB, self.s64, c23, h);
         let mant_l = self.bin(body, OP_SHIFT_LEFT_LOGICAL, self.s64, mag_lo, sh_l);
@@ -510,7 +516,7 @@ impl ExactCtx {
         let mant2 = self.bin(body, OP_IADD, self.s64, mant, inc);
         let e = self.bin(body, OP_IADD, self.s64, h, c79);
         let c24 = self.c(1 << 24);
-        let overflow = self.ine(body, mant2, c24);
+        let overflow = self.ieq(body, mant2, c24);
         let mant3 = {
             let shifted = self.bin(body, OP_SHIFT_RIGHT_LOGICAL, self.s64, mant2, c1);
             self.select(body, overflow, shifted, mant2)

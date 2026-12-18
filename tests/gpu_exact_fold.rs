@@ -19,6 +19,7 @@
 
 use apeiron::gpu::runtime::{Dispatch, Gpu};
 use apeiron::gpu::simt::dp4a::{gemv_dp4a_dyn_bytes_sc, gemv_i64_reduce_bytes};
+use apeiron::gpu::simt::gemv_dp4a_batch_rt_seg_bytes;
 use apeiron::gpu::simt::Carrier;
 use apeiron::numeric::exact_fold::{f32_to_f16, fold_row, ChartBlock};
 
@@ -44,7 +45,6 @@ fn finite_f16(state: &mut u64) -> u16 {
 /// the activation words, the block sums and the f32 block scales.
 struct Chart {
     m: usize,
-    k: usize,
     blocks: usize,
     w: Vec<u32>,
     dm: Vec<u32>,
@@ -113,6 +113,11 @@ fn build(m: usize, k: usize, seed: u64) -> Chart {
 impl Chart {
     /// The CPU fastrow of row `r`, from the same block values the kernel reads.
     fn cpu_row(&self, r: usize) -> f32 {
+        fold_row(&self.blocks_of(r))
+    }
+
+    /// Row `r` as the block values the kernel reads.
+    fn blocks_of(&self, r: usize) -> Vec<ChartBlock> {
         let mut row = Vec::with_capacity(self.blocks);
         for b in 0..self.blocks {
             let mut q = 0i32;
@@ -132,14 +137,13 @@ impl Chart {
                 xs,
             });
         }
-        fold_row(&row)
+        row
     }
 }
 
 /// One 32-block with controlled scales: reads the two-word accumulator back through the
 /// split-K store, so a wrong significand, exponent or shift is visible as a number.
 #[test]
-#[ignore = "known gap: the device exact accumulator is not yet numerically correct (lavapipe decodes the sx exponent wrong); the CPU fastrow and the SPIR-V validity are the landed evidence"]
 fn exact_one_block_is_the_integer_value() {
     let gpu = match Gpu::new() {
         Ok(g) => g,
@@ -150,13 +154,17 @@ fn exact_one_block_is_the_integer_value() {
     };
     let (m, k, local) = (1usize, 32usize, 256u32);
     // (d, lo, sx, weight word, activation word, xs) -> expected d*q*sx + lo*xs
-    let cases: [(u16, u16, f32, u32, u32, f32, i128); 6] = [
+    let cases: [(u16, u16, f32, u32, u32, f32, i128); 10] = [
         (0x3c00, 0x0000, 1.0, 1, 1, 0.0, 1 << 48),
         (0x4000, 0x0000, 1.0, 1, 1, 0.0, 2 << 48),
         (0x3800, 0x0000, 1.0, 1, 1, 0.0, 1 << 47),
         (0x3c00, 0x0000, 2.0, 1, 1, 0.0, 2 << 48),
         (0x3c00, 0x0000, 0.5, 1, 1, 0.0, 1 << 47),
         (0x0000, 0x3c00, 1.0, 0, 1, 1.0, 1 << 48),
+        (0xbc00, 0x0000, 1.0, 1, 1, 0.0, -(1 << 48)),
+        (0x3c00, 0x0000, -1.0, 1, 1, 0.0, -(1 << 48)),
+        (0x0001, 0x0000, 1.0, 1, 1, 0.0, 1 << 24),
+        (0x3c00, 0xbc00, 1.0, 0, 1, 1.0, -(1 << 48)),
     ];
     let mut bad = 0;
     for (ci, (dh, lh, sxv, ww, xw, xsv, want)) in cases.into_iter().enumerate() {
@@ -171,7 +179,7 @@ fn exact_one_block_is_the_integer_value() {
         let bdm = gpu.upload(&dm);
         let bxs = gpu.upload(&xs);
         let bsx = gpu.upload(&sx);
-        let (out, op) = gpu.host_read_buffer(m * 2 * 2 * 4);
+        let (out, op) = gpu.host_read_buffer(m * 2 * 4 * 4);
         let spv = gemv_dp4a_dyn_bytes_sc(m as u32, k as u32, local, 2, Carrier::Q8, false);
         let pipe = gpu.pipeline(&spv, 6);
         let dset = gpu.bind(&pipe, &[&bw, &bxq, &out, &bdm, &bxs, &bsx]);
@@ -196,8 +204,57 @@ fn exact_one_block_is_the_integer_value() {
     assert_eq!(bad, 0, "{bad} controlled cases differ");
 }
 
+/// A fully-maximal block: the exact integer is past `2^63`, so the high accumulator word
+/// carries the value. The CPU `ExactFold` is the oracle for the raw accumulator.
+#[test]
+fn exact_large_block_uses_the_high_word() {
+    use apeiron::numeric::exact_fold::ExactFold;
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            println!("SKIP: no Vulkan compute device: {e}");
+            return;
+        }
+    };
+    let (m, k, local) = (1usize, 32usize, 256u32);
+    let w = vec![0xFFFF_FFFFu32; 8 * m];
+    let xq = vec![0x7f7f_7f7fu32; 8];
+    let dh = 0x7bffu16; // 65504
+    let dm = vec![u32::from(dh) | (u32::from(dh) << 16)];
+    let xs = vec![4064.0f32]; // 32·127
+    let sx = vec![65504.0f32];
+    let q = 32 * 255 * 127;
+    let mut oracle = ExactFold::new();
+    oracle.accumulate_block(dh, dh, dh, q, 4064);
+    let want = oracle.raw();
+    let bw = gpu.upload(&w);
+    let bxq = gpu.upload(&xq);
+    let bdm = gpu.upload(&dm);
+    let bxs = gpu.upload(&xs);
+    let bsx = gpu.upload(&sx);
+    let (out, op) = gpu.host_read_buffer(m * 2 * 4 * 4);
+    let spv = gemv_dp4a_dyn_bytes_sc(m as u32, k as u32, local, 2, Carrier::Q8, false);
+    let pipe = gpu.pipeline(&spv, 6);
+    let dset = gpu.bind(&pipe, &[&bw, &bxq, &out, &bdm, &bxs, &bsx]);
+    gpu.run(&[Dispatch {
+        pipe,
+        dset,
+        groups: (1, 2),
+    }]);
+    let words = unsafe { std::slice::from_raw_parts(op.cast::<u32>(), 8) };
+    let mut acc = 0i128;
+    for seg in 0..2 {
+        let lo = (u64::from(words[seg * 4 + 1]) << 32) | u64::from(words[seg * 4]);
+        let hi = (u64::from(words[seg * 4 + 3]) << 32) | u64::from(words[seg * 4 + 2]);
+        acc += (i128::from(hi as i64) << 64) | i128::from(lo);
+    }
+    println!("large block: acc {acc} want {want}");
+    assert_eq!(acc, want);
+}
+
 #[test]
 fn i64_reduce_runs_on_the_device() {
+    use apeiron::numeric::exact_fold::round_scaled_to_f32;
     let gpu = match Gpu::new() {
         Ok(g) => g,
         Err(e) => {
@@ -206,26 +263,109 @@ fn i64_reduce_runs_on_the_device() {
         }
     };
     let m = 64usize;
-    let part = gpu.upload(&vec![0u32; 2 * m]);
     let (out, op) = gpu.host_read_buffer(m * 4);
     let spv = gemv_i64_reduce_bytes(m as u32, 1, 256);
     let pipe = gpu.pipeline(&spv, 2);
-    let dset = gpu.bind(&pipe, &[&part, &out]);
-    gpu.run(&[Dispatch {
-        pipe,
-        dset,
-        groups: (1, 1),
-    }]);
-    let y = unsafe { std::slice::from_raw_parts(op.cast::<f32>(), m) };
-    assert!(
-        y.iter().all(|v| v.to_bits() == 0),
-        "a zero partial must round to +0"
-    );
-    println!("i64 reduce: {m}/{m} zeros");
+    let cases: [i128; 10] = [
+        0,
+        1i128 << 23,
+        1i128 << 24,
+        1i128 << 47,
+        1i128 << 48,
+        1i128 << 49,
+        -(1i128 << 48),
+        1i128 << 63,
+        1i128 << 64,
+        -3_999_558_363_437_768_075_264,
+    ];
+    let mut bad = 0;
+    for v in cases {
+        let mut words = vec![0u32; 4 * m];
+        let lo = v as u64;
+        let hi = (v >> 64) as u64;
+        words[0] = lo as u32;
+        words[1] = (lo >> 32) as u32;
+        words[2] = hi as u32;
+        words[3] = (hi >> 32) as u32;
+        let part = gpu.upload(&words);
+        let dset = gpu.bind(&pipe, &[&part, &out]);
+        gpu.run(&[Dispatch {
+            pipe: pipe.clone(),
+            dset,
+            groups: (1, 1),
+        }]);
+        let y = unsafe { std::slice::from_raw_parts(op.cast::<f32>(), m) };
+        let cpu = round_scaled_to_f32(v);
+        println!(
+            "v 2^{}: gpu {:#010x} ({:e}) cpu {:#010x} ({:e})",
+            v.trailing_zeros(),
+            y[0].to_bits(),
+            y[0],
+            cpu.to_bits(),
+            cpu
+        );
+        if y[0].to_bits() != cpu.to_bits() {
+            bad += 1;
+        }
+    }
+    assert_eq!(bad, 0, "{bad} values round differently");
+}
+
+/// The same chart at segmentations 1, 2, 4 and 8: exact partials plus the exact i64 reduce
+/// give every output the same bits, which no f32-per-segment chain can do.
+#[test]
+fn exact_is_segmentation_invariant_on_the_device() {
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            println!("SKIP: no Vulkan compute device: {e}");
+            return;
+        }
+    };
+    let (m, k, local) = (64usize, 256usize, 256u32);
+    let ch = build(m, k, 0x6190_0003);
+    let cpu: Vec<u32> = (0..m).map(|r| ch.cpu_row(r).to_bits()).collect();
+    let w = gpu.upload(&ch.w);
+    let xq = gpu.upload(&ch.xq);
+    let dm = gpu.upload(&ch.dm);
+    let xs = gpu.upload(&ch.xs);
+    let sx = gpu.upload(&ch.sx);
+    let groups = (m as u32).div_ceil(local);
+    for segs in [1u32, 2, 4, 8] {
+        let (out, op) = gpu.host_read_buffer(m * 4);
+        let (part, _) = gpu.host_read_buffer(if segs > 1 { m * segs as usize * 16 } else { 4 });
+        let target = if segs > 1 { &part } else { &out };
+        let spv = gemv_dp4a_dyn_bytes_sc(m as u32, k as u32, local, segs, Carrier::Q8, false);
+        let pipe = gpu.pipeline(&spv, 6);
+        let dset = gpu.bind(&pipe, &[&w, &xq, target, &dm, &xs, &sx]);
+        gpu.run(&[Dispatch {
+            pipe,
+            dset,
+            groups: (groups, segs),
+        }]);
+        if segs > 1 {
+            let rspv = gemv_i64_reduce_bytes(m as u32, segs, local);
+            let rpipe = gpu.pipeline(&rspv, 2);
+            let rdset = gpu.bind(&rpipe, &[&part, &out]);
+            gpu.run(&[Dispatch {
+                pipe: rpipe,
+                dset: rdset,
+                groups: (groups, 1),
+            }]);
+        }
+        let y = unsafe { std::slice::from_raw_parts(op.cast::<f32>(), m) };
+        let mut bad = 0usize;
+        for r in 0..m {
+            if y[r].to_bits() != cpu[r] {
+                bad += 1;
+            }
+        }
+        println!("segs {segs}: {} of {m} differ", bad);
+        assert_eq!(bad, 0, "segs {segs}");
+    }
 }
 
 #[test]
-#[ignore = "known gap: the device exact accumulator is not yet numerically correct; the CPU fastrow and SPIR-V validity are the landed evidence"]
 fn exact_fold_gpu_equals_cpu_fastrow() {
     let gpu = match Gpu::new() {
         Ok(g) => g,
@@ -253,10 +393,49 @@ fn exact_fold_gpu_equals_cpu_fastrow() {
     }]);
     let gpu_out = unsafe { std::slice::from_raw_parts(op.cast::<f32>(), m) };
 
+    // The batch GEMM is the same definition: bt = rt = 1, one token, one segment.
+    let bspv = gemv_dp4a_batch_rt_seg_bytes(m as u32, k as u32, local, Carrier::Q8, 1, 1, 1, 1);
+    let bpipe = gpu.pipeline(&bspv, 6);
+    let (bout, bop) = gpu.host_read_buffer(m * 4);
+    let bdset = gpu.bind(&bpipe, &[&w, &xq, &bout, &dm, &xs, &sx]);
+    gpu.run(&[Dispatch {
+        pipe: bpipe,
+        dset: bdset,
+        groups: ((m as u32).div_ceil(local), 1),
+    }]);
+    let batch_out = unsafe { std::slice::from_raw_parts(bop.cast::<f32>(), m) };
+
     let mut differing = 0usize;
+    let mut batch_differing = 0usize;
     for r in 0..m {
+        if batch_out[r].to_bits() != ch.cpu_row(r).to_bits() {
+            batch_differing += 1;
+        }
         let cpu = ch.cpu_row(r);
+        // Independent f64 oracle of the same block terms.
+        let mut f64acc = 0.0f64;
+        for b in 0..ch.blocks {
+            let mut q = 0i32;
+            for j in 0..QK {
+                let code = (ch.w[(b * 8 + j / 4) * ch.m + r] >> (8 * (j % 4)) & 0xff) as i32;
+                q += code * i32::from(ch.act[b * QK + j]);
+            }
+            let xsum: i32 = ch.act[b * QK..(b + 1) * QK]
+                .iter()
+                .map(|&c| i32::from(c))
+                .sum();
+            f64acc += f64::from(apeiron::format::quant::f16_to_f32(ch.d[b * ch.m + r]))
+                * f64::from(q)
+                * f64::from(apeiron::format::quant::f16_to_f32(f32_to_f16(ch.sx[b])))
+                + f64::from(apeiron::format::quant::f16_to_f32(ch.lo[b * ch.m + r]))
+                    * f64::from(xsum);
+        }
+        let f64r = f64acc as f32;
         if gpu_out[r].to_bits() != cpu.to_bits() {
+            println!(
+                "row {r} oracle f64 {f64acc:e} -> {f64r:e} (gpu {:e} cpu {:e})",
+                gpu_out[r], cpu
+            );
             differing += 1;
             if differing <= 8 {
                 println!(
@@ -271,7 +450,80 @@ fn exact_fold_gpu_equals_cpu_fastrow() {
     }
     assert_eq!(
         differing, 0,
-        "{differing} of {m} rows differ between Vulkan and the CPU fastrow"
+        "{differing} of {m} rows differ between the gemv and the CPU fastrow"
     );
-    println!("exact fold: {m}/{m} rows bit-identical across Vulkan and the CPU fastrow");
+    assert_eq!(
+        batch_differing, 0,
+        "{batch_differing} of {m} rows differ between the batch GEMM and the CPU fastrow"
+    );
+    println!(
+        "exact fold: {m}/{m} rows bit-identical, gemv and batch GEMM, across Vulkan and the CPU fastrow"
+    );
+}
+
+/// Dispatch the exact gemv and read back the raw 128-bit partial words (segments = 2 so the
+/// kernel stores them instead of rounding).
+#[allow(clippy::too_many_arguments)]
+fn run_raw(
+    gpu: &Gpu,
+    m: usize,
+    k: usize,
+    w: &[u32],
+    xq: &[u32],
+    dm: &[u32],
+    xs: &[f32],
+    sx: &[f32],
+) -> Vec<u32> {
+    let bw = gpu.upload(w);
+    let bxq = gpu.upload(xq);
+    let bdm = gpu.upload(dm);
+    let bxs = gpu.upload(xs);
+    let bsx = gpu.upload(sx);
+    let (out, op) = gpu.host_read_buffer(m * 2 * 4 * 4);
+    let spv = gemv_dp4a_dyn_bytes_sc(m as u32, k as u32, 256, 2, Carrier::Q8, false);
+    let pipe = gpu.pipeline(&spv, 6);
+    let dset = gpu.bind(&pipe, &[&bw, &bxq, &out, &bdm, &bxs, &bsx]);
+    gpu.run(&[Dispatch {
+        pipe,
+        dset,
+        groups: (m as u32, 2),
+    }]);
+    let n = m * 8;
+    unsafe { std::slice::from_raw_parts(op.cast::<u32>(), n).to_vec() }
+}
+
+fn acc_of(words: &[u32]) -> i128 {
+    let mut acc = 0i128;
+    for seg in 0..words.len() / 4 {
+        let lo = (u64::from(words[seg * 4 + 1]) << 32) | u64::from(words[seg * 4]);
+        let hi = (u64::from(words[seg * 4 + 3]) << 32) | u64::from(words[seg * 4 + 2]);
+        acc += (i128::from(hi as i64) << 64) | i128::from(lo);
+    }
+    acc
+}
+
+/// Two blocks of the same simple shape: the block loop must add both, not just one.
+#[test]
+fn exact_two_blocks_add() {
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            println!("SKIP: no Vulkan compute device: {e}");
+            return;
+        }
+    };
+    let (m, k) = (1usize, 64usize);
+    let mut w = vec![0u32; (k / 4) * m];
+    w[0] = 1;
+    w[8] = 1; // block 1's first chunk
+    let mut xq = vec![0u32; k / 4];
+    xq[0] = 1;
+    xq[8] = 1;
+    let dm = vec![0x3c00u32 | (0x3c00 << 16); 2];
+    let xs = vec![0.0f32; 2];
+    let sx = vec![1.0f32; 2];
+    let words = run_raw(&gpu, m, k, &w, &xq, &dm, &xs, &sx);
+    let acc = acc_of(&words);
+    // block 0: d·q·sx = 1; block 1: 1. At scale 2^-48: 2·2^48.
+    assert_eq!(acc, 2i128 << 48, "words {words:?}");
 }

@@ -378,12 +378,24 @@ contiguous run and `[sub][sup]` per projection has no per-expert stride"
     const LOV: u32 = 363; //       the low accumulator word, loaded
     const HIV: u32 = 364; //       the high accumulator word, loaded
     const IDX2: u32 = 365; //      2·output index (the i64 partial's first word)
-    const IDX2B: u32 = 366; //     the second word
-    const LOW32: u32 = 367; //     low word as u32
-    const HI32: u32 = 368; //      high word as u32
-    const LOWF: u32 = 369; //      low word bitcast to f32 (the OUT store's type)
-    const HIF: u32 = 370; //       high word bitcast to f32
     const POUT2: u32 = 371; //     the second partial word's store pointer
+    const POUT3: u32 = 372;
+    const POUT4: u32 = 373;
+    const IDX4: u32 = 374;
+    const IDX4B: u32 = 375;
+    const IDX4C: u32 = 376;
+    const IDX4D: u32 = 377;
+    const SHLO: u32 = 378;
+    const SHHI: u32 = 379;
+    const EXW0: u32 = 380;
+    const EXW1: u32 = 381;
+    const EXW2: u32 = 382;
+    const EXW3: u32 = 383;
+    const F0: u32 = 384;
+    const F1: u32 = 385;
+    const F2: u32 = 386;
+    const F3: u32 = 387;
+    const C_U32: u32 = 388;
     const EXACT_BASE: u32 = 400; // first helper temporary
 
     // Conditional bound, unlike the MoE ids (240..252) which already fit under 260: the two-level
@@ -617,6 +629,9 @@ it 4.0 and pointless"
     }
     if exact {
         consts.extend([(C_U16, 16), (C_M16, 0xffff)]);
+    }
+    if exact && segments > 1 {
+        consts.push((C_U32, 32));
     }
     for (id, v) in consts {
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
@@ -944,29 +959,56 @@ it 4.0 and pointless"
     w.extend([(2 << 16) | OP_BRANCH, B_OHDR]);
     w.extend([(2 << 16) | OP_LABEL, B_OMERGE]);
     if exact && segments > 1 {
-        // Split-K exact: the partial is the two-word integer, stored as its two u32 words
-        // bitcast into the f32 OUT buffer. The i64 reduce (`gemv_i64_reduce_module`) adds them
+        // Split-K exact: the 128-bit partial is stored as its four u32 words, bitcast into the
+        // f32 OUT buffer. The i64 reduce (`gemv_i64_reduce_module`) re-joins and adds them
         // exactly (integer addition is associative) and rounds ONCE per output, so the result
         // is independent of the segmentation.
         w.extend([(4 << 16) | OP_LOAD, SINT64, LOV, ACC64LO]);
         w.extend([(4 << 16) | OP_LOAD, SINT64, HIV, ACC64HI]);
+        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, SINT64, SHLO, LOV, C_U32]);
+        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, SINT64, SHHI, HIV, C_U32]);
         w.extend([(5 << 16) | OP_IADD, UINT, IDX2, OI2, OI2]);
-        w.extend([(5 << 16) | OP_IADD, UINT, IDX2B, IDX2, C_U1]);
-        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, LOW32, LOV]);
-        w.extend([(4 << 16) | OP_BITCAST, FLOAT, LOWF, LOW32]);
-        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, POUT, OUT, C_U0, IDX2]);
-        w.extend([(3 << 16) | OP_STORE, POUT, LOWF]);
-        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, HI32, HIV]);
-        w.extend([(4 << 16) | OP_BITCAST, FLOAT, HIF, HI32]);
+        w.extend([(5 << 16) | OP_IADD, UINT, IDX4, IDX2, IDX2]);
+        w.extend([(5 << 16) | OP_IADD, UINT, IDX4B, IDX4, C_U1]);
+        w.extend([(5 << 16) | OP_IADD, UINT, IDX4C, IDX4B, C_U1]);
+        w.extend([(5 << 16) | OP_IADD, UINT, IDX4D, IDX4C, C_U1]);
+        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, EXW0, LOV]);
+        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, EXW1, SHLO]);
+        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, EXW2, HIV]);
+        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, EXW3, SHHI]);
+        w.extend([(4 << 16) | OP_BITCAST, FLOAT, F0, EXW0]);
+        w.extend([(4 << 16) | OP_BITCAST, FLOAT, F1, EXW1]);
+        w.extend([(4 << 16) | OP_BITCAST, FLOAT, F2, EXW2]);
+        w.extend([(4 << 16) | OP_BITCAST, FLOAT, F3, EXW3]);
+        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, POUT, OUT, C_U0, IDX4]);
+        w.extend([(3 << 16) | OP_STORE, POUT, F0]);
         w.extend([
             (6 << 16) | OP_ACCESS_CHAIN,
             PTR_SB_F,
             POUT2,
             OUT,
             C_U0,
-            IDX2B,
+            IDX4B,
         ]);
-        w.extend([(3 << 16) | OP_STORE, POUT2, HIF]);
+        w.extend([(3 << 16) | OP_STORE, POUT2, F1]);
+        w.extend([
+            (6 << 16) | OP_ACCESS_CHAIN,
+            PTR_SB_F,
+            POUT3,
+            OUT,
+            C_U0,
+            IDX4C,
+        ]);
+        w.extend([(3 << 16) | OP_STORE, POUT3, F2]);
+        w.extend([
+            (6 << 16) | OP_ACCESS_CHAIN,
+            PTR_SB_F,
+            POUT4,
+            OUT,
+            C_U0,
+            IDX4D,
+        ]);
+        w.extend([(3 << 16) | OP_STORE, POUT4, F3]);
     } else {
         let accf = if let Some(ctx) = exact_ctx.as_mut() {
             ctx.round_to_f32(&mut w, ACC64LO, ACC64HI)
@@ -1084,7 +1126,7 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     };
     let c_u0 = uconst(0);
     let c_u1 = uconst(1);
-    let c_2m = uconst(2 * m_total);
+    let c_4m = uconst(4 * m_total);
     let c_seg = uconst(segments);
     let f32_0 = id!();
     const_words.extend([(4 << 16) | OP_CONSTANT, float, f32_0, 0f32.to_bits()]);
@@ -1127,38 +1169,31 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     e!((4 << 16) | OP_BRANCH_CONDITIONAL, cond, b_body, b_merge);
     e!((2 << 16) | OP_LABEL, b_body);
     let two_r = id!();
-    let s2m = id!();
+    let four_r = id!();
+    let s4m = id!();
     let base = id!();
     e!((5 << 16) | OP_IADD, uint, two_r, r, r);
-    e!((5 << 16) | OP_IMUL, uint, s2m, sv, c_2m);
-    e!((5 << 16) | OP_IADD, uint, base, s2m, two_r);
-    let p0 = id!();
-    let w0 = id!();
-    e!(
-        (6 << 16) | OP_ACCESS_CHAIN,
-        ptr_sb_u,
-        p0,
-        v_part,
-        c_u0,
-        base
-    );
-    e!((4 << 16) | OP_LOAD, uint, w0, p0);
-    let base1 = id!();
-    let p1 = id!();
-    let w1 = id!();
-    e!((5 << 16) | OP_IADD, uint, base1, base, c_u1);
-    e!(
-        (6 << 16) | OP_ACCESS_CHAIN,
-        ptr_sb_u,
-        p1,
-        v_part,
-        c_u0,
-        base1
-    );
-    e!((4 << 16) | OP_LOAD, uint, w1, p1);
+    e!((5 << 16) | OP_IADD, uint, four_r, two_r, two_r);
+    e!((5 << 16) | OP_IMUL, uint, s4m, sv, c_4m);
+    e!((5 << 16) | OP_IADD, uint, base, s4m, four_r);
+    let mut words = Vec::new();
+    let mut idx = base;
+    for i in 0..4u32 {
+        let p = id!();
+        let v = id!();
+        e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_u, p, v_part, c_u0, idx);
+        e!((4 << 16) | OP_LOAD, uint, v, p);
+        words.push(v);
+        if i < 3 {
+            let t = id!();
+            e!((5 << 16) | OP_IADD, uint, t, idx, c_u1);
+            idx = t;
+        }
+    }
     ctx.next = idc + 1;
-    let word = ctx.join_words(&mut body, w0, w1);
-    ctx.add_word(&mut body, acc_lo, acc_hi, word);
+    let lo = ctx.join_words(&mut body, words[0], words[1]);
+    let hi = ctx.join_words(&mut body, words[2], words[3]);
+    ctx.add_128(&mut body, acc_lo, acc_hi, lo, hi);
     idc = ctx.next - 1;
     e!((2 << 16) | OP_BRANCH, b_cont);
     e!((2 << 16) | OP_LABEL, b_cont);

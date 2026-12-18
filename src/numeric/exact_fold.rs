@@ -214,14 +214,16 @@ pub fn round_scaled_to_f32(a: i128) -> f32 {
     let neg = a < 0;
     let mag = a.unsigned_abs();
     let h = mag.ilog2(); // index of the most significant set bit
-    let (mut mant, guard, sticky) = if h >= 23 {
-        let shift = h - 23;
-        let mant = (mag >> shift) as u32;
-        let guard = (mag >> (shift - 1)) & 1 != 0;
-        let sticky = mag & ((1u128 << (shift - 1)) - 1) != 0;
-        (mant, guard, sticky)
-    } else {
-        ((mag << (23 - h)) as u32, false, false)
+    let (mut mant, guard, sticky) = match h.cmp(&23) {
+        std::cmp::Ordering::Greater => {
+            let shift = h - 23;
+            let mant = (mag >> shift) as u32;
+            let guard = (mag >> (shift - 1)) & 1 != 0;
+            let sticky = mag & ((1u128 << (shift - 1)) - 1) != 0;
+            (mant, guard, sticky)
+        }
+        std::cmp::Ordering::Equal => (mag as u32, false, false),
+        std::cmp::Ordering::Less => ((mag << (23 - h)) as u32, false, false),
     };
     // value = mag·2^-48, so the biased exponent is (h − 48) + 127.
     let mut e = h as i32 + 79;
@@ -296,6 +298,13 @@ pub fn fold_row_segmented(blocks: &[ChartBlock], segments: usize) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    #![allow(
+        clippy::float_cmp,
+        clippy::cast_precision_loss,
+        clippy::precedence,
+        reason = "test fixtures compare exact f32 bit patterns and reconstruct f16 values in f64; \
+                  the mutant's shift is intentionally written with the changed scale"
+    )]
     use super::*;
 
     fn next(state: &mut u64) -> u64 {

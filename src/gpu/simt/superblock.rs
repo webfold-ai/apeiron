@@ -150,6 +150,7 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
     };
     let c_u0 = uconst(0);
     let c_u1 = uconst(1);
+    let c_u32 = uconst(32);
     let c_m = uconst(m);
     let c_m1 = uconst(m - 1); // the ring's last cell — the UMin modulus
     let c_blocks = uconst(blocks);
@@ -539,33 +540,37 @@ for a two-plane carrier; this kernel refuses it rather than folding plane A alon
                 ob
             };
             if exact && split_k {
+                // The 128-bit partial as its four u32 words, bitcast into OUT's f32 slots.
                 let n = u * bt as usize + j;
                 let (lo, hi) = (id!(), id!());
                 e!((4 << 16) | OP_LOAD, s64, lo, acc_lo[n]);
                 e!((4 << 16) | OP_LOAD, s64, hi, acc_hi[n]);
-                let two = id!();
-                e!((5 << 16) | OP_IADD, uint, two, ob, ob);
-                let two1 = id!();
-                e!((5 << 16) | OP_IADD, uint, two1, two, c_u1);
-                let (lo32, hif) = (id!(), id!());
-                e!((4 << 16) | super::exact::OP_U_CONVERT, uint, lo32, lo);
-                e!((4 << 16) | OP_BITCAST, float, hif, lo32);
-                let plo = id!();
-                e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, plo, v_out, c_u0, two);
-                e!((3 << 16) | OP_STORE, plo, hif);
-                let (hi32, hih) = (id!(), id!());
-                e!((4 << 16) | super::exact::OP_U_CONVERT, uint, hi32, hi);
-                e!((4 << 16) | OP_BITCAST, float, hih, hi32);
-                let phi = id!();
-                e!(
-                    (6 << 16) | OP_ACCESS_CHAIN,
-                    ptr_sb_f,
-                    phi,
-                    v_out,
-                    c_u0,
-                    two1
-                );
-                e!((3 << 16) | OP_STORE, phi, hih);
+                let (shlo, shhi) = (id!(), id!());
+                e!((5 << 16) | OP_SHIFT_RIGHT_LOGICAL, s64, shlo, lo, c_u32);
+                e!((5 << 16) | OP_SHIFT_RIGHT_LOGICAL, s64, shhi, hi, c_u32);
+                let (two_b, four, four1) = (id!(), id!(), id!());
+                e!((5 << 16) | OP_IADD, uint, two_b, ob, ob);
+                e!((5 << 16) | OP_IADD, uint, four, two_b, two_b);
+                e!((5 << 16) | OP_IADD, uint, four1, four, c_u1);
+                let four2 = id!();
+                e!((5 << 16) | OP_IADD, uint, four2, four1, c_u1);
+                let four3 = id!();
+                e!((5 << 16) | OP_IADD, uint, four3, four2, c_u1);
+                let (w0, w1, w2, w3) = (id!(), id!(), id!(), id!());
+                e!((4 << 16) | super::exact::OP_U_CONVERT, uint, w0, lo);
+                e!((4 << 16) | super::exact::OP_U_CONVERT, uint, w1, shlo);
+                e!((4 << 16) | super::exact::OP_U_CONVERT, uint, w2, hi);
+                e!((4 << 16) | super::exact::OP_U_CONVERT, uint, w3, shhi);
+                let (f0, f1, f2, f3) = (id!(), id!(), id!(), id!());
+                e!((4 << 16) | OP_BITCAST, float, f0, w0);
+                e!((4 << 16) | OP_BITCAST, float, f1, w1);
+                e!((4 << 16) | OP_BITCAST, float, f2, w2);
+                e!((4 << 16) | OP_BITCAST, float, f3, w3);
+                for (ix, fv) in [(four, f0), (four1, f1), (four2, f2), (four3, f3)] {
+                    let pp = id!();
+                    e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, pp, v_out, c_u0, ix);
+                    e!((3 << 16) | OP_STORE, pp, fv);
+                }
             } else if exact {
                 let _ = accf;
                 let v = exact_vals[u * bt as usize + j];

@@ -384,7 +384,7 @@ fn run_shape(
         let sxb = gpu.upload(&ch.sx[xi]);
         // The exact split stores the two i64 words per output, so the partial plane is twice
         // the f32 size and the reduce is the exact i64 one.
-        let (part, pp) = gpu.host_read_buffer(ch.m * segments as usize * 16);
+        let (part, pp) = gpu.host_read_buffer(ch.m * segments as usize * 48);
         let (out, op) = gpu.host_read_buffer(ch.m * 4);
         let dset = gpu.bind(&gemv_pipe, &[&w, &xqb, &part, &dm, &xsb, &sxb]);
         let red_pipe = if segments > 1 {
@@ -425,7 +425,7 @@ fn run_shape(
     let xqb = gpu.upload(&xq_all);
     let xsb = gpu.upload(&xs_all);
     let sxb = gpu.upload(&sx_all);
-    let (part, _) = gpu.host_read_buffer(segments as usize * ch.m * batch_p as usize * 16);
+    let (part, _) = gpu.host_read_buffer(segments as usize * ch.m * batch_p as usize * 48);
     let (out, op) = gpu.host_read_buffer(ch.m * batch_p as usize * 4);
     let dset = gpu.bind(&batch_pipe, &[&w, &xqb, &part, &dm, &xsb, &sxb]);
     let red_pipe = if segments > 1 {

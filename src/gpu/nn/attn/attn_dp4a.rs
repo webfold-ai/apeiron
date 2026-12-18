@@ -297,15 +297,16 @@ two-level face has no such word"
         // pair and the two-level face's d is a u8 times an f16.
         let exact = !two_level && !q6;
         let accf = if exact { 0 } else { self.fvar_f() };
-        let (acc_lo, acc_hi) = if exact {
-            (self.fvar_s64(), self.fvar_s64())
+        let acc: Vec<u32> = if exact {
+            (0..6).map(|_| self.fvar_s64()).collect()
         } else {
-            (0, 0)
+            Vec::new()
         };
         if exact {
             let z = self.cs64(0);
-            self.store_var(acc_lo, z);
-            self.store_var(acc_hi, z);
+            for a in &acc {
+                self.store_var(*a, z);
+            }
         } else {
             let zf = self.cf(0.0);
             self.store_var(accf, zf);
@@ -555,9 +556,17 @@ two-level face has no such word"
                 let mask = kb.cu(0xffff);
                 let dbits = kb.e(OP_BITWISE_AND, u, &[dmw_q6, mask]);
                 let lobits = kb.e(OP_SHIFT_RIGHT_LOGICAL2, u, &[dmw_q6, c16]);
-                let xsi = kb.e(OP_CONVERT_F_TO_S, s, &[xsv]);
+                let _ = s;
                 let mut ctx = kb.exact_ctx();
-                ctx.block(&mut kb.body, acc_lo, acc_hi, dbits, lobits, sxv, accqi, xsi);
+                ctx.block6(
+                    &mut kb.body,
+                    &[acc[0], acc[1], acc[2], acc[3], acc[4], acc[5]],
+                    dbits,
+                    lobits,
+                    sxv,
+                    accqi,
+                    xsv,
+                );
                 kb.next = ctx.next;
             } else {
                 let f2 = kb.float;
@@ -579,7 +588,7 @@ two-level face has no such word"
         });
         if exact {
             let mut ctx = self.exact_ctx();
-            let y = ctx.round_to_f32(&mut self.body, acc_lo, acc_hi);
+            let y = ctx.round6_to_f32(&mut self.body, &acc);
             self.next = ctx.next;
             y
         } else {

@@ -28,6 +28,16 @@
 //! signed bound. [`FoldPlan::new`] refuses a block count outside the bound, so a shape that could
 //! overflow is refused at plan time instead of wrapping.
 
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    clippy::many_single_char_names,
+    reason = "IEEE-754 bit assembly: every cast is a field extraction or repack of a 32-bit \
+              pattern, exact by construction, and the single-letter names are the standard \
+              sign/exponent/mantissa names"
+)]
+
 /// Bits below the integer in the fixed-point accumulator: `2^-173` is the common scale (the
 /// lowest bit of `lo·xs`, `2^-24·2^-149`).
 pub const SCALE_BITS: u32 = 173;
@@ -84,7 +94,7 @@ impl FoldPlan {
     pub fn max_abs_bound_hi(self) -> u32 {
         // floor(log2(blocks·(2^144+2^62))) < 152
         let b = u64::from(self.blocks);
-        144 + (63 - b.leading_zeros()) + 1
+        144 + b.max(1).ilog2() + 1
     }
 
     /// Whether the bound is strictly inside the six-word signed range `2^383`.
@@ -181,12 +191,22 @@ impl Wide {
         Wide { w: [0; WORDS] }
     }
 
+    /// The integer with these words, least significant first.
+    #[must_use]
+    pub fn from_words(w: [i64; WORDS]) -> Self {
+        Wide { w }
+    }
+
     /// Add `p·2^s` exactly, `0 ≤ s < 64·WORDS − 64`.
     pub fn add_shifted(&mut self, p: i64, s: u32) {
         let wi = (s / 64) as usize;
         let bit = s % 64;
-        let low = ((p as u64) << bit) as u64;
-        let high = if bit == 0 { (p >> 63) as u64 } else { (p >> (64 - bit)) as u64 };
+        let low = (p as u64) << bit;
+        let high = if bit == 0 {
+            (p >> 63) as u64
+        } else {
+            (p >> (64 - bit)) as u64
+        };
         let sign = (p >> 63) as u64;
         let mut carry = 0u128;
         let mut j = wi;
@@ -240,7 +260,7 @@ impl Wide {
         if top == 0 {
             return 0.0;
         }
-        let h = 64 * (top as u32 - 1) + (63 - (mag[top - 1] as u64).leading_zeros());
+        let h = 64 * (top as u32 - 1) + (mag[top - 1] as u64).ilog2();
         let bit_at = |pos: u32| -> bool {
             let wi = (pos / 64) as usize;
             wi < WORDS && (mag[wi] >> (pos % 64)) & 1 != 0
@@ -254,7 +274,7 @@ impl Wide {
                 }
                 i += 1;
             }
-            if wi < WORDS && pos % 64 != 0 {
+            if wi < WORDS && !pos.is_multiple_of(64) {
                 let mask = (1u64 << (pos % 64)) - 1;
                 if (mag[wi] as u64) & mask != 0 {
                     return true;
@@ -299,7 +319,11 @@ impl Wide {
             }
         }
         if e >= 255 {
-            return if neg { f32::NEG_INFINITY } else { f32::INFINITY };
+            return if neg {
+                f32::NEG_INFINITY
+            } else {
+                f32::INFINITY
+            };
         }
         f32::from_bits(sign | ((e as u32) << 23) | (mant & 0x7f_ffff))
     }
@@ -332,11 +356,13 @@ impl ExactFold {
         let (md, ed) = f16_parts(d);
         let (ms, es) = f16_parts(sx);
         let p = md.wrapping_mul(ms).wrapping_mul(i64::from(q));
-        self.acc.add_shifted(p, (ed + es + SCALE_BITS as i32) as u32);
+        self.acc
+            .add_shifted(p, (ed + es + SCALE_BITS as i32) as u32);
         let (ml, el) = f16_parts(lo);
         let (mx, ex) = f32_parts(xs);
         let l = ml.wrapping_mul(mx);
-        self.acc.add_shifted(l, (el + ex + SCALE_BITS as i32) as u32);
+        self.acc
+            .add_shifted(l, (el + ex + SCALE_BITS as i32) as u32);
     }
 
     /// Merge another partial into this one. Exact integer addition, so the result is the same
@@ -469,7 +495,10 @@ mod tests {
     fn parts_reconstruct_the_value() {
         for h in 0u16..=0x7bff {
             let (m, e) = f16_parts(h);
-            assert_eq!(m as f64 * 2f64.powi(e), f64::from(crate::format::quant::f16_to_f32(h)));
+            assert_eq!(
+                m as f64 * 2f64.powi(e),
+                f64::from(crate::format::quant::f16_to_f32(h))
+            );
         }
         let mut state = 0x1234_5678u64;
         for _ in 0..4096 {
@@ -610,7 +639,10 @@ mod tests {
             let (ms, es) = f16_parts(b.sx);
             let (ml, el) = f16_parts(b.lo);
             let (mx, ex) = f32_parts(b.xs);
-            mutant.add_shifted(md * ms * i64::from(b.q), (ed + es + SCALE_BITS as i32 - 1) as u32);
+            mutant.add_shifted(
+                md * ms * i64::from(b.q),
+                (ed + es + SCALE_BITS as i32 - 1) as u32,
+            );
             mutant.add_shifted(ml * mx, (el + ex + SCALE_BITS as i32 - 1) as u32);
         }
         assert_ne!(

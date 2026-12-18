@@ -362,41 +362,24 @@ contiguous run and `[sub][sup]` per projection has no per-expert stride"
     const Q3_BOUND: u32 = 352;
 
     // ── The exact fixed-point fold, ids 353.. (the served f16 chart face) ─────────────────────
-    // The accumulator is one s64 at scale 2^-48 (`numeric::exact_fold`'s width bound), so the
-    // brief's second word is only the sign extension. `EXACT_BASE` leaves 352..399 to the named
-    // ids below and starts the helper's temporaries at 400.
-    const ACC64LO: u32 = 353; //  the low s64 accumulator word (function variable)
-    const ACC64HI: u32 = 361; //  the high s64 accumulator word (function variable)
-    const C_M16: u32 = 354; //     0xffff, the DM half mask
-    const QLOAD: u32 = 355; //     ACCQVAR loaded for the block
-    const XSI: u32 = 356; //       XSV as i32 (an integer-valued f32)
-    const DBITS: u32 = 357; //     DMW & 0xffff
-    const LOBITS: u32 = 358; //    DMW >> 16
-    const SINT64: u32 = 359; //    OpTypeInt 64 1
-    const PTR_FN_S64: u32 = 360; // pointer to s64, function storage
-    const UINT64: u32 = 362; //    OpTypeInt 64 0
-    const LOV: u32 = 363; //       the low accumulator word, loaded
-    const HIV: u32 = 364; //       the high accumulator word, loaded
-    const IDX2: u32 = 365; //      2·output index (the i64 partial's first word)
-    const POUT2: u32 = 371; //     the second partial word's store pointer
-    const POUT3: u32 = 372;
-    const POUT4: u32 = 373;
-    const IDX4: u32 = 374;
-    const IDX4B: u32 = 375;
-    const IDX4C: u32 = 376;
-    const IDX4D: u32 = 377;
-    const SHLO: u32 = 378;
-    const SHHI: u32 = 379;
-    const EXW0: u32 = 380;
-    const EXW1: u32 = 381;
-    const EXW2: u32 = 382;
-    const EXW3: u32 = 383;
-    const F0: u32 = 384;
-    const F1: u32 = 385;
-    const F2: u32 = 386;
-    const F3: u32 = 387;
-    const C_U32: u32 = 388;
-    const EXACT_BASE: u32 = 400; // first helper temporary
+    // Six s64 words at the 2^-173 grid (`numeric::exact_fold`): the f32 activation sum needs a
+    // 24-bit significand at an 8-bit exponent, and lo*xs spans 317 bits. The helper's temporaries
+    // start at `EXACT_BASE`, past the hand-named range; the split store allocates from `sid`.
+    const ACC0: u32 = 353;
+    const ACC1: u32 = 354;
+    const ACC2: u32 = 355;
+    const ACC3: u32 = 356;
+    const ACC4: u32 = 357;
+    const ACC5: u32 = 358;
+    const C_M16: u32 = 359; //     0xffff, the DM half mask
+    const QLOAD: u32 = 360; //     ACCQVAR loaded for the block
+    const DBITS: u32 = 362; //     DMW & 0xffff
+    const LOBITS: u32 = 363; //    DMW >> 16
+    const SINT64: u32 = 364; //    OpTypeInt 64 1
+    const UINT64: u32 = 365; //    OpTypeInt 64 0
+    const PTR_FN_S64: u32 = 366; // pointer to s64, function storage
+    const C_U32: u32 = 367; //     32
+    const EXACT_BASE: u32 = 500; // first helper temporary
 
     // Conditional bound, unlike the MoE ids (240..252) which already fit under 260: the two-level
     // temporaries do not, and bumping unconditionally would change one header word in every
@@ -649,8 +632,9 @@ it 4.0 and pointless"
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S, ACCQVAR, SC_FUNCTION]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCVAR, SC_FUNCTION]);
     if exact {
-        w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S64, ACC64LO, SC_FUNCTION]);
-        w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S64, ACC64HI, SC_FUNCTION]);
+        for a in [ACC0, ACC1, ACC2, ACC3, ACC4, ACC5] {
+            w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S64, a, SC_FUNCTION]);
+        }
     }
     w.extend([(4 << 16) | OP_LOAD, UVEC3, GIDV, GID]);
     w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, UINT, R, GIDV, 0]);
@@ -690,8 +674,9 @@ it 4.0 and pointless"
     w.extend([(3 << 16) | OP_STORE, ACCVAR, C_F0]);
     if exact {
         let z = exact_ctx.as_mut().unwrap().c(0);
-        w.extend([(3 << 16) | OP_STORE, ACC64LO, z]);
-        w.extend([(3 << 16) | OP_STORE, ACC64HI, z]);
+        for a in [ACC0, ACC1, ACC2, ACC3, ACC4, ACC5] {
+            w.extend([(3 << 16) | OP_STORE, a, z]);
+        }
     }
     if two_level {
         // ── ROW-INVARIANT half of the two-level decode, hoisted out of the block loop ──
@@ -931,10 +916,17 @@ it 4.0 and pointless"
     w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
     if let Some(ctx) = exact_ctx.as_mut() {
         w.extend([(4 << 16) | OP_LOAD, SINT, QLOAD, ACCQVAR]);
-        w.extend([(4 << 16) | super::exact::OP_CONVERT_F_TO_S, SINT, XSI, XSV]);
         w.extend([(5 << 16) | OP_BITWISE_AND, UINT, DBITS, DMW, C_M16]);
         w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, LOBITS, DMW, C_U16]);
-        ctx.block(&mut w, ACC64LO, ACC64HI, DBITS, LOBITS, SXV, QLOAD, XSI);
+        ctx.block6(
+            &mut w,
+            &[ACC0, ACC1, ACC2, ACC3, ACC4, ACC5],
+            DBITS,
+            LOBITS,
+            SXV,
+            QLOAD,
+            XSV,
+        );
     } else {
         w.extend([(4 << 16) | OP_LOAD, SINT, ACCQF_S, ACCQVAR]);
         w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, ACCQF, ACCQF_S]);
@@ -959,59 +951,59 @@ it 4.0 and pointless"
     w.extend([(2 << 16) | OP_BRANCH, B_OHDR]);
     w.extend([(2 << 16) | OP_LABEL, B_OMERGE]);
     if exact && segments > 1 {
-        // Split-K exact: the 128-bit partial is stored as its four u32 words, bitcast into the
-        // f32 OUT buffer. The i64 reduce (`gemv_i64_reduce_module`) re-joins and adds them
-        // exactly (integer addition is associative) and rounds ONCE per output, so the result
-        // is independent of the segmentation.
-        w.extend([(4 << 16) | OP_LOAD, SINT64, LOV, ACC64LO]);
-        w.extend([(4 << 16) | OP_LOAD, SINT64, HIV, ACC64HI]);
-        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, SINT64, SHLO, LOV, C_U32]);
-        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, SINT64, SHHI, HIV, C_U32]);
-        w.extend([(5 << 16) | OP_IADD, UINT, IDX2, OI2, OI2]);
-        w.extend([(5 << 16) | OP_IADD, UINT, IDX4, IDX2, IDX2]);
-        w.extend([(5 << 16) | OP_IADD, UINT, IDX4B, IDX4, C_U1]);
-        w.extend([(5 << 16) | OP_IADD, UINT, IDX4C, IDX4B, C_U1]);
-        w.extend([(5 << 16) | OP_IADD, UINT, IDX4D, IDX4C, C_U1]);
-        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, EXW0, LOV]);
-        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, EXW1, SHLO]);
-        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, EXW2, HIV]);
-        w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, EXW3, SHHI]);
-        w.extend([(4 << 16) | OP_BITCAST, FLOAT, F0, EXW0]);
-        w.extend([(4 << 16) | OP_BITCAST, FLOAT, F1, EXW1]);
-        w.extend([(4 << 16) | OP_BITCAST, FLOAT, F2, EXW2]);
-        w.extend([(4 << 16) | OP_BITCAST, FLOAT, F3, EXW3]);
-        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, POUT, OUT, C_U0, IDX4]);
-        w.extend([(3 << 16) | OP_STORE, POUT, F0]);
-        w.extend([
-            (6 << 16) | OP_ACCESS_CHAIN,
-            PTR_SB_F,
-            POUT2,
-            OUT,
-            C_U0,
-            IDX4B,
-        ]);
-        w.extend([(3 << 16) | OP_STORE, POUT2, F1]);
-        w.extend([
-            (6 << 16) | OP_ACCESS_CHAIN,
-            PTR_SB_F,
-            POUT3,
-            OUT,
-            C_U0,
-            IDX4C,
-        ]);
-        w.extend([(3 << 16) | OP_STORE, POUT3, F2]);
-        w.extend([
-            (6 << 16) | OP_ACCESS_CHAIN,
-            PTR_SB_F,
-            POUT4,
-            OUT,
-            C_U0,
-            IDX4D,
-        ]);
-        w.extend([(3 << 16) | OP_STORE, POUT4, F3]);
+        // Split-K exact: the partial is the six-word integer, stored as twelve u32 words
+        // bitcast into the f32 OUT buffer. The six-word reduce (`gemv_i64_reduce_module`) adds
+        // them exactly and rounds ONCE per output, so the result is independent of the
+        // segmentation.
+        let mut sid = 368u32;
+        macro_rules! sid {
+            () => {{
+                sid += 1;
+                sid
+            }};
+        }
+        let b2 = sid!();
+        let b4 = sid!();
+        let b8 = sid!();
+        let mut idx = sid!();
+        w.extend([(5 << 16) | OP_IADD, UINT, b2, OI2, OI2]);
+        w.extend([(5 << 16) | OP_IADD, UINT, b4, b2, b2]);
+        w.extend([(5 << 16) | OP_IADD, UINT, b8, b4, b4]);
+        w.extend([(5 << 16) | OP_IADD, UINT, idx, b8, b4]);
+        for a in [ACC0, ACC1, ACC2, ACC3, ACC4, ACC5] {
+            let loaded = sid!();
+            let shifted = sid!();
+            let lo32 = sid!();
+            let hi32 = sid!();
+            let lof = sid!();
+            let hif = sid!();
+            let p_lo = sid!();
+            let p_hi = sid!();
+            w.extend([(4 << 16) | OP_LOAD, SINT64, loaded, a]);
+            w.extend([
+                (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                SINT64,
+                shifted,
+                loaded,
+                C_U32,
+            ]);
+            w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, lo32, loaded]);
+            w.extend([(4 << 16) | super::exact::OP_U_CONVERT, UINT, hi32, shifted]);
+            w.extend([(4 << 16) | OP_BITCAST, FLOAT, lof, lo32]);
+            w.extend([(4 << 16) | OP_BITCAST, FLOAT, hif, hi32]);
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, p_lo, OUT, C_U0, idx]);
+            w.extend([(3 << 16) | OP_STORE, p_lo, lof]);
+            let idx1 = sid!();
+            w.extend([(5 << 16) | OP_IADD, UINT, idx1, idx, C_U1]);
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, p_hi, OUT, C_U0, idx1]);
+            w.extend([(3 << 16) | OP_STORE, p_hi, hif]);
+            let idx2 = sid!();
+            w.extend([(5 << 16) | OP_IADD, UINT, idx2, idx1, C_U1]);
+            idx = idx2;
+        }
     } else {
         let accf = if let Some(ctx) = exact_ctx.as_mut() {
-            ctx.round_to_f32(&mut w, ACC64LO, ACC64HI)
+            ctx.round6_to_f32(&mut w, &[ACC0, ACC1, ACC2, ACC3, ACC4, ACC5])
         } else {
             w.extend([(4 << 16) | OP_LOAD, FLOAT, ACCF, ACCVAR]);
             ACCF
@@ -1126,14 +1118,15 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     };
     let c_u0 = uconst(0);
     let c_u1 = uconst(1);
-    let c_4m = uconst(4 * m_total);
+    let c_12m = uconst(12 * m_total);
     let c_seg = uconst(segments);
     let f32_0 = id!();
     const_words.extend([(4 << 16) | OP_CONSTANT, float, f32_0, 0f32.to_bits()]);
 
     let (b_entry, b_hdr, b_chk, b_body, b_cont, b_merge) =
         (id!(), id!(), id!(), id!(), id!(), id!());
-    let (svar, acc_lo, acc_hi) = (id!(), id!(), id!());
+    let svar = id!();
+    let acc: Vec<u32> = (0..6).map(|_| id!()).collect();
 
     let mut body: Vec<u32> = Vec::new();
     macro_rules! e {
@@ -1141,8 +1134,9 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     }
     e!((2 << 16) | OP_LABEL, b_entry);
     e!((4 << 16) | OP_VARIABLE, ptr_fn_u, svar, SC_FUNCTION);
-    e!((4 << 16) | OP_VARIABLE, ptr_fn_s64, acc_lo, SC_FUNCTION);
-    e!((4 << 16) | OP_VARIABLE, ptr_fn_s64, acc_hi, SC_FUNCTION);
+    for a in &acc {
+        e!((4 << 16) | OP_VARIABLE, ptr_fn_s64, *a, SC_FUNCTION);
+    }
     let gidv = id!();
     let r = id!();
     e!((4 << 16) | OP_LOAD, uvec3, gidv, gid);
@@ -1154,8 +1148,9 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     idc = ctx.next - 1;
 
     let z = ctx.c(0);
-    e!((3 << 16) | OP_STORE, acc_lo, z);
-    e!((3 << 16) | OP_STORE, acc_hi, z);
+    for a in &acc {
+        e!((3 << 16) | OP_STORE, *a, z);
+    }
     e!((3 << 16) | OP_STORE, svar, c_u0);
     e!((2 << 16) | OP_BRANCH, b_hdr);
     e!((2 << 16) | OP_LABEL, b_hdr);
@@ -1168,32 +1163,38 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     e!((5 << 16) | OP_ULESS_THAN, bool_t, cond, sv, c_seg);
     e!((4 << 16) | OP_BRANCH_CONDITIONAL, cond, b_body, b_merge);
     e!((2 << 16) | OP_LABEL, b_body);
-    let two_r = id!();
-    let four_r = id!();
-    let s4m = id!();
+    let r2 = id!();
+    let r4 = id!();
+    let r8 = id!();
+    let r12 = id!();
+    let s12m = id!();
     let base = id!();
-    e!((5 << 16) | OP_IADD, uint, two_r, r, r);
-    e!((5 << 16) | OP_IADD, uint, four_r, two_r, two_r);
-    e!((5 << 16) | OP_IMUL, uint, s4m, sv, c_4m);
-    e!((5 << 16) | OP_IADD, uint, base, s4m, four_r);
+    e!((5 << 16) | OP_IADD, uint, r2, r, r);
+    e!((5 << 16) | OP_IADD, uint, r4, r2, r2);
+    e!((5 << 16) | OP_IADD, uint, r8, r4, r4);
+    e!((5 << 16) | OP_IADD, uint, r12, r8, r4);
+    e!((5 << 16) | OP_IMUL, uint, s12m, sv, c_12m);
+    e!((5 << 16) | OP_IADD, uint, base, s12m, r12);
     let mut words = Vec::new();
     let mut idx = base;
-    for i in 0..4u32 {
+    for i in 0..12u32 {
         let p = id!();
         let v = id!();
         e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_u, p, v_part, c_u0, idx);
         e!((4 << 16) | OP_LOAD, uint, v, p);
         words.push(v);
-        if i < 3 {
+        if i < 11 {
             let t = id!();
             e!((5 << 16) | OP_IADD, uint, t, idx, c_u1);
             idx = t;
         }
     }
     ctx.next = idc + 1;
-    let lo = ctx.join_words(&mut body, words[0], words[1]);
-    let hi = ctx.join_words(&mut body, words[2], words[3]);
-    ctx.add_128(&mut body, acc_lo, acc_hi, lo, hi);
+    let mut addend = [0u32; 6];
+    for j in 0..6 {
+        addend[j] = ctx.join_words(&mut body, words[2 * j], words[2 * j + 1]);
+    }
+    ctx.add_words6(&mut body, &acc, &addend);
     idc = ctx.next - 1;
     e!((2 << 16) | OP_BRANCH, b_cont);
     e!((2 << 16) | OP_LABEL, b_cont);
@@ -1205,7 +1206,7 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     e!((2 << 16) | OP_BRANCH, b_hdr);
     e!((2 << 16) | OP_LABEL, b_merge);
     ctx.next = idc + 1;
-    let y = ctx.round_to_f32(&mut body, acc_lo, acc_hi);
+    let y = ctx.round6_to_f32(&mut body, &acc);
     idc = ctx.next - 1;
     let pout = id!();
     e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_f, pout, v_out, c_u0, r);

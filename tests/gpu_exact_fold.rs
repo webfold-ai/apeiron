@@ -127,10 +127,7 @@ impl Chart {
                 let code = (self.w[(b * 8 + j / 4) * self.m + r] >> (8 * (j % 4)) & 0xff) as i32;
                 q += code * i32::from(self.act[b * QK + j]);
             }
-            let xs = self.act[b * QK..(b + 1) * QK]
-                .iter()
-                .map(|&c| i32::from(c))
-                .sum();
+            let xs = self.xs[b];
             row.push(ChartBlock {
                 d: self.d[b * self.m + r],
                 lo: self.lo[b * self.m + r],
@@ -181,7 +178,7 @@ fn exact_one_block_is_the_integer_value() {
         let bdm = gpu.upload(&dm);
         let bxs = gpu.upload(&xs);
         let bsx = gpu.upload(&sx);
-        let (out, op) = gpu.host_read_buffer(m * 2 * 4 * 4);
+        let (out, op) = gpu.host_read_buffer(m * 2 * 12 * 4);
         let spv = gemv_dp4a_dyn_bytes_sc(m as u32, k as u32, local, 2, Carrier::Q8, false);
         let pipe = gpu.pipeline(&spv, 6);
         let dset = gpu.bind(&pipe, &[&bw, &bxq, &out, &bdm, &bxs, &bsx]);
@@ -190,17 +187,14 @@ fn exact_one_block_is_the_integer_value() {
             dset,
             groups: (1, 2),
         }]);
-        let words = unsafe { std::slice::from_raw_parts(op.cast::<u32>(), 4) };
-        let lo = (u64::from(words[1]) << 32) | u64::from(words[0]);
-        let hi = (u64::from(words[3]) << 32) | u64::from(words[2]);
-        let acc = (i128::from(hi as i64) << 64) | i128::from(lo);
-        println!(
-            "case {ci}: words {words:?} acc {acc} (2^{}) want {want} (2^{})",
-            acc.trailing_zeros(),
-            want.trailing_zeros()
-        );
-        if acc != want {
+        let words = unsafe { std::slice::from_raw_parts(op.cast::<u32>(), 24) };
+        let got = wide_at(&words, 0);
+        // `want` is stated at the old 2^-48 scale in the case table; the value is want·2^-48.
+        let expect = (want as f64 / 2f64.powi(48)) as f32;
+        let got_f32 = apeiron::numeric::exact_fold::Wide::from_words(got).round_to_f32();
+        if got_f32.to_bits() != expect.to_bits() {
             bad += 1;
+            println!("case {ci}: got {got:?} -> {got_f32:e} want {expect:e}");
         }
     }
     assert_eq!(bad, 0, "{bad} controlled cases differ");
@@ -227,14 +221,14 @@ fn exact_large_block_uses_the_high_word() {
     let sx = vec![65504.0f32];
     let q = 32 * 255 * 127;
     let mut oracle = ExactFold::new();
-    oracle.accumulate_block(dh, dh, dh, q, 4064);
+    oracle.accumulate_block(dh, dh, dh, q, 4064.0);
     let want = oracle.raw();
     let bw = gpu.upload(&w);
     let bxq = gpu.upload(&xq);
     let bdm = gpu.upload(&dm);
     let bxs = gpu.upload(&xs);
     let bsx = gpu.upload(&sx);
-    let (out, op) = gpu.host_read_buffer(m * 2 * 4 * 4);
+    let (out, op) = gpu.host_read_buffer(m * 2 * 12 * 4);
     let spv = gemv_dp4a_dyn_bytes_sc(m as u32, k as u32, local, 2, Carrier::Q8, false);
     let pipe = gpu.pipeline(&spv, 6);
     let dset = gpu.bind(&pipe, &[&bw, &bxq, &out, &bdm, &bxs, &bsx]);
@@ -243,20 +237,17 @@ fn exact_large_block_uses_the_high_word() {
         dset,
         groups: (1, 2),
     }]);
-    let words = unsafe { std::slice::from_raw_parts(op.cast::<u32>(), 8) };
-    let mut acc = 0i128;
-    for seg in 0..2 {
-        let lo = (u64::from(words[seg * 4 + 1]) << 32) | u64::from(words[seg * 4]);
-        let hi = (u64::from(words[seg * 4 + 3]) << 32) | u64::from(words[seg * 4 + 2]);
-        acc += (i128::from(hi as i64) << 64) | i128::from(lo);
-    }
-    println!("large block: acc {acc} want {want}");
-    assert_eq!(acc, want);
+    let words = unsafe { std::slice::from_raw_parts(op.cast::<u32>(), 24) };
+    // segment 0 carries the block; segment 1 is empty
+    let acc = low128(&words, 0);
+    let want_lo = (i128::from(want[1]) << 64) | i128::from(want[0] as u64);
+    println!("large block: acc {acc} want {want_lo}");
+    assert_eq!(acc, want_lo);
 }
 
 #[test]
 fn i64_reduce_runs_on_the_device() {
-    use apeiron::numeric::exact_fold::round_scaled_to_f32;
+    use apeiron::numeric::exact_fold::Wide;
     let gpu = match Gpu::new() {
         Ok(g) => g,
         Err(e) => {
@@ -282,13 +273,19 @@ fn i64_reduce_runs_on_the_device() {
     ];
     let mut bad = 0;
     for v in cases {
-        let mut words = vec![0u32; 4 * m];
-        let lo = v as u64;
-        let hi = (v >> 64) as u64;
-        words[0] = lo as u32;
-        words[1] = (lo >> 32) as u32;
-        words[2] = hi as u32;
-        words[3] = (hi >> 32) as u32;
+        let mut words = vec![0u32; 12 * m];
+        let mut wide = [0i64; 6];
+        for (j, word) in wide.iter_mut().enumerate() {
+            // the i128 sign-extended into the six-word grid
+            *word = (v >> (64 * j.min(1))) as i64;
+            if j >= 2 {
+                *word = if v < 0 { -1 } else { 0 };
+            }
+        }
+        for (j, word) in wide.iter().enumerate() {
+            words[2 * j] = *word as u32;
+            words[2 * j + 1] = (*word as u64 >> 32) as u32;
+        }
         let part = gpu.upload(&words);
         let dset = gpu.bind(&pipe, &[&part, &out]);
         gpu.run(&[Dispatch {
@@ -297,7 +294,7 @@ fn i64_reduce_runs_on_the_device() {
             groups: (1, 1),
         }]);
         let y = unsafe { std::slice::from_raw_parts(op.cast::<f32>(), m) };
-        let cpu = round_scaled_to_f32(v);
+        let cpu = Wide::from_words(wide).round_to_f32();
         println!(
             "v 2^{}: gpu {:#010x} ({:e}) cpu {:#010x} ({:e})",
             v.trailing_zeros(),
@@ -335,7 +332,7 @@ fn exact_is_segmentation_invariant_on_the_device() {
     let groups = (m as u32).div_ceil(local);
     for segs in [1u32, 2, 4, 8] {
         let (out, op) = gpu.host_read_buffer(m * 4);
-        let (part, _) = gpu.host_read_buffer(if segs > 1 { m * segs as usize * 16 } else { 4 });
+        let (part, _) = gpu.host_read_buffer(if segs > 1 { m * segs as usize * 48 } else { 4 });
         let target = if segs > 1 { &part } else { &out };
         let spv = gemv_dp4a_dyn_bytes_sc(m as u32, k as u32, local, segs, Carrier::Q8, false);
         let pipe = gpu.pipeline(&spv, 6);
@@ -481,7 +478,7 @@ fn run_raw(
     let bdm = gpu.upload(dm);
     let bxs = gpu.upload(xs);
     let bsx = gpu.upload(sx);
-    let (out, op) = gpu.host_read_buffer(m * 2 * 4 * 4);
+    let (out, op) = gpu.host_read_buffer(m * 2 * 12 * 4);
     let spv = gemv_dp4a_dyn_bytes_sc(m as u32, k as u32, 256, 2, Carrier::Q8, false);
     let pipe = gpu.pipeline(&spv, 6);
     let dset = gpu.bind(&pipe, &[&bw, &bxq, &out, &bdm, &bxs, &bsx]);
@@ -490,18 +487,24 @@ fn run_raw(
         dset,
         groups: (m as u32, 2),
     }]);
-    let n = m * 8;
+    let n = m * 24;
     unsafe { std::slice::from_raw_parts(op.cast::<u32>(), n).to_vec() }
 }
 
-fn acc_of(words: &[u32]) -> i128 {
-    let mut acc = 0i128;
-    for seg in 0..words.len() / 4 {
-        let lo = (u64::from(words[seg * 4 + 1]) << 32) | u64::from(words[seg * 4]);
-        let hi = (u64::from(words[seg * 4 + 3]) << 32) | u64::from(words[seg * 4 + 2]);
-        acc += (i128::from(hi as i64) << 64) | i128::from(lo);
+/// The six i64 words of the partial at `at` (12 u32 words per partial).
+fn wide_at(words: &[u32], at: usize) -> [i64; 6] {
+    let mut out = [0i64; 6];
+    for j in 0..6 {
+        out[j] = ((u64::from(words[at + 2 * j + 1]) << 32) | u64::from(words[at + 2 * j])) as i64;
     }
-    acc
+    out
+}
+
+/// The low 128 bits of the 6-word partial at `at` (12 u32 words per partial).
+fn low128(words: &[u32], at: usize) -> i128 {
+    let lo = (u64::from(words[at + 1]) << 32) | u64::from(words[at]);
+    let hi = (u64::from(words[at + 3]) << 32) | u64::from(words[at + 2]);
+    (i128::from(hi as i64) << 64) | i128::from(lo)
 }
 
 /// Two blocks of the same simple shape: the block loop must add both, not just one.
@@ -525,9 +528,17 @@ fn exact_two_blocks_add() {
     let xs = vec![0.0f32; 2];
     let sx = vec![1.0f32; 2];
     let words = run_raw(&gpu, m, k, &w, &xq, &dm, &xs, &sx);
-    let acc = acc_of(&words);
-    // block 0: d·q·sx = 1; block 1: 1. At scale 2^-48: 2·2^48.
-    assert_eq!(acc, 2i128 << 48, "words {words:?}");
+    // Each segment owns one block: d·q·sx = 1, i.e. 2^173 on the grid.
+    let mut want = [0i64; 6];
+    want[2] = 1 << (173 - 128);
+    for seg in 0..2 {
+        let mut got = [0i64; 6];
+        for j in 0..6 {
+            got[j] = ((u64::from(words[seg * 12 + 2 * j + 1]) << 32)
+                | u64::from(words[seg * 12 + 2 * j])) as i64;
+        }
+        assert_eq!(got, want, "segment {seg}: {got:?}");
+    }
 }
 
 /// The served fused-actq gemv (the `Kb` builder) against the CPU fastrow: the chain's own
@@ -570,14 +581,12 @@ fn actq_exact_fold_gpu_equals_cpu_fastrow() {
             for j in 0..QK {
                 q += i32::from(chart_code(&ch, r, b * QK + j)) * i32::from(act_codes[b * QK + j]);
             }
-            // the kernel converts its f32 activation sum to i32
-            let xsum = xs_f32[b] as i32;
             row.push(ChartBlock {
                 d: ch.d[b * m + r],
                 lo: ch.lo[b * m + r],
                 sx: f32_to_f16(sx[b]),
                 q,
-                xs: xsum,
+                xs: xs_f32[b],
             });
         }
         let cpu = fold_row(&row);

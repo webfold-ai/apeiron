@@ -766,10 +766,13 @@ agrees in {} of {batch} columns",
         batch - flipped
     );
     assert_eq!(same, m * batch);
-    assert!(
-        differ > 0,
-        "the head must contain rows where the unsplit and split schedules disagree"
+    // The exact fixed-point fold is order-free: the unsplit batch, the split batch and the
+    // split gemv are the SAME integer sum, so there is no reassociation left to disagree.
+    assert_eq!(
+        differ, 0,
+        "the exact fold must not reassociate: {differ} outputs differ from the unsplit batch"
     );
+    assert_eq!(max_ulps, 0.0, "every output is bit-identical");
 }
 
 /// **The DIAL reaches the plan**: `PrefillStack::build` reads `PREFILL_MATCH_DECODE` (or

@@ -321,6 +321,10 @@ impl PrefillStack {
         // matching the schedule costs prefill 3.3x-10.9x on the 0.5B's projection shapes
         // (measured, item 616), so the product path keeps the unsplit batch. `SERVEFOLD_` is the
         // servefold chain's spelling of the same dial, read too so the wrapper and the crate agree.
+        // Kept as a no-op alias for the tag the chain sets: under the exact fixed-point fold
+        // (item 619) the matched and unsplit schedules are the same integer sum, so the dial can
+        // only subtract prefill throughput (item 616 measured 3.3x-10.9x) and cannot change a bit.
+        // The tag is still parsed so an existing chain configuration keeps working unchanged.
         let match_decode =
             envu("PREFILL_MATCH_DECODE", 0) != 0 || envu("SERVEFOLD_PREFILL_MATCH_DECODE", 0) != 0;
         let pf_ones = if match_decode {

@@ -48,6 +48,19 @@ pub const WORDS: usize = 6;
 /// u32 words per partial in the SPIR-V buffers: two per 64-bit carrier word.
 pub const PARTIAL_U32: u32 = 2 * WORDS as u32;
 
+// **The per-call width mechanism (the next round's fast path).** Six words is the worst case of
+// the f32 exponent range, but the chart bounds most of it: an activation is `x = code·sx` with
+// an int8 code and an f16 `sx`, so `|xs| ≤ 32·127.5·65504 < 2^28`, and the highest bit of
+// `lo·xs` is below `2^44`; the main term is below `2^52`. At the `2^-173` grid the top is
+// therefore bit ~217, not 325, so **four words cover the worst case** and a call whose
+// activation magnitudes are smaller (a cheap pre-pass over the activations, or the loaded
+// chart's own scale bound) lands in **two words**. A plan can pick `W ∈ {2, 3, 4}` from the
+// chart's max scale exponent and the call's max activation exponent, refuse `W > 6`, and the
+// emitter can specialize the epilogue per `W` (the shift and the carry chain are then a
+// `W`-word constant-length add with one dynamic word index, not a six-way select). The current
+// kernels still emit the six-word form, which is why the measured batch cost is ~50x the f32
+// epilogue; the narrowing is the next step, not this one.
+
 /// The largest block count the width bound covers: `k = 8192` at 32 codes per block.
 pub const MAX_BLOCKS: u32 = 256;
 

@@ -233,7 +233,8 @@ pub(crate) struct Kb {
     //    module keeps its exact id layout: the Q32.32 glue is the only user.
     slong: u32,
     ulong: u32,
-    int64: bool, // a 64-bit integer type was made: emit Capability.Int64
+    int64: bool,       // a 64-bit integer type was made: emit Capability.Int64
+    ptr_fn_slong: u32, // function pointer to s64 (the exact-fold accumulator), lazily made
     ptr_sb_buf_f: u32,
     ptr_sb_buf_u: u32,
     gid: u32,
@@ -275,6 +276,7 @@ impl Kb {
             slong: 0,
             ulong: 0,
             int64: false,
+            ptr_fn_slong: 0,
             ptr_sb_buf_f: 0,
             ptr_sb_buf_u: 0,
             gid: 0,
@@ -524,6 +526,52 @@ impl Kb {
         self.ty(OP_CONSTANT, &[t, id, lo, hi]);
         id
     }
+    /// A signed 64-bit constant (two operand words: low, high).
+    pub(crate) fn cs64(&mut self, v: i64) -> u32 {
+        let t = self.slong_ty();
+        let id = self.id();
+        let bits = v as u64;
+        self.ty(OP_CONSTANT, &[t, id, bits as u32, (bits >> 32) as u32]);
+        id
+    }
+
+    /// The function pointer type to `s64`, created on first use.
+    pub(crate) fn ptr_fn_s64_ty(&mut self) -> u32 {
+        if self.ptr_fn_slong == 0 {
+            let t = self.slong_ty();
+            let id = self.id();
+            self.ty(OP_TYPE_POINTER, &[id, SC_FUNCTION, t]);
+            self.ptr_fn_slong = id;
+        }
+        self.ptr_fn_slong
+    }
+
+    /// A function-scope `s64` variable.
+    pub(crate) fn fvar_s64(&mut self) -> u32 {
+        let t = self.ptr_fn_s64_ty();
+        self.fvar(t)
+    }
+
+    /// The exact fixed-point fold context over this builder's ids and type section.
+    pub(crate) fn exact_ctx(&mut self) -> crate::gpu::simt::exact::ExactCtx {
+        let u32_ty = self.uint;
+        let s64 = self.slong_ty();
+        let u64 = self.ulong_ty();
+        let bool_t = self.bool_t;
+        let f32_ty = self.float;
+        let f32_zero = self.cf(0.0);
+        let glsl = self.glsl;
+        let first = self.next;
+        let mut ctx = crate::gpu::simt::exact::ExactCtx::new(
+            u32_ty, s64, u64, bool_t, f32_ty, f32_zero, glsl, first,
+        );
+        ctx.prewarm();
+        let consts = ctx.consts.clone();
+        self.tycon.extend(consts);
+        self.next = ctx.next;
+        ctx
+    }
+
     pub(crate) fn load_var_f(&mut self, var: u32) -> u32 {
         let f = self.float;
         self.e(OP_LOAD, f, &[var])

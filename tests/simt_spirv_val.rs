@@ -6,6 +6,7 @@
 //!
 //! Faithful port of fold `modelfold/tests/simt.rs`, adapted to `apeiron::gpu::simt`.
 
+use apeiron::gpu::nn::{gemv_actq_bytes_sc, ActQ};
 use apeiron::gpu::simt::{
     gemv_bytes, gemv_dp4a_batch_rt_bytes, gemv_dp4a_bytes, gemv_dp4a_dyn_bytes,
     gemv_i64_reduce_bytes, rmsnorm_bytes, spv_bytes, Carrier, Op,
@@ -95,6 +96,26 @@ fn dp4a_module_validates() {
             }
             let label = format!("gemv_dp4a_dyn_{}_{m}x{k}_s{sg}", carrier.name());
             match spirv_val(&gemv_dp4a_dyn_bytes(m, k, l, sg, carrier), &label) {
+                None => {
+                    eprintln!("SKIP: spirv-val not installed");
+                    return;
+                }
+                Some(ok) => assert!(ok, "{label}: rejected by spirv-val"),
+            }
+        }
+    }
+}
+
+/// The fused-actq (served chain) gemv validates with the exact fold in the Kb builder.
+#[test]
+fn actq_module_validates() {
+    for carrier in [Carrier::Q8, Carrier::Q4] {
+        for (m, k, segs) in [(64u32, 128u32, 1u32), (4096, 14336, 8)] {
+            let label = format!("gemv_actq_{}_{m}x{k}_s{segs}", carrier.name());
+            match spirv_val(
+                &gemv_actq_bytes_sc(m, k, segs, carrier, ActQ::Copy, false),
+                &label,
+            ) {
                 None => {
                     eprintln!("SKIP: spirv-val not installed");
                     return;

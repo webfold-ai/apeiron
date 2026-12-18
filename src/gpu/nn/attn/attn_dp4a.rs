@@ -293,9 +293,23 @@ two-level face has no such word"
             (0, 0, 0, 0, 0)
         };
 
-        let accf = self.fvar_f();
-        let zf = self.cf(0.0);
-        self.store_var(accf, zf);
+        // The exact form is the single-level f16 scale face: Q6's dm word is not an f16 (d, lo)
+        // pair and the two-level face's d is a u8 times an f16.
+        let exact = !two_level && !q6;
+        let accf = if exact { 0 } else { self.fvar_f() };
+        let (acc_lo, acc_hi) = if exact {
+            (self.fvar_s64(), self.fvar_s64())
+        } else {
+            (0, 0)
+        };
+        if exact {
+            let z = self.cs64(0);
+            self.store_var(acc_lo, z);
+            self.store_var(acc_hi, z);
+        } else {
+            let zf = self.cf(0.0);
+            self.store_var(accf, zf);
+        }
         self.loop_u(start_blk, bound_blk, |mut kb, b| {
             // block prelude: the block's (d, lo) off whichever scale face is bound, and its sx / Σx
             let mut dmw_q6 = 0;
@@ -531,25 +545,46 @@ two-level face has no such word"
                 }
                 kb
             });
-            // block epilogue: acc += (d·float(Σqx))·sx + m·Σx
+            // block epilogue: the exact fixed-point term, or the f32 chain on the faces the
+            // exact form does not cover (Q6, two-level).
             let accqi = kb.load_var_s(accq);
-            let f2 = kb.float;
-            let accqf = kb.e(OP_CONVERT_S_TO_F, f2, &[accqi]);
-            let dq = kb.fmul(dval, accqf);
-            let dqs = kb.fmul(dq, sxv);
-            // Q6 has no `lo` term: its dm word's upper half is (sc_a, sc_b), not an f16
-            let s2 = if q6 {
-                dqs
+            if exact {
+                let u = kb.uint;
+                let s = kb.sint_ty();
+                let c16 = kb.cu(16);
+                let mask = kb.cu(0xffff);
+                let dbits = kb.e(OP_BITWISE_AND, u, &[dmw_q6, mask]);
+                let lobits = kb.e(OP_SHIFT_RIGHT_LOGICAL2, u, &[dmw_q6, c16]);
+                let xsi = kb.e(OP_CONVERT_F_TO_S, s, &[xsv]);
+                let mut ctx = kb.exact_ctx();
+                ctx.block(&mut kb.body, acc_lo, acc_hi, dbits, lobits, sxv, accqi, xsi);
+                kb.next = ctx.next;
             } else {
-                let mxs = kb.fmul(mval, xsv);
-                kb.fadd(dqs, mxs)
-            };
-            let a0 = kb.load_var_f(accf);
-            let a1 = kb.fadd(a0, s2);
-            kb.store_var(accf, a1);
+                let f2 = kb.float;
+                let accqf = kb.e(OP_CONVERT_S_TO_F, f2, &[accqi]);
+                let dq = kb.fmul(dval, accqf);
+                let dqs = kb.fmul(dq, sxv);
+                // Q6 has no `lo` term: its dm word's upper half is (sc_a, sc_b), not an f16
+                let s2 = if q6 {
+                    dqs
+                } else {
+                    let mxs = kb.fmul(mval, xsv);
+                    kb.fadd(dqs, mxs)
+                };
+                let a0 = kb.load_var_f(accf);
+                let a1 = kb.fadd(a0, s2);
+                kb.store_var(accf, a1);
+            }
             kb
         });
-        self.load_var_f(accf)
+        if exact {
+            let mut ctx = self.exact_ctx();
+            let y = ctx.round_to_f32(&mut self.body, acc_lo, acc_hi);
+            self.next = ctx.next;
+            y
+        } else {
+            self.load_var_f(accf)
+        }
     }
 
     /// The direct (F16 / F32) gemv fold — the non-chart sibling of [`Kb::dp4a_chart_fold`].

@@ -723,95 +723,48 @@ mismatch, materialises both pinned revisions (local object databases when presen
 public upstream repositories by commit), runs `proof/install-patches.sh` (which checks the commit,
 the git tree and every base file digest in `PINS`), builds `charon`/`charon-driver` (Rust) and
 `aeneas` (OCaml `dune`) when the pinned products are absent, strips each binary with
-`strip -R .note.gnu.build-id` before installing it, installs `target/aeneas`, and asserts the three
-stripped digests equal a recorded `PINS` identity: for the translator, an entry of
-`AENEAS_TRANSLATOR_IDENTITIES` for the stdlib path the build used; for `charon` and `charon-driver`,
-the original (`*_SHA256`), canonical (`*_CANON_SHA256`) or host (`*_HOST_SHA256`) set. `--check`
-re-verifies an existing install without building.
+`strip -R .note.gnu.build-id` before installing it, installs `target/aeneas`, and checks the
+translator by VERSION: the opam switch against `proof/opam-switch.export`, aeneas against
+`PINS:AENEAS_VERSION` (`nightly-2026.09.09-505b6ca`) and charon against `PINS:CHARON_VERSION`
+(`0.1.254`). The stripped digests are written to `target/aeneas/translator-identity.txt` as a
+receipt; no digest is compared. `--check` re-verifies an existing install without building.
 
 The fixed-shard table constructor extraction requires the patched Charon/Aeneas: Charon's `Repeat`
 carries an `Option<TraitRef>` so a `const` element operand needs no `Copy` clause, and Aeneas lowers
-native `Repeat` to `Array.repeat`. The installed binaries are pinned in `PINS` after the strip below:
-`aeneas` `7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df`, `charon`
-`a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232`, `charon-driver`
-`3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1`. `regen.sh` asserts the
-translator digest; `bootstrap.sh` asserts all three before installing.
+native `Repeat` to `Array.repeat`. A digest is still measured and recorded, never compared: `PINS` keeps the digests of the builds
+that produced receipts (`AENEAS_TRANSLATOR_RECORD`, `CHARON_RECORD`, `CHARON_DRIVER_RECORD`) so a
+receipt can be matched to a binary. The identity is path-independent: `strip -R
+.note.gnu.build-id` removes the symbol table, the debug sections and the content-derived build-id,
+so the recorded digest depends on source and toolchain only, not on the build root. The OCaml
+standard-library directory is baked into the translator and is not removed by the strip, so digests
+from switches at different roots differ; that is why each record carries its path, and why the path
+is no longer an acceptance input.
 
-The identity is **path-independent**. `aeneas/src/dune` keeps `-g` in every OCaml profile, so the raw
-`dune build` records the compilation directory in debug info and the linker derives
-`.note.gnu.build-id` from the linked content; the raw product therefore differs at each build root.
-`bootstrap.sh` removes the symbol table, the debug sections and that note with
-`strip -R .note.gnu.build-id`, so the installed digest depends on source and toolchain only. Measured
-across three build roots at different paths the
-raw products give three digests (`6fde1a4dc7708d2f71d66da782bc9c21cfa6193a1d16900fddabfb59240d19de`,
-`acbfb9fada0bb5c1624675f72a1eff3e441c2dafe989cddec806c7f5af88bc2c`,
-`b8188aac4a63482a863b30f6b7408698b6b0c869e6abdaf7d36cf5dd9b231463`) and strip to the one pinned
-`7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df`. The two Charon binaries are
-already path-independent (Rust records crate paths relative to the workspace root and the release
-profile carries no debug sections): a build at `ti-rootB` equals the `aeneas-build` build at
-`a96627e9…` / `3e1ae2c1…`.
+### Version is the identity; the digest is recorded
 
-A rebuild from the same pinned bases with the current patch (`patches/aeneas-array-repeat.patch`,
-`cd src && dune build -j 16`, ≈42 s from an empty `_build`) plus the strip reproduces the pinned
-translator at any build root; without the strip it reproduces only at the root that built it.
+The translator's identity is its VERSION: the Aeneas release tag, the Charon version, and the opam
+closure of `proof/opam-switch.export`. The owner's answer on item 618: "I don't fucking care for
+commit pins. Semver's". A digest identifies one build at one path against one host toolchain - the
+OCaml stdlib directory is baked into the binary and the host runtime enters the stripped bytes - so
+a digest list refuses correct rebuilds and accepts nothing a version does not. It is recorded, not
+compared.
 
-### The OCaml root is part of the identity
+`proof/translator-version.sh` holds the checks, and `proof/bootstrap.sh` and `proof/regen.sh` use
+it:
 
-The path independence above is about the **build root** (the `dune` `_build` directory): three
-build roots at different paths strip to one digest. The **OCaml root** is a separate input and it
-is *not* removed by the strip. The OCaml compiler bakes the absolute path of its standard library
-into the product twice: once as the runtime's `CAML_LIBRARY_DIR` (a C string constant in
-`libasmrun.a`, linked into every native binary) and once as `Config.standard_library` in the stdlib
-(`stdlib/config.ml`, compiled into `config.cmx`). Both are `.rodata` strings, not debug info, so
-`strip -R .note.gnu.build-id` leaves them in place. The same sources and the same closure built
-against an OCaml switch at another root therefore produce a different stripped digest, and the
-canonical identity `AENEAS_TRANSLATOR_CANON_SHA256` (`93c997dd…`) belongs to the switch at
-`/tmp/apeiron-opam`.
+* the opam switch must install `TRANSLATOR_OPAM_PINS` (`ocaml-base-compiler` 5.2.1,
+  `ocaml-options-vanilla` 1, `dune` 3.24.2) at the versions `proof/opam-switch.export` records; a
+  wrong or absent package is refused and named;
+* aeneas must report the pinned release's commit and charon the pinned version;
+* the stripped digests are printed and written to the install receipt.
 
-`proof/patches/PINS` records that binding in `AENEAS_TRANSLATOR_IDENTITIES`, one entry per accepted
-build as `<sha256>:<ocaml stdlib path>`. Each entry is one reviewed build identity together with
-the stdlib path that produced it, and a build is accepted only when its digest is an entry for its
-own stdlib path:
+`PINS` keeps the historical record (`AENEAS_TRANSLATOR_RECORD` and the Charon records), each entry
+`<sha256>:<ocaml stdlib path>:<origin>` for the canonical build, the CI runner image and the build
+box. It records which builds produced which receipts; nothing is accepted or refused by it.
 
-| digest | OCaml stdlib path | origin |
-| --- | --- | --- |
-| `93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce` | `/tmp/apeiron-opam/default/lib/ocaml` | the canonical build |
-| `b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635` | `/tmp/apeiron-opam/default/lib/ocaml` | the CI runner image (`ubuntu-24.04`) |
-| `9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53` | `/tmp/apeiron-opam/default/lib/ocaml` | the build box |
-
-Even at one stdlib path the host toolchain changes the stripped digest (the OCaml runtime and the
-Rust startup objects the strip keeps differ between host images), so each accepted build at a path
-carries its own entry; the first entry for a path is the canonical build.
-
-`proof/translator-identity.sh` holds the lookup, and `proof/bootstrap.sh` and `proof/regen.sh` use
-it. The rules are strict in the direction that matters:
-
-* a path with no recorded entry is **refused**; the refusal prints the measured digest and its path
-  as a *candidate for investigation*, and nothing appends to the table;
-* a digest that is not an entry recorded for the path in use is **refused**; the diagnostic lists
-  every digest recorded for that path and the measured one;
-* one malformed entry refuses the whole table (no partial acceptance, no fallback to another
-  entry);
-* the same digest under a different path is a different identity, and the lookup does not answer
-  for one path with the entry of another.
-
-There is no override flag. `proof/translator-identity-controls.py` exercises those refusals against
-the shipped helper and the shipped table; the CI `proof` job runs it before the toolchain build.
-
-A build at a root that has no entry follows this order, cheapest check first:
-
-1. measure the stripped digest at that root and compare it with the canonical one. If they are
-   equal, the canonical identity is reproduced from that root and **no new entry is needed** — the
-   canonical entry stays the only one and CI trust is unchanged;
-2. if they differ, rebuild the OCaml closure with the embedded stdlib path mapped to the canonical
-   one (a deterministic path mapping of the compiler's own `config`), and compare again. A match
-   keeps one identity and no allowlist;
-3. if it still differs, a second entry is a **reviewed** change to `PINS` carrying the measured
-   digest, the stdlib path, the opam version and its binary digest, the closure file's digest, the
-   Aeneas and Charon commits, and the two patch digests. Where the canonical route cannot be run at
-   all (the canonical build needs `/tmp/apeiron-opam`), the cross-check is recorded as **unrun**
-   and the identity gate stays pending review; a locally measured digest is a candidate, not a
-   self-authenticating verification.
+`proof/translator-identity-controls.py` exercises the version checks against the shipped pins: a
+wrong version is refused, the right one accepted, and an arbitrary digest is recorded. The CI
+`proof` job runs it before the toolchain build.
 
 ### Patched tool sources
 
@@ -868,7 +821,7 @@ order is fixed:
 
 | step | command | what performs it |
 | --- | --- | --- |
-| 1. install the pinned tools | `proof/bootstrap.sh` | fetches the sha256-pinned Aeneas archive, materialises the pinned Aeneas/Charon revisions, applies `patches/*`, builds when the pinned products are absent, strips each binary (`strip -R .note.gnu.build-id`), installs `target/aeneas`, runs `model-patches.sh` and asserts a recorded `PINS` identity for each of the three binaries (the translator through `AENEAS_TRANSLATOR_IDENTITIES`); `regen.sh` defaults `AENEAS_HOME` to `target/aeneas` and symlinks `target/aeneas` to an installation named elsewhere |
+| 1. install the pinned tools | `proof/bootstrap.sh` | fetches the sha256-pinned Aeneas archive, materialises the pinned Aeneas/Charon revisions, applies `patches/*`, builds when the pinned products are absent, strips each binary (`strip -R .note.gnu.build-id`), installs `target/aeneas`, runs `model-patches.sh` and checks the translator by VERSION (the opam switch against `proof/opam-switch.export`, aeneas and charon against their `PINS` versions), recording the digests; `regen.sh` defaults `AENEAS_HOME` to `target/aeneas` and symlinks `target/aeneas` to an installation named elsewhere |
 | 2. materialise the patched Lean model | `proof/model-patches.sh` | copies `${AENEAS_HOME:-$REPO_DIR/target/aeneas}/backends/lean` to `target/aeneas-model/lean` and applies `patches/aeneas-lean-model.patch` with `patch -p1 --forward` (step 1 runs it) |
 | 3. extract, audit and build `proof/` | `proof/regen.sh`, or `proof/regen.sh --check` | extraction reads `LEAN_BACKEND="$AENEAS_HOME/backends/lean"`, the unpatched installed backend; its `lake build` resolves the `aeneas` path dependency from step 2 |
 | 4. build the bridge | `cd proof/corpus && lake build` | `proof/corpus/lakefile.lean`; still requires the private corpus below |
@@ -904,19 +857,14 @@ proof/regen.sh --check          # prints: extraction is fresh
   of which the aeneas `dune build` from an empty `_build` is ≈42 s, and regen 40 s). Revision-bound
   to that clone; the measured route cost above is the current figure. `bootstrap.sh`
   reuses pinned products already present at `--build-root`, so a machine that already holds the
-  toolchain does not rebuild it; a machine that does not needs `opam` with the OCaml closure of `proof/opam-switch.export` at
-  `/tmp/apeiron-opam` (`opam init --bare --disable-sandboxing --root /tmp/apeiron-opam`, then
-  `opam switch import proof/opam-switch.export --switch default --root /tmp/apeiron-opam`), the
+  toolchain does not rebuild it; a machine that does not needs `opam` with the OCaml closure of `proof/opam-switch.export`
+  (`opam init --bare --disable-sandboxing --root ~/.cache/apeiron/opamroot`, then
+  `opam switch import proof/opam-switch.export --switch default --root ~/.cache/apeiron/opamroot`), the
   `nightly-2026-08-18` Rust toolchain carrying `rustc-dev` and `miri`, and binutils `strip`.
-- Tool identity: `proof/patches/PINS` carries three digest sets for Aeneas, Charon and
-  charon-driver — the original installation (`*_SHA256`), the canonical build (`*_CANON_SHA256`) and
-  the CI runner image (`*_HOST_SHA256`; the build box's Charon digests equal it) — plus the
-  translator acceptance table `AENEAS_TRANSLATOR_IDENTITIES`, one reviewed entry per accepted build
-  with the OCaml stdlib path that produced it. The OCaml standard-library directory and the
-  Cargo/rustup source paths are embedded in the binaries, so the canonical build fixes the OCaml
-  root at `/tmp/apeiron-opam` and remaps `CARGO_HOME`/`RUSTUP_HOME`. Measured: three builds (two
-  build roots, two `HOME` values) strip to one digest per binary. `bootstrap.sh --check` and
-  `regen.sh` accept any set and any table entry.
+- Tool identity: the translator is accepted by VERSION - the opam switch against
+  `proof/opam-switch.export`, Aeneas and Charon against their pinned versions in
+  `proof/patches/PINS`. Digests are recorded in `target/aeneas/translator-identity.txt`, never
+  compared; `PINS` keeps the historical build records.
 - CI: the `proof` job in `.github/workflows/ci.yml` runs `proof/bootstrap.sh`, `proof/regen.sh --check`
   and `cd proof/corpus && lake exe cache get && lake build` on a clean runner. Its steps, run
   verbatim in a fresh clone under a clean `HOME`, exit 0; editing `proof/ApeironWord.lean` makes

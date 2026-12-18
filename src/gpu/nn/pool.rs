@@ -30,6 +30,10 @@ use super::*;
 /// (`ColdTierDecode.victims_suffice_iff_pool_covers_shortlist`, whose `P ≥ |kept|` makes such a
 /// slot always exist).
 ///
+/// The active block `pos / blk` is unmapped before the kept list is read, at every dispatch and
+/// whether or not the list carries it: its copy is partial by construction, and a block that
+/// completes while unselected must not keep that copy for a later sealed hit.
+///
 /// Bindings: 0=kept 1=nkept 2=slot_of(u32, in/out) 3=block_at(in/out) 4=last_used(in/out)
 /// 5=slot(out) 6=fills(out, pairs) 7=nfill(out, per kv-head) 8=params(`params[0]` = step).
 /// Dispatch `(nkv, 1, 1)`.
@@ -77,12 +81,12 @@ pub fn pool_alloc_module(
     // step of 0 would find no evictable slot on the very first token.
     let pos0 = k.load_u(params, c0);
     let step = k.iadd(pos0, c1);
-    // THE ACTIVE BLOCK IS NOT CACHEABLE. `delta_serve_is_exact` licenses reusing bytes because a
-    // stored key is not a function of the step that reads it — true of a SEALED block, false of
-    // the partial one holding the current token, which `fused_rope_kv` rewrites every step. Cached
-    // once it would be served stale for the rest of the generation. This is the same seam the CPU
-    // tier draws with `cold_seal_range` (spill AT SEAL); here the active block is simply
-    // invalidated each step, so it re-fills. One block of traffic per step.
+    // THE ACTIVE BLOCK IS NOT CACHEABLE, KEPT OR NOT. `delta_serve_is_exact` licenses reusing
+    // bytes because a stored key is not a function of the step that reads it — true of a SEALED
+    // block, false of the partial one holding the current token, which `fused_rope_kv` rewrites
+    // every step. Cached once it would be served stale for the rest of the generation. This is the
+    // same seam the CPU tier draws with `cold_seal_range` (spill AT SEAL); here the active block
+    // is unmapped each step, so it re-fills. One block of traffic per step.
     let cblk = k.cu(blk);
     let active = k.udiv(pos0, cblk);
     let live = k.ult(kvh, cnkv);
@@ -93,6 +97,31 @@ pub fn pool_alloc_module(
         let nf = k.fvar_u();
         k.store_var(nf, c0);
         let hbase = k.imul(kvh, cgroup);
+        // THE ACTIVE BLOCK FIRST, BEFORE THE KEPT LIST. The unsealed test in pass 1 reaches the
+        // active block only through a KEPT entry, and a selection need not carry it: under the
+        // serving chain's cut a pool that completes at this position (`pos+1` a multiple of `blk`)
+        // has no tail entry, so the block that was last step's tail can be absent from the list on
+        // the step it completes. Its copy then keeps the positions the previous fill wrote while
+        // `slot_of` still maps it, and the first later step that selects it serves that partial
+        // copy as a sealed hit (`tests/gpu_pool_alloc_active.rs`: red on the kept-only form, green
+        // here). Clearing the active block here, whatever the list holds, closes the path: a
+        // block's copy is either refreshed at its last active step (kept: a miss below, filled
+        // after `fused_rope_kv` wrote the position) or unmapped before any step can read it sealed.
+        // Both sides, as in pass 1; `active < maxblk` bounds `slot_of`, whose stride is `maxblk`
+        // (the position is not bounded by it).
+        let aidx = k.iadd(sob, active);
+        let inpool = k.ult(active, cmb);
+        k.iff(inpool, |mut k| {
+            let s0a = k.load_u(slot_of, aidx);
+            let hada = k.ult(s0a, cp);
+            k.iff(hada, |mut k| {
+                let bidx = k.iadd(pb, s0a);
+                k.store_u(block_at, bidx, cempty);
+                k
+            });
+            k.store_u(slot_of, aidx, cempty);
+            k
+        });
         // PASS 1 — stamp the HITS, and only then allocate. Single-pass is wrong and the device
         // check caught it at 402 slot mismatches: a miss early in the list would evict a slot a
         // LATER entry of the same step still wants, because that entry had not been stamped yet.

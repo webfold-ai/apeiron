@@ -552,53 +552,56 @@ fn actq_exact_fold_gpu_equals_cpu_fastrow() {
             return;
         }
     };
-    let (m, k, local) = (64usize, 256usize, 256u32);
-    let ch = build(m, k, 0x6190_0004);
-    let mut st = 0x6190_0005u64;
-    let x: Vec<f32> = (0..k)
-        .map(|_| f32::from(((next_u32(&mut st) % 255) as i32 - 127) as i8) * (1.0 / 128.0))
-        .collect();
-    let (act_codes, sx, xs_f32) = host_quantize(&x);
-    let bw = gpu.upload(&ch.w);
-    let bsrc = gpu.upload(&x);
-    let bdm = gpu.upload(&ch.dm);
-    let (out, op) = gpu.host_read_buffer(m * 4);
-    let spv = gemv_actq_bytes_sc(m as u32, k as u32, 1, Carrier::Q8, ChainActQ::Copy, false);
-    let pipe = gpu.pipeline(&spv, 4);
-    let dset = gpu.bind(&pipe, &[&bw, &bsrc, &out, &bdm]);
-    gpu.run(&[Dispatch {
-        pipe,
-        dset,
-        groups: ((m as u32).div_ceil(local), 1),
-    }]);
-    let y = unsafe { std::slice::from_raw_parts(op.cast::<f32>(), m) };
-    let blocks = k / QK;
-    let mut bad = 0usize;
-    for r in 0..m {
-        let mut row = Vec::with_capacity(blocks);
-        for b in 0..blocks {
-            let mut q = 0i32;
-            for j in 0..QK {
-                q += i32::from(chart_code(&ch, r, b * QK + j)) * i32::from(act_codes[b * QK + j]);
+    let local = 256u32;
+    for (m, k) in [(64usize, 32usize), (64, 64), (64, 96), (64, 256)] {
+        let ch = build(m, k, 0x6190_0004);
+        let mut st = 0x6190_0005u64;
+        let x: Vec<f32> = (0..k)
+            .map(|_| f32::from(((next_u32(&mut st) % 255) as i32 - 127) as i8) * (1.0 / 128.0))
+            .collect();
+        let (act_codes, sx, xs_f32) = host_quantize(&x);
+        let bw = gpu.upload(&ch.w);
+        let bsrc = gpu.upload(&x);
+        let bdm = gpu.upload(&ch.dm);
+        let (out, op) = gpu.host_read_buffer(m * 4);
+        let spv = gemv_actq_bytes_sc(m as u32, k as u32, 1, Carrier::Q8, ChainActQ::Copy, false);
+        let pipe = gpu.pipeline(&spv, 4);
+        let dset = gpu.bind(&pipe, &[&bw, &bsrc, &out, &bdm]);
+        gpu.run(&[Dispatch {
+            pipe,
+            dset,
+            groups: ((m as u32).div_ceil(local), 1),
+        }]);
+        let y = unsafe { std::slice::from_raw_parts(op.cast::<f32>(), m) };
+        let blocks = k / QK;
+        let mut bad = 0usize;
+        for r in 0..m {
+            let mut row = Vec::with_capacity(blocks);
+            for b in 0..blocks {
+                let mut q = 0i32;
+                for j in 0..QK {
+                    q += i32::from(chart_code(&ch, r, b * QK + j))
+                        * i32::from(act_codes[b * QK + j]);
+                }
+                row.push(ChartBlock {
+                    d: ch.d[b * m + r],
+                    lo: ch.lo[b * m + r],
+                    sx: f32_to_f16(sx[b]),
+                    q,
+                    xs: xs_f32[b],
+                });
             }
-            row.push(ChartBlock {
-                d: ch.d[b * m + r],
-                lo: ch.lo[b * m + r],
-                sx: f32_to_f16(sx[b]),
-                q,
-                xs: xs_f32[b],
-            });
-        }
-        let cpu = fold_row(&row);
-        if y[r].to_bits() != cpu.to_bits() {
-            bad += 1;
-            if bad <= 5 {
-                println!("actq row {r}: gpu {:e} cpu {:e}", y[r], cpu);
+            let cpu = fold_row(&row);
+            if y[r].to_bits() != cpu.to_bits() {
+                bad += 1;
+                if bad <= 5 {
+                    println!("actq row {r}: gpu {:e} cpu {:e}", y[r], cpu);
+                }
             }
         }
+        assert_eq!(bad, 0, "{bad} of {m} actq rows differ at k={k}");
+        println!("actq exact fold: {m}/{m} rows bit-identical at k={k}");
     }
-    assert_eq!(bad, 0, "{bad} of {m} actq rows differ");
-    println!("actq exact fold: {m}/{m} rows bit-identical");
 }
 
 fn chart_code(ch: &Chart, r: usize, kk: usize) -> u8 {

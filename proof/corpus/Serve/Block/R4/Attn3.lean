@@ -597,6 +597,7 @@ by `WP.spec_equiv_exists`. -/
 theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
     (hblocks : core.option.Option.is_some state.blocks = false)
+    (hpool : state.pool = none)
     (hcar8 : carrierI8False state)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
@@ -639,8 +640,8 @@ theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
         = ok (out1, none)) :
     word_attn_head state layer q_head q pos out = ok (core.result.Result.Ok (), out1) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok, attn.KvState.slot, hpool]
+  rw [if_neg (carrier_eq_ne (other := attn.KvCarrier.F32) hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
     if_neg hhead, if_neg (ne_true_of_eq_false hq), if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]

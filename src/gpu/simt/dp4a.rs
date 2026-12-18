@@ -1118,7 +1118,7 @@ pub fn gemv_i64_reduce_module(m_total: u32, segments: u32, local: u32) -> Vec<u3
     };
     let c_u0 = uconst(0);
     let c_u1 = uconst(1);
-    let c_12m = uconst(12 * m_total);
+    let c_12m = uconst(crate::numeric::exact_fold::PARTIAL_U32 * m_total);
     let c_seg = uconst(segments);
     let f32_0 = id!();
     const_words.extend([(4 << 16) | OP_CONSTANT, float, f32_0, 0f32.to_bits()]);

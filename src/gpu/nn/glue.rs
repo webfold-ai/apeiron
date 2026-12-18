@@ -1397,43 +1397,78 @@ pub fn silu_mul_q_fold_module(n: u32, u_off: u32, dpw: u32, segs: u32) -> Vec<u3
     let cuo = k.cu(u_off);
     let crow = k.cu(n + u_off);
     let c0 = k.cu(0);
+    let c1 = k.cu(1);
     let csegs = k.cu(segs);
     let zf = k.cf(0.0);
-    // the two fold accumulators: declared here, outside the element loop (this builder's
-    // variables live where they are declared), rewritten before every read
-    let gacc = k.fvar_f();
-    let uacc = k.fvar_f();
+    // The exact gemv writes SIX i64 words (twelve u32) per partial. `segs = 1` keeps the
+    // existing f32 address; `segs > 1` sums the twelve-word partials exactly and rounds once.
+    let words = crate::numeric::exact_fold::PARTIAL_U32;
+    let c12 = k.cu(if segs == 1 { 1 } else { words });
+    let c_row12 = k.imul(crow, c12);
+    let z64 = k.cs64(0);
+    let gacc: Vec<u32> = (0..6).map(|_| k.fvar_s64()).collect();
+    let uacc: Vec<u32> = (0..6).map(|_| k.fvar_s64()).collect();
     k.loop_step(tid, cn, cwg, |k, i| {
+        let i12 = k.imul(i, c12);
         let gv = if segs == 1 {
             k.load_f(g, i)
         } else {
-            k.store_var(gacc, zf);
+            for a in &gacc {
+                k.store_var(*a, z64);
+            }
             k.loop_u(c0, csegs, |mut k, r| {
-                let ro = k.imul(r, crow);
-                let vi = k.iadd(ro, i);
-                let t = k.load_f(g, vi);
-                let a0 = k.load_var_f(gacc);
-                let a1 = k.fadd(a0, t);
-                k.store_var(gacc, a1);
+                let ro = k.imul(r, c_row12);
+                let base = k.iadd(ro, i12);
+                let mut idx = base;
+                let mut ws = Vec::new();
+                for _ in 0..12 {
+                    ws.push(k.load_u(g, idx));
+                    idx = k.iadd(idx, c1);
+                }
+                let mut ctx = k.exact_ctx();
+                let mut addend = [0u32; 6];
+                for j in 0..6 {
+                    addend[j] = ctx.join_words(&mut k.body, ws[2 * j], ws[2 * j + 1]);
+                }
+                ctx.add_words6(&mut k.body, &gacc, &addend);
+                k.next = ctx.next;
                 k
             });
-            k.load_var_f(gacc)
+            let mut ctx = k.exact_ctx();
+            let y = ctx.round6_to_f32(&mut k.body, &gacc);
+            k.next = ctx.next;
+            y
         };
-        let ui = k.iadd(i, cuo);
+        let ui0 = k.iadd(i, cuo);
+        let ui12 = k.imul(ui0, c12);
         let uv = if segs == 1 {
-            k.load_f(u, ui)
+            k.load_f(u, ui0)
         } else {
-            k.store_var(uacc, zf);
+            for a in &uacc {
+                k.store_var(*a, z64);
+            }
             k.loop_u(c0, csegs, |mut k, r| {
-                let ro = k.imul(r, crow);
-                let vi = k.iadd(ro, ui);
-                let t = k.load_f(u, vi);
-                let a0 = k.load_var_f(uacc);
-                let a1 = k.fadd(a0, t);
-                k.store_var(uacc, a1);
+                let ro = k.imul(r, c_row12);
+                let base = k.iadd(ro, ui12);
+                let mut idx = base;
+                let mut ws = Vec::new();
+                for _ in 0..12 {
+                    ws.push(k.load_u(g, idx));
+                    idx = k.iadd(idx, c1);
+                }
+                let mut ctx = k.exact_ctx();
+                let mut addend = [0u32; 6];
+                for j in 0..6 {
+                    addend[j] = ctx.join_words(&mut k.body, ws[2 * j], ws[2 * j + 1]);
+                }
+                ctx.add_words6(&mut k.body, &uacc, &addend);
+                k.next = ctx.next;
                 k
             });
-            k.load_var_f(uacc)
+            let mut ctx = k.exact_ctx();
+            let y = ctx.round6_to_f32(&mut k.body, &uacc);
+            k.next = ctx.next;
+            y
         };
         let f = k.float;
         let ng = k.e(OP_FNEG, f, &[gv]);

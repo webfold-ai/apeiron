@@ -45,6 +45,9 @@ pub const SCALE_BITS: u32 = 173;
 /// 64-bit words in the accumulator: 384 bits, the span above with room for the block sum.
 pub const WORDS: usize = 6;
 
+/// u32 words per partial in the SPIR-V buffers: two per 64-bit carrier word.
+pub const PARTIAL_U32: u32 = 2 * WORDS as u32;
+
 /// The largest block count the width bound covers: `k = 8192` at 32 codes per block.
 pub const MAX_BLOCKS: u32 = 256;
 

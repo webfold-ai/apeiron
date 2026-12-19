@@ -1,0 +1,4 @@
+shaderc v2023.8 v2025.3
+spirv-tools v2025.3 v2022.4-833-g33e02568
+glslang 11.1.0-1253-gefd24d75
+

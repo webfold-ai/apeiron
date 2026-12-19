@@ -50,6 +50,7 @@ cargo build --release --locked -p nous --features gpu --tests || exit 1
 # list is explicit so a new device test cannot be silently unrouted.
 TESTS=(
   gpu_prefill_match      # whole-model prefill vs CPU exact, incl. the ordered-pair sweep
+  gpu_unroll_identity    # the DEC_UNROLL fold unroll: u=1 vs u=2 logit rows, bit for bit
   gpu_layer_match        # one layer: device vs CPU dequantised reference
   gpu_gemv_match         # DP4A chart GEMV vs the mirrored chart
   gpu_attn_step          # attention step vs reference

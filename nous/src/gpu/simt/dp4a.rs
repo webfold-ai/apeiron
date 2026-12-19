@@ -1,8 +1,19 @@
 //! simt::dp4a — the integer-dot (DP4A) chart GEMV: the k-packed `OpSUDot` decode kernel with
 //! its dynamic-activation-scale form, the batch-tiled prefill GEMM, and the roofline probe that
 //! measures the instruction's own ceiling. Cut verbatim from `simt.rs`.
+//!
+//! The IQ4 lattice carriers (`IQ4_XS`, `IQ4_NL`) ride the same decode kernel beside Q4: the
+//! nibble plane is Q4's, but a code is an index into the fixed 16-entry `IQ4_NL` int8 lattice, so
+//! each phase word is mapped byte by byte through a function-local table of splatted lattice
+//! bytes before ONE `OpSDot` (signed lattice × signed int8 activation), and the block epilogue
+//! multiplies the exact integer sum by the stored sub-scale byte in the integer ring, then by
+//! `d·sx` in f32. One definition for both carriers — `IQ4_NL`'s stored sub-scale byte is 1.
 
 use super::*;
+use crate::gpu::nn::OP_FSUB;
+
+/// OpConstantComposite (result type, result, constituents…) — the lattice table's initializer.
+const OP_CONSTANT_COMPOSITE: u32 = 44;
 
 /// **The integer-dot GEMV — the chart fold in its native form** (`SealChartFold`, headline).
 /// The float chart path (Q8/Q4 in [`gemv_module`]) dequantizes every code to fp32 and does a
@@ -371,8 +382,51 @@ contiguous run and `[sub][sup]` per projection has no per-expert stride"
 results/scale-ladder.md is 3.0 of codes plus 0.5 of scale, and the single-level face would make \
 it 4.0 and pointless"
     );
+    // ── The IQ4 LATTICE arm, ids 392..439 ───────────────────────────────────────────────────────
+    // `IQ4_XS`/`IQ4_NL`: the nibble is an index into the fixed 16-entry `IQ4_NL` int8 lattice
+    // (`crate::format::quant::KVALUES_IQ4NL`, every entry int8), so the Q4 phase word is mapped
+    // byte by byte through a function-local table of SPLATTED lattice bytes before the dot, and
+    // the dot is `OpSDot` (signed × signed) against the int8 activation word. The stored `dm`
+    // word's byte 16 is the signed sub-scale (`ls − 32`, `1` for `IQ4_NL`); it multiplies the
+    // block's integer sum in the epilogue, in the integer ring (`|Σ lattice·xq·sub| < 2^24`), and
+    // `d` and `sx` scale it in f32. There is no min term, so `XS` is bound and unread.
+    let iq4 = carrier.is_lattice();
+    assert!(
+        !iq4 || (dyn_sx && !two_level),
+        "the IQ4 lattice carriers read the STORED dm word (f16 d | sub<<16 | sub<<24): the DP4A \
+decode form with dyn_sx on ScaleFace::Dm32, not the premultiplied f32 DM and not the two-level \
+face, which would read the sub-scale byte as an f16 `lo` and serve a plausible wrong dot"
+    );
+    const C_I16: u32 = 360; //   16: the lattice table's length
+    const LUT_TY: u32 = 361; //  [16 x u32], each entry the lattice byte splatted to the four lanes
+    const PTR_FN_LUT_ARR: u32 = 362; // pointer to the table (the function variable's type)
+    const PTR_FN_LUT: u32 = 363; // pointer to a u32 ELEMENT (what an AccessChain into it yields)
+    const LUT_ARR: u32 = 364; // the function-local table
+    const LUT_CC: u32 = 365; //  its OpConstantComposite
+    const C_L0: u32 = 366; //   366..381: the splatted lattice constants
+    const C_IF: u32 = 382; //   0xF: the nibble index mask
+    const C_I8: u32 = 383; //   8: the lane-1 shift
+    const C_I24: u32 = 384; //  24: the lane-3 shift
+    const C_LM: u32 = 385; //  385..388: lane masks 0xFF << 8i
+    const Q_80: u32 = 389;
+    const Q_NEG80: u32 = 390;
+    const Q_FF: u32 = 391;
+    const C_S16: u32 = 392; //  16: the sub-scale byte's bit offset (and the lane-2 shift)
+                            // per phase l (<= 1): base IQ4_T0 + 24·l: {0,2,4,6} pointers, {1,3,5,7} masked indices,
+                            // {8,10,12,14} loads, {9,11,13,15} masked bytes, {16,18,20} the shifted lanes 1..3,
+                            // {17,19} the OR chain, {22} the word
+    const IQ4_T0: u32 = 393;
+    const Q_SB: u32 = 441; //     dmw >> 16
+    const Q_SB8: u32 = 442; //    SB & 0xFF
+    const Q_XR: u32 = 443; //     SB8 ^ 0x80
+    const Q_SUBW: u32 = 444; //   XR + 0xFFFFFF80 (wrapping): the sign-extended i8 as u32
+    const Q_SUBS: u32 = 445; //   OpBitcast to SINT
+    const Q_ACCQS: u32 = 446; //  accq · sub, in the integer ring
+    const IQ4_BOUND: u32 = 448;
     let bound = if q3 {
         Q3_BOUND
+    } else if iq4 {
+        IQ4_BOUND
     } else if two_level {
         TL_BOUND
     } else {
@@ -519,6 +573,18 @@ it 4.0 and pointless"
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_U, SC_FUNCTION, UINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_S, SC_FUNCTION, SINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_F, SC_FUNCTION, FLOAT]);
+    if iq4 {
+        // The array length is a constant operand of `OpTypeArray`, defined here in the type section.
+        w.extend([(4 << 16) | OP_CONSTANT, UINT, C_I16, 16]);
+        w.extend([(4 << 16) | OP_TYPE_ARRAY, LUT_TY, UINT, C_I16]);
+        w.extend([
+            (4 << 16) | OP_TYPE_POINTER,
+            PTR_FN_LUT_ARR,
+            SC_FUNCTION,
+            LUT_TY,
+        ]);
+        w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_LUT, SC_FUNCTION, UINT]);
+    }
     // constants
     let mut consts: Vec<(u32, u32)> = vec![
         (C_U0, 0),
@@ -568,8 +634,37 @@ it 4.0 and pointless"
             (C_NEG80, 0xffff_ff80),
         ]);
     }
+    if iq4 {
+        // The lattice bytes, each splatted to the four byte lanes (`0x01010101 · kv`), so a lane
+        // of the mapped word is `LUT[code] & (0xFF << 8·lane)`. One table, one definition, both
+        // lattice carriers: `IQ4_NL` differs only in its stored sub-scale byte (1).
+        for i in 0..16 {
+            let byte = crate::format::quant::KVALUES_IQ4NL[i as usize] as i8 as u8 as u32;
+            consts.push((C_L0 + i, byte * 0x0101_0101));
+        }
+        consts.extend([
+            (C_IF, 0xf),
+            (C_I8, 8),
+            (C_I24, 24),
+            (C_LM, 0x0000_00ff),
+            (C_LM + 1, 0x0000_ff00),
+            (C_LM + 2, 0x00ff_0000),
+            (C_LM + 3, 0xff00_0000),
+            (Q_80, 0x80),
+            (Q_NEG80, 0xffff_ff80),
+            (Q_FF, 0xff),
+            (C_S16, 16),
+        ]);
+    }
     for (id, v) in consts {
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
+    }
+    if iq4 {
+        let mut cc = vec![(19 << 16) | OP_CONSTANT_COMPOSITE, LUT_TY, LUT_CC];
+        for i in 0..16 {
+            cc.push(C_L0 + i);
+        }
+        w.extend(cc);
     }
     w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0f32.to_bits()]);
     w.extend([(4 << 16) | OP_CONSTANT, SINT, C_S0, 0]);
@@ -580,6 +675,16 @@ it 4.0 and pointless"
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_U, JVAR, SC_FUNCTION]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S, ACCQVAR, SC_FUNCTION]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCVAR, SC_FUNCTION]);
+    if iq4 {
+        w.extend([
+            (4 << 16) | OP_VARIABLE,
+            PTR_FN_LUT_ARR,
+            LUT_ARR,
+            SC_FUNCTION,
+        ]);
+        // After every OpVariable: SPIR-V requires all function variables to lead the first block.
+        w.extend([(3 << 16) | OP_STORE, LUT_ARR, LUT_CC]);
+    }
     w.extend([(4 << 16) | OP_LOAD, UVEC3, GIDV, GID]);
     w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, UINT, R, GIDV, 0]);
     if grid_y {
@@ -686,6 +791,30 @@ it 4.0 and pointless"
         w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, L8F, SI8]);
         w.extend([(5 << 16) | OP_FMUL, FLOAT, DV, D8F, DSUP]);
         w.extend([(5 << 16) | OP_FMUL, FLOAT, MV, L8F, LOSUP]);
+    } else if iq4 {
+        // The STORED scale word, one u32 per (block, row): `f16(d)` in the low half, the signed
+        // sub-scale byte at 16 (and 24). `d` is the half's exact f32 (UnpackHalf2x16, .y unused:
+        // the sub-scale byte is not an f16); the byte is sign-extended by `(x ^ 0x80) + −0x80`,
+        // which wraps in uint to exactly i8's value. The host prepares nothing.
+        if moe.is_some() {
+            w.extend([(5 << 16) | OP_IADD, UINT, DMIDX2, DM2, DMBASE]);
+        }
+        w.extend([
+            (6 << 16) | OP_ACCESS_CHAIN,
+            PTR_SB_U,
+            PD,
+            DM,
+            C_U0,
+            if moe.is_some() { DMIDX2 } else { DM2 },
+        ]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, DMW, PD]);
+        w.extend([(6 << 16) | OP_EXT_INST, VEC2F, DMUNP, GLSL, 62, DMW]); // UnpackHalf2x16 → d
+        w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, FLOAT, DV, DMUNP, 0]);
+        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, Q_SB, DMW, C_S16]);
+        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q_SB8, Q_SB, Q_FF]);
+        w.extend([(5 << 16) | OP_BITWISE_XOR, UINT, Q_XR, Q_SB8, Q_80]);
+        w.extend([(5 << 16) | OP_IADD, UINT, Q_SUBW, Q_XR, Q_NEG80]);
+        w.extend([(4 << 16) | OP_BITCAST, SINT, Q_SUBS, Q_SUBW]);
     } else if dyn_sx {
         // f16-packed DM: one u32 word (d16 | lo16<<16) per (block,row), col-major idx = b·M + R (DM2)
         // MoE offsets that by a whole expert's worth of words. This branch is the one the SERVED
@@ -831,8 +960,47 @@ it 4.0 and pointless"
         };
         w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, p + 3, XQ, C_U0, xqi]);
         w.extend([(4 << 16) | OP_LOAD, UINT, p + 4, p + 3]);
+        // IQ4: the four nibbles of `src` (one per byte lane) index the lattice; the table entries
+        // are splatted bytes, so lane i of the mapped word is `LUT[c_i] & (0xFF << 8i)`. Four
+        // lookups and fourteen ALU ops per four codes — the per-nibble lookup llama.cpp's CUDA
+        // `get_int_from_table_16` makes too — then ONE signed dot. |Σ lattice·xq| ≤ 32·127·127
+        // and the sub-scale folds in below, so the integer sum stays exact.
+        let src = if iq4 {
+            let b = IQ4_T0 + l * 24;
+            for i in 0..4u32 {
+                let (ptr, idx, ld, msk) = (b + 2 * i, b + 2 * i + 1, b + 8 + 2 * i, b + 9 + 2 * i);
+                if i > 0 {
+                    let (shift, shifted) = match i {
+                        1 => (C_I8, b + 16),
+                        2 => (C_S16, b + 18),
+                        _ => (C_I24, b + 20),
+                    };
+                    w.extend([
+                        (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                        UINT,
+                        shifted,
+                        src,
+                        shift,
+                    ]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, shifted, C_IF]);
+                } else {
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, src, C_IF]);
+                }
+                w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_FN_LUT, ptr, LUT_ARR, idx]);
+                w.extend([(4 << 16) | OP_LOAD, UINT, ld, ptr]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, msk, ld, C_LM + i]);
+            }
+            w.extend([(5 << 16) | OP_BITWISE_OR, UINT, b + 17, b + 9, b + 11]);
+            w.extend([(5 << 16) | OP_BITWISE_OR, UINT, b + 19, b + 13, b + 15]);
+            w.extend([(5 << 16) | OP_BITWISE_OR, UINT, b + 22, b + 17, b + 19]);
+            b + 22
+        } else {
+            src
+        };
+        // Q8's unsigned codes dot the signed activations (`OpSUDot`); the lattice bytes are
+        // signed int8 like the activations (`OpSDot`).
         w.extend([
-            (6 << 16) | OP_SUDOT,
+            (6 << 16) | if iq4 { OP_SDOT } else { OP_SUDOT },
             SINT,
             p + 5,
             p + 4,
@@ -852,7 +1020,15 @@ it 4.0 and pointless"
     // block epilogue: acc += d'·float(Σqx) + m·XS_b
     w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
     w.extend([(4 << 16) | OP_LOAD, SINT, ACCQF_S, ACCQVAR]);
-    w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, ACCQF, ACCQF_S]);
+    // IQ4: the sub-scale joins the integer sum in the integer ring first — |Σ lattice·xq·sub| ≤
+    // 32·127·127·32 < 2^24, so the conversion is exact — and there is no min term: `acc += d·sx·that`.
+    let accq_src = if iq4 {
+        w.extend([(5 << 16) | OP_IMUL, SINT, Q_ACCQS, ACCQF_S, Q_SUBS]);
+        Q_ACCQS
+    } else {
+        ACCQF_S
+    };
+    w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, ACCQF, accq_src]);
     w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
     let dq_final = if dyn_sx {
         w.extend([(5 << 16) | OP_FMUL, FLOAT, DQS, DQ, SXV]);
@@ -860,10 +1036,15 @@ it 4.0 and pointless"
     } else {
         DQ
     };
-    w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
-    w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, dq_final, MXS]);
+    let sum2 = if iq4 {
+        dq_final
+    } else {
+        w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
+        w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, dq_final, MXS]);
+        SUM2
+    };
     w.extend([(4 << 16) | OP_LOAD, FLOAT, AB0, ACCVAR]);
-    w.extend([(5 << 16) | OP_FADD, FLOAT, AB1, AB0, SUM2]);
+    w.extend([(5 << 16) | OP_FADD, FLOAT, AB1, AB0, sum2]);
     w.extend([(3 << 16) | OP_STORE, ACCVAR, AB1]);
     w.extend([(2 << 16) | OP_BRANCH, B_OCONT]);
     w.extend([(2 << 16) | OP_LABEL, B_OCONT]);
@@ -960,6 +1141,12 @@ pub fn gemv_dp4a_dyn_bytes_sc(
 pub fn gemv_dp4a_batch_module(m: u32, k: u32, local: u32, carrier: Carrier, bt: u32) -> Vec<u32> {
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
     assert!(carrier.is_chart(), "DP4A is a chart carrier (Q8/Q4/Q2)");
+    assert!(
+        !carrier.is_lattice(),
+        "the batch-tiled DP4A GEMM has no lattice arm: {} through it would dot the nibble as an \
+affine Q4 code (a plausible wrong tile); the coopmat batch form carries the lattice",
+        carrier.name()
+    );
     assert!(bt >= 1, "batch tile must be >= 1");
     let codes_per_word = carrier.pack(); //   Q8 → 4, Q4 → 8, Q2 → 16
     let dots_per_word = codes_per_word / 4; // Q8 → 1, Q4 → 2, Q2 → 4
@@ -1684,4 +1871,583 @@ pub fn dp4a_roofline_bytes(local: u32, unroll: u32) -> Vec<u8> {
         .iter()
         .flat_map(|w| w.to_le_bytes())
         .collect()
+}
+
+pub fn gemv_dp4a_pq2_module(m: u32, k: u32, local: u32) -> Vec<u32> {
+    assert!(
+        k % 128 == 0,
+        "PQ2_0 scale groups are 128 weights: k % 128 == 0"
+    );
+    assert!(m >= 1, "m must be at least 1");
+    assert!(local >= 1, "local must be at least 1");
+    let mut g = Pg::new(m, k);
+    g.emit();
+    g.finish(local)
+}
+
+pub fn gemv_dp4a_pq2_bytes(m: u32, k: u32, local: u32) -> Vec<u8> {
+    gemv_dp4a_pq2_module(m, k, local)
+        .iter()
+        .flat_map(|w| w.to_le_bytes())
+        .collect()
+}
+
+/// The emitter of [`gemv_dp4a_pq2_module`]: the three sections of the logical layout plus the
+/// function-scope variables spliced at the head of the entry block.
+struct Pg {
+    deco: Vec<u32>,
+    tycon: Vec<u32>,
+    fvars: Vec<u32>,
+    body: Vec<u32>,
+    next: u32,
+    void: u32,
+    fnty: u32,
+    bool_t: u32,
+    uint: u32,
+    sint: u32,
+    float: u32,
+    vec2f: u32,
+    uvec3: u32,
+    ptr_in: u32,
+    ptr_buf_u: u32,
+    ptr_buf_f: u32,
+    ptr_sb_u: u32,
+    ptr_sb_f: u32,
+    ptr_fn_u: u32,
+    ptr_fn_s: u32,
+    ptr_fn_f: u32,
+    gid: u32,
+    main: u32,
+    w: u32,
+    xq: u32,
+    out: u32,
+    dm: u32,
+    xs: u32,
+    sx: u32,
+    glsl: u32,
+    cvar: u32,
+    jvar: u32,
+    sbvar: u32,
+    accq: u32,
+    accv: u32,
+    dqv: u32,
+    xsv: u32,
+    c_u0: u32,
+    c_u1: u32,
+    c_u2: u32,
+    c_u4: u32,
+    c_u8: u32,
+    c_m: u32,
+    c_groups: u32,
+    c_mrow: u32,
+    c_nibmask: u32,
+    c_sh2: u32,
+    c_sh4: u32,
+    c_sh6: u32,
+    c_f0: u32,
+    c_s0: u32,
+}
+
+impl Pg {
+    fn new(m: u32, k: u32) -> Pg {
+        let mut g = Pg {
+            deco: Vec::new(),
+            tycon: Vec::new(),
+            fvars: Vec::new(),
+            body: Vec::new(),
+            next: 1,
+            void: 0,
+            fnty: 0,
+            bool_t: 0,
+            uint: 0,
+            sint: 0,
+            float: 0,
+            vec2f: 0,
+            uvec3: 0,
+            ptr_in: 0,
+            ptr_buf_u: 0,
+            ptr_buf_f: 0,
+            ptr_sb_u: 0,
+            ptr_sb_f: 0,
+            ptr_fn_u: 0,
+            ptr_fn_s: 0,
+            ptr_fn_f: 0,
+            gid: 0,
+            main: 0,
+            w: 0,
+            xq: 0,
+            out: 0,
+            dm: 0,
+            xs: 0,
+            sx: 0,
+            glsl: 0,
+            cvar: 0,
+            jvar: 0,
+            sbvar: 0,
+            accq: 0,
+            accv: 0,
+            dqv: 0,
+            xsv: 0,
+            c_u0: 0,
+            c_u1: 0,
+            c_u2: 0,
+            c_u4: 0,
+            c_u8: 0,
+            c_m: 0,
+            c_groups: 0,
+            c_mrow: 0,
+            c_nibmask: 0,
+            c_sh2: 0,
+            c_sh4: 0,
+            c_sh6: 0,
+            c_f0: 0,
+            c_s0: 0,
+        };
+        g.declare_types();
+        g.c_u0 = g.const_u32(0);
+        g.c_u1 = g.const_u32(1);
+        g.c_u2 = g.const_u32(PQ2_WORDS_PER_SUBBLOCK);
+        g.c_u4 = g.const_u32(PQ2_SUBBLOCKS);
+        g.c_u8 = g.const_u32(PQ2_WORDS_PER_GROUP);
+        g.c_m = g.const_u32(m);
+        g.c_groups = g.const_u32(k / 128);
+        g.c_mrow = g.const_u32((m + 1) / 2);
+        g.c_nibmask = g.const_u32(0x0303_0303);
+        g.c_sh2 = g.const_u32(2);
+        g.c_sh4 = g.const_u32(4);
+        g.c_sh6 = g.const_u32(6);
+        g.c_s0 = g.const_s32(0);
+        g.c_f0 = g.const_f32_bits(0);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_u);
+        g.cvar = g.id();
+        g.fvars.push(g.cvar);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_u);
+        g.jvar = g.id();
+        g.fvars.push(g.jvar);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_u);
+        g.sbvar = g.id();
+        g.fvars.push(g.sbvar);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_s);
+        g.accq = g.id();
+        g.fvars.push(g.accq);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_f);
+        g.accv = g.id();
+        g.fvars.push(g.accv);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_f);
+        g.dqv = g.id();
+        g.fvars.push(g.dqv);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_f);
+        g.xsv = g.id();
+        g.fvars.push(g.xsv);
+        g.fvars.push(SC_FUNCTION);
+        g
+    }
+
+    fn id(&mut self) -> u32 {
+        let i = self.next;
+        self.next += 1;
+        i
+    }
+
+    fn put_deco(&mut self, opcode: u32, operands: &[u32]) {
+        self.deco
+            .push((((operands.len() as u32) + 1) << 16) | opcode);
+        pg_push_all(&mut self.deco, operands);
+    }
+
+    fn put_ty(&mut self, opcode: u32, operands: &[u32]) {
+        self.tycon
+            .push((((operands.len() as u32) + 1) << 16) | opcode);
+        pg_push_all(&mut self.tycon, operands);
+    }
+
+    fn ins(&mut self, opcode: u32, operands: &[u32]) {
+        self.body
+            .push((((operands.len() as u32) + 1) << 16) | opcode);
+        pg_push_all(&mut self.body, operands);
+    }
+
+    fn e(&mut self, opcode: u32, ty: u32, args: &[u32]) -> u32 {
+        let res = self.id();
+        let mut ops = vec![ty, res];
+        pg_push_all(&mut ops, args);
+        self.ins(opcode, &ops);
+        res
+    }
+
+    fn const_u32(&mut self, v: u32) -> u32 {
+        let id = self.id();
+        let ty = self.uint;
+        self.put_ty(OP_CONSTANT, &[ty, id, v]);
+        id
+    }
+
+    fn const_s32(&mut self, v: i32) -> u32 {
+        let id = self.id();
+        let ty = self.sint;
+        self.put_ty(OP_CONSTANT, &[ty, id, v as u32]);
+        id
+    }
+
+    fn const_f32_bits(&mut self, bits: u32) -> u32 {
+        let id = self.id();
+        let ty = self.float;
+        self.put_ty(OP_CONSTANT, &[ty, id, bits]);
+        id
+    }
+
+    /// `buf[idx]` as `uint` through a storage-buffer block.
+    fn load_u(&mut self, buf: u32, idx: u32) -> u32 {
+        let (ptr, ty, c0) = (self.ptr_sb_u, self.uint, self.c_u0);
+        let p = self.e(OP_ACCESS_CHAIN, ptr, &[buf, c0, idx]);
+        self.e(OP_LOAD, ty, &[p])
+    }
+
+    fn load_f(&mut self, buf: u32, idx: u32) -> u32 {
+        let (ptr, ty, c0) = (self.ptr_sb_f, self.float, self.c_u0);
+        let p = self.e(OP_ACCESS_CHAIN, ptr, &[buf, c0, idx]);
+        self.e(OP_LOAD, ty, &[p])
+    }
+
+    /// Opens `for (cvar = 0; cvar < bound; cvar += 1)`; returns the loaded counter of the body
+    /// and the loop's `(header, continue, merge)` blocks for [`Pg::loop_close`] (the loops nest).
+    fn loop_open(&mut self, cvar: u32, bound: u32) -> (u32, (u32, u32, u32)) {
+        let c0 = self.c_u0;
+        self.ins(OP_STORE, &[cvar, c0]);
+        let hdr = self.id();
+        let chk = self.id();
+        let bod = self.id();
+        let cont = self.id();
+        let merge = self.id();
+        self.ins(OP_BRANCH, &[hdr]);
+        self.ins(OP_LABEL, &[hdr]);
+        self.ins(OP_LOOP_MERGE, &[merge, cont, 0]);
+        self.ins(OP_BRANCH, &[chk]);
+        self.ins(OP_LABEL, &[chk]);
+        let c = self.e(OP_LOAD, self.uint, &[cvar]);
+        let cond = self.e(OP_ULESS_THAN, self.bool_t, &[c, bound]);
+        self.ins(OP_BRANCH_CONDITIONAL, &[cond, bod, merge]);
+        self.ins(OP_LABEL, &[bod]);
+        (c, (hdr, cont, merge))
+    }
+
+    fn loop_close(&mut self, cvar: u32, blocks: (u32, u32, u32)) {
+        let (hdr, cont, merge, c1) = (blocks.0, blocks.1, blocks.2, self.c_u1);
+        self.ins(OP_BRANCH, &[cont]);
+        self.ins(OP_LABEL, &[cont]);
+        let c = self.e(OP_LOAD, self.uint, &[cvar]);
+        let cn = self.e(OP_IADD, self.uint, &[c, c1]);
+        self.ins(OP_STORE, &[cvar, cn]);
+        self.ins(OP_BRANCH, &[hdr]);
+        self.ins(OP_LABEL, &[merge]);
+    }
+
+    fn declare_types(&mut self) {
+        let (void, fnty, bool_t, uint, sint, float, vec2f, uvec3, ptr_in) = (
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+        );
+        self.void = void;
+        self.fnty = fnty;
+        self.bool_t = bool_t;
+        self.uint = uint;
+        self.sint = sint;
+        self.float = float;
+        self.vec2f = vec2f;
+        self.uvec3 = uvec3;
+        self.ptr_in = ptr_in;
+        let (gid, main, glsl) = (self.id(), self.id(), self.id());
+        self.gid = gid;
+        self.main = main;
+        self.glsl = glsl;
+        self.put_ty(OP_TYPE_VOID, &[void]);
+        self.put_ty(OP_TYPE_FUNCTION, &[fnty, void]);
+        self.put_ty(OP_TYPE_BOOL, &[bool_t]);
+        self.put_ty(OP_TYPE_INT, &[uint, 32, 0]);
+        self.put_ty(OP_TYPE_INT, &[sint, 32, 1]);
+        self.put_ty(OP_TYPE_FLOAT, &[float, 32]);
+        self.put_ty(OP_TYPE_VECTOR, &[vec2f, float, 2]);
+        self.put_ty(OP_TYPE_VECTOR, &[uvec3, uint, 3]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_in, SC_INPUT, uvec3]);
+        self.put_ty(OP_VARIABLE, &[ptr_in, gid, SC_INPUT]);
+        self.put_deco(
+            OP_DECORATE,
+            &[gid, DEC_BUILT_IN, BUILTIN_GLOBAL_INVOCATION_ID],
+        );
+        let (rta_u, buf_u, ptr_buf_u, rta_f, buf_f, ptr_buf_f) = (
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+        );
+        self.ptr_buf_u = ptr_buf_u;
+        self.ptr_buf_f = ptr_buf_f;
+        self.put_ty(OP_TYPE_RUNTIME_ARRAY, &[rta_u, uint]);
+        self.put_ty(OP_TYPE_STRUCT, &[buf_u, rta_u]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_buf_u, SC_STORAGE_BUFFER, buf_u]);
+        self.put_ty(OP_TYPE_RUNTIME_ARRAY, &[rta_f, float]);
+        self.put_ty(OP_TYPE_STRUCT, &[buf_f, rta_f]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_buf_f, SC_STORAGE_BUFFER, buf_f]);
+        self.put_deco(OP_DECORATE, &[rta_u, DEC_ARRAY_STRIDE, 4]);
+        self.put_deco(OP_DECORATE, &[buf_u, DEC_BLOCK]);
+        self.put_deco(OP_MEMBER_DECORATE, &[buf_u, 0, DEC_OFFSET, 0]);
+        self.put_deco(OP_DECORATE, &[rta_f, DEC_ARRAY_STRIDE, 4]);
+        self.put_deco(OP_DECORATE, &[buf_f, DEC_BLOCK]);
+        self.put_deco(OP_MEMBER_DECORATE, &[buf_f, 0, DEC_OFFSET, 0]);
+        let (w, xq, out, dm, xs, sx) = (
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+        );
+        self.put_ty(OP_VARIABLE, &[ptr_buf_u, w, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_u, xq, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_f, out, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_u, dm, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_f, xs, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_f, sx, SC_STORAGE_BUFFER]);
+        self.put_deco(OP_DECORATE, &[w, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[w, DEC_BINDING, 0]);
+        self.put_deco(OP_DECORATE, &[xq, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[xq, DEC_BINDING, 1]);
+        self.put_deco(OP_DECORATE, &[out, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[out, DEC_BINDING, 2]);
+        self.put_deco(OP_DECORATE, &[dm, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[dm, DEC_BINDING, 3]);
+        self.put_deco(OP_DECORATE, &[xs, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[xs, DEC_BINDING, 4]);
+        self.put_deco(OP_DECORATE, &[sx, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[sx, DEC_BINDING, 5]);
+        self.w = w;
+        self.xq = xq;
+        self.out = out;
+        self.dm = dm;
+        self.xs = xs;
+        self.sx = sx;
+        let (ptr_sb_u, ptr_sb_f, ptr_fn_u, ptr_fn_s, ptr_fn_f) =
+            (self.id(), self.id(), self.id(), self.id(), self.id());
+        self.ptr_sb_u = ptr_sb_u;
+        self.ptr_sb_f = ptr_sb_f;
+        self.ptr_fn_u = ptr_fn_u;
+        self.ptr_fn_s = ptr_fn_s;
+        self.ptr_fn_f = ptr_fn_f;
+        self.put_ty(OP_TYPE_POINTER, &[ptr_sb_u, SC_STORAGE_BUFFER, uint]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_sb_f, SC_STORAGE_BUFFER, float]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_fn_u, SC_FUNCTION, uint]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_fn_s, SC_FUNCTION, sint]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_fn_f, SC_FUNCTION, float]);
+    }
+
+    /// The function body: per row, the groups; per group, four sub-blocks of two code words and
+    /// four DP4A phases each, then the one scale multiply of the group.
+    fn emit(&mut self) {
+        let (uint, sint, float, bool_t, uvec3) =
+            (self.uint, self.sint, self.float, self.bool_t, self.uvec3);
+        let (gid, c_u0, c_u1, c_u2, c_u4, c_u8, c_m, c_groups, c_mrow) = (
+            self.gid,
+            self.c_u0,
+            self.c_u1,
+            self.c_u2,
+            self.c_u4,
+            self.c_u8,
+            self.c_m,
+            self.c_groups,
+            self.c_mrow,
+        );
+        let (c_nibmask, c_sh2, c_sh4, c_sh6, c_f0, c_s0, glsl, vec2f) = (
+            self.c_nibmask,
+            self.c_sh2,
+            self.c_sh4,
+            self.c_sh6,
+            self.c_f0,
+            self.c_s0,
+            self.glsl,
+            self.vec2f,
+        );
+        let (w, xq, out, dm, xs, sx) = (self.w, self.xq, self.out, self.dm, self.xs, self.sx);
+        let (cvar, jvar, sbvar, accq, accv, dqv, xsv) = (
+            self.cvar, self.jvar, self.sbvar, self.accq, self.accv, self.dqv, self.xsv,
+        );
+        let gidv = self.e(OP_LOAD, uvec3, &[gid]);
+        let r = self.e(OP_COMPOSITE_EXTRACT, uint, &[gidv, 0]);
+        let in_range = self.e(OP_ULESS_THAN, bool_t, &[r, c_m]);
+        let (then_l, endif_l) = (self.id(), self.id());
+        self.ins(OP_SELECTION_MERGE, &[endif_l, 0]);
+        self.ins(OP_BRANCH_CONDITIONAL, &[in_range, then_l, endif_l]);
+        self.ins(OP_LABEL, &[then_l]);
+        self.ins(OP_STORE, &[cvar, c_u0]);
+        self.ins(OP_STORE, &[accv, c_f0]);
+        // the group loop
+        let (bb, g_blocks) = self.loop_open(cvar, c_groups);
+        self.ins(OP_STORE, &[dqv, c_f0]);
+        self.ins(OP_STORE, &[xsv, c_f0]);
+        // the sub-block loop
+        let (sb, s_blocks) = self.loop_open(sbvar, c_u4);
+        self.ins(OP_STORE, &[accq, c_s0]);
+        // the chunk loop: two code words per 32-wide sub-block
+        let (jj, j_blocks) = self.loop_open(jvar, c_u2);
+        let t1 = self.e(OP_IMUL, uint, &[bb, c_u8]);
+        let t2 = self.e(OP_IMUL, uint, &[sb, c_u2]);
+        let t3 = self.e(OP_IADD, uint, &[t1, t2]);
+        let cc = self.e(OP_IADD, uint, &[t3, jj]);
+        let widx1 = self.e(OP_IMUL, uint, &[cc, c_m]);
+        let widx = self.e(OP_IADD, uint, &[widx1, r]);
+        let wword = self.load_u(w, widx);
+        let xq0 = self.e(OP_IMUL, uint, &[cc, c_u4]);
+        // the four 2-bit phases: (W >> 2l) & 0x03030303 against XQ[4c + l]
+        let mut xqi = xq0;
+        let mut l = 0u32;
+        while l < 4 {
+            let src = if l == 0 {
+                self.e(OP_BITWISE_AND, uint, &[wword, c_nibmask])
+            } else {
+                let sh = match l {
+                    1 => c_sh2,
+                    2 => c_sh4,
+                    _ => c_sh6,
+                };
+                let shr = self.e(OP_SHIFT_RIGHT_LOGICAL, uint, &[wword, sh]);
+                self.e(OP_BITWISE_AND, uint, &[shr, c_nibmask])
+            };
+            if l > 0 {
+                xqi = self.e(OP_IADD, uint, &[xqi, c_u1]);
+            }
+            let xw = self.load_u(xq, xqi);
+            let dot = self.e(OP_SUDOT, sint, &[xw, src, PACKED_VEC_4X8]);
+            let acc0 = self.e(OP_LOAD, sint, &[accq]);
+            let acc1 = self.e(OP_IADD, sint, &[acc0, dot]);
+            self.ins(OP_STORE, &[accq, acc1]);
+            l += 1;
+        }
+        self.loop_close(jvar, j_blocks);
+        // the sub-block epilogue: dq += sx_b · float(Σ₃₂ q·xq); xs += XS_b
+        let gb1 = self.e(OP_IMUL, uint, &[bb, c_u4]);
+        let gb = self.e(OP_IADD, uint, &[gb1, sb]);
+        let accqs = self.e(OP_LOAD, sint, &[accq]);
+        let accqf = self.e(OP_CONVERT_S_TO_F, float, &[accqs]);
+        let sxv = self.load_f(sx, gb);
+        let xsv1 = self.load_f(xs, gb);
+        let dq = self.e(OP_FMUL, float, &[sxv, accqf]);
+        let dq0 = self.e(OP_LOAD, float, &[dqv]);
+        let dq1 = self.e(OP_FADD, float, &[dq0, dq]);
+        self.ins(OP_STORE, &[dqv, dq1]);
+        let xs0 = self.e(OP_LOAD, float, &[xsv]);
+        let xs1 = self.e(OP_FADD, float, &[xs0, xsv1]);
+        self.ins(OP_STORE, &[xsv, xs1]);
+        self.loop_close(sbvar, s_blocks);
+        // the group epilogue: acc += d · (dq − xs), d the file's f16 of this (group, row)
+        let rh = self.e(OP_SHIFT_RIGHT_LOGICAL, uint, &[r, c_u1]);
+        let dm1 = self.e(OP_IMUL, uint, &[bb, c_mrow]);
+        let dmidx = self.e(OP_IADD, uint, &[dm1, rh]);
+        let dmw = self.load_u(dm, dmidx);
+        let unp = self.e(OP_EXT_INST, vec2f, &[glsl, GLSL_UNPACK_HALF2X16, dmw]);
+        // the component index is an immediate, not an id
+        let dv0 = self.e(OP_COMPOSITE_EXTRACT, float, &[unp, 0]);
+        let dv1 = self.e(OP_COMPOSITE_EXTRACT, float, &[unp, 1]);
+        let par = self.e(OP_BITWISE_AND, uint, &[r, c_u1]);
+        let odd = self.e(OP_I_EQUAL, bool_t, &[par, c_u1]);
+        let dv = self.e(OP_SELECT, float, &[odd, dv1, dv0]);
+        let dqg = self.e(OP_LOAD, float, &[dqv]);
+        let xsg = self.e(OP_LOAD, float, &[xsv]);
+        let diff = self.e(OP_FSUB, float, &[dqg, xsg]);
+        let term = self.e(OP_FMUL, float, &[dv, diff]);
+        let acc0 = self.e(OP_LOAD, float, &[accv]);
+        let acc1 = self.e(OP_FADD, float, &[acc0, term]);
+        self.ins(OP_STORE, &[accv, acc1]);
+        self.loop_close(cvar, g_blocks);
+        // the store
+        let accf = self.e(OP_LOAD, float, &[accv]);
+        let pout = self.e(OP_ACCESS_CHAIN, self.ptr_sb_f, &[out, c_u0, r]);
+        self.ins(OP_STORE, &[pout, accf]);
+        self.ins(OP_BRANCH, &[endif_l]);
+        self.ins(OP_LABEL, &[endif_l]);
+    }
+
+    fn finish(mut self, local: u32) -> Vec<u32> {
+        let entry = self.id();
+        let mut w = vec![SPV_MAGIC, SPV_VERSION_1_3, 0, self.next, 0];
+        pg_push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
+        pg_push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_DOT_PRODUCT]);
+        pg_push_all(
+            &mut w,
+            &[(2 << 16) | OP_CAPABILITY, CAP_DOT_INPUT_4X8_PACKED],
+        );
+        let ext = crate::gpu::simt::hadamard::lit_words("SPV_KHR_integer_dot_product");
+        w.push(((1 + ext.len() as u32) << 16) | OP_EXTENSION);
+        pg_push_all(&mut w, &ext);
+        // the import precedes the memory model (the logical layout's import section)
+        let g = crate::gpu::simt::hadamard::lit_words("GLSL.std.450");
+        w.push(((2 + g.len() as u32) << 16) | OP_EXT_INST_IMPORT);
+        w.push(self.glsl);
+        pg_push_all(&mut w, &g);
+        pg_push_all(
+            &mut w,
+            &[(3 << 16) | OP_MEMORY_MODEL, ADDR_LOGICAL, MEM_GLSL450],
+        );
+        let name = crate::gpu::simt::hadamard::lit_words("main");
+        let main = self.main;
+        w.push(((4 + name.len() as u32) << 16) | OP_ENTRY_POINT);
+        pg_push_all(&mut w, &[MODEL_GL_COMPUTE, main]);
+        pg_push_all(&mut w, &name);
+        pg_push_all(&mut w, &[self.gid]);
+        pg_push_all(
+            &mut w,
+            &[
+                (6 << 16) | OP_EXECUTION_MODE,
+                main,
+                MODE_LOCAL_SIZE,
+                local,
+                1,
+                1,
+            ],
+        );
+        pg_push_all(&mut w, &self.deco);
+        pg_push_all(&mut w, &self.tycon);
+        let (void, fnty) = (self.void, self.fnty);
+        pg_push_all(&mut w, &[(5 << 16) | OP_FUNCTION, void, main, 0, fnty]);
+        pg_push_all(&mut w, &[(2 << 16) | OP_LABEL, entry]);
+        pg_push_all(&mut w, &self.fvars);
+        pg_push_all(&mut w, &self.body);
+        pg_push_all(&mut w, &[(1 << 16) | OP_RETURN]);
+        pg_push_all(&mut w, &[(1 << 16) | OP_FUNCTION_END]);
+        w
+    }
+}
+
+const OP_I_EQUAL: u32 = 170; //        OpIEqual (bool type, result, a, b)
+const GLSL_UNPACK_HALF2X16: u32 = 62; // GLSL.std.450 UnpackHalf2x16
+const PQ2_WORDS_PER_GROUP: u32 = 8; // weight words per 128-weight scale group (16 codes per word)
+const PQ2_SUBBLOCKS: u32 = 4; //      32-wide DP4A sub-sums per scale group
+const PQ2_WORDS_PER_SUBBLOCK: u32 = 2;
+
+fn pg_push_all(dst: &mut Vec<u32>, xs: &[u32]) {
+    let mut i = 0;
+    while i < xs.len() {
+        dst.push(xs[i]);
+        i += 1;
+    }
 }

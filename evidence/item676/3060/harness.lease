@@ -1,0 +1,2 @@
+2026-12-19T15:43:03Z lease taken (flock inode 15001906, holder pid 3934708 verified in /proc/locks; waited <= 1800 s; left free >= 900 s after) device: NVIDIA GeForce RTX 3060, 580.196.07
+2026-12-19T15:43:38Z rc=101 wall_s=35 vram_used_end_mib=1

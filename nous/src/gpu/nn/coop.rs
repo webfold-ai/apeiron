@@ -34,7 +34,7 @@ impl Kb {
     /// The `WorkgroupId.x` builtin, lazily made. The row a workgroup owns is a function of WHICH
     /// workgroup it is, which `GlobalInvocationId` can only recover by dividing out the local
     /// size.
-    fn wg_index(&mut self) -> u32 {
+    pub(crate) fn wg_index(&mut self) -> u32 {
         if self.wgid == 0 {
             let ptr_in_v3 = self.id();
             let uv3 = self.uvec3;
@@ -108,6 +108,7 @@ pub fn gemv_coop_module_sc(
     subgroup: u32,
     two_level: bool,
 ) -> Vec<u32> {
+    crate::gpu::simt::refuse_lattice("gemv_coop (the cooperative row mapping)", carrier);
     assert!(local % rows_per_wg == 0, "rows_per_wg must divide local");
     assert!(local.is_power_of_two() && rows_per_wg.is_power_of_two());
     assert!(k % 32 == 0, "the chart is per-32-block");
@@ -186,7 +187,6 @@ pub fn gemv_coop_module_sc(
             false,
             None,
             carrier.plane_b_off(m, k),
-            0,
         );
         if sg_path {
             // every lane of this subgroup holds the row's total after the shuffle

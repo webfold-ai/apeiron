@@ -15,14 +15,14 @@ use crate::engine::num::value::div_round_nearest;
 use crate::engine::FIXED_FRAC_BITS;
 
 /// The largest block exponent: `block = 2^k` is admitted for `1 ≤ k ≤ MAX_K`.
-const MAX_K: usize = 16;
+pub(crate) const MAX_K: usize = 16;
 
 /// `C[k] = round(2^32 / √(2^k))`, the Q32.32 constant for `1/√(2^k)`; `C[0]` is unused.
 ///
 /// For even `k`, `C[k] = 2^(32 − k/2)` exactly, so the normalization is one exact shift in that
 /// case. The table is checked against the reference to half a unit in the last place in
 /// `c_table_matches_reference`.
-const C: [i64; MAX_K + 1] = [
+pub(crate) const C: [i64; MAX_K + 1] = [
     0,
     3_037_000_500,
     2_147_483_648,
@@ -59,7 +59,7 @@ pub enum HadamardError {
 /// The exponent `k` with `block == 2^k` and `1 ≤ k ≤ MAX_K`, or `None`.
 ///
 /// The loop is bounded by `MAX_K`, so the function is O(1) time and space.
-fn block_exponent(block: usize) -> Option<usize> {
+pub(crate) fn block_exponent(block: usize) -> Option<usize> {
     if block < 2 {
         return None;
     }

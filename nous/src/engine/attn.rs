@@ -19,9 +19,13 @@ pub mod f32_core;
 pub(crate) mod i8;
 #[path = "attn/kvplane.rs"]
 pub mod kvplane;
+#[path = "attn/pool.rs"]
+mod pool;
 
 pub use self::cert::CertStats;
 use self::kvplane::{KvFileError, KvMap, KvPlane};
+use self::pool::Pool;
+pub use self::pool::PoolError;
 
 /// The numerical carrier of the key/value cache: the dial `APEIRON_KV_CARRIER` selects.
 ///
@@ -468,6 +472,10 @@ pub struct KvState {
     map: Option<Arc<KvMap>>,
     /// The exact-on-certificate block summaries, or `None` for the full-scan read.
     blocks: Option<cert::KvBlockIndex>,
+    /// The cross-layer channel pool, or `None` for a per-layer cache.
+    pool: Option<Pool>,
+    /// The frozen read position of a converted pool, or `None` for a live cache.
+    frozen: Option<usize>,
 }
 
 impl Clone for KvState {
@@ -489,6 +497,8 @@ impl Clone for KvState {
             storage: self.storage.clone(),
             map: None,
             blocks: self.blocks.clone(),
+            pool: self.pool.clone(),
+            frozen: self.frozen,
         }
     }
 }
@@ -872,6 +882,7 @@ impl KvState {
         q: &[i64],
         pos: usize,
     ) -> Result<usize, AttnError> {
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -911,6 +922,7 @@ impl KvState {
         q: &[i64],
         pos: usize,
     ) -> Result<(usize, Vec<i64>), AttnError> {
+        let layer = self.slot(layer);
         let kvh = self.fused_kvh(layer, q_head, q, pos)?;
         let hd = self.head_dim;
         let cap = self.cap;
@@ -960,6 +972,7 @@ impl KvState {
         m: i64,
         _tile: usize,
     ) -> Result<AttnFusedState, AttnError> {
+        let layer = self.slot(layer);
         let hd = self.head_dim;
         let cap = self.cap;
         let vplane = match &self.storage {
@@ -1201,6 +1214,8 @@ impl KvState {
             storage,
             map: None,
             blocks: None,
+            pool: None,
+            frozen: None,
         })
     }
 
@@ -1323,6 +1338,8 @@ impl KvState {
             storage,
             map: Some(map),
             blocks: None,
+            pool: None,
+            frozen: None,
         })
     }
 
@@ -1369,7 +1386,7 @@ impl KvState {
     /// prompt of this length or shorter; a longer prompt would resume at a layer's short offset.
     pub(crate) fn min_occupied(&self) -> Result<usize, AttnError> {
         let mut m = usize::MAX;
-        for l in 0..self.n_layer {
+        for l in 0..self.slots() {
             m = m.min(self.occupied(l)?);
         }
         Ok(m)
@@ -1385,23 +1402,57 @@ impl KvState {
     /// state's carrier. `I8` adds its one `f32` scale per row per plane. The prefix cache charges
     /// `bytes_per_position() × cap()` per snapshot, and `serve` uses it to decide whether a pinned
     /// capacity fits a byte budget.
+    /// When the state is a converted cross-layer pool the plane term counts the pool's `k`
+    /// channels instead of `n_layer` layers, and the pool's own bookkeeping (the layer→channel map
+    /// and the static mixing weights, which are per cache, not per position) is amortised over
+    /// `cap`. [`KvState::bytes_per_position_kv`] is the plane term alone.
     #[must_use]
     pub fn bytes_per_position(&self) -> usize {
-        let values = 2 * self.n_head_kv * self.head_dim * self.n_layer;
+        let book = match &self.pool {
+            Some(p) => p.bookkeeping_bytes().div_ceil(self.cap),
+            None => 0,
+        };
+        self.bytes_per_position_kv() + book
+    }
+
+    /// The plane term of [`KvState::bytes_per_position`]: the resident KV words one position
+    /// occupies, without the pool's bookkeeping.
+    #[must_use]
+    pub fn bytes_per_position_kv(&self) -> usize {
+        let slots = self.slots();
+        let values = 2 * self.n_head_kv * self.head_dim * slots;
         match self.carrier() {
             KvCarrier::Q32 => values * 8,
             KvCarrier::F32 => values * 4,
             KvCarrier::F16 => values * 2,
-            KvCarrier::I8 => values + 2 * self.n_head_kv * self.n_layer * 4,
+            KvCarrier::I8 => values + 2 * self.n_head_kv * slots * 4,
             // K: two codes per byte and one f32 group scale per 32 codes; V: one int8 code
             // per value and one f32 scale per row.
             KvCarrier::Q4 => {
                 let groups = self.head_dim / i8::I4_GROUP;
-                let keys = self.n_head_kv * (self.head_dim / 2 + groups * 4) * self.n_layer;
-                let vals = self.n_head_kv * self.head_dim * self.n_layer
-                    + self.n_head_kv * self.n_layer * 4;
+                let keys = self.n_head_kv * (self.head_dim / 2 + groups * 4) * slots;
+                let vals = self.n_head_kv * self.head_dim * slots + self.n_head_kv * slots * 4;
                 keys + vals
             }
+        }
+    }
+
+    /// The number of KV planes the storage holds: `n_layer`, or the pool's channel count.
+    #[must_use]
+    fn slots(&self) -> usize {
+        match &self.pool {
+            Some(p) => p.channels(),
+            None => self.n_layer,
+        }
+    }
+
+    /// The plane holding `layer`'s keys and values: the layer itself, or its pool channel.
+    ///
+    /// Idempotent: channel `c < k` is represented by layer `c`, so `slot(slot(l)) = slot(l)`.
+    fn slot(&self, layer: usize) -> usize {
+        match &self.pool {
+            Some(p) if layer < self.n_layer => p.channel_of(layer),
+            _ => layer,
         }
     }
 
@@ -1447,13 +1498,56 @@ impl KvState {
     ///
     /// Returns [`AttnError::LayerOutOfRange`] for a layer index at or past the layer count.
     pub fn occupied(&self, layer: usize) -> Result<usize, AttnError> {
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
                 n_layer: self.n_layer,
             });
         }
-        Ok(self.occupied[layer])
+        Ok(self.occupied[self.slot(layer)])
+    }
+
+    /// The cache position the next append would write, or the frozen read position of a
+    /// converted pool. Unlike [`KvState::occupied`], this is the position the rotation and the
+    /// causal read are indexed by, so a frozen pool reports the token being scanned while
+    /// `occupied` keeps the full converted prefix length for the range guards.
+    ///
+    /// # Errors
+    ///
+    /// As [`KvState::occupied`].
+    pub fn position(&self, layer: usize) -> Result<usize, AttnError> {
+        let layer = self.slot(layer);
+        if layer >= self.n_layer {
+            return Err(AttnError::LayerOutOfRange {
+                layer,
+                n_layer: self.n_layer,
+            });
+        }
+        if let Some(p) = self.frozen {
+            return Ok(p);
+        }
+        self.occupied(layer)
+    }
+
+    /// Freeze the pool at token position `pos`: appends become no-ops returning `pos`, and
+    /// [`KvState::position`] reports `pos` while the converted prefix stays fully readable.
+    ///
+    /// This is the read mode of the conversion experiment, where the pooled cache is built from a
+    /// completed baseline pass and then re-read token by token. A live cache is unaffected.
+    pub fn set_frozen_position(&mut self, pos: usize) {
+        self.frozen = Some(pos);
+    }
+
+    /// Leave the frozen read mode.
+    pub fn clear_frozen_position(&mut self) {
+        self.frozen = None;
+    }
+
+    /// The frozen read position, or `None` for a live cache.
+    #[must_use]
+    pub fn frozen_position(&self) -> Option<usize> {
+        self.frozen
     }
 
     /// Append one token's KV rows at the layer's next position and return that position.
@@ -1495,6 +1589,15 @@ impl KvState {
                 n_layer: self.n_layer,
             });
         }
+        // A converted pool is read-only: its rows are the converted baseline's, and an online
+        // write would need the cross-layer prefill fixed point this experiment does not measure.
+        if let Some(pos) = self.frozen {
+            return Ok(pos);
+        }
+        if self.pool.is_some() {
+            return Err(AttnError::BadGeometry);
+        }
+        let layer = self.slot(layer);
         let width = self
             .n_head_kv
             .checked_mul(self.head_dim)
@@ -1613,30 +1716,39 @@ impl KvState {
                 // The int4 key chart: two codes per byte with one group scale per 32 codes, and
                 // the int8 value chart byte for byte. The K cursors are this head's row and
                 // group run at the position: `(pos + h·cap)·(hd/2)` and `·(hd/32)`.
+                // The int4 key chart: two codes per byte with one group scale per 32 codes, and
+                // the int8 value chart byte for byte. The K cursors are this head's row and group
+                // run at the position, `(pos + h·cap)·(hd/2)` and `·(hd/32)`, checked as the F32
+                // arm's index is: a `?` whose target is the function boundary crossed from inside
+                // the loop nest is refused by the pinned Aeneas model ("Early returns inside of
+                // loops are not supported yet"), so an overflow sets `err` and writes nothing for
+                // this head, and the loop's tail reports it.
                 KvStorage::Q4 { k, v, kg, vs } => {
                     let krow = hd / 2;
                     let grows = hd / i8::I4_GROUP;
-                    let hpos = h
-                        .checked_mul(cap)
-                        .and_then(|x| x.checked_add(pos))
-                        .ok_or(AttnError::Overflow)?;
-                    let kat = hpos.checked_mul(krow).ok_or(AttnError::Overflow)?;
-                    let gat = hpos.checked_mul(grows).ok_or(AttnError::Overflow)?;
-                    let (k_plane, v_plane) = (&mut k[layer], &mut v[layer]);
-                    let (g_plane, v_scales) = (&mut kg[layer], &mut vs[layer]);
-                    match i8::quantise_row_i4(
-                        k_src,
-                        &mut k_plane[kat..kat + krow],
-                        &mut g_plane[gat..gat + grows],
-                    ) {
-                        Ok(()) => {}
-                        Err(e) => err = Some(e),
-                    }
-                    if err.is_none() {
-                        match i8::quantise_row(v_src, &mut v_plane[at..at_end]) {
-                            Ok(s) => v_scales[s_at] = s,
+                    let cursors = h.checked_mul(cap).and_then(|x| {
+                        let hpos = x.checked_add(pos)?;
+                        Some((hpos.checked_mul(krow)?, hpos.checked_mul(grows)?))
+                    });
+                    if let Some((kat, gat)) = cursors {
+                        let (k_plane, v_plane) = (&mut k[layer], &mut v[layer]);
+                        let (g_plane, v_scales) = (&mut kg[layer], &mut vs[layer]);
+                        match i8::quantise_row_i4(
+                            k_src,
+                            &mut k_plane[kat..kat + krow],
+                            &mut g_plane[gat..gat + grows],
+                        ) {
+                            Ok(()) => {}
                             Err(e) => err = Some(e),
                         }
+                        if err.is_none() {
+                            match i8::quantise_row(v_src, &mut v_plane[at..at_end]) {
+                                Ok(s) => v_scales[s_at] = s,
+                                Err(e) => err = Some(e),
+                            }
+                        }
+                    } else {
+                        err = Some(AttnError::Overflow);
                     }
                 }
             }
@@ -1821,6 +1933,7 @@ impl KvState {
             return self.attn_head_certified(layer, q_head, q, pos, out, &mut CertStats::default());
         }
         let hd = self.head_dim;
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -2089,6 +2202,7 @@ impl KvState {
         stats: &mut CertStats,
     ) -> Result<(), AttnError> {
         let hd = self.head_dim;
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -2398,6 +2512,7 @@ impl KvState {
         out: &mut [i64],
     ) -> Result<(), AttnError> {
         let hd = self.head_dim;
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -2668,6 +2783,7 @@ impl KvState {
         outs: &mut [i64],
     ) -> Result<(), AttnError> {
         let hd = self.head_dim;
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -2836,6 +2952,7 @@ impl KvState {
         outs: &mut [i64],
     ) -> Result<(), AttnError> {
         let hd = self.head_dim;
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -2996,6 +3113,7 @@ impl KvState {
         out: &mut [i64],
     ) -> Result<(), AttnError> {
         let hd = self.head_dim;
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -3057,6 +3175,7 @@ impl KvState {
         first: usize,
         outs: &mut [i64],
     ) -> Result<(), AttnError> {
+        let layer = self.slot(layer);
         let (hd, group, last) = self.tile_group_shape(layer, kv_head, queries, first, outs)?;
         let (kplane, vplane) = match &self.storage {
             KvStorage::F16 { k, v } => (&k[layer], &v[layer]),
@@ -3157,6 +3276,7 @@ impl KvState {
         first: usize,
         outs: &mut [i64],
     ) -> Result<(), AttnError> {
+        let layer = self.slot(layer);
         let (hd, group, last) = self.tile_group_shape(layer, kv_head, queries, first, outs)?;
         let (kplane, vplane) = match &self.storage {
             KvStorage::F32 { k, v } => (&k[layer], &v[layer]),
@@ -3241,6 +3361,7 @@ impl KvState {
         outs: &[i64],
     ) -> Result<(usize, usize, usize), AttnError> {
         let hd = self.head_dim;
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -3304,6 +3425,7 @@ impl KvState {
         first: usize,
         outs: &mut [i64],
     ) -> Result<(), AttnError> {
+        let layer = self.slot(layer);
         let (hd, group, last) = self.tile_group_shape(layer, kv_head, queries, first, outs)?;
         let (k, v, ks, vs) = match &self.storage {
             KvStorage::I8 { k, v, ks, vs } => (&k[layer], &v[layer], &ks[layer], &vs[layer]),
@@ -3399,6 +3521,7 @@ impl KvState {
         group: usize,
         width: usize,
     ) -> Result<(), AttnError> {
+        let layer = self.slot(layer);
         if layer >= self.n_layer {
             return Err(AttnError::LayerOutOfRange {
                 layer,
@@ -3672,6 +3795,8 @@ impl KvState {
             storage,
             map: None,
             blocks: self.blocks.clone(),
+            pool: self.pool.clone(),
+            frozen: self.frozen,
         }
     }
 

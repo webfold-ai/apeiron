@@ -545,3 +545,536 @@ pub fn deltanet_gate_norm_bytes(hd: u32, n_v_heads: u32, eps: f32) -> Vec<u8> {
 fn words_to_bytes(w: &[u32]) -> Vec<u8> {
     w.iter().flat_map(|x| x.to_le_bytes()).collect()
 }
+
+pub fn deltanet_rule_lpr(hd: u32) -> u32 {
+    let mut lpr = RULE_LPR.max(1);
+    while lpr > 1 && hd % lpr != 0 {
+        lpr /= 2;
+    }
+    lpr
+}
+
+pub fn deltanet_rule_row_blocks(hd: u32) -> u32 {
+    let rows = 256 / deltanet_rule_lpr(hd);
+    hd.div_ceil(rows)
+}
+
+pub fn deltanet_rule_rb_bytes(
+    hd: u32,
+    n_v_heads: u32,
+    n_k_heads: u32,
+    off: (u32, u32, u32),
+) -> Vec<u8> {
+    words_to_bytes(&deltanet_rule_rb_module(hd, n_v_heads, n_k_heads, off))
+}
+
+pub fn deltanet_gk_fold_bytes(n_v_heads: u32, segs: u32) -> Vec<u8> {
+    words_to_bytes(&deltanet_gk_fold_module(n_v_heads, segs))
+}
+
+pub fn deltanet_gate_norm_fold_bytes(
+    hd: u32,
+    n_v_heads: u32,
+    eps: f32,
+    gate_sigmoid: bool,
+    segs: u32,
+) -> Vec<u8> {
+    words_to_bytes(&deltanet_gate_norm_fold_module(
+        hd,
+        n_v_heads,
+        eps,
+        gate_sigmoid,
+        segs,
+    ))
+}
+
+pub fn deltanet_conv_silu_fold_bytes(conv_dim: u32, d_conv: u32, segs: u32) -> Vec<u8> {
+    words_to_bytes(&deltanet_conv_silu_fold_module(conv_dim, d_conv, segs))
+}
+
+pub fn deltanet_conv_silu_fold_module(conv_dim: u32, d_conv: u32, segs: u32) -> Vec<u32> {
+    const LOCAL: u32 = 64;
+    let taps = d_conv - 1;
+    let mut k = Kb::new();
+    let qkv = k.ssbo_f(0);
+    let ww = k.ssbo_f(1);
+    let st = k.ssbo_f(2);
+    let yy = k.ssbo_f(3);
+
+    let ch = k.gid_comp(0);
+    let ccd = k.cu(conv_dim);
+    let guard = k.ult(ch, ccd);
+    k.iff(guard, |mut k| {
+        let cdc = k.cu(d_conv);
+        let ctaps = k.cu(taps);
+        let kb = k.imul(ch, cdc);
+        let sb = k.imul(ch, ctaps);
+        let c0 = k.cu(0);
+
+        let acc = k.fvar_f();
+        let z = k.cf(0.0);
+        k.store_var(acc, z);
+        // the history taps, oldest first
+        k.loop_u(c0, ctaps, |mut k, r| {
+            let wi = k.iadd(kb, r);
+            let si = k.iadd(sb, r);
+            let p = {
+                let a = k.load_f(ww, wi);
+                let b = k.load_f(st, si);
+                k.fmul(a, b)
+            };
+            let a0 = k.load_var_f(acc);
+            let a1 = k.fadd(a0, p);
+            k.store_var(acc, a1);
+            k
+        });
+        // and this token, which is the LAST tap — itself the FOLD of the projection's
+        // split-K partial rows when the gemv ran fold=true: `segs` rows, ascending, the F32
+        // reduce's own order (`segs = 1` is the pre-fold single-row read)
+        let xv = if segs == 1 {
+            k.load_f(qkv, ch)
+        } else {
+            let crow = k.cu(conv_dim);
+            let csegs = k.cu(segs);
+            let xacc = k.fvar_f();
+            k.store_var(xacc, z);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, crow);
+                let xi = k.iadd(ro, ch);
+                let v = k.load_f(qkv, xi);
+                let a0 = k.load_var_f(xacc);
+                let a1 = k.fadd(a0, v);
+                k.store_var(xacc, a1);
+                k
+            });
+            k.load_var_f(xacc)
+        };
+        let wl = {
+            let i = k.iadd(kb, ctaps);
+            k.load_f(ww, i)
+        };
+        let p = k.fmul(wl, xv);
+        let a0 = k.load_var_f(acc);
+        let a = k.fadd(a0, p);
+
+        // SiLU: a / (1 + exp(−a))
+        let f = k.float;
+        let na = k.e(OP_FNEG, f, &[a]);
+        let ea = k.ext1(GLSL_EXP, na);
+        let one = k.cf(1.0);
+        let den = k.fadd(one, ea);
+        let sil = k.fdiv(a, den);
+        k.store_f(yy, ch, sil);
+
+        // advance the history: drop the oldest, append this token's PRE-conv value. Emitted only
+        // when there is a history to shift — `d_conv = 1` is a pointwise conv and has none, and a
+        // `taps − 1` computed on `u32` would wrap to 4 294 967 295.
+        if taps >= 1 {
+            if taps >= 2 {
+                let cshift = k.cu(taps - 1);
+                k.loop_u(c0, cshift, |mut k, r| {
+                    let d = k.iadd(sb, r);
+                    let s = {
+                        let one_ = k.cu(1);
+                        let rp = k.iadd(r, one_);
+                        k.iadd(sb, rp)
+                    };
+                    let v = k.load_f(st, s);
+                    k.store_f(st, d, v);
+                    k
+                });
+            }
+            let last = {
+                let t = k.cu(taps - 1);
+                k.iadd(sb, t)
+            };
+            k.store_f(st, last, xv);
+        }
+        k
+    });
+    k.finish(LOCAL)
+}
+
+pub fn deltanet_gate_norm_fold_module(
+    hd: u32,
+    n_v_heads: u32,
+    eps: f32,
+    gate_sigmoid: bool,
+    segs: u32,
+) -> Vec<u32> {
+    let mut k = Kb::new();
+    let oo = k.ssbo_f(0);
+    let zz = k.ssbo_f(1);
+    let nn = k.ssbo_f(2);
+    let h = k.gid_comp(0);
+    let cnv = k.cu(n_v_heads);
+    let guard = k.ult(h, cnv);
+    k.iff(guard, |mut k| {
+        let f = k.float;
+        let chd = k.cu(hd);
+        let base = k.imul(h, chd);
+        let c0 = k.cu(0);
+        let acc = k.fvar_f();
+        let z0 = k.cf(0.0);
+        // the z fold's scratch: declared here (not in the hd loop below — this builder's
+        // variables live where they are declared, and the loop body runs many times), and
+        // rewritten by the fold before it is ever read
+        let crow = k.cu(n_v_heads * hd);
+        let csegs = k.cu(segs);
+        let vacc = k.fvar_f();
+        k.store_var(acc, z0);
+        k.loop_u(c0, chd, |mut k, j| {
+            let idx = k.iadd(base, j);
+            let v = k.load_f(oo, idx);
+            let sq = k.fmul(v, v);
+            let a0 = k.load_var_f(acc);
+            let a1 = k.fadd(a0, sq);
+            k.store_var(acc, a1);
+            k
+        });
+        let ss = k.load_var_f(acc);
+        let invn = k.cf(1.0 / hd as f32);
+        let mean = k.fmul(ss, invn);
+        let ce = k.cf(eps);
+        let me = k.fadd(mean, ce);
+        let inv = k.ext1(GLSL_INVERSE_SQRT, me);
+        let one = k.cf(1.0);
+        k.loop_u(c0, chd, |mut k, j| {
+            let idx = k.iadd(base, j);
+            let v = k.load_f(oo, idx);
+            let gain = k.load_f(nn, j);
+            // z's value: the z projection's split-K fold (segs rows, ascending, the F32
+            // reduce's own order); segs = 1 is the pre-fold read of row 0
+            let zv = if segs == 1 {
+                k.load_f(zz, idx)
+            } else {
+                k.store_var(vacc, z0);
+                k.loop_u(c0, csegs, |mut k, r| {
+                    let ro = k.imul(r, crow);
+                    let zi = k.iadd(ro, idx);
+                    let t = k.load_f(zz, zi);
+                    let a0 = k.load_var_f(vacc);
+                    let a1 = k.fadd(a0, t);
+                    k.store_var(vacc, a1);
+                    k
+                });
+                k.load_var_f(vacc)
+            };
+            let nz = k.e(OP_FNEG, f, &[zv]);
+            let ez = k.ext1(GLSL_EXP, nz);
+            let dz = k.fadd(one, ez);
+            // the fork: silu(z) = z/(1+e⁻ᶻ) (qwen35), sigmoid(z) = 1/(1+e⁻ᶻ) (qwen4exp)
+            let gate = if gate_sigmoid {
+                k.fdiv(one, dz)
+            } else {
+                k.fdiv(zv, dz)
+            };
+            let sz = gate;
+            let t0 = k.fmul(v, inv);
+            let t1 = k.fmul(t0, gain);
+            let out = k.fmul(t1, sz);
+            k.store_f(oo, idx, out);
+            k
+        });
+        k
+    });
+    k.finish(1)
+}
+
+pub fn deltanet_gk_fold_module(n_v_heads: u32, segs: u32) -> Vec<u32> {
+    let mut k = Kb::new();
+    let bb = k.ssbo_f(0);
+    let gg = k.ssbo_f(1);
+    let dt = k.ssbo_f(2);
+    let aa = k.ssbo_f(3);
+    let h = k.gid_comp(0);
+    let cnv = k.cu(n_v_heads);
+    let c0 = k.cu(0);
+    let csegs = k.cu(segs);
+    let guard = k.ult(h, cnv);
+    k.iff(guard, |mut k| {
+        let f = k.float;
+        let one = k.cf(1.0);
+        let zero = k.cf(0.0);
+
+        // beta = sigmoid(beta_raw), the fold of the b projection's partial rows (segs > 1)
+        let braw = if segs == 1 {
+            k.load_f(bb, h)
+        } else {
+            let bacc = k.fvar_f();
+            k.store_var(bacc, zero);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, cnv);
+                let bi = k.iadd(ro, h);
+                let v = k.load_f(bb, bi);
+                let a0 = k.load_var_f(bacc);
+                let a1 = k.fadd(a0, v);
+                k.store_var(bacc, a1);
+                k
+            });
+            k.load_var_f(bacc)
+        };
+        let nb = k.e(OP_FNEG, f, &[braw]);
+        let eb = k.ext1(GLSL_EXP, nb);
+        let db = k.fadd(one, eb);
+        let beta = k.fdiv(one, db);
+        k.store_f(bb, h, beta);
+
+        // g = softplus(alpha + dt_bias) · a, alpha the fold of the a projection's partials
+        let al = if segs == 1 {
+            k.load_f(gg, h)
+        } else {
+            let aacc = k.fvar_f();
+            k.store_var(aacc, zero);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, cnv);
+                let gi = k.iadd(ro, h);
+                let v = k.load_f(gg, gi);
+                let a0 = k.load_var_f(aacc);
+                let a1 = k.fadd(a0, v);
+                k.store_var(aacc, a1);
+                k
+            });
+            k.load_var_f(aacc)
+        };
+        let bias = k.load_f(dt, h);
+        let t = k.fadd(al, bias);
+        let at = k.ext1(GLSL_FABS, t);
+        let nat = k.e(OP_FNEG, f, &[at]);
+        let ent = k.ext1(GLSL_EXP, nat);
+        let l1 = k.fadd(one, ent);
+        let lg = k.ext1(GLSL_LOG, l1);
+        let pos = k.ext2(GLSL_FMAX, t, zero);
+        let sp = k.fadd(pos, lg);
+        let av = k.load_f(aa, h);
+        let g = k.fmul(sp, av);
+        k.store_f(gg, h, g);
+        k
+    });
+    k.finish(1)
+}
+
+pub fn deltanet_rule_rb_module(
+    hd: u32,
+    _n_v_heads: u32,
+    n_k_heads: u32,
+    off: (u32, u32, u32),
+) -> Vec<u32> {
+    const WG: u32 = 256;
+    let lpr = deltanet_rule_lpr(hd);
+    let rows = WG / lpr;
+    debug_assert!(hd % lpr == 0, "lpr {lpr} must divide hd {hd}");
+    let slice = (hd / lpr) as usize;
+    debug_assert!(slice >= 1, "empty slice: hd {hd} lpr {lpr}");
+    let mut k = Kb::new();
+    let mm = k.ssbo_f(0);
+    let kk = k.ssbo_f(1);
+    let qq = k.ssbo_f(2);
+    let vv = k.ssbo_f(3);
+    let gg = k.ssbo_f(4);
+    let bb = k.ssbo_f(5);
+    let oo = k.ssbo_f(6);
+    let (shk, shkp) = k.shared_f32(hd);
+    let (shq, shqp) = k.shared_f32(hd);
+    // one partial slot per lane: `row_in_wg·lpr + lane_in_row`. Both dots use it; each row's
+    // slot 0 also carries dot_k → delta between the phases. And the decayed row m1, staged per
+    // lane (`tid·slice + i`) so pass 2 never re-reads the state's global buffer.
+    let (shp, shpp) = k.shared_f32(WG);
+    let (shm, shmp) = k.shared_f32(WG * slice as u32);
+
+    let tid = k.local_index();
+    let h = k.gid_comp(1);
+
+    let c0 = k.cu(0);
+    let chd = k.cu(hd);
+    let cwg = k.cu(WG);
+    let clpr = k.cu(lpr);
+    let crows = k.cu(rows);
+    let cslice = k.cu(slice as u32);
+    let cnk = k.cu(n_k_heads);
+    // dispatch x is row blocks of 256-lane workgroups: workgroup id = global x / 256
+    let gx = k.gid_comp(0);
+    let blk = k.udiv(gx, cwg);
+
+    // q/k heads are fewer than v heads and the map is MODULO, not divide.
+    let kh = k.umod(h, cnk);
+    let hbase = k.imul(kh, chd);
+    let vhead = k.imul(h, chd);
+    let (cqo, cko, cvo) = (k.cu(off.0), k.cu(off.1), k.cu(off.2));
+    let qbase = k.iadd(hbase, cqo);
+    let kbase = k.iadd(hbase, cko);
+    let vbase = k.iadd(vhead, cvo);
+    // `o` is its own buffer and is NOT offset — the readout is the layer's product, not a window
+    // into the fused activation.
+    let obase = vhead;
+    let chdhd = k.cu(hd * hd);
+    let mbase = k.imul(h, chdhd);
+
+    // one scalar per head: the decay is exp(g), the correction step is beta
+    let gv = k.load_f(gg, h);
+    let decay = k.ext1(GLSL_EXP, gv);
+    let beta = k.load_f(bb, h);
+    // `1/sqrt(hd)` is a compile-time constant — no reason to compute it per invocation
+    let scale = k.cf(1.0f32 / (hd as f32).sqrt());
+
+    // this lane's row (wholly inside this workgroup) and the lane's contiguous slice of it
+    let row_wg = k.udiv(tid, clpr);
+    let l = k.umod(tid, clpr);
+    let brow = k.imul(blk, crows);
+    let row = k.iadd(brow, row_wg);
+    let rrow = k.imul(row, chd);
+    let rowbase = k.iadd(mbase, rrow);
+    let lslice = k.imul(l, cslice);
+    let sbase = k.iadd(rowbase, lslice);
+    let wbase = k.imul(row_wg, clpr);
+    let pbase = k.iadd(wbase, l);
+    let pbase0 = wbase;
+    // rows past `hd` (the overhang when rows does not divide hd) do nothing; their barriers stay
+    // uniform at top level and their shared slots only ever hold garbage nothing reads.
+    let row_ok = k.ult(row, chd);
+
+    // stage this head's k and q once; every row below reads all of both
+    k.loop_step(tid, chd, cwg, |k, i| {
+        let ki = k.iadd(kbase, i);
+        let kvv = k.load_f(kk, ki);
+        k.shared_store(shk, shkp, i, kvv);
+        let qi = k.iadd(qbase, i);
+        let qvv = k.load_f(qq, qi);
+        k.shared_store(shq, shqp, i, qvv);
+    });
+    k.wg_barrier();
+
+    // ── pass 1: the slice loads straight-line, then the decay·k dot into the lane's partial,
+    // with the decayed m1 staged to SHARED for pass 2. One guard block per phase: an SSA value
+    // defined in one selection's true-block does not dominate a later block's use, so NOTHING
+    // crosses blocks — each phase loads what it needs inside its own block.
+    k.iff(row_ok, |mut k| {
+        let mut m0 = Vec::with_capacity(slice);
+        let mut kvv = Vec::with_capacity(slice);
+        for i in 0..slice {
+            let si = k.cu(i as u32);
+            let aidx = k.iadd(sbase, si);
+            m0.push(k.load_f(mm, aidx));
+            let sidx = k.iadd(lslice, si);
+            kvv.push(k.shared_load(shk, shkp, sidx));
+        }
+        let mslot = k.imul(tid, cslice);
+        let acc = k.fvar_f();
+        let z = k.cf(0.0);
+        k.store_var(acc, z);
+        for i in 0..slice {
+            let m1 = k.fmul(m0[i], decay);
+            let si2 = k.cu(i as u32);
+            let midx = k.iadd(mslot, si2);
+            k.shared_store(shm, shmp, midx, m1);
+            let p = k.fmul(m1, kvv[i]);
+            let a0 = k.load_var_f(acc);
+            let a1 = k.fadd(a0, p);
+            k.store_var(acc, a1);
+        }
+        let av = k.load_var_f(acc);
+        k.shared_store(shp, shpp, pbase, av);
+        k
+    });
+    k.wg_barrier();
+    // per-row tree over the lpr lane partials: stride lpr/2 down to 1, lane l adds slot
+    // l+stride iff l < stride, one barrier per stride — the pairing is fixed by the lane id.
+    let mut st = lpr / 2;
+    while st >= 1 {
+        let cs = k.cu(st);
+        let act = k.ult(l, cs);
+        k.iff(act, |mut k| {
+            let a = k.shared_load(shp, shpp, pbase);
+            let bidx = k.iadd(pbase, cs);
+            let b = k.shared_load(shp, shpp, bidx);
+            let r = k.fadd(a, b);
+            k.shared_store(shp, shpp, pbase, r);
+            k
+        });
+        k.wg_barrier();
+        st /= 2;
+    }
+    // dot_k sits in the row's slot 0; the row's lane 0 folds it into delta = (v − dot_k)·beta
+    // and OVERWRITES the slot — one barrier later every lane of the row reads the same delta.
+    let lead = k.e(OP_IEQ, k.bool_t, &[l, c0]);
+    k.iff(row_ok, |mut k| {
+        k.iff(lead, |mut k| {
+            let dot_k = k.shared_load(shp, shpp, pbase0);
+            let vidx = k.iadd(vbase, row);
+            let vj = k.load_f(vv, vidx);
+            let diff = k.fsub(vj, dot_k);
+            let delta = k.fmul(diff, beta);
+            k.shared_store(shp, shpp, pbase0, delta);
+            k
+        });
+        k
+    });
+    k.wg_barrier();
+    let delta = k.shared_load(shp, shpp, pbase0);
+
+    // ── pass 2: m2 = m1 + delta·k (m1 re-read from shared), the ONLY global state write, and
+    // the updated row dotted with q. Elementwise identical to the old two-pass form — only the
+    // dot groupings changed (the doc above states the consequence).
+    k.iff(row_ok, |mut k| {
+        let mut m1v = Vec::with_capacity(slice);
+        let mut kvv2 = Vec::with_capacity(slice);
+        let mut qvv = Vec::with_capacity(slice);
+        let mslot = k.imul(tid, cslice);
+        for i in 0..slice {
+            let si = k.cu(i as u32);
+            let midx = k.iadd(mslot, si);
+            m1v.push(k.shared_load(shm, shmp, midx));
+            let sidx = k.iadd(lslice, si);
+            kvv2.push(k.shared_load(shk, shkp, sidx));
+            qvv.push(k.shared_load(shq, shqp, sidx));
+        }
+        let acc2 = k.fvar_f();
+        let z2 = k.cf(0.0);
+        k.store_var(acc2, z2);
+        for i in 0..slice {
+            let dk = k.fmul(delta, kvv2[i]);
+            let m2 = k.fadd(m1v[i], dk);
+            let si2 = k.cu(i as u32);
+            let gidx = k.iadd(sbase, si2);
+            k.store_f(mm, gidx, m2);
+            let p = k.fmul(m2, qvv[i]);
+            let a0 = k.load_var_f(acc2);
+            let a1 = k.fadd(a0, p);
+            k.store_var(acc2, a1);
+        }
+        let av2 = k.load_var_f(acc2);
+        k.shared_store(shp, shpp, pbase, av2);
+        k
+    });
+    k.wg_barrier();
+    st = lpr / 2;
+    while st >= 1 {
+        let cs = k.cu(st);
+        let act = k.ult(l, cs);
+        k.iff(act, |mut k| {
+            let a = k.shared_load(shp, shpp, pbase);
+            let bidx = k.iadd(pbase, cs);
+            let b = k.shared_load(shp, shpp, bidx);
+            let r = k.fadd(a, b);
+            k.shared_store(shp, shpp, pbase, r);
+            k
+        });
+        k.wg_barrier();
+        st /= 2;
+    }
+    // the readout: one store per row, the row's lane 0
+    k.iff(row_ok, |mut k| {
+        k.iff(lead, |mut k| {
+            let dot_q = k.shared_load(shp, shpp, pbase0);
+            let oidx = k.iadd(obase, row);
+            let ov = k.fmul(dot_q, scale);
+            k.store_f(oo, oidx, ov);
+            k
+        });
+        k
+    });
+
+    k.finish(WG)
+}
+
+pub const RULE_LPR: u32 = 16;

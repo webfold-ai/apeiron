@@ -182,6 +182,7 @@
 //! [`prefix`] provides KV prefix caching on Apeiron's growable table primitive. [`trace`] is the
 //! opt-in per-phase wall-clock attribution the benchmark harness reads.
 
+pub mod iq4_carrier;
 pub mod loader;
 pub mod prefix;
 /// Fixture-path resolution shared by the unit and integration tests; not part of the public API.
@@ -199,23 +200,30 @@ pub const ONE: i64 = 1 << FIXED_FRAC_BITS;
 // stays reachable at its previous `crate::engine::*` path through the re-exports below.
 pub(crate) mod attn;
 pub(crate) mod chart;
+pub mod chart_native;
 mod error;
 pub(crate) mod kern;
 mod mixer;
 pub(crate) mod num;
-mod ops;
+pub(crate) mod ops;
 mod step;
 #[cfg(test)]
 mod tests;
 
 pub use self::attn::f32_core::attn_core_f32_strided;
-pub use self::attn::{AttnError, KvState};
+// Named at a public path because public signatures carry these types (`attn_core_f32_strided`,
+// `f32_to_fixed`, `RopeTable::new`, `Engine`'s config fields); behind the private `num::fp` they
+// were `pub` and unnameable outside the crate (Orca item 649).
+pub use self::attn::{AttnError, KvState, PoolError};
 pub use self::error::{EngineError, TensorKey};
+pub use self::iq4_carrier::{iq4_rows, Q8Activation};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
-pub use self::mixer::AffineState;
+pub use self::mixer::{delta_head_chunk, delta_head_step_ref, AffineState};
+pub use self::num::dequant::lowbit::{chart_fold_pq2_row, pq2_0_chart_layout};
 pub use self::num::dequant::{dequant_row_fixed, f16_to_fixed};
 pub use self::num::f32_convert::{f32_to_fixed, F32Error};
+pub use self::num::fp::{F32, F64};
 pub use self::num::value::fixed_vector_checksum;
 pub use self::ops::ffn::{
     ffn_fixed, ffn_fixed_tapped, silu_fixed, FfnError, FfnStages, ProjWeights,
@@ -225,6 +233,7 @@ pub use self::ops::lm_head::LmHeadError;
 pub use self::ops::matvec::{matvec_fixed, row_dot_fixed, MatvecError};
 pub use self::ops::moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
 pub use self::ops::norm::{rms_norm_fixed, NormError};
+pub use self::ops::planner::{choose_format, plan_tiers, tally_routes, PlannerError};
 pub use self::ops::rope::{rope_rotate_fixed, RopeError, RopeTable};
 pub use self::ops::sampler::{argmax_fixed, top_p_fixed, SamplerError};
 pub use self::step::cold_store::{ColdStore, ColdStoreError};

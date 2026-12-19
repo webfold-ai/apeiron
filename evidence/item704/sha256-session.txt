@@ -1,0 +1,10 @@
+# sha256 of this session's evidence files and the committed images they cite
+# generated 2026-12-19 at HEAD 9d327292
+9268058e32130c632db382fbb812ee8f3f1c4f080aa321bf22ca7e5b1ff8a8dc  evidence/item704/3090-sweep-rows.txt
+5a9a7a6373e120ce42d9bbc709b518d59dd6afc334a65f9456169c545ff52a12  evidence/item704/3090-suite-head.txt
+fc04e13902f5cec17f88adf465c8462b4f8ce20c8f8e730923885e82bb3ef003  evidence/item704/3090-suite-and-q4k.txt
+53ea60490e852b99c355f2bd36fb4e487666f3d4e8ade13f7fdf078c0c2b1ce9  evidence/item704/command-3090.txt
+0da6f994ca99c8c010829c52107191dc47b4b8cd0ae17ad2845169c45e845010  evidence/item704/3060-suite-rows.txt
+a4adc7b56fd2fcd67f420efa57ce988d493529ae35ba27f245ec37ea4e1da682  evidence/item704/3060-suite-model-rows.txt
+fa1e14224901f268fb5d7fac4479cb6e66f30346837e00e7ddc3957ca7c61d7a  nous/src/gpu/spirv/coopmat_gemm.spv
+9cd737d24a0bf566b44e80d7bd42208d8c66be90b6226307741e9e76bd20d58d  nous/src/gpu/spirv/coopmat_gemm.comp

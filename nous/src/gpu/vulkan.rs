@@ -138,7 +138,8 @@ pub type CommandBuffer = *mut c_void;
 pub type Handle = u64;
 
 pub const VK_SUCCESS: i32 = 0;
-// VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. 1.1 for SPIR-V 1.3.
+// VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. The instance floor:
+// 1.1 for SPIR-V 1.3.
 pub const API_VERSION_1_1: u32 = 1 << 22 | 1 << 12;
 /// Vulkan 1.3: the version the instance asks for at most ([`instance_api_version`]).
 pub const API_VERSION_1_3: u32 = 1 << 22 | 3 << 12;
@@ -720,6 +721,8 @@ type DestroyFence = unsafe extern "C" fn(Device, Handle, *const c_void);
 type DestroyBuffer = unsafe extern "C" fn(Device, Handle, *const c_void);
 type FreeMemory = unsafe extern "C" fn(Device, Handle, *const c_void);
 type UnmapMemory = unsafe extern "C" fn(Device, Handle);
+type DestroyDevice = unsafe extern "C" fn(Device, *const c_void);
+type DestroyInstance = unsafe extern "C" fn(Instance, *const c_void);
 
 /// One live buffer allocation: the handle, the memory bound to it, and whether [`Vk`] allocated the
 /// memory (an imported host pointer's memory is the host's, so only the buffer is destroyed).
@@ -1275,6 +1278,8 @@ pub struct Vk {
     pub destroy_buffer: DestroyBuffer,
     pub free_memory: FreeMemory,
     unmap: UnmapMemory,
+    destroy_device: DestroyDevice,
+    destroy_instance: DestroyInstance,
     // GPU timestamps: the tick period (ns) and the compute queue's valid-bit width (0 = unsupported)
     pub timestamp_period: f32,
     pub timestamp_valid_bits: u32,
@@ -1814,26 +1819,48 @@ impl Vk {
         // query availability but never captures the counter on this driver → reads back 0)
         let gdpa: GetDeviceProcAddr =
             std::mem::transmute(load_fn(gipa, instance, "vkGetDeviceProcAddr"));
-        let dpa = |name: &str| -> *const c_void {
+        let dpa_alias = |name: &str| -> *const c_void {
             for cand in device_entry_names(name) {
                 let p = gdpa(device, cand.as_ptr());
                 if !p.is_null() {
                     return p;
                 }
             }
-            panic!("{name} (or its KHR/EXT alias) not found via vkGetDeviceProcAddr");
+            std::ptr::null()
+        };
+        let dpa = |name: &str| -> *const c_void {
+            let p = dpa_alias(name);
+            assert!(
+                !p.is_null(),
+                "{name} (or its KHR/EXT alias) not found via vkGetDeviceProcAddr"
+            );
+            p
+        };
+        // Vulkan 1.3 promoted entry points: an ICD may export them only as the instance
+        // trampoline (lavapipe has no device-level vkCmdWriteTimestamp2). The trampoline issues
+        // the same command; on such a device the timestamp counter may read 0 - the reason the
+        // device form is preferred above - and every row is still computed.
+        let dpa13 = |name: &str| -> *const c_void {
+            let p = dpa_alias(name);
+            if !p.is_null() {
+                return p;
+            }
+            let c = std::ffi::CString::new(name).unwrap();
+            let q = gipa(instance, c.as_ptr());
+            assert!(!q.is_null(), "{name} not found via either proc-addr");
+            q
         };
         let create_query_pool: CreateQueryPool = std::mem::transmute(dpa("vkCreateQueryPool"));
         let cmd_reset_query_pool: CmdResetQueryPool =
             std::mem::transmute(dpa("vkCmdResetQueryPool"));
         let cmd_write_timestamp2_f: CmdWriteTimestamp2 =
-            std::mem::transmute(dpa("vkCmdWriteTimestamp2"));
+            std::mem::transmute(dpa13("vkCmdWriteTimestamp2"));
         let cmd_pipeline_barrier2_f: CmdPipelineBarrier2 =
-            std::mem::transmute(dpa("vkCmdPipelineBarrier2"));
+            std::mem::transmute(dpa13("vkCmdPipelineBarrier2"));
         let get_query_results: GetQueryPoolResults =
             std::mem::transmute(dpa("vkGetQueryPoolResults"));
         let reset_query_pool_host: Option<ResetQueryPool> =
-            has_hqr.then(|| std::mem::transmute::<_, ResetQueryPool>(dpa("vkResetQueryPool")));
+            has_hqr.then(|| std::mem::transmute::<_, ResetQueryPool>(dpa13("vkResetQueryPool")));
 
         // a persistent pipeline cache; the driver stores its compiled cubin in the serialized blob
         let create_cache = vk_fn!(gipa, instance, "vkCreatePipelineCache", CreatePipelineCache);
@@ -1944,6 +1971,8 @@ impl Vk {
             destroy_buffer: vk_fn!(gipa, instance, "vkDestroyBuffer", DestroyBuffer),
             free_memory: vk_fn!(gipa, instance, "vkFreeMemory", FreeMemory),
             unmap: vk_fn!(gipa, instance, "vkUnmapMemory", UnmapMemory),
+            destroy_device: vk_fn!(gipa, instance, "vkDestroyDevice", DestroyDevice),
+            destroy_instance: vk_fn!(gipa, instance, "vkDestroyInstance", DestroyInstance),
             timestamp_period,
             timestamp_valid_bits,
             create_query_pool,
@@ -2696,6 +2725,84 @@ impl Vk {
         self.ssbo_set_at(&at)
     }
 
+    /// The count of distinct storage-buffer bindings a SPIR-V module declares: the highest
+    /// `OpDecorate Binding` over its `StorageBuffer` variables, plus one (0 when the module
+    /// declares none, or is not SPIR-V). [`Vk::ssbo_set_checked`] refuses a handle list that
+    /// under-covers this count, so a step can no longer bind four handles to a six-binding
+    /// module and silently renumber every later binding. Ported from the serving crate's vendored
+    /// copy of this runtime (Orca item 578); the serving chain's device tests audit every recorded
+    /// step's handle count against it.
+    pub fn storage_binding_count(code: &[u8]) -> u32 {
+        // OpVariable is 59 in this stack's own encoding table (`gpu::nn::Kb` - the same table every
+        // module here is built from); 43 is OpConstant.
+        const OP_VARIABLE: u16 = 59;
+        const OP_DECORATE: u16 = 71;
+        const STORAGE_BUFFER_CLASS: u32 = 12;
+        const DECORATION_BINDING: u32 = 33;
+        if code.len() % 4 != 0 {
+            return 0;
+        }
+        let words: Vec<u32> = code
+            .chunks_exact(4)
+            .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        if words.first() != Some(&0x0723_0203) {
+            return 0;
+        }
+        // two passes: decorations may precede their target's OpVariable in the stream
+        let mut ssbos: Vec<u32> = Vec::new();
+        let mut i = 5; // the five header words
+        while i < words.len() {
+            let (wc, op) = ((words[i] >> 16) as usize, (words[i] & 0xffff) as u16);
+            if wc == 0 {
+                break; // a zero word count cannot advance; refuse to spin
+            }
+            // OpVariable: result type, result id, storage class
+            if op == OP_VARIABLE && i + 3 < words.len() && words[i + 3] == STORAGE_BUFFER_CLASS {
+                ssbos.push(words[i + 2]);
+            }
+            i += wc;
+        }
+        let mut best: Option<u32> = None;
+        let mut i = 5;
+        while i < words.len() {
+            let (wc, op) = ((words[i] >> 16) as usize, (words[i] & 0xffff) as u16);
+            if wc == 0 {
+                break;
+            }
+            // OpDecorate: target, decoration, operand - Binding keeps the bound value at +3
+            if op == OP_DECORATE && i + 3 < words.len() && words[i + 2] == DECORATION_BINDING {
+                if ssbos.contains(&words[i + 1]) {
+                    best = Some(best.map_or(words[i + 3], |b| b.max(words[i + 3])));
+                }
+            }
+            i += wc;
+        }
+        best.map_or(0, |b| b + 1)
+    }
+
+    /// [`Vk::ssbo_set`] with the module's declared binding count as a floor: a handle list that
+    /// under-covers it is refused at RECORD time, by name, instead of renumbering every later
+    /// binding at dispatch (Orca item 578).
+    ///
+    /// # Safety
+    /// as [`Vk::ssbo_set`].
+    pub unsafe fn ssbo_set_checked(
+        &self,
+        code: &[u8],
+        buffers: &[Handle],
+        step: &str,
+    ) -> (Handle, Handle) {
+        let declared = Self::storage_binding_count(code);
+        assert!(
+            buffers.len() as u32 >= declared,
+            "gpu::vulkan::ssbo_set_checked: step '{step}' under-binds {} handles against a module \
+             declaring {declared} storage-buffer bindings - refusing at record time",
+            buffers.len(),
+        );
+        self.ssbo_set(buffers)
+    }
+
     /// [`Self::ssbo_set`] with a byte offset per buffer: the descriptor points `offset` bytes into
     /// the buffer, so one allocation can serve several chunk-local views (the KD attention face's
     /// per-chunk dispatch).
@@ -3149,6 +3256,32 @@ impl Vk {
         } else {
             // VK_TIMEOUT (or error): the kernel is still in flight — leak the fence, signal deadlock.
             false
+        }
+    }
+}
+
+/// Unmap every host mapping and destroy the device and instance.
+///
+/// `vkFreeMemory` already requires its memory to be unmapped, and nothing else unmaps the
+/// persistent staging/readback mappings at exit. The RTX 3060 driver tolerates a live device at
+/// process exit; the RTX 3090 Ti (550.163.01) faults, so the runtime tears its own objects down in
+/// the order Vulkan requires: idle queue, unmapped host memory, device, instance.
+impl Drop for Vk {
+    fn drop(&mut self) {
+        let Ok(mut mapped) = self.mapped.lock() else {
+            return;
+        };
+        for h in mapped.drain(..) {
+            unsafe { (self.unmap)(self.device, h) };
+        }
+        drop(mapped);
+        unsafe {
+            if !self.device.is_null() {
+                (self.destroy_device)(self.device, std::ptr::null());
+            }
+            if !self.instance.is_null() {
+                (self.destroy_instance)(self.instance, std::ptr::null());
+            }
         }
     }
 }

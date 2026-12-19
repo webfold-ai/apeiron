@@ -116,13 +116,15 @@ pub mod pow2;
 /// under the engine mirror.
 pub mod engine {
     pub use super::{
-        attn, chart, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
+        attn, chart, chart_native, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
         moe, norm, par, rope, sampler, silu, step, trace, value,
     };
     pub use super::rope::{RopeError, RopeTable};
     /// `nous/src/learn/grad/model.rs` names `crate::engine::dequant_row_fixed`, the real crate's
     /// re-export; mirror it over the extracted `dequant` module.
     pub use super::dequant::dequant_row_fixed;
+    /// `nous/src/gpu/nn/glue_q32.rs` names `crate::engine::F32Error`, the real crate's re-export.
+    pub use super::f32_convert::F32Error;
 
     /// The real `nous/src/engine/num/` and `nous/src/engine/ops/` parents, mirrored over the crate-root
     /// modules so the absolute `crate::engine::{num,ops}::*` paths in the mirrored files resolve.
@@ -1170,6 +1172,8 @@ pub mod loader;
 pub mod step;
 #[path = "../../nous/src/engine/chart/mod.rs"]
 pub mod chart;
+#[path = "../../nous/src/engine/chart_native.rs"]
+pub mod chart_native;
 #[path = "../../nous/src/engine/kern/mod.rs"]
 pub mod kern;
 #[path = "../../nous/src/engine/trace.rs"]

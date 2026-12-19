@@ -127,8 +127,11 @@ theorem res_none {live : U64 → Prop} {m : Apeiron.Table.HMap U64 I64} {k : U64
   simp only [reduceCtorEq, false_iff, not_and]
   exact fun h => absurd h hl
 
-theorem coord_of_ok (k : U64) :
-    hashtrinity.Table.coord_of I64 core.cmp.EqU64 CI ks k = ok k := rfl
+theorem coord_of_ok {s : Tbl KS} (hseed : s.seed = none) (k : U64) :
+    hashtrinity.Table.coord_of core.cmp.EqU64 CI ks s k = ok k := by
+  unfold hashtrinity.Table.coord_of
+  rw [hseed]
+  rfl
 
 theorem read_main_slot {s : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
     (hR : CoreRep ks s m live) {k : U64} (hns : ¬ IsSent k) (i : Usize)
@@ -224,15 +227,17 @@ theorem ite_ite_of_not_and {α : Type} (p q : Prop) [Decidable p] [Decidable q] 
     simp [hp, hq]
   · simp [hp]
 
-/-- **The executed read, over any key store whose `matches` is `true` on `u64`.** -/
+/-- **The executed read, over any key store whose `matches` is `true` on `u64`, at the unkeyed
+coordinate layout (`s.seed = none`, the branch `coord_of` takes on a seedless table).** -/
 theorem get_coord_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
     (hA : std_detect.detect.arch.x86.avx2_probe = true → Avx2Spec)
     (s : Tbl KS) (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop)
+    (hseed : s.seed = none)
     (hR : CoreRep ks s m live) (k : U64) (r : Option I64)
     (h : hashtrinity.Table.get_coord core.cmp.EqU64 CI ks s k = ok r) :
     ∀ v, r = some v ↔ live k ∧ v = Apeiron.Table.get m k := by
   unfold hashtrinity.Table.get_coord at h
-  rw [coord_of_ok, bind_tc_ok, is_sentinel_ok, bind_tc_ok] at h
+  rw [coord_of_ok ks hseed, bind_tc_ok, is_sentinel_ok, bind_tc_ok] at h
   by_cases hs : IsSent k
   · rw [if_pos (by simp [hs])] at h
     obtain ⟨o, ho, h⟩ := bind_inv h
@@ -325,17 +330,18 @@ theorem get_coord_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true
 
 end
 
-/-- **`get_refines` (`Stored<u64>`, `word_hashtrinity_get`).**  Under `TableRep s m live`, the executed
-read returns `some v` exactly when `live k` and `v = Apeiron.Table.get m k`; off the live set it
-returns `none`. -/
+/-- **`get_refines` (`Stored<u64>`, `word_hashtrinity_get`).**  Under `TableRep s m live` and the
+unkeyed coordinate layout (`s.seed = none`, the branch `coord_of` takes on a seedless table), the
+executed read returns `some v` exactly when `live k` and `v = Apeiron.Table.get m k`; off the live
+set it returns `none`. -/
 theorem get_refines (hA : std_detect.detect.arch.x86.avx2_probe = true → Avx2Spec)
     (s : Tbl (hashtrinity.algebra.Stored U64)) (m : Apeiron.Table.HMap U64 I64)
-    (live : U64 → Prop) (hR : TableRep s m live) (k : U64) (r : Option I64)
+    (live : U64 → Prop) (hseed : s.seed = none) (hR : TableRep s m live) (k : U64) (r : Option I64)
     (h : word_hashtrinity_get s k = ok r) :
     (∀ v, r = some v ↔ live k ∧ v = Apeiron.Table.get m k) ∧ (¬ live k → r = none) := by
   unfold word_hashtrinity_get hashtrinity.Table.get at h
   obtain ⟨o, ho, h⟩ := bind_inv h
-  have hspec := get_coord_spec SKS SKS_matches hA s m live hR.1 k o ho
+  have hspec := get_coord_spec SKS SKS_matches hA s m live hseed hR.1 k o ho
   have hro : r = o := by
     cases o with
     | none => exact (Result.ok_injective h).symm
@@ -350,12 +356,12 @@ theorem get_refines (hA : std_detect.detect.arch.x86.avx2_probe = true → Avx2S
 `CoordMap` face. -/
 theorem coord_get_refines (hA : std_detect.detect.arch.x86.avx2_probe = true → Avx2Spec)
     (s : Tbl (hashtrinity.algebra.Regen U64)) (m : Apeiron.Table.HMap U64 I64)
-    (live : U64 → Prop) (hR : CoordRep s m live) (k : U64) (r : Option I64)
+    (live : U64 → Prop) (hseed : s.seed = none) (hR : CoordRep s m live) (k : U64) (r : Option I64)
     (h : word_coordmap_get s k = ok r) :
     (∀ v, r = some v ↔ live k ∧ v = Apeiron.Table.get m k) ∧ (¬ live k → r = none) := by
   unfold word_coordmap_get hashtrinity.Table.get at h
   obtain ⟨o, ho, h⟩ := bind_inv h
-  have hspec := get_coord_spec RKS RKS_matches hA s m live hR k o ho
+  have hspec := get_coord_spec RKS RKS_matches hA s m live hseed hR k o ho
   have hro : r = o := by
     cases o with
     | none => exact (Result.ok_injective h).symm

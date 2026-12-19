@@ -1,0 +1,5 @@
+# sha256 of the ulp-decision evidence and the image it cites (the test's blob is in the commit)
+f36a6f07bf761492e43b5628f51a29a6c4eef725f9a9e9cd85c89135301f0c2f  evidence/item704/q8-ulp-decision.txt
+0cc9b9dd50edac699f899ae6a94fa6d4422de2108a65b525ee24a5fb0035922f  evidence/item704/3060-suite-final-rows.txt
+815501bf12f9473de430d1586f05dba858ad9e1d5cf240e618af928a056f06a0  evidence/item704/3090-model-and-ulp.txt
+fa1e14224901f268fb5d7fac4479cb6e66f30346837e00e7ddc3957ca7c61d7a  nous/src/gpu/spirv/coopmat_gemm.spv

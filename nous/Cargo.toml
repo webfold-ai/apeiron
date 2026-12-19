@@ -46,6 +46,10 @@ name = "gpu_gemv_debug"
 required-features = ["gpu"]
 
 [[example]]
+name = "iq4_xs_gemv"
+required-features = ["gpu"]
+
+[[example]]
 name = "nq_hostmem_probe"
 required-features = ["gpu"]
 

@@ -230,6 +230,18 @@ fn gemv_module_impl(
     const WIDX2: u32 = 118; //   chart index before the expert base is added
     const DMIDX2: u32 = 119;
     const BOUND: u32 = 120;
+    // IQ4_XS-only ids: the 16-entry lattice as a function-local f32 array, plus its index chain.
+    // Emitted only for `Carrier::IQ4_XS`, so every other module keeps its byte-identical layout.
+    const FLOAT16: u32 = 121; //  [16 x f32]
+    const C_16: u32 = 122;
+    const LATTICE: u32 = 123; //  OpConstantComposite of the 16 lattice values
+    const PTR_FN_ARR: u32 = 124;
+    const ARR: u32 = 125; //      the function-local table
+    const PARR: u32 = 126; //     OpAccessChain into it
+    const C_L0: u32 = 127; //     127..142: the 16 lattice values
+    const LT: u32 = 143; //      the looked-up lattice value before the sub-scale
+    const IQ4_BOUND: u32 = 144;
+    let iq4 = carrier == Carrier::IQ4_XS;
     // The id bound is a HEADER word, so widening it unconditionally would change the bytes of
     // every dense module ever emitted. The MoE ids only exist when the MoE arm does, and the
     // dense modules stay byte-identical — which is the whole point of sharing this builder.
@@ -239,7 +251,13 @@ fn gemv_module_impl(
         SPV_MAGIC,
         SPV_VERSION_1_3,
         0,
-        if moe.is_some() { BOUND } else { BOUND_DENSE },
+        if iq4 {
+            IQ4_BOUND
+        } else if moe.is_some() {
+            BOUND
+        } else {
+            BOUND_DENSE
+        },
         0,
     ];
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
@@ -354,6 +372,18 @@ fn gemv_module_impl(
     ]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_U, SC_FUNCTION, UINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_F, SC_FUNCTION, FLOAT]);
+    if iq4 {
+        // The array length is a constant operand of `OpTypeArray`, so it is defined here, in
+        // the type section, and not in the later constant run.
+        w.extend([(4 << 16) | OP_CONSTANT, UINT, C_16, 16]);
+        w.extend([(4 << 16) | OP_TYPE_ARRAY, FLOAT16, FLOAT, C_16]);
+        w.extend([
+            (4 << 16) | OP_TYPE_POINTER,
+            PTR_FN_ARR,
+            SC_FUNCTION,
+            FLOAT16,
+        ]);
+    }
     let mut consts: Vec<(u32, u32)> = vec![(C_U0, 0), (C_U1, 1), (C_M, m), (C_SPAN, span)];
     if pack > 1 {
         consts.extend([
@@ -376,6 +406,21 @@ fn gemv_module_impl(
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
     }
     w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0f32.to_bits()]);
+    if iq4 {
+        let mut i = 0u32;
+        while i < 16 {
+            let v = f32::from(crate::format::quant::KVALUES_IQ4NL[i as usize]);
+            w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_L0 + i, v.to_bits()]);
+            i += 1;
+        }
+        let mut cc = vec![(19 << 16) | OP_CONSTANT_COMPOSITE, FLOAT16, LATTICE];
+        let mut i = 0u32;
+        while i < 16 {
+            cc.push(C_L0 + i);
+            i += 1;
+        }
+        w.extend(cc);
+    }
     // main / entry
     w.extend([(5 << 16) | OP_FUNCTION, VOID, MAIN, 0, FNTY]);
     w.extend([(2 << 16) | OP_LABEL, B_ENTRY]);
@@ -384,7 +429,14 @@ fn gemv_module_impl(
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_U, JVAR, SC_FUNCTION]);
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCQVAR, SC_FUNCTION]);
     }
+    if iq4 {
+        w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_ARR, ARR, SC_FUNCTION]);
+    }
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCVAR, SC_FUNCTION]);
+    if iq4 {
+        // After every OpVariable: SPIR-V requires all function variables to lead the first block.
+        w.extend([(3 << 16) | OP_STORE, ARR, LATTICE]);
+    }
     w.extend([(4 << 16) | OP_LOAD, UVEC3, GIDV, GID]);
     w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, UINT, R, GIDV, 0]);
     if pack > 1 {
@@ -510,6 +562,22 @@ fn gemv_module_impl(
                 w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q, SHIFTED, C_QMASK]);
                 w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, WVAL, Q]);
             }
+            Carrier::IQ4_XS => {
+                // The same nibble plane as Q4; the code is an index into the lattice table, and
+                // the 32-block's signed sub-scale rides in `dm`'s high half (the epilogue's `d`
+                // is the super-block scale).
+                w.extend([
+                    (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                    UINT,
+                    SHIFTED,
+                    WRAW,
+                    SHAMT,
+                ]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q, SHIFTED, C_QMASK]);
+                w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_FN_F, PARR, ARR, Q]);
+                w.extend([(4 << 16) | OP_LOAD, FLOAT, LT, PARR]);
+                w.extend([(5 << 16) | OP_FMUL, FLOAT, WVAL, LT, MV]);
+            }
         }
     };
     // multiply by x[kid] and fold into `acc_var`
@@ -566,8 +634,13 @@ fn gemv_module_impl(
         w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
         w.extend([(4 << 16) | OP_LOAD, FLOAT, ACCQF, ACCQVAR]);
         w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
-        w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
-        w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, MXS]);
+        if iq4 {
+            // The lattice lookup already carries the sub-scale: only the super-block `d` remains.
+            w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, C_F0]);
+        } else {
+            w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
+            w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, MXS]);
+        }
         w.extend([(4 << 16) | OP_LOAD, FLOAT, AB0, ACCVAR]);
         w.extend([(5 << 16) | OP_FADD, FLOAT, AB1, AB0, SUM2]);
         w.extend([(3 << 16) | OP_STORE, ACCVAR, AB1]);
@@ -1061,6 +1134,7 @@ pub fn gemm_dw_bytes(m: u32, n: u32, k: u32, local: u32) -> Vec<u8> {
 // discarded on readback), so the kernel needs no boundary guards.
 
 const OP_COMPOSITE_CONSTRUCT: u32 = 80; //  splat a scalar into a cooperative matrix (zero-init)
+const OP_CONSTANT_COMPOSITE: u32 = 44; // OpConstantComposite (result type, result, constituents…)
 const OP_PHI: u32 = 245; //                 loop-carried accumulator (structured, no Function spill)
 const OP_TYPE_COOPMAT: u32 = 4456; //       OpTypeCooperativeMatrixKHR (comp, scope, rows, cols, use)
 const OP_COOPMAT_LOAD: u32 = 4457; //       OpCooperativeMatrixLoadKHR (ty, res, ptr, layout, stride)

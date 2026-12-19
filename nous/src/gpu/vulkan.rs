@@ -81,7 +81,14 @@ pub(crate) fn open_library(soname: &'static str) -> *mut c_void {
 /// `dlopen(name, RTLD_NOW)` on Unix; on Windows the same step over the DLL name.
 #[cfg(unix)]
 fn load_lib(unix: &'static str) -> *mut c_void {
-    unsafe { dlopen(unix.as_ptr().cast::<c_char>(), RTLD_NOW) }
+    // `dlopen` takes a C string, and a Rust `&str` is not NUL-terminated: passing its pointer
+    // directly reads the adjacent rodata (on this host the soname ran into the next literal and
+    // the open failed with ENAMETOOLONG). Copy into a terminated stack buffer.
+    let bytes = unix.as_bytes();
+    let mut name = [0u8; 64];
+    assert!(bytes.len() < name.len(), "soname too long");
+    name[..bytes.len()].copy_from_slice(bytes);
+    unsafe { dlopen(name.as_ptr().cast::<c_char>(), RTLD_NOW) }
 }
 #[cfg(windows)]
 fn load_lib(unix: &'static str) -> *mut c_void {

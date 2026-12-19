@@ -1304,11 +1304,16 @@ pub(crate) fn delta_head_step_v0(
 /// 5. One write pass: `S̃ += k · (d / c)ᵀ`.
 ///
 /// Every optimized implementation must match this function bit for bit.
+///
+/// # Errors
+///
+/// [`StepError`] when the state, query, key or value geometry does not match, or a checked
+/// accumulator leaves its range.
 #[allow(
     clippy::many_single_char_names,
     reason = "s, c, q, k, v, d, o are the recurrence symbols"
 )]
-pub(crate) fn delta_head_step_ref(
+pub fn delta_head_step_ref(
     s: &mut [i64],
     c: &mut i64,
     q: &[i64],
@@ -1564,6 +1569,11 @@ fn state_read_prec(s0: &[i64], dv: usize, x: &[i64]) -> Result<Vec<i64>, StepErr
 ///
 /// `O(chunk·dk·dv + chunk²·(dk + dv))` checked `i128` multiply-adds over `O(dk·dv + chunk·dv)`
 /// scratch words; the state read and write are each one pass over `dk·dv`.
+///
+/// # Errors
+///
+/// [`StepError`] for a geometry mismatch (`q`, `k`, `v`, `decay`, `beta` against `dk`/`dv`) or a
+/// checked `i128` accumulator that leaves its range.
 #[allow(
     clippy::too_many_arguments,
     clippy::too_many_lines,
@@ -1573,7 +1583,7 @@ fn state_read_prec(s0: &[i64], dv: usize, x: &[i64]) -> Result<Vec<i64>, StepErr
               per-step gates are the kernel's input; the chunked stage-1 routing is \
               delta_heads_cols"
 )]
-pub(crate) fn delta_head_chunk(
+pub fn delta_head_chunk(
     s: &mut [i64],
     c: &mut i64,
     q: &[i64],

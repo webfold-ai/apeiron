@@ -143,6 +143,12 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | 1059 | `src/engine/chart/kcols_q5.rs` | fork engine extra |
 | 104 | `src/gpu/spirv/crt_i8_coopmat.comp` | fork GPU extra |
 
-## Feature drop in a file that is not absent
+## Feature drops in files that are not absent
 
-`src/engine/attn.rs` exists at main as `nous/src/engine/attn.rs`, but the merge dropped the fork pool/frozen/slot features from it (98 references at 6ffaba79, 34 at main) and with them the statements `word_kv_state_new_geometry`, `word_kv_append_ok`, `stp_kplaneSetRows`, `stp_kplaneDerefMut_Owned` (proof/corpus/Numeric/Engine/Sampler.lean at the fork). Restored in this branch onto the nous form.
+The merge also dropped fork content from files that still exist at main. Each is listed here with its owner, and this branch restores only the first.
+
+| file | dropped | disposition |
+|---|---|---|
+| `src/engine/attn.rs` -> `nous/src/engine/attn.rs` | the cross-layer KV pool, the frozen read mode, the slot routing every plane-indexed read goes through (98 references at 6ffaba79, 34 at main), and the statements `word_kv_state_new_geometry`, `word_kv_append_ok`, `stp_kplaneSetRows`, `stp_kplaneDerefMut_Owned` (`proof/corpus/Numeric/Engine/Sampler.lean` at the fork) | **restored in this branch** (`nous/src/engine/attn/pool.rs`, the fields and methods on the nous form) |
+| `src/gpu/vulkan.rs` -> `nous/src/gpu/vulkan.rs` | the device entry-point KHR/EXT alias fallback (`vkGetDeviceProcAddr` NULL for core-1.3 names on an API 1.1 instance), the NUL-terminated soname (8c4066aa), the instance-version gating | owned by the 673 lane's loader hot-fix PR (`yokoszn/vulkan-loader-hotfix`): not duplicated here. The device proof below ran with a local-only NUL fix on the box, not with this branch's tree. |
+| `src/gpu/nn/pool.rs` | the whole module (`pool_alloc_bytes`, `pool_alloc_module`) | restored by PR 107 (item 649) at `nous/src/gpu/nn/pool.rs`; this branch is stacked on it and does not duplicate it |

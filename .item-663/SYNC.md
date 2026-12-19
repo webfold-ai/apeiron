@@ -190,3 +190,46 @@ Measured on the merge tree (`cargo` on the build box, its own target dir):
 | gate | result |
 |---|---|
 | `cargo check --workspace --all-features --locked` | exit 0 |
+| `cargo build --workspace --all-features --locked` | exit 0 (19.97 s) |
+| `cargo test --workspace --all-features --locked --no-fail-fast` | 5 targets failed, each named below |
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-features --all-targets --locked -- -D warnings` | exit 0 |
+| `python3 tools/check-claims.py` | exit 0, every graded claim resolves |
+| `cargo test -p apeiron --doc --all-features --locked` | exit 0, 9 passed, 4 ignored |
+
+The five failed test targets are environment, not the merge:
+
+| target | failures | cause |
+|---|---|---|
+| `-p nous --lib` | 738 passed, 19 failed, 74 ignored | 11 `glslc must be on PATH`, 8 Vulkan device tests (no GPU on the build box) |
+| `-p nous --test gpu_coopmat_gemm` | 5 passed, 1 failed | `glslc` absent |
+| `-p nous --test gpu_train_baseline` | device test | no GPU |
+| `-p nous --test spirv_storage_race` | 2 passed, 2 failed | `glslc` absent |
+| `-p apeiron --doc` | 1 failed in the full run | `use hashtrinity::Dense` in the dense doc comment; fixed to the crate's own path, re-run green |
+
+Not run, and why:
+
+- **The Lean proof tree.** `proof/ApeironWord.lean` is upstream's, generated from
+  upstream's source; it does not describe the merged source. `proof/regen.sh
+  --check` (Aeneas + Charon + the pinned Lean model) must regenerate it before
+  `cd proof/corpus && lake build` is a gate on this tree. That needs the
+  maintainer toolchain; it was not run here.
+- **The serving crate (omnigious) gates.** No `omnigious` checkout exists on
+  this machine, so `every_width_pins_the_sequential_greedy_tokens`,
+  `vram_pool_device_chain_weighted_sum_and_eviction` and `basis_identity`
+  could not be built against this tree.
+- **The named device tests** (`gpu_glue_q32`, `gpu_quantize_bound`,
+  `gpu_quantize_identity`, `gpu_flash_partial_repeat`, `gpu_kv_int8v_compact`,
+  `gpu_kv_int8v_footprint`): their subject is the fork's GPU stack, which this
+  sync did not port into `nous`; the root targets are removed in `280d89c8`
+  and the originals stay at `6ffaba79`.
+- **`mdbook`**: `python3 tools/book-check.py` was not run; the book is upstream's.
+
+## Remaining
+
+The fork's serving-chain deltas have to be re-ported onto the `nous` crate
+(attention KV carriers, file-backed KV, certified and grouped reads, NQ
+kernels, GPU allocation counters, the cold tier, the Q32.32 learning
+migration), then the extraction regenerated and the proof tree re-derived.
+Until then this branch is upstream's core plus the fork's root-crate modules,
+not the chain.

@@ -127,27 +127,39 @@ fn main() {
     println!("CPU/Vulkan identity: max abs diff {worst:e} over {M} rows, k={K}");
     if let Ok(path) = std::env::var("IQ4_XS_RAW") {
         let raw = std::fs::read(path).expect("read IQ4_XS_RAW");
-        real_rows(&g, &raw);
+        let shape: Vec<usize> = std::env::var("IQ4_SHAPE")
+            .ok()
+            .map(|v| {
+                v.split_whitespace()
+                    .filter_map(|t| t.parse().ok())
+                    .collect()
+            })
+            .filter(|v: &Vec<usize>| v.len() == 2)
+            .unwrap_or_else(|| vec![8, 8192]);
+        real_rows(&g, &raw, shape[0], shape[1]);
     }
     bench(&g, 8, 8192);
     bench(&g, 512, 2048);
 }
 
-/// The same identity over REAL stored blocks: eight rows, 256 chart blocks each (k = 8192),
-/// built from the first 2048 `IQ4_XS` blocks of the staged stream. Row `r` takes block
-/// `8·b + r` of each group of eight, so every row reads real `d`, signed sub-scales and codes.
-fn real_rows(g: &Gpu, raw: &[u8]) {
+/// The same identity over REAL stored blocks: `m` rows, `k/32` 32-lane chart blocks each,
+/// built from the staged `IQ4_XS` stream. Row `r` takes block `(cb/8)·m + r` of each group of
+/// eight, so every row reads real `d`, signed sub-scales and codes. Prints the median GPU time
+/// per row, the effective weight-read GB/s, the TFLOP/s, and both max abs diffs.
+fn real_rows(g: &Gpu, raw: &[u8], m: usize, k: usize) {
     use nous::format::quant::{f16_to_f32, KVALUES_IQ4NL};
-    const M: usize = 8;
-    const CB: usize = 256; // 32-lane chart blocks per row
-    const K: usize = CB * 32;
-    let mut words = vec![0u32; (K / 8) * M];
-    let mut dm = vec![0u32; M * CB];
-    let mut dmf = vec![0f32; 2 * M * CB];
-    for cb in 0..CB {
+    assert!(m.is_multiple_of(8), "the carrier packs eight rows per word");
+    assert!(k.is_multiple_of(32));
+    let cb_n = k / 32;
+    let need_blocks = (cb_n / 8) * m;
+    assert!(raw.len() / 136 >= need_blocks, "the stream has the blocks");
+    let mut words = vec![0u32; (k / 8) * m];
+    let mut dm = vec![0u32; m * cb_n];
+    let mut dmf = vec![0f32; 2 * m * cb_n];
+    for cb in 0..cb_n {
         let (rb, ib) = (cb / 8, cb % 8);
-        for r in 0..M {
-            let o = (rb * 8 + r) * 136;
+        for r in 0..m {
+            let o = (rb * m + r) * 136;
             let blk = &raw[o..o + 136];
             let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
             let sh = u16::from_le_bytes([blk[2], blk[3]]);
@@ -155,26 +167,26 @@ fn real_rows(g: &Gpu, raw: &[u8]) {
             let hi = ((sh >> (2 * ib)) & 3) as u8;
             let sub = i32::from(lo | (hi << 4)) - 32;
             let qs = &blk[8 + 16 * ib..8 + 16 * ib + 16];
-            dm[cb * M + r] = u32::from(nous::gpu::decode::pack::f32_to_f16(d))
+            dm[cb * m + r] = u32::from(nous::gpu::decode::pack::f32_to_f16(d))
                 | (u32::from(nous::gpu::decode::pack::f32_to_f16(sub as f32)) << 16);
-            dmf[2 * (cb * M + r)] = d;
-            dmf[2 * (cb * M + r) + 1] = sub as f32;
+            dmf[2 * (cb * m + r)] = d;
+            dmf[2 * (cb * m + r) + 1] = sub as f32;
             for (j, &byte) in qs.iter().enumerate() {
                 let c0 = usize::from(byte & 0xF);
                 let c1 = usize::from(byte >> 4);
                 let kk = cb * 32 + j;
-                words[(kk / 8) * M + r] |= (c0 as u32) << ((kk % 8) as u32 * 4);
+                words[(kk / 8) * m + r] |= (c0 as u32) << ((kk % 8) as u32 * 4);
                 let kk2 = kk + 16;
-                words[(kk2 / 8) * M + r] |= (c1 as u32) << ((kk2 % 8) as u32 * 4);
+                words[(kk2 / 8) * m + r] |= (c1 as u32) << ((kk2 % 8) as u32 * 4);
             }
         }
     }
     // element-major repack
-    let groups = M / 8;
-    let mut fwords = vec![0u32; K * groups];
-    for kk in 0..K {
+    let groups = m / 8;
+    let mut fwords = vec![0u32; k * groups];
+    for kk in 0..k {
         let shift = (kk % 8) as u32 * 4;
-        let src = (kk / 8) * M;
+        let src = (kk / 8) * m;
         for r0 in 0..groups {
             let mut word = 0u32;
             for l in 0..8 {
@@ -183,34 +195,50 @@ fn real_rows(g: &Gpu, raw: &[u8]) {
             fwords[kk * groups + r0] = word;
         }
     }
-    let x: Vec<f32> = (0..K).map(|j| ((j % 9) as f32) - 4.0).collect();
-    let xs = vec![0f32; K / 32];
+    let x: Vec<f32> = (0..k).map(|j| ((j % 9) as f32) - 4.0).collect();
+    let xs = vec![0f32; k / 32];
     let wb = g.upload(&fwords);
     let xb = g.upload(&x);
     let dmb = g.upload(&dmf);
     let xsb = g.upload(&xs);
-    let out = output_buffer(g, M);
+    let out = output_buffer(g, m);
     let pipe = g.pipeline(
-        &gemv_bytes(M as u32, K as u32, LOCAL, 1, Carrier::IQ4_XS),
+        &gemv_bytes(m as u32, k as u32, LOCAL, 1, Carrier::IQ4_XS),
         5,
     );
     let dset = g.bind(&pipe, &[&wb, &xb, &out, &dmb, &xsb]);
-    g.run(&[Dispatch {
+    let dispatch = Dispatch {
         pipe,
         dset,
-        groups: ((M as u32).div_ceil(LOCAL), 1),
-    }]);
-    let got = unsafe { readback(g, out.buffer, M) };
+        groups: ((m as u32).div_ceil(LOCAL), 1),
+    };
+    let got = unsafe {
+        g.run(&[dispatch]);
+        readback(g, out.buffer, m)
+    };
+    let mut us = Vec::with_capacity(5);
+    for _ in 0..5 {
+        us.push(g.time(&[dispatch]));
+    }
+    us.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let med = us[us.len() / 2];
+    let bytes = (m * k / 8 * 4 + m * k / 32 * 2 * 4) as f64;
+    let gbs = if med > 0.0 { bytes / med * 1e-3 } else { 0.0 };
+    let tflops = if med > 0.0 {
+        2.0 * (m as f64) * (k as f64) / (med * 1e-6) / 1e12
+    } else {
+        0.0
+    };
     let mut worst = 0f64;
     let mut rel = 0f64;
-    for (r, &gv) in got.iter().enumerate().take(M) {
+    for (r, &gv) in got.iter().enumerate().take(m) {
         let mut want = 0f64;
-        for cb in 0..CB {
-            let d = f64::from(dmf[2 * (cb * M + r)]);
-            let sub = f64::from(dmf[2 * (cb * M + r) + 1]);
+        for cb in 0..cb_n {
+            let d = f64::from(dmf[2 * (cb * m + r)]);
+            let sub = f64::from(dmf[2 * (cb * m + r) + 1]);
             for j in 0..32 {
                 let kk = cb * 32 + j;
-                let c = ((words[(kk / 8) * M + r] >> ((kk % 8) as u32 * 4)) & 0xF) as usize;
+                let c = ((words[(kk / 8) * m + r] >> ((kk % 8) as u32 * 4)) & 0xF) as usize;
                 want += d * sub * f64::from(KVALUES_IQ4NL[c]) * f64::from(x[kk]);
             }
         }
@@ -219,7 +247,8 @@ fn real_rows(g: &Gpu, raw: &[u8]) {
         rel = rel.max(diff / want.abs().max(1e-30));
     }
     println!(
-        "real blocks: CPU/Vulkan max abs diff {worst:e}, max rel {rel:e} over {M} rows, k={K}"
+        "real blocks m={m} k={k}: {:.3} us/row, {gbs:.3} GB/s effective, {tflops:.3} TFLOPS, max abs {worst:e}, max rel {rel:e}",
+        med / m as f64
     );
 }
 

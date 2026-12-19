@@ -86,7 +86,10 @@ fn gpu_train_baseline() {
             .trim()
     );
     let Some(model) = model_path(MODEL) else {
-        panic!("model fixture {MODEL} not found (set APEIRON_MODELS)");
+        // The fixture gates this test; without it the test skips, as `gpu_decode_step` does. A
+        // panic here stopped CI's fail-fast suite at this binary (Orca item 662).
+        println!("SKIP: model fixture {MODEL} not found (set APEIRON_MODELS)");
+        return;
     };
 
     small_shape(&model);

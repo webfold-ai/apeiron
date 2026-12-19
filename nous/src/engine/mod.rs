@@ -209,13 +209,17 @@ mod step;
 mod tests;
 
 pub use self::attn::f32_core::attn_core_f32_strided;
-pub use self::attn::{AttnError, KvState};
+// Named at a public path because public signatures carry these types (`attn_core_f32_strided`,
+// `f32_to_fixed`, `RopeTable::new`, `Engine`'s config fields); behind the private `num::fp` they
+// were `pub` and unnameable outside the crate (Orca item 649).
+pub use self::attn::{AttnError, KvState, PoolError};
 pub use self::error::{EngineError, TensorKey};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use self::mixer::AffineState;
 pub use self::num::dequant::{dequant_row_fixed, f16_to_fixed};
 pub use self::num::f32_convert::{f32_to_fixed, F32Error};
+pub use self::num::fp::{F32, F64};
 pub use self::num::value::fixed_vector_checksum;
 pub use self::ops::ffn::{
     ffn_fixed, ffn_fixed_tapped, silu_fixed, FfnError, FfnStages, ProjWeights,

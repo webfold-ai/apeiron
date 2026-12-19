@@ -748,12 +748,26 @@ axiom core.slice.raw.from_ref {T : Type} : T → Result (Slice T)
 @[rust_fun "core::str::{str}::as_bytes"]
 axiom core.str.Str.as_bytes : Str → Result (Slice Std.U8)
 
+/-- [core::str::{str}::trim]:
+    Source: '/rustc/library/core/src/str/mod.rs', lines 2187:4-2187:30
+    Name pattern: [core::str::{str}::trim]
+    Visibility: public -/
+@[rust_fun "core::str::{str}::trim"]
+axiom core.str.Str.trim : Str → Result Str
+
 /-- [core::str::{str}::eq_ignore_ascii_case]:
     Source: '/rustc/library/core/src/str/mod.rs', lines 2860:4-2860:65
     Name pattern: [core::str::{str}::eq_ignore_ascii_case]
     Visibility: public -/
 @[rust_fun "core::str::{str}::eq_ignore_ascii_case"]
 axiom core.str.Str.eq_ignore_ascii_case : Str → Str → Result Bool
+
+/-- [core::str::traits::{impl core::cmp::PartialEq<str> for str}::eq]:
+    Source: '/rustc/library/core/src/str/traits.rs', lines 29:4-29:37
+    Name pattern: [core::str::traits::{core::cmp::PartialEq<str, str>}::eq]
+    Visibility: public -/
+@[rust_fun "core::str::traits::{core::cmp::PartialEq<str, str>}::eq"]
+axiom Str.Insts.CoreCmpPartialEqStr.eq : Str → Str → Result Bool
 
 /-- [core::sync::atomic::private::Align8]
     Source: '/rustc/library/core/src/sync/atomic.rs', lines 271:4-271:24
@@ -1838,7 +1852,7 @@ def fp.F32.to_q32 (self : fp.F32) : Result (Option Std.I64) := do
              ok (some i2)
 
 /-- [apeiron_word::attn::AttnError]
-    Source: '../../nous/src/engine/attn.rs', lines 89:0-136:1
+    Source: '../../nous/src/engine/attn.rs', lines 151:0-198:1
     Visibility: public -/
 @[discriminant isize]
 inductive attn.AttnError where
@@ -3387,6 +3401,40 @@ def attn.f32_core.attn_core_f16_group
     Source: '../../nous/src/engine/attn/i8.rs', lines 51:0-51:37 -/
 @[global_simps, irreducible] def attn.i8.CODE_MAX : Std.I32 := 127#i32
 
+/-- [apeiron_word::attn::i8::I4_GROUP]
+    Source: '../../nous/src/engine/attn/i8.rs', lines 59:0-59:38 -/
+@[global_simps, irreducible] def attn.i8.I4_GROUP : Std.Usize := 32#usize
+
+/-- [apeiron_word::attn::i8::CODE_MAX_I4]
+    Source: '../../nous/src/engine/attn/i8.rs', lines 63:0-63:38 -/
+@[global_simps, irreducible] def attn.i8.CODE_MAX_I4 : Std.I32 := 7#i32
+
+/-- [apeiron_word::attn::i8::CODE_MIN_I4]
+    Source: '../../nous/src/engine/attn/i8.rs', lines 66:0-66:39 -/
+@[global_simps, irreducible] def attn.i8.CODE_MIN_I4 : Std.I32 := (-8)#i32
+
+/-- [apeiron_word::attn::i8::sign4]:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 74:0-81:1 -/
+def attn.i8.sign4 (nib : Std.U8) : Result Std.I8 := do
+  let v ← I32.Insts.CoreConvertFromU8.from nib
+  let s ← if v < 8#i32
+            then ok v
+            else v - 16#i32
+  ok (IScalar.cast .I8 s)
+
+/-- [apeiron_word::attn::i8::i4_nibble_slot]:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 98:0-100:1 -/
+def attn.i8.i4_nibble_slot (i : Std.Usize) : Result (Std.Usize × Std.U8) := do
+  let i1 ← i / 8#usize
+  let i2 ← 4#usize * i1
+  let i3 ← i % 4#usize
+  let i4 ← i2 + i3
+  let i5 ← i % 8#usize
+  let i6 ← i5 / 4#usize
+  let i7 ← lift (UScalar.cast .U8 i6)
+  let i8 ← i7 * 4#u8
+  ok (i4, i8)
+
 /-- [apeiron_word::fp::prim::from_i64]:
     Source: '../../nous/src/engine/num/fp.rs', lines 331:4-337:5
     Visibility: public -/
@@ -3423,7 +3471,7 @@ def mixer.f32_carrier.q32_to_f32 (x : Std.I64) : Result fp.F32 := do
   fp.F32.from_q32 x
 
 /-- [apeiron_word::attn::i8::quantise_row]: loop body 0:
-    Source: '../../nous/src/engine/attn/i8.rs', lines 77:4-85:5 -/
+    Source: '../../nous/src/engine/attn/i8.rs', lines 126:4-134:5 -/
 @[rust_loop_body]
 def attn.i8.quantise_row_loop0.body
   (row : Slice Std.I64) (hd : Std.Usize) (max : fp.F32) (bad : Std.U32)
@@ -3447,7 +3495,7 @@ def attn.i8.quantise_row_loop0.body
   else ok (done (max, bad))
 
 /-- [apeiron_word::attn::i8::quantise_row]: loop 0:
-    Source: '../../nous/src/engine/attn/i8.rs', lines 77:4-85:5 -/
+    Source: '../../nous/src/engine/attn/i8.rs', lines 126:4-134:5 -/
 @[rust_loop]
 def attn.i8.quantise_row_loop0
   (row : Slice Std.I64) (hd : Std.Usize) (max : fp.F32) (bad : Std.U32)
@@ -3460,7 +3508,7 @@ def attn.i8.quantise_row_loop0
     (max, bad, i)
 
 /-- [apeiron_word::attn::i8::quantise_row]: loop body 1:
-    Source: '../../nous/src/engine/attn/i8.rs', lines 101:4-105:5 -/
+    Source: '../../nous/src/engine/attn/i8.rs', lines 150:4-154:5 -/
 @[rust_loop_body]
 def attn.i8.quantise_row_loop1.body
   (row : Slice Std.I64) (hd : Std.Usize) (scale : fp.F32)
@@ -3483,7 +3531,7 @@ def attn.i8.quantise_row_loop1.body
   else ok (done codes)
 
 /-- [apeiron_word::attn::i8::quantise_row]: loop 1:
-    Source: '../../nous/src/engine/attn/i8.rs', lines 101:4-105:5 -/
+    Source: '../../nous/src/engine/attn/i8.rs', lines 150:4-154:5 -/
 @[rust_loop]
 def attn.i8.quantise_row_loop1
   (row : Slice Std.I64) (codes : Slice Std.I8) (hd : Std.Usize)
@@ -3496,7 +3544,7 @@ def attn.i8.quantise_row_loop1
     (codes, i)
 
 /-- [apeiron_word::attn::i8::quantise_row]:
-    Source: '../../nous/src/engine/attn/i8.rs', lines 69:0-107:1 -/
+    Source: '../../nous/src/engine/attn/i8.rs', lines 118:0-156:1 -/
 def attn.i8.quantise_row
   (row : Slice Std.I64) (codes : Slice Std.I8) :
   Result ((core.result.Result fp.F32 attn.AttnError) × (Slice Std.I8))
@@ -3534,16 +3582,827 @@ def attn.i8.quantise_row
         let codes1 ← attn.i8.quantise_row_loop1 row codes hd scale1 0#usize
         ok (core.result.Result.Ok scale1, codes1)
 
+/-- [apeiron_word::attn::i8::quantise_row_i4]: loop body 1:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 199:8-207:9 -/
+@[rust_loop_body]
+def attn.i8.quantise_row_i4_loop0_loop0.body
+  (row : Slice Std.I64) (hi : Std.Usize) (bad : Std.U32) (max : fp.F32)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.U32 × fp.F32 × Std.Usize) (Std.U32 × fp.F32))
+  := do
+  if i < hi
+  then
+    let i1 ← Slice.index_usize row i
+    let x ← mixer.f32_carrier.q32_to_f32 i1
+    let b ← fp.F32.is_finite x
+    let i2 ← lift (core.convert.num.FromU32Bool.from (¬ b))
+    let bad1 ← bad + i2
+    let mag ← fp.F32.abs x
+    let b1 ← fp.F32.gt mag max
+    let max1 ← if b1
+                 then ok mag
+                 else ok max
+    let i3 ← i + 1#usize
+    ok (cont (bad1, max1, i3))
+  else ok (done (bad, max))
+
+/-- [apeiron_word::attn::i8::quantise_row_i4]: loop 1:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 199:8-207:9 -/
+@[rust_loop]
+def attn.i8.quantise_row_i4_loop0_loop0
+  (row : Slice Std.I64) (bad : Std.U32) (hi : Std.Usize) (max : fp.F32)
+  (i : Std.Usize) :
+  Result (Std.U32 × fp.F32)
+  := do
+  loop
+    (fun (bad1, max1, i1) => attn.i8.quantise_row_i4_loop0_loop0.body row hi
+      bad1 max1 i1)
+    (bad, max, i)
+
+/-- [apeiron_word::attn::i8::quantise_row_i4]: loop body 0:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 194:4-219:5 -/
+@[rust_loop_body]
+def attn.i8.quantise_row_i4_loop0.body
+  (row : Slice Std.I64) (hd : Std.Usize) (scales : Slice fp.F32)
+  (bad : Std.U32) (g : Std.Usize) :
+  Result (ControlFlow ((Slice fp.F32) × Std.U32 × Std.Usize) ((Slice fp.F32)
+    × Std.U32))
+  := do
+  let i ← hd / attn.i8.I4_GROUP
+  if g < i
+  then
+    let lo ← g * attn.i8.I4_GROUP
+    let hi ← lo + attn.i8.I4_GROUP
+    let (bad1, max) ←
+      attn.i8.quantise_row_i4_loop0_loop0 row bad hi fp.F32.ZERO lo
+    let i1 ← lift (core.convert.num.FromI64I32.from attn.i8.CODE_MAX_I4)
+    let unit ← fp.F32.from_i64 i1
+    let b ← fp.F32.le max fp.F32.ZERO
+    let scale ←
+      if b
+      then ok fp.F32.ONE
+      else fp.F32.Insts.CoreOpsArithDivF32F32.div max unit
+    let b1 ← fp.F32.le scale fp.F32.ZERO
+    let scale1 ←
+      if b1
+      then ok fp.F32.ONE
+      else
+        do
+        let b2 ← fp.F32.is_finite scale
+        if b2
+        then ok scale
+        else ok fp.F32.ONE
+    let s ← Slice.update scales g scale1
+    let g1 ← g + 1#usize
+    ok (cont (s, bad1, g1))
+  else ok (done (scales, bad))
+
+/-- [apeiron_word::attn::i8::quantise_row_i4]: loop 0:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 194:4-219:5 -/
+@[rust_loop]
+def attn.i8.quantise_row_i4_loop0
+  (row : Slice Std.I64) (scales : Slice fp.F32) (hd : Std.Usize)
+  (bad : Std.U32) (g : Std.Usize) :
+  Result ((Slice fp.F32) × Std.U32)
+  := do
+  loop
+    (fun (scales1, bad1, g1) => attn.i8.quantise_row_i4_loop0.body row hd
+      scales1 bad1 g1)
+    (scales, bad, g)
+
+/-- [apeiron_word::attn::i8::quantise_row_i4]: loop body 3:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 230:8-242:9 -/
+@[rust_loop_body]
+def attn.i8.quantise_row_i4_loop1_loop0.body
+  (row : Slice Std.I64) (hi : Std.Usize) (scale : fp.F32)
+  (packed : Slice Std.U8) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Std.U8) × Std.Usize) (Slice Std.U8))
+  := do
+  if i < hi
+  then
+    let i1 ← Slice.index_usize row i
+    let f ← mixer.f32_carrier.q32_to_f32 i1
+    let f1 ← fp.F32.Insts.CoreOpsArithDivF32F32.div f scale
+    let f2 ← fp.F32.round_ties_even f1
+    let q ← fp.F32.to_i32_sat f2
+    let code ←
+      core.cmp.impls.OrdI32.clamp q attn.i8.CODE_MIN_I4 attn.i8.CODE_MAX_I4
+    let i2 ← lift (code &&& 15#i32)
+    let nib ← lift (IScalar.hcast .U8 i2)
+    let («at», shift) ← attn.i8.i4_nibble_slot i
+    let i3 ← 15#u8 <<< shift
+    let mask ← lift (~~~ i3)
+    let i4 ← Slice.index_usize packed «at»
+    let i5 ← lift (i4 &&& mask)
+    let i6 ← nib <<< shift
+    let i7 ← lift (i5 ||| i6)
+    let s ← Slice.update packed «at» i7
+    let i8 ← i + 1#usize
+    ok (cont (s, i8))
+  else ok (done packed)
+
+/-- [apeiron_word::attn::i8::quantise_row_i4]: loop 3:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 230:8-242:9 -/
+@[rust_loop]
+def attn.i8.quantise_row_i4_loop1_loop0
+  (row : Slice Std.I64) (packed : Slice Std.U8) (hi : Std.Usize)
+  (scale : fp.F32) (i : Std.Usize) :
+  Result (Slice Std.U8)
+  := do
+  loop
+    (fun (packed1, i1) => attn.i8.quantise_row_i4_loop1_loop0.body row hi scale
+      packed1 i1)
+    (packed, i)
+
+/-- [apeiron_word::attn::i8::quantise_row_i4]: loop body 2:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 225:4-244:5 -/
+@[rust_loop_body]
+def attn.i8.quantise_row_i4_loop1.body
+  (row : Slice Std.I64) (scales : Slice fp.F32) (hd : Std.Usize)
+  (packed : Slice Std.U8) (g : Std.Usize) :
+  Result (ControlFlow ((Slice Std.U8) × Std.Usize) (Slice Std.U8))
+  := do
+  let i ← hd / attn.i8.I4_GROUP
+  if g < i
+  then
+    let lo ← g * attn.i8.I4_GROUP
+    let hi ← lo + attn.i8.I4_GROUP
+    let scale ← Slice.index_usize scales g
+    let packed1 ← attn.i8.quantise_row_i4_loop1_loop0 row packed hi scale lo
+    let g1 ← g + 1#usize
+    ok (cont (packed1, g1))
+  else ok (done packed)
+
+/-- [apeiron_word::attn::i8::quantise_row_i4]: loop 2:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 225:4-244:5 -/
+@[rust_loop]
+def attn.i8.quantise_row_i4_loop1
+  (row : Slice Std.I64) (packed : Slice Std.U8) (scales : Slice fp.F32)
+  (hd : Std.Usize) (g : Std.Usize) :
+  Result (Slice Std.U8)
+  := do
+  loop
+    (fun (packed1, g1) => attn.i8.quantise_row_i4_loop1.body row scales hd
+      packed1 g1)
+    (packed, g)
+
+/-- [apeiron_word::attn::i8::quantise_row_i4]:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 179:0-246:1 -/
+def attn.i8.quantise_row_i4
+  (row : Slice Std.I64) (packed : Slice Std.U8) (scales : Slice fp.F32) :
+  Result ((core.result.Result Unit attn.AttnError) × (Slice Std.U8) × (Slice
+    fp.F32))
+  := do
+  let hd := Slice.len row
+  if hd = 0#usize
+  then ok (core.result.Result.Err attn.AttnError.BadGeometry, packed, scales)
+  else
+    let b ← core.num.Usize.is_multiple_of hd attn.i8.I4_GROUP
+    if b
+    then
+      let i := Slice.len packed
+      let i1 ← hd / 2#usize
+      if i != i1
+      then
+        ok (core.result.Result.Err attn.AttnError.BadGeometry, packed, scales)
+      else
+        let i2 := Slice.len scales
+        let i3 ← hd / attn.i8.I4_GROUP
+        if i2 != i3
+        then
+          ok (core.result.Result.Err attn.AttnError.BadGeometry, packed,
+            scales)
+        else
+          let (scales1, bad) ←
+            attn.i8.quantise_row_i4_loop0 row scales hd 0#u32 0#usize
+          if bad != 0#u32
+          then
+            ok (core.result.Result.Err attn.AttnError.Overflow, packed,
+              scales1)
+          else
+            let packed1 ←
+              attn.i8.quantise_row_i4_loop1 row packed scales1 hd 0#usize
+            ok (core.result.Result.Ok (), packed1, scales1)
+    else ok (core.result.Result.Err attn.AttnError.BadGeometry, packed, scales)
+
+/-- [apeiron_word::attn::i8::axpy_codes]: loop body 0:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 296:4-299:5 -/
+@[rust_loop_body]
+def attn.i8.axpy_codes_loop.body
+  (codes : Slice Std.I8) (hd : Std.Usize) (alpha : fp.F32) (wv : fp.F32)
+  (acc : Slice fp.F32) (i : Std.Usize) :
+  Result (ControlFlow ((Slice fp.F32) × Std.Usize) (Slice fp.F32))
+  := do
+  if i < hd
+  then
+    let f ← Slice.index_usize acc i
+    let f1 ← fp.F32.Insts.CoreOpsArithMulF32F32.mul f alpha
+    let i1 ← Slice.index_usize codes i
+    let i2 ← lift (core.convert.num.FromI64I8.from i1)
+    let f2 ← fp.F32.from_i64 i2
+    let f3 ← fp.F32.Insts.CoreOpsArithMulF32F32.mul wv f2
+    let f4 ← fp.F32.Insts.CoreOpsArithAddF32F32.add f1 f3
+    let s ← Slice.update acc i f4
+    let i3 ← i + 1#usize
+    ok (cont (s, i3))
+  else ok (done acc)
+
+/-- [apeiron_word::attn::i8::axpy_codes]: loop 0:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 296:4-299:5 -/
+@[rust_loop]
+def attn.i8.axpy_codes_loop
+  (acc : Slice fp.F32) (codes : Slice Std.I8) (hd : Std.Usize) (alpha : fp.F32)
+  (wv : fp.F32) (i : Std.Usize) :
+  Result (Slice fp.F32)
+  := do
+  loop
+    (fun (acc1, i1) => attn.i8.axpy_codes_loop.body codes hd alpha wv acc1 i1)
+    (acc, i)
+
+/-- [apeiron_word::attn::i8::axpy_codes]:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 294:0-300:1 -/
+@[reducible]
+def attn.i8.axpy_codes
+  (acc : Slice fp.F32) (codes : Slice Std.I8) (hd : Std.Usize) (alpha : fp.F32)
+  (wv : fp.F32) :
+  Result (Slice fp.F32)
+  := do
+  attn.i8.axpy_codes_loop acc codes hd alpha wv 0#usize
+
 /-- [apeiron_word::attn::i8::attn_core_i8_group_scalar]:
-    Source: '../../nous/src/engine/attn/i8.rs', lines 190:0-294:1 -/
+    Source: '../../nous/src/engine/attn/i8.rs', lines 329:0-433:1 -/
 axiom attn.i8.attn_core_i8_group_scalar
   :
   Slice fp.F32 → Std.Usize → Slice Std.I8 → Slice Std.I8 → Slice fp.F32
     → Slice fp.F32 → Std.Usize → Std.Usize → fp.F32 → Slice fp.F32
     → Result ((core.result.Result Unit attn.AttnError) × (Slice fp.F32))
 
+/-- [apeiron_word::fp::{impl core::ops::arith::AddAssign<apeiron_word::fp::F32> for apeiron_word::fp::F32}::add_assign]:
+    Source: '../../nous/src/engine/num/fp.rs', lines 488:4-490:5
+    Visibility: public -/
+def fp.F32.Insts.CoreOpsArithAddAssignF32.add_assign
+  (self : fp.F32) (o : fp.F32) : Result fp.F32 := do
+  fp.prim.add self o
+
+/-- [apeiron_word::attn::i8::dot_codes_i4]: loop body 1:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 455:8-461:9 -/
+@[rust_loop_body]
+def attn.i8.dot_codes_i4_loop0_loop0.body
+  (q : Slice fp.F32) (packed : Slice Std.U8) (hi : Std.Usize) (acc : fp.F32)
+  (i : Std.Usize) :
+  Result (ControlFlow (fp.F32 × Std.Usize) fp.F32)
+  := do
+  if i < hi
+  then
+    let («at», shift) ← attn.i8.i4_nibble_slot i
+    let i1 ← Slice.index_usize packed «at»
+    let i2 ← i1 >>> shift
+    let nib ← lift (i2 &&& 15#u8)
+    let code ← attn.i8.sign4 nib
+    let f ← Slice.index_usize q i
+    let i3 ← lift (core.convert.num.FromI64I8.from code)
+    let f1 ← fp.F32.from_i64 i3
+    let f2 ← fp.F32.Insts.CoreOpsArithMulF32F32.mul f f1
+    let acc1 ← fp.F32.Insts.CoreOpsArithAddAssignF32.add_assign acc f2
+    let i4 ← i + 1#usize
+    ok (cont (acc1, i4))
+  else ok (done acc)
+
+/-- [apeiron_word::attn::i8::dot_codes_i4]: loop 1:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 455:8-461:9 -/
+@[rust_loop]
+def attn.i8.dot_codes_i4_loop0_loop0
+  (q : Slice fp.F32) (packed : Slice Std.U8) (hi : Std.Usize) (acc : fp.F32)
+  (i : Std.Usize) :
+  Result fp.F32
+  := do
+  loop
+    (fun (acc1, i1) => attn.i8.dot_codes_i4_loop0_loop0.body q packed hi acc1
+      i1)
+    (acc, i)
+
+/-- [apeiron_word::attn::i8::dot_codes_i4]: loop body 0:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 450:4-464:5 -/
+@[rust_loop_body]
+def attn.i8.dot_codes_i4_loop0.body
+  (q : Slice fp.F32) (packed : Slice Std.U8) (kgs : Slice fp.F32)
+  (groups : Std.Usize) (total : fp.F32) (g : Std.Usize) :
+  Result (ControlFlow (fp.F32 × Std.Usize) fp.F32)
+  := do
+  if g < groups
+  then
+    let lo ← g * attn.i8.I4_GROUP
+    let hi ← lo + attn.i8.I4_GROUP
+    let acc ← attn.i8.dot_codes_i4_loop0_loop0 q packed hi fp.F32.ZERO lo
+    let f ← Slice.index_usize kgs g
+    let f1 ← fp.F32.Insts.CoreOpsArithMulF32F32.mul f acc
+    let total1 ← fp.F32.Insts.CoreOpsArithAddAssignF32.add_assign total f1
+    let g1 ← g + 1#usize
+    ok (cont (total1, g1))
+  else ok (done total)
+
+/-- [apeiron_word::attn::i8::dot_codes_i4]: loop 0:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 450:4-464:5 -/
+@[rust_loop]
+def attn.i8.dot_codes_i4_loop0
+  (q : Slice fp.F32) (packed : Slice Std.U8) (kgs : Slice fp.F32)
+  (total : fp.F32) (groups : Std.Usize) (g : Std.Usize) :
+  Result fp.F32
+  := do
+  loop
+    (fun (total1, g1) => attn.i8.dot_codes_i4_loop0.body q packed kgs groups
+      total1 g1)
+    (total, g)
+
+/-- [apeiron_word::attn::i8::dot_codes_i4]:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 446:0-466:1 -/
+def attn.i8.dot_codes_i4
+  (q : Slice fp.F32) (packed : Slice Std.U8) (kgs : Slice fp.F32)
+  (hd : Std.Usize) :
+  Result fp.F32
+  := do
+  let groups ← hd / attn.i8.I4_GROUP
+  attn.i8.dot_codes_i4_loop0 q packed kgs fp.F32.ZERO groups 0#usize
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop body 1:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 550:12-553:13 -/
+@[rust_loop_body]
+def attn.i8.attn_core_i4k_group_loop0_loop0.body
+  (vc : Slice Std.I8) (head_dim : Std.Usize) (lo : Std.Usize) (vs0 : fp.F32)
+  (acc : alloc.vec.Vec fp.F32) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec fp.F32) × Std.Usize) (alloc.vec.Vec
+    fp.F32))
+  := do
+  if i < head_dim
+  then
+    let i1 ← Slice.index_usize vc i
+    let i2 ← lift (core.convert.num.FromI64I8.from i1)
+    let f ← fp.F32.from_i64 i2
+    let f1 ← fp.F32.Insts.CoreOpsArithMulF32F32.mul f vs0
+    let i3 ← lo + i
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice fp.F32)
+        acc i3
+    let i4 ← i + 1#usize
+    let acc1 := index_mut_back f1
+    ok (cont (acc1, i4))
+  else ok (done acc)
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop 1:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 550:12-553:13 -/
+@[rust_loop]
+def attn.i8.attn_core_i4k_group_loop0_loop0
+  (vc : Slice Std.I8) (head_dim : Std.Usize) (acc : alloc.vec.Vec fp.F32)
+  (lo : Std.Usize) (vs0 : fp.F32) (i : Std.Usize) :
+  Result (alloc.vec.Vec fp.F32)
+  := do
+  loop
+    (fun (acc1, i1) => attn.i8.attn_core_i4k_group_loop0_loop0.body vc head_dim
+      lo vs0 acc1 i1)
+    (acc, i)
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop body 0:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 535:4-556:5 -/
+@[rust_loop_body]
+def attn.i8.attn_core_i4k_group_loop0.body
+  (q : Slice fp.F32) (group : Std.Usize) (kc : Slice Std.U8)
+  (vc : Slice Std.I8) (kg : Slice fp.F32) (vs : Slice fp.F32)
+  (head_dim : Std.Usize) (scale : fp.F32) (gstride : Std.Usize)
+  (acc : alloc.vec.Vec fp.F32) (m : alloc.vec.Vec fp.F32)
+  (den : alloc.vec.Vec fp.F32) (ok1 : Bool) (g : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec fp.F32) × (alloc.vec.Vec fp.F32) ×
+    (alloc.vec.Vec fp.F32) × Bool × Std.Usize) ((alloc.vec.Vec fp.F32) ×
+    (alloc.vec.Vec fp.F32) × (alloc.vec.Vec fp.F32) × Bool))
+  := do
+  if g < group
+  then
+    if ok1
+    then
+      let lo ← g * head_dim
+      let i ← lo + head_dim
+      let s ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeUsizeSlice fp.F32) q
+          { start := lo, «end» := i }
+      let i1 ← head_dim / 2#usize
+      let s1 ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8) kc
+          { «end» := i1 }
+      let s2 ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeToUsizeSlice fp.F32) kg
+          { «end» := gstride }
+      let f ← attn.i8.dot_codes_i4 s s1 s2 head_dim
+      let score ← fp.F32.Insts.CoreOpsArithMulF32F32.mul f scale
+      let b ← fp.F32.is_finite score
+      if b
+      then
+        let (_, index_mut_back) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            fp.F32) m g
+        let (_, index_mut_back1) ←
+          alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+            fp.F32) den g
+        let vs0 ← Slice.index_usize vs 0#usize
+        let den1 := index_mut_back1 fp.F32.ONE
+        let m1 := index_mut_back score
+        let acc1 ←
+          attn.i8.attn_core_i4k_group_loop0_loop0 vc head_dim acc lo vs0
+            0#usize
+        let g1 ← g + 1#usize
+        ok (cont (acc1, m1, den1, true, g1))
+      else let g1 ← g + 1#usize
+           ok (cont (acc, m, den, false, g1))
+    else ok (done (acc, m, den, false))
+  else ok (done (acc, m, den, ok1))
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop 0:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 535:4-556:5 -/
+@[rust_loop]
+def attn.i8.attn_core_i4k_group_loop0
+  (q : Slice fp.F32) (group : Std.Usize) (kc : Slice Std.U8)
+  (vc : Slice Std.I8) (kg : Slice fp.F32) (vs : Slice fp.F32)
+  (head_dim : Std.Usize) (scale : fp.F32) (gstride : Std.Usize)
+  (acc : alloc.vec.Vec fp.F32) (m : alloc.vec.Vec fp.F32)
+  (den : alloc.vec.Vec fp.F32) (ok1 : Bool) (g : Std.Usize) :
+  Result ((alloc.vec.Vec fp.F32) × (alloc.vec.Vec fp.F32) × (alloc.vec.Vec
+    fp.F32) × Bool)
+  := do
+  loop
+    (fun (acc1, m1, den1, ok2, g1) => attn.i8.attn_core_i4k_group_loop0.body q
+      group kc vc kg vs head_dim scale gstride acc1 m1 den1 ok2 g1)
+    (acc, m, den, ok1, g)
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop body 3:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 565:8-592:9 -/
+@[rust_loop_body]
+def attn.i8.attn_core_i4k_group_loop1_loop0.body
+  (q : Slice fp.F32) (group : Std.Usize) (kc : Slice Std.U8)
+  (vc : Slice Std.I8) (kg : Slice fp.F32) (head_dim : Std.Usize)
+  (scale : fp.F32) (gstride : Std.Usize) (row : Std.Usize) (krow : Std.Usize)
+  (grow : Std.Usize) (v_scale : fp.F32) (acc : alloc.vec.Vec fp.F32)
+  (m : alloc.vec.Vec fp.F32) (den : alloc.vec.Vec fp.F32) (ok1 : Bool)
+  (g : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec fp.F32) × (alloc.vec.Vec fp.F32) ×
+    (alloc.vec.Vec fp.F32) × Bool × Std.Usize) ((alloc.vec.Vec fp.F32) ×
+    (alloc.vec.Vec fp.F32) × (alloc.vec.Vec fp.F32) × Bool))
+  := do
+  if g < group
+  then
+    if ok1
+    then
+      let lo ← g * head_dim
+      let i ← lo + head_dim
+      let s ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeUsizeSlice fp.F32) q
+          { start := lo, «end» := i }
+      let i1 ← head_dim / 2#usize
+      let i2 ← krow + i1
+      let s1 ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) kc
+          { start := krow, «end» := i2 }
+      let i3 ← grow + gstride
+      let s2 ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeUsizeSlice fp.F32) kg
+          { start := grow, «end» := i3 }
+      let f ← attn.i8.dot_codes_i4 s s1 s2 head_dim
+      let score ← fp.F32.Insts.CoreOpsArithMulF32F32.mul f scale
+      let b ← fp.F32.is_finite score
+      let (acc1, m1, den1) ←
+        if b
+        then
+          do
+          let m_prev ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice fp.F32)
+              m g
+          let b1 ← fp.F32.gt score m_prev
+          let m_next ← if b1
+                         then ok score
+                         else ok m_prev
+          let f1 ← fp.F32.Insts.CoreOpsArithSubF32F32.sub m_prev m_next
+          let alpha ← mixer.f32_carrier.exp_f32_scalar f1
+          let f2 ← fp.F32.Insts.CoreOpsArithSubF32F32.sub score m_next
+          let w ← mixer.f32_carrier.exp_f32_scalar f2
+          let f3 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice fp.F32)
+              den g
+          let f4 ← fp.F32.Insts.CoreOpsArithMulF32F32.mul f3 alpha
+          let f5 ← fp.F32.Insts.CoreOpsArithAddF32F32.add f4 w
+          let (_, index_mut_back) ←
+            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+              fp.F32) den g
+          let wv ← fp.F32.Insts.CoreOpsArithMulF32F32.mul w v_scale
+          let (s3, index_mut_back1) ←
+            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexRangeUsizeSlice
+              fp.F32) acc { start := lo, «end» := i }
+          let i4 ← row + head_dim
+          let s4 ←
+            core.slice.index.Slice.index
+              (core.slice.index.SliceIndexRangeUsizeSlice Std.I8) vc
+              { start := row, «end» := i4 }
+          let s5 ← attn.i8.axpy_codes s3 s4 head_dim alpha wv
+          let (_, index_mut_back2) ←
+            alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+              fp.F32) m g
+          let m2 := index_mut_back2 m_next
+          let acc2 := index_mut_back1 s5
+          let den2 := index_mut_back f5
+          ok (acc2, m2, den2)
+        else ok (acc, m, den)
+      let g1 ← g + 1#usize
+      ok (cont (acc1, m1, den1, b, g1))
+    else ok (done (acc, m, den, false))
+  else ok (done (acc, m, den, ok1))
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop 3:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 565:8-592:9 -/
+@[rust_loop]
+def attn.i8.attn_core_i4k_group_loop1_loop0
+  (q : Slice fp.F32) (group : Std.Usize) (kc : Slice Std.U8)
+  (vc : Slice Std.I8) (kg : Slice fp.F32) (head_dim : Std.Usize)
+  (scale : fp.F32) (gstride : Std.Usize) (acc : alloc.vec.Vec fp.F32)
+  (m : alloc.vec.Vec fp.F32) (den : alloc.vec.Vec fp.F32) (ok1 : Bool)
+  (row : Std.Usize) (krow : Std.Usize) (grow : Std.Usize) (v_scale : fp.F32)
+  (g : Std.Usize) :
+  Result ((alloc.vec.Vec fp.F32) × (alloc.vec.Vec fp.F32) × (alloc.vec.Vec
+    fp.F32) × Bool)
+  := do
+  loop
+    (fun (acc1, m1, den1, ok2, g1) =>
+      attn.i8.attn_core_i4k_group_loop1_loop0.body q group kc vc kg head_dim
+      scale gstride row krow grow v_scale acc1 m1 den1 ok2 g1)
+    (acc, m, den, ok1, g)
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop body 2:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 559:4-594:5 -/
+@[rust_loop_body]
+def attn.i8.attn_core_i4k_group_loop1.body
+  (q : Slice fp.F32) (group : Std.Usize) (kc : Slice Std.U8)
+  (vc : Slice Std.I8) (kg : Slice fp.F32) (vs : Slice fp.F32)
+  (head_dim : Std.Usize) (count : Std.Usize) (scale : fp.F32)
+  (gstride : Std.Usize) (acc : alloc.vec.Vec fp.F32) (m : alloc.vec.Vec fp.F32)
+  (den : alloc.vec.Vec fp.F32) (ok1 : Bool) (s : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec fp.F32) × (alloc.vec.Vec fp.F32) ×
+    (alloc.vec.Vec fp.F32) × Bool × Std.Usize) ((alloc.vec.Vec fp.F32) ×
+    (alloc.vec.Vec fp.F32) × Bool))
+  := do
+  if s < count
+  then
+    if ok1
+    then
+      let row ← s * head_dim
+      let i ← head_dim / 2#usize
+      let krow ← s * i
+      let grow ← s * gstride
+      let v_scale ← Slice.index_usize vs s
+      let (acc1, m1, den1, ok2) ←
+        attn.i8.attn_core_i4k_group_loop1_loop0 q group kc vc kg head_dim scale
+          gstride acc m den true row krow grow v_scale 0#usize
+      let s1 ← s + 1#usize
+      ok (cont (acc1, m1, den1, ok2, s1))
+    else ok (done (acc, den, false))
+  else ok (done (acc, den, ok1))
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop 2:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 559:4-594:5 -/
+@[rust_loop]
+def attn.i8.attn_core_i4k_group_loop1
+  (q : Slice fp.F32) (group : Std.Usize) (kc : Slice Std.U8)
+  (vc : Slice Std.I8) (kg : Slice fp.F32) (vs : Slice fp.F32)
+  (head_dim : Std.Usize) (count : Std.Usize) (scale : fp.F32)
+  (gstride : Std.Usize) (acc : alloc.vec.Vec fp.F32) (m : alloc.vec.Vec fp.F32)
+  (den : alloc.vec.Vec fp.F32) (ok1 : Bool) (s : Std.Usize) :
+  Result ((alloc.vec.Vec fp.F32) × (alloc.vec.Vec fp.F32) × Bool)
+  := do
+  loop
+    (fun (acc1, m1, den1, ok2, s1) => attn.i8.attn_core_i4k_group_loop1.body q
+      group kc vc kg vs head_dim count scale gstride acc1 m1 den1 ok2 s1)
+    (acc, m, den, ok1, s)
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop body 5:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 610:12-619:13 -/
+@[rust_loop_body]
+def attn.i8.attn_core_i4k_group_loop2_loop0.body
+  (head_dim : Std.Usize) (acc : alloc.vec.Vec fp.F32) (lo : Std.Usize)
+  (inv : fp.F32) (out : Slice fp.F32) (ok1 : Bool)
+  (err : Option attn.AttnError) (i : Std.Usize) :
+  Result (ControlFlow ((Slice fp.F32) × Bool × (Option attn.AttnError) ×
+    Std.Usize) ((Slice fp.F32) × Bool × (Option attn.AttnError)))
+  := do
+  if i < head_dim
+  then
+    if ok1
+    then
+      let i1 ← lo + i
+      let f ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice fp.F32) acc
+          i1
+      let res ← fp.F32.Insts.CoreOpsArithMulF32F32.mul f inv
+      let b ← fp.F32.is_finite res
+      let (out1, err1) ←
+        if b
+        then do
+             let s ← Slice.update out i1 res
+             ok (s, err)
+        else ok (out, some attn.AttnError.Overflow)
+      let i2 ← i + 1#usize
+      ok (cont (out1, b, err1, i2))
+    else ok (done (out, false, err))
+  else ok (done (out, ok1, err))
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop 5:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 610:12-619:13 -/
+@[rust_loop]
+def attn.i8.attn_core_i4k_group_loop2_loop0
+  (head_dim : Std.Usize) (out : Slice fp.F32) (acc : alloc.vec.Vec fp.F32)
+  (ok1 : Bool) (err : Option attn.AttnError) (lo : Std.Usize) (inv : fp.F32)
+  (i : Std.Usize) :
+  Result ((Slice fp.F32) × Bool × (Option attn.AttnError))
+  := do
+  loop
+    (fun (out1, ok2, err1, i1) => attn.i8.attn_core_i4k_group_loop2_loop0.body
+      head_dim acc lo inv out1 ok2 err1 i1)
+    (out, ok1, err, i)
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop body 4:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 601:4-622:5 -/
+@[rust_loop_body]
+def attn.i8.attn_core_i4k_group_loop2.body
+  (group : Std.Usize) (head_dim : Std.Usize) (acc : alloc.vec.Vec fp.F32)
+  (den : alloc.vec.Vec fp.F32) (out : Slice fp.F32) (ok1 : Bool)
+  (err : Option attn.AttnError) (g : Std.Usize) :
+  Result (ControlFlow ((Slice fp.F32) × Bool × (Option attn.AttnError) ×
+    Std.Usize) ((Slice fp.F32) × (Option attn.AttnError)))
+  := do
+  if g < group
+  then
+    if ok1
+    then
+      let d ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice fp.F32) den
+          g
+      let b ← fp.F32.le d fp.F32.ZERO
+      if b
+      then
+        let g1 ← g + 1#usize
+        ok (cont (out, false, some attn.AttnError.ZeroSum, g1))
+      else
+        let b1 ← fp.F32.is_finite d
+        if b1
+        then
+          let lo ← g * head_dim
+          let inv ← fp.F32.Insts.CoreOpsArithDivF32F32.div fp.F32.ONE d
+          let (out1, ok2, err1) ←
+            attn.i8.attn_core_i4k_group_loop2_loop0 head_dim out acc true err
+              lo inv 0#usize
+          let g1 ← g + 1#usize
+          ok (cont (out1, ok2, err1, g1))
+        else
+          let g1 ← g + 1#usize
+          ok (cont (out, false, some attn.AttnError.ZeroSum, g1))
+    else ok (done (out, err))
+  else ok (done (out, err))
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]: loop 4:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 601:4-622:5 -/
+@[rust_loop]
+def attn.i8.attn_core_i4k_group_loop2
+  (group : Std.Usize) (head_dim : Std.Usize) (out : Slice fp.F32)
+  (acc : alloc.vec.Vec fp.F32) (den : alloc.vec.Vec fp.F32) (ok1 : Bool)
+  (err : Option attn.AttnError) (g : Std.Usize) :
+  Result ((Slice fp.F32) × (Option attn.AttnError))
+  := do
+  loop
+    (fun (out1, ok2, err1, g1) => attn.i8.attn_core_i4k_group_loop2.body group
+      head_dim acc den out1 ok2 err1 g1)
+    (out, ok1, err, g)
+
+/-- [apeiron_word::attn::i8::attn_core_i4k_group]:
+    Source: '../../nous/src/engine/attn/i8.rs', lines 501:0-627:1 -/
+def attn.i8.attn_core_i4k_group
+  (q : Slice fp.F32) (group : Std.Usize) (kc : Slice Std.U8)
+  (vc : Slice Std.I8) (kg : Slice fp.F32) (vs : Slice fp.F32)
+  (head_dim : Std.Usize) (count : Std.Usize) (scale : fp.F32)
+  (out : Slice fp.F32) :
+  Result ((core.result.Result Unit attn.AttnError) × (Slice fp.F32))
+  := do
+  let o ← lift (Usize.checked_mul group head_dim)
+  let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let o1 ← lift (Usize.checked_mul count head_dim)
+    let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      if head_dim = 0#usize
+      then ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+      else
+        if group = 0#usize
+        then ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+        else
+          let b ← core.num.Usize.is_multiple_of head_dim attn.i8.I4_GROUP
+          if b
+          then
+            let i ← head_dim / 2#usize
+            let o2 ← lift (Usize.checked_mul count i)
+            let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+            let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+            match cf2 with
+            | core.ops.control_flow.ControlFlow.Continue val2 =>
+              let i1 ← head_dim / attn.i8.I4_GROUP
+              let o3 ← lift (Usize.checked_mul count i1)
+              let r3 ← core.option.Option.ok_or o3 attn.AttnError.Overflow
+              let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
+              match cf3 with
+              | core.ops.control_flow.ControlFlow.Continue val3 =>
+                let i2 := Slice.len q
+                if i2 != val
+                then
+                  ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                else
+                  let i3 := Slice.len out
+                  if i3 != val
+                  then
+                    ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                  else
+                    let i4 := Slice.len kc
+                    if i4 < val2
+                    then
+                      ok (core.result.Result.Err attn.AttnError.BadGeometry,
+                        out)
+                    else
+                      let i5 := Slice.len vc
+                      if i5 < val1
+                      then
+                        ok (core.result.Result.Err attn.AttnError.BadGeometry,
+                          out)
+                      else
+                        let i6 := Slice.len kg
+                        if i6 < val3
+                        then
+                          ok (core.result.Result.Err
+                            attn.AttnError.BadGeometry, out)
+                        else
+                          let i7 := Slice.len vs
+                          if i7 < count
+                          then
+                            ok (core.result.Result.Err
+                              attn.AttnError.BadGeometry, out)
+                          else
+                            let acc ←
+                              alloc.vec.from_elem fp.F32.Insts.CoreCloneClone
+                                fp.F32.ZERO val
+                            let m ←
+                              alloc.vec.from_elem fp.F32.Insts.CoreCloneClone
+                                fp.F32.ZERO group
+                            let (acc1, m1, den, ok1) ←
+                              attn.i8.attn_core_i4k_group_loop0 q group kc vc
+                                kg vs head_dim scale i1 acc m m true 0#usize
+                            let (acc2, den1, ok2) ←
+                              attn.i8.attn_core_i4k_group_loop1 q group kc vc
+                                kg vs head_dim count scale i1 acc1 m1 den ok1
+                                1#usize
+                            if ok2
+                            then
+                              let (out1, err) ←
+                                attn.i8.attn_core_i4k_group_loop2 group
+                                  head_dim out acc2 den1 true none 0#usize
+                              match err with
+                              | none => ok (core.result.Result.Ok (), out1)
+                              | some e => ok (core.result.Result.Err e, out1)
+                            else
+                              ok (core.result.Result.Err
+                                attn.AttnError.Overflow, out)
+              | core.ops.control_flow.ControlFlow.Break residual =>
+                let r4 ←
+                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                    Unit (core.convert.FromSame attn.AttnError) residual
+                ok (r4, out)
+            | core.ops.control_flow.ControlFlow.Break residual =>
+              let r3 ←
+                core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                  Unit (core.convert.FromSame attn.AttnError) residual
+              ok (r3, out)
+          else ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r2 ←
+        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+          Unit (core.convert.FromSame attn.AttnError) residual
+      ok (r2, out)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+        Unit (core.convert.FromSame attn.AttnError) residual
+    ok (r1, out)
+
 /-- [apeiron_word::attn::i8::attn_core_i8_group_avx2_inner]:
-    Source: '../../nous/src/engine/attn/i8.rs', lines 324:0-858:1 -/
+    Source: '../../nous/src/engine/attn/i8.rs', lines 657:0-1191:1 -/
 axiom attn.i8.attn_core_i8_group_avx2_inner
   :
   Slice fp.F32 → Std.Usize → Slice Std.I8 → Slice Std.I8 → Slice fp.F32
@@ -3551,7 +4410,7 @@ axiom attn.i8.attn_core_i8_group_avx2_inner
     → Result ((core.result.Result Unit attn.AttnError) × (Slice fp.F32))
 
 /-- [apeiron_word::attn::i8::attn_core_i8_group]:
-    Source: '../../nous/src/engine/attn/i8.rs', lines 915:0-936:1 -/
+    Source: '../../nous/src/engine/attn/i8.rs', lines 1248:0-1269:1 -/
 def attn.i8.attn_core_i8_group
   (q : Slice fp.F32) (group : Std.Usize) (kc : Slice Std.I8)
   (vc : Slice Std.I8) (ks : Slice fp.F32) (vs : Slice fp.F32)
@@ -3641,8 +4500,22 @@ impl_def attn.kvplane.KvPlane.Insts.CoreCloneClone {T : Type}
     (attn.kvplane.KvPlane.Insts.CoreCloneClone corecloneCloneInst)
 }
 
+/-- [apeiron_word::attn::pool::Pool]
+    Source: '../../nous/src/engine/attn/pool.rs', lines 43:0-50:1 -/
+structure attn.pool.Pool where
+  channels : Std.Usize
+  channel_of : alloc.vec.Vec Std.Usize
+  weights : alloc.vec.Vec Std.I64
+
+/-- [apeiron_word::attn::pool::{apeiron_word::attn::pool::Pool}::channel_of]:
+    Source: '../../nous/src/engine/attn/pool.rs', lines 59:4-61:5 -/
+def attn.pool.Pool.impl.channel_of
+  (self : attn.pool.Pool) (layer : Std.Usize) : Result Std.Usize := do
+  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+    self.channel_of layer
+
 /-- [apeiron_word::attn::KvCarrier]
-    Source: '../../nous/src/engine/attn.rs', lines 34:0-43:1
+    Source: '../../nous/src/engine/attn.rs', lines 38:0-50:1
     Visibility: public -/
 @[discriminant isize]
 inductive attn.KvCarrier where
@@ -3650,15 +4523,132 @@ inductive attn.KvCarrier where
 | F32 : attn.KvCarrier
 | F16 : attn.KvCarrier
 | I8 : attn.KvCarrier
+| Q4 : attn.KvCarrier
 
 /-- [apeiron_word::attn::{impl core::cmp::PartialEq<apeiron_word::attn::KvCarrier> for apeiron_word::attn::KvCarrier}::eq]:
-    Source: '../../nous/src/engine/attn.rs', lines 33:29-33:38
+    Source: '../../nous/src/engine/attn.rs', lines 37:29-37:38
     Visibility: public -/
 def attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq
   (self : attn.KvCarrier) (other : attn.KvCarrier) : Result Bool := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
+
+/-- [apeiron_word::attn::kv_bits::{closure}]
+    Source: '../../nous/src/engine/attn.rs', lines 62:22-72:5 -/
+@[reducible]
+def attn.kv_bits.closure := Unit
+
+/-- [apeiron_word::attn::kv_bits::{impl core::ops::function::FnOnce<(), u32> for apeiron_word::attn::kv_bits::{closure}}::call_once]:
+    Source: '../../nous/src/engine/attn.rs', lines 62:22-72:5 -/
+def attn.kv_bits.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+  (c : attn.kv_bits.closure) (_ : Unit) : Result Std.U32 := do
+  let r ←
+    std.env.var (Shared0T.Insts.CoreConvertAsRef
+      Str.Insts.CoreConvertAsRefOsStr) (toStr "APEIRON_KV_BITS")
+  match r with
+  | core.result.Result.Ok v =>
+    let s ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref v
+    let s1 ← core.str.Str.trim s
+    let b ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "8")
+    if b
+    then ok 8#u32
+    else
+      let b1 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "4")
+      if b1
+      then ok 4#u32
+      else
+        let a ←
+          core.fmt.rt.Argument.new_debug alloc.string.String.Insts.CoreFmtDebug
+            v
+        let _ ←
+          core.fmt.Arguments.new
+            (Array.make 140#usize [
+              16#u8, 65#u8, 80#u8, 69#u8, 73#u8, 82#u8, 79#u8, 78#u8, 95#u8,
+              75#u8, 86#u8, 95#u8, 66#u8, 73#u8, 84#u8, 83#u8, 61#u8, 192#u8,
+              120#u8, 32#u8, 105#u8, 115#u8, 32#u8, 110#u8, 101#u8, 105#u8,
+              116#u8, 104#u8, 101#u8, 114#u8, 32#u8, 52#u8, 32#u8, 110#u8,
+              111#u8, 114#u8, 32#u8, 56#u8, 46#u8, 32#u8, 84#u8, 104#u8,
+              101#u8, 32#u8, 75#u8, 32#u8, 112#u8, 108#u8, 97#u8, 110#u8,
+              101#u8, 32#u8, 105#u8, 115#u8, 32#u8, 116#u8, 104#u8, 101#u8,
+              32#u8, 105#u8, 110#u8, 116#u8, 56#u8, 32#u8, 99#u8, 104#u8,
+              97#u8, 114#u8, 116#u8, 32#u8, 40#u8, 56#u8, 41#u8, 32#u8, 111#u8,
+              114#u8, 32#u8, 116#u8, 104#u8, 101#u8, 32#u8, 105#u8, 110#u8,
+              116#u8, 52#u8, 32#u8, 111#u8, 110#u8, 101#u8, 32#u8, 40#u8,
+              52#u8, 41#u8, 59#u8, 32#u8, 114#u8, 101#u8, 102#u8, 117#u8,
+              115#u8, 105#u8, 110#u8, 103#u8, 32#u8, 114#u8, 97#u8, 116#u8,
+              104#u8, 101#u8, 114#u8, 32#u8, 116#u8, 104#u8, 97#u8, 110#u8,
+              32#u8, 115#u8, 101#u8, 114#u8, 118#u8, 105#u8, 110#u8, 103#u8,
+              32#u8, 115#u8, 111#u8, 109#u8, 101#u8, 116#u8, 104#u8, 105#u8,
+              110#u8, 103#u8, 32#u8, 101#u8, 108#u8, 115#u8, 101#u8, 46#u8,
+              0#u8
+              ]) (Array.make 1#usize [ a ])
+        fail panic
+  | core.result.Result.Err _ => ok 8#u32
+
+/-- Trait implementation: [apeiron_word::attn::kv_bits::{impl core::ops::function::FnOnce<(), u32> for apeiron_word::attn::kv_bits::{closure}}]
+    Source: '../../nous/src/engine/attn.rs', lines 62:22-72:5 -/
+@[reducible]
+def attn.kv_bits.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
+  core.ops.function.FnOnce attn.kv_bits.closure Unit Std.U32 := {
+  call_once :=
+    attn.kv_bits.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+}
+
+/-- [apeiron_word::attn::kv_bits::BITS]
+    Source: '../../nous/src/engine/attn.rs', lines 61:4-61:71 -/
+@[global_simps, irreducible]
+def attn.kv_bits.BITS : Result (std.sync.once_lock.OnceLock Std.U32) :=
+  std.sync.once_lock.OnceLock.new Std.U32
+
+/-- [apeiron_word::attn::kv_bits]:
+    Source: '../../nous/src/engine/attn.rs', lines 60:0-73:1 -/
+def attn.kv_bits : Result Std.U32 := do
+  let ol ← attn.kv_bits.BITS
+  std.sync.once_lock.OnceLock.get_or_init
+    attn.kv_bits.closure.Insts.CoreOpsFunctionFnOnceTupleU32 ol ()
+
+/-- [apeiron_word::attn::host_width_matches]:
+    Source: '../../nous/src/engine/attn.rs', lines 77:0-84:1 -/
+def attn.host_width_matches (host : Str) (width : Std.U32) : Result Unit := do
+  let o ←
+    std.env.var_os (Shared0T.Insts.CoreConvertAsRef
+      Str.Insts.CoreConvertAsRefOsStr) (toStr "APEIRON_KV_BITS")
+  let b := core.option.Option.is_none o
+  if b
+  then ok ()
+  else
+    let i ← attn.kv_bits
+    if i = width
+    then ok ()
+    else
+      let a ←
+        core.fmt.rt.Argument.new_display (Shared0T.Insts.CoreFmtDisplay
+          Str.Insts.CoreFmtDisplay) host
+      let a1 ←
+        core.fmt.rt.Argument.new_display U32.Insts.CoreFmtDisplay width
+      let a2 ← core.fmt.rt.Argument.new_display U32.Insts.CoreFmtDisplay i
+      let _ ←
+        core.fmt.Arguments.new
+          (Array.make 136#usize [
+            19#u8, 65#u8, 80#u8, 69#u8, 73#u8, 82#u8, 79#u8, 78#u8, 95#u8,
+            75#u8, 86#u8, 95#u8, 67#u8, 65#u8, 82#u8, 82#u8, 73#u8, 69#u8,
+            82#u8, 61#u8, 192#u8, 8#u8, 32#u8, 105#u8, 115#u8, 32#u8, 116#u8,
+            104#u8, 101#u8, 32#u8, 192#u8, 33#u8, 45#u8, 98#u8, 105#u8, 116#u8,
+            32#u8, 75#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 116#u8, 32#u8,
+            98#u8, 117#u8, 116#u8, 32#u8, 65#u8, 80#u8, 69#u8, 73#u8, 82#u8,
+            79#u8, 78#u8, 95#u8, 75#u8, 86#u8, 95#u8, 66#u8, 73#u8, 84#u8,
+            83#u8, 61#u8, 192#u8, 68#u8, 32#u8, 105#u8, 115#u8, 32#u8, 115#u8,
+            101#u8, 116#u8, 58#u8, 32#u8, 116#u8, 104#u8, 101#u8, 32#u8,
+            104#u8, 111#u8, 115#u8, 116#u8, 32#u8, 99#u8, 97#u8, 114#u8,
+            114#u8, 105#u8, 101#u8, 114#u8, 32#u8, 97#u8, 110#u8, 100#u8,
+            32#u8, 116#u8, 104#u8, 101#u8, 32#u8, 100#u8, 101#u8, 118#u8,
+            105#u8, 99#u8, 101#u8, 32#u8, 75#u8, 32#u8, 112#u8, 108#u8, 97#u8,
+            110#u8, 101#u8, 32#u8, 109#u8, 117#u8, 115#u8, 116#u8, 32#u8,
+            110#u8, 97#u8, 109#u8, 101#u8, 32#u8, 111#u8, 110#u8, 101#u8,
+            32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 116#u8, 0#u8
+            ]) (Array.make 3#usize [ a, a1, a2 ])
+      fail panic
 
 /-- [apeiron_word::mixer::Carrier]
     Source: '../../nous/src/engine/mixer.rs', lines 314:0-317:1 -/
@@ -3672,12 +4662,12 @@ inductive mixer.Carrier where
 axiom mixer.carrier_from_env : Result mixer.Carrier
 
 /-- [apeiron_word::attn::kv_carrier_from_env::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 56:25-65:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
 @[reducible]
 def attn.kv_carrier_from_env.closure := Unit
 
 /-- [apeiron_word::attn::kv_carrier_from_env::{impl core::ops::function::FnOnce<(), apeiron_word::attn::KvCarrier> for apeiron_word::attn::kv_carrier_from_env::{closure}}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 56:25-65:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
 def
   attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier.call_once
   (c : attn.kv_carrier_from_env.closure) (_ : Unit) :
@@ -3691,34 +4681,62 @@ def
       r
   match r1 with
   | core.result.Result.Ok v =>
-    let b ← core.str.Str.eq_ignore_ascii_case v (toStr "i8")
+    let b ← core.str.Str.eq_ignore_ascii_case v (toStr "q4")
     if b
-    then ok attn.KvCarrier.I8
+    then attn.host_width_matches (toStr "q4") 4#u32
+         ok attn.KvCarrier.Q4
     else
-      let b1 ← core.str.Str.eq_ignore_ascii_case v (toStr "f32")
+      let b1 ← core.str.Str.eq_ignore_ascii_case v (toStr "i8")
       if b1
-      then ok attn.KvCarrier.F32
+      then attn.host_width_matches (toStr "i8") 8#u32
+           ok attn.KvCarrier.I8
       else
-        let b2 ← core.str.Str.eq_ignore_ascii_case v (toStr "f16")
+        let b2 ← core.str.Str.eq_ignore_ascii_case v (toStr "f32")
         if b2
-        then ok attn.KvCarrier.F16
+        then ok attn.KvCarrier.F32
         else
-          let b3 ← core.str.Str.eq_ignore_ascii_case v (toStr "q32")
+          let b3 ← core.str.Str.eq_ignore_ascii_case v (toStr "f16")
           if b3
-          then ok attn.KvCarrier.Q32
+          then ok attn.KvCarrier.F16
           else
-            let c1 ← mixer.carrier_from_env
-            match c1 with
-            | mixer.Carrier.Q32 => ok attn.KvCarrier.Q32
-            | mixer.Carrier.F32 => ok attn.KvCarrier.F32
+            let b4 ← core.str.Str.eq_ignore_ascii_case v (toStr "q32")
+            if b4
+            then ok attn.KvCarrier.Q32
+            else
+              let o ←
+                std.env.var_os (Shared0T.Insts.CoreConvertAsRef
+                  Str.Insts.CoreConvertAsRefOsStr) (toStr "APEIRON_KV_BITS")
+              let b5 := core.option.Option.is_some o
+              if b5
+              then
+                let i ← attn.kv_bits
+                match i with
+                | 4#uscalar => ok attn.KvCarrier.Q4
+                | _ => ok attn.KvCarrier.I8
+              else
+                let c1 ← mixer.carrier_from_env
+                match c1 with
+                | mixer.Carrier.Q32 => ok attn.KvCarrier.Q32
+                | mixer.Carrier.F32 => ok attn.KvCarrier.F32
   | core.result.Result.Err _ =>
-    let c1 ← mixer.carrier_from_env
-    match c1 with
-    | mixer.Carrier.Q32 => ok attn.KvCarrier.Q32
-    | mixer.Carrier.F32 => ok attn.KvCarrier.F32
+    let o ←
+      std.env.var_os (Shared0T.Insts.CoreConvertAsRef
+        Str.Insts.CoreConvertAsRefOsStr) (toStr "APEIRON_KV_BITS")
+    let b := core.option.Option.is_some o
+    if b
+    then
+      let i ← attn.kv_bits
+      match i with
+      | 4#uscalar => ok attn.KvCarrier.Q4
+      | _ => ok attn.KvCarrier.I8
+    else
+      let c1 ← mixer.carrier_from_env
+      match c1 with
+      | mixer.Carrier.Q32 => ok attn.KvCarrier.Q32
+      | mixer.Carrier.F32 => ok attn.KvCarrier.F32
 
 /-- Trait implementation: [apeiron_word::attn::kv_carrier_from_env::{impl core::ops::function::FnOnce<(), apeiron_word::attn::KvCarrier> for apeiron_word::attn::kv_carrier_from_env::{closure}}]
-    Source: '../../nous/src/engine/attn.rs', lines 56:25-65:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
 @[reducible]
 def attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier
   : core.ops.function.FnOnce attn.kv_carrier_from_env.closure Unit
@@ -3728,14 +4746,14 @@ def attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier
 }
 
 /-- [apeiron_word::attn::kv_carrier_from_env::CARRIER]
-    Source: '../../nous/src/engine/attn.rs', lines 55:4-55:80 -/
+    Source: '../../nous/src/engine/attn.rs', lines 99:4-99:80 -/
 @[global_simps, irreducible]
 def attn.kv_carrier_from_env.CARRIER
   : Result (std.sync.once_lock.OnceLock attn.KvCarrier) :=
   std.sync.once_lock.OnceLock.new attn.KvCarrier
 
 /-- [apeiron_word::attn::kv_carrier_from_env]:
-    Source: '../../nous/src/engine/attn.rs', lines 54:0-66:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 98:0-128:1 -/
 def attn.kv_carrier_from_env : Result attn.KvCarrier := do
   let ol ← attn.kv_carrier_from_env.CARRIER
   std.sync.once_lock.OnceLock.get_or_init
@@ -3743,7 +4761,7 @@ def attn.kv_carrier_from_env : Result attn.KvCarrier := do
     ol ()
 
 /-- [apeiron_word::attn::KvStorage]
-    Source: '../../nous/src/engine/attn.rs', lines 144:0-181:1
+    Source: '../../nous/src/engine/attn.rs', lines 206:0-260:1
     Visibility: public -/
 @[discriminant isize]
 inductive attn.KvStorage where
@@ -3765,9 +4783,15 @@ inductive attn.KvStorage where
   alloc.vec.Vec (attn.kvplane.KvPlane fp.F32) →
   alloc.vec.Vec (attn.kvplane.KvPlane fp.F32) →
   attn.KvStorage
+| Q4 :
+  alloc.vec.Vec (attn.kvplane.KvPlane Std.U8) →
+  alloc.vec.Vec (attn.kvplane.KvPlane Std.I8) →
+  alloc.vec.Vec (attn.kvplane.KvPlane fp.F32) →
+  alloc.vec.Vec (attn.kvplane.KvPlane fp.F32) →
+  attn.KvStorage
 
 /-- [apeiron_word::attn::alloc_f32_storage]:
-    Source: '../../nous/src/engine/attn.rs', lines 197:0-202:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 276:0-281:1 -/
 def attn.alloc_f32_storage
   (plane : Std.Usize) (n_layer : Std.Usize) : Result attn.KvStorage := do
   let v ← alloc.vec.from_elem fp.F32.Insts.CoreCloneClone fp.F32.ZERO plane
@@ -3784,7 +4808,7 @@ def attn.alloc_f32_storage
   ok (attn.KvStorage.F32 k v1)
 
 /-- [apeiron_word::attn::alloc_f16_storage]:
-    Source: '../../nous/src/engine/attn.rs', lines 214:0-219:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 293:0-298:1 -/
 def attn.alloc_f16_storage
   (plane : Std.Usize) (n_layer : Std.Usize) : Result attn.KvStorage := do
   let v ← alloc.vec.from_elem core.clone.CloneU16 0#u16 plane
@@ -3800,7 +4824,7 @@ def attn.alloc_f16_storage
   ok (attn.KvStorage.F16 k v1)
 
 /-- [apeiron_word::attn::alloc_i8_storage]:
-    Source: '../../nous/src/engine/attn.rs', lines 232:0-241:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 311:0-320:1 -/
 def attn.alloc_i8_storage
   (plane : Std.Usize) (rows : Std.Usize) (n_layer : Std.Usize) :
   Result attn.KvStorage
@@ -3827,6 +4851,36 @@ def attn.alloc_i8_storage
     alloc.vec.from_elem (attn.kvplane.KvPlane.Insts.CoreCloneClone
       fp.F32.Insts.CoreCloneClone) blank_s n_layer
   ok (attn.KvStorage.I8 v2 v3 v4 v5)
+
+/-- [apeiron_word::attn::alloc_q4_storage]:
+    Source: '../../nous/src/engine/attn.rs', lines 334:0-345:1 -/
+def attn.alloc_q4_storage
+  (plane : Std.Usize) (rows : Std.Usize) (n_layer : Std.Usize) :
+  Result attn.KvStorage
+  := do
+  let i ← plane / 2#usize
+  let v ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i
+  let blank_k ← attn.kvplane.KvPlane.owned v
+  let v1 ← alloc.vec.from_elem core.clone.CloneI8 0#i8 plane
+  let blank_v ← attn.kvplane.KvPlane.owned v1
+  let i1 ← plane / attn.i8.I4_GROUP
+  let v2 ← alloc.vec.from_elem fp.F32.Insts.CoreCloneClone fp.F32.ONE i1
+  let blank_g ← attn.kvplane.KvPlane.owned v2
+  let v3 ← alloc.vec.from_elem fp.F32.Insts.CoreCloneClone fp.F32.ONE rows
+  let blank_vs ← attn.kvplane.KvPlane.owned v3
+  let v4 ←
+    alloc.vec.from_elem (attn.kvplane.KvPlane.Insts.CoreCloneClone
+      core.clone.CloneU8) blank_k n_layer
+  let v5 ←
+    alloc.vec.from_elem (attn.kvplane.KvPlane.Insts.CoreCloneClone
+      core.clone.CloneI8) blank_v n_layer
+  let v6 ←
+    alloc.vec.from_elem (attn.kvplane.KvPlane.Insts.CoreCloneClone
+      fp.F32.Insts.CoreCloneClone) blank_g n_layer
+  let v7 ←
+    alloc.vec.from_elem (attn.kvplane.KvPlane.Insts.CoreCloneClone
+      fp.F32.Insts.CoreCloneClone) blank_vs n_layer
+  ok (attn.KvStorage.Q4 v4 v5 v6 v7)
 
 /-- [apeiron_word::engine::FIXED_FRAC_BITS]
     Source: 'lib.rs', lines 163:4-163:40
@@ -3957,12 +5011,12 @@ def fixed_rsqrt.fixed_rsqrt
         ok (core.result.Result.Ok i6)
 
 /-- [apeiron_word::attn::checked_geometry::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 324:46-324:76 -/
+    Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
 @[reducible]
 def attn.checked_geometry.closure := Unit
 
 /-- [apeiron_word::attn::checked_geometry::{impl core::ops::function::FnOnce<(apeiron_word::fixed_rsqrt::RsqrtError,), apeiron_word::attn::AttnError> for apeiron_word::attn::checked_geometry::{closure}}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 324:46-324:76 -/
+    Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
 def
   attn.checked_geometry.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError.call_once
   (c : attn.checked_geometry.closure) (tupled_args : fixed_rsqrt.RsqrtError) :
@@ -3971,7 +5025,7 @@ def
   ok attn.AttnError.ScaleOutOfRange
 
 /-- Trait implementation: [apeiron_word::attn::checked_geometry::{impl core::ops::function::FnOnce<(apeiron_word::fixed_rsqrt::RsqrtError,), apeiron_word::attn::AttnError> for apeiron_word::attn::checked_geometry::{closure}}]
-    Source: '../../nous/src/engine/attn.rs', lines 324:46-324:76 -/
+    Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
 @[reducible]
 def
   attn.checked_geometry.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError
@@ -3982,7 +5036,7 @@ def
 }
 
 /-- [apeiron_word::attn::checked_geometry]:
-    Source: '../../nous/src/engine/attn.rs', lines 294:0-334:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 397:0-437:1 -/
 def attn.checked_geometry
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
   (head_dim : Std.Usize) (cap : Std.Usize) :
@@ -4046,7 +5100,7 @@ def attn.checked_geometry
             else ok (core.result.Result.Err attn.AttnError.BadGeometry)
 
 /-- [apeiron_word::attn::KvState]
-    Source: '../../nous/src/engine/attn.rs', lines 358:0-372:1
+    Source: '../../nous/src/engine/attn.rs', lines 461:0-479:1
     Visibility: public -/
 structure attn.KvState where
   carrier : attn.KvCarrier
@@ -4060,6 +5114,8 @@ structure attn.KvState where
   storage : attn.KvStorage
   map : Option (alloc.sync.Arc attn.kvplane.KvMap)
   blocks : Option attn.cert.KvBlockIndex
+  pool : Option attn.pool.Pool
+  frozen : Option Std.Usize
 
 /-- [apeiron_word::fixed_exp::ExpError]
     Source: '../../nous/src/numeric/fixed_exp.rs', lines 42:0-46:1
@@ -4249,12 +5305,12 @@ def fixed_exp.fixed_exp
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [apeiron_word::attn::exp_at::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 547:35-547:63 -/
+    Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
 @[reducible]
 def attn.exp_at.closure := Unit
 
 /-- [apeiron_word::attn::exp_at::{impl core::ops::function::FnOnce<(apeiron_word::fixed_exp::ExpError,), apeiron_word::attn::AttnError> for apeiron_word::attn::exp_at::{closure}}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 547:35-547:63 -/
+    Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
 def
   attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError.call_once
   (c : attn.exp_at.closure) (tupled_args : fixed_exp.ExpError) :
@@ -4263,7 +5319,7 @@ def
   ok attn.AttnError.ExpOutOfRange
 
 /-- Trait implementation: [apeiron_word::attn::exp_at::{impl core::ops::function::FnOnce<(apeiron_word::fixed_exp::ExpError,), apeiron_word::attn::AttnError> for apeiron_word::attn::exp_at::{closure}}]
-    Source: '../../nous/src/engine/attn.rs', lines 547:35-547:63 -/
+    Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
 @[reducible]
 def attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError :
   core.ops.function.FnOnce attn.exp_at.closure fixed_exp.ExpError
@@ -4273,7 +5329,7 @@ def attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError :
 }
 
 /-- [apeiron_word::attn::exp_at]:
-    Source: '../../nous/src/engine/attn.rs', lines 542:0-549:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 651:0-658:1 -/
 def attn.exp_at
   (score : Std.I64) (mx : Std.I64) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -4305,7 +5361,7 @@ def value.div_round_nearest
   i1 / den
 
 /-- [apeiron_word::attn::weight_at]:
-    Source: '../../nous/src/engine/attn.rs', lines 558:0-567:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 667:0-676:1 -/
 def attn.weight_at
   (e : Std.I64) (total : Std.I128) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -4333,7 +5389,7 @@ def attn.weight_at
       Std.I64 (core.convert.FromSame attn.AttnError) residual
 
 /-- [apeiron_word::attn::recip_u64]:
-    Source: '../../nous/src/engine/attn.rs', lines 588:0-594:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 697:0-703:1 -/
 def attn.recip_u64 (total : Std.I128) : Result (Option Std.U64) := do
   if total < 2#i128
   then ok none
@@ -4350,7 +5406,7 @@ def attn.recip_u64 (total : Std.I128) : Result (Option Std.U64) := do
       ok (U64.checked_add base 1#u64)
 
 /-- [apeiron_word::attn::weight_at_recip]:
-    Source: '../../nous/src/engine/attn.rs', lines 615:0-651:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 724:0-760:1 -/
 def attn.weight_at_recip
   (e : Std.I64) (total : Std.I128) (recip : Std.U64) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -4406,7 +5462,7 @@ def attn.weight_at_recip
         ok (core.result.Result.Ok i13)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::with_carrier]:
-    Source: '../../nous/src/engine/attn.rs', lines 1059:4-1095:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 1173:4-1220:5 -/
 def attn.KvState.with_carrier
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
   (head_dim : Std.Usize) (cap : Std.Usize) (carrier : attn.KvCarrier) :
@@ -4443,7 +5499,9 @@ def attn.KvState.with_carrier
           occupied := v2,
           storage := (attn.KvStorage.Q32 k v1),
           map := none,
-          blocks := none
+          blocks := none,
+          pool := none,
+          frozen := none
         })
     | attn.KvCarrier.F32 =>
       let storage ← attn.alloc_f32_storage plane n_layer
@@ -4460,7 +5518,9 @@ def attn.KvState.with_carrier
           occupied := v,
           storage,
           map := none,
-          blocks := none
+          blocks := none,
+          pool := none,
+          frozen := none
         })
     | attn.KvCarrier.F16 =>
       let storage ← attn.alloc_f16_storage plane n_layer
@@ -4477,7 +5537,9 @@ def attn.KvState.with_carrier
           occupied := v,
           storage,
           map := none,
-          blocks := none
+          blocks := none,
+          pool := none,
+          frozen := none
         })
     | attn.KvCarrier.I8 =>
       let o ← lift (Usize.checked_mul n_head_kv cap)
@@ -4499,17 +5561,50 @@ def attn.KvState.with_carrier
             occupied := v,
             storage,
             map := none,
-            blocks := none
+            blocks := none,
+            pool := none,
+            frozen := none
           })
       | core.ops.control_flow.ControlFlow.Break residual =>
         core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
           attn.KvState (core.convert.FromSame attn.AttnError) residual
+    | attn.KvCarrier.Q4 =>
+      let b ← core.num.Usize.is_multiple_of head_dim attn.i8.I4_GROUP
+      if b
+      then
+        let o ← lift (Usize.checked_mul n_head_kv cap)
+        let r1 ← core.option.Option.ok_or o attn.AttnError.Overflow
+        let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+        match cf1 with
+        | core.ops.control_flow.ControlFlow.Continue val1 =>
+          let storage ← attn.alloc_q4_storage plane val1 n_layer
+          let v ← alloc.vec.from_elem core.clone.CloneUsize 0#usize n_layer
+          ok (core.result.Result.Ok
+            {
+              carrier := attn.KvCarrier.Q4,
+              n_layer,
+              n_head,
+              n_head_kv,
+              head_dim,
+              cap,
+              scale,
+              occupied := v,
+              storage,
+              map := none,
+              blocks := none,
+              pool := none,
+              frozen := none
+            })
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+            attn.KvState (core.convert.FromSame attn.AttnError) residual
+      else ok (core.result.Result.Err attn.AttnError.BadGeometry)
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
       attn.KvState (core.convert.FromSame attn.AttnError) residual
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::new]:
-    Source: '../../nous/src/engine/attn.rs', lines 1026:4-1041:5
+    Source: '../../nous/src/engine/attn.rs', lines 1140:4-1155:5
     Visibility: public -/
 def attn.KvState.new
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
@@ -4519,49 +5614,62 @@ def attn.KvState.new
   let kc ← attn.kv_carrier_from_env
   attn.KvState.with_carrier n_layer n_head n_head_kv head_dim cap kc
 
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::slot]:
+    Source: '../../nous/src/engine/attn.rs', lines 1452:4-1457:5 -/
+def attn.KvState.slot
+  (self : attn.KvState) (layer : Std.Usize) : Result Std.Usize := do
+  match self.pool with
+  | none => ok layer
+  | some p =>
+    if layer < self.n_layer
+    then attn.pool.Pool.impl.channel_of p layer
+    else ok layer
+
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_layer]:
-    Source: '../../nous/src/engine/attn.rs', lines 1291:4-1293:5
+    Source: '../../nous/src/engine/attn.rs', lines 1461:4-1463:5
     Visibility: public -/
 def attn.KvState.impl.n_layer (self : attn.KvState) : Result Std.Usize := do
   ok self.n_layer
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_head]:
-    Source: '../../nous/src/engine/attn.rs', lines 1297:4-1299:5
+    Source: '../../nous/src/engine/attn.rs', lines 1467:4-1469:5
     Visibility: public -/
 def attn.KvState.impl.n_head (self : attn.KvState) : Result Std.Usize := do
   ok self.n_head
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_head_kv]:
-    Source: '../../nous/src/engine/attn.rs', lines 1303:4-1305:5
+    Source: '../../nous/src/engine/attn.rs', lines 1473:4-1475:5
     Visibility: public -/
 def attn.KvState.impl.n_head_kv (self : attn.KvState) : Result Std.Usize := do
   ok self.n_head_kv
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::head_dim]:
-    Source: '../../nous/src/engine/attn.rs', lines 1309:4-1311:5
+    Source: '../../nous/src/engine/attn.rs', lines 1479:4-1481:5
     Visibility: public -/
 def attn.KvState.impl.head_dim (self : attn.KvState) : Result Std.Usize := do
   ok self.head_dim
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::occupied]:
-    Source: '../../nous/src/engine/attn.rs', lines 1330:4-1338:5
+    Source: '../../nous/src/engine/attn.rs', lines 1500:4-1509:5
     Visibility: public -/
 def attn.KvState.impl.occupied
   (self : attn.KvState) (layer : Std.Usize) :
   Result (core.result.Result Std.Usize attn.AttnError)
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer))
   else
-    let i ←
+    let i ← attn.KvState.slot self layer1
+    let i1 ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
-        self.occupied layer
-    ok (core.result.Result.Ok i)
+        self.occupied i
+    ok (core.result.Result.Ok i1)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::seal_completed_block]:
-    Source: '../../nous/src/engine/attn.rs', lines 1523:4-1546:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 1783:4-1809:5 -/
 def attn.KvState.seal_completed_block
   (self : attn.KvState) (layer : Std.Usize) (len : Std.Usize) :
   Result ((core.result.Result Unit attn.AttnError) × attn.KvState)
@@ -4607,10 +5715,57 @@ def attn.KvState.seal_completed_block
         | attn.KvStorage.F32 _ _ => ok (core.result.Result.Ok (), self)
         | attn.KvStorage.F16 _ _ => ok (core.result.Result.Ok (), self)
         | attn.KvStorage.I8 _ _ _ _ => ok (core.result.Result.Ok (), self)
+        | attn.KvStorage.Q4 _ _ _ _ => ok (core.result.Result.Ok (), self)
       else ok (core.result.Result.Ok (), self)
 
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}]
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
+def attn.KvState.append.closure := Std.Usize × Std.Usize × Std.Usize
+
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
+def
+  attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize.call_once
+  (c : attn.KvState.append.closure) (tupled_args : Std.Usize) :
+  Result (Option (Std.Usize × Std.Usize))
+  := do
+  let (i, i1, i2) := c
+  let o ← lift (Usize.checked_add tupled_args i)
+  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let o1 ← lift (Usize.checked_mul val i1)
+    let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let o2 ← lift (Usize.checked_mul val i2)
+      let cf2 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val2 =>
+        ok (some (val1, val2))
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+          (Std.Usize × Std.Usize) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+        (Std.Usize × Std.Usize) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+      (Std.Usize × Std.Usize) residual
+
+/-- Trait implementation: [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}]
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
+@[reducible]
+def
+  attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize
+  : core.ops.function.FnOnce attn.KvState.append.closure Std.Usize (Option
+  (Std.Usize × Std.Usize)) := {
+  call_once :=
+    attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize.call_once
+}
+
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 1439:20-1444:21
+    Source: '../../nous/src/engine/attn.rs', lines 1661:20-1666:21
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop0.body
@@ -4632,7 +5787,7 @@ def attn.KvState.append_loop0_loop0.body
   else ok (done (bad, k_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 1439:20-1444:21
+    Source: '../../nous/src/engine/attn.rs', lines 1661:20-1666:21
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop0
@@ -4646,7 +5801,7 @@ def attn.KvState.append_loop0_loop0
     (bad, k_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 2:
-    Source: '../../nous/src/engine/attn.rs', lines 1447:20-1452:21
+    Source: '../../nous/src/engine/attn.rs', lines 1669:20-1674:21
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop1.body
@@ -4668,7 +5823,7 @@ def attn.KvState.append_loop0_loop1.body
   else ok (done (bad, v_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 2:
-    Source: '../../nous/src/engine/attn.rs', lines 1447:20-1452:21
+    Source: '../../nous/src/engine/attn.rs', lines 1669:20-1674:21
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop1
@@ -4682,7 +5837,7 @@ def attn.KvState.append_loop0_loop1
     (bad, v_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 3:
-    Source: '../../nous/src/engine/attn.rs', lines 1461:20-1467:21
+    Source: '../../nous/src/engine/attn.rs', lines 1683:20-1689:21
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop2.body
@@ -4709,7 +5864,7 @@ def attn.KvState.append_loop0_loop2.body
   else ok (done (bad, k_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 3:
-    Source: '../../nous/src/engine/attn.rs', lines 1461:20-1467:21
+    Source: '../../nous/src/engine/attn.rs', lines 1683:20-1689:21
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop2
@@ -4723,7 +5878,7 @@ def attn.KvState.append_loop0_loop2
     (bad, k_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 4:
-    Source: '../../nous/src/engine/attn.rs', lines 1470:20-1476:21
+    Source: '../../nous/src/engine/attn.rs', lines 1692:20-1698:21
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop3.body
@@ -4750,7 +5905,7 @@ def attn.KvState.append_loop0_loop3.body
   else ok (done (bad, v_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 4:
-    Source: '../../nous/src/engine/attn.rs', lines 1470:20-1476:21
+    Source: '../../nous/src/engine/attn.rs', lines 1692:20-1698:21
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop3
@@ -4764,15 +5919,15 @@ def attn.KvState.append_loop0_loop3
     (bad, v_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1417:8-1499:9
+    Source: '../../nous/src/engine/attn.rs', lines 1639:8-1759:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0.body
-  (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (layer : Std.Usize)
-  (k_rows : Slice Std.I64) (v_rows : Slice Std.I64) (head : Std.Usize)
-  (ks : attn.KvStorage) («at» : Std.Usize) (s_at : Std.Usize)
-  (row : Std.Usize) (bad : Std.U32) (err : Option attn.AttnError)
-  (h : Std.Usize) :
+  (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (k_rows : Slice Std.I64)
+  (v_rows : Slice Std.I64) (layer : Std.Usize) (pos : Std.Usize)
+  (head : Std.Usize) (ks : attn.KvStorage) («at» : Std.Usize)
+  (s_at : Std.Usize) (row : Std.Usize) (bad : Std.U32)
+  (err : Option attn.AttnError) (h : Std.Usize) :
   Result (ControlFlow (attn.KvStorage × Std.Usize × Std.Usize × Std.Usize ×
     Std.U32 × (Option attn.AttnError) × Std.Usize) (attn.KvStorage × Std.U32
     × (Option attn.AttnError)))
@@ -4978,28 +6133,132 @@ def attn.KvState.append_loop0.body
         let h1 ← h + 1#usize
         ok (cont (attn.KvStorage.I8 v1 v2 v3 v4, at1, s_at1, row_end, bad,
           err2, h1))
+      | attn.KvStorage.Q4 k v kg vs =>
+        let krow ← hd / 2#usize
+        let grows ← hd / attn.i8.I4_GROUP
+        let o ← lift (Usize.checked_mul h cap)
+        let cursors ←
+          core.option.Option.and_then
+            attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize
+            o (pos, krow, grows)
+        let (err1, v1, v2, v3, v4) ←
+          match cursors with
+          | none => ok (some attn.AttnError.Overflow, k, v, kg, vs)
+          | some p =>
+            do
+            let (kat, gat) := p
+            let (k_plane, index_mut_back) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (attn.kvplane.KvPlane Std.U8)) k layer
+            let (v_plane, index_mut_back1) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (attn.kvplane.KvPlane Std.I8)) v layer
+            let (g_plane, index_mut_back2) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (attn.kvplane.KvPlane fp.F32)) kg layer
+            let (v_scales, index_mut_back3) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (attn.kvplane.KvPlane fp.F32)) vs layer
+            let (s, deref_mut_back) ←
+              attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
+                k_plane
+            let i1 ← kat + krow
+            let (s1, index_mut_back4) ←
+              core.slice.index.Slice.index_mut
+                (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s
+                { start := kat, «end» := i1 }
+            let (s2, deref_mut_back1) ←
+              attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
+                g_plane
+            let i2 ← gat + grows
+            let (s3, index_mut_back5) ←
+              core.slice.index.Slice.index_mut
+                (core.slice.index.SliceIndexRangeUsizeSlice fp.F32) s2
+                { start := gat, «end» := i2 }
+            let (r, s4, s5) ← attn.i8.quantise_row_i4 k_src s1 s3
+            let err2 ←
+              match r with
+              | core.result.Result.Ok _ => ok err
+              | core.result.Result.Err e => ok (some e)
+            let b1 := core.option.Option.is_none err2
+            if b1
+            then
+              let (s6, deref_mut_back2) ←
+                attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
+                  v_plane
+              let (s7, index_mut_back6) ←
+                core.slice.index.Slice.index_mut
+                  (core.slice.index.SliceIndexRangeUsizeSlice Std.I8) s6
+                  { start := «at», «end» := at_end }
+              let (r1, s8) ← attn.i8.quantise_row v_src s7
+              match r1 with
+              | core.result.Result.Ok s9 =>
+                let (s10, deref_mut_back3) ←
+                  attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
+                    v_scales
+                let s11 ← Slice.update s10 s_at s9
+                let s12 := index_mut_back6 s8
+                let v_plane1 := deref_mut_back2 s12
+                let s13 := index_mut_back5 s5
+                let g_plane1 := deref_mut_back1 s13
+                let s14 := index_mut_back4 s4
+                let k_plane1 := deref_mut_back s14
+                let kg1 := index_mut_back2 g_plane1
+                let v5 := index_mut_back1 v_plane1
+                let k1 := index_mut_back k_plane1
+                let kp := deref_mut_back3 s11
+                let v6 := index_mut_back3 kp
+                ok (err2, k1, v5, kg1, v6)
+              | core.result.Result.Err e =>
+                let s9 := index_mut_back6 s8
+                let v_plane1 := deref_mut_back2 s9
+                let s10 := index_mut_back5 s5
+                let g_plane1 := deref_mut_back1 s10
+                let s11 := index_mut_back4 s4
+                let k_plane1 := deref_mut_back s11
+                let vs1 := index_mut_back3 v_scales
+                let kg1 := index_mut_back2 g_plane1
+                let v5 := index_mut_back1 v_plane1
+                let k1 := index_mut_back k_plane1
+                ok (some e, k1, v5, kg1, vs1)
+            else
+              let s6 := index_mut_back5 s5
+              let g_plane1 := deref_mut_back1 s6
+              let s7 := index_mut_back4 s4
+              let k_plane1 := deref_mut_back s7
+              let vs1 := index_mut_back3 v_scales
+              let kg1 := index_mut_back2 g_plane1
+              let v5 := index_mut_back1 v_plane
+              let k1 := index_mut_back k_plane1
+              ok (err2, k1, v5, kg1, vs1)
+        let at1 ← «at» + head
+        let s_at1 ← s_at + cap
+        let h1 ← h + 1#usize
+        ok (cont (attn.KvStorage.Q4 v1 v2 v3 v4, at1, s_at1, row_end, bad,
+          err1, h1))
     else ok (done (ks, bad, err))
   else ok (done (ks, bad, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1417:8-1499:9
+    Source: '../../nous/src/engine/attn.rs', lines 1639:8-1759:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0
   (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (ks : attn.KvStorage)
-  (layer : Std.Usize) (k_rows : Slice Std.I64) (v_rows : Slice Std.I64)
-  (head : Std.Usize) («at» : Std.Usize) (s_at : Std.Usize) (row : Std.Usize)
-  (bad : Std.U32) (err : Option attn.AttnError) (h : Std.Usize) :
+  (k_rows : Slice Std.I64) (v_rows : Slice Std.I64) (layer : Std.Usize)
+  (pos : Std.Usize) (head : Std.Usize) («at» : Std.Usize) (s_at : Std.Usize)
+  (row : Std.Usize) (bad : Std.U32) (err : Option attn.AttnError)
+  (h : Std.Usize) :
   Result (attn.KvStorage × Std.U32 × (Option attn.AttnError))
   := do
   loop
     (fun (ks1, at1, s_at1, row1, bad1, err1, h1) =>
-      attn.KvState.append_loop0.body i hd cap layer k_rows v_rows head ks1 at1
-      s_at1 row1 bad1 err1 h1)
+      attn.KvState.append_loop0.body i hd cap k_rows v_rows layer pos head ks1
+      at1 s_at1 row1 bad1 err1 h1)
     (ks, «at», s_at, row, bad, err, h)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]:
-    Source: '../../nous/src/engine/attn.rs', lines 1367:4-1510:5
+    Source: '../../nous/src/engine/attn.rs', lines 1580:4-1770:5
     Visibility: public -/
 def attn.KvState.append
   (self : attn.KvState) (layer : Std.Usize) (k_rows : Slice Std.I64)
@@ -5011,103 +6270,118 @@ def attn.KvState.append
     ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
       self.n_layer), self)
   else
-    let o ← lift (Usize.checked_mul self.n_head_kv self.head_dim)
-    let r ← core.option.Option.ok_or o attn.AttnError.Overflow
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let i := Slice.len k_rows
-      if i != val
-      then
-        let i1 := Slice.len k_rows
-        ok (core.result.Result.Err (attn.AttnError.RowLength val i1), self)
+    match self.frozen with
+    | none =>
+      let b := core.option.Option.is_some self.pool
+      if b
+      then ok (core.result.Result.Err attn.AttnError.BadGeometry, self)
       else
-        let i1 := Slice.len v_rows
-        if i1 != val
-        then
-          let i2 := Slice.len v_rows
-          ok (core.result.Result.Err (attn.AttnError.RowLength val i2), self)
-        else
-          let pos ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              Std.Usize) self.occupied layer
-          if pos >= self.cap
+        let layer1 ← attn.KvState.slot self layer
+        let o ← lift (Usize.checked_mul self.n_head_kv self.head_dim)
+        let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let i := Slice.len k_rows
+          if i != val
           then
-            ok (core.result.Result.Err (attn.AttnError.CapacityExceeded
-              self.cap), self)
+            let i1 := Slice.len k_rows
+            ok (core.result.Result.Err (attn.AttnError.RowLength val i1), self)
           else
-            let o1 ← lift (Usize.checked_mul self.cap self.head_dim)
-            let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
-            let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-            match cf1 with
-            | core.ops.control_flow.ControlFlow.Continue val1 =>
-              let o2 ← lift (Usize.checked_mul pos self.head_dim)
-              let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
-              let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
-              match cf2 with
-              | core.ops.control_flow.ControlFlow.Continue val2 =>
-                let (ks, bad, err) ←
-                  attn.KvState.append_loop0 self.n_head_kv self.head_dim
-                    self.cap self.storage layer k_rows v_rows val1 val2 pos
-                    0#usize 0#u32 none 0#usize
-                if bad != 0#u32
-                then
-                  ok (core.result.Result.Err attn.AttnError.Overflow,
-                    { self with storage := ks })
-                else
-                  match err with
-                  | none =>
-                    let o3 ← lift (Usize.checked_add pos 1#usize)
+            let i1 := Slice.len v_rows
+            if i1 != val
+            then
+              let i2 := Slice.len v_rows
+              ok (core.result.Result.Err (attn.AttnError.RowLength val i2),
+                self)
+            else
+              let pos ←
+                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                  Std.Usize) self.occupied layer1
+              if pos >= self.cap
+              then
+                ok (core.result.Result.Err (attn.AttnError.CapacityExceeded
+                  self.cap), self)
+              else
+                let o1 ← lift (Usize.checked_mul self.cap self.head_dim)
+                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                match cf1 with
+                | core.ops.control_flow.ControlFlow.Continue val1 =>
+                  let o2 ← lift (Usize.checked_mul pos self.head_dim)
+                  let r2 ←
+                    core.option.Option.ok_or o2 attn.AttnError.Overflow
+                  let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                  match cf2 with
+                  | core.ops.control_flow.ControlFlow.Continue val2 =>
+                    let (ks, bad, err) ←
+                      attn.KvState.append_loop0 self.n_head_kv self.head_dim
+                        self.cap self.storage k_rows v_rows layer1 pos val1
+                        val2 pos 0#usize 0#u32 none 0#usize
+                    if bad != 0#u32
+                    then
+                      ok (core.result.Result.Err attn.AttnError.Overflow,
+                        { self with storage := ks })
+                    else
+                      match err with
+                      | none =>
+                        let o3 ← lift (Usize.checked_add pos 1#usize)
+                        let r3 ←
+                          core.option.Option.ok_or o3 attn.AttnError.Overflow
+                        let cf3 ←
+                          core.result.Result.Insts.CoreOpsTry.branch r3
+                        match cf3 with
+                        | core.ops.control_flow.ControlFlow.Continue val3 =>
+                          let (_, index_mut_back) ←
+                            alloc.vec.Vec.index_mut
+                              (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+                              self.occupied layer1
+                          let v := index_mut_back val3
+                          let len ←
+                            alloc.vec.Vec.index
+                              (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+                              v layer1
+                          let (r4, self1) ←
+                            attn.KvState.seal_completed_block
+                              { self with occupied := v, storage := ks } layer1
+                              len
+                          let cf4 ←
+                            core.result.Result.Insts.CoreOpsTry.branch r4
+                          match cf4 with
+                          | core.ops.control_flow.ControlFlow.Continue _ =>
+                            ok (core.result.Result.Ok pos, self1)
+                          | core.ops.control_flow.ControlFlow.Break residual =>
+                            let r5 ←
+                              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                Std.Usize (core.convert.FromSame
+                                attn.AttnError) residual
+                            ok (r5, self1)
+                        | core.ops.control_flow.ControlFlow.Break residual =>
+                          let r4 ←
+                            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                              Std.Usize (core.convert.FromSame attn.AttnError)
+                              residual
+                          ok (r4, { self with storage := ks })
+                      | some e =>
+                        ok (core.result.Result.Err e,
+                          { self with storage := ks })
+                  | core.ops.control_flow.ControlFlow.Break residual =>
                     let r3 ←
-                      core.option.Option.ok_or o3 attn.AttnError.Overflow
-                    let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
-                    match cf3 with
-                    | core.ops.control_flow.ControlFlow.Continue val3 =>
-                      let (_, index_mut_back) ←
-                        alloc.vec.Vec.index_mut
-                          (core.slice.index.SliceIndexUsizeSlice Std.Usize)
-                          self.occupied layer
-                      let v := index_mut_back val3
-                      let len ←
-                        alloc.vec.Vec.index
-                          (core.slice.index.SliceIndexUsizeSlice Std.Usize) v
-                          layer
-                      let (r4, self1) ←
-                        attn.KvState.seal_completed_block
-                          { self with occupied := v, storage := ks } layer len
-                      let cf4 ← core.result.Result.Insts.CoreOpsTry.branch r4
-                      match cf4 with
-                      | core.ops.control_flow.ControlFlow.Continue _ =>
-                        ok (core.result.Result.Ok pos, self1)
-                      | core.ops.control_flow.ControlFlow.Break residual =>
-                        let r5 ←
-                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                            Std.Usize (core.convert.FromSame attn.AttnError)
-                            residual
-                        ok (r5, self1)
-                    | core.ops.control_flow.ControlFlow.Break residual =>
-                      let r4 ←
-                        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                          Std.Usize (core.convert.FromSame attn.AttnError)
-                          residual
-                      ok (r4, { self with storage := ks })
-                  | some e =>
-                    ok (core.result.Result.Err e, { self with storage := ks })
-              | core.ops.control_flow.ControlFlow.Break residual =>
-                let r3 ←
-                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                    Std.Usize (core.convert.FromSame attn.AttnError) residual
-                ok (r3, self)
-            | core.ops.control_flow.ControlFlow.Break residual =>
-              let r2 ←
-                core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                  Std.Usize (core.convert.FromSame attn.AttnError) residual
-              ok (r2, self)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r1 ←
-        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-          Std.Usize (core.convert.FromSame attn.AttnError) residual
-      ok (r1, self)
+                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                        Std.Usize (core.convert.FromSame attn.AttnError)
+                        residual
+                    ok (r3, self)
+                | core.ops.control_flow.ControlFlow.Break residual =>
+                  let r2 ←
+                    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                      Std.Usize (core.convert.FromSame attn.AttnError) residual
+                  ok (r2, self)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r1 ←
+            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+              Std.Usize (core.convert.FromSame attn.AttnError) residual
+          ok (r1, self)
+    | some pos => ok (core.result.Result.Ok pos, self)
 
 /-- [apeiron_word::quant::QuantError]
     Source: '../../nous/src/format/quant.rs', lines 97:0-109:1
@@ -5308,8 +6582,427 @@ axiom fp.prim.sqrt : fp.F32 → Result fp.F32
 def fp.F32.sqrt (self : fp.F32) : Result fp.F32 := do
   fp.prim.sqrt self
 
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop body 0:
+    Source: '../../nous/src/engine/attn.rs', lines 3660:8-3665:9 -/
+@[rust_loop_body]
+def attn.KvState.attn_head_group_q4_loop0.body
+  (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
+  (bad : Std.U32) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec fp.F32) × Std.U32 × Std.Usize)
+    ((alloc.vec.Vec fp.F32) × Std.U32))
+  := do
+  if i < width
+  then
+    let i1 ← Slice.index_usize queries i
+    let f ← mixer.f32_carrier.q32_to_f32 i1
+    let b ← fp.F32.is_finite f
+    let i2 ← lift (core.convert.num.FromU32Bool.from (¬ b))
+    let bad1 ← bad + i2
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice fp.F32) qf
+        i
+    let i3 ← i + 1#usize
+    let qf1 := index_mut_back f
+    ok (cont (qf1, bad1, i3))
+  else ok (done (qf, bad))
+
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop 0:
+    Source: '../../nous/src/engine/attn.rs', lines 3660:8-3665:9 -/
+@[rust_loop]
+def attn.KvState.attn_head_group_q4_loop0
+  (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
+  (bad : Std.U32) (i : Std.Usize) :
+  Result ((alloc.vec.Vec fp.F32) × Std.U32)
+  := do
+  loop
+    (fun (qf1, bad1, i1) => attn.KvState.attn_head_group_q4_loop0.body queries
+      width qf1 bad1 i1)
+    (qf, bad, i)
+
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop body 1:
+    Source: '../../nous/src/engine/attn.rs', lines 3687:8-3693:9 -/
+@[rust_loop_body]
+def attn.KvState.attn_head_group_q4_loop1.body
+  (width : Std.Usize) (of : alloc.vec.Vec fp.F32) (outs : Slice Std.I64)
+  (i : Std.Usize) (err : Option attn.AttnError) :
+  Result (ControlFlow ((Slice Std.I64) × Std.Usize × (Option attn.AttnError))
+    ((Slice Std.I64) × (Option attn.AttnError)))
+  := do
+  if i < width
+  then
+    let b := core.option.Option.is_none err
+    if b
+    then
+      let f ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice fp.F32) of i
+      let r ← attn.f32_core.f32_to_q32_checked f
+      let (outs1, err1) ←
+        match r with
+        | core.result.Result.Ok w =>
+          do
+          let s ← Slice.update outs i w
+          ok (s, err)
+        | core.result.Result.Err e => ok (outs, some e)
+      let i1 ← i + 1#usize
+      ok (cont (outs1, i1, err1))
+    else ok (done (outs, err))
+  else ok (done (outs, err))
+
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop 1:
+    Source: '../../nous/src/engine/attn.rs', lines 3687:8-3693:9 -/
+@[rust_loop]
+def attn.KvState.attn_head_group_q4_loop1
+  (outs : Slice Std.I64) (width : Std.Usize) (of : alloc.vec.Vec fp.F32)
+  (i : Std.Usize) (err : Option attn.AttnError) :
+  Result ((Slice Std.I64) × (Option attn.AttnError))
+  := do
+  loop
+    (fun (outs1, i1, err1) => attn.KvState.attn_head_group_q4_loop1.body width
+      of outs1 i1 err1)
+    (outs, i, err)
+
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]:
+    Source: '../../nous/src/engine/attn.rs', lines 3608:4-3698:5 -/
+def attn.KvState.attn_head_group_q4
+  (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
+  (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64)
+  (group : Std.Usize) (width : Std.Usize) :
+  Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
+  := do
+  if layer >= self.n_layer
+  then
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+      self.n_layer), outs)
+  else
+    let len ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+        self.occupied layer
+    if pos >= len
+    then
+      ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len),
+        outs)
+    else
+      match self.storage with
+      | attn.KvStorage.Q32 _ _ =>
+        ok (core.result.Result.Err attn.AttnError.BadGeometry, outs)
+      | attn.KvStorage.F32 _ _ =>
+        ok (core.result.Result.Err attn.AttnError.BadGeometry, outs)
+      | attn.KvStorage.F16 _ _ =>
+        ok (core.result.Result.Err attn.AttnError.BadGeometry, outs)
+      | attn.KvStorage.I8 _ _ _ _ =>
+        ok (core.result.Result.Err attn.AttnError.BadGeometry, outs)
+      | attn.KvStorage.Q4 k v kg vs =>
+        let krow ← self.head_dim / 2#usize
+        let grows ← self.head_dim / attn.i8.I4_GROUP
+        let o ← lift (Usize.checked_mul self.cap self.head_dim)
+        let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let o1 ← lift (Usize.checked_mul self.cap krow)
+          let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+          let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+          match cf1 with
+          | core.ops.control_flow.ControlFlow.Continue val1 =>
+            let o2 ← lift (Usize.checked_mul self.cap grows)
+            let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+            let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+            match cf2 with
+            | core.ops.control_flow.ControlFlow.Continue val2 =>
+              let o3 ← lift (Usize.checked_mul kv_head val)
+              let r3 ← core.option.Option.ok_or o3 attn.AttnError.Overflow
+              let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
+              match cf3 with
+              | core.ops.control_flow.ControlFlow.Continue val3 =>
+                let o4 ← lift (Usize.checked_mul kv_head val1)
+                let r4 ← core.option.Option.ok_or o4 attn.AttnError.Overflow
+                let cf4 ← core.result.Result.Insts.CoreOpsTry.branch r4
+                match cf4 with
+                | core.ops.control_flow.ControlFlow.Continue val4 =>
+                  let o5 ← lift (Usize.checked_mul kv_head val2)
+                  let r5 ←
+                    core.option.Option.ok_or o5 attn.AttnError.Overflow
+                  let cf5 ← core.result.Result.Insts.CoreOpsTry.branch r5
+                  match cf5 with
+                  | core.ops.control_flow.ControlFlow.Continue val5 =>
+                    let o6 ← lift (Usize.checked_add pos 1#usize)
+                    let r6 ←
+                      core.option.Option.ok_or o6 attn.AttnError.Overflow
+                    let cf6 ← core.result.Result.Insts.CoreOpsTry.branch r6
+                    match cf6 with
+                    | core.ops.control_flow.ControlFlow.Continue val6 =>
+                      let o7 ← lift (Usize.checked_mul val6 self.head_dim)
+                      let r7 ←
+                        core.option.Option.ok_or o7 attn.AttnError.Overflow
+                      let cf7 ← core.result.Result.Insts.CoreOpsTry.branch r7
+                      match cf7 with
+                      | core.ops.control_flow.ControlFlow.Continue val7 =>
+                        let o8 ← lift (Usize.checked_add val3 val7)
+                        let r8 ←
+                          core.option.Option.ok_or o8 attn.AttnError.Overflow
+                        let cf8 ←
+                          core.result.Result.Insts.CoreOpsTry.branch r8
+                        match cf8 with
+                        | core.ops.control_flow.ControlFlow.Continue val8 =>
+                          let o9 ← lift (Usize.checked_mul val6 krow)
+                          let r9 ←
+                            core.option.Option.ok_or o9 attn.AttnError.Overflow
+                          let cf9 ←
+                            core.result.Result.Insts.CoreOpsTry.branch r9
+                          match cf9 with
+                          | core.ops.control_flow.ControlFlow.Continue val9 =>
+                            let o10 ← lift (Usize.checked_add val4 val9)
+                            let r10 ←
+                              core.option.Option.ok_or o10
+                                attn.AttnError.Overflow
+                            let cf10 ←
+                              core.result.Result.Insts.CoreOpsTry.branch r10
+                            match cf10 with
+                            | core.ops.control_flow.ControlFlow.Continue val10
+                              =>
+                              let o11 ← lift (Usize.checked_mul val6 grows)
+                              let r11 ←
+                                core.option.Option.ok_or o11
+                                  attn.AttnError.Overflow
+                              let cf11 ←
+                                core.result.Result.Insts.CoreOpsTry.branch r11
+                              match cf11 with
+                              | core.ops.control_flow.ControlFlow.Continue
+                                val11 =>
+                                let o12 ← lift (Usize.checked_add val5 val11)
+                                let r12 ←
+                                  core.option.Option.ok_or o12
+                                    attn.AttnError.Overflow
+                                let cf12 ←
+                                  core.result.Result.Insts.CoreOpsTry.branch
+                                    r12
+                                match cf12 with
+                                | core.ops.control_flow.ControlFlow.Continue
+                                  val12 =>
+                                  let o13 ←
+                                    lift (Usize.checked_mul kv_head self.cap)
+                                  let r13 ←
+                                    core.option.Option.ok_or o13
+                                      attn.AttnError.Overflow
+                                  let cf13 ←
+                                    core.result.Result.Insts.CoreOpsTry.branch
+                                      r13
+                                  match cf13 with
+                                  | core.ops.control_flow.ControlFlow.Continue
+                                    val13 =>
+                                    let o14 ←
+                                      lift (Usize.checked_add val13 val6)
+                                    let r14 ←
+                                      core.option.Option.ok_or o14
+                                        attn.AttnError.Overflow
+                                    let cf14 ←
+                                      core.result.Result.Insts.CoreOpsTry.branch
+                                        r14
+                                    match cf14 with
+                                    |
+                                      core.ops.control_flow.ControlFlow.Continue
+                                      val14 =>
+                                      let qf ←
+                                        alloc.vec.from_elem
+                                          fp.F32.Insts.CoreCloneClone
+                                          fp.F32.ZERO width
+                                      let (qf1, bad) ←
+                                        attn.KvState.attn_head_group_q4_loop0
+                                          queries width qf 0#u32 0#usize
+                                      if bad != 0#u32
+                                      then
+                                        ok (core.result.Result.Err
+                                          attn.AttnError.Overflow, outs)
+                                      else
+                                        let of ←
+                                          alloc.vec.from_elem
+                                            fp.F32.Insts.CoreCloneClone
+                                            fp.F32.ZERO width
+                                        let i ←
+                                          lift (UScalar.hcast .I64
+                                            self.head_dim)
+                                        let f ← fp.F32.from_i64 i
+                                        let f1 ← fp.F32.sqrt f
+                                        let scale ←
+                                          fp.F32.Insts.CoreOpsArithDivF32F32.div
+                                            fp.F32.ONE f1
+                                        let s := alloc.vec.Vec.deref qf1
+                                        let kp ←
+                                          alloc.vec.Vec.index
+                                            (core.slice.index.SliceIndexUsizeSlice
+                                            (attn.kvplane.KvPlane Std.U8)) k
+                                            layer
+                                        let s1 ←
+                                          attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
+                                            kp
+                                        let s2 ←
+                                          core.slice.index.Slice.index
+                                            (core.slice.index.SliceIndexRangeUsizeSlice
+                                            Std.U8) s1
+                                            { start := val4, «end» := val10 }
+                                        let kp1 ←
+                                          alloc.vec.Vec.index
+                                            (core.slice.index.SliceIndexUsizeSlice
+                                            (attn.kvplane.KvPlane Std.I8)) v
+                                            layer
+                                        let s3 ←
+                                          attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
+                                            kp1
+                                        let s4 ←
+                                          core.slice.index.Slice.index
+                                            (core.slice.index.SliceIndexRangeUsizeSlice
+                                            Std.I8) s3
+                                            { start := val3, «end» := val8 }
+                                        let kp2 ←
+                                          alloc.vec.Vec.index
+                                            (core.slice.index.SliceIndexUsizeSlice
+                                            (attn.kvplane.KvPlane fp.F32)) kg
+                                            layer
+                                        let s5 ←
+                                          attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
+                                            kp2
+                                        let s6 ←
+                                          core.slice.index.Slice.index
+                                            (core.slice.index.SliceIndexRangeUsizeSlice
+                                            fp.F32) s5
+                                            { start := val5, «end» := val12 }
+                                        let kp3 ←
+                                          alloc.vec.Vec.index
+                                            (core.slice.index.SliceIndexUsizeSlice
+                                            (attn.kvplane.KvPlane fp.F32)) vs
+                                            layer
+                                        let s7 ←
+                                          attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
+                                            kp3
+                                        let s8 ←
+                                          core.slice.index.Slice.index
+                                            (core.slice.index.SliceIndexRangeUsizeSlice
+                                            fp.F32) s7
+                                            { start := val13, «end» := val14
+                                            }
+                                        let (s9, deref_mut_back) ←
+                                          lift (alloc.vec.Vec.deref_mut of)
+                                        let (r15, s10) ←
+                                          attn.i8.attn_core_i4k_group s group
+                                            s2 s4 s6 s8 self.head_dim val6
+                                            scale s9
+                                        let cf15 ←
+                                          core.result.Result.Insts.CoreOpsTry.branch
+                                            r15
+                                        match cf15 with
+                                        |
+                                          core.ops.control_flow.ControlFlow.Continue
+                                          _ =>
+                                          let of1 := deref_mut_back s10
+                                          let (outs1, err) ←
+                                            attn.KvState.attn_head_group_q4_loop1
+                                              outs width of1 0#usize none
+                                          match err with
+                                          | none =>
+                                            ok (core.result.Result.Ok (),
+                                              outs1)
+                                          | some e =>
+                                            ok (core.result.Result.Err e,
+                                              outs1)
+                                        |
+                                          core.ops.control_flow.ControlFlow.Break
+                                          residual =>
+                                          let r16 ←
+                                            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame
+                                              attn.AttnError) residual
+                                          ok (r16, outs)
+                                    | core.ops.control_flow.ControlFlow.Break
+                                      residual =>
+                                      let r15 ←
+                                        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame
+                                          attn.AttnError) residual
+                                      ok (r15, outs)
+                                  | core.ops.control_flow.ControlFlow.Break
+                                    residual =>
+                                    let r14 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                        Unit (core.convert.FromSame
+                                        attn.AttnError) residual
+                                    ok (r14, outs)
+                                | core.ops.control_flow.ControlFlow.Break
+                                  residual =>
+                                  let r13 ←
+                                    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame
+                                      attn.AttnError) residual
+                                  ok (r13, outs)
+                              | core.ops.control_flow.ControlFlow.Break
+                                residual =>
+                                let r12 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                    Unit (core.convert.FromSame attn.AttnError)
+                                    residual
+                                ok (r12, outs)
+                            | core.ops.control_flow.ControlFlow.Break residual
+                              =>
+                              let r11 ←
+                                core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                  Unit (core.convert.FromSame attn.AttnError)
+                                  residual
+                              ok (r11, outs)
+                          | core.ops.control_flow.ControlFlow.Break residual =>
+                            let r10 ←
+                              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                Unit (core.convert.FromSame attn.AttnError)
+                                residual
+                            ok (r10, outs)
+                        | core.ops.control_flow.ControlFlow.Break residual =>
+                          let r9 ←
+                            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                              Unit (core.convert.FromSame attn.AttnError)
+                              residual
+                          ok (r9, outs)
+                      | core.ops.control_flow.ControlFlow.Break residual =>
+                        let r8 ←
+                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                            Unit (core.convert.FromSame attn.AttnError)
+                            residual
+                        ok (r8, outs)
+                    | core.ops.control_flow.ControlFlow.Break residual =>
+                      let r7 ←
+                        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                          Unit (core.convert.FromSame attn.AttnError) residual
+                      ok (r7, outs)
+                  | core.ops.control_flow.ControlFlow.Break residual =>
+                    let r6 ←
+                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                        Unit (core.convert.FromSame attn.AttnError) residual
+                    ok (r6, outs)
+                | core.ops.control_flow.ControlFlow.Break residual =>
+                  let r5 ←
+                    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                      Unit (core.convert.FromSame attn.AttnError) residual
+                  ok (r5, outs)
+              | core.ops.control_flow.ControlFlow.Break residual =>
+                let r4 ←
+                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                    Unit (core.convert.FromSame attn.AttnError) residual
+                ok (r4, outs)
+            | core.ops.control_flow.ControlFlow.Break residual =>
+              let r3 ←
+                core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                  Unit (core.convert.FromSame attn.AttnError) residual
+              ok (r3, outs)
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            let r2 ←
+              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                Unit (core.convert.FromSame attn.AttnError) residual
+            ok (r2, outs)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r1 ←
+            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+              Unit (core.convert.FromSame attn.AttnError) residual
+          ok (r1, outs)
+
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3260:8-3265:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3553:8-3558:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_i8_loop0.body
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -5333,7 +7026,7 @@ def attn.KvState.attn_head_group_i8_loop0.body
   else ok (done (qf, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3260:8-3265:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3553:8-3558:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_i8_loop0
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -5346,7 +7039,7 @@ def attn.KvState.attn_head_group_i8_loop0
     (qf, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3287:8-3293:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3580:8-3586:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_i8_loop1.body
   (width : Std.Usize) (of : alloc.vec.Vec fp.F32) (outs : Slice Std.I64)
@@ -5375,7 +7068,7 @@ def attn.KvState.attn_head_group_i8_loop1.body
   else ok (done (outs, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3287:8-3293:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3580:8-3586:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_i8_loop1
   (outs : Slice Std.I64) (width : Std.Usize) (of : alloc.vec.Vec fp.F32)
@@ -5388,21 +7081,22 @@ def attn.KvState.attn_head_group_i8_loop1
     (outs, i, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]:
-    Source: '../../nous/src/engine/attn.rs', lines 3222:4-3298:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3514:4-3591:5 -/
 def attn.KvState.attn_head_group_i8
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64)
   (group : Std.Usize) (width : Std.Usize) :
   Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer), outs)
   else
     let len ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
-        self.occupied layer
+        self.occupied layer1
     if pos >= len
     then
       ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len),
@@ -5476,7 +7170,7 @@ def attn.KvState.attn_head_group_i8
                         let kp ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane Std.I8)) k layer
+                            (attn.kvplane.KvPlane Std.I8)) k layer1
                         let s1 ←
                           attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
                             kp
@@ -5487,7 +7181,7 @@ def attn.KvState.attn_head_group_i8
                         let kp1 ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane Std.I8)) v layer
+                            (attn.kvplane.KvPlane Std.I8)) v layer1
                         let s3 ←
                           attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
                             kp1
@@ -5498,7 +7192,7 @@ def attn.KvState.attn_head_group_i8
                         let kp2 ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane fp.F32)) ks layer
+                            (attn.kvplane.KvPlane fp.F32)) ks layer1
                         let s5 ←
                           attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
                             kp2
@@ -5509,7 +7203,7 @@ def attn.KvState.attn_head_group_i8
                         let kp3 ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane fp.F32)) vs layer
+                            (attn.kvplane.KvPlane fp.F32)) vs layer1
                         let s7 ←
                           attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
                             kp3
@@ -5574,9 +7268,11 @@ def attn.KvState.attn_head_group_i8
             core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
               Unit (core.convert.FromSame attn.AttnError) residual
           ok (r1, outs)
+      | attn.KvStorage.Q4 _ _ _ _ =>
+        ok (core.result.Result.Err attn.AttnError.BadGeometry, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2781:8-2786:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3065:8-3070:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_group_f16_rows_loop0.body
   (q : Slice Std.I64) (q_f32 : Slice fp.F32) (bad : Std.U32) (i : Std.Usize) :
@@ -5597,7 +7293,7 @@ def attn.KvState.attn_group_f16_rows_loop0.body
   else ok (done (q_f32, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2781:8-2786:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3065:8-3070:9 -/
 @[rust_loop]
 def attn.KvState.attn_group_f16_rows_loop0
   (q : Slice Std.I64) (q_f32 : Slice fp.F32) (bad : Std.U32) (i : Std.Usize) :
@@ -5609,7 +7305,7 @@ def attn.KvState.attn_group_f16_rows_loop0
     (q_f32, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2800:8-2809:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3084:8-3093:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_group_f16_rows_loop1.body
   (out_f32 : Slice fp.F32) (out : Slice Std.I64) (i : Std.Usize) (ok1 : Bool)
@@ -5637,7 +7333,7 @@ def attn.KvState.attn_group_f16_rows_loop1.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2800:8-2809:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3084:8-3093:9 -/
 @[rust_loop]
 def attn.KvState.attn_group_f16_rows_loop1
   (out : Slice Std.I64) (out_f32 : Slice fp.F32) (i : Std.Usize) (ok1 : Bool)
@@ -5650,7 +7346,7 @@ def attn.KvState.attn_group_f16_rows_loop1
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]:
-    Source: '../../nous/src/engine/attn.rs', lines 2767:4-2814:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3051:4-3098:5 -/
 def attn.KvState.attn_group_f16_rows
   (kx : Slice Std.U16) (vx : Slice Std.U16) (q : Slice Std.I64)
   (group : Std.Usize) (hd : Std.Usize) (stride : Std.Usize) (pos : Std.Usize)
@@ -5686,15 +7382,16 @@ def attn.KvState.attn_group_f16_rows
       ok (r1, out, q_f321, out_f321)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16]:
-    Source: '../../nous/src/engine/attn.rs', lines 2664:4-2755:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2946:4-3039:5 -/
 def attn.KvState.attn_group_f16
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64) :
   Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer), outs)
   else
     if kv_head >= self.n_head_kv
@@ -5722,7 +7419,7 @@ def attn.KvState.attn_group_f16
           else
             let len ←
               alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                Std.Usize) self.occupied layer
+                Std.Usize) self.occupied layer1
             if pos >= len
             then
               ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos
@@ -5749,11 +7446,11 @@ def attn.KvState.attn_group_f16
                     let kplane ←
                       alloc.vec.Vec.index
                         (core.slice.index.SliceIndexUsizeSlice
-                        (attn.kvplane.KvPlane Std.U16)) k layer
+                        (attn.kvplane.KvPlane Std.U16)) k layer1
                     let vplane ←
                       alloc.vec.Vec.index
                         (core.slice.index.SliceIndexUsizeSlice
-                        (attn.kvplane.KvPlane Std.U16)) v layer
+                        (attn.kvplane.KvPlane Std.U16)) v layer1
                     let o3 ← lift (Usize.checked_mul pos self.head_dim)
                     let r3 ←
                       core.option.Option.ok_or o3 attn.AttnError.Overflow
@@ -5856,6 +7553,9 @@ def attn.KvState.attn_group_f16
                   | attn.KvStorage.I8 _ _ _ _ =>
                     ok (core.result.Result.Err attn.AttnError.BadGeometry,
                       outs)
+                  | attn.KvStorage.Q4 _ _ _ _ =>
+                    ok (core.result.Result.Err attn.AttnError.BadGeometry,
+                      outs)
                 | core.ops.control_flow.ControlFlow.Break residual =>
                   let r3 ←
                     core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -5873,15 +7573,16 @@ def attn.KvState.attn_group_f16
         ok (r1, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f16]:
-    Source: '../../nous/src/engine/attn.rs', lines 2823:4-2863:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3107:4-3148:5 -/
 def attn.KvState.attn_head_f16
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
   (q : Slice Std.I64) (pos : Std.Usize) (out : Slice Std.I64) :
   Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer), out)
   else
     if q_head >= self.n_head
@@ -5905,7 +7606,7 @@ def attn.KvState.attn_head_f16
         else
           let len ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              Std.Usize) self.occupied layer
+              Std.Usize) self.occupied layer1
           if pos >= len
           then
             ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos
@@ -5913,10 +7614,10 @@ def attn.KvState.attn_head_f16
           else
             let group ← self.n_head / self.n_head_kv
             let kvh ← q_head / group
-            attn.KvState.attn_group_f16 self layer kvh q pos out
+            attn.KvState.attn_group_f16 self layer1 kvh q pos out
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2354:8-2359:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2631:8-2636:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_f32_rows_loop0.body
   (q : Slice Std.I64) (hd : Std.Usize) (q_f32 : Slice fp.F32) (bad : Std.U32)
@@ -5937,7 +7638,7 @@ def attn.KvState.attn_head_f32_rows_loop0.body
   else ok (done (q_f32, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2354:8-2359:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2631:8-2636:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_f32_rows_loop0
   (q : Slice Std.I64) (hd : Std.Usize) (q_f32 : Slice fp.F32) (bad : Std.U32)
@@ -5950,7 +7651,7 @@ def attn.KvState.attn_head_f32_rows_loop0
     (q_f32, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2380:8-2389:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2657:8-2666:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_f32_rows_loop1.body
   (hd : Std.Usize) (out_f32 : Slice fp.F32) (out : Slice Std.I64)
@@ -5977,7 +7678,7 @@ def attn.KvState.attn_head_f32_rows_loop1.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2380:8-2389:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2657:8-2666:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_f32_rows_loop1
   (hd : Std.Usize) (out : Slice Std.I64) (out_f32 : Slice fp.F32)
@@ -5990,7 +7691,7 @@ def attn.KvState.attn_head_f32_rows_loop1
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]:
-    Source: '../../nous/src/engine/attn.rs', lines 2331:4-2395:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2608:4-2672:5 -/
 def attn.KvState.attn_head_f32_rows
   (kx : Slice fp.F32) (vx : Slice fp.F32) (q : Slice Std.I64) (hd : Std.Usize)
   (stride : Std.Usize) (pos : Std.Usize) (out : Slice Std.I64)
@@ -6026,16 +7727,17 @@ def attn.KvState.attn_head_f32_rows
       ok (r1, out, q_f321, out_f321)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32]:
-    Source: '../../nous/src/engine/attn.rs', lines 2233:4-2323:5
+    Source: '../../nous/src/engine/attn.rs', lines 2506:4-2600:5
     Visibility: public -/
 def attn.KvState.attn_head_f32
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
   (q : Slice Std.I64) (pos : Std.Usize) (out : Slice Std.I64) :
   Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer), out)
   else
     if q_head >= self.n_head
@@ -6059,7 +7761,7 @@ def attn.KvState.attn_head_f32
         else
           let len ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              Std.Usize) self.occupied layer
+              Std.Usize) self.occupied layer1
           if pos >= len
           then
             ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos
@@ -6083,10 +7785,10 @@ def attn.KvState.attn_head_f32
                 | attn.KvStorage.F32 k v =>
                   let kplane ←
                     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                      (attn.kvplane.KvPlane fp.F32)) k layer
+                      (attn.kvplane.KvPlane fp.F32)) k layer1
                   let vplane ←
                     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                      (attn.kvplane.KvPlane fp.F32)) v layer
+                      (attn.kvplane.KvPlane fp.F32)) v layer1
                   let i2 ← pos * self.head_dim
                   let last_base ← val1 + i2
                   let s ←
@@ -6162,6 +7864,8 @@ def attn.KvState.attn_head_f32
                   ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
                 | attn.KvStorage.I8 _ _ _ _ =>
                   ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                | attn.KvStorage.Q4 _ _ _ _ =>
+                  ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
               | core.ops.control_flow.ControlFlow.Break residual =>
                 let r2 ←
                   core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -6174,7 +7878,7 @@ def attn.KvState.attn_head_f32
               ok (r1, out)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_certified]:
-    Source: '../../nous/src/engine/attn.rs', lines 1924:4-2207:5
+    Source: '../../nous/src/engine/attn.rs', lines 2195:4-2480:5
     Visibility: public -/
 axiom attn.KvState.attn_head_certified
   :
@@ -6183,7 +7887,7 @@ axiom attn.KvState.attn_head_certified
     attn.AttnError) × (Slice Std.I64) × attn.cert.CertStats)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1731:8-1761:9
+    Source: '../../nous/src/engine/attn.rs', lines 2002:8-2032:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop0.body
@@ -6248,7 +7952,7 @@ def attn.KvState.attn_head_loop0.body
   else ok (done (scores, mx, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1731:8-1761:9
+    Source: '../../nous/src/engine/attn.rs', lines 2002:8-2032:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop0
@@ -6264,7 +7968,7 @@ def attn.KvState.attn_head_loop0
     (scores, mx, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 1773:8-1790:9
+    Source: '../../nous/src/engine/attn.rs', lines 2044:8-2061:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop1.body
@@ -6301,7 +8005,7 @@ def attn.KvState.attn_head_loop1.body
   else ok (done (exps, total, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 1773:8-1790:9
+    Source: '../../nous/src/engine/attn.rs', lines 2044:8-2061:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop1
@@ -6316,7 +8020,7 @@ def attn.KvState.attn_head_loop1
     (exps, total, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 3:
-    Source: '../../nous/src/engine/attn.rs', lines 1835:24-1848:25
+    Source: '../../nous/src/engine/attn.rs', lines 2106:24-2119:25
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop2_loop0.body
@@ -6357,7 +8061,7 @@ def attn.KvState.attn_head_loop2_loop0.body
   else ok (done (acc, ok1, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 3:
-    Source: '../../nous/src/engine/attn.rs', lines 1835:24-1848:25
+    Source: '../../nous/src/engine/attn.rs', lines 2106:24-2119:25
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop2_loop0
@@ -6372,7 +8076,7 @@ def attn.KvState.attn_head_loop2_loop0
     (acc, ok1, err, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 2:
-    Source: '../../nous/src/engine/attn.rs', lines 1819:8-1857:9
+    Source: '../../nous/src/engine/attn.rs', lines 2090:8-2128:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop2.body
@@ -6431,7 +8135,7 @@ def attn.KvState.attn_head_loop2.body
   else ok (done (acc, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 2:
-    Source: '../../nous/src/engine/attn.rs', lines 1819:8-1857:9
+    Source: '../../nous/src/engine/attn.rs', lines 2090:8-2128:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop2
@@ -6447,7 +8151,7 @@ def attn.KvState.attn_head_loop2
     (acc, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 4:
-    Source: '../../nous/src/engine/attn.rs', lines 1864:8-1873:9
+    Source: '../../nous/src/engine/attn.rs', lines 2135:8-2144:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop3.body
@@ -6483,7 +8187,7 @@ def attn.KvState.attn_head_loop3.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 4:
-    Source: '../../nous/src/engine/attn.rs', lines 1864:8-1873:9
+    Source: '../../nous/src/engine/attn.rs', lines 2135:8-2144:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop3
@@ -6497,7 +8201,7 @@ def attn.KvState.attn_head_loop3
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]:
-    Source: '../../nous/src/engine/attn.rs', lines 1652:4-1878:5
+    Source: '../../nous/src/engine/attn.rs', lines 1916:4-2149:5
     Visibility: public -/
 def attn.KvState.attn_head
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
@@ -6524,9 +8228,10 @@ def attn.KvState.attn_head
           attn.KvState.attn_head_certified self layer q_head q pos out cs
         ok (r, out1)
       else
-        if layer >= self.n_layer
+        let layer1 ← attn.KvState.slot self layer
+        if layer1 >= self.n_layer
         then
-          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
             self.n_layer), out)
         else
           if q_head >= self.n_head
@@ -6550,7 +8255,7 @@ def attn.KvState.attn_head
               else
                 let len ←
                   alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                    Std.Usize) self.occupied layer
+                    Std.Usize) self.occupied layer1
                 if pos >= len
                 then
                   ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange
@@ -6563,113 +8268,127 @@ def attn.KvState.attn_head
                       self.carrier attn.KvCarrier.I8
                   if b3
                   then
-                    attn.KvState.attn_head_group_i8 self layer kvh q pos out
+                    attn.KvState.attn_head_group_i8 self layer1 kvh q pos out
                       1#usize self.head_dim
                   else
-                    match self.storage with
-                    | attn.KvStorage.Q32 k v =>
-                      let kplane ←
-                        alloc.vec.Vec.index
-                          (core.slice.index.SliceIndexUsizeSlice
-                          (attn.kvplane.KvPlane Std.I64)) k layer
-                      let vplane ←
-                        alloc.vec.Vec.index
-                          (core.slice.index.SliceIndexUsizeSlice
-                          (attn.kvplane.KvPlane Std.I64)) v layer
-                      let o ← lift (Usize.checked_add pos 1#usize)
-                      let r ←
-                        core.option.Option.ok_or o attn.AttnError.Overflow
-                      let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-                      match cf with
-                      | core.ops.control_flow.ControlFlow.Continue val =>
-                        let o1 ←
-                          lift (Usize.checked_mul self.cap self.head_dim)
-                        let r1 ←
-                          core.option.Option.ok_or o1 attn.AttnError.Overflow
-                        let cf1 ←
-                          core.result.Result.Insts.CoreOpsTry.branch r1
-                        match cf1 with
-                        | core.ops.control_flow.ControlFlow.Continue val1 =>
-                          let o2 ← lift (Usize.checked_mul kvh val1)
-                          let r2 ←
-                            core.option.Option.ok_or o2 attn.AttnError.Overflow
-                          let cf2 ←
-                            core.result.Result.Insts.CoreOpsTry.branch r2
-                          match cf2 with
-                          | core.ops.control_flow.ControlFlow.Continue val2 =>
-                            let scores :=
-                              alloc.vec.Vec.with_capacity Std.I64 val
-                            let (scores1, mx, err) ←
-                              attn.KvState.attn_head_loop0 self.head_dim
-                                self.scale q pos kplane val2 scores
-                                core.num.I64.MIN 0#usize true none
-                            match err with
-                            | none =>
-                              let exps :=
+                    let b4 ←
+                      attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq
+                        self.carrier attn.KvCarrier.Q4
+                    if b4
+                    then
+                      attn.KvState.attn_head_group_q4 self layer1 kvh q pos out
+                        1#usize self.head_dim
+                    else
+                      match self.storage with
+                      | attn.KvStorage.Q32 k v =>
+                        let kplane ←
+                          alloc.vec.Vec.index
+                            (core.slice.index.SliceIndexUsizeSlice
+                            (attn.kvplane.KvPlane Std.I64)) k layer1
+                        let vplane ←
+                          alloc.vec.Vec.index
+                            (core.slice.index.SliceIndexUsizeSlice
+                            (attn.kvplane.KvPlane Std.I64)) v layer1
+                        let o ← lift (Usize.checked_add pos 1#usize)
+                        let r ←
+                          core.option.Option.ok_or o attn.AttnError.Overflow
+                        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                        match cf with
+                        | core.ops.control_flow.ControlFlow.Continue val =>
+                          let o1 ←
+                            lift (Usize.checked_mul self.cap self.head_dim)
+                          let r1 ←
+                            core.option.Option.ok_or o1 attn.AttnError.Overflow
+                          let cf1 ←
+                            core.result.Result.Insts.CoreOpsTry.branch r1
+                          match cf1 with
+                          | core.ops.control_flow.ControlFlow.Continue val1 =>
+                            let o2 ← lift (Usize.checked_mul kvh val1)
+                            let r2 ←
+                              core.option.Option.ok_or o2
+                                attn.AttnError.Overflow
+                            let cf2 ←
+                              core.result.Result.Insts.CoreOpsTry.branch r2
+                            match cf2 with
+                            | core.ops.control_flow.ControlFlow.Continue val2
+                              =>
+                              let scores :=
                                 alloc.vec.Vec.with_capacity Std.I64 val
-                              let (exps1, total, err1) ←
-                                attn.KvState.attn_head_loop1 pos scores1 mx
-                                  exps 0#i128 0#usize true none
-                              match err1 with
+                              let (scores1, mx, err) ←
+                                attn.KvState.attn_head_loop0 self.head_dim
+                                  self.scale q pos kplane val2 scores
+                                  core.num.I64.MIN 0#usize true none
+                              match err with
                               | none =>
-                                if total <= 0#i128
-                                then
-                                  ok (core.result.Result.Err
-                                    attn.AttnError.ZeroSum, out)
-                                else
-                                  let recip ← attn.recip_u64 total
-                                  let acc ←
-                                    alloc.vec.from_elem core.clone.CloneI128
-                                      0#i128 self.head_dim
-                                  let (acc1, err2) ←
-                                    attn.KvState.attn_head_loop2 self.head_dim
-                                      pos vplane val2 exps1 total recip acc
-                                      0#usize true none
-                                  match err2 with
-                                  | none =>
-                                    let (out1, err3) ←
-                                      attn.KvState.attn_head_loop3
-                                        self.head_dim out acc1 0#usize true
-                                        none
-                                    match err3 with
+                                let exps :=
+                                  alloc.vec.Vec.with_capacity Std.I64 val
+                                let (exps1, total, err1) ←
+                                  attn.KvState.attn_head_loop1 pos scores1 mx
+                                    exps 0#i128 0#usize true none
+                                match err1 with
+                                | none =>
+                                  if total <= 0#i128
+                                  then
+                                    ok (core.result.Result.Err
+                                      attn.AttnError.ZeroSum, out)
+                                  else
+                                    let recip ← attn.recip_u64 total
+                                    let acc ←
+                                      alloc.vec.from_elem core.clone.CloneI128
+                                        0#i128 self.head_dim
+                                    let (acc1, err2) ←
+                                      attn.KvState.attn_head_loop2
+                                        self.head_dim pos vplane val2 exps1
+                                        total recip acc 0#usize true none
+                                    match err2 with
                                     | none =>
-                                      ok (core.result.Result.Ok (), out1)
+                                      let (out1, err3) ←
+                                        attn.KvState.attn_head_loop3
+                                          self.head_dim out acc1 0#usize true
+                                          none
+                                      match err3 with
+                                      | none =>
+                                        ok (core.result.Result.Ok (), out1)
+                                      | some e =>
+                                        ok (core.result.Result.Err e, out1)
                                     | some e =>
-                                      ok (core.result.Result.Err e, out1)
-                                  | some e =>
-                                    ok (core.result.Result.Err e, out)
+                                      ok (core.result.Result.Err e, out)
+                                | some e => ok (core.result.Result.Err e, out)
                               | some e => ok (core.result.Result.Err e, out)
-                            | some e => ok (core.result.Result.Err e, out)
+                            | core.ops.control_flow.ControlFlow.Break residual
+                              =>
+                              let r3 ←
+                                core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                  Unit (core.convert.FromSame attn.AttnError)
+                                  residual
+                              ok (r3, out)
                           | core.ops.control_flow.ControlFlow.Break residual =>
-                            let r3 ←
+                            let r2 ←
                               core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
                                 Unit (core.convert.FromSame attn.AttnError)
                                 residual
-                            ok (r3, out)
+                            ok (r2, out)
                         | core.ops.control_flow.ControlFlow.Break residual =>
-                          let r2 ←
+                          let r1 ←
                             core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
                               Unit (core.convert.FromSame attn.AttnError)
                               residual
-                          ok (r2, out)
-                      | core.ops.control_flow.ControlFlow.Break residual =>
-                        let r1 ←
-                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                            Unit (core.convert.FromSame attn.AttnError)
-                            residual
-                        ok (r1, out)
-                    | attn.KvStorage.F32 _ _ =>
-                      ok (core.result.Result.Err attn.AttnError.BadGeometry,
-                        out)
-                    | attn.KvStorage.F16 _ _ =>
-                      ok (core.result.Result.Err attn.AttnError.BadGeometry,
-                        out)
-                    | attn.KvStorage.I8 _ _ _ _ =>
-                      ok (core.result.Result.Err attn.AttnError.BadGeometry,
-                        out)
+                          ok (r1, out)
+                      | attn.KvStorage.F32 _ _ =>
+                        ok (core.result.Result.Err attn.AttnError.BadGeometry,
+                          out)
+                      | attn.KvStorage.F16 _ _ =>
+                        ok (core.result.Result.Err attn.AttnError.BadGeometry,
+                          out)
+                      | attn.KvStorage.I8 _ _ _ _ =>
+                        ok (core.result.Result.Err attn.AttnError.BadGeometry,
+                          out)
+                      | attn.KvStorage.Q4 _ _ _ _ =>
+                        ok (core.result.Result.Err attn.AttnError.BadGeometry,
+                          out)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group]:
-    Source: '../../nous/src/engine/attn.rs', lines 2418:4-2476:5
+    Source: '../../nous/src/engine/attn.rs', lines 2695:4-2756:5
     Visibility: public -/
 axiom attn.KvState.attn_head_group
   :
@@ -6678,7 +8397,7 @@ axiom attn.KvState.attn_head_group
     attn.AttnError) × (Slice Std.I64))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3316:8-3321:9
+    Source: '../../nous/src/engine/attn.rs', lines 3716:8-3721:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.truncate_loop.body
@@ -6688,7 +8407,7 @@ def attn.KvState.truncate_loop.body
     Std.Usize × Std.Usize × Std.Usize × Std.Usize × Std.Usize × Std.I64 ×
     (alloc.vec.Vec Std.Usize) × attn.KvStorage × (Option (alloc.sync.Arc
     attn.kvplane.KvMap)) × (Option attn.cert.KvBlockIndex) × (Option
-    Std.Usize)))
+    attn.pool.Pool) × (Option Std.Usize) × (Option Std.Usize)))
   := do
   let i1 := alloc.vec.Vec.len self.occupied
   if i < i1
@@ -6707,14 +8426,14 @@ def attn.KvState.truncate_loop.body
     else
       ok (done (self.carrier, self.n_layer, self.n_head, self.n_head_kv,
         self.head_dim, self.cap, self.scale, self.occupied, self.storage,
-        self.map, self.blocks, bad))
+        self.map, self.blocks, self.pool, self.frozen, bad))
   else
     ok (done (self.carrier, self.n_layer, self.n_head, self.n_head_kv,
       self.head_dim, self.cap, self.scale, self.occupied, self.storage,
-      self.map, self.blocks, bad))
+      self.map, self.blocks, self.pool, self.frozen, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3316:8-3321:9
+    Source: '../../nous/src/engine/attn.rs', lines 3716:8-3721:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.truncate_loop
@@ -6723,30 +8442,31 @@ def attn.KvState.truncate_loop
   Result (attn.KvCarrier × Std.Usize × Std.Usize × Std.Usize × Std.Usize ×
     Std.Usize × Std.I64 × (alloc.vec.Vec Std.Usize) × attn.KvStorage ×
     (Option (alloc.sync.Arc attn.kvplane.KvMap)) × (Option
-    attn.cert.KvBlockIndex) × (Option Std.Usize))
+    attn.cert.KvBlockIndex) × (Option attn.pool.Pool) × (Option Std.Usize) ×
+    (Option Std.Usize))
   := do
   loop
     (fun (bad1, i1) => attn.KvState.truncate_loop.body self m bad1 i1)
     (bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]:
-    Source: '../../nous/src/engine/attn.rs', lines 3313:4-3332:5
+    Source: '../../nous/src/engine/attn.rs', lines 3713:4-3732:5
     Visibility: public -/
 def attn.KvState.truncate
   (self : attn.KvState) (m : Std.Usize) :
   Result ((core.result.Result Unit attn.AttnError) × attn.KvState)
   := do
-  let (kc, i, i1, i2, i3, i4, i5, v, ks, o, o1, bad) ←
+  let (kc, i, i1, i2, i3, i4, i5, v, ks, o, o1, o2, o3, bad) ←
     attn.KvState.truncate_loop self m none 0#usize
   match bad with
   | none =>
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut v)
     let s1 ← core.slice.Slice.fill core.clone.CloneUsize s m
-    let (o2, as_mut_back) ← core.option.Option.as_mut o1
-    match o2 with
+    let (o4, as_mut_back) ← core.option.Option.as_mut o1
+    match o4 with
     | none =>
       let v1 := deref_mut_back s1
-      let o3 := as_mut_back none
+      let o5 := as_mut_back none
       ok (core.result.Result.Ok (),
         {
           carrier := kc,
@@ -6759,12 +8479,14 @@ def attn.KvState.truncate
           occupied := v1,
           storage := ks,
           map := o,
-          blocks := o3
+          blocks := o5,
+          pool := o2,
+          frozen := o3
         })
     | some idx =>
       let idx1 ← attn.cert.KvBlockIndex.truncate idx m
       let v1 := deref_mut_back s1
-      let o3 := as_mut_back (some idx1)
+      let o5 := as_mut_back (some idx1)
       ok (core.result.Result.Ok (),
         {
           carrier := kc,
@@ -6777,7 +8499,9 @@ def attn.KvState.truncate
           occupied := v1,
           storage := ks,
           map := o,
-          blocks := o3
+          blocks := o5,
+          pool := o2,
+          frozen := o3
         })
   | some len =>
     ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange m len),
@@ -6792,7 +8516,9 @@ def attn.KvState.truncate
         occupied := v,
         storage := ks,
         map := o,
-        blocks := o1
+        blocks := o1,
+        pool := o2,
+        frozen := o3
       })
 
 /-- [apeiron_word::chart::ffn::copy_i64_at]: loop body 0:
@@ -38619,13 +40345,6 @@ def fp.F32.Insts.CoreOpsArithSubAssignF32.sub_assign
   (self : fp.F32) (o : fp.F32) : Result fp.F32 := do
   fp.prim.sub self o
 
-/-- [apeiron_word::fp::{impl core::ops::arith::AddAssign<apeiron_word::fp::F32> for apeiron_word::fp::F32}::add_assign]:
-    Source: '../../nous/src/engine/num/fp.rs', lines 488:4-490:5
-    Visibility: public -/
-def fp.F32.Insts.CoreOpsArithAddAssignF32.add_assign
-  (self : fp.F32) (o : fp.F32) : Result fp.F32 := do
-  fp.prim.add self o
-
 /-- [apeiron_word::fp::prim::eq]:
     Source: '../../nous/src/engine/num/fp.rs', lines 313:4-315:5
     Visibility: public -/
@@ -56528,7 +58247,7 @@ def step.softmax.Engine.softmax_gate_apply
       ok (r1, att1)
 
 /-- [apeiron_word::step::softmax::query_group_attn]:
-    Source: '../../nous/src/engine/step/softmax.rs', lines 867:0-878:1 -/
+    Source: '../../nous/src/engine/step/softmax.rs', lines 869:0-880:1 -/
 def step.softmax.query_group_attn
   (kv : attn.KvState) (slot : Std.Usize) (query : Slice Std.I64)
   (width : Std.Usize) (appended : Std.Usize) (kv_head : Std.Usize)
@@ -56543,7 +58262,7 @@ def step.softmax.query_group_attn
   attn.KvState.attn_head_group kv slot kv_head s appended 0#usize dst
 
 /-- [apeiron_word::step::softmax::QueryHeadCtx]
-    Source: '../../nous/src/engine/step/softmax.rs', lines 842:0-849:1 -/
+    Source: '../../nous/src/engine/step/softmax.rs', lines 844:0-851:1 -/
 structure step.softmax.QueryHeadCtx where
   kv : attn.KvState
   slot : Std.Usize
@@ -56552,7 +58271,7 @@ structure step.softmax.QueryHeadCtx where
   appended : Std.Usize
 
 /-- [apeiron_word::step::softmax::{impl apeiron_word::chart::task::HeadTask<i64, apeiron_word::attn::AttnError> for apeiron_word::step::softmax::QueryHeadCtx<'_0>}::run]:
-    Source: '../../nous/src/engine/step/softmax.rs', lines 852:4-862:5 -/
+    Source: '../../nous/src/engine/step/softmax.rs', lines 854:4-864:5 -/
 def
   step.softmax.QueryHeadCtx.Insts.Apeiron_wordChartTaskHeadTaskI64AttnError.run
   (self : step.softmax.QueryHeadCtx) (kv_head : Std.Usize)
@@ -56563,7 +58282,7 @@ def
     self.appended kv_head dst
 
 /-- Trait implementation: [apeiron_word::step::softmax::{impl apeiron_word::chart::task::HeadTask<i64, apeiron_word::attn::AttnError> for apeiron_word::step::softmax::QueryHeadCtx<'_0>}]
-    Source: '../../nous/src/engine/step/softmax.rs', lines 851:0-863:1 -/
+    Source: '../../nous/src/engine/step/softmax.rs', lines 853:0-865:1 -/
 @[reducible]
 def step.softmax.QueryHeadCtx.Insts.Apeiron_wordChartTaskHeadTaskI64AttnError :
   chart.task.HeadTask step.softmax.QueryHeadCtx Std.I64 attn.AttnError := {
@@ -65141,7 +66860,7 @@ def quant.ggml_type_name (t : Std.U32) : Result String := do
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "UNKNOWN")
 
 /-- [apeiron_word::gpu::nn::push_all]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 794:4-797:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 796:4-799:5 -/
 @[rust_loop_body]
 def gpu.nn.push_all_loop.body
   (xs : Slice Std.U32) (dst : alloc.vec.Vec Std.U32) (i : Std.Usize) :
@@ -65158,7 +66877,7 @@ def gpu.nn.push_all_loop.body
   else ok (done dst)
 
 /-- [apeiron_word::gpu::nn::push_all]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 794:4-797:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 796:4-799:5 -/
 @[rust_loop]
 def gpu.nn.push_all_loop
   (dst : alloc.vec.Vec Std.U32) (xs : Slice Std.U32) (i : Std.Usize) :
@@ -65169,7 +66888,7 @@ def gpu.nn.push_all_loop
     (dst, i)
 
 /-- [apeiron_word::gpu::nn::push_all]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 792:0-798:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 794:0-800:1 -/
 @[reducible]
 def gpu.nn.push_all
   (dst : alloc.vec.Vec Std.U32) (xs : Slice Std.U32) :
@@ -65178,7 +66897,7 @@ def gpu.nn.push_all
   gpu.nn.push_all_loop dst xs 0#usize
 
 /-- [apeiron_word::gpu::nn::Kb]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 201:0-236:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 203:0-238:1 -/
 structure gpu.nn.Kb where
   deco : alloc.vec.Vec Std.U32
   tycon : alloc.vec.Vec Std.U32
@@ -65215,7 +66934,7 @@ structure gpu.nn.Kb where
   sg_arith : Bool
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ty]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 387:4-391:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 389:4-393:5 -/
 def gpu.nn.Kb.ty
   (self : gpu.nn.Kb) (opcode : Std.U32) (operands : Slice Std.U32) :
   Result gpu.nn.Kb
@@ -65230,17 +66949,17 @@ def gpu.nn.Kb.ty
   ok { self with tycon := v1 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::id]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 377:4-381:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 379:4-383:5 -/
 def gpu.nn.Kb.id (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let i ← self.next + 1#u32
   ok (self.next, { self with next := i })
 
 /-- [apeiron_word::gpu::nn::OP_CONSTANT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 101:0-101:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 103:0-103:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONSTANT : Std.U32 := 43#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 407:8-413:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 409:8-415:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.cu_loop.body
   (self : gpu.nn.Kb) (v : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -65274,7 +66993,7 @@ def gpu.nn.Kb.cu_loop.body
       self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 407:8-413:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 409:8-415:9 -/
 @[rust_loop]
 def gpu.nn.Kb.cu_loop
   (self : gpu.nn.Kb) (v : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -65291,7 +67010,7 @@ def gpu.nn.Kb.cu_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 404:4-424:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 406:4-426:5 -/
 def gpu.nn.Kb.cu
   (self : gpu.nn.Kb) (v : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v1, v2, v3, v4, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
@@ -65380,7 +67099,7 @@ def gpu.nn.Kb.cu
       })
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ins]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 392:4-395:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 394:4-397:5 -/
 def gpu.nn.Kb.ins
   (self : gpu.nn.Kb) (opcode : Std.U32) (operands : Slice Std.U32) :
   Result gpu.nn.Kb
@@ -65395,7 +67114,7 @@ def gpu.nn.Kb.ins
   ok { self with body := v1 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::e]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 397:4-403:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 399:4-405:5 -/
 def gpu.nn.Kb.e
   (self : gpu.nn.Kb) (opcode : Std.U32) (ty : Std.U32) (args : Slice Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -65411,11 +67130,11 @@ def gpu.nn.Kb.e
   ok (res, self2)
 
 /-- [apeiron_word::gpu::nn::OP_ACCESS_CHAIN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 107:0-107:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 109:0-109:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_ACCESS_CHAIN : Std.U32 := 65#u32
 
 /-- [apeiron_word::gpu::nn::OP_STORE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 106:0-106:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 108:0-108:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_STORE : Std.U32 := 62#u32
 
 /-- [apeiron_word::gpu::nn::attn::attn_dp4a::{apeiron_word::gpu::nn::Kb}::store_u]:
@@ -65442,30 +67161,30 @@ def gpu.simt.SPV_VERSION_1_3 : Std.U32 := 66304#u32
 @[global_simps, irreducible] def gpu.simt.SPV_MAGIC : Std.U32 := 119734787#u32
 
 /-- [apeiron_word::gpu::nn::CAP_DOT_INPUT_4X8_PACKED]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1395:0-1395:43 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1397:0-1397:43 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_DOT_INPUT_4X8_PACKED : Std.U32 := 6018#u32
 
 /-- [apeiron_word::gpu::nn::CAP_GROUP_NON_UNIFORM_ARITHMETIC]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1394:0-1394:49 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1396:0-1396:49 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_GROUP_NON_UNIFORM_ARITHMETIC : Std.U32 := 63#u32
 
 /-- [apeiron_word::gpu::nn::CAP_GROUP_NON_UNIFORM]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1393:0-1393:38 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1395:0-1395:38 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_GROUP_NON_UNIFORM : Std.U32 := 61#u32
 
 /-- [apeiron_word::gpu::nn::CAP_DOT_PRODUCT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1392:0-1392:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1394:0-1394:34 -/
 @[global_simps, irreducible] def gpu.nn.CAP_DOT_PRODUCT : Std.U32 := 6019#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXTENSION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1386:0-1386:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1388:0-1388:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXTENSION : Std.U32 := 10#u32
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 176:4-179:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 178:4-181:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop0.body
   (sb : Slice Std.U8) (bytes : alloc.vec.Vec Std.U8) (j : Std.Usize) :
@@ -65482,7 +67201,7 @@ def gpu.nn.lit_string_loop0.body
   else ok (done bytes)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 176:4-179:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 178:4-181:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop0
   (sb : Slice Std.U8) (bytes : alloc.vec.Vec Std.U8) (j : Std.Usize) :
@@ -65493,7 +67212,7 @@ def gpu.nn.lit_string_loop0
     (bytes, j)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 1:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 181:4-183:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 183:4-185:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop1.body
   (bytes : alloc.vec.Vec Std.U8) :
@@ -65507,7 +67226,7 @@ def gpu.nn.lit_string_loop1.body
   else ok (done bytes)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 1:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 181:4-183:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 183:4-185:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop1
   (bytes : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
@@ -65516,7 +67235,7 @@ def gpu.nn.lit_string_loop1
     bytes
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 2:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 186:4-193:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 188:4-195:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop2.body
   (bytes : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -65558,7 +67277,7 @@ def gpu.nn.lit_string_loop2.body
   else ok (done out)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 2:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 186:4-193:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 188:4-195:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop2
   (bytes : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -65570,7 +67289,7 @@ def gpu.nn.lit_string_loop2
     (out, i)
 
 /-- [apeiron_word::gpu::nn::lit_string]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 172:0-195:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 174:0-197:1 -/
 def gpu.nn.lit_string (s : Str) : Result (alloc.vec.Vec Std.U32) := do
   let sb ← core.str.Str.as_bytes s
   let bytes ← gpu.nn.lit_string_loop0 sb (alloc.vec.Vec.new Std.U8) 0#usize
@@ -65579,68 +67298,68 @@ def gpu.nn.lit_string (s : Str) : Result (alloc.vec.Vec Std.U32) := do
   gpu.nn.lit_string_loop2 bytes2 (alloc.vec.Vec.new Std.U32) 0#usize
 
 /-- [apeiron_word::gpu::nn::MODE_LOCAL_SIZE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 145:0-145:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 147:0-147:32 -/
 @[global_simps, irreducible] def gpu.nn.MODE_LOCAL_SIZE : Std.U32 := 17#u32
 
 /-- [apeiron_word::gpu::nn::MEM_GLSL450]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 144:0-144:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 146:0-146:27 -/
 @[global_simps, irreducible] def gpu.nn.MEM_GLSL450 : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::ADDR_LOGICAL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 143:0-143:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 145:0-145:28 -/
 @[global_simps, irreducible] def gpu.nn.ADDR_LOGICAL : Std.U32 := 0#u32
 
 /-- [apeiron_word::gpu::nn::MODEL_GL_COMPUTE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 142:0-142:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 144:0-144:32 -/
 @[global_simps, irreducible] def gpu.nn.MODEL_GL_COMPUTE : Std.U32 := 5#u32
 
 /-- [apeiron_word::gpu::nn::CAP_SHADER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 141:0-141:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 143:0-143:26 -/
 @[global_simps, irreducible] def gpu.nn.CAP_SHADER : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::CAP_STORAGE_BUFFER_16BIT_ACCESS]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 138:0-138:50 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 140:0-140:50 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_STORAGE_BUFFER_16BIT_ACCESS : Std.U32 := 4433#u32
 
 /-- [apeiron_word::gpu::nn::OP_RETURN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 136:0-136:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 138:0-138:27 -/
 @[global_simps, irreducible] def gpu.nn.OP_RETURN : Std.U32 := 253#u32
 
 /-- [apeiron_word::gpu::nn::OP_LABEL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 133:0-133:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 135:0-135:26 -/
 @[global_simps, irreducible] def gpu.nn.OP_LABEL : Std.U32 := 248#u32
 
 /-- [apeiron_word::gpu::nn::OP_FUNCTION_END]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 103:0-103:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 105:0-105:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_FUNCTION_END : Std.U32 := 56#u32
 
 /-- [apeiron_word::gpu::nn::OP_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 102:0-102:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 104:0-104:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_FUNCTION : Std.U32 := 54#u32
 
 /-- [apeiron_word::gpu::nn::OP_CAPABILITY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 91:0-91:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 93:0-93:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_CAPABILITY : Std.U32 := 17#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXECUTION_MODE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 90:0-90:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 92:0-92:34 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXECUTION_MODE : Std.U32 := 16#u32
 
 /-- [apeiron_word::gpu::nn::OP_ENTRY_POINT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 89:0-89:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 91:0-91:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_ENTRY_POINT : Std.U32 := 15#u32
 
 /-- [apeiron_word::gpu::nn::OP_MEMORY_MODEL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 88:0-88:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 90:0-90:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_MEMORY_MODEL : Std.U32 := 14#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXT_INST_IMPORT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 86:0-86:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 88:0-88:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXT_INST_IMPORT : Std.U32 := 11#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::finish]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 704:4-786:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 706:4-788:5 -/
 def gpu.nn.Kb.finish
   (self : gpu.nn.Kb) («local» : Std.U32) :
   Result (alloc.vec.Vec Std.U32)
@@ -65794,7 +67513,7 @@ def gpu.nn.Kb.finish
   gpu.nn.push_all w19 s14
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::deco]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 382:4-386:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 384:4-388:5 -/
 def gpu.nn.Kb.impl.deco
   (self : gpu.nn.Kb) (words : Slice Std.U32) : Result gpu.nn.Kb := do
   let i := Slice.len words
@@ -65811,89 +67530,89 @@ def gpu.nn.Kb.impl.deco
   ok { self with deco := v1 }
 
 /-- [apeiron_word::gpu::nn::BUILTIN_GLOBAL_INVOCATION_ID]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 155:0-155:45 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 157:0-157:45 -/
 @[global_simps, irreducible]
 def gpu.nn.BUILTIN_GLOBAL_INVOCATION_ID : Std.U32 := 28#u32
 
 /-- [apeiron_word::gpu::nn::DEC_OFFSET]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 154:0-154:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 156:0-156:27 -/
 @[global_simps, irreducible] def gpu.nn.DEC_OFFSET : Std.U32 := 35#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BUILT_IN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 151:0-151:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 153:0-153:29 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BUILT_IN : Std.U32 := 11#u32
 
 /-- [apeiron_word::gpu::nn::DEC_ARRAY_STRIDE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 150:0-150:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 152:0-152:32 -/
 @[global_simps, irreducible] def gpu.nn.DEC_ARRAY_STRIDE : Std.U32 := 6#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BLOCK]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 149:0-149:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 151:0-151:25 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BLOCK : Std.U32 := 2#u32
 
 /-- [apeiron_word::gpu::nn::SC_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 148:0-148:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 150:0-150:27 -/
 @[global_simps, irreducible] def gpu.nn.SC_FUNCTION : Std.U32 := 7#u32
 
 /-- [apeiron_word::gpu::nn::SC_INPUT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 147:0-147:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 149:0-149:24 -/
 @[global_simps, irreducible] def gpu.nn.SC_INPUT : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::SC_STORAGE_BUFFER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 146:0-146:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 148:0-148:34 -/
 @[global_simps, irreducible] def gpu.nn.SC_STORAGE_BUFFER : Std.U32 := 12#u32
 
 /-- [apeiron_word::gpu::nn::OP_MEMBER_DECORATE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 109:0-109:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 111:0-111:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_MEMBER_DECORATE : Std.U32 := 72#u32
 
 /-- [apeiron_word::gpu::nn::OP_DECORATE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 108:0-108:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 110:0-110:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_DECORATE : Std.U32 := 71#u32
 
 /-- [apeiron_word::gpu::nn::OP_VARIABLE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 104:0-104:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 106:0-106:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_VARIABLE : Std.U32 := 59#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 100:0-100:33 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 102:0-102:33 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_FUNCTION : Std.U32 := 33#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_POINTER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 99:0-99:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 101:0-101:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_POINTER : Std.U32 := 32#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_STRUCT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 98:0-98:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 100:0-100:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_STRUCT : Std.U32 := 30#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_RUNTIME_ARRAY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 97:0-97:38 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 99:0-99:38 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_TYPE_RUNTIME_ARRAY : Std.U32 := 29#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_VECTOR]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 96:0-96:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 98:0-98:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_VECTOR : Std.U32 := 23#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_FLOAT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 95:0-95:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 97:0-97:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_FLOAT : Std.U32 := 22#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_INT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 94:0-94:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 96:0-96:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_INT : Std.U32 := 21#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_BOOL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 93:0-93:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 95:0-95:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_BOOL : Std.U32 := 20#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_VOID]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 92:0-92:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 94:0-94:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_VOID : Std.U32 := 19#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::new]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 239:4-327:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 241:4-329:5 -/
 def gpu.nn.Kb.new : Result gpu.nn.Kb := do
   let (i, k) ←
     gpu.nn.Kb.id
@@ -66052,20 +67771,20 @@ def gpu.nn.Kb.new : Result gpu.nn.Kb := do
   ok { k46 with ptr_sb_buf_f := pbf, ptr_sb_buf_u := pbu }
 
 /-- [apeiron_word::gpu::nn::OP_BRANCH_CONDITIONAL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 135:0-135:39 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 137:0-137:39 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_BRANCH_CONDITIONAL : Std.U32 := 250#u32
 
 /-- [apeiron_word::gpu::nn::OP_BRANCH]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 134:0-134:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 136:0-136:27 -/
 @[global_simps, irreducible] def gpu.nn.OP_BRANCH : Std.U32 := 249#u32
 
 /-- [apeiron_word::gpu::nn::OP_SELECTION_MERGE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 132:0-132:36 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 134:0-134:36 -/
 @[global_simps, irreducible] def gpu.nn.OP_SELECTION_MERGE : Std.U32 := 247#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::iff]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 601:4-610:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 603:4-612:5 -/
 def gpu.nn.Kb.iff
   {T0 : Type} (coreopsfunctionFnOnceT0TupleKbKbInst : core.ops.function.FnOnce
   T0 gpu.nn.Kb gpu.nn.Kb) (self : gpu.nn.Kb) (cond : Std.U32) («then» : T0) :
@@ -66088,11 +67807,11 @@ def gpu.nn.Kb.iff
   gpu.nn.Kb.ins self7 gpu.nn.OP_LABEL s4
 
 /-- [apeiron_word::gpu::nn::OP_ULESS_THAN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 123:0-123:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 125:0-125:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_ULESS_THAN : Std.U32 := 176#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ult]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 572:4-575:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 574:4-577:5 -/
 def gpu.nn.Kb.ult
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66101,16 +67820,16 @@ def gpu.nn.Kb.ult
   gpu.nn.Kb.e self gpu.nn.OP_ULESS_THAN self.bool_t s
 
 /-- [apeiron_word::gpu::nn::OP_COMPOSITE_EXTRACT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 111:0-111:37 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 113:0-113:37 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_COMPOSITE_EXTRACT : Std.U32 := 81#u32
 
 /-- [apeiron_word::gpu::nn::OP_LOAD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 105:0-105:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 107:0-107:24 -/
 @[global_simps, irreducible] def gpu.nn.OP_LOAD : Std.U32 := 61#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::gid_comp]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 516:4-520:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 518:4-522:5 -/
 def gpu.nn.Kb.gid_comp
   (self : gpu.nn.Kb) (comp : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ self.gid ]))
@@ -66119,15 +67838,15 @@ def gpu.nn.Kb.gid_comp
   gpu.nn.Kb.e self1 gpu.nn.OP_COMPOSITE_EXTRACT self.uint s1
 
 /-- [apeiron_word::gpu::nn::DEC_DESCRIPTOR_SET]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 153:0-153:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 155:0-155:35 -/
 @[global_simps, irreducible] def gpu.nn.DEC_DESCRIPTOR_SET : Std.U32 := 34#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BINDING]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 152:0-152:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 154:0-154:28 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BINDING : Std.U32 := 33#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 463:4-470:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 465:4-472:5 -/
 def gpu.nn.Kb.ssbo_u
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (var, self1) ← gpu.nn.Kb.id self
@@ -66152,7 +67871,7 @@ def gpu.nn.Kb.ssbo_u
   ok (var, self4)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 454:4-461:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 456:4-463:5 -/
 def gpu.nn.Kb.ssbo_f
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (var, self1) ← gpu.nn.Kb.id self
@@ -66177,11 +67896,11 @@ def gpu.nn.Kb.ssbo_f
   ok (var, self4)
 
 /-- [apeiron_word::gpu::nn::OP_UMOD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 121:0-121:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 123:0-123:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_UMOD : Std.U32 := 137#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umod]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 534:4-537:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 536:4-539:5 -/
 def gpu.nn.Kb.umod
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66190,11 +67909,11 @@ def gpu.nn.Kb.umod
   gpu.nn.Kb.e self gpu.nn.OP_UMOD self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_UDIV]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 119:0-119:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 121:0-121:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_UDIV : Std.U32 := 134#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::udiv]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 530:4-533:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 532:4-535:5 -/
 def gpu.nn.Kb.udiv
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66203,11 +67922,11 @@ def gpu.nn.Kb.udiv
   gpu.nn.Kb.e self gpu.nn.OP_UDIV self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_IMUL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 117:0-117:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 119:0-119:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_IMUL : Std.U32 := 132#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::imul]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 526:4-529:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 528:4-531:5 -/
 def gpu.nn.Kb.imul
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66216,11 +67935,11 @@ def gpu.nn.Kb.imul
   gpu.nn.Kb.e self gpu.nn.OP_IMUL self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_IADD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 113:0-113:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 115:0-115:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_IADD : Std.U32 := 128#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::iadd]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 522:4-525:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 524:4-527:5 -/
 def gpu.nn.Kb.iadd
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66229,7 +67948,7 @@ def gpu.nn.Kb.iadd
   gpu.nn.Kb.e self gpu.nn.OP_IADD self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 509:4-514:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 511:4-516:5 -/
 def gpu.nn.Kb.load_u
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66241,7 +67960,7 @@ def gpu.nn.Kb.load_u
   gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.uint s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 503:4-508:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 505:4-510:5 -/
 def gpu.nn.Kb.store_f
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
   Result gpu.nn.Kb
@@ -66253,17 +67972,17 @@ def gpu.nn.Kb.store_f
   gpu.nn.Kb.ins self2 gpu.nn.OP_STORE s1
 
 /-- [apeiron_word::gpu::nn::GLSL_UNPACK_HALF2X16]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 169:0-169:37 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 171:0-171:37 -/
 @[global_simps, irreducible]
 def gpu.nn.GLSL_UNPACK_HALF2X16 : Std.U32 := 62#u32
 
 /-- [apeiron_word::gpu::nn::OP_VECTOR_EXTRACT_DYNAMIC]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 110:0-110:42 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 112:0-112:42 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_VECTOR_EXTRACT_DYNAMIC : Std.U32 := 77#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXT_INST]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 87:0-87:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 89:0-89:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXT_INST : Std.U32 := 12#u32
 
 /-- [apeiron_word::gpu::nn::glue::embed_f16_module::{closure}]
@@ -66332,11 +68051,11 @@ def gpu.nn.glue.embed_f16_module
   gpu.nn.Kb.finish k7 «local»
 
 /-- [apeiron_word::gpu::nn::OP_FNEG]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 814:0-814:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 816:0-816:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FNEG : Std.U32 := 127#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext1]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 581:4-584:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 583:4-586:5 -/
 def gpu.nn.Kb.ext1
   (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66345,11 +68064,11 @@ def gpu.nn.Kb.ext1
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FDIV]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 120:0-120:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 122:0-122:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FDIV : Std.U32 := 136#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fdiv]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 568:4-571:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 570:4-573:5 -/
 def gpu.nn.Kb.fdiv
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66358,11 +68077,11 @@ def gpu.nn.Kb.fdiv
   gpu.nn.Kb.e self gpu.nn.OP_FDIV self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FMUL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 118:0-118:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 120:0-120:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FMUL : Std.U32 := 133#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fmul]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 557:4-560:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 559:4-562:5 -/
 def gpu.nn.Kb.fmul
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66371,11 +68090,11 @@ def gpu.nn.Kb.fmul
   gpu.nn.Kb.e self gpu.nn.OP_FMUL self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FADD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 114:0-114:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 116:0-116:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FADD : Std.U32 := 129#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fadd]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 549:4-552:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 551:4-554:5 -/
 def gpu.nn.Kb.fadd
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66384,7 +68103,7 @@ def gpu.nn.Kb.fadd
   gpu.nn.Kb.e self gpu.nn.OP_FADD self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 497:4-502:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 499:4-504:5 -/
 def gpu.nn.Kb.load_f
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66396,7 +68115,7 @@ def gpu.nn.Kb.load_f
   gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.float s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 435:8-441:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 437:8-443:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.cf_bits_loop.body
   (self : gpu.nn.Kb) (bits : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -66430,7 +68149,7 @@ def gpu.nn.Kb.cf_bits_loop.body
       self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 435:8-441:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 437:8-443:9 -/
 @[rust_loop]
 def gpu.nn.Kb.cf_bits_loop
   (self : gpu.nn.Kb) (bits : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -66447,7 +68166,7 @@ def gpu.nn.Kb.cf_bits_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 432:4-452:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 434:4-454:5 -/
 def gpu.nn.Kb.cf_bits
   (self : gpu.nn.Kb) (bits : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
@@ -66537,16 +68256,16 @@ def gpu.nn.Kb.cf_bits
       })
 
 /-- [apeiron_word::gpu::nn::GLSL_EXP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 161:0-161:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 163:0-163:25 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_EXP : Std.U32 := 27#u32
 
 /-- [apeiron_word::gpu::nn::glue::silu_mul_module::{closure}]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 618:17-632:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 720:17-734:5 -/
 def gpu.nn.glue.silu_mul_module.closure :=
   Std.U32 × Std.U32 × Std.U32 × Std.U32 × Std.U32
 
 /-- [apeiron_word::gpu::nn::glue::silu_mul_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue::silu_mul_module::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_once]:
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 618:17-632:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 720:17-734:5 -/
 def
   gpu.nn.glue.silu_mul_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
   (c : gpu.nn.glue.silu_mul_module.closure) (tupled_args : gpu.nn.Kb) :
@@ -66567,7 +68286,7 @@ def
   gpu.nn.Kb.store_f k5 i4 i1 o
 
 /-- Trait implementation: [apeiron_word::gpu::nn::glue::silu_mul_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue::silu_mul_module::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 618:17-632:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 720:17-734:5 -/
 @[reducible]
 def gpu.nn.glue.silu_mul_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb :
   core.ops.function.FnOnce gpu.nn.glue.silu_mul_module.closure gpu.nn.Kb
@@ -66577,7 +68296,7 @@ def gpu.nn.glue.silu_mul_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb :
 }
 
 /-- [apeiron_word::gpu::nn::glue::silu_mul_module]:
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 610:0-634:1
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 712:0-736:1
     Visibility: public -/
 def gpu.nn.glue.silu_mul_module
   (n : Std.U32) («local» : Std.U32) (u_off : Std.U32) :
@@ -66597,11 +68316,11 @@ def gpu.nn.glue.silu_mul_module
   gpu.nn.Kb.finish k7 «local»
 
 /-- [apeiron_word::gpu::nn::glue::add_inplace_module::{closure}]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 645:17-651:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 747:17-753:5 -/
 def gpu.nn.glue.add_inplace_module.closure := Std.U32 × Std.U32 × Std.U32
 
 /-- [apeiron_word::gpu::nn::glue::add_inplace_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue::add_inplace_module::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 645:17-651:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 747:17-753:5 -/
 def
   gpu.nn.glue.add_inplace_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
   (c : gpu.nn.glue.add_inplace_module.closure) (tupled_args : gpu.nn.Kb) :
@@ -66614,7 +68333,7 @@ def
   gpu.nn.Kb.store_f tupled_args3 i i1 s
 
 /-- Trait implementation: [apeiron_word::gpu::nn::glue::add_inplace_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue::add_inplace_module::{closure}<'_0, '_1, '_2>}]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 645:17-651:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 747:17-753:5 -/
 @[reducible]
 def gpu.nn.glue.add_inplace_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
   : core.ops.function.FnOnce gpu.nn.glue.add_inplace_module.closure gpu.nn.Kb
@@ -66624,7 +68343,7 @@ def gpu.nn.glue.add_inplace_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
 }
 
 /-- [apeiron_word::gpu::nn::glue::add_inplace_module]:
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 638:0-653:1
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 740:0-755:1
     Visibility: public -/
 def gpu.nn.glue.add_inplace_module
   (n : Std.U32) («local» : Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -66641,15 +68360,15 @@ def gpu.nn.glue.add_inplace_module
   gpu.nn.Kb.finish k6 «local»
 
 /-- [apeiron_word::gpu::nn::OP_IEQ]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 813:0-813:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 815:0-815:24 -/
 @[global_simps, irreducible] def gpu.nn.OP_IEQ : Std.U32 := 170#u32
 
 /-- [apeiron_word::gpu::nn::glue::commit_advance_module::{closure}]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 937:15-950:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1039:15-1052:5 -/
 def gpu.nn.glue.commit_advance_module.closure := Std.U32 × Std.U32 × Std.U32
 
 /-- [apeiron_word::gpu::nn::glue::commit_advance_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue::commit_advance_module::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 937:15-950:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1039:15-1052:5 -/
 def
   gpu.nn.glue.commit_advance_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
   (c : gpu.nn.glue.commit_advance_module.closure) (tupled_args : gpu.nn.Kb) :
@@ -66668,7 +68387,7 @@ def
   gpu.nn.attn.attn_dp4a.Kb.store_u tupled_args8 i zero pos1
 
 /-- Trait implementation: [apeiron_word::gpu::nn::glue::commit_advance_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue::commit_advance_module::{closure}<'_0, '_1, '_2>}]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 937:15-950:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1039:15-1052:5 -/
 @[reducible]
 def
   gpu.nn.glue.commit_advance_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb
@@ -66679,7 +68398,7 @@ def
 }
 
 /-- [apeiron_word::gpu::nn::glue::commit_advance_module]:
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 929:0-952:1
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1031:0-1054:1
     Visibility: public -/
 def gpu.nn.glue.commit_advance_module
   (slot : Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -66697,12 +68416,12 @@ def gpu.nn.glue.commit_advance_module
   gpu.nn.Kb.finish k6 1#u32
 
 /-- [apeiron_word::gpu::nn::glue::copy_vec_module::{closure}]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 1291:17-1297:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1453:17-1459:5 -/
 def gpu.nn.glue.copy_vec_module.closure :=
   Std.U32 × Std.U32 × Std.U32 × Std.U32
 
 /-- [apeiron_word::gpu::nn::glue::copy_vec_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue::copy_vec_module::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 1291:17-1297:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1453:17-1459:5 -/
 def
   gpu.nn.glue.copy_vec_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb.call_once
   (c : gpu.nn.glue.copy_vec_module.closure) (tupled_args : gpu.nn.Kb) :
@@ -66715,7 +68434,7 @@ def
   gpu.nn.Kb.store_f tupled_args3 i3 i1 v
 
 /-- Trait implementation: [apeiron_word::gpu::nn::glue::copy_vec_module::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb,), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::glue::copy_vec_module::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 1291:17-1297:5 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1453:17-1459:5 -/
 @[reducible]
 def gpu.nn.glue.copy_vec_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb :
   core.ops.function.FnOnce gpu.nn.glue.copy_vec_module.closure gpu.nn.Kb
@@ -66725,12 +68444,12 @@ def gpu.nn.glue.copy_vec_module.closure.Insts.CoreOpsFunctionFnOnceTupleKbKb :
 }
 
 /-- [apeiron_word::gpu::nn::glue::copy_vec_module::LOCAL]
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 1284:4-1284:27 -/
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1446:4-1446:27 -/
 @[global_simps, irreducible]
 def gpu.nn.glue.copy_vec_module.LOCAL : Std.U32 := 256#u32
 
 /-- [apeiron_word::gpu::nn::glue::copy_vec_module]:
-    Source: '../../nous/src/gpu/nn/glue.rs', lines 1283:0-1299:1
+    Source: '../../nous/src/gpu/nn/glue.rs', lines 1445:0-1461:1
     Visibility: public -/
 def gpu.nn.glue.copy_vec_module
   (n : Std.U32) (src_off : Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -66747,31 +68466,31 @@ def gpu.nn.glue.copy_vec_module
   gpu.nn.Kb.finish k6 gpu.nn.glue.copy_vec_module.LOCAL
 
 /-- [apeiron_word::gpu::nn::OP_CONVERT_U_TO_F]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 112:0-112:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 114:0-114:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONVERT_U_TO_F : Std.U32 := 112#u32
 
 /-- [apeiron_word::gpu::nn::OP_FSUB]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 116:0-116:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 118:0-118:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FSUB : Std.U32 := 131#u32
 
 /-- [apeiron_word::gpu::nn::OP_BITWISE_AND]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 130:0-130:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 132:0-132:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_BITWISE_AND : Std.U32 := 199#u32
 
 /-- [apeiron_word::gpu::nn::OP_LOOP_MERGE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 131:0-131:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 133:0-133:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_LOOP_MERGE : Std.U32 := 246#u32
 
 /-- [apeiron_word::gpu::nn::OP_FCONVERT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 137:0-137:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 139:0-139:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_FCONVERT : Std.U32 := 115#u32
 
 /-- [apeiron_word::gpu::nn::GLSL_FMA]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 168:0-168:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 170:0-170:25 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_FMA : Std.U32 := 50#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ensure_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 330:4-349:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 332:4-351:5 -/
 def gpu.nn.Kb.ensure_f16 (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   if self.f16_storage
   then ok self
@@ -66816,7 +68535,7 @@ def gpu.nn.Kb.ensure_f16 (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
     ok { self13 with ptr_sb_buf_f16 := pbf16 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 351:4-359:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 353:4-361:5 -/
 def gpu.nn.Kb.ssbo_f16
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let self1 ← gpu.nn.Kb.ensure_f16 self
@@ -66842,7 +68561,7 @@ def gpu.nn.Kb.ssbo_f16
   ok (id, self5)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 361:4-367:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 363:4-369:5 -/
 def gpu.nn.Kb.load_f16
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66856,7 +68575,7 @@ def gpu.nn.Kb.load_f16
   gpu.nn.Kb.e self3 gpu.nn.OP_FCONVERT self.float s2
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 369:4-375:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 371:4-377:5 -/
 def gpu.nn.Kb.store_f16
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
   Result gpu.nn.Kb
@@ -66870,7 +68589,7 @@ def gpu.nn.Kb.store_f16
   gpu.nn.Kb.ins self3 gpu.nn.OP_STORE s2
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 471:4-476:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 473:4-478:5 -/
 def gpu.nn.Kb.fvar
   (self : gpu.nn.Kb) (ptr_ty : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, self1) ← gpu.nn.Kb.id self
@@ -66884,38 +68603,38 @@ def gpu.nn.Kb.fvar
   ok (v, { self1 with fvars := v2 })
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 477:4-480:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 479:4-482:5 -/
 def gpu.nn.Kb.fvar_f (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   gpu.nn.Kb.fvar self self.ptr_fn_f
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 481:4-484:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 483:4-486:5 -/
 def gpu.nn.Kb.fvar_u (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   gpu.nn.Kb.fvar self self.ptr_fn_u
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 485:4-488:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 487:4-490:5 -/
 def gpu.nn.Kb.load_var_f
   (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
   gpu.nn.Kb.e self gpu.nn.OP_LOAD self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 489:4-492:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 491:4-494:5 -/
 def gpu.nn.Kb.load_var_u
   (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
   gpu.nn.Kb.e self gpu.nn.OP_LOAD self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_var]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 493:4-495:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 495:4-497:5 -/
 def gpu.nn.Kb.store_var
   (self : gpu.nn.Kb) (var : Std.U32) (val : Std.U32) : Result gpu.nn.Kb := do
   let s ← lift (Array.to_slice (Array.make 2#usize [ var, val ]))
   gpu.nn.Kb.ins self gpu.nn.OP_STORE s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::mandala]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 544:4-548:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 546:4-550:5 -/
 def gpu.nn.Kb.mandala
   (self : gpu.nn.Kb) (idx : Std.U32) (mask : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66925,7 +68644,7 @@ def gpu.nn.Kb.mandala
   gpu.nn.Kb.e self1 gpu.nn.OP_BITWISE_AND self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fsub]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 553:4-556:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 555:4-558:5 -/
 def gpu.nn.Kb.fsub
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66934,7 +68653,7 @@ def gpu.nn.Kb.fsub
   gpu.nn.Kb.e self gpu.nn.OP_FSUB self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fma]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 564:4-567:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 566:4-569:5 -/
 def gpu.nn.Kb.fma
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) (c : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66945,14 +68664,14 @@ def gpu.nn.Kb.fma
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::utof]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 576:4-579:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 578:4-581:5 -/
 def gpu.nn.Kb.utof
   (self : gpu.nn.Kb) (a : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ a ]))
   gpu.nn.Kb.e self gpu.nn.OP_CONVERT_U_TO_F self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext2]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 585:4-588:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 587:4-590:5 -/
 def gpu.nn.Kb.ext2
   (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) (y : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66962,11 +68681,11 @@ def gpu.nn.Kb.ext2
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::GLSL_UMIN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1484:0-1484:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1486:0-1486:26 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_UMIN : Std.U32 := 38#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umin]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 591:4-594:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 593:4-596:5 -/
 def gpu.nn.Kb.umin
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -66977,7 +68696,7 @@ def gpu.nn.Kb.umin
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::loop_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 613:4-636:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 615:4-638:5 -/
 def gpu.nn.Kb.loop_u
   {T0 : Type} (coreopsfunctionFnOnceT0PairKbU32KbInst :
   core.ops.function.FnOnce T0 (gpu.nn.Kb × Std.U32) gpu.nn.Kb)
@@ -67024,12 +68743,12 @@ def gpu.nn.Kb.loop_u
   gpu.nn.Kb.ins self24 gpu.nn.OP_LABEL s10
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 658:34-667:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 660:34-669:13 -/
 def gpu.nn.Kb.fold_bias_store.closure :=
   Std.U32 × Std.U32 × Std.U32 × Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 658:34-667:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 660:34-669:13 -/
 def
   gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
   (c : gpu.nn.Kb.fold_bias_store.closure)
@@ -67047,7 +68766,7 @@ def
   gpu.nn.Kb.store_var k6 i3 a1
 
 /-- Trait implementation: [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 658:34-667:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 660:34-669:13 -/
 @[reducible]
 def gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb :
   core.ops.function.FnOnce gpu.nn.Kb.fold_bias_store.closure (gpu.nn.Kb ×
@@ -67057,7 +68776,7 @@ def gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb :
 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 641:4-678:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 643:4-680:5 -/
 def gpu.nn.Kb.fold_bias_store
   (self : gpu.nn.Kb) (src : Std.U32) (bias : Option Std.U32) (dst : Std.U32)
   (i : Std.U32) (n : Std.U32) (segs : Std.U32) :
@@ -67092,7 +68811,7 @@ def gpu.nn.Kb.fold_bias_store
   gpu.nn.Kb.store_f self2 dst i out1
 
 /-- [apeiron_word::gpu::nn::bytes]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 803:4-810:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 805:4-812:5 -/
 @[rust_loop_body]
 def gpu.nn.bytes_loop.body
   (words : alloc.vec.Vec Std.U32) (out : alloc.vec.Vec Std.U8) (i : Std.Usize)
@@ -67120,7 +68839,7 @@ def gpu.nn.bytes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::gpu::nn::bytes]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 803:4-810:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 805:4-812:5 -/
 @[rust_loop]
 def gpu.nn.bytes_loop
   (words : alloc.vec.Vec Std.U32) (out : alloc.vec.Vec Std.U8) (i : Std.Usize)
@@ -67132,14 +68851,14 @@ def gpu.nn.bytes_loop
     (out, i)
 
 /-- [apeiron_word::gpu::nn::bytes]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 800:0-812:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 802:0-814:1 -/
 @[reducible]
 def gpu.nn.bytes
   (words : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U8) := do
   gpu.nn.bytes_loop words (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 835:8-841:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 837:8-843:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.sint_ty_loop.body
   (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
@@ -67173,7 +68892,7 @@ def gpu.nn.Kb.sint_ty_loop.body
       self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 835:8-841:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 837:8-843:9 -/
 @[rust_loop]
 def gpu.nn.Kb.sint_ty_loop
   (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
@@ -67190,7 +68909,7 @@ def gpu.nn.Kb.sint_ty_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 832:4-851:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 834:4-853:5 -/
 def gpu.nn.Kb.sint_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
     i12, i13, i14, i15, i16, i17, i18, i19, i20, i21, v4, v5, i22, i23, b2,
@@ -67278,27 +68997,27 @@ def gpu.nn.Kb.sint_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
       })
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_ARRAY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 854:0-854:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 856:0-856:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_ARRAY : Std.U32 := 28#u32
 
 /-- [apeiron_word::gpu::nn::OP_CONTROL_BARRIER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 855:0-855:36 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 857:0-857:36 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONTROL_BARRIER : Std.U32 := 224#u32
 
 /-- [apeiron_word::gpu::nn::SC_WORKGROUP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 856:0-856:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 858:0-858:28 -/
 @[global_simps, irreducible] def gpu.nn.SC_WORKGROUP : Std.U32 := 4#u32
 
 /-- [apeiron_word::gpu::nn::SCOPE_WORKGROUP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 857:0-857:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 859:0-859:31 -/
 @[global_simps, irreducible] def gpu.nn.SCOPE_WORKGROUP : Std.U32 := 2#u32
 
 /-- [apeiron_word::gpu::nn::SEM_WG_ACQREL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 859:0-859:33 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 861:0-861:33 -/
 @[global_simps, irreducible] def gpu.nn.SEM_WG_ACQREL : Std.U32 := 264#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_f32]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 871:4-880:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 873:4-882:5 -/
 def gpu.nn.Kb.shared_f32
   (self : gpu.nn.Kb) (len : Std.U32) :
   Result ((Std.U32 × Std.U32) × gpu.nn.Kb)
@@ -67326,7 +69045,7 @@ def gpu.nn.Kb.shared_f32
   ok ((var, ptr_el), self9)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_load]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 881:4-885:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 883:4-887:5 -/
 def gpu.nn.Kb.shared_load
   (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -67337,7 +69056,7 @@ def gpu.nn.Kb.shared_load
   gpu.nn.Kb.e self1 gpu.nn.OP_LOAD self.float s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_store]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 886:4-889:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 888:4-891:5 -/
 def gpu.nn.Kb.shared_store
   (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32)
   (val : Std.U32) :
@@ -67349,7 +69068,7 @@ def gpu.nn.Kb.shared_store
   gpu.nn.Kb.ins self1 gpu.nn.OP_STORE s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::wg_barrier]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 891:4-895:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 893:4-897:5 -/
 def gpu.nn.Kb.wg_barrier (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   let (sc, self1) ← gpu.nn.Kb.cu self gpu.nn.SCOPE_WORKGROUP
   let (sem, self2) ← gpu.nn.Kb.cu self1 gpu.nn.SEM_WG_ACQREL
@@ -67357,7 +69076,7 @@ def gpu.nn.Kb.wg_barrier (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   gpu.nn.Kb.ins self2 gpu.nn.OP_CONTROL_BARRIER s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::strided_idx]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 897:4-903:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 899:4-905:5 -/
 def gpu.nn.Kb.strided_idx
   (self : gpu.nn.Kb) (tid : Std.U32) (t : Std.U32) (wg : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -67370,7 +69089,7 @@ def gpu.nn.Kb.strided_idx
     gpu.nn.Kb.iadd self1 tid off
 
 /-- [apeiron_word::gpu::nn::ChartScale]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1416:0-1426:1
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1418:0-1428:1
     Visibility: public -/
 structure gpu.nn.ChartScale where
   dm : Std.U32
@@ -67378,13 +69097,13 @@ structure gpu.nn.ChartScale where
   mrow : Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::ChartScale}::dm]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1430:4-1436:5
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1432:4-1438:5
     Visibility: public -/
 def gpu.nn.ChartScale.impl.dm (dm : Std.U32) : Result gpu.nn.ChartScale := do
   ok { dm, sup_off := 0#u32, mrow := 0#u32 }
 
 /-- [apeiron_word::gpu::nn::two_level_chart_buffer]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1456:0-1461:1
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1458:0-1463:1
     Visibility: public -/
 def gpu.nn.two_level_chart_buffer
   (sub : Slice Std.U32) (sup : Slice Std.U32) :
@@ -67398,12 +69117,12 @@ def gpu.nn.two_level_chart_buffer
   alloc.vec.Vec.extend_from_slice core.clone.CloneU32 v1 sup
 
 /-- [apeiron_word::gpu::nn::BUILTIN_LOCAL_INVOCATION_INDEX]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1466:0-1466:47 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1468:0-1468:47 -/
 @[global_simps, irreducible]
 def gpu.nn.BUILTIN_LOCAL_INVOCATION_INDEX : Std.U32 := 29#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::local_index]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1470:4-1482:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1472:4-1484:5 -/
 def gpu.nn.Kb.local_index
   (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let self1 ←
@@ -124118,8 +125837,40 @@ def word_attn_head
   := do
   attn.KvState.attn_head state layer q_head q pos out
 
+/-- [apeiron_word::word_i4_quantise_row]:
+    Source: 'lib.rs', lines 1070:0-1076:1
+    Visibility: public -/
+def word_i4_quantise_row
+  (row : Slice Std.I64) (packed : Slice Std.U8) (scales : Slice fp.F32) :
+  Result ((core.result.Result Unit attn.AttnError) × (Slice Std.U8) × (Slice
+    fp.F32))
+  := do
+  attn.i8.quantise_row_i4 row packed scales
+
+/-- [apeiron_word::word_i4_dot_codes]:
+    Source: 'lib.rs', lines 1081:0-1083:1
+    Visibility: public -/
+def word_i4_dot_codes
+  (q : Slice fp.F32) (packed : Slice Std.U8) (kgs : Slice fp.F32)
+  (hd : Std.Usize) :
+  Result fp.F32
+  := do
+  attn.i8.dot_codes_i4 q packed kgs hd
+
+/-- [apeiron_word::word_i4_sign4]:
+    Source: 'lib.rs', lines 1086:0-1088:1
+    Visibility: public -/
+def word_i4_sign4 (nib : Std.U8) : Result Std.I8 := do
+  attn.i8.sign4 nib
+
+/-- [apeiron_word::word_i4_nibble_slot]:
+    Source: 'lib.rs', lines 1091:0-1093:1
+    Visibility: public -/
+def word_i4_nibble_slot (i : Std.Usize) : Result (Std.Usize × Std.U8) := do
+  attn.i8.i4_nibble_slot i
+
 /-- [apeiron_word::word_argmax_fixed]:
-    Source: 'lib.rs', lines 1066:0-1068:1
+    Source: 'lib.rs', lines 1099:0-1101:1
     Visibility: public -/
 def word_argmax_fixed
   (logits : Slice Std.I64) :
@@ -124128,7 +125879,7 @@ def word_argmax_fixed
   sampler.argmax_fixed logits
 
 /-- [apeiron_word::word_check_fragment]:
-    Source: 'lib.rs', lines 1092:0-1094:1
+    Source: 'lib.rs', lines 1125:0-1127:1
     Visibility: public -/
 def word_check_fragment
   (words : Slice Std.U32) :
@@ -124137,7 +125888,7 @@ def word_check_fragment
   spirv.check.check_fragment words
 
 /-- [apeiron_word::word_policy_decide]:
-    Source: 'lib.rs', lines 1110:0-1119:1
+    Source: 'lib.rs', lines 1143:0-1152:1
     Visibility: public -/
 def word_policy_decide
   (rules : Slice policy.decide.Rule) (atoms : Slice policy.decide.Atom)
@@ -124148,38 +125899,38 @@ def word_policy_decide
   policy.decide.decide rules atoms facts known action want
 
 /-- [apeiron_word::word_keccakf]:
-    Source: 'lib.rs', lines 1179:0-1181:1
+    Source: 'lib.rs', lines 1212:0-1214:1
     Visibility: public -/
 def word_keccakf
   (state : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
   crypto.keccak_f1600 state
 
 /-- [apeiron_word::word_sha3_256]:
-    Source: 'lib.rs', lines 1186:0-1188:1
+    Source: 'lib.rs', lines 1219:0-1221:1
     Visibility: public -/
 def word_sha3_256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   crypto.sha3_256 msg
 
 /-- [apeiron_word::word_sha3_512]:
-    Source: 'lib.rs', lines 1191:0-1193:1
+    Source: 'lib.rs', lines 1224:0-1226:1
     Visibility: public -/
 def word_sha3_512 (msg : Slice Std.U8) : Result (Array Std.U8 64#usize) := do
   crypto.sha3_512 msg
 
 /-- [apeiron_word::word_sha256]:
-    Source: 'lib.rs', lines 1199:0-1201:1
+    Source: 'lib.rs', lines 1232:0-1234:1
     Visibility: public -/
 def word_sha256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   sha256.sha256 msg
 
 /-- [apeiron_word::word_sha256d]:
-    Source: 'lib.rs', lines 1207:0-1209:1
+    Source: 'lib.rs', lines 1240:0-1242:1
     Visibility: public -/
 def word_sha256d (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   sha256.sha256d msg
 
 /-- [apeiron_word::word_chacha20poly1305_encrypt]:
-    Source: 'lib.rs', lines 1222:0-1229:1
+    Source: 'lib.rs', lines 1255:0-1262:1
     Visibility: public -/
 def word_chacha20poly1305_encrypt
   (key : Array Std.U8 32#usize) (nonce : Array Std.U8 12#usize)
@@ -124189,7 +125940,7 @@ def word_chacha20poly1305_encrypt
   chacha.chacha20poly1305_encrypt key nonce aad plaintext
 
 /-- [apeiron_word::word_chacha20poly1305_decrypt]:
-    Source: 'lib.rs', lines 1237:0-1244:1
+    Source: 'lib.rs', lines 1270:0-1277:1
     Visibility: public -/
 def word_chacha20poly1305_decrypt
   (key : Array Std.U8 32#usize) (nonce : Array Std.U8 12#usize)
@@ -124199,7 +125950,7 @@ def word_chacha20poly1305_decrypt
   chacha.chacha20poly1305_decrypt key nonce aad ciphertext_and_tag
 
 /-- [apeiron_word::word_aes128_encrypt_block]:
-    Source: 'lib.rs', lines 1257:0-1262:1
+    Source: 'lib.rs', lines 1290:0-1295:1
     Visibility: public -/
 def word_aes128_encrypt_block
   (key : Array Std.U8 16#usize) (block : Array Std.U8 16#usize) :
@@ -124208,7 +125959,7 @@ def word_aes128_encrypt_block
   aes.aes128_encrypt_block key block
 
 /-- [apeiron_word::word_aes128_decrypt_block]:
-    Source: 'lib.rs', lines 1270:0-1275:1
+    Source: 'lib.rs', lines 1303:0-1308:1
     Visibility: public -/
 def word_aes128_decrypt_block
   (key : Array Std.U8 16#usize) (block : Array Std.U8 16#usize) :
@@ -124217,7 +125968,7 @@ def word_aes128_decrypt_block
   aes.aes128_decrypt_block key block
 
 /-- [apeiron_word::word_hashtrinity_new]:
-    Source: 'lib.rs', lines 1315:0-1317:1
+    Source: 'lib.rs', lines 1348:0-1350:1
     Visibility: public -/
 def word_hashtrinity_new
   :
@@ -124228,7 +125979,7 @@ def word_hashtrinity_new
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord
 
 /-- [apeiron_word::word_hashtrinity_with_capacity]:
-    Source: 'lib.rs', lines 1320:0-1322:1
+    Source: 'lib.rs', lines 1353:0-1355:1
     Visibility: public -/
 def word_hashtrinity_with_capacity
   (cap : Std.Usize) :
@@ -124239,7 +125990,7 @@ def word_hashtrinity_with_capacity
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord cap
 
 /-- [apeiron_word::word_hashtrinity_get]:
-    Source: 'lib.rs', lines 1325:0-1330:1
+    Source: 'lib.rs', lines 1358:0-1363:1
     Visibility: public -/
 def word_hashtrinity_get
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Stored
@@ -124256,7 +126007,7 @@ def word_hashtrinity_get
   | some _ => ok o
 
 /-- [apeiron_word::word_hashtrinity_insert]:
-    Source: 'lib.rs', lines 1334:0-1341:1
+    Source: 'lib.rs', lines 1367:0-1374:1
     Visibility: public -/
 def word_hashtrinity_insert
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Stored
@@ -124271,7 +126022,7 @@ def word_hashtrinity_insert
     value
 
 /-- [apeiron_word::word_coordmap_coordinate_with_capacity]:
-    Source: 'lib.rs', lines 1344:0-1346:1
+    Source: 'lib.rs', lines 1377:0-1379:1
     Visibility: public -/
 def word_coordmap_coordinate_with_capacity
   (cap : Std.Usize) :
@@ -124282,7 +126033,7 @@ def word_coordmap_coordinate_with_capacity
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoordInv core.cmp.EqU64 cap
 
 /-- [apeiron_word::word_coordmap_get]:
-    Source: 'lib.rs', lines 1349:0-1354:1
+    Source: 'lib.rs', lines 1382:0-1387:1
     Visibility: public -/
 def word_coordmap_get
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Regen
@@ -124300,7 +126051,7 @@ def word_coordmap_get
   | some _ => ok o
 
 /-- [apeiron_word::word_coordmap_insert]:
-    Source: 'lib.rs', lines 1357:0-1364:1
+    Source: 'lib.rs', lines 1390:0-1397:1
     Visibility: public -/
 def word_coordmap_insert
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Regen
@@ -124315,21 +126066,21 @@ def word_coordmap_insert
     value
 
 /-- [apeiron_word::word_count_home]:
-    Source: 'lib.rs', lines 1370:0-1372:1
+    Source: 'lib.rs', lines 1403:0-1405:1
     Visibility: public -/
 def word_count_home (c : Std.U64) : Result Std.Usize := do
   hashtrinity.freq.FreqMapKI64.count_home
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord c
 
 /-- [apeiron_word::word_count_admit]:
-    Source: 'lib.rs', lines 1375:0-1377:1
+    Source: 'lib.rs', lines 1408:0-1410:1
     Visibility: public -/
 def word_count_admit (n : Std.Usize) (count_max : Std.U64) : Result Bool := do
   hashtrinity.freq.FreqMapKI64.count_admit
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord n count_max
 
 /-- [apeiron_word::word_count_histogram]:
-    Source: 'lib.rs', lines 1380:0-1382:1
+    Source: 'lib.rs', lines 1413:0-1415:1
     Visibility: public -/
 def word_count_histogram
   (keys : Slice Std.U64) (homes : Slice Std.U8) (hist : Slice Std.U32) :
@@ -124339,7 +126090,7 @@ def word_count_histogram
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord keys homes hist
 
 /-- [apeiron_word::word_count_offsets]:
-    Source: 'lib.rs', lines 1385:0-1393:1
+    Source: 'lib.rs', lines 1418:0-1426:1
     Visibility: public -/
 def word_count_offsets
   (counts : Slice Std.U32) (w : Std.Usize) (n : Std.Usize)
@@ -124350,7 +126101,7 @@ def word_count_offsets
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord counts w n bstart woff
 
 /-- [apeiron_word::word_count_slot]:
-    Source: 'lib.rs', lines 1396:0-1398:1
+    Source: 'lib.rs', lines 1429:0-1431:1
     Visibility: public -/
 def word_count_slot
   (off : Slice Std.Usize) (h : Std.U8) :
@@ -124360,7 +126111,7 @@ def word_count_slot
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord off h
 
 /-- [apeiron_word::word_count_aggregate]:
-    Source: 'lib.rs', lines 1401:0-1403:1
+    Source: 'lib.rs', lines 1434:0-1436:1
     Visibility: public -/
 def word_count_aggregate
   (routed : Slice Std.U64) (lo : Std.Usize) (hi : Std.Usize) :
@@ -124370,7 +126121,7 @@ def word_count_aggregate
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord routed lo hi
 
 /-- [apeiron_word::word_parabolic_push]:
-    Source: 'lib.rs', lines 1456:0-1458:1
+    Source: 'lib.rs', lines 1489:0-1491:1
     Visibility: public -/
 def word_parabolic_push
   (st : stream.Parabolic) (k : Std.I64) (v : Std.I64) :
@@ -124379,7 +126130,7 @@ def word_parabolic_push
   stream.Parabolic.push st k v
 
 /-- [apeiron_word::word_parabolic_read]:
-    Source: 'lib.rs', lines 1464:0-1466:1
+    Source: 'lib.rs', lines 1497:0-1499:1
     Visibility: public -/
 def word_parabolic_read
   (st : stream.Parabolic) (q : Std.I64) :

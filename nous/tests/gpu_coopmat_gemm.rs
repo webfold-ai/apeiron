@@ -423,20 +423,29 @@ fn coopmat_gemm_matches_dp4a_on_qwen_layer0() {
                         wd / wref,
                         wc / wref
                     );
+                    // The bound is twice the measured relative error (2.07e-7 / 2.05e-7): the two
+                    // kernels must each stay within a few ulp of the exact f64 fold.
+                    assert!(
+                        wd <= 4e-7 * wref && wc <= 4e-7 * wref,
+                        "qkv Q8 f32: dp4a {wd:e} / coopmat {wc:e} against f64 (max|f64| {wref:e})"
+                    );
                 }
                 if face == "f32" {
                     // item 616's house rule: the two kernels sum the same per-32-block f32 terms
                     // with a different rounding - dp4a computes ((d*q)*sx) + lo*xs with two
                     // roundings, the coopmat epilogue fma(lo, xs, (d*q)*sx) with one - so the f32
-                    // face is llama.cpp-class reassociation, not a defect. Both are within one
-                    // ulp of the f64 reference at this scale (RTX 3090 Ti, qkv Q8: max|dp4a-f64|
-                    // 1.132e-6, max|coopmat-f64| 1.125e-6, max|f64| 5.48), and they differ from
-                    // each other by 3 (qkv), 1.5 (o), 2 (gate_up), 4 (down), 5 (down_q4k) ulp of
-                    // the case's largest magnitude - sqrt(blocks) ulp is the reassociation scale,
-                    // 12 for the k=4864 rows. A cell that cancels to near zero has a huge ulp
-                    // distance and a tiny absolute one, so the bound counts ulps of that
-                    // magnitude, not of each cell. The integer face above is exact and identical
-                    // (0 differ).
+                    // face is llama.cpp-class reassociation, not a defect. Against the f64
+                    // reference both are about 2 ulp of the magnitude (qkv Q8, asserted below:
+                    // max|dp4a-f64| 1.132e-6, max|coopmat-f64| 1.125e-6, max|f64| 5.48, relative
+                    // 2.07e-7 and 2.05e-7) and the coopmat result is the closer one. The pairwise
+                    // maximum is 6.5 ulp of the case's largest magnitude (Q8 rows 1.5 to 5, Q2
+                    // down_q4k 6.5); the random-walk reassociation scale sqrt(blocks) is 5.3 for
+                    // the 28-block rows (k=896) and 12.3 for the 152-block ones (k=4864), so the
+                    // 8-ulp bound is above the scale on the short rows and below it on the long
+                    // ones, and the measured maximum sits under it either way. A cell that
+                    // cancels to near zero has a huge ulp distance and a tiny absolute one, so
+                    // the bound counts ulps of that magnitude, not of each cell. The integer face
+                    // above is exact and identical (0 differ).
                     let mx = a.iter().fold(0f32, |m, x| m.max(x.abs()));
                     let md = a
                         .iter()

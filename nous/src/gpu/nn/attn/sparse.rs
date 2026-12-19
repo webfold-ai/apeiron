@@ -248,9 +248,13 @@ fn escore_impl(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32, k4: 
             Some(c8) => k.imul(kvh, c8),
             None => k.imul(kvh, chd4),
         };
+        // The int8 scale plane's 8-dim blocks per row, `NB`: NOT `cnb`, which is the scan's
+        // block count (`nblocks`) and indexes `esc[h·nblocks + b]` below — under the shadowing
+        // name the block maxima landed at `h·NB + b` (measured on lavapipe through Orca item
+        // 673's per-key read of the int4 twin: every read departed the chart by 1.0).
         let nb = if hd % 8 == 0 { hd / 8 } else { 1 };
-        let cnb = k.cu(nb);
-        let nct = k.imul(cnb, ct);
+        let cnb8 = k.cu(nb);
+        let nct = k.imul(cnb8, ct);
         // int4 K: the scale row is `kvh·tmax` (G scales per position); int8: `(kvh·NB)·tmax`,
         // block b at skrow + b·tmax
         let skrow = if k4 {

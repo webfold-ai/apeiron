@@ -268,8 +268,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::kern::bitplane::x86' # simd-twin: AVX2 bitplane interval, twin = the scalar bitplane path
     --opaque 'crate::kern::matmat::q5_0_block_kdots_avx2' # simd-twin
     --opaque 'crate::chart::q8_0_row_kcols_avx2' # simd-twin
-    --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable
-    --opaque 'crate::chart::{impl crate::chart::FastBlockDecoder for crate::chart::Iq4XsDecoder}::decode_step_avx2' # simd-twin: the AVX2 intrinsics path of the IQ4_XS lattice lookup; twin = decode_step_portable (the `crate::chart::_::decode_step_avx2` row above already covers every decoder's twin; a `{impl _ for _}` form is not a pattern Charon parses)
+    --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable; the wildcard covers every FastBlockDecoder's AVX2 step, the IQ4_XS and IQ4_NL decoders included (a `{impl _ for _}` form is not a pattern Charon parses)
     --opaque 'crate::mixer::f32_carrier::stage2_gated_norm_f32_avx2_inner' # simd-twin: twin = stage2_gated_norm_f32_scalar
     --opaque 'crate::mixer::conv_f32::range_avx2' # simd-twin: twin = range_scalar
     --opaque 'crate::attn::f32_core::attn_tile8_avx2' # simd-twin: tile of attn_core_f32_strided_scalar

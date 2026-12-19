@@ -200,5 +200,8 @@ here.
   (`Numeric.Engine.Attn`, `Numeric.Engine.Sampler`); `AxiomAudit.Remaining` 9111 jobs, 9109 green,
   the same two. Both `BoundedState` modules are green. The clone was deleted after the run.
 
-What remains is the repair of those two modules (the separate proof-repair task), after which the
-`#audit` rows run in the gate.
+Orca item 702 repaired those two modules against the item-562 extraction (PR 109); the item 663
+sync then removed the pool with the nous engine layer and took upstream's lineage of both modules,
+so the `#audit` rows run in the gate on main itself (whole corpus 9455 of 9455, `AxiomAudit` green,
+the five rows above within the three; `proof/README.md`, "The Attn/Sampler repair (Orca item 702),
+superseded by the item 663 sync").

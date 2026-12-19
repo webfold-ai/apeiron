@@ -59,17 +59,17 @@ theorem avx2_spec_holds : Avx2Spec := by
 /-- **`get_refines`, unconditional** (`Stored<u64>`): no AVX2 premise. -/
 theorem get_refines_uncond
     (s : Tbl (hashtrinity.algebra.Stored U64)) (m : Apeiron.Table.HMap U64 I64)
-    (live : U64 → Prop) (hR : TableRep s m live) (k : U64) (r : Option I64)
+    (live : U64 → Prop) (hseed : s.seed = none) (hR : TableRep s m live) (k : U64) (r : Option I64)
     (h : word_hashtrinity_get s k = ok r) :
     (∀ v, r = some v ↔ live k ∧ v = Apeiron.Table.get m k) ∧ (¬ live k → r = none) :=
-  get_refines (fun _ => avx2_spec_holds) s m live hR k r h
+  get_refines (fun _ => avx2_spec_holds) s m live hseed hR k r h
 
 /-- **`coord_get_refines`, unconditional** (`Regen<u64>`): no AVX2 premise. -/
 theorem coord_get_refines_uncond
     (s : Tbl (hashtrinity.algebra.Regen U64)) (m : Apeiron.Table.HMap U64 I64)
-    (live : U64 → Prop) (hR : CoordRep s m live) (k : U64) (r : Option I64)
+    (live : U64 → Prop) (hseed : s.seed = none) (hR : CoordRep s m live) (k : U64) (r : Option I64)
     (h : word_coordmap_get s k = ok r) :
     (∀ v, r = some v ↔ live k ∧ v = Apeiron.Table.get m k) ∧ (¬ live k → r = none) :=
-  coord_get_refines (fun _ => avx2_spec_holds) s m live hR k r h
+  coord_get_refines (fun _ => avx2_spec_holds) s m live hseed hR k r h
 
 end Apeiron.MapExecuted

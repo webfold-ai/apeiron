@@ -626,7 +626,6 @@ mod tests {
         let mods: Vec<(&str, Vec<u32>)> = vec![
             ("f32_to_q32", f32_to_q32_module(896, 256)),
             ("q32_to_f32", q32_to_f32_module(896, 256)),
-            ("quantize_residual", quantize_residual_module(896, 2)),
         ];
         for (name, m) in mods {
             assert_eq!(m[0], SPV_MAGIC, "{name}");

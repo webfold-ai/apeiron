@@ -1282,3 +1282,126 @@ fn coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks() {
         }
     }
 }
+
+/// **The Q4_K batch row at the IQ4_XS shape.** `Q4K_GGUF` (a Qwen4 shard) is opened, its first Q4_K
+/// tensor read raw, and its 256-weight super-blocks tiled - whole blocks, so every block stays a
+/// valid Q4_K block - to 4096 rows x k=14,336. The chart runs through the same coopmat GEMM at
+/// n = 64, 256, 512 and the reference is the f64 chart fold `(d*q)*sx + lo*xs` per 32-block on 8
+/// sampled rows, against the same grid-aligned int8 activation chart the IQ4_XS row uses.
+#[test]
+fn coopmat_gemm_q4_k_batch_row() {
+    let vk = {
+        let _guard = VK_LOAD_LOCK.lock().unwrap();
+        match unsafe { Vk::load() } {
+            Ok(vk) => vk,
+            Err(e) => {
+                println!("SKIP: No Vulkan device present: {e}");
+                return;
+            }
+        }
+    };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix");
+        return;
+    }
+    let Ok(path) = std::env::var("Q4K_GGUF") else {
+        println!("SKIP: Q4K_GGUF not staged");
+        return;
+    };
+    let gguf = Gguf::open(&path).expect("gguf open");
+    let src = gguf
+        .header
+        .tensors
+        .iter()
+        .find(|t| {
+            t.ggml_type == GGML_TYPE_Q4_K && t.dims[0] % 256 == 0 && t.dims[1] > 0 && {
+                // a tensor whose rows are whole super-blocks
+                (t.dims[0] as usize).is_multiple_of(256)
+            }
+        })
+        .expect("a Q4_K tensor in the shard");
+    let (m0, k0) = (src.dims[1] as usize, src.dims[0] as usize);
+    let raw_src = gguf.tensor_bytes(src).expect("tensor bytes");
+    println!(
+        "Q4_K source {} [{} x {}] ({} super-blocks a row)",
+        String::from_utf8_lossy(&src.name),
+        m0,
+        k0,
+        k0 / 256
+    );
+    const M: usize = 4096;
+    const K: usize = 14_336;
+    const BLK: usize = 144; // Q4_K: 256 weights a super-block, 144 bytes
+    let sblk = K / 256;
+    let mut raw = vec![0u8; M * sblk * BLK];
+    for r in 0..M {
+        for sb in 0..sblk {
+            let so = ((r % m0) * (k0 / 256) + sb % (k0 / 256)) * BLK;
+            let dofs = (r * sblk + sb) * BLK;
+            raw[dofs..dofs + BLK].copy_from_slice(&raw_src[so..so + BLK]);
+        }
+    }
+    let proj = pack_q4_k_raw(&raw, M, K, false).expect("q4_k pack");
+    let blocks = K / 32;
+    let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
+    let (wb, dmb) = unsafe { (g.up_u32(&proj.words), g.up_u32(&proj.dm)) };
+    let mut rng = Rng(0x00c0_0b4a_7e11_0704);
+    let sample: Vec<usize> = (0..8).map(|s| (s * 997 + 13) % M).collect();
+    let code = coopmat_gemm_bytes(M as u32, K as u32, Carrier::Q4);
+    for n in [64usize, 256, 512] {
+        let act = grid_act(&g, &mut rng, K, n);
+        let (cgx, cgy) = coopmat_gemm_groups(M as u32, n as u32);
+        let o_cm = unsafe { out_buf(&vk, n * M * 4) };
+        let step = unsafe {
+            make_step_named(
+                &g,
+                &code,
+                &[wb, act.bxq, o_cm, dmb, act.bxs, act.bsx],
+                cgx,
+                cgy,
+                "gemm",
+            )
+        };
+        unsafe { run(&vk, &step) };
+        let got = unsafe { readback(&vk, o_cm, n * M) };
+        let mut max_diff = 0f64;
+        let mut max_ref = 0f64;
+        for &r in &sample {
+            for t in 0..n {
+                let mut acc = 0f64;
+                for cb in 0..blocks {
+                    let dmv = proj.dm[cb * M + r];
+                    let d = f64::from(f16_to_f32((dmv & 0xFFFF) as u16));
+                    let lo = f64::from(f16_to_f32((dmv >> 16) as u16));
+                    let mut q = 0i64;
+                    let mut sum = 0i64;
+                    for j in 0..32 {
+                        let p = cb * 32 + j;
+                        let c = i64::from(act.codes[t * K + p]);
+                        q += wcode(&proj.words, M, K, Carrier::Q4, r, p) * c;
+                        sum += c;
+                    }
+                    acc += (d * q as f64 + lo * sum as f64) / 128.0;
+                }
+                let gotv = f64::from(got[t * M + r]);
+                max_diff = max_diff.max((gotv - acc).abs());
+                max_ref = max_ref.max(acc.abs());
+            }
+        }
+        let reps = 5u32;
+        let t0 = std::time::Instant::now();
+        for _ in 0..reps {
+            unsafe { run(&vk, &step) };
+        }
+        let secs = t0.elapsed().as_secs_f64() / f64::from(reps);
+        let tflops = 2.0 * M as f64 * n as f64 * K as f64 / secs / 1e12;
+        println!(
+            "Q4_K coopmat n={n} m={M} k={K}: {:.3} us/row, {tflops:.2} TFLOPS, max abs diff {max_diff:e} (max |ref| {max_ref:e})",
+            secs * 1e6 / M as f64
+        );
+        assert!(
+            max_diff <= 1e-5 * max_ref.max(1.0),
+            "n={n}: max abs diff {max_diff:e} exceeds the f32 bound"
+        );
+    }
+}

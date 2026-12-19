@@ -265,6 +265,8 @@ modelfold/examples/host_ptr_probe.rs.",
         while done < bytes_len {
             let n = (bytes_len - done).min(STAGE_CAP);
             std::ptr::copy_nonoverlapping(ptr.add(done), self.stage_ptr, n);
+            // Cold: one command buffer from the device pool, never freed, per `STAGE_CAP` chunk
+            // of an upload; uploads are setup, not the per-position path (Orca item 662).
             let cb = self.vk.command_buffer();
             self.vk.begin(cb);
             let region = BufferCopy {

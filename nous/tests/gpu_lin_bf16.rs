@@ -519,6 +519,7 @@ fn run(
         )
         .expect("readback buffer")
     };
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);
@@ -577,6 +578,8 @@ fn face_step(
 
 /// One submitted step's device time, one timestamp pair.
 fn stamp(vk: &Vk, step: &Step) -> f64 {
+    // Bounded test loop (WARM + REPS = 10 per shape): one command buffer from the device pool per
+    // iteration, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         prof_arm(vk, 1);

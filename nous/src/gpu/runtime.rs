@@ -411,7 +411,9 @@ impl Gpu {
     }
 
     /// Like `run`, but returns the GPU-active time in microseconds (device timestamps around the
-    /// whole recorded graph). `f64::NAN` if the device reports no timestamp support.
+    /// whole recorded graph). `f64::NAN` if the device reports no timestamp support. The tape is
+    /// the runtime's one persistent buffer, so a caller timing in a loop allocates no command
+    /// buffer per iteration (Orca item 662); the two-query timestamp pool is still one per call.
     pub fn time(&self, dispatches: &[Dispatch]) -> f64 {
         if self.vk.timestamp_valid_bits == 0 {
             return f64::NAN;
@@ -419,7 +421,7 @@ impl Gpu {
         unsafe {
             let pool = self.vk.timestamp_pool(2);
             self.vk.reset_timestamps_host(&pool);
-            let cb = self.vk.command_buffer();
+            let cb = self.cmd();
             self.vk.begin(cb);
             self.vk
                 .cmd_write_timestamp(cb, &pool, STAGE_ALL_COMMANDS, 0);

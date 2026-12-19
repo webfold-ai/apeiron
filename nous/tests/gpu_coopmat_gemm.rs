@@ -111,6 +111,7 @@ unsafe fn readback(vk: &Vk, src: Handle, n: usize) -> Vec<f32> {
             MEMORY_HOST_VISIBLE | MEMORY_HOST_COHERENT,
         )
         .expect("readback buffer");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     let region = BufferCopy {
@@ -132,6 +133,7 @@ unsafe fn readback(vk: &Vk, src: Handle, n: usize) -> Vec<f32> {
 }
 
 unsafe fn run(vk: &Vk, s: &Step) {
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     rec_step(vk, cb, s);
@@ -384,6 +386,7 @@ fn coopmat_gemm_matches_dp4a_on_qwen_layer0() {
 
 /// The split-K GEMM then its reduction in one submission (grid z = `ks`).
 unsafe fn run_split(vk: &Vk, gemm: &Step, red: &Step, ks: u32) {
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     (vk.bind_pipe)(cb, PIPELINE_BIND_POINT_COMPUTE, gemm.pipe);

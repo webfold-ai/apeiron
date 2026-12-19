@@ -1265,6 +1265,27 @@ pub struct Vk {
     /// Every allocation currently mapped through [`Vk::map`]. `vkFreeMemory` requires the memory
     /// not be mapped, so a release unmaps its entries first.
     mapped: Mutex<Vec<Handle>>,
+    /// **The allocation high-water mark** (Orca item 578): bytes of device-local memory this
+    /// runtime has allocated through [`Vk::buffer`] and still holds (this runtime never frees), and
+    /// the peak of that sum. Interior-mutable counters on `&self`: every allocation path takes
+    /// `&self`, and the serving chain reads the peak at each stage boundary (the per-stage table's
+    /// `dev_peak_MiB` is THIS process's share, where `nvidia-smi` is the card's total). Host-memory
+    /// imports ([`Vk::buffer_from_mapping`]) are not device-local and do not count.
+    alloc_bytes: std::sync::atomic::AtomicU64,
+    alloc_peak: std::sync::atomic::AtomicU64,
+    /// The device's one command pool (Orca item 662), created by the first command-buffer
+    /// allocation with `VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT` and never reset or
+    /// destroyed: this runtime resolves no `vkDestroyCommandPool`, `vkFreeCommandBuffers` or
+    /// `vkDestroyDevice`, so a command buffer lives until the process exits. `None` until the
+    /// first allocation. Guarded, because the spec makes command-pool access externally
+    /// synchronized and a `&Vk` shared under a wrapper's `Sync` stays as safe as the per-call
+    /// pools were.
+    cpool: std::sync::Mutex<Option<Handle>>,
+    /// Monotonic since [`Vk::load`]: the command pools created and the command buffers allocated
+    /// through this runtime, read by the leak assertion of Orca item 662. Nothing frees a buffer,
+    /// so [`Vk::command_buffers_allocated`] is also the live count.
+    cpool_count: std::sync::atomic::AtomicU64,
+    cbuf_count: std::sync::atomic::AtomicU64,
 }
 
 impl Vk {
@@ -1927,6 +1948,11 @@ impl Vk {
             has_f64,
             allocs: Mutex::new(Vec::new()),
             mapped: Mutex::new(Vec::new()),
+            alloc_bytes: std::sync::atomic::AtomicU64::new(0),
+            alloc_peak: std::sync::atomic::AtomicU64::new(0),
+            cpool: std::sync::Mutex::new(None),
+            cpool_count: std::sync::atomic::AtomicU64::new(0),
+            cbuf_count: std::sync::atomic::AtomicU64::new(0),
         })
     }
 
@@ -2727,27 +2753,87 @@ impl Vk {
         pipeline
     }
 
-    /// Allocate one primary command buffer from a pool created with the RESET_COMMAND_BUFFER flag
-    /// (bit 1, vk.xml) so the single buffer can be re-recorded every submit — the persistent-command
-    /// buffer that kills the per-dispatch `vkCreateCommandPool` (MILESTONE 3: a training step fires
-    /// dozens of dispatches; a fresh pool each was the bench's dominant host cost). Reset with
-    /// [`Vk::reset_cb`] before each re-begin.
+    /// Allocate one primary command buffer from the device's pool.
+    ///
+    /// # Cost
+    ///
+    /// One `VkCommandBuffer`, never freed: `Vk` has no `Drop` and resolves no
+    /// `vkFreeCommandBuffers`, `vkDestroyCommandPool` or `vkDestroyDevice`, so the buffer lives
+    /// until the process exits. Until Orca item 662 this call also created a `VkCommandPool` per
+    /// call and dropped the handle: the item 579 lane read 1-3 MB of host memory per pool on its
+    /// device, so a caller on a per-step path (that lane's chain called it twice per attention
+    /// layer every four positions) leaked about 2.5 pools per position. The pool is now the
+    /// device's one; the buffer still costs one allocation that nothing reclaims, so a per-step,
+    /// per-position or per-layer caller holds one [`Vk::reusable_command_buffer`] and re-records
+    /// it with [`Vk::reset_cb`]. This form is for construction and one-shot work;
+    /// [`Vk::command_buffers_allocated`] counts the calls. `tests/gpu_command_pool_walk.rs` holds
+    /// the walks that read the counters flat.
+    pub unsafe fn command_buffer(&self) -> CommandBuffer {
+        self.alloc_command_buffer()
+    }
+
+    /// Allocate the one primary command buffer a per-step caller keeps: reset it with
+    /// [`Vk::reset_cb`] once its last submission has completed ([`Vk::submit_wait`] drains the
+    /// queue), then `begin` again. The pool carries
+    /// `VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT` for exactly this reset.
+    ///
+    /// # Cost
+    ///
+    /// As [`Vk::command_buffer`]: one allocation, once per caller and not once per step. Before
+    /// Orca item 662 this call also created a pool per call; one per layer was bounded, one per
+    /// step was not.
     pub unsafe fn reusable_command_buffer(&self) -> CommandBuffer {
-        let cpci = CommandPoolCreateInfo {
-            s_type: ST_COMMAND_POOL_CREATE_INFO,
-            p_next: std::ptr::null(),
-            flags: 0x2, // VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT
-            queue_family_index: self.family,
+        self.alloc_command_buffer()
+    }
+
+    /// Command pools created through this runtime since [`Vk::load`]: 0 before the first
+    /// command-buffer allocation, 1 after it.
+    pub fn command_pools_created(&self) -> u64 {
+        self.cpool_count.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Command buffers allocated through this runtime since [`Vk::load`]. Nothing frees one, so
+    /// a walk that allocates nothing reads this flat.
+    pub fn command_buffers_allocated(&self) -> u64 {
+        self.cbuf_count.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// One primary command buffer from the device's pool, creating the pool on the first call.
+    /// The pool lock spans both: `vkAllocateCommandBuffers` makes pool access externally
+    /// synchronized. A `check` panic inside the guard poisons it; the next caller takes the guard
+    /// anyway, because a failed create leaves `None` and a failed allocate leaves the pool intact.
+    ///
+    /// Complexity: O(1) time and space on the host after the first call; one `VkCommandBuffer` of
+    /// driver memory per call.
+    unsafe fn alloc_command_buffer(&self) -> CommandBuffer {
+        let mut cpool = self
+            .cpool
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let pool = match *cpool {
+            Some(pool) => pool,
+            None => {
+                let cpci = CommandPoolCreateInfo {
+                    s_type: ST_COMMAND_POOL_CREATE_INFO,
+                    p_next: std::ptr::null(),
+                    flags: 0x2, // VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT
+                    queue_family_index: self.family,
+                };
+                let mut pool: Handle = 0;
+                check(
+                    (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut pool),
+                    "vkCreateCommandPool",
+                );
+                self.cpool_count
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                *cpool = Some(pool);
+                pool
+            }
         };
-        let mut cpool: Handle = 0;
-        check(
-            (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut cpool),
-            "vkCreateCommandPool",
-        );
         let cbai = CommandBufferAllocateInfo {
             s_type: ST_COMMAND_BUFFER_ALLOCATE_INFO,
             p_next: std::ptr::null(),
-            command_pool: cpool,
+            command_pool: pool,
             level: COMMAND_BUFFER_LEVEL_PRIMARY,
             command_buffer_count: 1,
         };
@@ -2756,40 +2842,14 @@ impl Vk {
             (self.alloc_cbufs)(self.device, &cbai, &mut cb),
             "vkAllocateCommandBuffers",
         );
+        self.cbuf_count
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         cb
     }
 
     /// Reset a command buffer for re-recording (the pool must allow individual resets).
     pub unsafe fn reset_cb(&self, cb: CommandBuffer) {
         check((self.reset_cb)(cb, 0), "vkResetCommandBuffer");
-    }
-
-    /// Allocate one primary command buffer from a fresh pool.
-    pub unsafe fn command_buffer(&self) -> CommandBuffer {
-        let cpci = CommandPoolCreateInfo {
-            s_type: ST_COMMAND_POOL_CREATE_INFO,
-            p_next: std::ptr::null(),
-            flags: 0,
-            queue_family_index: self.family,
-        };
-        let mut cpool: Handle = 0;
-        check(
-            (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut cpool),
-            "vkCreateCommandPool",
-        );
-        let cbai = CommandBufferAllocateInfo {
-            s_type: ST_COMMAND_BUFFER_ALLOCATE_INFO,
-            p_next: std::ptr::null(),
-            command_pool: cpool,
-            level: COMMAND_BUFFER_LEVEL_PRIMARY,
-            command_buffer_count: 1,
-        };
-        let mut cb: CommandBuffer = std::ptr::null_mut();
-        check(
-            (self.alloc_cbufs)(self.device, &cbai, &mut cb),
-            "vkAllocateCommandBuffers",
-        );
-        cb
     }
 
     pub unsafe fn begin(&self, cb: CommandBuffer) {

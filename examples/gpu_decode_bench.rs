@@ -1,6 +1,8 @@
-//! Device timing of the served decode on the Vulkan device: `tg` (greedy steps after a prompt)
-//! and `pp` (one whole-prompt prefill), one device per process so an arm is repeated by running
-//! the process again. This is the `gpu_decode_bench` the book's Results chapter names.
+//! Device timing of the served decode on the Vulkan device: `tg` (greedy steps after a prompt),
+//! `pp` (one whole-prompt prefill) and `ppprof` (the same prefill under `DEC_PROF`, per-dispatch
+//! GPU-active microseconds from the runtime's own timestamps), one device per process so an arm is
+//! repeated by running the process again. This is the `gpu_decode_bench` the book's Results chapter
+//! names.
 //!
 //! Run under the item GPU lease on the RTX 3060:
 //!
@@ -161,7 +163,38 @@ fn main() -> Result<(), Box<dyn Error>> {
                 a.carrier.name()
             );
         }
-        other => return Err(format!("unknown mode {other} (tg|pp)").into()),
+        "ppprof" => {
+            if a.prefill > first.len() {
+                return Err(format!(
+                    "--prefill {} exceeds the {} prompt ids in {}",
+                    a.prefill,
+                    first.len(),
+                    a.ids
+                )
+                .into());
+            }
+            // The per-dispatch GPU timestamps the runtime records under DEC_PROF.
+            std::env::set_var("DEC_PROF", "1");
+            let mut d =
+                GpuDecode::new_with_prefill(&gguf, &engine.config, tmax, a.carrier, a.prefill)?;
+            let toks: Vec<usize> = first[..a.prefill].iter().map(|&t| t as usize).collect();
+            let t = Instant::now();
+            let rows = d.prefill_profile(&toks)?;
+            let wall = t.elapsed().as_secs_f64();
+            let mut total = 0.0f64;
+            for (label, us) in &rows {
+                println!("{us:10.3} us  {label}");
+                total += us;
+            }
+            #[allow(clippy::cast_precision_loss, reason = "token counts are small")]
+            let rate = a.prefill as f64 / wall;
+            println!(
+                "ppprof {} nodes, GPU-active {total:.3} us, wall {wall:.4} s = {rate:.2} tok/s (carrier {})",
+                rows.len(),
+                a.carrier.name()
+            );
+        }
+        other => return Err(format!("unknown mode {other} (tg|pp|ppprof)").into()),
     }
     Ok(())
 }

@@ -81,7 +81,14 @@ pub(crate) fn open_library(soname: &'static str) -> *mut c_void {
 /// `dlopen(name, RTLD_NOW)` on Unix; on Windows the same step over the DLL name.
 #[cfg(unix)]
 fn load_lib(unix: &'static str) -> *mut c_void {
-    unsafe { dlopen(unix.as_ptr().cast::<c_char>(), RTLD_NOW) }
+    // `dlopen` reads a C string: the soname must be NUL-terminated. A `&str` is not, and the
+    // bytes after it in .rodata are whatever the linker placed there, so passing its pointer
+    // makes the loader search for a name longer than the soname (observed as a skip on the
+    // build box, whose layout has no NUL after "libvulkan.so.1").
+    let Ok(name) = std::ffi::CString::new(unix) else {
+        return std::ptr::null_mut();
+    };
+    unsafe { dlopen(name.as_ptr(), RTLD_NOW) }
 }
 #[cfg(windows)]
 fn load_lib(unix: &'static str) -> *mut c_void {

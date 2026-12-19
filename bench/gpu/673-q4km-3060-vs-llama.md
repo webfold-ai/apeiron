@@ -74,3 +74,18 @@ is a broken symlink into a deleted build tree) and no Vulkan headers on the box,
 backend cannot be built here. The 7B checkpoint is on the box
 (`item665-explore/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf`) but its runs contend with another
 agent's leased 7B job on the same card, so only the 0.5B row is recorded.
+
+## The library suite on the box
+
+`cargo test --release --locked --lib -- --skip 100k` on the RTX 3060 box at this branch's tip:
+**874 passed, 2 failed, 58 ignored, 2 filtered, 239 s**. The two failures are environmental and
+name their cause: `crt_complex::tests::committed_coopmat_spirv_is_the_glsl` and
+`gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl` both panic with "glslc must be on PATH".
+
+Without the skip, the same 874 complete and the two stress tests
+(`engine::chart::pool::tests::stress_100k_random_dispatches_checksum` and
+`heterogeneous_stress_100k_dispatches_checksum`) run past 25 minutes under the box's load
+average of ~80. They are slow, not hung: every other `engine` submodule completes in its own run
+(attn 53, kern 77, mixer 53, ops 49, num 23, step 19, loader 10, prefix 11, and `engine::chart`
+only when the two stress tests are excluded). The item-672 suspicion that `learn_fold` was the
+spinner is wrong: `learn::fold` is 10 passed in 1.45 s.

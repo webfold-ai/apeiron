@@ -1044,6 +1044,18 @@ fn flash_partial_impl(
             k.wg_barrier();
             k.tree_reduce(red, redp, WG, lane, true);
             let m = k.shared_load(red, redp, c0);
+            // THE red[0] REUSE BARRIER (Orca item 633, apeiron PR 88): every lane has now read m
+            // out of red[0]; pass 2 below ends with each lane storing its partial sum into
+            // red[lane] — lane 0's into red[0] — and without this barrier a lane of a
+            // later-scheduled warp can read m AFTER that store and exponentiate against a partial
+            // sum. MEASURED on the build box's RTX 3060 (driver 580.196.07): 12-14 of 512 (head,
+            // split) workgroups per dispatch at the serving chain's shape, the slice max exact
+            // (lane 0 writes it from its own, program-ordered read) and the slice sum impossible;
+            // 0 of 144 differing reads over 48 dispatches x 2 positions x 3 runs with this
+            // barrier. The sync merge 727c8dee (Orca item 663) dropped it; re-measured on
+            // lavapipe at the 1024-key shape with 8 splits: every slice's max exact, every
+            // slice's sum a third of the chart's, the row off by 1.0; with the barrier, 3.0e-7.
+            k.wg_barrier();
             // pass 2: exp(score − m) into psh, local sum — the same virtual drive
             let lsum = k.fvar_f();
             let z2 = k.cf(0.0);

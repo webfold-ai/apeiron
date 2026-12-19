@@ -30,8 +30,8 @@ use nous::gpu::decode::prefill::prefill_tile;
 use nous::gpu::decode::state::dequant_rows;
 use nous::gpu::decode::{local_wg, make_step_named, rec_step, GpuCtx, Step};
 use nous::gpu::nn::{
-    coopmat_gemm_bytes, coopmat_gemm_groups, coopmat_gemm_split_bytes, splitk_reduce_bytes,
-    GLSLC_ARGS, REDUCE_GX, TILE_BN,
+    coopmat_gemm_bytes, coopmat_gemm_groups, coopmat_gemm_module_from, coopmat_gemm_split_bytes,
+    splitk_reduce_bytes, GLSLC_ARGS, REDUCE_GX, TILE_BN,
 };
 use nous::gpu::simt::{gemv_dp4a_batch_rt_bytes, Carrier};
 use nous::gpu::vulkan::*;
@@ -1224,5 +1224,61 @@ fn coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks() {
             max_diff <= 1e-6 * max_ref.max(1.0),
             "n={n}: max abs diff {max_diff:e} exceeds the f32 bound"
         );
+    }
+
+    // Profile faces (item 704): `IQ4_XS_VARIANTS` is a colon-separated list of `name=<path>.spv[@bn]`,
+    // each one compile of the same definition with one face changed (`-DIQ4XS_ONEM`, `-DBN`, ...);
+    // `@bn` is that compile's token tile (default `TILE_BN`). Every variant runs the same staged
+    // blocks at n=512 with the same activation chart as `base`, the first entry, and prints its
+    // per-row time beside its max abs diff from base's output.
+    if let Ok(list) = std::env::var("IQ4_XS_VARIANTS") {
+        let n = 512usize;
+        let act = grid_act(&g, &mut rng, K, n);
+        let o_cm = unsafe { out_buf(&vk, n * M * 4) };
+        let mut base: Option<Vec<f32>> = None;
+        for spec in list.split(':').filter(|s| !s.is_empty()) {
+            let (name, rest) = spec.split_once('=').expect("name=path");
+            let (path, bn) = match rest.split_once('@') {
+                Some((p, b)) => (p, b.parse::<u32>().expect("@bn")),
+                None => (rest, TILE_BN),
+            };
+            let spv = std::fs::read(path).expect("variant spv");
+            let words = coopmat_gemm_module_from(&spv, M as u32, K as u32, Carrier::IQ4_XS);
+            let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+            let (cgx, cgy) = ((M as u32).div_ceil(128), (n as u32).div_ceil(bn));
+            let step = unsafe {
+                make_step_named(
+                    &g,
+                    &bytes,
+                    &[wb, act.bxq, o_cm, dmb, act.bxs, act.bsx],
+                    cgx,
+                    cgy,
+                    "gemm_variant",
+                )
+            };
+            unsafe { run(&vk, &step) };
+            let got = unsafe { readback(&vk, o_cm, n * M) };
+            let mirror = base.as_ref().map(|b| {
+                b.iter()
+                    .zip(&got)
+                    .map(|(x, y)| f64::from((x - y).abs()))
+                    .fold(0f64, f64::max)
+            });
+            if base.is_none() {
+                base = Some(got);
+            }
+            let reps = 5u32;
+            let t0 = std::time::Instant::now();
+            for _ in 0..reps {
+                unsafe { run(&vk, &step) };
+            }
+            let secs = t0.elapsed().as_secs_f64() / f64::from(reps);
+            let tflops = 2.0 * M as f64 * n as f64 * K as f64 / secs / 1e12;
+            println!(
+                "VARIANT {name} bn={bn} n={n} m={M} k={K}: {:.3} us/row, {tflops:.2} TFLOPS, max abs diff vs base {}",
+                secs * 1e6 / M as f64,
+                mirror.map_or("n/a".to_string(), |d| format!("{d:e}"))
+            );
+        }
     }
 }

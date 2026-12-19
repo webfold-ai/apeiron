@@ -75,6 +75,28 @@
 #define EPI 1
 #endif
 
+// Profile faces (item 704), each defaulting off so the committed body preprocesses unchanged.
+// IQ4XS_ONEM: the one-MMA block dot for IQ4_XS. Its 32-block carries one sub-scale in both dm bytes,
+// so sa == sb and sa*qa + sb*qb == sa*(qa + qb); with half h in slot h, one K32 A fragment holds the
+// block and one MMA forms qa + qb.
+// IQ4XS_NOLUT / NOEPI / NOMMA / NOSTAGE: ablation faces that drop one phase (profile only: the
+// numbers they compute are not the GEMM).
+#ifndef IQ4XS_ONEM
+#define IQ4XS_ONEM 0
+#endif
+#ifndef IQ4XS_NOLUT
+#define IQ4XS_NOLUT 0
+#endif
+#ifndef NOEPI
+#define NOEPI 0
+#endif
+#ifndef NOMMA
+#define NOMMA 0
+#endif
+#ifndef NOSTAGE
+#define NOSTAGE 0
+#endif
+
 // the fused epilogue assumes the committed tile: gate = subgroup row 0, up = subgroup row 1, 32 tokens a subgroup
 #define SWIGLU_TILE (BM == 128 && BN == 64 && SGM == 2 && SGN == 2 && KB == 2)
 
@@ -304,15 +326,22 @@ void fetch(uint b0, uint lid, uint row0, uint tok0,
 }
 
 // The fixed IQ4_NL lattice (llama.cpp kvalues_iq4nl) as signed byte bit patterns, applied to the
-// four code bytes of one packed word.
+// four code bytes of one packed word. The table lives in workgroup shared memory: a dynamic index
+// into a private 16-entry array is compiled to local-memory accesses, and that lookup was measured
+// at 66% of this kernel's time (n=512, m=4096, k=14336, RTX 3060, item 704); the shared table is
+// bit-identical and 2.06x faster. main fills it once a workgroup, before its first barrier.
+shared int sLut[16];
 uint iq4Map4(uint v) {
-    int L[16] = int[16](-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113);
+#if IQ4XS_NOLUT
+    return v;
+#else
     uint o = 0u;
     [[unroll]] for (uint i = 0u; i < 4u; ++i) {
         uint c = (v >> (8u * i)) & 0xFFu;
-        o |= (uint(L[c]) & 0xFFu) << (8u * i);
+        o |= (uint(sLut[c]) & 0xFFu) << (8u * i);
     }
     return o;
+#endif
 }
 
 // Registers -> shared: chart words to s8 k-words, activation sums, scales.
@@ -346,12 +375,18 @@ void commit(uint lid, uint ar[IA], uint ah[IA]) {
                 v[q] = val;
             }
             if (SIGNED) {
+#if IQ4XS_ONEM
+                // IQ4_XS: one sub-scale for both halves, so the two halves sit in slots 0 and 1 and one
+                // K32 A fragment holds the whole 32-block (no zero slot, no second MMA)
+                sA[(kb * BM + r) * AS4 + h] = v;
+#else
                 // Q6 half h occupies slot 2h; slot 1 is zero so the 16-wide A fragment starting at slot 1 is
                 // the other half alone (the per-half scale split needs two MMAs, no cross-term)
                 sA[(kb * BM + r) * AS4 + 2u * h] = v;
                 if (h == 0u) {
                     sA[(kb * BM + r) * AS4 + 1u] = uvec4(0u);
                 }
+#endif
             } else {
                 sA[(kb * BM + r) * AS4 + h] = v;
             }
@@ -730,6 +765,11 @@ void main() {
     const uint tok0 = gl_WorkGroupID.y * BN;
     const uint rbase = (sg % SGM) * (WM * 16u);
     const uint tbase = (sg / SGM) * (WN * 16u);
+    if (lid < 16u) {
+        int L[16] = int[16](-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113);
+        sLut[lid] = L[lid];
+    }
+    barrier();
 
     FRAG_F acc[WM * WN];
     [[unroll]] for (uint f = 0u; f < WM * WN; ++f) {
@@ -755,12 +795,19 @@ void main() {
     const uint bbeg = (gl_WorkGroupID.z * units / KSPLIT) * KB;
     const uint bend = ((gl_WorkGroupID.z + 1u) * units / KSPLIT) * KB;
     fetch(bbeg, lid, row0, tok0, ah, arow, drow);
+#if NOSTAGE
+    // ablation: stage once, then run every stage's MMA on the same tile (staging off the loop)
+    commit(lid, ar, ah);
+    barrier();
+#endif
     for (uint b0 = bbeg; b0 < bend; b0 += KB) {
+#if !NOSTAGE
         commit(lid, ar, ah);
         barrier();
         if (b0 + KB < bend) {
             fetch(b0 + KB, lid, row0, tok0, ah, arow, drow);
         }
+#endif
         [[unroll]] for (uint kb = 0u; kb < KB; ++kb) {
             coopmat<int8_t, gl_ScopeSubgroup, 32, 16, gl_MatrixUseB> bm[WN];
             FRAG_F fsx[WN];
@@ -787,19 +834,46 @@ void main() {
                 FRAG_I fsb;
                 coopMatLoad(am, sA, r * AS4, AS4, gl_CooperativeMatrixLayoutRowMajor);
                 if (SIGNED) {
+#if IQ4XS_ONEM
+                    // IQ4_XS: one fragment (both halves), one scale (sa == sb)
+                    coopMatLoad(fsa, sScA, r, 0u, gl_CooperativeMatrixLayoutColumnMajor);
+#else
                     coopMatLoad(am1, sA, r * AS4 + 1u, AS4, gl_CooperativeMatrixLayoutRowMajor);
                     coopMatLoad(fsa, sScA, r, 0u, gl_CooperativeMatrixLayoutColumnMajor);
                     coopMatLoad(fsb, sScB, r, 0u, gl_CooperativeMatrixLayoutColumnMajor);
+#endif
                 }
                 [[unroll]] for (uint j = 0u; j < WN; ++j) {
                     FRAG_F a = acc[i * WN + j];
+#if NOMMA
+                    // ablation: no MMA, no epilogue; the staging is the whole body
+#else
                     if (SIGNED) {
                         // qa/qb are the signed half dots (s8*s8 -> s32); the exact per-half integer scales
                         // combine in the integer ring: qi = sc_a*qa + sc_b*qb is the block's code dot, and
                         // d*qi*sx matches `d*sc_h*(u-32)*x*sx` summed over the 32 positions.
+#if IQ4XS_ONEM
+                        FRAG_I q = coopMatMulAdd(am, bm[j], FRAG_I(0));
+#if NOEPI
+                        [[unroll]] for (uint e = 0u; e < q.length(); ++e) {
+                            a[e] = a[e] + float(q[e]);
+                        }
+#else
+                        [[unroll]] for (uint e = 0u; e < q.length(); ++e) {
+                            int qi = fsa[e] * q[e];
+                            precise float qf = float(qi);
+                            precise float dqs = (fd[e] * qf) * fsx[j][e];
+                            a[e] = a[e] + dqs;
+                        }
+#endif
+#else
                         FRAG_I qa = coopMatMulAdd(am, bm[j], FRAG_I(0));
                         FRAG_I qb = coopMatMulAdd(am1, bm[j], FRAG_I(0));
-#if EPI
+#if NOEPI
+                        [[unroll]] for (uint e = 0u; e < qa.length(); ++e) {
+                            a[e] = a[e] + float(qa[e] + qb[e]);
+                        }
+#elif EPI
                         [[unroll]] for (uint e = 0u; e < qa.length(); ++e) {
                             int qi = fsa[e] * qa[e] + fsb[e] * qb[e];
                             // |qi| <= 2*128*(16*32*127) = 16,646,144 < 2^24 is exact in f32 but exceeds 2^22, so
@@ -812,6 +886,7 @@ void main() {
                         [[unroll]] for (uint e = 0u; e < qa.length(); ++e) {
                             a[e] = a[e] + float(fsa[e] * qa[e] + fsb[e] * qb[e]);
                         }
+#endif
 #endif
                     } else {
                         // seeded with the bias: q + 128*sum x + MAGIC_BITS, one integer add for both
@@ -833,11 +908,14 @@ void main() {
                         }
 #endif
                     }
+#endif // NOMMA
                     acc[i * WN + j] = a;
                 }
             }
         }
+#if !NOSTAGE
         barrier();
+#endif
     }
 
 #if SWIGLU_TILE

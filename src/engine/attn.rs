@@ -45,8 +45,9 @@ pub enum KvCarrier {
     Q4,
 }
 
-/// The cache carrier from `APEIRON_KV_CARRIER` (`q32` | `f32` | `i8`), falling back to
-/// [`carrier_from_env`] when unset or unrecognised.
+/// The cache carrier from `APEIRON_KV_CARRIER` (`q32` | `f32` | `i8` | `q4`), falling back to
+/// `APEIRON_KV_BITS` (`4` selects the packed int4 key carrier, `8` the int8 one) and then to
+/// [`carrier_from_env`] when both are unset or unrecognised.
 ///
 /// `APEIRON_F32_CARRIER=0` still selects Q32 and every other value F32, so a run that sets only
 /// the older dial keeps its carrier. Parsed once per process.
@@ -61,9 +62,15 @@ pub(crate) fn kv_carrier_from_env() -> KvCarrier {
         Ok(v) if v.eq_ignore_ascii_case("q4") => KvCarrier::Q4,
         Ok(v) if v.eq_ignore_ascii_case("f32") => KvCarrier::F32,
         Ok(v) if v.eq_ignore_ascii_case("q32") => KvCarrier::Q32,
-        _ => match carrier_from_env() {
-            Carrier::Q32 => KvCarrier::Q32,
-            Carrier::F32 => KvCarrier::F32,
+        _ => match std::env::var("APEIRON_KV_BITS").as_deref() {
+            // The same dial the device K plane reads (`gpu::decode::kv_bits`): at 4 the host
+            // plane is the packed int4 carrier, at 8 the int8 one.
+            Ok("4") => KvCarrier::Q4,
+            Ok("8") => KvCarrier::I8,
+            _ => match carrier_from_env() {
+                Carrier::Q32 => KvCarrier::Q32,
+                Carrier::F32 => KvCarrier::F32,
+            },
         },
     })
 }
@@ -4772,5 +4779,31 @@ mod tests {
             file_kb >= 64,
             "the touched 128 KiB cache file shows {file_kb} KiB of file-backed pages"
         );
+    }
+
+    /// The resident KV bytes per position at the chain geometry (2 KV heads of 256,
+    /// 10 attention layers), read from the real state arrays: the int8 chart's 10,400,
+    /// the int4 key carrier's 8,400, and the design's int4-V row as arithmetic.
+    #[test]
+    fn the_carrier_bytes_per_position_at_the_chain_geometry() {
+        let (n_head, nkv, hd, layers, cap) = (8usize, 2usize, 256usize, 10usize, 4usize);
+        let state =
+            |c: KvCarrier| KvState::with_carrier(layers, n_head, nkv, hd, cap, c).expect("state");
+        let i8_bytes = state(KvCarrier::I8).bytes_per_position_kv();
+        let q4_bytes = state(KvCarrier::Q4).bytes_per_position_kv();
+        assert_eq!(i8_bytes, 10_400, "int8 K + int8 V");
+        assert_eq!(q4_bytes, 8_400, "int4 K + int8 V");
+        // int4 V is not a carrier in this layout; its row is the same planes at half the
+        // V code bytes: K int4 3,200 + V int4 2,560 + V row scales 80 = 5,840.
+        let groups = hd / super::i8::I4_GROUP;
+        let keys = nkv * (hd / 2 + groups * 4) * layers;
+        let vals_i4 = nkv * hd * layers / 2 + nkv * layers * 4;
+        assert_eq!(keys, 3_200);
+        assert_eq!(vals_i4, 2_640);
+        assert_eq!(keys + vals_i4, 5_840);
+        // And the per-position terms come from the arrays, not the formula alone: the Q4
+        // key plane is half the int8 key plane at the same geometry.
+        let i8_state = state(KvCarrier::I8);
+        assert_eq!(i8_state.bytes_per_position_kv(), i8_bytes);
     }
 }

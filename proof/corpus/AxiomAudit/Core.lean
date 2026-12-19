@@ -108,6 +108,7 @@ import Spirv.CheckApplyShapeAssembly
 import Numeric.Packing.DecodeFields
 import Numeric.Rope.Rotate
 import Nous.Model.AttnStage
+import Nous.Model.KvCarrierRead
 import Nous.Model.BlockGroundedWitness
 -- Attention-downstream wave (lead-authorized): `Numeric.KvReachable` and
 -- `Nous.Model.AttnStageWitness` were moved out of the corpus to `work/wip/attn-downstream/`
@@ -832,6 +833,9 @@ elab "#audit " id:ident : command => do
 #audit Nous.Core.mapAccum_back?_cons
 #audit Nous.Core.mapAccumRight_getElem?_zero
 #audit Nous.Model.ringUpper_tokenStep
+#audit Nous.Model.KvCarrier.dot_error
+#audit Nous.Model.KvCarrier.codeMax_four
+#audit Nous.Model.KvCarrier.codeMax_two
 #audit Nous.Model.ringLower_tokenStep
 #audit Nous.Model.channelWeight_eq
 #audit Nous.Model.channelWeight_add_lowerChannelWeight

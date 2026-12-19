@@ -18,8 +18,13 @@ Apeiron numbers are the mean of three runs with the min-max in brackets; llama.c
 ## What this does and does not show
 
 Decode is at parity with llama.cpp CUDA on this card (1.01x, inside the spread). Prefill is
-0.12x: the whole-prompt path here runs the per-column DP4A gemv rather than a cooperative-matrix
-GEMM, so the batch has no weight reuse.
+0.12x. The prefill planner admits the cooperative-matrix chart GEMM - the same k-packed chart,
+int8 `M16N16K32` multiplies, the same per-32-block epilogue (`src/gpu/nn/coopmat_gemm.rs`,
+`src/gpu/decode/prefill.rs:91,486`) - when the device exposes the `S8·S8→S32` subgroup shape,
+and falls back to the DP4A batch GEMV otherwise. The 3060 exposes `VK_KHR_cooperative_matrix`
+(vulkaninfo), but which of the two ran in this campaign was not recorded, so the 0.12x is the
+end-to-end prefill and is attributed to no single kernel; `APEIRON_COOPMAT=0` against the default
+is the measurement that would separate them.
 
 **The cross-check does not pass.** `tests/gpu_decode_step.rs` compares the GPU's first greedy
 token with the exact CPU engine over five prompts: 2 of 5 agree at `Carrier::Q4`. The same test at

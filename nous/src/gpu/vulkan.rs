@@ -628,6 +628,29 @@ pub struct PhysicalDeviceProperties {
     pub limits: PhysicalDeviceLimits,
 }
 
+/// `VkPhysicalDeviceSubgroupProperties` (Vulkan 1.1): the pNext of
+/// `VkPhysicalDeviceProperties2` that carries the device's SUBGROUP WIDTH. `subgroup_size` is the
+/// lane count `OpGroupNonUniform*` reduces over and the unit every kernel layout that pairs lanes
+/// into a subgroup is counted in; the fields after it are the stage/operation masks.
+#[repr(C)]
+struct PhysicalDeviceSubgroupProperties {
+    s_type: u32,
+    p_next: *mut c_void,
+    subgroup_size: u32,
+    supported_stages: u32,
+    supported_operations: u32,
+    quad_operations_in_all_stages: u32,
+    subgroup_size_control: u32,
+    max_compute_workgroup_subgroups: u32,
+    required_subgroup_size_stages: u32,
+}
+const ST_PHYSICAL_DEVICE_PROPERTIES2: u32 = 1_000_059_000;
+const ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES: u32 = 1_000_094_000;
+/// `vkGetPhysicalDeviceProperties2`: the one query that reaches the subgroup properties. Its first
+/// two members are `sType` and `pNext`; the whole `VkPhysicalDeviceProperties` follows, so the
+/// caller hands it a scratch buffer and reads only the pNext chain it owns.
+type GetDeviceProps2 = unsafe extern "C" fn(PhysicalDevice, *mut c_void);
+
 // ── function pointer types (C ABI, linux/x86_64) ────────────────────────────────────────────────
 pub type GetProcAddr = unsafe extern "C" fn(Instance, *const c_char) -> *const c_void;
 pub type GetDeviceProcAddr = unsafe extern "C" fn(Device, *const c_char) -> *const c_void;
@@ -1244,6 +1267,11 @@ pub struct Vk {
     pub device_name: String,
     /// `maxComputeSharedMemorySize` — the ceiling a workgroup may declare. See `max_shared`'s read.
     pub max_shared: u32,
+    /// **The device's SUBGROUP WIDTH** (`VkPhysicalDeviceSubgroupProperties::subgroupSize`): the
+    /// lane count `OpGroupNonUniform*` reduces over, read from the device and never assumed. A
+    /// kernel whose layout pairs lanes into a subgroup takes it as a parameter; one that needs a
+    /// fixed width refuses by name on a device that does not have it.
+    pub subgroup_size: u32,
     pub mem: PhysicalDeviceMemoryProperties,
     // entry points
     pub create_buffer: CreateBuffer,
@@ -1340,6 +1368,22 @@ pub struct Vk {
 }
 
 impl Vk {
+    /// Refuse a kernel whose arithmetic is defined over a fixed subgroup width. A device that
+    /// reports another width gets an error that NAMES the kernel, never a silently wrong result.
+    ///
+    /// # Errors
+    /// The device's width is not `width`.
+    pub fn require_subgroup(&self, kernel: &str, width: u32) -> Result<(), String> {
+        if self.subgroup_size == width {
+            Ok(())
+        } else {
+            Err(format!(
+                "{kernel} requires a {width}-lane subgroup; device '{}' reports {}",
+                self.device_name, self.subgroup_size
+            ))
+        }
+    }
+
     /// Load the loader, create an instance/device on the first compute-capable physical device.
     /// `Err(msg)` = honest skip (no loader / no device), never a hard failure.
     pub unsafe fn load() -> Result<Vk, String> {
@@ -1489,6 +1533,49 @@ impl Vk {
         let max_shared = (*(props.as_ptr() as *const PhysicalDeviceProperties))
             .limits
             .max_compute_shared_memory_size;
+        // **The device's SUBGROUP WIDTH.** Not in `VkPhysicalDeviceProperties`: it rides the pNext
+        // chain of `VkPhysicalDeviceProperties2` (Vulkan 1.1 core, or
+        // `VK_KHR_get_physical_device_properties2`). A hardcoded 32 is a portability defect: an
+        // 8-lane device (llvmpipe) executes a `subgroupMax` over 8 lanes and every layout that
+        // assumed the reduction spanned 32 reads lanes it never reduced.
+        let get_props2 = {
+            // The core name only: the KHR alias is legal only with the extension enabled at
+            // instance creation, and this loader never enables it.
+            let c = std::ffi::CString::new("vkGetPhysicalDeviceProperties2").unwrap();
+            let p = gipa(instance, c.as_ptr());
+            if p.is_null() {
+                return Err("the device exposes no VkPhysicalDeviceSubgroupProperties query \
+                     (needs a Vulkan 1.1 instance); the subgroup width is a device query, not an \
+                     assumption"
+                    .into());
+            }
+            std::mem::transmute::<*const c_void, GetDeviceProps2>(p)
+        };
+        let mut sub = PhysicalDeviceSubgroupProperties {
+            s_type: ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES,
+            p_next: std::ptr::null_mut(),
+            subgroup_size: 0,
+            supported_stages: 0,
+            supported_operations: 0,
+            quad_operations_in_all_stages: 0,
+            subgroup_size_control: 0,
+            max_compute_workgroup_subgroups: 0,
+            required_subgroup_size_stages: 0,
+        };
+        // `VkPhysicalDeviceProperties2`: sType at 0, pNext at 8, then the properties struct.
+        let mut props2 = [0u8; 4096];
+        (*(props2.as_mut_ptr() as *mut u32)) = ST_PHYSICAL_DEVICE_PROPERTIES2;
+        (*(props2.as_mut_ptr().add(8) as *mut *mut c_void)) =
+            (&mut sub as *mut PhysicalDeviceSubgroupProperties).cast();
+        get_props2(pd, props2.as_mut_ptr().cast());
+        let subgroup_size = sub.subgroup_size;
+        if subgroup_size == 0 || !subgroup_size.is_power_of_two() {
+            return Err(format!(
+                "the device reports subgroup size {subgroup_size}: a Vulkan subgroup is a \
+                 nonzero power of two lanes"
+            )
+            .into());
+        }
 
         // Does this device expose the pipeline-executable readout? Enumerate its extensions.
         let enum_dext = vk_fn!(
@@ -1893,6 +1980,7 @@ impl Vk {
             family,
             device_name,
             max_shared,
+            subgroup_size,
             mem,
             create_buffer: vk_fn!(gipa, instance, "vkCreateBuffer", CreateBuffer),
             buf_req: vk_fn!(

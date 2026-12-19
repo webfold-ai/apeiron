@@ -294,6 +294,7 @@ fn qkv_rope_batch_k4_seeds_the_cpu_pack() {
         false,
         1,
         rows_wg,
+        vk.subgroup_size,
     );
     let step = unsafe {
         make_step_named(
@@ -338,6 +339,172 @@ fn qkv_rope_batch_k4_seeds_the_cpu_pack() {
         skbad, 0,
         "qkv_rope_batch_k4: {skbad} scales differ from the CPU pack"
     );
+}
+
+/// The code map of `CpuState::kv_write` as `Kb::int8_code_f` emits it: `trunc(clamp(q + sign(q)·0.5,
+/// −127, 127))` with `q = v/scale`.
+fn cpu_code(v: f32, scale: f32) -> f32 {
+    let q = v / scale;
+    let adj = if q > 0.0 { 0.5 } else { -0.5 };
+    (q + adj).clamp(-127.0, 127.0) as i32 as f32
+}
+
+/// **`qkv_rope_batch_k4_module`'s V plane is the row's absmax at the DEVICE's subgroup width.**
+///
+/// `subgroupMax` reduces over the lanes of one subgroup, and the device's width is a query
+/// (`Vk::subgroup_size`): 32 on the RTX 3060, 8 on llvmpipe. A row of `hd/2` lanes is one subgroup
+/// only at 32 lanes with `hd = 64`; at 8 lanes it is four, and a kernel that stores only the first
+/// lane's subgroup max scales every V code by a max over 8 of the row's 32 values. The scale is
+/// `absmax/127` (1 where that is not positive) and the codes are `cpu_code`, so this checks the
+/// value the attention reads, not the shape.
+#[test]
+fn qkv_rope_batch_v_absmax_is_the_row_at_the_device_width() {
+    let vk = match unsafe { Vk::load() } {
+        Ok(vk) => vk,
+        Err(e) => {
+            println!("SKIP: No Vulkan device present: {e}");
+            return;
+        }
+    };
+    println!("device: {} subgroup {}", vk.device_name, vk.subgroup_size);
+    let (nh, nkv, hd, tmax, tokens, rows_wg) = (14usize, 2usize, 64usize, 32usize, 2u32, 2u32);
+    let mut rng = Lcg(0x6740_0400);
+    let vrows: Vec<Vec<f32>> = (0..nkv).map(|_| fixture_row(hd, &mut rng, 0)).collect();
+    let qn = nh * hd;
+    let kn = nkv * hd;
+    let qkvm = qn + 2 * kn;
+    let mut qkv = vec![0f32; qkvm * tokens as usize];
+    for (kvh, row) in vrows.iter().enumerate() {
+        let at = (nh + nkv + kvh) * hd;
+        for t in 0..tokens as usize {
+            qkv[t * qkvm + at..t * qkvm + at + hd].clone_from_slice(row);
+        }
+    }
+    let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
+    let groups = hd / I4_GROUP;
+    let qkv_buf = unsafe { g.up_f32(&qkv) };
+    let bias = unsafe { g.dev(4) };
+    let gains = unsafe { g.up_f32(&vec![1f32; hd]) };
+    let kc_buf = unsafe { g.up_f32(&vec![0f32; nkv * hd * tmax]) };
+    let ks_buf = unsafe { g.up_f32(&vec![1f32; tmax * nkv]) };
+    let vc_buf = unsafe { g.dev_zeroed(nkv * tmax * hd * 4) };
+    let vs_buf = unsafe { g.dev_zeroed(nkv * tmax * 4) };
+    let params = unsafe { g.up_u32(&[0, tokens]) };
+    let kout = unsafe { g.dev(4 * nkv * hd) };
+    let ksout = unsafe { g.dev(4 * nkv) };
+    let vout = unsafe { g.dev(4 * nkv * hd) };
+    let vsout = unsafe { g.dev(4 * nkv) };
+    let kcq = unsafe { g.dev_zeroed(nkv * (hd / 8) * tmax * 4) };
+    let sk = unsafe { g.dev_zeroed(nkv * tmax * groups * 4) };
+    let vdec = unsafe { g.dev(nkv * tmax * hd * 2) };
+    let spv = qkv_rope_batch_k4_bytes(
+        nh as u32,
+        nkv as u32,
+        hd as u32,
+        qkvm as u32,
+        tmax as u32,
+        1e6,
+        1e-6,
+        false,
+        false,
+        1,
+        rows_wg,
+        vk.subgroup_size,
+    );
+    let step = unsafe {
+        make_step_named(
+            &g,
+            &spv,
+            &[
+                qkv_buf, bias, gains, gains, kc_buf, ks_buf, vc_buf, vs_buf, params, kout, ksout,
+                vout, vsout, kcq, sk, vdec,
+            ],
+            (nh + 2 * nkv) as u32,
+            1,
+            "qkv_rope_batch_k4_v",
+        )
+    };
+    let (rb_v, p_v) = host_words(&vk, nkv * tmax * hd);
+    let (rb_s, p_s) = host_words(&vk, nkv * tmax);
+    unsafe {
+        run_and_readback(
+            &vk,
+            &step,
+            &[(vc_buf, rb_v, nkv * tmax * hd), (vs_buf, rb_s, nkv * tmax)],
+        );
+    }
+    let codes = words_at(p_v, nkv * tmax * hd);
+    let scales = words_at(p_s, nkv * tmax);
+    let mut bad = 0usize;
+    let mut sbad = 0usize;
+    for kvh in 0..nkv {
+        let row = &vrows[kvh];
+        let amax = row.iter().fold(0f32, |m, x| m.max(x.abs()));
+        let s0 = amax / 127.0;
+        let scale = if s0 > 0.0 { s0 } else { 1.0 };
+        for t in 0..tokens as usize {
+            let got = f32::from_bits(scales[t * nkv + kvh]);
+            if got.to_bits() != scale.to_bits() {
+                sbad += 1;
+            }
+            for d in 0..hd {
+                let want = cpu_code(row[d], scale);
+                let got = f32::from_bits(codes[(kvh * tmax + t) * hd + d]);
+                // the sign of a zero is the driver's (llvmpipe returns -0 where the host map
+                // gives +0); -0 and +0 are the same number and both scale a V value to zero
+                if got.to_bits() != want.to_bits() && got != want {
+                    bad += 1;
+                }
+            }
+        }
+    }
+    eprintln!(
+        "qkv_rope_batch_k4 V at subgroup {}: {} code words and {sbad} scale words differ from the CPU map",
+        vk.subgroup_size,
+        bad
+    );
+    assert_eq!(bad, 0, "qkv_rope_batch_k4: {bad} V codes differ");
+    assert_eq!(sbad, 0, "qkv_rope_batch_k4: {sbad} V scales differ");
+}
+
+/// **The absmax layout is chosen by the device query.** At a 32-lane subgroup the row's max is the
+/// subgroup op plus a fold (the shipped NVIDIA form); at any other width it is the shared tree, and
+/// the module carries no subgroup arithmetic at all. Both modules are well formed; this pins
+/// WHICH one a width selects, so a future edit cannot quietly go back to a fixed 32.
+#[test]
+fn qkv_rope_absmax_layout_follows_the_subgroup_width() {
+    // walk the instruction stream (word 0: count << 16 | opcode) - a raw word scan would match a
+    // literal operand
+    let has_group_op = |w: &[u32]| {
+        let mut i = 5;
+        while i < w.len() {
+            let (n, op) = ((w[i] >> 16) as usize, w[i] & 0xffff);
+            if op == 358 {
+                return true;
+            }
+            i += n;
+        }
+        false
+    };
+    let at =
+        |sg: u32| qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, false, false, 1, 2, sg);
+    assert!(
+        has_group_op(&at(32)),
+        "a 32-lane subgroup takes the subgroup max"
+    );
+    assert!(
+        !has_group_op(&at(8)),
+        "an 8-lane device takes the shared tree"
+    );
+    assert!(
+        !has_group_op(&at(16)),
+        "a 16-lane device takes the shared tree"
+    );
+    assert!(
+        !has_group_op(&at(64)),
+        "a 64-lane subgroup straddles the row: the tree"
+    );
+    assert_ne!(at(32), at(8), "the layouts differ, not just their names");
 }
 
 /// `pool_fill_v8_k4_module`: the pool's three planes are the source bytes at the fill's slots —

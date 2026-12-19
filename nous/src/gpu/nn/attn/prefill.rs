@@ -315,20 +315,23 @@ pub fn attn_prefill_tiled_module(
     rts: u32,
     ct: u32,
     fuse: bool,
+    subgroup: u32,
 ) -> Vec<u32> {
-    attn_prefill_tiled_module_m(nh, nkv, hd, qkvm, tmax, scale, rows, rts, ct, 1, fuse, 0)
+    attn_prefill_tiled_module_m(
+        nh, nkv, hd, qkvm, tmax, scale, rows, rts, ct, 1, fuse, 0, subgroup,
+    )
 }
 
 /// Bit 0 of the `mode` of [`attn_prefill_tiled_module_m`]: launch the heaviest query tile first.
 pub const ATTN_MODE_REVERSE: u32 = 1;
 /// Bit 1 of the `mode`: ONE walk of K — online softmax (running per-row max `M`, rescale
 /// `α = exp(M_old − M_new)` of the denominator partials and of the value accumulator once per
-/// slab). Needs `hd / ct` = 32 key lanes = one subgroup per row slot (the slab max is a
-/// `subgroupMax`). The result equals the three-walk form in ℝ; in f32 it reassociates.
+/// slab). Needs `hd / ct` = the device's subgroup width, one subgroup per row slot (the slab max
+/// is a `subgroupMax`). The result equals the three-walk form in ℝ; in f32 it reassociates.
 pub const ATTN_MODE_ONLINE: u32 = 2;
-/// The default `mode`: heaviest tile first, one walk of K. The online bit additionally needs a
-/// 32-lane subgroup (see [`ATTN_MODE_ONLINE`]); the prefill planner clears it where that is not
-/// established.
+/// The default `mode`: heaviest tile first, one walk of K. The online bit additionally needs one
+/// subgroup per row slot (see [`ATTN_MODE_ONLINE`]); the prefill planner clears it where the
+/// device's subgroup width is not the tile's key-lane count.
 pub const ATTN_TILE_MODE: u32 = ATTN_MODE_REVERSE | ATTN_MODE_ONLINE;
 
 /// `subgroupMax(v)` — OpGroupNonUniformFMax over the whole subgroup, every lane receives it.
@@ -356,6 +359,7 @@ pub fn attn_prefill_tiled_module_m(
     kp: u32,
     fuse: bool,
     mode: u32,
+    subgroup: u32,
 ) -> Vec<u32> {
     assert!(
         hd.is_power_of_two(),
@@ -385,8 +389,9 @@ pub fn attn_prefill_tiled_module_m(
     );
     let online = mode & ATTN_MODE_ONLINE != 0;
     assert!(
-        !online || kl == 32,
-        "the online form reduces the slab max over one 32-lane subgroup per row slot"
+        !online || kl == subgroup,
+        "the online form reduces the slab max over one subgroup per row slot: hd/ct = {kl} key \
+         lanes against a {subgroup}-lane subgroup"
     );
     // the online form normalizes in the epilogue exactly as the fused two-walk form does
     let fuse = fuse || online;
@@ -1040,9 +1045,10 @@ pub fn attn_prefill_tiled_bytes_m(
     kp: u32,
     fuse: bool,
     mode: u32,
+    subgroup: u32,
 ) -> Vec<u8> {
     bytes(attn_prefill_tiled_module_m(
-        nh, nkv, hd, qkvm, tmax, scale, rows, rts, ct, kp, fuse, mode,
+        nh, nkv, hd, qkvm, tmax, scale, rows, rts, ct, kp, fuse, mode, subgroup,
     ))
 }
 
@@ -1059,9 +1065,10 @@ pub fn attn_prefill_tiled_bytes(
     rts: u32,
     ct: u32,
     fuse: bool,
+    subgroup: u32,
 ) -> Vec<u8> {
     bytes(attn_prefill_tiled_module(
-        nh, nkv, hd, qkvm, tmax, scale, rows, rts, ct, fuse,
+        nh, nkv, hd, qkvm, tmax, scale, rows, rts, ct, fuse, subgroup,
     ))
 }
 

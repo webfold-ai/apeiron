@@ -91,10 +91,25 @@ fn test_gpu_decode_step_q4() {
 }
 
 fn run(carrier: Carrier) {
-    if unsafe { Vk::load() }.is_err() {
-        println!("SKIP: No Vulkan device present");
-        return;
+    // The device the run lands on is part of the artifact: printed, and asserted against
+    // `APEIRON_GPU_DEVICE` (a substring: `llvmpipe` under `VK_ICD_FILENAMES`/`VK_DRIVER_FILES`,
+    // `3060` under the lease) when that is set.
+    let vk = match unsafe { Vk::load() } {
+        Ok(vk) => vk,
+        Err(_) => {
+            println!("SKIP: No Vulkan device present");
+            return;
+        }
+    };
+    println!("device: {}", vk.device_name);
+    if let Some(want) = std::env::var("APEIRON_GPU_DEVICE").ok() {
+        assert!(
+            vk.device_name.contains(&want),
+            "device {} is not {want:?}",
+            vk.device_name
+        );
     }
+    drop(vk);
     let (Some(model), Some(tokenizer)) = (model_path(MODEL), model_path(TOKENIZER)) else {
         println!("SKIP: model or tokenizer not found");
         return;

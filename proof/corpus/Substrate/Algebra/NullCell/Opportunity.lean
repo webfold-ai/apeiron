@@ -1,4 +1,4 @@
-import Substrate.Algebra.Trinity.NonBeing
+import Substrate.Algebra.NullCell.Flow
 import Substrate.Algebra.NullCell.NullCell
 import Substrate.StationaryPhase.BalancedSingularity
 import Substrate.Collapse
@@ -16,7 +16,7 @@ import Mathlib.Tactic.Ring
 @scientist A field is the gradient of a potential (conservative) iff every closed walk has zero circulation; opportunity is a nonzero cycle — the same trinity `{+, 0, −}` as the Null cell, with a cost floor (drag) below the monad.
 @engineer `Conservative` telescopes to `monad_no_circulation`/`monad_is_sterile`; `captured_minus_drag` gives the net cycle gain `δ − drag`, with `flaw_must_clear_drag` the break-even — `Substrate/Collapse` at the market applicative.
 
-A static price field is the **monad**: it cancels, `B/(B/U) = U`, nothing happens.
+A static price field is **conservative**: it cancels, the round trip returns, nothing happens.
 Opportunity is not a price level but the **flaw injected into the field** — a swap
 knocks one edge off the cancellation manifold, and the gain is the cycle that fails
 to cancel. The theorem holds wherever a field carries a potential.
@@ -27,15 +27,15 @@ A **field** over nodes `V` is `w : V → V → ℝ`, the weight of moving `u →
 **circulation** of a closed walk is the sum of `w` around it.
 
 * **The monad — a conservative field** (`Conservative`): `w` is the coboundary of a
-  potential `ψ`, `w u v = ψ u − ψ v`. This is `x = B/U` read additively. Every closed
+  potential `ψ`, `w u v = ψ u − ψ v`. Every closed
   walk telescopes to `0` (`monad_no_circulation`) — the round trip returns where it
-  started, `B/(B/U) = U`, the homogeneous group where nothing happens. The balanced
+  started, the homogeneous group where nothing happens. The balanced
   singularity: no flaw, nothing to collapse onto. **`monad_is_sterile`: a conservative
   field has no opportunity.**
 
 * **Opportunity — the flaw** (`HasOpportunity`): some closed walk has circulation
   `> 0`. By contrapositive, opportunity implies the field is not conservative
-  (`opportunity_implies_flaw`) — the Non-Being break of the monad's cancellation.
+  (`opportunity_implies_flaw`) — the break of the monad's cancellation.
   Inject a flaw `δ` on a back-edge of a conservative field and the 2-cycle's
   circulation is **exactly `δ`** (`captured_equals_flaw`): linear, `0` at the monad.
 
@@ -44,13 +44,13 @@ A **field** over nodes `V` is `w : V → V → ℝ`, the weight of moving `u →
   conservative yet *sterile* (`flaw_without_opportunity`) — the real market sits below
   the monad. The general law: **captured `= δ − drag`** (`captured_minus_drag`), so the
   cycle gains iff the flaw clears the drag (`flaw_must_clear_drag`) — the cost floor.
-  The faces are the trinity on the circulation's sign: `+` opportunity, `0` monad,
+  The faces are the three signs of the circulation: `+` opportunity, `0` monad,
   `−` drag, the same `{+1, 0, −1}` as `NullCell`.
 
 ## What this gives
 
-One structure — the failure of a field to be the gradient of a potential — the
-Trinity on any field: the monad (the cancelling round trip) and the flaw (the break
+One structure — the failure of a field to be the gradient of a potential — on any
+field: the monad (the cancelling round trip) and the flaw (the break
 that doesn't cancel). Instantiated below across **markets** (arbitrage), **minds**
 (the money pump), and **physics** (Kirchhoff's voltage law), each the same
 `Conservative`/`HasOpportunity` pair with a different potential `ψ`.
@@ -125,8 +125,7 @@ def circ (w : V → V → ℝ) : List V → ℝ
 
 /-- **A conservative field (the monad).** `w` is the coboundary of a potential
     `ψ`: the weight of every edge is the boundary-difference `ψ u − ψ v` of a
-    single scalar field. This is `x = B/U` at the additive applicative — the edge
-    state IS the boundary over the potential. -/
+    single scalar field. -/
 def Conservative (w : V → V → ℝ) : Prop := ∃ ψ : V → ℝ, ∀ u v, w u v = ψ u - ψ v
 
 -- ═══════════════════════════════════════════════════════════════════
@@ -135,7 +134,7 @@ def Conservative (w : V → V → ℝ) : Prop := ∃ ψ : V → ℝ, ∀ u v, w 
 
 /-- **The coboundary telescopes.** The circulation of a coboundary field along any
     walk is just the potential difference between its endpoints — every interior
-    node cancels. This is the round trip `B/(B/U) = U`: the path is irrelevant, only
+    node cancels: the path is irrelevant, only
     where you start and end. -/
 theorem circ_coboundary (ψ : V → ℝ) (u : V) (rest : List V) :
     circ (fun a b => ψ a - ψ b) (u :: rest) = ψ u - ψ (lastN u rest) := by
@@ -151,8 +150,8 @@ theorem circ_coboundary (ψ : V → ℝ) (u : V) (rest : List V) :
 
 /-- **The monad has no circulation.** A conservative field, around any *closed*
     walk (one whose last node is its first), nets exactly `0`. The balanced
-    singularity (`BalancedSingularity`): the round trip cancels — `B/(B/U) = U`,
-    the homogeneous group where nothing happens (`CrossUniverse.beings_homogeneous`).
+    singularity (`BalancedSingularity`): the round trip cancels,
+    the homogeneous group where nothing happens (`Conservative`).
     Nothing to collapse onto. -/
 theorem monad_no_circulation {w : V → V → ℝ} (hc : Conservative w)
     {u : V} {rest : List V} (hclosed : lastN u rest = u) :
@@ -166,7 +165,7 @@ theorem monad_no_circulation {w : V → V → ℝ} (hc : Conservative w)
 -- ═══════════════════════════════════════════════════════════════════
 
 /-- **Opportunity** — some closed walk has strictly positive circulation: a loop
-    that *gains*, a cycle that fails to cancel. The Non-Being break of the monad's
+    that *gains*, a cycle that fails to cancel. The break of the monad's
     perfect round trip. -/
 def HasOpportunity (w : V → V → ℝ) : Prop :=
   ∃ (u : V) (rest : List V), lastN u rest = u ∧ circ w (u :: rest) > 0
@@ -183,7 +182,7 @@ theorem monad_is_sterile {w : V → V → ℝ} (hc : Conservative w) : ¬ HasOpp
 /-- **Opportunity ⟹ the flaw.** The sharp converse: if a field has opportunity, it
     is *not* conservative — it is not the gradient of any potential. Opportunity is
     exactly the failure of the field to be a coboundary; the break
-    (`NonBeing.nonbeing_is_the_unique_break`) of the monad. -/
+    of the monad. -/
 theorem opportunity_implies_flaw {w : V → V → ℝ} (h : HasOpportunity w) : ¬ Conservative w :=
   fun hc => monad_is_sterile hc h
 
@@ -213,7 +212,7 @@ theorem inject_two_cycle (w : V → V → ℝ) (a b : V) (δ : ℝ) (hab : a ≠
 /-- **The captured value IS the flaw size, exactly.** Inject a flaw `δ` into a
     *conservative* field (the monad) and the recovered 2-cycle gains exactly `δ` —
     because the underlying round trip `w a b + w b a` cancels to `0`
-    (`B/(B/U) = U`). Captured `= δ`: `0` at the monad, rising linearly with the
+    (a conservative round trip cancels). Captured `= δ`: `0` at the monad, rising linearly with the
     flaw. This is the arbitrage measurement's `captured-$(flaw)` curve. -/
 theorem captured_equals_flaw {w : V → V → ℝ} (hc : Conservative w) (a b : V) (δ : ℝ)
     (hab : a ≠ b) : circ (inject w a b δ) [a, b, a] = δ := by
@@ -234,7 +233,7 @@ theorem flaw_creates_opportunity {w : V → V → ℝ} (hc : Conservative w) (a 
 -- ═══════════════════════════════════════════════════════════════════
 -- The measured market field is NOT the monad: every pair carries a spread
 -- and a fee, so `w a b + w b a < 0` — no potential produces it, yet no cycle
--- gains. The field's faces are the trinity on the circulation's sign:
+-- gains. The field's faces are the three signs of the circulation:
 -- `+` opportunity · `0` monad · `−` drag.
 
 /-- **The round-trip drag of a pair** — what the monad lacks and a real
@@ -348,15 +347,14 @@ theorem flaw_without_opportunity [Inhabited V] :
     (the monad, `Conservative w`), and any edge `a → b` (`a ≠ b`):
 
     1. **the monad is sterile** — `w` has no opportunity (every closed walk
-       cancels, `B/(B/U) = U`, nothing happens);
+       cancels, nothing happens);
     2. **the flaw generates it** — a `δ > 0` dislocation of one edge creates a
        gaining cycle (Axiom V: inject the flaw, the manifold yields);
     3. **captured = flaw, exactly** — that cycle's gain is precisely `δ`, `0` at
        the monad and linear in the flaw.
 
     Opportunity is not a level in the field; it is the **break of the field's
-    cancellation** — the Non-Being flaw, read by the cycle. One structure: the
-    Trinity on any field. -/
+    cancellation**, read by the cycle. One structure on any field. -/
 theorem opportunity_is_the_flaw {w : V → V → ℝ} (hc : Conservative w) (a b : V)
     (hab : a ≠ b) :
     (¬ HasOpportunity w)
@@ -373,9 +371,8 @@ theorem opportunity_is_the_flaw {w : V → V → ℝ} (hc : Conservative w) (a b
 set_option linter.unusedSectionVars false in
 /-- **The monad's round trip is the One** — read multiplicatively (rates, not
     log-rates). In any group, a conservative *rate* `φ u / φ v` composed with its
-    return `φ v / φ u` is `1` (`BeingMonism.rest_eq_one`, `b/b = 1`): going out and
-    back through a potential gains nothing. The exponential of `monad_no_circulation`,
-    and the literal `B/(B/U) = U` of the bulk. -/
+    return `φ v / φ u` is `1` (`Flow.rest_eq_one`, `b/b = 1`): going out and
+    back through a potential gains nothing. The exponential of `monad_no_circulation`. -/
 theorem monad_round_trip_is_one {G : Type*} [Group G] (φ : V → G) (a b : V) :
     (φ a / φ b) * (φ b / φ a) = 1 := by
   rw [div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
@@ -618,6 +615,7 @@ end RootWiring
 -- and the break-even is the cone.
 
 open Sanguine.CrossUniverse
+open Sanguine.Flow
 
 /-- The injected 2-cycle as a Null-cell state: the flaw `δ` on one coordinate, the pair's
     round-trip drag on the other. -/
@@ -664,9 +662,9 @@ theorem trinity_is_the_norm_sign (w : V → V → ℝ) (a b : V) (δ : ℝ) (hab
           ⟨fun h => by rw [h]; ring, fun h => by nlinarith⟩,
           ⟨fun h => by nlinarith, fun h => by nlinarith⟩⟩
 
-/-- **Opportunity is the cell's `NB` face (headline, in the cell).** The captured value is one null
+/-- **Opportunity is the cell, on one half (headline, in the cell).** The captured value is one null
     half of the 2-cycle state; the break-even is the null cone; the three faces are the three signs
-    the split norm takes. The trinity on a field's circulation is not like the Null cell's — it is
+    the split norm takes. The classification of a field's circulation is not like the Null cell's — it is
     the Null cell's, read on `⟨δ, drag⟩`. -/
 theorem opportunity_is_the_cell (w : V → V → ℝ) (a b : V) (δ : ℝ) (hab : a ≠ b) :
     circ (inject w a b δ) [a, b, a] = nForm (cycleState δ (drag w a b)) nNull

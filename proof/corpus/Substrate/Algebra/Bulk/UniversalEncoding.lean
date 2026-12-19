@@ -8,7 +8,7 @@ import Substrate.Algebra.Translation.UniverseSyntaxSerialisation
 # The Universal Encoding — One Form, Forced By the Bulk
 @name One Shape for All Data
 @child Text, images, sound, code — everything can be written in a single shape. You never need a special reader for each kind of file; the meaning comes from how you *read* the one shape, not from a different format each time.
-@scientist `Polymorphic.Term` is the free bulk algebra forced by `x = B/U`: it is initial (a unique homomorphism into every bulk algebra), its state is a function of the chosen applicative alone, the map out is unique, and ingestion is format-agnostic.
+@scientist `Polymorphic.Term` is the free bulk algebra of the recursive division form: it is initial (a unique homomorphism into every bulk algebra), its state is a function of the chosen applicative alone, the map out is unique, and ingestion is format-agnostic.
 @engineer `universal_encoding` — this file's only declaration — conjoins five facts, none of them declared here: `BulkInevitability.inevitability` (forced — K derived, both S conjuncts the `BulkAlgebra` signature's own fields), `FreeBulkAlgebra.bulkTower_is_free` (initial), `UniversalApplicativeLift.applicative_is_the_only_freedom` (`state_congr`), `UniverseSyntax.fromTerm_unique` (unique out), and `UniverseSyntaxSerialisation.universalLift_map` (no per-format lexer).
 
 The framework's central structural claim, collected into a single citable
@@ -19,8 +19,8 @@ removes the need to ever define a specific data format again.
 
 The five facts, each already proven in its own file, here conjoined:
 
-1. **Forced, not chosen.** Any structure satisfying the bulk equation
-   `x = B/U` realises K (constants) and S (both routing orientations).
+1. **Forced, not chosen.** Any structure satisfying the bulk signature
+   realises K (constants) and S (both routing orientations).
    *(Precise: only the K component is derived — `contains_K` exhibits
    `base (fun _ => c) (fun _ => 1)` and closes on `c / 1 = c`. The two S
    components are the `BulkAlgebra` structure's `state_stepB` and
@@ -106,11 +106,13 @@ theorem universal_encoding :
     -- (1) any bulk algebra realises K (constants) and S (both routings) — K is derived
     -- (`contains_K`), S is read back off the `state_stepB`/`state_stepU` fields.
     (∀ A : BulkAlgebra,
-        (∀ c : ℝ, ∃ t : A.carrier, ∀ x, A.state t x = c) ∧
-        (∀ (prev : A.carrier) (outer : ℝ → ℝ) (x : ℝ),
-            A.state (A.stepB prev outer) x = A.state prev x / outer x) ∧
-        (∀ (outer : ℝ → ℝ) (prev : A.carrier) (x : ℝ),
-            A.state (A.stepU outer prev) x = outer x / A.state prev x)) ∧
+        (∀ c : ℝ, ∃ t : A.carrier, A.state t 1 = c) ∧
+        (∀ (prev : A.carrier) (A_outer B_outer : ℝ → ℝ) (x : ℝ),
+            A.state (A.stepB prev A_outer B_outer) x =
+              A_outer x * x ^ 2 + 2 * B_outer x * x * x + A.state prev x * x ^ 2) ∧
+        (∀ (prev : A.carrier) (B_outer C_outer : ℝ → ℝ) (x : ℝ),
+            A.state (A.stepU prev B_outer C_outer) x =
+              A.state prev x * x ^ 2 + 2 * B_outer x * x * x + C_outer x * x ^ 2)) ∧
     -- (2) INITIAL — the bulk tower is the free bulk algebra (unique map out).
     (∀ A : BulkAlgebra,
         ∃ (h : BulkAlgebra.Hom A), ∀ (h' : BulkAlgebra.Hom A), h'.toFun = h.toFun) ∧

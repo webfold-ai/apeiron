@@ -5,7 +5,7 @@ import Gpu.Handoff
 
 `Gpu.Handoff` carries the pure arithmetic of the Vulkan staging loop: the upload-window fit test,
 the 256-byte alignment, the copy region, the scatter source, the binding count, the write chunk
-and the barrier predicate. `src/gpu/runtime.rs` calls these functions where the staging loop
+and the barrier predicate. `nous/src/gpu/runtime.rs` calls these functions where the staging loop
 previously executed the expressions inline; each theorem below is a definitional equality between
 the function and that inline expression, so the refactor adds no operation, no branch and no byte.
 

@@ -1,7 +1,7 @@
 import Learn.Grad.DenseNorm
 
 /-!
-# Refinement of `src/learn/grad/dense.rs::rmsnorm_bwd` loop 1
+# Refinement of `nous/src/learn/grad/dense.rs::rmsnorm_bwd` loop 1
 
 `DenseNorm.lean` closes `silu_deriv`, `swiglu_bwd`, `rmsnorm_fwd`, `inv_rms` and the `rmsnorm_bwd`
 loop-0 accumulator. This module carries the `rmsnorm_bwd` loop-1 refinement (the `r`/`S` output
@@ -149,9 +149,9 @@ theorem rmsnorm_bwd_loop1_body_step
   have hkd : k.val < dy.val.length := by omega
   have hka : k.val < a.val.length := by omega
   have hix : Slice.index_usize x k = ok (x.val.getD k.val default) :=
-    apeiron_syrk.slice_index_getD x k hkg
+    apeiron_index.slice_index_getD x k hkg
   have hiy : Slice.index_usize dy k = ok (dy.val.getD k.val default) :=
-    apeiron_syrk.slice_index_getD dy k hkd
+    apeiron_index.slice_index_getD dy k hkd
   have haind : alloc.vec.Vec.index_usize a k = ok (a.val.getD k.val default) := by
     obtain ⟨v, hv, hvv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec a k hka)
     rw [hv, hvv, List.getD_eq_getElem a.val default hka]

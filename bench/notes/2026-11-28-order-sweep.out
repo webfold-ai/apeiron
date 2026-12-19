@@ -1,0 +1,30 @@
+===KN3-200
+kn order 3: 49926519 tokens, [29122, 5114196, 21559896] entries, discounts [Some([0.653, 0.9, 0.9]), Some([0.77, 0.9, 0.9])], 3.4s
+kn base: 1.6984 b/B over 4.62M tokens (0.4s)
+score pass: 1.3s, 1.6984 b/B
+	Maximum resident set size (kbytes): 1463104
+===KN4-200
+kn order 4: 49926519 tokens, [29122, 5114196, 21559896, 36136412] entries, discounts [Some([0.653, 0.9, 0.9]), Some([0.77, 0.9, 0.9]), Some([0.861, 0.9, 0.9])], 5.8s
+kn base: 1.6997 b/B over 4.62M tokens (0.5s)
+score pass: 1.7s, 1.6996 b/B
+	Maximum resident set size (kbytes): 3396648
+===KN3-400
+kn order 3: 99853511 tokens, [30202, 7749930, 37391709] entries, discounts [Some([0.643, 0.9, 0.9]), Some([0.759, 0.9, 0.9])], 7.4s
+kn base: 1.6580 b/B over 4.62M tokens (0.4s)
+score pass: 1.3s, 1.6579 b/B
+	Maximum resident set size (kbytes): 2570008
+===KN4-400
+kn order 4: 99853511 tokens, [30202, 7749930, 37391709, 67754331] entries, discounts [Some([0.643, 0.9, 0.9]), Some([0.759, 0.9, 0.9]), Some([0.85, 0.9, 0.9])], 12.3s
+kn base: 1.6542 b/B over 4.62M tokens (0.5s)
+score pass: 1.7s, 1.6541 b/B
+	Maximum resident set size (kbytes): 6673932
+===KN3-800
+kn order 3: 199708093 tokens, [31060, 11569684, 63892717] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9])], 15.1s
+kn base: 1.6215 b/B over 4.62M tokens (0.4s)
+score pass: 1.5s, 1.6215 b/B
+	Maximum resident set size (kbytes): 4138580
+===KN4-800
+kn order 4: 199708093 tokens, [31060, 11569684, 63892717, 125477301] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9]), Some([0.839, 0.9, 0.9])], 26.2s
+kn base: 1.6105 b/B over 4.62M tokens (0.5s)
+score pass: 1.9s, 1.6105 b/B
+	Maximum resident set size (kbytes): 12284596

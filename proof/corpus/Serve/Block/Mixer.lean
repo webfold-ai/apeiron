@@ -1,6 +1,6 @@
 /-
   `Serve/Mixer.lean` — reference semantics and refinement theorems for the Q32.32 integer
-  kernels of `src/engine/mixer.rs`, extracted into `ApeironWord` as group `mixer`.
+  kernels of `nous/src/engine/mixer.rs`, extracted into `ApeironWord` as group `mixer`.
 
   Q32.32 is `i64 / 2^32`. The group's value kernels are `value.round_shift_32`,
   `value.mul_q32`, `mixer.div_q32`, `mixer.hist_q32` (the causal window reader),

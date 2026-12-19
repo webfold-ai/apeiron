@@ -1,0 +1,29 @@
+stream 1 ids; rounds 0; mean NaN ids/round; drafts 0; accepted 0 (0.0% per draft); accepted/round NaN
+accepted-run histogram (0..=8): [0, 0, 0, 0, 0, 0, 0, 0, 0]
+prompt 265 ids; prefix 20.382 s = 20381.522 ms/token; first ids: [220]
+greedy wall 0.000 s = 0.000 ms/token
+lookup wall 20.114 s = 20113.979 ms/token; rounds 0 accepted 0 drafted 0
+lookup ids equal the greedy stream; exact
+	Command being timed: "./target/release/examples/lookup_accept --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --ngram 3 --draft 8 --prompt-file /tmp/opencode/count-p1.txt --n 1"
+	User time (seconds): 151.63
+	System time (seconds): 0.31
+	Percent of CPU this job got: 373%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:40.66
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1698416
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 104634
+	Voluntary context switches: 647
+	Involuntary context switches: 915
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

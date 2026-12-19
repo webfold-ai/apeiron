@@ -1,3 +1,4 @@
+#![cfg(feature = "experiments")]
 //! The canonical equal-mass exchange kernel: swap, derived impulse, acceptance, ledger.
 //!
 //! The Lean development is `Apeiron.Physics.CarrierBodyWork`. This is the Rust kernel it

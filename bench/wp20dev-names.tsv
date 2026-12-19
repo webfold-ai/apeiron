@@ -1,0 +1,8 @@
+# Annotated named entities in bench/runs/wp-dev-store/wp20dev.txt, by prompt index.
+# Only prompts with a proper name (person, place or named work) are listed. The mention test
+# tracks the head word, so `Elon Musk` is tested by `musk` and `Ash Ketchum` by `ketchum`.
+1	Shyamalan
+3	America
+6	Elon Musk
+11	Ash Ketchum
+17	Empire

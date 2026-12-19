@@ -1,13 +1,13 @@
 /-
 Refinement of the extracted canonical packing decoder.
 
-The Rust body is `src/format/packing.rs` (the canonical pack/decode grammar; GGUF is only the
+The Rust body is `nous/src/format/packing.rs` (the canonical pack/decode grammar; GGUF is only the
 tested import boundary). The extraction root is `apeiron_word.word_packing_decode_block`
 (`proof/ApeironWord.lean`, `packing.Packing.decode_block`), which is
 
   `decode_block p raw = epilogue p (decode_block_fields p raw)`.
 
-The documented specification (`src/format/packing.rs:634-738`), at the canonical-block level:
+The documented specification (`nous/src/format/packing.rs:634-738`), at the canonical-block level:
 
 * a block is `(scale, min, coeffs, codes)`; `codes` holds one interpreted code per weight;
 * the affine epilogue law is `w_i = scale·a_g·(codes_i + bias) - min_scale·b_g` with

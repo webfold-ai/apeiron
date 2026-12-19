@@ -9,12 +9,12 @@ import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 @name The Tiny File That Grows Back the Whole Thing
 @child Instead of storing every number, you store a good *guess* for each one and only the tiny *mistake* left over. If the guess is perfect, the leftover is nothing — so a whole file can be regrown from an almost-empty seed.
-@scientist Rest each value on a prediction (the Being arm B) and store only the residual (the Null arm U); the generate / lossless-compress / lossy-quantize split is derived by δS = 0 on the rate–distortion free energy F = D + λR, never hardcoded.
+@scientist Rest each value on a prediction and store only the residual; the generate / lossless-compress / lossy-quantize split is derived by δS = 0 on the rate–distortion free energy F = D + λR, never hardcoded.
 @engineer The `.seed` container (codebook of floors + (idx,res) pairs); `loadR_saveR` (lossless round-trip), `loadBytes_saveBytes` (LEB128 varint), `unpackBits_packBits` (sub-byte indices), `quant_error_bound`/`quant_is_nearest` (lossy floor ≤ s/2).
 
 This is the consolidated `.seed` standard. **One idea, three faces of the rule of three —
-all `x = B/U`:** rest each value on a *prediction* (the floor / generator output — the
-**Being arm `B`**), and store only the *residual* (the **Null arm `U`**). What you do with
+all:** rest each value on a *prediction* (the floor / generator output — the
+**residual carrier's first slot**), and store only the *residual*. What you do with
 the residual is the only difference between the three arms the field uses:
 
 * **generative seed** (§1b `Gen`) — a generator predicts from the genome; residuals → `0`;
@@ -58,7 +58,7 @@ A `.seed` payload is a self-delimiting word stream (then varint-packed to bytes,
 
 * **Proved (native):** every round-trip (lossless container, varint, bit-packing); the
   quantization error bound and nearest-level optimality; the rate–distortion monotonicities;
-  the Null-cell identity `distortion = (Null arm)²`.
+  the Null-cell identity `distortion = (residual)²`.
 * **Cited (bridge):** rate–distortion Lagrangian `D + λR` *is* variational free energy.
 * **Named next rungs:** an entropy coder on the index stream (to beat gzip *losslessly*),
   the optimal (Lloyd–Max / low-rank) floor, and the safetensors metadata header
@@ -94,15 +94,14 @@ theorem quant_residue_lt (width : Word) (hw : 0 < width) (w : Word) :
    coding** (gzip = LZ-predict + Huffman; LZMA = context-predict + range-code; the ratio
    kings = context-mixing predictors + arithmetic code). A `Floor` (§1) is *memoryless* —
    it maps a value to its codebook entry. A `Gen` is the **generator/predictor**: from the
-   context (the genome `init` unfolded so far) it predicts the next value — the **Being
-   arm `B`** — and stores only the residual `actual ⊻ predict` — the **Null arm `U`**
-   (`NullCell`). When the generator predicts well the residuals collapse toward `0` and the
+   context (the genome `init` unfolded so far) it predicts the next value, and stores only
+   the residual `actual ⊻ predict` (`NullCell`). When the generator predicts well the residuals collapse toward `0` and the
    file is **regenerated from `init` alone — "from almost nothing."**
 
    This is the genome reading: `init` = the **seed** (the few parameters), `predict`/`step`
    = the developmental program, the file = the phenotype, the residuals = the corrections.
-   `x = B/U`: the stored state is the prediction over the residual drag. The three arms of
-   the rule of three are now one operation, by what we do with the residual:
+   The stored state is the prediction over the residual. The three arms of
+   the rule of three are one operation, by what we do with the residual:
    * **generative seed** — a `Gen` whose `predict` captures the structure, residuals → 0;
    * **lossless compression** — keep the exact residual, entropy-code it (`−log p` bits);
    * **lossy quantization** — drop the residual to a bounded floor (§8).
@@ -134,7 +133,7 @@ theorem quant_residue_lt (width : Word) (hw : 0 < width) (w : Word) :
     This is the principle made the storage primitive: **one measurement is
     noise, three pin the answer** — because a saddle (a local quadratic phase) is
     *determined by exactly three points*, the same `δS = 0` read-off as
-    `UniversalEquation.stationary_phase` (`U·dB = B·dU`). And the prediction is a **closed-
+    `PrincipalForm.stationary_phase` (`A·q₁ + B·q₂ = 0`). And the prediction is a **closed-
     form read-off, not an iteration** — so `decode` *batches* (one cheap evaluation per
     element, vectorizable), the reason a collapse clears thousands of values in the time a
     classical method integrates one. On a locally-quadratic signal the residuals collapse to
@@ -164,8 +163,7 @@ theorem triad_lossless (t : Tensor) : triadGen.decode (triadGen.encode t) = t :=
    the interior **saddle** (`δS = 0`) plus the two **boundary** observers — *not* three
    consecutive samples (that was `triadGen`'s streaming shadow). The storage form: a smooth
    segment's seed is **two boundary seeds `y₀, y₁` + the curvature `d`** — `d` is the
-   saddle content, the second derivative at the critical point, the `d(B/U)` of the bulk
-   differential (`UniversalEquation`). The interior regenerates by the second-difference
+   saddle content, the second derivative at the critical point. The interior regenerates by the second-difference
    recurrence `yₙ₊₁ = 2yₙ − yₙ₋₁ + d` — a closed-form **read-off** (O(1), it *batches*, the
    1.6 ns), the discrete **inverse of the canonicalizing transform `Δ²`** that sends any
    quadratic to the lone constant `d`. One observer (just the floor) is `1/√λ` crude; the
@@ -342,26 +340,26 @@ theorem rate_monotone {K₁ K₂ : ℕ} (h : K₁ ≤ K₂) : rate K₁ ≤ rate
   unfold rate; exact_mod_cast Nat.clog_mono_right 2 h
 
 -- ═══════════════════════════════════════════════════════════════════
--- §9. THE NULL-CELL TIE — distortion IS the squared Null arm
+-- §9. THE NULL-CELL TIE — distortion IS the squared residual
 -- ═══════════════════════════════════════════════════════════════════
 
-/-- A quantized value as a cell `(floor, residual)`: Being arm = the level it rests on,
-    Null arm = the residual (dropped in lossy mode). -/
+/-- A quantized value as a cell `(floor, residual)`: first slot = the level it rests on,
+    second slot = the residual (dropped in lossy mode). -/
 noncomputable def quantCell (s x : ℝ) : NCell :=
   (deQuant s (qIndex s x), x - deQuant s (qIndex s x))
 
-/-- **The per-element distortion IS the squared Null arm** — the accuracy term `D` is exactly
-    Non-Being's contribution to the cell (`NullCell`), the `z.2²` now traded against the rate. -/
+/-- **The per-element distortion IS the squared second slot** — the accuracy term `D` is exactly
+    the negative half of the cell (`NullCell`), the `z.2²` now traded against the rate. -/
 theorem distortion_is_null_arm (s x : ℝ) :
     (x - deQuant s (qIndex s x)) ^ 2 = (quantCell s x).2 ^ 2 := rfl
 
-/-- **The cell's indefinite norm is (floor)² − distortion** — Being content minus accuracy
+/-- **The cell's indefinite norm is (floor)² − distortion** — reconstruction minus accuracy
     cost, the storage reading of the Lorentzian metric (`nNorm z = z.1² − z.2²`). -/
 theorem norm_is_floor_minus_distortion (s x : ℝ) :
     nNorm (quantCell s x) = deQuant s (qIndex s x) ^ 2 - (x - deQuant s (qIndex s x)) ^ 2 := rfl
 
-/-- **Test-time learning** — write a new residual (prediction error) into the Null arm; the
-    Being arm (the floor / prior) is invariant. Adapt at the deviation, keep the prior. -/
+/-- **Test-time learning** — write a new residual (prediction error) into the second slot; the
+    first slot (the floor / prior) is invariant. Adapt at the deviation, keep the prior. -/
 def learn (z : NCell) (r' : ℝ) : NCell := (z.1, r')
 
 theorem learn_keeps_floor (z : NCell) (r' : ℝ) : (learn z r').1 = z.1 := rfl

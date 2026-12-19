@@ -1,0 +1,5 @@
+source: /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf 2214297824 B, 36 layers, 1407 tensors, 0 dense linears, 0 residual layers
+pack: /home/lucas/models/arelath/nq8b-v4-s0/model.nqp 868229312 B, 252 linears, 0.999998 b/w on 6945767424 fitted weights, version 4
+skeleton: /home/lucas/models/arelath/nq8b-v4-s0/skeleton.gguf 1329625696 B, 147 tensors, 0 B of dense linears
+artifact: 2197855008 B on disk
+wall 4.61 s maxrss 88384 KB

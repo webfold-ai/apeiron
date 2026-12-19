@@ -1,0 +1,15 @@
+# importer reproductions, 2026-12-03T21:51:44Z
+affaf9120710ee127843f45bf40e5b1fd4ddb610e97f4f346302b90514ce165e  /tmp/opencode/nq_import
+
+== qwen3-0-6b-nanoquant
+imported 28 layers, 196 sections, 63370960 bytes, 1.151033 b/w
+e1a118f4d89ad0412bc2f1dbf9775043c28b73a1eb0b158f6a9e08df0f984508  /tmp/opencode/qwen3-0-6b-nanoquant.nqp
+e1a118f4d89ad0412bc2f1dbf9775043c28b73a1eb0b158f6a9e08df0f984508  /home/lucas/models/qwen3-0.6b-nanoquant/qwen3-0-6b-nanoquant.nqp
+== llama-3-2-1b-instruct-nanoquant
+imported 16 layers, 112 sections, 135917472 bytes, 1.117393 b/w
+df8dd38478c733ebf866b88800a2b07886be2450d34390fc7ed8a75e74ca9f60  /tmp/opencode/llama-3-2-1b-instruct-nanoquant.nqp
+df8dd38478c733ebf866b88800a2b07886be2450d34390fc7ed8a75e74ca9f60  /home/lucas/models/llama32-1b-nq/llama-3-2-1b-instruct-nanoquant.nqp
+== qwen3-8b-nanoquant
+imported 36 layers, 252 sections, 976049680 bytes, 1.124186 b/w
+1f4cc4b43cd60f70cf52e110884f96e6a2eb2539cd0add5b353cc699cd8d0bac  /tmp/opencode/qwen3-8b-nanoquant.nqp
+1f4cc4b43cd60f70cf52e110884f96e6a2eb2539cd0add5b353cc699cd8d0bac  /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.nqp

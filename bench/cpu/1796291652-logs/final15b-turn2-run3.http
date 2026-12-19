@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 320
+Connection: close
+
+{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"To the open sea, where the mackerel are known to congregate.","role":"assistant"}}],"created":1796292904,"id":"chatcmpl-1796292904-1793095","model":"q15b","object":"chat.completion","usage":{"completion_tokens":16,"prompt_tokens":75,"total_tokens":91}}

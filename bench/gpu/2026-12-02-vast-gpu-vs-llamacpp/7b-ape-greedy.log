@@ -1,0 +1,12 @@
+[GPU-DECODE] /root/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf | carrier q4 | construct 37.42 s | 146 dispatches/token | tmax 512
+  prompt "The capital of France is" -> " ____________.\nThe capital of France is **Paris**. \n\nParis is a beautiful and historic city that serves as"
+  SEQHASH a26b01bbfe8e85e9 over 128 tokens; rep0 == check pass: false
+  device argmax vs host scan over 128 timed steps: 0 mismatches
+  reps in temporal order: [3.7]
+  BENCH carrier=q4 tg128: mean 3.7 tok/s min 3.7 max 3.7 over 1 reps
+
+thread 'main' panicked at src/main.rs:175:5:
+assertion `left == right` failed: DEC_PDL: 655402 consumer spins gave up; this run is invalid
+  left: 655402
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

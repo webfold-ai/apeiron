@@ -1,0 +1,13 @@
+75d3f4f150195e0c6a7ccd2ce3372f919534fb7ec609f6b9ba52eb71af194253  /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf
+1f4cc4b43cd60f70cf52e110884f96e6a2eb2539cd0add5b353cc699cd8d0bac  /home/lucas/models/arelath/nq8b-nq/model.nqp
+35613a0a9bbe9ef4e1eeecd92608f4d434ef9222632249bdff35b59737d4fa11  /home/lucas/models/arelath/nq8b-v4/model.nqp
+3930803ac97dd768a21c135c34ef1cf686e6e6477d45a6b69618d72ecb9a94a0  /home/lucas/models/arelath/nq8b-v4-s0/model.nqp
+66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd  /home/lucas/models/arelath/nq8b-v4-r64/model.nqp
+3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28  /home/lucas/models/arelath/nq8b-v4/skeleton.gguf
+4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/lucas/models/arelath/nq8b/tokenizer.json
+a5dcad7be76fe543c8530e3b5c65e953e546f2852b3f54a9d6b656379ee6d67f  tools/nq_convert.py
+1f2f072a18a2cb99ec3b927bfac914dcb2294b58ede9c9a9f755234ce7a1ff66  bench/cpu/1796019241-nq8b-share-logs/verify.py
+8fe9af0ce7f3e6762ae4184f359a1ce8ebfab07881fe1551d672cb03bc8f6e36  bench/cpu/1796019241-nq8b-share-logs/verify-drop.py
+1fd44eb06454eee17b1fb3d0905ffbbe6060f29312cd086c08b1a006faff9a64  bench/cpu/1796019241-nq8b-share-logs/verify-salient.py
+9aa764f67d511cb3c1d69ff52ca458a155a27cf3dbdb79974761075683c82e57  /tmp/opencode/nq_stats

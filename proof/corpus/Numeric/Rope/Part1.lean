@@ -2,7 +2,7 @@
 Refinement of the fixed-point `sin`/`cos` body against the real trigonometric functions
 .
 
-The Rust body is `src/numeric/fixed_trig.rs`: `i64` Q32.32, window `[-4096, 4096]` radians,
+The Rust body is `nous/src/numeric/fixed_trig.rs`: `i64` Q32.32, window `[-4096, 4096]` radians,
 range reduction by `k = q_rne(x << 32, HALF_PI_Q64)` and `r = q_rne(x << 32 - k·HALF_PI_Q64, 2^32)`,
 a Taylor series through `r^13/13!` and `r^12/12!`, and a quadrant swap/negate on `k % 4`; `Result`
 refusal outside the window. It is extracted into `ApeironWord` by `proof/regen.sh`.

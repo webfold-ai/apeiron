@@ -23,7 +23,7 @@ is exactly the Null cell's multiplicative norm plus the logarithm (`info_additiv
 resulting length is OPTIMAL is Shannon's source-coding theorem, external to this corpus: nothing
 here states a lower bound over codes, and additivity is optimality's premise rather than
 optimality. There is no coding *table* **in the ideal (ℝ, exact-precision) fold** — the length is
-the composition norm `x = B/U`, not a Huffman/FSE table. But this is the ALGEBRA, not the
+the composition norm, not a Huffman/FSE table. But this is the ALGEBRA, not the
 realization — see the qualification below.
 
 **Qualification (`Closures/Engineering/EntropyFoldReadout.lean`).** A real coder cannot multiply
@@ -148,7 +148,7 @@ theorem nNorm_idem (a b : ℝ) : nNorm ((a + b)/2, (a - b)/2) = a * b := by
 -- §4. THE HEADLINE
 -- ═══════════════════════════════════════════════════════════════════
 
-/-- **The Null cell is the entropy coder (headline).** The lossless encoder is the Non-Being cell
+/-- **The Null cell is the entropy coder (headline).** The lossless encoder is the negative-norm cell
     read by norm:
 
     1. a symbol of probability `p` is a cell element of norm `p`;
@@ -160,7 +160,7 @@ theorem nNorm_idem (a b : ℝ) : nNorm ((a + b)/2, (a - b)/2) = a * b := by
     4. multiplication is **diagonal** in the idempotent basis (`e_orthogonal`, `nNorm_idem`):
        independent symbols multiply as independent channels — the product measure.
 
-    Entropy coding is `x = B/U` (the composition norm) on the cell of Non-Being. The Being cell
+    Entropy coding is the composition norm on the negative-norm cell. The positive-norm cell
     rotates (a reversible transform, norm-preserving — the decorrelating stage); the Null cell
     factors and collapses toward its cone (entropy + quantization — the coding stage). The two
     cells are the two halves of a codec; the trinity writes the encoder. -/

@@ -1,0 +1,22 @@
+$ stat -c "%n %s" <model> <pack> ...
+/home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf 2214297824
+/home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.nqp 976049680
+/home/lucas/models/arelath/nq8b-nq/skeleton.gguf 1329625696
+/home/lucas/models/qwen3-0.6b-nanoquant/qwen3-0-6b-nanoquant.gguf 393472384
+/home/lucas/models/qwen3-0.6b-nanoquant/qwen3-0-6b-nanoquant.nqp 63370960
+/home/lucas/models/llama32-1b-nq/llama-3-2-1b-instruct-nanoquant.gguf 411506848
+/home/lucas/models/llama32-1b-nq/llama-3-2-1b-instruct-nanoquant.nqp 135917472
+
+$ sha256sum <model> <pack> ...
+75d3f4f150195e0c6a7ccd2ce3372f919534fb7ec609f6b9ba52eb71af194253  /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf
+1f4cc4b43cd60f70cf52e110884f96e6a2eb2539cd0add5b353cc699cd8d0bac  /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.nqp
+3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28  /home/lucas/models/arelath/nq8b-nq/skeleton.gguf
+b0ffbcc384324f5500a040c78fc649197925fdccf30139b9335cdda8b3cf6011  /home/lucas/models/qwen3-0.6b-nanoquant/qwen3-0-6b-nanoquant.gguf
+e1a118f4d89ad0412bc2f1dbf9775043c28b73a1eb0b158f6a9e08df0f984508  /home/lucas/models/qwen3-0.6b-nanoquant/qwen3-0-6b-nanoquant.nqp
+12a09131daa8cc23839b7f51a28559dff97a9e2cd49afd8c1c36cbcf372c9647  /home/lucas/models/llama32-1b-nq/llama-3-2-1b-instruct-nanoquant.gguf
+df8dd38478c733ebf866b88800a2b07886be2450d34390fc7ed8a75e74ca9f60  /home/lucas/models/llama32-1b-nq/llama-3-2-1b-instruct-nanoquant.nqp
+
+$ python3 pack-stats.py <pack> ...
+/home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.nqp: version=2 layers=36 sections=252 weights=6945767424 bytes=976049680 b/w=1.124186
+/home/lucas/models/qwen3-0.6b-nanoquant/qwen3-0-6b-nanoquant.nqp: version=2 layers=28 sections=196 weights=440401920 bytes=63370960 b/w=1.151033
+/home/lucas/models/llama32-1b-nq/llama-3-2-1b-instruct-nanoquant.nqp: version=2 layers=16 sections=112 weights=973078528 bytes=135917472 b/w=1.117393

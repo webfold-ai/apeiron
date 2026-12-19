@@ -1,3 +1,4 @@
+#![cfg(feature = "table")]
 //! The claims `coord::spread`'s doc makes about the two halves, checked rather than asserted.
 //!
 //! Takes nothing, checks four identities over the address, and fails if any stops holding:

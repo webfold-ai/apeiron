@@ -9,7 +9,7 @@ reader `quant::q3_k_codes` with its `q3kCodeRef` reference and four nested loop 
 the block law `q3_k_block_ok`.
 
 The Rust bodies are `dequant::q3_k_block` and the block accessors `quant::q3_k_d`,
-`quant::q3_k_scales` and `quant::q3_k_codes` in `src/format/quant.rs`; the decode is exact integer
+`quant::q3_k_scales` and `quant::q3_k_codes` in `nous/src/format/quant.rs`; the decode is exact integer
 arithmetic over Q32.32. The row law over the 256-entry value array, the raw-level weight references
 and the one-block joint domain witness remain in `Numeric.DequantQ3K`, which imports this module.
 

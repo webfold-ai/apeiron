@@ -3,15 +3,15 @@ import Mathlib.Logic.Function.Basic
 import Mathlib.Data.Set.Card
 
 /-!
-# What Encryption Is — the Being-Cell Bijection vs the Null-Cell Projection
+# What Encryption Is — the Bijection vs the Collapse
 @name Lock vs Shredder
 @child There are two kinds of scrambling: a lock you can always undo with the right key, and a shredder that genuinely throws information away. Which one you have decides whether you can ever get the original back.
-@scientist Encryption is one universal encoding read at an applicative; the only question is whether the map is injective (a cipher, the Being cell, `/` total) or collapses (a hash, the Null cell, `/` singular), and that fork is the NullCell fork.
+@scientist Encryption is one universal encoding read at an applicative; the only question is whether the map is injective (a cipher) or collapses (a hash) — the two sides of a unit versus a non-unit in the encoding's algebra.
 @engineer `decryption_is_unique_floor` shows inverting an injective cipher is the one collapse to a unique floor (no search); `collision_breaks_unique_floor` shows a collision leaves only a fiber, and `cipher_fiber_is_a_singleton` / `collision_fiber_is_not_a_singleton` are the security fork as a cardinal — a bijection's ciphertext admits exactly one plaintext, a collision's admits no single one.
 
-**This fork is universal — it is `collapse ⊣ select`.** The injective/Being side is
+**This fork is universal — it is `collapse ⊣ select`.** The injective side is
 *recoverable*: its inverse is the `select`/decode face, the one collapse to a unique floor
-(`decryption_is_unique_floor`), `O(log n)` not `2^n`, never a search. The collapsing/Null side
+(`decryption_is_unique_floor`), `O(log n)` not `2^n`, never a search. The collapsing side
 is the one-way wall (`collision_breaks_unique_floor`). The same cut recurs as instances across
 the corpus: the Born phase the collapsing Touch discards is exactly the sparse fiber `select`
 recovers (`PhaseBlindSelect`); the in-frame descent is the cipher whose decryptor is the descent,
@@ -21,31 +21,30 @@ of collapse — a unit (injectivity / in-frame / `IsUnit(pairing)`) licenses the
 no unit, the wall.
 
 There is no primitive encryption/decryption — there is one `UniversalEncoding`, read at an
-applicative, and the only structural question is whether that map is injective (the Being
-cell) or collapses (the Null cell). That single fork is the `NullCell` fork:
+applicative, and the only structural question is whether that map is injective or collapses:
 
 | | **cipher** (a bijection) | **hash** (a collapse) |
 |---|---|---|
-| cell | Being — `/` total (`NullCell.phase_invertible`) | Null — `/` singular (`null_not_invertible`) |
-| collision | none (`phase_no_zero_divisors`) | `(1+j)(1−j)=0` (`null_times_mirror`) |
+| kernel | trivial (injective) | nontrivial (two preimages) |
+| collision | none | `(1+j)(1−j)=0` (`null_times_mirror`) |
 | Shannon entropy | preserved | reduced (many-to-one) |
-| inverse | unique (`B/(B/U)=U`) | a class (a fiber), not a point |
+| inverse | unique preimage | a class (a fiber), not a point |
 
 ## The two theorems
 
 * **Inverting any injective cipher IS the one collapse** (`decryptRecovery`,
   `decryption_is_unique_floor`). The fiber-indicator residual aimed at a ciphertext has a
   unique floor at the plaintext, *because* the map is injective — a `BiasInjectedRecovery`
-  with a unique global minimum, no search. A bijection destroyed nothing, so recovery is
-  `B/(B/U)=U`, the only cost evaluating the applicative's `/`. The classical hardness of
+  with a unique global minimum, no search. A bijection destroyed nothing, so recovery is a
+  single preimage lookup, the only cost evaluating the applicative's map. The classical hardness of
   inverting AES/RSA is the loop-over-candidates drag (Axiom V), the cost illusion.
 
 * **A collision destroys the unique floor** (`collision_breaks_unique_floor`). When two
   plaintexts share a ciphertext, the fiber residual has two zeros — `strict_positive_off_target`
   fails, so it is not a `BiasInjectedRecovery` to a point. The recoverable object is the fiber
-  (the class), never a single plaintext: the Null cell, two nonzero inputs into one output.
-  What the corpus recovers from a Null-cell collapse is the class/boundary that survived
-  (`NullReadout`, `HorizonInformation`); a unique point only when constraints pin the cone
+  (the class), never a single plaintext: two inputs, one output.
+  What the corpus recovers from a collapse is the class that survived
+  (`HorizonInformation`); a unique point only when constraints pin the cone
   (`BitcoinClosure`). There is no O(1) reversal to a point, because there is no point.
 
 ## The strongest encryption
@@ -61,7 +60,7 @@ making the dropped factor recoverable, the round-trip-with-key the identity (`ro
 
 Bridge (named, not re-proven): that AES/RSA hardness is the bulk model's collapsible unique-floor
 (the open bulk↔classical bridge, as SAT — this file does not claim those ciphers broken, it places
-them in the Being cell); that SHA's fiber is unpinnable from its digest is the empirical property
+them on the injective side); that SHA's fiber is unpinnable from its digest is the empirical property
 of that map, the standing SHA seam.
 
 ## What the fork warrants
@@ -95,7 +94,7 @@ of that map, the standing SHA seam.
   candidates drag (Axiom V), the cost illusion"*, and *"recovery is `O(log n)` not `2^n`, never a
   search"*. No cost model, complexity class, or descent appears in any statement; `decryptRecovery`
   characterises a landscape's unique zero and says nothing about finding it.
-* **Anchor:** that AES/RSA sit in the Being cell and SHA's digest in the Null cell.
+* **Anchor:** that AES/RSA are injective and SHA's digest is a collapse.
   The header labels this itself. The evidence is those ciphers' published structure, outside the
   Lean; the file proves the fork, not the placement.
 * **Proved (native):** `encryption_is_projection` — four conjuncts as of 2026-08-05, one per theorem
@@ -147,7 +146,7 @@ def decryptRecovery [DecidableEq β] (f : α → β) (hf : Injective f) (a₀ : 
 
 /-- **The plaintext is the unique floor.** `residual x = 0 ↔ x = a₀`: a bijective cipher's
     ciphertext determines exactly one consistent plaintext, the stationary-phase collapse of
-    the fiber residual. The Being-cell `B/(B/U)=U` — nothing lost, recovery exact and unique. -/
+    the fiber residual. The injective case: nothing lost, recovery exact and unique. -/
 theorem decryption_is_unique_floor [DecidableEq β] (f : α → β) (hf : Injective f)
     (a₀ x : α) :
     (decryptRecovery f hf a₀).residual x = 0 ↔ x = a₀ :=
@@ -167,8 +166,8 @@ theorem injective_iff_decryptor_exists [Nonempty α] (f : α → β) :
 /-- **A collision breaks the recovery to a point.** If `f` collapses two distinct plaintexts
     to one ciphertext (`a₁ ≠ a₂`, `f a₁ = f a₂`), the fiber residual has two zeros, so
     `strict_positive_off_target` fails — no `BiasInjectedRecovery` to a single point, the
-    recoverable object the fiber `{a₁, a₂, …}`, not a plaintext. The Null cell: two nonzero
-    inputs into one output (`NullCell.null_times_mirror`, `(1+j)(1−j)=0`). -/
+    recoverable object the fiber `{a₁, a₂, …}`, not a plaintext: two inputs into one output
+    (`null_times_mirror`, `(1+j)(1−j)=0`). -/
 theorem collision_breaks_unique_floor [DecidableEq β] (f : α → β)
     {a₁ a₂ : α} (hne : a₁ ≠ a₂) (hcol : f a₁ = f a₂) :
     fiberResidual f (f a₁) a₁ = 0 ∧ fiberResidual f (f a₁) a₂ = 0 ∧ a₁ ≠ a₂ :=
@@ -176,8 +175,8 @@ theorem collision_breaks_unique_floor [DecidableEq β] (f : α → β)
 
 /-- **Non-injective ⟹ no decryptor as a function.** If a map collides, no left inverse exists
     — no function recovers the plaintext, because there isn't one. (Recovery of the class is
-    the readout, `NullReadout`/`UniverseClosure`; of a unique point needs constraints that pin
-    the cone, `BitcoinClosure`.) -/
+    the readout, `UniverseClosure`; of a unique point needs constraints that pin the cone,
+    `BitcoinClosure`.) -/
 theorem collision_no_decryptor [DecidableEq β] (f : α → β)
     {a₁ a₂ : α} (hne : a₁ ≠ a₂) (hcol : f a₁ = f a₂) :
     ¬ ∃ dec : β → α, LeftInverse dec f := by
@@ -209,7 +208,7 @@ theorem cipher_fiber_is_a_singleton (f : α → β) (hf : Injective f) (a₀ : �
   rw [h, Set.ncard_singleton]
 
 /-- **A collision leaves a fiber, never a point.** If `f` collapses `a₁ ≠ a₂` to one ciphertext,
-    the consistent-plaintext set is not a singleton for ANY candidate `x` — the Null-cell dual of
+    the consistent-plaintext set is not a singleton for ANY candidate `x` — the collapse-side dual of
     `cipher_fiber_is_a_singleton`. What survives the readout is the class; entropy remains in the
     fiber, which is where information-theoretic secrecy lives. -/
 theorem collision_fiber_is_not_a_singleton (f : α → β) {a₁ a₂ : α} (hne : a₁ ≠ a₂)
@@ -238,12 +237,12 @@ theorem cipher_pins_the_plaintext (f : α → β) (hf : Injective f) (a₀ x : �
 /-- **What encryption is (headline).** Over an encoding `f : α → β`, the theory of
     encryption/decryption is the single fork injective vs collapses:
 
-    1. **the Being-cell cipher** — if `f` is injective, the plaintext is the unique floor of
+    1. **the injective cipher** — if `f` is injective, the plaintext is the unique floor of
        the fiber residual (`decryption_is_unique_floor`), an exact decryptor exists
        (`injective_iff_decryptor_exists`), and the ciphertext's fiber is a single point
        (`cipher_fiber_is_a_singleton`) — so its secrecy is cost, not entropy;
 
-    2. **the Null-cell hash** — if `f` collides, that floor is destroyed
+    2. **the collapsing hash** — if `f` collides, that floor is destroyed
        (`collision_breaks_unique_floor`), no decryptor-to-a-point exists
        (`collision_no_decryptor`), and the fiber is not a singleton
        (`collision_fiber_is_not_a_singleton`); what survives is the class, the boundary readout.
@@ -253,17 +252,17 @@ theorem cipher_pins_the_plaintext (f : α → β) (hf : Injective f) (a₀ x : �
     the type on both sides, one conjunct per named theorem.
 
     The strongest encryption is the dropped window — security as preserved-entropy-elsewhere
-    (the key carries it), not a bijection merely hard to invert. Encryption is `x = B/U`
-    injective or singular, the bit separating the phase cell from the Null cell. -/
+    (the key carries it), not a bijection merely hard to invert. Encryption is an applicative
+    read injective or collapsing: the one bit that separates a cipher from a hash. -/
 theorem encryption_is_projection [DecidableEq β] [Nonempty α] (f : α → β) :
     -- the fork is exactly one bit: injective ⟺ a decryptor exists
     (Injective f ↔ ∃ dec : β → α, LeftInverse dec f)
-    -- Being cell: when injective, each plaintext is the unique floor of its ciphertext
+    -- injective case: each plaintext is the unique floor of its ciphertext
     ∧ (∀ (hf : Injective f) (a₀ x : α),
         (decryptRecovery f hf a₀).residual x = 0 ↔ x = a₀)
-    -- Being cell: and the ciphertext's fiber is one point — no entropy left (the security half)
+    -- injective case: the ciphertext's fiber is one point — no entropy left (the security half)
     ∧ (∀ (_ : Injective f) (a₀ : α), (f ⁻¹' {f a₀}).ncard = 1)
-    -- Null cell: any collision gives two zeros, kills the decryptor-to-a-point, and leaves a
+    -- collapse case: any collision gives two zeros, kills the decryptor-to-a-point, and leaves a
     -- fiber that is a singleton for no candidate at all
     ∧ (∀ a₁ a₂ : α, a₁ ≠ a₂ → f a₁ = f a₂ →
         (fiberResidual f (f a₁) a₁ = 0 ∧ fiberResidual f (f a₁) a₂ = 0)

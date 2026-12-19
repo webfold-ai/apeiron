@@ -1,0 +1,163 @@
+[package]
+name = "nous"
+version = "0.1.0"
+edition = "2021"
+description = "The neural, count-memory and machine-learning stack built over apeiron."
+readme = "README.md"
+repository = "https://github.com/sanguinehost/apeiron"
+authors = ["Lucas 'Paperboy' Rose-Winters"]
+license = "Apache-2.0"
+rust-version = "1.89"
+
+[features]
+default = ["full"]
+full = ["count", "engine"]
+# The count-memory layer over apeiron's hashtrinity: count folds, streams, token bank, caches and
+# session reads. Zero crate dependencies beyond apeiron.
+count = []
+# GGUF parsing, the fixed-point inference engine, the quantiser/training path and the SPIR-V
+# kernel builders. This is the feature that uses `libc` (Linux thread affinity and `mmap`).
+engine = ["dep:libc"]
+# Off by default. The sovereign GPU runtime (`nous/src/gpu`): dlopen Vulkan device + dispatch over the
+# `spirv::simt` kernel builders. Implies `engine`; zero crates, the unsafe FFI is the boundary.
+gpu = ["engine"]
+
+[dependencies]
+apeiron = { path = "..", default-features = false, features = ["hash"] }
+
+# Thread affinity and `mmap` for the engine (`nous/src/engine/chart/pool.rs`, `nous/src/format/nq.rs`).
+# Optional so a `count`-only build has no crate dependencies beyond apeiron.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = { version = "0.2", optional = true }
+
+# The GPU decode harnesses are `#![cfg(feature = "gpu")]` at the crate root, so a build without
+# that feature has no `main` for them. `required-features` keeps `cargo test --workspace` from
+# compiling an empty crate and lets a `count`-only consumer build the examples it has.
+[[example]]
+name = "gpu_decode_bench"
+required-features = ["gpu"]
+
+[[example]]
+name = "gpu_gemv_bench"
+required-features = ["gpu"]
+
+[[example]]
+name = "gpu_gemv_debug"
+required-features = ["gpu"]
+
+[[example]]
+name = "nq_hostmem_probe"
+required-features = ["gpu"]
+
+[[example]]
+name = "act_dump"
+required-features = ["engine"]
+
+[[example]]
+name = "bench_bpb"
+required-features = ["engine", "count"]
+
+[[example]]
+name = "bench_items"
+required-features = ["engine", "count"]
+
+[[example]]
+name = "engine_profile"
+required-features = ["engine"]
+
+[[example]]
+name = "generate"
+required-features = ["engine"]
+
+[[example]]
+name = "head_bench"
+required-features = ["engine"]
+
+[[example]]
+name = "head_cmp"
+required-features = ["engine"]
+
+[[example]]
+name = "head_time"
+required-features = ["engine"]
+
+[[example]]
+name = "lookup_accept"
+required-features = ["engine"]
+
+[[example]]
+name = "nq_fit"
+required-features = ["engine"]
+
+[[example]]
+name = "nq_import"
+required-features = ["engine"]
+
+[[example]]
+name = "nq_stats"
+required-features = ["engine"]
+
+[[example]]
+name = "phase_split"
+required-features = ["engine"]
+
+[[example]]
+name = "ppl"
+required-features = ["engine"]
+
+[[example]]
+name = "prefill_width"
+required-features = ["engine"]
+
+[[example]]
+name = "prefix_solve"
+required-features = ["engine"]
+
+[[example]]
+name = "quality"
+required-features = ["engine"]
+
+[[example]]
+name = "count_accept"
+required-features = ["engine", "count"]
+
+[[example]]
+name = "count_fold"
+required-features = ["count"]
+
+[[example]]
+name = "count_stream"
+required-features = ["count"]
+
+[[example]]
+name = "session_probe"
+required-features = ["count"]
+
+[[example]]
+name = "stream_bench"
+required-features = ["count"]
+
+[[example]]
+name = "stream_gram"
+required-features = ["count"]
+
+# The token-bank harness reads BPE vocabularies, so it needs the `format` half as well.
+[[example]]
+name = "token_bank"
+path = "examples/token_bank/main.rs"
+required-features = ["count", "engine"]
+
+[[example]]
+name = "count_rank"
+required-features = ["count"]
+
+[[example]]
+name = "hybrid_read"
+required-features = ["count"]
+
+[dev-dependencies]
+libc = "0.2"
+sha2 = "=0.11.3"
+
+[lints.clippy]
+pedantic = "warn"

@@ -200,7 +200,8 @@ here.
   (`Numeric.Engine.Attn`, `Numeric.Engine.Sampler`); `AxiomAudit.Remaining` 9111 jobs, 9109 green,
   the same two. Both `BoundedState` modules are green. The clone was deleted after the run.
 
-The repair of those two modules is Orca item 702 (`Numeric.Engine.Attn` carries the slot bind as
-`hslot`, `Numeric.Engine.Sampler` the two record fields); with it the `#audit` rows run in the gate
-(`proof/README.md`, "The Q32.32 glue laws": whole corpus 9457 of 9457, `AxiomAudit` green, the five
-rows above within the three).
+Orca item 702 repaired those two modules against the item-562 extraction (PR 109); the item 663
+sync then removed the pool with the nous engine layer and took upstream's lineage of both modules,
+so the `#audit` rows run in the gate on main itself (whole corpus 9446 of 9446, `AxiomAudit` green,
+the five rows above within the three; `proof/README.md`, "The Attn/Sampler repair (Orca item 702),
+superseded by the item 663 sync").

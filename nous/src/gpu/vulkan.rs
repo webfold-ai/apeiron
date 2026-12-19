@@ -1544,10 +1544,12 @@ impl Vk {
             let c = std::ffi::CString::new("vkGetPhysicalDeviceProperties2").unwrap();
             let p = gipa(instance, c.as_ptr());
             if p.is_null() {
-                return Err("the device exposes no VkPhysicalDeviceSubgroupProperties query \
+                return Err(
+                    "the device exposes no VkPhysicalDeviceSubgroupProperties query \
                      (needs a Vulkan 1.1 instance); the subgroup width is a device query, not an \
                      assumption"
-                    .into());
+                        .into(),
+                );
             }
             std::mem::transmute::<*const c_void, GetDeviceProps2>(p)
         };

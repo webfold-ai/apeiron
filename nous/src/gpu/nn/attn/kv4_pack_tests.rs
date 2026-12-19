@@ -505,6 +505,19 @@ fn qkv_rope_absmax_layout_follows_the_subgroup_width() {
         "a 64-lane subgroup straddles the row: the tree"
     );
     assert_ne!(at(32), at(8), "the layouts differ, not just their names");
+    // hd = 128: half = 64, so the K scale plane's high half starts at 8 blocks - `half/8`, a lane
+    // count, not a subgroup count. The module builds at a width that is not 32 (the tree) and at
+    // 32 (the two-subgroup fold), which is the hd = 128 shape the serving model does not have.
+    let m128 =
+        |sg: u32| qkv_rope_batch_module(14, 2, 128, 2304, 2048, 1e6, 1e-6, false, false, 1, 2, sg);
+    assert!(
+        !has_group_op(&m128(8)),
+        "hd=128 on an 8-lane device takes the tree"
+    );
+    assert!(
+        has_group_op(&m128(32)),
+        "hd=128 at 32 lanes folds two subgroups"
+    );
 }
 
 /// `pool_fill_v8_k4_module`: the pool's three planes are the source bytes at the fill's slots —

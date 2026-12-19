@@ -119,8 +119,16 @@ pub type CommandBuffer = *mut c_void;
 pub type Handle = u64;
 
 pub const VK_SUCCESS: i32 = 0;
-// VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. 1.1 for SPIR-V 1.3.
+// VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. The instance floor:
+// 1.1 for SPIR-V 1.3.
 pub const API_VERSION_1_1: u32 = 1 << 22 | 1 << 12;
+/// The instance ceiling. The timestamp path is core 1.3 (`vkCmdWriteTimestamp2`,
+/// `vkCmdPipelineBarrier2`, resolved through `vkGetDeviceProcAddr`), and the LOADER gates a core
+/// command behind the INSTANCE's `apiVersion`: measured on this box, at a 1.1 instance lavapipe
+/// answers NULL for both even with `VK_KHR_synchronization2` enabled (the NVIDIA ICD answers
+/// regardless), and at a 1.3 instance it answers. So the instance asks for the loader's version
+/// capped at 1.3 — nothing else moves, every enabled extension is the same.
+pub const API_VERSION_1_3: u32 = 1 << 22 | 3 << 12;
 // sType values (vk.xml VkStructureType):
 pub const ST_APPLICATION_INFO: u32 = 0;
 pub const ST_INSTANCE_CREATE_INFO: u32 = 1;
@@ -593,6 +601,7 @@ pub type GetProcAddr = unsafe extern "C" fn(Instance, *const c_char) -> *const c
 pub type GetDeviceProcAddr = unsafe extern "C" fn(Device, *const c_char) -> *const c_void;
 type CreateInstance =
     unsafe extern "C" fn(*const InstanceCreateInfo, *const c_void, *mut Instance) -> i32;
+type EnumerateInstanceVersion = unsafe extern "C" fn(*mut u32) -> i32;
 type EnumeratePhysicalDevices =
     unsafe extern "C" fn(Instance, *mut u32, *mut PhysicalDevice) -> i32;
 type GetQueueFamilyProps =
@@ -1291,6 +1300,20 @@ impl Vk {
             return Err("vkGetInstanceProcAddr not found".into());
         }
         let gipa: GetProcAddr = std::mem::transmute(gipa_ptr);
+        // The instance asks for the loader's own version, capped at 1.3 (see [`API_VERSION_1_3`]).
+        // `vkEnumerateInstanceVersion` is core 1.1; a loader without it keeps the 1.1 floor.
+        let mut api_version = API_VERSION_1_1;
+        let eiv = {
+            let c = std::ffi::CString::new("vkEnumerateInstanceVersion").unwrap();
+            gipa(std::ptr::null_mut(), c.as_ptr())
+        };
+        if !eiv.is_null() {
+            let enum_version: EnumerateInstanceVersion = std::mem::transmute(eiv);
+            let mut v: u32 = 0;
+            if enum_version(&mut v) == VK_SUCCESS {
+                api_version = v.min(API_VERSION_1_3).max(API_VERSION_1_1);
+            }
+        }
 
         let app = ApplicationInfo {
             s_type: ST_APPLICATION_INFO,
@@ -1299,7 +1322,7 @@ impl Vk {
             application_version: 0,
             p_engine_name: std::ptr::null(),
             engine_version: 0,
-            api_version: API_VERSION_1_1,
+            api_version,
         };
         let ici = InstanceCreateInfo {
             s_type: ST_INSTANCE_CREATE_INFO,

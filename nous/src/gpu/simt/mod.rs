@@ -584,6 +584,20 @@ pub enum Carrier {
     /// The kernel must subtract 32 per byte (codes are signed after the bias is removed) and use a
     /// **SIGNED** dot, not yet wired.
     Q6,
+    /// **`IQ4_XS` as stored**: 4-bit codes over the fixed 16-entry `IQ4_NL` int8 lattice, with one
+    /// signed 6-bit sub-block scale per 32 weights and one `f16` super-block scale.
+    ///
+    /// The code plane is byte-identical to [`Self::Q4`]'s nibble plane (8 codes per word), so the
+    /// phase loop is Q4's; the difference is that a code is an INDEX into
+    /// `crate::format::quant::KVALUES_IQ4NL`, not the weight. The scalar GEMV looks the code up in
+    /// a 16-entry function-local table and multiplies by the sub-scale read from `dm`'s high
+    /// half; the super-block `d` stays the block epilogue's factor. No `f32` weight is ever
+    /// formed on the stored path: the lookup is the value.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ4_XS` is the GGML format name, as in the carrier tables"
+    )]
+    IQ4_XS,
 }
 
 impl Carrier {
@@ -601,6 +615,8 @@ impl Carrier {
             Carrier::Q5 => 8,
             // plane A's width — Q6 rides Q4's phase loop and adds the two-bit high plane per phase
             Carrier::Q6 => 8,
+            // the IQ4_NL lattice is indexed by Q4's nibble
+            Carrier::IQ4_XS => 8,
         }
     }
 
@@ -630,7 +646,13 @@ impl Carrier {
     pub const fn is_chart(self) -> bool {
         matches!(
             self,
-            Carrier::Q8 | Carrier::Q4 | Carrier::Q2 | Carrier::Q3 | Carrier::Q5 | Carrier::Q6
+            Carrier::Q8
+                | Carrier::Q4
+                | Carrier::Q2
+                | Carrier::Q3
+                | Carrier::Q5
+                | Carrier::Q6
+                | Carrier::IQ4_XS
         )
     }
     /// The code mask for chart carriers.
@@ -642,6 +664,7 @@ impl Carrier {
             Carrier::Q3 => 7,
             Carrier::Q5 => 31,
             Carrier::Q6 => 63,
+            Carrier::IQ4_XS => 15,
             _ => 0,
         }
     }
@@ -656,6 +679,7 @@ impl Carrier {
             Carrier::Q3 => "q3",
             Carrier::Q5 => "q5",
             Carrier::Q6 => "q6",
+            Carrier::IQ4_XS => "iq4_xs",
         }
     }
     /// Weight bytes per element (params excluded).
@@ -675,6 +699,8 @@ impl Carrier {
             Carrier::Q5 => 3,
             // 6 bits = 3 quarter-bytes = 0.75 B/w, exact — no scale face counted here (that is dm).
             Carrier::Q6 => 3,
+            // the nibble plane is Q4's; the lattice table and sub-scale are the scale face
+            Carrier::IQ4_XS => 2,
         }
     }
 }
@@ -992,7 +1018,13 @@ mod tests {
     /// and the reference computes the fold.
     #[test]
     fn gemv_module_walks() {
-        for carrier in [Carrier::F32, Carrier::F16, Carrier::Q8, Carrier::Q4] {
+        for carrier in [
+            Carrier::F32,
+            Carrier::F16,
+            Carrier::Q8,
+            Carrier::Q4,
+            Carrier::IQ4_XS,
+        ] {
             for (m, k, l, sg) in [(64u32, 64u32, 64u32, 1u32), (8192, 8192, 256, 8)] {
                 let w = gemv_module(m, k, l, sg, carrier);
                 assert_eq!(w[0], SPV_MAGIC);

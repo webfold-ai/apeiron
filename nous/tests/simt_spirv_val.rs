@@ -53,7 +53,13 @@ fn every_op_module_validates() {
 /// Every carrier's GEMV module validates, plain and split-K.
 #[test]
 fn gemv_module_validates() {
-    for carrier in [Carrier::F32, Carrier::F16, Carrier::Q8, Carrier::Q4] {
+    for carrier in [
+        Carrier::F32,
+        Carrier::F16,
+        Carrier::Q8,
+        Carrier::Q4,
+        Carrier::IQ4_XS,
+    ] {
         for (m, k, l, sg) in [
             (64u32, 64u32, 64u32, 1u32),
             (8192, 8192, 256, 1),

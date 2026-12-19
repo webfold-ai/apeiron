@@ -1,0 +1,222 @@
+//! CPU/Vulkan identity for the `IQ4_XS` carrier in the one GEMV builder.
+//!
+//! A small `[m, k]` chart is packed from f32 by the real `pack_iq4_xs_f32` (the Q4 nibble plane
+//! indexing the fixed `IQ4_NL` lattice, with `(d, sub)` per 32-block), dispatched through
+//! `gemv_bytes(Carrier::IQ4_XS)` on the Vulkan device, and read back. The reference is the exact
+//! f64 evaluation of the same chart (`d·sub·lattice[code]·x`); `d` is a power of two and `x` a
+//! small integer, so every f32 partial is exact and the identity is asserted bit for bit.
+//!
+//! Run on a Vulkan host: `cargo run --release --features gpu --locked --example iq4_xs_gemv`.
+
+#![cfg(feature = "gpu")]
+#![allow(
+    clippy::pedantic,
+    missing_docs,
+    reason = "GPU identity harness: the printed row is the artifact"
+)]
+
+use nous::gpu::decode::pack::pack_iq4_xs_f32;
+use nous::gpu::simt::{gemv_bytes, Carrier};
+use nous::gpu::vulkan::{
+    check, BufferCopy, Handle, ACCESS_HOST_READ, ACCESS_TRANSFER_WRITE, STAGE_HOST, STAGE_TRANSFER,
+};
+use nous::gpu::{Buffer, Dispatch, Gpu};
+
+const M: usize = 8;
+const K: usize = 256;
+const LOCAL: u32 = 64;
+
+fn output_buffer(g: &Gpu, floats: usize) -> Buffer {
+    let (buffer, memory) = unsafe {
+        g.vk.buffer(
+            (floats * 4) as u64,
+            nous::gpu::vulkan::BUFFER_USAGE_STORAGE
+                | nous::gpu::vulkan::BUFFER_USAGE_TRANSFER_SRC
+                | nous::gpu::vulkan::BUFFER_USAGE_TRANSFER_DST,
+            nous::gpu::vulkan::MEMORY_DEVICE_LOCAL,
+        )
+        .expect("output buffer")
+    };
+    Buffer { buffer, memory }
+}
+
+unsafe fn readback(g: &Gpu, src: Handle, n: usize) -> Vec<f32> {
+    let (rb, ptr) = g.host_read_buffer(n * 4);
+    let cb = g.vk.command_buffer();
+    g.vk.begin(cb);
+    let region = BufferCopy {
+        src_offset: 0,
+        dst_offset: 0,
+        size: (n * 4) as u64,
+    };
+    (g.vk.copy_buffer)(cb, src, rb.buffer, 1, &region);
+    g.vk.barrier(
+        cb,
+        STAGE_TRANSFER,
+        STAGE_HOST,
+        ACCESS_TRANSFER_WRITE,
+        ACCESS_HOST_READ,
+    );
+    check((g.vk.end_cb)(cb), "vkEndCommandBuffer");
+    g.vk.submit_wait(cb);
+    std::slice::from_raw_parts(ptr.cast::<f32>(), n).to_vec()
+}
+
+fn main() {
+    let g = Gpu::new().expect("Vulkan device");
+    println!("device: {}", g.device_name());
+
+    // Deterministic small integer weights, so the lattice codes cover the whole table.
+    let weights: Vec<f32> = (0..M * K)
+        .map(|i| (((i * 37 + 11) % 251) as f32) - 125.0)
+        .collect();
+    let rows: Vec<&[f32]> = (0..M).map(|r| &weights[r * K..(r + 1) * K]).collect();
+    let proj = pack_iq4_xs_f32(&rows, K, true);
+    assert_eq!(proj.words.len(), M * K / 8);
+    assert_eq!(proj.dm.len(), M * K / 32);
+    assert_eq!(proj.dmf.len(), 2 * M * K / 32);
+
+    // Element-major repack: `gemv_module`'s chart decode walks one element at a time.
+    let groups = M / 8;
+    let mut fwords = vec![0u32; K * groups];
+    for kk in 0..K {
+        let shift = (kk % 8) as u32 * 4;
+        let src = (kk / 8) * M;
+        for r0 in 0..groups {
+            let mut word = 0u32;
+            for l in 0..8 {
+                let q = (proj.words[src + r0 * 8 + l] >> shift) & 0xF;
+                word |= q << (l as u32 * 4);
+            }
+            fwords[kk * groups + r0] = word;
+        }
+    }
+
+    let x: Vec<f32> = (0..K).map(|j| ((j % 9) as f32) - 4.0).collect();
+    let xs = vec![0f32; K / 32];
+
+    let wb = g.upload(&fwords);
+    let xb = g.upload(&x);
+    let dmb = g.upload(&proj.dmf);
+    let xsb = g.upload(&xs);
+    let out = output_buffer(&g, M);
+
+    let pipe = g.pipeline(
+        &gemv_bytes(M as u32, K as u32, LOCAL, 1, Carrier::IQ4_XS),
+        5,
+    );
+    let dset = g.bind(&pipe, &[&wb, &xb, &out, &dmb, &xsb]);
+    let dispatch = Dispatch {
+        pipe,
+        dset,
+        groups: ((M as u32).div_ceil(LOCAL), 1),
+    };
+    g.run(&[dispatch]);
+    let got = unsafe { readback(&g, out.buffer, M) };
+
+    let mut worst = 0f64;
+    for (r, &gv) in got.iter().enumerate().take(M) {
+        let want: f64 = (0..K)
+            .map(|j| f64::from(proj.cpu[r * K + j]) * f64::from(x[j]))
+            .sum();
+        let diff = (f64::from(gv) - want).abs();
+        worst = worst.max(diff);
+        println!("row {r}: got {:e} want {:e}", gv, want);
+        assert_eq!(gv, want as f32, "row {r} is not the exact chart fold");
+    }
+    println!("CPU/Vulkan identity: max abs diff {worst:e} over {M} rows, k={K}");
+    if let Ok(path) = std::env::var("IQ4_XS_RAW") {
+        let raw = std::fs::read(path).expect("read IQ4_XS_RAW");
+        real_rows(&g, &raw);
+    }
+}
+
+/// The same identity over REAL stored blocks: eight rows, 256 chart blocks each (k = 8192),
+/// built from the first 2048 `IQ4_XS` blocks of the staged stream. Row `r` takes block
+/// `8·b + r` of each group of eight, so every row reads real `d`, signed sub-scales and codes.
+fn real_rows(g: &Gpu, raw: &[u8]) {
+    use nous::format::quant::{f16_to_f32, KVALUES_IQ4NL};
+    const M: usize = 8;
+    const CB: usize = 256; // 32-lane chart blocks per row
+    const K: usize = CB * 32;
+    let mut words = vec![0u32; (K / 8) * M];
+    let mut dm = vec![0u32; M * CB];
+    let mut dmf = vec![0f32; 2 * M * CB];
+    for cb in 0..CB {
+        let (rb, ib) = (cb / 8, cb % 8);
+        for r in 0..M {
+            let o = (rb * 8 + r) * 136;
+            let blk = &raw[o..o + 136];
+            let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+            let sh = u16::from_le_bytes([blk[2], blk[3]]);
+            let lo = (blk[4 + ib / 2] >> (4 * (ib % 2))) & 0xF;
+            let hi = ((sh >> (2 * ib)) & 3) as u8;
+            let sub = i32::from(lo | (hi << 4)) - 32;
+            let qs = &blk[8 + 16 * ib..8 + 16 * ib + 16];
+            dm[cb * M + r] = u32::from(nous::gpu::decode::pack::f32_to_f16(d))
+                | (u32::from(nous::gpu::decode::pack::f32_to_f16(sub as f32)) << 16);
+            dmf[2 * (cb * M + r)] = d;
+            dmf[2 * (cb * M + r) + 1] = sub as f32;
+            for (j, &byte) in qs.iter().enumerate() {
+                let c0 = usize::from(byte & 0xF);
+                let c1 = usize::from(byte >> 4);
+                let kk = cb * 32 + j;
+                words[(kk / 8) * M + r] |= (c0 as u32) << ((kk % 8) as u32 * 4);
+                let kk2 = kk + 16;
+                words[(kk2 / 8) * M + r] |= (c1 as u32) << ((kk2 % 8) as u32 * 4);
+            }
+        }
+    }
+    // element-major repack
+    let groups = M / 8;
+    let mut fwords = vec![0u32; K * groups];
+    for kk in 0..K {
+        let shift = (kk % 8) as u32 * 4;
+        let src = (kk / 8) * M;
+        for r0 in 0..groups {
+            let mut word = 0u32;
+            for l in 0..8 {
+                word |= ((words[src + r0 * 8 + l] >> shift) & 0xF) << (l as u32 * 4);
+            }
+            fwords[kk * groups + r0] = word;
+        }
+    }
+    let x: Vec<f32> = (0..K).map(|j| ((j % 9) as f32) - 4.0).collect();
+    let xs = vec![0f32; K / 32];
+    let wb = g.upload(&fwords);
+    let xb = g.upload(&x);
+    let dmb = g.upload(&dmf);
+    let xsb = g.upload(&xs);
+    let out = output_buffer(g, M);
+    let pipe = g.pipeline(
+        &gemv_bytes(M as u32, K as u32, LOCAL, 1, Carrier::IQ4_XS),
+        5,
+    );
+    let dset = g.bind(&pipe, &[&wb, &xb, &out, &dmb, &xsb]);
+    g.run(&[Dispatch {
+        pipe,
+        dset,
+        groups: ((M as u32).div_ceil(LOCAL), 1),
+    }]);
+    let got = unsafe { readback(g, out.buffer, M) };
+    let mut worst = 0f64;
+    let mut rel = 0f64;
+    for (r, &gv) in got.iter().enumerate().take(M) {
+        let mut want = 0f64;
+        for cb in 0..CB {
+            let d = f64::from(dmf[2 * (cb * M + r)]);
+            let sub = f64::from(dmf[2 * (cb * M + r) + 1]);
+            for j in 0..32 {
+                let kk = cb * 32 + j;
+                let c = ((words[(kk / 8) * M + r] >> ((kk % 8) as u32 * 4)) & 0xF) as usize;
+                want += d * sub * f64::from(KVALUES_IQ4NL[c]) * f64::from(x[kk]);
+            }
+        }
+        let diff = (f64::from(gv) - want).abs();
+        worst = worst.max(diff);
+        rel = rel.max(diff / want.abs().max(1e-30));
+    }
+    println!(
+        "real blocks: CPU/Vulkan max abs diff {worst:e}, max rel {rel:e} over {M} rows, k={K}"
+    );
+}

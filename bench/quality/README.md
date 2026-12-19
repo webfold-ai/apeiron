@@ -53,7 +53,7 @@ Check a file with `python3 tools/quality-items.py --check bench/quality/items/*.
 
 ```sh
 target/release/examples/quality --model <gguf> [--pack <nqp>] \
-  --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json \
+  --tokenizer /home/user/models/arelath/nq8b/tokenizer.json \
   --items bench/quality/items/boolq-200.jsonl --out boolq-200.nq.jsonl --kernel q8act
 python3 tools/quality-compare.py --nq *-200.nq.jsonl --q4 *-200.q4.jsonl
 ```

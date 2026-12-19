@@ -8,8 +8,8 @@ agent-guard: available=30267MiB cap=16384MiB jobs=8
 RC_FMT_PIN=0
 === PINNED BOOK LIB ===
 agent-guard: available=30152MiB cap=16384MiB jobs=8
-   Compiling apeiron-derive v0.1.0 (/home/ubuntu/Workspace/apeiron-nq/derive)
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron-derive v0.1.0 (/home/user/Workspace/apeiron-nq/derive)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.47s
 RC_BOOK_LIB=0
 === PINNED MDBOOK TEST ===
@@ -34,8 +34,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 3 | extern crate apeiron;
   | ^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-  = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+  = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+  = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -68,8 +68,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 12 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -82,8 +82,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 34 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -116,8 +116,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 39 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -150,8 +150,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 122 | extern crate apeiron;
     | ^^^^^^^^^^^^^^^^^^^^^
     |
-    = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-    = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+    = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+    = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -183,8 +183,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 92 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -219,8 +219,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 114 | extern crate apeiron;
     | ^^^^^^^^^^^^^^^^^^^^^
     |
-    = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-    = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+    = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+    = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -233,8 +233,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 91 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -247,8 +247,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 17 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -261,8 +261,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 43 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -300,8 +300,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 105 | extern crate apeiron;
     | ^^^^^^^^^^^^^^^^^^^^^
     |
-    = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-    = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+    = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+    = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -314,8 +314,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 73 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -328,8 +328,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 45 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -342,8 +342,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 20 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -379,8 +379,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 48 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -393,8 +393,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 70 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -427,8 +427,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 34 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -466,8 +466,8 @@ error[E0464]: multiple candidates for `rlib` dependency `apeiron` found
 48 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
-   = note: candidate #2: /home/ubuntu/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
+   = note: candidate #1: /home/user/apeiron-book/debug/deps/libapeiron-68197cf16543b94a.rlib
+   = note: candidate #2: /home/user/apeiron-book/debug/deps/libapeiron-9f9056738c9a3d14.rlib
 
 error: aborting due to 1 previous error
 
@@ -497,8 +497,8 @@ agent-guard: available=30258MiB cap=16384MiB jobs=8
    Compiling unicode-ident v1.0.27
    Compiling libc v0.2.191
    Compiling syn v3.0.10
-   Compiling apeiron-derive v0.1.0 (/home/ubuntu/Workspace/apeiron-nq/derive)
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron-derive v0.1.0 (/home/user/Workspace/apeiron-nq/derive)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.21s
 RC_BOOK_CLEAN_BUILD=0
 === CLEAN MDBOOK TEST (-L /dev/shm/apeiron-book-clean/debug/deps) ===

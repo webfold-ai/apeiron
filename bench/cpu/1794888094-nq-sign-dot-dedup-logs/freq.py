@@ -1,7 +1,9 @@
 import struct, sys
 import numpy as np
+import os
+HOME_ROOT = os.environ.get("HOME_ROOT") or os.path.expanduser("~")
 
-PACK = '/home/lucas/models/arelath/nq8b/model.nqp'
+PACK = HOME_ROOT + '/models/arelath/nq8b/model.nqp'
 names = ['q', 'k', 'v', 'o', 'gate', 'up', 'down']
 f = open(PACK, 'rb')
 assert f.read(8) == b'APNQPK01'

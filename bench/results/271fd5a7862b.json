@@ -1,9 +1,9 @@
 {
   "protocol": 1,
   "pack_sha256": "271fd5a7862b1559c9cdc3338bc5dc5d0e8f50a5ec52fcd2a1bf18342b0dfea3",
-  "pack_sha256_path": "/home/lucas/models/arelath/nq8b-late-v4/model.nqp",
+  "pack_sha256_path": "/home/user/models/arelath/nq8b-late-v4/model.nqp",
   "skeleton_sha256": "4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b",
-  "skeleton_sha256_path": "/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf",
+  "skeleton_sha256_path": "/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf",
   "rate": 1.178785,
   "served_bytes": 1891196336,
   "windows": 5,

@@ -1,8 +1,8 @@
 == r64 0-shot, 100-item systematic half, ctx 2048 Mon Nov 30 08:27:49 UTC 2026
 041588d6fc769170090427a1e51602a541deb3787aad1e7ec43d1cee25e5583d  target/release/examples/quality
-4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/ubuntu/models/qwen3-8b/skeleton-q6k-q4kembed.gguf
-66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd  /home/ubuntu/models/nq8b-v4-r64/model.nqp
-9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/user/models/qwen3-8b/skeleton-q6k-q4kembed.gguf
+66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd  /home/user/models/nq8b-v4-r64/model.nqp
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/user/models/qwen3-8b/tokenizer.json
 0d228a9c15745105f07ec602caa39b2fb0d5927788cd3b4931c5532cd26c1a8c  bench/quality/items/arc_challenge-100.jsonl
 937f28ec7155a76545266399b24d2abb1275a0423627e9f06dcf7b650d667c99  bench/quality/items/arc_easy-100.jsonl
 520c16de792c346cc45cca559d6c28fbf1495f40971d2d1406cdc6753c28cd28  bench/quality/items/boolq-100.jsonl

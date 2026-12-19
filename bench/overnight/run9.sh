@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Ninth queue: prove the 0-shot harness end to end on the Q2 pair, at five items per arm.
 #
 # Five piqa items are ~100 tokens each and two candidates each, so each arm is ~1k scored tokens:
@@ -7,16 +8,16 @@
 # anything. `quality-compare.py` must print `undecided` and exit 3 here.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-late-v4/model.nqp
-Q4=/home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-late-v4/model.nqp
+Q4=$HOME_ROOT/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
 ITEMS="$ROOT/bench/quality/items/piqa-200.jsonl"
 QUALITY="$ROOT/target/release/examples/quality"
 CMP="$ROOT/tools/quality-compare.py"

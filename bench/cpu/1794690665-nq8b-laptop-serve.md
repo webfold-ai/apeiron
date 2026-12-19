@@ -34,9 +34,9 @@ cargo build --release --locked --example generate
 
 APEIRON_THREADS=4 systemd-run --user --scope -p MemoryMax=4600M -p MemorySwapMax=0 -- \
   target/release/examples/generate \
-    --model  /home/lucas/models/arelath/nq8b/skeleton.gguf \
-    --pack   /home/lucas/models/arelath/nq8b-v3s-r2/model.nqp \
-    --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json \
+    --model  /home/user/models/arelath/nq8b/skeleton.gguf \
+    --pack   /home/user/models/arelath/nq8b-v3s-r2/model.nqp \
+    --tokenizer /home/user/models/arelath/nq8b/tokenizer.json \
     --chat --prompt "What is 17 times 23?" --n 8 --kernel exact
 ```
 
@@ -91,9 +91,9 @@ pair is file-backed page cache the kernel can evict and re-fault from NVMe.
 ```
 APEIRON_THREADS=4 nice -n 5 systemd-run --user --scope -p MemoryMax=1G -p MemorySwapMax=0 -- \
   target/release/examples/generate \
-    --model  /home/lucas/models/arelath/nq8b/skeleton.gguf \
-    --pack   /home/lucas/models/arelath/nq8b-v3s-r2/model.nqp \
-    --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json \
+    --model  /home/user/models/arelath/nq8b/skeleton.gguf \
+    --pack   /home/user/models/arelath/nq8b-v3s-r2/model.nqp \
+    --tokenizer /home/user/models/arelath/nq8b/tokenizer.json \
     --chat --prompt "What is 17 times 23?" --n 8 --kernel exact
 ```
 

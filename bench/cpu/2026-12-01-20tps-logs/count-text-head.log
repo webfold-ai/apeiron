@@ -1,7 +1,7 @@
 train 2518408 ids; order 4; 2220191 mode entries; 51.4 MB; fit 0.60 s
 stream 512 ids; rounds 403; mean 1.270 ids/round; drafts 3224; accepted 109 (3.4% per draft); accepted/round 0.270; first-proposal hit 19.4%
 accepted-run histogram (0..=8): [325, 52, 23, 2, 0, 1, 0, 0, 0]
-	Command being timed: "target/release/examples/count_accept.kn --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --train /home/lucas/models/wikitext2/wikitext-2-raw/wiki.train.raw --replay-file /tmp/opencode/text-head.txt --n 512 --order 4 --draft 8"
+	Command being timed: "target/release/examples/count_accept.kn --tokenizer /home/user/models/arelath/nq8b/tokenizer.json --train /home/user/models/wikitext2/wikitext-2-raw/wiki.train.raw --replay-file /tmp/opencode/text-head.txt --n 512 --order 4 --draft 8"
 	User time (seconds): 5.42
 	System time (seconds): 0.06
 	Percent of CPU this job got: 99%

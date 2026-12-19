@@ -21,7 +21,7 @@ use nous::engine::{argmax_fixed, Engine, KernelMode};
 
 fn pack_dir() -> PathBuf {
     std::env::var_os("NQ_PACK_DIR").map_or_else(
-        || PathBuf::from("/home/lucas/models/arelath/nq06"),
+        || PathBuf::from("/home/user/models/arelath/nq06"),
         PathBuf::from,
     )
 }

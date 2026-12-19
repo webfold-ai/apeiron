@@ -93,21 +93,21 @@
   "sillytavern_exports": [
     {
       "bytes": 228039,
-      "data_root": "/home/lucas/Workspace/SillyTavern/data/default-user/chats/Ada Wong/Ada Wong - 2026-11-13@20h03m02s863ms.jsonl",
-      "path": "/home/lucas/Downloads/Ada Wong - 2026-11-13@20h03m02s863ms.jsonl",
+      "data_root": "/home/user/Workspace/SillyTavern/data/default-user/chats/Ada Wong/Ada Wong - 2026-11-13@20h03m02s863ms.jsonl",
+      "path": "/home/user/Downloads/Ada Wong - 2026-11-13@20h03m02s863ms.jsonl",
       "sha256": "aba48bb5c7a5632a5b4702693630ac5285071d7d52242934e55e510faa86c10b"
     },
     {
       "bytes": 274444,
-      "data_root": "/home/lucas/Workspace/SillyTavern/data/default-user/chats/real.apk/real.apk - 2026-11-21@09h54m52s599ms.jsonl",
-      "path": "/home/lucas/Downloads/real.apk - 2026-11-21@09h54m52s599ms.jsonl",
+      "data_root": "/home/user/Workspace/SillyTavern/data/default-user/chats/real.apk/real.apk - 2026-11-21@09h54m52s599ms.jsonl",
+      "path": "/home/user/Downloads/real.apk - 2026-11-21@09h54m52s599ms.jsonl",
       "sha256": "467e8c3a818c3f7ee3bbada9a69b7573c67d5d8dfbfe4b5d00c7bd91988d6bff"
     }
   ],
   "sources": {
-    "intent": "/home/lucas/Workspace/intent/.intent/sessions",
-    "opencode": "/home/lucas/.local/share/opencode/opencode.db",
-    "sillytavern": "/home/lucas/Workspace/SillyTavern/data/default-user/chats"
+    "intent": "/home/user/Workspace/intent/.intent/sessions",
+    "opencode": "/home/user/.local/share/opencode/opencode.db",
+    "sillytavern": "/home/user/Workspace/SillyTavern/data/default-user/chats"
   },
   "split": {
     "by_source": {

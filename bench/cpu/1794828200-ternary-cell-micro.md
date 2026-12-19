@@ -8,7 +8,7 @@ the tree.
 Host: Intel Core i5-10210U, 4C/8T, 15 W, Ubuntu 24.04, `rustc -O -C target-cpu=native`. One core,
 `taskset -c 0`. Buffer 64 KiB of random weight words (L2-resident, 8,192 words = 8,192 groups).
 Source `/tmp/opencode/ternary_cell.rs`, driver `/tmp/opencode/ternary_cell_run.sh`, raw output
-`/tmp/opencode/ternary-cell-runs.txt`, binaries `/home/lucas/.cache/ternary-cell/`. Three
+`/tmp/opencode/ternary-cell-runs.txt`, binaries `/home/user/.cache/ternary-cell/`. Three
 interleaved runs per build; build A is the source as written, build B disables the SLP and loop
 vectorizers. The three kernels return the same checksum as the term-by-term reference on 64 groups.
 

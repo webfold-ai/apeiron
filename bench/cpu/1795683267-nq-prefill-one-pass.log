@@ -63,7 +63,7 @@ warning: function `beside_worker` is never used
 
 warning: `apeiron` (lib) generated 8 warnings (run `cargo fix --lib -p apeiron` to apply 4 suggestions)
     Finished `release` profile [optimized] target(s) in 0.02s
-a63b72208f1936758b9a44be999665f2ee60bde2adaf68623a1560a65015599d  /home/ubuntu/bin/prefix_solve.area2b
+a63b72208f1936758b9a44be999665f2ee60bde2adaf68623a1560a65015599d  /home/user/bin/prefix_solve.area2b
 start 2026-11-26T09:52:20Z  09:52:20 up 2 days, 55 min,  1 user,  load average: 0.93, 2.68, 2.87
 --- l1 | qwen3 0.6B F16                 |   1.11 GiB |   596.05 M | CPU        |       8 |          pp1827 |        462.93 ± 0.00 |
 round 1 2026-11-26T09:52:28Z
@@ -97,7 +97,7 @@ end 2026-11-26T09:55:13Z  09:55:13 up 2 days, 57 min,  2 users,  load average: 5
 ## a2c: untraced pair, script output
 agent-guard: available=30289MiB cap=16384MiB jobs=8
 start 2026-11-26T09:56:39Z  09:56:39 up 2 days, 59 min,  1 user,  load average: 1.40, 3.21, 3.16
-a63b72208f1936758b9a44be999665f2ee60bde2adaf68623a1560a65015599d  /home/ubuntu/bin/prefix_solve.area2b
+a63b72208f1936758b9a44be999665f2ee60bde2adaf68623a1560a65015599d  /home/user/bin/prefix_solve.area2b
 round 1 2026-11-26T09:56:39Z
 --- d1 cold   hit     0  prefill    4.264 s ( 428.46 tok/s)  decode 0 in  0.000 s (0.00 tok/s)  first 315
 --- c1 cold   hit     0  prefill    4.810 s ( 379.80 tok/s)  decode 0 in  0.000 s (0.00 tok/s)  first 315
@@ -112,7 +112,7 @@ end 2026-11-26T09:57:11Z  09:57:11 up 2 days, 59 min,  1 user,  load average: 3.
 ## a2l3: the 3,000-column pair alone, script output
 agent-guard: available=30264MiB cap=16384MiB jobs=8
 start 2026-11-26T09:58:09Z  09:58:09 up 2 days,  1:00,  1 user,  load average: 1.28, 2.84, 3.04
-a63b72208f1936758b9a44be999665f2ee60bde2adaf68623a1560a65015599d  /home/ubuntu/bin/prefix_solve.area2b
+a63b72208f1936758b9a44be999665f2ee60bde2adaf68623a1560a65015599d  /home/user/bin/prefix_solve.area2b
 round 1 2026-11-26T09:58:09Z
 --- c1 cold   hit     0  prefill    8.160 s ( 367.64 tok/s)  decode 0 in  0.000 s (0.00 tok/s)  first 646
 --- d1 cold   hit     0  prefill    7.859 s ( 381.74 tok/s)  decode 0 in  0.000 s (0.00 tok/s)  first 646
@@ -548,9 +548,9 @@ glslc failed: exit status: 1
 
 failures:
 # glslc stderr for that failure, from the full gate log:
-test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... /home/ubuntu/Workspace/apeiron-nq-area2/src/gpu/spirv/coopmat_gemm.comp:9: error: '#extension' : extension not supported: GL_EXT_integer_dot_product
-/home/ubuntu/Workspace/apeiron-nq-area2/src/gpu/spirv/coopmat_gemm.comp:250: error: 'dotPacked4x8EXT' : no matching overloaded function found
-/home/ubuntu/Workspace/apeiron-nq-area2/src/gpu/spirv/coopmat_gemm.comp:250: error: 'return' : type does not match, or is not convertible to, the function's return type
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... /home/user/Workspace/apeiron-nq-area2/src/gpu/spirv/coopmat_gemm.comp:9: error: '#extension' : extension not supported: GL_EXT_integer_dot_product
+/home/user/Workspace/apeiron-nq-area2/src/gpu/spirv/coopmat_gemm.comp:250: error: 'dotPacked4x8EXT' : no matching overloaded function found
+/home/user/Workspace/apeiron-nq-area2/src/gpu/spirv/coopmat_gemm.comp:250: error: 'return' : type does not match, or is not convertible to, the function's return type
 ---- attn_coopmat_spirv_is_the_glsl stdout ----
 
 thread 'attn_coopmat_spirv_is_the_glsl' (2900557) panicked at tests/spirv_storage_race.rs:625:5:
@@ -643,7 +643,7 @@ build start 2026-11-26T10:12:34Z  10:12:34 up 2 days,  1:15,  1 user,  load aver
    Compiling block-buffer v0.10.4
    Compiling blake3 v1.8.7
    Compiling digest v0.10.7
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq-merged)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq-merged)
    Compiling sha2 v0.10.9
 warning: unused import: `place::pin_beside_worker`
   --> src/engine/chart/pool.rs:70:16
@@ -698,7 +698,7 @@ warning: function `beside_worker` is never used
    |    ^^^^^^^^^^^^^
 
 warning: `apeiron` (lib) generated 8 warnings (run `cargo fix --lib -p apeiron` to apply 4 suggestions)
-d1b02e32452d19fcc69c604e247d5a10f1001de602fed94d38ee60196937f60a  /home/ubuntu/bin/prefix_solve.merged
+d1b02e32452d19fcc69c604e247d5a10f1001de602fed94d38ee60196937f60a  /home/user/bin/prefix_solve.merged
 start 2026-11-26T10:12:47Z  10:12:47 up 2 days,  1:15,  1 user,  load average: 0.90, 0.95, 2.00
     Finished `release` profile [optimized] target(s) in 13.67s
 --- d1 cold   hit     0  prefill    4.158 s ( 439.40 tok/s)  decode 0 in  0.000 s (0.00 tok/s)  first 315

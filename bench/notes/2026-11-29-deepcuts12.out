@@ -11,7 +11,7 @@ cut  32: 7620841 contexts, 1481359136 observations
 cut  48: 5028945 contexts, 1381758000 observations
 cut  64: 3735324 contexts, 1310948267 observations
 deepcuts: 82.3s
-	Command being timed: "target/release/examples/token_bank deepcuts --fit /home/ubuntu/data/tok/train12.tok --kn 4 --threads 8 --cuts 2,3,4,6,8,12,16,24,32,48,64 --mmap"
+	Command being timed: "target/release/examples/token_bank deepcuts --fit /home/user/data/tok/train12.tok --kn 4 --threads 8 --cuts 2,3,4,6,8,12,16,24,32,48,64 --mmap"
 	User time (seconds): 608.49
 	System time (seconds): 12.47
 	Percent of CPU this job got: 717%

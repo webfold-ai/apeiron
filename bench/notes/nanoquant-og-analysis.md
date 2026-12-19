@@ -5,13 +5,13 @@ Grades: `model` / source audit for the code comparison, `measured` for the Phase
 
 ## 1. Current Repository State & Provenance
 
-- **Original reference clone:** `/home/lucas/Workspace/NanoQuant` (`https://github.com/SamsungLabs/NanoQuant`, `HEAD` at `a9e0a43`, Apache-2.0) — the exact commit cited throughout `apeiron-nq`. Ships full PyTorch/CUDA PTQ source and custom CUDA kernels; ships no pre-quantized weights.
+- **Original reference clone:** `/home/user/Workspace/NanoQuant` (`https://github.com/SamsungLabs/NanoQuant`, `HEAD` at `a9e0a43`, Apache-2.0) — the exact commit cited throughout `apeiron-nq`. Ships full PyTorch/CUDA PTQ source and custom CUDA kernels; ships no pre-quantized weights.
 - **Provenance of the benchmarked 8B packs:** The 1.124 b/w and 1.1788 b/w packs scored in `GOAL.md` (v1 five-window screen: `1.462553×` official Q4_K_M PPL, `1.525440×` Q8_0 PPL, v0 0-shot `0.7534×` Q4_K_M) come from converting the third-party `arelath/Qwen3-8B-nanoquant-GGUF` via `tools/nq_convert.py`. That upstream file carries fused `attn_qkv`, `nq_scale_mid`, and sparse salient columns (`nq_salient_idx` / `nq_salient_weight`). None of those scored packs came from `SamsungLabs/NanoQuant` directly or from `apeiron-nq`'s `examples/nq_fit.rs`.
 - **Pack production today:**
   1. Third-party `arelath` GGUFs via `tools/nq_convert.py`.
   2. Standalone CLI `examples/nq_fit.rs` + `src/learn/nanoquant.rs`: ADMM, independent per linear, on the reference's `i_norm`/`o_norm` (clipped and shrunk), `--residual` in the same call; no block tuning or model KD.
   3. `tools/nq_campaign.sh` over `tests/learn_block_tune.rs` + `tests/learn_kd.rs` (`src/gpu/nn/train/{front,block,chain,head,kd}.rs`): ports OG's `compress_block_recon` and `compress_model_recon` and exports through `pack::write_pack`; `#[ignore]` 0.6B-only tests. The arms print the measured `ours`/`theirs` norms (the hardcoded `run4` labels are removed); `tests/learn_block_tune.rs:29-30`'s `0.3–3.9%` parity claim still has no receipt in `bench/`.
-  4. Untouched original `SamsungLabs/NanoQuant` (`/home/lucas/Workspace/NanoQuant`, Apache-2.0), the authoritative source for this audit, not a producer in this tree.
+  4. Untouched original `SamsungLabs/NanoQuant` (`/home/user/Workspace/NanoQuant`, Apache-2.0), the authoritative source for this audit, not a producer in this tree.
 
 ---
 

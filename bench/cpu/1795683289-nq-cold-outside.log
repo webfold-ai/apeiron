@@ -28,11 +28,11 @@ f5b9cc62271f2eb72a7da0dec7a72f19c69e97e7fb6299d6fe3e20f22ef1c31f  src/engine/att
 $ sha256sum /tmp/area1/prefix_solve.before /tmp/area1/prefix_solve.after "$GGUF" "$NQP" "$TOK" "$LLAMA" "$LLAMA_BIN"
 a3039f27deb896459fbfb7cba2e0f3421a35d126ba56e7c4d3b248cdfcc9c45a  /tmp/area1/prefix_solve.before
 c962b582ec32aa27a12fecc00d1c5ab1e2e1651a253aec78921b84eadcb72704  /tmp/area1/prefix_solve.after
-107c8edde5125ff7bbcfa6d9e0b65f7b43adbd08938109fc4b1a166049a9531f  /home/ubuntu/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf
-2e4670a4351fe0ad210c19e1ffd62123762bd2e01c0135de5fd96d58f7bc36e6  /home/ubuntu/models/nq-scratch/nq06-v3.nqp
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json
-a33dce6906fe21b08592902555da7b2100c3bb2271bab7966d4b6bf4d1a9c39d  /home/ubuntu/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base.f16.gguf
-3305fbed362be680ff52efaa0b5e6107409a5121c9ed194dbf6ac64b4dae77e3  /home/ubuntu/llama.cpp/build/bin/llama-bench
+107c8edde5125ff7bbcfa6d9e0b65f7b43adbd08938109fc4b1a166049a9531f  /home/user/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf
+2e4670a4351fe0ad210c19e1ffd62123762bd2e01c0135de5fd96d58f7bc36e6  /home/user/models/nq-scratch/nq06-v3.nqp
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/qwen3-0.6b-base-e8/tokenizer.json
+a33dce6906fe21b08592902555da7b2100c3bb2271bab7966d4b6bf4d1a9c39d  /home/user/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base.f16.gguf
+3305fbed362be680ff52efaa0b5e6107409a5121c9ed194dbf6ac64b4dae77e3  /home/user/llama.cpp/build/bin/llama-bench
 
 # llama.cpp build 049326a00 (9949).
 
@@ -205,7 +205,7 @@ agent-guard: available=30049MiB cap=16384MiB jobs=8
    Compiling blake3 v1.8.7
    Compiling crypto-common v0.1.7
    Compiling block-buffer v0.10.4
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq-area1)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq-area1)
    Compiling digest v0.10.7
    Compiling sha2 v0.10.9
 warning: unused import: `place::pin_beside_worker`
@@ -231,7 +231,7 @@ warning: `apeiron` (lib) generated 8 warnings (run `cargo fix --lib -p apeiron` 
 $ cd ~/Workspace/apeiron-nq-area1 && ~/bin/adg run -- cargo fmt --all -- --check && ~/bin/adg run -- cargo test --lib --locked the_parallel_clone_equals_the_serial_clone && ~/bin/adg run -- cargo build --release --locked --example prefix_solve && cp target/release/examples/prefix_solve /tmp/area1/prefix_solve.after && sha256sum /tmp/area1/prefix_solve.before /tmp/area1/prefix_solve.after
 agent-guard: available=29997MiB cap=16384MiB jobs=8
 agent-guard: available=29909MiB cap=16384MiB jobs=8
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq-area1)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq-area1)
 warning: `apeiron` (lib test) generated 5 warnings (run `cargo fix --lib -p apeiron --tests` to apply 4 suggestions)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 15.04s
      Running unittests src/lib.rs (target/debug/deps/apeiron-cc42742f65d5a476)
@@ -242,7 +242,7 @@ test engine::attn::tests::the_parallel_clone_equals_the_serial_clone ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 747 filtered out; finished in 0.00s
 
 agent-guard: available=29667MiB cap=16384MiB jobs=8
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq-area1)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq-area1)
 warning: `apeiron` (lib) generated 8 warnings (run `cargo fix --lib -p apeiron` to apply 4 suggestions)
     Finished `release` profile [optimized] target(s) in 12.78s
 a3039f27deb896459fbfb7cba2e0f3421a35d126ba56e7c4d3b248cdfcc9c45a  /tmp/area1/prefix_solve.before
@@ -699,7 +699,7 @@ test result: FAILED. 692 passed; 1 failed; 55 ignored; 0 measured; 0 filtered ou
 EXIT_TEST=101
 error: test failed, to rerun pass `-p apeiron --lib`
 agent-guard: available=30262MiB cap=16384MiB jobs=8
-    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq-area1)
+    Checking apeiron v0.1.0 (/home/user/Workspace/apeiron-nq-area1)
 error: Unrecognized option: 'j'
 
 error: could not compile `apeiron` (lib) due to 1 previous error
@@ -712,7 +712,7 @@ $ ~/bin/adg run -- cargo test --workspace --locked --no-fail-fast; echo "EXIT_TE
 agent-guard: available=30130MiB cap=16384MiB jobs=8
 EXIT_FMT=0
 agent-guard: available=30027MiB cap=16384MiB jobs=8
-    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq-area1)
+    Checking apeiron v0.1.0 (/home/user/Workspace/apeiron-nq-area1)
 error: unused import: `place::pin_beside_worker`
   --> src/engine/chart/pool.rs:70:16
 error: unused import: `super::super::*`
@@ -746,9 +746,9 @@ test engine::prefix::tests::the_batched_tail_equals_the_per_token_path ... ok
 test engine::prefix::tests::the_snapshot_charge_follows_the_carrier_and_the_capacity ... ok
 test engine::prefix::tests::truncate_kv_state_resets_occupied_and_resumes_append ... ok
 test engine::prefix::tests::warm_prefill_equals_cold_prefill_bit_for_bit ... ok
-test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... /home/ubuntu/Workspace/apeiron-nq-area1/src/gpu/spirv/coopmat_gemm.comp:9: error: '#extension' : extension not supported: GL_EXT_integer_dot_product
-/home/ubuntu/Workspace/apeiron-nq-area1/src/gpu/spirv/coopmat_gemm.comp:250: error: 'dotPacked4x8EXT' : no matching overloaded function found
-/home/ubuntu/Workspace/apeiron-nq-area1/src/gpu/spirv/coopmat_gemm.comp:250: error: 'return' : type does not match, or is not convertible to, the function's return type
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... /home/user/Workspace/apeiron-nq-area1/src/gpu/spirv/coopmat_gemm.comp:9: error: '#extension' : extension not supported: GL_EXT_integer_dot_product
+/home/user/Workspace/apeiron-nq-area1/src/gpu/spirv/coopmat_gemm.comp:250: error: 'dotPacked4x8EXT' : no matching overloaded function found
+/home/user/Workspace/apeiron-nq-area1/src/gpu/spirv/coopmat_gemm.comp:250: error: 'return' : type does not match, or is not convertible to, the function's return type
 FAILED
 test result: FAILED. 692 passed; 1 failed; 55 ignored; 0 measured; 0 filtered out; finished in 111.31s
 error: test failed, to rerun pass `-p apeiron --lib`
@@ -836,7 +836,7 @@ EXIT_TEST_NOFF=101
 # Run C (clippy across all targets without -D warnings):
 $ ~/bin/adg run -- cargo clippy --workspace --all-targets --locked -j 1
 agent-guard: available=29711MiB cap=16384MiB jobs=8
-    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq-area1)
+    Checking apeiron v0.1.0 (/home/user/Workspace/apeiron-nq-area1)
 warning: unused import: `place::pin_beside_worker` (src/engine/chart/pool.rs:70:16)
 warning: unused import: `super::super::*` (src/gpu/nn/fwd/lin.rs:19:5)
 warning: unused import: `lin::*` (src/gpu/nn/fwd/mod.rs:11:9)
@@ -858,8 +858,8 @@ warning: item in documentation is missing backticks (tests/gpu_norm_backward.rs:
 warning: `apeiron` (test "gpu_norm_backward") generated 1 warning
 warning: item in documentation is missing backticks (tests/gpu_rope.rs:1:9)
 warning: `apeiron` (test "gpu_rope") generated 1 warning
-    Checking apeiron-wasm v0.0.0 (/home/ubuntu/Workspace/apeiron-nq-area1/wasm)
-    Checking apeiron-fold-abi v0.0.0 (/home/ubuntu/Workspace/apeiron-nq-area1/fold-abi)
+    Checking apeiron-wasm v0.0.0 (/home/user/Workspace/apeiron-nq-area1/wasm)
+    Checking apeiron-fold-abi v0.0.0 (/home/user/Workspace/apeiron-nq-area1/fold-abi)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.52s
 CLIPPY_ALL_EXIT=0
 
@@ -871,10 +871,10 @@ OK: every graded claim names a resolvable artifact
 $ python3 tools/book-check.py
 20 glossary entries, 0 findings
 
-$ ls -la target/aeneas /home/lucas/Workspace/apeiron-nq/target/aeneas ~/.elan/toolchains 2>&1 || true
+$ ls -la target/aeneas /home/user/Workspace/apeiron-nq/target/aeneas ~/.elan/toolchains 2>&1 || true
 ls: cannot access 'target/aeneas': No such file or directory
-ls: cannot access '/home/lucas/Workspace/apeiron-nq/target/aeneas': No such file or directory
-/home/lucas/.elan/toolchains:
+ls: cannot access '/home/user/Workspace/apeiron-nq/target/aeneas': No such file or directory
+/home/user/.elan/toolchains:
 total 16
 drwxrwxr-x 4 lucas lucas 4096 Nov 24 12:53 .
 drwxrwxr-x 5 lucas lucas 4096 Jul 23 03:14 ..

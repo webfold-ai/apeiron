@@ -4,7 +4,7 @@ stream 512 ids; rounds 512; mean 1.000 ids/round; drafts 4096; accepted 0 (0.0% 
 accepted-run histogram (0..=8): [512, 0, 0, 0, 0, 0, 0, 0, 0]
 count b/B 3.2745; bits/token 22.6272; bytes/token 6.9102 (512 scored ids, 3538 bytes)
 greedy wall 114.397 s = 223.432 ms/token
-	Command being timed: "target/release/examples/count_accept.kn --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --train /home/lucas/models/wikitext2/wikitext-2-raw/wiki.train.raw --prompt-file /tmp/opencode/count-p2.txt --n 512 --order 4 --kn-order 3 --kn-drafter --draft 8"
+	Command being timed: "target/release/examples/count_accept.kn --model /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/user/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/user/models/arelath/nq8b/tokenizer.json --train /home/user/models/wikitext2/wikitext-2-raw/wiki.train.raw --prompt-file /tmp/opencode/count-p2.txt --n 512 --order 4 --kn-order 3 --kn-drafter --draft 8"
 	User time (seconds): 1434.01
 	System time (seconds): 0.79
 	Percent of CPU this job got: 545%

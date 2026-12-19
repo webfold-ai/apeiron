@@ -18,12 +18,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 3 | extern crate apeiron;
   | ^^^^^^^^^^^^^^^^^^^^^
   |
-  = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-  = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-  = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-  = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-  = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-  = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+  = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+  = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+  = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+  = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+  = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+  = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -56,12 +56,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 34 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -74,12 +74,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 12 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -112,12 +112,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 39 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -150,12 +150,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 122 | extern crate apeiron;
     | ^^^^^^^^^^^^^^^^^^^^^
     |
-    = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-    = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-    = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-    = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-    = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-    = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+    = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+    = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+    = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+    = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+    = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+    = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -187,12 +187,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 92 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -227,12 +227,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 91 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -245,12 +245,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 43 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -263,12 +263,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 17 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -281,12 +281,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 114 | extern crate apeiron;
     | ^^^^^^^^^^^^^^^^^^^^^
     |
-    = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-    = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-    = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-    = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-    = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-    = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+    = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+    = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+    = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+    = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+    = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+    = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -324,12 +324,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 105 | extern crate apeiron;
     | ^^^^^^^^^^^^^^^^^^^^^
     |
-    = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-    = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-    = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-    = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-    = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-    = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+    = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+    = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+    = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+    = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+    = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+    = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -342,12 +342,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 20 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -360,12 +360,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 45 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -378,12 +378,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 73 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -419,12 +419,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 48 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -437,12 +437,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 70 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -475,12 +475,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 34 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 
@@ -518,12 +518,12 @@ error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
 48 | extern crate apeiron;
    | ^^^^^^^^^^^^^^^^^^^^^
    |
-   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
-   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
-   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
-   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
-   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
-   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+   = note: candidate #1: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/user/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
 
 error: aborting due to 1 previous error
 

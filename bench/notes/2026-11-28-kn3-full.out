@@ -36,7 +36,7 @@ rank over 418652 sampled tokens (2 gate directions):
 per-head (val coverage, fitted weight):
   t1          covered  29.77%  lambda +0.0013
   t1t2        covered  20.48%  lambda +0.0109
-	Command being timed: "target/release/examples/token_bank run --fit /home/ubuntu/data/tok/train.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --heads 2 --bits 16 --sample 4 --threads 8 --kn 3"
+	Command being timed: "target/release/examples/token_bank run --fit /home/user/data/tok/train.tok --val /home/user/data/tok/val40.tok --tokenizer /home/user/models/qwen3-0.6b-base-e8/tokenizer.json --heads 2 --bits 16 --sample 4 --threads 8 --kn 3"
 	User time (seconds): 575.52
 	System time (seconds): 10.64
 	Percent of CPU this job got: 119%

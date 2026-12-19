@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Twelfth queue: the Q4_K_M arm of the six-task 0-shot screen, same items, same tokenizer.
 #
 # Runs after `run11`. The two arms are paired by `(task, item)`, so only identical item files and an
@@ -11,14 +12,14 @@
 # per-task timeouts are 3x the NQ arm's; a timeout leaves no marker, so the task reruns on resume.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-Q4=/home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
+Q4=$HOME_ROOT/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
 ITEMS="$ROOT/bench/quality/items"
 QUALITY="$ROOT/target/release/examples/quality"
 OUT="$LOGS/quality-q4"

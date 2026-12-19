@@ -182,6 +182,7 @@
 //! [`prefix`] provides KV prefix caching on Apeiron's growable table primitive. [`trace`] is the
 //! opt-in per-phase wall-clock attribution the benchmark harness reads.
 
+pub mod iq4_carrier;
 pub mod loader;
 pub mod prefix;
 /// Fixture-path resolution shared by the unit and integration tests; not part of the public API.
@@ -197,7 +198,7 @@ pub const ONE: i64 = 1 << FIXED_FRAC_BITS;
 
 // One module per port-map row plus the shared value-path helpers and the decode step. Every item
 // stays reachable at its previous `crate::engine::*` path through the re-exports below.
-mod attn;
+pub(crate) mod attn;
 pub(crate) mod chart;
 mod error;
 pub(crate) mod kern;
@@ -211,6 +212,7 @@ mod tests;
 pub use self::attn::f32_core::attn_core_f32_strided;
 pub use self::attn::{AttnError, KvState};
 pub use self::error::{EngineError, TensorKey};
+pub use self::iq4_carrier::{iq4_rows, Q8Activation};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use self::mixer::AffineState;

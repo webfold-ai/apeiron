@@ -63,6 +63,7 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 PINS="$SCRIPT_DIR/patches/PINS"
+VERSION_SH="$SCRIPT_DIR/translator-version.sh"
 INSTALL_PATCHES="$SCRIPT_DIR/install-patches.sh"
 MODEL_PATCHES="$SCRIPT_DIR/model-patches.sh"
 TOOL_IDENTITY="$SCRIPT_DIR/tool-identity.py"
@@ -128,6 +129,7 @@ fi
 [ -f "$CHARON_PATCH" ] || die "missing patch: $CHARON_PATCH"
 [ -f "$AENEAS_PATCH" ] || die "missing patch: $AENEAS_PATCH"
 
+[ -f "$VERSION_SH" ] || die "missing version check driver: $VERSION_SH"
 # shellcheck source=patches/PINS
 . "$PINS"
 # shellcheck source=translator-version.sh
@@ -162,6 +164,31 @@ BUILD_ROOT=$(resolve_path "$BUILD_ROOT")
 ARCHIVE_CACHE=$(resolve_path "$ARCHIVE_CACHE")
 [ "$AENEAS_HOME" != "/" ] || die "refusing --aeneas-home /"
 [ "$BUILD_ROOT" != "/" ] || die "refusing --build-root /"
+
+# opam_listing - `name version` for every installed package of the switch, empty when the
+# switch is absent, and a refusal (1) when opam is present but its listing fails: a gate that
+# cannot establish its answer fails closed rather than skipping the check. opam is used when it
+# is installed; otherwise the switch's own `.opam-switch/switch-state` (the same opam 2.0 export
+# format as proof/opam-switch.export) is read for the packages TRANSLATOR_OPAM_PINS names, so the
+# check runs on a box that has the switch but not the opam binary.
+opam_listing() {
+    if command -v opam >/dev/null 2>&1 && [ -d "$OPAMROOT_DIR/$OPAM_SWITCH" ]; then
+        _listing=$(opam list --root "$OPAMROOT_DIR" --switch "$OPAM_SWITCH" --installed \
+            --columns=name,version 2>&1) || {
+            printf 'bootstrap: opam list failed for %s/%s: %s\n' "$OPAMROOT_DIR" "$OPAM_SWITCH" "$_listing" >&2
+            return 1
+        }
+        printf '%s\n' "$_listing" | awk '$1 !~ /^#/ && NF >= 2 { print $1, $2 }'
+        return 0
+    fi
+    _state="$OPAMROOT_DIR/$OPAM_SWITCH/.opam-switch/switch-state"
+    [ -f "$_state" ] || return 0
+    for _key in $TRANSLATOR_OPAM_PINS; do
+        _v=$(translator_version_expected "$_state" "$_key")
+        [ -n "$_v" ] && printf '%s %s\n' "$_key" "$_v"
+    done
+    return 0
+}
 
 verify_home() {
     for f in aeneas charon charon-driver; do

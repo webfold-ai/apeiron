@@ -97,14 +97,14 @@ TRANSLATOR_OPAM_PINS="ocaml-base-compiler ocaml-options-vanilla dune"
 # Each entry is `<sha256>:<origin>`. These are the digests of builds that produced receipts;
 # they are kept so a receipt can be matched to the build that made it, and no build is refused
 # or accepted by comparing against them. The *_SHA256 values above are records of the same kind.
-AENEAS_TRANSLATOR_RECORD="7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df:upstream ebd90af5's recorded set
-d5e8a171748c729b5a6290bc4b14f886ee279e01b773c9878b0cf9c0cdad0df1:the build box install (~/.cache/apeiron/aeneas-home)
-b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635:the CI runner image (ubuntu-24.04)
-93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce:the canonical build
-9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53:the build box (PR 90's receipt)"
-CHARON_RECORD="a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232:the original installation
-fe5a5a2caa3a20ee70c9d322752d983b823cf8688e0943a87770100a9a1b3809:the canonical build
-7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e:the CI runner image / the build box"
-CHARON_DRIVER_RECORD="3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1:the original installation
-0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91b27904c3689:the canonical build
-a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c8:the CI runner image / the build box"
+AENEAS_TRANSLATOR_RECORD="7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df:/tmp/apeiron-opam/default/lib/ocaml:upstream ebd90af5's recorded set
+d5e8a171748c729b5a6290bc4b14f886ee279e01b773c9878b0cf9c0cdad0df1:/tmp/apeiron-opam/default/lib/ocaml:the build box install
+b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635:/tmp/apeiron-opam/default/lib/ocaml:the CI runner image (ubuntu-24.04)
+93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce:/tmp/apeiron-opam/default/lib/ocaml:the canonical build
+9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53:/tmp/apeiron-opam/default/lib/ocaml:the build box (PR 90's receipt)"
+CHARON_RECORD="a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232:/tmp/apeiron-opam/default/lib/ocaml:the original installation
+fe5a5a2caa3a20ee70c9d322752d983b823cf8688e0943a87770100a9a1b3809:/tmp/apeiron-opam/default/lib/ocaml:the canonical build
+7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e:/tmp/apeiron-opam/default/lib/ocaml:the CI runner image / the build box"
+CHARON_DRIVER_RECORD="3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1:/tmp/apeiron-opam/default/lib/ocaml:the original installation
+0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91b27904c3689:/tmp/apeiron-opam/default/lib/ocaml:the canonical build
+a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c8:/tmp/apeiron-opam/default/lib/ocaml:the CI runner image / the build box"

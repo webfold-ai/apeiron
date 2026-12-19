@@ -106,6 +106,7 @@ import Nous.Model.FaceContraction
 import Nous.Model.SpeculativeAccept
 import Nous.Model.RmsVectorStage
 import Nous.Model.RotationStage
+import Nous.Model.KvCarrierRead
 import Numeric.Matvec.BridgeGrid
 import Nous.Model.BlockGrounded
 import Numeric.Hadamard.FixedSpec
@@ -121,6 +122,8 @@ import Nous.Model.TopKRouter
 import Numeric.Packing.DecodeBlock
 import Nous.Model.BlockGroundedWitness1
 import Nous.Model.BlockMulBox
+import Nous.Model.BoundedState
+import Nous.Model.BoundedStateError
 import Nous.Model.MoeStage
 import Numeric.Dequant.K.Q3K
 import Numeric.Matvec.Chunk
@@ -129,6 +132,7 @@ import Policy.Analysis
 import Numeric.Matvec.ChartDot
 import Numeric.MoeRouter
 import Numeric.Matvec.LutPQ2
+import Numeric.Matvec.Iq4LatticeFold
 import Numeric.OneBit.PrunedArgmax
 import Numeric.Matvec.ColumnCover
 import Nous.Combinator.Church
@@ -965,6 +969,9 @@ elab "#audit_kvstate " id:ident : command => do
 #audit Nous.Core.mapAccum_back?_cons
 #audit Nous.Core.mapAccumRight_getElem?_zero
 #audit Nous.Model.ringUpper_tokenStep
+#audit Nous.Model.KvCarrier.dot_error
+#audit Nous.Model.KvCarrier.codeMax_four
+#audit Nous.Model.KvCarrier.codeMax_two
 #audit Nous.Model.ringLower_tokenStep
 #audit Nous.Model.channelWeight_eq
 #audit Nous.Model.channelWeight_add_lowerChannelWeight
@@ -983,6 +990,17 @@ elab "#audit_kvstate " id:ident : command => do
 #audit Nous.Model.run_memory_eq_memoryFold
 #audit Nous.Model.run_eq
 #audit Nous.Model.readout_add_lowerReadout
+
+-- Bounded-state impossibility (`Nous/Model/BoundedState.lean`): the needle-query family forces
+-- `2^n ≤ m` for any state encoded in `m` values, so no sub-`2^n` state is exact.
+#audit Nous.Model.BoundedState.bounded_state_exact_implies_card
+#audit Nous.Model.BoundedState.bounded_state_exact_implies_card_fin
+#audit Nous.Model.BoundedState.not_exact_of_lt
+
+-- The attention-layer total error (`Nous/Model/BoundedStateError.lean`): the dropped-mass term
+-- plus the carrier quantisation term.
+#audit Nous.Model.BoundedStateError.abs_weighted_average_sub_le
+#audit Nous.Model.BoundedStateError.attention_layer_error_le
 
 -- Locate-loop slice: the `spill_locate` inner completion invariant;
 -- `SpillLocateFoundFullMatch` closes after the outer sweep (L4-L6). The scanner-coincidence
@@ -1292,3 +1310,26 @@ elab "#audit_kvstate " id:ident : command => do
 #audit apeiron_word.fixed_exp_round_neg_abs
 #audit apeiron_word.word_fixed_exp_body_refines
 #audit apeiron_word.fixed_exp_refines_proved
+
+-- IQ4 lattice-lookup fold (item 676): the extracted KVALUES table is the lattice, the two block
+-- forms fold, the portable IQ4_XS decode step, row accumulator and IQ4_NL lane loop refine the
+-- canonical reads, and the carrier read error is bounded by half a lattice step
+#audit apeiron_word.Iq4LatticeFold.KVALUES_IQ4NL_list
+#audit apeiron_word.Iq4LatticeFold.KVALUES_IQ4NL_val
+#audit apeiron_word.Iq4LatticeFold.IQ4_XS_BLOCK_BYTES_eq
+#audit apeiron_word.Iq4LatticeFold.iq4_nl_fold
+#audit apeiron_word.Iq4LatticeFold.iq4_nl_weight_dot
+#audit apeiron_word.Iq4LatticeFold.iq4_xs_fold
+#audit apeiron_word.Iq4LatticeFold.iq4_xs_flat
+#audit apeiron_word.Iq4LatticeFold.iq4_xs_epilogue
+#audit apeiron_word.Iq4LatticeFold.iq4_xs_epilogue_one
+#audit apeiron_word.Iq4LatticeFold.iq4_u8_i8_dot_spec
+#audit apeiron_word.Iq4LatticeFold.iq4_lut_loop_spec
+#audit apeiron_word.Iq4LatticeFold.iq4_decode_step_portable_spec
+#audit apeiron_word.Iq4LatticeFold.iq4_decode_step_portable_refuses_nonfinite
+#audit apeiron_word.Iq4LatticeFold.iq4_decode_step_portable_refuses_overflow
+#audit apeiron_word.Iq4LatticeFold.iq4RowAcc_bound
+#audit apeiron_word.Iq4LatticeFold.iq4_row_portable_spec
+#audit apeiron_word.Iq4LatticeFold.iq4_lane_loop_spec
+#audit apeiron_word.Iq4LatticeFold.iq4_carrier_error_le
+#audit apeiron_word.Iq4LatticeFold.iq4_carrier_error_le_24

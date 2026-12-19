@@ -389,6 +389,8 @@ pub fn q2_k_codes(blk: &[u8]) -> Result<[u8; QK_K], QuantError> {
 
 /// Q2_K → `f32`: `w = d·(sc & 0xF)·q − dmin·(sc >> 4)`, sixteen 16-weight groups.
 pub fn dequant_q2_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, Q2_K_BLOCK_BYTES)?;
     let d = f16le(blk, QK_K / 16 + QK_K / 4);
     let dmin = f16le(blk, QK_K / 16 + QK_K / 4 + 2);
@@ -483,6 +485,8 @@ pub fn q3_k_codes(blk: &[u8]) -> Result<[i8; QK_K], QuantError> {
 
 /// Q3_K → `f32`: `w = d·(sc − 32)·code`.
 pub fn dequant_q3_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, Q3_K_BLOCK_BYTES)?;
     let d_all = f16le(blk, QK_K / 8 + QK_K / 4 + 12);
     let scales = q3_k_scales(blk)?;
@@ -550,6 +554,8 @@ pub fn q4_k_scale_mins(blk: &[u8]) -> Result<[(u8, u8); 8], QuantError> {
 /// Q4_K → `f32`: `w = d·sc·code − dmin·min`. Each 32-byte `qs` window serves two 32-weight groups,
 /// low nibbles with pair `2b` and high nibbles with pair `2b+1` (ggml `get_scale_min_k4` order).
 pub fn dequant_q4_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, Q4_K_BLOCK_BYTES)?;
     let d = f16le(blk, 0);
     let dmin = f16le(blk, 2);
@@ -624,6 +630,8 @@ pub fn q6_k_codes(blk: &[u8]) -> Result<[i8; QK_K], QuantError> {
 
 /// Q6_K → `f32`: `w = d·sc·code`, sixteen 16-weight groups.
 pub fn dequant_q6_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, Q6_K_BLOCK_BYTES)?;
     let d = f16le(blk, QK_K / 2 + QK_K / 4 + QK_K / 16);
     let scales = q6_k_scales(blk)?;
@@ -686,6 +694,8 @@ pub fn iq4_xs_codes(blk: &[u8]) -> Result<[u8; QK_K], QuantError> {
 
 /// IQ4_XS → `f32` (the test oracle): `w = d·(ls − 32)·lattice[code]`. Never on the serving path.
 pub fn dequant_iq4_xs_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, IQ4_XS_BLOCK_BYTES)?;
     let d = f16le(blk, 0);
     let scales = iq4_xs_scales(blk)?;
@@ -721,6 +731,8 @@ pub fn iq4_nl_d(blk: &[u8]) -> Result<u16, QuantError> {
 
 /// IQ4_NL → `f32` (the test oracle): `w = d·lattice[code]`. Never on the serving path.
 pub fn dequant_iq4_nl_block(blk: &[u8], out: &mut [f32; IQ4_NL_QK]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, IQ4_NL_BLOCK_BYTES)?;
     let d = f16le(blk, 0);
     let codes = iq4_nl_codes(blk)?;

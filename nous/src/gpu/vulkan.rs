@@ -78,17 +78,36 @@ pub(crate) fn open_library(soname: &'static str) -> *mut c_void {
     load_lib(soname)
 }
 
+/// The names a device entry point resolves under, in order: the core name, then its
+/// `KHR` and `EXT` aliases. An instance created at 1.1 (before [`instance_api_version`], or on
+/// a loader that enumerates no version) gets NULL from `vkGetDeviceProcAddr` for a core 1.3
+/// name such as `vkCmdWriteTimestamp2`, and the device's `VK_KHR_synchronization2` entry point
+/// is the one that resolves (measured on lavapipe: the bare name alone panicked at
+/// `vkCmdWriteTimestamp2`; the loader that took the aliases ran every device row of Orca items
+/// 578 and 673 on lavapipe and the 3060).
+fn device_entry_names(name: &str) -> [std::ffi::CString; 3] {
+    [
+        c_name(name),
+        c_name(&format!("{name}KHR")),
+        c_name(&format!("{name}EXT")),
+    ]
+}
+
+/// The NUL-terminated name `dlopen` takes. A `&str` literal carries no terminator: passing its
+/// `as_ptr()` hands the loader every byte up to the next NUL in the binary's rodata, and the
+/// open fails or opens something else by layout (measured on the build box: `strace` showed
+/// `openat("libvulkan.so.1libvulkan.so.1 not foundvkGetInstanceProcAddr...") = ENOENT`, and
+/// every Vulkan test SKIPped; the pre-merge binary, whose rodata happened to end the literal,
+/// loaded).
+fn c_name(unix: &str) -> std::ffi::CString {
+    std::ffi::CString::new(unix).expect("a soname carries no NUL")
+}
+
 /// `dlopen(name, RTLD_NOW)` on Unix; on Windows the same step over the DLL name.
 #[cfg(unix)]
 fn load_lib(unix: &'static str) -> *mut c_void {
-    // `dlopen` takes a C string, and a Rust `&str` is not NUL-terminated: passing its pointer
-    // directly reads the adjacent rodata (on this host the soname ran into the next literal and
-    // the open failed with ENAMETOOLONG). Copy into a terminated stack buffer.
-    let bytes = unix.as_bytes();
-    let mut name = [0u8; 64];
-    assert!(bytes.len() < name.len(), "soname too long");
-    name[..bytes.len()].copy_from_slice(bytes);
-    unsafe { dlopen(name.as_ptr().cast::<c_char>(), RTLD_NOW) }
+    let name = c_name(unix);
+    unsafe { dlopen(name.as_ptr(), RTLD_NOW) }
 }
 #[cfg(windows)]
 fn load_lib(unix: &'static str) -> *mut c_void {
@@ -119,8 +138,29 @@ pub type CommandBuffer = *mut c_void;
 pub type Handle = u64;
 
 pub const VK_SUCCESS: i32 = 0;
-// VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. 1.1 for SPIR-V 1.3.
+// VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. The instance floor:
+// 1.1 for SPIR-V 1.3.
 pub const API_VERSION_1_1: u32 = 1 << 22 | 1 << 12;
+/// Vulkan 1.3: the version the instance asks for at most ([`instance_api_version`]).
+pub const API_VERSION_1_3: u32 = 1 << 22 | 3 << 12;
+
+/// `vkEnumerateInstanceVersion`'s type: the loader's own API version, or a `VkResult`.
+type EnumerateInstanceVersion = unsafe extern "C" fn(*mut u32) -> u32;
+
+/// The API version the instance asks for: the loader's version capped at 1.3, or 1.1 when the
+/// loader does not enumerate one (Vulkan 1.0 loaders). The loader gates a core command behind
+/// the INSTANCE version, so an instance created at 1.1 gets NULL from `vkGetDeviceProcAddr` for
+/// the core 1.3 names the device path loads (`vkCmdWriteTimestamp2`, `vkCmdPipelineBarrier2`);
+/// the 676 lane's ctypes probe over libvulkan 1.3.275 and mesa 25.2.8 reads NULL at 1.1 and
+/// resolved at 1.3 (the NVIDIA ICD answers regardless). The cap keeps the request inside what
+/// this code was written against; [`device_entry_names`] keeps the `KHR`/`EXT` aliases for a
+/// loader that still answers NULL.
+pub(crate) fn instance_api_version(loader_version: Option<u32>) -> u32 {
+    match loader_version {
+        Some(v) => v.min(API_VERSION_1_3),
+        None => API_VERSION_1_1,
+    }
+}
 // sType values (vk.xml VkStructureType):
 pub const ST_APPLICATION_INFO: u32 = 0;
 pub const ST_INSTANCE_CREATE_INFO: u32 = 1;
@@ -1276,6 +1316,27 @@ pub struct Vk {
     /// Every allocation currently mapped through [`Vk::map`]. `vkFreeMemory` requires the memory
     /// not be mapped, so a release unmaps its entries first.
     mapped: Mutex<Vec<Handle>>,
+    /// **The allocation high-water mark** (Orca item 578): bytes of device-local memory this
+    /// runtime has allocated through [`Vk::buffer`] and still holds (this runtime never frees), and
+    /// the peak of that sum. Interior-mutable counters on `&self`: every allocation path takes
+    /// `&self`, and the serving chain reads the peak at each stage boundary (the per-stage table's
+    /// `dev_peak_MiB` is THIS process's share, where `nvidia-smi` is the card's total). Host-memory
+    /// imports ([`Vk::buffer_from_mapping`]) are not device-local and do not count.
+    alloc_bytes: std::sync::atomic::AtomicU64,
+    alloc_peak: std::sync::atomic::AtomicU64,
+    /// The device's one command pool (Orca item 662), created by the first command-buffer
+    /// allocation with `VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT` and never reset or
+    /// destroyed: this runtime resolves no `vkDestroyCommandPool`, `vkFreeCommandBuffers` or
+    /// `vkDestroyDevice`, so a command buffer lives until the process exits. `None` until the
+    /// first allocation. Guarded, because the spec makes command-pool access externally
+    /// synchronized and a `&Vk` shared under a wrapper's `Sync` stays as safe as the per-call
+    /// pools were.
+    cpool: std::sync::Mutex<Option<Handle>>,
+    /// Monotonic since [`Vk::load`]: the command pools created and the command buffers allocated
+    /// through this runtime, read by the leak assertion of Orca item 662. Nothing frees a buffer,
+    /// so [`Vk::command_buffers_allocated`] is also the live count.
+    cpool_count: std::sync::atomic::AtomicU64,
+    cbuf_count: std::sync::atomic::AtomicU64,
 }
 
 impl Vk {
@@ -1291,6 +1352,16 @@ impl Vk {
             return Err("vkGetInstanceProcAddr not found".into());
         }
         let gipa: GetProcAddr = std::mem::transmute(gipa_ptr);
+        let loader_version = {
+            let p = dlsym_step(lib, b"vkEnumerateInstanceVersion\0");
+            if p.is_null() {
+                None
+            } else {
+                let enumerate: EnumerateInstanceVersion = std::mem::transmute(p);
+                let mut v = 0u32;
+                (enumerate(&mut v) == VK_SUCCESS as u32).then_some(v)
+            }
+        };
 
         let app = ApplicationInfo {
             s_type: ST_APPLICATION_INFO,
@@ -1299,7 +1370,7 @@ impl Vk {
             application_version: 0,
             p_engine_name: std::ptr::null(),
             engine_version: 0,
-            api_version: API_VERSION_1_1,
+            api_version: instance_api_version(loader_version),
         };
         let ici = InstanceCreateInfo {
             s_type: ST_INSTANCE_CREATE_INFO,
@@ -1748,13 +1819,21 @@ impl Vk {
         // query availability but never captures the counter on this driver → reads back 0)
         let gdpa: GetDeviceProcAddr =
             std::mem::transmute(load_fn(gipa, instance, "vkGetDeviceProcAddr"));
-        let dpa_opt = |name: &str| -> *const c_void {
-            let c = std::ffi::CString::new(name).unwrap();
-            gdpa(device, c.as_ptr())
+        let dpa_alias = |name: &str| -> *const c_void {
+            for cand in device_entry_names(name) {
+                let p = gdpa(device, cand.as_ptr());
+                if !p.is_null() {
+                    return p;
+                }
+            }
+            std::ptr::null()
         };
         let dpa = |name: &str| -> *const c_void {
-            let p = dpa_opt(name);
-            assert!(!p.is_null(), "{name} not found via vkGetDeviceProcAddr");
+            let p = dpa_alias(name);
+            assert!(
+                !p.is_null(),
+                "{name} (or its KHR/EXT alias) not found via vkGetDeviceProcAddr"
+            );
             p
         };
         // Vulkan 1.3 promoted entry points: an ICD may export them only as the instance
@@ -1762,7 +1841,7 @@ impl Vk {
         // the same command; on such a device the timestamp counter may read 0 - the reason the
         // device form is preferred above - and every row is still computed.
         let dpa13 = |name: &str| -> *const c_void {
-            let p = dpa_opt(name);
+            let p = dpa_alias(name);
             if !p.is_null() {
                 return p;
             }
@@ -1957,6 +2036,11 @@ impl Vk {
             has_f64,
             allocs: Mutex::new(Vec::new()),
             mapped: Mutex::new(Vec::new()),
+            alloc_bytes: std::sync::atomic::AtomicU64::new(0),
+            alloc_peak: std::sync::atomic::AtomicU64::new(0),
+            cpool: std::sync::Mutex::new(None),
+            cpool_count: std::sync::atomic::AtomicU64::new(0),
+            cbuf_count: std::sync::atomic::AtomicU64::new(0),
         })
     }
 
@@ -2259,6 +2343,7 @@ impl Vk {
             (self.alloc_mem)(self.device, &mai, std::ptr::null(), &mut memory),
             "vkAllocateMemory",
         );
+        self.account_alloc(req.size, index);
         check(
             (self.bind_buf)(self.device, buffer, memory, 0),
             "vkBindBufferMemory",
@@ -2294,6 +2379,47 @@ impl Vk {
     /// The mapping is leaked deliberately: the imported allocation must outlive every submit that
     /// reads it, and this buffer lives for the process. `size` is rounded UP to a page, which the
     /// import alignment requires (`minImportedHostPointerAlignment`, 4 KB on this device).
+    /// Count one successful `vkAllocateMemory` of `bytes` at memory type `index` into the
+    /// allocation high-water mark when the type's heap is device-local (Orca item 578).
+    fn account_alloc(&self, bytes: u64, index: u32) {
+        let heap = self.mem.memory_types[index as usize].heap_index as usize;
+        let device_local = heap < self.mem.memory_heap_count as usize
+            && self.mem.memory_heaps[heap].flags & MEMORY_DEVICE_LOCAL != 0;
+        if !device_local {
+            return;
+        }
+        let total = self
+            .alloc_bytes
+            .fetch_add(bytes, std::sync::atomic::Ordering::Relaxed)
+            + bytes;
+        self.alloc_peak
+            .fetch_max(total, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Bytes of device-local memory this runtime holds (the allocation high-water mark's level;
+    /// Orca item 578).
+    pub fn allocation_bytes(&self) -> u64 {
+        self.alloc_bytes.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// The peak of [`Vk::allocation_bytes`] since [`Vk::load`] or the last [`Vk::reset_allocation_peak`].
+    pub fn allocation_peak_bytes(&self) -> u64 {
+        self.alloc_peak.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Re-arm the peak at the current level (a stage-boundary instrument resets it per stage).
+    ///
+    /// Not atomic against a concurrent allocation on another thread: a `Vk::buffer` landing
+    /// between the level load and the peak store leaves the peak below the level until the next
+    /// allocation bumps it. The instrument's reader runs on the chain's own thread, between
+    /// stages, where no allocation races it; a multi-threaded caller re-arms after its threads
+    /// join.
+    pub fn reset_allocation_peak(&self) {
+        let now = self.allocation_bytes();
+        self.alloc_peak
+            .store(now, std::sync::atomic::Ordering::Relaxed);
+    }
+
     pub unsafe fn buffer_from_host_ptr(
         &self,
         path: &std::path::Path,
@@ -2757,27 +2883,87 @@ impl Vk {
         pipeline
     }
 
-    /// Allocate one primary command buffer from a pool created with the RESET_COMMAND_BUFFER flag
-    /// (bit 1, vk.xml) so the single buffer can be re-recorded every submit — the persistent-command
-    /// buffer that kills the per-dispatch `vkCreateCommandPool` (MILESTONE 3: a training step fires
-    /// dozens of dispatches; a fresh pool each was the bench's dominant host cost). Reset with
-    /// [`Vk::reset_cb`] before each re-begin.
+    /// Allocate one primary command buffer from the device's pool.
+    ///
+    /// # Cost
+    ///
+    /// One `VkCommandBuffer`, never freed: `Vk` has no `Drop` and resolves no
+    /// `vkFreeCommandBuffers`, `vkDestroyCommandPool` or `vkDestroyDevice`, so the buffer lives
+    /// until the process exits. Until Orca item 662 this call also created a `VkCommandPool` per
+    /// call and dropped the handle: the item 579 lane read 1-3 MB of host memory per pool on its
+    /// device, so a caller on a per-step path (that lane's chain called it twice per attention
+    /// layer every four positions) leaked about 2.5 pools per position. The pool is now the
+    /// device's one; the buffer still costs one allocation that nothing reclaims, so a per-step,
+    /// per-position or per-layer caller holds one [`Vk::reusable_command_buffer`] and re-records
+    /// it with [`Vk::reset_cb`]. This form is for construction and one-shot work;
+    /// [`Vk::command_buffers_allocated`] counts the calls. `tests/gpu_command_pool_walk.rs` holds
+    /// the walks that read the counters flat.
+    pub unsafe fn command_buffer(&self) -> CommandBuffer {
+        self.alloc_command_buffer()
+    }
+
+    /// Allocate the one primary command buffer a per-step caller keeps: reset it with
+    /// [`Vk::reset_cb`] once its last submission has completed ([`Vk::submit_wait`] drains the
+    /// queue), then `begin` again. The pool carries
+    /// `VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT` for exactly this reset.
+    ///
+    /// # Cost
+    ///
+    /// As [`Vk::command_buffer`]: one allocation, once per caller and not once per step. Before
+    /// Orca item 662 this call also created a pool per call; one per layer was bounded, one per
+    /// step was not.
     pub unsafe fn reusable_command_buffer(&self) -> CommandBuffer {
-        let cpci = CommandPoolCreateInfo {
-            s_type: ST_COMMAND_POOL_CREATE_INFO,
-            p_next: std::ptr::null(),
-            flags: 0x2, // VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT
-            queue_family_index: self.family,
+        self.alloc_command_buffer()
+    }
+
+    /// Command pools created through this runtime since [`Vk::load`]: 0 before the first
+    /// command-buffer allocation, 1 after it.
+    pub fn command_pools_created(&self) -> u64 {
+        self.cpool_count.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Command buffers allocated through this runtime since [`Vk::load`]. Nothing frees one, so
+    /// a walk that allocates nothing reads this flat.
+    pub fn command_buffers_allocated(&self) -> u64 {
+        self.cbuf_count.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// One primary command buffer from the device's pool, creating the pool on the first call.
+    /// The pool lock spans both: `vkAllocateCommandBuffers` makes pool access externally
+    /// synchronized. A `check` panic inside the guard poisons it; the next caller takes the guard
+    /// anyway, because a failed create leaves `None` and a failed allocate leaves the pool intact.
+    ///
+    /// Complexity: O(1) time and space on the host after the first call; one `VkCommandBuffer` of
+    /// driver memory per call.
+    unsafe fn alloc_command_buffer(&self) -> CommandBuffer {
+        let mut cpool = self
+            .cpool
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let pool = match *cpool {
+            Some(pool) => pool,
+            None => {
+                let cpci = CommandPoolCreateInfo {
+                    s_type: ST_COMMAND_POOL_CREATE_INFO,
+                    p_next: std::ptr::null(),
+                    flags: 0x2, // VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT
+                    queue_family_index: self.family,
+                };
+                let mut pool: Handle = 0;
+                check(
+                    (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut pool),
+                    "vkCreateCommandPool",
+                );
+                self.cpool_count
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                *cpool = Some(pool);
+                pool
+            }
         };
-        let mut cpool: Handle = 0;
-        check(
-            (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut cpool),
-            "vkCreateCommandPool",
-        );
         let cbai = CommandBufferAllocateInfo {
             s_type: ST_COMMAND_BUFFER_ALLOCATE_INFO,
             p_next: std::ptr::null(),
-            command_pool: cpool,
+            command_pool: pool,
             level: COMMAND_BUFFER_LEVEL_PRIMARY,
             command_buffer_count: 1,
         };
@@ -2786,40 +2972,14 @@ impl Vk {
             (self.alloc_cbufs)(self.device, &cbai, &mut cb),
             "vkAllocateCommandBuffers",
         );
+        self.cbuf_count
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         cb
     }
 
     /// Reset a command buffer for re-recording (the pool must allow individual resets).
     pub unsafe fn reset_cb(&self, cb: CommandBuffer) {
         check((self.reset_cb)(cb, 0), "vkResetCommandBuffer");
-    }
-
-    /// Allocate one primary command buffer from a fresh pool.
-    pub unsafe fn command_buffer(&self) -> CommandBuffer {
-        let cpci = CommandPoolCreateInfo {
-            s_type: ST_COMMAND_POOL_CREATE_INFO,
-            p_next: std::ptr::null(),
-            flags: 0,
-            queue_family_index: self.family,
-        };
-        let mut cpool: Handle = 0;
-        check(
-            (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut cpool),
-            "vkCreateCommandPool",
-        );
-        let cbai = CommandBufferAllocateInfo {
-            s_type: ST_COMMAND_BUFFER_ALLOCATE_INFO,
-            p_next: std::ptr::null(),
-            command_pool: cpool,
-            level: COMMAND_BUFFER_LEVEL_PRIMARY,
-            command_buffer_count: 1,
-        };
-        let mut cb: CommandBuffer = std::ptr::null_mut();
-        check(
-            (self.alloc_cbufs)(self.device, &cbai, &mut cb),
-            "vkAllocateCommandBuffers",
-        );
-        cb
     }
 
     pub unsafe fn begin(&self, cb: CommandBuffer) {
@@ -3045,5 +3205,60 @@ impl Drop for Vk {
                 (self.destroy_instance)(self.instance, std::ptr::null());
             }
         }
+    }
+}
+
+#[cfg(all(test, unix, target_os = "linux"))]
+mod loader_tests {
+    use super::*;
+
+    /// The name handed to `dlopen` is the soname and one NUL: nothing after it. The bug this
+    /// pins passed a `&str` literal's `as_ptr()`, and the loader read on into the next literal.
+    #[test]
+    fn the_loader_name_is_the_soname_and_one_nul() {
+        let name = c_name("libvulkan.so.1");
+        assert_eq!(name.to_bytes(), b"libvulkan.so.1");
+        assert_eq!(name.as_bytes_with_nul().last(), Some(&0));
+        assert_eq!(&name.as_bytes_with_nul()[..9], b"libvulkan");
+    }
+
+    /// The real path opens a library every Linux host carries; the unterminated name read past
+    /// the literal and this returned NULL on the box.
+    #[test]
+    fn open_library_loads_a_present_soname() {
+        assert!(
+            !open_library("libm.so.6").is_null(),
+            "dlopen(libm.so.6) failed"
+        );
+    }
+
+    /// The instance asks for the loader's version, capped at 1.3; no enumerated version is 1.1.
+    #[test]
+    fn the_instance_version_is_the_loader_capped_at_1_3() {
+        assert_eq!(
+            instance_api_version(Some(1 << 22 | 4 << 12)),
+            API_VERSION_1_3
+        );
+        assert_eq!(instance_api_version(Some(API_VERSION_1_3)), API_VERSION_1_3);
+        assert_eq!(
+            instance_api_version(Some(1 << 22 | 2 << 12)),
+            1 << 22 | 2 << 12
+        );
+        assert_eq!(instance_api_version(None), API_VERSION_1_1);
+    }
+
+    /// Every device entry point is tried under its core name and both aliases.
+    #[test]
+    fn device_entry_names_take_the_core_khr_and_ext_names() {
+        let names = device_entry_names("vkCmdWriteTimestamp2");
+        let spelled: Vec<&[u8]> = names.iter().map(|c| c.to_bytes()).collect();
+        assert_eq!(
+            spelled,
+            [
+                &b"vkCmdWriteTimestamp2"[..],
+                b"vkCmdWriteTimestamp2KHR",
+                b"vkCmdWriteTimestamp2EXT"
+            ]
+        );
     }
 }

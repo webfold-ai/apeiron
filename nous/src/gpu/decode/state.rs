@@ -15,14 +15,15 @@
 )]
 
 use super::pack::{
-    pack_proj_f32, pack_q4_k_raw, pack_q4_k_raw_two_level, pack_q5_0_raw, pack_q6_k_raw, tl_face,
-    Proj,
+    pack_iq4_nl_raw, pack_iq4_xs_raw, pack_proj_f32, pack_q4_k_raw, pack_q4_k_raw_two_level,
+    pack_q5_0_raw, pack_q6_k_raw, tl_face, Proj,
 };
 use super::*;
 use crate::engine::dequant_row_fixed;
 use crate::format::gguf::{Gguf, GgufHeader};
 use crate::format::quant::{
-    block_geom, GGML_TYPE_F32, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K,
+    block_geom, GGML_TYPE_F32, GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0,
+    GGML_TYPE_Q6_K,
 };
 
 /// The `Config` fields a dense attention layer reads.
@@ -158,6 +159,8 @@ pub fn dequant_rows(gguf: &Gguf, name: &str, r0: usize, n: usize) -> Result<Vec<
         .map_err(|e| format!("{name}: {e:?}"))?;
         out.extend(row.iter().map(|&v| (v as f64 / 4294967296.0) as f32));
     }
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     Ok(out)
 }
 
@@ -188,9 +191,11 @@ fn all_q6_k(h: &GgufHeader, names: &[String]) -> bool {
         .all(|nm| h.tensor(nm).is_some_and(|t| t.ggml_type == GGML_TYPE_Q6_K))
 }
 
-/// The raw GGUF bytes of `names` concatenated row-wise, and the total row count. Every name must be
-/// present (the caller's type test has already looked each one up). Time and space O(Σ bytes), one
-/// copy of each tensor's bytes.
+/// The raw GGUF bytes of `names` concatenated row-wise, and the total row count: the product of
+/// every leading dimension, so a 3-D expert tensor `[k, rows, experts]` is `rows·experts` rows of
+/// `k` (the 35B's `ffn_{gate,up}_exps` are `[2048, 512, 256]`). Every name must be present (the
+/// caller's type test has already looked each one up). Time and space O(Σ bytes), one copy of each
+/// tensor's bytes.
 fn raw_rows(gguf: &Gguf, names: &[String]) -> Result<(Vec<u8>, usize), String> {
     let mut raw: Vec<u8> = Vec::new();
     let mut m = 0usize;
@@ -200,18 +205,41 @@ fn raw_rows(gguf: &Gguf, names: &[String]) -> Result<(Vec<u8>, usize), String> {
             .tensor(nm)
             .ok_or_else(|| format!("missing tensor {nm}"))?;
         raw.extend_from_slice(&gguf.tensor_bytes(t).map_err(|e| format!("{nm}: {e:?}"))?);
-        m += t.dims.get(1).copied().unwrap_or(1) as usize;
+        let rows: u64 = t.dims.iter().skip(1).product::<u64>().max(1);
+        m += usize::try_from(rows).map_err(|_| format!("{nm}: row count {rows} leaves usize"))?;
     }
     Ok((raw, m))
 }
 
-/// Pack the row-concatenation of `names` (each `[m_i, k]`) as one chart. Carrier `Q4` mode with every
+/// Whether every named tensor is stored as [`GGML_TYPE_IQ4_XS`] — the all-IQ4_XS branch of
+/// [`pack_group`]. Pure over the header, like [`all_q6_k`].
+fn all_iq4_xs(h: &GgufHeader, names: &[String]) -> bool {
+    names.iter().all(|nm| {
+        h.tensor(nm)
+            .is_some_and(|t| t.ggml_type == GGML_TYPE_IQ4_XS)
+    })
+}
+
+/// Whether every named tensor is stored as [`GGML_TYPE_IQ4_NL`] — the all-IQ4_NL branch of
+/// [`pack_group`].
+fn all_iq4_nl(h: &GgufHeader, names: &[String]) -> bool {
+    names.iter().all(|nm| {
+        h.tensor(nm)
+            .is_some_and(|t| t.ggml_type == GGML_TYPE_IQ4_NL)
+    })
+}
+
+/// Pack the row-concatenation of `names` (each `[m_i, k]`) as one chart. An all-`IQ4_XS`
+/// (all-`IQ4_NL`) group is the STORED block in every mode: the raw bytes go through
+/// `pack_iq4_xs_raw` (`pack_iq4_nl_raw`) and nothing else is formed — every kernel derives its
+/// scale view from the one `dm` word (`f16(d) | sub<<16 | sub<<24`). Carrier `Q4` mode with every
 /// tensor Q4_K: the raw GGUF bytes concatenate row-wise and go through `pack_q4_k_raw` (lossless,
 /// the bytes llama.cpp reads). With every tensor Q5_0 (Q6_K) and `plane_b_ok`: the same row
 /// concatenation goes through `pack_q5_0_raw` (`pack_q6_k_raw`) into the `Carrier::Q5` (`Carrier::Q6`)
-/// two-plane chart. Otherwise the f32 dequantization
-/// is packed at Q8 (`Q4` mode) or the mode's own carrier. Returns the chart and the carrier it is at.
-fn pack_group(
+/// two-plane chart. Otherwise the f32 dequantization is packed at Q8 (`Q4` mode) or the mode's own
+/// carrier — the one branch that expands, and the one an `IQ4` tensor never takes. Returns the
+/// chart and the carrier it is at.
+pub fn pack_group(
     gguf: &Gguf,
     names: &[String],
     k: usize,
@@ -219,6 +247,21 @@ fn pack_group(
     plane_b_ok: bool,
     norm_fused: bool,
 ) -> Result<(Proj, Carrier), String> {
+    // THE RULING: the stored block is the one face. An IQ4_XS (IQ4_NL) group is never re-charted
+    // from f32: the raw block IS the carrier, plus the kind. The decode kernel that reads it is the
+    // row DP4A gemv's lattice arm (`gemv_dp4a_dyn`); the fused decode chain and the non-coopmat
+    // prefill refuse the carrier by name (`GemvSpec::legalize`, `refuse_lattice`), so a model that
+    // carries IQ4 tensors is refused loudly there, never served from an expansion.
+    if k % 256 == 0 && all_iq4_xs(&gguf.header, names) {
+        let (raw, m) = raw_rows(gguf, names)?;
+        let p = pack_iq4_xs_raw(&raw, m, k).map_err(|e| format!("{names:?}: {e:?}"))?;
+        return Ok((p, Carrier::IQ4_XS));
+    }
+    if k % 32 == 0 && all_iq4_nl(&gguf.header, names) {
+        let (raw, m) = raw_rows(gguf, names)?;
+        let p = pack_iq4_nl_raw(&raw, m, k).map_err(|e| format!("{names:?}: {e:?}"))?;
+        return Ok((p, Carrier::IQ4_NL));
+    }
     if c.carrier == Carrier::Q4 {
         let all_q4k = names.iter().all(|nm| {
             gguf.header
@@ -289,8 +332,9 @@ unsafe fn tl_buffer(g: &GpuCtx, p: &Proj) -> Option<Handle> {
 impl LayerW {
     /// Upload layer `li`: dequantize each tensor with apeiron's loader and repack into the mode's
     /// chart (`q`,`k`,`v` rows are concatenated into one `qkv` chart, `gate`,`up` into one `gu`
-    /// chart, as fold's loader does). Each group's carrier is [`pack_group`]'s: Q4_K in `Q4` mode,
-    /// Q5_0 or Q6_K in `Q4` mode on a coopmat device, else Q8.
+    /// chart, as fold's loader does). An all-`IQ4_XS`/`IQ4_NL` group stays the stored block
+    /// (`pack_group`). Each group's carrier is [`pack_group`]'s: Q4_K in `Q4` mode, Q5_0 or Q6_K
+    /// in `Q4` mode on a coopmat device, IQ4_XS/IQ4_NL as stored, else Q8.
     ///
     /// # Safety
     /// Vulkan buffer creation and upload.
@@ -362,8 +406,16 @@ impl LayerW {
             gu_dm: g.up_u32(&gu.dm),
             dn_w: g.up_u32(&dn.words),
             dn_dm: g.up_u32(&dn.dm),
-            kcq: g.dev_maybe_zeroed(kn * tmax),
-            sk: g.dev_maybe_zeroed(nkv * nb * tmax * 4),
+            // the K planes at the `APEIRON_KV_BITS` width: int8 is `kn·tmax` bytes of codes and
+            // `nb` f32 scales per position (one per 8-dim block, `nb = hd/8`); int4 (Orca item
+            // 673) halves the codes and holds `hd/32` group scales per position, `2·(hd/2 +
+            // (hd/32)·4)` bytes per KV head against the int8 chart's `hd + nb·4`
+            kcq: g.dev_maybe_zeroed(if kv4() { kn * tmax / 2 } else { kn * tmax }),
+            sk: g.dev_maybe_zeroed(if kv4() {
+                nkv * tmax * (c.hd as usize / crate::engine::attn::i8::I4_GROUP) * 4
+            } else {
+                nkv * nb * tmax * 4
+            }),
             vc: g.dev_maybe_zeroed(kn * tmax * 2),
         })
     }
@@ -453,10 +505,12 @@ impl Stream {
 
 #[cfg(test)]
 mod tests {
-    use super::{all_q5_0, all_q6_k};
+    use super::{all_iq4_nl, all_iq4_xs, all_q5_0, all_q6_k};
     use crate::engine::testdata::model_path;
     use crate::format::gguf::{Gguf, GgufHeader, TensorDesc};
-    use crate::format::quant::{GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K};
+    use crate::format::quant::{
+        GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K,
+    };
 
     const QWEN05B_PATH: &str = "models/gguf/qwen05b-Q4_K_M.gguf";
 
@@ -478,6 +532,23 @@ mod tests {
             header_end: 0,
             data0: 0,
         }
+    }
+
+    /// The all-IQ4 group tests over a synthetic directory: a group is IQ4_XS (IQ4_NL) only when
+    /// every named tensor is present and of that type; a mixed or missing group is not.
+    #[test]
+    fn iq4_group_tests_need_every_tensor() {
+        let both = header(&[("a", GGML_TYPE_IQ4_XS), ("b", GGML_TYPE_IQ4_XS)]);
+        assert!(all_iq4_xs(&both, &["a".to_string(), "b".to_string()]));
+        assert!(!all_iq4_xs(
+            &both,
+            &["a".to_string(), "b".to_string(), "c".to_string()]
+        ));
+        let mixed = header(&[("a", GGML_TYPE_IQ4_XS), ("b", GGML_TYPE_IQ4_NL)]);
+        assert!(!all_iq4_xs(&mixed, &["a".to_string(), "b".to_string()]));
+        assert!(!all_iq4_nl(&mixed, &["a".to_string(), "b".to_string()]));
+        let nl = header(&[("a", GGML_TYPE_IQ4_NL)]);
+        assert!(all_iq4_nl(&nl, &["a".to_string()]));
     }
 
     /// The whole-group type test over a synthetic directory: `all_q5_0` holds only when every named

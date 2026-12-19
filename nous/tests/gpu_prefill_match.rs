@@ -524,6 +524,7 @@ unsafe fn readback_u32(vk: &Vk, src: Handle, n: usize) -> Vec<u32> {
             MEMORY_HOST_VISIBLE | MEMORY_HOST_COHERENT,
         )
         .expect("readback buffer");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     let region = BufferCopy {
@@ -552,6 +553,7 @@ unsafe fn readback_f32(vk: &Vk, src: Handle, n: usize) -> Vec<f32> {
             MEMORY_HOST_VISIBLE | MEMORY_HOST_COHERENT,
         )
         .expect("readback buffer");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     let region = BufferCopy {
@@ -573,6 +575,7 @@ unsafe fn readback_f32(vk: &Vk, src: Handle, n: usize) -> Vec<f32> {
 }
 
 unsafe fn run_step(vk: &Vk, s: &nous::gpu::decode::Step) {
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     rec_step(vk, cb, s);

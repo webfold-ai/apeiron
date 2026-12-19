@@ -162,6 +162,7 @@ $REPO_DIR/nous/src/engine/num/f32_convert.rs
 $REPO_DIR/nous/src/engine/num/dequant.rs
 $REPO_DIR/nous/src/engine/ops/matvec.rs
 $REPO_DIR/nous/src/engine/attn.rs
+$REPO_DIR/nous/src/engine/attn/i8.rs
 $REPO_DIR/nous/src/engine/mixer.rs
 $REPO_DIR/nous/src/engine/ops/lm_head.rs
 $REPO_DIR/nous/src/engine/ops/sampler.rs
@@ -640,6 +641,10 @@ run_extract() {
         --start-from crate::word_kv_state_new \
         --start-from crate::word_kv_append \
         --start-from crate::word_attn_head \
+        --start-from crate::word_i4_quantise_row \
+        --start-from crate::word_i4_dot_codes \
+        --start-from crate::word_i4_sign4 \
+        --start-from crate::word_i4_nibble_slot \
         --start-from crate::word_parabolic_push \
         --start-from crate::word_parabolic_read \
         --start-from crate::word_argmax_fixed \

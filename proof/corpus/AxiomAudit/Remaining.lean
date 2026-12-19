@@ -1193,7 +1193,10 @@ open apeiron_word
 #audit Nous.Model.KvCarrier.roundTiesEven_err
 #audit Nous.Model.KvCarrier.roundTiesEven_le_of_abs_le
 #audit Nous.Model.KvCarrier.quantise_i4_value_error
-#audit apeiron_word.word_i4_quantise_row
-#audit apeiron_word.word_i4_dot_codes
-#audit apeiron_word.word_i4_sign4
-#audit apeiron_word.word_i4_nibble_slot
+-- The four extracted roots are declared in `proof/extract/lib.rs` (item 673) but the committed
+-- `ApeironWord.lean` does not carry them yet: item 673 regenerates the extraction over the merged
+-- source on its branch, and these four rows come back by uncommenting (Orca item 702).
+-- #audit apeiron_word.word_i4_quantise_row
+-- #audit apeiron_word.word_i4_dot_codes
+-- #audit apeiron_word.word_i4_sign4
+-- #audit apeiron_word.word_i4_nibble_slot

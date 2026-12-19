@@ -27,8 +27,8 @@ use crate::format::quant::{
 use super::EngineError;
 use crate::engine::num::value::round_shift_32;
 use crate::engine::ops::fused::{
-    abs_i128, finish_row, fold_group, fused_type, group_take, max_abs_code, q2_k_fields,
-    q3_k_fields, q4_k_fields, q5_0_fields, q6_k_fields, q8_0_fields,
+    abs_i128, finish_row, fold_group, fused_type, group_take, iq4_xs_fields, max_abs_code,
+    q2_k_fields, q3_k_fields, q4_k_fields, q5_0_fields, q6_k_fields, q8_0_fields,
 };
 use crate::engine::ops::matvec::{matvec_fixed, MatvecError};
 
@@ -1368,6 +1368,76 @@ impl FastBlockDecoder for Q6_KDecoder {
     }
 }
 
+/// Zero-sized block decoder for `IQ4_XS`: eight 32-weight groups per 256-weight block, each with a
+/// signed 6-bit sub-scale `ls - 32` and 4-bit codes indexing the fixed `IQ4_NL` lattice.
+pub(crate) struct Iq4XsDecoder;
+
+impl FastBlockDecoder for Iq4XsDecoder {
+    #[cfg(target_arch = "x86_64")]
+    #[inline]
+    unsafe fn decode_step_avx2<S: GroupSink>(
+        row: &[u8],
+        g: usize,
+        _total_groups: usize,
+        codes: &[i8],
+        _xsums: &[i32],
+        emit: &mut S,
+    ) -> Option<usize> {
+        let b = g / quant::IQ4_XS_GROUPS;
+        let ib = g % quant::IQ4_XS_GROUPS;
+        let off = b * quant::IQ4_XS_BLOCK_BYTES;
+        // SAFETY: `off + 2 <= row.len()` by the caller's length check.
+        let d = f16_to_fixed_fast(unsafe { scale_word(row.as_ptr(), off) })?;
+        let scales_h = u16::from_le_bytes([row[off + 2], row[off + 3]]);
+        let lo = (row[off + 4 + ib / 2] >> (4 * (ib % 2))) & 0xF;
+        let hi = ((scales_h >> (2 * ib)) & 3) as u8;
+        let w_scale = d.checked_mul(i64::from(lo | (hi << 4)) - 32)?;
+        let qs = &row[off + 8 + 16 * ib..off + 8 + 16 * ib + 16];
+        let mut lut = [0u8; 32];
+        let mut j = 0usize;
+        while j < 16 {
+            lut[j] = quant::KVALUES_IQ4NL[usize::from(qs[j] & 0xF)].cast_unsigned();
+            lut[j + 16] = quant::KVALUES_IQ4NL[usize::from(qs[j] >> 4)].cast_unsigned();
+            j += 1;
+        }
+        // SAFETY: the caller guarantees `g·32 + 32` activation lanes.
+        let dot = unsafe { x86::dot32_ptr(lut.as_ptr(), codes.as_ptr().add(g * ACT_QK)) };
+        emit.emit(0, w_scale, 0, i64::from(dot), 0);
+        Some(1)
+    }
+
+    #[inline]
+    fn decode_step_portable<S: GroupSink>(
+        row: &[u8],
+        g: usize,
+        _total_groups: usize,
+        codes: &[i8],
+        _xsums: &[i32],
+        emit: &mut S,
+    ) -> Option<usize> {
+        let b = g / quant::IQ4_XS_GROUPS;
+        let ib = g % quant::IQ4_XS_GROUPS;
+        let off = b * quant::IQ4_XS_BLOCK_BYTES;
+        let d = f16_to_fixed_fast(u16::from_le_bytes([row[off], row[off + 1]]))?;
+        let scales_h = u16::from_le_bytes([row[off + 2], row[off + 3]]);
+        let lo = (row[off + 4 + ib / 2] >> (4 * (ib % 2))) & 0xF;
+        let hi = ((scales_h >> (2 * ib)) & 3) as u8;
+        let w_scale = d.checked_mul(i64::from(lo | (hi << 4)) - 32)?;
+        let qs = &row[off + 8 + 16 * ib..off + 8 + 16 * ib + 16];
+        let mut lut = [0u8; 32];
+        let mut j = 0usize;
+        while j < 16 {
+            lut[j] = quant::KVALUES_IQ4NL[usize::from(qs[j] & 0xF)].cast_unsigned();
+            lut[j + 16] = quant::KVALUES_IQ4NL[usize::from(qs[j] >> 4)].cast_unsigned();
+            j += 1;
+        }
+        let xbase = g * ACT_QK;
+        let dot = portable_u8_i8_dot(&lut, &codes[xbase..xbase + ACT_QK]);
+        emit.emit(0, w_scale, 0, i64::from(dot), 0);
+        Some(1)
+    }
+}
+
 /// One accumulator kernel that walks 32-lane groups in the existing per-group order and computes
 /// each group's contribution as:
 ///
@@ -1530,6 +1600,12 @@ fn q8act_q6_k_row_fast(row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Op
     q8act_accumulate_row::<Q6_KDecoder>(row, blocks * QK_K, q, &[], avx)
 }
 
+/// `IQ4_XS` fast row dispatching to the unified accumulator; the caller admits whole 256-weight
+/// blocks only, since the dial reads one full `qs` window per 32-weight group.
+fn q8act_iq4_xs_row_fast(row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Option<i128> {
+    q8act_accumulate_row::<Iq4XsDecoder>(row, blocks * QK_K, q, &[], avx)
+}
+
 /// One weight row's exact pre-rounding `i128` accumulator over `cols` columns on the family's
 /// fully-fast path, with the slice-local quantization `q` (`q.len() == cols`). The row begins at a
 /// family block boundary and `cols` is a multiple of the fast alignment (32 for `Q8_0`/`Q5_0`, 64
@@ -1547,6 +1623,9 @@ pub(crate) fn q8act_row_i128_fast(
         quant::GGML_TYPE_Q5_0 => q8act_q5_0_row_fast(row, cols / ACT_QK, q, plan.fast_avx),
         quant::GGML_TYPE_Q4_K => q8act_q4_k_row_fast(row, cols / 64, q, &plan.xsums, plan.fast_avx),
         quant::GGML_TYPE_Q6_K => q8act_q6_k_row_fast(row, cols / QK_K, q, plan.fast_avx),
+        quant::GGML_TYPE_IQ4_XS if cols.is_multiple_of(QK_K) => {
+            q8act_iq4_xs_row_fast(row, cols / QK_K, q, plan.fast_avx)
+        }
         _ => None,
     }
 }
@@ -2056,6 +2135,61 @@ fn q8act_q6_k_row(row: &[u8], n_in: usize, q: &QuantAct, xabs: i128) -> Option<i
     finish_row(ok, total, wmax, xabs)
 }
 
+/// `IQ4_XS` chart row: `w = d·(ls − 32)·lattice[code]`, eight 32-weight groups per block, the
+/// same pure-group fold as `Q6_K` with the sub-scale signed and the code already looked up.
+fn q8act_iq4_xs_row(row: &[u8], n_in: usize, q: &QuantAct, xabs: i128) -> Option<i128> {
+    let blocks = n_in.div_ceil(QK_K);
+    let mut total: i128 = 0;
+    let mut wmax: i128 = 0;
+    let mut ok = true;
+    let mut block = 0usize;
+    while block < blocks && ok {
+        match iq4_xs_fields(row, block) {
+            Some((d, scales, codes)) => {
+                let xblock = block * QK_K;
+                let take = QK_K.min(n_in - xblock);
+                let mut group = 0usize;
+                while group < quant::IQ4_XS_GROUPS && ok {
+                    let slope = if let Some(v) = d.checked_mul(i64::from(scales[group])) {
+                        v
+                    } else {
+                        ok = false;
+                        0
+                    };
+                    if ok {
+                        let gbase = 32 * group;
+                        let take_g = group_take(take, gbase, 32);
+                        if take_g > 0 {
+                            match q.scales.get((xblock + gbase) / ACT_QK) {
+                                Some(&s) => fold_group(
+                                    &mut total,
+                                    &mut wmax,
+                                    &mut ok,
+                                    q8act_pure(
+                                        s,
+                                        slope,
+                                        &codes,
+                                        gbase,
+                                        &q.codes,
+                                        xblock + gbase,
+                                        take_g,
+                                        32,
+                                    ),
+                                ),
+                                None => ok = false,
+                            }
+                        }
+                    }
+                    group += 1;
+                }
+            }
+            None => ok = false,
+        }
+        block += 1;
+    }
+    finish_row(ok, total, wmax, xabs)
+}
+
 /// The chart row for one weight row of `ggml_type`, or `None` when the fast path cannot prove
 /// equality with [`matvec_fixed`] and the caller must fall back.
 fn q8act_row(ggml_type: u32, row: &[u8], n_in: usize, q: &QuantAct, xabs: i128) -> Option<i128> {
@@ -2066,6 +2200,7 @@ fn q8act_row(ggml_type: u32, row: &[u8], n_in: usize, q: &QuantAct, xabs: i128) 
         quant::GGML_TYPE_Q3_K => q8act_q3_k_row(row, n_in, q, xabs),
         quant::GGML_TYPE_Q4_K => q8act_q4_k_row(row, n_in, q, xabs),
         quant::GGML_TYPE_Q6_K => q8act_q6_k_row(row, n_in, q, xabs),
+        quant::GGML_TYPE_IQ4_XS => q8act_iq4_xs_row(row, n_in, q, xabs),
         _ => None,
     }
 }
@@ -2124,6 +2259,10 @@ pub(crate) fn q8act_plan(ggml_type: u32, n_in: usize, q: &QuantAct) -> Q8ActPlan
         }
         quant::GGML_TYPE_Q6_K if n_in.is_multiple_of(QK_K) => {
             q8act_fast_bound_ok(n_in, 4096, q, false)
+        }
+        quant::GGML_TYPE_IQ4_XS if n_in.is_multiple_of(QK_K) => {
+            // |sub-scale| ≤ 32 and |lattice| ≤ 127: the largest per-weight code product.
+            q8act_fast_bound_ok(n_in, 32 * 127, q, false)
         }
         _ => false,
     };

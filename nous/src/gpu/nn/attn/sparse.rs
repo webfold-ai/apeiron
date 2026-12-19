@@ -183,22 +183,40 @@ pub fn theta_scan_module(
 /// selector's `ub` it shows whether the bound RANKS by score (`ub_rank_is_not_score_rank` on metal).
 /// Bindings: 0=q 1=kcq(int8) 2=params 3=sk 4=escore(f32 nh·nblocks). Dispatch (nh,1,1) at WG.
 pub fn escore_module(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u32> {
-    escore_impl(nh, nkv, hd, tmax, scale, blk, false)
+    escore_impl(nh, nkv, hd, tmax, scale, blk, false, false)
 }
 
 /// [`escore_module`] over the int4 K plane (Orca item 673): binding 1 is `kcq[(kvh·(hd/8)+w)·tmax+s]`
 /// and binding 3 the group scale plane `sk[(kvh·tmax+s)·G + g]`; the score is
 /// `scale·sq·Σ_g sk_g·⟨q, K_g⟩`, the same [`Kb::dp4a_score_i4`] the flash folds.
-pub fn escore_k4_module(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u32> {
-    escore_impl(nh, nkv, hd, tmax, scale, blk, true)
+pub fn escore_k4_module(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    blk: u32,
+    rot: bool,
+) -> Vec<u32> {
+    escore_impl(nh, nkv, hd, tmax, scale, blk, true, rot)
 }
 
 /// One body for both K planes; `k4 = false` emits [`escore_module`]'s module word for word.
-fn escore_impl(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32, k4: bool) -> Vec<u32> {
+fn escore_impl(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    blk: u32,
+    k4: bool,
+    rot: bool,
+) -> Vec<u32> {
     assert!(
         !k4 || hd % I4_GROUP == 0,
         "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
     );
+    let rot = k4 && rot;
     const WG: u32 = 64;
     let group = nh / nkv.max(1);
     let nblocks = tmax.div_ceil(blk);
@@ -212,6 +230,7 @@ fn escore_impl(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32, k4: 
     let esc = k.ssbo_f(4);
     let (qq, qqp) = k.shared_u32(hd4);
     let (red, redp) = k.shared_f32(WG);
+    let (qsh, qshp) = if rot { k.shared_f32(hd) } else { (0, 0) };
     let gid = k.gid_comp(0);
     let cwg = k.cu(WG);
     let h = k.udiv(gid, cwg);
@@ -231,26 +250,37 @@ fn escore_impl(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32, k4: 
         let cnb = k.cu(nblocks);
         let cblk = k.cu(blk);
         let qbase = k.imul(h, chd);
-        k.absmax_reduce_global(q, qbase, red, redp, hd, WG, lane);
-        let qamax = k.shared_load(red, redp, c0);
-        let inv127 = k.cf(1.0 / 127.0);
-        let sq = k.fmul(qamax, inv127);
-        k.loop_step(lane, chd4, cwg, |k, w| {
-            let c4 = k.cu(4);
-            let w4 = k.imul(w, c4);
-            let base4 = k.iadd(qbase, w4);
-            let word = k.pack_int8_global(q, base4, sq);
-            k.shared_store_u(qq, qqp, w, word);
-        });
+        let sq = if rot {
+            pack_query_head_rotated(
+                &mut k, q, qbase, qq, qqp, red, redp, qsh, qshp, hd, hd4, WG, lane,
+            )
+        } else {
+            k.absmax_reduce_global(q, qbase, red, redp, hd, WG, lane);
+            let qamax = k.shared_load(red, redp, c0);
+            let inv127 = k.cf(1.0 / 127.0);
+            let sq = k.fmul(qamax, inv127);
+            k.loop_step(lane, chd4, cwg, |k, w| {
+                let c4 = k.cu(4);
+                let w4 = k.imul(w, c4);
+                let base4 = k.iadd(qbase, w4);
+                let word = k.pack_int8_global(q, base4, sq);
+                k.shared_store_u(qq, qqp, w, word);
+            });
+            sq
+        };
         k.wg_barrier();
         let chd8 = k4.then(|| k.cu(hd / 8));
         let kbase_w = match chd8 {
             Some(c8) => k.imul(kvh, c8),
             None => k.imul(kvh, chd4),
         };
+        // The int8 scale plane's 8-dim blocks per row, `NB`: NOT `cnb`, which is the scan's
+        // block count (`nblocks`) and indexes `esc[h·nblocks + b]` below — under the shadowing
+        // name the block maxima landed at `h·NB + b` (measured: every per-key read of
+        // `escore_k4` departed the chart by 1.0 at the 256-wide shape).
         let nb = if hd % 8 == 0 { hd / 8 } else { 1 };
-        let cnb = k.cu(nb);
-        let nct = k.imul(cnb, ct);
+        let cnb8 = k.cu(nb);
+        let nct = k.imul(cnb8, ct);
         // int4 K: the scale row is `kvh·tmax` (G scales per position); int8: `(kvh·NB)·tmax`,
         // block b at skrow + b·tmax
         let skrow = if k4 {
@@ -657,7 +687,7 @@ pub fn flash_partial_module(
     nb_list: u32,
 ) -> Vec<u32> {
     flash_partial_impl(
-        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, false,
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, false, false,
     )
 }
 
@@ -679,9 +709,10 @@ pub fn flash_partial_k4_module(
     compact: bool,
     v8: bool,
     nb_list: u32,
+    rot: bool,
 ) -> Vec<u32> {
     flash_partial_impl(
-        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, true,
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, true, rot,
     )
 }
 
@@ -701,11 +732,13 @@ fn flash_partial_impl(
     v8: bool,
     nb_list: u32,
     k4: bool,
+    rot: bool,
 ) -> Vec<u32> {
     assert!(
         !k4 || hd % I4_GROUP == 0,
         "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
     );
+    let rot = k4 && rot;
     const WG: u32 = 64;
     assert!(
         knot || !compact,
@@ -772,6 +805,7 @@ fn flash_partial_impl(
     let sseg = compact.then(|| k.shared_u32(slice_max / blk + 2)); // ...and its pool slots
     let (psh, pshp) = k.shared_f32(slice_max);
     let (red, redp) = k.shared_f32(WG);
+    let (qsh, qshp) = if rot { k.shared_f32(hd) } else { (0, 0) };
     let gid = k.gid_comp(0);
     let cwg = k.cu(WG);
     let hs = k.udiv(gid, cwg); // h·nsplit + split
@@ -794,10 +828,28 @@ fn flash_partial_impl(
         let vbase0 = k.imul(kvh, ct); // V row base: (kvh·Tmax + s)·hd + i (K base is word-i-major, below)
                                       // int8-quantize the query into shared packed codes qq + scale sq — the DP4A vec1, built
                                       // once per WG (the gemv's activation chart, reused). Score = scale·sq·sk[s]·⟨qq,Kq⟩.
-        k.absmax_reduce_global(q, qbase, red, redp, hd, WG, lane);
-        let qamax = k.shared_load(red, redp, c0);
-        let inv127 = k.cf(1.0 / 127.0);
-        let sq = k.fmul(qamax, inv127);
+        let sq = if rot {
+            pack_query_head_rotated(
+                &mut k,
+                q,
+                qbase,
+                qq,
+                qqp,
+                red,
+                redp,
+                qsh,
+                qshp,
+                hd,
+                hd / 4,
+                WG,
+                lane,
+            )
+        } else {
+            k.absmax_reduce_global(q, qbase, red, redp, hd, WG, lane);
+            let qamax = k.shared_load(red, redp, c0);
+            let inv127 = k.cf(1.0 / 127.0);
+            k.fmul(qamax, inv127)
+        };
         let chd4 = k.cu(hd / 4);
         let chd8 = k4.then(|| k.cu(hd / 8));
         let kbase_w = match chd8 {
@@ -813,13 +865,15 @@ fn flash_partial_impl(
         } else {
             k.imul(kvh, nct)
         };
-        k.loop_step(lane, chd4, cwg, |k, w| {
-            let c4 = k.cu(4);
-            let w4 = k.imul(w, c4);
-            let base4 = k.iadd(qbase, w4);
-            let word = k.pack_int8_global(q, base4, sq);
-            k.shared_store_u(qq, qqp, w, word);
-        });
+        if !rot {
+            k.loop_step(lane, chd4, cwg, |k, w| {
+                let c4 = k.cu(4);
+                let w4 = k.imul(w, c4);
+                let base4 = k.iadd(qbase, w4);
+                let word = k.pack_int8_global(q, base4, sq);
+                k.shared_store_u(qq, qqp, w, word);
+            });
+        }
         k.wg_barrier();
         // the kept VIRTUAL KEY STREAM: nk blocks × blk keys, sliced at KEY granularity. (Block-
         // granular slicing idled WGs whenever nk < nsplit — measured 3.5× vs the position-sliced
@@ -1153,6 +1207,60 @@ fn flash_partial_impl(
 
 // ══════════════════════ the fused rope-fold prologue (`DEC_ROPEFLASH`) ══════════════════════
 
+/// The rotated query of one head under the pre-registered dial (Orca item 673,
+/// `APEIRON_KV_HADAMARD=1`): the row `q[qbase..qbase+hd]` staged into the Workgroup-shared
+/// `qsh[0..hd]`, the per-head Hadamard in place ([`Kb::fwht_shared`]), then the int8 chart over
+/// the row's absmax into `qq[0..hd/4]`; returns the scale `sq`. The dense-decode readers
+/// (`flash_partial`, `escore`) otherwise pack the query straight from the storage buffer; under
+/// the dial the transform has to happen in workgroup memory before the chart. The unrotated
+/// emission of each reader is untouched: the caller keeps it in the other branch.
+///
+/// # Complexity
+///
+/// `O(hd log hd)` over the Workgroup (the butterfly), then `O(hd)` (the absmax fold and the pack).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the two shared rows, the reduction scratch, the head width and the two lane bounds are the call"
+)]
+fn pack_query_head_rotated(
+    k: &mut Kb,
+    q: u32,
+    qbase: u32,
+    qq: u32,
+    qqp: u32,
+    red: u32,
+    redp: u32,
+    qsh: u32,
+    qshp: u32,
+    hd: u32,
+    hd4: u32,
+    wg: u32,
+    lane: u32,
+) -> u32 {
+    let cwg = k.cu(wg);
+    let chd = k.cu(hd);
+    let chd4 = k.cu(hd4);
+    let c0 = k.cu(0);
+    k.loop_step(lane, chd, cwg, |k, d| {
+        let src = k.iadd(qbase, d);
+        let v = k.load_f(q, src);
+        k.shared_store(qsh, qshp, d, v);
+    });
+    k.wg_barrier();
+    k.fwht_shared(qsh, qshp, c0, hd, lane, wg);
+    absmax_reduce_shared(k, qsh, qshp, red, redp, hd, wg, lane);
+    let qamax = k.shared_load(red, redp, c0);
+    let inv127 = k.cf(1.0 / 127.0);
+    let sq = k.fmul(qamax, inv127);
+    k.loop_step(lane, chd4, cwg, |k, w| {
+        let c4 = k.cu(4);
+        let l4 = k.imul(w, c4);
+        let word = pack_int8_shared(k, qsh, qshp, l4, sq);
+        k.shared_store_u(qq, qqp, w, word);
+    });
+    sq
+}
+
 /// `absmax_{i<n} |src[i]|` over a **Workgroup-shared** f32 array into `red[0]` (floored at 1e-12),
 /// by the same `loop_step` fold + [`Kb::tree_reduce`] [`Kb::absmax_reduce_global`] uses. The shared
 /// twin exists because the fused kernel holds q and the current K/V in workgroup memory, never a
@@ -1479,7 +1587,7 @@ pub fn flash_partial_fold_module(
     rope_dims: u32,
 ) -> Vec<u32> {
     flash_partial_fold_impl(
-        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims, false,
+        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims, false, false,
     )
 }
 
@@ -1503,9 +1611,10 @@ pub fn flash_partial_fold_k4_module(
     segs: u32,
     bias: bool,
     rope_dims: u32,
+    rot: bool,
 ) -> Vec<u32> {
     flash_partial_fold_impl(
-        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims, true,
+        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims, true, rot,
     )
 }
 
@@ -1525,6 +1634,7 @@ fn flash_partial_fold_impl(
     bias: bool,
     rope_dims: u32,
     k4: bool,
+    rot: bool,
 ) -> Vec<u32> {
     assert!(
         !k4 || hd % I4_GROUP == 0,
@@ -1583,6 +1693,9 @@ fn flash_partial_fold_impl(
     // prologue shares the q prologue's load, rope and absmax phases, the three max reductions
     // run on subgroups, and pass 3 walks the keys in chunks of `UNROLL` loads.
     let v2 = std::env::var("DEC_FLASH_V2").map_or(true, |v| v != "0");
+    // the pre-registered rotation dial (Orca item 673): at int4 the roped K row and the roped
+    // query each take the per-head Hadamard in place before the pack and the int8 chart.
+    let rot = k4 && rot;
     let (kun, kunp) = k.shared_f32(hd);
     let (sgr, sgrp) = k.shared_f32(WG);
     let (sgk, sgkp) = k.shared_f32(WG);
@@ -1777,8 +1890,17 @@ fn flash_partial_fold_impl(
             rope(&mut k, qun, qunp, qsh, qshp);
             k.iff(covering, |mut k| {
                 rope(&mut k, kun, kunp, ksh, kshp);
+                // the butterfly reads every lane's roped dim: the rope's stores land first
+                k.wg_barrier();
+                if rot {
+                    k.fwht_shared(ksh, kshp, c0, hd, lane, WG);
+                }
                 k
             });
+            k.wg_barrier();
+            if rot {
+                k.fwht_shared(qsh, qshp, c0, hd, lane, WG);
+            }
             k.wg_barrier();
             let lq = absmax_local_shared(&mut k, qsh, qshp, hd, WG, lane);
             let sq = if k4 {
@@ -1882,6 +2004,9 @@ fn flash_partial_fold_impl(
             k.wg_barrier();
             rope(&mut k, qun, qunp, qsh, qshp);
             k.wg_barrier();
+            if rot {
+                k.fwht_shared(qsh, qshp, c0, hd, lane, WG);
+            }
             absmax_reduce_shared(&mut k, qsh, qshp, red, redp, hd, WG, lane);
             let qamax = k.shared_load(red, redp, c0);
             let sq = k.fmul(qamax, inv127);
@@ -1901,6 +2026,9 @@ fn flash_partial_fold_impl(
                 k.wg_barrier();
                 rope(&mut k, qun, qunp, ksh, kshp);
                 k.wg_barrier();
+                if rot {
+                    k.fwht_shared(ksh, kshp, c0, hd, lane, WG);
+                }
                 k.loop_step(lane, chd, cwg, fold_v);
                 k.wg_barrier();
                 let skpos = if k4 {

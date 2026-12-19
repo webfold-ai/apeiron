@@ -71,6 +71,32 @@ pub fn kv4() -> bool {
     kv_bits() == 4
 }
 
+/// **The rotation dial `APEIRON_KV_HADAMARD`** (Orca item 673, the pre-registered experiment):
+/// `1` rotates every int4 K row by the per-head Sylvester Hadamard (`H/hd`, the `fwht_fixed`
+/// butterfly in binary32) before the pack and every query by the same transform before the int8
+/// query chart — an orthogonal transform of the activations, never of a weight, so `q·k` is
+/// unchanged and each group scale reflects the row's typical magnitude instead of its outlier.
+/// `0` or unset is off. Read only at `kv_bits() == 4`. Parsed once per process; any other value
+/// is refused as [`kv_bits`] refuses one.
+///
+/// # Complexity
+///
+/// `O(1)` after the first call; one `OnceLock` and one environment lookup.
+pub fn kv_hadamard() -> bool {
+    static KV_HADAMARD: OnceLock<bool> = OnceLock::new();
+    *KV_HADAMARD.get_or_init(|| match std::env::var("APEIRON_KV_HADAMARD") {
+        Err(_) => false,
+        Ok(v) => match v.trim() {
+            "0" => false,
+            "1" => true,
+            _ => panic!(
+                "APEIRON_KV_HADAMARD={v:?} is neither 0 nor 1. The int4 K plane is either packed as \
+it is (0) or behind the per-head Hadamard (1); refusing rather than serving something else."
+            ),
+        },
+    })
+}
+
 /// Partial count for the two-stage GPU argmax.
 pub const AMAX_P: u32 = 256;
 /// Staging-buffer chunk for host→device upload.

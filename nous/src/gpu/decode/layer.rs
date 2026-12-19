@@ -519,6 +519,7 @@ pub unsafe fn record_layer(
     // the K plane's width: `APEIRON_KV_BITS` (Orca item 673) selects the int4 chart's kernel
     // forms; `l.kcq`/`l.sk` are sized to it by `LayerW::load`
     let k4 = kv4();
+    let rot = kv_hadamard();
     let flash_spv: Vec<u8> = if k4 {
         flash_partial_k4_bytes(
             nh,
@@ -532,6 +533,7 @@ pub unsafe fn record_layer(
             false,
             false,
             0,
+            rot,
         )
     } else {
         flash_partial_bytes(
@@ -573,6 +575,7 @@ pub unsafe fn record_layer(
                 s_qkv,
                 l.qkv_b.is_some(),
                 c.rope_dims,
+                rot,
             )
         } else {
             flash_partial_fold_bytes(
@@ -610,6 +613,7 @@ pub unsafe fn record_layer(
                 l.qkv_b.is_some(),
                 c.rope_dims,
                 false,
+                rot,
             )
         } else {
             fused_rope_kv_fold_bytes(

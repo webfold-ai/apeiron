@@ -25,7 +25,7 @@
 use nous::engine::loader::Engine;
 use nous::engine::testdata::model_path;
 use nous::format::gguf::Gguf;
-use nous::gpu::decode::{kv_bits, GpuDecode};
+use nous::gpu::decode::{kv_bits, kv_hadamard, GpuDecode};
 use nous::gpu::simt::Carrier;
 use std::time::Instant;
 
@@ -119,9 +119,11 @@ fn gpu_kv_state_perplexity() {
             .unwrap()
             .device_name
     );
+    let rot = kv_hadamard();
     println!(
-        "ids: {ids_path} line {line}, {n} tokens ({n} positions, {} predictions); weights {weights:?}; APEIRON_KV_BITS={bits}",
-        n - 1
+        "ids: {ids_path} line {line}, {n} tokens ({n} positions, {} predictions); weights {weights:?}; APEIRON_KV_BITS={bits} APEIRON_KV_HADAMARD={}",
+        n - 1,
+        u8::from(rot)
     );
     // ── the device ───────────────────────────────────────────────────────────────────────────
     let t0 = Instant::now();
@@ -144,13 +146,62 @@ fn gpu_kv_state_perplexity() {
     }
     let dt = t.elapsed().as_secs_f64();
     println!(
-        "gpu kv_bits={bits} weights={weights:?}: ppl {:.6} nll {:.6} over {} predictions ({:.3} s, {:.1} tok/s)",
+        "gpu kv_bits={bits} hadamard={} weights={weights:?}: ppl {:.6} nll {:.6} over {} predictions ({:.3} s, {:.1} tok/s)",
+        u8::from(rot),
         ppl(nll, n - 1),
         nll,
         n - 1,
         dt,
         n as f64 / dt
     );
+    // ── the first-token agreement over the five harness prompts against the exact CPU engine ─
+    //    (the item 673 acceptance row; `APEIRON_PPL_AGREE=1`): the served decode, one `GpuDecode`
+    //    restarted at position 0 per prompt (self-attention reads `0..=pos`, never the stale tail)
+    if env("APEIRON_PPL_AGREE", "0") == "1" {
+        use nous::format::bpe::Bpe;
+        const PROMPTS: [&str; 5] = [
+            "The capital of France is",
+            "The largest planet in the solar system is",
+            "Water boils at a temperature of",
+            "The author of Hamlet is",
+            "Two plus two equals",
+        ];
+        let tokenizer = model_path("models/qwen2.5-0.5b/tokenizer.json").expect("tokenizer");
+        let bpe = Bpe::from_tokenizer_json(&tokenizer).expect("tokenizer");
+        let mode = nous::engine::KernelMode::Exact;
+        let mut agree = 0usize;
+        let mut tokens = Vec::new();
+        for prompt in PROMPTS {
+            let ids = bpe.encode(prompt).expect("encode");
+            for (pos, &tok) in ids.iter().enumerate() {
+                d.step(pos, tok as usize);
+            }
+            let gl = d.step_logits();
+            let g = (0..gl.len())
+                .max_by(|&a, &b| gl[a].total_cmp(&gl[b]))
+                .unwrap_or(0);
+            let mut st = engine.state(ids.len() + 1).expect("cpu state");
+            let mut cl = Vec::new();
+            for &tok in &ids {
+                cl = engine
+                    .step_logits_state(&mut st, tok, mode)
+                    .expect("cpu step");
+            }
+            let c = (0..cl.len())
+                .max_by(|&a, &b| cl[a].cmp(&cl[b]))
+                .unwrap_or(0);
+            agree += usize::from(g == c);
+            tokens.push(g as u32);
+            println!(
+                "  first token gpu {g} cpu {c} match={} ({prompt:?})",
+                g == c
+            );
+        }
+        println!(
+            "gpu kv_bits={bits} hadamard={} weights={weights:?}: first-token agreement {agree}/5, gpu tokens {tokens:?}",
+            u8::from(rot)
+        );
+    }
     // ── the CPU engine at the process's carrier ─────────────────────────────────────────────
     if env("APEIRON_PPL_CPU", "0") == "1" {
         let carrier = std::env::var("APEIRON_KV_CARRIER").unwrap_or_else(|_| "q32".into());

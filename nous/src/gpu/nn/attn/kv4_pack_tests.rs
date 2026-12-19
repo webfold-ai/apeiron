@@ -72,85 +72,90 @@ fn fused_rope_kv_fold_k4_writes_the_cpu_pack() {
             qkv[qn + kvh * hd..qn + (kvh + 1) * hd].clone_from_slice(row);
         }
         let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
-        let groups = hd / I4_GROUP;
-        // with the bias the kernel takes the fold/bias prologue: binding 5 is the qkv source and
-        // binding 6 the bias; binding 0 is then only written
-        let qkv_data = unsafe { g.up_f32(&qkv) };
-        let qkv_b = unsafe { g.up_f32(&vec![0f32; qn + 2 * kn]) };
-        let qkv_out = unsafe { g.dev((qn + 2 * kn) * 4) };
-        let kcq = unsafe { g.dev_zeroed(nkv * (hd / 8) * tmax * 4) };
-        let sk = unsafe { g.dev_zeroed(nkv * tmax * groups * 4) };
-        let vc = unsafe { g.dev(nkv * tmax * hd * if v8 { 1 } else { 2 }) };
-        let params = unsafe { g.up_u32(&[0, 0]) };
-        let mut bufs = vec![qkv_out, kcq, vc, params, sk];
-        if bias {
-            bufs.push(qkv_data);
-            bufs.push(qkv_b);
-        } else {
-            bufs[0] = qkv_data;
-        }
-        // the int8 V's per-position scale plane: the next free binding after the ones declared
-        if v8 {
-            let vsc = unsafe { g.dev_zeroed(nkv * tmax * 4) };
-            bufs.push(vsc);
-        }
-        let spv = fused_rope_kv_fold_k4_bytes(
-            nh as u32,
-            nkv as u32,
-            hd as u32,
-            tmax as u32,
-            1e6,
-            0,
-            1,
-            bias,
-            hd as u32,
-            v8,
-        );
-        let step = unsafe {
-            make_step_named(
-                &g,
-                &spv,
-                &bufs,
-                (nh + nkv) as u32,
+        for rot in [false, true] {
+            // what the writer stores under the rotation dial: the rows after the per-head Hadamard
+            let rows_stored = if rot { rotated(&rows) } else { rows.clone() };
+            let groups = hd / I4_GROUP;
+            // with the bias the kernel takes the fold/bias prologue: binding 5 is the qkv source and
+            // binding 6 the bias; binding 0 is then only written
+            let qkv_data = unsafe { g.up_f32(&qkv) };
+            let qkv_b = unsafe { g.up_f32(&vec![0f32; qn + 2 * kn]) };
+            let qkv_out = unsafe { g.dev((qn + 2 * kn) * 4) };
+            let kcq = unsafe { g.dev_zeroed(nkv * (hd / 8) * tmax * 4) };
+            let sk = unsafe { g.dev_zeroed(nkv * tmax * groups * 4) };
+            let vc = unsafe { g.dev(nkv * tmax * hd * if v8 { 1 } else { 2 }) };
+            let params = unsafe { g.up_u32(&[0, 0]) };
+            let mut bufs = vec![qkv_out, kcq, vc, params, sk];
+            if bias {
+                bufs.push(qkv_data);
+                bufs.push(qkv_b);
+            } else {
+                bufs[0] = qkv_data;
+            }
+            // the int8 V's per-position scale plane: the next free binding after the ones declared
+            if v8 {
+                let vsc = unsafe { g.dev_zeroed(nkv * tmax * 4) };
+                bufs.push(vsc);
+            }
+            let spv = fused_rope_kv_fold_k4_bytes(
+                nh as u32,
+                nkv as u32,
+                hd as u32,
+                tmax as u32,
+                1e6,
+                0,
                 1,
-                "fused_rope_kv_fold_k4",
-            )
-        };
-        let (rb_k, p_k) = host_words(&vk, nkv * (hd / 8) * tmax);
-        let (rb_s, p_s) = host_words(&vk, nkv * tmax * groups);
-        unsafe {
-            run_and_readback(
-                &vk,
-                &step,
-                &[
-                    (kcq, rb_k, nkv * (hd / 8) * tmax),
-                    (sk, rb_s, nkv * tmax * groups),
-                ],
+                bias,
+                hd as u32,
+                v8,
+                rot,
+            );
+            let step = unsafe {
+                make_step_named(
+                    &g,
+                    &spv,
+                    &bufs,
+                    (nh + nkv) as u32,
+                    1,
+                    "fused_rope_kv_fold_k4",
+                )
+            };
+            let (rb_k, p_k) = host_words(&vk, nkv * (hd / 8) * tmax);
+            let (rb_s, p_s) = host_words(&vk, nkv * tmax * groups);
+            unsafe {
+                run_and_readback(
+                    &vk,
+                    &step,
+                    &[
+                        (kcq, rb_k, nkv * (hd / 8) * tmax),
+                        (sk, rb_s, nkv * tmax * groups),
+                    ],
+                );
+            }
+            let (n, bad, skbad) = check_plane(
+                &words_at(p_k, nkv * (hd / 8) * tmax),
+                &words_at(p_s, nkv * tmax * groups),
+                nkv,
+                hd,
+                tmax,
+                &[0],
+                &rows_stored,
+            );
+            report(
+                &format!("fused_rope_kv_fold_k4 hd {hd} v8 {v8} bias {bias} rot {rot}"),
+                n,
+                bad,
+                skbad,
+            );
+            assert_eq!(
+            bad, 0,
+            "fused_rope_kv_fold_k4 hd {hd} rot {rot}: {bad} code words differ from the CPU pack"
+        );
+            assert_eq!(
+                skbad, 0,
+                "fused_rope_kv_fold_k4 hd {hd} rot {rot}: {skbad} scales differ from the CPU pack"
             );
         }
-        let (n, bad, skbad) = check_plane(
-            &words_at(p_k, nkv * (hd / 8) * tmax),
-            &words_at(p_s, nkv * tmax * groups),
-            nkv,
-            hd,
-            tmax,
-            &[0],
-            &rows,
-        );
-        report(
-            &format!("fused_rope_kv_fold_k4 hd {hd} v8 {v8} bias {bias}"),
-            n,
-            bad,
-            skbad,
-        );
-        assert_eq!(
-            bad, 0,
-            "fused_rope_kv_fold_k4 hd {hd}: {bad} code words differ from the CPU pack"
-        );
-        assert_eq!(
-            skbad, 0,
-            "fused_rope_kv_fold_k4 hd {hd}: {skbad} scales differ from the CPU pack"
-        );
     }
 }
 
@@ -188,57 +193,61 @@ fn kv_seed_k4_writes_the_cpu_pack() {
     let kcq = unsafe { g.dev_zeroed(nkv * (hd / 8) * tmax * 4) };
     let sk = unsafe { g.dev_zeroed(nkv * tmax * groups * 4) };
     let vdec = unsafe { g.dev(nkv * tmax * hd * 2) };
-    let spv = kv_seed_k4_bytes(nkv as u32, hd as u32, tmax as u32);
-    let step = unsafe {
-        make_step_named(
-            &g,
-            &spv,
-            &[kc_buf, ks_buf, vc_buf, vs_buf, params, kcq, sk, vdec],
-            nkv as u32,
-            batch as u32,
-            "kv_seed_k4",
-        )
-    };
-    let (rb_k, p_k) = host_words(&vk, nkv * (hd / 8) * tmax);
-    let (rb_s, p_s) = host_words(&vk, nkv * tmax * groups);
-    unsafe {
-        run_and_readback(
-            &vk,
-            &step,
-            &[
-                (kcq, rb_k, nkv * (hd / 8) * tmax),
-                (sk, rb_s, nkv * tmax * groups),
-            ],
+    for rot in [false, true] {
+        let spv = kv_seed_k4_bytes(nkv as u32, hd as u32, tmax as u32, rot);
+        let step = unsafe {
+            make_step_named(
+                &g,
+                &spv,
+                &[kc_buf, ks_buf, vc_buf, vs_buf, params, kcq, sk, vdec],
+                nkv as u32,
+                batch as u32,
+                "kv_seed_k4",
+            )
+        };
+        let (rb_k, p_k) = host_words(&vk, nkv * (hd / 8) * tmax);
+        let (rb_s, p_s) = host_words(&vk, nkv * tmax * groups);
+        unsafe {
+            run_and_readback(
+                &vk,
+                &step,
+                &[
+                    (kcq, rb_k, nkv * (hd / 8) * tmax),
+                    (sk, rb_s, nkv * tmax * groups),
+                ],
+            );
+        }
+        // the CPU reference: per position, the dequantised row of each KV head
+        let mut n = 0usize;
+        let mut bad = 0usize;
+        let mut skbad = 0usize;
+        let got_k = words_at(p_k, nkv * (hd / 8) * tmax);
+        let got_s = words_at(p_s, nkv * tmax * groups);
+        for s in 0..batch {
+            let rows: Vec<Vec<f32>> = (0..nkv)
+                .map(|kvh| {
+                    (0..hd)
+                        .map(|d| kc[(kvh * hd + d) * tmax + s] * ks[s * nkv + kvh])
+                        .collect()
+                })
+                .collect();
+            // the row the seed packs under the rotation dial: the Hadamard-rotated one
+            let rows = if rot { rotated(&rows) } else { rows };
+            let (nn, b, sb) = check_plane(&got_k, &got_s, nkv, hd, tmax, &[s], &rows);
+            n += nn;
+            bad += b;
+            skbad += sb;
+        }
+        report(&format!("kv_seed_k4 rot {rot}"), n, bad, skbad);
+        assert_eq!(
+            bad, 0,
+            "kv_seed_k4 rot {rot}: {bad} code words differ from the CPU pack"
+        );
+        assert_eq!(
+            skbad, 0,
+            "kv_seed_k4 rot {rot}: {skbad} scales differ from the CPU pack"
         );
     }
-    // the CPU reference: per position, the dequantised row of each KV head
-    let mut n = 0usize;
-    let mut bad = 0usize;
-    let mut skbad = 0usize;
-    let got_k = words_at(p_k, nkv * (hd / 8) * tmax);
-    let got_s = words_at(p_s, nkv * tmax * groups);
-    for s in 0..batch {
-        let rows: Vec<Vec<f32>> = (0..nkv)
-            .map(|kvh| {
-                (0..hd)
-                    .map(|d| kc[(kvh * hd + d) * tmax + s] * ks[s * nkv + kvh])
-                    .collect()
-            })
-            .collect();
-        let (nn, b, sb) = check_plane(&got_k, &got_s, nkv, hd, tmax, &[s], &rows);
-        n += nn;
-        bad += b;
-        skbad += sb;
-    }
-    report("kv_seed_k4", n, bad, skbad);
-    assert_eq!(
-        bad, 0,
-        "kv_seed_k4: {bad} code words differ from the CPU pack"
-    );
-    assert_eq!(
-        skbad, 0,
-        "kv_seed_k4: {skbad} scales differ from the CPU pack"
-    );
 }
 
 /// `qkv_rope_batch_k4_module` (the prefill→decode seed) at `pos0 = 0`: binding 13/14 carry the
@@ -282,62 +291,67 @@ fn qkv_rope_batch_k4_seeds_the_cpu_pack() {
     let kcq = unsafe { g.dev_zeroed(nkv * (hd / 8) * tmax * 4) };
     let sk = unsafe { g.dev_zeroed(nkv * tmax * groups * 4) };
     let vdec = unsafe { g.dev(nkv * tmax * hd * 2) };
-    let spv = qkv_rope_batch_k4_bytes(
-        nh as u32,
-        nkv as u32,
-        hd as u32,
-        qkvm as u32,
-        tmax as u32,
-        1e6,
-        1e-6,
-        false,
-        false,
-        1,
-        rows_wg,
-    );
-    let step = unsafe {
-        make_step_named(
-            &g,
-            &spv,
-            &[
-                qkv_buf, bias, gains, gains, kc_buf, ks_buf, vc_buf, vs_buf, params, kout, ksout,
-                vout, vsout, kcq, sk, vdec,
-            ],
-            (nh + 2 * nkv) as u32,
+    for rot in [false, true] {
+        let spv = qkv_rope_batch_k4_bytes(
+            nh as u32,
+            nkv as u32,
+            hd as u32,
+            qkvm as u32,
+            tmax as u32,
+            1e6,
+            1e-6,
+            false,
+            false,
             1,
-            "qkv_rope_batch_k4",
-        )
-    };
-    let (rb_k, p_k) = host_words(&vk, nkv * (hd / 8) * tmax);
-    let (rb_s, p_s) = host_words(&vk, nkv * tmax * groups);
-    unsafe {
-        run_and_readback(
-            &vk,
-            &step,
-            &[
-                (kcq, rb_k, nkv * (hd / 8) * tmax),
-                (sk, rb_s, nkv * tmax * groups),
-            ],
+            rows_wg,
+            rot,
+        );
+        let step = unsafe {
+            make_step_named(
+                &g,
+                &spv,
+                &[
+                    qkv_buf, bias, gains, gains, kc_buf, ks_buf, vc_buf, vs_buf, params, kout,
+                    ksout, vout, vsout, kcq, sk, vdec,
+                ],
+                (nh + 2 * nkv) as u32,
+                1,
+                "qkv_rope_batch_k4",
+            )
+        };
+        let (rb_k, p_k) = host_words(&vk, nkv * (hd / 8) * tmax);
+        let (rb_s, p_s) = host_words(&vk, nkv * tmax * groups);
+        unsafe {
+            run_and_readback(
+                &vk,
+                &step,
+                &[
+                    (kcq, rb_k, nkv * (hd / 8) * tmax),
+                    (sk, rb_s, nkv * tmax * groups),
+                ],
+            );
+        }
+        // the rows the batch stores under the rotation dial: the Hadamard-rotated ones
+        let rows_stored = if rot { rotated(&rows) } else { rows.clone() };
+        let (n, bad, skbad) = check_plane(
+            &words_at(p_k, nkv * (hd / 8) * tmax),
+            &words_at(p_s, nkv * tmax * groups),
+            nkv,
+            hd,
+            tmax,
+            &[0],
+            &rows_stored,
+        );
+        report(&format!("qkv_rope_batch_k4 rot {rot}"), n, bad, skbad);
+        assert_eq!(
+            bad, 0,
+            "qkv_rope_batch_k4 rot {rot}: {bad} code words differ from the CPU pack"
+        );
+        assert_eq!(
+            skbad, 0,
+            "qkv_rope_batch_k4 rot {rot}: {skbad} scales differ from the CPU pack"
         );
     }
-    let (n, bad, skbad) = check_plane(
-        &words_at(p_k, nkv * (hd / 8) * tmax),
-        &words_at(p_s, nkv * tmax * groups),
-        nkv,
-        hd,
-        tmax,
-        &[0],
-        &rows,
-    );
-    report("qkv_rope_batch_k4", n, bad, skbad);
-    assert_eq!(
-        bad, 0,
-        "qkv_rope_batch_k4: {bad} code words differ from the CPU pack"
-    );
-    assert_eq!(
-        skbad, 0,
-        "qkv_rope_batch_k4: {skbad} scales differ from the CPU pack"
-    );
 }
 
 /// `pool_fill_v8_k4_module`: the pool's three planes are the source bytes at the fill's slots —

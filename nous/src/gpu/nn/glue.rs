@@ -152,7 +152,7 @@ pub fn fused_rope_kv_fold_module(
     v8: bool,
 ) -> Vec<u32> {
     fused_rope_kv_fold_impl(
-        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8, false,
+        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8, false, false,
     )
 }
 
@@ -173,9 +173,10 @@ pub fn fused_rope_kv_fold_k4_module(
     bias: bool,
     rope_dims: u32,
     v8: bool,
+    rot: bool,
 ) -> Vec<u32> {
     fused_rope_kv_fold_impl(
-        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8, true,
+        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8, true, rot,
     )
 }
 
@@ -195,7 +196,9 @@ fn fused_rope_kv_fold_impl(
     rope_dims: u32,
     v8: bool,
     k4: bool,
+    rot: bool,
 ) -> Vec<u32> {
+    let rot = k4 && rot;
     assert!(
         !k4 || hd % attn::I4_GROUP == 0,
         "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
@@ -506,9 +509,14 @@ fn fused_rope_kv_fold_impl(
                 // int4 K chart (Orca item 673): the roped k lands in workgroup memory once, the
                 // `G = hd/32` group scales are the CPU `quantise_row_i4`'s (`i4_scales_shared`),
                 // lane `g < G` writes `sk[(kvh·tmax + pos)·G + g]`, and lanes `lane < hd/8` pack
-                // 8 codes/word in the DP4A phase order (`pack_int4_shared`).
+                // 8 codes/word in the DP4A phase order (`pack_int4_shared`). Under the
+                // pre-registered rotation dial the row takes the per-head Hadamard in place first
+                // (the query takes the same transform at read).
                 k.shared_store(sval, svalp, lane, kval);
                 k.wg_barrier();
+                if rot {
+                    k.fwht_shared(sval, svalp, c0, hd, lane, hd);
+                }
                 let groups = hd / attn::I4_GROUP;
                 k.i4_scales_shared(sval, svalp, skg, skgp, groups, lane);
                 let cgroups = k.cu(groups);
@@ -1187,9 +1195,10 @@ pub fn flash_partial_k4_bytes(
     compact: bool,
     v8: bool,
     nb_list: u32,
+    rot: bool,
 ) -> Vec<u8> {
     bytes(flash_partial_k4_module(
-        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list,
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, rot,
     ))
 }
 /// [`flash_partial_fold_k4_module`] as bytes (the int4 K plane, Orca item 673).
@@ -1206,9 +1215,10 @@ pub fn flash_partial_fold_k4_bytes(
     segs: u32,
     bias: bool,
     rope_dims: u32,
+    rot: bool,
 ) -> Vec<u8> {
     bytes(flash_partial_fold_k4_module(
-        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims,
+        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims, rot,
     ))
 }
 /// `theta_scan_module` as bytes.
@@ -1228,8 +1238,16 @@ pub fn escore_bytes(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32)
     bytes(escore_module(nh, nkv, hd, tmax, scale, blk))
 }
 /// [`escore_k4_module`] as bytes (debug: exact per-block max score over the int4 K plane).
-pub fn escore_k4_bytes(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u8> {
-    bytes(escore_k4_module(nh, nkv, hd, tmax, scale, blk))
+pub fn escore_k4_bytes(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    blk: u32,
+    rot: bool,
+) -> Vec<u8> {
+    bytes(escore_k4_module(nh, nkv, hd, tmax, scale, blk, rot))
 }
 /// `theta_select_module` as bytes.
 pub fn theta_select_bytes(
@@ -1299,9 +1317,10 @@ pub fn fused_rope_kv_fold_k4_bytes(
     bias: bool,
     rope_dims: u32,
     v8: bool,
+    rot: bool,
 ) -> Vec<u8> {
     bytes(fused_rope_kv_fold_k4_module(
-        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8,
+        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8, rot,
     ))
 }
 /// `argmax_partial_module` as bytes.

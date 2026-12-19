@@ -831,6 +831,59 @@ impl Kb {
         });
     }
 
+    /// The normalised fast Walsh-Hadamard transform in place over the Workgroup-shared f32 row
+    /// `src[base..base+n]` (`n` a power of two): `log2 n` butterfly stages, each pair `(i, i+s)` at
+    /// stride `s` becoming `((a + b)·0.5, (a − b)·0.5)` in binary32, so the result is `H·x / n`
+    /// for the Sylvester Hadamard `H` (`HᵀH = n·I`): an orthogonal transform, which keeps `q·k`
+    /// when both vectors take it. The butterfly's two loads precede its two stores, and one
+    /// Workgroup barrier closes each stage; the caller places the call where a barrier is
+    /// uniform (`n / 2` pairs over `wg` lanes; lanes past the last pair idle).
+    ///
+    /// # Complexity
+    ///
+    /// `O(n log n)` shared loads and stores over the Workgroup: `log2 n` stages of `n / 2`
+    /// pairs, `ceil(n / (2·wg))` pairs per lane per stage.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the row, its base, its length and the two lane bounds are the call"
+    )]
+    pub(crate) fn fwht_shared(
+        &mut self,
+        src: u32,
+        srcp: u32,
+        base: u32,
+        n: u32,
+        lane: u32,
+        wg: u32,
+    ) {
+        let cwg = self.cu(wg);
+        let half = self.cf(0.5);
+        let mut s = 1u32;
+        while s < n {
+            let cpairs = self.cu(n / 2);
+            let cs = self.cu(s);
+            let c2s = self.cu(2 * s);
+            self.loop_step(lane, cpairs, cwg, |k, t| {
+                let blk = k.udiv(t, cs);
+                let pr = k.umod(t, cs);
+                let i0 = k.imul(blk, c2s);
+                let i1 = k.iadd(i0, pr);
+                let i = k.iadd(base, i1);
+                let j = k.iadd(i, cs);
+                let a = k.shared_load(src, srcp, i);
+                let b = k.shared_load(src, srcp, j);
+                let add = k.fadd(a, b);
+                let sum = k.fmul(add, half);
+                let sub = k.fsub(a, b);
+                let dif = k.fmul(sub, half);
+                k.shared_store(src, srcp, i, sum);
+                k.shared_store(src, srcp, j, dif);
+            });
+            self.wg_barrier();
+            s *= 2;
+        }
+    }
+
     /// The CPU `quantise_row_i4` scale rule on a group maximum `mx` (= `max |x|`, `0` for an
     /// all-zero group): `mx / 7` by binary32 division, and the unit scale where `mx` is not
     /// positive or the quotient is not positive and finite.

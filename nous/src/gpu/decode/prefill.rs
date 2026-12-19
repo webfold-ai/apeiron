@@ -578,6 +578,7 @@ impl PrefillStack {
             // rope workgroup = ROPE_ROWS token rows of one head (LocalSize (hd/2)*ROPE_ROWS)
             const ROPE_ROWS: u32 = 2;
             let rope_rows = ROPE_ROWS;
+            let rot = kv_hadamard();
             plan.push(pl.node(
                 if qkv_split {
                     format!("rope_{bias}_ks{rks}")
@@ -588,6 +589,7 @@ impl PrefillStack {
                     if kv4() {
                         qkv_rope_batch_k4_bytes(
                             nh, nkv, hd, qkvm, tmax, c.theta, c.eps, bias, false, rks, rope_rows,
+                            rot,
                         )
                     } else {
                         qkv_rope_batch_bytes(

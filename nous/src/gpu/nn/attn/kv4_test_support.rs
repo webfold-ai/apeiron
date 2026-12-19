@@ -59,6 +59,55 @@ pub fn fixture_row(hd: usize, rng: &mut Lcg, gain: i32) -> Vec<f32> {
     row
 }
 
+/// The per-head Hadamard on the CPU, the device's [`Kb::fwht_shared`] operation for operation
+/// in binary32: `log2(n)` butterfly stages at doubling stride, each pair `(a, b)` becoming
+/// `((a + b)·0.5, (a − b)·0.5)`, so the result is `H·x / n` for the Sylvester Hadamard `H` —
+/// orthogonal, `q·k`-preserving when both take it. Bit-identical to the device on the same
+/// inputs: the same two loads before the two stores, the same f32 add, subtract and exact
+/// halving, and the pairs of a stage are disjoint, so their order is free.
+pub fn fwht(row: &mut [f32]) {
+    let n = row.len();
+    assert!(
+        n.is_power_of_two(),
+        "the Hadamard needs a power-of-two row, got {n}"
+    );
+    let mut s = 1usize;
+    while s < n {
+        let mut b = 0usize;
+        while b < n {
+            for pr in 0..s {
+                let i = b + pr;
+                let j = i + s;
+                let a = row[i];
+                let c = row[j];
+                row[i] = (a + c) * 0.5;
+                row[j] = (a - c) * 0.5;
+            }
+            b += 2 * s;
+        }
+        s *= 2;
+    }
+}
+
+/// `rows` with [`fwht`] applied to each (the fixture a rotated writer packs).
+pub fn rotated(rows: &[Vec<f32>]) -> Vec<Vec<f32>> {
+    let mut out = rows.to_vec();
+    for r in &mut out {
+        fwht(r);
+    }
+    out
+}
+
+/// `q` (`nh` heads of `hd` contiguous values) with [`fwht`] applied head by head: the chart a
+/// rotated reader builds from the query the device rotates itself.
+pub fn rotated_heads(q: &[f32], hd: usize) -> Vec<f32> {
+    let mut out = q.to_vec();
+    for h in out.chunks_exact_mut(hd) {
+        fwht(h);
+    }
+    out
+}
+
 /// The CPU pack of `row`: `quantise_row_i4` over the values as Q32.32 words (exact for the
 /// dyadic fixture), returning the packed bytes and the group scales' bits.
 pub fn cpu_pack(row: &[f32]) -> (Vec<u8>, Vec<u32>) {

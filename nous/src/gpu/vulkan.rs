@@ -78,10 +78,17 @@ pub(crate) fn open_library(soname: &'static str) -> *mut c_void {
     load_lib(soname)
 }
 
-/// `dlopen(name, RTLD_NOW)` on Unix; on Windows the same step over the DLL name.
+/// `dlopen(name, RTLD_NOW)` on Unix; on Windows the same step over the DLL name. The Unix name
+/// is passed as a NUL-terminated C string: a `&str` literal carries no terminator, and `dlopen`
+/// reads until the next NUL in the binary's rodata — on the build box the merged build opened
+/// `libvulkan.so.1libvulkan.so.1 not foundvkGetInstanceProcAddr...` and found no device, while
+/// the pre-merge binary, whose rodata happened to end the literal, loaded (strace, `openat`).
 #[cfg(unix)]
 fn load_lib(unix: &'static str) -> *mut c_void {
-    unsafe { dlopen(unix.as_ptr().cast::<c_char>(), RTLD_NOW) }
+    let Ok(name) = std::ffi::CString::new(unix) else {
+        return std::ptr::null_mut();
+    };
+    unsafe { dlopen(name.as_ptr(), RTLD_NOW) }
 }
 #[cfg(windows)]
 fn load_lib(unix: &'static str) -> *mut c_void {
@@ -1758,11 +1765,20 @@ impl Vk {
         // query availability but never captures the counter on this driver → reads back 0)
         let gdpa: GetDeviceProcAddr =
             std::mem::transmute(load_fn(gipa, instance, "vkGetDeviceProcAddr"));
+        // The core name first, then the KHR and EXT aliases: the instance is created at API 1.1,
+        // so `vkGetDeviceProcAddr` answers NULL for a core 1.3 name such as
+        // `vkCmdWriteTimestamp2` and the device's `VK_KHR_synchronization2` entry point is the
+        // one that resolves (measured on lavapipe: the bare name alone panicked at this call; the
+        // loader that took the aliases ran every device row of Orca items 578 and 673).
         let dpa = |name: &str| -> *const c_void {
-            let c = std::ffi::CString::new(name).unwrap();
-            let p = gdpa(device, c.as_ptr());
-            assert!(!p.is_null(), "{name} not found via vkGetDeviceProcAddr");
-            p
+            for cand in [name.to_string(), format!("{name}KHR"), format!("{name}EXT")] {
+                let c = std::ffi::CString::new(cand).unwrap();
+                let p = gdpa(device, c.as_ptr());
+                if !p.is_null() {
+                    return p;
+                }
+            }
+            panic!("{name} (or KHR/EXT alias) not found via vkGetDeviceProcAddr");
         };
         let create_query_pool: CreateQueryPool = std::mem::transmute(dpa("vkCreateQueryPool"));
         let cmd_reset_query_pool: CmdResetQueryPool =

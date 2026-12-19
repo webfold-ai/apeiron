@@ -81,6 +81,14 @@ fn q_chart(q: &[f32], h: usize, hd: usize) -> QChart {
     QChart { sq, qq }
 }
 
+/// The relative deviation of a device score from the chart's, against the key's own score or,
+/// where that score cancels to near zero, against a thousandth of the row's largest score: a
+/// pure per-key ratio reads a binary32 rounding of a cancelling sum (measured: a key scoring
+/// −8.8e-7 off by 1.5e-11 read as 1.7e-5) as a departure.
+fn score_rel(have: f64, want: f64, row_scale: f64) -> f64 {
+    (have - want).abs() / want.abs().max(row_scale * 1e-3).max(1e-30)
+}
+
 /// The fastrow score of key `s` of KV head `kvh` under head `h`'s chart:
 /// `scale·sq·Σ_g sk_g·(Σ_{i∈g} qq_i·code_i)` — the device's chart on the CPU in f64 (the device
 /// sums the group products in f32 and scales its `16·Σ` dot by `1/16` exactly).
@@ -295,10 +303,14 @@ impl K4Cache {
 }
 
 struct Case {
-    /// the f32 K rows the cache was packed from, `[kvh·tmax + s][i]`
+    /// the f32 K rows the cache was packed from, `[kvh·tmax + s][i]` — the rotated ones under
+    /// `rot` (the fixture after the per-head Hadamard)
     krows: Vec<Vec<f32>>,
     cache: K4Cache,
     q: Vec<f32>,
+    /// the query the reference charts are built from: `q`, or `q` rotated head by head under
+    /// `rot` (the device rotates the query itself before its chart)
+    qref: Vec<f32>,
     /// int8 V codes, position-major
     vq: Vec<i8>,
     vsc: Vec<f32>,
@@ -306,14 +318,20 @@ struct Case {
     vc16: Vec<f32>,
 }
 
-fn build_case(sh: &Shape, seed: u64) -> Case {
+fn build_case(sh: &Shape, seed: u64, rot: bool) -> Case {
     let (nkv, hd, tmax) = (sh.nkv, sh.hd, sh.tmax);
     let mut rng = Lcg(seed);
     let krows: Vec<Vec<f32>> = (0..nkv * tmax)
         .map(|_| fixture_row(hd, &mut rng, 8))
         .collect();
+    let krows = if rot { rotated(&krows) } else { krows };
     let cache = K4Cache::build(&krows, nkv, hd, tmax);
     let q: Vec<f32> = (0..sh.nh * hd).map(|_| (0.5 * rng.unit()) as f32).collect();
+    let qref = if rot {
+        rotated_heads(&q, hd)
+    } else {
+        q.clone()
+    };
     let vq: Vec<i8> = (0..nkv * tmax * hd)
         .map(|_| (rng.unit() * 127.0) as i32 as i8)
         .collect();
@@ -328,6 +346,7 @@ fn build_case(sh: &Shape, seed: u64) -> Case {
         krows,
         cache,
         q,
+        qref,
         vq,
         vsc,
         vc16,
@@ -336,14 +355,14 @@ fn build_case(sh: &Shape, seed: u64) -> Case {
 
 /// The per-key read (`escore_k4` at `blk = 1`) against the chart on the CPU, with the half-scale
 /// bound on every read.
-fn check_per_key_read(vk: &Vk, case: &Case, sh: &Shape, pos: usize, bufs: &[Handle; 4]) {
+fn check_per_key_read(vk: &Vk, case: &Case, sh: &Shape, pos: usize, bufs: &[Handle; 4], rot: bool) {
     let (nh, nkv, hd, tmax) = (sh.nh, sh.nkv, sh.hd, sh.tmax);
     let groups = hd / I4_GROUP;
     let scale = scale_of(hd);
     let n = pos + 1;
     let (g, _stage) = GpuCtx::new(vk).expect("GpuCtx::new");
     let escore = unsafe { g.dev(nh * tmax * 4) };
-    let spv = escore_k4_bytes(nh as u32, nkv as u32, hd as u32, tmax as u32, scale, 1);
+    let spv = escore_k4_bytes(nh as u32, nkv as u32, hd as u32, tmax as u32, scale, 1, rot);
     let step = unsafe {
         make_step_named(
             &g,
@@ -364,12 +383,15 @@ fn check_per_key_read(vk: &Vk, case: &Case, sh: &Shape, pos: usize, bufs: &[Hand
     let mut worst_slack_at = (0usize, 0usize);
     for h in 0..nh {
         let kvh = h / sh.group();
-        let qc = q_chart(&case.q, h, hd);
+        let qc = q_chart(&case.qref, h, hd);
+        let row_scale = (0..n)
+            .map(|s| fast_score(&case.cache, &qc, kvh, s, hd, scale).abs())
+            .fold(0f64, f64::max);
         for s in 0..n {
             let want = fast_score(&case.cache, &qc, kvh, s, hd, scale);
             let have = f64::from(f32::from_bits(got[h * tmax + s]));
             max_abs = max_abs.max((have - want).abs());
-            max_rel = max_rel.max((have - want).abs() / want.abs().max(1e-30));
+            max_rel = max_rel.max(score_rel(have, want, row_scale));
             // |Σ_g sk_g·(qq·c)_g − Σ_i qq_i·x_i| ≤ Σ_g ½·sk_g·Σ_{i∈g}|qq_i|, x the row the
             // codes were packed from (the CPU quantiser's half-scale reconstruction bound,
             // applied to the weighted read)
@@ -469,9 +491,9 @@ unsafe fn run_flash(
 
 /// The flash pair over the dense cache (f16 and int8 V) against the fastrow and the CPU carrier;
 /// the compact form (keep-all pool) bit for bit.
-fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
+fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64, rot: bool) {
     let (nh, nkv, hd, tmax, blk, nsplit) = (sh.nh, sh.nkv, sh.hd, sh.tmax, sh.blk, sh.nsplit);
-    let case = build_case(sh, seed);
+    let case = build_case(sh, seed, rot);
     let cache = &case.cache;
     let groups = hd / I4_GROUP;
     let scale = scale_of(hd);
@@ -482,7 +504,7 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
     let kcq_buf = unsafe { g.up_u32(&cache.kcq) };
     let sk_buf = unsafe { g.up_f32(&cache.sk) };
     let params = unsafe { g.up_u32(&[pos as u32, 0]) };
-    check_per_key_read(vk, &case, sh, pos, &[q_buf, kcq_buf, params, sk_buf]);
+    check_per_key_read(vk, &case, sh, pos, &[q_buf, kcq_buf, params, sk_buf], rot);
     let vq_words = pack_codes(&case.vq);
     let vq_buf = unsafe { g.up_u32(&vq_words) };
     let vsc_buf = unsafe { g.up_f32(&case.vsc) };
@@ -518,6 +540,7 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
         false,
         v8,
         0,
+        rot,
     );
     let rb: [(Handle, *mut u32); 4] = [
         host_words(vk, n_out * hd),
@@ -548,7 +571,7 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
     };
     // ── the numbers ─────────────────────────────────────────────────────────────────────────
     let f32s = |w: &[u32]| w.iter().map(|x| f32::from_bits(*x)).collect::<Vec<f32>>();
-    let charts: Vec<QChart> = (0..nh).map(|h| q_chart(&case.q, h, hd)).collect();
+    let charts: Vec<QChart> = (0..nh).map(|h| q_chart(&case.qref, h, hd)).collect();
     let v8ref = v8.then(|| (case.vq.as_slice(), case.vsc.as_slice()));
     let fastrow: Vec<Vec<f64>> = (0..nh)
         .map(|h| {
@@ -575,7 +598,7 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
         "flash_partial_k4 pos {pos}: the fastrow bound exceeded ({fr_row:.3e})"
     );
     if v8 {
-        let core = cpu_carrier_rows(&case.q, cache, &case.vq, &case.vsc, sh, n, scale);
+        let core = cpu_carrier_rows(&case.qref, cache, &case.vq, &case.vsc, sh, n, scale);
         let (co_abs, co_row) = deviation(&f32s(&dense.3), &core);
         line.push_str(&format!(
             "; vs the CPU carrier attn_core_i4k_group: max abs {co_abs:.3e}, row-rel {co_row:.3e}"
@@ -587,8 +610,13 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
     }
     eprintln!("{line}");
     // ── the compact form (int8 V only: `pool_fill_v8_k4` writes the int8 V and its scale): keep
-    //    every block, identity slots, the pool filled by `pool_fill_v8_k4` ─────────────────────
-    if v8 {
+    //    every block, identity slots, the pool filled by `pool_fill_v8_k4`. The merged
+    //    `flash_partial` refuses `v8 && compact` (the int8-V pool form with its `psv` plane is
+    //    not on this tree: upstream carries the f16-V pool only), so the section waits behind
+    //    `COMPACT_INT8_V` for the form's return; the pool copy itself is covered by the pack
+    //    suite (`pool_fill_v8_k4_is_a_copy`).
+    const COMPACT_INT8_V: bool = false;
+    if v8 && COMPACT_INT8_V {
         let nb = sh.nb();
         let pblocks = nb;
         let ppos = pblocks * blk;
@@ -654,6 +682,7 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
             true,
             true,
             nb as u32,
+            rot,
         );
         let (po_c, pm_c, pl_c, out_c) = unsafe {
             (
@@ -728,7 +757,8 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
 }
 
 /// The dense flash pair, the per-key read and the compact form over three shapes, two V forms, two
-/// positions each.
+/// positions each, unrotated and under the rotation dial (`rot`: the plane is the pack of the
+/// Hadamard-rotated rows, the reference chart the rotated query's).
 #[test]
 fn flash_partial_k4_reads_the_cpu_carrier() {
     let vk = match unsafe { Vk::load() } {
@@ -765,16 +795,33 @@ fn flash_partial_k4_reads_the_cpu_carrier() {
             nsplit: 8,
         },
     ];
+    // `KV4_DENSE=rot,v8[,pos]` (for debugging): run only the matching cases
+    let only: Option<(bool, bool, Option<usize>)> = std::env::var("KV4_DENSE").ok().map(|v| {
+        let f: Vec<&str> = v.split(',').collect();
+        (
+            f[0] == "1",
+            f[1] == "1",
+            f.get(2).and_then(|p| p.parse().ok()),
+        )
+    });
     for sh in &shapes {
-        for v8 in [true, false] {
-            for pos in [2 * sh.blk + 1, sh.tmax - 1] {
-                run_dense(
-                    &vk,
-                    sh,
-                    pos,
-                    v8,
-                    0x6474_0000 ^ ((pos as u64) << 24) ^ u64::from(v8),
-                );
+        for rot in [false, true] {
+            for v8 in [true, false] {
+                for pos in [2 * sh.blk + 1, sh.tmax - 1] {
+                    if let Some((r, v, p)) = only {
+                        if (r, v) != (rot, v8) || p.is_some_and(|p| p != pos) {
+                            continue;
+                        }
+                    }
+                    run_dense(
+                        &vk,
+                        sh,
+                        pos,
+                        v8,
+                        0x6474_0000 ^ ((pos as u64) << 24) ^ u64::from(v8),
+                        rot,
+                    );
+                }
             }
         }
     }
@@ -814,234 +861,251 @@ fn flash_partial_fold_k4_writes_and_reads_the_cpu_carrier() {
     let kn = nkv * hd;
     let qkvm = qn + 2 * kn;
     let n_out = nh * nsplit as usize;
-    for pos in [0usize, 77] {
-        let case = build_case(&sh, 0x6475_0000 ^ pos as u64);
-        let cache = &case.cache;
-        let mut rng = Lcg(0x6475_0100 ^ pos as u64);
-        // the current position's K (the fixture: dyadic, ties, a zero group) and V
-        let krow: Vec<Vec<f32>> = (0..nkv).map(|_| fixture_row(hd, &mut rng, 8)).collect();
-        let vrow: Vec<f32> = (0..kn)
-            .map(|_| ((rng.unit() * 256.0) as i32) as f32 / 128.0)
-            .collect();
-        let mut qkv = vec![0f32; qkvm];
-        qkv[..qn].clone_from_slice(&case.q);
-        for kvh in 0..nkv {
-            qkv[qn + kvh * hd..qn + (kvh + 1) * hd].clone_from_slice(&krow[kvh]);
-        }
-        qkv[qn + kn..].clone_from_slice(&vrow);
-        let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
-        // ── the roped query, from the device: `fused_rope_kv_fold_k4` on a scratch copy ──────
-        let qkv_rope = unsafe { g.up_f32(&qkv) };
-        let scratch_k = unsafe { g.dev_zeroed(nkv * (hd / 8) * tmax * 4) };
-        let scratch_s = unsafe { g.dev_zeroed(nkv * tmax * groups * 4) };
-        let scratch_v = unsafe { g.dev(nkv * tmax * hd * 2) };
-        let params_rope = unsafe { g.up_u32(&[pos as u32, 0]) };
-        let spv_rope = fused_rope_kv_fold_k4_bytes(
-            nh as u32,
-            nkv as u32,
-            hd as u32,
-            tmax as u32,
-            1e6,
-            0,
-            1,
-            false,
-            hd as u32,
-            false,
-        );
-        let step_rope = unsafe {
-            make_step_named(
-                &g,
-                &spv_rope,
-                &[qkv_rope, scratch_k, scratch_v, params_rope, scratch_s],
-                (nh + nkv) as u32,
-                1,
-                "fused_rope_kv_fold_k4",
-            )
-        };
-        let (rbq, pq) = host_words(&vk, qkvm);
-        unsafe { run_and_readback(&vk, &step_rope, &[(qkv_rope, rbq, qkvm)]) };
-        let qrop: Vec<f32> = (0..qn)
-            .map(|i| f32::from_bits(words_at(pq, qkvm)[i]))
-            .collect();
-        if pos == 0 {
-            assert_eq!(
-                f32_bits(&qrop),
-                f32_bits(&case.q),
-                "RoPE at pos 0 is the identity"
-            );
-        }
-        // ── the fold over the cache ────────────────────────────────────────────────────────
-        let kcq_buf = unsafe { g.up_u32(&cache.kcq) };
-        let sk_buf = unsafe { g.up_f32(&cache.sk) };
-        let vc_words = (0..nkv * tmax * hd / 2)
-            .map(|i| {
-                let a = case.vc16[2 * i];
-                let b = case.vc16[2 * i + 1];
-                u32::from(f16_bits(a)) | (u32::from(f16_bits(b)) << 16)
-            })
-            .collect::<Vec<u32>>();
-        let vc_buf = unsafe { g.up_u32(&vc_words) };
-        let qkvp = unsafe { g.up_f32(&qkv) };
-        let params = unsafe { g.up_u32(&[pos as u32, 0]) };
-        let (po, pm, pl, out) = unsafe {
-            (
-                g.dev(n_out * hd * 4),
-                g.dev(n_out * 4),
-                g.dev(n_out * 4),
-                g.dev(nh * hd * 4),
-            )
-        };
-        let spv = flash_partial_fold_k4_bytes(
-            nh as u32,
-            nkv as u32,
-            hd as u32,
-            tmax as u32,
-            scale,
-            nsplit,
-            sh.blk as u32,
-            1e6,
-            1,
-            false,
-            hd as u32,
-        );
-        let step = unsafe {
-            make_step_named(
-                &g,
-                &spv,
-                &[kcq_buf, vc_buf, po, pm, pl, params, sk_buf, qkvp],
-                (nh as u32) * nsplit,
-                1,
-                "flash_partial_fold_k4",
-            )
-        };
-        let spv_comb = flash_combine_bytes(nh as u32, hd as u32, nsplit);
-        let step_c = unsafe {
-            make_step_named(
-                &g,
-                &spv_comb,
-                &[po, pm, pl, out],
+    for rot in [false, true] {
+        for pos in [0usize, 77] {
+            let case = build_case(&sh, 0x6475_0000 ^ pos as u64, rot);
+            let cache = &case.cache;
+            let mut rng = Lcg(0x6475_0100 ^ pos as u64);
+            // the current position's K (the fixture: dyadic, ties, a zero group) and V
+            let krow: Vec<Vec<f32>> = (0..nkv).map(|_| fixture_row(hd, &mut rng, 8)).collect();
+            // what the fold stores: the row, or the row under the per-head Hadamard (`rot`)
+            let krow_stored = if rot { rotated(&krow) } else { krow.clone() };
+            let vrow: Vec<f32> = (0..kn)
+                .map(|_| ((rng.unit() * 256.0) as i32) as f32 / 128.0)
+                .collect();
+            let mut qkv = vec![0f32; qkvm];
+            qkv[..qn].clone_from_slice(&case.q);
+            for kvh in 0..nkv {
+                qkv[qn + kvh * hd..qn + (kvh + 1) * hd].clone_from_slice(&krow[kvh]);
+            }
+            qkv[qn + kn..].clone_from_slice(&vrow);
+            let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
+            // ── the roped query, from the device: `fused_rope_kv_fold_k4` on a scratch copy ──────
+            let qkv_rope = unsafe { g.up_f32(&qkv) };
+            let scratch_k = unsafe { g.dev_zeroed(nkv * (hd / 8) * tmax * 4) };
+            let scratch_s = unsafe { g.dev_zeroed(nkv * tmax * groups * 4) };
+            let scratch_v = unsafe { g.dev(nkv * tmax * hd * 2) };
+            let params_rope = unsafe { g.up_u32(&[pos as u32, 0]) };
+            let spv_rope = fused_rope_kv_fold_k4_bytes(
                 nh as u32,
+                nkv as u32,
+                hd as u32,
+                tmax as u32,
+                1e6,
+                0,
                 1,
-                "flash_combine",
-            )
-        };
-        let (rb_o, p_o) = host_words(&vk, nh * hd);
-        let (rb_po, p_po) = host_words(&vk, n_out * hd);
-        let (rb_pm, p_pm) = host_words(&vk, n_out);
-        let (rb_pl, p_pl) = host_words(&vk, n_out);
-        let (rb_k, p_k) = host_words(&vk, nkv * (hd / 8) * tmax);
-        let (rb_s, p_s) = host_words(&vk, nkv * tmax * groups);
-        let (rb_v, p_v) = host_words(&vk, nkv * tmax * hd / 2);
-        unsafe {
-            let cb = vk.command_buffer();
-            vk.begin(cb);
-            rec_step(&vk, cb, &step);
-            rec_step(&vk, cb, &step_c);
-            let copies = [
-                (po, rb_po, n_out * hd),
-                (pm, rb_pm, n_out),
-                (pl, rb_pl, n_out),
-                (out, rb_o, nh * hd),
-                (kcq_buf, rb_k, nkv * (hd / 8) * tmax),
-                (sk_buf, rb_s, nkv * tmax * groups),
-                (vc_buf, rb_v, nkv * tmax * hd / 2),
-            ];
-            vk.barrier(
-                cb,
-                STAGE_COMPUTE,
-                STAGE_TRANSFER,
-                ACCESS_SHADER_WRITE,
-                ACCESS_TRANSFER_READ,
+                false,
+                hd as u32,
+                false,
+                rot,
             );
-            for (src, dst, nn) in copies {
-                let r = BufferCopy {
-                    src_offset: 0,
-                    dst_offset: 0,
-                    size: (nn * 4) as u64,
-                };
-                (vk.copy_buffer)(cb, src, dst, 1, &r);
-            }
-            vk.barrier(
-                cb,
-                STAGE_TRANSFER,
-                STAGE_HOST,
-                ACCESS_TRANSFER_WRITE,
-                ACCESS_HOST_READ,
-            );
-            check((vk.end_cb)(cb), "vkEndCommandBuffer");
-            vk.submit_wait(cb);
-        }
-        let got_out = words_at(p_o, nh * hd);
-        let got_k = words_at(p_k, nkv * (hd / 8) * tmax);
-        let got_s = words_at(p_s, nkv * tmax * groups);
-        let got_v = words_at(p_v, nkv * tmax * hd / 2);
-        let f32s = |w: &[u32]| w.iter().map(|x| f32::from_bits(*x)).collect::<Vec<f32>>();
-        // ── the writer: at `pos = 0` the plane is the CPU pack of the upload (RoPE the identity);
-        //    at any position the current key's stored codes and scales are the reference's ────
-        let mut kc = K4Cache::build(&case.krows, nkv, hd, tmax);
-        for kvh in 0..nkv {
-            let (pb, sc) = cpu_pack(&krow[kvh]);
-            kc.packed[kvh][pos] = pb;
-            kc.scales[kvh][pos] = sc;
-            if pos > 0 {
-                // the plane's words ARE the pack's bytes (little-endian, four per word)
-                let pb2: Vec<u8> = (0..hd / 8)
-                    .flat_map(|w| got_k[(kvh * (hd / 8) + w) * tmax + pos].to_le_bytes())
-                    .collect();
-                let sc2: Vec<u32> = (0..groups)
-                    .map(|gg| got_s[(kvh * tmax + pos) * groups + gg])
-                    .collect();
-                kc.packed[kvh][pos] = pb2;
-                kc.scales[kvh][pos] = sc2;
-            } else {
-                let (nchk, bad, skbad) = check_plane(&got_k, &got_s, nkv, hd, tmax, &[pos], &krow);
-                eprintln!(
-                    "flash_partial_fold_k4 pos 0: {nchk} plane values checked against the CPU pack — {bad} code words, {skbad} scales differ"
-                );
-                assert_eq!(
-                    bad, 0,
-                    "flash_partial_fold_k4 pos 0: {bad} code words differ from the CPU pack"
-                );
-                assert_eq!(
-                    skbad, 0,
-                    "flash_partial_fold_k4 pos 0: {skbad} scales differ from the CPU pack"
-                );
-            }
-        }
-        let v16: Vec<f32> = (0..nkv * tmax * hd)
-            .map(|i| {
-                let w = got_v[i / 2];
-                let h = if i % 2 == 0 { w & 0xffff } else { w >> 16 };
-                f16_to_f32(h as u16)
-            })
-            .collect();
-        let charts: Vec<QChart> = (0..nh).map(|h| q_chart(&qrop, h, hd)).collect();
-        // the per-key read of the post-fold cache: every key's score is the fastrow's
-        {
-            let escore = unsafe { g.dev(nh * tmax * 4) };
-            let spv_e = escore_k4_bytes(nh as u32, nkv as u32, hd as u32, tmax as u32, scale, 1);
-            // the fold's query is the ROPED one: escore must score with it too
-            let qrop_buf = unsafe { g.up_f32(&qrop) };
-            let step_e = unsafe {
+            let step_rope = unsafe {
                 make_step_named(
                     &g,
-                    &spv_e,
-                    &[qrop_buf, kcq_buf, params, sk_buf, escore],
-                    nh as u32,
+                    &spv_rope,
+                    &[qkv_rope, scratch_k, scratch_v, params_rope, scratch_s],
+                    (nh + nkv) as u32,
                     1,
-                    "escore_k4",
+                    "fused_rope_kv_fold_k4",
                 )
             };
-            let (rbe, pe) = host_words(&vk, nh * tmax);
-            unsafe { run_and_readback(&vk, &step_e, &[(escore, rbe, nh * tmax)]) };
-            let ge = words_at(pe, nh * tmax);
-            let mut worst = (0f64, 0usize, 0usize);
+            let (rbq, pq) = host_words(&vk, qkvm);
+            unsafe { run_and_readback(&vk, &step_rope, &[(qkv_rope, rbq, qkvm)]) };
+            let qrop: Vec<f32> = (0..qn)
+                .map(|i| f32::from_bits(words_at(pq, qkvm)[i]))
+                .collect();
+            if pos == 0 {
+                assert_eq!(
+                    f32_bits(&qrop),
+                    f32_bits(&case.q),
+                    "RoPE at pos 0 is the identity"
+                );
+            }
+            // ── the fold over the cache ────────────────────────────────────────────────────────
+            let kcq_buf = unsafe { g.up_u32(&cache.kcq) };
+            let sk_buf = unsafe { g.up_f32(&cache.sk) };
+            let vc_words = (0..nkv * tmax * hd / 2)
+                .map(|i| {
+                    let a = case.vc16[2 * i];
+                    let b = case.vc16[2 * i + 1];
+                    u32::from(f16_bits(a)) | (u32::from(f16_bits(b)) << 16)
+                })
+                .collect::<Vec<u32>>();
+            let vc_buf = unsafe { g.up_u32(&vc_words) };
+            let qkvp = unsafe { g.up_f32(&qkv) };
+            let params = unsafe { g.up_u32(&[pos as u32, 0]) };
+            let (po, pm, pl, out) = unsafe {
+                (
+                    g.dev(n_out * hd * 4),
+                    g.dev(n_out * 4),
+                    g.dev(n_out * 4),
+                    g.dev(nh * hd * 4),
+                )
+            };
+            let spv = flash_partial_fold_k4_bytes(
+                nh as u32,
+                nkv as u32,
+                hd as u32,
+                tmax as u32,
+                scale,
+                nsplit,
+                sh.blk as u32,
+                1e6,
+                1,
+                false,
+                hd as u32,
+                rot,
+            );
+            let step = unsafe {
+                make_step_named(
+                    &g,
+                    &spv,
+                    &[kcq_buf, vc_buf, po, pm, pl, params, sk_buf, qkvp],
+                    (nh as u32) * nsplit,
+                    1,
+                    "flash_partial_fold_k4",
+                )
+            };
+            let spv_comb = flash_combine_bytes(nh as u32, hd as u32, nsplit);
+            let step_c = unsafe {
+                make_step_named(
+                    &g,
+                    &spv_comb,
+                    &[po, pm, pl, out],
+                    nh as u32,
+                    1,
+                    "flash_combine",
+                )
+            };
+            let (rb_o, p_o) = host_words(&vk, nh * hd);
+            let (rb_po, p_po) = host_words(&vk, n_out * hd);
+            let (rb_pm, p_pm) = host_words(&vk, n_out);
+            let (rb_pl, p_pl) = host_words(&vk, n_out);
+            let (rb_k, p_k) = host_words(&vk, nkv * (hd / 8) * tmax);
+            let (rb_s, p_s) = host_words(&vk, nkv * tmax * groups);
+            let (rb_v, p_v) = host_words(&vk, nkv * tmax * hd / 2);
+            unsafe {
+                let cb = vk.command_buffer();
+                vk.begin(cb);
+                rec_step(&vk, cb, &step);
+                rec_step(&vk, cb, &step_c);
+                let copies = [
+                    (po, rb_po, n_out * hd),
+                    (pm, rb_pm, n_out),
+                    (pl, rb_pl, n_out),
+                    (out, rb_o, nh * hd),
+                    (kcq_buf, rb_k, nkv * (hd / 8) * tmax),
+                    (sk_buf, rb_s, nkv * tmax * groups),
+                    (vc_buf, rb_v, nkv * tmax * hd / 2),
+                ];
+                vk.barrier(
+                    cb,
+                    STAGE_COMPUTE,
+                    STAGE_TRANSFER,
+                    ACCESS_SHADER_WRITE,
+                    ACCESS_TRANSFER_READ,
+                );
+                for (src, dst, nn) in copies {
+                    let r = BufferCopy {
+                        src_offset: 0,
+                        dst_offset: 0,
+                        size: (nn * 4) as u64,
+                    };
+                    (vk.copy_buffer)(cb, src, dst, 1, &r);
+                }
+                vk.barrier(
+                    cb,
+                    STAGE_TRANSFER,
+                    STAGE_HOST,
+                    ACCESS_TRANSFER_WRITE,
+                    ACCESS_HOST_READ,
+                );
+                check((vk.end_cb)(cb), "vkEndCommandBuffer");
+                vk.submit_wait(cb);
+            }
+            let got_out = words_at(p_o, nh * hd);
+            let got_k = words_at(p_k, nkv * (hd / 8) * tmax);
+            let got_s = words_at(p_s, nkv * tmax * groups);
+            let got_v = words_at(p_v, nkv * tmax * hd / 2);
+            let f32s = |w: &[u32]| w.iter().map(|x| f32::from_bits(*x)).collect::<Vec<f32>>();
+            // ── the writer: at `pos = 0` the plane is the CPU pack of the upload (RoPE the identity);
+            //    at any position the current key's stored codes and scales are the reference's ────
+            let mut kc = K4Cache::build(&case.krows, nkv, hd, tmax);
+            for kvh in 0..nkv {
+                let (pb, sc) = cpu_pack(&krow_stored[kvh]);
+                kc.packed[kvh][pos] = pb;
+                kc.scales[kvh][pos] = sc;
+                if pos > 0 {
+                    // the plane's words ARE the pack's bytes (little-endian, four per word)
+                    let pb2: Vec<u8> = (0..hd / 8)
+                        .flat_map(|w| got_k[(kvh * (hd / 8) + w) * tmax + pos].to_le_bytes())
+                        .collect();
+                    let sc2: Vec<u32> = (0..groups)
+                        .map(|gg| got_s[(kvh * tmax + pos) * groups + gg])
+                        .collect();
+                    kc.packed[kvh][pos] = pb2;
+                    kc.scales[kvh][pos] = sc2;
+                } else {
+                    let (nchk, bad, skbad) =
+                        check_plane(&got_k, &got_s, nkv, hd, tmax, &[pos], &krow_stored);
+                    eprintln!(
+                    "flash_partial_fold_k4 pos 0: {nchk} plane values checked against the CPU pack — {bad} code words, {skbad} scales differ"
+                );
+                    assert_eq!(
+                        bad, 0,
+                        "flash_partial_fold_k4 pos 0: {bad} code words differ from the CPU pack"
+                    );
+                    assert_eq!(
+                        skbad, 0,
+                        "flash_partial_fold_k4 pos 0: {skbad} scales differ from the CPU pack"
+                    );
+                }
+            }
+            let v16: Vec<f32> = (0..nkv * tmax * hd)
+                .map(|i| {
+                    let w = got_v[i / 2];
+                    let h = if i % 2 == 0 { w & 0xffff } else { w >> 16 };
+                    f16_to_f32(h as u16)
+                })
+                .collect();
+            // the fold rotates the roped query itself under `rot`: the reference chart is the
+            // rotated roped query's
+            let qrop_ref = if rot {
+                rotated_heads(&qrop, hd)
+            } else {
+                qrop.clone()
+            };
+            let charts: Vec<QChart> = (0..nh).map(|h| q_chart(&qrop_ref, h, hd)).collect();
+            // the per-key read of the post-fold cache: every key's score is the fastrow's
+            {
+                let escore = unsafe { g.dev(nh * tmax * 4) };
+                let spv_e =
+                    escore_k4_bytes(nh as u32, nkv as u32, hd as u32, tmax as u32, scale, 1, rot);
+                // the fold's query is the ROPED one: escore must score with it too
+                let qrop_buf = unsafe { g.up_f32(&qrop) };
+                let step_e = unsafe {
+                    make_step_named(
+                        &g,
+                        &spv_e,
+                        &[qrop_buf, kcq_buf, params, sk_buf, escore],
+                        nh as u32,
+                        1,
+                        "escore_k4",
+                    )
+                };
+                let (rbe, pe) = host_words(&vk, nh * tmax);
+                unsafe { run_and_readback(&vk, &step_e, &[(escore, rbe, nh * tmax)]) };
+                let ge = words_at(pe, nh * tmax);
+                let mut worst = (0f64, 0usize, 0usize);
             for h in 0..nh {
                 let kvh = h / sh.group();
+                let row_scale = (0..=pos)
+                    .map(|s| fast_score(&kc, &charts[h], kvh, s, hd, scale).abs())
+                    .fold(0f64, f64::max);
                 for s in 0..=pos {
                     let want = fast_score(&kc, &charts[h], kvh, s, hd, scale);
                     let have = f64::from(f32::from_bits(ge[h * tmax + s]));
-                    let d = (have - want).abs() / want.abs().max(1e-30);
+                    let d = score_rel(have, want, row_scale);
                     if d > worst.0 {
                         worst = (d, h, s);
                     }
@@ -1054,48 +1118,49 @@ fn flash_partial_fold_k4_writes_and_reads_the_cpu_carrier() {
                 worst.1,
                 worst.2
             );
-            assert!(
-                worst.0 <= 1e-5,
-                "escore_k4 pos {pos}: the device read departs the chart by {:.3e} relative",
-                worst.0
-            );
-        }
-        let fastrow: Vec<Vec<f64>> = (0..nh)
-            .map(|h| {
-                fast_row(
-                    &kc,
-                    &charts[h],
-                    h / sh.group(),
-                    pos + 1,
-                    hd,
-                    tmax,
-                    scale,
-                    None,
-                    &v16,
-                )
-            })
-            .collect();
-        let (fr_abs, fr_row) = deviation(&f32s(&got_out), &fastrow);
-        eprintln!(
+                assert!(
+                    worst.0 <= 1e-5,
+                    "escore_k4 pos {pos}: the device read departs the chart by {:.3e} relative",
+                    worst.0
+                );
+            }
+            let fastrow: Vec<Vec<f64>> = (0..nh)
+                .map(|h| {
+                    fast_row(
+                        &kc,
+                        &charts[h],
+                        h / sh.group(),
+                        pos + 1,
+                        hd,
+                        tmax,
+                        scale,
+                        None,
+                        &v16,
+                    )
+                })
+                .collect();
+            let (fr_abs, fr_row) = deviation(&f32s(&got_out), &fastrow);
+            eprintln!(
             "flash_partial_fold_k4 pos {pos}: vs the chart on the CPU over {} keys (roped query): max abs {fr_abs:.3e}, row-rel {fr_row:.3e}",
             pos + 1
         );
-        assert!(
-            fr_row <= 1e-4,
-            "flash_partial_fold_k4 pos {pos}: the fastrow bound exceeded ({fr_row:.3e})"
-        );
-        if pos == 0 {
-            // one key: the output is that key's f16 V
-            for kvh in 0..nkv {
-                for hr in 0..sh.group() {
-                    let h = kvh * sh.group() + hr;
-                    for i in 0..hd {
-                        let want = v16[kvh * tmax * hd + i];
-                        assert_eq!(
-                            f32::from_bits(got_out[h * hd + i]).to_bits(),
-                            want.to_bits(),
-                            "pos 0 head {h} dim {i}: the one-key output is not the key's V"
-                        );
+            assert!(
+                fr_row <= 1e-4,
+                "flash_partial_fold_k4 pos {pos}: the fastrow bound exceeded ({fr_row:.3e})"
+            );
+            if pos == 0 {
+                // one key: the output is that key's f16 V
+                for kvh in 0..nkv {
+                    for hr in 0..sh.group() {
+                        let h = kvh * sh.group() + hr;
+                        for i in 0..hd {
+                            let want = v16[kvh * tmax * hd + i];
+                            assert_eq!(
+                                f32::from_bits(got_out[h * hd + i]).to_bits(),
+                                want.to_bits(),
+                                "pos 0 head {h} dim {i}: the one-key output is not the key's V"
+                            );
+                        }
                     }
                 }
             }

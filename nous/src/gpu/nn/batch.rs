@@ -1049,7 +1049,7 @@ pub fn qkv_rope_batch_module(
     rows: u32,
 ) -> Vec<u32> {
     qkv_rope_batch_impl(
-        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, false,
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, false, false,
     )
 }
 
@@ -1071,9 +1071,10 @@ pub fn qkv_rope_batch_k4_module(
     qknorm: bool,
     nplanes: u32,
     rows: u32,
+    rot: bool,
 ) -> Vec<u32> {
     qkv_rope_batch_impl(
-        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, true,
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, true, rot,
     )
 }
 
@@ -1093,7 +1094,12 @@ fn qkv_rope_batch_impl(
     nplanes: u32,
     rows: u32,
     k4: bool,
+    rot: bool,
 ) -> Vec<u32> {
+    // the pre-registered rotation dial (Orca item 673): at int4 every K row takes the per-head
+    // Hadamard in workgroup memory before its group scales are taken (`kv_seed_k4`, the fold and
+    // the readers rotate the same way)
+    let rot = k4 && rot;
     const SPLITK_BN: u32 = 64; // `coopmat_gemm.comp` BN: the split kernel pads tokens to this
     assert!(
         !k4 || hd % I4_GROUP == 0,
@@ -1448,6 +1454,9 @@ fn qkv_rope_batch_impl(
             }
             k.wg_barrier();
             if k4 {
+                if rot {
+                    k.fwht_shared(red, redp, rbase, hd, lane, half);
+                }
                 let cgroups = k.cu(hd / I4_GROUP);
                 let ing = k.ult(lane, cgroups);
                 // one lane per group of this row: max |k| over the 32 dims in `red`
@@ -1637,8 +1646,9 @@ pub fn qkv_rope_batch_k4_bytes(
     qknorm: bool,
     ks: u32,
     rows: u32,
+    rot: bool,
 ) -> Vec<u8> {
     bytes(qkv_rope_batch_k4_module(
-        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows,
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows, rot,
     ))
 }

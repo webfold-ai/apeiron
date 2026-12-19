@@ -20,6 +20,11 @@ Repository `Niko1221/Strata` (C++, MIT, 65,957 stars), release `v0.2.34`, engine
 Unpacked under `tools/strata/`; `VERSION` reads `0.1.84`; the driver is the Python
 `strata_cli/cli.py` with the CUDA 12 engine libraries beside it.
 
+Invocation shape, read from the install: `PYTHONPATH=<install> python3 strata_cli/cli.py`
+(exits 0; `--help` prints nothing), with the engine shared libraries (`libcublas.so.12`
+and the rest) loaded from the same directory. The model is an argument to the control
+CLI, not to the engine.
+
 ## Magnitude
 
 Repository `magnitudedev/magnitude` (Rust, Apache-2.0, 22,390 stars), release
@@ -34,6 +39,10 @@ sha256 below is what I computed from the download.
 Unpacked under `tools/magnitude/`: `bin/magnitude-inference` (385,129,112 B,
 `--version` prints `magnitude-inference 0.1.0`), `magnitude` (85,169,632 B, prints
 `0.3.41`), `magnitude-service`, the model-planner catalog and the NVRTC runtime.
+
+Invocation shape: `magnitude-inference {serve, doctor, version}` and
+`magnitude {serve, status, hardware, app, ...}`. The model is a `serve` argument; no
+model was passed.
 
 ## What is not established
 

@@ -167,11 +167,13 @@ pub fn pack_proj_f32(carrier: Carrier, rows: &[&[f32]], k: usize, mirror: bool) 
 }
 
 /// Pack an f32 row-major `[m, k]` tensor into the [`Carrier::IQ4_XS`] chart: the Q4 nibble plane
-/// (8 codes per word, k-packed) indexing the fixed `IQ4_NL` lattice, and `dm` holding
-/// `(d, sub)` per (32-block, row) as f16 pairs. `d` is chosen as a power of two so the kernel's
-/// f32 `d·sub·lattice·x` products are exact, and `sub = 1`; a caller that wants a different
-/// sub-scale can rescale `d` without changing the codes. The CPU mirror is
-/// `d·sub·lattice[code]`.
+/// (8 codes per word, k-packed) indexing the fixed `IQ4_NL` lattice, and `dm` holding one u32 per
+/// (32-block, row) in the STORED layout `f16(d) | sub<<16 | sub<<24` ([`pack_iq4_xs_raw`]), so
+/// every kernel derives its scale view from the same bits. `d` is chosen as a power of two so the
+/// kernel's f32 `d·sub·lattice·x` products are exact, and `sub = 1`; a caller that wants a
+/// different sub-scale can rescale `d` without changing the codes. The CPU mirror is
+/// `d·sub·lattice[code]`. No f32 scale pair (`dmf`) is formed: it would be an expansion of the
+/// scale face.
 pub fn pack_iq4_xs_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
     let m: usize = rows.iter().map(|r| r.len() / k).sum();
@@ -199,10 +201,11 @@ pub fn pack_iq4_xs_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
                 };
                 let d16 = f16_to_f32(f32_to_f16(d));
                 let d16 = if d16 == 0.0 { 1.0 } else { d16 };
-                let sub = 1.0f32;
-                dm[b * m + rr] = u32::from(f32_to_f16(d16)) | (u32::from(f32_to_f16(sub)) << 16);
+                let sub = 1u8;
+                dm[b * m + rr] =
+                    u32::from(f32_to_f16(d16)) | (u32::from(sub) << 16) | (u32::from(sub) << 24);
                 for (j, &v) in vals.iter().enumerate() {
-                    let want = v / (d16 * sub);
+                    let want = v / d16;
                     let mut best = 0usize;
                     let mut bd = f32::INFINITY;
                     for (c, &lv) in lattice.iter().enumerate() {
@@ -215,7 +218,7 @@ pub fn pack_iq4_xs_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
                     let kk = b * 32 + j;
                     words[(kk / 8) * m + rr] |= (best as u32) << ((kk % 8) as u32 * 4);
                     if mirror {
-                        cpu[rr * k + kk] = d16 * sub * f32::from(lattice[best]);
+                        cpu[rr * k + kk] = d16 * f32::from(lattice[best]);
                     }
                 }
             }
@@ -223,7 +226,7 @@ pub fn pack_iq4_xs_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
         }
     }
     Proj {
-        dmf: dmf_of(&dm),
+        dmf: Vec::new(),
         qsub: Vec::new(),
         qsup: Vec::new(),
         tldm: Vec::new(),
@@ -236,8 +239,10 @@ pub fn pack_iq4_xs_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
 }
 
 /// Pack an f32 row-major `[m, k]` tensor into the [`Carrier::IQ4_NL`] chart: the Q4 nibble plane
-/// (8 codes per word, k-packed) indexing the fixed `IQ4_NL` lattice, and `dm` holding `(d, 0)` per
-/// (32-block, row) as f16 pairs. `d` is a power of two so the kernel's f32 products are exact.
+/// (8 codes per word, k-packed) indexing the fixed `IQ4_NL` lattice, and `dm` holding one u32 per
+/// (32-block, row) in the stored layout `f16(d) | 1<<16 | 1<<24` ([`pack_iq4_nl_raw`]: the derived
+/// sub-scale is 1). `d` is a power of two so the kernel's f32 products are exact. No f32 scale pair
+/// is formed.
 pub fn pack_iq4_nl_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
     let m: usize = rows.iter().map(|r| r.len() / k).sum();
@@ -264,7 +269,7 @@ pub fn pack_iq4_nl_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
                 };
                 let d16 = f16_to_f32(f32_to_f16(d));
                 let d16 = if d16 == 0.0 { 1.0 } else { d16 };
-                dm[b * m + rr] = u32::from(f32_to_f16(d16));
+                dm[b * m + rr] = u32::from(f32_to_f16(d16)) | (1 << 16) | (1 << 24);
                 for (j, &v) in vals.iter().enumerate() {
                     let want = v / d16;
                     let mut best = 0usize;
@@ -287,7 +292,7 @@ pub fn pack_iq4_nl_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
         }
     }
     Proj {
-        dmf: dmf_of(&dm),
+        dmf: Vec::new(),
         qsub: Vec::new(),
         qsup: Vec::new(),
         tldm: Vec::new(),
@@ -883,7 +888,7 @@ mod tests {
 /// Pack a row-concatenation of ALL-`IQ4_XS` tensors from raw GGUF bytes, keeping the stored block
 /// as the carrier: the Q4 nibble plane in `words`, and `dm = f16(d) | sub<<16 | sub<<24` (the
 /// signed 6-bit sub-scale in both halves, so the coopmat integer-ring combine is the block's
-/// 32-lane dot). No f32 weight is formed.
+/// 32-lane dot). No f32 weight is formed, and no f32 scale pair: the kernels read this word.
 pub fn pack_iq4_xs_raw(
     raw: &[u8],
     m: usize,
@@ -916,13 +921,14 @@ pub fn pack_iq4_xs_raw(
                     | (u32::from(sub as u8) << 24);
                 for j in 0..32 {
                     let kk = b * 32 + j;
-                    words[(kk / 8) * m + r] |= u32::from(codes[ib * 32 + j]) << ((kk % 8) as u32 * 4);
+                    words[(kk / 8) * m + r] |=
+                        u32::from(codes[ib * 32 + j]) << ((kk % 8) as u32 * 4);
                 }
             }
         }
     }
     Ok(Proj {
-        dmf: dmf_of(&dm),
+        dmf: Vec::new(),
         qsub: Vec::new(),
         qsup: Vec::new(),
         tldm: Vec::new(),
@@ -962,7 +968,7 @@ pub fn pack_iq4_nl_raw(
         }
     }
     Ok(Proj {
-        dmf: dmf_of(&dm),
+        dmf: Vec::new(),
         qsub: Vec::new(),
         qsup: Vec::new(),
         tldm: Vec::new(),
@@ -979,7 +985,7 @@ mod iq4_pack_tests {
     use super::*;
     use crate::format::quant::{
         dequant_iq4_nl_block, dequant_iq4_xs_block, f16_to_f32, iq4_nl_codes, iq4_xs_codes,
-        iq4_xs_scales, KVALUES_IQ4NL, IQ4_NL_BLOCK_BYTES, IQ4_XS_BLOCK_BYTES, QK_K,
+        iq4_xs_scales, IQ4_NL_BLOCK_BYTES, IQ4_XS_BLOCK_BYTES, KVALUES_IQ4NL, QK_K,
     };
 
     /// A deterministic byte stream with each block's f16 scale set to `d_bits`.
@@ -1006,6 +1012,10 @@ mod iq4_pack_tests {
         let proj = pack_iq4_xs_raw(&raw, M, K).expect("pack");
         assert_eq!(proj.words.len(), M * K / 8);
         assert_eq!(proj.dm.len(), M * K / 32);
+        assert!(
+            proj.dmf.is_empty() && proj.cpu.is_empty(),
+            "the stored block forms no f32 scale pair and no f32 mirror"
+        );
         for r in 0..M {
             for sb in 0..K / QK_K {
                 let o = (r * (K / QK_K) + sb) * IQ4_XS_BLOCK_BYTES;
@@ -1022,8 +1032,8 @@ mod iq4_pack_tests {
                     assert_eq!(sub, scales[ib] as f32, "sub-scale {r} {b}");
                     for j in 0..32 {
                         let kk = b * 32 + j;
-                        let c =
-                            ((proj.words[(kk / 8) * M + r] >> ((kk % 8) as u32 * 4)) & 0xF) as usize;
+                        let c = ((proj.words[(kk / 8) * M + r] >> ((kk % 8) as u32 * 4)) & 0xF)
+                            as usize;
                         assert_eq!(c, usize::from(codes[ib * 32 + j]), "code {r} {kk}");
                         assert_eq!(
                             d * sub * f32::from(KVALUES_IQ4NL[c]),
@@ -1045,6 +1055,10 @@ mod iq4_pack_tests {
         let proj = pack_iq4_nl_raw(&raw, M, K).expect("pack");
         assert_eq!(proj.words.len(), M * K / 8);
         assert_eq!(proj.dm.len(), M * K / 32);
+        assert!(
+            proj.dmf.is_empty(),
+            "the stored block forms no f32 scale pair"
+        );
         for r in 0..M {
             for b in 0..K / 32 {
                 let o = (r * (K / 32) + b) * IQ4_NL_BLOCK_BYTES;

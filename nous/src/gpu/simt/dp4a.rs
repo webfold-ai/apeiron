@@ -1,8 +1,18 @@
 //! simt::dp4a — the integer-dot (DP4A) chart GEMV: the k-packed `OpSUDot` decode kernel with
 //! its dynamic-activation-scale form, the batch-tiled prefill GEMM, and the roofline probe that
 //! measures the instruction's own ceiling. Cut verbatim from `simt.rs`.
+//!
+//! The IQ4 lattice carriers (`IQ4_XS`, `IQ4_NL`) ride the same decode kernel beside Q4: the
+//! nibble plane is Q4's, but a code is an index into the fixed 16-entry `IQ4_NL` int8 lattice, so
+//! each phase word is mapped byte by byte through a function-local table of splatted lattice
+//! bytes before ONE `OpSDot` (signed lattice × signed int8 activation), and the block epilogue
+//! multiplies the exact integer sum by the stored sub-scale byte in the integer ring, then by
+//! `d·sx` in f32. One definition for both carriers — `IQ4_NL`'s stored sub-scale byte is 1.
 
 use super::*;
+
+/// OpConstantComposite (result type, result, constituents…) — the lattice table's initializer.
+const OP_CONSTANT_COMPOSITE: u32 = 44;
 
 /// **The integer-dot GEMV — the chart fold in its native form** (`SealChartFold`, headline).
 /// The float chart path (Q8/Q4 in [`gemv_module`]) dequantizes every code to fp32 and does a
@@ -371,8 +381,51 @@ contiguous run and `[sub][sup]` per projection has no per-expert stride"
 results/scale-ladder.md is 3.0 of codes plus 0.5 of scale, and the single-level face would make \
 it 4.0 and pointless"
     );
+    // ── The IQ4 LATTICE arm, ids 392..439 ───────────────────────────────────────────────────────
+    // `IQ4_XS`/`IQ4_NL`: the nibble is an index into the fixed 16-entry `IQ4_NL` int8 lattice
+    // (`crate::format::quant::KVALUES_IQ4NL`, every entry int8), so the Q4 phase word is mapped
+    // byte by byte through a function-local table of SPLATTED lattice bytes before the dot, and
+    // the dot is `OpSDot` (signed × signed) against the int8 activation word. The stored `dm`
+    // word's byte 16 is the signed sub-scale (`ls − 32`, `1` for `IQ4_NL`); it multiplies the
+    // block's integer sum in the epilogue, in the integer ring (`|Σ lattice·xq·sub| < 2^24`), and
+    // `d` and `sx` scale it in f32. There is no min term, so `XS` is bound and unread.
+    let iq4 = carrier.is_lattice();
+    assert!(
+        !iq4 || (dyn_sx && !two_level),
+        "the IQ4 lattice carriers read the STORED dm word (f16 d | sub<<16 | sub<<24): the DP4A \
+decode form with dyn_sx on ScaleFace::Dm32, not the premultiplied f32 DM and not the two-level \
+face, which would read the sub-scale byte as an f16 `lo` and serve a plausible wrong dot"
+    );
+    const C_I16: u32 = 360; //   16: the lattice table's length
+    const LUT_TY: u32 = 361; //  [16 x u32], each entry the lattice byte splatted to the four lanes
+    const PTR_FN_LUT_ARR: u32 = 362; // pointer to the table (the function variable's type)
+    const PTR_FN_LUT: u32 = 363; // pointer to a u32 ELEMENT (what an AccessChain into it yields)
+    const LUT_ARR: u32 = 364; // the function-local table
+    const LUT_CC: u32 = 365; //  its OpConstantComposite
+    const C_L0: u32 = 366; //   366..381: the splatted lattice constants
+    const C_IF: u32 = 382; //   0xF: the nibble index mask
+    const C_I8: u32 = 383; //   8: the lane-1 shift
+    const C_I24: u32 = 384; //  24: the lane-3 shift
+    const C_LM: u32 = 385; //  385..388: lane masks 0xFF << 8i
+    const Q_80: u32 = 389;
+    const Q_NEG80: u32 = 390;
+    const Q_FF: u32 = 391;
+    const C_S16: u32 = 392; //  16: the sub-scale byte's bit offset (and the lane-2 shift)
+                            // per phase l (<= 1): base IQ4_T0 + 24·l: {0,2,4,6} pointers, {1,3,5,7} masked indices,
+                            // {8,10,12,14} loads, {9,11,13,15} masked bytes, {16,18,20} the shifted lanes 1..3,
+                            // {17,19} the OR chain, {22} the word
+    const IQ4_T0: u32 = 393;
+    const Q_SB: u32 = 441; //     dmw >> 16
+    const Q_SB8: u32 = 442; //    SB & 0xFF
+    const Q_XR: u32 = 443; //     SB8 ^ 0x80
+    const Q_SUBW: u32 = 444; //   XR + 0xFFFFFF80 (wrapping): the sign-extended i8 as u32
+    const Q_SUBS: u32 = 445; //   OpBitcast to SINT
+    const Q_ACCQS: u32 = 446; //  accq · sub, in the integer ring
+    const IQ4_BOUND: u32 = 448;
     let bound = if q3 {
         Q3_BOUND
+    } else if iq4 {
+        IQ4_BOUND
     } else if two_level {
         TL_BOUND
     } else {
@@ -519,6 +572,18 @@ it 4.0 and pointless"
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_U, SC_FUNCTION, UINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_S, SC_FUNCTION, SINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_F, SC_FUNCTION, FLOAT]);
+    if iq4 {
+        // The array length is a constant operand of `OpTypeArray`, defined here in the type section.
+        w.extend([(4 << 16) | OP_CONSTANT, UINT, C_I16, 16]);
+        w.extend([(4 << 16) | OP_TYPE_ARRAY, LUT_TY, UINT, C_I16]);
+        w.extend([
+            (4 << 16) | OP_TYPE_POINTER,
+            PTR_FN_LUT_ARR,
+            SC_FUNCTION,
+            LUT_TY,
+        ]);
+        w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_LUT, SC_FUNCTION, UINT]);
+    }
     // constants
     let mut consts: Vec<(u32, u32)> = vec![
         (C_U0, 0),
@@ -568,8 +633,37 @@ it 4.0 and pointless"
             (C_NEG80, 0xffff_ff80),
         ]);
     }
+    if iq4 {
+        // The lattice bytes, each splatted to the four byte lanes (`0x01010101 · kv`), so a lane
+        // of the mapped word is `LUT[code] & (0xFF << 8·lane)`. One table, one definition, both
+        // lattice carriers: `IQ4_NL` differs only in its stored sub-scale byte (1).
+        for i in 0..16 {
+            let byte = crate::format::quant::KVALUES_IQ4NL[i as usize] as i8 as u8 as u32;
+            consts.push((C_L0 + i, byte * 0x0101_0101));
+        }
+        consts.extend([
+            (C_IF, 0xf),
+            (C_I8, 8),
+            (C_I24, 24),
+            (C_LM, 0x0000_00ff),
+            (C_LM + 1, 0x0000_ff00),
+            (C_LM + 2, 0x00ff_0000),
+            (C_LM + 3, 0xff00_0000),
+            (Q_80, 0x80),
+            (Q_NEG80, 0xffff_ff80),
+            (Q_FF, 0xff),
+            (C_S16, 16),
+        ]);
+    }
     for (id, v) in consts {
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
+    }
+    if iq4 {
+        let mut cc = vec![(19 << 16) | OP_CONSTANT_COMPOSITE, LUT_TY, LUT_CC];
+        for i in 0..16 {
+            cc.push(C_L0 + i);
+        }
+        w.extend(cc);
     }
     w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0f32.to_bits()]);
     w.extend([(4 << 16) | OP_CONSTANT, SINT, C_S0, 0]);
@@ -580,6 +674,16 @@ it 4.0 and pointless"
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_U, JVAR, SC_FUNCTION]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_S, ACCQVAR, SC_FUNCTION]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCVAR, SC_FUNCTION]);
+    if iq4 {
+        w.extend([
+            (4 << 16) | OP_VARIABLE,
+            PTR_FN_LUT_ARR,
+            LUT_ARR,
+            SC_FUNCTION,
+        ]);
+        // After every OpVariable: SPIR-V requires all function variables to lead the first block.
+        w.extend([(3 << 16) | OP_STORE, LUT_ARR, LUT_CC]);
+    }
     w.extend([(4 << 16) | OP_LOAD, UVEC3, GIDV, GID]);
     w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, UINT, R, GIDV, 0]);
     if grid_y {
@@ -686,6 +790,30 @@ it 4.0 and pointless"
         w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, L8F, SI8]);
         w.extend([(5 << 16) | OP_FMUL, FLOAT, DV, D8F, DSUP]);
         w.extend([(5 << 16) | OP_FMUL, FLOAT, MV, L8F, LOSUP]);
+    } else if iq4 {
+        // The STORED scale word, one u32 per (block, row): `f16(d)` in the low half, the signed
+        // sub-scale byte at 16 (and 24). `d` is the half's exact f32 (UnpackHalf2x16, .y unused:
+        // the sub-scale byte is not an f16); the byte is sign-extended by `(x ^ 0x80) + −0x80`,
+        // which wraps in uint to exactly i8's value. The host prepares nothing.
+        if moe.is_some() {
+            w.extend([(5 << 16) | OP_IADD, UINT, DMIDX2, DM2, DMBASE]);
+        }
+        w.extend([
+            (6 << 16) | OP_ACCESS_CHAIN,
+            PTR_SB_U,
+            PD,
+            DM,
+            C_U0,
+            if moe.is_some() { DMIDX2 } else { DM2 },
+        ]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, DMW, PD]);
+        w.extend([(6 << 16) | OP_EXT_INST, VEC2F, DMUNP, GLSL, 62, DMW]); // UnpackHalf2x16 → d
+        w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, FLOAT, DV, DMUNP, 0]);
+        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, Q_SB, DMW, C_S16]);
+        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q_SB8, Q_SB, Q_FF]);
+        w.extend([(5 << 16) | OP_BITWISE_XOR, UINT, Q_XR, Q_SB8, Q_80]);
+        w.extend([(5 << 16) | OP_IADD, UINT, Q_SUBW, Q_XR, Q_NEG80]);
+        w.extend([(4 << 16) | OP_BITCAST, SINT, Q_SUBS, Q_SUBW]);
     } else if dyn_sx {
         // f16-packed DM: one u32 word (d16 | lo16<<16) per (block,row), col-major idx = b·M + R (DM2)
         // MoE offsets that by a whole expert's worth of words. This branch is the one the SERVED
@@ -831,8 +959,47 @@ it 4.0 and pointless"
         };
         w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, p + 3, XQ, C_U0, xqi]);
         w.extend([(4 << 16) | OP_LOAD, UINT, p + 4, p + 3]);
+        // IQ4: the four nibbles of `src` (one per byte lane) index the lattice; the table entries
+        // are splatted bytes, so lane i of the mapped word is `LUT[c_i] & (0xFF << 8i)`. Four
+        // lookups and fourteen ALU ops per four codes — the per-nibble lookup llama.cpp's CUDA
+        // `get_int_from_table_16` makes too — then ONE signed dot. |Σ lattice·xq| ≤ 32·127·127
+        // and the sub-scale folds in below, so the integer sum stays exact.
+        let src = if iq4 {
+            let b = IQ4_T0 + l * 24;
+            for i in 0..4u32 {
+                let (ptr, idx, ld, msk) = (b + 2 * i, b + 2 * i + 1, b + 8 + 2 * i, b + 9 + 2 * i);
+                if i > 0 {
+                    let (shift, shifted) = match i {
+                        1 => (C_I8, b + 16),
+                        2 => (C_S16, b + 18),
+                        _ => (C_I24, b + 20),
+                    };
+                    w.extend([
+                        (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                        UINT,
+                        shifted,
+                        src,
+                        shift,
+                    ]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, shifted, C_IF]);
+                } else {
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, src, C_IF]);
+                }
+                w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_FN_LUT, ptr, LUT_ARR, idx]);
+                w.extend([(4 << 16) | OP_LOAD, UINT, ld, ptr]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, msk, ld, C_LM + i]);
+            }
+            w.extend([(5 << 16) | OP_BITWISE_OR, UINT, b + 17, b + 9, b + 11]);
+            w.extend([(5 << 16) | OP_BITWISE_OR, UINT, b + 19, b + 13, b + 15]);
+            w.extend([(5 << 16) | OP_BITWISE_OR, UINT, b + 22, b + 17, b + 19]);
+            b + 22
+        } else {
+            src
+        };
+        // Q8's unsigned codes dot the signed activations (`OpSUDot`); the lattice bytes are
+        // signed int8 like the activations (`OpSDot`).
         w.extend([
-            (6 << 16) | OP_SUDOT,
+            (6 << 16) | if iq4 { OP_SDOT } else { OP_SUDOT },
             SINT,
             p + 5,
             p + 4,
@@ -852,7 +1019,15 @@ it 4.0 and pointless"
     // block epilogue: acc += d'·float(Σqx) + m·XS_b
     w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
     w.extend([(4 << 16) | OP_LOAD, SINT, ACCQF_S, ACCQVAR]);
-    w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, ACCQF, ACCQF_S]);
+    // IQ4: the sub-scale joins the integer sum in the integer ring first — |Σ lattice·xq·sub| ≤
+    // 32·127·127·32 < 2^24, so the conversion is exact — and there is no min term: `acc += d·sx·that`.
+    let accq_src = if iq4 {
+        w.extend([(5 << 16) | OP_IMUL, SINT, Q_ACCQS, ACCQF_S, Q_SUBS]);
+        Q_ACCQS
+    } else {
+        ACCQF_S
+    };
+    w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, ACCQF, accq_src]);
     w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
     let dq_final = if dyn_sx {
         w.extend([(5 << 16) | OP_FMUL, FLOAT, DQS, DQ, SXV]);
@@ -860,10 +1035,15 @@ it 4.0 and pointless"
     } else {
         DQ
     };
-    w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
-    w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, dq_final, MXS]);
+    let sum2 = if iq4 {
+        dq_final
+    } else {
+        w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
+        w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, dq_final, MXS]);
+        SUM2
+    };
     w.extend([(4 << 16) | OP_LOAD, FLOAT, AB0, ACCVAR]);
-    w.extend([(5 << 16) | OP_FADD, FLOAT, AB1, AB0, SUM2]);
+    w.extend([(5 << 16) | OP_FADD, FLOAT, AB1, AB0, sum2]);
     w.extend([(3 << 16) | OP_STORE, ACCVAR, AB1]);
     w.extend([(2 << 16) | OP_BRANCH, B_OCONT]);
     w.extend([(2 << 16) | OP_LABEL, B_OCONT]);
@@ -960,6 +1140,12 @@ pub fn gemv_dp4a_dyn_bytes_sc(
 pub fn gemv_dp4a_batch_module(m: u32, k: u32, local: u32, carrier: Carrier, bt: u32) -> Vec<u32> {
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
     assert!(carrier.is_chart(), "DP4A is a chart carrier (Q8/Q4/Q2)");
+    assert!(
+        !carrier.is_lattice(),
+        "the batch-tiled DP4A GEMM has no lattice arm: {} through it would dot the nibble as an \
+affine Q4 code (a plausible wrong tile); the coopmat batch form carries the lattice",
+        carrier.name()
+    );
     assert!(bt >= 1, "batch tile must be >= 1");
     let codes_per_word = carrier.pack(); //   Q8 → 4, Q4 → 8, Q2 → 16
     let dots_per_word = codes_per_word / 4; // Q8 → 1, Q4 → 2, Q2 → 4

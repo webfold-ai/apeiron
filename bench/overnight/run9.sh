@@ -7,16 +7,16 @@
 # anything. `quality-compare.py` must print `undecided` and exit 3 here.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=/home/user/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-late-v4/model.nqp
-Q4=/home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
+MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=/home/user/models/arelath/nq8b-late-v4/model.nqp
+Q4=/home/user/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+TOK=/home/user/models/arelath/nq8b/tokenizer.json
 ITEMS="$ROOT/bench/quality/items/piqa-200.jsonl"
 QUALITY="$ROOT/target/release/examples/quality"
 CMP="$ROOT/tools/quality-compare.py"

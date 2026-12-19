@@ -18,7 +18,7 @@ mdbook build book
 # set must be unambiguous.
 #
 # A relative `target/debug/deps` is wrong whenever CARGO_TARGET_DIR points
-# elsewhere (this box shares /home/ctown/.cache/cargo-target across many
+# elsewhere (this box shares /home/user/.cache/cargo-target across many
 # checkouts). Worse, that shared dir holds one libapeiron-*.rlib per checkout,
 # so rustdoc reports "multiple candidates for `rlib` dependency `apeiron`" and
 # every doctest in the book fails for a reason that has nothing to do with the

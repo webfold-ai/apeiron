@@ -7,7 +7,7 @@
 | merge base | `56b79436` |
 | branch | `sync-upstream-ebd90af5` |
 | Operately task | `item-663-reconcile-the-1-Go5MQsfjBUWg5gwnHlAunF` |
-| worktree | `/home/ctown/orca/workspaces/apeiron/item663-sync` |
+| worktree | `/home/user/orca/workspaces/apeiron/item663-sync` |
 
 The fork is 275 commits ahead and 313 behind. The merge is `git merge --no-ff
 ebd90af5`; every conflict below is resolved to the disposition in the table.

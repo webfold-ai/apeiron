@@ -5,7 +5,7 @@ greedy wall 10.123 s = 253.063 ms/token
 lookup wall 158.580 s = 3964.488 ms/token; rounds 27 accepted 15 drafted 15
 lookup_accept: lookup ids differ from greedy: 40 ids, first mismatch at Some(30); lookup [95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523, 95523] greedy [95523, 95523, 95523, 95523, 89892, 32800, 198, 86878, 89892, 32800, 198, 86878]
 Command exited with non-zero status 1
-	Command being timed: "./target/release/examples/lookup_accept --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --prompt-file /tmp/opencode/prompt-2k.txt --n 40 --ngram 3 --draft 8"
+	Command being timed: "./target/release/examples/lookup_accept --model /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/user/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/user/models/arelath/nq8b/tokenizer.json --prompt-file /tmp/opencode/prompt-2k.txt --n 40 --ngram 3 --draft 8"
 	User time (seconds): 1194.93
 	System time (seconds): 19.47
 	Percent of CPU this job got: 379%

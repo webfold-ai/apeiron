@@ -189,7 +189,7 @@ jobs:
     timeout-minutes: 350
     env:
       APEIRON_OPAMROOT: /tmp/apeiron-opam
-      APEIRON_AENEAS_BUILD_ROOT: /home/runner/aeneas-build
+      APEIRON_AENEAS_BUILD_ROOT: /home/user/aeneas-build
       ELAN_VERSION: v4.2.3
       ELAN_SHA256: df0b2b3a439961ffcbb3985214365ffe40f49bc871df04dff268c7d8e21ca8b2
     steps:

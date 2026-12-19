@@ -1,8 +1,8 @@
 #!/bin/bash
 set -u
-BIN=/home/lucas/Workspace/apeiron/serve/target/release/nq-serve
-M=/home/lucas/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf
-OUT=/home/lucas/Workspace/apeiron/bench/cpu/1796291652-logs
+BIN=/home/user/Workspace/apeiron/serve/target/release/nq-serve
+M=/home/user/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf
+OUT=/home/user/Workspace/apeiron/bench/cpu/1796291652-logs
 LOG=$OUT/final-intent-server.log
 : > "$LOG"
 rm -rf /tmp/opencode/intent-code && mkdir -p /tmp/opencode/intent-code

@@ -147,4 +147,4 @@ retrieval 19:
   2: User: [WP] You are the cities worst supervillian. Everytime you try to destroy the city you end up saving it from something/someone far more evil than yourself.  Assistant: " Simply give me the Prozac and I'll be on my way."  My psychiatrist squinted
   3: User: [WP] Less than 300 words with a plot twist that we think we can see coming but goes somewhere completely different.  Assistant: What had it been? Eight? Maybe nine years? So much had happened in that time. This man had been such a large part of my life,
   4: User: [WP] A story of a witch/mage/wizard/etc from the perspective of their familiar/familiar spirit/animal guide.  Assistant: She's young. Really young. And dumber than a box of rocks. Long red hair. Blue eyes. She squeels and rushes
-prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt
+prompt-file: 20 generations from /home/user/corpus/wp20dev.txt

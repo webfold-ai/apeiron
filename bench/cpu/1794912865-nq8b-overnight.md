@@ -65,11 +65,11 @@ interval that contains the bar. The reader term (0.062%) is 1/38 of the interval
 
 | file | bytes | sha256 |
 |---|---:|---|
-| `/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf` | 867,740,256 | `4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b` |
-| `/home/lucas/models/arelath/nq8b-late-v4/model.nqp` | 1,023,456,080 | `271fd5a7862b1559c9cdc3338bc5dc5d0e8f50a5ec52fcd2a1bf18342b0dfea3` |
-| `/home/lucas/models/arelath/nq8b/skeleton-q6k.gguf` | 1,178,905,184 | `28b49f7382bb13323f6027503f6115d367b623e2683d8a8effd2eafa471cd194` |
-| `/home/lucas/models/arelath/nq8b/skeleton.gguf` | 1,329,625,696 | `3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28` |
-| `/home/lucas/models/arelath/qwen3-8b-nanoquant.gguf` (converter source) | 2,214,297,824 | `75d3f4f150195e0c6a7ccd2ce3372f919534fb7ec609f6b9ba52eb71af194253` |
+| `/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf` | 867,740,256 | `4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b` |
+| `/home/user/models/arelath/nq8b-late-v4/model.nqp` | 1,023,456,080 | `271fd5a7862b1559c9cdc3338bc5dc5d0e8f50a5ec52fcd2a1bf18342b0dfea3` |
+| `/home/user/models/arelath/nq8b/skeleton-q6k.gguf` | 1,178,905,184 | `28b49f7382bb13323f6027503f6115d367b623e2683d8a8effd2eafa471cd194` |
+| `/home/user/models/arelath/nq8b/skeleton.gguf` | 1,329,625,696 | `3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28` |
+| `/home/user/models/arelath/qwen3-8b-nanoquant.gguf` (converter source) | 2,214,297,824 | `75d3f4f150195e0c6a7ccd2ce3372f919534fb7ec609f6b9ba52eb71af194253` |
 | Q6_K head blob | 510,504,960 | `05d7a76c29a32e067f41ad91df565341b21f4bedeeffbbf9e10957aaa9f78cc1` |
 | Q4_K token blob | 350,060,544 | `01f3917527232d9df450f31e629c053104026f86173fcd9ee7dd5c14d33c8f15` |
 
@@ -206,7 +206,7 @@ achieved number against both ceilings. It does not promise 20.
   *dense base*, not Q4_K_M, so it is a warning. See `bench/overnight/zero-shot-plan.md`.
 - **The Q4 file is complete and verified.** `5,027,783,488 B`, sha256
   `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785`, on the local disk at
-  `/home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf`. `target/debug` (9.0 GB of build products) was
+  `/home/user/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf`. `target/debug` (9.0 GB of build products) was
   removed to leave 9.9 GB free; the J3 evidence is in its log and a later `cargo test` rebuilds it.
   `run4.sh` re-checks size and sha itself before it reads the file.
 - **The second window is unblocked.** `q4-go.md` finds no other full Q4 copy (the 5,027,783,520 B

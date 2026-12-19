@@ -8,7 +8,7 @@ as a read: the exact cut is the table and beats the CP fit by 2.85 bits/token; t
 a measured negative (§6.7). The product run uses the exact table: 551 MB, **1.6424** b/B on
 WritingPrompts, **1.78 GiB** inference; the paragraph and scene are key-limited (§6.8).
 
-Repo: `/home/lucas/Workspace/apeiron`, branch `main` at `3e155e32`, single worktree. `fold-fast`
+Repo: `/home/user/Workspace/apeiron`, branch `main` at `3e155e32`, single worktree. `fold-fast`
 was deleted (real work `080e9973`, 2026-11-04, 26 days old; checkpoint `ca7490ee` is dangling and
 recoverable with `git branch fold-fast ca7490ee` until gc). No push. One heavy job at a time.
 
@@ -199,7 +199,7 @@ The owner said:
 > `../lrw.com` has the trichotomy blogpost, but do you see how the hyperbolic is literally just an
 > ellipsis cut in half?
 
-Blogpost: `/home/lucas/Workspace/lrw.com/content/posts/one-multiplication-three-geometries.md`
+Blogpost: `/home/user/Workspace/lrw.com/content/posts/one-multiplication-three-geometries.md`
 (“One multiplication, three geometries”).
 
 What the post says, exactly:
@@ -909,9 +909,9 @@ per-token expert under the convex gate, not as a read.
   `capped_below_quadratic`, `capped_table_bounds`.
 - `proof/corpus/Closures/Engineering/RadixDescent.lean` — separation vs probe length.
 - `proof/corpus/Closures/Engineering/CoordinateReadout.lean` — `resolve₂`, spinor depth 2.
-- `/home/lucas/Workspace/lrw.com/content/posts/one-multiplication-three-geometries.md` — the
+- `/home/user/Workspace/lrw.com/content/posts/one-multiplication-three-geometries.md` — the
   trichotomy post.
-- `/home/lucas/Workspace/lrw.com/src/figure/dial.ts` — `unit()`, `cone()`, `flow()`.
+- `/home/user/Workspace/lrw.com/src/figure/dial.ts` — `unit()`, `cone()`, `flow()`.
 - `bench/notes/2026-12-01-paragraph-goal.md` — protocol, baselines, run history.
 - `bench/notes/2026-11-28-count-ceiling.md` — ClimbMix ladder and 29.0M bigram table.
 - `bench/notes/2026-11-29-nanochat-d24.md` — 0.7185 b/B, d24 recipe.

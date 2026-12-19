@@ -13,7 +13,7 @@ Three references exist, and they are not the same artifact:
 
 | ref | artifact | status |
 |---|---|---|
-| **R1** | `SamsungLabs/NanoQuant` @ `a9e0a430881ff80d83b622c3129e330dc33c04f5`, `/home/lucas/Workspace/NanoQuant` | 2,700 lines of Python, readable, runnable |
+| **R1** | `SamsungLabs/NanoQuant` @ `a9e0a430881ff80d83b622c3129e330dc33c04f5`, `/home/user/Workspace/NanoQuant` | 2,700 lines of Python, readable, runnable |
 | **R2** | the resolved config of the released Qwen3-8B run, `quality-8b.json` → `experiment.resolved_config` | a JSON spec, no code |
 | **R3** | arXiv 2602.06694 | describes LB-ADMM; does not describe R2's extra stages |
 

@@ -1,6 +1,6 @@
 == rank-component energy, control pack, cut 64 Mon Nov 30 12:16:44 PM UTC 2026
 5d930a26708979cc9c2442184c3623ef9d996b5cd302a405efe2a0932a715b27  bench/cpu/1796027574-nq8b-trim-alloc-logs/rank-energy.py
-35613a0a9bbe9ef4e1eeecd92608f4d434ef9222632249bdff35b59737d4fa11  /home/lucas/models/arelath/nq8b-v4/model.nqp
+35613a0a9bbe9ef4e1eeecd92608f4d434ef9222632249bdff35b59737d4fa11  /home/user/models/arelath/nq8b-v4/model.nqp
 min64 pooled share 0.021487  per-section mean 0.023546
 last64 pooled share 0.022332  per-section mean 0.024759
 max64 pooled share 0.023225  per-section mean 0.026032

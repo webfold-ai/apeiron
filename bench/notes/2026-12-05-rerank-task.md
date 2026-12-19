@@ -1,6 +1,6 @@
 # Task: build the candidate reranker in `examples/token_bank/`
 
-Handoff prompt for another agent. Repo: `/home/lucas/Workspace/apeiron`. Read `AGENTS.md` first.
+Handoff prompt for another agent. Repo: `/home/user/Workspace/apeiron`. Read `AGENTS.md` first.
 
 Heavy builds run on `ubuntu@139.99.223.161:~/Workspace/apeiron-nq` via `~/bin/box-push` /
 `~/bin/box-run` (see `AGENTS.md` § Resource discipline). The laptop has neither the memory nor the

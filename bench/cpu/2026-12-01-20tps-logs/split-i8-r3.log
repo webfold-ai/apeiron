@@ -16,7 +16,7 @@ dominant term: ffn at 45.0%, ceiling 1.82x
 pool.wait n=3-4    8064 calls  p50 < 2048 ns  p95 < 65536 ns  max 516563 ns
 pool.wait n=5-8    1760 calls  p50 < 1024 ns  p95 < 32768 ns  max 716815 ns
 pool.wait n=17-32   576 calls  p50 < 1024 ns  p95 < 32768 ns  max 143936 ns
-	Command being timed: "./target/release/examples/phase_split --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --prefix 2048 --steps 16"
+	Command being timed: "./target/release/examples/phase_split --model /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/user/models/arelath/nq8b-v4-s0/model.nqp --prefix 2048 --steps 16"
 	User time (seconds): 1955.80
 	System time (seconds): 0.26
 	Percent of CPU this job got: 399%

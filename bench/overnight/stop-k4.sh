@@ -8,7 +8,7 @@
 # lets run5 continue to K5 (the Q6_K equality test).
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=/home/user/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 LOG=bench/cpu/1794912865-nq8b-overnight-logs/K4-decode-2k.log
 STATUS=bench/overnight/status.txt

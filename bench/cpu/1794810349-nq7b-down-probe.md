@@ -25,7 +25,7 @@ The run used HEAD `735a7b06` with the working tree's 55 dirty paths, the state t
 Transfer, excluding build products and history:
 
 ```sh
-tar -C /home/lucas/Workspace/apeiron-nq --exclude=target --exclude='*/target' \
+tar -C /home/user/Workspace/apeiron-nq --exclude=target --exclude='*/target' \
   --exclude=.git --exclude='*/.lake' --exclude=./book/book -cf - . \
   | ssh -p 34160 root@ssh8.vast.ai \
       'mkdir -p /workspace/apeiron && tar -C /workspace/apeiron -xf -'

@@ -12,7 +12,7 @@ interpolation trigram on held-out bytes, the interaction is not usable at this c
 import sys
 import numpy as np
 
-PATH = sys.argv[1] if len(sys.argv) > 1 else "/home/lucas/Workspace/apeiron-nq/proof/ApeironWord.lean"
+PATH = sys.argv[1] if len(sys.argv) > 1 else "/home/user/Workspace/apeiron-nq/proof/ApeironWord.lean"
 RANKS = [int(x) for x in (sys.argv[2].split(",") if len(sys.argv) > 2 else ["2", "4", "8", "16", "32", "64"])]
 ALPHA = 0.1
 FLOOR = 1e-4

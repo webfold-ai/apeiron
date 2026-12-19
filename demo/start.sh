@@ -8,8 +8,8 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
-MODEL=${DEMO_MODEL:-/home/lucas/models/qwen2.5-0.5b/qwen2.5-0.5b-instruct-q4_k_m.gguf}
-TOKENIZER=${DEMO_TOKENIZER:-/home/lucas/models/qwen2.5-0.5b/tokenizer.json}
+MODEL=${DEMO_MODEL:-/home/user/models/qwen2.5-0.5b/qwen2.5-0.5b-instruct-q4_k_m.gguf}
+TOKENIZER=${DEMO_TOKENIZER:-/home/user/models/qwen2.5-0.5b/tokenizer.json}
 # The pool defaults to 8 threads. This i5-10210U is 4 cores / 8 threads at 15 W.
 # The demo pins 4, one per physical core: under the `performance` profile that is
 # 0.3-0.4 s to first token and 35-41 tok/s (demo/README.md). The older thread
@@ -22,7 +22,7 @@ PORT=${DEMO_PORT:-8080}
 LOG=${DEMO_LOG:-/tmp/opencode/nq-demo-serve.log}
 PIDFILE=${DEMO_PIDFILE:-/tmp/opencode/nq-demo.pid}
 BIN="$ROOT/nous/serve/target/release/nq-serve"
-GUARD=/home/lucas/Workspace/tools/agent-guard
+GUARD=/home/user/Workspace/tools/agent-guard
 
 if curl -sf "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
   echo "already serving on 127.0.0.1:$PORT"

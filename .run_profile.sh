@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
-GGUF=/home/ctown-admin/models/q05b-q8_0.gguf
-IDS=/home/ctown-admin/models/q05b.ids
-mkdir -p /home/ctown-admin/models /home/ctown-admin/results/paired
+GGUF=/home/user/models/q05b-q8_0.gguf
+IDS=/home/user/models/q05b.ids
+mkdir -p /home/user/models /home/user/results/paired
 if [ ! -f "$GGUF" ]; then
   echo "== downloading the weights"
   curl -fL --retry 2 -o "$GGUF" "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q8_0.gguf" || { echo "download failed"; exit 2; }

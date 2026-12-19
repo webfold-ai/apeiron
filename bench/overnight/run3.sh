@@ -6,16 +6,16 @@
 # below that on the same window, the window fails the 1.5x bar. It is a screen, not a ratio.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=/home/user/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-late-v4/model.nqp
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
-DATA=/home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw
+MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=/home/user/models/arelath/nq8b-late-v4/model.nqp
+TOK=/home/user/models/arelath/nq8b/tokenizer.json
+DATA=/home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw
 PPL="$ROOT/target/release/examples/ppl"
 SCOPE=(systemd-run --user --scope -q -p MemoryMax=3200M -p MemorySwapMax=0 --)
 

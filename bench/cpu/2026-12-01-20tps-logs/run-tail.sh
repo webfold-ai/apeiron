@@ -1,15 +1,15 @@
 #!/bin/sh
 # Runs after the i8 sequence: the exactness A/B, then the 2k-context PPL pair.
-cd /home/lucas/Workspace/apeiron
+cd /home/user/Workspace/apeiron
 LOG=bench/cpu/2026-12-01-20tps-logs
 while kill -0 884597 2>/dev/null; do sleep 10; done
 echo TAIL_START >> "$LOG/seq.log"
 sh bench/cpu/2026-12-01-20tps-logs/run-tile.sh
 
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-v4-s0/model.nqp
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
-TEST=/home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw
+MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=/home/user/models/arelath/nq8b-v4-s0/model.nqp
+TOK=/home/user/models/arelath/nq8b/tokenizer.json
+TEST=/home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw
 export APEIRON_THREADS=4
 
 /usr/bin/time -v ./target/release/examples/ppl --model "$MODEL" --pack "$PACK" --tokenizer "$TOK" \

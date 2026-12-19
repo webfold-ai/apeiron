@@ -7,19 +7,19 @@
 # as this-host numbers and the window-1 ratio is restated from this host's own Q4 run.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=/home/user/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-late-v4/model.nqp
-Q4=/home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=/home/user/models/arelath/nq8b-late-v4/model.nqp
+Q4=/home/user/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
 Q4_SHA=d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785
 Q4_BYTES=5027783488
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
-DATA=/home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw
+TOK=/home/user/models/arelath/nq8b/tokenizer.json
+DATA=/home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw
 PPL="$ROOT/target/release/examples/ppl"
 SCOPE=(systemd-run --user --scope -q -p MemoryMax=3600M -p MemorySwapMax=0 --)
 

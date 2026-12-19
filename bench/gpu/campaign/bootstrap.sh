@@ -5,7 +5,7 @@
 exec >> /var/log/nq-bootstrap.log 2>&1
 set -x
 # The startup runner does not guarantee root's HOME; pin the rustup roots so the build finds the
-# toolchain that `sudo -EH` uses (a boot with HOME=/home/lucas exits 127).
+# toolchain that `sudo -EH` uses (a boot with HOME=/home/user exits 127).
 export HOME=/root
 export CARGO_HOME=/root/.cargo
 export RUSTUP_HOME=/root/.rustup

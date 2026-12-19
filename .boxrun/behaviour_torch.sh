@@ -22,8 +22,8 @@ python3 - <<'PY'
 import torch, json
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
-SRC = "/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct"
-RT  = "/home/ctown-admin/models/roundtrip/rt"
+SRC = "/home/user/models/roundtrip/qwen2.5-0.5b-instruct"
+RT  = "/home/user/models/roundtrip/rt"
 tok = AutoTokenizer.from_pretrained(SRC)
 PROMPTS = [
     "The three laws of the fold are: ",

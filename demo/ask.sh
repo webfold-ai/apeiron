@@ -77,7 +77,7 @@ print(f"finish       {finish}")
 print(f"characters   {len(text)}")
 PY
 
-PID=$(pgrep -f "^/home/lucas/Workspace/apeiron-nq/nous/serve/target/release/nq-serve --model" | head -1 || true)
+PID=$(pgrep -f "^/home/user/Workspace/apeiron-nq/nous/serve/target/release/nq-serve --model" | head -1 || true)
 if [ -n "${PID:-}" ]; then
   awk '/VmHWM|VmRSS/ {printf "memory       %s %s kB\n", $1, $2}' "/proc/$PID/status"
 fi

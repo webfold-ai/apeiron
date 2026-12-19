@@ -10,9 +10,9 @@ import os
 import struct
 import sys
 
-SRC = "/home/lucas/models/arelath/nq8b/skeleton.gguf"
-HEAD = "/home/lucas/models/qwen3-8b/head-q6k/output.weight.bin"
-OUT = "/home/lucas/models/arelath/nq8b/skeleton-q6k.gguf"
+SRC = "/home/user/models/arelath/nq8b/skeleton.gguf"
+HEAD = "/home/user/models/qwen3-8b/head-q6k/output.weight.bin"
+OUT = "/home/user/models/arelath/nq8b/skeleton-q6k.gguf"
 
 SZ = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 FMT = {0: "<B", 1: "<b", 2: "<H", 3: "<h", 4: "<I", 5: "<i", 6: "<f", 7: "<?", 10: "<Q", 11: "<q", 12: "<d"}

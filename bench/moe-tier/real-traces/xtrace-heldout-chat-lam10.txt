@@ -1,4 +1,4 @@
-== /home/ctown-admin/factory/vrampool-desktop/trace/chat.bin: 1405 derived tokens, 56200 records, 449600 uses, k=8, layers 0..39; train 1000 / test 405 tokens
+== /home/user/factory/vrampool-desktop/trace/chat.bin: 1405 derived tokens, 56200 records, 449600 uses, k=8, layers 0..39; train 1000 / test 405 tokens
    picks == top-8 of logits (first 200 records): True
    ridge lambda: 10.0
 -- token-ahead: ridge per layer, lam=10.0; recency = previous token's picks --

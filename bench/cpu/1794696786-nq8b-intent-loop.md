@@ -38,9 +38,9 @@ cd serve && cargo build --release
 
 systemd-run --user --scope -p MemoryMax=4600M -p MemorySwapMax=0 -- \
   ./target/release/nq-serve \
-    --model     /home/lucas/models/arelath/nq8b/skeleton.gguf \
-    --pack      /home/lucas/models/arelath/nq8b-v3s-r2/model.nqp \
-    --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json \
+    --model     /home/user/models/arelath/nq8b/skeleton.gguf \
+    --pack      /home/user/models/arelath/nq8b-v3s-r2/model.nqp \
+    --tokenizer /home/user/models/arelath/nq8b/tokenizer.json \
     --bind 127.0.0.1:8080 --model-name nq-qwen3-8b \
     --max-tokens 64 --kernel q8act \
     --drop-system --system "You are a helpful assistant." --stop-at-sentence

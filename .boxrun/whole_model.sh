@@ -10,10 +10,10 @@
 # measurements. The behavioural check runs afterwards, in PyTorch, in memory.
 set -u
 export PATH=$HOME/.cargo/bin:$PATH
-export CARGO_TARGET_DIR=/home/ctown-admin/factory/.target/apeiron-rt
+export CARGO_TARGET_DIR=/home/user/factory/.target/apeiron-rt
 
-BOXDIR=/home/ctown-admin/factory/apeiron-rt
-SRC=/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct
+BOXDIR=/home/user/factory/apeiron-rt
+SRC=/home/user/models/roundtrip/qwen2.5-0.5b-instruct
 # The box root is full (other jobs), so the export goes to RAM-backed tmpfs:
 # 36 GB of /dev/shm, and the export is ~2 GB. The measurements are copied back afterwards.
 OUT=/dev/shm/rt_full

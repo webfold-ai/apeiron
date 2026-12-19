@@ -1,5 +1,5 @@
 {
-  "source": "safetensors dir /home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct",
+  "source": "safetensors dir /home/user/models/roundtrip/qwen2.5-0.5b-instruct",
   "calib_rows": 1024,
   "seed": 7,
   "threads": 4,

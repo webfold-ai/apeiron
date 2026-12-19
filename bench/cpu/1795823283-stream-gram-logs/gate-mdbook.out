@@ -1,6 +1,6 @@
 agent-guard: waiting for the running build to finish (0s):
 agent-guard: available=29978MiB cap=16384MiB jobs=8
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.55s
  INFO Testing chapter 'Introduction': "introduction.md"
  INFO Testing chapter 'The goal': "goal.md"

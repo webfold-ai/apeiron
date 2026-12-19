@@ -4,7 +4,7 @@
 # the laptop's user through the nq-sync service account. Run every 10 h while the campaign runs.
 set -euo pipefail
 HOST=${Q2_HOST:-nq-fit-l4.us-central1-a.infrastructure-499103}
-GCLOUD=${GCLOUD:-/home/lucas/.local/bin/gcloud}
+GCLOUD=${GCLOUD:-/home/user/.local/bin/gcloud}
 SSH=${SSH:-/usr/bin/ssh}
 SCP=${SCP:-/usr/bin/scp}
 BUCKET=gs://sanguine-checkpoints-scribe-461316/nq/q2

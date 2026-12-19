@@ -6,13 +6,13 @@
 # cargo reported "0 passed" with exit 0. A filter that selects nothing is not a pass.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=/home/user/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-GUARD=/home/lucas/Workspace/tools/agent-guard
+GUARD=/home/user/Workspace/tools/agent-guard
 
 mkdir -p "$DONE" "$LOGS"
 

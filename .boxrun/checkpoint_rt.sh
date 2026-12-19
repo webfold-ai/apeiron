@@ -12,11 +12,11 @@
 # library, no download, and writes only megabytes.
 set -u
 export PATH=$HOME/.cargo/bin:$PATH
-export CARGO_TARGET_DIR=/home/ctown-admin/factory/.target/apeiron-rt
+export CARGO_TARGET_DIR=/home/user/factory/.target/apeiron-rt
 
-BOXDIR=/home/ctown-admin/factory/apeiron-rt
-LLAMA=/home/ctown-admin/llama.cpp
-MODELS=/home/ctown-admin/models/roundtrip
+BOXDIR=/home/user/factory/apeiron-rt
+LLAMA=/home/user/llama.cpp
+MODELS=/home/user/models/roundtrip
 GGUF=$MODELS/qwen2.5-0.5b-instruct-q8_0.gguf
 OUT=$BOXDIR/.box/rt
 say() { echo "=== $* ==="; }
@@ -37,7 +37,7 @@ echo "build ok"
 say "pick the tensors: the first 2-D weights in the model, plus one MLP matrix"
 NAMES=$(python3 - <<'PY'
 import struct
-p = "/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct-q8_0.gguf"
+p = "/home/user/models/roundtrip/qwen2.5-0.5b-instruct-q8_0.gguf"
 f = open(p, "rb"); f.read(4); f.read(4)
 n_t = struct.unpack("<Q", f.read(8))[0]; n_kv = struct.unpack("<Q", f.read(8))[0]
 def rd(fmt):
@@ -78,10 +78,10 @@ say "PyTorch verifies the export against the ORIGINAL checkpoint"
 python3 - <<'PY'
 import json, torch
 from safetensors.torch import load_file
-out = "/home/ctown-admin/factory/apeiron-rt/.box/rt"
+out = "/home/user/factory/apeiron-rt/.box/rt"
 ref = load_file(out + "/ref.safetensors")
 rt = load_file(out + "/roundtrip.safetensors")
-orig = load_file("/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct/model.safetensors")
+orig = load_file("/home/user/models/roundtrip/qwen2.5-0.5b-instruct/model.safetensors")
 report = json.load(open(out + "/report.json"))
 print("PYTORCH SAW", len(rt), "tensors; our report says", report["selected"])
 worst_rt = 0.0

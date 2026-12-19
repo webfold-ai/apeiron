@@ -1,8 +1,8 @@
 #!/bin/bash
 set -u
-BIN=/home/lucas/Workspace/apeiron/serve/target/release/nq-serve
-M=/home/lucas/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf
-OUT=/home/lucas/Workspace/apeiron/bench/cpu/1796291652-logs
+BIN=/home/user/Workspace/apeiron/serve/target/release/nq-serve
+M=/home/user/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf
+OUT=/home/user/Workspace/apeiron/bench/cpu/1796291652-logs
 LOG=$OUT/final06-server.log
 RSS=$OUT/final06.rss
 : > "$LOG"; : > "$RSS"

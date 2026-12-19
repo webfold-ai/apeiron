@@ -1,23 +1,23 @@
 #!/bin/bash
 set -euo pipefail
-cd /home/lucas/Workspace/apeiron
+cd /home/user/Workspace/apeiron
 D=bench/cpu/1796027574-nq8b-trim-alloc-logs
-SRC=/home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf
-R=/home/lucas/models/arelath/nq8b-v4-uniform-repro
+SRC=/home/user/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf
+R=/home/user/models/arelath/nq8b-v4-uniform-repro
 
 {
   echo "== reproduce the three packs from the final converter $(date -u)"
   sha256sum tools/nq_convert.py "$SRC" "$D/trim-map.txt" "$D/trim-map-early.txt"
-  echo "-- sel before: $(sha256sum /home/lucas/models/arelath/nq8b-v4-sel/model.nqp)"
+  echo "-- sel before: $(sha256sum /home/user/models/arelath/nq8b-v4-sel/model.nqp)"
   /usr/bin/time -f "sel wall %e s maxrss %M KB" python3 tools/nq_convert.py \
-    --source "$SRC" --out-dir /home/lucas/models/arelath/nq8b-v4-sel \
+    --source "$SRC" --out-dir /home/user/models/arelath/nq8b-v4-sel \
     --share-qkv --trim-rank 64 --trim-map "$D/trim-map.txt"
-  sha256sum /home/lucas/models/arelath/nq8b-v4-sel/model.nqp
-  echo "-- early before: $(sha256sum /home/lucas/models/arelath/nq8b-v4-early/model.nqp)"
+  sha256sum /home/user/models/arelath/nq8b-v4-sel/model.nqp
+  echo "-- early before: $(sha256sum /home/user/models/arelath/nq8b-v4-early/model.nqp)"
   /usr/bin/time -f "early wall %e s maxrss %M KB" python3 tools/nq_convert.py \
-    --source "$SRC" --out-dir /home/lucas/models/arelath/nq8b-v4-early \
+    --source "$SRC" --out-dir /home/user/models/arelath/nq8b-v4-early \
     --share-qkv --trim-rank 64 --trim-map "$D/trim-map-early.txt"
-  sha256sum /home/lucas/models/arelath/nq8b-v4-early/model.nqp
+  sha256sum /home/user/models/arelath/nq8b-v4-early/model.nqp
   rm -rf "$R"
   /usr/bin/time -f "uniform wall %e s maxrss %M KB" python3 tools/nq_convert.py \
     --source "$SRC" --out-dir "$R" --share-qkv --trim-rank 64

@@ -7,14 +7,14 @@
 # A width that does not improve ffn means the lever is the kernel, not the pool.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=/home/user/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-late-v4/model.nqp
+MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=/home/user/models/arelath/nq8b-late-v4/model.nqp
 SPLIT="$ROOT/target/release/examples/phase_split"
 SCOPE=(systemd-run --user --scope -q -p MemoryMax=3200M -p MemorySwapMax=0 --)
 

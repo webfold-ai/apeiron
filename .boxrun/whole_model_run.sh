@@ -1,12 +1,12 @@
 #!/bin/sh
 # The box root is FULL (other jobs), so this script is piped over stdin (no file write)
 # and the export goes to RAM-backed tmpfs (/dev/shm, 36 GB). The example binary is
-# already built in /home/ctown-admin/factory/.target/apeiron-rt.
+# already built in /home/user/factory/.target/apeiron-rt.
 set -u
 export PATH=$HOME/.cargo/bin:$PATH
-export CARGO_TARGET_DIR=/home/ctown-admin/factory/.target/apeiron-rt
-BOXDIR=/home/ctown-admin/factory/apeiron-rt
-SRC=/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct
+export CARGO_TARGET_DIR=/home/user/factory/.target/apeiron-rt
+BOXDIR=/home/user/factory/apeiron-rt
+SRC=/home/user/models/roundtrip/qwen2.5-0.5b-instruct
 OUT=/dev/shm/rt_full
 mkdir -p "$OUT"
 echo "=== whole-model round-trip (background) ==="

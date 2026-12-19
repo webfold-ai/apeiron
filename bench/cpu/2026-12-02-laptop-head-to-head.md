@@ -16,7 +16,7 @@ This closes no criterion and is reported alongside our AVX-VNNI dense GGUF wins 
 | Host CPU | Intel Core i5-10210U (4 cores / 8 threads hardware, 15 W TDP, 6 MB L3, AVX2/FMA/BMI2, no AVX-VNNI) |
 | Host RAM | 6.6 GiB |
 | `apeiron` commit & binary | `885ac8b77523aa466f7cae18ea9707763ccd6ce4`, `target/release/examples/generate` (`APEIRON_THREADS=4`, `APEIRON_KV_CARRIER=f32`) |
-| `llama.cpp` commit & binary | `049326a`, `/home/lucas/llama.cpp/build/bin/llama-completion` (`SSE3=1 SSSE3=1 AVX=1 AVX2=1 F16C=1 FMA=1 BMI2=1 LLAMAFILE=1 OPENMP=1 REPACK=1`, `-t 4`) |
+| `llama.cpp` commit & binary | `049326a`, `/home/user/llama.cpp/build/bin/llama-completion` (`SSE3=1 SSSE3=1 AVX=1 AVX2=1 F16C=1 FMA=1 BMI2=1 LLAMAFILE=1 OPENMP=1 REPACK=1`, `-t 4`) |
 | Model GGUF | `~/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf` (`639,446,688` B, sha256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`) |
 | Tokenizer | `~/models/qwen3-0.6b-base-e8/tokenizer.json` (`7,031,645` B, sha256 `c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539`) |
 | Prompt | `bench/cpu/2026-12-02-laptop-head-to-head/prompt-513tok.txt` (`2,000` B, sha256 `2126662ffb9d11c3c8cb0abf1e4ecea7752d43c39c57061f216f266dce8c07b4`, 513 tokens in both engines) |

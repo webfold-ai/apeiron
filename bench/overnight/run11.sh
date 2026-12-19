@@ -12,15 +12,15 @@
 # returns exit 3 (`screen`) while any task is below its full split. It can refute.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=/home/user/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-late-v4/model.nqp
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
+MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=/home/user/models/arelath/nq8b-late-v4/model.nqp
+TOK=/home/user/models/arelath/nq8b/tokenizer.json
 ITEMS="$ROOT/bench/quality/items"
 QUALITY="$ROOT/target/release/examples/quality"
 OUT="$LOGS/quality-nq"

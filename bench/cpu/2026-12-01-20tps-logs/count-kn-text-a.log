@@ -3,7 +3,7 @@ TokenKn order 3 vocab 151936; 30.8 MB tables; fit 1.05 s
 stream 512 ids; rounds 429; mean 1.193 ids/round; drafts 3432; accepted 83 (2.4% per draft); accepted/round 0.193; first-proposal hit 15.6%
 accepted-run histogram (0..=8): [362, 54, 10, 3, 0, 0, 0, 0, 0]
 count b/B 1.8937; bits/token 9.3167; bytes/token 4.9199 (512 scored ids, 2519 bytes)
-	Command being timed: "target/release/examples/count_accept.kn --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --train /home/lucas/models/wikitext2/wikitext-2-raw/wiki.train.raw --replay-file /tmp/opencode/replay-a.txt --n 512 --order 4 --kn-order 3 --kn-drafter --draft 8"
+	Command being timed: "target/release/examples/count_accept.kn --tokenizer /home/user/models/arelath/nq8b/tokenizer.json --train /home/user/models/wikitext2/wikitext-2-raw/wiki.train.raw --replay-file /tmp/opencode/replay-a.txt --n 512 --order 4 --kn-order 3 --kn-drafter --draft 8"
 	User time (seconds): 86.54
 	System time (seconds): 0.10
 	Percent of CPU this job got: 99%

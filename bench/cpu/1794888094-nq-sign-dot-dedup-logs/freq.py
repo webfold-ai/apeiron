@@ -1,7 +1,7 @@
 import struct, sys
 import numpy as np
 
-PACK = '/home/lucas/models/arelath/nq8b/model.nqp'
+PACK = '/home/user/models/arelath/nq8b/model.nqp'
 names = ['q', 'k', 'v', 'o', 'gate', 'up', 'down']
 f = open(PACK, 'rb')
 assert f.read(8) == b'APNQPK01'

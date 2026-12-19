@@ -14,10 +14,11 @@
 //! moves exactly those. Measured on the prototype: 89.93% of a step's selection is carried over,
 //! so the fill is a tenth of the naive upload (1168.6 → 60.0 MiB/step, 19.5×).
 //!
-//! The three planes are copied in their OWN layouts, which differ and are not negotiable:
+//! The planes are copied in their OWN layouts, which differ and are not negotiable:
 //! K is word-i-major `kcq[(kvh·(hd/4) + w)·tmax + pos]` (the DP4A plane `fused_rope_kv` packs),
-//! V is row-major `vc[(kvh·tmax + pos)·hd + i]`, and the per-8-block K absmax scales are
-//! `sk[((kvh·NB)+b)·tmax + pos]`.
+//! V is row-major `vc[(kvh·tmax + pos)·hd + i]` at f16 — or, under `v8`, position-major int8
+//! `Vq[(kvh·tmax + pos)·(hd/4) + w]` with its per-token scale `vsc[kvh·tmax + pos]` — and the
+//! per-8-block K absmax scales are `sk[((kvh·NB)+b)·tmax + pos]`.
 //! The pool mirrors each with `tmax → pblocks·blk`, so the only change is the stride: a fill is a
 //! pure copy and cannot alter a value.
 
@@ -36,6 +37,7 @@ use super::*;
 ///
 /// Bindings: 0=kcq(src K u32) 1=vc(src V f16) 2=sk(src scale f32) 3=fills(u32 pairs)
 /// 4=pk(pool K u32) 5=pv(pool V f16) 6=psk(pool scale f32) 7=nfill(u32, per kv-head).
+/// The int8-V twin is [`pool_fill_v8_module`]; both are one body.
 /// **THE DISPATCH THIS KERNEL REQUIRES — derived, not transcribed.**
 ///
 /// `pool_fill_module` decodes its workgroup id as `kvh = wg / NPART`, so it needs exactly
@@ -65,6 +67,45 @@ pub fn pool_fill_module(
     pblocks: u32,
     maxfill: u32,
 ) -> Vec<u32> {
+    pool_fill_impl(nkv, hd, tmax, blk, pblocks, maxfill, false)
+}
+
+/// **The delta fill, int8 V** (Orca item 646) — [`pool_fill_module`] with the V plane in the
+/// cache's int8 form: position-major 4 codes/word `Vq[(kvh·tmax + pos)·(hd/4) + w]`, beside its
+/// per-token scale `vsc[kvh·tmax + pos]`. The pool gets the two planes `flash_partial` reads under
+/// `compact && v8`: the codes at the pool's stride, `pv8[(kvh·pb + pos)·(hd/4) + w]`, and the
+/// scale `psv[kvh·pb + pos]`, the twin of `psk`. Both are pure copies (a block of `blk`
+/// positions is `blk·hd/4` contiguous words and `blk` contiguous floats), so the compact form
+/// reads the bytes the non-compact one reads and the two forms are bit-identical
+/// (`tests/gpu_kv_int8v_compact.rs`).
+///
+/// Bindings: 0=kcq(src K u32) 1=Vq(src V int8 as u32) 2=sk(src scale f32) 3=fills(u32 pairs)
+/// 4=pk(pool K u32) 5=pv8(pool V int8 as u32) 6=psk(pool scale f32) 7=nfill(u32, per kv-head)
+/// **8=vsc(src V scale f32) 9=psv(pool V scale f32)**. Dispatch [`pool_fill_groups`]`(nkv)`.
+pub fn pool_fill_v8_module(
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    blk: u32,
+    pblocks: u32,
+    maxfill: u32,
+) -> Vec<u32> {
+    pool_fill_impl(nkv, hd, tmax, blk, pblocks, maxfill, true)
+}
+
+/// One body for both V forms. `v8 = false` emits the module [`pool_fill_module`] emitted before
+/// the int8 form existed, word for word: the V copy's words-per-position constant is `hd/2` and
+/// bindings 8-9 are not declared. `v8 = true` makes that constant `hd/4` and appends the scale
+/// copy; every other instruction is the same in the same order.
+fn pool_fill_impl(
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    blk: u32,
+    pblocks: u32,
+    maxfill: u32,
+    v8: bool,
+) -> Vec<u32> {
     const WG: u32 = 64;
     // WORKGROUPS PER KV-HEAD. The copy is LATENCY-bound, not bandwidth-bound: the source is host
     // memory across PCIe (~1 µs a round trip), and one workgroup per kv-head is 128 threads total
@@ -77,7 +118,8 @@ pub fn pool_fill_module(
         "the dispatch helper and the kernel must agree"
     );
     let hd4 = hd / 4;
-    let hd2 = hd / 2; // f16 per position, counted in u32 WORDS
+    // the V plane's u32 WORDS per position: f16 is hd/2, int8 (4 codes/word) is hd/4
+    let hd2 = if v8 { hd / 4 } else { hd / 2 };
     let pb = pblocks * blk;
     let mut k = Kb::new();
     let kcq = k.ssbo_u(0);
@@ -91,6 +133,10 @@ pub fn pool_fill_module(
     let pv = k.ssbo_u(5);
     let psk = k.ssbo_f(6);
     let nfillb = k.ssbo_u(7);
+    // the int8 V's scale, source and pool — declared only under `v8`, so the f16 module's
+    // descriptor set is the one it always was
+    let vsc = v8.then(|| k.ssbo_f(8));
+    let psv = v8.then(|| k.ssbo_f(9));
     let gid = k.gid_comp(0);
     let cwg = k.cu(WG);
     let cnp = k.cu(NPART);
@@ -183,6 +229,19 @@ pub fn pool_fill_module(
                     k.store_f(psk, di, v);
                 });
             }
+            // the per-token V absmax, under `v8` (Orca item 646) — `blk` contiguous floats at the
+            // V row's (source, destination) bases; `flash_partial` reads the pool's copy on
+            // binding 11 under compact, and the V is wrong without it
+            if let (Some(vsc), Some(psv)) = (vsc, psv) {
+                let ssb = k.iadd(vsb0, spos0);
+                let sdb = k.iadd(vdb0, dpos0);
+                k.loop_step(tid, cblk, cstride, |k, off| {
+                    let si = k.iadd(ssb, off);
+                    let di = k.iadd(sdb, off);
+                    let v = k.load_f(vsc, si);
+                    k.store_f(psv, di, v);
+                });
+            }
             k
         });
         k
@@ -200,4 +259,16 @@ pub fn pool_fill_bytes(
     maxfill: u32,
 ) -> Vec<u8> {
     bytes(pool_fill_module(nkv, hd, tmax, blk, pblocks, maxfill))
+}
+
+/// [`pool_fill_v8_module`] as bytes.
+pub fn pool_fill_v8_bytes(
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    blk: u32,
+    pblocks: u32,
+    maxfill: u32,
+) -> Vec<u8> {
+    bytes(pool_fill_v8_module(nkv, hd, tmax, blk, pblocks, maxfill))
 }

@@ -53,6 +53,14 @@ fn modules_walk() {
         ),
         // the compact pool's device allocator (Orca item 649): the active block is unmapped first
         ("poolalloc", pool_alloc_module(14, 2, 64, 64, 16, 4, 64)),
+        // the compact int8-V form (Orca item 646): binding 11 is the pool's `psv` plane
+        (
+            "flashpartialcompactv8",
+            flash_partial_module(14, 2, 64, 2048, 0.125, 8, 64, true, true, true, 0),
+        ),
+        ("poolfill", pool_fill_module(2, 64, 2048, 16, 4, 128)),
+        // the int8-V fill (Orca item 646): bindings 8 = vsc, 9 = psv
+        ("poolfillv8", pool_fill_v8_module(2, 64, 2048, 16, 4, 128)),
         // the rope-fold flash at the decode bench shape (tmax 512 ⇒ nsplit 7), the default
         // (`DEC_FLASH_V2` unset) merged-prologue / subgroup-max / chunked-pass-3 arm.
         (

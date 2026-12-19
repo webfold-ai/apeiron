@@ -43,7 +43,7 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | 933 | `src/gpu/simt/hadamard.rs` | fork GPU extra |
 | 894 | `src/learn/fold/layer/resq.rs` | fork research/training |
 | 87 | `tests/gpu_quantize_identity.rs` | fork test |
-| 867 | `tests/gpu_kv_int8v_compact.rs` | fork test |
+| 867 | `tests/gpu_kv_int8v_compact.rs` | RESTORE/DEPEND: the 646 compact int8-V test; needs the dropped `gpu::decode::{make_step_named, rec_step}` |
 | 838 | `tests/learn_fold_basis.rs` | fork test |
 | 818 | `tests/learn_fold_nb_refine.rs` | fork test |
 | 804 | `tests/gpu_dp4a_batch_parity.rs` | fork test |
@@ -95,7 +95,7 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | 304 | `tests/gpu_quantize_bound.rs` | fork test |
 | 293 | `tests/learn_fold_icm_gibbs.rs` | fork test |
 | 269 | `src/engine/loader/fold.rs` | fork engine extra |
-| 264 | `tests/gpu_kv_int8v_footprint.rs` | fork test |
+| 264 | `tests/gpu_kv_int8v_footprint.rs` | RESTORE: the 646 footprint test, restored in this branch |
 | 253 | `tests/learn_fold_q32_range.rs` | fork test |
 | 251 | `tests/learn_fold_budget.rs` | fork test |
 | 246 | `src/learn/fold/stats/lw.rs` | fork research/training |
@@ -143,6 +143,11 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | 1059 | `src/engine/chart/kcols_q5.rs` | fork engine extra |
 | 104 | `src/gpu/spirv/crt_i8_coopmat.comp` | fork GPU extra |
 
-## Feature drop in a file that is not absent
+## Feature drops in files that are not absent
 
-`src/engine/attn.rs` exists at main as `nous/src/engine/attn.rs`, but the merge dropped the fork pool/frozen/slot features from it (98 references at 6ffaba79, 34 at main) and with them the statements `word_kv_state_new_geometry`, `word_kv_append_ok`, `stp_kplaneSetRows`, `stp_kplaneDerefMut_Owned` (proof/corpus/Numeric/Engine/Sampler.lean at the fork). Restored in this branch onto the nous form.
+| file | dropped | disposition |
+|---|---|---|
+| `src/engine/attn.rs` -> `nous/src/engine/attn.rs` | the cross-layer KV pool, the frozen read mode, the slot routing every plane-indexed read goes through (98 references at 6ffaba79, 34 at main), and the statements `word_kv_state_new_geometry`, `word_kv_append_ok`, `stp_kplaneSetRows`, `stp_kplaneDerefMut_Owned` (`proof/corpus/Numeric/Engine/Sampler.lean` at the fork) | **restored in this branch** (`nous/src/engine/attn/pool.rs`, the fields and methods on the nous form) |
+| `src/gpu/nn/attn/{pool,sparse}.rs`, `src/gpu/nn/tests.rs` | the 646 compact int8-V form: `pool_fill` with the `psv` plane, `flash_partial` compact reading int8 V (PR 95 at 6ffaba79) | **restored in this branch**: one definition, the footprint test green at the merge-base pins |
+| `src/gpu/vulkan.rs` -> `nous/src/gpu/vulkan.rs` | the device entry-point KHR/EXT alias fallback, the NUL-terminated soname (8c4066aa), the instance-version gating | owned by the 673 lane's loader hot-fix PR (`yokoszn/vulkan-loader-hotfix`): not duplicated here |
+| `src/gpu/nn/pool.rs` | the whole module (`pool_alloc_bytes`, `pool_alloc_module`) | restored by PR 107 (item 649) at `nous/src/gpu/nn/pool.rs`; this branch is stacked on it and does not duplicate it |

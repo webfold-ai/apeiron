@@ -200,6 +200,7 @@ $REPO_DIR/src/engine/num/dequant.rs
 $REPO_DIR/src/engine/num/dequant_lowbit.rs
 $REPO_DIR/src/engine/ops/matvec.rs
 $REPO_DIR/src/engine/attn.rs
+$REPO_DIR/src/engine/attn/i8.rs
 $REPO_DIR/src/engine/mixer.rs
 $REPO_DIR/src/engine/ops/lm_head.rs
 $REPO_DIR/src/engine/ops/sampler.rs
@@ -733,6 +734,10 @@ run_extract() {
         --start-from crate::word_kv_state_new \
         --start-from crate::word_kv_append \
         --start-from crate::word_attn_head \
+        --start-from crate::word_i4_quantise_row \
+        --start-from crate::word_i4_dot_codes \
+        --start-from crate::word_i4_sign4 \
+        --start-from crate::word_i4_nibble_slot \
         --start-from crate::word_argmax_fixed \
         --start-from crate::word_fwht_fixed \
         --start-from crate::word_chart_fold_pq2_row \

@@ -101,6 +101,7 @@ import Nous.Model.FaceContraction
 import Nous.Model.SpeculativeAccept
 import Nous.Model.RmsVectorStage
 import Nous.Model.RotationStage
+import Nous.Model.KvCarrierRead
 import Numeric.Matvec.BridgeGrid
 import Nous.Model.BlockGrounded
 import Numeric.Hadamard.FixedSpec

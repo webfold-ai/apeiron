@@ -81,6 +81,14 @@ fn q_chart(q: &[f32], h: usize, hd: usize) -> QChart {
     QChart { sq, qq }
 }
 
+/// The relative deviation of a device score from the chart's, against the key's own score or,
+/// where that score cancels to near zero, against a thousandth of the row's largest score: a
+/// pure per-key ratio reads a binary32 rounding of a cancelling sum (measured: a key scoring
+/// −8.8e-7 off by 1.5e-11 read as 1.7e-5) as a departure.
+fn score_rel(have: f64, want: f64, row_scale: f64) -> f64 {
+    (have - want).abs() / want.abs().max(row_scale * 1e-3).max(1e-30)
+}
+
 /// The fastrow score of key `s` of KV head `kvh` under head `h`'s chart:
 /// `scale·sq·Σ_g sk_g·(Σ_{i∈g} qq_i·code_i)` — the device's chart on the CPU in f64 (the device
 /// sums the group products in f32 and scales its `16·Σ` dot by `1/16` exactly).
@@ -365,11 +373,14 @@ fn check_per_key_read(vk: &Vk, case: &Case, sh: &Shape, pos: usize, bufs: &[Hand
     for h in 0..nh {
         let kvh = h / sh.group();
         let qc = q_chart(&case.q, h, hd);
+        let row_scale = (0..n)
+            .map(|s| fast_score(&case.cache, &qc, kvh, s, hd, scale).abs())
+            .fold(0f64, f64::max);
         for s in 0..n {
             let want = fast_score(&case.cache, &qc, kvh, s, hd, scale);
             let have = f64::from(f32::from_bits(got[h * tmax + s]));
             max_abs = max_abs.max((have - want).abs());
-            max_rel = max_rel.max((have - want).abs() / want.abs().max(1e-30));
+            max_rel = max_rel.max(score_rel(have, want, row_scale));
             // |Σ_g sk_g·(qq·c)_g − Σ_i qq_i·x_i| ≤ Σ_g ½·sk_g·Σ_{i∈g}|qq_i|, x the row the
             // codes were packed from (the CPU quantiser's half-scale reconstruction bound,
             // applied to the weighted read)
@@ -587,8 +598,12 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
     }
     eprintln!("{line}");
     // ── the compact form (int8 V only: `pool_fill_v8_k4` writes the int8 V and its scale): keep
-    //    every block, identity slots, the pool filled by `pool_fill_v8_k4` ─────────────────────
-    if v8 {
+    //    every block, identity slots, the pool filled by `pool_fill_v8_k4`. `flash_partial`
+    //    refuses `v8 && compact` by name (the int8-V pool form with its `psv` plane is not on
+    //    this tree: the f16-V pool is), so the section waits behind `COMPACT_INT8_V` for the
+    //    form's return; the pool copy itself is covered by the pack suite.
+    const COMPACT_INT8_V: bool = false;
+    if v8 && COMPACT_INT8_V {
         let nb = sh.nb();
         let pblocks = nb;
         let ppos = pblocks * blk;
@@ -1038,10 +1053,13 @@ fn flash_partial_fold_k4_writes_and_reads_the_cpu_carrier() {
             let mut worst = (0f64, 0usize, 0usize);
             for h in 0..nh {
                 let kvh = h / sh.group();
+                let row_scale = (0..=pos)
+                    .map(|s| fast_score(&kc, &charts[h], kvh, s, hd, scale).abs())
+                    .fold(0f64, f64::max);
                 for s in 0..=pos {
                     let want = fast_score(&kc, &charts[h], kvh, s, hd, scale);
                     let have = f64::from(f32::from_bits(ge[h * tmax + s]));
-                    let d = (have - want).abs() / want.abs().max(1e-30);
+                    let d = score_rel(have, want, row_scale);
                     if d > worst.0 {
                         worst = (d, h, s);
                     }

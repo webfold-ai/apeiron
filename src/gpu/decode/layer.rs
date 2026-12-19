@@ -492,6 +492,38 @@ pub unsafe fn record_layer(
     if let Some(b) = l.qkv_b {
         bufs.push(b);
     }
+    // the K plane's width: `APEIRON_KV_BITS` (Orca item 673) selects the int4 chart's kernel
+    // forms; `l.kcq`/`l.sk` are sized to it by `LayerW::load`
+    let k4 = kv4();
+    let flash_spv: Vec<u8> = if k4 {
+        flash_partial_k4_bytes(
+            nh,
+            nkv,
+            hd,
+            tmax,
+            c.scale(),
+            nsplit,
+            64,
+            false,
+            false,
+            false,
+            0,
+        )
+    } else {
+        flash_partial_bytes(
+            nh,
+            nkv,
+            hd,
+            tmax,
+            c.scale(),
+            nsplit,
+            64,
+            false,
+            false,
+            false,
+            0,
+        )
+    };
     if envu("DEC_ROPEFLASH", 1) == 1 {
         // `DEC_ROPEFLASH` (default 1; 0 records the two-Step path): the `fused_rope_kv_fold` Step
         // and its pipeline barrier are folded into `flash_partial`'s prologue — one dispatch
@@ -504,9 +536,8 @@ pub unsafe fn record_layer(
         if let Some(b) = l.qkv_b {
             bufs.push(b);
         }
-        nodes.push(Node::Step(make_step_named(
-            g,
-            &flash_partial_fold_bytes(
+        let spv: Vec<u8> = if k4 {
+            flash_partial_fold_k4_bytes(
                 nh,
                 nkv,
                 hd,
@@ -518,16 +549,33 @@ pub unsafe fn record_layer(
                 s_qkv,
                 l.qkv_b.is_some(),
                 c.rope_dims,
-            ),
+            )
+        } else {
+            flash_partial_fold_bytes(
+                nh,
+                nkv,
+                hd,
+                tmax,
+                c.scale(),
+                nsplit,
+                64,
+                c.theta,
+                s_qkv,
+                l.qkv_b.is_some(),
+                c.rope_dims,
+            )
+        };
+        nodes.push(Node::Step(make_step_named(
+            g,
+            &spv,
             &bufs,
             nh * nsplit,
             1,
             "flash_partial_fold",
         )));
     } else {
-        nodes.push(Node::Step(make_step_named(
-            g,
-            &fused_rope_kv_fold_bytes(
+        let rope_spv: Vec<u8> = if k4 {
+            fused_rope_kv_fold_k4_bytes(
                 nh,
                 nkv,
                 hd,
@@ -538,7 +586,24 @@ pub unsafe fn record_layer(
                 l.qkv_b.is_some(),
                 c.rope_dims,
                 false,
-            ),
+            )
+        } else {
+            fused_rope_kv_fold_bytes(
+                nh,
+                nkv,
+                hd,
+                tmax,
+                c.theta,
+                0,
+                s_qkv,
+                l.qkv_b.is_some(),
+                c.rope_dims,
+                false,
+            )
+        };
+        nodes.push(Node::Step(make_step_named(
+            g,
+            &rope_spv,
             &bufs,
             nh + nkv,
             1,
@@ -546,19 +611,7 @@ pub unsafe fn record_layer(
         )));
         nodes.push(Node::Step(make_step_named(
             g,
-            &flash_partial_bytes(
-                nh,
-                nkv,
-                hd,
-                tmax,
-                c.scale(),
-                nsplit,
-                64,
-                false,
-                false,
-                false,
-                0,
-            ),
+            &flash_spv,
             &[
                 sc.qkv, l.kcq, l.vc, sc.part_o, sc.part_m, sc.part_l, sc.params, l.sk,
             ],

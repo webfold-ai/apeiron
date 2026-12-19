@@ -631,9 +631,15 @@ impl PrefillStack {
                     format!("rope_{bias}")
                 },
                 move || {
-                    qkv_rope_batch_bytes(
-                        nh, nkv, hd, qkvm, tmax, c.theta, c.eps, bias, false, rks, rope_rows,
-                    )
+                    if kv4() {
+                        qkv_rope_batch_k4_bytes(
+                            nh, nkv, hd, qkvm, tmax, c.theta, c.eps, bias, false, rks, rope_rows,
+                        )
+                    } else {
+                        qkv_rope_batch_bytes(
+                            nh, nkv, hd, qkvm, tmax, c.theta, c.eps, bias, false, rks, rope_rows,
+                        )
+                    }
                 },
                 &rope_bufs,
                 nh + 2 * nkv,

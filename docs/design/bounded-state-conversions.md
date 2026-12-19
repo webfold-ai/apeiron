@@ -200,5 +200,7 @@ here.
   (`Numeric.Engine.Attn`, `Numeric.Engine.Sampler`); `AxiomAudit.Remaining` 9111 jobs, 9109 green,
   the same two. Both `BoundedState` modules are green. The clone was deleted after the run.
 
-What remains is the repair of those two modules (the separate proof-repair task), after which the
-`#audit` rows run in the gate.
+The repair of those two modules is Orca item 702 (`Numeric.Engine.Attn` carries the slot bind as
+`hslot`, `Numeric.Engine.Sampler` the two record fields); with it the `#audit` rows run in the gate
+(`proof/README.md`, "The Q32.32 glue laws": whole corpus 9457 of 9457, `AxiomAudit` green, the five
+rows above within the three).

@@ -380,13 +380,46 @@ Gate registration: `Numeric.Engine.Q32Glue` is a root of `ApeironWordBridge`
 (`proof/corpus/lakefile.lean`) and `AxiomAudit/Remaining.lean` imports it and `#audit`s its 63
 theorems, so a `lake build` of the gate compiles the module and a `sorry` under any headline fails
 the build. On the build box: as a root, `lake build Numeric.Engine.Q32Glue` is green
-(`.item-573/audit-2.log`); `lake build AxiomAudit.Remaining` does not reach the rows, because the
-import list of `AxiomAudit/Core.lean` carries `Numeric/Engine/Sampler.lean` and
-`Numeric/Engine/Attn.lean`, which do not compile against the regenerated extraction on `main` as
-it stands (`Sampler.lean:459` fields missing, `Attn.lean:369` onward; `.item-573/audit-2.log`);
-the 63 rows under the same `#audit` macro in a mirror-only module are green, 63 names each within
-the three (`.item-573/audit-3.log`), and a `sorry` under that macro fails the build
-(`.item-573/audit-4.log`).
+(`.item-573/audit-2.log`); the 63 rows under the same `#audit` macro in a mirror-only module are
+green, 63 names each within the three (`.item-573/audit-3.log`), and a `sorry` under that macro
+fails the build (`.item-573/audit-4.log`).
+
+**The gate reaches every registered row (Orca item 702).** At item 573 `lake build
+AxiomAudit.Remaining` stopped before the rows: the import list of `AxiomAudit/Core.lean` carries
+`Numeric/Engine/Sampler.lean` and `Numeric/Engine/Attn.lean`, and both failed against the live
+extraction, which since item 562 carries the cross-layer channel pool: `attn.KvState` has the two
+fields `pool` and `frozen` (`src/engine/attn.rs:353-371`, both `none` from
+`attn.KvState.with_carrier`), `attn.KvState.attn_head` routes `layer` through `attn.KvState.slot`
+(`src/engine/attn.rs:1319-1324`) before its guard chain, and `attn.KvState.append` takes a frozen
+pool's position, refuses a pooled state with `BadGeometry` and routes `layer` the same way. The
+errors were `Sampler.lean:459` fields missing (`pool`, `frozen`) and, from `Attn.lean:369` on,
+seven rewrites that could not reach the carrier test behind the new bind. Repaired at the statement
+level, no conclusion changed:
+
+* `Attn.lean`: the five refusal equalities, `word_attn_head_unfold` and
+  `word_attn_head_slots_overflow` carry the routed bind as `hslot : attn.KvState.slot state layer =
+  ok layer` (the shape of their `hlen` bind); `slot_pool_none` derives it from the constructor's
+  `pool := none`.
+* `Sampler.lean`: `word_kv_state_new_geometry` is unchanged (its proof's record literal carries
+  `pool := none, frozen := none`); the four `word_kv_append_*` theorems take the constructor's shape
+  `hfrozen : self.frozen = none`, `hpool : self.pool = none`.
+* Downstream, the same two facts: `attnOneState` (`Numeric.Attn/SoftmaxPerturb.lean`) carries the
+  two fields, `word_attn_head_refuses` (`Serve/Block/Attn.lean`) and `attn3_driver_spec`
+  (`Serve/Block/R4/Attn3.lean`) carry `hslot`.
+
+On the build box (Lean 4.31.0 via elan, Mathlib v4.31.0): whole corpus `lake build` is 9457 of
+9457 jobs green; `lake build AxiomAudit.Remaining AxiomAudit` is 9302 jobs green, so every
+registered row evaluates; the five rows of item 684 (`bounded_state_exact_implies_card`,
+`bounded_state_exact_implies_card_fin`, `not_exact_of_lt`, `abs_weighted_average_sub_le`,
+`attention_layer_error_le`, `AxiomAudit/Core.lean:858-865`) print within `[propext,
+Classical.choice, Quot.sound]`, and no row of the gate prints outside the cone. The repaired
+`word_attn_head_*` and `word_kv_*` headlines are not cone rows and never were: they refine the
+extracted body, so their `#print axioms` lists the extraction's boundary axioms beside the three,
+as before the repair. Mutation control on the repaired statement, `lake build Numeric.Engine.Attn`
+against commit `a67ce76b`: the `LayerOutOfRange` payload of `word_attn_head_layer_refuses`
+changed from `layer` to `layer + 1#usize` is red at `Attn.lean:379:41` (type mismatch), restored
+green; `hslot` dropped from the same theorem (the pre-repair shape) is red at `Attn.lean:381:6`
+(the carrier-test rewrite behind the slot bind), restored green.
 
 Launch rule for the 28G rig, as text: start `proof/regen.sh` only when MemAvailable of
 `/proc/meminfo` read in MB is at least 29,500 (the field is kB; a script that compares it with
@@ -875,7 +908,7 @@ proof/regen.sh --check          # prints: extraction is fresh
 - An exported `AENEAS_HOME` that names no installation (for example a source checkout) is ignored:
   `regen.sh` falls back to `target/aeneas` and says so. An `AENEAS_HOME` that contains `aeneas` is
   still authoritative.
-- `cd proof/corpus && lake build` runs from a clone with no route to any private host: the corpus is `proof/canonical/`. A cold build is 9302 jobs and exceeds one 580 s window; `lake build` resumes.
+- `cd proof/corpus && lake build` runs from a clone with no route to any private host: the corpus is `proof/canonical/`. A cold build is 9457 jobs and exceeds one 580 s window; `lake build` resumes.
 
 ## What this does not establish
 

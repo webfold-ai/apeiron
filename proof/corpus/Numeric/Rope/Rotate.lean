@@ -4,7 +4,7 @@ The outer `rope.RopeTable.rotate_loop` over heads, its refusal arms, and a two-h
 
 `Numeric.Rope.HeadContent` carries the written values through one head (`rotate_head_content`,
 `rotPrefix`, `RotHeadFits`). This module covers the outer loop of `RopeTable::rotate`
-(`src/engine/rope.rs` lines 149-159), which walks `heads = q.len / head_dim` windows of width
+(`nous/src/engine/rope.rs` lines 149-159), which walks `heads = q.len / head_dim` windows of width
 `head_dim`, rotates the `q` head and then the `k` head at each window, and stops at the first
 arithmetic refusal:
 

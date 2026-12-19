@@ -1,0 +1,62 @@
+vocab 151646, fit 4436.1 MB / 1109.0M tokens, val 37.0 MB / 9.3M tokens, heads 2, bits 16, tables 0.01 GB
+fit 45.1s, 24.59M tok/s, 2 threads
+kn order 3: 1109029017 tokens, [32336, 28954812, 226547534] entries, discounts [Some([0.601, 0.9, 0.9]), Some([0.719, 0.9, 0.9])], 86.3s
+base: token 3-gram Kneser-Ney
+kn base: 1.5505 b/B over 4.62M tokens (12.9s)
+tune base (lambda 0): 1.5563 b/B over 4.63M tokens (15.3s)
+tune equal: 2.5147 b/B over 4.63M tokens (30.7s)
+tune cache: 522.0 MB over 578830 sampled tokens (15.9s)
+  iter 1: eta 0.1250, sample 1.5460 b/B, lambda -0.126 -0.053 0.062
+  iter 2: eta 0.0625, sample 1.5317 b/B, lambda -0.045 -0.036 0.081
+  iter 3: eta 0.1250, sample 1.5295 b/B, lambda -0.086 -0.051 0.119
+  iter 4: eta 0.0625, sample 1.5267 b/B, lambda -0.056 -0.040 0.130
+  iter 5: eta 0.1250, sample 1.5257 b/B, lambda -0.071 -0.042 0.153
+  iter 6: eta 0.1250, sample 1.5254 b/B, lambda -0.049 -0.032 0.168
+  iter 7: eta 0.0625, sample 1.5247 b/B, lambda -0.064 -0.036 0.175
+  iter 8: eta 0.2500, sample 1.5245 b/B, lambda -0.053 -0.028 0.195
+fit: 578830 sampled tokens, lambda -0.053 -0.028 0.195 (3.3s)
+tune fitted: 1.5246 b/B over 4.63M tokens (15.1s)
+score pass: 17.0s, 1.5202 b/B
+
+score: 4.6M tokens, 20.0 MB, coverage 0.520
+recall@8 0.006, 16 0.015, 32 0.048, 64 0.517
+
+b/B:
+  base          1.5505
+  bigram        2.4667
+  equal gate    2.5081
+  fitted gate   1.5202
+  best single   1.8984  (doc cache, 1/4 sample)
+
+rank over 601625 sampled tokens (3 gate directions):
+  opinion erank 1.99 (energy 1.25); e@1 0.77 e@2 0.93
+  signal  erank 1.95 (energy 1.21); e@1 0.78 e@2 0.92
+  opinion eigenvalues:
+ 0:1498981042.723 1:325252828.892 2:134083008.724
+per-head (val coverage, fitted weight):
+  t1          covered  29.77%  lambda -0.0534
+  t1t2        covered  20.48%  lambda -0.0280
+  doc cache   covered  59.24%  lambda +0.1946
+	Command being timed: "target/release/examples/token_bank run --fit /home/ubuntu/data/tok/train.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --heads 2 --bits 16 --sample 4 --threads 8 --kn 3 --cache"
+	User time (seconds): 1282.29
+	System time (seconds): 11.13
+	Percent of CPU this job got: 552%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:54.09
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 11294256
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 5183686
+	Voluntary context switches: 709
+	Involuntary context switches: 10711
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

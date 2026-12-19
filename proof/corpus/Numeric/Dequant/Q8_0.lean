@@ -2,7 +2,7 @@
 Refinement of the extracted `Q8_0` dequantizer.
 
 The Rust bodies are `dequant::q8_0_block` and `dequant::dequant_q8_0_row` in
-`src/engine/dequant.rs`; the code accessor `quant::q8_0_codes` is in `src/format/quant.rs`. The
+`nous/src/engine/dequant.rs`; the code accessor `quant::q8_0_codes` is in `nous/src/format/quant.rs`. The
 decode is exact integer arithmetic over Q32.32: the block's `d` is a finite `f16` decoded exactly
 by `f16_to_fixed_exact`, and each weight is the checked `i64` product `d·q_i` of the scale and one
 of the thirty-two signed 8-bit codes, with no rounding.

@@ -1,6 +1,6 @@
 /-
   `Serve/Ffn2.lean` — reference semantics for the integer arithmetic kernels of the Q8-activation
-  FFN path (`chart`, `src/engine/chart/`). Companion of `Serve/Ffn.lean` (the layout kernels
+  FFN path (`chart`, `nous/src/engine/chart/`). Companion of `Serve/Ffn.lean` (the layout kernels
   `copy_i64_at`/`copy_i8_at`), which is not imported here (it is on no build path of this package).
 
   Group coverage here:
@@ -28,9 +28,10 @@
     (`chart.pool.chunks.for_vec_chunks`) and `mixer.carrier_from_env`.
   * `ActPtr::write_scales`/`write_codes`: `unsafe` raw-pointer writes, no memory model.
   * `I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from`: an unmodeled external (`axiom` in
-    `ApeironWord`, the `proof/regen.sh` opaque list). The retired `word_swiglu_one_ok` was stated
-    *relative to its result*, the boundary that proof did not reach.
-  * `chart.quant_act` (`chart.quant_act_loop0`, its inner absmax loop, `QuantAct.dequantizes`): a
+    `ApeironWord`, the `proof/regen.sh` opaque list). `word_swiglu_one_ok` is stated *relative to
+    its result*, the boundary this proof does not reach.
+  * `chart.quant_act` (`chart.quant_act_grouped_loop0`, its inner absmax loop,
+    `QuantAct.dequantizes`): a
     `Vec::push` loop whose invariant is over the growable model `Vec` and the scale power-of-two
     search. §4 states what is missing.
 
@@ -57,7 +58,7 @@ open Aeneas Aeneas.Std Result ControlFlow Error
 
 /-! ## §1 · `chart.act_quot_rem`: power-of-two quotient and remainder
 
-`src/engine/chart/mod.rs:219`. The Rust body:
+`nous/src/engine/chart/mod.rs:219`. The Rust body:
 
 ```
 if pow2 { (m >> shift, m & mask) }
@@ -181,7 +182,7 @@ example : ∃ q r : U64,
 
 /-! ## §2 · `chart.ffn.proj_split`: the projection split
 
-`src/engine/chart/ffn.rs:883`. On the chart prep the split is
+`nous/src/engine/chart/ffn.rs:883`. On the chart prep the split is
 `t = min (max actual (2·width)) (max n_out 1)`, `per = ⌈n_out / t⌉`, and `tasks = ⌈n_out / per⌉`
 (or `1` when `per = 0`); the `Delegate` arm panics. The reference is the same integer expression
 over `Nat`. -/
@@ -532,13 +533,11 @@ example :
 
 /-! ## §3 · The `swiglu_one` value: `round(silu(gate)·up / 2^32)`
 
-The merged extraction no longer holds the `chart.ffn.swiglu_one` body (`src/engine/chart/ffn.rs`
-no longer defines it; private identical twins live at `src/engine/kern/gemm.rs:901` and
-`src/engine/kern/tp.rs:53`, neither an extraction root of this regen). What survives provably is
-the value computation: from the extracted silu body `ffn.silu_fixed`, the checked `i128` product
-`i128::from(s) * i128::from(up)` and `value::round_shift_32` reach `i64::try_from` with the
-reference value `roundShift32 (s · up)` (the `round_shift_32` of `Numeric/Engine/Rope.lean`).
-The three driver theorems over the removed body are retired (see the retirement note below). -/
+`nous/src/engine/chart/ffn.rs:246`. The body is `silu_fixed(gate)?`, then the checked `i128` product
+`i128::from(s) * i128::from(up)`, then `value::round_shift_32`, then `i64::try_from` mapped to
+`FfnError::Overflow`. The reference value is `roundShift32 (s · up)` (the `round_shift_32` of
+`Numeric/Engine/Rope.lean`). The `i64::try_from` step is the unmodeled external: the headline is
+stated relative to its result. -/
 
 /-- The reference value of the element: half-biased rounding of the product `s · up` (with
 `roundShift32 v = (v + 2^31) >>> 32`). -/
@@ -601,8 +600,9 @@ example : I128.min ≤ (0 : ℤ) * 0 ∧ (0 : ℤ) * 0 ≤ I128.max ∧
 
 /-! ## §4 · `chart.quant_act`: NOT PROVED
 
-`chart.quant_act` (`chart/mod.rs:250`) is a `Vec`-pushing block loop
-(`chart.quant_act_loop0`, `chart.quant_act_loop0_loop0` the absmax inner loop, and
+`chart.quant_act` (`chart/mod.rs:244`) is the one-group wrapper `chart.quant_act_grouped x 1#usize`
+over the `Vec`-pushing block loop (`chart.quant_act_grouped_loop0`,
+`chart.quant_act_grouped_loop0_loop0` the absmax inner loop, and
 `chart.QuantAct.dequantizes`) whose positive refinement needs an invariant over the growable model
 `Vec Std.I64` / `Vec Std.I8` and the power-of-two scale search `2^⌈log₂ ⌈absmax/127⌉⌉`. The
 integer sub-step it consumes, `chart.act_quot_rem`, is proved above (§1). The residual obligation

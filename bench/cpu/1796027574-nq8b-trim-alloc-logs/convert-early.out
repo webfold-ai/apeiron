@@ -1,0 +1,9 @@
+== early-spared control Mon Nov 30 10:10:57 AM UTC 2026
+cece8a40b52d4c5a0057296fc913b8696519a8775bf1e35367051bc5bd35dcb7  tools/nq_convert.py
+516b6e022505c447edc88b6d70d6faff5ba3c5cf7d8eac8b23d6efb9f749fc01  bench/cpu/1796027574-nq8b-trim-alloc-logs/trim-map-early.txt
+source: /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf 2214297824 B, 36 layers, 1407 tensors, 0 dense linears, 0 residual layers
+pack: /home/lucas/models/arelath/nq8b-v4-early/model.nqp 867821008 B, 252 linears, 0.999528 b/w on 6945767424 fitted weights, version 4
+skeleton: /home/lucas/models/arelath/nq8b-v4-early/skeleton.gguf 1329625696 B, 147 tensors, 0 B of dense linears
+artifact: 2197446704 B on disk
+wall 32.45 s maxrss 552048 KB
+4339bccca652d31e22c168847402ba1b862541a1e70e84e432ca887c538ff8ec  /home/lucas/models/arelath/nq8b-v4-early/model.nqp

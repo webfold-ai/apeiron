@@ -264,16 +264,15 @@ theorem fold_collision_on_cone {z w : NCell} (hu : upper z = upper w) :
     simp only [upper] at hu ⊢; linarith
   rw [norm_is_product_of_halves, hup, zero_mul]
 
-/- ── NOT TWO HALVES — THE TRINITY (the monad is the third) ──
-   `cell_is_two_boost_halves` gives a 2D basis, but the operational structure is the trinity
-   {NB, B, B/U} (`TrinityOperations`): the monad `nOne` is "on neither side" (the `NullCell` headline)
-   — a THIRD face the two-halves reading omits. The opaque lookup pays across ALL THREE faces, not two
-   halves:
-     • **B (the monad = the address)** — computing `home = fold(k)`. The One, the direct hit. A
-       coordinate key gets this free (`home(c)=c`, the monad IS the key) — the in-cache `get` gap.
-     • **B/U (the ratio = the probe + the stored key)** — resolving a collision *by division* (descend)
+/- ── NOT TWO HALVES — THE THIRD FACE (the unit is the third) ──
+   `cell_is_two_boost_halves` gives a 2D basis, but the operational structure has a THIRD face the
+   two-halves reading omits: the unit `nOne` is "on neither side" (the `NullCell` headline). The
+   opaque lookup pays across ALL THREE faces, not two halves:
+     • **the unit (the address)** — computing `home = fold(k)`. The One, the direct hit. A
+       coordinate key gets this free (`home(c)=c`, the unit IS the key) — the in-cache `get` gap.
+     • **the ratio (the probe + the stored key)** — resolving a collision *by division* (descend)
        and the key kept to confirm identity on the cone (`opaque_needs_lower`). The build's key array.
-     • **NB (the cone = absence)** — the empty slots, the low density insurance against the golden
+     • **the cone (absence)** — the empty slots, the low density insurance against the golden
        wave's aliasing. The build/iterate footprint. A coordinate key pays none of this (commensurate).
    Three faces, not two halves. -/
 
@@ -283,8 +282,8 @@ theorem monad_is_the_third : nNorm nOne = 1 ∧ upper nOne = lower nOne := by
   refine ⟨?_, ?_⟩ <;> norm_num [nNorm, upper, lower, nOne]
 
 /-- **The two null directions are the two single-half faces** — each on the cone, the other half zero:
-    `nNull` is upper-only (NB), `nNull'` is lower-only (B/U). With the monad `nOne` (B), that is three
-    — the trinity, not two halves. -/
+    `nNull` is upper-only, `nNull'` is lower-only. With the unit `nOne` that is three — the three
+    faces, not two halves. -/
 theorem nulls_are_the_two_single_halves :
     (lower nNull = 0 ∧ upper nNull ≠ 0) ∧ (upper nNull' = 0 ∧ lower nNull' ≠ 0) := by
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> norm_num [upper, lower, nNull, nNull']

@@ -1,0 +1,109 @@
+$ cargo check --no-default-features --example nq_import -j 1
+error: target `nq_import` in package `apeiron` requires the features: `engine`
+Consider enabling them by passing, e.g., `--features="engine"`
+exit=101
+
+$ cargo check --no-default-features --examples -j 1
+    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+error[E0433]: cannot find `engine` in `apeiron`
+  --> examples/count_accept.rs:32:14
+   |
+32 | use apeiron::engine::loader::Engine;
+   |              ^^^^^^ could not find `engine` in `apeiron`
+   |
+note: found an item that was configured out
+  --> src/lib.rs:67:9
+   |
+66 | #[cfg(feature = "engine")]
+   |       ------------------ the item is gated behind the `engine` feature
+67 | pub mod engine;
+   |         ^^^^^^
+
+error[E0433]: cannot find `format` in `apeiron`
+  --> examples/count_accept.rs:34:14
+   |
+34 | use apeiron::format::bpe::Bpe;
+   |              ^^^^^^ could not find `format` in `apeiron`
+   |
+note: found an item that was configured out
+  --> src/lib.rs:71:9
+   |
+70 | #[cfg(feature = "engine")]
+   |       ------------------ the item is gated behind the `engine` feature
+71 | pub mod format;
+   |         ^^^^^^
+
+error[E0432]: unresolved import `apeiron::engine`
+  --> examples/count_accept.rs:33:14
+   |
+33 | use apeiron::engine::KernelMode;
+   |              ^^^^^^ could not find `engine` in `apeiron`
+   |
+note: found an item that was configured out
+  --> src/lib.rs:67:9
+   |
+66 | #[cfg(feature = "engine")]
+   |       ------------------ the item is gated behind the `engine` feature
+67 | pub mod engine;
+   |         ^^^^^^
+
+error[E0432]: unresolved import `apeiron::format`
+  --> examples/count_accept.rs:35:14
+   |
+35 | use apeiron::format::nq;
+   |              ^^^^^^ could not find `format` in `apeiron`
+   |
+note: found an item that was configured out
+  --> src/lib.rs:71:9
+   |
+70 | #[cfg(feature = "engine")]
+   |       ------------------ the item is gated behind the `engine` feature
+71 | pub mod format;
+   |         ^^^^^^
+
+error[E0432]: unresolved import `apeiron::token_kn`
+   --> examples/count_accept.rs:36:14
+    |
+ 36 | use apeiron::token_kn::{KnContext, KnView, TokenKn};
+    |              ^^^^^^^^ could not find `token_kn` in `apeiron`
+    |
+note: found an item that was configured out
+   --> src/lib.rs:105:9
+    |
+104 | #[cfg(feature = "count")]
+    |       ----------------- the item is gated behind the `count` feature
+105 | pub mod token_kn;
+    |         ^^^^^^^^
+
+error[E0433]: cannot find `token_kn` in `apeiron`
+   --> examples/count_accept.rs:99:30
+    |
+ 99 |     if a.kn_order > apeiron::token_kn::MAX_ORDER {
+    |                              ^^^^^^^^ could not find `token_kn` in `apeiron`
+    |
+note: found an item that was configured out
+   --> src/lib.rs:105:9
+    |
+104 | #[cfg(feature = "count")]
+    |       ----------------- the item is gated behind the `count` feature
+105 | pub mod token_kn;
+    |         ^^^^^^^^
+
+error[E0433]: cannot find `token_kn` in `apeiron`
+   --> examples/count_accept.rs:102:22
+    |
+102 |             apeiron::token_kn::MAX_ORDER
+    |                      ^^^^^^^^ could not find `token_kn` in `apeiron`
+    |
+note: found an item that was configured out
+   --> src/lib.rs:105:9
+    |
+104 | #[cfg(feature = "count")]
+    |       ----------------- the item is gated behind the `count` feature
+105 | pub mod token_kn;
+    |         ^^^^^^^^
+
+Some errors have detailed explanations: E0432, E0433.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `apeiron` (example "count_accept") due to 7 previous errors
+exit=101

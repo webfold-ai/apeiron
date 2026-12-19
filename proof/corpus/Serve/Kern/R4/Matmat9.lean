@@ -15,11 +15,11 @@ open Aeneas Aeneas.Std Result ControlFlow
 /-!
 # Serving kernel group `kern.matmat` (part 9): the outer `row_accs` block loop
 
-`src/engine/kern/matmat.rs:494-523` is `row_accs_loop0`, the loop that walks the output blocks
+`nous/src/engine/kern/matmat.rs:494-523` is `row_accs_loop0`, the loop that walks the output blocks
 `blk ∈ [0, geom.blocks)`. For each block it reads `d ← dequant.f16_to_fixed` of the two `f16`
 header bytes, reads `dots ← q8_0_block_kdots`, accumulates into the `i128` totals with the inner
 `row_accs_loop0_loop0`, and advances to the next block; a block whose inner loop bails stops the
-whole row with `some RowOutcome.Bail`.
+whole row with `RowOutcome.Bail`.
 
 This file states WHAT that loop computes, not how it loops:
 
@@ -244,7 +244,7 @@ theorem matmat9_inner_bail (acts : Slice chart.QuantAct) (k : Std.Usize)
 /-! ## §3 · The outer-loop body -/
 
 /-- A clean block with a succeeding header read and a successful inner loop step: the body advances
-to `(T', early', b1)`. -/
+to `(Family.Q8_0, T', early', b1)`. -/
 theorem matmat9_body_cont
     (row : Slice Std.U8) (geom : kern.matmat.Geom) (acts : Slice chart.QuantAct)
     (k : Std.Usize) (state : Slice kern.matmat.ColumnState) (avx : Bool)
@@ -263,8 +263,7 @@ theorem matmat9_body_cont
       = ok (T', early'))
     (hb1 : blk + 1#usize = ok b1) :
     kern.matmat.row_accs_loop0.body row geom acts k state avx kern.matmat.Family.Q8_0 T none blk
-      = ok (ControlFlow.cont
-        (kern.matmat.Family.Q8_0, T', early', b1)) := by
+      = ok (ControlFlow.cont (kern.matmat.Family.Q8_0, T', early', b1)) := by
   unfold kern.matmat.row_accs_loop0.body
   rw [if_pos ((UScalar.lt_equiv blk geom.blocks).2 hlt)]
   have h0 := slice_index_usize_ok row offF ho0
@@ -290,8 +289,8 @@ theorem matmat9_body_cont
   simp only [bind_tc_ok]
   rfl
 
-/-- The outer body past the block range returns the final accumulator. -/
-theorem matmat9_body_done (row : Slice Std.U8)
+/-- The outer body past the block range returns the final accumulator as a clean `Values` outcome. -/
+theorem matmat9_body_done (family : kern.matmat.Family) (row : Slice Std.U8)
     (geom : kern.matmat.Geom) (acts : Slice chart.QuantAct) (k : Std.Usize)
     (state : Slice kern.matmat.ColumnState) (avx : Bool) (family : kern.matmat.Family)
     (T : Array I128 16#usize)
@@ -318,27 +317,29 @@ theorem matmat9_body_early (row : Slice Std.U8)
 
 /-! ## §4 · The outer loop law -/
 
-/-- The invariant of `row_accs_loop0`: either the loop is still running at a cursor `≤ b0` with
-`early = none` and the reference accumulator, or block `b0 < nb` has bailed and the next body call
-stops the loop with `(totals, some Bail)`. -/
+/-- The invariant of `row_accs_loop0`: the carried family is the modelled `Q8_0`, and either the loop
+is still running at a cursor `≤ b0` with `early = none` and the reference accumulator, or block
+`b0 < nb` has bailed and the next body call stops the loop carrying `Bail`. -/
 def matmat9_outInv (acts : Slice chart.QuantAct) (state : Slice kern.matmat.ColumnState)
     (k : Std.Usize) (ds : Nat → I64) (dotsF : Nat → Array I32 16#usize)
     (T0 : Array I128 16#usize) (nb b0 : Nat)
-    (st : kern.matmat.Family × (Array I128 16#usize) ×
-      Option kern.matmat.RowOutcome × Std.Usize) : Prop :=
-  (st.1 = kern.matmat.Family.Q8_0 ∧ st.2.2.1 = none ∧ st.2.2.2.val ≤ b0 ∧
-    matmat9_acc acts state k ds dotsF T0 st.2.2.2.val st.2.1) ∨
-  (b0 < nb ∧ ∃ j0, st.2.2.1 = some kern.matmat.RowOutcome.Bail ∧ st.2.2.2.val = b0 + 1 ∧
-    matmat9_bailref acts state k ds dotsF T0 b0 j0 st.2.1)
+    (st : kern.matmat.Family × (Array I128 16#usize) × Option kern.matmat.RowOutcome ×
+      Std.Usize) : Prop :=
+  st.1 = kern.matmat.Family.Q8_0 ∧
+  ((st.2.2.1 = none ∧ st.2.2.2.val ≤ b0 ∧
+      matmat9_acc acts state k ds dotsF T0 st.2.2.2.val st.2.1) ∨
+   (b0 < nb ∧ ∃ j0, st.2.2.1 = some kern.matmat.RowOutcome.Bail ∧
+      st.2.2.2.val = b0 + 1 ∧ matmat9_bailref acts state k ds dotsF T0 b0 j0 st.2.1))
 
 /-- **`row_accs` outer loop law.** `row_accs_loop0` over the output blocks `blk ∈ [0, geom.blocks)`,
 with `nb = geom.blocks`, `b0` the first block at which the loop stops, `d_b` the
 `dequant.f16_to_fixed` output and `dots_b` the `q8_0_block_kdots` output of block `b` (named by
 their extracted equations). Every block `blk < b0` is clean and block `b0` bails at column `j0` when
-`b0 < nb`. The loop then returns either `RowOutcome.Values totals'` with `totals'` the accumulation
-of all `nb` blocks (`b0 = nb` in that case), or `RowOutcome.Bail` when block `b0` bails at column
-`j0`. The merged extraction's return value carries no bail cursor, so the post states the returned
-`Values` law or plain `Bail`; the `j0`-refinement stays in the invariant. -/
+`b0 < nb`. The loop then returns `RowOutcome.Values totals'` with `totals'` the accumulation of all
+`nb` blocks (`b0 = nb` in that case), or `RowOutcome.Bail` when block `b0 < nb` stops the row.
+`Bail` carries no totals, so the bail branch names only the outcome; the partial accumulation over
+the completed blocks `[0, b0)` plus block `b0`'s columns `[0, j0)` stays in the invariant, not in the
+returned value. -/
 theorem word_matmat9_row_accs_loop0_ok
     (row : Slice Std.U8) (geom : kern.matmat.Geom) (acts : Slice chart.QuantAct)
     (k : Std.Usize) (state : Slice kern.matmat.ColumnState) (avx : Bool)
@@ -369,20 +370,20 @@ theorem word_matmat9_row_accs_loop0_ok
         0#usize ⦃ r =>
       (b0 = nb ∧ ∃ T', r = kern.matmat.RowOutcome.Values T' ∧
         matmat9_acc acts state k ds dotsF totals nb T') ∨
-      r = kern.matmat.RowOutcome.Bail ⦄ := by
+      (b0 < nb ∧ r = kern.matmat.RowOutcome.Bail) ⦄ := by
   unfold kern.matmat.row_accs_loop0
   apply loop.spec_decr_nat
     (measure := fun st : kern.matmat.Family × (Array I128 16#usize) ×
-      Option kern.matmat.RowOutcome × Std.Usize => nb - st.2.2.2.val)
+        Option kern.matmat.RowOutcome × Std.Usize => nb - st.2.2.2.val)
     (inv := matmat9_outInv acts state k ds dotsF totals nb b0)
     (post := fun y : kern.matmat.RowOutcome =>
       (b0 = nb ∧ ∃ T', y = kern.matmat.RowOutcome.Values T' ∧
         matmat9_acc acts state k ds dotsF totals nb T') ∨
-      y = kern.matmat.RowOutcome.Bail)
-  · rintro ⟨fam, totals', early', blk'⟩ hinv
-    rcases hinv with ⟨hf, he, hle, hacc⟩ | ⟨hb0lt, j0, he, hcur, hbref⟩
-    · dsimp only at hf he hle hacc
-      subst hf
+      (b0 < nb ∧ y = kern.matmat.RowOutcome.Bail))
+  · rintro ⟨fam', totals', early', blk'⟩ ⟨hfam, hdisj⟩
+    subst hfam
+    rcases hdisj with ⟨he, hle, hacc⟩ | ⟨hb0lt, j0, he, hcur, hbref⟩
+    · dsimp only at he hle hacc
       subst he
       simp only []
       by_cases hlt : blk'.val < nb
@@ -402,7 +403,7 @@ theorem word_matmat9_row_accs_loop0_ok
           have hb1v' : b1.val = blk'.val + 1 := by rw [hb1v, hone]
           have hle1 : b1.val ≤ b0 := by omega
           have hmeas : nb - b1.val < nb - blk'.val := by omega
-          refine ⟨Or.inl ⟨rfl, rfl, hle1, ?_⟩, hmeas⟩
+          refine ⟨⟨rfl, Or.inl ⟨rfl, hle1, ?_⟩⟩, hmeas⟩
           rw [hb1v']
           exact matmat9_acc_step acts state k ds dotsF totals totals' T'' blk' hacc hacc'
         · -- the stopping block with `b0 < nb`: block `b0` bails at `j0`
@@ -426,7 +427,7 @@ theorem word_matmat9_row_accs_loop0_ok
           have hb1v' : b1.val = blk'.val + 1 := by rw [hb1v, hone]
           have hle1 : b1.val = b0 + 1 := by rw [hb1v', hbeq]
           have hmeas : nb - b1.val < nb - blk'.val := by omega
-          refine ⟨Or.inr ⟨hb0lt', j0', rfl, hle1, ?_⟩, hmeas⟩
+          refine ⟨⟨rfl, Or.inr ⟨hb0lt', j0', rfl, hle1, ?_⟩⟩, hmeas⟩
           rw [← hbeq]
           exact matmat9_bailref_step acts state k ds dotsF totals totals' T'' blk' j0'
             hacc hacc'
@@ -446,11 +447,9 @@ theorem word_matmat9_row_accs_loop0_ok
       rw [matmat9_body_early row geom acts k state avx fam totals'
         kern.matmat.RowOutcome.Bail blk']
       simp only [WP.spec_ok]
-      first
-      | exact Or.inr rfl
-      | exact Or.inr trivial
+      exact Or.inr ⟨hb0lt, trivial⟩
   · have h0v : (0#usize).val = 0 := by decide
-    refine Or.inl ⟨rfl, rfl, by rw [h0v]; exact Nat.zero_le b0, ?_⟩
+    refine ⟨rfl, Or.inl ⟨rfl, by rw [h0v]; exact Nat.zero_le b0, ?_⟩⟩
     rw [h0v]
     refine ⟨rfl, ?_⟩
     intro j hj

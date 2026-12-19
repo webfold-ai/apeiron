@@ -1,0 +1,548 @@
+ INFO Testing chapter 'Introduction': "introduction.md"
+ INFO Testing chapter 'The goal': "goal.md"
+ INFO Testing chapter 'Install': "start/install.md"
+ INFO Testing chapter 'A Cell': "start/cell.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 1 test
+test start/cell.md - A_Cell (line 3) ... FAILED
+
+failures:
+
+---- start/cell.md - A_Cell (line 3) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+ --> start/cell.md:3:1
+  |
+3 | extern crate apeiron;
+  | ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+  = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+  = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+  = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+  = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+  = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    start/cell.md - A_Cell (line 3)
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'A Table': "start/table.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 2 tests
+test start/table.md - A_Table::Coordinate_keys (line 34) ... FAILED
+test start/table.md - A_Table (line 12) ... FAILED
+
+failures:
+
+---- start/table.md - A_Table::Coordinate_keys (line 34) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> start/table.md:34:1
+   |
+34 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+---- start/table.md - A_Table (line 12) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> start/table.md:12:1
+   |
+12 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    start/table.md - A_Table (line 12)
+    start/table.md - A_Table::Coordinate_keys (line 34)
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'Run a model': "start/model.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 1 test
+test start/model.md - Run_a_model::Check_a_projection_by_hand (line 39) ... FAILED
+
+failures:
+
+---- start/model.md - Run_a_model::Check_a_projection_by_hand (line 39) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> start/model.md:39:1
+   |
+39 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    start/model.md - Run_a_model::Check_a_projection_by_hand (line 39)
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'Run on the GPU': "start/vulkan.md"
+ INFO Testing chapter 'The algebra': "theory/algebra.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 1 test
+test theory/algebra.md - The_algebra::Worked_by_hand (line 122) ... FAILED
+
+failures:
+
+---- theory/algebra.md - The_algebra::Worked_by_hand (line 122) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+   --> theory/algebra.md:122:1
+    |
+122 | extern crate apeiron;
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+    = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+    = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+    = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+    = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+    = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    theory/algebra.md - The_algebra::Worked_by_hand (line 122)
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'The three faces': "theory/faces.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 1 test
+test theory/faces.md - The_three_faces::Worked_by_hand (line 92) ... FAILED
+
+failures:
+
+---- theory/faces.md - The_three_faces::Worked_by_hand (line 92) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/faces.md:92:1
+   |
+92 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    theory/faces.md - The_three_faces::Worked_by_hand (line 92)
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'Scalars': "theory/scalars.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 4 tests
+test theory/scalars.md - Scalars::_holds_the_idempotents (line 91) ... FAILED
+test theory/scalars.md - Scalars::_is_ (line 43) ... FAILED
+test theory/scalars.md - Scalars::_is_ (line 17) ... FAILED
+test theory/scalars.md - Scalars::_holds_the_idempotents (line 114) ... FAILED
+
+failures:
+
+---- theory/scalars.md - Scalars::_holds_the_idempotents (line 91) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/scalars.md:91:1
+   |
+91 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+---- theory/scalars.md - Scalars::_is_ (line 43) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/scalars.md:43:1
+   |
+43 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+---- theory/scalars.md - Scalars::_is_ (line 17) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/scalars.md:17:1
+   |
+17 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+---- theory/scalars.md - Scalars::_holds_the_idempotents (line 114) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+   --> theory/scalars.md:114:1
+    |
+114 | extern crate apeiron;
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+    = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+    = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+    = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+    = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+    = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    theory/scalars.md - Scalars::_holds_the_idempotents (line 114)
+    theory/scalars.md - Scalars::_holds_the_idempotents (line 91)
+    theory/scalars.md - Scalars::_is_ (line 17)
+    theory/scalars.md - Scalars::_is_ (line 43)
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'Addressing': "theory/addressing.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 4 tests
+test theory/addressing.md - Addressing::Addition_is_not_injective_either (line 105) ... FAILED
+test theory/addressing.md - Addressing::Integers_are_their_own_address (line 20) ... FAILED
+test theory/addressing.md - Addressing::From_address_to_slot (line 45) ... FAILED
+test theory/addressing.md - Addressing::Composite_keys (line 73) ... FAILED
+
+failures:
+
+---- theory/addressing.md - Addressing::Addition_is_not_injective_either (line 105) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+   --> theory/addressing.md:105:1
+    |
+105 | extern crate apeiron;
+    | ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+    = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+    = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+    = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+    = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+    = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+---- theory/addressing.md - Addressing::Integers_are_their_own_address (line 20) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/addressing.md:20:1
+   |
+20 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+---- theory/addressing.md - Addressing::From_address_to_slot (line 45) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/addressing.md:45:1
+   |
+45 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+---- theory/addressing.md - Addressing::Composite_keys (line 73) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/addressing.md:73:1
+   |
+73 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    theory/addressing.md - Addressing::Addition_is_not_injective_either (line 105)
+    theory/addressing.md - Addressing::Composite_keys (line 73)
+    theory/addressing.md - Addressing::From_address_to_slot (line 45)
+    theory/addressing.md - Addressing::Integers_are_their_own_address (line 20)
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'The table': "theory/table.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 2 tests
+test theory/table.md - The_table::The_probe_and_its_cap::Executed (line 48) ... FAILED
+test theory/table.md - The_table::The_probe_and_its_cap::Executed (line 70) ... FAILED
+
+failures:
+
+---- theory/table.md - The_table::The_probe_and_its_cap::Executed (line 48) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/table.md:48:1
+   |
+48 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+---- theory/table.md - The_table::The_probe_and_its_cap::Executed (line 70) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> theory/table.md:70:1
+   |
+70 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    theory/table.md - The_table::The_probe_and_its_cap::Executed (line 48)
+    theory/table.md - The_table::The_probe_and_its_cap::Executed (line 70)
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'Evidence and grades': "verification/evidence.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 1 test
+test verification/evidence.md - Evidence_and_grades::What_a_refinement_theorem_says (line 34) ... FAILED
+
+failures:
+
+---- verification/evidence.md - Evidence_and_grades::What_a_refinement_theorem_says (line 34) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> verification/evidence.md:34:1
+   |
+34 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    verification/evidence.md - Evidence_and_grades::What_a_refinement_theorem_says (line 34)
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'Extraction': "verification/extraction.md"
+ INFO Testing chapter 'Refinement': "verification/refinement.md"
+ INFO Testing chapter 'Controls': "verification/controls.md"
+ INFO Testing chapter 'Trust boundary': "verification/trust.md"
+ INFO Testing chapter 'The Song correspondence': "verification/song.md"
+ INFO Testing chapter 'One path': "engine/onepath.md"
+ INFO Testing chapter 'Formats': "engine/formats.md"
+ERROR rustdoc returned an error:
+
+--- stdout
+
+running 1 test
+test engine/formats.md - Formats::Exact_dequantisation (line 48) ... FAILED
+
+failures:
+
+---- engine/formats.md - Formats::Exact_dequantisation (line 48) stdout ----
+error[E0464]: multiple candidates for `rmeta` dependency `apeiron` found
+  --> engine/formats.md:48:1
+   |
+48 | extern crate apeiron;
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: candidate #1: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-04081ab016d834cb.rmeta
+   = note: candidate #2: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-2f7dd8c2e13f84e0.rlib
+   = note: candidate #3: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-4e3dc5e032022082.rmeta
+   = note: candidate #4: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a12e4ba7ccfdb3bd.rmeta
+   = note: candidate #5: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-a7763d73a58910bd.rlib
+   = note: candidate #6: /home/ubuntu/Workspace/apeiron-nq/target/debug/deps/libapeiron-bbfd4113a44a846a.rmeta
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0464`.
+Couldn't compile the test.
+
+failures:
+    engine/formats.md - Formats::Exact_dequantisation (line 48)
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+--- stderr
+
+ INFO Testing chapter 'The NanoQuant pack': "engine/nanoquant.md"
+ INFO Testing chapter 'CPU path': "engine/cpu.md"
+ INFO Testing chapter 'SPIR-V and Vulkan': "engine/spirv.md"
+ INFO Testing chapter 'Results': "engine/results.md"
+ INFO Testing chapter 'Glossary': "reference/glossary.md"
+ INFO Testing chapter 'Bibliography': "reference/bibliography.md"
+ERROR One or more tests failed
+SHARED_EXIT 101

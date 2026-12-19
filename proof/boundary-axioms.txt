@@ -14,72 +14,68 @@
 # gains one without an owner-reviewed class.
 
 ## fp.prim (FORM-FLOAT D1)
-# binary32/binary64 primitives behind F32(u32); opaque host float ops. Grade tested (src/engine/num/fp.rs agreement tests).
-core.f32.F32.from_bits	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.add	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.cpu_avx2_fma	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.div	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.eps_q32	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.eq	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.f64_positive_finite	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.fma	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.from_i64	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.le	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.lt	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.max	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.mul	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.round_ties_even	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.rope_turn	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.sqrt	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.sub	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-fp.prim.to_i32_sat	fp::prim host float primitive on the F32(u32) carrier, src/engine/num/fp.rs. Grade tested.
-rope.q32_turn	float boundary: the Q32.32 turn scaling is one f64 division and rounding; the pinned Aeneas interpreter has no float values. The rope tests pin the float behaviour. Grade tested.
+# binary32/binary64 primitives behind F32(u32); opaque host float ops. Grade tested (nous/src/engine/num/fp.rs agreement tests).
+core.f32.F32.from_bits	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.add	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.cpu_avx2_fma	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.div	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.eps_q32	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.eq	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.f64_positive_finite	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.fma	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.from_i64	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.le	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.lt	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.max	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.mul	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.round_ties_even	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.rope_turn	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.sqrt	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.sub	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
+fp.prim.to_i32_sat	fp::prim host float primitive on the F32(u32) carrier, nous/src/engine/num/fp.rs. Grade tested.
 
 ## pool (FORM-PAR-POOL)
 # Opaque pool entries, grade tested: each is one dispatch over Pool::run. Spec: sequential fold; lowest-index Err; every task once; tasks write only their own piece.
-chart.pool.chunks.for_chunks	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.for_chunks2	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.for_chunks3	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.for_chunks4	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.for_pbands	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.for_vec_chunks	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks_mut_global	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.PBand	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.PBand.push	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.PBand.rows	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.set_written_len	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.chunks.set_written_lens	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Excl	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Excl.get_mut	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Excl.lock	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Excl.new	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.FirstErr	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.FirstErr.new	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.FirstErr.record	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.FirstErr.take	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Flag	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Flag.get	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Flag.new	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Flag.set	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Held	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Held.Insts.CoreOpsDerefDeref.deref	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.Held.Insts.CoreOpsDerefDerefMut.deref_mut	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.run_global	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
-chart.pool.width_global	thread pool boundary, src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.for_chunks	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.for_chunks3	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.for_chunks4	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.for_pbands	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.for_vec_chunks	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks_mut_global	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.PBand	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.PBand.push	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.PBand.rows	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.set_written_len	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.chunks.set_written_lens	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Excl	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Excl.get_mut	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Excl.lock	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Excl.new	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.FirstErr	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.FirstErr.new	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.FirstErr.record	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.FirstErr.take	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Flag	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Flag.get	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Flag.new	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Flag.set	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Held	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Held.Insts.CoreOpsDerefDeref.deref	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.Held.Insts.CoreOpsDerefDerefMut.deref_mut	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.run_global	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
+chart.pool.width_global	thread pool boundary, nous/src/engine/chart/pool.rs: dispatch equals the sequential fold, lowest-index Err, every task once, disjoint writes. Grade tested.
 
 ## solve thread drivers (QUALITY-PORT)
 # Opaque thread drivers, grade tested: serial arithmetic is extracted; each driver only dispatches it over disjoint chunks.
-solve_port.chol.trailing_update_pool	thread-driver boundary, src/learn/solve/chol.rs: engine-pool dispatch over disjoint output row chunks equals the serial body (bit-identical across thread counts), lowest-index Err. Grade tested.
-solve_port.gemm.block_rows_pool	thread-driver boundary, src/learn/solve/gemm.rs: engine-pool dispatch over disjoint output row chunks equals the serial body (bit-identical across thread counts), lowest-index Err. Grade tested.
-solve_port.inv.invert_columns_pool	thread-driver boundary, src/learn/solve/inv.rs: engine-pool dispatch over disjoint output row chunks equals the serial body (bit-identical across thread counts), lowest-index Err. Grade tested.
-solve_port.syrk.block_rows_pool	thread-driver boundary, src/learn/solve/syrk.rs: engine-pool dispatch over disjoint output row chunks equals the serial body (bit-identical across thread counts), lowest-index Err. Grade tested.
+solve_port.chol.trailing_update_pool	thread-driver boundary, nous/src/learn/solve/chol.rs: engine-pool dispatch over disjoint output row chunks equals the serial body (bit-identical across thread counts), lowest-index Err. Grade tested.
+solve_port.gemm.block_rows_pool	thread-driver boundary, nous/src/learn/solve/gemm.rs: engine-pool dispatch over disjoint output row chunks equals the serial body (bit-identical across thread counts), lowest-index Err. Grade tested.
+solve_port.inv.invert_columns_pool	thread-driver boundary, nous/src/learn/solve/inv.rs: engine-pool dispatch over disjoint output row chunks equals the serial body (bit-identical across thread counts), lowest-index Err. Grade tested.
+solve_port.syrk.block_rows_pool	thread-driver boundary, nous/src/learn/solve/syrk.rs: engine-pool dispatch over disjoint output row chunks equals the serial body (bit-identical across thread counts), lowest-index Err. Grade tested.
 
 ## SIMD twins and intrinsics
 # AVX2/AVX/SSE2 bodies. Each twin has a scalar Lean body and a *_equals_scalar test; intrinsics are stdarch items. MXCSR and codegen are named boundaries. Grade tested.
 attn.f32_core.attn_core_f32_strided_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
-attn.f32_core.attn_core_tile_avx2_inner	AVX2/stdarch SIMD operation; scalar twin = attn_core_tile_scalar plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
-attn.i8.attn_core_i8_group_avx2_inner	AVX2/stdarch SIMD operation; scalar twin = attn_core_i8_group_scalar plus the_vector_source_equals_the_scalar_source test, MXCSR and LLVM codegen outside the claim. Grade tested.
-chart.kcols.pack_cols	AVX2/stdarch SIMD operation: the packed-column reader over unaligned loads; scalar twin = the per-column portable readers the matmat dispatch falls back to. Grade tested.
+attn.i8.attn_core_i8_group_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus the_vector_source_equals_the_scalar_source test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q4_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q5_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q6_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
@@ -92,11 +88,8 @@ chart.x86.tiled2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar t
 core.core_arch.x86.avx._mm256_loadu_ps	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 core.core_arch.x86.avx._mm256_storeu_ps	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 core.core_arch.x86.__m256	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
-kern.nq.NqError.Insts.CoreCmpPartialEqNqError.eq	unsupported construct: the pinned Aeneas cannot pull the bound &'static str field out of the NqError::Packed match (str::as_bytes on the bound value refuses), so the hand-written equality is opaque; the field is Display plumbing and no theorem reads it.
-kern.bitplane.BitplaneHead.argmax	thread: two-stage parallel argmax over the engine pool whose held-guard reads crash the pinned Aeneas; the serial certified-interval path and the kern::bitplane tests cover the result.
-step.cols.Engine.proj_cols	unsupported construct: the pinned Aeneas' value converter crashes on this body (same tvalue_to_texpr "option is None" abort; identified as the third crasher by the sequential SymbolicToPureExpressions trace on the merged tree); the let-else with the closure-capturing Option::filter, the deferred-init slice local and the Option<&[QuantAct]> parameter have no translatable form (the as_slice reshape is in and still crashes); twin = the extracted per-column readers it dispatches to (Engine::proj_q8act_at, Engine::step_proj_sched and the matvec_q8act oracle); the matmat columns_match_per_column_matvec_q8act, kquant_columns_match_per_column_matvec_q8act, pooled_q4_k_matches_per_column and pooled_q6_k_matches_per_column tests equate every multi-column route with the per-column oracle. Grade tested.
-step.cols.Engine.ffn_cols_tap	unsupported construct: the tap-buffer loan chains (gate_flat.as_mut().unwrap().as_mut_slice()) emit the borrow-flavored Option::unwrap ((T, back) pair) the pinned model's plain Option.unwrap cannot type, so the emitted body is ill-typed Lean; the probe16 trials of every alternative loan shape (raw &mut places, as_deref_mut, as_mut, tuple matches, nested single-loan matches) abort the pinned Aeneas pre-pass. Twin = the extracted per-column readers it dispatches to (ffn_q8act_at, ffn_single_sched, the held proj_cols' per-column readers); the columns-match-per-column tests pin the columns. Grade tested.
-kern.nq.NqLinear.project_with	unsupported construct: the pinned Aeneas' loop join cannot match this body's contexts; twin = the per-column reference path plus the kern::nq the_kernel_equals_the_sequential_staged_product test and the step the_nq_prefill_agrees_with_the_per_column_prefill test. Grade tested.
+kern.bitplane.x86.high_dot_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+kern.bitplane.x86.low_dot_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.gemm.x86.rows	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.limb.simd.split_block_avx2	AVX2/stdarch SIMD operation; scalar twin = the split_digits loop in split_block, reached only under is_x86_feature_detected; the pinned-output tests run the split path; MXCSR and LLVM codegen outside the claim. Grade tested.
 kern.lut.block_inners_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
@@ -112,14 +105,16 @@ mixer.f32_carrier.stage2_gated_norm_f32_avx2_inner	AVX2/stdarch SIMD operation; 
 std_detect.detect.arch.x86.__is_feature_detected.avxvnni	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 std_detect.detect.arch.x86.__is_feature_detected.fma	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 
+attn.f32_core.attn_group_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+attn.f32_core.attn_group_f16_avx2_inner	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.kcols.q4_k_row_lanes_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.kcols.q6_k_row_lanes_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.q5_0_row_kcols_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+std_detect.detect.arch.x86.__is_feature_detected.f16c	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 ## host environment
 # Process flags, filesystem, threads, allocator tuning, CPU detection, tracing. Not computation on the model; named trust boundary, grade tested.
 alloc.fmt.format	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
-attn.cert.CertTotals.add	instrumentation: the certified-read counters' relaxed fetch_add accumulation (the counters order no data, src/engine/attn/cert.rs); no value of the extracted computation depends on the counter internals. Grade tested.
-attn.kv_carrier_from_env	host boundary: process flag APEIRON_KV_CARRIER (OnceLock + env lookup), the mixer.carrier_from_env pattern; no value of the extracted computation depends on its internals. Grade tested.
-hashtrinity.crypto.ecdsa.mask	host-crypto: the constant-time mask over the black_box optimiser fence; the fence has no model and the hashtrinity crypto tests pin the masked arithmetic. Grade tested.
-hashtrinity.crypto.ecdsa.eq_mask	host-crypto: the constant-time equality mask over the same fence, the mask pattern. Grade tested.
-loader.Engine.open	host boundary: the file-to-engine load through nq.MappedFile::open; the parse the proofs read is word_gguf_parse_header, extracted; the loader roundtrip tests pin the engines. Grade tested.
+loader.optional_f64	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 mixer.carrier_from_env	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 mixer.exact_scan	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 mixer.head_slices_setting	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
@@ -132,13 +127,36 @@ std.sync.once_lock.OnceLock.get_or_init	host boundary: process flag, file, threa
 std.sync.poison.mutex.Mutex	host boundary: the F16 tile memo cache's lock; a cache lock, no value of the extracted computation depends on its internals. Grade tested.
 step.bitplane_enabled	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 step.prefill_block	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
-step.softmax.attn_tile_enabled	host boundary: process flag APEIRON_ATTN_TILE (OnceLock + env lookup), the exact_scan_enabled pattern; no value of the extracted computation depends on its internals. Grade tested.
-step.softmax.exact_scan_enabled	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 trace.macs	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 trace.q8_bytes	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 trace.span	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 trace.Span	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 
+libc.unix.linux_like.MAP_FAILED	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+libc.unix.linux_like.MAP_PRIVATE	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+libc.unix.linux_like.PROT_READ	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+libc.unix.mmap	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+libc.unix.munmap	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.env.var	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.env.var_os	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.File	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.File.Insts.StdOsFdRawAsRawFd.as_raw_fd	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.File.metadata	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.File.open	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.Metadata	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.fs.Metadata.len	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.io.error.Error.last_os_error	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.io.stdio._eprint	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.ffi.os_str.OsStr	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.ffi.os_str.OsString	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.path.Path	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.sync.poison.mutex.Mutex	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.sync.poison.mutex.Mutex.new	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+core.sync.atomic.Atomic	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+core.sync.atomic.private.Align8	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.collections.hash.map.HashMap	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.collections.hash.map.HashMapKVRandomStateGlobal.new	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
+std.hash.random.RandomState	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
 ## std-model gap (shrink-only)
 # Documented std operations the pinned Aeneas model does not define. Obligation: define in proof/model-patches or remove from the closure.
 alloc.borrow.Cow.Insts.CoreConvertAsRef.as_ref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
@@ -196,3 +214,39 @@ Shared0T.Insts.CoreFmtDisplay.fmt	std operation with documented semantics, absen
 SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 Slice.Insts.AllocBorrowToOwnedVec.to_owned	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 Str.Insts.CoreFmtDisplay.fmt	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+Shared0T.Insts.CoreConvertAsRef.as_ref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+Str.Insts.CoreConvertAsRefOsStr.as_ref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+Str.Insts.CoreConvertAsRefPath.as_ref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+Slice.Insts.CoreFmtDebug.fmt	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.bool.Bool.then	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.io.error.Error	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.io.error.Error.Insts.CoreConvertFromErrorKind.from	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.io.error.Error.Insts.CoreFmtDisplay.fmt	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.ptr.null_mut	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.result.Result.as_deref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+core.str.Str.eq_ignore_ascii_case	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+
+## source bodies outside the extraction
+# Bodies the pinned translator rejects. Each is named individually; the corpus proves the surrounding kernels and the serial or scalar twin where one exists. Grade: the generated axiom is the boundary, and no claim above it is made.
+attn.KvState.attn_head_certified	source body the pinned translator rejects (returns inside nested loops); the certified path is outside the corpus, which proves the guard chain and the uncertified body.
+attn.KvState.attn_head_group	source body the pinned translator rejects (early returns inside loops); the grouped path is outside the corpus.
+attn.cert.summarise	source body the pinned translator rejects (continues to outer loops); the certificate summary is outside the corpus.
+attn.f32_core.f16_to_f32	source body the pinned translator rejects (binop in the half decode); the F16 carrier route is outside the corpus.
+attn.i8.attn_core_i8_group_scalar	source body the pinned translator rejects (breaks to outer loops); the scalar twin of the opaque AVX2 group.
+attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut	source body the pinned translator rejects (raw-pointer cast in the mapped-plane deref); host mapping, grade tested.
+attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref	source body the pinned translator rejects (raw-pointer cast in the mapped-plane deref); host mapping, grade tested.
+chart.ShiftPlan.new	source body the pinned translator rejects (continues to outer loops); the shift plan is outside the corpus.
+chart.kcols.Q4KRow.fill	source body the pinned translator rejects (binop in the Q4_K row fill); the row carrier is outside the corpus.
+chart.kcols.Q6KRow.fill	source body the pinned translator rejects (binop in the Q6_K row fill); the row carrier is outside the corpus.
+chart.kcols.pack_cols	source body the pinned translator rejects (continues to outer loops); the packing carrier is outside the corpus.
+kern.bitplane.BitplaneHead.argmax	source body the pinned translator rejects (the stage-1 slot merge contexts); `high_dot`/`low_dot` are separate extraction roots.
+mixer.range_q32	source body the pinned translator rejects (could not match the contexts); the range carrier is outside the corpus.
+step.Engine.step_qkv_sched	source body the pinned translator rejects (could not match the contexts); the scheduled QKV driver is outside the corpus.
+step.cols.Engine.ffn_cols_tap	source body the pinned translator rejects (the tap tape holds two mutable buffers); the fused kernel and `swiglu_cols` are separate roots.
+step.cols.Engine.proj_cols	source body the pinned translator rejects (loop fixed-point context mismatch); the projection dispatch is outside the corpus.
+step.cols.AddColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64.run	source body the pinned translator rejects (pool task match contexts); the pool dispatch is the named boundary and the serial body is proved.
+step.cols.NormColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64.run	source body the pinned translator rejects (pool task match contexts); the pool dispatch is the named boundary and the serial body is proved.
+step.rms_root	source body the pinned translator rejects (early returns inside loops); the callers carry the refusal chain.
+step.softmax.Engine.softmax_core_block	source body the pinned translator rejects (thread-local scratch argument); the scratch statics are named boundaries.
+chart.ffn.swiglu_f32_avx2_8_into	source body the pinned translator rejects (AVX2 intrinsic lane body); the `F32` eight-lane `SwiGLU` kernel. It enters the extraction through the `swiglu_cols_carrier` root's pool task; the carrier's geometry refusals precede it and no claim about its lanes is made. Grade: the generated axiom is the boundary; `swiglu_one` (scalar Q32) is a separate root with a proved body.
+loader.nq.Engine.nq_qkv_shared	source body the pinned translator rejects (early returns inside loops and fixed-array Vec return); the shared-V NanoQuant QKV dispatch is outside the corpus.

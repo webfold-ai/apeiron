@@ -16,6 +16,18 @@
 #
 # *_PATCH_SHA256 pin the patch files themselves, so an edit to a hunk that is not a deliberate
 # rebase is caught rather than silently changing the translator.
+# AENEAS_ARCHIVE_SHA256 pins the public `aeneas-linux-x86_64.tar.gz` release archive whose
+# `backends/lean` the model patch is taken against.
+# AENEAS_TRANSLATOR_SHA256 / CHARON_SHA256 / CHARON_DRIVER_SHA256 record installed
+# `$AENEAS_HOME/{aeneas,charon,charon-driver}` after `strip -R .note.gnu.build-id`: `strip` removes
+# the symbol table and debug sections (where OCaml records the build directory) and the
+# content-derived build-id note, so the digest does not depend on the build root. The host C
+# toolchain, libc and Rust startup objects still enter the stripped bytes, so these three sets are
+# historical receipts rather than a cross-host identity. The portable identity is the source pin
+# above plus `proof/opam-switch.export`; `bootstrap.sh` verifies it before building and records
+# `tool-identity.txt` beside the installed binaries. `bootstrap.sh --check`, `regen.sh` and
+# `extract.sh` accept a binary whose digest matches one of these sets or a receipt whose source
+# fields equal the current pin and opam switch export.
 #
 # The installed translator is accepted by VERSION, not by a digest (see the version pins at the
 # end of this file): `AENEAS_VERSION` for aeneas, `CHARON_VERSION` for charon, and the opam switch
@@ -40,34 +52,25 @@ AENEAS_BASE_SHA256="fb2f04f57b99b85cf6963912f0e0ee07ff47711d3b89757e6fcd514bc2ec
 a9006c2f3c7a4ac222a49d5d5c5828a5cccc5af0e6612f3fbce857b4ea5a1d70 src/interp/InterpStatements.ml
 ef66c299ccf1a87ae15af712484f86955b9d957a188f62c263fec752276b3fd7 src/llbc/FunsAnalysis.ml"
 AENEAS_PATCH_SHA256="35bc103b490d7f38609c70e202eed365ab4a67a31634c14aa06186032ea1fcb1 aeneas-array-repeat.patch"
-# --- Version pins: the acceptance identity ------------------------------------------------
-# The translator is identified by VERSION, not by the digest of a local build. The owner's
-# answer on item 618: "I don't fucking care for commit pins. Semver's". A digest names one
-# build; a version names what the build is. `proof/translator-version.sh` makes the check.
-#
-# AENEAS_VERSION is the Aeneas release tag; the source's src/dune-project claims 0.1 and
-# `aeneas -version` prints the short commit (505b6ca3-dirty), so the tag's trailing commit is
-# what the binary can be checked against.
-AENEAS_VERSION=nightly-2026.09.09-505b6ca
-AENEAS_SOURCE_VERSION=0.1
-# CHARON_VERSION is charon/Cargo.toml's `version`; `charon version` prints `<version> (<commit>)`.
-CHARON_VERSION=0.1.254
-# The opam packages compared with proof/opam-switch.export (ocaml-base-compiler 5.2.1,
-# ocaml-options-vanilla 1, dune 3.24.2 as recorded there; the export is the single source).
-TRANSLATOR_OPAM_PINS="ocaml-base-compiler ocaml-options-vanilla dune"
+AENEAS_ARCHIVE_SHA256=d5ba53b1370d30866bcd86de5e34abfbadf09e76b3689a7f70f458cd0c133591
+AENEAS_TRANSLATOR_SHA256=7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df
+CHARON_SHA256=a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232
+CHARON_DRIVER_SHA256=3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1
 
-# --- Recorded builds: information, never acceptance ----------------------------------------
-# Each entry is `<sha256>:<ocaml stdlib path>:<origin>`. These are the digests of builds that
-# produced receipts; they are kept so a receipt can be matched to the build that made it, and
-# no build is refused or accepted by comparing against them. A new build's digest is recorded
-# in the install receipt ($AENEAS_HOME/translator-identity.txt by bootstrap.sh).
-AENEAS_TRANSLATOR_RECORD="93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce:/tmp/apeiron-opam/default/lib/ocaml:the canonical build
-b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635:/tmp/apeiron-opam/default/lib/ocaml:the CI runner image (ubuntu-24.04)
-9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53:/tmp/apeiron-opam/default/lib/ocaml:the build box"
-# The Charon and charon-driver digests recorded by those same receipts.
-CHARON_RECORD="a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232:the original installation
-fe5a5a2caa3a20ee70c9d322752d983b823cf8688e0943a87770100a9a1b3809:the canonical build
-7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e:the CI runner image / the build box"
-CHARON_DRIVER_RECORD="3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1:the original installation
-0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91b27904c3689:the canonical build
-a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c:the CI runner image / the build box"
+# Canonical receipts: the digests of the original CI runner build with OCaml 5.2.1 at
+# /tmp/apeiron-opam and CARGO_HOME/RUSTUP_HOME remapped. That build fixed the path under CI but
+# not the host: the stripped binaries still embed the runner image's C toolchain, libc and Rust
+# startup objects. These digests are accepted as one known receipt, not as a requirement that a
+# fresh build reproduce that image.
+AENEAS_TRANSLATOR_CANON_SHA256=93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce
+CHARON_CANON_SHA256=fe5a5a2caa3a20ee70c9d322752d983b823cf8688e0943a87770100a9a1b3809
+CHARON_DRIVER_CANON_SHA256=0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91b27904c3689
+
+# Host receipts: the same pinned sources and opam closure built on Ubuntu 24.04.4 (gcc
+# 13.3.0-6ubuntu2~24.04.1, binutils 2.42, glibc 2.39-0ubuntu8.12) with OCaml 5.2.1 at
+# /tmp/apeiron-opam and CARGO_HOME/RUSTUP_HOME remapped. These name the binaries that produced the
+# committed `proof/TokenKn.lean`; a fresh build on another host records its own receipt in
+# `tool-identity.txt` instead of repinning these digests.
+AENEAS_TRANSLATOR_HOST_SHA256=b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635
+CHARON_HOST_SHA256=7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e
+CHARON_DRIVER_HOST_SHA256=a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c

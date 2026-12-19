@@ -29,10 +29,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Rust toolchain (nightly-2026-04-14)
-        uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: nightly-2026-04-14
           components: rustfmt
@@ -46,16 +46,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Rust toolchain (nightly-2026-04-14)
-        uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: nightly-2026-04-14
           components: clippy
 
       - name: Cache Cargo registry and target
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
@@ -75,19 +75,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Without a physical GPU / Vulkan ICD, all GPU tests in apeiron::gpu must skip cleanly.
+      # Without a physical GPU / Vulkan ICD, all GPU tests in nous::gpu must skip cleanly.
       VK_ICD_FILENAMES: /nonexistent
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Rust toolchain (nightly-2026-04-14)
-        uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: nightly-2026-04-14
 
       - name: Cache Cargo registry and target
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
@@ -123,7 +123,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # `tools/gate` (and the tree note it reads) is not published in this tree. Say so, run the gate
       # when the crate is present, and skip the steps below when it is not.
@@ -138,18 +138,19 @@ jobs:
           fi
 
       - name: Install Rust toolchain (nightly-2026-04-14)
-        if: steps.gate.outputs.present == 'true'
-        uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: nightly-2026-04-14
 
-      - name: Gate controls
-        if: steps.gate.outputs.present == 'true'
-        run: cargo test --locked --manifest-path tools/gate/Cargo.toml
-
-      - name: Placement, size and Lean orphans over the committed tree
-        if: steps.gate.outputs.present == 'true'
+      - name: Placement, size and Lean orphans when tools/gate is present
+        # The public tree does not ship tools/gate; internal branches that carry it run the same
+        # structure check. Keeping the job preserves the required check name.
         run: |
+          if [ ! -f tools/gate/Cargo.toml ]; then
+            echo "tools/gate is not in the public tree; no structure gate to run"
+            exit 0
+          fi
+          cargo test --locked --manifest-path tools/gate/Cargo.toml
           git ls-files > "$RUNNER_TEMP/files"
           cargo run --release --locked --quiet --manifest-path tools/gate/Cargo.toml -- \
             structure --check --root . --files "$RUNNER_TEMP/files"
@@ -160,10 +161,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
@@ -193,7 +194,7 @@ jobs:
       ELAN_SHA256: df0b2b3a439961ffcbb3985214365ffe40f49bc871df04dff268c7d8e21ca8b2
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Runner headroom (disk, memory, swap for the extraction peak)
         run: |
@@ -231,15 +232,15 @@ jobs:
           fi
           free -m | sed 's/^/mem-after: /'
       - name: System packages
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends opam libgmp-dev pkg-config binutils bubblewrap
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends opam libgmp-dev pkg-config libzstd-dev binutils bubblewrap
 
       - name: Cache opam root and Aeneas build
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ env.APEIRON_OPAMROOT }}
             ${{ env.APEIRON_AENEAS_BUILD_ROOT }}
-          key: ${{ runner.os }}-aeneas-${{ hashFiles('proof/opam-switch.export', 'proof/patches/PINS', 'proof/bootstrap.sh') }}
+          key: ${{ runner.os }}-aeneas-${{ hashFiles('proof/opam-switch.export', 'proof/patches/PINS', 'proof/bootstrap.sh', 'proof/tool-identity.py') }}
 
       - name: OCaml closure (pinned switch export)
         run: |
@@ -264,6 +265,16 @@ jobs:
 
       - name: Extraction is fresh
         run: /usr/bin/time -v proof/regen.sh --check
+      - name: Tool identity tests
+        run: python3 proof/tool-identity-test.py
+
+      - name: Aeneas and Charon (pinned source, recorded receipt)
+        run: proof/bootstrap.sh --step-timeout 3000
+
+      - name: Extraction audit and freshness
+        run: |
+          python3 proof/audit-extraction-test.py
+          proof/regen.sh --check
 
       - name: Lean bridge (Mathlib cache, then build)
         working-directory: proof/corpus

@@ -1,0 +1,4 @@
+== flips uniform vs late-spared Mon Nov 30 11:07:03 AM UTC 2026
+1e9a8ec99eea51f468dfdb14b11c4f8fed99281d9cba190a04db5f96b843535f  bench/cpu/1796027574-nq8b-trim-alloc-logs/flips.py
+r64-only 6  sel-only 12  both 296  neither 286  items 600
+exact two-sided binomial p 0.237885 over 18 discordant pairs

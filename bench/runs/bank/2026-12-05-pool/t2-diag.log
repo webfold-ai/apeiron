@@ -1,0 +1,68 @@
+warning: struct `Inline` is never constructed
+   --> src/engine/chart/pool.rs:831:19
+    |
+831 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inline` is never used
+   --> src/engine/chart/pool.rs:834:15
+    |
+834 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron` (lib) generated 4 warnings
+   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+    Finished `release` profile [optimized] target(s) in 4.75s
+     Running `/home/ubuntu/Workspace/apeiron-nq/target/release/examples/token_bank convex --fit /home/ubuntu/data/tok/train.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --kn 4 --kn-deep-min-total 4 --kn-gain-pairs 231203669 --kn-deep-rank count --decay 64,512 --patterns '0;0+1;0+1+2;0+2;0+3;0+1+3' --doc-discount 0.5 --depth-experts 2 --alpha 0.5 --sample 4 --threads 8 --mle-unigram --oracle --pool-probe 20000 --pool-tune 512 --pool-ridge 1 --smooth`
+vocab 151646, fit 1109.0M tokens, val 9.3M tokens, experts 12 (["base", "doc", "decay 64", "decay 512", "doc 0", "doc 0+1", "doc 0+1+2", "doc 0+2", "doc 0+3", "doc 0+1+3", "kn depth 0", "kn depth 1"]), alpha 0.5
+kn gain pairs 231203669 by Count
+pruned fit: first walk 33.0s
+pruned fit: 30650777 contexts at cut 4, 853939772 observations, mean 27.9
+pruned fit: filters 2.2s
+pruned fit: second walk done in 148.9s
+kn compact: freed 573.9 MB
+deep prune: 317682966 pairs in 30650777 contexts by Count, walk 32.1s
+deep prune: kept 231203665 of 317682966 pairs in 9567559 contexts by Count, refold 40.0s
+kn tables: [1819873, 313699996, 2381003603, 2429277531] bytes, [(32336, 24585), (28954812, 431008), (226547534, 384990), (231203665, 148127)] live/head pairs
+kn order 4: 1109029017 tokens, [32336, 28954812, 226547534, 231203665] entries, discounts [Some([0.601, 1.08, 1.502]), Some([0.719, 1.12, 1.419]), Some([0.732, 1.136, 1.426])], local 0, 278.0s
+kn compact: freed 39.4 MB
+smooth: bigram fold 57.5s, PPMI rank 32 SVD 4.1s
+smooth: statistics 49.5s on 1109029017 tokens (C on 5018231), readout 30.6s, total 141.6s
+pool probe: vocab 151646, experts 13 ["base", "doc", "decay 64", "decay 512", "doc 0", "doc 0+1", "doc 0+1+2", "doc 0+2", "doc 0+3", "doc 0+1+3", "kn depth 0", "kn depth 1", "smooth q"], buckets 8, tune stride 9045 (<= 512), score stride 231 (<= 20000), ridge 1
+pool probe: sgemm f32 21.93 GFLOP/s on 8 threads (the budget equation's R)
+pool probe: tune 512 positions, full row scan 11.0s (46.5 positions/s, 7.0M reads/s)
+pool probe: tune 512 positions, base 6.5861 bits/token (1.5525 b/B), convex EM 1.4273 b/B, pool global 5.8742 bits/token (1.3847 b/B), pool buckets 5.2710 bits/token (1.2425 b/B)
+pool probe: tune gain over convex, global +0.0426 b/B, buckets +0.1848 b/B
+  global a [-0.0589, 0.0904, 0.0803, 0.0600, 0.3258, 0.1361, 0.1238, 0.0529, 0.0763, -0.0114, -0.0820, -0.0253, 0.0042]
+  q alone on tune 15.1732 bits/token (3.5767 b/B), EM start weight 0.0062
+  bucket 0 (depth 0, doc 0): 1 rows, a [-0.0589, 0.0904, 0.0803, 0.0600, 0.3258, 0.1361, 0.1238, 0.0529, 0.0763, -0.0114, -0.0820, -0.0253, 0.0042]
+  bucket 1 (depth 0, doc 1): 0 rows, a [-0.0589, 0.0904, 0.0803, 0.0600, 0.3258, 0.1361, 0.1238, 0.0529, 0.0763, -0.0114, -0.0820, -0.0253, 0.0042]
+  bucket 2 (depth 1, doc 0): 1 rows, a [-0.0589, 0.0904, 0.0803, 0.0600, 0.3258, 0.1361, 0.1238, 0.0529, 0.0763, -0.0114, -0.0820, -0.0253, 0.0042]
+  bucket 3 (depth 1, doc 1): 0 rows, a [-0.0589, 0.0904, 0.0803, 0.0600, 0.3258, 0.1361, 0.1238, 0.0529, 0.0763, -0.0114, -0.0820, -0.0253, 0.0042]
+  bucket 4 (depth 2, doc 0): 1 rows, a [-0.0589, 0.0904, 0.0803, 0.0600, 0.3258, 0.1361, 0.1238, 0.0529, 0.0763, -0.0114, -0.0820, -0.0253, 0.0042]
+  bucket 5 (depth 2, doc 1): 0 rows, a [-0.0589, 0.0904, 0.0803, 0.0600, 0.3258, 0.1361, 0.1238, 0.0529, 0.0763, -0.0114, -0.0820, -0.0253, 0.0042]
+  bucket 6 (depth 3, doc 0): 193 rows, a [0.0166, -0.1584, -0.0128, -0.1496, 0.3546, 0.1891, 0.1819, 0.1079, 0.1360, 0.0519, -0.0638, 0.0610, 0.0177]
+  bucket 7 (depth 3, doc 1): 316 rows, a [-0.0639, 0.2708, 0.0964, 0.1937, 0.3474, 0.1200, 0.1394, 0.0531, 0.0880, -0.0147, -0.2193, -0.1183, -0.0033]
+pool probe: score 20000 positions, 4.3 B/token, full row scan 414.9s (48.2 positions/s)
+  base        6.5284 bits/token  1.5069 b/B
+  convex EM   5.8418 bits/token  1.3484 b/B
+  pool global 5.7727 bits/token  1.3325 b/B
+  pool bucket 5.2188 bits/token  1.2046 b/B
+  q alone     15.7489 bits/token  3.6352 b/B
+  pool gain over convex: global +0.0160 b/B, buckets +0.1438 b/B
+  doc-covered 11865 positions: base 5.6185, convex 4.3810, pool global 4.1742, pool buckets 3.7662 bits/token
+  novel      8135 positions: base 7.8556, convex 7.9724, pool global 8.1041, pool buckets 7.3374 bits/token

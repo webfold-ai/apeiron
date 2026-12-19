@@ -1,3 +1,4 @@
+#![cfg(feature = "hashtrinity")]
 //! Panic safety and churn cost of the map table (`apeiron::map::freq::Table`).
 //!
 //! A merge that panics removes its key: `len` drops by one, a main slot reads `TOMB` (never `EMPTY`,

@@ -1,5 +1,5 @@
 /-
-Integer refinement of the extracted `PQ2_0` lookup-table kernels (`src/engine/kern/lut.rs`),
+Integer refinement of the extracted `PQ2_0` lookup-table kernels (`nous/src/engine/kern/lut.rs`),
 group `kern.lut`.
 
 The Rust is the serving kernel of the chart `N`-projection: `build_tables_range` builds the
@@ -13,7 +13,7 @@ extraction.
 
 Each theorem states what the extracted body computes against a plain-`Nat`/`Int` reference that does
 not restate the Rust loop. Grade: `proved` for the named theorem, `tested` for the `cargo test` in
-`src/engine/kern/lut_tests.rs`.
+`nous/src/engine/kern/lut_tests.rs`.
 
 Boundaries stated, not papered over:
 

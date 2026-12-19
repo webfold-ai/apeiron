@@ -1,0 +1,19 @@
+agent-guard: waiting for another guarded job to finish...
+agent-guard: available=29935MiB cap=16384MiB jobs=8
+stream 0 ids; rounds 0; mean NaN ids/round; drafts 0; accepted 0 (0.0% per draft); accepted/round NaN
+accepted-run histogram (0..=8): [0, 0, 0, 0, 0, 0, 0, 0, 0]
+first ids: [42]
+greedy wall 0.000 s = 0.000 ms/token
+lookup wall 15.076 s = 117.784 ms/token; rounds 48 accepted 80 drafted 80; exact
+phase split of the lookup decode, ms/token and share of wall:
+  embed               0.030 ms/token    0.0% calls 49
+  norm                0.956 ms/token    0.8% calls 3577
+  residual            0.332 ms/token    0.3% calls 3528
+  attn.proj_in       20.566 ms/token   17.5% calls 1764
+  attn.core           1.823 ms/token    1.5% calls 1764
+  attn.proj_out       8.441 ms/token    7.2% calls 1764
+  ffn                77.292 ms/token   65.6% calls 1764
+  head                8.072 ms/token    6.9% calls 49
+  pass              109.541 ms/token   93.0% calls 49
+  pool.wait           2.322 ms/token    2.0% calls 26210
+  untraced            0.102 ms/token    0.1%

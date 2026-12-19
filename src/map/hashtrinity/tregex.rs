@@ -765,19 +765,19 @@ pub mod term {
 
     /// THE K-ATOM (`Polymorphic.Term.K`) — a constant boundary; the ONE atom. HIR's
     /// `Empty`/`Literal`/`Class`/`Look` are this under different predicates (the only freedom). The
-    /// three variants are themselves the trinity of the boundary: `Run` = **B** (a determined run),
-    /// `Class` = **B/U** (a choice — the division, and where the spinar count lives), `Look` = **NB**
+    /// three variants are the three shapes of the boundary: `Run` (a determined run),
+    /// `Class` (a choice — the membership set, and where the repetition count lives), `Look`
     /// (the zero-width null that consumes nothing).
     #[derive(Clone)]
     pub enum K {
-        /// **B** — `Literal`: consume these exact bytes, once (a fused run of single-byte `K`s — kept as
+        /// `Literal`: consume these exact bytes, once (a fused run of single-byte `K`s — kept as
         /// a run so the membership prefilter has a ≥1-byte window).
         Run(Vec<u8>),
-        /// **B/U** — `Class` + `Repetition`: consume `[min,max]` bytes each in this set. The spinor is
-        /// FOLDED IN here (the count is a predicate parameter, Axiom XX), so `Re` keeps its native 3
+        /// `Class` + `Repetition`: consume `[min,max]` bytes each in this set. The repetition count is
+        /// FOLDED IN here (it is a predicate parameter, Axiom XX), so `Re` keeps its native 3
         /// forms. (`Literal` of length 1, unquantified, is `Run([b])` instead — the run-fused form.)
         Class(Box<[bool; 256]>, usize, usize),
-        /// **NB** — `Look`/`Empty`: consume nothing; a position predicate (the zero-width `K`).
+        /// `Look`/`Empty`: consume nothing; a position predicate (the zero-width `K`).
         Look(Look),
     }
 
@@ -790,9 +790,9 @@ pub mod term {
         WordB,
     }
 
-    /// THE TERM (`Polymorphic.Term`) — EXACTLY THREE constructors, the trinity `{NB,B,B/U}` = `{0,1,/}`,
+    /// THE TERM (`Polymorphic.Term`) — EXACTLY THREE constructors, `{K, S_routeF, S_routeG}`,
     /// one-for-one with `UniversalEncoding`'s `{K, S_routeF, S_routeG}`. A regex is one of these and
-    /// adds nothing: the spinor (repetition) folds into the `K` predicate above, not a fourth form.
+    /// adds nothing: the repetition count folds into the `K` predicate above, not a fourth form.
     #[derive(Clone)]
     pub enum Re {
         /// `K` — the constant boundary (its payload is the [`K`] atom).
@@ -808,7 +808,7 @@ pub mod term {
     // engine in `lib.rs` scans with the stateless GET. It is `fromTerm` at the target — the only thing
     // that distinguishes one regex from another is this lowering, never a new code path.
 
-    /// One lowered segment: a literal run, a class with its spinor `[min,max]` fused, or the `\b` `K`.
+    /// One lowered segment: a literal run, a class with its repetition count `[min,max]` fused, or the `\b` `K`.
     #[derive(Clone)]
     pub enum Seg {
         Lit(Vec<u8>),

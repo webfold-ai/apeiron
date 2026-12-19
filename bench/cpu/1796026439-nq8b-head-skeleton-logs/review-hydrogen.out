@@ -1,0 +1,50 @@
+**Verdict: REFUSE** commit `b0655ca4`.
+
+Two blocking defects in [bench/cpu/1796026439-nq8b-head-skeleton.md](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton.md) fail the arithmetic and evidence-grade bars; all four deciding questions and live checks are below.
+
+### Refusals (blocking)
+
+1. **`2.95 GiB` RSS in [bench/cpu/1796026439-nq8b-head-skeleton.md#L5](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton.md#L5) is wrong and contradicts line 23.**
+   - [ppl-r64-q6k-2048.out#L10-L11](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton-logs/ppl-r64-q6k-2048.out#L10-L11) logs `peak rss 2949.3 MiB` (`wall 45.68 s maxrss 3018832 KB`, `2948.08 MiB`).
+   - `2949.3 MiB / 1024 = 2.8802 GiB` (**`2.88 GiB`**), not `2.95 GiB` (`2.95 GiB` = `3020.8 MiB`; `2.9493` divides MiB by `1000` while labeling it `GiB`). Line 23 (`0.88 GiB` above the `2 GiB` bar) implies `2.88 GiB`, contradicting line 5.
+2. **`tested` grade with no named `cargo test` in [bench/cpu/1796026439-nq8b-head-skeleton.md#L4](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton.md#L4).**
+   - Line 4 claims `` `tested` for the pack reader on a second skeleton ``. Under [AGENTS.md#L260](file:///home/lucas/Workspace/apeiron/AGENTS.md#L260), `tested` requires `a named cargo test runs the path and its boundary cases`.
+   - No `cargo test` is named or run in the receipt (and no `cargo test` in the repository runs a pack against the `Q6_K`/`Q4_K` skeleton `4a1978ce`); the receipt's evidence is the `examples/ppl` run in §2, which is `measured`.
+
+---
+
+### Deciding-question findings
+
+1. **Measured numbers backed — PASS.**
+   - `r64` pack `66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd` (`865,114,448 B` file, `865,104,336 B` factor bytes, `0.996410 b/w`) on `4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b` (`867,740,256 B`): [ppl-r64-q6k-2048.out#L1-L11](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton-logs/ppl-r64-q6k-2048.out#L1-L11) via [ppl-q6k.sh#L1-L16](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton-logs/ppl-q6k.sh#L1-L16) logs `ppl 14.171265`, `mean nll 2.651216`, `22.8 tok/s in 44.9 s`, `peak rss 2949.3 MiB`, `wall 45.68 s maxrss 3018832 KB`.
+   - Same pack `66d63fd2…` on `3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28` (`1,329,625,696 B`): [ppl-r64-2048.out#L1-L12](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-r64-2048.out#L1-L12) via [1796019241-nq8b-share.md#L158-L177](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share.md#L158-L177) logs `ppl 14.165598`, `mean nll 2.650816`, `21.5 tok/s in 47.6 s`, `peak rss 3097.7 MiB`, `wall 48.37 s maxrss 3170908 KB`.
+   - Both runs (plus [ppl-q4km-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-q4km-2048.out)) match on `ppl` binary `5f4f9b5cc42b85160210ab045ff53778a629fdd67a761b841226a22c026dd611`, tokenizer `9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485`, data `173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08`, `APEIRON_THREADS=8`, and `--tokens 2048 --skip 0 --ctx 2048 --head-batch 16 --kernel q8act --second-half`.
+   - Local checks: `sha256sum -c bench/cpu/1796026439-nq8b-head-skeleton-logs/sha256sums.txt` passed 7/7, and `wiki.test.raw` matches `173c87a5…`.
+   - *Non-blocking provenance notes:* [1796026439-nq8b-head-skeleton.md](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton.md) uses `7.570416` without citing [ppl-q4km-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-q4km-2048.out) or `d98cdcbd…`; [sha256sums.txt#L5](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton-logs/sha256sums.txt#L5) carries an unused `/tmp/opencode/nq_stats` entry and omits `wiki.test.raw` and `Qwen3-8B-Q4_K_M.gguf`.
+
+2. **Ratio and byte arithmetic — FAIL on line 5 (`2.95 GiB`); remaining arithmetic PASS.**
+   - `14.171265 / 14.165598 = 1.00040005…` → `1.0004`
+   - `2.651216 - 2.650816 = +0.000400` nats (`ln(14.171265 / 14.165598) = 0.00039997…`) → `+0.000400` nats
+   - `14.171265 / 7.570416 = 1.87192685…` → `1.8719` (`14.165598 / 7.570416 = 1.87117828…` → `1.8712`)
+   - `865,114,448 + 867,740,256 = 1,732,854,704 B`; `1,732,854,704 / 1024^3 = 1.6138467…` → `1.6138 GiB`
+   - `3097.7 - 2949.3 = 148.4 MiB`; `(2949.3 - 2048) / 1024 = 901.3 / 1024 = 0.88017578…` → `0.88 GiB` over `2048 MiB` (`2 GiB`)
+   - **Wrong:** line 5 `2.95 GiB` vs `2949.3 / 1024 = 2.88 GiB`.
+
+3. **Head/embedding confound and 252-linear claim — PASS (with minor precision notes).**
+   - Live `python3 tools/gguf-tensors.py` comparing `/home/lucas/models/arelath/nq8b-v4/skeleton.gguf` (`3927454c`) and `/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf` (`4a1978ce`) confirms `147` shared tensors, `0` metadata differences, `145` byte-identical `F32` tensors (`1,232,896 B`), and differences solely on `output.weight` (`Q8_0` vs `Q6_K`) and `token_embd.weight` (`Q8_0` vs `Q4_K`). Per [1794921128-nq8b-tensor-audit.md#L32-L68](file:///home/lucas/Workspace/apeiron/bench/cpu/1794921128-nq8b-tensor-audit.md#L32-L68), `4a1978ce`'s `token_embd.weight`, `output.weight`, and 73 non-folded norms match `Qwen3-8B-Q4_K_M.gguf` byte-for-byte, while the 72 differing norms carry Q4_K_M's AWQ fold into its 252 linears.
+   - Because that head/embedding swap changes PPL by only `+0.000400` nats (`1.0004×`, `1.8712× -> 1.8719×`) out of the `0.626968`-nat gap (`2.651216 - 2.024248`), head/embedding precision does not confound the `1.87×` PPL gap on this comparison, and the gap resides in the 252 replaced linears.
+   - §3 explicitly scopes the result to 1 dataset, 2,048 tokens, 1 window at ctx 2048 (`--second-half` in §2), 1 binary, 1 host, no 0-shot, no `≥8,192`-token row, no 200k, and states that `4a1978ce` was built for `271fd5a7`.
+   - *Non-blocking notes:* `r64` was only scored under `--kernel q8act` (not `--kernel exact`, though `Q4_K_M` also ran `KernelMode::Q8Act`); `--second-half` on 1 window is legacy `v0` per [bench/PROTOCOL.md#L66](file:///home/lucas/Workspace/apeiron/bench/PROTOCOL.md#L66) rather than `v1`, and line 5 states `Q2 stays at 1.8719× Q4_K_M` without inline `legacy v0` / `1-window` wording (disclosed in §2–§3).
+
+4. **[GOAL.md#L79](file:///home/lucas/Workspace/apeiron/GOAL.md#L79) Q2 clarification — PASS.**
+   - `0.996410` trim `1.8712×`: `14.165598 / 7.570416 = 1.871178…` ([ppl-r64-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-r64-2048.out), [ppl-q4km-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-q4km-2048.out)).
+   - `0.999998` sparse drop `73,987×`: `560110.241331 / 7.570416 = 73,986.719…` ([ppl-k0-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-k0-2048.out), [ppl-q4km-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-q4km-2048.out)).
+   - untrimmed `1.018855` control `1.6178×`: `12.247327 / 7.570416 = 1.617788…` ([ppl-k33-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-k33-2048.out), [ppl-q4km-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-q4km-2048.out)).
+   - `"no measured arm from 0.996410 to 1.018855 b/w reaches the 1.5× bar, so these rate levers do not close Q2"` bounds the negative conclusion to the measured arms (`0.996410`, `0.999998`, `1.018855`, plus the equivalent `1.018865` after-dedup `1.6066×` in [1794896874-nq8b-depth.md#L151](file:///home/lucas/Workspace/apeiron/bench/cpu/1794896874-nq8b-depth.md#L151)) and leaves Q2 `open`. (`python3 tools/check-claims.py` and `python3 tools/book-check.py` both exited `0`.)
+   - *Non-blocking note:* [GOAL.md#L79](file:///home/lucas/Workspace/apeiron/GOAL.md#L79) still cites only [1796019241-nq8b-share.md](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share.md) (`1.8712×` on `Q8_0` head) rather than adding `1.8719×` from [1796026439-nq8b-head-skeleton.md](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton.md).
+
+### Required fixes before re-review
+
+1. In [bench/cpu/1796026439-nq8b-head-skeleton.md#L5](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton.md#L5), change `**2.95 GiB**` to `**2.88 GiB**` (matching `2949.3 MiB` and line 23's `0.88 GiB` above `2 GiB`).
+2. In [bench/cpu/1796026439-nq8b-head-skeleton.md#L4](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton.md#L4), drop the `tested` grade for `the pack reader on a second skeleton` (grade it `measured` via `ppl-r64-q6k-2048.out`, or cite a named `cargo test` that actually exercises it).
+3. Optionally cite [ppl-q4km-2048.out](file:///home/lucas/Workspace/apeiron/bench/cpu/1796019241-nq8b-share-logs/ppl-q4km-2048.out) for `7.570416`, clean the unused `/tmp/opencode/nq_stats` line out of [sha256sums.txt](file:///home/lucas/Workspace/apeiron/bench/cpu/1796026439-nq8b-head-skeleton-logs/sha256sums.txt), and note `legacy v0` (`--second-half`) in the summary.

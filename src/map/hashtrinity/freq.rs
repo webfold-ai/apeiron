@@ -1,4 +1,4 @@
-//! The NB face — `FreqMap` and the `FreqLine` group-probe engine it rides on. Split out of `lib.rs`,
+//! The key-absent count map — `FreqMap` and the `FreqLine` group-probe engine it rides on. Split out of `lib.rs`,
 //! re-exported from it, so every path is unchanged. A separate structure from `Table`: SwissTable
 //! control bytes, no key column, no deletions.
 
@@ -274,7 +274,7 @@ fn count_route<K: Coord + Copy + Sync>(
 }
 
 impl<K: Coord + Eq + Copy + Sync> FreqMap<K, i64> {
-    /// **The parallel two-level GROUP BY count**, on the group-probe (NB) engine (`GroupProbe.lean`:
+    /// **The parallel two-level GROUP BY count**, on the group-probe engine (`GroupProbe.lean`:
     /// uniform golden fold ⇒ no identity-home block, 16-wide tag glance ⇒ miss filter, bounded
     /// terminal sweep). Partition `keys` by home bucket (bits `[40,48)` of `k·PHI`, disjoint from
     /// the probe's home window — balanced, no hot bucket, `RadixDescent.home_balanced`), then aggregate each bucket into its own `FreqMap`
@@ -335,7 +335,7 @@ impl<K: Coord + Eq + Copy + Sync> FreqMap<K, i64> {
 }
 
 impl<K: CoordInv + Eq + Copy + Sync> Table<K, i64, Regen<K>> {
-    /// **The parallel two-level GROUP BY count, KEYS RETAINED** (the Regen face), on the group-probe (NB) engine (`GroupProbe.lean`:
+    /// **The parallel two-level GROUP BY count, KEYS RETAINED** (the `Regen` face), on the group-probe engine (`GroupProbe.lean`:
     /// uniform golden fold ⇒ no identity-home block, 16-wide tag glance ⇒ miss filter, bounded
     /// terminal sweep). Partition `keys` by home bucket (bits `[40,48)` of `k·PHI`, disjoint from
     /// the probe's home window — balanced, no hot bucket, `RadixDescent.home_balanced`), then aggregate each bucket into its own `FreqMap`
@@ -393,7 +393,7 @@ impl<K: CoordInv + Eq + Copy + Sync> Table<K, i64, Regen<K>> {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE NB FACE — the frequency map, on a control-filtered frequency line.
+// THE FREQUENCY MAP — the count face, on a control-filtered frequency line.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 /// The side store for reserved-frequency keys (`EMPTY`/`TOMB`) in the count face, the [`FreqLine`]
@@ -621,7 +621,7 @@ pub fn group_tag_mask(ctrl: &[u8], base: usize, tag: u8) -> u16 {
 /// `0xFF`-empty encoding, the reason the miss-deciding op is one instruction). Proven: the
 /// sentinel can never collide with a tag (`GroupProbe.sentinel_never_a_tag`) and the sign bit
 /// reads emptiness exactly (`flag_bit_reads_emptiness`) — the byte is the Null cell in 8 bits,
-/// one Being/Non-Being flag + the coarse flaw, and 7 is the byte's maximum tag width, the
+/// one presence flag plus a 7-bit tag, and 7 is the byte's maximum tag width, the
 /// minimum false-positive mass (`tag_width_is_maximal`), not a tuning.
 const EMPTY_CTRL: u8 = 0x80;
 /// `0x80` per byte (the SWAR-fallback sign-bit mask); only used off x86_64.
@@ -1225,7 +1225,7 @@ impl<V: Clone> Clone for FreqLine<V> {
     }
 }
 
-/// **The frequency map — the NB (Non-Being) face of the storage trinity.**
+/// **The frequency map — the count face: an opaque key routes by its fold and no key is kept.**
 ///
 /// The opaque golden router. An opaque key routes by its FOLD (its frequency, a `u64`); the map
 /// keeps no key at all — the frequency IS the address (`key_routes_iff_fold_distinguishes`). The
@@ -1233,11 +1233,11 @@ impl<V: Clone> Clone for FreqLine<V> {
 /// **independent of key length** (17 B/slot — 8-byte coord + 1-byte tag + value — whether the key
 /// is 8 bytes or a kilobyte).
 ///
-/// The three storage faces, the trinity `x = B/U`:
-/// * [`CoordMap`] / [`Regen`] — **B** (Being): coordinate keys, address round-trips, stores nothing.
-/// * [`Table`] / [`Stored`] — **B/U**: opaque keys, keeps the key to confirm exactly.
-/// * `FreqMap` — **NB** (Non-Being): opaque keys, the fold collapses the key, only the frequency
-///   survives; stores nothing, and rejects misses through the control — the Null cell's coarse
+/// The three storage faces, by what a key costs:
+/// * [`CoordMap`] / [`Regen`] — coordinate keys, address round-trips, stores nothing.
+/// * [`Table`] / [`Stored`] — opaque keys, keeps the key to confirm exactly.
+/// * `FreqMap` — opaque keys, the fold collapses the key, only the frequency
+///   survives; stores nothing, and rejects misses through the control
 ///   first reading (`golden_control_is_the_first_flaw`), whose cache-resident density is the
 ///   derived description — while the PHI-descent underneath is untouched (the filter adds no probe
 ///   surface; the descent's own worst case is the measured one, not a proved one).
@@ -1510,7 +1510,7 @@ impl<K: Coord, V> FreqMap<K, V> {
 }
 
 impl<K: Coord> FreqMap<K, i64> {
-    /// Count: add `v` to the running total at `k`'s frequency (the B/U accumulator face).
+    /// Count: add `v` to the running total at `k`'s frequency.
     #[inline]
     pub fn add(&mut self, k: &K, v: i64) {
         self.inner

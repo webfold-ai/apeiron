@@ -33,6 +33,14 @@ structure Source where
 
 /-- Every source the corpus may cite. -/
 def sources : List Source := [
+  { key := "horn-johnson-2013"
+    who := "Roger A. Horn and Charles R. Johnson 2013"
+    work := "Matrix Analysis, second edition"
+    where? := "Cambridge University Press"
+    contribution :=
+      "Gram matrices are positive semidefinite: the quadratic form of a "
+      ++ "Gram matrix is a sum of squares, and correlation matrices inherit "
+      ++ "the bound. Cited by Apeiron.Psephos.Shape." },
   { key := "euclid-elements-ii-5"
     who := "Euclid -300"
     work := "Elements, Book II, Proposition 5"

@@ -4,7 +4,7 @@ import Numeric.Rope.Rotate
 /-!
 # The extracted RoPE forward and backward passes
 
-`learn_port.attn.rope_fwd` (`src/learn/grad/attn.rs`, lines 166-175) rotates one token's vector at
+`learn_port.attn.rope_fwd` (`nous/src/learn/grad/attn.rs`, lines 166-175) rotates one token's vector at
 position `pos` through the engine's `rope.RopeTable.rotate_one`; `learn_port.attn.rope_bwd` (lines
 190-221) is its transpose, the elementwise loop `rope_elem_bwd` (lines 222-260) over the flat
 output. This module refines both against a closed form over `ℤ`.
@@ -113,7 +113,7 @@ def RopeTrigAtS (v : Slice U64) (pos : U32) (j : ℕ) (t : U64) (sc : fixed_trig
   v.val[j]? = some t ∧ RopeTrigPair t pos sc
 
 /-- The static table domain of the single-vector rotation `RopeTable::rotate_one`, read off
-`src/engine/rope.rs`: a nonempty vector, an even `head_dim ≥ 2` and a whole number of heads, with
+`nous/src/engine/rope.rs`: a nonempty vector, an even `head_dim ≥ 2` and a whole number of heads, with
 the `head_dim/2` turn entries the table constructor demands. -/
 def RopeOneDomain (table : rope.RopeTable) (x : Slice I64) : Prop :=
   0 < x.val.length ∧ 2 ≤ table.head_dim.val ∧ table.head_dim.val % 2 = 0 ∧

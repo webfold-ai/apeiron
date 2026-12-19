@@ -11,154 +11,65 @@ prism = "9ca265a57"   # github.com/PrismML-Eng/llama.cpp
 # (see `check-provenance.py --similarity`; 3 decimals, comments stripped, identifiers lowercased
 # with underscores removed).
 [[ported]]
-file = "src/format/gguf.rs"
+file = "nous/src/format/gguf.rs"
 upstream = [{ rev = "llama", path = "ggml/src/gguf.cpp" }]
 containment = 0.001
 
 [[ported]]
-file = "src/format/mod.rs"
+file = "nous/src/format/mod.rs"
 upstream = [{ rev = "llama", path = "ggml/src/ggml-quants.c" }, { rev = "llama", path = "ggml/src/gguf.cpp" }]
 containment = 0.0
 
 [[ported]]
-file = "src/format/quant.rs"
+file = "nous/src/format/quant.rs"
 upstream = [{ rev = "llama", path = "ggml/src/ggml-quants.c" }, { rev = "llama", path = "ggml/src/ggml-common.h" }]
 containment = 0.038
 
 [[ported]]
-file = "src/engine/num/dequant_lowbit.rs"
+file = "nous/src/engine/num/dequant_lowbit.rs"
 upstream = [{ rev = "prism", path = "ggml/src/ggml-common.h" }, { rev = "prism", path = "ggml/src/ggml-quants.c" }]
 containment = 0.015
 
 [[ported]]
-file = "src/gpu/decode/pack.rs"
+file = "nous/src/gpu/decode/pack.rs"
 upstream = [{ rev = "llama", path = "ggml/src/ggml-cuda/vecdotq.cuh" }]
 containment = 0.004
 
 [[ported]]
-file = "src/learn/gguf.rs"
+file = "nous/src/learn/gguf.rs"
 upstream = [{ rev = "llama", path = "gguf-py/gguf/gguf_writer.py" }]
 containment = 0.0
 
-[[ported]]
-file = "src/learn/imatrix.rs"
-upstream = [{ rev = "llama", path = "tools/imatrix/imatrix.cpp" }, { rev = "llama", path = "common/imatrix-loader.cpp" }]
-containment = 0.007
-
-[[ported]]
-file = "src/learn/seal.rs"
-upstream = [{ rev = "llama", path = "ggml/src/ggml-quants.c" }]
-containment = 0.104
-
 # Every file matching one of these globs must match an `[[origin]]` glob.
 [coverage]
-globs = ["fuzz/seeds/*/*", "src/gpu/spirv/*.spv", "src/gpu/spirv/*.comp", "fold-abi/*.md"]
+globs = ["nous/fuzz/seeds/*/*", "nous/src/gpu/spirv/*.spv", "nous/src/gpu/spirv/*.comp", "fold-abi/*.md"]
 
 # GGUF fuzz seeds: byte strings built for this repository. No upstream reproducer file is copied.
 [[origin]]
-glob = "fuzz/seeds/gguf_header/*"
+glob = "nous/fuzz/seeds/gguf_header/*"
 text = "GGUF v3 headers built for this repository. The cve-* seeds set the field named in the advisory (CVE-2024-21825 tensor count, CVE-2024-23605 array element count, CVE-2024-21802 n_dims) to an overflowing value; valid-q4k-q8_0 is an accepted file."
 
 [[origin]]
-glob = "fuzz/seeds/gguf_open/block-count-u32-max"
+glob = "nous/fuzz/seeds/gguf_open/block-count-u32-max"
 text = "Reproducer found by the gguf_open fuzz target: block_count = u32::MAX drove a 4 GiB allocation in resolve_mixers."
 
 [[origin]]
-glob = "fuzz/seeds/gguf_open/qwen2-one-layer-f16"
-text = "build_layer_gguf from src/engine/step/prefill_tests.rs, written to disk."
+glob = "nous/fuzz/seeds/gguf_open/qwen2-one-layer-f16"
+text = "build_layer_gguf from nous/src/engine/step/prefill_tests.rs, written to disk."
 
 [[origin]]
-glob = "fuzz/seeds/gguf_open/*"
+glob = "nous/fuzz/seeds/gguf_open/*"
 text = "Copies of the gguf_header seeds of the same name."
 
 # SPIR-V binaries: byte-identical `glslc` output of the GLSL beside them (`check-provenance.py --recompile`).
 [[origin]]
-glob = "src/gpu/spirv/*.comp"
+glob = "nous/src/gpu/spirv/*.comp"
 text = "GLSL source written for this repository."
 
 [[origin]]
-glob = "src/gpu/spirv/admm_map.spv"
+glob = "nous/src/gpu/spirv/*.spv"
 text = "glslc output of the same-named .comp."
 glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/attn_coopmat.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/coopmat_gemm.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/crt_i8_coopmat.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/inv_map.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/limb_finish.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/limb_gemm.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/limb_place.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/limb_plane.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/rank1_map.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/splitk_reduce.spv"
-text = "glslc output of the same-named .comp."
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
-
-[[origin]]
-glob = "src/gpu/spirv/attn_coopmat_kd.spv"
-text = "glslc output of attn_coopmat.comp with -DKDF=1 (the KD face; `GLSLC_ARGS_KD` in src/gpu/nn/attn/kd.rs)."
-source = "src/gpu/spirv/attn_coopmat.comp"
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute", "-DKDF=1"]
-
-[[origin]]
-glob = "src/gpu/spirv/attn_coopmat_kd_bwd.spv"
-text = "glslc output of attn_coopmat.comp with -DKDB=1 (the KD backward face; `GLSLC_ARGS_KDB` in src/gpu/nn/attn/kd.rs)."
-source = "src/gpu/spirv/attn_coopmat.comp"
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute", "-DKDB=1"]
-
-[[origin]]
-glob = "src/gpu/spirv/coopmat_gemm_bf16.spv"
-text = "glslc output of coopmat_gemm.comp with the bf16 face and the guard and mask faces off, at the default tile (`GLSLC_BF16_EXACT_ARGS` in src/gpu/nn/coopmat_gemm.rs)."
-source = "src/gpu/spirv/coopmat_gemm.comp"
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute", "-DOPF=1", "-DGUARD=0", "-DEPIMASK=0"]
-
-[[origin]]
-glob = "src/gpu/spirv/coopmat_gemm_bf16_guarded.spv"
-text = "glslc output of coopmat_gemm.comp with the bf16 face and both guards on, at the default tile (`GLSLC_BF16_ARGS` in src/gpu/nn/coopmat_gemm.rs)."
-source = "src/gpu/spirv/coopmat_gemm.comp"
-glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute", "-DOPF=1"]
-
-[[origin]]
-glob = "src/gpu/spirv/coopmat_gemm_bf16_bn128.spv"
-text = "glslc output of coopmat_gemm.comp with the bf16 face and the guard and mask faces off, at the 128 x 128 tile (`BF16_TILE_WIDE`). The tile flags are not recorded in the source tree, so this entry names no glslc arguments and `--recompile` skips it."
-source = "src/gpu/spirv/coopmat_gemm.comp"
 
 [[origin]]
 glob = "fold-abi/*.md"

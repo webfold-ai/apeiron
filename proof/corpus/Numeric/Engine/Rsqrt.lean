@@ -2,7 +2,7 @@
 Refinement of the fixed-point `rsqrt` body against the real reciprocal square root
 .
 
-The Rust body is `src/numeric/fixed_rsqrt.rs`: `i64` Q32.32, window `[2^-20, 2^20]`, a scaled integer
+The Rust body is `nous/src/numeric/fixed_rsqrt.rs`: `i64` Q32.32, window `[2^-20, 2^20]`, a scaled integer
 square root `s = isqrt(x << 64)` plus one round-to-nearest division `out = ((1 << 80) + s/2) / s`,
 `Result` refusal outside the window. It is extracted into `ApeironWord` by `proof/regen.sh`; the
 representation relation and the error bound are built here under the closed axiom cone.

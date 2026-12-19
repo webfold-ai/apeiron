@@ -1,0 +1,23 @@
+pack /home/ubuntu/models/qwen3-8b/model.nqp
+sha256 271fd5a7862b1559c9cdc3338bc5dc5d0e8f50a5ec52fcd2a1bf18342b0dfea3
+version 4 layers 36 linears 252 members 72 bytes 1023456080
+s_pre        7962624 B     7.963 MB
+s_mid        4004544 B     4.005 MB
+s_post       8404992 B     8.405 MB
+salient     49102848 B    49.103 MB
+s_res        1327104 B     1.327 MB
+expanded     70802112 B    70.802 MB
+pack       1023445968 B  1023.446 MB
+head        510504960 B   510.505 MB
+payload    1533950928 B  1533.951 MB
+shared V     90505216 B    90.505 MB
+norms         2465792 B     2.466 MB  (llama F32 1232896 B)
+KV            3686400 B     3.686 MB
+accounted  1701410448 B  1701.410 MB
+23.18 GB/s at 73.413 ms
+sign terms 7623016448 stored, 724041728 shared V re-read, 8347058176 executed
+dense MACs 6945767424; executed/dense 1.2017
+7.51 ps/executed term; 0.1226 B/executed term
+9.02 ps/dense weight; 0.1473 B/dense weight
+llama weights ratio 3.0456
+accounted ratio 2.7476

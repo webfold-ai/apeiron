@@ -1,0 +1,52 @@
+=== a6-many-gate :: --decay 16,64,512,4096 --depth-experts 4 --token-gate
+agent-guard: waiting for another guarded job to finish...
+agent-guard: available=28738MiB cap=16384MiB jobs=8
+vocab 151646, fit 1109.0M tokens, val 9.3M tokens, experts 16 (["base", "doc", "decay 16", "decay 64", "decay 512", "decay 4096", "doc 0", "doc 0+1", "doc 0+1+2", "doc 0+2", "doc 0+3", "doc 0+1+3", "kn depth 0", "kn depth 1", "kn depth 2", "kn depth 3"]), alpha 0.5
+kn gain pairs 231203669 by Count
+pruned fit: first walk 34.6s
+pruned fit: 30650777 contexts at cut 4, 853939772 observations, mean 27.9
+pruned fit: filters 2.3s
+pruned fit: second walk done in 148.4s
+kn compact: freed 573.9 MB
+deep prune: 317682966 pairs in 30650777 contexts by Count, walk 32.8s
+deep prune: kept 231203665 of 317682966 pairs in 9567559 contexts by Count, refold 39.0s
+kn tables: [1819873, 313699996, 2381003603, 2429277531] bytes, [(32336, 24585), (28954812, 431008), (226547534, 384990), (231203665, 148127)] live/head pairs
+kn order 4: 1109029017 tokens, [32336, 28954812, 226547534, 231203665] entries, discounts [Some([0.601, 1.08, 1.502]), Some([0.719, 1.12, 1.419]), Some([0.732, 1.136, 1.426])], local 0, 278.9s
+  token gate: 352 params, tune 1.3463 b/B (em 1.3494)
+tune: 1157659 tokens (1/4 stride), uniform 1.4186, em 1.3494 b/B, w [0.0290, 0.0103, 0.0012, 0.0214, 0.0136, 0.0105, 0.2231, 0.2023, 0.1178, 0.0925, 0.0738, 0.0910, 0.0183, 0.0350, 0.0311, 0.0290]
+  position bucket 0: w [0.0290, 0.0103, 0.0012, 0.0214, 0.0136, 0.0105, 0.2231, 0.2023, 0.1178, 0.0925, 0.0738, 0.0910, 0.0183, 0.0350, 0.0311, 0.0290]
+score: 4619935 tokens, 20.0 MB
+  kn base     1.5080
+  token gate  1.3493
+  base sole 1.5080, coverage 1.000
+  doc sole 2.5465, coverage 0.592
+  decay 16 sole 2.2710, coverage 0.589
+  decay 64 sole 2.3781, coverage 0.592
+  decay 512 sole 2.4892, coverage 0.592
+  decay 4096 sole 2.5328, coverage 0.592
+  doc 0 sole 1.4488, coverage 0.241
+  doc 0+1 sole 1.4450, coverage 0.125
+  doc 0+1+2 sole 1.4592, coverage 0.069
+  doc 0+2 sole 1.4626, coverage 0.089
+  doc 0+3 sole 1.4743, coverage 0.067
+  doc 0+1+3 sole 1.4693, coverage 0.049
+  kn depth 0 sole 2.8751, coverage 1.000
+  kn depth 1 sole 1.7604, coverage 1.000
+  kn depth 2 sole 1.5422, coverage 1.000
+  kn depth 3 sole 1.5080, coverage 1.000
+  doc-covered 2736778 tokens: base 5.6053, mix 4.3878
+  novel 1883157 tokens: base 7.8623, mix 7.9473
+mle unigram add-1 2.5168 b/B (10.8909 bits/token); 0.00% of score tokens unseen in fit, 119310 of 151646 ids never seen; oracle val unigram 2.5115 b/B
+surprise >=  1.0 b/t:  86.67% tokens,  98.91% of bits
+surprise >=  2.0 b/t:  75.44% tokens,  96.06% of bits
+surprise >=  4.0 b/t:  56.10% tokens,  86.23% of bits
+surprise >=  8.0 b/t:  29.30% tokens,  59.45% of bits
+surprise >= 16.0 b/t:   3.54% tokens,  10.85% of bits
+expert ceiling 1.0913 b/B (the reference is TinyStories-33M at 0.4782): the mix is +0.2579 above it (+19.1% of bits), the limit of any per-token weighting over the current experts; wins ["base 1919630", "doc 0 603230", "kn depth 1 574742", "kn depth 2 411934", "kn depth 0 218696", "doc 0+1 185503", "decay 16 160422", "doc 157656", "decay 64 123095", "decay 512 72975", "doc 0+1+2 62849", "doc 0+3 54305", "doc 0+2 45402", "decay 4096 20074", "doc 0+1+3 9422", "kn depth 3 0"]
+layers (read stopped at each depth; base and mix):
+  cap 0: base 2.8751, mix 2.2916 (+0.9424, +69.8%)
+  cap 1: base 1.7604, mix 1.5723 (+0.2230, +16.5%)
+  cap 2: base 1.5422, mix 1.3939 (+0.0447, +3.3%)
+  cap 3: base 1.5080, mix 1.3520 (+0.0027, +0.2%)
+convex wall 16.5s
+=== exit 0

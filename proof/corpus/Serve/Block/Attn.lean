@@ -2,9 +2,9 @@
 Serving-path refinement of the extracted single-token attention head
 (map `serve3-map.md` stage 6).
 
-The Rust body is `src/engine/attn.rs` (`KvState::attn_head` 1053-1263); the extracted kernel
-is `attn.KvState.attn_head` in `proof/ApeironWord.lean:10542`, reached through the public
-wrapper `apeiron_word.word_attn_head` (`ApeironWord.lean:102923`).
+The Rust body is `nous/src/engine/attn.rs` (`KvState::attn_head` 1652-1922); the extracted kernel
+is `attn.KvState.attn_head` in `proof/ApeironWord.lean:9846`, reached through the public
+wrapper `apeiron_word.word_attn_head` (`ApeironWord.lean:121821`).
 
 The plain-mathematical reference, per query head `q_head` at position `pos`, over the causal
 prefix `0..=pos` (positions past `pos` are never read):
@@ -27,7 +27,7 @@ the loop equations alone. Recorded in `Numeric/Engine/Attn.lean:106-123`; this m
 the statements stand rather than weakening them.
 
 Trust boundary: the evidence reaches the extracted kernel `attn.KvState.attn_head` and the Q32.32
-denotation in `Numeric.Scale`. It does not cover rustc/LLVM codegen of `src/engine/attn.rs`, the
+denotation in `Numeric.Scale`. It does not cover rustc/LLVM codegen of `nous/src/engine/attn.rs`, the
 kernel ABI, GPU/SPIR-V, or the `unsafe` container. Float-carrier (`F32`) bodies and the AVX2
 twins are out of scope.
 -/
@@ -48,7 +48,7 @@ names; it does not restate the Rust loops. `attnScoreInt`, `planeRow`, `scoreLis
 `Numeric.Engine.Attn`/`Numeric.Attn.SoftmaxPerturb`, reused, not restated. -/
 
 /-- The exact Q32.32 score of one causal key: the row dot `round(Σ_i q_i·k_i / 2^32)` followed by
-the load-time scale epilogue `round(raw·scale / 2^32)` (`src/engine/attn.rs` score stage). -/
+the load-time scale epilogue `round(raw·scale / 2^32)` (`nous/src/engine/attn.rs` score stage). -/
 def attnHeadScore (krow q : List I64) (scale : ℤ) : ℤ :=
   attnScoreInt (((krow.zip q).map (fun p => p.1.val * p.2.val)).sum) scale
 
@@ -167,7 +167,7 @@ example (h : carrierQ32 attnOneState) :
 `word_attn_head_ok`'s domain), re-exported from `Numeric.Attn.SoftmaxPerturb`. -/
 theorem word_attn_head_ok_domain_witness :
     attn_domain_v2 attnOneState 0#usize 0#usize 0#usize attnZeroRow attnZeroRow
-      attnOnePlanes attnOnePlanes attnOnePlaneKv attnOnePlaneKv attnOnePlane attnOnePlane :=
+      attnOnePlanes attnOnePlanes attnOnePlaneWords attnOnePlaneWords :=
   attn_domain_v2_witness
 
 end

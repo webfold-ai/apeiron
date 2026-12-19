@@ -4,7 +4,7 @@ import ApeironWord
 # The device limb product's route threshold (P106)
 
 `ApeironWord` is imported for the FORM-ORPHAN reachability edge: this cost model prices a GPU
-kernel that is waived from extraction (`src/gpu/limb.rs`, its SPIR-V `limb_gemm.comp`), so no
+kernel that is waived from extraction (`nous/src/gpu/limb.rs`, its SPIR-V `limb_gemm.comp`), so no
 extracted definition is used here.
 
 `engine::kern::limb` sends an `m×n · n×p` limb product of `W = m·p·n` multiply-accumulates to the
@@ -34,7 +34,7 @@ theorem routed_lt_cpu_iff (f b c w : Nat) (h : b ≤ c) :
   have : b * w ≤ c * w := Nat.mul_le_mul_right w h
   omega
 
-/-- Fixed cost 0.89 ms, fit over the `src/gpu/limb.rs` test shapes at `m·p = 1024·768`
+/-- Fixed cost 0.89 ms, fit over the `nous/src/gpu/limb.rs` test shapes at `m·p = 1024·768`
     (n = 128, 768, 3584; `gfp.log`). Grade `measured`. -/
 def fixedF : Nat := 8_900_000_000
 /-- Device rate 2.1e-9 ms per MAC = 2.1 ps. Grade `measured`. -/
@@ -59,7 +59,7 @@ theorem break_even_n :
 
 /-! ## The device plane build (P107)
 
-`src/gpu/spirv/limb_plane.comp` builds a `rows × n` limb plane in two passes over the words: pass 0
+`nous/src/gpu/spirv/limb_plane.comp` builds a `rows × n` limb plane in two passes over the words: pass 0
 reads every word for the block exponents, pass 1 reads it again and writes `limbs` digit bytes per
 lane of every 32-lane block. Its byte traffic is the words read twice plus the digits written; the
 exponent atomics (`rows·⌈n/32⌉` words) are excluded. -/
@@ -75,7 +75,7 @@ theorem planeBytes_fit : planeBytes 3584 1024 3 = 69_730_304 ∧ 3584 * 32 * 3 *
 
 /-! ## The device placement (P108)
 
-`src/gpu/spirv/limb_place.comp` computes the shift table from the block exponents in two passes over
+`nous/src/gpu/spirv/limb_place.comp` computes the shift table from the block exponents in two passes over
 the `segments·blocks` entries: each pass reads `e_a[b]` and `e_b[b]` (8 bytes), the second writes one
 shift word (4 bytes). It replaces the readback of the exponents, the host placement and the upload of
 the meta table. -/
@@ -90,7 +90,7 @@ theorem placeBytes_fit : placeBytes 4 112 = 8_960 := by
 
 /-! ## The device finish (P109)
 
-`src/gpu/spirv/limb_finish.comp` reads the lo and hi `i32` planes of every pair group (`8·G` bytes per
+`nous/src/gpu/spirv/limb_finish.comp` reads the lo and hi `i32` planes of every pair group (`8·G` bytes per
 entry) and writes one `i64` (8 bytes) per entry of the `mp·pp` plane. It replaces the readback of the
 `2·G` planes and the pooled host finish. -/
 
@@ -116,7 +116,7 @@ theorem admmXBytes_fit : admmXBytes 3584 1024 768 = 81_789_008 := by
 
 /-! ## The resident `rank1` (P111)
 
-`src/gpu/limb/rank1.rs` uploads the `rows × cols` target and the start vector of length `ls` in
+`nous/src/gpu/limb/rank1.rs` uploads the `rows × cols` target and the start vector of length `ls` in
 binary64 and reads back the 1024-byte flag block and the `rows × cols` sign-product output; the power
 steps, norms and planes stay on the device. -/
 
@@ -380,7 +380,7 @@ theorem rngPool_fit :
 
 /-! ## Segment-outer limb product (P122)
 
-`src/gpu/spirv/limb_gemm.comp` runs each segment over its blocks innermost: the int32 fragment
+`nous/src/gpu/spirv/limb_gemm.comp` runs each segment over its blocks innermost: the int32 fragment
 accumulates across blocks of one shift and enters the 64-bit accumulator only when the shift
 changes or the segment ends (a segment block adds at most 2^20; at most 512 blocks stay under
 2^29). The product words are unchanged. Units: tenths of a microsecond per product (microbench,

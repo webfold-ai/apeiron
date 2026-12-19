@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 333
+Connection: close
+
+{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"The sea is restless, and I hear the waves whispering secrets to the dark.","role":"assistant"}}],"created":1796293892,"id":"chatcmpl-1796293892-1800086","model":"q06i","object":"chat.completion","usage":{"completion_tokens":17,"prompt_tokens":55,"total_tokens":72}}

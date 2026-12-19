@@ -1,0 +1,48 @@
+== calibration base 128x2048 from wikitext2 train, seed 0 Mon Nov 30 12:05:55 UTC 2026
+ffe492ab2522584d7ef19ecaf74ead6e28c44d4d641995a6a7cd14a506ab5d0a  tests/learn_nanoquant.rs
+0473990090780254808232ce78d5b085a802602270ce34ef6866931b153f9597  src/format/bpe.rs
+aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/ubuntu/models/wiki.train.raw
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/ubuntu/models/qwen3-8b-base/tokenizer.json
+warning: struct `Inline` is never constructed
+   --> src/engine/chart/pool.rs:831:19
+    |
+831 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inline` is never used
+   --> src/engine/chart/pool.rs:834:15
+    |
+834 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron` (lib) generated 4 warnings
+   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+    Finished `release` profile [optimized] target(s) in 1.44s
+     Running tests/learn_nanoquant.rs (target/release/build/apeiron/64676d9da053b400/out/learn_nanoquant-64676d9da053b400)
+
+running 1 test
+test nq_calib_base ... BASE /home/ubuntu/kld08/calib.s128.kld n_ctx 2048 n_vocab 151665 n_chunk 128 tokens 262144 bytes 39721601556 max_id 149485
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 2.39s
+
+-- file 39721601556 B logical
+1.1M	/home/ubuntu/kld08/calib.s128.kld
+8b1a16742703620da1f7a89d7daebd20c89b6b57279ac1064521759f332e9fcc  /home/ubuntu/kld08/calib.s128.kld
+header b'_logits_' n_ctx 2048 n_vocab 151665 n_chunk 128
+tokens 262144 min 12 max 149485 first (659, 576, 19189, 26551, 315, 279, 3283, 572)
+== done Mon Nov 30 12:06:37 UTC 2026

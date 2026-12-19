@@ -1,0 +1,30 @@
+===W64
+kn base: 1.7034 b/B over 4.62M tokens (6.9s)
+score pass: 10.3s, 1.6684 b/B
+  fitted gate   1.6684
+  doc cache   covered  59.24%  lambda +0.2833
+===W128
+kn base: 1.7034 b/B over 4.62M tokens (12.2s)
+score pass: 15.9s, 1.6599 b/B
+  fitted gate   1.6599
+  doc cache   covered  59.24%  lambda +0.2716
+===W256
+kn base: 1.7034 b/B over 4.62M tokens (17.9s)
+score pass: 24.1s, 1.6543 b/B
+  fitted gate   1.6543
+  doc cache   covered  59.24%  lambda +0.2575
+===W512
+kn base: 1.7034 b/B over 4.62M tokens (25.6s)
+score pass: 35.6s, 1.6510 b/B
+  fitted gate   1.6510
+  doc cache   covered  59.24%  lambda +0.2571
+===W1024
+kn base: 1.7034 b/B over 4.62M tokens (33.3s)
+score pass: 46.3s, 1.6496 b/B
+  fitted gate   1.6496
+  doc cache   covered  59.24%  lambda +0.2562
+===W2048
+kn base: 1.7034 b/B over 4.62M tokens (46.2s)
+score pass: 61.5s, 1.6492 b/B
+  fitted gate   1.6492
+  doc cache   covered  59.24%  lambda +0.2563

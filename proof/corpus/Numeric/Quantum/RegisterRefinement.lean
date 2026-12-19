@@ -1,7 +1,7 @@
 /-
 Register stage refinement over `R[x]/(x² − σ)` (`QREG-B`, epic the quantum-register note).
 
-The Rust body is `src/numeric/register.rs`; the extraction root is `apeiron_word.word_stage_mul`
+The Rust body is `nous/src/numeric/register.rs`; the extraction root is `apeiron_word.word_stage_mul`
 (`proof/ApeironWord.lean`, source `lib.rs` lines 867:0-874:1), which calls the real
 `register.stage_mul` body over a `&mut [i64]` slice. The canonical target is
 `apeiron_word.Register.cellStage` (`Numeric/Quantum/Register.lean`): a stage at span `2^k` multiplies every
@@ -30,7 +30,7 @@ Nothing here is a claim about floating point or about the `f32` training path: t
 integer arithmetic on `i64` and every statement is over `ZMod (2^64)` or over the `i64` values
 themselves. No claim is made past the stated domain: a `span` of `2^16` or more, a length that is
 not a multiple of `2·span`, and a pair whose product or sum leaves `i64` are outside every
-success-path statement here. The kernel ABI, rustc/LLVM codegen of `src/numeric/register.rs`, and
+success-path statement here. The kernel ABI, rustc/LLVM codegen of `nous/src/numeric/register.rs`, and
 the growable-table consumer of the stage are out of scope.
 
 ## Complexity

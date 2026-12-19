@@ -46,7 +46,7 @@ global bound; no domain restriction is needed.
 Kernel-checked `ℝ`/`ℤ` algebra plus the `denseAttnReal`/`idealScoreList` denotations of
 `Numeric.Engine.Attn`. No claim here reaches the extracted `word_attn_head` body any more;
 see "Dropped with the attention-downstream move" above. Does not cover rustc/LLVM codegen
-of `src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe` container. The `B` conjunct of
+of `nous/src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe` container. The `B` conjunct of
 the domain is a restriction carried for the caller's uniform `δ` bound; it is not used by the
 Lipschitz proof.
 -/
@@ -465,9 +465,8 @@ theorem attnRef_lipschitz (state : attn.KvState) (q_head pos : Usize)
 
 /-- The `attn_domain_v2` slices whose `gridVec` is `y`, with the query component bound `B`. -/
 def attnStageDom (state : attn.KvState) (layer q_head pos : Usize)
-    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64))
-    (kplane vplane : attn.kvplane.KvPlane I64)
-    (kwords vwords : alloc.vec.Vec I64) (hd : ℕ) (B : ℝ) : Set (Fin hd → ℝ) :=
+    (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64)) (kplane vplane : alloc.vec.Vec I64)
+    (hd : ℕ) (B : ℝ) : Set (Fin hd → ℝ) :=
   {y | ∃ p : Slice I64 × Slice I64, y = MatvecBridge.gridVec (n := hd) p.1 ∧
     attn_domain_v2 state layer q_head pos p.1 p.2 k v kplane vplane kwords vwords ∧
     (∀ i : Fin hd, |toReal (p.1.val.getD i.val 0#i64)| ≤ B)}

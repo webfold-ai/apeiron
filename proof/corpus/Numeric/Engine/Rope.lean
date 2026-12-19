@@ -1,7 +1,7 @@
 /-
 Refinement of the extracted fixed-point `RoPE` head rotation.
 
-The Rust body is `src/engine/rope.rs`. `RopeTable::rotate_head` rotates one `head_dim`-wide head in
+The Rust body is `nous/src/engine/rope.rs`. `RopeTable::rotate_head` rotates one `head_dim`-wide head in
 place at token position `pos`: for each rotary index `j < head_dim/2` it forms the checked angle
 `pos * freqs[j]`, asks `fixed_trig.fixed_sin_cos` for the Q32.32 pair `(cos, sin)`, and writes
 
@@ -9,7 +9,7 @@ place at token position `pos`: for each rotary index `j < head_dim/2` it forms t
   `x[j + d2] = round_shift_32 (x1 * cos + x0 * sin)`
 
 with `x0 = x[j]`, `x1 = x[j + d2]`, `d2 = head_dim/2`, and `round_shift_32 v = (v + 2^31) >>> 32`
-(`src/engine/value.rs`). `RopeTable::rotate` refuses with `VectorLength` when `q` and `k` differ in
+(`nous/src/engine/value.rs`). `RopeTable::rotate` refuses with `VectorLength` when `q` and `k` differ in
 length or the length is not a multiple of `head_dim`, and propagates `OutOfRange` when an angle
 product overflows, an angle leaves the `fixed_sin_cos` window `[-4096, 4096]` radians, or a rotated
 component leaves `i64`.

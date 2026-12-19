@@ -1,5 +1,5 @@
 //! Extraction unit for the engine-sourced activation-Gram capture
-//! (`src/learn/fold/stats/capture.rs`).
+//! (`nous/src/learn/fold/stats/capture.rs`).
 //!
 //! # Merge (`proof/extract/lib.rs`)
 //!
@@ -8,8 +8,8 @@
 //! pub mod fwd_capture_port;
 //! ```
 //!
-//! `src/learn/fold/stats/mod.rs` is already declared in this unit by `fold_port.rs`
-//! (`#[path = "../../src/learn/fold/stats/mod.rs"] pub mod stats;`), so no `#[path]` declaration is
+//! `nous/src/learn/fold/stats/mod.rs` is already declared in this unit by `fold_port.rs`
+//! (`#[path = "../../nous/src/learn/fold/stats/mod.rs"] pub mod stats;`), so no `#[path]` declaration is
 //! needed here and the extracted module path is `fold_port.stats.capture`. The same shape is
 //! `ports/limb_port.rs`.
 //!
@@ -18,7 +18,7 @@
 //! reference path [`SyrkAcc::accumulate`] is not rooted: its body drives `FoldRows` through the
 //! thread pool (`crate::engine::chart::pool`, opaque in this unit) and its `fold_upper_rows` is a
 //! three-nested-loop scalar product the pinned translator rejects; it is the test-only oracle the
-//! engine path is measured against (`tests/learn_fold_capture_engine.rs`).
+//! engine path is measured against (`nous/tests/learn_fold_capture_engine.rs`).
 //!
 //! # Start-from roots the merge adds to `proof/regen.sh`
 //!

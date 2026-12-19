@@ -1,3 +1,4 @@
+#![cfg(feature = "table")]
 //! Evidence for "three storage faces, one merge".
 //!
 //! The thesis is that hashtrinity's three map types and its single parameterised merge are not

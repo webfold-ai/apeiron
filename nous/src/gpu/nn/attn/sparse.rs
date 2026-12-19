@@ -276,8 +276,8 @@ fn escore_impl(
         };
         // The int8 scale plane's 8-dim blocks per row, `NB`: NOT `cnb`, which is the scan's
         // block count (`nblocks`) and indexes `esc[h·nblocks + b]` below — under the shadowing
-        // name the block maxima landed at `h·NB + b` (measured: every per-key read of
-        // `escore_k4` departed the chart by 1.0 at the 256-wide shape).
+        // name the block maxima landed at `h·NB + b` (measured on lavapipe through Orca item
+        // 673's per-key read of the int4 twin: every read departed the chart by 1.0).
         let nb = if hd % 8 == 0 { hd / 8 } else { 1 };
         let cnb8 = k.cu(nb);
         let nct = k.imul(cnb8, ct);

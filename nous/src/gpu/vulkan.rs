@@ -78,16 +78,35 @@ pub(crate) fn open_library(soname: &'static str) -> *mut c_void {
     load_lib(soname)
 }
 
-/// `dlopen(name, RTLD_NOW)` on Unix; on Windows the same step over the DLL name. The Unix name
-/// is passed as a NUL-terminated C string: a `&str` literal carries no terminator, and `dlopen`
-/// reads until the next NUL in the binary's rodata — on the build box the merged build opened
-/// `libvulkan.so.1libvulkan.so.1 not foundvkGetInstanceProcAddr...` and found no device, while
-/// the pre-merge binary, whose rodata happened to end the literal, loaded (strace, `openat`).
+/// The names a device entry point resolves under, in order: the core name, then its
+/// `KHR` and `EXT` aliases. An instance created at 1.1 (before [`instance_api_version`], or on
+/// a loader that enumerates no version) gets NULL from `vkGetDeviceProcAddr` for a core 1.3
+/// name such as `vkCmdWriteTimestamp2`, and the device's `VK_KHR_synchronization2` entry point
+/// is the one that resolves (measured on lavapipe: the bare name alone panicked at
+/// `vkCmdWriteTimestamp2`; the loader that took the aliases ran every device row of Orca items
+/// 578 and 673 on lavapipe and the 3060).
+fn device_entry_names(name: &str) -> [std::ffi::CString; 3] {
+    [
+        c_name(name),
+        c_name(&format!("{name}KHR")),
+        c_name(&format!("{name}EXT")),
+    ]
+}
+
+/// The NUL-terminated name `dlopen` takes. A `&str` literal carries no terminator: passing its
+/// `as_ptr()` hands the loader every byte up to the next NUL in the binary's rodata, and the
+/// open fails or opens something else by layout (measured on the build box: `strace` showed
+/// `openat("libvulkan.so.1libvulkan.so.1 not foundvkGetInstanceProcAddr...") = ENOENT`, and
+/// every Vulkan test SKIPped; the pre-merge binary, whose rodata happened to end the literal,
+/// loaded).
+fn c_name(unix: &str) -> std::ffi::CString {
+    std::ffi::CString::new(unix).expect("a soname carries no NUL")
+}
+
+/// `dlopen(name, RTLD_NOW)` on Unix; on Windows the same step over the DLL name.
 #[cfg(unix)]
 fn load_lib(unix: &'static str) -> *mut c_void {
-    let Ok(name) = std::ffi::CString::new(unix) else {
-        return std::ptr::null_mut();
-    };
+    let name = c_name(unix);
     unsafe { dlopen(name.as_ptr(), RTLD_NOW) }
 }
 #[cfg(windows)]
@@ -121,6 +140,26 @@ pub type Handle = u64;
 pub const VK_SUCCESS: i32 = 0;
 // VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. 1.1 for SPIR-V 1.3.
 pub const API_VERSION_1_1: u32 = 1 << 22 | 1 << 12;
+/// Vulkan 1.3: the version the instance asks for at most ([`instance_api_version`]).
+pub const API_VERSION_1_3: u32 = 1 << 22 | 3 << 12;
+
+/// `vkEnumerateInstanceVersion`'s type: the loader's own API version, or a `VkResult`.
+type EnumerateInstanceVersion = unsafe extern "C" fn(*mut u32) -> u32;
+
+/// The API version the instance asks for: the loader's version capped at 1.3, or 1.1 when the
+/// loader does not enumerate one (Vulkan 1.0 loaders). The loader gates a core command behind
+/// the INSTANCE version, so an instance created at 1.1 gets NULL from `vkGetDeviceProcAddr` for
+/// the core 1.3 names the device path loads (`vkCmdWriteTimestamp2`, `vkCmdPipelineBarrier2`);
+/// the 676 lane's ctypes probe over libvulkan 1.3.275 and mesa 25.2.8 reads NULL at 1.1 and
+/// resolved at 1.3 (the NVIDIA ICD answers regardless). The cap keeps the request inside what
+/// this code was written against; [`device_entry_names`] keeps the `KHR`/`EXT` aliases for a
+/// loader that still answers NULL.
+pub(crate) fn instance_api_version(loader_version: Option<u32>) -> u32 {
+    match loader_version {
+        Some(v) => v.min(API_VERSION_1_3),
+        None => API_VERSION_1_1,
+    }
+}
 // sType values (vk.xml VkStructureType):
 pub const ST_APPLICATION_INFO: u32 = 0;
 pub const ST_INSTANCE_CREATE_INFO: u32 = 1;
@@ -1308,6 +1347,16 @@ impl Vk {
             return Err("vkGetInstanceProcAddr not found".into());
         }
         let gipa: GetProcAddr = std::mem::transmute(gipa_ptr);
+        let loader_version = {
+            let p = dlsym_step(lib, b"vkEnumerateInstanceVersion\0");
+            if p.is_null() {
+                None
+            } else {
+                let enumerate: EnumerateInstanceVersion = std::mem::transmute(p);
+                let mut v = 0u32;
+                (enumerate(&mut v) == VK_SUCCESS as u32).then_some(v)
+            }
+        };
 
         let app = ApplicationInfo {
             s_type: ST_APPLICATION_INFO,
@@ -1316,7 +1365,7 @@ impl Vk {
             application_version: 0,
             p_engine_name: std::ptr::null(),
             engine_version: 0,
-            api_version: API_VERSION_1_1,
+            api_version: instance_api_version(loader_version),
         };
         let ici = InstanceCreateInfo {
             s_type: ST_INSTANCE_CREATE_INFO,
@@ -1765,20 +1814,14 @@ impl Vk {
         // query availability but never captures the counter on this driver → reads back 0)
         let gdpa: GetDeviceProcAddr =
             std::mem::transmute(load_fn(gipa, instance, "vkGetDeviceProcAddr"));
-        // The core name first, then the KHR and EXT aliases: the instance is created at API 1.1,
-        // so `vkGetDeviceProcAddr` answers NULL for a core 1.3 name such as
-        // `vkCmdWriteTimestamp2` and the device's `VK_KHR_synchronization2` entry point is the
-        // one that resolves (measured on lavapipe: the bare name alone panicked at this call; the
-        // loader that took the aliases ran every device row of Orca items 578 and 673).
         let dpa = |name: &str| -> *const c_void {
-            for cand in [name.to_string(), format!("{name}KHR"), format!("{name}EXT")] {
-                let c = std::ffi::CString::new(cand).unwrap();
-                let p = gdpa(device, c.as_ptr());
+            for cand in device_entry_names(name) {
+                let p = gdpa(device, cand.as_ptr());
                 if !p.is_null() {
                     return p;
                 }
             }
-            panic!("{name} (or KHR/EXT alias) not found via vkGetDeviceProcAddr");
+            panic!("{name} (or its KHR/EXT alias) not found via vkGetDeviceProcAddr");
         };
         let create_query_pool: CreateQueryPool = std::mem::transmute(dpa("vkCreateQueryPool"));
         let cmd_reset_query_pool: CmdResetQueryPool =
@@ -3107,5 +3150,60 @@ impl Vk {
             // VK_TIMEOUT (or error): the kernel is still in flight — leak the fence, signal deadlock.
             false
         }
+    }
+}
+
+#[cfg(all(test, unix, target_os = "linux"))]
+mod loader_tests {
+    use super::*;
+
+    /// The name handed to `dlopen` is the soname and one NUL: nothing after it. The bug this
+    /// pins passed a `&str` literal's `as_ptr()`, and the loader read on into the next literal.
+    #[test]
+    fn the_loader_name_is_the_soname_and_one_nul() {
+        let name = c_name("libvulkan.so.1");
+        assert_eq!(name.to_bytes(), b"libvulkan.so.1");
+        assert_eq!(name.as_bytes_with_nul().last(), Some(&0));
+        assert_eq!(&name.as_bytes_with_nul()[..9], b"libvulkan");
+    }
+
+    /// The real path opens a library every Linux host carries; the unterminated name read past
+    /// the literal and this returned NULL on the box.
+    #[test]
+    fn open_library_loads_a_present_soname() {
+        assert!(
+            !open_library("libm.so.6").is_null(),
+            "dlopen(libm.so.6) failed"
+        );
+    }
+
+    /// The instance asks for the loader's version, capped at 1.3; no enumerated version is 1.1.
+    #[test]
+    fn the_instance_version_is_the_loader_capped_at_1_3() {
+        assert_eq!(
+            instance_api_version(Some(1 << 22 | 4 << 12)),
+            API_VERSION_1_3
+        );
+        assert_eq!(instance_api_version(Some(API_VERSION_1_3)), API_VERSION_1_3);
+        assert_eq!(
+            instance_api_version(Some(1 << 22 | 2 << 12)),
+            1 << 22 | 2 << 12
+        );
+        assert_eq!(instance_api_version(None), API_VERSION_1_1);
+    }
+
+    /// Every device entry point is tried under its core name and both aliases.
+    #[test]
+    fn device_entry_names_take_the_core_khr_and_ext_names() {
+        let names = device_entry_names("vkCmdWriteTimestamp2");
+        let spelled: Vec<&[u8]> = names.iter().map(|c| c.to_bytes()).collect();
+        assert_eq!(
+            spelled,
+            [
+                &b"vkCmdWriteTimestamp2"[..],
+                b"vkCmdWriteTimestamp2KHR",
+                b"vkCmdWriteTimestamp2EXT"
+            ]
+        );
     }
 }

@@ -79,6 +79,12 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
     Ok(a)
 }
 
+/// One process, one arm: the modes are five timed runs in sequence, each its own device session,
+/// and the ppprof arm (`DEC_PROF`) is the pp arm under the profiler — the length is the arms.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one process per arm: five modes in sequence, each a timed device session"
+)]
 fn main() -> Result<(), Box<dyn Error>> {
     let a = parse_args()?;
     let first = std::fs::read_to_string(&a.ids)?

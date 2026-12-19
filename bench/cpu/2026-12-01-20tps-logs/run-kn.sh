@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Re-run the TokenKn b/B and argmax arms from the final binary, two held-out streams each.
 set -u
-cd /home/lucas/Workspace/apeiron
+cd $HOME_ROOT/Workspace/apeiron
 B=target/release/examples/count_accept.kn
 M=$HOME/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
 P=$HOME/models/arelath/nq8b-v4-s0/model.nqp

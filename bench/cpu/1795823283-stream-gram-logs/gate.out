@@ -3,9 +3,9 @@ agent-guard: available=29984MiB cap=16384MiB jobs=8
 === exit 0 ===
 === cargo test --workspace --all-features --locked ===
 agent-guard: available=29917MiB cap=16384MiB jobs=8
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
-   Compiling apeiron-wasm v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/wasm)
-   Compiling apeiron-fold-abi v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/fold-abi)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
+   Compiling apeiron-wasm v0.0.0 (/home/user/Workspace/apeiron-nq/wasm)
+   Compiling apeiron-fold-abi v0.0.0 (/home/user/Workspace/apeiron-nq/fold-abi)
 
 running 866 tests
 test attn_cut::tests::certified_read_matches_inline_rebased_formula ... ok
@@ -535,8 +535,8 @@ test gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh ... src/gpu/spirv/attn_coopm
 src/gpu/spirv/attn_coopmat.comp:99: error: '' :  syntax error, unexpected IDENTIFIER, expecting LEFT_BRACE or COMMA or SEMICOLON
 2 errors generated.
 FAILED
-test gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl ... /home/ubuntu/Workspace/apeiron-nq/src/gpu/spirv/attn_coopmat.comp:5: error: '#extension' : extension not supported: GL_EXT_bfloat16
-/home/ubuntu/Workspace/apeiron-nq/src/gpu/spirv/attn_coopmat.comp:546: error: '' :  syntax error, unexpected IDENTIFIER, expecting LEFT_BRACE or COMMA or SEMICOLON
+test gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl ... /home/user/Workspace/apeiron-nq/src/gpu/spirv/attn_coopmat.comp:5: error: '#extension' : extension not supported: GL_EXT_bfloat16
+/home/user/Workspace/apeiron-nq/src/gpu/spirv/attn_coopmat.comp:546: error: '' :  syntax error, unexpected IDENTIFIER, expecting LEFT_BRACE or COMMA or SEMICOLON
 2 errors generated.
 FAILED
 test gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl ... FAILED
@@ -552,9 +552,9 @@ test gpu::nn::attn::prefill::tests::attn_coopmat_specialization_dpw ... ok
 test gpu::nn::bwd::opt::tests::adam_optimi_schedule_matches_host ... FAILED
 test gpu::nn::coopmat_gemm::tests::coopmat_bf16_spirv_is_the_glsl ... ok
 test gpu::nn::coopmat_gemm::tests::coopmat_properties ... FAILED
-test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... /home/ubuntu/Workspace/apeiron-nq/src/gpu/spirv/coopmat_gemm.comp:9: error: '#extension' : extension not supported: GL_EXT_integer_dot_product
-/home/ubuntu/Workspace/apeiron-nq/src/gpu/spirv/coopmat_gemm.comp:250: error: 'dotPacked4x8EXT' : no matching overloaded function found
-/home/ubuntu/Workspace/apeiron-nq/src/gpu/spirv/coopmat_gemm.comp:250: error: 'return' : type does not match, or is not convertible to, the function's return type
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... /home/user/Workspace/apeiron-nq/src/gpu/spirv/coopmat_gemm.comp:9: error: '#extension' : extension not supported: GL_EXT_integer_dot_product
+/home/user/Workspace/apeiron-nq/src/gpu/spirv/coopmat_gemm.comp:250: error: 'dotPacked4x8EXT' : no matching overloaded function found
+/home/user/Workspace/apeiron-nq/src/gpu/spirv/coopmat_gemm.comp:250: error: 'return' : type does not match, or is not convertible to, the function's return type
 3 errors generated.
 FAILED
 test gpu::nn::spec::tests::a_fused_spec_cannot_silently_swallow_its_mapping ... ok
@@ -1168,14 +1168,14 @@ test result: FAILED. 752 passed; 45 failed; 69 ignored; 0 measured; 0 filtered o
 === cargo clippy --workspace --all-features --all-targets --locked -- -D warnings ===
 error: test failed, to rerun pass `-p apeiron --lib`
 agent-guard: available=30115MiB cap=16384MiB jobs=8
-    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
-    Checking apeiron-fold-abi v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/fold-abi)
-    Checking apeiron-wasm v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/wasm)
+    Checking apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
+    Checking apeiron-fold-abi v0.0.0 (/home/user/Workspace/apeiron-nq/fold-abi)
+    Checking apeiron-wasm v0.0.0 (/home/user/Workspace/apeiron-nq/wasm)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.73s
 === exit 0 ===
 === python3 tools/check-claims.py ===
 agent-guard: available=29778MiB cap=16384MiB jobs=8
-repo: /home/ubuntu/Workspace/apeiron-nq
+repo: /home/user/Workspace/apeiron-nq
 documents: 29 scanned: README.md, proof/README.md, book/src/SUMMARY.md, book/src/engine/cpu.md, book/src/engine/formats.md, book/src/engine/nanoquant.md, book/src/engine/onepath.md, book/src/engine/results.md, book/src/engine/spirv.md, book/src/goal.md, book/src/introduction.md, book/src/reference/bibliography.md, book/src/reference/glossary.md, book/src/start/cell.md, book/src/start/install.md, book/src/start/model.md, book/src/start/table.md, book/src/start/vulkan.md, book/src/theory/addressing.md, book/src/theory/algebra.md, book/src/theory/faces.md, book/src/theory/scalars.md, book/src/theory/table.md, book/src/verification/controls.md, book/src/verification/evidence.md, book/src/verification/extraction.md, book/src/verification/refinement.md, book/src/verification/song.md, book/src/verification/trust.md
 [claims] 45 graded claims (29 structured, 16 prose); 51750 Lean declarations, 507 namespaces, 1844 #audit names indexed
   OK   README.md:143 grade=proved kind=structured

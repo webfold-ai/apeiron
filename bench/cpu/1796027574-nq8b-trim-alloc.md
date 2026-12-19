@@ -110,25 +110,25 @@ reads **0.999528 b/w** and rank sum **653,536** from both probe packs (`pack-sum
 ```sh
 bash bench/cpu/1796027574-nq8b-trim-alloc-logs/convert-repro.sh # convert-repro.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/verify-trim.py \
-  /home/lucas/models/arelath/nq8b-v4/model.nqp \
-  /home/lucas/models/arelath/nq8b-v4-sel/model.nqp \
+  /home/user/models/arelath/nq8b-v4/model.nqp \
+  /home/user/models/arelath/nq8b-v4-sel/model.nqp \
   bench/cpu/1796027574-nq8b-trim-alloc-logs/trim-map.txt       # verify-trim-sel.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/verify-trim.py \
-  /home/lucas/models/arelath/nq8b-v4/model.nqp \
-  /home/lucas/models/arelath/nq8b-v4-early/model.nqp \
+  /home/user/models/arelath/nq8b-v4/model.nqp \
+  /home/user/models/arelath/nq8b-v4-early/model.nqp \
   bench/cpu/1796027574-nq8b-trim-alloc-logs/trim-map-early.txt # verify-trim-early.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/pack-sum.py \
-  /home/lucas/models/arelath/nq8b-v4-sel/model.nqp             # pack-sum-sel.out
+  /home/user/models/arelath/nq8b-v4-sel/model.nqp             # pack-sum-sel.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/pack-sum.py \
-  /home/lucas/models/arelath/nq8b-v4-early/model.nqp           # pack-sum-early.out
+  /home/user/models/arelath/nq8b-v4-early/model.nqp           # pack-sum-early.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/rank-energy.py \
-  /home/lucas/models/arelath/nq8b-v4/model.nqp 32              # rank-energy-32.out
+  /home/user/models/arelath/nq8b-v4/model.nqp 32              # rank-energy-32.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/rank-energy.py \
-  /home/lucas/models/arelath/nq8b-v4/model.nqp 64              # rank-energy-64.out
+  /home/user/models/arelath/nq8b-v4/model.nqp 64              # rank-energy-64.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/mutate-check.py \
   bench/cpu/1796027574-nq8b-trim-alloc-logs/verify-trim.py \
-  /home/lucas/models/arelath/nq8b-v4/model.nqp \
-  /home/lucas/models/arelath/nq8b-v4-sel/model.nqp             # mutate-check.out
+  /home/user/models/arelath/nq8b-v4/model.nqp \
+  /home/user/models/arelath/nq8b-v4-sel/model.nqp             # mutate-check.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/flips.py \
   bench/cpu/1796027574-nq8b-trim-alloc-logs r64 sel            # flips.out
 python3 bench/cpu/1796027574-nq8b-trim-alloc-logs/flips.py \

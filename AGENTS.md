@@ -180,8 +180,8 @@ Under 10% and under 2048 MiB runs it; anything else waits, because a kernel unde
 beside a game.
 
 When a command must run here it goes through
-[`~/Workspace/tools/agent-guard`](/home/lucas/Workspace/tools/agent-guard) under
-[`~/Workspace/RESOURCE_GUARD.md`](/home/lucas/Workspace/RESOURCE_GUARD.md): one heavy job across the
+[`~/Workspace/tools/agent-guard`](/home/user/Workspace/tools/agent-guard) under
+[`~/Workspace/RESOURCE_GUARD.md`](/home/user/Workspace/RESOURCE_GUARD.md): one heavy job across the
 workspace, cap `clamp(MemAvailable - 1 GiB, 500 MiB, 2 GiB)`, swap zero, refusal below 1 GiB. Do
 not run `cargo`, `bun`, `npm`, `mix`, `make`, `just` or `docker build` outside it; do not call a
 real binary by absolute path or reset `PATH`. A command that spawns an uncapped build is not
@@ -337,7 +337,7 @@ cd proof/corpus && lake build   # the bridge, including the axiom audit
 
 Run Lean from the package directory, never `lake -d` from elsewhere: the toolchain is chosen by the
 package's `lean-toolchain`. Lean builds can take several GB. Run them through
-`/home/lucas/Workspace/tools/agent-guard run -- lake build` and use `LEAN_NUM_THREADS=1`. If the
+`/home/user/Workspace/tools/agent-guard run -- lake build` and use `LEAN_NUM_THREADS=1`. If the
 build needs more than the derived cap, it does not run on this laptop; it runs on the PC
 (§ Resource discipline), which is decided by CPU load and free memory rather than by the GPU. Do not
 raise the cap here. `set_option maxHeartbeats 0` and unbounded kernel reduction are not accepted in

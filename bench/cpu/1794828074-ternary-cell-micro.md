@@ -14,7 +14,7 @@ seconds, checksums and cycle counts are unaffected.
 Host: i5-10210U (Comet Lake-U, Skylake core), 4C/8T, 15 W, 32 KiB L1d, 256 KiB L2/core. One core,
 `taskset -c 0`. Source `/tmp/opencode/ternary_cell.rs`, driver `/tmp/opencode/ternary_cell_run.sh`,
 raw output `/tmp/opencode/ternary-cell-runs.txt`, binaries
-`/home/lucas/.cache/ternary-cell/ternary_cell_{A,B}` (`/tmp` is a 3.3 GB tmpfs charged to the
+`/home/user/.cache/ternary-cell/ternary_cell_{A,B}` (`/tmp` is a 3.3 GB tmpfs charged to the
 guard's memory cgroup; the linker gets SIGBUS writing there).
 
 Two builds of one source: **A** `rustc -O -C target-cpu=native`, **B** the same plus
@@ -117,12 +117,12 @@ the head at rank 2080, the 200k KV read, and the ternary activation's Q2 quality
 
 ```sh
 ~/Workspace/tools/agent-guard run -- rustc -O -C target-cpu=native \
-  -o /home/lucas/.cache/ternary-cell/ternary_cell_A /tmp/opencode/ternary_cell.rs
+  -o /home/user/.cache/ternary-cell/ternary_cell_A /tmp/opencode/ternary_cell.rs
 ~/Workspace/tools/agent-guard run -- rustc -O -C target-cpu=native \
   -C llvm-args=-vectorize-slp=false -C llvm-args=-vectorize-loops=false \
-  -o /home/lucas/.cache/ternary-cell/ternary_cell_B /tmp/opencode/ternary_cell.rs
+  -o /home/user/.cache/ternary-cell/ternary_cell_B /tmp/opencode/ternary_cell.rs
 ~/Workspace/tools/agent-guard run -- bash /tmp/opencode/ternary_cell_run.sh   # 3 runs x 2 builds
-objdump -d --demangle --no-show-raw-insn /home/lucas/.cache/ternary-cell/ternary_cell_A \
+objdump -d --demangle --no-show-raw-insn /home/user/.cache/ternary-cell/ternary_cell_A \
   | awk '/ternary_cell::cell_reg1>:/{p=1;next} p&&/^$/{exit} p'
 ```
 

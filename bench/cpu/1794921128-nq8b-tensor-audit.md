@@ -15,8 +15,8 @@ cross-checkpoint comparison and Q2's "same quantisation" clause would not hold.
 
 ```sh
 python3 tools/gguf-tensors.py \
-  /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf \
-  /home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+  /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf \
+  /home/user/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
 ```
 
 | quantity | value |

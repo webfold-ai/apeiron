@@ -1,7 +1,8 @@
 #!/bin/bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 set -u
-BIN=/home/lucas/Workspace/apeiron/serve/target/release/nq-serve
-OUT=/home/lucas/Workspace/apeiron/bench/cpu/1796291652-logs
+BIN=$HOME_ROOT/Workspace/apeiron/serve/target/release/nq-serve
+OUT=$HOME_ROOT/Workspace/apeiron/bench/cpu/1796291652-logs
 run_model() {
   local M=$1 TAG=$2 PORT=$3 THREADS=$4
   local LOG=$OUT/final$TAG-server.log RSS=$OUT/final$TAG.rss
@@ -21,5 +22,5 @@ run_model() {
   echo "== $TAG rss_peak_kb=$(sort -n "$RSS" | tail -1) samples=$(wc -l <"$RSS")"
   grep -E "template|loaded|listening|request" "$LOG" | tail -6
 }
-run_model /home/lucas/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf 06b 8107 4
-run_model /home/lucas/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf 15b 8108 3
+run_model $HOME_ROOT/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf 06b 8107 4
+run_model $HOME_ROOT/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf 15b 8108 3

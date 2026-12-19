@@ -27,4 +27,4 @@ layers (read stopped at each depth; base and mix):
   cap 1: base 1.7815, mix 1.7932 (+0.1391, +8.4%)
   cap 2: base 1.6484, mix 1.6602 (+0.0060, +0.4%)
   cap 3: base 1.6424, mix 1.6541 (+0.0000, +0.0%)
-prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt
+prompt-file: 20 generations from /home/user/corpus/wp20dev.txt

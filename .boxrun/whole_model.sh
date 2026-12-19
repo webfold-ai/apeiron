@@ -1,4 +1,5 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Box-side: THE WHOLE MODEL.
 #
 # Every two-dimensional weight of a real PyTorch checkpoint goes through the monoid
@@ -10,10 +11,10 @@
 # measurements. The behavioural check runs afterwards, in PyTorch, in memory.
 set -u
 export PATH=$HOME/.cargo/bin:$PATH
-export CARGO_TARGET_DIR=/home/ctown-admin/factory/.target/apeiron-rt
+export CARGO_TARGET_DIR=$HOME_ROOT/factory/.target/apeiron-rt
 
-BOXDIR=/home/ctown-admin/factory/apeiron-rt
-SRC=/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct
+BOXDIR=$HOME_ROOT/factory/apeiron-rt
+SRC=$HOME_ROOT/models/roundtrip/qwen2.5-0.5b-instruct
 # The box root is full (other jobs), so the export goes to RAM-backed tmpfs:
 # 36 GB of /dev/shm, and the export is ~2 GB. The measurements are copied back afterwards.
 OUT=/dev/shm/rt_full

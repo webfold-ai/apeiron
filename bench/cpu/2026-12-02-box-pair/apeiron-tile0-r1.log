@@ -4,7 +4,7 @@ prompt_ids    1795 tokens
 =-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- aftermarket/svg /svg=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- aftermarket/svg /svg=-=-=-=-=-=-=-=- aftermarket/svg |MODO]]></]]></]]></]]></]]></]]></ aftermarket/svg =-=-=-=-=-=-=-=- aftermarket=-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=- aftermarket=-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=- aftermarket/svg =-=-=-=-=-=-=-=- aftermarket=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=- aftermarket/svg
 prefill       33.972 s, 52.84 tok/s
 decode        11.801 s, 10.85 tok/s (128 tokens, stop: length)
-	Command being timed: "/home/ubuntu/Workspace/apeiron-nq/target/release/examples/generate --model /home/ubuntu/models/nq8b-v4-s0/skeleton.gguf --pack /home/ubuntu/models/nq8b-v4-s0/model.nqp --tokenizer /home/ubuntu/models/qwen3-8b/tokenizer.json --n 128"
+	Command being timed: "/home/user/Workspace/apeiron-nq/target/release/examples/generate --model /home/user/models/nq8b-v4-s0/skeleton.gguf --pack /home/user/models/nq8b-v4-s0/model.nqp --tokenizer /home/user/models/qwen3-8b/tokenizer.json --n 128"
 	User time (seconds): 338.92
 	System time (seconds): 6.39
 	Percent of CPU this job got: 744%

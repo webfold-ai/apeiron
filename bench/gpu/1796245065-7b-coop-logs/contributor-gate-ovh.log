@@ -33,7 +33,7 @@ warning: function `beside_worker` is never used
    |    ^^^^^^^^^^^^^
 
 warning: `apeiron` (lib) generated 4 warnings
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
 warning: function `pin_beside_worker` is never used
   --> src/engine/chart/pool/place.rs:23:15
    |
@@ -2023,9 +2023,9 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 RC_TEST=0
 === STEP 2: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings ===
 agent-guard: available=29922MiB cap=16384MiB jobs=8
-    Checking apeiron-wasm v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/wasm)
-    Checking apeiron-fold-abi v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/fold-abi)
-    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+    Checking apeiron-wasm v0.0.0 (/home/user/Workspace/apeiron-nq/wasm)
+    Checking apeiron-fold-abi v0.0.0 (/home/user/Workspace/apeiron-nq/fold-abi)
+    Checking apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
 error: using `chunks_exact` with a constant chunk size
   --> examples/hybrid_read.rs:53:10
    |
@@ -2052,14 +2052,14 @@ agent-guard: available=29783MiB cap=16384MiB jobs=8
 error: 'cargo-fmt' is not installed for the toolchain 'stable-x86_64-unknown-linux-gnu'.
 help: run `rustup component add rustfmt` to install it
 RC_FMT=1
-=== STEP 4: CARGO_TARGET_DIR=/home/ubuntu/apeiron-mdbook cargo build & mdbook ===
+=== STEP 4: CARGO_TARGET_DIR=/home/user/apeiron-mdbook cargo build & mdbook ===
 agent-guard: available=29790MiB cap=16384MiB jobs=8
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
 RC_MDBOOK_BUILD_LIB=0
 agent-guard: available=29806MiB cap=16384MiB jobs=8
  INFO Book building has started
  INFO Running the html backend
- INFO HTML book written to `/home/ubuntu/Workspace/apeiron-nq/book/../target/book`
+ INFO HTML book written to `/home/user/Workspace/apeiron-nq/book/../target/book`
 RC_MDBOOK_BUILD=0
 agent-guard: available=29808MiB cap=16384MiB jobs=8
  INFO Testing chapter 'Introduction': "introduction.md"

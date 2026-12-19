@@ -3,7 +3,7 @@ MUTATION: skk lane flipped to checked_sub
 807:            let skk = self.skk.checked_sub(kk)?;
 --- red run ---
 agent-guard: available=30118MiB cap=16384MiB jobs=8
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
 warning: unused import: `place::pin_beside_worker`
   --> src/engine/chart/pool.rs:70:16
    |
@@ -136,7 +136,7 @@ error: test failed, to rerun pass `--test stream_gram`
 f674969e54e4ece216227fd32eebe2b3b70ad7f0365dab6da3f264ef3fe88612  src/stream.rs
 --- green run ---
 agent-guard: available=29981MiB cap=16384MiB jobs=8
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
 warning: unused import: `place::pin_beside_worker`
   --> src/engine/chart/pool.rs:70:16
    |

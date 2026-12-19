@@ -1,7 +1,7 @@
 == Q4_K_M boolq replay, current quality binary, 100 items, ctx 2048 Mon Nov 30 11:35:39 UTC 2026
 041588d6fc769170090427a1e51602a541deb3787aad1e7ec43d1cee25e5583d  target/release/examples/quality
-d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
-9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/user/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/user/models/qwen3-8b/tokenizer.json
 520c16de792c346cc45cca559d6c28fbf1495f40971d2d1406cdc6753c28cd28  bench/quality/items/boolq-100.jsonl
 item 1 elapsed 1.4 s
 item 10 elapsed 37.7 s

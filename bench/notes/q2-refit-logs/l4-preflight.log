@@ -1,67 +1,67 @@
-+ cd /home/lucas/apeiron
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:24:39 UTC 2026'
 == host Mon Nov 30 12:24:39 UTC 2026
 + nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
-/home/lucas/q2-refit-l4.sh: line 25: nvidia-smi: command not found
-+ cd /home/lucas/apeiron
+/home/user/q2-refit-l4.sh: line 25: nvidia-smi: command not found
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:25:49 UTC 2026'
 == host Mon Nov 30 12:25:49 UTC 2026
 + /usr/bin/nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
-/home/lucas/q2-refit-l4.sh: line 25: /usr/bin/nvidia-smi: No such file or directory
-+ cd /home/lucas/apeiron
+/home/user/q2-refit-l4.sh: line 25: /usr/bin/nvidia-smi: No such file or directory
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:27:14 UTC 2026'
 == host Mon Nov 30 12:27:14 UTC 2026
@@ -74,30 +74,30 @@ crw-rw-rw- 1 root root 195, 255 Nov 30 11:34 /dev/nvidiactl
 	deviceName         = NVIDIA L4
 	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
 	driverName         = NVIDIA
-+ sha256sum /home/lucas/models/qwen3-8b-base-bf16.gguf /home/lucas/models/qwen3-8b-base/tokenizer.json /home/lucas/wiki.train.raw /home/lucas/wiki.test.raw
-823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/lucas/models/qwen3-8b-base-bf16.gguf
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/lucas/models/qwen3-8b-base/tokenizer.json
-aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/lucas/wiki.train.raw
-173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/lucas/wiki.test.raw
++ sha256sum /home/user/models/qwen3-8b-base-bf16.gguf /home/user/models/qwen3-8b-base/tokenizer.json /home/user/wiki.train.raw /home/user/wiki.test.raw
+823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/user/models/qwen3-8b-base-bf16.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/qwen3-8b-base/tokenizer.json
+aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/user/wiki.train.raw
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/user/wiki.test.raw
 + echo '== device'
 == device
-+ target/release/examples/nq_fit --model /home/lucas/models/qwen3-8b-base-bf16.gguf --layers 0 --kinds q --o-norm-dir /home/lucas/nq-q2 --ones-norm --require-device
-+ head -1 /home/lucas/nq-q2/device.out
++ target/release/examples/nq_fit --model /home/user/models/qwen3-8b-base-bf16.gguf --layers 0 --kinds q --o-norm-dir /home/user/nq-q2 --ones-norm --require-device
++ head -1 /home/user/nq-q2/device.out
 limb device: present
-+ grep -q 'limb device: present' /home/lucas/nq-q2/device.out
++ grep -q 'limb device: present' /home/user/nq-q2/device.out
 + echo '== base'
 == base
-+ '[' '!' -s /home/lucas/nq-q2/calib.s128.kld ']'
++ '[' '!' -s /home/user/nq-q2/calib.s128.kld ']'
 + echo '== statistics (reference collect_stats, online, shrink 0.4)'
 == statistics (reference collect_stats, online, shrink 0.4)
-+ '[' '!' -s /home/lucas/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
-+ MODEL=/home/lucas/models/qwen3-8b-base
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ OUT=/home/lucas/nq-q2/cache
++ '[' '!' -s /home/user/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
++ MODEL=/home/user/models/qwen3-8b-base
++ BASE=/home/user/nq-q2/calib.s128.kld
++ OUT=/home/user/nq-q2/cache
 + NLAYER=36
-+ /home/lucas/venv/bin/python bench/gpu/campaign/import_stats.py
++ /home/user/venv/bin/python bench/gpu/campaign/import_stats.py
 Traceback (most recent call last):
-  File "/home/lucas/apeiron/bench/gpu/campaign/import_stats.py", line 24, in <module>
+  File "/home/user/apeiron/bench/gpu/campaign/import_stats.py", line 24, in <module>
     import nanoquant.modules.hub  # noqa: E402,F401  (import order: hub before core.importance)
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/workspace/NanoQuant/src/nanoquant/modules/__init__.py", line 6, in <module>
@@ -105,47 +105,47 @@ Traceback (most recent call last):
   File "/workspace/NanoQuant/src/nanoquant/modules/hub.py", line 31, in <module>
     from loguru import logger
 ModuleNotFoundError: No module named 'loguru'
-+ cd /home/lucas/apeiron
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:32:49 UTC 2026'
 == host Mon Nov 30 12:32:49 UTC 2026
 + nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
-/home/lucas/q2-refit-l4.sh: line 25: nvidia-smi: command not found
-+ cd /home/lucas/apeiron
+/home/user/q2-refit-l4.sh: line 25: nvidia-smi: command not found
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:33:25 UTC 2026'
 == host Mon Nov 30 12:33:25 UTC 2026
@@ -158,31 +158,31 @@ crw-rw-rw- 1 root root 195, 255 Nov 30 11:34 /dev/nvidiactl
 	deviceName         = NVIDIA L4
 	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
 	driverName         = NVIDIA
-+ sha256sum /home/lucas/models/qwen3-8b-base-bf16.gguf /home/lucas/models/qwen3-8b-base/tokenizer.json /home/lucas/wiki.train.raw /home/lucas/wiki.test.raw
-823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/lucas/models/qwen3-8b-base-bf16.gguf
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/lucas/models/qwen3-8b-base/tokenizer.json
-aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/lucas/wiki.train.raw
-173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/lucas/wiki.test.raw
++ sha256sum /home/user/models/qwen3-8b-base-bf16.gguf /home/user/models/qwen3-8b-base/tokenizer.json /home/user/wiki.train.raw /home/user/wiki.test.raw
+823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/user/models/qwen3-8b-base-bf16.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/qwen3-8b-base/tokenizer.json
+aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/user/wiki.train.raw
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/user/wiki.test.raw
 + echo '== device'
 == device
-+ target/release/examples/nq_fit --model /home/lucas/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
++ target/release/examples/nq_fit --model /home/user/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
 + true
-+ head -1 /home/lucas/nq-q2/device.out
++ head -1 /home/user/nq-q2/device.out
 limb device: present
-+ grep -q 'limb device: present' /home/lucas/nq-q2/device.out
++ grep -q 'limb device: present' /home/user/nq-q2/device.out
 + echo '== base'
 == base
-+ '[' '!' -s /home/lucas/nq-q2/calib.s128.kld ']'
++ '[' '!' -s /home/user/nq-q2/calib.s128.kld ']'
 + echo '== statistics (reference collect_stats, online, shrink 0.4)'
 == statistics (reference collect_stats, online, shrink 0.4)
-+ '[' '!' -s /home/lucas/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
-+ MODEL=/home/lucas/models/qwen3-8b-base
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ OUT=/home/lucas/nq-q2/cache
++ '[' '!' -s /home/user/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
++ MODEL=/home/user/models/qwen3-8b-base
++ BASE=/home/user/nq-q2/calib.s128.kld
++ OUT=/home/user/nq-q2/cache
 + NLAYER=36
-+ /home/lucas/venv/bin/python bench/gpu/campaign/import_stats.py
++ /home/user/venv/bin/python bench/gpu/campaign/import_stats.py
 Traceback (most recent call last):
-  File "/home/lucas/apeiron/bench/gpu/campaign/import_stats.py", line 24, in <module>
+  File "/home/user/apeiron/bench/gpu/campaign/import_stats.py", line 24, in <module>
     import nanoquant.modules.hub  # noqa: E402,F401  (import order: hub before core.importance)
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/workspace/NanoQuant/src/nanoquant/modules/__init__.py", line 6, in <module>
@@ -198,24 +198,24 @@ Traceback (most recent call last):
   File "/workspace/NanoQuant/src/nanoquant/utils/eval_utils.py", line 8, in <module>
     from lm_eval.evaluator import simple_evaluate
 ModuleNotFoundError: No module named 'lm_eval'
-+ cd /home/lucas/apeiron
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:36:12 UTC 2026'
 == host Mon Nov 30 12:36:12 UTC 2026
@@ -228,31 +228,31 @@ crw-rw-rw- 1 root root 195, 255 Nov 30 11:34 /dev/nvidiactl
 	deviceName         = NVIDIA L4
 	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
 	driverName         = NVIDIA
-+ sha256sum /home/lucas/models/qwen3-8b-base-bf16.gguf /home/lucas/models/qwen3-8b-base/tokenizer.json /home/lucas/wiki.train.raw /home/lucas/wiki.test.raw
-823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/lucas/models/qwen3-8b-base-bf16.gguf
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/lucas/models/qwen3-8b-base/tokenizer.json
-aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/lucas/wiki.train.raw
-173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/lucas/wiki.test.raw
++ sha256sum /home/user/models/qwen3-8b-base-bf16.gguf /home/user/models/qwen3-8b-base/tokenizer.json /home/user/wiki.train.raw /home/user/wiki.test.raw
+823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/user/models/qwen3-8b-base-bf16.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/qwen3-8b-base/tokenizer.json
+aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/user/wiki.train.raw
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/user/wiki.test.raw
 + echo '== device'
 == device
-+ target/release/examples/nq_fit --model /home/lucas/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
++ target/release/examples/nq_fit --model /home/user/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
 + true
-+ head -1 /home/lucas/nq-q2/device.out
++ head -1 /home/user/nq-q2/device.out
 limb device: present
-+ grep -q 'limb device: present' /home/lucas/nq-q2/device.out
++ grep -q 'limb device: present' /home/user/nq-q2/device.out
 + echo '== base'
 == base
-+ '[' '!' -s /home/lucas/nq-q2/calib.s128.kld ']'
++ '[' '!' -s /home/user/nq-q2/calib.s128.kld ']'
 + echo '== statistics (reference collect_stats, online, shrink 0.4)'
 == statistics (reference collect_stats, online, shrink 0.4)
-+ '[' '!' -s /home/lucas/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
-+ MODEL=/home/lucas/models/qwen3-8b-base
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ OUT=/home/lucas/nq-q2/cache
++ '[' '!' -s /home/user/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
++ MODEL=/home/user/models/qwen3-8b-base
++ BASE=/home/user/nq-q2/calib.s128.kld
++ OUT=/home/user/nq-q2/cache
 + NLAYER=36
-+ /home/lucas/venv/bin/python bench/gpu/campaign/import_stats.py
++ /home/user/venv/bin/python bench/gpu/campaign/import_stats.py
 Traceback (most recent call last):
-  File "/home/lucas/apeiron/bench/gpu/campaign/import_stats.py", line 24, in <module>
+  File "/home/user/apeiron/bench/gpu/campaign/import_stats.py", line 24, in <module>
     import nanoquant.modules.hub  # noqa: E402,F401  (import order: hub before core.importance)
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/workspace/NanoQuant/src/nanoquant/modules/__init__.py", line 6, in <module>
@@ -264,24 +264,24 @@ Traceback (most recent call last):
   File "/workspace/NanoQuant/src/nanoquant/core/importance.py", line 10, in <module>
     from cut_cross_entropy import linear_cross_entropy
 ModuleNotFoundError: No module named 'cut_cross_entropy'
-+ cd /home/lucas/apeiron
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:37:50 UTC 2026'
 == host Mon Nov 30 12:37:50 UTC 2026
@@ -294,33 +294,33 @@ crw-rw-rw- 1 root root 195, 255 Nov 30 11:34 /dev/nvidiactl
 	deviceName         = NVIDIA L4
 	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
 	driverName         = NVIDIA
-+ sha256sum /home/lucas/models/qwen3-8b-base-bf16.gguf /home/lucas/models/qwen3-8b-base/tokenizer.json /home/lucas/wiki.train.raw /home/lucas/wiki.test.raw
-823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/lucas/models/qwen3-8b-base-bf16.gguf
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/lucas/models/qwen3-8b-base/tokenizer.json
-aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/lucas/wiki.train.raw
-173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/lucas/wiki.test.raw
++ sha256sum /home/user/models/qwen3-8b-base-bf16.gguf /home/user/models/qwen3-8b-base/tokenizer.json /home/user/wiki.train.raw /home/user/wiki.test.raw
+823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/user/models/qwen3-8b-base-bf16.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/qwen3-8b-base/tokenizer.json
+aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/user/wiki.train.raw
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/user/wiki.test.raw
 + echo '== device'
 == device
-+ target/release/examples/nq_fit --model /home/lucas/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
++ target/release/examples/nq_fit --model /home/user/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
 + true
-+ head -1 /home/lucas/nq-q2/device.out
++ head -1 /home/user/nq-q2/device.out
 limb device: present
-+ grep -q 'limb device: present' /home/lucas/nq-q2/device.out
++ grep -q 'limb device: present' /home/user/nq-q2/device.out
 + echo '== base'
 == base
-+ '[' '!' -s /home/lucas/nq-q2/calib.s128.kld ']'
++ '[' '!' -s /home/user/nq-q2/calib.s128.kld ']'
 + echo '== statistics (reference collect_stats, online, shrink 0.4)'
 == statistics (reference collect_stats, online, shrink 0.4)
-+ '[' '!' -s /home/lucas/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
-+ MODEL=/home/lucas/models/qwen3-8b-base
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ OUT=/home/lucas/nq-q2/cache
++ '[' '!' -s /home/user/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
++ MODEL=/home/user/models/qwen3-8b-base
++ BASE=/home/user/nq-q2/calib.s128.kld
++ OUT=/home/user/nq-q2/cache
 + NLAYER=36
-+ /home/lucas/venv/bin/python bench/gpu/campaign/import_stats.py
++ /home/user/venv/bin/python bench/gpu/campaign/import_stats.py
 Traceback (most recent call last):
-  File "/home/lucas/apeiron/bench/gpu/campaign/import_stats.py", line 109, in <module>
+  File "/home/user/apeiron/bench/gpu/campaign/import_stats.py", line 109, in <module>
     main()
-  File "/home/lucas/apeiron/bench/gpu/campaign/import_stats.py", line 64, in main
+  File "/home/user/apeiron/bench/gpu/campaign/import_stats.py", line 64, in main
     data = prepare_dataset(MODEL, quant)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/workspace/NanoQuant/src/nanoquant/utils/data_utils.py", line 220, in prepare_dataset
@@ -329,33 +329,33 @@ Traceback (most recent call last):
   File "/workspace/NanoQuant/src/nanoquant/utils/load_utils.py", line 110, in load_tokenizer
     gen_cfg = GenerationConfig.from_pretrained(model_name)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/lucas/venv/lib/python3.12/site-packages/transformers/generation/configuration_utils.py", line 1076, in from_pretrained
+  File "/home/user/venv/lib/python3.12/site-packages/transformers/generation/configuration_utils.py", line 1076, in from_pretrained
     resolved_config_file = cached_file(
                            ^^^^^^^^^^^^
-  File "/home/lucas/venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 370, in cached_file
+  File "/home/user/venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 370, in cached_file
     file = cached_files(path_or_repo_id=path_or_repo_id, filenames=[filename], **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/lucas/venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 470, in cached_files
+  File "/home/user/venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 470, in cached_files
     raise OSError(
-OSError: /home/lucas/models/qwen3-8b-base does not appear to have a file named generation_config.json. Checkout 'https://huggingface.co//home/lucas/models/qwen3-8b-base/tree/main' for available files.
-+ cd /home/lucas/apeiron
+OSError: /home/user/models/qwen3-8b-base does not appear to have a file named generation_config.json. Checkout 'https://huggingface.co//home/user/models/qwen3-8b-base/tree/main' for available files.
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:40:53 UTC 2026'
 == host Mon Nov 30 12:40:53 UTC 2026
@@ -368,29 +368,29 @@ crw-rw-rw- 1 root root 195, 255 Nov 30 11:34 /dev/nvidiactl
 	deviceName         = NVIDIA L4
 	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
 	driverName         = NVIDIA
-+ sha256sum /home/lucas/models/qwen3-8b-base-bf16.gguf /home/lucas/models/qwen3-8b-base/tokenizer.json /home/lucas/wiki.train.raw /home/lucas/wiki.test.raw
-823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/lucas/models/qwen3-8b-base-bf16.gguf
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/lucas/models/qwen3-8b-base/tokenizer.json
-aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/lucas/wiki.train.raw
-173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/lucas/wiki.test.raw
-+ cd /home/lucas/apeiron
++ sha256sum /home/user/models/qwen3-8b-base-bf16.gguf /home/user/models/qwen3-8b-base/tokenizer.json /home/user/wiki.train.raw /home/user/wiki.test.raw
+823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/user/models/qwen3-8b-base-bf16.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/qwen3-8b-base/tokenizer.json
+aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/user/wiki.train.raw
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/user/wiki.test.raw
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:42:00 UTC 2026'
 == host Mon Nov 30 12:42:00 UTC 2026
@@ -403,33 +403,33 @@ crw-rw-rw- 1 root root 195, 255 Nov 30 11:34 /dev/nvidiactl
 	deviceName         = NVIDIA L4
 	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
 	driverName         = NVIDIA
-+ sha256sum /home/lucas/models/qwen3-8b-base-bf16.gguf /home/lucas/models/qwen3-8b-base/tokenizer.json /home/lucas/wiki.train.raw /home/lucas/wiki.test.raw
-823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/lucas/models/qwen3-8b-base-bf16.gguf
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/lucas/models/qwen3-8b-base/tokenizer.json
-aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/lucas/wiki.train.raw
-173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/lucas/wiki.test.raw
++ sha256sum /home/user/models/qwen3-8b-base-bf16.gguf /home/user/models/qwen3-8b-base/tokenizer.json /home/user/wiki.train.raw /home/user/wiki.test.raw
+823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/user/models/qwen3-8b-base-bf16.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/qwen3-8b-base/tokenizer.json
+aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/user/wiki.train.raw
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/user/wiki.test.raw
 + echo '== device'
 == device
-+ target/release/examples/nq_fit --model /home/lucas/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
++ target/release/examples/nq_fit --model /home/user/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
 + true
-+ head -1 /home/lucas/nq-q2/device.out
++ head -1 /home/user/nq-q2/device.out
 limb device: present
-+ grep -q 'limb device: present' /home/lucas/nq-q2/device.out
++ grep -q 'limb device: present' /home/user/nq-q2/device.out
 + echo '== base'
 == base
-+ '[' '!' -s /home/lucas/nq-q2/calib.s128.kld ']'
++ '[' '!' -s /home/user/nq-q2/calib.s128.kld ']'
 + echo '== statistics (reference collect_stats, online, shrink 0.4)'
 == statistics (reference collect_stats, online, shrink 0.4)
-+ '[' '!' -s /home/lucas/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
-+ MODEL=/home/lucas/models/qwen3-8b-base
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ OUT=/home/lucas/nq-q2/cache
++ '[' '!' -s /home/user/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
++ MODEL=/home/user/models/qwen3-8b-base
++ BASE=/home/user/nq-q2/calib.s128.kld
++ OUT=/home/user/nq-q2/cache
 + NLAYER=36
-+ /home/lucas/venv/bin/python bench/gpu/campaign/import_stats.py
++ /home/user/venv/bin/python bench/gpu/campaign/import_stats.py
 Traceback (most recent call last):
-  File "/home/lucas/apeiron/bench/gpu/campaign/import_stats.py", line 109, in <module>
+  File "/home/user/apeiron/bench/gpu/campaign/import_stats.py", line 109, in <module>
     main()
-  File "/home/lucas/apeiron/bench/gpu/campaign/import_stats.py", line 64, in main
+  File "/home/user/apeiron/bench/gpu/campaign/import_stats.py", line 64, in main
     data = prepare_dataset(MODEL, quant)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/workspace/NanoQuant/src/nanoquant/utils/data_utils.py", line 220, in prepare_dataset
@@ -438,33 +438,33 @@ Traceback (most recent call last):
   File "/workspace/NanoQuant/src/nanoquant/utils/load_utils.py", line 110, in load_tokenizer
     gen_cfg = GenerationConfig.from_pretrained(model_name)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/lucas/venv/lib/python3.12/site-packages/transformers/generation/configuration_utils.py", line 1057, in from_pretrained
+  File "/home/user/venv/lib/python3.12/site-packages/transformers/generation/configuration_utils.py", line 1057, in from_pretrained
     resolved_config_file = cached_file(
                            ^^^^^^^^^^^^
-  File "/home/lucas/venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 266, in cached_file
+  File "/home/user/venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 266, in cached_file
     file = cached_files(path_or_repo_id=path_or_repo_id, filenames=[filename], **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/lucas/venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 381, in cached_files
+  File "/home/user/venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 381, in cached_files
     raise OSError(
-OSError: /home/lucas/models/qwen3-8b-base does not appear to have a file named generation_config.json. Checkout 'https://huggingface.co//home/lucas/models/qwen3-8b-base/tree/main' for available files.
-+ cd /home/lucas/apeiron
+OSError: /home/user/models/qwen3-8b-base does not appear to have a file named generation_config.json. Checkout 'https://huggingface.co//home/user/models/qwen3-8b-base/tree/main' for available files.
++ cd /home/user/apeiron
 + export DISPLAY=:99
 + DISPLAY=:99
 + export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
 + RUSTUP_HOME=/opt/rustup
 + CARGO_HOME=/opt/cargo
 + TAG=s128
-+ ROOT=/home/lucas/nq-q2
-+ MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ TOKENIZER=/home/lucas/models/qwen3-8b-base/tokenizer.json
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ CACHE=/home/lucas/nq-q2/cache
-+ DUMP=/home/lucas/nq-q2/dump
-+ LOOP=/home/lucas/nq-q2/loop
-+ PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-+ mkdir -p /home/lucas/nq-q2 /home/lucas/nq-q2/cache /home/lucas/nq-q2/dump /home/lucas/nq-q2/loop/nq-100
++ ROOT=/home/user/nq-q2
++ MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ TOKENIZER=/home/user/models/qwen3-8b-base/tokenizer.json
++ BASE=/home/user/nq-q2/calib.s128.kld
++ CACHE=/home/user/nq-q2/cache
++ DUMP=/home/user/nq-q2/dump
++ LOOP=/home/user/nq-q2/loop
++ PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
++ mkdir -p /home/user/nq-q2 /home/user/nq-q2/cache /home/user/nq-q2/dump /home/user/nq-q2/loop/nq-100
 + sudo mkdir -p /workspace
-+ sudo ln -sfn /home/lucas/NanoQuant /workspace/NanoQuant
++ sudo ln -sfn /home/user/NanoQuant /workspace/NanoQuant
 ++ date -u
 + echo '== host Mon Nov 30 12:43:59 UTC 2026'
 == host Mon Nov 30 12:43:59 UTC 2026
@@ -477,29 +477,29 @@ crw-rw-rw- 1 root root 195, 255 Nov 30 11:34 /dev/nvidiactl
 	deviceName         = NVIDIA L4
 	driverID           = DRIVER_ID_NVIDIA_PROPRIETARY
 	driverName         = NVIDIA
-+ sha256sum /home/lucas/models/qwen3-8b-base-bf16.gguf /home/lucas/models/qwen3-8b-base/tokenizer.json /home/lucas/wiki.train.raw /home/lucas/wiki.test.raw
-823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/lucas/models/qwen3-8b-base-bf16.gguf
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/lucas/models/qwen3-8b-base/tokenizer.json
-aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/lucas/wiki.train.raw
-173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/lucas/wiki.test.raw
++ sha256sum /home/user/models/qwen3-8b-base-bf16.gguf /home/user/models/qwen3-8b-base/tokenizer.json /home/user/wiki.train.raw /home/user/wiki.test.raw
+823eedf4201e8e380a529c0e68d5086c684e7c01874664da0bd997d16bef6ef9  /home/user/models/qwen3-8b-base-bf16.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/qwen3-8b-base/tokenizer.json
+aee724fa58bfbdeb3fc6803297fb6bab27b203d7c40b39ddef9b9770e5d52fe5  /home/user/wiki.train.raw
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/user/wiki.test.raw
 + echo '== device'
 == device
-+ target/release/examples/nq_fit --model /home/lucas/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
++ target/release/examples/nq_fit --model /home/user/nq-q2/no-such-model.gguf --layers 0 --kinds q --ones-norm --require-device
 + true
-+ head -1 /home/lucas/nq-q2/device.out
++ head -1 /home/user/nq-q2/device.out
 limb device: present
-+ grep -q 'limb device: present' /home/lucas/nq-q2/device.out
++ grep -q 'limb device: present' /home/user/nq-q2/device.out
 + echo '== base'
 == base
-+ '[' '!' -s /home/lucas/nq-q2/calib.s128.kld ']'
++ '[' '!' -s /home/user/nq-q2/calib.s128.kld ']'
 + echo '== statistics (reference collect_stats, online, shrink 0.4)'
 == statistics (reference collect_stats, online, shrink 0.4)
-+ '[' '!' -s /home/lucas/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
-+ MODEL=/home/lucas/models/qwen3-8b-base
-+ BASE=/home/lucas/nq-q2/calib.s128.kld
-+ OUT=/home/lucas/nq-q2/cache
++ '[' '!' -s /home/user/nq-q2/cache/g0.s128.qkv.diag.i64 ']'
++ MODEL=/home/user/models/qwen3-8b-base
++ BASE=/home/user/nq-q2/calib.s128.kld
++ OUT=/home/user/nq-q2/cache
 + NLAYER=36
-+ /home/lucas/venv/bin/python bench/gpu/campaign/import_stats.py
++ /home/user/venv/bin/python bench/gpu/campaign/import_stats.py
 
 Processing dataset: Salesforce/wikitext (config: wikitext-2-raw-v1)
 Attempting to generate 128 samples...
@@ -523,44 +523,44 @@ Calibration Strategy: ONLINE | Offload: False (Limit: 50GB)
 Finalizing raw statistics...
 Applying covariance shrinkage (strength: 0.4)...
 stats keys 252
-IMPORT done: 36 layers -> /home/lucas/nq-q2/cache
+IMPORT done: 36 layers -> /home/user/nq-q2/cache
 + echo '== dump'
 == dump
-+ '[' '!' -s /home/lucas/nq-q2/dump/calib_ids.i32 ']'
-+ APEIRON_CALIB_MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ APEIRON_NQ_MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ APEIRON_CALIB_BASE=/home/lucas/nq-q2/calib.s128.kld
-+ APEIRON_CALIB_CACHE=/home/lucas/nq-q2/cache
-+ APEIRON_NQ_DUMP=/home/lucas/nq-q2/dump
++ '[' '!' -s /home/user/nq-q2/dump/calib_ids.i32 ']'
++ APEIRON_CALIB_MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ APEIRON_NQ_MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ APEIRON_CALIB_BASE=/home/user/nq-q2/calib.s128.kld
++ APEIRON_CALIB_CACHE=/home/user/nq-q2/cache
++ APEIRON_NQ_DUMP=/home/user/nq-q2/dump
 + APEIRON_NQ_SAMPLES=128
 + APEIRON_CALIB_STRATEGY=online
 + APEIRON_CALIB_SHRINK=0.4
 + APEIRON_NQ_PPM=1000000
 + cargo test --release --locked --features gpu --test learn_calib -- --ignored --exact nq_dump_write --nocapture
-   Compiling apeiron v0.1.0 (/home/lucas/apeiron)
+   Compiling apeiron v0.1.0 (/home/user/apeiron)
     Finished `release` profile [optimized] target(s) in 4.47s
      Running tests/learn_calib.rs (target/release/deps/learn_calib-5c59028d89a74be7)
 
 running 1 test
-DUMP /home/lucas/nq-q2/dump: 36 layers, 128 samples x 2048 tokens, ppm 1000000, tag s128
+DUMP /home/user/nq-q2/dump: 36 layers, 128 samples x 2048 tokens, ppm 1000000, tag s128
 test nq_dump_write ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.11s
 
 + echo '== preflight block 0'
 == preflight block 0
-+ APEIRON_NQ_MODEL=/home/lucas/models/qwen3-8b-base-bf16.gguf
-+ APEIRON_NQ_DUMP=/home/lucas/nq-q2/dump
-+ APEIRON_NQ_LOOP=/home/lucas/nq-q2/loop
++ APEIRON_NQ_MODEL=/home/user/models/qwen3-8b-base-bf16.gguf
++ APEIRON_NQ_DUMP=/home/user/nq-q2/dump
++ APEIRON_NQ_LOOP=/home/user/nq-q2/loop
 + APEIRON_NQ_TAG=nq-100
 + APEIRON_NQ_BLOCKS=0..1
 + APEIRON_NQ_SAMPLES=128
 + APEIRON_NQ_NCTX=2048
 + APEIRON_NQ_PACK_ONLY=0
 + APEIRON_NQ_HOST_STREAMS=1
-+ APEIRON_NQ_PACK=/home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
++ APEIRON_NQ_PACK=/home/user/nq-q2/loop/nq-100/pack-l0.nqp
 + cargo test --release --locked --features gpu --test learn_block_tune -- --ignored --exact block_loop --nocapture
-   Compiling apeiron v0.1.0 (/home/lucas/apeiron)
+   Compiling apeiron v0.1.0 (/home/user/apeiron)
     Finished `release` profile [optimized] target(s) in 2.50s
      Running tests/learn_block_tune.rs (target/release/deps/learn_block_tune-ec9f7ab32c894fd7)
 
@@ -708,19 +708,19 @@ BT l00 mlp.down_proj fact (Epoch 08/08) Block Loss: 4.4643e-6
 BT l00 mlp.down_proj fact 1024 steps 216.1 s
 BT l00 advanced 12.2 s
 BT l00 round total 4650.3 s
-BT pack /home/lucas/nq-q2/loop/nq-100/pack-l0.nqp: 36 layers, 7 sections, 0.995619 b/w
+BT pack /home/user/nq-q2/loop/nq-100/pack-l0.nqp: 36 layers, 7 sections, 0.995619 b/w
 + echo '== ppl 8 tokens'
 == ppl 8 tokens
-+ target/release/examples/ppl --model /home/lucas/models/qwen3-8b-base-bf16.gguf --tokenizer /home/lucas/models/qwen3-8b-base/tokenizer.json --data /home/lucas/wiki.test.raw --pack /home/lucas/nq-q2/loop/nq-100/pack-l0.nqp --tokens 8 --ctx 8 --partial-window
++ target/release/examples/ppl --model /home/user/models/qwen3-8b-base-bf16.gguf --tokenizer /home/user/models/qwen3-8b-base/tokenizer.json --data /home/user/wiki.test.raw --pack /home/user/nq-q2/loop/nq-100/pack-l0.nqp --tokens 8 --ctx 8 --partial-window
 pack: 7 linears, 0.995619 b/w, 24011584 factor bytes
 pack factors: 24011584 stored bytes for 192937984 weights, 0.995619 b/w
 ppl 6405.435194 on 7 tokens (1 windows of <= 8, kernel Q8Act): mean nll 8.764902, 0.1 tok/s in 137.4 s
 peak rss 14172.7 MiB
-+ sha256sum /home/lucas/nq-q2/calib.s128.kld /home/lucas/nq-q2/loop/nq-100/pack-l0.nqp /home/lucas/nq-q2/dump/calib_ids.i32 /home/lucas/nq-q2/cache/g0.s128.qkv.diag.i64
-914d966628c58296617e20160c301bc7d5ad5ef9859869ed086819c8c20c2178  /home/lucas/nq-q2/calib.s128.kld
-74334122a08dd02c91f4040f6d52d8b278aff520875e6af3068f0614c8516cdc  /home/lucas/nq-q2/loop/nq-100/pack-l0.nqp
-88128648e1830fd6a3e96f560afe2d1272a66bfa59abd7c48d636744f7d24f10  /home/lucas/nq-q2/dump/calib_ids.i32
-92514c036428c964da4fdd97f09325c88afa96f870a5901813ef85042810da27  /home/lucas/nq-q2/cache/g0.s128.qkv.diag.i64
++ sha256sum /home/user/nq-q2/calib.s128.kld /home/user/nq-q2/loop/nq-100/pack-l0.nqp /home/user/nq-q2/dump/calib_ids.i32 /home/user/nq-q2/cache/g0.s128.qkv.diag.i64
+914d966628c58296617e20160c301bc7d5ad5ef9859869ed086819c8c20c2178  /home/user/nq-q2/calib.s128.kld
+74334122a08dd02c91f4040f6d52d8b278aff520875e6af3068f0614c8516cdc  /home/user/nq-q2/loop/nq-100/pack-l0.nqp
+88128648e1830fd6a3e96f560afe2d1272a66bfa59abd7c48d636744f7d24f10  /home/user/nq-q2/dump/calib_ids.i32
+92514c036428c964da4fdd97f09325c88afa96f870a5901813ef85042810da27  /home/user/nq-q2/cache/g0.s128.qkv.diag.i64
 ++ date -u
 + echo '== stages done Mon Nov 30 14:16:00 UTC 2026'
 == stages done Mon Nov 30 14:16:00 UTC 2026

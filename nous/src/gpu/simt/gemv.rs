@@ -241,7 +241,7 @@ fn gemv_module_impl(
     const C_L0: u32 = 127; //     127..142: the 16 lattice values
     const LT: u32 = 143; //      the looked-up lattice value before the sub-scale
     const IQ4_BOUND: u32 = 144;
-    let iq4 = carrier == Carrier::IQ4_XS;
+    let lattice_carrier = carrier == Carrier::IQ4_XS || carrier == Carrier::IQ4_NL;
     // The id bound is a HEADER word, so widening it unconditionally would change the bytes of
     // every dense module ever emitted. The MoE ids only exist when the MoE arm does, and the
     // dense modules stay byte-identical — which is the whole point of sharing this builder.
@@ -251,7 +251,7 @@ fn gemv_module_impl(
         SPV_MAGIC,
         SPV_VERSION_1_3,
         0,
-        if iq4 {
+        if lattice_carrier {
             IQ4_BOUND
         } else if moe.is_some() {
             BOUND
@@ -372,7 +372,7 @@ fn gemv_module_impl(
     ]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_U, SC_FUNCTION, UINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_F, SC_FUNCTION, FLOAT]);
-    if iq4 {
+    if lattice_carrier {
         // The array length is a constant operand of `OpTypeArray`, so it is defined here, in
         // the type section, and not in the later constant run.
         w.extend([(4 << 16) | OP_CONSTANT, UINT, C_16, 16]);
@@ -406,7 +406,7 @@ fn gemv_module_impl(
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
     }
     w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0f32.to_bits()]);
-    if iq4 {
+    if lattice_carrier {
         let mut i = 0u32;
         while i < 16 {
             let v = f32::from(crate::format::quant::KVALUES_IQ4NL[i as usize]);
@@ -429,11 +429,11 @@ fn gemv_module_impl(
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_U, JVAR, SC_FUNCTION]);
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCQVAR, SC_FUNCTION]);
     }
-    if iq4 {
+    if lattice_carrier {
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_ARR, ARR, SC_FUNCTION]);
     }
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCVAR, SC_FUNCTION]);
-    if iq4 {
+    if lattice_carrier {
         // After every OpVariable: SPIR-V requires all function variables to lead the first block.
         w.extend([(3 << 16) | OP_STORE, ARR, LATTICE]);
     }
@@ -562,10 +562,10 @@ fn gemv_module_impl(
                 w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q, SHIFTED, C_QMASK]);
                 w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, WVAL, Q]);
             }
-            Carrier::IQ4_XS => {
-                // The same nibble plane as Q4; the code is an index into the lattice table, and
-                // the 32-block's signed sub-scale rides in `dm`'s high half (the epilogue's `d`
-                // is the super-block scale).
+            Carrier::IQ4_XS | Carrier::IQ4_NL => {
+                // The same nibble plane as Q4; the code is an index into the lattice table. For
+                // IQ4_XS the 32-block's signed sub-scale rides in `dm`'s high half (the epilogue's
+                // `d` is the super-block scale); IQ4_NL has no sub-scale and `dm`'s high half is 0.
                 w.extend([
                     (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
                     UINT,
@@ -576,7 +576,11 @@ fn gemv_module_impl(
                 w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q, SHIFTED, C_QMASK]);
                 w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_FN_F, PARR, ARR, Q]);
                 w.extend([(4 << 16) | OP_LOAD, FLOAT, LT, PARR]);
-                w.extend([(5 << 16) | OP_FMUL, FLOAT, WVAL, LT, MV]);
+                if carrier == Carrier::IQ4_XS {
+                    w.extend([(5 << 16) | OP_FMUL, FLOAT, WVAL, LT, MV]);
+                } else {
+                    w.extend([(5 << 16) | OP_FADD, FLOAT, WVAL, LT, C_F0]);
+                }
             }
         }
     };
@@ -634,7 +638,7 @@ fn gemv_module_impl(
         w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
         w.extend([(4 << 16) | OP_LOAD, FLOAT, ACCQF, ACCQVAR]);
         w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
-        if iq4 {
+        if lattice_carrier {
             // The lattice lookup already carries the sub-scale: only the super-block `d` remains.
             w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, C_F0]);
         } else {

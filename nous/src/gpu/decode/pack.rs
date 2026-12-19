@@ -235,6 +235,70 @@ pub fn pack_iq4_xs_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
     }
 }
 
+/// Pack an f32 row-major `[m, k]` tensor into the [`Carrier::IQ4_NL`] chart: the Q4 nibble plane
+/// (8 codes per word, k-packed) indexing the fixed `IQ4_NL` lattice, and `dm` holding `(d, 0)` per
+/// (32-block, row) as f16 pairs. `d` is a power of two so the kernel's f32 products are exact.
+pub fn pack_iq4_nl_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
+    assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
+    let m: usize = rows.iter().map(|r| r.len() / k).sum();
+    let blocks = k / 32;
+    let mut words = vec![0u32; (k / 8) * m];
+    let mut dm = vec![0u32; m * blocks];
+    let mut cpu = vec![0f32; if mirror { m * k } else { 0 }];
+    let lattice = crate::format::quant::KVALUES_IQ4NL;
+    let mut rr = 0usize;
+    for part in rows {
+        for r in 0..part.len() / k {
+            let row = &part[r * k..(r + 1) * k];
+            for b in 0..blocks {
+                let vals = &row[b * 32..b * 32 + 32];
+                let mut absmax = 0f32;
+                for &v in vals {
+                    absmax = absmax.max(v.abs());
+                }
+                let d = if absmax == 0.0 {
+                    1.0
+                } else {
+                    let e = ((absmax / 127.0).log2().ceil() as i32).clamp(-120, 120);
+                    f32::from_bits(((e + 127) as u32) << 23)
+                };
+                let d16 = f16_to_f32(f32_to_f16(d));
+                let d16 = if d16 == 0.0 { 1.0 } else { d16 };
+                dm[b * m + rr] = u32::from(f32_to_f16(d16));
+                for (j, &v) in vals.iter().enumerate() {
+                    let want = v / d16;
+                    let mut best = 0usize;
+                    let mut bd = f32::INFINITY;
+                    for (c, &lv) in lattice.iter().enumerate() {
+                        let diff = (f32::from(lv) - want).abs();
+                        if diff < bd {
+                            bd = diff;
+                            best = c;
+                        }
+                    }
+                    let kk = b * 32 + j;
+                    words[(kk / 8) * m + rr] |= (best as u32) << ((kk % 8) as u32 * 4);
+                    if mirror {
+                        cpu[rr * k + kk] = d16 * f32::from(lattice[best]);
+                    }
+                }
+            }
+            rr += 1;
+        }
+    }
+    Proj {
+        dmf: dmf_of(&dm),
+        qsub: Vec::new(),
+        qsup: Vec::new(),
+        tldm: Vec::new(),
+        words,
+        dm,
+        cpu,
+        m,
+        k,
+    }
+}
+
 /// Pack a row-concatenation of ALL-Q5_0 tensors from raw GGUF bytes into the [`Carrier::Q5`]
 /// two-plane chart, 5.0 bits/weight — the Q4 nibble plane (`q & 0xF`, 8 codes/word, the identical
 /// k-packed layout [`pack_proj_f32`] emits for `Carrier::Q4`) followed by one permuted 1-bit

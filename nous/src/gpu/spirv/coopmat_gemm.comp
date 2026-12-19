@@ -194,6 +194,10 @@ layout(constant_id = 8) const uint Q6 = 0;
 // signed 6-bit sub-scale rides in dm's high bytes exactly as Q6's per-half scales do. Both halves
 // get the same sub-scale, so the Q6 integer-ring combine is the block's full 32-lane dot.
 layout(constant_id = 9) const uint IQ4XS = 0;
+// IQ4_NL chart: the same lattice lookup as IQ4XS, but the block is 32 weights with one
+// super-block scale and no sub-scale, so dm carries (d, 1, 1) and the integer-ring combine is the
+// plain 32-lane dot.
+layout(constant_id = 10) const uint IQ4NL = 0;
 // the fused writer reads its own input chart at offset 0; SCOFF/SMOFF address its output
 const uint RDSC = FUSE == 0u ? SCOFF : 0u;
 const uint RDSM = FUSE == 0u ? SMOFF : 0u;
@@ -203,7 +207,8 @@ const uint QMASK = (1u << WBITS) - 1u;
 const uint BMASK = 0x01010101u * QMASK;
 const uint CPB = 32u / PACK;                   // chart words per row per block
 const uint CPH = CPB / 2u;                     // chart words per half row (16 k positions)
-const bool SIGNED = Q6 != 0u || IQ4XS != 0u; // signed s8*s8 MMA with per-half integer scales
+const bool LATTICE = IQ4XS != 0u || IQ4NL != 0u; // the 4-bit code indexes IQ4_NL
+const bool SIGNED = Q6 != 0u || LATTICE; // signed s8*s8 MMA with per-half integer scales
 const uint XW4 = BLOCKS * 2u;                  // uvec4 activation words per token row
 
 layout(set = 0, binding = 0, std430) readonly buffer W_ { uint w[]; };
@@ -339,7 +344,7 @@ void commit(uint lid, uint ar[IA], uint ah[IA]) {
                         val |= (nib * 0x02040810u) & 0x10101010u;
                     }
                 }
-                if (IQ4XS != 0u) {
+                if (LATTICE) {
                     // the 4-bit code indexes the lattice; the bytes are the signed int8 value
                     val = iq4Map4(val);
                 }
@@ -385,7 +390,7 @@ void commit(uint lid, uint ar[IA], uint ah[IA]) {
                     int dp = int(pd[kb][it]);
                     int sa = bitfieldExtract(dp, 16, 8);
                     int sb = bitfieldExtract(dp, 24, 8);
-                    if (IQ4XS != 0u) {
+                    if (LATTICE) {
                         sa = (sa << 24) >> 24;
                         sb = (sb << 24) >> 24;
                     }

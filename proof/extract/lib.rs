@@ -123,6 +123,8 @@ pub mod engine {
     /// `nous/src/learn/grad/model.rs` names `crate::engine::dequant_row_fixed`, the real crate's
     /// re-export; mirror it over the extracted `dequant` module.
     pub use super::dequant::dequant_row_fixed;
+    /// `nous/src/gpu/nn/glue_q32.rs` names `crate::engine::F32Error`, the real crate's re-export.
+    pub use super::f32_convert::F32Error;
 
     /// The real `nous/src/engine/num/` and `nous/src/engine/ops/` parents, mirrored over the crate-root
     /// modules so the absolute `crate::engine::{num,ops}::*` paths in the mirrored files resolve.

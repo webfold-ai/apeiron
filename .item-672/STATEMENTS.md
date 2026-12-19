@@ -137,19 +137,39 @@ fold statement.
 
 ## Measured on the 3060 box
 
-Box `nervous-system-twn` (`ctown-admin@10.0.63.10`), source `6ffaba79` plus this file,
-synced to `factory/item672-patterns/`, private target `.target/`.
+Box `nervous-system-twn` (`ctown-admin@10.0.63.10`), source synced from
+`factory/item672-patterns/`, private target `.target/` (deleted at the end).
 
 | row | command | result |
 |---|---|---|
 | prefix cache, all tests | `cargo test --release --locked --lib engine::prefix` | **11 passed, 0 failed**, 922 filtered out, 1.98 s; `warm_prefill_equals_cold_prefill_bit_for_bit` among them |
 | KV bytes per position | `cargo test --release --locked --test gpu_kv_int8v_footprint -- --nocapture` | **3 passed, 0 failed**; at nkv 2, hd 256, 10 attention layers: f16 V 15,440 B/position, int8 V **10,400 B/position** (67.3 %); dense int8 at tmax 4096 = 4,259,840 B per layer |
 
-The 200k figures are arithmetic on the measured 10,400 B/position: int8 2.08 GB,
-q4 1.04 GB, q2 0.52 GB.
+### The serving row, revision `7872a310`
+
+`GpuDecode` (Vulkan, Q4 carrier) on the local Qwen2.5-1B Q4_K_M fixture (462.96 MiB,
+630.17 M parameters) against `llama-bench` CUDA on the same file and card. Three runs
+each, greedy, shared RTX 3060 (8 GB).
+
+| arm | tg128 tok/s | pp512 tok/s |
+|---|---|---|
+| apeiron `GpuDecode` | **346.55** (349.51 / 347.87 / 342.29) | **10,591.75** (4,325.20 / 7,324.35 / 20,125.71) |
+| apeiron `GpuDecode`, first run | 354.89 (352.77 / 357.19 / 354.70) | 22,489.06 (21,732.21 / 23,223.75 / 22,511.23) |
+| llama.cpp CUDA | 340.66 ± 6.12 | 17,402.65 ± 1,501.80 |
+| llama.cpp CPU (8 threads) | not completed (800 s bound) | 23.70 ± 0.94 |
+| 32k bounded state | pp 32,768 tokens in 4.204 s = **7,794.52 tok/s** | |
+
+Read: tg128 is at parity (1.017x on the 7872a310 run, 1.042x on the earlier one).
+pp512 is not decided: the two apeiron runs span 0.61x to 1.29x of llama.cpp because the
+box is shared (load average 41-69, 31 users during the runs). The 32k row is one run.
+The same harness also measured a correctness gap, not a speed one: at Q4 the GPU first
+token agreed with the CPU exact token on 2 of 5 prompts (2 admitted by the tie contract);
+`test_gpu_decode_step_q4` fails. The speed row makes no correctness claim.
 
 Environment readings, 2026-12-19T02:32Z: RTX 3060 5,231 of 8,192 MiB used, 0 % utilisation
 (another tenant's resident memory); 8 CPUs, load average 41.31; 36,727 MB free on `/`.
+At 03:0xZ the two live programme lanes held 670 MiB (item 649) and 4,734 MiB (item 664),
+and a 7B run of item 665 held the card at 13 MiB free for a while.
 
 ## magnitude and strata, identified before any comparison
 
@@ -180,8 +200,12 @@ state = "allowed"
 No number is reported for that row: the command did not run. The GPU row is additionally
 gated by the two live programme lanes holding the card (item 649, 670 MiB; item 664,
 4,734 MiB at 2026-12-19T02:24Z) and by the per-binary lease. The same floor refuses every
-vLLM/SGLang invocation, which also takes a model operand, so installing them would not
-produce a row.
+vLLM/SGLang invocation, which also takes a model operand.
+
+vLLM and SGLang are **not installed**: `/` had 11,023 MB free when I started the venv
+install (99 % used), so a torch-plus-vLLM-plus-SGLang install would breach the 8,000 MB
+floor. I killed the install and removed the 14 MB partial venv. On the 8 GB card they could
+only serve the 0.5B/1.5B models in any case.
 
 Lean on the box: `~/.elan/toolchains` carries `leanprover--lean4---v4.31.0`, the pinned
 version, but no corpus `.lake` (Mathlib) exists in this worktree, so a corpus check needs a

@@ -464,6 +464,8 @@ const SC_FUNCTION: u32 = 7;
 // the SASS named) into ONE accelerated instruction per 4 codes; licensed by
 // `SealChartFold.fold_in_the_seed_chart` (the integer inner sum, |Σqx| int32-bounded).
 const OP_SUDOT: u32 = 4452; //         OpSUDot (type, result, vec1-signed, vec2-unsigned, format)
+const OP_SDOT: u32 = 4450; //          OpSDot (type, result, vec1-signed, vec2-signed, format) — the
+                           // lattice bytes are int8 like the activations (the IQ4 arm)
 const CAP_DOT_PRODUCT: u32 = 6019; //  Capability.DotProduct
 const CAP_DOT_INPUT_4X8_PACKED: u32 = 6018; // Capability.DotProductInput4x8BitPacked
                                             // ── the PhysicalStorageBuffer face (VK_KHR_buffer_device_address) ────────────────────────────────
@@ -497,6 +499,25 @@ const OP_CONTROL_BARRIER: u32 = 224; // OpControlBarrier (exec scope, mem scope,
 const SC_WORKGROUP: u32 = 4; //        StorageClass.Workgroup
 const SCOPE_WORKGROUP: u32 = 2; //     Scope.Workgroup
 const SEM_WG_ACQREL: u32 = 0x108; //   MemorySemantics.AcquireRelease | WorkgroupMemory
+
+/// The named refusal every emitter WITHOUT a lattice arm gives an `IQ4` carrier. Dotting the
+/// nibble as an affine Q4 code and reading the sub-scale byte as an f16 `lo` yields a plausible
+/// wrong number, not a crash, so the refusal is by name and points at the two forms that carry
+/// the lattice: the row DP4A decode kernel ([`gemv_dp4a_dyn_bytes_sc`], the MoE form) and the
+/// cooperative-matrix batch GEMM. The scalar [`gemv_module`] carries it too.
+///
+/// # Panics
+///
+/// Always, when `carrier` is a lattice carrier.
+pub fn refuse_lattice(kernel: &str, carrier: Carrier) {
+    assert!(
+        !carrier.is_lattice(),
+        "{kernel} has no IQ4 lattice arm: {} through it would dot the nibble as an affine Q4 code \
+and read the sub-scale byte as an f16 lo (a plausible wrong answer); the row DP4A decode kernel \
+(gemv_dp4a_dyn) and the coopmat batch form carry the lattice",
+        carrier.name()
+    );
+}
 
 /// The weight carrier — **precision is one dial, not a kernel zoo** (sanguine
 /// `MetalNative` §7b: the bit width is the applicative, ternary/4-bit/8-bit are the SAME
@@ -589,15 +610,28 @@ pub enum Carrier {
     ///
     /// The code plane is byte-identical to [`Self::Q4`]'s nibble plane (8 codes per word), so the
     /// phase loop is Q4's; the difference is that a code is an INDEX into
-    /// `crate::format::quant::KVALUES_IQ4NL`, not the weight. The scalar GEMV looks the code up in
-    /// a 16-entry function-local table and multiplies by the sub-scale read from `dm`'s high
-    /// half; the super-block `d` stays the block epilogue's factor. No `f32` weight is ever
-    /// formed on the stored path: the lookup is the value.
+    /// `crate::format::quant::KVALUES_IQ4NL`, not the weight. Every kernel derives its scale view
+    /// from the one stored `dm` word per (block, row), `f16(d) | sub<<16 | sub<<24`
+    /// (`pack_iq4_xs_raw`): the scalar GEMV looks the code up in a 16-entry function-local table
+    /// and multiplies by the sub-scale it sign-extends from byte 16 in-kernel, the super-block `d`
+    /// staying the block epilogue's factor; the DP4A row kernel maps the nibbles through the same
+    /// lattice to int8 and dots them, folding `(sub, d)` in the epilogue; the coopmat form keeps the
+    /// integer code. No `f32` weight or scale pair is ever formed on the stored path: the lookup is
+    /// the value.
     #[allow(
         non_camel_case_types,
         reason = "`IQ4_XS` is the GGML format name, as in the carrier tables"
     )]
     IQ4_XS,
+    /// **`IQ4_NL` as stored**: 4-bit codes over the same fixed `IQ4_NL` int8 lattice, one `f16`
+    /// scale per 18-byte block of 32 weights. The code plane is [`Self::IQ4_XS`]'s nibble plane;
+    /// there is no sub-block scale, so the stored `dm` word is `f16(d) | 1<<16 | 1<<24` and the
+    /// derived sub-scale is 1: the block scale is the only factor, through the same kernel.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ4_NL` is the GGML format name, as in the carrier tables"
+    )]
+    IQ4_NL,
 }
 
 impl Carrier {
@@ -617,6 +651,7 @@ impl Carrier {
             Carrier::Q6 => 8,
             // the IQ4_NL lattice is indexed by Q4's nibble
             Carrier::IQ4_XS => 8,
+            Carrier::IQ4_NL => 8,
         }
     }
 
@@ -653,7 +688,13 @@ impl Carrier {
                 | Carrier::Q5
                 | Carrier::Q6
                 | Carrier::IQ4_XS
+                | Carrier::IQ4_NL
         )
+    }
+    /// Whether a code is an index into the fixed `IQ4_NL` int8 lattice rather than an affine
+    /// code — the two carriers whose nibble plane must never be dotted as though it were Q4's.
+    pub const fn is_lattice(self) -> bool {
+        matches!(self, Carrier::IQ4_XS | Carrier::IQ4_NL)
     }
     /// The code mask for chart carriers.
     pub const fn qmask(self) -> u32 {
@@ -665,6 +706,7 @@ impl Carrier {
             Carrier::Q5 => 31,
             Carrier::Q6 => 63,
             Carrier::IQ4_XS => 15,
+            Carrier::IQ4_NL => 15,
             _ => 0,
         }
     }
@@ -680,6 +722,7 @@ impl Carrier {
             Carrier::Q5 => "q5",
             Carrier::Q6 => "q6",
             Carrier::IQ4_XS => "iq4_xs",
+            Carrier::IQ4_NL => "iq4_nl",
         }
     }
     /// Weight bytes per element (params excluded).
@@ -701,6 +744,7 @@ impl Carrier {
             Carrier::Q6 => 3,
             // the nibble plane is Q4's; the lattice table and sub-scale are the scale face
             Carrier::IQ4_XS => 2,
+            Carrier::IQ4_NL => 2,
         }
     }
 }
@@ -1014,6 +1058,64 @@ mod tests {
         }
     }
 
+    /// The IQ4 lattice arm walks like the others, bumps the bound only for itself, and emits two
+    /// `OpSDot` per weight word (the nibble split) and no `OpSUDot`: the lattice bytes are signed
+    /// like the activations. Every other carrier's module is byte-identical to before the arm.
+    #[test]
+    fn dp4a_iq4_module_walks() {
+        for carrier in [Carrier::IQ4_XS, Carrier::IQ4_NL] {
+            let w = gemv_dp4a_dyn_bytes_sc(8192, 8192, 256, 8, carrier, false);
+            assert_eq!(w.len() % 4, 0);
+            let w: Vec<u32> = w
+                .chunks_exact(4)
+                .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                .collect();
+            assert_eq!(w[0], SPV_MAGIC);
+            let mut i = 5;
+            while i < w.len() {
+                let wc = (w[i] >> 16) as usize;
+                assert!(wc >= 1);
+                i += wc;
+            }
+            assert_eq!(i, w.len(), "{carrier:?} misaligned");
+            assert_eq!(w[3], 448, "{carrier:?}: the IQ4 bound");
+            assert_eq!(
+                w.iter().filter(|&&x| x & 0xFFFF == OP_SDOT).count(),
+                2,
+                "{carrier:?}"
+            );
+            assert_eq!(
+                w.iter().filter(|&&x| x & 0xFFFF == OP_SUDOT).count(),
+                0,
+                "{carrier:?}"
+            );
+        }
+        // The served (MoE) form is the same arm through the expert base.
+        let w = gemv_dp4a_moe_bytes(512, 2048, 256, Carrier::IQ4_XS, 1, 1, false, false);
+        let words: Vec<u32> = w
+            .chunks_exact(4)
+            .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        assert_eq!(words.iter().filter(|&&x| x & 0xFFFF == OP_SDOT).count(), 2);
+        // The other forms refuse a lattice carrier by name: the premultiplied f32 DM and the batch.
+        let refused = std::panic::catch_unwind(|| {
+            let _ = gemv_dp4a_module(64, 64, 64, 1, Carrier::IQ4_XS);
+        })
+        .is_err();
+        assert!(
+            refused,
+            "the premultiplied f32 DM form must refuse a lattice carrier by name"
+        );
+        let refused = std::panic::catch_unwind(|| {
+            let _ = gemv_dp4a_batch_module(64, 64, 64, Carrier::IQ4_XS, 1);
+        })
+        .is_err();
+        assert!(
+            refused,
+            "the batch-tiled GEMM must refuse a lattice carrier by name"
+        );
+    }
+
     /// Every carrier's module walks (word counts consistent) at plain and split-K shapes,
     /// and the reference computes the fold.
     #[test]
@@ -1024,6 +1126,7 @@ mod tests {
             Carrier::Q8,
             Carrier::Q4,
             Carrier::IQ4_XS,
+            Carrier::IQ4_NL,
         ] {
             for (m, k, l, sg) in [(64u32, 64u32, 64u32, 1u32), (8192, 8192, 256, 8)] {
                 let w = gemv_module(m, k, l, sg, carrier);

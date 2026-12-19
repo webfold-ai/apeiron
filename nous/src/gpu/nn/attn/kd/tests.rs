@@ -283,6 +283,7 @@ fn gpu_identity() -> String {
 
 unsafe fn run_once(vk: &Vk, step: &Step) -> (f64, f64) {
     assert!(prof_arm(vk, 1), "the device reports no usable timestamps");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     rec_step(vk, cb, step);
@@ -367,6 +368,7 @@ unsafe fn read_f32(vk: &Vk, buf: Handle, n: usize) -> Vec<f32> {
         )
         .expect("readback buffer");
     let p = vk.map(mem).cast::<f32>();
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     vk.barrier(
@@ -641,6 +643,8 @@ fn bwd_case(vk: &Vk, g: &GpuCtx, c: &Case) {
                 t.div_ceil(ATTN_KDB_KEYS as usize) as u32,
                 "attn_kd_bwd",
             );
+            // One-shot test work: one command buffer from the device pool, never freed (Orca item
+            // 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             rec_step(vk, cb, &step);
@@ -918,6 +922,7 @@ fn run_case(vk: &Vk, g: &GpuCtx, c: &Case) {
             scale as f32,
             c.gated,
         );
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         rec_step(vk, cb, &step);
@@ -1276,6 +1281,8 @@ fn attn_kd_negative_controls() {
                     (t as u32).div_ceil(ATTN_KD_ROWS),
                     name,
                 );
+                // One-shot test work: one command buffer from the device pool, never freed (Orca
+                // item 662).
                 let cb = vk.command_buffer();
                 vk.begin(cb);
                 rec_step(&vk, cb, &step);

@@ -59,6 +59,7 @@ fn gemv_module_validates() {
         Carrier::Q8,
         Carrier::Q4,
         Carrier::IQ4_XS,
+        Carrier::IQ4_NL,
     ] {
         for (m, k, l, sg) in [
             (64u32, 64u32, 64u32, 1u32),

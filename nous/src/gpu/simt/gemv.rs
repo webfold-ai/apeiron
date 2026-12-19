@@ -18,8 +18,12 @@ use super::*;
 /// Bindings at set 0 — direct: 0 = W, 1 = x, 2 = y. Chart: 0 = Wq (u32 words),
 /// 1 = x, 2 = y, 3 = DM (INTERLEAVED d,m pairs per (block, row) — one cache line per
 /// block-param read, the `GroupProbe.fused_payload_from_one_cell` move: split arrays force
-/// a second line), 4 = XS (`Σ_block x`, data). Chart carriers require `k % 32 == 0`,
-/// packed carriers `m % pack == 0`.
+/// a second line), 4 = XS (`Σ_block x`, data). The lattice carriers (`IQ4_XS`, `IQ4_NL`)
+/// bind DM as u32 words, one per (block, row): `f16(d) | sub<<16 | sub<<24`, the stored
+/// block's own scale bits (`pack_iq4_xs_raw`). The kernel unpacks `d` and sign-extends the
+/// sub-scale byte itself (`dl = d·(ls − 32)`, llama.cpp `dequantize_row_iq4_xs`); the host
+/// prepares no f32 pair. XS stays bound and unread: a lattice block has no min term. Chart
+/// carriers require `k % 32 == 0`, packed carriers `m % pack == 0`.
 ///
 /// Split-K (`segments > 1`): 2D grid, windows in elements (direct) or blocks (chart, so
 /// every block lives in one window); partials at `y[s·M + r]`; stage 2 is THIS module at
@@ -240,8 +244,21 @@ fn gemv_module_impl(
     const PARR: u32 = 126; //     OpAccessChain into it
     const C_L0: u32 = 127; //     127..142: the 16 lattice values
     const LT: u32 = 143; //      the looked-up lattice value before the sub-scale
-    const IQ4_BOUND: u32 = 144;
-    let iq4 = carrier == Carrier::IQ4_XS;
+    const DMW: u32 = 144; //     lattice: the u32 dm word (f16 d | sub<<16 | sub<<24)
+    const DMUNP: u32 = 145; //   UnpackHalf2x16(dmw): .x is d, .y is the sub-scale byte (unused)
+    const SB: u32 = 146; //     dmw >> 16
+    const SB8: u32 = 147; //    SB & 0xFF: the signed sub-scale byte, unsigned
+    const XR: u32 = 148; //     SB8 ^ 0x80
+    const SUBW: u32 = 149; //   XR + 0xFFFFFF80 (wrapping): the sign-extended i8 as u32
+    const SUBS: u32 = 150; //   OpBitcast to SINT
+    const SINT: u32 = 151; //   OpTypeInt 32 1 — the sub-scale's signed type
+    const C_80: u32 = 152; //    0x80
+    const C_NEG80: u32 = 153; // 0xFFFFFF80
+    const C_FF: u32 = 154; //   0xFF
+    const C_S16: u32 = 155; //  16: the sub-scale byte's bit offset
+    const DMIDX3: u32 = 156; // b·M + r + expert·dm_per_expert (the lattice MoE word index)
+    const IQ4_BOUND: u32 = 157;
+    let lattice_carrier = carrier == Carrier::IQ4_XS || carrier == Carrier::IQ4_NL;
     // The id bound is a HEADER word, so widening it unconditionally would change the bytes of
     // every dense module ever emitted. The MoE ids only exist when the MoE arm does, and the
     // dense modules stay byte-identical — which is the whole point of sharing this builder.
@@ -251,7 +268,7 @@ fn gemv_module_impl(
         SPV_MAGIC,
         SPV_VERSION_1_3,
         0,
-        if iq4 {
+        if lattice_carrier {
             IQ4_BOUND
         } else if moe.is_some() {
             BOUND
@@ -261,7 +278,7 @@ fn gemv_module_impl(
         0,
     ];
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
-    if carrier == Carrier::F16 {
+    if carrier == Carrier::F16 || lattice_carrier {
         let glsl = lit_string("GLSL.std.450");
         w.push(((2 + glsl.len() as u32) << 16) | OP_EXT_INST_IMPORT);
         w.push(GLSL);
@@ -314,8 +331,12 @@ fn gemv_module_impl(
     w.extend([(3 << 16) | OP_TYPE_FLOAT, FLOAT, 32]);
     w.extend([(2 << 16) | OP_TYPE_BOOL, BOOL]);
     w.extend([(4 << 16) | OP_TYPE_VECTOR, UVEC3, UINT, 3]);
-    if carrier == Carrier::F16 {
+    if carrier == Carrier::F16 || lattice_carrier {
         w.extend([(4 << 16) | OP_TYPE_VECTOR, VEC2F, FLOAT, 2]);
+    }
+    if lattice_carrier {
+        // The sub-scale byte is signed: the sign extension lands in SINT, then converts to f32.
+        w.extend([(4 << 16) | OP_TYPE_INT, SINT, 32, 1]);
     }
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_IN_UVEC3, SC_INPUT, UVEC3]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_IN_UVEC3, GID, SC_INPUT]);
@@ -353,7 +374,17 @@ fn gemv_module_impl(
         SC_STORAGE_BUFFER,
     ]);
     if chart {
-        w.extend([(4 << 16) | OP_VARIABLE, PTR_SB_BUF_F, DM, SC_STORAGE_BUFFER]);
+        w.extend([
+            (4 << 16) | OP_VARIABLE,
+            // the lattice carriers read the stored scale word; every other chart reads f32 pairs
+            if lattice_carrier {
+                PTR_SB_BUF_U
+            } else {
+                PTR_SB_BUF_F
+            },
+            DM,
+            SC_STORAGE_BUFFER,
+        ]);
         w.extend([(4 << 16) | OP_VARIABLE, PTR_SB_BUF_F, XS, SC_STORAGE_BUFFER]);
     }
     if moe.is_some() {
@@ -372,7 +403,7 @@ fn gemv_module_impl(
     ]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_U, SC_FUNCTION, UINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_F, SC_FUNCTION, FLOAT]);
-    if iq4 {
+    if lattice_carrier {
         // The array length is a constant operand of `OpTypeArray`, so it is defined here, in
         // the type section, and not in the later constant run.
         w.extend([(4 << 16) | OP_CONSTANT, UINT, C_16, 16]);
@@ -396,6 +427,14 @@ fn gemv_module_impl(
     if chart {
         consts.extend([(C_32, 32u32), (C_QMASK, carrier.qmask())]);
     }
+    if lattice_carrier {
+        consts.extend([
+            (C_80, 0x80u32),
+            (C_NEG80, 0xffff_ff80),
+            (C_FF, 0xff),
+            (C_S16, 16),
+        ]);
+    }
     if segments > 1 {
         consts.push((C_SEG, span.div_ceil(segments)));
     }
@@ -406,7 +445,7 @@ fn gemv_module_impl(
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
     }
     w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0f32.to_bits()]);
-    if iq4 {
+    if lattice_carrier {
         let mut i = 0u32;
         while i < 16 {
             let v = f32::from(crate::format::quant::KVALUES_IQ4NL[i as usize]);
@@ -429,11 +468,11 @@ fn gemv_module_impl(
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_U, JVAR, SC_FUNCTION]);
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCQVAR, SC_FUNCTION]);
     }
-    if iq4 {
+    if lattice_carrier {
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_ARR, ARR, SC_FUNCTION]);
     }
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCVAR, SC_FUNCTION]);
-    if iq4 {
+    if lattice_carrier {
         // After every OpVariable: SPIR-V requires all function variables to lead the first block.
         w.extend([(3 << 16) | OP_STORE, ARR, LATTICE]);
     }
@@ -562,10 +601,11 @@ fn gemv_module_impl(
                 w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q, SHIFTED, C_QMASK]);
                 w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, WVAL, Q]);
             }
-            Carrier::IQ4_XS => {
-                // The same nibble plane as Q4; the code is an index into the lattice table, and
-                // the 32-block's signed sub-scale rides in `dm`'s high half (the epilogue's `d`
-                // is the super-block scale).
+            Carrier::IQ4_XS | Carrier::IQ4_NL => {
+                // The same nibble plane as Q4; the code is an index into the lattice table. The
+                // 32-block's signed sub-scale is `MV`, derived in the prelude from `dm`'s byte 16
+                // (the epilogue's `d` is the super-block scale). IQ4_NL's stored byte is 1, so this
+                // one product is exact for it too: `lattice·1.0` is the lattice value.
                 w.extend([
                     (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
                     UINT,
@@ -595,19 +635,52 @@ fn gemv_module_impl(
         // (`GroupProbe.fused_payload_from_one_cell`) — and the block's Σx
         w.extend([(5 << 16) | OP_IMUL, UINT, DM1, BB, C_M]);
         w.extend([(5 << 16) | OP_IADD, UINT, DM2, DM1, R]);
-        if moe.is_some() {
-            w.extend([(5 << 16) | OP_IADD, UINT, DMIDX2, DM2, DM2]); // 2·(b·M + r)
-            w.extend([(5 << 16) | OP_IADD, UINT, DMIDX, DMIDX2, DMBASE]);
-        } else {
-            w.extend([(5 << 16) | OP_IADD, UINT, DMIDX, DM2, DM2]); // 2·(b·M + r)
+        if !lattice_carrier {
+            if moe.is_some() {
+                w.extend([(5 << 16) | OP_IADD, UINT, DMIDX2, DM2, DM2]); // 2·(b·M + r)
+                w.extend([(5 << 16) | OP_IADD, UINT, DMIDX, DMIDX2, DMBASE]);
+            } else {
+                w.extend([(5 << 16) | OP_IADD, UINT, DMIDX, DM2, DM2]); // 2·(b·M + r)
+            }
         }
-        w.extend([(5 << 16) | OP_IADD, UINT, DMIDX1, DMIDX, C_U1]);
-        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PD, DM, C_U0, DMIDX]);
-        w.extend([(4 << 16) | OP_LOAD, FLOAT, DV, PD]);
-        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PM, DM, C_U0, DMIDX1]);
-        w.extend([(4 << 16) | OP_LOAD, FLOAT, MV, PM]);
-        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PXS, XS, C_U0, BB]);
-        w.extend([(4 << 16) | OP_LOAD, FLOAT, XSV, PXS]);
+        if lattice_carrier {
+            // The STORED scale word: `f16(d)` in the low half, the signed sub-scale byte at 16
+            // (and 24), ONE u32 per (block, row) at `b·M + r` (`DM2`; the expert's stride added
+            // for MoE). `d` is the half's exact f32; the byte is sign-extended by `(x ^ 0x80) +
+            // −0x80`, which wraps in u32 to exactly i8's value, then converted. Nothing is
+            // expanded on the host; XS is bound for the shared layout and not read.
+            let dm_idx = if moe.is_some() {
+                w.extend([(5 << 16) | OP_IADD, UINT, DMIDX3, DM2, DMBASE]);
+                DMIDX3
+            } else {
+                DM2
+            };
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, PD, DM, C_U0, dm_idx]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, DMW, PD]);
+            w.extend([
+                (6 << 16) | OP_EXT_INST,
+                VEC2F,
+                DMUNP,
+                GLSL,
+                GLSL_UNPACK_HALF2X16,
+                DMW,
+            ]);
+            w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, FLOAT, DV, DMUNP, 0]);
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, SB, DMW, C_S16]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, SB8, SB, C_FF]);
+            w.extend([(5 << 16) | OP_BITWISE_XOR, UINT, XR, SB8, C_80]);
+            w.extend([(5 << 16) | OP_IADD, UINT, SUBW, XR, C_NEG80]);
+            w.extend([(4 << 16) | OP_BITCAST, SINT, SUBS, SUBW]);
+            w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, MV, SUBS]);
+        } else {
+            w.extend([(5 << 16) | OP_IADD, UINT, DMIDX1, DMIDX, C_U1]);
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PD, DM, C_U0, DMIDX]);
+            w.extend([(4 << 16) | OP_LOAD, FLOAT, DV, PD]);
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PM, DM, C_U0, DMIDX1]);
+            w.extend([(4 << 16) | OP_LOAD, FLOAT, MV, PM]);
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PXS, XS, C_U0, BB]);
+            w.extend([(4 << 16) | OP_LOAD, FLOAT, XSV, PXS]);
+        }
         w.extend([(3 << 16) | OP_STORE, ACCQVAR, C_F0]);
         w.extend([(3 << 16) | OP_STORE, JVAR, C_U0]);
         w.extend([(2 << 16) | OP_BRANCH, B_IHDR]);
@@ -634,7 +707,7 @@ fn gemv_module_impl(
         w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
         w.extend([(4 << 16) | OP_LOAD, FLOAT, ACCQF, ACCQVAR]);
         w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
-        if iq4 {
+        if lattice_carrier {
             // The lattice lookup already carries the sub-scale: only the super-block `d` remains.
             w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, C_F0]);
         } else {

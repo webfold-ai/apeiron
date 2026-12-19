@@ -152,6 +152,7 @@ fn run_fixture(vk: &Vk, f: &Fixture) {
             .expect("readback buffer");
         (b, vk.map(m).cast::<f32>())
     };
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);

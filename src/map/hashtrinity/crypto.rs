@@ -1358,8 +1358,10 @@ mod ecdsa {
             ct_probe!();
             let (d, br) = sub4(a, b);
             let mut corr = self.m;
-            for l in &mut corr {
-                *l &= mask(br);
+            let mut i = 0;
+            while i < corr.len() {
+                corr[i] &= mask(br);
+                i += 1;
             }
             add4(&d, &corr).0
         }

@@ -82,6 +82,36 @@ fn state_bytes_per_position(nkv: usize, hd: usize, bits: u32) -> usize {
 #[test]
 #[ignore = "whole-model perplexity with a checkpoint: run in release, `--test gpu_kv_ppl -- --ignored`"]
 fn gpu_kv_state_perplexity() {
+    // `APEIRON_PPL_CPU_REF=1`: the exact CPU engine's first token of fixture lines 1-5, printed
+    // and returned - the agreement row's reference, run as a child process so the host carrier
+    // is `q32` there while the parent's dial names the device's width (one width per process)
+    if env("APEIRON_PPL_CPU_REF", "0") == "1" {
+        let Some(model) = model_path_or_skip() else {
+            println!("SKIP: model not found");
+            return;
+        };
+        let ids_path = env("APEIRON_PPL_IDS", "tests/fixtures/qwen05b-prompts.ids");
+        let engine = Engine::open(&model).expect("engine open");
+        let mode = nous::engine::KernelMode::Exact;
+        for line in 1..=5 {
+            let ids = ids(&ids_path, line, usize::MAX);
+            let mut st = engine.state(ids.len() + 1).expect("cpu state");
+            let mut cl = Vec::new();
+            for &tok in &ids {
+                cl = engine
+                    .step_logits_state(&mut st, tok, mode)
+                    .expect("cpu step");
+            }
+            let c = (0..cl.len())
+                .max_by(|&a, &b| cl[a].cmp(&cl[b]))
+                .unwrap_or(0);
+            println!(
+                "cpu exact line {line}: first token {c} (carrier {})",
+                env("APEIRON_KV_CARRIER", "q32")
+            );
+        }
+        return;
+    }
     if unsafe { nous::gpu::vulkan::Vk::load() }.is_err() {
         println!("SKIP: No Vulkan device present");
         return;
@@ -110,7 +140,14 @@ fn gpu_kv_state_perplexity() {
     };
     let gguf = Gguf::open(&model).expect("gguf open");
     let engine = Engine::open(&model).expect("engine open");
-    let ec = &engine.config;
+    // `APEIRON_PPL_LAYERS=k`: a k-layer truncation of the model (the first k layers), for
+    // locating a defect by depth; the whole model by default
+    let mut cfg = engine.config.clone();
+    let layers_env: Option<usize> = env("APEIRON_PPL_LAYERS", "").parse().ok();
+    if let Some(k) = layers_env {
+        cfg.n_layer = k;
+    }
+    let ec = &cfg;
     let (nkv, hd) = (ec.n_head_kv, ec.head_dim);
     let bits = kv_bits();
     println!(
@@ -177,7 +214,33 @@ fn gpu_kv_state_perplexity() {
     //    The prompts' ids are lines 1-5 of the fixture (the tokenizer is not on every host).
     if env("APEIRON_PPL_AGREE", "0") == "1" {
         let mode = nous::engine::KernelMode::Exact;
+        // the exact reference: this executable as a child, host carrier q32 (the dial names one
+        // width per process, so the parent's host carrier is the device's width, not exact)
+        let exact: Vec<u64> = {
+            let out = std::process::Command::new(std::env::current_exe().expect("current_exe"))
+                .args([
+                    "gpu_kv_state_perplexity",
+                    "--exact",
+                    "--ignored",
+                    "--nocapture",
+                    "--test-threads=1",
+                ])
+                .env("APEIRON_PPL_CPU_REF", "1")
+                .env("APEIRON_KV_CARRIER", "q32")
+                .env_remove("APEIRON_KV_BITS")
+                .env_remove("APEIRON_KV_HADAMARD")
+                .output()
+                .expect("the exact-reference child");
+            String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .filter_map(|l| l.split("cpu exact line ").nth(1))
+                .filter_map(|l| l.split("first token ").nth(1))
+                .filter_map(|l| l.split_whitespace().next())
+                .filter_map(|t| t.parse().ok())
+                .collect()
+        };
         let mut agree = 0usize;
+        let mut agree_exact = 0usize;
         let mut tokens = Vec::new();
         for line in 1..=5 {
             let ids = ids(&ids_path, line, usize::MAX);
@@ -195,16 +258,22 @@ fn gpu_kv_state_perplexity() {
                     .step_logits_state(&mut st, tok, mode)
                     .expect("cpu step");
             }
-            let c = (0..cl.len()).max_by(|&a, &b| cl[a].cmp(&cl[b])).unwrap_or(0);
+            let c = (0..cl.len())
+                .max_by(|&a, &b| cl[a].cmp(&cl[b]))
+                .unwrap_or(0);
             agree += usize::from(g == c);
+            let e = exact.get(line - 1).copied();
+            agree_exact += usize::from(e == Some(g as u64));
             tokens.push(g as u32);
             println!(
-                "  prompt line {line}: first token gpu {g} cpu {c} match={}",
-                g == c
+                "  prompt line {line}: first token gpu {g} host-carrier {c} exact {} | match host={} exact={}",
+                e.map_or("?".to_string(), |v| v.to_string()),
+                g == c,
+                e == Some(g as u64)
             );
         }
         println!(
-            "gpu kv_bits={bits} hadamard={} weights={weights:?}: first-token agreement {agree}/5, gpu tokens {tokens:?}",
+            "gpu kv_bits={bits} hadamard={} weights={weights:?}: first-token agreement vs the exact CPU engine {agree_exact}/5 (vs the same-width host carrier {agree}/5), gpu tokens {tokens:?}, exact {exact:?}",
             u8::from(rot)
         );
     }

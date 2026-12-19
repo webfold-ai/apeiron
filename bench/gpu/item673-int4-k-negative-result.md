@@ -103,6 +103,41 @@ int8 K GPU-active 22,596 µs against a 0.280 s wall (1,827 tok/s); int4 K 22,043
 1,380 µs and the rope/K-seed node 968-980 µs at both widths. The int4 K plane is not what the
 prefill waits on.
 
+## The rotation experiment (pre-registered): a second negative result
+
+Rule (fixed before any run, `docs/design/item673-device-q4-kv.md`): adopt the rotated int4 K
+carrier only if its device perplexity over the same 134 predictions is within 2 percent of the
+int8 K carrier's on the same device and weight file, and the first-token harness is 5/5 against
+the exact engine at both weight files. `tested`, lavapipe, `DEC_PDL=0`, `DEC_UNROLL=1` (the
+unrolled GEMV fold, `DEC_UNROLL=2`, NaNs the whole model on llvmpipe - see below), merged head
+with `APEIRON_KV_HADAMARD=1`:
+
+| carrier | Q4 weights ppl | Q8 weights ppl | first tokens (Q4 weights) |
+|---|---:|---:|---|
+| int8 K, per-8-block scale (`APEIRON_KV_BITS=8`) | 24.983 | 25.179 | `[12095, 49689, 220, 264, 1304]` |
+| int4 K per 32-group, unrotated | 115.468 | 107.139 | `[279, 279, 220, 12375, 311]` |
+| int4 K per 32-group, Hadamard-rotated | 5448.29 | 5220.93 | `[220, 220, 220, 220, 5519]` |
+
+The rotated carrier is 218x the int8 perplexity, not within 2 percent; the harness is 1/5. NOT
+adopted. The int4 K carrier stays refused by name on this model, rotated or not; the int8 K
+carrier (the per-8-block chart) remains.
+
+`model`, the mechanism: the per-head Hadamard spreads the outlier over all `hd` dims, so every
+32-code group's scale becomes `|outlier|/8/7` (~2.3) where before one group's was (~18) and the
+other 31 groups' were their own (~0.4). The one crushed group gains nothing it can use (its 31
+typical dims sit at codes 0/±1 either way), and the 31 fine groups lose their fine scale: the
+typical dims' quantisation error grows about 5x everywhere. The rotation is the right tool when
+one scale serves a whole row (the QuaRot class, W4A4 per-token scales); the per-32-group scale
+already isolates the outlier to one group, and the rotation destroys that isolation. The int8
+baseline's 24.983 against the fork's 25.379 is the per-8-block chart's own gain.
+
+The int8 rows on lavapipe at `DEC_UNROLL=1` are the first whole-model rows at the merged head:
+upstream's `DEC_UNROLL=2` default (58da1604, two blocks per fold iteration in `dp4a_chart_fold`)
+NaNs the model on llvmpipe from a data-dependent position (pos 54 with one layer, pos 7 with two,
+pos 0 with twenty-four; the KV written there goes non-finite and poisons every later position)
+while every per-kernel GEMV test passes at `u = 2`; the 3060 run of the pairs oracle at
+`DEC_UNROLL` 1 and 2 decides whether the unrolled path is wrong on NVIDIA too.
+
 ## Decision
 
 Step 4's acceptance (5 of 5 at both weight files) fails on the carrier. The int4 K carrier with one

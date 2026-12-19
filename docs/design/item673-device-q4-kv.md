@@ -147,3 +147,10 @@ refused by name on this model and the int8 K carrier remains the carrier; the re
 with the same completeness either way. The int8 K baseline is the merged `d609fc20` carrier (per
 8-dim-block scale), measured in the same run. Lavapipe (`DEC_PDL=0`) and the 3060 carry the
 identity; the 3090 Ti row follows.
+
+Result (lavapipe, `DEC_UNROLL=1`): the rotated int4 K carrier scores 5448.29 (Q4 weights) and
+5220.93 (Q8) against the int8 chart's 24.983 and 25.179, with the first-token harness at 1/5 —
+not within 2 percent, not 5/5: not adopted. The Hadamard spreads the outlier over every
+32-code group, so every group's scale takes the outlier's magnitude and the 31 groups that were
+fine lose their scale; the per-group scale already isolates the outlier, and the rotation
+undoes that. The numbers and the mechanism are in `bench/gpu/item673-int4-k-negative-result.md`.

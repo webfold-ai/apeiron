@@ -632,14 +632,16 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64, rot: bool) {
                 let vref = |s: usize, i: usize| -> f64 {
                     match v8ref {
                         Some((vq, vsc)) => {
-                            f64::from(vq[(kvh * tmax + s) * hd + i]) * f64::from(vsc[kvh * tmax + s])
+                            f64::from(vq[(kvh * tmax + s) * hd + i])
+                                * f64::from(vsc[kvh * tmax + s])
                         }
                         None => f64::from(case.vc16[(kvh * tmax + s) * hd + i]),
                     }
                 };
                 let cpu_po0: f64 = (v0..v1)
                     .map(|s| {
-                        (fast_score(cache, &charts[h], kvh, s, hd, scale) - cpu_m).exp() * vref(s, 0)
+                        (fast_score(cache, &charts[h], kvh, s, hd, scale) - cpu_m).exp()
+                            * vref(s, 0)
                     })
                     .sum();
                 let dev_po0 = f32::from_bits(dense.0[(h * nsplit as usize + sp) * hd]);
@@ -1162,23 +1164,24 @@ fn flash_partial_fold_k4_writes_and_reads_the_cpu_carrier() {
                 unsafe { run_and_readback(&vk, &step_e, &[(escore, rbe, nh * tmax)]) };
                 let ge = words_at(pe, nh * tmax);
                 let mut worst = (0f64, 0usize, 0usize);
-            let mut roundoff_exact = 0usize;
-            for h in 0..nh {
-                let kvh = h / sh.group();
-                for s in 0..=pos {
-                    let want = fast_score(&kc, &charts[h], kvh, s, hd, scale);
-                    let have = f64::from(f32::from_bits(ge[h * tmax + s]));
-                    match score_rel(have, want, fast_terms(&kc, &charts[h], kvh, s, hd, scale)) {
-                        Some(d) => {
-                            if d > worst.0 {
-                                worst = (d, h, s);
+                let mut roundoff_exact = 0usize;
+                for h in 0..nh {
+                    let kvh = h / sh.group();
+                    for s in 0..=pos {
+                        let want = fast_score(&kc, &charts[h], kvh, s, hd, scale);
+                        let have = f64::from(f32::from_bits(ge[h * tmax + s]));
+                        match score_rel(have, want, fast_terms(&kc, &charts[h], kvh, s, hd, scale))
+                        {
+                            Some(d) => {
+                                if d > worst.0 {
+                                    worst = (d, h, s);
+                                }
                             }
+                            None => roundoff_exact += 1,
                         }
-                        None => roundoff_exact += 1,
                     }
                 }
-            }
-            eprintln!(
+                eprintln!(
                 "escore_k4 on the post-fold cache pos {pos}: {} per-key reads vs the fastrow (roped query): worst rel {:.3e} at (head, key) ({}, {}); {roundoff_exact} keys within the binary32 rounding of their own sum",
                 nh * (pos + 1),
                 worst.0,

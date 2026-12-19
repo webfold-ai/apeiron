@@ -1,3 +1,10 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "fixed-point words are built from and compared against real values; the casts are \
+              the test harness's conversion, not the kernel's arithmetic"
+)]
+
 use super::*;
 
 /// A deterministic xorshift word generator.
@@ -14,11 +21,6 @@ fn rng(seed: u64) -> impl FnMut() -> u64 {
 /// A Q32.32 word from a real value.
 fn q(x: f64) -> i64 {
     (x * (1u64 << 32) as f64) as i64
-}
-
-/// A real value from a Q32.32 word.
-fn real(x: i64) -> f64 {
-    x as f64 / (1u64 << 32) as f64
 }
 
 /// A small signed random Q32 word in `[-m, m]`.
@@ -42,11 +44,7 @@ struct Fixture {
 }
 
 fn fixture(seed: u64) -> Fixture {
-    let g = ParaGeom {
-        dk: 4,
-        d: 3,
-        dv: 4,
-    };
+    let g = ParaGeom { dk: 4, d: 3, dv: 4 };
     let t = 6;
     let mut r = rng(seed);
     let w1 = (0..g.d * g.dk).map(|_| word(&mut r, 0.5)).collect();
@@ -55,9 +53,15 @@ fn fixture(seed: u64) -> Fixture {
     let qv = (0..t * g.dk).map(|_| word(&mut r, 0.8)).collect();
     let kv = (0..t * g.dk).map(|_| word(&mut r, 0.8)).collect();
     let vv = (0..t * g.dv).map(|_| word(&mut r, 0.5)).collect();
-    let decay = (0..t).map(|_| q(-0.05 - 0.1 * (r() % 100) as f64 / 100.0)).collect();
-    let lr_readout = (0..t).map(|_| q(0.3 + 0.5 * (r() % 100) as f64 / 100.0)).collect();
-    let lr_hidden = (0..t).map(|_| q(0.2 + 0.6 * (r() % 100) as f64 / 100.0)).collect();
+    let decay = (0..t)
+        .map(|_| q(-0.05 - 0.1 * (r() % 100) as f64 / 100.0))
+        .collect();
+    let lr_readout = (0..t)
+        .map(|_| q(0.3 + 0.5 * (r() % 100) as f64 / 100.0))
+        .collect();
+    let lr_hidden = (0..t)
+        .map(|_| q(0.2 + 0.6 * (r() % 100) as f64 / 100.0))
+        .collect();
     Fixture {
         g,
         t,
@@ -169,7 +173,10 @@ fn picard_reaches_the_recurrence() {
     for (&a, &b) in got.o.iter().zip(&want) {
         max = max.max((a - b).abs());
     }
-    println!("picard residual {:?}, output deviation {max} LSB", got.residual);
+    println!(
+        "picard residual {:?}, output deviation {max} LSB",
+        got.residual
+    );
     assert!(
         got.residual.last().copied().unwrap_or(i64::MAX) < 1 << 20,
         "the estimate did not settle: {:?}",
@@ -252,7 +259,6 @@ fn state_footprint() {
     assert_eq!(g.state_bytes(), 3 * 128 * 128 * 8);
 }
 
-
 /// A shifted chunk is the shifted sequential step: the read excludes the token's own write, so
 /// the first token reads zero and each later read is the state before the write.
 #[test]
@@ -264,8 +270,12 @@ fn shifted_chunk_matches_the_sequential_shift() {
     let qq: Vec<i64> = (0..chunk * dk).map(|_| word(&mut r, 0.4)).collect();
     let k: Vec<i64> = (0..chunk * dk).map(|_| word(&mut r, 0.4)).collect();
     let v: Vec<i64> = (0..chunk * dv).map(|_| word(&mut r, 0.3)).collect();
-    let decay: Vec<i64> = (0..chunk).map(|_| q(-0.01 - 0.2 * (r() % 100) as f64 / 100.0)).collect();
-    let beta: Vec<i64> = (0..chunk).map(|_| q(0.1 + 0.8 * (r() % 100) as f64 / 100.0)).collect();
+    let decay: Vec<i64> = (0..chunk)
+        .map(|_| q(-0.01 - 0.2 * (r() % 100) as f64 / 100.0))
+        .collect();
+    let beta: Vec<i64> = (0..chunk)
+        .map(|_| q(0.1 + 0.8 * (r() % 100) as f64 / 100.0))
+        .collect();
     let decay_m: Vec<i64> = decay.iter().map(|&x| exp_q32(x).expect("gate")).collect();
     let mut s_seq = vec![0i64; dk * dv];
     let mut want = Vec::new();
@@ -290,7 +300,12 @@ fn shifted_chunk_matches_the_sequential_shift() {
         &mut s_chk, &mut c_chk, &qq, &k, &v, &decay_m, &beta, dk, dv, chunk, true,
     )
     .expect("chunk");
-    let dev = got.iter().zip(&want).map(|(a, b)| (a - b).abs()).max().unwrap();
+    let dev = got
+        .iter()
+        .zip(&want)
+        .map(|(a, b)| (a - b).abs())
+        .max()
+        .unwrap();
     println!("shifted chunk deviation {dev} LSB");
     assert!(dev < 1 << 20, "shifted chunk deviation {dev} LSB");
 }
@@ -304,17 +319,40 @@ fn kgrad_chunk_one_matches_the_sequential_reference() {
     let mut r = rng(0x0f0f_1234_5678_9abc);
     let phi: Vec<i64> = (0..t * d).map(|_| word(&mut r, 0.4)).collect();
     let vt: Vec<i64> = (0..t * dv).map(|_| word(&mut r, 0.4)).collect();
-    let log_decay: Vec<i64> = (0..t).map(|_| q(-0.01 - 0.1 * (r() % 100) as f64 / 100.0)).collect();
-    let lr: Vec<i64> = (0..t).map(|_| q(0.2 + 0.5 * (r() % 100) as f64 / 100.0)).collect();
+    let log_decay: Vec<i64> = (0..t)
+        .map(|_| q(-0.01 - 0.1 * (r() % 100) as f64 / 100.0))
+        .collect();
+    let lr: Vec<i64> = (0..t)
+        .map(|_| q(0.2 + 0.5 * (r() % 100) as f64 / 100.0))
+        .collect();
     let w2: Vec<i64> = (0..d * dv).map(|_| word(&mut r, 0.3)).collect();
     let want = kgrad(&phi, &vt, &log_decay, &lr, Some(&w2), d, dv).expect("sequential");
-    let decay_m: Vec<i64> = log_decay.iter().map(|&x| exp_q32(x).expect("gate")).collect();
+    let decay_m: Vec<i64> = log_decay
+        .iter()
+        .map(|&x| exp_q32(x).expect("gate"))
+        .collect();
     for chunk in [1usize, 2, 5] {
         let mut s = vec![0i64; d * dv];
         let mut c = ONE;
-        let got = kgrad_chunk(&mut s, &mut c, &phi, &vt, &decay_m, &lr, Some(&w2), d, dv, chunk)
-            .expect("chunked");
-        let dev = got.iter().zip(&want).map(|(a, b)| (a - b).abs()).max().unwrap();
+        let got = kgrad_chunk(
+            &mut s,
+            &mut c,
+            &phi,
+            &vt,
+            &decay_m,
+            &lr,
+            Some(&w2),
+            d,
+            dv,
+            chunk,
+        )
+        .expect("chunked");
+        let dev = got
+            .iter()
+            .zip(&want)
+            .map(|(a, b)| (a - b).abs())
+            .max()
+            .unwrap();
         println!("kgrad chunk {chunk}: deviation {dev} LSB");
         assert!(dev < 1 << 20, "kgrad chunk {chunk} deviation {dev} LSB");
     }
@@ -344,15 +382,183 @@ fn picard_chunked_agrees_with_sequential() {
     for readout in [Readout::Centered, Readout::Uncentered, Readout::Zero] {
         let w = weights(&f, readout);
         let a = picard(
-            f.g, &w, &f.q, &f.k, &f.v, &f.decay, &f.lr_readout, &f.lr_hidden, 16, q(0.8), 1,
+            f.g,
+            &w,
+            &f.q,
+            &f.k,
+            &f.v,
+            &f.decay,
+            &f.lr_readout,
+            &f.lr_hidden,
+            16,
+            q(0.8),
+            1,
         )
         .expect("sequential");
         let b = picard(
-            f.g, &w, &f.q, &f.k, &f.v, &f.decay, &f.lr_readout, &f.lr_hidden, 16, q(0.8), 5,
+            f.g,
+            &w,
+            &f.q,
+            &f.k,
+            &f.v,
+            &f.decay,
+            &f.lr_readout,
+            &f.lr_hidden,
+            16,
+            q(0.8),
+            5,
         )
         .expect("chunked");
-        let dev = a.o.iter().zip(&b.o).map(|(x, y)| (x - y).abs()).max().unwrap();
+        let dev =
+            a.o.iter()
+                .zip(&b.o)
+                .map(|(x, y)| (x - y).abs())
+                .max()
+                .unwrap();
         println!("{readout:?}: chunked vs sequential output deviation {dev} LSB");
         assert!(dev < 1 << 22, "{readout:?} deviation {dev} LSB");
+    }
+}
+
+/// The owner metric: prefill and decode throughput and state footprint. Run with
+/// `cargo test --release -p nous --all-features --lib parattt_bench -- --ignored --nocapture`.
+#[test]
+#[ignore = "benchmark, run in release explicitly"]
+fn parattt_bench() {
+    use std::time::Instant;
+    let g = ParaGeom {
+        dk: 128,
+        d: 128,
+        dv: 128,
+    };
+    let t = 512;
+    let chunk = 64;
+    let mut r = rng(0x243f_6a88_85a3_08d3);
+    let w1: Vec<i64> = (0..g.d * g.dk).map(|_| word(&mut r, 0.1)).collect();
+    let b1: Vec<i64> = (0..g.d).map(|_| word(&mut r, 0.05)).collect();
+    let w2: Vec<i64> = (0..g.d * g.dv).map(|_| word(&mut r, 0.1)).collect();
+    let w = ParaWeights {
+        w1: &w1,
+        b1: Some(&b1),
+        w2: Some(&w2),
+        gain: Some(ONE),
+        readout: Readout::Centered,
+    };
+    let qv: Vec<i64> = (0..t * g.dk).map(|_| word(&mut r, 0.1)).collect();
+    let kv: Vec<i64> = (0..t * g.dk).map(|_| word(&mut r, 0.1)).collect();
+    let vv: Vec<i64> = (0..t * g.dv).map(|_| word(&mut r, 0.1)).collect();
+    let decay: Vec<i64> = (0..t).map(|_| q(-0.001)).collect();
+    let lr_r: Vec<i64> = (0..t).map(|_| q(0.3)).collect();
+    let lr_h: Vec<i64> = (0..t).map(|_| q(0.3)).collect();
+
+    let mut best_scan = u128::MAX;
+    let mut best_iter = u128::MAX;
+    for _ in 0..3 {
+        let mut s = vec![0i64; g.d * g.dv];
+        let mut c = ONE;
+        let mut el = 0u128;
+        let mut base = 0;
+        while base < t {
+            let len = chunk.min(t - base);
+            let now = Instant::now();
+            let _ = delta_chunk(
+                &mut s,
+                &mut c,
+                &qv[base * g.dk..(base + len) * g.dk],
+                &kv[base * g.dk..(base + len) * g.dk],
+                &vv[base * g.dv..(base + len) * g.dv],
+                &decay[base..base + len],
+                &lr_r[base..base + len],
+                g.dk,
+                g.dv,
+                len,
+                false,
+            )
+            .expect("scan");
+            el += now.elapsed().as_nanos();
+            base += len;
+        }
+        best_scan = best_scan.min(el);
+        let now = Instant::now();
+        let _ = picard(g, &w, &qv, &kv, &vv, &decay, &lr_r, &lr_h, 2, q(0.8), chunk)
+            .expect("iteration");
+        best_iter = best_iter.min(now.elapsed().as_nanos());
+    }
+    let secs = |ns: u128| ns as f64 / 1e9;
+    println!(
+        "geometry {:?}, T {t}, chunk {chunk}: one-layer delta scan {:.1} tok/s, deep-memory iteration (N=2) {:.1} tok/s",
+        g,
+        t as f64 / secs(best_scan),
+        t as f64 / secs(best_iter)
+    );
+    println!(
+        "state footprint per layer: Gated DeltaNet (K*V) {} bytes, ParaTTT (D*V + 2*K*D) {} bytes, ratio {:.2}",
+        g.dk * g.dv * 8,
+        g.state_bytes(),
+        g.state_bytes() as f64 / (g.dk * g.dv * 8) as f64
+    );
+}
+
+/// The fixed-point iteration's residual per round at 2k and 8k tokens, and the first round
+/// whose output is within tolerance of the exact recurrence. Run in release:
+/// `cargo test --release -p nous --all-features --lib parattt_convergence -- --ignored --nocapture`.
+#[test]
+#[ignore = "measurement, run in release explicitly"]
+fn parattt_convergence() {
+    let g = ParaGeom {
+        dk: 128,
+        d: 128,
+        dv: 128,
+    };
+    let chunk = 64;
+    let damping = q(0.8);
+    // A Q32.32 tolerance of 1e-3, and a residual floor of 1e-4.
+    let tolerance = q(1e-3);
+    let res_floor = q(1e-4);
+    for t in [2048usize, 8192] {
+        let mut r = rng(0x243f_6a88_85a3_08d3);
+        let w1: Vec<i64> = (0..g.d * g.dk).map(|_| word(&mut r, 0.05)).collect();
+        let b1: Vec<i64> = (0..g.d).map(|_| word(&mut r, 0.02)).collect();
+        let w2: Vec<i64> = (0..g.d * g.dv).map(|_| word(&mut r, 0.05)).collect();
+        let w = ParaWeights {
+            w1: &w1,
+            b1: Some(&b1),
+            w2: Some(&w2),
+            gain: Some(ONE),
+            readout: Readout::Centered,
+        };
+        let qv: Vec<i64> = (0..t * g.dk).map(|_| word(&mut r, 0.05)).collect();
+        let kv: Vec<i64> = (0..t * g.dk).map(|_| word(&mut r, 0.05)).collect();
+        let vv: Vec<i64> = (0..t * g.dv).map(|_| word(&mut r, 0.05)).collect();
+        let decay: Vec<i64> = (0..t).map(|_| q(-0.001)).collect();
+        let lr_r: Vec<i64> = (0..t).map(|_| q(0.2)).collect();
+        let lr_h: Vec<i64> = (0..t).map(|_| q(0.2)).collect();
+        let mut st = ParaState::zeros(g);
+        let want = naive_recurrent(g, &w, &mut st, &qv, &kv, &vv, &decay, &lr_r, &lr_h)
+            .expect("recurrence");
+        let mut first = None;
+        for n in 1..=12 {
+            let got = picard(
+                g, &w, &qv, &kv, &vv, &decay, &lr_r, &lr_h, n, damping, chunk,
+            )
+            .expect("picard");
+            let dev = got
+                .o
+                .iter()
+                .zip(&want)
+                .map(|(a, b)| (a - b).abs())
+                .max()
+                .unwrap();
+            let res = *got.residual.last().unwrap();
+            println!(
+                "T {t} round {n}: residual {res} ({:.3e}), output deviation {dev} ({:.3e})",
+                res as f64 / 4_294_967_296.0,
+                dev as f64 / 4_294_967_296.0
+            );
+            if first.is_none() && res <= res_floor && dev <= tolerance {
+                first = Some(n);
+            }
+        }
+        println!("T {t}: first round within tolerance {:?}", first);
     }
 }

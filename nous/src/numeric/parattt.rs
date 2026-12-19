@@ -28,10 +28,20 @@
 //! caller's state is written only after the whole step succeeded.
 
 #![allow(
+    clippy::doc_markdown,
+    clippy::elidable_lifetime_names,
+    clippy::explicit_iter_loop,
     clippy::many_single_char_names,
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::needless_range_loop,
+    clippy::similar_names,
     clippy::too_many_arguments,
+    clippy::uninlined_format_args,
+    clippy::unnecessary_unwrap,
     reason = "S, q, k, v, d, o, p, r and e are the recurrence's standard symbols; the scans take \
-              geometry, state and per-token gates explicitly"
+              geometry, state and per-token gates explicitly, and the index loops mirror the \
+              reference's row/column arithmetic with every length validated before use"
 )]
 
 use crate::numeric::fixed_exp::fixed_exp;
@@ -224,15 +234,6 @@ fn sqrt_q32(x: i64) -> Result<i64, ParaError> {
     i64::try_from(isqrt(i128::from(x) << 32)).map_err(|_| ParaError::Overflow)
 }
 
-/// `round(a * 2^32 / b)` for `b` a Q32.32 word, refusing a non-positive `b`.
-fn div_q32_floor(a: i64, b: i64) -> Result<i64, ParaError> {
-    if b <= 0 {
-        return Err(ParaError::Overflow);
-    }
-    let num = (i128::from(a) << 32) + i128::from(b / 2);
-    i64::try_from(num / i128::from(b)).map_err(|_| ParaError::Overflow)
-}
-
 /// The exponential of a Q32.32 word.
 fn exp_q32(x: i64) -> Result<i64, ParaError> {
     fixed_exp(x).map_err(|_| ParaError::Overflow)
@@ -331,7 +332,10 @@ fn hidden_grad(e: &[i64], z: &[i64], lr_readout: i64) -> Result<Vec<i64>, ParaEr
 ///
 /// [`ParaError::BadConfig`] on a geometry mismatch, [`ParaError::Overflow`] on a word leaving the
 /// carrier. `state` is unchanged on refusal.
-#[allow(clippy::too_many_lines, reason = "the reference step, one section per layer")]
+#[allow(
+    clippy::too_many_lines,
+    reason = "the reference step, one section per layer"
+)]
 pub fn recurrent_step(
     g: ParaGeom,
     w: &ParaWeights<'_>,
@@ -354,9 +358,7 @@ pub fn recurrent_step(
         || w.b1.is_some_and(|b| b.len() != g.d)
         || match w.readout {
             Readout::Zero => w.w2.is_some(),
-            Readout::Centered | Readout::Uncentered => {
-                w.w2.is_none_or(|w2| w2.len() != g.d * g.dv)
-            }
+            Readout::Centered | Readout::Uncentered => w.w2.is_none_or(|w2| w2.len() != g.d * g.dv),
         }
     {
         return Err(ParaError::BadConfig);
@@ -423,7 +425,10 @@ pub fn recurrent_step(
         *x = mul_q32(*x, decay)?;
     }
     let slow_k = {
-        let mut p: Vec<i64> = z0_k.iter().map(|&z| silu_q32(z)).collect::<Result<_, _>>()?;
+        let mut p: Vec<i64> = z0_k
+            .iter()
+            .map(|&z| silu_q32(z))
+            .collect::<Result<_, _>>()?;
         unit_ball_proj(&mut p)?;
         p
     };
@@ -434,13 +439,13 @@ pub fn recurrent_step(
             for (jv, vt) in v_tilde.iter_mut().enumerate() {
                 let mut acc: i128 = 0;
                 for j in 0..g.d {
-                    let diff = phi_k[j]
-                        .checked_sub(slow_k[j])
-                        .ok_or(ParaError::Overflow)?;
+                    let diff = phi_k[j].checked_sub(slow_k[j]).ok_or(ParaError::Overflow)?;
                     acc += i128::from(w2[j * g.dv + jv]) * i128::from(diff);
                 }
                 *vt = vt
-                    .checked_sub(i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?)
+                    .checked_sub(
+                        i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?,
+                    )
                     .ok_or(ParaError::Overflow)?;
             }
         }
@@ -452,7 +457,9 @@ pub fn recurrent_step(
                     acc += i128::from(w2[j * g.dv + jv]) * i128::from(phi_k[j]);
                 }
                 *vt = vt
-                    .checked_sub(i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?)
+                    .checked_sub(
+                        i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?,
+                    )
                     .ok_or(ParaError::Overflow)?;
             }
         }
@@ -538,7 +545,6 @@ pub fn recurrent_step(
     let mut phi_q: Vec<i64> = z_q.iter().map(|&z| silu_q32(z)).collect::<Result<_, _>>()?;
     unit_ball_proj(&mut phi_q)?;
 
-
     // The readout write and read.
     for (j, &ph) in phi_k.iter().enumerate() {
         for jv in 0..g.dv {
@@ -559,8 +565,10 @@ pub fn recurrent_step(
     match w.readout {
         Readout::Centered => {
             let w2 = w.w2.expect("checked above");
-            let mut slow_q: Vec<i64> =
-                z0_q.iter().map(|&z| silu_q32(z)).collect::<Result<_, _>>()?;
+            let mut slow_q: Vec<i64> = z0_q
+                .iter()
+                .map(|&z| silu_q32(z))
+                .collect::<Result<_, _>>()?;
             unit_ball_proj(&mut slow_q)?;
             for (jv, oj) in o.iter_mut().enumerate() {
                 let mut acc: i128 = 0;
@@ -569,7 +577,9 @@ pub fn recurrent_step(
                     acc += i128::from(w2[j * g.dv + jv]) * i128::from(diff);
                 }
                 *oj = oj
-                    .checked_add(i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?)
+                    .checked_add(
+                        i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?,
+                    )
                     .ok_or(ParaError::Overflow)?;
             }
         }
@@ -581,7 +591,9 @@ pub fn recurrent_step(
                     acc += i128::from(w2[j * g.dv + jv]) * i128::from(phi_q[j]);
                 }
                 *oj = oj
-                    .checked_add(i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?)
+                    .checked_add(
+                        i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?,
+                    )
                     .ok_or(ParaError::Overflow)?;
             }
         }
@@ -612,18 +624,7 @@ pub fn fused_recurrent_step(
     lr_readout: i64,
     lr_hidden: i64,
 ) -> Result<Vec<i64>, ParaError> {
-    recurrent_step(
-        g,
-        w,
-        state,
-        q,
-        k,
-        v,
-        log_decay,
-        lr_readout,
-        lr_hidden,
-        true,
-    )
+    recurrent_step(g, w, state, q, k, v, log_decay, lr_readout, lr_hidden, true)
 }
 
 /// The exact recurrence over a sequence, token by token.
@@ -732,6 +733,7 @@ fn delta_step(
 
 /// The gated-delta-rule feature gradient over a sequence, Eq. (18) of the paper:
 /// `e_t = -(S̄_{t-1} + W2)ᵀ u_t`, the state read before token `t`'s write.
+#[cfg(test)]
 fn kgrad(
     phi: &[i64],
     v_tilde: &[i64],
@@ -770,9 +772,7 @@ fn kgrad(
             for jv in 0..dv {
                 let mut sw = s[j * dv + jv];
                 if let Some(w2) = w2 {
-                    sw = sw
-                        .checked_add(w2[j * dv + jv])
-                        .ok_or(ParaError::Overflow)?;
+                    sw = sw.checked_add(w2[j * dv + jv]).ok_or(ParaError::Overflow)?;
                 }
                 acc += i128::from(sw) * i128::from(u[jv]);
             }
@@ -817,7 +817,10 @@ pub struct PicardOut {
 ///
 /// As [`recurrent_step`], [`ParaError::BadConfig`] on a sequence-length mismatch or a chunk
 /// outside `1..=CHUNK_MAX`.
-#[allow(clippy::too_many_lines, reason = "the reference iteration, one section per pass")]
+#[allow(
+    clippy::too_many_lines,
+    reason = "the reference iteration, one section per pass"
+)]
 pub fn picard(
     g: ParaGeom,
     w: &ParaWeights<'_>,
@@ -844,9 +847,7 @@ pub fn picard(
         || w.b1.is_some_and(|b| b.len() != g.d)
         || match w.readout {
             Readout::Zero => w.w2.is_some(),
-            Readout::Centered | Readout::Uncentered => {
-                w.w2.is_none_or(|w2| w2.len() != g.d * g.dv)
-            }
+            Readout::Centered | Readout::Uncentered => w.w2.is_none_or(|w2| w2.len() != g.d * g.dv),
         }
     {
         return Err(ParaError::BadConfig);
@@ -891,8 +892,14 @@ pub fn picard(
             z0_q[i * g.d + j] = zq;
         }
     }
-    let mut phi0_k: Vec<i64> = z0_k.iter().map(|&z| silu_q32(z)).collect::<Result<_, _>>()?;
-    let mut phi0_q: Vec<i64> = z0_q.iter().map(|&z| silu_q32(z)).collect::<Result<_, _>>()?;
+    let mut phi0_k: Vec<i64> = z0_k
+        .iter()
+        .map(|&z| silu_q32(z))
+        .collect::<Result<_, _>>()?;
+    let mut phi0_q: Vec<i64> = z0_q
+        .iter()
+        .map(|&z| silu_q32(z))
+        .collect::<Result<_, _>>()?;
     for i in 0..t {
         unit_ball_proj(&mut phi0_k[i * g.d..(i + 1) * g.d])?;
         unit_ball_proj(&mut phi0_q[i * g.d..(i + 1) * g.d])?;
@@ -996,7 +1003,11 @@ pub fn picard(
                 let n = knorm[i];
                 for j in 0..g.d {
                     let fast = mul_q32(kappa, mul_q32(n, r[i * g.d + j])?)?;
-                    z.push(z0_k[i * g.d + j].checked_add(fast).ok_or(ParaError::Overflow)?);
+                    z.push(
+                        z0_k[i * g.d + j]
+                            .checked_add(fast)
+                            .ok_or(ParaError::Overflow)?,
+                    );
                 }
             }
             z
@@ -1195,7 +1206,6 @@ pub fn delta_rule_step(
     delta_step(s, q, k, v, decay, beta, false, dk, dv)
 }
 
-
 // ── the chunkwise scans ──────────────────────────────────────────────────────────────────────
 //
 // The fixed intermediate precision is CHUNK_PREC fractional bits, eight guard bits above the
@@ -1223,9 +1233,7 @@ fn state_read_prec(s0: &[i64], dv: usize, x: &[i64]) -> Result<Vec<i64>, ParaErr
                 .ok_or(ParaError::Overflow)?;
         }
     }
-    acc.into_iter()
-        .map(|x| chunk_narrow(x, 32))
-        .collect()
+    acc.into_iter().map(|x| chunk_narrow(x, 32)).collect()
 }
 
 /// `acc[i] ∓= mul_prec(coef, row[i])`, checked.
@@ -1322,7 +1330,14 @@ fn chunk_u_step(
     }
     let mut d = one;
     for j in (0..t).rev() {
-        subst_term(&mut ut, &u[j * dv..(j + 1) * dv], &k[j * dk..(j + 1) * dk], kt, alpha_beta, d)?;
+        subst_term(
+            &mut ut,
+            &u[j * dv..(j + 1) * dv],
+            &k[j * dk..(j + 1) * dk],
+            kt,
+            alpha_beta,
+            d,
+        )?;
         if j > 0 {
             d = mul_prec_q32(d, decay[j])?;
         }
@@ -1362,7 +1377,13 @@ fn chunk_read_step(
     };
     for jj in (0..start).rev() {
         let j = jj;
-        readout_term(ot, &u[j * dv..(j + 1) * dv], &k[j * dk..(j + 1) * dk], qt, d)?;
+        readout_term(
+            ot,
+            &u[j * dv..(j + 1) * dv],
+            &k[j * dk..(j + 1) * dk],
+            qt,
+            d,
+        )?;
         if j > 0 {
             d = mul_prec_q32(d, decay[j])?;
         }
@@ -1381,7 +1402,10 @@ fn chunk_read_step(
 ///
 /// `O(chunk*dk*dv + chunk^2*(dk + dv))` checked `i128` multiply-adds over
 /// `O(dk*dv + chunk*dv)` scratch words.
-#[allow(clippy::too_many_arguments, reason = "geometry, entry state and per-step gates are the kernel's input")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "geometry, entry state and per-step gates are the kernel's input"
+)]
 pub fn delta_chunk(
     s: &mut [i64],
     c: &mut i64,
@@ -1445,7 +1469,13 @@ pub fn delta_chunk(
     }
     let mut d = one;
     for j in (0..chunk).rev() {
-        exit_accumulate(&mut acc, &k[j * dk..(j + 1) * dk], &u[j * dv..(j + 1) * dv], d, dv)?;
+        exit_accumulate(
+            &mut acc,
+            &k[j * dk..(j + 1) * dk],
+            &u[j * dv..(j + 1) * dv],
+            d,
+            dv,
+        )?;
         if j > 0 {
             d = mul_prec_q32(d, decay[j])?;
         }
@@ -1498,7 +1528,11 @@ pub fn kgrad_chunk(
     if chunk == 0 || chunk > CHUNK_MAX || lr_readout.len() != t_all {
         return Err(ParaError::BadConfig);
     }
-    if d == 0 || dv == 0 || s.len() != d * dv || phi.len() != t_all * d || v_tilde.len() != t_all * dv
+    if d == 0
+        || dv == 0
+        || s.len() != d * dv
+        || phi.len() != t_all * d
+        || v_tilde.len() != t_all * dv
     {
         return Err(ParaError::BadConfig);
     }
@@ -1547,7 +1581,8 @@ pub fn kgrad_chunk(
                     if let Some(w) = w2 {
                         sw = sw
                             .checked_add(
-                                w[j * dv + jv].checked_mul(1 << (CHUNK_PREC - 32))
+                                w[j * dv + jv]
+                                    .checked_mul(1 << (CHUNK_PREC - 32))
                                     .ok_or(ParaError::Overflow)?,
                             )
                             .ok_or(ParaError::Overflow)?;

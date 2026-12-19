@@ -1,14 +1,16 @@
 # sha256 of the evidence files and the committed images they cite
-# generated from HEAD 78569066
-92bfb8661423ab87265edd2d56cdd231791812feab7d1309d1a9b1a0cb793ce6  evidence/item704/profile-rows.txt
-2f0aee08922f77003fec503665b27a9593262020cb66d28c86903343d84f46e5  evidence/item704/profile-command.txt
+# generated from HEAD de2fc284
 b24c6a84a5dfdd235795055cb756af79056229bcd828b330a3967534d33075a8  evidence/item704/glslc-version.txt
+cf6e12623e0da54ba9e12263b908620d72b1070d720e0a9addc95c0f98029dce  evidence/item704/onem-rows.txt
+2f0aee08922f77003fec503665b27a9593262020cb66d28c86903343d84f46e5  evidence/item704/profile-command.txt
+92bfb8661423ab87265edd2d56cdd231791812feab7d1309d1a9b1a0cb793ce6  evidence/item704/profile-rows.txt
 1a29e9411d802c71c65191d83a09755620d21776fd9d9e7e80f0e1449eb89bbc  evidence/item704/spirv-val.txt
+04bc3aef40c2d6e22d999df906d8b2c86bfbf966f3100ec73c2fc1e840570cfa  evidence/item704/sweep-rows.txt
 
 # the committed kernel image and source at HEAD
-9dd9bc558cb9c17270a255a55596d2afc2066cd15c684e0c2ae260abfa428449  nous/src/gpu/spirv/coopmat_gemm.spv
-bf792f4292a81cf6a9e2a5cd3f9307b38d0c79c3509319e573ac8902e7e3e2f1  nous/src/gpu/spirv/coopmat_gemm.comp
+fa1e14224901f268fb5d7fac4479cb6e66f30346837e00e7ddc3957ca7c61d7a  nous/src/gpu/spirv/coopmat_gemm.spv
+9cd737d24a0bf566b44e80d7bd42208d8c66be90b6226307741e9e76bd20d58d  nous/src/gpu/spirv/coopmat_gemm.comp
 
-# the source the profile ran at (pre-change base)
+# the source the first profile ran at (pre-change base)
 1ae177841dc7ada0f0c3512a85de3f78c20dda38
 5bb71a89036e172b0f5517094da1b2eb722ca88a3e4d46ef50f754b3625db22b  -

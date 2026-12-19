@@ -308,6 +308,42 @@ pub(crate) fn q4_k_fields(
     Some((scale, min_scale, sc, codes))
 }
 
+/// `IQ4_NL` block fields `(d, lattice values)`, or `None` on a malformed or non-finite block.
+pub(crate) fn iq4_nl_fields(row: &[u8], block: usize) -> Option<(i64, [i8; 32])> {
+    let off = block * quant::IQ4_NL_BLOCK_BYTES;
+    let blk = row.get(off..off + quant::IQ4_NL_BLOCK_BYTES)?;
+    let d = f16_to_fixed(quant::iq4_nl_d(blk).ok()?).ok()?;
+    let raw = quant::iq4_nl_codes(blk).ok()?;
+    let mut codes = [0i8; 32];
+    let mut l = 0usize;
+    while l < 32 {
+        codes[l] = quant::KVALUES_IQ4NL[usize::from(raw[l])];
+        l += 1;
+    }
+    Some((d, codes))
+}
+
+/// `IQ4_XS` block fields `(d, sub-scales, lattice values)`, or `None` on a malformed or
+/// non-finite block. The codes are already looked up through the fixed `IQ4_NL` lattice, so the
+/// row fold below is the same pure group as every other offset-free carrier.
+pub(crate) fn iq4_xs_fields(
+    row: &[u8],
+    block: usize,
+) -> Option<(i64, [i32; quant::IQ4_XS_GROUPS], [i8; QK_K])> {
+    let off = block * quant::IQ4_XS_BLOCK_BYTES;
+    let blk = row.get(off..off + quant::IQ4_XS_BLOCK_BYTES)?;
+    let d = f16_to_fixed(quant::iq4_xs_d(blk).ok()?).ok()?;
+    let scales = quant::iq4_xs_scales(blk).ok()?;
+    let raw = quant::iq4_xs_codes(blk).ok()?;
+    let mut codes = [0i8; QK_K];
+    let mut l = 0usize;
+    while l < QK_K {
+        codes[l] = quant::KVALUES_IQ4NL[usize::from(raw[l])];
+        l += 1;
+    }
+    Some((d, scales, codes))
+}
+
 /// `Q6_K` block fields `(d, scales, codes)`, or `None` on a malformed or non-finite block.
 pub(crate) fn q6_k_fields(row: &[u8], block: usize) -> Option<(i64, [i8; 16], [i8; QK_K])> {
     let off = block * Q6_K_BLOCK_BYTES;
@@ -565,6 +601,80 @@ fn fused_q4_k_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i12
     finish_row(ok, total, wmax, x_abs)
 }
 
+/// `IQ4_XS` fused row: `w = d·(ls − 32)·lattice[code]`, eight 32-weight pure groups per block,
+/// the codes already looked up through the fixed `IQ4_NL` lattice.
+fn fused_iq4_xs_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i128> {
+    let blocks = n_in.div_ceil(QK_K);
+    let mut total: i128 = 0;
+    let mut wmax: i128 = 0;
+    let mut block = 0usize;
+    let mut ok = true;
+    while block < blocks && ok {
+        match iq4_xs_fields(row, block) {
+            Some((d, scales, codes)) => {
+                let xblock = block * QK_K;
+                let take = QK_K.min(n_in - xblock);
+                let mut group = 0usize;
+                while group < quant::IQ4_XS_GROUPS && ok {
+                    let slope = if let Some(s) = d.checked_mul(i64::from(scales[group])) {
+                        s
+                    } else {
+                        ok = false;
+                        0
+                    };
+                    if ok {
+                        let gbase = 32 * group;
+                        fold_group(
+                            &mut total,
+                            &mut wmax,
+                            &mut ok,
+                            pure_group(
+                                slope,
+                                &codes,
+                                gbase,
+                                x,
+                                xblock + gbase,
+                                group_take(take, gbase, 32),
+                                32,
+                            ),
+                        );
+                    }
+                    group += 1;
+                }
+            }
+            None => ok = false,
+        }
+        block += 1;
+    }
+    finish_row(ok, total, wmax, x_abs)
+}
+
+/// `IQ4_NL` fused row: `w = d·lattice[code]`, one 32-weight group per block.
+fn fused_iq4_nl_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i128> {
+    let blocks = n_in.div_ceil(32);
+    let mut total: i128 = 0;
+    let mut wmax: i128 = 0;
+    let mut block = 0usize;
+    let mut ok = true;
+    while block < blocks && ok {
+        match iq4_nl_fields(row, block) {
+            Some((d, codes)) => {
+                let xblock = block * 32;
+                let take = 32.min(n_in - xblock);
+                fold_group(
+                    &mut total,
+                    &mut wmax,
+                    &mut ok,
+                    pure_group(d, &codes, 0, x, xblock, take, 32),
+                );
+            }
+            None => ok = false,
+        }
+        block += 1;
+    }
+    finish_row(ok, total, wmax, x_abs)
+}
+
 /// `Q6_K` fused row: `w = d·sc·q`, sixteen 16-weight pure groups per block.
 fn fused_q6_k_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i128> {
     let blocks = n_in.div_ceil(QK_K);
@@ -620,6 +730,8 @@ pub(crate) fn fused_type(ggml_type: u32) -> bool {
         || ggml_type == quant::GGML_TYPE_Q3_K
         || ggml_type == quant::GGML_TYPE_Q4_K
         || ggml_type == quant::GGML_TYPE_Q6_K
+        || ggml_type == quant::GGML_TYPE_IQ4_XS
+        || ggml_type == quant::GGML_TYPE_IQ4_NL
 }
 
 /// The fused row for `ggml_type`, or `None` when the fast path cannot prove equality with
@@ -632,6 +744,8 @@ fn fused_row(ggml_type: u32, row: &[u8], n_in: usize, x: &[i64], x_abs: i128) ->
         quant::GGML_TYPE_Q3_K => fused_q3_k_row(row, n_in, x, x_abs),
         quant::GGML_TYPE_Q4_K => fused_q4_k_row(row, n_in, x, x_abs),
         quant::GGML_TYPE_Q6_K => fused_q6_k_row(row, n_in, x, x_abs),
+        quant::GGML_TYPE_IQ4_XS => fused_iq4_xs_row(row, n_in, x, x_abs),
+        quant::GGML_TYPE_IQ4_NL => fused_iq4_nl_row(row, n_in, x, x_abs),
         _ => None,
     }
 }

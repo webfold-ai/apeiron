@@ -27,6 +27,8 @@
 )]
 
 pub mod bpe;
+#[cfg(feature = "expand-count")]
+pub mod expand_count;
 pub mod gguf;
 pub mod nq;
 pub mod packing;

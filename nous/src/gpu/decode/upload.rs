@@ -37,6 +37,15 @@ pub fn layer_cfg(
     if ec.attn_gate {
         return Err("GpuDecode: attention output gate is not ported".into());
     }
+    if carrier.is_lattice() {
+        // The fused decode chain (`gemv_norm`/`gemv_actq`) has no lattice arm; the IQ4 carriers are
+        // served by the row DP4A gemv and the scalar GEMV, which this chain does not record.
+        return Err(format!(
+            "GpuDecode: {carrier:?} is a lattice carrier served by the row DP4A gemv \
+(gemv_dp4a_dyn) and the scalar GEMV; the fused decode chain has no lattice arm — an IQ4 group of a \
+Q4-mode model is kept as stored by pack_group and refused at record time by GemvSpec::legalize"
+        ));
+    }
     for t in [
         "attn_q_norm.weight",
         "ffn_gate_exps.weight",

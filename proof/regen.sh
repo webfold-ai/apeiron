@@ -269,8 +269,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::kern::matmat::q5_0_block_kdots_avx2' # simd-twin
     --opaque 'crate::chart::q8_0_row_kcols_avx2' # simd-twin
     --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable
-    --opaque 'crate::chart::{impl crate::chart::FastBlockDecoder for crate::chart::Iq4XsDecoder}::decode_step_avx2' # simd-twin: the AVX2 intrinsics path of the IQ4_XS lattice lookup; twin = decode_step_portable
-    --opaque 'crate::chart::{impl _ for _}::decode_step_avx2' # simd-twin: every FastBlockDecoder AVX2 step, the IQ4_XS one included
+    --opaque 'crate::chart::{impl crate::chart::FastBlockDecoder for crate::chart::Iq4XsDecoder}::decode_step_avx2' # simd-twin: the AVX2 intrinsics path of the IQ4_XS lattice lookup; twin = decode_step_portable (the `crate::chart::_::decode_step_avx2` row above already covers every decoder's twin; a `{impl _ for _}` form is not a pattern Charon parses)
     --opaque 'crate::mixer::f32_carrier::stage2_gated_norm_f32_avx2_inner' # simd-twin: twin = stage2_gated_norm_f32_scalar
     --opaque 'crate::mixer::conv_f32::range_avx2' # simd-twin: twin = range_scalar
     --opaque 'crate::attn::f32_core::attn_tile8_avx2' # simd-twin: tile of attn_core_f32_strided_scalar
@@ -317,6 +316,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::step::softmax::attn_tile_enabled' # process-flag: APEIRON_ATTN_TILE
     --opaque 'crate::mixer::exact_scan' # process-flag: APEIRON_EXACT_SCAN
     --opaque 'crate::mixer::carrier_from_env' # process-flag: APEIRON_F32_CARRIER
+    --opaque 'crate::attn::kv_bits' # process-flag: APEIRON_KV_BITS (the int4 K carrier's width dial, read once per process)
     --opaque 'crate::mixer::head_slices_setting' # process-flag: APEIRON_HEAD_SLICES
     --opaque 'crate::trace' # instrumentation: counters and APEIRON_TRACE; no effect on computed values
     --opaque 'crate::loader::optional_f64' # load-config: GGUF float metadata (f32/f64/int widening)

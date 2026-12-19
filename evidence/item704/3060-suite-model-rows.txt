@@ -1,0 +1,547 @@
+
+running 9 tests
+test coopmat_chart_grid_exact_every_tensor ... Q5_0 tensors: 133, Q6_K tensors: 12
+token_embd.weight Q5 m=151936 k=896 T=64 S=1 rel 1.375e-7
+token_embd.weight Q5 m=151936 k=896 T=37 S=1 rel 1.012e-7
+blk.0.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 3.290e-7
+blk.0.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.818e-7
+blk.0.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 2.527e-7
+blk.0.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 1.043e-7
+blk.0.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.853e-7
+blk.0.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.508e-7
+blk.0.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 2.462e-7
+blk.0.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 2.219e-7
+blk.0.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.080e-7
+blk.0.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 9.722e-8
+blk.0.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.054e-7
+blk.0.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 9.366e-8
+blk.0.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 6.356e-8
+blk.0.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 3.178e-8
+blk.0.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 6.145e-8
+blk.0.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 4.916e-8
+blk.0.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.530e-7
+blk.0.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 8.239e-8
+blk.0.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 2.043e-7
+blk.0.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.571e-7
+blk.1.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 2.971e-7
+blk.1.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.350e-7
+blk.1.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 2.977e-7
+blk.1.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 9.455e-8
+blk.1.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.573e-7
+blk.1.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.656e-7
+blk.1.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 2.150e-7
+blk.1.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.591e-7
+blk.1.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.136e-7
+blk.1.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 9.610e-8
+blk.1.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.459e-7
+blk.1.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.389e-7
+blk.1.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.156e-7
+blk.1.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 5.366e-8
+blk.1.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.052e-7
+blk.1.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.695e-8
+blk.1.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.826e-7
+blk.1.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.194e-7
+blk.1.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.503e-7
+blk.1.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.127e-7
+blk.10.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 4.627e-7
+blk.10.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.302e-7
+blk.10.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 2.600e-7
+blk.10.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 1.780e-7
+blk.10.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.525e-7
+blk.10.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.568e-7
+blk.10.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 2.632e-7
+blk.10.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.874e-7
+blk.10.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.333e-7
+blk.10.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.052e-7
+blk.10.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.512e-7
+blk.10.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.209e-7
+blk.10.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 8.731e-8
+blk.10.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 6.237e-8
+blk.10.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 8.589e-8
+blk.10.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 4.294e-8
+blk.10.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 2.002e-7
+blk.10.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.144e-7
+blk.10.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.575e-7
+blk.10.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.260e-7
+blk.11.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.565e-7
+blk.11.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.982e-7
+blk.11.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.910e-7
+blk.11.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.743e-7
+blk.11.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.934e-7
+blk.11.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.934e-7
+blk.11.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.527e-7
+blk.11.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.332e-7
+blk.11.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.129e-7
+blk.11.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 7.260e-8
+blk.11.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.028e-7
+blk.11.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.851e-8
+blk.11.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.737e-7
+blk.11.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.158e-7
+blk.11.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.577e-7
+blk.11.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 9.972e-8
+blk.11.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.466e-7
+blk.11.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.399e-7
+blk.11.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.903e-7
+blk.11.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.378e-7
+blk.12.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.867e-7
+blk.12.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.767e-7
+blk.12.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.900e-7
+blk.12.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.602e-7
+blk.12.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.892e-7
+blk.12.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.284e-7
+blk.12.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 2.149e-7
+blk.12.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.751e-7
+blk.12.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 9.376e-8
+blk.12.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 6.251e-8
+blk.12.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 6.710e-8
+blk.12.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.710e-8
+blk.12.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.256e-7
+blk.12.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 8.697e-8
+blk.12.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.278e-7
+blk.12.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 9.738e-8
+blk.12.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.715e-7
+blk.12.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.086e-7
+blk.12.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.509e-7
+blk.12.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.195e-7
+blk.13.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 3.297e-7
+blk.13.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.556e-7
+blk.13.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 2.837e-7
+blk.13.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 1.151e-7
+blk.13.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.451e-7
+blk.13.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.500e-7
+blk.13.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 2.266e-7
+blk.13.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.375e-7
+blk.13.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.296e-7
+blk.13.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.037e-7
+blk.13.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.971e-7
+blk.13.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.971e-7
+blk.13.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 9.803e-8
+blk.13.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 6.535e-8
+blk.13.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.103e-7
+blk.13.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 1.357e-7
+blk.13.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.355e-7
+blk.13.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.833e-7
+blk.13.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 2.646e-7
+blk.13.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.518e-7
+blk.14.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.702e-7
+blk.14.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.478e-7
+blk.14.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.854e-7
+blk.14.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.957e-7
+blk.14.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.139e-7
+blk.14.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 8.139e-8
+blk.14.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.862e-7
+blk.14.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.146e-7
+blk.14.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.359e-7
+blk.14.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 6.179e-8
+blk.14.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 9.684e-8
+blk.14.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 7.449e-8
+blk.14.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.256e-7
+blk.14.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.047e-7
+blk.14.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.356e-7
+blk.14.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 9.830e-8
+blk.14.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.947e-7
+blk.14.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.127e-7
+blk.14.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.430e-7
+blk.14.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.100e-7
+blk.15.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.837e-7
+blk.15.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.567e-7
+blk.15.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.938e-7
+blk.15.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.804e-7
+blk.15.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 2.386e-7
+blk.15.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.114e-7
+blk.15.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.207e-7
+blk.15.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 8.045e-8
+blk.15.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.702e-7
+blk.15.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 9.391e-8
+blk.15.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.209e-7
+blk.15.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 7.054e-8
+blk.15.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.641e-7
+blk.15.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.141e-7
+blk.15.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.421e-7
+blk.15.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.047e-7
+blk.15.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 2.138e-7
+blk.15.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.166e-7
+blk.15.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.544e-7
+blk.15.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.306e-7
+blk.16.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 2.812e-7
+blk.16.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.907e-7
+blk.16.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 2.021e-7
+blk.16.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 1.103e-7
+blk.16.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.825e-7
+blk.16.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.883e-7
+blk.16.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 2.110e-7
+blk.16.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.821e-7
+blk.16.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.236e-7
+blk.16.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 9.657e-8
+blk.16.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.673e-7
+blk.16.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.309e-7
+blk.16.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.699e-7
+blk.16.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 5.311e-8
+blk.16.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.463e-7
+blk.16.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 1.041e-7
+blk.16.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.806e-7
+blk.16.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.355e-7
+blk.16.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.591e-7
+blk.16.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.089e-7
+blk.17.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.858e-7
+blk.17.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.898e-7
+blk.17.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.692e-7
+blk.17.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 2.085e-7
+blk.17.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.540e-7
+blk.17.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.178e-7
+blk.17.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.569e-7
+blk.17.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 9.415e-8
+blk.17.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 9.588e-8
+blk.17.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 6.204e-8
+blk.17.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 9.548e-8
+blk.17.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 7.427e-8
+blk.17.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.784e-7
+blk.17.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 9.343e-8
+blk.17.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 2.149e-7
+blk.17.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.031e-7
+blk.17.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.639e-7
+blk.17.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.049e-7
+blk.17.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 2.191e-7
+blk.17.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.339e-7
+blk.18.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.807e-7
+blk.18.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.529e-7
+blk.18.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.759e-7
+blk.18.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.817e-7
+blk.18.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.689e-7
+blk.18.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.281e-7
+blk.18.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.403e-7
+blk.18.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 9.711e-8
+blk.18.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.139e-7
+blk.18.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 7.007e-8
+blk.18.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 7.928e-8
+blk.18.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.486e-8
+blk.18.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.286e-7
+blk.18.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.097e-7
+blk.18.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.563e-7
+blk.18.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.225e-7
+blk.18.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.626e-7
+blk.18.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.491e-7
+blk.18.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 2.195e-7
+blk.18.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.244e-7
+blk.19.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 2.900e-7
+blk.19.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.441e-7
+blk.19.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 3.803e-7
+blk.19.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 2.245e-7
+blk.19.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.350e-7
+blk.19.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.450e-7
+blk.19.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.310e-7
+blk.19.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.025e-7
+blk.19.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.623e-7
+blk.19.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.159e-7
+blk.19.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.902e-7
+blk.19.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.230e-7
+blk.19.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.145e-7
+blk.19.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 1.002e-7
+blk.19.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.599e-7
+blk.19.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.092e-8
+blk.19.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.976e-7
+blk.19.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.064e-7
+blk.19.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.986e-7
+blk.19.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.064e-7
+blk.2.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.271e-7
+blk.2.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.356e-7
+blk.2.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 2.328e-7
+blk.2.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 2.337e-7
+blk.2.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.717e-7
+blk.2.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.255e-7
+blk.2.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 2.055e-7
+blk.2.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.233e-7
+blk.2.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 7.912e-8
+blk.2.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 8.167e-8
+blk.2.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 6.489e-8
+blk.2.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.729e-8
+blk.2.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.941e-7
+blk.2.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 9.706e-8
+blk.2.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.605e-7
+blk.2.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 9.744e-8
+blk.2.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.349e-7
+blk.2.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 8.633e-8
+blk.2.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.675e-7
+blk.2.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.546e-7
+blk.20.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.573e-7
+blk.20.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.486e-7
+blk.20.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.894e-7
+blk.20.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.587e-7
+blk.20.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 2.074e-7
+blk.20.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.325e-7
+blk.20.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.479e-7
+blk.20.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.158e-7
+blk.20.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.146e-7
+blk.20.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 9.169e-8
+blk.20.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.114e-7
+blk.20.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 1.152e-7
+blk.20.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 2.126e-7
+blk.20.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.017e-7
+blk.20.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.961e-7
+blk.20.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 8.825e-8
+blk.20.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.589e-7
+blk.20.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.119e-7
+blk.20.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.632e-7
+blk.20.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.306e-7
+blk.21.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 2.936e-7
+blk.21.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 2.449e-7
+blk.21.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 4.128e-7
+blk.21.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 3.889e-7
+blk.21.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.115e-7
+blk.21.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.813e-7
+blk.21.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.659e-7
+blk.21.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 2.183e-7
+blk.21.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.302e-7
+blk.21.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.051e-7
+blk.21.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.410e-7
+blk.21.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.058e-7
+blk.21.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 6.858e-8
+blk.21.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 5.144e-8
+blk.21.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 7.916e-8
+blk.21.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 9.165e-8
+blk.21.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.959e-7
+blk.21.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.045e-7
+blk.21.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.619e-7
+blk.21.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.108e-7
+blk.22.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.345e-7
+blk.22.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.304e-7
+blk.22.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.959e-7
+blk.22.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 2.187e-7
+blk.22.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.905e-7
+blk.22.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 9.524e-8
+blk.22.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.294e-7
+blk.22.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.013e-7
+blk.22.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 8.756e-8
+blk.22.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 6.020e-8
+blk.22.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 5.795e-8
+blk.22.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 5.795e-8
+blk.22.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.946e-7
+blk.22.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.015e-7
+blk.22.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 2.013e-7
+blk.22.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.107e-7
+blk.22.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.478e-7
+blk.22.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.142e-7
+blk.22.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.733e-7
+blk.22.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.253e-7
+blk.23.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 2.217e-7
+blk.23.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 2.451e-7
+blk.23.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.743e-7
+blk.23.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.986e-7
+blk.23.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.604e-7
+blk.23.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.107e-7
+blk.23.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 2.342e-7
+blk.23.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.653e-7
+blk.23.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.035e-7
+blk.23.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 9.585e-8
+blk.23.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.049e-7
+blk.23.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 9.876e-8
+blk.23.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.398e-7
+blk.23.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.087e-7
+blk.23.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.441e-7
+blk.23.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.057e-7
+blk.23.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.608e-7
+blk.23.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.457e-7
+blk.23.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.461e-7
+blk.23.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.107e-7
+blk.3.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 6.092e-7
+blk.3.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.688e-7
+blk.3.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 3.450e-7
+blk.3.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 1.091e-7
+blk.3.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.744e-7
+blk.3.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.953e-7
+blk.3.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.835e-7
+blk.3.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.783e-7
+blk.3.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.335e-7
+blk.3.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.088e-7
+blk.3.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.168e-7
+blk.3.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.335e-7
+blk.3.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.956e-7
+blk.3.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 9.403e-8
+blk.3.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 2.069e-7
+blk.3.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 7.390e-8
+blk.3.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.113e-7
+blk.3.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.113e-7
+blk.3.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.442e-7
+blk.3.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.318e-7
+blk.4.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 2.382e-7
+blk.4.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.742e-7
+blk.4.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.907e-7
+blk.4.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.701e-7
+blk.4.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.507e-7
+blk.4.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.005e-7
+blk.4.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.342e-7
+blk.4.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.140e-7
+blk.4.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.364e-7
+blk.4.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 7.575e-8
+blk.4.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.380e-7
+blk.4.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.899e-8
+blk.4.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.982e-7
+blk.4.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.211e-7
+blk.4.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 2.183e-7
+blk.4.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.397e-7
+blk.4.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 2.119e-7
+blk.4.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.413e-7
+blk.4.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 1.365e-7
+blk.4.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.044e-7
+blk.5.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.875e-7
+blk.5.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.976e-7
+blk.5.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.852e-7
+blk.5.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.661e-7
+blk.5.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 2.713e-7
+blk.5.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.197e-7
+blk.5.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.894e-7
+blk.5.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.799e-7
+blk.5.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 7.223e-8
+blk.5.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 7.223e-8
+blk.5.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 8.581e-8
+blk.5.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.865e-8
+blk.5.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.226e-7
+blk.5.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 8.657e-8
+blk.5.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.690e-7
+blk.5.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 8.449e-8
+blk.5.attn_v.weight Q5 m=128 k=896 T=64 S=1 rel 1.580e-7
+blk.5.attn_v.weight Q5 m=128 k=896 T=64 S=2 rel 1.054e-7
+blk.5.attn_v.weight Q5 m=128 k=896 T=37 S=1 rel 2.028e-7
+blk.5.attn_v.weight Q5 m=128 k=896 T=37 S=2 rel 1.404e-7
+blk.6.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 2.916e-7
+blk.6.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 2.258e-7
+blk.6.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 6.951e-7
+blk.6.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 1.831e-7
+blk.6.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 2.127e-7
+blk.6.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.728e-7
+blk.6.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.736e-7
+blk.6.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 2.111e-7
+blk.6.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.417e-7
+blk.6.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.062e-7
+blk.6.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.711e-7
+blk.6.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 9.508e-8
+blk.6.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 7.983e-8
+blk.6.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 7.539e-8
+blk.6.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 8.563e-8
+blk.6.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.957e-8
+blk.6.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.426e-7
+blk.6.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.347e-7
+blk.6.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.648e-7
+blk.6.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.256e-7
+blk.7.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 2.217e-7
+blk.7.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.049e-7
+blk.7.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 4.469e-7
+blk.7.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 2.322e-7
+blk.7.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.791e-7
+blk.7.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 2.104e-7
+blk.7.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.614e-7
+blk.7.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.510e-7
+blk.7.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.960e-7
+blk.7.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.069e-7
+blk.7.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.371e-7
+blk.7.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.371e-7
+blk.7.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 9.961e-8
+blk.7.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 7.662e-8
+blk.7.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.086e-7
+blk.7.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.681e-8
+blk.7.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.372e-7
+blk.7.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.182e-7
+blk.7.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 2.495e-7
+blk.7.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.204e-7
+blk.8.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 3.867e-7
+blk.8.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.857e-7
+blk.8.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 3.283e-7
+blk.8.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 2.636e-7
+blk.8.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 2.191e-7
+blk.8.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.367e-7
+blk.8.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 1.734e-7
+blk.8.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.689e-7
+blk.8.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.552e-7
+blk.8.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 9.874e-8
+blk.8.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.297e-7
+blk.8.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 7.076e-8
+blk.8.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.316e-7
+blk.8.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 9.214e-8
+blk.8.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 1.342e-7
+blk.8.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 6.358e-8
+blk.8.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 3.058e-7
+blk.8.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.882e-7
+blk.8.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.737e-7
+blk.8.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.447e-7
+blk.9.ffn_down.weight Q6 m=896 k=4864 T=64 S=1 rel 3.502e-7
+blk.9.ffn_down.weight Q6 m=896 k=4864 T=64 S=3 rel 1.979e-7
+blk.9.ffn_down.weight Q6 m=896 k=4864 T=37 S=1 rel 3.957e-7
+blk.9.ffn_down.weight Q6 m=896 k=4864 T=37 S=3 rel 1.320e-7
+blk.9.ffn_gate.weight Q5 m=4864 k=896 T=64 S=1 rel 1.369e-7
+blk.9.ffn_gate.weight Q5 m=4864 k=896 T=37 S=1 rel 1.790e-7
+blk.9.ffn_up.weight Q5 m=4864 k=896 T=64 S=1 rel 2.048e-7
+blk.9.ffn_up.weight Q5 m=4864 k=896 T=37 S=1 rel 1.982e-7
+blk.9.attn_k.weight Q5 m=128 k=896 T=64 S=1 rel 1.402e-7
+blk.9.attn_k.weight Q5 m=128 k=896 T=64 S=2 rel 1.495e-7
+blk.9.attn_k.weight Q5 m=128 k=896 T=37 S=1 rel 1.433e-7
+blk.9.attn_k.weight Q5 m=128 k=896 T=37 S=2 rel 1.276e-7
+blk.9.attn_output.weight Q5 m=896 k=896 T=64 S=1 rel 1.366e-7
+blk.9.attn_output.weight Q5 m=896 k=896 T=64 S=3 rel 9.105e-8
+blk.9.attn_output.weight Q5 m=896 k=896 T=37 S=1 rel 2.140e-7
+blk.9.attn_output.weight Q5 m=896 k=896 T=37 S=3 rel 8.154e-8
+blk.9.attn_q.weight Q5 m=896 k=896 T=64 S=1 rel 1.707e-7
+blk.9.attn_q.weight Q5 m=896 k=896 T=64 S=2 rel 1.541e-7
+blk.9.attn_q.weight Q5 m=896 k=896 T=37 S=1 rel 1.397e-7
+blk.9.attn_q.weight Q5 m=896 k=896 T=37 S=2 rel 1.445e-7
+per-suffix max rel (carrier, tensor, T, S):
+  attn_k.weight        Q5: 2.713e-7 (blk.5.attn_k.weight, T=64, S=1)
+  attn_output.weight   Q5: 2.140e-7 (blk.9.attn_output.weight, T=37, S=1)
+  attn_q.weight        Q5: 3.058e-7 (blk.8.attn_q.weight, T=64, S=1)
+  attn_v.weight        Q5: 2.195e-7 (blk.18.attn_v.weight, T=37, S=1)
+  ffn_down.weight      Q6: 6.951e-7 (blk.6.ffn_down.weight, T=37, S=1)
+  ffn_gate.weight      Q5: 2.451e-7 (blk.23.ffn_gate.weight, T=37, S=1)
+  ffn_up.weight        Q5: 2.632e-7 (blk.10.ffn_up.weight, T=64, S=1)
+  token_embd.weight    Q5: 1.375e-7 (token_embd.weight, T=64, S=1)
+global max rel 6.951e-7 over 145 tensors (133 Q5_0, 12 Q6_K)
+ok
+test coopmat_env_override_yields_false ... ok
+test coopmat_gemm_iq4_nl_matches_cpu_on_real_blocks ... IQ4_NL coopmat n=64 m=4096 k=14336: 0.160 us/row, 55.97 GB/s effective, 11.46 TFLOPS, max abs diff 4.057586193084717e-5 (max |ref| 6.3180356457829475e1)
+IQ4_NL coopmat n=256 m=4096 k=14336: 0.383 us/row, 23.40 GB/s effective, 19.17 TFLOPS, max abs diff 4.525482654571533e-5 (max |ref| 6.733769927918911e1)
+IQ4_NL coopmat n=512 m=4096 k=14336: 0.726 us/row, 12.34 GB/s effective, 20.22 TFLOPS, max abs diff 4.7653913497924805e-5 (max |ref| 6.033188512921333e1)
+ok
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... IQ4_XS coopmat n=64 m=4096 k=14336: 0.154 us/row, 58.00 GB/s effective, 11.88 TFLOPS, max abs diff 4.663597792387009e-6 (max |ref| 6.439854206983e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 0.337 us/row, 26.61 GB/s effective, 21.80 TFLOPS, max abs diff 5.445908755064011e-6 (max |ref| 6.936774151399732e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 0.643 us/row, 13.93 GB/s effective, 22.83 TFLOPS, max abs diff 5.352776497602463e-6 (max |ref| 7.589051814749837e0)
+ok
+test coopmat_gemm_matches_dp4a_on_qwen_layer0 ... qkv      Q8/Q8 m=1152 k=896 int: 589824 cells, 0 differ
+qkv      Q8/Q8 m=1152 k=896 f32: 589824 cells, 455358 differ (first at token 0 row 0: dp4a -1.4138612e-1 coopmat -1.413861e-1)
+
+thread 'coopmat_gemm_matches_dp4a_on_qwen_layer0' (57506) panicked at nous/tests/gpu_coopmat_gemm.rs:383:17:
+assertion `left == right` failed: qkv Q8 f32: coopmat != dp4a
+  left: 455358
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test coopmat_gemm_q4_k_batch_row ... Q4_K source token_embd.weight [152064 x 3584] (14 super-blocks a row)
+Q4_K coopmat n=64 m=4096 k=14336: 0.121 us/row, 15.17 TFLOPS, max abs diff 2.205371856689453e-6 (max |ref| 3.240033596754074e0)
+Q4_K coopmat n=256 m=4096 k=14336: 0.290 us/row, 25.31 TFLOPS, max abs diff 2.682209014892578e-6 (max |ref| 3.580005869269371e0)
+Q4_K coopmat n=512 m=4096 k=14336: 0.533 us/row, 27.52 TFLOPS, max abs diff 2.5480985641479492e-6 (max |ref| 3.8173364847898483e0)
+ok
+test coopmat_gemm_q5_matches_cpu_on_qwen_layer0 ... o        Q5 m=896 k=896 int: 24576 sampled cells (48 rows x 512 tokens), 0 differ from the CPU integer dot
+o        Q5 int split-K S=2: 24576 sampled cells, 0 differ from the CPU integer dot
+o        Q5 int split-K S=3: 24576 sampled cells, 0 differ from the CPU integer dot
+o        Q5 m=896 k=896 f32: 48 rows x 512 tokens vs f64 dequant matvec: max|diff| 3.757868745069004e-7, max|ref| 2.1867136431629532e0, rel 1.718500617041684e-7
+gate_up  Q5 m=9728 k=896 int: 24576 sampled cells (48 rows x 512 tokens), 0 differ from the CPU integer dot
+gate_up  Q5 int split-K S=2: 24576 sampled cells, 0 differ from the CPU integer dot
+gate_up  Q5 int split-K S=3: 24576 sampled cells, 0 differ from the CPU integer dot
+gate_up  Q5 m=9728 k=896 f32: 48 rows x 512 tokens vs f64 dequant matvec: max|diff| 3.393049121669378e-7, max|ref| 1.5666687585719146e0, rel 2.1657731432407493e-7
+ok
+test coopmat_gemm_q6_matches_cpu_on_qwen_ffn_down ... blk.0.ffn_down.weight Q6 m=896 k=4864 KSPLIT=1 f32: 48 rows x 512 tokens vs f64 chart reference: max|diff| 1.3601135266938513e-6, max|ref| 3.324100849182591e0, rel 4.091673473229034e-7
+blk.0.ffn_down.weight Q6 m=896 k=4864 KSPLIT=2 f32: 48 rows x 512 tokens vs f64 chart reference: max|diff| 9.379103638185171e-7, max|ref| 3.324100849182591e0, rel 2.821546055226191e-7
+blk.0.ffn_down.weight Q6 m=896 k=4864 KSPLIT=3 f32: 48 rows x 512 tokens vs f64 chart reference: max|diff| 6.434744064254261e-7, max|ref| 3.324100849182591e0, rel 1.935784850160785e-7
+blk.0.ffn_down.weight Q6 all splits within 1e-5
+ok
+test coopmat_spirv_is_the_glsl ... ok
+
+failures:
+
+failures:
+    coopmat_gemm_matches_dp4a_on_qwen_layer0
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.87s
+
+@@@ lease
+2026-12-19T16:31:58Z gap: waiting 752s since my last release
+2026-12-19T16:44:30Z hold taken: attempt=1 ino=15001906 holder=54941 device=NVIDIA GeForce RTX 3060
+pre: vram_used_mib=1 mem_avail_mib=66415 load=3.92 8.59 10.99 root_free_mib=29928
+2026-12-19T16:44:46Z rc=101 wall_s=16 device=NVIDIA GeForce RTX 3060 vram_used_end_mib=1 mem_avail_end_mib=66522

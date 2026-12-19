@@ -1,0 +1,42 @@
+
+running 9 tests
+SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+test coopmat_chart_grid_exact_every_tensor ... ok
+
+thread 'coopmat_spirv_is_the_glsl' (4182484) panicked at nous/tests/gpu_coopmat_gemm.rs:206:5:
+src/gpu/spirv/coopmat_gemm.spv is stale: recompile with glslc ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test coopmat_spirv_is_the_glsl ... FAILED
+SKIP: IQ4_NL_RAW not staged
+test coopmat_gemm_iq4_nl_matches_cpu_on_real_blocks ... ok
+test coopmat_env_override_yields_false ... ok
+SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+test coopmat_gemm_matches_dp4a_on_qwen_layer0 ... ok
+SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+test coopmat_gemm_q5_matches_cpu_on_qwen_layer0 ... ok
+SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+test coopmat_gemm_q6_matches_cpu_on_qwen_ffn_down ... ok
+Q4_K source blk.10.ffn_gate_exps.weight [512 x 2048] (8 super-blocks a row)
+Q4_K coopmat n=64 m=4096 k=14336: 0.128 us/row, 14.36 TFLOPS, max abs diff 3.993511199951172e-6 (max |ref| 6.194849401712418e0)
+Q4_K coopmat n=256 m=4096 k=14336: 0.274 us/row, 26.77 TFLOPS, max abs diff 4.500150680541992e-6 (max |ref| 7.142656326293945e0)
+Q4_K coopmat n=512 m=4096 k=14336: 0.539 us/row, 27.23 TFLOPS, max abs diff 4.172325134277344e-6 (max |ref| 7.5181340873241425e0)
+test coopmat_gemm_q4_k_batch_row ... ok
+IQ4_XS coopmat n=64 m=4096 k=14336: 0.159 us/row, 56.21 GB/s effective, 11.51 TFLOPS, max abs diff 4.663597792387009e-6 (max |ref| 6.439854206983e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 0.376 us/row, 23.82 GB/s effective, 19.52 TFLOPS, max abs diff 5.445908755064011e-6 (max |ref| 6.936774151399732e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 0.745 us/row, 12.03 GB/s effective, 19.71 TFLOPS, max abs diff 5.352776497602463e-6 (max |ref| 7.589051814749837e0)
+VARIANT prev bm=128 bn=64 n=512 m=4096 k=14336: 0.718 us/row, 20.46 TFLOPS, max abs diff vs base n/a
+VARIANT new bm=128 bn=64 n=512 m=4096 k=14336: 0.644 us/row, 22.78 TFLOPS, max abs diff vs base 0e0
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... ok
+
+failures:
+
+failures:
+    coopmat_spirv_is_the_glsl
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.37s
+
+=== lease hold:
+2026-12-19T15:30:08Z gap: waiting 790s since my last release
+2026-12-19T15:43:40Z hold taken: lease_wait_s=22 flock_pid=4119407 lease_inode=15001906 device=NVIDIA GeForce RTX 3060
+pre: vram_used_mib=1 mem_avail_mib=67946 load=4.80 5.63 6.11 root_free_mib=30880
+2026-12-19T15:43:44Z rc=101 wall_s=4 device=NVIDIA GeForce RTX 3060 vram_used_end_mib=1 mem_avail_end_mib=67797

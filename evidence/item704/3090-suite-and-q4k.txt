@@ -1,0 +1,45 @@
+=== 2026-12-19T14:49:06Z hold taken
+NVIDIA GeForce RTX 3090 Ti, 30 MiB, 550.163.01
+
+running 9 tests
+test coopmat_chart_grid_exact_every_tensor ... SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+ok
+test coopmat_env_override_yields_false ... ok
+test coopmat_gemm_iq4_nl_matches_cpu_on_real_blocks ... IQ4_NL coopmat n=64 m=4096 k=14336: 0.125 us/row, 71.66 GB/s effective, 14.68 TFLOPS, max abs diff 4.057586193084717e-5 (max |ref| 6.3180356457829475e1)
+IQ4_NL coopmat n=256 m=4096 k=14336: 0.170 us/row, 52.65 GB/s effective, 43.13 TFLOPS, max abs diff 4.525482654571533e-5 (max |ref| 6.733769927918911e1)
+IQ4_NL coopmat n=512 m=4096 k=14336: 0.312 us/row, 28.72 GB/s effective, 47.06 TFLOPS, max abs diff 4.7653913497924805e-5 (max |ref| 6.033188512921333e1)
+ok
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... IQ4_XS coopmat n=64 m=4096 k=14336: 0.123 us/row, 72.75 GB/s effective, 14.90 TFLOPS, max abs diff 4.663597792387009e-6 (max |ref| 6.439854206983e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 0.170 us/row, 52.75 GB/s effective, 43.21 TFLOPS, max abs diff 5.445908755064011e-6 (max |ref| 6.936774151399732e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 0.311 us/row, 28.83 GB/s effective, 47.23 TFLOPS, max abs diff 5.352776497602463e-6 (max |ref| 7.589051814749837e0)
+ok
+test coopmat_gemm_matches_dp4a_on_qwen_layer0 ... SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+ok
+test coopmat_gemm_q4_k_batch_row ... Q4_K source token_embd.weight [152064 x 3584] (14 super-blocks a row)
+Q4_K coopmat n=64 m=4096 k=14336: 0.089 us/row, 20.55 TFLOPS, max abs diff 2.205371856689453e-6 (max |ref| 3.240033596754074e0)
+Q4_K coopmat n=256 m=4096 k=14336: 0.126 us/row, 58.44 TFLOPS, max abs diff 2.682209014892578e-6 (max |ref| 3.580005869269371e0)
+Q4_K coopmat n=512 m=4096 k=14336: 0.219 us/row, 67.04 TFLOPS, max abs diff 2.5480985641479492e-6 (max |ref| 3.8173364847898483e0)
+ok
+test coopmat_gemm_q5_matches_cpu_on_qwen_layer0 ... SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+ok
+test coopmat_gemm_q6_matches_cpu_on_qwen_ffn_down ... SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+ok
+test coopmat_spirv_is_the_glsl ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+=== 2026-12-19T14:49:07Z rc=0
+@@@
+=== 2026-12-19T14:48:41Z hold taken
+NVIDIA GeForce RTX 3090 Ti, 30 MiB
+
+running 1 test
+test coopmat_gemm_q4_k_batch_row ... Q4_K source token_embd.weight [152064 x 3584] (14 super-blocks a row)
+Q4_K coopmat n=64 m=4096 k=14336: 0.090 us/row, 20.33 TFLOPS, max abs diff 2.205371856689453e-6 (max |ref| 3.240033596754074e0)
+Q4_K coopmat n=256 m=4096 k=14336: 0.126 us/row, 58.41 TFLOPS, max abs diff 2.682209014892578e-6 (max |ref| 3.580005869269371e0)
+Q4_K coopmat n=512 m=4096 k=14336: 0.219 us/row, 66.98 TFLOPS, max abs diff 2.5480985641479492e-6 (max |ref| 3.8173364847898483e0)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.55s
+
+=== 2026-12-19T14:48:41Z rc=0

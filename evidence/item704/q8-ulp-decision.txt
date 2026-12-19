@@ -1,0 +1,33 @@
+# The Q8 f32 one-ulp decision (item 704), per item 616's house rule
+
+The failing check: coopmat_gemm_matches_dp4a_on_qwen_layer0, qkv Q8 f32,
+455,358 of 589,824 cells differ; the integer face is 0 differ (exact).
+
+The association difference, read from the two bodies:
+  dp4a    (nous/src/gpu/simt/superblock.rs): dq = d*qf; dqs = dq*sx;
+          mxs = lo*xs; sum2 = dqs + mxs; acc = acc + sum2      (two roundings)
+  coopmat (nous/src/gpu/spirv/coopmat_gemm.comp): dqs = (fd*qf)*fsx;
+          s2 = fma(flo, fxs, dqs); a = a + s2                   (one rounding)
+
+The f64 reference (the same per-block epilogue in f64, 8 rows x 512 tokens),
+identical on the RTX 3060 and the RTX 3090 Ti:
+  max|dp4a-f64|    1.1320636379430482e-6
+  max|coopmat-f64| 1.1253777592035163e-6
+  max|f64|         5.480100613285324e0
+  relative         2.07e-7 / 2.05e-7   (about one ulp of the magnitude)
+The coopmat result is marginally CLOSER to f64, so it is not outside a bound
+the dp4a result is inside: no epilogue defect.
+
+The pairwise distance, in ulps of the case's largest magnitude (a near-zero
+cell has a huge ulp distance and a tiny absolute one, so the cell's own ulp is
+not the unit):
+  Q8: qkv 3.0, o 1.5, gate_up 2.0, down 4.0, down_q4k 5.0
+  Q4: qkv 2.5, o 1.5, gate_up 2.5, down 3.0, down_q4k 5.0
+  Q2: qkv 1.5, o 2.0, gate_up 2.5, down 4.0, down_q4k 6.5
+The random-walk scale of B reassociated terms is sqrt(B) ulp: 5.3 at k=896
+(28 blocks), 12.3 at k=4864 (152 blocks); the measured maximum is 6.5.
+
+Verdict: the reassociation class, not a defect. The test keeps the integer
+face exact and bounds the f32 face at 8 ulp of the case's largest magnitude
+(the measured maximum 6.5), with the reason written in the test citing item
+616. Both devices print the same numbers: the f32 arithmetic is deterministic.

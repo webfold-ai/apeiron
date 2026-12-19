@@ -1,0 +1,18 @@
+running 1 test
+IQ4_XS coopmat n=64 m=4096 k=14336: 0.509 us/row, 17.61 GB/s effective, 3.61 TFLOPS, max abs diff 5.565118044614792e-6 (max |ref| 6.48081093467772e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 1.111 us/row, 8.07 GB/s effective, 6.61 TFLOPS, max abs diff 4.49642539024353e-6 (max |ref| 7.241080841049552e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 2.646 us/row, 3.39 GB/s effective, 5.55 TFLOPS, max abs diff 5.89294359087944e-6 (max |ref| 7.814056180417538e0)
+VARIANT base bn=64 n=512 m=4096 k=14336: 2.097 us/row, 7.00 TFLOPS, max abs diff vs base n/a
+VARIANT onem bn=64 n=512 m=4096 k=14336: 2.041 us/row, 7.19 TFLOPS, max abs diff vs base 0e0
+VARIANT lutsh bn=64 n=512 m=4096 k=14336: 1.017 us/row, 14.44 TFLOPS, max abs diff vs base 0e0
+VARIANT nolut bn=64 n=512 m=4096 k=14336: 0.714 us/row, 20.56 TFLOPS, max abs diff vs base 9.742459297180176e0
+VARIANT bn128 bn=128 n=512 m=4096 k=14336: 1.880 us/row, 7.81 TFLOPS, max abs diff vs base 0e0
+VARIANT onem_bn128 bn=128 n=512 m=4096 k=14336: 1.469 us/row, 9.99 TFLOPS, max abs diff vs base 0e0
+VARIANT onem_kb4 bn=64 n=512 m=4096 k=14336: 2.816 us/row, 5.21 TFLOPS, max abs diff vs base 0e0
+VARIANT noepi bn=64 n=512 m=4096 k=14336: 2.696 us/row, 5.44 TFLOPS, max abs diff vs base 2.46007025e6
+VARIANT nomma bn=64 n=512 m=4096 k=14336: 2.043 us/row, 7.18 TFLOPS, max abs diff vs base 1.019479751586914e1
+VARIANT nostage bn=64 n=512 m=4096 k=14336: 0.522 us/row, 28.12 TFLOPS, max abs diff vs base 1.6638873291015625e2
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 7.22s
+

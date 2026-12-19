@@ -151,12 +151,25 @@ q4 1.04 GB, q2 0.52 GB.
 Environment readings, 2026-12-19T02:32Z: RTX 3060 5,231 of 8,192 MiB used, 0 % utilisation
 (another tenant's resident memory); 8 CPUs, load average 41.31; 36,727 MB free on `/`.
 
+## magnitude and strata, identified before any comparison
+
+Each is the repository below, read from the GitHub API on the 3060 box on 2026-12-19; the
+pip packages of the same names are unrelated and are named so they are not confused.
+
+| name | repository | what it is | not |
+|---|---|---|---|
+| magnitude | `magnitudedev/magnitude` | "Open source inference engine that spreads models across your GPU, RAM, and SSD so they run on everyday Macs and PCs. Works on Apple Silicon, NVIDIA, AMD, Intel, or just a CPU." Rust, Apache-2.0, 22,390 stars. The tiering planner in `magnitude-local-llm/magnitude` (TypeScript, MIT) splits IQ2/Q2_0, IQ3_S, NVFP4 and Q4_K_M weights across VRAM, RAM and NVMe. | the pip `magnitude` 1.1.2 (a units library by Juan Reyero) |
+| strata | `Niko1221/Strata` | "Big AI models on any consumer hardware" inference engine, C++, MIT, 65,957 stars; ships quantized model packs (Q2_0, IQ2_XS, IQ3_XXS, ...) and supports Intel, AMD, Nvidia and Apple. | the pip `strata` 26.0.0 (a configuration framework by Mahmoud Hashemi) |
+
+Neither is installed on the 3060 box (`command -v magnitude strata` empty, no
+`~/magnitude*` or `~/strata*`). The 3090 Ti host is not reachable until item 670 lands.
+
 ## Blocked, with the cause and the one-line fix
 
 The serving comparison (apeiron `engine_profile` / `GpuDecode` against `llama-bench` on
-`q05b-q8_0.gguf`) is refused by the harness owner floor R-M: the GGUF path is not in
-`telos-harness/policy/pools.toml`, and an unlisted model is refused. The refusal prints the
-fix, for the owner to run:
+the local 0.5B Q8_0 GGUF) is refused by the harness owner floor R-M: the GGUF path is not
+in `telos-harness/policy/pools.toml`, and an unlisted model is refused. The refusal prints
+the fix, which is the owner's edit, not mine:
 
 ```toml
 [[model]]
@@ -165,7 +178,14 @@ state = "allowed"
 ```
 
 No number is reported for that row: the command did not run. The GPU row is additionally
-gated by the resident tenant and by the per-binary lease, which I did not locate on this box.
+gated by the two live programme lanes holding the card (item 649, 670 MiB; item 664,
+4,734 MiB at 2026-12-19T02:24Z) and by the per-binary lease. The same floor refuses every
+vLLM/SGLang invocation, which also takes a model operand, so installing them would not
+produce a row.
+
+Lean on the box: `~/.elan/toolchains` carries `leanprover--lean4---v4.31.0`, the pinned
+version, but no corpus `.lake` (Mathlib) exists in this worktree, so a corpus check needs a
+full Mathlib build first.
 
 ## What this table does not establish
 

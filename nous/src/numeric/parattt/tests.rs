@@ -451,8 +451,8 @@ fn parattt_bench() {
     let lr_r: Vec<i64> = (0..t).map(|_| q(0.3)).collect();
     let lr_h: Vec<i64> = (0..t).map(|_| q(0.3)).collect();
 
-    let mut best_scan = u128::MAX;
-    let mut best_iter = u128::MAX;
+    let mut scan_runs = Vec::new();
+    let mut iter_runs = Vec::new();
     for _ in 0..3 {
         let mut s = vec![0i64; g.d * g.dv];
         let mut c = ONE;
@@ -478,24 +478,31 @@ fn parattt_bench() {
             el += now.elapsed().as_nanos();
             base += len;
         }
-        best_scan = best_scan.min(el);
+        scan_runs.push(el);
         let now = Instant::now();
         let _ = picard(g, &w, &qv, &kv, &vv, &decay, &lr_r, &lr_h, 2, q(0.8), chunk)
             .expect("iteration");
-        best_iter = best_iter.min(now.elapsed().as_nanos());
+        iter_runs.push(now.elapsed().as_nanos());
     }
     let secs = |ns: u128| ns as f64 / 1e9;
+    let stats = |runs: &[u128]| {
+        let rate: Vec<f64> = runs.iter().map(|&ns| t as f64 / secs(ns)).collect();
+        let mean = rate.iter().sum::<f64>() / rate.len() as f64;
+        let lo = rate.iter().copied().fold(f64::INFINITY, f64::min);
+        let hi = rate.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        (mean, lo, hi)
+    };
+    let (sm, sl, sh) = stats(&scan_runs);
+    let (im, il, ih) = stats(&iter_runs);
     println!(
-        "geometry {:?}, T {t}, chunk {chunk}: one-layer delta scan {:.1} tok/s, deep-memory iteration (N=2) {:.1} tok/s",
-        g,
-        t as f64 / secs(best_scan),
-        t as f64 / secs(best_iter)
+        "geometry {:?}, T {t}, chunk {chunk}, 3 runs: one-layer delta scan {sm:.1} tok/s [{sl:.1}, {sh:.1}], deep-memory iteration (N=2) {im:.1} tok/s [{il:.1}, {ih:.1}]",
+        g
     );
     println!(
-        "state footprint per layer: Gated DeltaNet (K*V) {} bytes, ParaTTT (D*V + 2*K*D) {} bytes, ratio {:.2}",
-        g.dk * g.dv * 8,
+        "state footprint per head: one-layer (D*V) {} bytes, deep memory (D*V + 2*K*D) {} bytes, Gated DeltaNet (K*V) {} bytes",
+        g.d * g.dv * 8,
         g.state_bytes(),
-        g.state_bytes() as f64 / (g.dk * g.dv * 8) as f64
+        g.dk * g.dv * 8
     );
 }
 

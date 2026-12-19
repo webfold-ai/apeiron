@@ -5,16 +5,30 @@
 //! and its contract is that the f32 sum stays in block order, so the row is the one the
 //! one-at-a-time loop produces. This test is that contract on the device: two `GpuDecode`s, one
 //! per arm, two tokens each, and the logit rows compared by `f32` bits (not by argmax - a
-//! tolerance would hide exactly the reassociation the contract forbids).
+//! tolerance would hide exactly the reassociation the contract forbids). `u = 2` must also be
+//! finite: a NaN row is an out-of-bounds read, not a reassociation.
 //!
-//! Measured: on the RTX 3060 the two rows are bit-identical (0 of 151936 logits differ) and both
-//! sit 9.25e-2 relative to the CPU exact row. On llvmpipe (subgroup 8) the `u = 2` row is NaN
-//! while `u = 1` is right (8.2e-2 against the same CPU row) - the UB that keeps the shipped
-//! default at 1 (`nous/src/gpu/nn/attn/attn_dp4a.rs`). A device where this test fails is a
-//! device where the unrolled path is wrong; do not widen it, fix the path.
+//! Two window shapes run: the engine's default split, and `DEC_SPLITK=8192`, where a split-K
+//! segment is EMPTY at the 0.5B (16 segments over 28 blocks, 2 blocks each: the last two segments
+//! start past block 28). The unrolled loop once took its chunk count from a host-side span rather
+//! than from `bound_blk`, so on the empty segments it read blocks 28..32 past the weight, `dm` and
+//! shared chart buffers - NaN on llvmpipe, Orca item 713. The second shape runs in a child
+//! process because `Vk` has no `Drop` and four whole-model devices in one process crash or hang.
+//!
+//! Measured, `u = 1` against `u = 2` (0 of 151936 logits differ in every row):
+//!
+//! | device | split | hash | relative to the CPU exact row |
+//! |---|---|---|---|
+//! | llvmpipe (LLVM 20.1.2, `DEC_PDL=0`) | default | `221d701a542460fa` | 8.178e-2 |
+//! | llvmpipe | `DEC_SPLITK=8192` | `a1d6962c22e7ef2a` | 8.526e-2 |
+//! | RTX 3060 | default | `bda7fd9417fafb80` | 9.250e-2 |
+//! | RTX 3060 | `DEC_SPLITK=8192` | `d80237d894020d80` | 1.020e-1 |
+//!
+//! A device where this test fails is a device where the unrolled path is wrong; do not widen
+//! it, fix the path.
 //!
 //! ```text
-//! cargo test --release --locked -p nous --features gpu --test gpu_unroll_identity -- --ignored --nocapture
+//! cargo test --release --locked -p nous --features gpu --test gpu_unroll_identity -- --ignored --nocapture --test-threads=1
 //! ```
 #![cfg(feature = "gpu")]
 #![allow(
@@ -80,9 +94,17 @@ fn nonfinite(v: &[f64]) -> usize {
     v.iter().filter(|x| !x.is_finite()).count()
 }
 
-#[test]
-#[ignore = "whole-model GPU run with a CPU reference: release, `--ignored`"]
-fn the_fold_unroll_is_bit_identical() {
+/// One window shape: `u = 1` against `u = 2`, two whole-model devices, bit for bit.
+///
+/// `splitk` is a `DEC_SPLITK` override, `None` the engine's default. The 8192 shape is the one
+/// that makes a split-K segment empty: at the 0.5B's `m = 896`, `segs` is 16 and the block count 28,
+/// so the last segments start past block 28 while the window length is a whole 2. A loop that
+/// derives its chunk count from anything but `bound_blk` reads blocks 28..32 there.
+fn run_pair(splitk: Option<&str>) {
+    match splitk {
+        Some(v) => std::env::set_var("DEC_SPLITK", v),
+        None => std::env::remove_var("DEC_SPLITK"),
+    }
     let Some(path) = model_path(CKPT) else {
         println!("SKIP: model not found");
         return;
@@ -91,7 +113,11 @@ fn the_fold_unroll_is_bit_identical() {
         println!("SKIP: No Vulkan device present");
         return;
     };
-    println!("device: {}", vk.device_name);
+    println!(
+        "device: {} DEC_SPLITK={}",
+        vk.device_name,
+        splitk.unwrap_or("default")
+    );
     let gguf = Gguf::open(&path).expect("gguf open");
     let engine = Engine::open(&path).expect("engine open");
     let ids: [u32; 2] = [785, 7772];
@@ -127,6 +153,13 @@ fn the_fold_unroll_is_bit_identical() {
         rows.push((u, row));
     }
     let (a, b) = (&rows[0].1, &rows[1].1);
+    let bad = b.iter().filter(|v| !v.is_finite()).count();
+    assert_eq!(
+        bad,
+        0,
+        "the fold unroll at DEC_SPLITK={:?} produced {bad} non-finite logits",
+        splitk.unwrap_or("default")
+    );
     let diff = a
         .iter()
         .zip(b)
@@ -138,4 +171,31 @@ fn the_fold_unroll_is_bit_identical() {
         "the fold unroll changed {diff} of {} logits",
         a.len()
     );
+}
+
+/// The default split and the inexact-window split, each in its own process: `Vk` has no `Drop`,
+/// so a process holds its two devices until exit, and four whole-model devices in one process
+/// crashes or hangs (`gpu_prefill_match`). The second shape re-runs this test with
+/// `UNROLL_SPLITK=8192`.
+#[test]
+#[ignore = "whole-model GPU run with a CPU reference: release, `--ignored`"]
+fn the_fold_unroll_is_bit_identical() {
+    match std::env::var("UNROLL_SPLITK") {
+        Ok(v) => run_pair(Some(&v)),
+        Err(_) => {
+            run_pair(None);
+            let status = std::process::Command::new(std::env::current_exe().expect("current_exe"))
+                .args([
+                    "the_fold_unroll_is_bit_identical",
+                    "--exact",
+                    "--ignored",
+                    "--test-threads=1",
+                    "--nocapture",
+                ])
+                .env("UNROLL_SPLITK", "8192")
+                .status()
+                .expect("re-run with the inexact split-K window");
+            assert!(status.success(), "the inexact split-K window arm failed");
+        }
+    }
 }

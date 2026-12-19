@@ -5257,8 +5257,8 @@ mod tests {
             KvState::with_carrier(layers, n_head, nkv, hd, cap, KvCarrier::I8).expect("i8");
         let q4_state =
             KvState::with_carrier(layers, n_head, nkv, hd, cap, KvCarrier::Q4).expect("q4");
-        assert_eq!(allocated(&i8_state), i8_state.bytes_per_position_kv());
-        assert_eq!(allocated(&q4_state), q4_state.bytes_per_position_kv());
+        assert_eq!(allocated(&i8_state), i8_state.bytes_per_position());
+        assert_eq!(allocated(&q4_state), q4_state.bytes_per_position());
         assert_eq!(allocated(&i8_state), 10_400, "int8 K + int8 V");
         assert_eq!(allocated(&q4_state), 8_400, "int4 K + int8 V");
         // The design's int4-V row is not a carrier here; it is arithmetic on the same planes:
@@ -5322,6 +5322,8 @@ mod tests {
             scales.iter().map(|s| s.to_bits()).collect::<Vec<_>>(),
             fresh_scales.iter().map(|s| s.to_bits()).collect::<Vec<_>>()
         );
+    }
+
     fn assert_kv_clone_eq(serial: &KvState, parallel: &KvState) {
         assert_eq!(parallel.carrier(), serial.carrier());
         assert_eq!(parallel.n_layer(), serial.n_layer());

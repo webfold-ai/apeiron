@@ -1,0 +1,6 @@
+66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd  /home/lucas/models/arelath/nq8b-v4-r64/model.nqp
+3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28  /home/lucas/models/arelath/nq8b-v4/skeleton.gguf
+4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/lucas/models/arelath/nq8b/tokenizer.json
+ed36c7102679e99884c429934fde8fd362547b24a370bd28d3e6fe997a55fa23  bench/cpu/1796026439-nq8b-head-skeleton-logs/ppl-q6k.sh
+fca8415eabb6b5927065a8c455db1f7f933bdb2dff1657c10196af164e27fd4b  bench/cpu/1796026439-nq8b-head-skeleton-logs/ppl-r64-q6k-2048.out

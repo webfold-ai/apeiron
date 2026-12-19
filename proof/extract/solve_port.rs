@@ -1,21 +1,21 @@
-//! Extraction unit for the Q32.32 linear-algebra primitives (`src/learn/solve/`). Each module is
+//! Extraction unit for the Q32.32 linear-algebra primitives (`nous/src/learn/solve/`). Each module is
 //! reached by `#[path]` (relative to this file's directory), so the extracted bodies are the real
 //! source; each `word_solve_<fn>` wrapper fixes the monomorphic root and calls the real function,
 //! restating no formula. The thread drivers (`block_rows_par`, `trailing_update_par`,
 //! `inverse_upper_par`) are opaque in `proof/regen.sh`; their boundary axioms are in
 //! `proof/boundary-axioms.txt`.
 
-#[path = "../../src/learn/solve/chol.rs"]
+#[path = "../../nous/src/learn/solve/chol.rs"]
 pub mod chol;
-#[path = "../../src/learn/solve/eig.rs"]
+#[path = "../../nous/src/learn/solve/eig.rs"]
 pub mod eig;
-#[path = "../../src/learn/solve/gemm.rs"]
+#[path = "../../nous/src/learn/solve/gemm.rs"]
 pub mod gemm;
-#[path = "../../src/learn/solve/inv.rs"]
+#[path = "../../nous/src/learn/solve/inv.rs"]
 pub mod inv;
-#[path = "../../src/learn/solve/q32.rs"]
+#[path = "../../nous/src/learn/solve/q32.rs"]
 pub mod q32;
-#[path = "../../src/learn/solve/syrk.rs"]
+#[path = "../../nous/src/learn/solve/syrk.rs"]
 pub mod syrk;
 
 /// The real `A·B` body (`C = round32(Σ a·b)`), rooted at the concrete Q32.32 `i64` word.

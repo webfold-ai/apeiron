@@ -6,16 +6,19 @@
 //! per thread), and workgroup shared staging (`BK = 8`). Dispatch is `(n_pad / 64, m_pad / 64,
 //! planes)`.
 
-use crate::gpu::simt::{SPV_MAGIC, SPV_VERSION_1_3};
+/// SPIR-V magic word, little-endian (`0x07230203`).
+const SPV_MAGIC: u32 = 0x0723_0203;
+/// SPIR-V 1.3 version word.
+const SPV_VERSION_1_3: u32 = 0x0001_0300;
 
 /// The GLSL cooperative-matrix INT8 kernel `src/gpu/spirv/crt_i8_coopmat.comp`, compiled by
-/// `tools/regen-spirv.sh` with the `GLSLC_ARGS` of [`crate::gpu::nn::GLSLC_ARGS`].
+/// `tools/regen-spirv.sh` with the `GLSLC_ARGS` of the GPU stack's `nn` module (now in `nous`).
 ///
 /// Its layout is the CRT plane layout of [`super::ops`]: `a` is `[planes][m_pad][k_pad]`,
 /// `b` is `[planes][n_pad][k_pad]`, `c` is `[planes][m_pad][n_pad]`, and `meta` is
 /// `[m_pad, n_pad, k_blocks, 0]` with `k_pad = k_blocks * 32`. Dispatch
 /// `(m_pad / 64, n_pad / 64, planes)`.
-pub static CRT_I8_COOPMAT_SPV: &[u8] = include_bytes!("../gpu/spirv/crt_i8_coopmat.spv");
+pub static CRT_I8_COOPMAT_SPV: &[u8] = include_bytes!("crt_i8_coopmat.spv");
 
 const OP_EXTENSION: u32 = 10;
 const OP_MEMORY_MODEL: u32 = 14;
@@ -615,7 +618,7 @@ pub fn crt_i8_gemm_dp4a_module() -> Vec<u32> {
     emit_tiled_gemm_spv(GemmSpvKind::Dp4aI8)
 }
 
-/// [`crt_i8_gemm_dp4a_module`] encoded as little-endian bytes for [`crate::gpu::Gpu::pipeline`].
+/// [`crt_i8_gemm_dp4a_module`] encoded as little-endian bytes for the GPU stack's pipeline builder.
 ///
 /// # Complexity
 ///

@@ -12,7 +12,7 @@ affine DeltaNet state recurrence chunked vs stepwise.
 
 ## Mathematical Context & Profit Condition (c)
 
-In `src/engine/mixer.rs`, `delta_head_step` computes the recurrent state update:
+In `nous/src/engine/mixer.rs`, `delta_head_step` computes the recurrent state update:
 `S_t = α_t S_{t-1} + k_t ⊗ d_t`
 stepwise with round-to-nearest after each token step.
 

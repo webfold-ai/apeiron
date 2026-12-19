@@ -12,9 +12,21 @@ loops and the weight-stage reference they consume:
   `weight_at_spec` and `Numeric.Attn.WeightRecipSpec`'s `weight_at_recip_spec`);
 * `attn3_loop3_spec`: the output loop.
 
-Trust boundary: the evidence reaches the extracted kernels and the integer references. It
-does not cover rustc/LLVM codegen of `src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, or
-the `unsafe` container. The real-valued `attn_head_refines_v2` bound is not touched here.
+## The plane boundary
+
+The extracted value loop reads `vplane : attn.kvplane.KvPlane I64` through
+`attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref`, an `axiom` in the extraction
+(`ApeironWord.lean:6954`) with no defining equation for `Inner`. `attn3_loop2_spec` is
+therefore conditional on the deref equation `deref vplane = ok vwords`; `vwords` is the
+`Slice I64` the body indexes, and the accumulated reference `attn3_AccC` is stated over it.
+Nothing here proves anything about `Inner`, the `Mapped`/file-backed arm, or that the plane
+contents are the appended rows; those are the caller's witness, not this module's conclusion.
+
+Trust boundary: the evidence reaches the extracted kernels and the integer references,
+conditionally on the `KvPlane::deref` equation that names the value words. It does not cover
+rustc/LLVM codegen of `nous/src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, the `unsafe`
+container, or the plane representation behind `deref`. The real-valued
+`attn_head_refines_v2` bound is not touched here.
 -/
 import Serve.Block.Attn2
 import Numeric.Attn.WeightRecipSpec
@@ -241,19 +253,19 @@ theorem attn3_loop3_spec (hd : Usize) (out : Slice I64) (accv : alloc.vec.Vec I1
 /-- The accumulated reference component `i` after the first `s` causal keys:
 `a0_i + Σ_{j<s} f_j · v_{j,i}` where `v_{j,i}` is component `i` of the value row of key `j`.
 Written as a left fold over `ℤ`, so the successor step is one addition and no list-length
-invariant is needed. -/
-def attn3_AccC (a0 : List ℤ) (f : ℕ → ℤ) (vplane : alloc.vec.Vec I64)
-    (hd stride first : Usize) (s i : ℕ) : ℤ :=
+invariant is needed. `vwords` is the deref'd value plane. -/
+def attn3_AccC (a0 : List ℤ) (f : ℕ → ℤ) (vwords : Slice I64)
+    (hd first : Usize) (s i : ℕ) : ℤ :=
   (List.range s).foldl
-    (fun (a : ℤ) j => a + f j * ((attn2_Row vplane hd stride first j).getD i 0#i64).val)
+    (fun (a : ℤ) j => a + f j * ((attn2_Row vwords hd first j).getD i 0#i64).val)
     (a0.getD i 0)
 
 /-- The accumulated reference extends by one key. -/
-theorem attn3_accC_succ (a0 : List ℤ) (f : ℕ → ℤ) (vplane : alloc.vec.Vec I64)
-    (hd stride first : Usize) (s i : ℕ) :
-    attn3_AccC a0 f vplane hd stride first (s + 1) i =
-      attn3_AccC a0 f vplane hd stride first s i
-        + f s * ((attn2_Row vplane hd stride first s).getD i 0#i64).val := by
+theorem attn3_accC_succ (a0 : List ℤ) (f : ℕ → ℤ) (vwords : Slice I64)
+    (hd first : Usize) (s i : ℕ) :
+    attn3_AccC a0 f vwords hd first (s + 1) i =
+      attn3_AccC a0 f vwords hd first s i
+        + f s * ((attn2_Row vwords hd first s).getD i 0#i64).val := by
   unfold attn3_AccC
   rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
 
@@ -264,25 +276,25 @@ theorem attn3_getElem_eq {α : Type} (l₁ l₂ : List α) (h : l₁ = l₂) (j 
   cases h; rfl
 
 /-- The domain of the weight/accumulate loop: the accumulator has the head width, the key index
-and head width fit `usize`, every causal value row is inside the plane, and at every visited key
-and column the checked `i128` product `f_j·v_{j,i}` and prefix sum stay in range. -/
-def attn3_Loop2Dom (hd pos : Usize) (vplane : alloc.vec.Vec I64) (stride first : Usize)
+and head width fit `usize`, every causal value row is inside the deref'd words, and at every
+visited key and column the checked `i128` product `f_j·v_{j,i}` and prefix sum stay in range. -/
+def attn3_Loop2Dom (hd pos : Usize) (vwords : Slice I64) (first : Usize)
     (f : ℕ → I64) (a0 : List ℤ) : Prop :=
   a0.length = hd.val ∧ pos.val + 1 ≤ Usize.max ∧ hd.val + 1 ≤ Usize.max ∧
-  (∀ j : ℕ, j ≤ pos.val → first.val + j * stride.val + hd.val ≤ vplane.val.length) ∧
+  (∀ j : ℕ, j ≤ pos.val → first.val + j * hd.val + hd.val ≤ vwords.val.length) ∧
   (∀ (j : ℕ) (_ : j ≤ pos.val) (i : ℕ) (_ : i < hd.val),
-     I128.min ≤ (f j).val * ((attn2_Row vplane hd stride first j).getD i 0#i64).val ∧
-     (f j).val * ((attn2_Row vplane hd stride first j).getD i 0#i64).val ≤ I128.max ∧
-     I128.min ≤ attn3_AccC a0 (fun j => (f j).val) vplane hd stride first j i
-        + (f j).val * ((attn2_Row vplane hd stride first j).getD i 0#i64).val ∧
-     attn3_AccC a0 (fun j => (f j).val) vplane hd stride first j i
-        + (f j).val * ((attn2_Row vplane hd stride first j).getD i 0#i64).val ≤ I128.max)
+     I128.min ≤ (f j).val * ((attn2_Row vwords hd first j).getD i 0#i64).val ∧
+     (f j).val * ((attn2_Row vwords hd first j).getD i 0#i64).val ≤ I128.max ∧
+     I128.min ≤ attn3_AccC a0 (fun j => (f j).val) vwords hd first j i
+        + (f j).val * ((attn2_Row vwords hd first j).getD i 0#i64).val ∧
+     attn3_AccC a0 (fun j => (f j).val) vwords hd first j i
+        + (f j).val * ((attn2_Row vwords hd first j).getD i 0#i64).val ≤ I128.max)
 
 /-- The weight/accumulate-loop invariant: the failure flag is clear, the error slot empty, the key
 index at most `pos + 1`, the extracted weight of every causal key equals `f` (relational in the
 `Some`/`None` reciprocal arm), the accumulator keeps its width, and every component is the
 reference prefix `attn3_AccC` at the current key count. -/
-def attn3_Loop2Inv (hd pos : Usize) (vplane : alloc.vec.Vec I64) (stride first : Usize)
+def attn3_Loop2Inv (hd pos : Usize) (vwords : Slice I64) (first : Usize)
     (exps : alloc.vec.Vec I64) (total : I128) (recip : Option U64)
     (a0 : List ℤ) (f : ℕ → I64)
     (st : alloc.vec.Vec I128 × Usize × Bool × Option attn.AttnError) : Prop :=
@@ -295,57 +307,48 @@ def attn3_Loop2Inv (hd pos : Usize) (vplane : alloc.vec.Vec I64) (stride first :
   st.1.val.length = a0.length ∧
   (∀ (i : ℕ) (_ : i < a0.length),
      (st.1.val.getD i (0#i128)).val =
-       attn3_AccC a0 (fun j => (f j).val) vplane hd stride first st.2.1.val i)
+       attn3_AccC a0 (fun j => (f j).val) vwords hd first st.2.1.val i)
 
 /-- One weight/accumulate body step. From the invariant at key `s ≤ pos`, the extracted body reads
 `exps[s]`, forms its weight through the `weight_at`/`weight_at_recip` arm recorded by `f`, reads the
 value row of key `s`, folds it into the accumulator with the inner column loop and advances; under
 the domain every checked operation stays on its success arm and the invariant is preserved. -/
 theorem attn3_loop2_body_step
-    (hd pos : Usize) (vplane : alloc.vec.Vec I64) (stride first : Usize)
+    (hd pos : Usize) (vplane : attn.kvplane.KvPlane I64) (vwords : Slice I64) (first : Usize)
     (exps : alloc.vec.Vec I64) (total : I128) (recip : Option U64)
-    (vp : attn.kvplane.KvPlane I64)
-    (hvp : vp.inner = attn.kvplane.Inner.Owned vplane)
     (hlen : exps.val.length = pos.val + 1) (f : ℕ → I64) (a0 : List ℤ)
-    (hdom : attn3_Loop2Dom hd pos vplane stride first f a0)
+    (hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref vplane = ok vwords)
+    (hdom : attn3_Loop2Dom hd pos vwords first f a0)
     (acc : alloc.vec.Vec I128) (s : Usize)
-    (hinv : attn3_Loop2Inv hd pos vplane stride first exps total recip a0 f (acc, s, true, none))
+    (hinv : attn3_Loop2Inv hd pos vwords first exps total recip a0 f (acc, s, true, none))
     (hsle : s.val ≤ pos.val) :
     ∃ acc' s',
-      attn.KvState.attn_head_loop2.body hd pos vp stride first exps total recip acc s true none
+      attn.KvState.attn_head_loop2.body hd pos vplane first exps total recip acc s true none
         = ok (ControlFlow.cont (acc', s', true, none)) ∧
       s'.val = s.val + 1 ∧
-      attn3_Loop2Inv hd pos vplane stride first exps total recip a0 f (acc', s', true, none) := by
+      attn3_Loop2Inv hd pos vwords first exps total recip a0 f (acc', s', true, none) := by
   obtain ⟨ha0len, hposmax, hcap, hnowof, hbounds⟩ := hdom
   obtain ⟨hok, herr, hle, hW, hacclen, haccval⟩ := hinv
   dsimp only at hok herr hle hW hacclen haccval
   have hsle' : s ≤ pos := (UScalar.le_equiv s pos).2 hsle
-  have hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref vp
-      = ok (alloc.vec.Vec.deref vplane) := by
-    simp only [attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref, hvp]
-  have hdereflen : (Slice.len (alloc.vec.Vec.deref vplane)).val = vplane.val.length := by
-    simp [alloc.vec.Vec.deref, Slice.from_val]
-  have hderefval : (alloc.vec.Vec.deref vplane).val = vplane.val := by
-    simp [alloc.vec.Vec.deref, Slice.from_val]
   have hsid : s.val < exps.val.length := by rw [hlen]; omega
-  have hvlen : vplane.val.length ≤ Usize.max := vplane.property
+  have hvlen : vwords.val.length ≤ Usize.max := Slice.length_ineq vwords
   -- read exps[s]
   obtain ⟨i1, hi1eq, hi1val⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec exps s hsid)
   have hi1getD : i1 = exps.val.getD s.val 0#i64 := by
     rw [hi1val]; exact (List.getD_eq_getElem exps.val (0#i64) hsid).symm
   -- the geometry of key `s`
-  have hmul : s.val * stride.val ≤ Usize.max := by
+  have hmul : s.val * hd.val ≤ Usize.max := by
     have := hnowof s.val hsle; omega
-  obtain ⟨iv, hieq, hival⟩ := WP.spec_imp_exists (Usize.mul_spec (x := s) (y := stride) hmul)
+  obtain ⟨iv, hieq, hival⟩ := WP.spec_imp_exists (Usize.mul_spec (x := s) (y := hd) hmul)
   have hadd : first.val + iv.val ≤ Usize.max := by
     have := hnowof s.val hsle; omega
   obtain ⟨basev, hbaseeq, hbaseval⟩ := WP.spec_imp_exists (Usize.add_spec (x := first) (y := iv) hadd)
-  have hi3val : (core.num.Usize.saturating_sub
-      (Slice.len (alloc.vec.Vec.deref vplane)) hd).val = vplane.val.length - hd.val := by
-    rw [attn2_usize_saturating_sub_val, hdereflen]
-    have := hnowof s.val hsle; omega
-  have hnotb : ¬ (basev > core.num.Usize.saturating_sub
-      (Slice.len (alloc.vec.Vec.deref vplane)) hd) := by
+  have hi3val : (core.num.Usize.saturating_sub (Slice.len vwords) hd).val
+      = vwords.val.length - hd.val := by
+    rw [attn2_usize_saturating_sub_val, Slice.len_val]
+    exact Nat.max_eq_left (Nat.zero_le _)
+  have hnotb : ¬ (basev > core.num.Usize.saturating_sub (Slice.len vwords) hd) := by
     intro hc
     rw [gt_iff_lt, UScalar.lt_equiv, hi3val] at hc
     have := hnowof s.val hsle; omega
@@ -355,20 +358,15 @@ theorem attn3_loop2_body_step
   have hstart : (⟨basev, endv⟩ : core.ops.range.Range Usize).start ≤
       (⟨basev, endv⟩ : core.ops.range.Range Usize).«end» := by
     show basev ≤ endv; rw [UScalar.le_equiv, hendval]; omega
-  have hendle : ((⟨basev, endv⟩ : core.ops.range.Range Usize).«end»).val ≤ vplane.val.length := by
-    show endv.val ≤ vplane.val.length
+  have hendle : ((⟨basev, endv⟩ : core.ops.range.Range Usize).«end»).val ≤ vwords.val.length := by
+    show endv.val ≤ vwords.val.length
     rw [hendval, hbaseval, hival]
     exact hnowof s.val hsle
-  have hendle' : ((⟨basev, endv⟩ : core.ops.range.Range Usize).«end»).val ≤
-      (alloc.vec.Vec.deref vplane).val.length := by
-    rw [hderefval]
-    exact hendle
   obtain ⟨row, hroweq, hrowval, hrowlen⟩ := WP.spec_imp_exists
-    (core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec ⟨basev, endv⟩
-      (alloc.vec.Vec.deref vplane) hstart hendle')
-  have hrowval_eq : row.val = List.slice basev.val endv.val vplane.val := by
-    simpa [alloc.vec.Vec.deref, Slice.from_val] using hrowval
-  have hrowval' : row.val = attn2_Row vplane hd stride first s.val := by
+    (core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec (α := I64)
+      ⟨basev, endv⟩ vwords hstart hendle)
+  have hrowval_eq : row.val = List.slice basev.val endv.val vwords.val := by simpa using hrowval
+  have hrowval' : row.val = attn2_Row vwords hd first s.val := by
     rw [hrowval_eq, hendval, hbaseval, hival]; rfl
   have hrowlen_eq : row.val.length = endv.val - basev.val := by simpa using hrowlen
   have hrowlen' : row.val.length = hd.val := by
@@ -380,23 +378,23 @@ theorem attn3_loop2_body_step
     rw [List.length_map, hacclen, ha0len]
   have haccG : ∀ (i : ℕ) (hi : i < acc.val.length),
       (acc.val[i]'hi).val =
-        attn3_AccC a0 (fun j => (f j).val) vplane hd stride first s.val i := by
+        attn3_AccC a0 (fun j => (f j).val) vwords hd first s.val i := by
     intro i hi
     rw [← List.getD_eq_getElem acc.val (0#i128) hi]
     exact haccval i (by rw [← hacclen]; exact hi)
   have hmapG : ∀ (i : ℕ) (hi : i < (acc.val.map (fun x => x.val)).length),
       (acc.val.map (fun x => x.val))[i] =
-        attn3_AccC a0 (fun j => (f j).val) vplane hd stride first s.val i := by
+        attn3_AccC a0 (fun j => (f j).val) vwords hd first s.val i := by
     intro i hi
     have hi₁ : i < acc.val.length := by rwa [List.length_map] at hi
     rw [List.getElem_map]
     exact haccG i hi₁
   have hrowG : ∀ (i : ℕ) (hi : i < row.val.length),
-      (row.val[i]'hi).val = ((attn2_Row vplane hd stride first s.val).getD i 0#i64).val := by
+      (row.val[i]'hi).val = ((attn2_Row vwords hd first s.val).getD i 0#i64).val := by
     intro i hi
-    have hi' : i < (attn2_Row vplane hd stride first s.val).length := by rw [← hrowval']; exact hi
-    rw [List.getD_eq_getElem (attn2_Row vplane hd stride first s.val) (0#i64) hi']
-    exact attn3_getElem_eq row.val (attn2_Row vplane hd stride first s.val) hrowval' i hi hi'
+    have hi' : i < (attn2_Row vwords hd first s.val).length := by rw [← hrowval']; exact hi
+    rw [List.getD_eq_getElem (attn2_Row vwords hd first s.val) (0#i64) hi']
+    exact attn3_getElem_eq row.val (attn2_Row vwords hd first s.val) hrowval' i hi hi'
       (fun x => x.val)
   have ha0map : ∀ (j : ℕ) (_ : j < (acc.val.map (fun x => x.val)).length),
       (acc.val.getD j (0#i128)).val = (acc.val.map (fun x => x.val))[j] := by
@@ -441,8 +439,8 @@ theorem attn3_loop2_body_step
       simp only [bind_tc_ok]
       rw [if_neg hnotb]
       rw [hendeq]
-      simp only [bind_tc_ok, Slice.index_SliceIndexRangeUsizeSliceInst]
-      rw [hroweq]
+      simp only [bind_tc_ok]
+      rw [Slice.index_SliceIndexRangeUsizeSliceInst, hroweq]
       simp only [bind_tc_ok]
       rw [hb0eq]
       rw [hb0eq2]
@@ -466,8 +464,8 @@ theorem attn3_loop2_body_step
       simp only [bind_tc_ok]
       rw [if_neg hnotb]
       rw [hendeq]
-      simp only [bind_tc_ok, Slice.index_SliceIndexRangeUsizeSliceInst]
-      rw [hroweq]
+      simp only [bind_tc_ok]
+      rw [Slice.index_SliceIndexRangeUsizeSliceInst, hroweq]
       simp only [bind_tc_ok]
       rw [hb0eq]
       rw [hb0eq2]
@@ -492,19 +490,18 @@ theorem attn3_loop2_body_step
         core.convert.num.FromI128I64.from_val_eq (f s.val)
       rw [hmapG i hi'm, hw1v, hrowG i (by rw [hrouw]; exact hi'm)]
 
-/-- The weight/accumulate loop at the causal prefix. From an accumulator of the head width holding
-`a0` and no error, when the extracted weight of every causal key is `f` (the `weight_at` /
-`weight_at_recip` success the domain admits) and the checked `i128` folds stay in range, the loop
-terminates on its success arm at key `pos + 1` with every component the reference prefix `attn3_AccC`
-over the causal keys. The weight arm is a hypothesis: it is the fixed-point boundary this stage
-consumes, not an axiom. -/
+/-- The weight/accumulate loop at the causal prefix. From the plane's deref equation, an
+accumulator of the head width holding `a0` and no error, when the extracted weight of every causal
+key is `f` (the `weight_at` / `weight_at_recip` success the domain admits) and the checked `i128`
+folds stay in range, the loop terminates on its success arm at key `pos + 1` with every component
+the reference prefix `attn3_AccC` over the causal keys. The weight arm and the plane words are
+hypotheses: they are the fixed-point boundary this stage consumes, not axioms. -/
 theorem attn3_loop2_spec
-    (hd pos : Usize) (vplane : alloc.vec.Vec I64) (stride first : Usize)
+    (hd pos : Usize) (vplane : attn.kvplane.KvPlane I64) (vwords : Slice I64) (first : Usize)
     (exps : alloc.vec.Vec I64) (total : I128) (recip : Option U64)
-    (vp : attn.kvplane.KvPlane I64)
-    (hvp : vp.inner = attn.kvplane.Inner.Owned vplane)
     (hlen : exps.val.length = pos.val + 1) (f : ℕ → I64) (a0 : List ℤ)
-    (hdom : attn3_Loop2Dom hd pos vplane stride first f a0)
+    (hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref vplane = ok vwords)
+    (hdom : attn3_Loop2Dom hd pos vwords first f a0)
     (hW : ∀ (j : ℕ) (_ : j ≤ pos.val),
       (match recip with
        | none => attn.weight_at (exps.val.getD j 0#i64) total
@@ -513,24 +510,24 @@ theorem attn3_loop2_spec
     (acc0 : alloc.vec.Vec I128) (hacc0len : acc0.val.length = a0.length)
     (hacc0 : ∀ (i : ℕ) (_ : i < a0.length),
       (acc0.val.getD i (0#i128)).val =
-        attn3_AccC a0 (fun j => (f j).val) vplane hd stride first 0 i) :
-    attn.KvState.attn_head_loop2 hd pos vp stride first exps total recip acc0 0#usize true none ⦃ b =>
+        attn3_AccC a0 (fun j => (f j).val) vwords hd first 0 i) :
+    attn.KvState.attn_head_loop2 hd pos vplane first exps total recip acc0 0#usize true none ⦃ b =>
       ∃ acc' : alloc.vec.Vec I128, b = (acc', none) ∧
         acc'.val.length = a0.length ∧
         (∀ (i : ℕ) (_ : i < a0.length),
           (acc'.val.getD i (0#i128)).val =
-            attn3_AccC a0 (fun j => (f j).val) vplane hd stride first (pos.val + 1) i) ⦄ := by
+            attn3_AccC a0 (fun j => (f j).val) vwords hd first (pos.val + 1) i) ⦄ := by
   unfold attn.KvState.attn_head_loop2
   apply loop.spec_decr_nat
     (measure := fun st : alloc.vec.Vec I128 × Usize × Bool × Option attn.AttnError =>
       pos.val + 1 - st.2.1.val)
-    (inv := attn3_Loop2Inv hd pos vplane stride first exps total recip a0 f)
+    (inv := attn3_Loop2Inv hd pos vwords first exps total recip a0 f)
     (post := fun b : alloc.vec.Vec I128 × Option attn.AttnError =>
       ∃ acc' : alloc.vec.Vec I128, b = (acc', none) ∧
         acc'.val.length = a0.length ∧
         (∀ (i : ℕ) (_ : i < a0.length),
           (acc'.val.getD i (0#i128)).val =
-            attn3_AccC a0 (fun j => (f j).val) vplane hd stride first (pos.val + 1) i))
+            attn3_AccC a0 (fun j => (f j).val) vwords hd first (pos.val + 1) i))
   · intro st hst
     rcases st with ⟨ac, si, ok1, er⟩
     obtain ⟨hok1, herr, hle, hWs, hlens, haccv⟩ := hst
@@ -538,7 +535,7 @@ theorem attn3_loop2_spec
     rw [hok1, herr]
     by_cases hlt : si.val ≤ pos.val
     · obtain ⟨ac2, si2, hbody, hsi2, hinv2⟩ :=
-        attn3_loop2_body_step hd pos vplane stride first exps total recip vp hvp hlen f a0 hdom
+        attn3_loop2_body_step hd pos vplane vwords first exps total recip hlen f a0 hderef hdom
           ac si ⟨rfl, rfl, hle, hWs, hlens, haccv⟩ hlt
       dsimp only
       rw [hbody]
@@ -548,7 +545,7 @@ theorem attn3_loop2_spec
     · have hne : ¬ (si ≤ pos) := by
         intro hc; exact hlt ((UScalar.le_equiv si pos).1 hc)
       have hsi_eq : si.val = pos.val + 1 := by omega
-      have hbody : attn.KvState.attn_head_loop2.body hd pos vp stride first exps total recip
+      have hbody : attn.KvState.attn_head_loop2.body hd pos vplane first exps total recip
           ac si true none = ok (ControlFlow.done (ac, none)) := by
         rw [attn.KvState.attn_head_loop2.body.eq_def, if_neg hne]
       dsimp only
@@ -565,28 +562,11 @@ theorem attn3_loop2_spec
       rw [h0]
       exact hacc0 i hi
 
-/-- A carrier-guard negation, unfolded to the `decide`d `read_discriminant` comparison the body
-dispatches on. Mirrors the bridge in `Numeric.Engine.Attn`, which is file-private there. -/
-private lemma carrier_eq_ne {state : attn.KvState} {other : attn.KvCarrier}
-    (h : ¬ ((attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq state.carrier other) = ok true)) :
-    ¬ (decide (attn.KvCarrier.read_discriminant state.carrier =
-        attn.KvCarrier.read_discriminant other) = true) := by
-  intro hc
-  apply h
-  rw [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq]
-  rw [hc]
-
-/-- A `Bool` width test decided `false` does not decide `true`. -/
-private lemma ne_true_of_eq_false {b : Bool} (h : b = false) : ¬ (b = true) := by
-  rw [h]; simp
-
 /-! ## The driver -/
 
 /-- **Driver composition.** The extracted `attn.KvState.attn_head` (through the `word_attn_head`
-wrapper), past the `attn.KvState.slot` routing of `layer` (carried as `hslot`, the bind the live
-body starts with; `Numeric/Engine/Attn.lean`), the carrier test, the four guard tests, the two
-plane reads, the two `usize` GQA divisions and the three `checked`/`ok_or`/`branch` admissions,
-returns `Ok ()` exactly on the output
+wrapper), past the carrier test, the four guard tests, the two plane reads, the two `usize` GQA
+divisions and the three `checked`/`ok_or`/`branch` admissions, returns `Ok ()` exactly on the output
 slice `out1` the output loop wrote, when the four loop bodies return their success arms with the
 accumulators `scores1`/`mx`, `exps1`/`total`, `a1` and `out1`.
 
@@ -598,9 +578,6 @@ loop specification (`attn2_loop0_spec`, `attn2_loop1_spec`, `attn3_loop2_spec`, 
 by `WP.spec_equiv_exists`. -/
 theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hslot : attn.KvState.slot state layer = ok layer)
-    (hblocks : core.option.Option.is_some state.blocks = false)
-    (hcar8 : carrierI8False state)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (hout : (Slice.len out != state.head_dim) = false)
@@ -612,19 +589,17 @@ theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
     (hstor : state.storage = attn.KvStorage.Q32 k v)
     (kplane vplane : attn.kvplane.KvPlane I64)
     (hkplane : alloc.vec.Vec.index
-        (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane Std.I64)) k layer
-        = ok kplane)
+        (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane Std.I64)) k layer = ok kplane)
     (hvplane : alloc.vec.Vec.index
-        (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane Std.I64)) v layer
-        = ok vplane)
+        (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane Std.I64)) v layer = ok vplane)
     (grp kvh1 : Usize)
     (hgroup : state.n_head / state.n_head_kv = ok grp)
     (hkvh : q_head / grp = ok kvh1)
     (val : Usize) (hval : Usize.checked_add pos 1#usize = some val)
-    (val1 : Usize) (hval1 : Usize.checked_mul state.n_head_kv state.head_dim = some val1)
-    (val2 : Usize) (hval2 : Usize.checked_mul kvh1 state.head_dim = some val2)
+    (val1 : Usize) (hval1 : Usize.checked_mul state.cap state.head_dim = some val1)
+    (val2 : Usize) (hval2 : Usize.checked_mul kvh1 val1 = some val2)
     (scores1 : alloc.vec.Vec I64) (mx : I64)
-    (hL0 : attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val1 val2
+    (hL0 : attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
         (alloc.vec.Vec.with_capacity Std.I64 val) core.num.I64.MIN 0#usize true none
         = ok (scores1, mx, none))
     (exps1 : alloc.vec.Vec I64) (total : I128)
@@ -635,86 +610,70 @@ theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
     (recip : Option U64) (hrecip : attn.recip_u64 total = ok recip)
     (acc acc1 : alloc.vec.Vec I128)
     (hfrom : alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim = ok acc)
-    (hL2 : attn.KvState.attn_head_loop2 state.head_dim pos vplane val1 val2 exps1 total recip
+    (hL2 : attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1 total recip
         acc 0#usize true none = ok (acc1, none))
     (out1 : Slice I64)
     (hL3 : attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
         = ok (out1, none)) :
     word_attn_head state layer q_head q pos out = ok (core.result.Result.Ok (), out1) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [hslot, attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
-  rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
-    if_neg hhead, if_neg (ne_true_of_eq_false hq), if_neg (ne_true_of_eq_false hout)]
+  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  rw [if_neg hcar.1]
+  rw [if_neg hcar.2.1]
+  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
+    if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
   rw [if_neg hpos]
-  cases hc8 : (decide (attn.KvCarrier.read_discriminant state.carrier =
-      attn.KvCarrier.read_discriminant attn.KvCarrier.I8)) with
-  | false =>
-    simp only [Bool.false_eq_true, if_false]
-    simp only [hstor]
-    simp only [hkplane, hvplane, hgroup, hkvh, bind_tc_ok]
-    rw [hval]
-    simp only [lift, core.option.Option.ok_or_some, bind_tc_ok]
-    rw [result_branch_ok]
-    simp only [bind_tc_ok]
-    rw [hval1]
-    simp only [core.option.Option.ok_or_some, bind_tc_ok]
-    rw [result_branch_ok]
-    simp only [bind_tc_ok]
-    rw [hval2]
-    simp only [core.option.Option.ok_or_some, bind_tc_ok]
-    rw [result_branch_ok]
-    simp only [bind_tc_ok]
-    rw [hL0]
-    simp only [bind_tc_ok]
-    show (do
-      let (exps1, total, err1) ←
-        attn.KvState.attn_head_loop1 pos scores1 mx (alloc.vec.Vec.with_capacity Std.I64 val)
-          0#i128 0#usize true none
-      match err1 with
-      | none =>
-        if total ≤ 0#i128 then ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
-        else do
-          let recip ← attn.recip_u64 total
-          let acc ← alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
-          let (acc1, err2) ←
-            attn.KvState.attn_head_loop2 state.head_dim pos vplane val1 val2 exps1 total recip acc
-              0#usize true none
-          match err2 with
-          | none => do
-            let (out1, err3) ←
-              attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
-            match err3 with
-            | none => ok (core.result.Result.Ok (), out1)
-            | some e => ok (core.result.Result.Err e, out1)
-          | some e => ok (core.result.Result.Err e, out)
-      | some e => ok (core.result.Result.Err e, out)) =
-      ok (core.result.Result.Ok (), out1)
-    rw [hL1]
-    simp only [bind_tc_ok]
-    show (do
-        if total ≤ 0#i128 then ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
-        else do
-          let recip ← attn.recip_u64 total
-          let acc ← alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
-          let (acc1, err2) ←
-            attn.KvState.attn_head_loop2 state.head_dim pos vplane val1 val2 exps1 total recip acc
-              0#usize true none
-          match err2 with
-          | none => do
-            let (out1, err3) ←
-              attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
-            match err3 with
-            | none => ok (core.result.Result.Ok (), out1)
-            | some e => ok (core.result.Result.Err e, out1)
-          | some e => ok (core.result.Result.Err e, out)) =
-      ok (core.result.Result.Ok (), out1)
-    rw [if_neg htot, hrecip, hfrom]
-    simp only [bind_tc_ok]
-    show (do
+  simp only [hstor]
+  simp only [hkplane, hvplane, hgroup, hkvh, bind_tc_ok]
+  rw [if_neg hcar.2.2.1]
+  rw [hval]
+  simp only [lift, core.option.Option.ok_or_some, bind_tc_ok]
+  rw [result_branch_ok]
+  simp only [bind_tc_ok]
+  rw [hval1]
+  simp only [core.option.Option.ok_or_some, bind_tc_ok]
+  rw [result_branch_ok]
+  simp only [bind_tc_ok]
+  rw [hval2]
+  simp only [core.option.Option.ok_or_some, bind_tc_ok]
+  rw [result_branch_ok]
+  simp only [bind_tc_ok]
+  rw [hL0]
+  simp only [bind_tc_ok]
+  show (do
+    let (exps1, total, err1) ←
+      attn.KvState.attn_head_loop1 pos scores1 mx (alloc.vec.Vec.with_capacity Std.I64 val)
+        0#i128 0#usize true none
+    match err1 with
+    | none =>
+      if total ≤ 0#i128 then ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+      else do
+        let recip ← attn.recip_u64 total
+        let acc ← alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
         let (acc1, err2) ←
-          attn.KvState.attn_head_loop2 state.head_dim pos vplane val1 val2 exps1 total recip acc
+          attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1 total recip acc
+            0#usize true none
+        match err2 with
+        | none => do
+          let (out1, err3) ←
+            attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
+          match err3 with
+          | none => ok (core.result.Result.Ok (), out1)
+          | some e => ok (core.result.Result.Err e, out1)
+        | some e => ok (core.result.Result.Err e, out)
+    | some e => ok (core.result.Result.Err e, out)) =
+    ok (core.result.Result.Ok (), out1)
+  rw [hL1]
+  simp only [bind_tc_ok]
+  show (do
+      if total ≤ 0#i128 then ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+      else do
+        let recip ← attn.recip_u64 total
+        let acc ← alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+        let (acc1, err2) ←
+          attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1 total recip acc
             0#usize true none
         match err2 with
         | none => do
@@ -724,20 +683,34 @@ theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
           | none => ok (core.result.Result.Ok (), out1)
           | some e => ok (core.result.Result.Err e, out1)
         | some e => ok (core.result.Result.Err e, out)) =
-      ok (core.result.Result.Ok (), out1)
-    rw [hL2]
-    simp only [bind_tc_ok]
-    show (do
+    ok (core.result.Result.Ok (), out1)
+  rw [if_neg htot, hrecip, hfrom]
+  simp only [bind_tc_ok]
+  show (do
+      let (acc1, err2) ←
+        attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1 total recip acc
+          0#usize true none
+      match err2 with
+      | none => do
         let (out1, err3) ←
           attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
         match err3 with
         | none => ok (core.result.Result.Ok (), out1)
-        | some e => ok (core.result.Result.Err e, out1)) =
-      ok (core.result.Result.Ok (), out1)
-    rw [hL3]
-    simp only [bind_tc_ok]
-    rfl
-  | true => exact absurd hc8 (carrier_eq_ne hcar8)
+        | some e => ok (core.result.Result.Err e, out1)
+      | some e => ok (core.result.Result.Err e, out)) =
+    ok (core.result.Result.Ok (), out1)
+  rw [hL2]
+  simp only [bind_tc_ok]
+  show (do
+      let (out1, err3) ←
+        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
+      match err3 with
+      | none => ok (core.result.Result.Ok (), out1)
+      | some e => ok (core.result.Result.Err e, out1)) =
+    ok (core.result.Result.Ok (), out1)
+  rw [hL3]
+  simp only [bind_tc_ok]
+  rfl
 
 /-! ## Non-vacuity -/
 
@@ -748,8 +721,8 @@ example : attn3_Weight 0 1 = 0 := by
 
 /-- The accumulator reference at zero causal keys is the initial component, so the empty prefix is
 not a vacuous identity. -/
-example (a0 : List ℤ) (f : ℕ → ℤ) (vplane : alloc.vec.Vec I64) (hd stride first : Usize) (i : ℕ) :
-    attn3_AccC a0 f vplane hd stride first 0 i = a0.getD i 0 := by
+example (a0 : List ℤ) (f : ℕ → ℤ) (vwords : Slice I64) (hd first : Usize) (i : ℕ) :
+    attn3_AccC a0 f vwords hd first 0 i = a0.getD i 0 := by
   unfold attn3_AccC
   simp
 

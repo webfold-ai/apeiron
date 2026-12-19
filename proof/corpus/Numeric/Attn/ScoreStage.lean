@@ -17,7 +17,7 @@ Landed here:
 
 The module is a pure `ℝ`/`ℤ` statement over the Q32.32 denotation in `Numeric.Scale`; it does not
 read the extracted loops. Trust boundary: it does not cover rustc/LLVM codegen of
-`src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe` container.
+`nous/src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe` container.
 -/
 import Numeric.Attn.SoftmaxPerturb
 

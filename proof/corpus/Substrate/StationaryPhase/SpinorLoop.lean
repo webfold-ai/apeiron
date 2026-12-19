@@ -15,7 +15,7 @@ import Mathlib.Tactic.Ring
 
 @name A Loop Is Really a Spinning Thing
 @child A "loop" — doing the same step over and over — isn't really repeating at all. It's one rotating object, and you can jump straight to where it ends up without taking every step. The answer is its resting balance point.
-@scientist A loop's state is an affine recurrence Sₜ = (γₜ·rₜ)·Sₜ₋₁ + Bₜ on a spinor (U(1)/SO(2)/Dirac tiers); it composes associatively so prefix-scan equals left-fold, and a constant loop has the closed-form fixed point x* = B/(1−A) = B/U — the universal equation itself.
+@scientist A loop's state is an affine recurrence Sₜ = (γₜ·rₜ)·Sₜ₋₁ + Bₜ on a spinor (U(1)/SO(2)/Dirac tiers); it composes associatively so prefix-scan equals left-fold, and a constant loop has the closed-form fixed point x* = B/(1−A).
 @engineer The monoid law (A₂,B₂) ⊕ (A₁,B₁) = (A₂·A₁, A₂·B₁ + B₂); the fixed point x* = B/(1−A) bridging to `AffineLoopCollapse`, dispatched in one collapse via the ZmodDiv HP marker; `aitken_exact` gets there from any three consecutive iterates exactly (`A ∉ {0,1}`), so the loop past the third value is optional. No `Y_Comb`.
 
 A loop is not a control-flow primitive. It is a spinor.
@@ -33,10 +33,9 @@ composes associatively under the monoid law
 so parallel-prefix scan equals sequential left-fold. For a CONSTANT
 recurrence (loop with fixed A and B) the closed-form fixed point is
 
-  x* = B / (1 - A) = B / U
+  x* = B / (1 - A)
 
-— exactly the universal equation `x = B/U` from
-`Substrate/Algebra/UniversalEquation`. The state is a K-tower per
+— the geometric-series remainder of the affine recurrence. The state is a K-tower per
 `Substrate/StationaryPhase/AffineLoopCollapse`.
 
 There IS no loop on the bulk. There IS a spinor at stationary phase.
@@ -53,8 +52,8 @@ A prior attempt (`LoopRecovery.lean`, commit `c7d09bc`, now removed)
 introduced a generic `LoopLandscape { transition, fixedPoint, is_fixed }`
 with a biased quadratic residual. That was a wrong-shape detour
 mirroring the FOLDING pattern. The bulk's actual loop primitive is far
-more specific: a spinor with affine recurrence, whose closed form IS
-the universal equation `x = B/U`. This file formalises that primitive
+more specific: a spinor with affine recurrence, whose closed form is
+the geometric-series remainder. This file formalises that primitive
 and the bridge to `AffineLoopCollapse`.
 
 ## The Tri-Tier structure (per the previous iteration’s equations appendix §9 (git history))
@@ -76,8 +75,11 @@ matrix multiplication.
 * **Proved (native):** the affine monoid — composition applies as composition (`compose_apply`)
   and is associative in both the scalar and the `n`-dimensional case (`compose_assoc`,
   `composeN_assoc`), so prefix-scan equals left-fold; the constant loop's fixed point is exactly
-  `B/(1−A)` for `A ≠ 1` (`constantStep_fixed_point`) and is the universal equation's state
-  (`spinorLoop_eq_universalEquation_state`, `constantStep_fixed_point_eq_universalEquation_state`);
+  `B/(1−A)` for `A ≠ 1` (`constantStep_fixed_point`), and the recurrence's rate `A` is read off the
+  affine leaf's coefficient as `1 − c/2` (`spinorLoop_eq_universalEquation_state`,
+  `constantStep_fixed_point_eq_universalEquation_state`). That is a coefficient identity on the
+  leaf's constant: the fixed point itself is not a symbol value, because a quadratic symbol has no
+  constant level;
   tree-shape invariance and functorial transport of the spinor into `Polymorphic.Term`
   (`polyTerm_assoc`, `spinor_polyTerm_functorial_transport`); §7's unitarity — the skew cross-term
   has zero real part (`skew_re_zero`), a Cayley step is an isometry (`cayley_isometry`), the
@@ -122,7 +124,7 @@ matrix multiplication.
 * **Anchor:** §9's operational cost claims. That a 24-round power iteration's round
   count "is not a physical requirement", and that real PageRank's multi-mode error makes
   `aitken_exact` only approximately applicable, are argued in the prose; the catastrophic overshoot
-  after convergence is an empirical finding recorded in `BENCHMARK.md` (iotadb), not a theorem.
+  after convergence is an empirical finding recorded in `BENCHMARK.md` (sangdb), not a theorem.
   The prose already scopes this honestly, and `safe_error_bound` is the theorem that answers it.
 * **Anchor:** "a loop IS a spinor" — the identification of a control-flow construct
   with the affine monoid; that `cayley_isometry` is the discrete unitarity of Schrödinger time
@@ -211,8 +213,7 @@ theorem constantStep_apply (A B S : ℝ) :
     (constantStep A B).apply S = A * S + B := rfl
 
 /-- **The closed form.** For `A ≠ 1`, the constant step has a unique
-    fixed point at `B / (1 - A)` — the universal equation `x = B/U`
-    with `U = 1 - A`.
+    fixed point at `B / (1 - A)`.
 
     Equationally: a state `x` satisfies `x = A·x + B` iff
     `x = B / (1 - A)`. -/
@@ -238,38 +239,39 @@ theorem constantStep_fixed_point (A B : ℝ) (hA : A ≠ 1) (x : ℝ) :
 -- §3. THE BRIDGE TO `AffineLoopCollapse`
 -- ═══════════════════════════════════════════════════════════════════
 
-/-- **The structural identity.** The Tier-1 spinor's closed-form
-    fixed point IS the `affineLoopEquation`'s state — the same object,
-    proved in `AffineLoopCollapse` as a K-tower constant.
+/-- **The structural identity.** The Tier-1 spinor's affine recurrence `x ↦ A·x + B` has the
+    decay rate `A`, and the affine leaf's diagonal symbol `2(1 − A)·x²` carries it: the rate is
+    `1` minus half the symbol's coefficient. The loop's fixed point `B/(1−A)` is the recurrence's,
+    not the leaf's — a quadratic symbol has no constant level — so the identity is between the
+    rate and the coefficient, not between the fixed point and a symbol value
+    (`AffineLoopCollapse.affineLoopEquation_state`).
 
-    The right-hand side `(affineLoopEquation A B).state p` is the
-    universal equation `B / (1 - A)` evaluated at any parameter `p`.
-    It does not depend on `p` because the state is globally constant
-    (the K-tower property, `affineLoopTower_eq_K_tower_state`).
-
-    Stitching this with `constantStep_fixed_point`: the spinor loop's
-    fixed point IS the universal equation's state IS a K-realiser
-    in the bulk algebra. Three rebrandings of the same object.
+    Stitching this with `constantStep_fixed_point`: the spinor loop's rate is the affine leaf's
+    coefficient, and the leaf is K-shaped in the bulk algebra
+    (`affineLoopTower_eq_K_tower_state`).
 
     The translator's job: recognise an LLVM loop's `A` and `B`,
     emit `(constantStep A B).apply`'s fixed point — equivalently
     `ZmodDiv(B)(1-A)` — which the K=4 evaluator dispatches to the
     constant via Hardware Projection. -/
-theorem spinorLoop_eq_universalEquation_state (A B p : ℝ) :
-    B / (1 - A) = (affineLoopEquation A B).state p :=
-  (affineLoopEquation_state A B p).symm
+theorem spinorLoop_eq_universalEquation_state (A B : ℝ) (p : ℝ) (hp : p ≠ 0) :
+    A = 1 - (affineLoopEquation A B).diagonal p / (2 * p ^ 2) := by
+  rw [affineLoopEquation_state]
+  field_simp
+  ring
 
-/-- **The full structural identity, packaged.** For any `A ≠ 1`, the
-    Tier-1 spinor's fixed point equals the universal equation's state
-    at every parameter. This is what makes the framework's loop
-    primitive elegant: it's not iteration plus a separate witness, it
-    IS the universal equation. -/
+/-- **The fixed point is the recurrence's, read through the leaf's rate.** For `A ≠ 1`, the
+    SpinorLoop's fixed point `B/(1−A)` is `B` over the leaf's rate `1 − c/2`, and the leaf's
+    coefficients are constant so the expression does not depend on the probe. -/
 theorem constantStep_fixed_point_eq_universalEquation_state
     (A B : ℝ) (hA : A ≠ 1) (x : ℝ) :
-    (constantStep A B).apply x = x ↔ x = (affineLoopEquation A B).state 0 := by
-  rw [constantStep_fixed_point A B hA, spinorLoop_eq_universalEquation_state A B 0]
-
--- ═══════════════════════════════════════════════════════════════════
+    (constantStep A B).apply x = x ↔
+      x = B / (1 - (1 - (affineLoopEquation A B).diagonal 1 / (2 * 1 ^ 2))) := by
+  rw [constantStep_fixed_point A B hA]
+  have hrate : 1 - A = 1 - (1 - (affineLoopEquation A B).diagonal 1 / (2 * 1 ^ 2)) := by
+    have := spinorLoop_eq_universalEquation_state A B 1 one_ne_zero
+    linarith
+  rw [hrate]-- ═══════════════════════════════════════════════════════════════════
 -- §4. TIER N: VECTOR SPINOR UNDER MATRIX AFFINE RECURRENCE
 -- ═══════════════════════════════════════════════════════════════════
 -- The Tier-1 scalar case generalises to arbitrary dimension `n` via
@@ -372,11 +374,12 @@ end AffineStepN
 -- ═══════════════════════════════════════════════════════════════════
 -- §6. THE POLYMORPHIC.TERM BRIDGE — SPINOR AS A UNIVERSAL-APPLICATIVE INSTANCE
 -- ═══════════════════════════════════════════════════════════════════
--- The bulk's universal recursion shape (`Substrate/Ski/PolyIotaTermAlgebra`)
--- has three constructors —- `K B U`, `S_routeF prev outer`, `S_routeG outer
+-- The universal recursion shape (`Substrate/Ski/TermCore`) has three
+-- constructors —- `K B U`, `S_routeF prev outer`, `S_routeG outer
 -- prev` —- and evaluates to a `state` under any binary applicative
--- `app : α → α → α`. The bulk's instance is `α = (ℝ → ℝ)`,
--- `app = pointwiseDiv` (`B p / U p`); the spinor's instance is
+-- `app : α → α → α`. Over the bulk's carrier the constructors carry a
+-- principal part (`Substrate/Ski/PolyIotaTermAlgebra`); the spinor's
+-- instance is
 -- `α = AffineStepN n`, `app = AffineStepN.compose`. Same shape, same
 -- recursion, same parallel-prefix associativity —- only the applicative
 -- changes. This is the operational realisation of Polymorphic.map_state:
@@ -572,7 +575,7 @@ theorem cayley_factor_unit (θ : ℝ) :
 -- ── THE UNIFICATION — the conserved charge IS the Born density ────────────────────────────
 -- The two conservation laws of the framework's physics are the two channels of the ONE Madelung
 -- cell `ψ = R·e^{iφ}` (`MadelungCell.madelung_from_bulk`, one differentiation split in two):
---   • the REAL channel is `x = B/U` (quantum Hamilton–Jacobi); its lattice conservation is the
+--   • the REAL channel is the quantum Hamilton–Jacobi equation; its lattice conservation is the
 --     wave-sector divergence theorem `CellConservation.discrete_gauss` (flux through a closed
 --     boundary is zero);
 --   • the IMAGINARY channel is continuity of the Born density `ρ = |ψ|² = R²`
@@ -605,12 +608,12 @@ theorem cayley_conserves_born_density {n : ℕ}
 end UnitaryLoop
 
 -- ═══════════════════════════════════════════════════════════════════
--- §8. THE GOLDEN REFLEXIVE FIXED POINT — φ IS x = B/U CLOSED ON ITSELF
+-- §8. THE GOLDEN REFLEXIVE FIXED POINT — φ IS THE SELF-REFERENCE MAP'S ROOT
 -- ═══════════════════════════════════════════════════════════════════
--- §2 gave the AFFINE loop's rest point `x* = B/(1−A) = B/U` — the fixed point of `x ↦ A·x + B`.
+-- §2 gave the AFFINE loop's rest point `x* = B/(1−A)` — the fixed point of `x ↦ A·x + B`.
 -- §8 closes the loop on ITSELF: the reflexive fourth (`SanguinePath.self`, the `/∘/`), the map
--- that divides and re-adds the monad, `g(x) = 1 + 1/x = (x+1)/x`. This is `x = B/U` where the
--- numerator and denominator are BOTH the state — `B = x+1` (the successor), `U = x` (self). Its
+-- that divides and re-adds the unit, `g(x) = 1 + 1/x = (x+1)/x`, where the
+-- numerator and denominator are BOTH the state. Its
 -- rest point is the golden ratio `φ`: `φ = 1 + 1/φ`, i.e. `φ² = φ + 1`.
 --
 -- φ is EQUALLY the eigenvalue of the ONE fold. The Fibonacci recursor `Fₙ₊₁ = Fₙ + Fₙ₋₁` is the
@@ -625,18 +628,18 @@ end UnitaryLoop
 -- gives injectivity/balance). The golden-SPECIFIC properties — optimal equidistribution, the
 -- three-gap, the deterministic peeling — are absent because φ is treated as an arbitrary constant.
 -- §8 names what φ IS: the framework's own self-reference eigenvalue. Its continued fraction is the
--- monad repeated forever, `[1;1,1,…]` (each step is `1 + 1/·`, nothing but the unit), which by
+-- unit repeated forever, `[1;1,1,…]` (each step is `1 + 1/·`, nothing but the unit), which by
 -- Hurwitz makes it the worst-approximable real ⇒ the best equidistributor. The golden hash is not
--- Knuth's borrowed Fibonacci trick; it is `x = B/U` closed on itself, discretized.
+-- Knuth's borrowed Fibonacci trick; it is the self-reference map, discretized.
 
 namespace Golden
 
 open Real
 
-/-- **φ is the reflexive fixed point of `x = B/U` (the root).** The golden ratio solves
-    `x = 1 + 1/x` — the monad plus the reciprocal, `x = B/U` closed on itself (the `/∘/` reflexive
+/-- **φ is the reflexive fixed point (the root).** The golden ratio solves
+    `x = 1 + 1/x` — the unit plus the reciprocal (the `/∘/` reflexive
     fourth). Where `SpinorLoop.constantStep`'s AFFINE loop rests at `B/(1−A)`, the reflexive loop
-    rests at φ. Equivalently `φ = (φ+1)/φ`: `B = φ+1` (the successor), `U = φ` (self). -/
+    rests at φ. Equivalently `φ = (φ+1)/φ`. -/
 theorem golden_reflexive_fixed_point : goldenRatio = 1 + 1 / goldenRatio := by
   have h0 : goldenRatio ≠ 0 := ne_of_gt goldenRatio_pos
   have hmul : goldenRatio * goldenRatio = goldenRatio + 1 := by
@@ -655,8 +658,7 @@ theorem golden_is_fold_characteristic_root : goldenRatio ^ 2 - goldenRatio - 1 =
   have hsq : goldenRatio ^ 2 = goldenRatio + 1 := goldenRatio_sq
   linarith
 
-/-- **The golden root, bundled.** φ is the reflexive fixed point of `x = B/U` closed on itself
-    (`= 1 + 1/φ`) and the root of the one fold's characteristic polynomial (`φ² − φ − 1 = 0`, the
+/-- **The golden root, bundled.** φ is the reflexive fixed point (`= 1 + 1/φ`) and the root of the one fold's characteristic polynomial (`φ² − φ − 1 = 0`, the
     Fibonacci recursor's eigenvalue). One object at two levels — the reflexive division map and the
     linear recursor — and it is what `hashtrinity`'s fold multiplier `round(2^W/φ)` is: the
     framework's self-reference eigenvalue, not an arbitrary odd unit. The root the three-gap,
@@ -669,7 +671,7 @@ theorem golden_is_the_reflexive_root :
 -- The three-distance theorem: the golden rotation's N-point orbit partitions the SO(2) circle into
 -- arcs of at most THREE lengths. Its inductive ENGINE is the gap-splitting identity below, and that
 -- identity is φ's SPECIFIC gift: with ρ = 1/φ (the fractional part, ρ = φ−1), each gap is the sum of
--- the next two, `ρ^k = ρ^{k+1} + ρ^{k+2}`. Only the all-monads continued fraction [1;1,1,…]
+-- the next two, `ρ^k = ρ^{k+1} + ρ^{k+2}`. Only the all-units continued fraction [1;1,1,…]
 -- subdivides by a single power like this — the reason φ, not an arbitrary unit, is the optimal
 -- equidistributor. The full global ≤3-count is the combinatorial theorem this identity drives; here
 -- we land the mechanism, straight from `golden_reflexive_fixed_point`.
@@ -1271,7 +1273,7 @@ theorem aitken_exact (step : AffineStep) (hA0 : step.rotor_decay ≠ 0) (hA1 : s
 
 -- ── THE SAFE ALTERNATIVE: an a-posteriori bound with no division-by-near-zero risk ────────────────
 -- `aitken_exact` recovers x* exactly from three iterates, but the empirical test against real
--- PageRank data (BENCHMARK.md, iotadb) found it can catastrophically overshoot once the sequence
+-- PageRank data (BENCHMARK.md, sangdb) found it can catastrophically overshoot once the sequence
 -- has actually converged — the second difference it divides by is then near/exactly zero. This is
 -- the alternative a real `authority`-style early-stop should actually use: a bound on the TRUE
 -- error from ONE observed step and a KNOWN constant (PageRank's damping factor `d` bounds the

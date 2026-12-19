@@ -1,5 +1,5 @@
 /-
-Integer specifications of the extracted Q32.32 helpers of `src/numeric/fixed_trig.rs`: `narrow`,
+Integer specifications of the extracted Q32.32 helpers of `nous/src/numeric/fixed_trig.rs`: `narrow`,
 `q_rne`, `q_mul` and `div_fac`. Each theorem states the *bound* of the extracted body, not a
 restatement of its code:
 

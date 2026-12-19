@@ -53,6 +53,8 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_HALF_eq
 #audit apeiron_word.word_STAGE1_BLOCK_BYTES_eq
 #audit apeiron_word.word_STAGE2_BLOCK_BYTES_eq
+#audit apeiron_word.word_decode_f16_ok
+#audit apeiron_word.word_block_ok
 #audit apeiron_word.word_empty_columns_ok
 #audit apeiron_word.word_split_part_ok
 #audit apeiron_word.word_part_row_starts_ok
@@ -61,6 +63,7 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_spread_limit_ok
 #audit apeiron_word.word_part_refused_ok
 #audit apeiron_word.word_build_tables_range_loop0_ok
+#audit apeiron_word.word_split_nibbles_ok
 #audit apeiron_word.word_build_tables_range_loop0_loop1_ok
 #audit apeiron_word.word_build_tables_range_loop0_loop0_ok
 #audit apeiron_word.word_portable_u8_i8_dot_loop_ok
@@ -75,6 +78,11 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_portable_q5_0_dot_loop_ok
 #audit apeiron_word.word_portable_q5_0_dot_ok
 #audit apeiron_word.word_portable_q5_0_dot_refuses
+-- The four headlines below are stated over `attn.KvState` / `attn.KvPlane`, so their types name
+-- the record's `Arc` field, the `Arc` model's two atomic boundaries, and the plane `deref` that the
+-- pinned translator rejects on the mapped arm — all rows of `proof/boundary-axioms.txt`. They are
+-- type-level names; `#audit_kvstate` admits exactly those four and still fails on `sorryAx`.
+#audit_kvstate apeiron_word.word_attn_head_ok_domain_witness
 #audit apeiron_word.word_act_quot_rem_pow2
 #audit apeiron_word.word_act_quot_rem_div
 #audit apeiron_word.word_act_quot_rem_ok
@@ -82,6 +90,9 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_proj_split_delegate
 #audit apeiron_word.word_proj_split_rows_ok
 #audit apeiron_word.word_swiglu_one_round
+#audit apeiron_word.word_swiglu_one_ok
+#audit apeiron_word.word_swiglu_one_silu_err
+#audit apeiron_word.word_swiglu_one_mul_err
 #audit apeiron_word.word_copy_i64_at_ok
 #audit apeiron_word.word_copy_i8_at_ok
 #audit apeiron_word.word_copy_i64_at_length
@@ -91,6 +102,8 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_gate_norm_q32_refuses
 #audit apeiron_word.bp2_I128_add_fail
 #audit apeiron_word.bp2_value_round_shift_32_fail
+#audit apeiron_word.bp2_high_dot_portable_ok
+#audit apeiron_word.bp2_low_dot_portable_ok
 #audit apeiron_word.word_matmat3_fast_bound_ok_loop_ok
 #audit apeiron_word.matmat3_fast_bound_ok_loop_body_spec
 #audit apeiron_word.mixer2_try_from_val
@@ -112,6 +125,7 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.ffn3LaneCodeRef_snd_natAbs_le
 #audit apeiron_word.ffn3LaneCodeRef_fst_iff
 #audit apeiron_word.ffn3_i64_ofInt_val
+#audit apeiron_word.word_swiglu_one_ok_closed
 #audit apeiron_word.mixer3_divQ32Ref_eq
 #audit apeiron_word.mixer3_checked_sub_val
 #audit apeiron_word.mixer3_checked_add_val
@@ -128,6 +142,8 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.gemm4_pack_group_loop1_spec
 #audit apeiron_word.attn2_round_bound
 #audit apeiron_word.attn2_row_dot_ok
+#audit_kvstate apeiron_word.attn2_loop0_body_step
+#audit_kvstate apeiron_word.attn2_loop0_spec
 #audit apeiron_word.attn2_loop1_body_step
 #audit apeiron_word.attn2_loop1_spec
 #audit apeiron_word.attn2_getD_set_val
@@ -139,6 +155,7 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_gate_product_ok
 #audit apeiron_word.word_gate_product_refuses
 #audit apeiron_word.word_bytes_at_ok
+#audit apeiron_word.word_bytes_eq_ok
 #audit apeiron_word.word_any_vec_len_ne_ok
 #audit apeiron_word.cols3_from_elem_zeros
 #audit apeiron_word.cols3_group_cols_loop2_body_cont
@@ -192,6 +209,7 @@ set_option linter.apeiron.citation false
 #audit apeiron_word.word_matmat5_fast_family_eq
 #audit apeiron_word.attn3_weight_at_ok
 #audit apeiron_word.attn3_weight_at_recip_ok
+#audit_kvstate apeiron_word.attn3_loop2_spec
 #audit apeiron_word.attn3_loop3_spec
 #audit apeiron_word.word_quant_act_loop0_ok
 #audit apeiron_word.word_dequantizes_loop0_loop0_ok

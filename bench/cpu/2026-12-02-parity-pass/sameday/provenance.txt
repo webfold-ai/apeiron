@@ -1,0 +1,7 @@
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b-q4km/Qwen3-8B-Q4_K_M.gguf
+5dadb9adb2b2f46c498991323a20d0487bb07d6fdb744a6a964da8df4783f6f1  /home/ubuntu/prompt-2k.txt
+-rw-rw-r-- 1 ubuntu ubuntu  868229312 Nov 30 07:41 /home/ubuntu/models/nq8b-v4-s0/model.nqp
+-rw-rw-r-- 1 ubuntu ubuntu 1329625696 Nov 30 07:41 /home/ubuntu/models/nq8b-v4-s0/skeleton.gguf
+-rw-rw-r-- 1 ubuntu ubuntu 5027783488 Dec  1 21:26 /home/ubuntu/models/qwen3-8b-q4km/Qwen3-8B-Q4_K_M.gguf
+8
+ 21:29:37 up 7 days, 12:32,  1 user,  load average: 0.33, 0.73, 2.36

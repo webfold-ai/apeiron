@@ -1,0 +1,4 @@
+pack          252 linears, 0.999998 b/w, 868219200 factor bytes
+prompt_ids    1795 tokens
+prefill       31.867 s, 56.33 tok/s
+decode        2.887 s, 22.17 tok/s (64 tokens, stop: length)

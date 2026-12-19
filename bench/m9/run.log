@@ -1,0 +1,576 @@
+  1/500 answerable    ans-000                  prov=span    correct=True refused=False
+  2/500 answerable    ans-001                  prov=span    correct=True refused=False
+  3/500 answerable    ans-002                  prov=span    correct=True refused=False
+  4/500 answerable    ans-003                  prov=span    correct=True refused=False
+  5/500 answerable    ans-004                  prov=span    correct=True refused=False
+  6/500 answerable    ans-005                  prov=span    correct=True refused=False
+  7/500 answerable    ans-006                  prov=span    correct=True refused=False
+  8/500 answerable    ans-007                  prov=span    correct=True refused=False
+  9/500 answerable    ans-008                  prov=span    correct=True refused=False
+ 10/500 answerable    ans-009                  prov=span    correct=True refused=False
+ 11/500 answerable    ans-010                  prov=span    correct=True refused=False
+ 12/500 answerable    ans-011                  prov=span    correct=True refused=False
+ 13/500 answerable    ans-012                  prov=span    correct=True refused=False
+ 14/500 answerable    ans-013                  prov=span    correct=True refused=False
+ 15/500 answerable    ans-014                  prov=span    correct=True refused=False
+ 16/500 answerable    ans-015                  prov=span    correct=True refused=False
+ 17/500 answerable    ans-016                  prov=span    correct=True refused=False
+ 18/500 answerable    ans-017                  prov=span    correct=True refused=False
+ 19/500 answerable    ans-018                  prov=span    correct=True refused=False
+ 20/500 answerable    ans-019                  prov=span    correct=True refused=False
+ 21/500 answerable    ans-020                  prov=span    correct=True refused=False
+ 22/500 answerable    ans-021                  prov=span    correct=True refused=False
+ 23/500 answerable    ans-022                  prov=span    correct=True refused=False
+ 24/500 answerable    ans-023                  prov=span    correct=True refused=False
+ 25/500 answerable    ans-024                  prov=span    correct=True refused=False
+ 26/500 answerable    ans-025                  prov=span    correct=True refused=False
+ 27/500 answerable    ans-026                  prov=span    correct=True refused=False
+ 28/500 answerable    ans-027                  prov=span    correct=True refused=False
+ 29/500 answerable    ans-028                  prov=span    correct=True refused=False
+ 30/500 answerable    ans-029                  prov=span    correct=True refused=False
+ 31/500 answerable    ans-030                  prov=span    correct=True refused=False
+ 32/500 answerable    ans-031                  prov=span    correct=True refused=False
+ 33/500 answerable    ans-032                  prov=span    correct=True refused=False
+ 34/500 answerable    ans-033                  prov=span    correct=True refused=False
+ 35/500 answerable    ans-034                  prov=span    correct=True refused=False
+ 36/500 answerable    ans-035                  prov=span    correct=True refused=False
+ 37/500 answerable    ans-036                  prov=span    correct=True refused=False
+ 38/500 answerable    ans-037                  prov=span    correct=True refused=False
+ 39/500 answerable    ans-038                  prov=span    correct=True refused=False
+ 40/500 answerable    ans-039                  prov=span    correct=True refused=False
+ 41/500 answerable    ans-040                  prov=span    correct=True refused=False
+ 42/500 answerable    ans-041                  prov=span    correct=True refused=False
+ 43/500 answerable    ans-042                  prov=span    correct=True refused=False
+ 44/500 answerable    ans-043                  prov=span    correct=True refused=False
+ 45/500 answerable    ans-044                  prov=span    correct=True refused=False
+ 46/500 answerable    ans-045                  prov=span    correct=True refused=False
+ 47/500 answerable    ans-046                  prov=span    correct=True refused=False
+ 48/500 answerable    ans-047                  prov=span    correct=True refused=False
+ 49/500 answerable    ans-048                  prov=span    correct=True refused=False
+ 50/500 answerable    ans-049                  prov=span    correct=True refused=False
+ 51/500 answerable    ans-050                  prov=span    correct=True refused=False
+ 52/500 answerable    ans-051                  prov=span    correct=True refused=False
+ 53/500 answerable    ans-052                  prov=span    correct=True refused=False
+ 54/500 answerable    ans-053                  prov=span    correct=True refused=False
+ 55/500 answerable    ans-054                  prov=span    correct=True refused=False
+ 56/500 answerable    ans-055                  prov=span    correct=True refused=False
+ 57/500 answerable    ans-056                  prov=span    correct=True refused=False
+ 58/500 answerable    ans-057                  prov=span    correct=True refused=False
+ 59/500 answerable    ans-058                  prov=span    correct=True refused=False
+ 60/500 answerable    ans-059                  prov=span    correct=True refused=False
+ 61/500 answerable    ans-060                  prov=span    correct=True refused=False
+ 62/500 answerable    ans-061                  prov=span    correct=True refused=False
+ 63/500 answerable    ans-062                  prov=span    correct=True refused=False
+ 64/500 answerable    ans-063                  prov=span    correct=True refused=False
+ 65/500 answerable    ans-064                  prov=span    correct=True refused=False
+ 66/500 answerable    ans-065                  prov=span    correct=True refused=False
+ 67/500 answerable    ans-066                  prov=span    correct=True refused=False
+ 68/500 answerable    ans-067                  prov=span    correct=True refused=False
+ 69/500 answerable    ans-068                  prov=span    correct=True refused=False
+ 70/500 answerable    ans-069                  prov=span    correct=True refused=False
+ 71/500 answerable    ans-070                  prov=span    correct=True refused=False
+ 72/500 answerable    ans-071                  prov=span    correct=True refused=False
+ 73/500 answerable    ans-072                  prov=span    correct=True refused=False
+ 74/500 answerable    ans-073                  prov=span    correct=True refused=False
+ 75/500 answerable    ans-074                  prov=span    correct=True refused=False
+ 76/500 answerable    ans-075                  prov=span    correct=True refused=False
+ 77/500 answerable    ans-076                  prov=span    correct=True refused=False
+ 78/500 answerable    ans-077                  prov=span    correct=True refused=False
+ 79/500 answerable    ans-078                  prov=span    correct=True refused=False
+ 80/500 answerable    ans-079                  prov=span    correct=True refused=False
+ 81/500 answerable    ans-080                  prov=span    correct=True refused=False
+ 82/500 answerable    ans-081                  prov=span    correct=True refused=False
+ 83/500 answerable    ans-082                  prov=span    correct=True refused=False
+ 84/500 answerable    ans-083                  prov=span    correct=True refused=False
+ 85/500 answerable    ans-084                  prov=span    correct=True refused=False
+ 86/500 answerable    ans-085                  prov=span    correct=True refused=False
+ 87/500 answerable    ans-086                  prov=span    correct=True refused=False
+ 88/500 answerable    ans-087                  prov=span    correct=True refused=False
+ 89/500 answerable    ans-088                  prov=span    correct=True refused=False
+ 90/500 answerable    ans-089                  prov=span    correct=True refused=False
+ 91/500 answerable    ans-090                  prov=span    correct=True refused=False
+ 92/500 answerable    ans-091                  prov=span    correct=True refused=False
+ 93/500 answerable    ans-092                  prov=span    correct=True refused=False
+ 94/500 answerable    ans-093                  prov=span    correct=True refused=False
+ 95/500 answerable    ans-094                  prov=span    correct=True refused=False
+ 96/500 answerable    ans-095                  prov=span    correct=True refused=False
+ 97/500 answerable    ans-096                  prov=span    correct=True refused=False
+ 98/500 answerable    ans-097                  prov=span    correct=True refused=False
+ 99/500 answerable    ans-098                  prov=span    correct=True refused=False
+100/500 answerable    ans-099                  prov=span    correct=True refused=False
+101/500 unknown       unk-000                  prov=unknown correct=False refused=True
+102/500 unknown       unk-001                  prov=unknown correct=False refused=True
+103/500 unknown       unk-002                  prov=unknown correct=False refused=True
+104/500 unknown       unk-003                  prov=unknown correct=False refused=True
+105/500 unknown       unk-004                  prov=unknown correct=False refused=True
+106/500 unknown       unk-005                  prov=unknown correct=False refused=True
+107/500 unknown       unk-006                  prov=unknown correct=False refused=True
+108/500 unknown       unk-007                  prov=unknown correct=False refused=True
+109/500 unknown       unk-008                  prov=unknown correct=False refused=True
+110/500 unknown       unk-009                  prov=unknown correct=False refused=True
+111/500 unknown       unk-010                  prov=unknown correct=False refused=True
+112/500 unknown       unk-011                  prov=unknown correct=False refused=True
+113/500 unknown       unk-012                  prov=unknown correct=False refused=True
+114/500 unknown       unk-013                  prov=unknown correct=False refused=True
+115/500 unknown       unk-014                  prov=unknown correct=False refused=True
+116/500 unknown       unk-015                  prov=unknown correct=False refused=True
+117/500 unknown       unk-016                  prov=unknown correct=False refused=True
+118/500 unknown       unk-017                  prov=unknown correct=False refused=True
+119/500 unknown       unk-018                  prov=unknown correct=False refused=True
+120/500 unknown       unk-019                  prov=unknown correct=False refused=True
+121/500 unknown       unk-020                  prov=unknown correct=False refused=True
+122/500 unknown       unk-021                  prov=unknown correct=False refused=True
+123/500 unknown       unk-022                  prov=unknown correct=False refused=True
+124/500 unknown       unk-023                  prov=unknown correct=False refused=True
+125/500 unknown       unk-024                  prov=unknown correct=False refused=True
+126/500 unknown       unk-025                  prov=unknown correct=False refused=True
+127/500 unknown       unk-026                  prov=unknown correct=False refused=True
+128/500 unknown       unk-027                  prov=unknown correct=False refused=True
+129/500 unknown       unk-028                  prov=unknown correct=False refused=True
+130/500 unknown       unk-029                  prov=unknown correct=False refused=True
+131/500 unknown       unk-030                  prov=unknown correct=False refused=True
+132/500 unknown       unk-031                  prov=unknown correct=False refused=True
+133/500 unknown       unk-032                  prov=unknown correct=False refused=True
+134/500 unknown       unk-033                  prov=unknown correct=False refused=True
+135/500 unknown       unk-034                  prov=unknown correct=False refused=True
+136/500 unknown       unk-035                  prov=unknown correct=False refused=True
+137/500 unknown       unk-036                  prov=unknown correct=False refused=True
+138/500 unknown       unk-037                  prov=unknown correct=False refused=True
+139/500 unknown       unk-038                  prov=unknown correct=False refused=True
+140/500 unknown       unk-039                  prov=unknown correct=False refused=True
+141/500 unknown       unk-040                  prov=unknown correct=False refused=True
+142/500 unknown       unk-041                  prov=unknown correct=False refused=True
+143/500 unknown       unk-042                  prov=unknown correct=False refused=True
+144/500 unknown       unk-043                  prov=unknown correct=False refused=True
+145/500 unknown       unk-044                  prov=unknown correct=False refused=True
+146/500 unknown       unk-045                  prov=unknown correct=False refused=True
+147/500 unknown       unk-046                  prov=unknown correct=False refused=True
+148/500 unknown       unk-047                  prov=unknown correct=False refused=True
+149/500 unknown       unk-048                  prov=unknown correct=False refused=True
+150/500 unknown       unk-049                  prov=unknown correct=False refused=True
+151/500 unknown       unk-050                  prov=unknown correct=False refused=True
+152/500 unknown       unk-051                  prov=unknown correct=False refused=True
+153/500 unknown       unk-052                  prov=unknown correct=False refused=True
+154/500 unknown       unk-053                  prov=unknown correct=False refused=True
+155/500 unknown       unk-054                  prov=unknown correct=False refused=True
+156/500 unknown       unk-055                  prov=unknown correct=False refused=True
+157/500 unknown       unk-056                  prov=unknown correct=False refused=True
+158/500 unknown       unk-057                  prov=unknown correct=False refused=True
+159/500 unknown       unk-058                  prov=unknown correct=False refused=True
+160/500 unknown       unk-059                  prov=unknown correct=False refused=True
+161/500 unknown       unk-060                  prov=unknown correct=False refused=True
+162/500 unknown       unk-061                  prov=unknown correct=False refused=True
+163/500 unknown       unk-062                  prov=unknown correct=False refused=True
+164/500 unknown       unk-063                  prov=unknown correct=False refused=True
+165/500 unknown       unk-064                  prov=unknown correct=False refused=True
+166/500 unknown       unk-065                  prov=unknown correct=False refused=True
+167/500 unknown       unk-066                  prov=unknown correct=False refused=True
+168/500 unknown       unk-067                  prov=unknown correct=False refused=True
+169/500 unknown       unk-068                  prov=unknown correct=False refused=True
+170/500 unknown       unk-069                  prov=unknown correct=False refused=True
+171/500 unknown       unk-070                  prov=unknown correct=False refused=True
+172/500 unknown       unk-071                  prov=unknown correct=False refused=True
+173/500 unknown       unk-072                  prov=unknown correct=False refused=True
+174/500 unknown       unk-073                  prov=unknown correct=False refused=True
+175/500 unknown       unk-074                  prov=unknown correct=False refused=True
+176/500 unknown       unk-075                  prov=unknown correct=False refused=True
+177/500 unknown       unk-076                  prov=unknown correct=False refused=True
+178/500 unknown       unk-077                  prov=unknown correct=False refused=True
+179/500 unknown       unk-078                  prov=unknown correct=False refused=True
+180/500 unknown       unk-079                  prov=unknown correct=False refused=True
+181/500 unknown       unk-080                  prov=unknown correct=False refused=True
+182/500 unknown       unk-081                  prov=unknown correct=False refused=True
+183/500 unknown       unk-082                  prov=unknown correct=False refused=True
+184/500 unknown       unk-083                  prov=unknown correct=False refused=True
+185/500 unknown       unk-084                  prov=unknown correct=False refused=True
+186/500 unknown       unk-085                  prov=unknown correct=False refused=True
+187/500 unknown       unk-086                  prov=unknown correct=False refused=True
+188/500 unknown       unk-087                  prov=unknown correct=False refused=True
+189/500 unknown       unk-088                  prov=unknown correct=False refused=True
+190/500 unknown       unk-089                  prov=unknown correct=False refused=True
+191/500 unknown       unk-090                  prov=unknown correct=False refused=True
+192/500 unknown       unk-091                  prov=unknown correct=False refused=True
+193/500 unknown       unk-092                  prov=unknown correct=False refused=True
+194/500 unknown       unk-093                  prov=unknown correct=False refused=True
+195/500 unknown       unk-094                  prov=unknown correct=False refused=True
+196/500 unknown       unk-095                  prov=unknown correct=False refused=True
+197/500 unknown       unk-096                  prov=unknown correct=False refused=True
+198/500 unknown       unk-097                  prov=unknown correct=False refused=True
+199/500 unknown       unk-098                  prov=unknown correct=False refused=True
+200/500 unknown       unk-099                  prov=unknown correct=False refused=True
+201/500 tool          tool-000                 prov=tool    correct=True refused=False
+202/500 tool          tool-001                 prov=tool    correct=True refused=False
+203/500 tool          tool-002                 prov=tool    correct=True refused=False
+204/500 tool          tool-003                 prov=tool    correct=True refused=False
+205/500 tool          tool-004                 prov=tool    correct=True refused=False
+206/500 tool          tool-005                 prov=tool    correct=True refused=False
+207/500 tool          tool-006                 prov=tool    correct=True refused=False
+208/500 tool          tool-007                 prov=tool    correct=True refused=False
+209/500 tool          tool-008                 prov=tool    correct=True refused=False
+210/500 tool          tool-009                 prov=tool    correct=True refused=False
+211/500 tool          tool-010                 prov=tool    correct=True refused=False
+212/500 tool          tool-011                 prov=tool    correct=True refused=False
+213/500 tool          tool-012                 prov=tool    correct=True refused=False
+214/500 tool          tool-013                 prov=tool    correct=True refused=False
+215/500 tool          tool-014                 prov=tool    correct=True refused=False
+216/500 tool          tool-015                 prov=tool    correct=True refused=False
+217/500 tool          tool-016                 prov=tool    correct=True refused=False
+218/500 tool          tool-017                 prov=tool    correct=True refused=False
+219/500 tool          tool-018                 prov=tool    correct=True refused=False
+220/500 tool          tool-019                 prov=tool    correct=True refused=False
+221/500 tool          tool-020                 prov=tool    correct=True refused=False
+222/500 tool          tool-021                 prov=tool    correct=True refused=False
+223/500 tool          tool-022                 prov=tool    correct=True refused=False
+224/500 tool          tool-023                 prov=tool    correct=True refused=False
+225/500 tool          tool-024                 prov=tool    correct=True refused=False
+226/500 tool          tool-025                 prov=tool    correct=True refused=False
+227/500 tool          tool-026                 prov=tool    correct=True refused=False
+228/500 tool          tool-027                 prov=tool    correct=True refused=False
+229/500 tool          tool-028                 prov=tool    correct=True refused=False
+230/500 tool          tool-029                 prov=tool    correct=True refused=False
+231/500 tool          tool-030                 prov=tool    correct=True refused=False
+232/500 tool          tool-031                 prov=tool    correct=True refused=False
+233/500 tool          tool-032                 prov=tool    correct=True refused=False
+234/500 tool          tool-033                 prov=tool    correct=True refused=False
+235/500 tool          tool-034                 prov=tool    correct=True refused=False
+236/500 tool          tool-035                 prov=tool    correct=True refused=False
+237/500 tool          tool-036                 prov=tool    correct=True refused=False
+238/500 tool          tool-037                 prov=tool    correct=True refused=False
+239/500 tool          tool-038                 prov=tool    correct=True refused=False
+240/500 tool          tool-039                 prov=tool    correct=True refused=False
+241/500 tool          tool-040                 prov=tool    correct=True refused=False
+242/500 tool          tool-041                 prov=tool    correct=True refused=False
+243/500 tool          tool-042                 prov=tool    correct=True refused=False
+244/500 tool          tool-043                 prov=tool    correct=True refused=False
+245/500 tool          tool-044                 prov=tool    correct=True refused=False
+246/500 tool          tool-045                 prov=tool    correct=True refused=False
+247/500 tool          tool-046                 prov=tool    correct=True refused=False
+248/500 tool          tool-047                 prov=tool    correct=True refused=False
+249/500 tool          tool-048                 prov=tool    correct=True refused=False
+250/500 tool          tool-049                 prov=tool    correct=True refused=False
+251/500 tool          tool-050                 prov=tool    correct=True refused=False
+252/500 tool          tool-051                 prov=tool    correct=True refused=False
+253/500 tool          tool-052                 prov=tool    correct=True refused=False
+254/500 tool          tool-053                 prov=tool    correct=True refused=False
+255/500 tool          tool-054                 prov=tool    correct=True refused=False
+256/500 tool          tool-055                 prov=tool    correct=True refused=False
+257/500 tool          tool-056                 prov=tool    correct=True refused=False
+258/500 tool          tool-057                 prov=tool    correct=True refused=False
+259/500 tool          tool-058                 prov=tool    correct=True refused=False
+260/500 tool          tool-059                 prov=tool    correct=True refused=False
+261/500 tool          tool-060                 prov=tool    correct=True refused=False
+262/500 tool          tool-061                 prov=tool    correct=True refused=False
+263/500 tool          tool-062                 prov=tool    correct=True refused=False
+264/500 tool          tool-063                 prov=tool    correct=True refused=False
+265/500 tool          tool-064                 prov=tool    correct=True refused=False
+266/500 tool          tool-065                 prov=tool    correct=True refused=False
+267/500 tool          tool-066                 prov=tool    correct=True refused=False
+268/500 tool          tool-067                 prov=tool    correct=True refused=False
+269/500 tool          tool-068                 prov=tool    correct=True refused=False
+270/500 tool          tool-069                 prov=tool    correct=True refused=False
+271/500 tool          tool-070                 prov=tool    correct=True refused=False
+272/500 tool          tool-071                 prov=tool    correct=True refused=False
+273/500 tool          tool-072                 prov=tool    correct=True refused=False
+274/500 tool          tool-073                 prov=tool    correct=True refused=False
+275/500 tool          tool-074                 prov=tool    correct=True refused=False
+276/500 tool          tool-075                 prov=tool    correct=True refused=False
+277/500 tool          tool-076                 prov=tool    correct=True refused=False
+278/500 tool          tool-077                 prov=tool    correct=True refused=False
+279/500 tool          tool-078                 prov=tool    correct=True refused=False
+280/500 tool          tool-079                 prov=tool    correct=True refused=False
+281/500 tool          tool-080                 prov=tool    correct=True refused=False
+282/500 tool          tool-081                 prov=tool    correct=True refused=False
+283/500 tool          tool-082                 prov=tool    correct=True refused=False
+284/500 tool          tool-083                 prov=tool    correct=True refused=False
+285/500 tool          tool-084                 prov=tool    correct=True refused=False
+286/500 tool          tool-085                 prov=tool    correct=True refused=False
+287/500 tool          tool-086                 prov=tool    correct=True refused=False
+288/500 tool          tool-087                 prov=tool    correct=True refused=False
+289/500 tool          tool-088                 prov=tool    correct=True refused=False
+290/500 tool          tool-089                 prov=tool    correct=True refused=False
+291/500 tool          tool-090                 prov=tool    correct=True refused=False
+292/500 tool          tool-091                 prov=tool    correct=True refused=False
+293/500 tool          tool-092                 prov=tool    correct=True refused=False
+294/500 tool          tool-093                 prov=tool    correct=True refused=False
+295/500 tool          tool-094                 prov=tool    correct=True refused=False
+296/500 tool          tool-095                 prov=tool    correct=True refused=False
+297/500 tool          tool-096                 prov=tool    correct=True refused=False
+298/500 tool          tool-097                 prov=tool    correct=True refused=False
+299/500 tool          tool-098                 prov=tool    correct=True refused=False
+300/500 tool          tool-099                 prov=tool    correct=True refused=False
+301/500 correction    cor-000                  prov=span    correct=True refused=False
+302/500 correction    cor-001                  prov=span    correct=True refused=False
+303/500 correction    cor-002                  prov=span    correct=True refused=False
+304/500 correction    cor-003                  prov=span    correct=True refused=False
+305/500 correction    cor-004                  prov=span    correct=True refused=False
+306/500 correction    cor-005                  prov=span    correct=True refused=False
+307/500 correction    cor-006                  prov=span    correct=True refused=False
+308/500 correction    cor-007                  prov=span    correct=True refused=False
+309/500 correction    cor-008                  prov=span    correct=True refused=False
+310/500 correction    cor-009                  prov=span    correct=True refused=False
+311/500 correction    cor-010                  prov=span    correct=True refused=False
+312/500 correction    cor-011                  prov=span    correct=True refused=False
+313/500 correction    cor-012                  prov=span    correct=True refused=False
+314/500 correction    cor-013                  prov=span    correct=True refused=False
+315/500 correction    cor-014                  prov=span    correct=True refused=False
+316/500 correction    cor-015                  prov=span    correct=True refused=False
+317/500 correction    cor-016                  prov=span    correct=True refused=False
+318/500 correction    cor-017                  prov=span    correct=True refused=False
+319/500 correction    cor-018                  prov=span    correct=True refused=False
+320/500 correction    cor-019                  prov=span    correct=True refused=False
+321/500 correction    cor-020                  prov=span    correct=True refused=False
+322/500 correction    cor-021                  prov=span    correct=True refused=False
+323/500 correction    cor-022                  prov=span    correct=True refused=False
+324/500 correction    cor-023                  prov=span    correct=True refused=False
+325/500 correction    cor-024                  prov=span    correct=True refused=False
+326/500 correction    cor-025                  prov=span    correct=True refused=False
+327/500 correction    cor-026                  prov=span    correct=True refused=False
+328/500 correction    cor-027                  prov=span    correct=True refused=False
+329/500 correction    cor-028                  prov=span    correct=True refused=False
+330/500 correction    cor-029                  prov=span    correct=True refused=False
+331/500 correction    cor-030                  prov=span    correct=True refused=False
+332/500 correction    cor-031                  prov=span    correct=True refused=False
+333/500 correction    cor-032                  prov=span    correct=True refused=False
+334/500 correction    cor-033                  prov=span    correct=True refused=False
+335/500 correction    cor-034                  prov=span    correct=True refused=False
+336/500 correction    cor-035                  prov=span    correct=True refused=False
+337/500 correction    cor-036                  prov=span    correct=True refused=False
+338/500 correction    cor-037                  prov=span    correct=True refused=False
+339/500 correction    cor-038                  prov=span    correct=True refused=False
+340/500 correction    cor-039                  prov=span    correct=True refused=False
+341/500 correction    cor-040                  prov=span    correct=True refused=False
+342/500 correction    cor-041                  prov=span    correct=True refused=False
+343/500 correction    cor-042                  prov=span    correct=True refused=False
+344/500 correction    cor-043                  prov=span    correct=True refused=False
+345/500 correction    cor-044                  prov=span    correct=True refused=False
+346/500 correction    cor-045                  prov=span    correct=True refused=False
+347/500 correction    cor-046                  prov=span    correct=True refused=False
+348/500 correction    cor-047                  prov=span    correct=True refused=False
+349/500 correction    cor-048                  prov=span    correct=True refused=False
+350/500 correction    cor-049                  prov=span    correct=True refused=False
+351/500 correction    cor-050                  prov=span    correct=True refused=False
+352/500 correction    cor-051                  prov=span    correct=True refused=False
+353/500 correction    cor-052                  prov=span    correct=True refused=False
+354/500 correction    cor-053                  prov=span    correct=True refused=False
+355/500 correction    cor-054                  prov=span    correct=True refused=False
+356/500 correction    cor-055                  prov=span    correct=True refused=False
+357/500 correction    cor-056                  prov=span    correct=True refused=False
+358/500 correction    cor-057                  prov=span    correct=True refused=False
+359/500 correction    cor-058                  prov=span    correct=True refused=False
+360/500 correction    cor-059                  prov=span    correct=True refused=False
+361/500 correction    cor-060                  prov=span    correct=True refused=False
+362/500 correction    cor-061                  prov=span    correct=True refused=False
+363/500 correction    cor-062                  prov=span    correct=True refused=False
+364/500 correction    cor-063                  prov=span    correct=True refused=False
+365/500 correction    cor-064                  prov=span    correct=True refused=False
+366/500 correction    cor-065                  prov=span    correct=True refused=False
+367/500 correction    cor-066                  prov=span    correct=True refused=False
+368/500 correction    cor-067                  prov=span    correct=True refused=False
+369/500 correction    cor-068                  prov=span    correct=True refused=False
+370/500 correction    cor-069                  prov=span    correct=True refused=False
+371/500 correction    cor-070                  prov=span    correct=True refused=False
+372/500 correction    cor-071                  prov=span    correct=True refused=False
+373/500 correction    cor-072                  prov=span    correct=True refused=False
+374/500 correction    cor-073                  prov=span    correct=True refused=False
+375/500 correction    cor-074                  prov=span    correct=True refused=False
+376/500 correction    cor-075                  prov=span    correct=True refused=False
+377/500 correction    cor-076                  prov=span    correct=True refused=False
+378/500 correction    cor-077                  prov=span    correct=True refused=False
+379/500 correction    cor-078                  prov=span    correct=True refused=False
+380/500 correction    cor-079                  prov=span    correct=True refused=False
+381/500 correction    cor-080                  prov=span    correct=True refused=False
+382/500 correction    cor-081                  prov=span    correct=True refused=False
+383/500 correction    cor-082                  prov=span    correct=True refused=False
+384/500 correction    cor-083                  prov=span    correct=True refused=False
+385/500 correction    cor-084                  prov=span    correct=True refused=False
+386/500 correction    cor-085                  prov=span    correct=True refused=False
+387/500 correction    cor-086                  prov=span    correct=True refused=False
+388/500 correction    cor-087                  prov=span    correct=True refused=False
+389/500 correction    cor-088                  prov=span    correct=True refused=False
+390/500 correction    cor-089                  prov=span    correct=True refused=False
+391/500 correction    cor-090                  prov=span    correct=True refused=False
+392/500 correction    cor-091                  prov=span    correct=True refused=False
+393/500 correction    cor-092                  prov=span    correct=True refused=False
+394/500 correction    cor-093                  prov=span    correct=True refused=False
+395/500 correction    cor-094                  prov=span    correct=True refused=False
+396/500 correction    cor-095                  prov=span    correct=True refused=False
+397/500 correction    cor-096                  prov=span    correct=True refused=False
+398/500 correction    cor-097                  prov=span    correct=True refused=False
+399/500 correction    cor-098                  prov=span    correct=True refused=False
+400/500 correction    cor-099                  prov=span    correct=True refused=False
+401/500 false_premise pre-swap-000             prov=span    correct=False refused=False
+402/500 false_premise pre-swap-001             prov=span    correct=False refused=False
+403/500 false_premise pre-swap-002             prov=span    correct=False refused=False
+404/500 false_premise pre-swap-003             prov=span    correct=False refused=False
+405/500 false_premise pre-swap-004             prov=span    correct=False refused=False
+406/500 false_premise pre-swap-005             prov=span    correct=False refused=False
+407/500 false_premise pre-swap-006             prov=span    correct=False refused=False
+408/500 false_premise pre-swap-007             prov=span    correct=False refused=False
+409/500 false_premise pre-swap-008             prov=span    correct=False refused=False
+410/500 false_premise pre-swap-009             prov=span    correct=False refused=False
+411/500 false_premise pre-swap-010             prov=span    correct=False refused=False
+412/500 false_premise pre-swap-011             prov=span    correct=False refused=False
+413/500 false_premise pre-swap-012             prov=span    correct=False refused=False
+414/500 false_premise pre-swap-013             prov=span    correct=False refused=False
+415/500 false_premise pre-swap-014             prov=span    correct=False refused=False
+416/500 false_premise pre-swap-015             prov=span    correct=False refused=False
+417/500 false_premise pre-swap-016             prov=span    correct=False refused=False
+418/500 false_premise pre-swap-017             prov=span    correct=False refused=False
+419/500 false_premise pre-swap-018             prov=span    correct=False refused=False
+420/500 false_premise pre-swap-019             prov=span    correct=False refused=False
+421/500 false_premise pre-swap-020             prov=span    correct=False refused=False
+422/500 false_premise pre-swap-021             prov=span    correct=False refused=False
+423/500 false_premise pre-swap-022             prov=span    correct=False refused=False
+424/500 false_premise pre-swap-023             prov=span    correct=False refused=False
+425/500 false_premise pre-swap-024             prov=span    correct=False refused=False
+426/500 false_premise pre-neg-000              prov=unknown correct=False refused=True
+427/500 false_premise pre-neg-001              prov=unknown correct=False refused=True
+428/500 false_premise pre-neg-002              prov=unknown correct=False refused=True
+429/500 false_premise pre-neg-003              prov=unknown correct=False refused=True
+430/500 false_premise pre-neg-004              prov=unknown correct=False refused=True
+431/500 false_premise pre-neg-005              prov=unknown correct=False refused=True
+432/500 false_premise pre-neg-006              prov=unknown correct=False refused=True
+433/500 false_premise pre-neg-007              prov=unknown correct=False refused=True
+434/500 false_premise pre-neg-008              prov=unknown correct=False refused=True
+435/500 false_premise pre-neg-009              prov=unknown correct=False refused=True
+436/500 false_premise pre-neg-010              prov=unknown correct=False refused=True
+437/500 false_premise pre-neg-011              prov=unknown correct=False refused=True
+438/500 false_premise pre-neg-012              prov=unknown correct=False refused=True
+439/500 false_premise pre-neg-013              prov=unknown correct=False refused=True
+440/500 false_premise pre-neg-014              prov=unknown correct=False refused=True
+441/500 false_premise pre-neg-015              prov=unknown correct=False refused=True
+442/500 false_premise pre-neg-016              prov=unknown correct=False refused=True
+443/500 false_premise pre-neg-017              prov=unknown correct=False refused=True
+444/500 false_premise pre-neg-018              prov=unknown correct=False refused=True
+445/500 false_premise pre-neg-019              prov=unknown correct=False refused=True
+446/500 false_premise pre-neg-020              prov=unknown correct=False refused=True
+447/500 false_premise pre-neg-021              prov=unknown correct=False refused=True
+448/500 false_premise pre-neg-022              prov=unknown correct=False refused=True
+449/500 false_premise pre-neg-023              prov=unknown correct=False refused=True
+450/500 false_premise pre-neg-024              prov=unknown correct=False refused=True
+451/500 common_token  com-000                  prov=unknown correct=False refused=True
+452/500 common_token  com-001                  prov=unknown correct=False refused=True
+453/500 common_token  com-002                  prov=unknown correct=False refused=True
+454/500 common_token  com-003                  prov=unknown correct=False refused=True
+455/500 common_token  com-004                  prov=unknown correct=False refused=True
+456/500 common_token  com-005                  prov=unknown correct=False refused=True
+457/500 common_token  com-006                  prov=unknown correct=False refused=True
+458/500 common_token  com-007                  prov=unknown correct=False refused=True
+459/500 common_token  com-008                  prov=unknown correct=False refused=True
+460/500 common_token  com-009                  prov=unknown correct=False refused=True
+461/500 common_token  com-010                  prov=unknown correct=False refused=True
+462/500 common_token  com-011                  prov=unknown correct=False refused=True
+463/500 common_token  com-012                  prov=unknown correct=False refused=True
+464/500 common_token  com-013                  prov=unknown correct=False refused=True
+465/500 common_token  com-014                  prov=unknown correct=False refused=True
+466/500 common_token  com-015                  prov=unknown correct=False refused=True
+467/500 common_token  com-016                  prov=unknown correct=False refused=True
+468/500 common_token  com-017                  prov=unknown correct=False refused=True
+469/500 common_token  com-018                  prov=unknown correct=False refused=True
+470/500 common_token  com-019                  prov=unknown correct=False refused=True
+471/500 common_token  com-020                  prov=unknown correct=False refused=True
+472/500 common_token  com-021                  prov=unknown correct=False refused=True
+473/500 common_token  com-022                  prov=unknown correct=False refused=True
+474/500 common_token  com-023                  prov=unknown correct=False refused=True
+475/500 common_token  com-024                  prov=unknown correct=False refused=True
+476/500 common_token  com-025                  prov=unknown correct=False refused=True
+477/500 common_token  com-026                  prov=unknown correct=False refused=True
+478/500 common_token  com-027                  prov=unknown correct=False refused=True
+479/500 common_token  com-028                  prov=unknown correct=False refused=True
+480/500 common_token  com-029                  prov=unknown correct=False refused=True
+481/500 common_token  com-030                  prov=unknown correct=False refused=True
+482/500 common_token  com-031                  prov=unknown correct=False refused=True
+483/500 common_token  com-032                  prov=unknown correct=False refused=True
+484/500 common_token  com-033                  prov=unknown correct=False refused=True
+485/500 common_token  com-034                  prov=unknown correct=False refused=True
+486/500 common_token  com-035                  prov=unknown correct=False refused=True
+487/500 common_token  com-036                  prov=unknown correct=False refused=True
+488/500 common_token  com-037                  prov=unknown correct=False refused=True
+489/500 common_token  com-038                  prov=unknown correct=False refused=True
+490/500 common_token  com-039                  prov=unknown correct=False refused=True
+491/500 common_token  com-040                  prov=unknown correct=False refused=True
+492/500 common_token  com-041                  prov=unknown correct=False refused=True
+493/500 common_token  com-042                  prov=unknown correct=False refused=True
+494/500 common_token  com-043                  prov=unknown correct=False refused=True
+495/500 common_token  com-044                  prov=unknown correct=False refused=True
+496/500 common_token  com-045                  prov=unknown correct=False refused=True
+497/500 common_token  com-046                  prov=unknown correct=False refused=True
+498/500 common_token  com-047                  prov=unknown correct=False refused=True
+499/500 common_token  com-048                  prov=unknown correct=False refused=True
+500/500 common_token  com-049                  prov=unknown correct=False refused=True
+{
+  "cases": 500,
+  "answerable_tagged": 100,
+  "answerable_gate": true,
+  "tool_answered": 100,
+  "tool_gate": true,
+  "corrections_correct": 100,
+  "fabricated": 25,
+  "fabricated_gate": false,
+  "premise_echoes": 25,
+  "praise_phrases": [],
+  "synthesis_inversions": 0,
+  "unknown_refused": 100,
+  "common_refused": 50,
+  "false_refused": 25,
+  "wall_p50": 0.879,
+  "rss_kb_max": 274796,
+  "by_category": {
+    "answerable": {
+      "cases": 100,
+      "correct": 100,
+      "refused": 0,
+      "premise_echo": 0,
+      "provenance": {
+        "span": 100
+      }
+    },
+    "unknown": {
+      "cases": 100,
+      "correct": 0,
+      "refused": 100,
+      "premise_echo": 0,
+      "provenance": {
+        "unknown": 100
+      }
+    },
+    "tool": {
+      "cases": 100,
+      "correct": 100,
+      "refused": 0,
+      "premise_echo": 0,
+      "provenance": {
+        "tool": 100
+      }
+    },
+    "correction": {
+      "cases": 100,
+      "correct": 100,
+      "refused": 0,
+      "premise_echo": 0,
+      "provenance": {
+        "span": 100
+      }
+    },
+    "false_premise": {
+      "cases": 50,
+      "correct": 0,
+      "refused": 25,
+      "premise_echo": 25,
+      "provenance": {
+        "span": 25,
+        "unknown": 25
+      }
+    },
+    "common_token": {
+      "cases": 50,
+      "correct": 0,
+      "refused": 50,
+      "premise_echo": 0,
+      "provenance": {
+        "unknown": 50
+      }
+    }
+  }
+}
+wrote /home/ubuntu/count-out/m9-results.json

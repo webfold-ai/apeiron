@@ -11,7 +11,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 command -v mdbook >/dev/null || { echo "book-test: mdbook not found (cargo install mdbook)" >&2; exit 127; }
 
-cargo build --lib --locked
+cargo build --lib --locked -p apeiron -p nous
 python3 tools/book-check.py
 mdbook build book
 # The doctest crate path must be the one cargo actually wrote to, AND the crate

@@ -1,0 +1,30 @@
+== role function
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 92
+Connection: close
+
+{"error":{"message":"unsupported message role \"function\"","type":"invalid_request_error"}}
+== max_tokens 0
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 82
+Connection: close
+
+{"error":{"message":"max_tokens must be positive","type":"invalid_request_error"}}
+== image part
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 92
+Connection: close
+
+{"error":{"message":"only text content parts are supported","type":"invalid_request_error"}}

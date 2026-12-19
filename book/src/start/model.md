@@ -11,7 +11,7 @@ other architecture is claimed. The quantisation types it reads are in [Formats](
 ## Generate text
 
 ```sh
-cargo run --release --locked --example generate -- \
+cargo run -p nous --release --locked --example generate -- \
   --model <model.gguf> --tokenizer <tokenizer.json> --chat --prompt "What is the capital of France?"
 ```
 
@@ -37,9 +37,9 @@ weight bytes, the output and input widths, and a Q32.32 activation. This runs on
 weights, with no model file.
 
 ```rust
-extern crate apeiron;
-use apeiron::engine::matvec_fixed;
-use apeiron::format::quant::GGML_TYPE_F16;
+extern crate nous;
+use nous::engine::matvec_fixed;
+use nous::format::quant::GGML_TYPE_F16;
 
 // Rows [1.0, 2.0] and [0.5, -1.0] as little-endian f16 bit patterns.
 let w: Vec<u8> = [0x3C00u16, 0x4000, 0x3800, 0xBC00]

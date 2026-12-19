@@ -4,9 +4,9 @@ Reciprocal-arm specification of the extracted single-token attention weight stag
 
 `Numeric.Engine.Attn` proves `weight_at_spec` for the `recip = none` fallback of the
 weight stage but leaves the `some r` arm unstated (`Numeric/Engine/Attn.lean`, residual
-item 4): `attn.weight_at_recip` (`src/engine/attn.rs:279-315`) rounds each numerator
+item 4): `attn.weight_at_recip` (`nous/src/engine/attn.rs:279-315`) rounds each numerator
 `n = e·2^32 + total/2` by the classical round-up `u64` reciprocal `r = 2^64/total + 1`
-(`src/engine/attn.rs:252-258`), one `u128` multiply-shift and a single subtract fixup. This module
+(`nous/src/engine/attn.rs:252-258`), one `u128` multiply-shift and a single subtract fixup. This module
 supplies that missing specification, stated against the generated bodies in `proof/ApeironWord.lean`
 (`apeiron_word.attn.weight_at_recip`, `apeiron_word.attn.recip_u64`).
 
@@ -28,7 +28,7 @@ Landed:
 
 Reaches the extracted `attn.weight_at_recip`, `attn.weight_at` and `attn.recip_u64` of
 `proof/ApeironWord.lean` at the digest `Numeric.EngineAttnRefinement` binds to. Does not cover
-rustc/LLVM codegen of `src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe` container.
+rustc/LLVM codegen of `nous/src/engine/attn.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe` container.
 The headline is not yet registered in `AxiomAudit/Core.lean`: that module imports the currently-red
 `Numeric.AttnHeadRefines`, so it cannot be imported here without reddening this gate; registration is
 a separate task. The cone is checked in the receipt with `#print axioms`.

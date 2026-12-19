@@ -1,0 +1,87 @@
+=== cell-bits 0 ===
+fit 200000000 B in 45.01 s (4.44 MB/s), order 5
+entries per level [211, 18546, 236601, 1159172, 3572325]
+discounts ["0.4507", "0.5455", "0.5954", "0.6331"]
+sample (T 0.80, prompt "The "):
+
+frozen lambda 0.00: 2.1153 bits/B
+frozen wall 1.49 s over 7986096 positions, 5.37 MB/s
+streaming lambda 0.00: 2.0909 bits/B
+streaming wall 2.43 s over 7986096 positions, 3.29 MB/s
+peak VmHWM:	  216692 kB
+=== cell-bits 4 ===
+fit 200000000 B in 109.36 s (1.83 MB/s), order 5
+entries per level [211, 18546, 236601, 1159172, 3572325]
+discounts ["0.4507", "0.5455", "0.5954", "0.6331"]
+soft order 4 cell bits 4 entries [211, 18546, 236601, 4372185] discounts ["0.4507", "0.5455", "0.6389"]
+cells 16 non-empty; top [(8, 44784199), (12, 31905481), (0, 31158300), (4, 27207008), (9, 8852609)]
+sample (T 0.80, prompt "The "):
+
+tune lambda 0.00: 2.1212 bits/B
+tune lambda 0.05: 2.1186 bits/B
+tune lambda 0.10: 2.1228 bits/B
+tune lambda 0.15: 2.1291 bits/B
+tune lambda 0.20: 2.1369 bits/B
+tune lambda 0.30: 2.1560 bits/B
+tune lambda 0.50: 2.2072 bits/B
+tune lambda 1.00: 2.4776 bits/B
+tune wall 3.98 s over 7986271 positions, 2.01 MB/s
+chosen lambda 0.05 (tune slice)
+frozen lambda 0.00: 2.1153 bits/B
+frozen lambda 0.05: 2.1130 bits/B
+frozen lambda 0.10: 2.1173 bits/B
+frozen lambda 0.15: 2.1237 bits/B
+frozen lambda 0.20: 2.1316 bits/B
+frozen lambda 0.30: 2.1510 bits/B
+frozen lambda 0.50: 2.2026 bits/B
+frozen lambda 1.00: 2.4754 bits/B
+frozen wall 3.97 s over 7986096 positions, 2.01 MB/s
+streaming lambda 0.00: 2.0909 bits/B
+streaming lambda 0.05: 2.0907 bits/B
+streaming lambda 0.10: 2.0960 bits/B
+streaming lambda 0.15: 2.1030 bits/B
+streaming lambda 0.20: 2.1115 bits/B
+streaming lambda 0.30: 2.1318 bits/B
+streaming lambda 0.50: 2.1851 bits/B
+streaming lambda 1.00: 2.4646 bits/B
+streaming wall 5.57 s over 7986096 positions, 1.43 MB/s
+chosen frozen 2.1130, streaming 2.0907 bits/B
+peak VmHWM:	  494824 kB
+=== cell-bits 6 ===
+fit 200000000 B in 121.26 s (1.65 MB/s), order 5
+entries per level [211, 18546, 236601, 1159172, 3572325]
+discounts ["0.4507", "0.5455", "0.5954", "0.6331"]
+soft order 4 cell bits 6 entries [211, 18546, 236601, 8263205] discounts ["0.4507", "0.5455", "0.6566"]
+cells 64 non-empty; top [(24, 20538185), (28, 14721814), (16, 14697331), (20, 12931018), (56, 9954213)]
+sample (T 0.80, prompt "The "):
+
+tune lambda 0.00: 2.1212 bits/B
+tune lambda 0.05: 2.1175 bits/B
+tune lambda 0.10: 2.1216 bits/B
+tune lambda 0.15: 2.1279 bits/B
+tune lambda 0.20: 2.1357 bits/B
+tune lambda 0.30: 2.1551 bits/B
+tune lambda 0.50: 2.2075 bits/B
+tune lambda 1.00: 2.4950 bits/B
+tune wall 4.61 s over 7986271 positions, 1.73 MB/s
+chosen lambda 0.05 (tune slice)
+frozen lambda 0.00: 2.1153 bits/B
+frozen lambda 0.05: 2.1118 bits/B
+frozen lambda 0.10: 2.1160 bits/B
+frozen lambda 0.15: 2.1224 bits/B
+frozen lambda 0.20: 2.1304 bits/B
+frozen lambda 0.30: 2.1500 bits/B
+frozen lambda 0.50: 2.2030 bits/B
+frozen lambda 1.00: 2.4933 bits/B
+frozen wall 4.61 s over 7986096 positions, 1.73 MB/s
+streaming lambda 0.00: 2.0909 bits/B
+streaming lambda 0.05: 2.0899 bits/B
+streaming lambda 0.10: 2.0949 bits/B
+streaming lambda 0.15: 2.1020 bits/B
+streaming lambda 0.20: 2.1105 bits/B
+streaming lambda 0.30: 2.1310 bits/B
+streaming lambda 0.50: 2.1855 bits/B
+streaming lambda 1.00: 2.4824 bits/B
+streaming wall 6.15 s over 7986096 positions, 1.30 MB/s
+chosen frozen 2.1118, streaming 2.0899 bits/B
+peak VmHWM:	  795680 kB

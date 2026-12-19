@@ -1,0 +1,7 @@
+template      4168 bytes
+pack          252 linears, 1.124186 b/w
+loaded        36 layers, vocab 151936, 1.295 s
+listening     http://127.0.0.1:8129/v1  model=lin kernel=Q8Act max_tokens=32 think=false
+prefix        0 MiB, block 16 positions
+request       prompt 112 tok (2 messages)
+request       prompt 112 tok prefill 13.526 s, decode 5.724 s, 32 tok, length (1.66 tok/s end-to-end)

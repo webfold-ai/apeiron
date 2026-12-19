@@ -1,7 +1,7 @@
 /-
 Refinement of the extracted fixed-point row dot kernel.
 
-The Rust body is `src/engine/matvec.rs`; `i64` Q32.32. The public entry point is
+The Rust body is `nous/src/engine/matvec.rs`; `i64` Q32.32. The public entry point is
 `apeiron_word.word_row_dot_fixed`, the extracted wrapper over `matvec.row_dot_fixed`.
 The documented specification (`matvec.rs:56-67`) is
 
@@ -20,7 +20,7 @@ reused, not restated.
 
 ## Dominant-kernel complexity
 
-`matvec_fixed` (`src/engine/matvec.rs:143`) calls this helper once per output row, so on the
+`matvec_fixed` (`nous/src/engine/matvec.rs:143`) calls this helper once per output row, so on the
 served projections — Q/K/V at the GQA head counts (`n_head·head_dim` and `n_head·kv_head·head_dim`
 rows over `n_embd`), the FFN (`n_ff` rows) and the LM head (`vocab` rows) — the dot discharges
 the dominant arithmetic: `O(n_out·n_in)` checked `i128` multiply-adds plus one dequantization

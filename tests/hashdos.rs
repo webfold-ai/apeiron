@@ -1,3 +1,4 @@
+#![cfg(feature = "hashtrinity")]
 //! Red team for the capped primary probe and its deterministic overflow — the HashDOS answer.
 //!
 //! `Table` examines at most [`PROBE_CAP`] primary slots per lookup, insert, update or remove; the

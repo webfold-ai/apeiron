@@ -8,7 +8,7 @@ import Mathlib.Tactic
 kernel that is waived from extraction (its SPIR-V builder and dispatch are the `gpu`/`ffi`
 classes), so no extracted definition is used here.
 
-`src/gpu/nn/norm_bwd.rs` dispatches one workgroup per row. One dispatch over `t` rows of width
+`nous/src/gpu/nn/norm_bwd.rs` dispatches one workgroup per row. One dispatch over `t` rows of width
 `w` reads `x`, `gain`, `dy` and writes `dx`, `dγ_rows`: four `t·w` tensors and the `w`-wide gain,
 four bytes per f32.
 
@@ -273,7 +273,7 @@ theorem attnBwdDsTiledReads_eq (t nh hd : Nat) :
     and the backward's 30) plus the nine Adam updates. The 111 compute->compute barriers (56
     after a dispatch and 55 between) and the nine buffer copies record no dispatch.
 
-    Counted from the `rec_step` sequence in `src/gpu/nn/train/mod.rs`; a guard on the composition,
+    Counted from the `rec_step` sequence in `nous/src/gpu/nn/train/mod.rs`; a guard on the composition,
     not a hardware quantity: it moves only when the tape does. -/
 def layerStepDispatches : Nat := 56
 
@@ -336,7 +336,7 @@ theorem measuredPostFixBelowTarget : measuredPostFixHostMicros < postFixTargetMi
 
 /-! ## Block reconstruction tune (P123)
 
-`src/gpu/nn/train/block.rs` `BlockTune` tunes the four sign factors of one layer (`o`, `gate`, `up`,
+`nous/src/gpu/nn/train/block.rs` `BlockTune` tunes the four sign factors of one layer (`o`, `gate`, `up`,
 `down`, 1.1456 b/w) against the teacher's block output on the student's own input stream:
 `y = h + (silu(n·Wgᵀ) ⊙ n·Wuᵀ)·Wdᵀ`, `h = x + a·Woᵀ`, straight-through sign, Adam, 8 epochs over
 35 × 512 calibration tokens, layer by layer. Units: millionths of nats (held-out KL, chunks 8–9) and
@@ -360,7 +360,7 @@ theorem blockTune_fit :
 
 /-! ## Device student stream (P124)
 
-`src/gpu/nn/train/mixer.rs` `LayerFwd` runs the layer forward on the device, so the calibration set
+`nous/src/gpu/nn/train/mixer.rs` `LayerFwd` runs the layer forward on the device, so the calibration set
 grows to 256 C4 chunks at 4 epochs. Units as in P123. -/
 
 /-- Held-out KL against f16 with the device stream and 256 C4 chunks (`kl-c4n256.log`).
@@ -381,7 +381,7 @@ theorem blockTuneDevice_fit :
 
 /-! ## Register-tiled tape GEMM (P125)
 
-`src/gpu/nn/fwd/lin.rs` `tiled_gemm` serves the linear forward and both adjoints: a 128 × 128 output
+`nous/src/gpu/nn/fwd/lin.rs` `tiled_gemm` serves the linear forward and both adjoints: a 128 × 128 output
 tile per workgroup, a 16-wide reduction slice, 8 × 8 register accumulators per lane. Units: tens of
 microseconds of device time at `(n, i, o) = (2048, 1024, 3584)`, means of 5 interleaved old/new
 pairs, in the order forward, input adjoint, weight adjoint. -/
@@ -404,7 +404,7 @@ theorem tiledGemm_fit :
 
 /-! ## Gated DeltaNet backward (P126)
 
-`src/gpu/nn/train/mixer.rs` `DeltaBwd`: mode 0 recomputes the forward and stores every pre-update
+`nous/src/gpu/nn/train/mixer.rs` `DeltaBwd`: mode 0 recomputes the forward and stores every pre-update
 state `M_{t-1}` (`T · NV · 128²` f32), mode 1 reads it back in the reverse scan. Units: microseconds
 of device time at `T = 2048`, `NV = 16`, means of 5 runs on the live tree. -/
 
@@ -430,7 +430,7 @@ theorem deltaBwd_fit :
 
 /-! ## Per-linear EM interleave of the block tune (P127)
 
-`tests/learn_block_tune.rs` under `APEIRON_BT_SCHED=em`, `src/gpu/nn/train/block.rs` `set_stage`,
+`nous/tests/learn_block_tune.rs` under `APEIRON_BT_SCHED=em`, `nous/src/gpu/nn/train/block.rs` `set_stage`,
 the schedule of NanoQuant `compress_model.py:83-101`: every slot of `o`/`gate`/`up`/`down` starts
 dense at the teacher's weight; for each linear in turn, one epoch tunes the slots still dense, ADMM
 factorises that linear from its tuned weight, and one epoch tunes the slots factorised so far. The
@@ -458,7 +458,7 @@ theorem emInterleave_fit :
 
 /-! ## Gated softmax attention-map backward (P128)
 
-`src/gpu/nn/train/attn_bwd.rs` `AttnBwd`, shader `src/gpu/spirv/train/attn_map_bwd.comp`: the FA2
+`nous/src/gpu/nn/train/attn_bwd.rs` `AttnBwd`, shader `nous/src/gpu/spirv/train/attn_map_bwd.comp`: the FA2
 recompute-from-lse backward (Dao 2023, Algorithm 2), dq per query row, dk and dv per key column.
 Units: microseconds of device time at `T = 2048`, `NH = 8`, `NKV = 2`, `HD = 256`, means of 5 runs
 on the live tree (`lead-1024/l2a/live-timing.log`). -/
@@ -485,8 +485,8 @@ theorem attnBwd_fit :
 
 /-! ## Device-resident block-tune streams (P129)
 
-`src/gpu/nn/train/block.rs` `Stream`, `chunk_into`, `chunk_from`, `BlockTune::set_cols`,
-`src/gpu/nn/train/mixer.rs` `LayerFwd::run_dev`: the activation, teacher and target streams of one
+`nous/src/gpu/nn/train/block.rs` `Stream`, `chunk_into`, `chunk_from`, `BlockTune::set_cols`,
+`nous/src/gpu/nn/train/mixer.rs` `LayerFwd::run_dev`: the activation, teacher and target streams of one
 layer live on the device, and each step copies its chunks device to device inside the step's own
 command buffer, one `submit_wait` per step. Units: hundredths of a second per layer, layer 0, mean of
 3 runs, base 78de1af2 against the installed tree (`lead-1024/r/live-ga.log`, lane attribution). -/
@@ -604,7 +604,7 @@ theorem frontTune_fit :
   decide
 
 /-- The tensor-core training GEMMs (P135): `linear_{fwd,bwd_input,bwd_weight}_coop_dispatch` in
-`src/gpu/nn/bwd/coop.rs`, bf16 operands and an f32 accumulator on `16x16x16` cooperative matrices.
+`nous/src/gpu/nn/bwd/coop.rs`, bf16 operands and an f32 accumulator on `16x16x16` cooperative matrices.
 Worst relative error over the 15 products (five Qwen3-0.6B shapes, three products) against an f64
 host product, in units of 1e-6, under the 4e-3 bf16 bound; the control (the last K tile dropped)
 above it. Device time of the 15 calls at `n = 2048`, in microseconds, f32 against coop, mean of 5
@@ -642,7 +642,7 @@ theorem refTuneStep_fit :
     impDyBoundNano < impDyControlErrNano := by
   decide
 
-/-- The block-loop driver (P137): `tests/learn_block_tune.rs` `block_loop` on block 0, slots q and
+/-- The block-loop driver (P137): `nous/tests/learn_block_tune.rs` `block_loop` on block 0, slots q and
 v, factors injected from the reference's dump. Worst per-epoch deviation from the reference's own
 `losses.json`, in per-mille, against the 10% band: q fact and v fact inside it, v nonfact outside
 it (the refuted clause); the control (importance all ones) at 122× the reference. The ADMM arm's
@@ -809,7 +809,7 @@ theorem kdProf_rank :
     kdProfAttributedMs < kdProfStepMs := by
   decide
 
-/-! Attention forward KD port (`src/gpu/spirv/attn_coopmat.comp`, face `attn_coopmat_kd.spv`),
+/-! Attention forward KD port (`nous/src/gpu/spirv/attn_coopmat.comp`, face `attn_coopmat_kd.spv`),
 measured 274.1 µs per call (84 calls = 23.0 ms per step), against the reference's fmhaF
 (964 µs per call = 81.0 ms) and our previous `attn_map.comp` mode 1 (6976 µs per call = 586 ms). -/
 def kdAttnFwdPortUs : Nat := 275
@@ -823,7 +823,7 @@ theorem kdAttentionFwd_gain :
     25 * kdAttnFwdPortUs < kdAttnFwdPrevUs := by
   decide
 
-/-! Attention backward KD port (`src/gpu/spirv/attn_coopmat.comp`, face `attn_coopmat_kd_bwd.spv`),
+/-! Attention backward KD port (`nous/src/gpu/spirv/attn_coopmat.comp`, face `attn_coopmat_kd_bwd.spv`),
 measured 2019 µs per call (84 calls = 169.6 ms per step), against the reference's fmhaB
 (2735 µs per call = 229.7 ms) and our previous 3-dispatch path (15010 µs per call = 1260.8 ms). -/
 def kdAttnBwdPortUs : Nat := 2019

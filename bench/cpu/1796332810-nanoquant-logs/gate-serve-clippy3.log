@@ -1,0 +1,30 @@
+$ cd serve && cargo clippy --release --locked -- -D warnings
+warning: struct `Inline` is never constructed
+   --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool.rs:831:19
+    |
+831 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inline` is never used
+   --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool.rs:834:15
+    |
+834 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron` (lib) generated 4 warnings
+    Finished `release` profile [optimized] target(s) in 0.04s
+exit=0

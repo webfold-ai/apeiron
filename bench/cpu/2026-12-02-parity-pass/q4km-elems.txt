@@ -1,0 +1,6 @@
+/home/ubuntu/models/qwen3-8b-q4km/Qwen3-8B-Q4_K_M.gguf
+  tensors 399
+  total elements     8190735360
+  token_embd.weight  622329856
+  output.weight      622329856
+  non-head linear    6946075648

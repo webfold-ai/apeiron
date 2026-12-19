@@ -2,7 +2,7 @@
 Exact integer Walsh–Hadamard refinement (spec
 the ternary-hadamard note).
 
-The Rust body is `src/engine/hadamard.rs`. The pure integer reference — `fwhtStage`, `fwhtRef`,
+The Rust body is `nous/src/engine/hadamard.rs`. The pure integer reference — `fwhtStage`, `fwhtRef`,
 `fwhtRef_segment`, the Sylvester indexing lemmas, the extracted `block_exponent` laws and the integer
 window bounds — lives in `Numeric.HadamardStage`, imported here.
 

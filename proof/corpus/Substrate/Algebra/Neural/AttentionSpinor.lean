@@ -18,7 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 @engineer `attnStep k⊗v : AffineStepN n`; `attnStep_compose` (identity transition ⇒ injections SUM =
   the running KV accumulation); `attn_scan_is_fold` (the state after a run is the ordered fold of the
   injections); associativity is inherited from `AffineStepN.composeN_assoc`. This is what licenses the
-  hashtrinity implementation to carry attention as a fixed-size fold state, not a growing KV cache.
+  hash-table implementation to carry attention as a fixed-size fold state, not a growing KV cache.
 
 ## What is proved here vs what is read onto a running engine
 
@@ -284,33 +284,31 @@ theorem attention_three_faces {n d : ℕ} (phiQ : Fin d → ℝ) (phiK : Fin n �
    (sparse_exact_on_support T (fun s => dotp phiQ (phiK s)) val hsupp).2⟩
 
 -- ═══════════════════════════════════════════════════════════════════
--- §6. DENSE · SPARSE · DIFFUSE — the three faces emanate from the NullCell trinity {B, NB, B/U}
+-- §6. DENSE · SPARSE · DIFFUSE — three weightings of one normalised sum
 -- ═══════════════════════════════════════════════════════════════════
--- The attention output is ITSELF the bulk ratio `B/U`: `att = (Σ sc_s·v_s) / (Σ sc_s)` — numerator over
--- the normalizing drag. The score/weight `sc` wears three characters, one per trinity generator
--- (`TensionPinch.the_trinity_pinch`, `{NB=0, B=1, B/U=/}`):
---   · DENSE  ~ B   (Monad, the whole)     — every key contributes: the full-support attention (baseline).
---   · SPARSE ~ NB  (the flaw / the cut)    — the weight vanishes off a heavy-key support: the gate.
---   · DIFFUSE~ B/U (the ratio / the couple)— the weight is a smooth factorizing kernel: the carry.
--- All three compute the SAME `B/U` attention; the recurrence carry is the substrate, dense/sparse/
--- diffuse are the emanated characters of its weight. This is the correction to §5: the trinity is not
--- linear/sparse/recurrent — recurrence is the SUBSTRATE, and dense/sparse/diffuse are the three faces.
+-- The attention output is a normalised weighted sum: `att = (Σ sc_s·v_s) / (Σ sc_s)`. The
+-- score/weight `sc` wears three characters:
+--   · DENSE   — every key contributes: the full-support attention (baseline).
+--   · SPARSE  — the weight vanishes off a heavy-key support: the gate.
+--   · DIFFUSE — the weight is a smooth factorizing kernel: the carry.
+-- All three compute the SAME normalised sum; the recurrence carry is the substrate, and
+-- dense/sparse/diffuse are three weightings of it. The division is a normalisation, not an
+-- instance of the corpus's second-order principal form.
 
-/-- The attention output as the bulk ratio `B/U` — the score-weighted values over the normalizing
-    drag. Attention IS `x = B/U`, with `B = Σ sc·v` and the drag `U = Σ sc`. -/
+/-- The attention output — the score-weighted values over the normaliser `Σ sc`. -/
 def att {n : ℕ} (sc v : Fin n → ℝ) : ℝ := (∑ s, sc s * v s) / (∑ s, sc s)
 
-/-- **Dense · sparse · diffuse are the one `B/U` attention — the trinity emanation (headline).** With
-    scores `sc s = ⟨φq, φk s⟩`:
-    · **DIFFUSE (B/U, the couple)** — the ratio equals the fast-weight carry read `⟨φq,S⟩/⟨φq,z⟩`
+/-- **Dense · sparse · diffuse are one normalised attention (headline).** With scores
+    `sc s = ⟨φq, φk s⟩`:
+    · **DIFFUSE** — the ratio equals the fast-weight carry read `⟨φq,S⟩/⟨φq,z⟩`
       (`kernel_attention_is_recurrence`): the smooth kernel is the recurrence's carry;
-    · **SPARSE (NB, the cut)** — restricting to the heavy-key support `T` leaves `att` unchanged
-      (`sparse_exact_on_support`), numerator and drag both — under `hsupp`, the EXACT vanishing of the
-      off-support scores. Softmax scores are never exactly zero, so this face is exact in the limit
-      only; the real top-A gate's error is `bounded_support_gap`, a bound, not this equality;
-    · **DENSE (B, the whole)** — the full-support `att` is the baseline both equal.
-    One `B/U`, three faces `{B, NB, B/U}` — the NullCell trinity, read on the attention fold. Recurrence
-    is the one carry; dense/sparse/diffuse are the characters its weight takes. -/
+    · **SPARSE** — restricting to the heavy-key support `T` leaves `att` unchanged
+      (`sparse_exact_on_support`), numerator and normaliser both — under `hsupp`, the EXACT vanishing
+      of the off-support scores. Softmax scores are never exactly zero, so this case is exact in the
+      limit only; the real top-A gate's error is `bounded_support_gap`, a bound, not this equality;
+    · **DENSE** — the full-support `att` is the baseline both equal.
+    One normalised sum, three weightings. Recurrence is the one carry; dense/sparse/diffuse are the
+    characters its weight takes. -/
 theorem dense_sparse_diffuse {n d : ℕ} (phiQ : Fin d → ℝ) (phiK : Fin n → Fin d → ℝ)
     (val : Fin n → ℝ) (T : Finset (Fin n)) (hsupp : ∀ s, s ∉ T → dotp phiQ (phiK s) = 0) :
     (dotp phiQ (fwNum phiK val) / dotp phiQ (fwDen phiK) = att (fun s => dotp phiQ (phiK s)) val)
@@ -393,8 +391,8 @@ theorem so2_spinor_recurrence (θ φ x y : ℝ) :
 def softmax {n : ℕ} (sc : Fin n → ℝ) (i : Fin n) : ℝ := Real.exp (sc i) / ∑ j, Real.exp (sc j)
 
 /-- **Softmax ATTENTION is the numerator over the drag** — `Σ_s softmax(sc)_s · v_s` collapses to
-    `(Σ_s e^{sc_s}·v_s) / (Σ_s e^{sc_s})`, the single `B/U` ratio (the common drag pulls out of the
-    per-key weights). The value-weighted softmax output IS one bulk ratio, not `n` divisions. -/
+    `(Σ_s e^{sc_s}·v_s) / (Σ_s e^{sc_s})`, one division (the common normaliser pulls out of the
+    per-key weights). The value-weighted softmax output is one normalised sum, not `n` divisions. -/
 theorem softmax_attention_ratio {n : ℕ} (sc v : Fin n → ℝ) :
     ∑ s, softmax sc s * v s = (∑ s, Real.exp (sc s) * v s) / (∑ s, Real.exp (sc s)) := by
   simp only [softmax, div_mul_eq_mul_div]

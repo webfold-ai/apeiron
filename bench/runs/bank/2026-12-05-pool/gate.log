@@ -1,0 +1,89 @@
+# Rust checks for the token_bank example and documentation checks, corrected tree, 2026-12-05
+# Hosts: OVH box (cargo; 8 vCPU EPYC Milan, 32 GiB, no GPU) and laptop (Python checks).
+# Scope: example and lib suites plus check-claims/book-check, not the full workspace gate
+# (the box has no glslc and no device; the laptop has no glslc either).
+
+$ cargo fmt --all -- --check
+agent-guard: available=30194MiB cap=16384MiB jobs=8
+fmt-ok
+
+$ cargo test --example token_bank --features count,engine --locked
+agent-guard: available=30100MiB cap=16384MiB jobs=8
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+
+$ cargo clippy --example token_bank --all-features --locked -- -D warnings
+agent-guard: available=30156MiB cap=16384MiB jobs=8
+    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.49s
+
+$ python3 tools/check-claims.py
+repo: /home/lucas/Workspace/apeiron
+documents: 29 scanned: README.md, proof/README.md, book/src/SUMMARY.md, book/src/engine/cpu.md, book/src/engine/formats.md, book/src/engine/nanoquant.md, book/src/engine/onepath.md, book/src/engine/results.md, book/src/engine/spirv.md, book/src/goal.md, book/src/introduction.md, book/src/reference/bibliography.md, book/src/reference/glossary.md, book/src/start/cell.md, book/src/start/install.md, book/src/start/model.md, book/src/start/table.md, book/src/start/vulkan.md, book/src/theory/addressing.md, book/src/theory/algebra.md, book/src/theory/faces.md, book/src/theory/scalars.md, book/src/theory/table.md, book/src/verification/controls.md, book/src/verification/evidence.md, book/src/verification/extraction.md, book/src/verification/refinement.md, book/src/verification/song.md, book/src/verification/trust.md
+[claims] 54 graded claims (34 structured, 20 prose); 51168 Lean declarations, 513 namespaces, 1844 #audit names indexed
+  OK   README.md:181 grade=proved kind=structured
+  OK   README.md:182 grade=proved kind=structured
+  OK   README.md:183 grade=proved kind=structured
+  OK   README.md:184 grade=tested kind=structured
+  OK   README.md:185 grade=measured kind=structured
+  OK   README.md:186 grade=measured kind=structured
+  OK   proof/README.md:45 grade=proved kind=prose
+  OK   proof/README.md:113 grade=proved kind=prose
+  OK   proof/README.md:134 grade=proved kind=prose
+  OK   proof/README.md:141 grade=proved kind=prose
+  OK   proof/README.md:143 grade=proved kind=prose
+  OK   proof/README.md:161 grade=proved kind=prose
+  OK   proof/README.md:176 grade=proved kind=prose
+  OK   proof/README.md:200 grade=proved kind=prose
+  OK   proof/README.md:232 grade=proved kind=prose
+  OK   proof/README.md:234 grade=proved kind=prose
+  OK   proof/README.md:268 grade=proved kind=prose
+  OK   proof/README.md:326 grade=proved kind=prose
+  OK   book/src/engine/cpu.md:88 grade=tested kind=structured
+  OK   book/src/engine/cpu.md:89 grade=tested kind=structured
+  OK   book/src/engine/cpu.md:90 grade=tested kind=structured
+  OK   book/src/engine/cpu.md:91 grade=tested kind=structured
+  OK   book/src/engine/cpu.md:92 grade=tested kind=structured
+  OK   book/src/engine/cpu.md:93 grade=tested kind=structured
+  OK   book/src/engine/cpu.md:94 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:118 grade=measured kind=prose
+  OK   book/src/engine/nanoquant.md:132 grade=measured kind=prose
+  OK   book/src/engine/nanoquant.md:234 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:235 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:236 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:237 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:238 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:239 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:240 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:241 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:242 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:243 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:244 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:245 grade=tested kind=structured
+  OK   book/src/engine/nanoquant.md:246 grade=tested kind=structured
+  OK   book/src/engine/spirv.md:39 grade=tested kind=structured
+  OK   book/src/engine/spirv.md:41 grade=proved kind=structured
+  OK   book/src/engine/spirv.md:49 grade=proved kind=prose
+  OK   book/src/theory/addressing.md:121 grade=tested kind=structured
+  OK   book/src/theory/addressing.md:123 grade=tested kind=structured
+  OK   book/src/theory/addressing.md:124 grade=proved kind=structured
+  OK   book/src/theory/faces.md:86 grade=proved kind=prose
+  OK   book/src/theory/scalars.md:29 grade=proved kind=prose
+  OK   book/src/theory/table.md:36 grade=tested kind=prose
+  OK   book/src/verification/evidence.md:48 grade=proved kind=structured
+  OK   book/src/verification/evidence.md:49 grade=proved kind=structured
+  OK   book/src/verification/evidence.md:54 grade=measured kind=structured
+  OK   book/src/verification/extraction.md:7 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:9 grade=proved kind=prose
+
+OK: every graded claim names a resolvable artifact
+
+$ python3 tools/book-check.py
+20 glossary entries, 0 findings
+
+$ cargo test --lib --features count,engine --locked
+agent-guard: available=30204MiB cap=16384MiB jobs=8
+
+test result: ok. 857 passed; 0 failed; 64 ignored; 0 measured; 0 filtered out; finished in 107.33s
+

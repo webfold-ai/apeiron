@@ -53,21 +53,21 @@ use std::arch::x86_64::*;
 /// The largest code magnitude. `-128` is never stored so that negation is exact.
 pub(super) const CODE_MAX: i32 = 127;
 
-/// Bits per stored KV code: `APEIRON_KV_BITS` = 8 (default), 4 or 2.
+/// Bits per stored KV code: `APEIRON_KV_BITS` = 8 (default), 4 or 2, read once per process
+/// (`OnceLock`) and never per KV row. An unknown value is refused by name.
 ///
 /// The storage is the same signed-code plane and the same per-row scale; only the code
 /// range changes, so the read (`dot_codes`, then the row scale) is unchanged. At `b` bits a
 /// value costs `b/8` of the int8 state, and the read error is at most half a scale unit per
 /// value (`Nous.Model.KvCarrier.dot_error`, `proof/corpus/Nous/Model/KvCarrierRead.lean`).
 pub(super) fn kv_code_bits() -> u32 {
-    match std::env::var("APEIRON_KV_BITS")
-        .ok()
-        .and_then(|v| v.parse::<u32>().ok())
-    {
-        Some(4) => 4,
-        Some(2) => 2,
-        _ => 8,
-    }
+    static BITS: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *BITS.get_or_init(|| match std::env::var("APEIRON_KV_BITS").as_deref() {
+        Ok("2") => 2,
+        Ok("4") => 4,
+        Ok("8") | Err(_) => 8,
+        Ok(other) => panic!("APEIRON_KV_BITS={other}: the KV code width is 2, 4 or 8"),
+    })
 }
 
 /// The largest code magnitude at `bits`: `127` at 8 bits, else `2^(bits-1) - 1`.
@@ -108,7 +108,11 @@ pub(super) fn quantise_row(row: &[i64], codes: &mut [i8]) -> Result<F32, AttnErr
     clippy::cast_possible_truncation,
     reason = "the clamp bounds `code` to the width's maximum before the cast, so the low byte is the value"
 )]
-pub(super) fn quantise_row_bits(row: &[i64], codes: &mut [i8], bits: u32) -> Result<F32, AttnError> {
+pub(super) fn quantise_row_bits(
+    row: &[i64],
+    codes: &mut [i8],
+    bits: u32,
+) -> Result<F32, AttnError> {
     let cm = code_max(bits);
     let hd = row.len();
     if hd == 0 || codes.len() != hd {
@@ -1111,6 +1115,30 @@ mod tests {
         assert!(worst > 0.0);
     }
 
+    /// The dial is read once per process: an uncached `std::env::var` per call against the
+    /// `OnceLock` the read uses. Printed with `--nocapture`.
+    #[test]
+    fn the_dial_is_read_once() {
+        use std::hint::black_box;
+        use std::time::Instant;
+        let n = 1_000_000u32;
+        let t = Instant::now();
+        for _ in 0..n {
+            black_box(std::env::var("APEIRON_KV_BITS").ok());
+        }
+        let before = t.elapsed().as_secs_f64() * 1e9 / f64::from(n);
+        let t = Instant::now();
+        for _ in 0..n {
+            black_box(kv_code_bits());
+        }
+        let after = t.elapsed().as_secs_f64() * 1e9 / f64::from(n);
+        println!("APEIRON_KV_BITS: {before:.1} ns/call uncached, {after:.1} ns/call OnceLock");
+        assert!(
+            after < before,
+            "the OnceLock read is not cheaper: {after} vs {before}"
+        );
+    }
+
     /// The q4 and q2 code widths keep the proved read contract: every code is inside the
     /// width's range, and the reconstruction is within half a scale unit of the row value
     /// (`Nous.Model.KvCarrier.dot_error`'s per-value premise).
@@ -1139,5 +1167,20 @@ mod tests {
                 );
             }
         }
+
+        // A tight case: scale 2, value 1 -> round(0.5) is 0 (ties to even), so the read is 0
+        // and the error is exactly half a scale. Removing the epilogue scale makes the
+        // aggregate assertion above fail, not this one.
+        let tight: Vec<i64> = vec![2 << 32, 1 << 32];
+        let mut tc = vec![0i8; 2];
+        let ts = quantise_row_bits(&tight, &mut tc, 2).expect("tight");
+        let tsf = f32::from_bits(ts.to_bits());
+        assert_eq!(tsf, 2.0);
+        assert_eq!(tc[1], 0);
+        let terr = (f32::from(tc[1]) * tsf - 1.0).abs();
+        assert!(
+            (terr - tsf / 2.0).abs() < 1e-6,
+            "the bound is tight: error {terr} scale {tsf}"
+        );
     }
 }

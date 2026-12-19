@@ -3,6 +3,7 @@
 //! measures the instruction's own ceiling. Cut verbatim from `simt.rs`.
 
 use super::*;
+use crate::gpu::nn::OP_FSUB;
 
 /// **The integer-dot GEMV — the chart fold in its native form** (`SealChartFold`, headline).
 /// The float chart path (Q8/Q4 in [`gemv_module`]) dequantizes every code to fp32 and does a
@@ -1684,4 +1685,583 @@ pub fn dp4a_roofline_bytes(local: u32, unroll: u32) -> Vec<u8> {
         .iter()
         .flat_map(|w| w.to_le_bytes())
         .collect()
+}
+
+pub fn gemv_dp4a_pq2_module(m: u32, k: u32, local: u32) -> Vec<u32> {
+    assert!(
+        k % 128 == 0,
+        "PQ2_0 scale groups are 128 weights: k % 128 == 0"
+    );
+    assert!(m >= 1, "m must be at least 1");
+    assert!(local >= 1, "local must be at least 1");
+    let mut g = Pg::new(m, k);
+    g.emit();
+    g.finish(local)
+}
+
+pub fn gemv_dp4a_pq2_bytes(m: u32, k: u32, local: u32) -> Vec<u8> {
+    gemv_dp4a_pq2_module(m, k, local)
+        .iter()
+        .flat_map(|w| w.to_le_bytes())
+        .collect()
+}
+
+/// The emitter of [`gemv_dp4a_pq2_module`]: the three sections of the logical layout plus the
+/// function-scope variables spliced at the head of the entry block.
+struct Pg {
+    deco: Vec<u32>,
+    tycon: Vec<u32>,
+    fvars: Vec<u32>,
+    body: Vec<u32>,
+    next: u32,
+    void: u32,
+    fnty: u32,
+    bool_t: u32,
+    uint: u32,
+    sint: u32,
+    float: u32,
+    vec2f: u32,
+    uvec3: u32,
+    ptr_in: u32,
+    ptr_buf_u: u32,
+    ptr_buf_f: u32,
+    ptr_sb_u: u32,
+    ptr_sb_f: u32,
+    ptr_fn_u: u32,
+    ptr_fn_s: u32,
+    ptr_fn_f: u32,
+    gid: u32,
+    main: u32,
+    w: u32,
+    xq: u32,
+    out: u32,
+    dm: u32,
+    xs: u32,
+    sx: u32,
+    glsl: u32,
+    cvar: u32,
+    jvar: u32,
+    sbvar: u32,
+    accq: u32,
+    accv: u32,
+    dqv: u32,
+    xsv: u32,
+    c_u0: u32,
+    c_u1: u32,
+    c_u2: u32,
+    c_u4: u32,
+    c_u8: u32,
+    c_m: u32,
+    c_groups: u32,
+    c_mrow: u32,
+    c_nibmask: u32,
+    c_sh2: u32,
+    c_sh4: u32,
+    c_sh6: u32,
+    c_f0: u32,
+    c_s0: u32,
+}
+
+impl Pg {
+    fn new(m: u32, k: u32) -> Pg {
+        let mut g = Pg {
+            deco: Vec::new(),
+            tycon: Vec::new(),
+            fvars: Vec::new(),
+            body: Vec::new(),
+            next: 1,
+            void: 0,
+            fnty: 0,
+            bool_t: 0,
+            uint: 0,
+            sint: 0,
+            float: 0,
+            vec2f: 0,
+            uvec3: 0,
+            ptr_in: 0,
+            ptr_buf_u: 0,
+            ptr_buf_f: 0,
+            ptr_sb_u: 0,
+            ptr_sb_f: 0,
+            ptr_fn_u: 0,
+            ptr_fn_s: 0,
+            ptr_fn_f: 0,
+            gid: 0,
+            main: 0,
+            w: 0,
+            xq: 0,
+            out: 0,
+            dm: 0,
+            xs: 0,
+            sx: 0,
+            glsl: 0,
+            cvar: 0,
+            jvar: 0,
+            sbvar: 0,
+            accq: 0,
+            accv: 0,
+            dqv: 0,
+            xsv: 0,
+            c_u0: 0,
+            c_u1: 0,
+            c_u2: 0,
+            c_u4: 0,
+            c_u8: 0,
+            c_m: 0,
+            c_groups: 0,
+            c_mrow: 0,
+            c_nibmask: 0,
+            c_sh2: 0,
+            c_sh4: 0,
+            c_sh6: 0,
+            c_f0: 0,
+            c_s0: 0,
+        };
+        g.declare_types();
+        g.c_u0 = g.const_u32(0);
+        g.c_u1 = g.const_u32(1);
+        g.c_u2 = g.const_u32(PQ2_WORDS_PER_SUBBLOCK);
+        g.c_u4 = g.const_u32(PQ2_SUBBLOCKS);
+        g.c_u8 = g.const_u32(PQ2_WORDS_PER_GROUP);
+        g.c_m = g.const_u32(m);
+        g.c_groups = g.const_u32(k / 128);
+        g.c_mrow = g.const_u32((m + 1) / 2);
+        g.c_nibmask = g.const_u32(0x0303_0303);
+        g.c_sh2 = g.const_u32(2);
+        g.c_sh4 = g.const_u32(4);
+        g.c_sh6 = g.const_u32(6);
+        g.c_s0 = g.const_s32(0);
+        g.c_f0 = g.const_f32_bits(0);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_u);
+        g.cvar = g.id();
+        g.fvars.push(g.cvar);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_u);
+        g.jvar = g.id();
+        g.fvars.push(g.jvar);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_u);
+        g.sbvar = g.id();
+        g.fvars.push(g.sbvar);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_s);
+        g.accq = g.id();
+        g.fvars.push(g.accq);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_f);
+        g.accv = g.id();
+        g.fvars.push(g.accv);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_f);
+        g.dqv = g.id();
+        g.fvars.push(g.dqv);
+        g.fvars.push(SC_FUNCTION);
+        g.fvars.push((4 << 16) | OP_VARIABLE);
+        g.fvars.push(g.ptr_fn_f);
+        g.xsv = g.id();
+        g.fvars.push(g.xsv);
+        g.fvars.push(SC_FUNCTION);
+        g
+    }
+
+    fn id(&mut self) -> u32 {
+        let i = self.next;
+        self.next += 1;
+        i
+    }
+
+    fn put_deco(&mut self, opcode: u32, operands: &[u32]) {
+        self.deco
+            .push((((operands.len() as u32) + 1) << 16) | opcode);
+        pg_push_all(&mut self.deco, operands);
+    }
+
+    fn put_ty(&mut self, opcode: u32, operands: &[u32]) {
+        self.tycon
+            .push((((operands.len() as u32) + 1) << 16) | opcode);
+        pg_push_all(&mut self.tycon, operands);
+    }
+
+    fn ins(&mut self, opcode: u32, operands: &[u32]) {
+        self.body
+            .push((((operands.len() as u32) + 1) << 16) | opcode);
+        pg_push_all(&mut self.body, operands);
+    }
+
+    fn e(&mut self, opcode: u32, ty: u32, args: &[u32]) -> u32 {
+        let res = self.id();
+        let mut ops = vec![ty, res];
+        pg_push_all(&mut ops, args);
+        self.ins(opcode, &ops);
+        res
+    }
+
+    fn const_u32(&mut self, v: u32) -> u32 {
+        let id = self.id();
+        let ty = self.uint;
+        self.put_ty(OP_CONSTANT, &[ty, id, v]);
+        id
+    }
+
+    fn const_s32(&mut self, v: i32) -> u32 {
+        let id = self.id();
+        let ty = self.sint;
+        self.put_ty(OP_CONSTANT, &[ty, id, v as u32]);
+        id
+    }
+
+    fn const_f32_bits(&mut self, bits: u32) -> u32 {
+        let id = self.id();
+        let ty = self.float;
+        self.put_ty(OP_CONSTANT, &[ty, id, bits]);
+        id
+    }
+
+    /// `buf[idx]` as `uint` through a storage-buffer block.
+    fn load_u(&mut self, buf: u32, idx: u32) -> u32 {
+        let (ptr, ty, c0) = (self.ptr_sb_u, self.uint, self.c_u0);
+        let p = self.e(OP_ACCESS_CHAIN, ptr, &[buf, c0, idx]);
+        self.e(OP_LOAD, ty, &[p])
+    }
+
+    fn load_f(&mut self, buf: u32, idx: u32) -> u32 {
+        let (ptr, ty, c0) = (self.ptr_sb_f, self.float, self.c_u0);
+        let p = self.e(OP_ACCESS_CHAIN, ptr, &[buf, c0, idx]);
+        self.e(OP_LOAD, ty, &[p])
+    }
+
+    /// Opens `for (cvar = 0; cvar < bound; cvar += 1)`; returns the loaded counter of the body
+    /// and the loop's `(header, continue, merge)` blocks for [`Pg::loop_close`] (the loops nest).
+    fn loop_open(&mut self, cvar: u32, bound: u32) -> (u32, (u32, u32, u32)) {
+        let c0 = self.c_u0;
+        self.ins(OP_STORE, &[cvar, c0]);
+        let hdr = self.id();
+        let chk = self.id();
+        let bod = self.id();
+        let cont = self.id();
+        let merge = self.id();
+        self.ins(OP_BRANCH, &[hdr]);
+        self.ins(OP_LABEL, &[hdr]);
+        self.ins(OP_LOOP_MERGE, &[merge, cont, 0]);
+        self.ins(OP_BRANCH, &[chk]);
+        self.ins(OP_LABEL, &[chk]);
+        let c = self.e(OP_LOAD, self.uint, &[cvar]);
+        let cond = self.e(OP_ULESS_THAN, self.bool_t, &[c, bound]);
+        self.ins(OP_BRANCH_CONDITIONAL, &[cond, bod, merge]);
+        self.ins(OP_LABEL, &[bod]);
+        (c, (hdr, cont, merge))
+    }
+
+    fn loop_close(&mut self, cvar: u32, blocks: (u32, u32, u32)) {
+        let (hdr, cont, merge, c1) = (blocks.0, blocks.1, blocks.2, self.c_u1);
+        self.ins(OP_BRANCH, &[cont]);
+        self.ins(OP_LABEL, &[cont]);
+        let c = self.e(OP_LOAD, self.uint, &[cvar]);
+        let cn = self.e(OP_IADD, self.uint, &[c, c1]);
+        self.ins(OP_STORE, &[cvar, cn]);
+        self.ins(OP_BRANCH, &[hdr]);
+        self.ins(OP_LABEL, &[merge]);
+    }
+
+    fn declare_types(&mut self) {
+        let (void, fnty, bool_t, uint, sint, float, vec2f, uvec3, ptr_in) = (
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+        );
+        self.void = void;
+        self.fnty = fnty;
+        self.bool_t = bool_t;
+        self.uint = uint;
+        self.sint = sint;
+        self.float = float;
+        self.vec2f = vec2f;
+        self.uvec3 = uvec3;
+        self.ptr_in = ptr_in;
+        let (gid, main, glsl) = (self.id(), self.id(), self.id());
+        self.gid = gid;
+        self.main = main;
+        self.glsl = glsl;
+        self.put_ty(OP_TYPE_VOID, &[void]);
+        self.put_ty(OP_TYPE_FUNCTION, &[fnty, void]);
+        self.put_ty(OP_TYPE_BOOL, &[bool_t]);
+        self.put_ty(OP_TYPE_INT, &[uint, 32, 0]);
+        self.put_ty(OP_TYPE_INT, &[sint, 32, 1]);
+        self.put_ty(OP_TYPE_FLOAT, &[float, 32]);
+        self.put_ty(OP_TYPE_VECTOR, &[vec2f, float, 2]);
+        self.put_ty(OP_TYPE_VECTOR, &[uvec3, uint, 3]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_in, SC_INPUT, uvec3]);
+        self.put_ty(OP_VARIABLE, &[ptr_in, gid, SC_INPUT]);
+        self.put_deco(
+            OP_DECORATE,
+            &[gid, DEC_BUILT_IN, BUILTIN_GLOBAL_INVOCATION_ID],
+        );
+        let (rta_u, buf_u, ptr_buf_u, rta_f, buf_f, ptr_buf_f) = (
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+        );
+        self.ptr_buf_u = ptr_buf_u;
+        self.ptr_buf_f = ptr_buf_f;
+        self.put_ty(OP_TYPE_RUNTIME_ARRAY, &[rta_u, uint]);
+        self.put_ty(OP_TYPE_STRUCT, &[buf_u, rta_u]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_buf_u, SC_STORAGE_BUFFER, buf_u]);
+        self.put_ty(OP_TYPE_RUNTIME_ARRAY, &[rta_f, float]);
+        self.put_ty(OP_TYPE_STRUCT, &[buf_f, rta_f]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_buf_f, SC_STORAGE_BUFFER, buf_f]);
+        self.put_deco(OP_DECORATE, &[rta_u, DEC_ARRAY_STRIDE, 4]);
+        self.put_deco(OP_DECORATE, &[buf_u, DEC_BLOCK]);
+        self.put_deco(OP_MEMBER_DECORATE, &[buf_u, 0, DEC_OFFSET, 0]);
+        self.put_deco(OP_DECORATE, &[rta_f, DEC_ARRAY_STRIDE, 4]);
+        self.put_deco(OP_DECORATE, &[buf_f, DEC_BLOCK]);
+        self.put_deco(OP_MEMBER_DECORATE, &[buf_f, 0, DEC_OFFSET, 0]);
+        let (w, xq, out, dm, xs, sx) = (
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+            self.id(),
+        );
+        self.put_ty(OP_VARIABLE, &[ptr_buf_u, w, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_u, xq, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_f, out, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_u, dm, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_f, xs, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_f, sx, SC_STORAGE_BUFFER]);
+        self.put_deco(OP_DECORATE, &[w, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[w, DEC_BINDING, 0]);
+        self.put_deco(OP_DECORATE, &[xq, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[xq, DEC_BINDING, 1]);
+        self.put_deco(OP_DECORATE, &[out, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[out, DEC_BINDING, 2]);
+        self.put_deco(OP_DECORATE, &[dm, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[dm, DEC_BINDING, 3]);
+        self.put_deco(OP_DECORATE, &[xs, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[xs, DEC_BINDING, 4]);
+        self.put_deco(OP_DECORATE, &[sx, DEC_DESCRIPTOR_SET, 0]);
+        self.put_deco(OP_DECORATE, &[sx, DEC_BINDING, 5]);
+        self.w = w;
+        self.xq = xq;
+        self.out = out;
+        self.dm = dm;
+        self.xs = xs;
+        self.sx = sx;
+        let (ptr_sb_u, ptr_sb_f, ptr_fn_u, ptr_fn_s, ptr_fn_f) =
+            (self.id(), self.id(), self.id(), self.id(), self.id());
+        self.ptr_sb_u = ptr_sb_u;
+        self.ptr_sb_f = ptr_sb_f;
+        self.ptr_fn_u = ptr_fn_u;
+        self.ptr_fn_s = ptr_fn_s;
+        self.ptr_fn_f = ptr_fn_f;
+        self.put_ty(OP_TYPE_POINTER, &[ptr_sb_u, SC_STORAGE_BUFFER, uint]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_sb_f, SC_STORAGE_BUFFER, float]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_fn_u, SC_FUNCTION, uint]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_fn_s, SC_FUNCTION, sint]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr_fn_f, SC_FUNCTION, float]);
+    }
+
+    /// The function body: per row, the groups; per group, four sub-blocks of two code words and
+    /// four DP4A phases each, then the one scale multiply of the group.
+    fn emit(&mut self) {
+        let (uint, sint, float, bool_t, uvec3) =
+            (self.uint, self.sint, self.float, self.bool_t, self.uvec3);
+        let (gid, c_u0, c_u1, c_u2, c_u4, c_u8, c_m, c_groups, c_mrow) = (
+            self.gid,
+            self.c_u0,
+            self.c_u1,
+            self.c_u2,
+            self.c_u4,
+            self.c_u8,
+            self.c_m,
+            self.c_groups,
+            self.c_mrow,
+        );
+        let (c_nibmask, c_sh2, c_sh4, c_sh6, c_f0, c_s0, glsl, vec2f) = (
+            self.c_nibmask,
+            self.c_sh2,
+            self.c_sh4,
+            self.c_sh6,
+            self.c_f0,
+            self.c_s0,
+            self.glsl,
+            self.vec2f,
+        );
+        let (w, xq, out, dm, xs, sx) = (self.w, self.xq, self.out, self.dm, self.xs, self.sx);
+        let (cvar, jvar, sbvar, accq, accv, dqv, xsv) = (
+            self.cvar, self.jvar, self.sbvar, self.accq, self.accv, self.dqv, self.xsv,
+        );
+        let gidv = self.e(OP_LOAD, uvec3, &[gid]);
+        let r = self.e(OP_COMPOSITE_EXTRACT, uint, &[gidv, 0]);
+        let in_range = self.e(OP_ULESS_THAN, bool_t, &[r, c_m]);
+        let (then_l, endif_l) = (self.id(), self.id());
+        self.ins(OP_SELECTION_MERGE, &[endif_l, 0]);
+        self.ins(OP_BRANCH_CONDITIONAL, &[in_range, then_l, endif_l]);
+        self.ins(OP_LABEL, &[then_l]);
+        self.ins(OP_STORE, &[cvar, c_u0]);
+        self.ins(OP_STORE, &[accv, c_f0]);
+        // the group loop
+        let (bb, g_blocks) = self.loop_open(cvar, c_groups);
+        self.ins(OP_STORE, &[dqv, c_f0]);
+        self.ins(OP_STORE, &[xsv, c_f0]);
+        // the sub-block loop
+        let (sb, s_blocks) = self.loop_open(sbvar, c_u4);
+        self.ins(OP_STORE, &[accq, c_s0]);
+        // the chunk loop: two code words per 32-wide sub-block
+        let (jj, j_blocks) = self.loop_open(jvar, c_u2);
+        let t1 = self.e(OP_IMUL, uint, &[bb, c_u8]);
+        let t2 = self.e(OP_IMUL, uint, &[sb, c_u2]);
+        let t3 = self.e(OP_IADD, uint, &[t1, t2]);
+        let cc = self.e(OP_IADD, uint, &[t3, jj]);
+        let widx1 = self.e(OP_IMUL, uint, &[cc, c_m]);
+        let widx = self.e(OP_IADD, uint, &[widx1, r]);
+        let wword = self.load_u(w, widx);
+        let xq0 = self.e(OP_IMUL, uint, &[cc, c_u4]);
+        // the four 2-bit phases: (W >> 2l) & 0x03030303 against XQ[4c + l]
+        let mut xqi = xq0;
+        let mut l = 0u32;
+        while l < 4 {
+            let src = if l == 0 {
+                self.e(OP_BITWISE_AND, uint, &[wword, c_nibmask])
+            } else {
+                let sh = match l {
+                    1 => c_sh2,
+                    2 => c_sh4,
+                    _ => c_sh6,
+                };
+                let shr = self.e(OP_SHIFT_RIGHT_LOGICAL, uint, &[wword, sh]);
+                self.e(OP_BITWISE_AND, uint, &[shr, c_nibmask])
+            };
+            if l > 0 {
+                xqi = self.e(OP_IADD, uint, &[xqi, c_u1]);
+            }
+            let xw = self.load_u(xq, xqi);
+            let dot = self.e(OP_SUDOT, sint, &[xw, src, PACKED_VEC_4X8]);
+            let acc0 = self.e(OP_LOAD, sint, &[accq]);
+            let acc1 = self.e(OP_IADD, sint, &[acc0, dot]);
+            self.ins(OP_STORE, &[accq, acc1]);
+            l += 1;
+        }
+        self.loop_close(jvar, j_blocks);
+        // the sub-block epilogue: dq += sx_b · float(Σ₃₂ q·xq); xs += XS_b
+        let gb1 = self.e(OP_IMUL, uint, &[bb, c_u4]);
+        let gb = self.e(OP_IADD, uint, &[gb1, sb]);
+        let accqs = self.e(OP_LOAD, sint, &[accq]);
+        let accqf = self.e(OP_CONVERT_S_TO_F, float, &[accqs]);
+        let sxv = self.load_f(sx, gb);
+        let xsv1 = self.load_f(xs, gb);
+        let dq = self.e(OP_FMUL, float, &[sxv, accqf]);
+        let dq0 = self.e(OP_LOAD, float, &[dqv]);
+        let dq1 = self.e(OP_FADD, float, &[dq0, dq]);
+        self.ins(OP_STORE, &[dqv, dq1]);
+        let xs0 = self.e(OP_LOAD, float, &[xsv]);
+        let xs1 = self.e(OP_FADD, float, &[xs0, xsv1]);
+        self.ins(OP_STORE, &[xsv, xs1]);
+        self.loop_close(sbvar, s_blocks);
+        // the group epilogue: acc += d · (dq − xs), d the file's f16 of this (group, row)
+        let rh = self.e(OP_SHIFT_RIGHT_LOGICAL, uint, &[r, c_u1]);
+        let dm1 = self.e(OP_IMUL, uint, &[bb, c_mrow]);
+        let dmidx = self.e(OP_IADD, uint, &[dm1, rh]);
+        let dmw = self.load_u(dm, dmidx);
+        let unp = self.e(OP_EXT_INST, vec2f, &[glsl, GLSL_UNPACK_HALF2X16, dmw]);
+        // the component index is an immediate, not an id
+        let dv0 = self.e(OP_COMPOSITE_EXTRACT, float, &[unp, 0]);
+        let dv1 = self.e(OP_COMPOSITE_EXTRACT, float, &[unp, 1]);
+        let par = self.e(OP_BITWISE_AND, uint, &[r, c_u1]);
+        let odd = self.e(OP_I_EQUAL, bool_t, &[par, c_u1]);
+        let dv = self.e(OP_SELECT, float, &[odd, dv1, dv0]);
+        let dqg = self.e(OP_LOAD, float, &[dqv]);
+        let xsg = self.e(OP_LOAD, float, &[xsv]);
+        let diff = self.e(OP_FSUB, float, &[dqg, xsg]);
+        let term = self.e(OP_FMUL, float, &[dv, diff]);
+        let acc0 = self.e(OP_LOAD, float, &[accv]);
+        let acc1 = self.e(OP_FADD, float, &[acc0, term]);
+        self.ins(OP_STORE, &[accv, acc1]);
+        self.loop_close(cvar, g_blocks);
+        // the store
+        let accf = self.e(OP_LOAD, float, &[accv]);
+        let pout = self.e(OP_ACCESS_CHAIN, self.ptr_sb_f, &[out, c_u0, r]);
+        self.ins(OP_STORE, &[pout, accf]);
+        self.ins(OP_BRANCH, &[endif_l]);
+        self.ins(OP_LABEL, &[endif_l]);
+    }
+
+    fn finish(mut self, local: u32) -> Vec<u32> {
+        let entry = self.id();
+        let mut w = vec![SPV_MAGIC, SPV_VERSION_1_3, 0, self.next, 0];
+        pg_push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
+        pg_push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_DOT_PRODUCT]);
+        pg_push_all(
+            &mut w,
+            &[(2 << 16) | OP_CAPABILITY, CAP_DOT_INPUT_4X8_PACKED],
+        );
+        let ext = crate::gpu::simt::hadamard::lit_words("SPV_KHR_integer_dot_product");
+        w.push(((1 + ext.len() as u32) << 16) | OP_EXTENSION);
+        pg_push_all(&mut w, &ext);
+        // the import precedes the memory model (the logical layout's import section)
+        let g = crate::gpu::simt::hadamard::lit_words("GLSL.std.450");
+        w.push(((2 + g.len() as u32) << 16) | OP_EXT_INST_IMPORT);
+        w.push(self.glsl);
+        pg_push_all(&mut w, &g);
+        pg_push_all(
+            &mut w,
+            &[(3 << 16) | OP_MEMORY_MODEL, ADDR_LOGICAL, MEM_GLSL450],
+        );
+        let name = crate::gpu::simt::hadamard::lit_words("main");
+        let main = self.main;
+        w.push(((4 + name.len() as u32) << 16) | OP_ENTRY_POINT);
+        pg_push_all(&mut w, &[MODEL_GL_COMPUTE, main]);
+        pg_push_all(&mut w, &name);
+        pg_push_all(&mut w, &[self.gid]);
+        pg_push_all(
+            &mut w,
+            &[
+                (6 << 16) | OP_EXECUTION_MODE,
+                main,
+                MODE_LOCAL_SIZE,
+                local,
+                1,
+                1,
+            ],
+        );
+        pg_push_all(&mut w, &self.deco);
+        pg_push_all(&mut w, &self.tycon);
+        let (void, fnty) = (self.void, self.fnty);
+        pg_push_all(&mut w, &[(5 << 16) | OP_FUNCTION, void, main, 0, fnty]);
+        pg_push_all(&mut w, &[(2 << 16) | OP_LABEL, entry]);
+        pg_push_all(&mut w, &self.fvars);
+        pg_push_all(&mut w, &self.body);
+        pg_push_all(&mut w, &[(1 << 16) | OP_RETURN]);
+        pg_push_all(&mut w, &[(1 << 16) | OP_FUNCTION_END]);
+        w
+    }
+}
+
+const OP_I_EQUAL: u32 = 170; //        OpIEqual (bool type, result, a, b)
+const GLSL_UNPACK_HALF2X16: u32 = 62; // GLSL.std.450 UnpackHalf2x16
+const PQ2_WORDS_PER_GROUP: u32 = 8; // weight words per 128-weight scale group (16 codes per word)
+const PQ2_SUBBLOCKS: u32 = 4; //      32-wide DP4A sub-sums per scale group
+const PQ2_WORDS_PER_SUBBLOCK: u32 = 2;
+
+fn pg_push_all(dst: &mut Vec<u32>, xs: &[u32]) {
+    let mut i = 0;
+    while i < xs.len() {
+        dst.push(xs[i]);
+        i += 1;
+    }
 }

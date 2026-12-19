@@ -912,3 +912,137 @@ mod tests {
         );
     }
 }
+
+/// The `PQ2_0` chart fold in Q32.32: `y = Σ_i (q_i − 1)·d_{b(i)}·x_i` over the first `k` lanes.
+///
+/// The code of lane `i` is read through [`pq2_0_block`]'s order: block `b = i / 128`, byte
+/// `m = (i % 128) / 4`, bits `2l..2l+2` for `l = i % 4`. No weight value is formed: the per-block
+/// code sum is accumulated as an integer and multiplied by the block scale once.
+///
+/// Total with a stated domain: lanes are folded while `i < k` and `i < x.len()`, and a block the
+/// reader refuses (short row, non-finite scale) contributes nothing. On a well-formed row of
+/// `ceil(k / 128)` complete blocks with finite scales this is exactly the sum above.
+///
+/// Temporal: `O(k)` lane steps. Spatial: `O(1)` beyond the inputs (one 32-byte block image).
+/// Arithmetic is wrapping `i64`; the result denotes that sum in `ZMod (2^64)`.
+#[must_use]
+#[allow(
+    clippy::single_match,
+    reason = "the explicit `match` with an empty `Err` arm is the shape the pinned Charon/Aeneas \
+              fragment lowers; `if let` and let-else desugar through unmodeled constructs, as in \
+              `src/engine/ops/hadamard.rs`"
+)]
+pub fn chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
+    let blocks = k.div_ceil(PQ2_0_QK);
+    let mut sum = 0_i64;
+    let mut block = 0usize;
+    while block < blocks {
+        match pq2_0_block(row, block) {
+            Ok((scale, qs)) => {
+                let base = block * PQ2_0_QK;
+                let take = PQ2_0_QK.min(k - base);
+                let mut acc = 0_i64;
+                let mut lane = 0usize;
+                while lane < take {
+                    if base + lane < x.len() {
+                        let byte = lane / 4;
+                        let phase = lane % 4;
+                        let code = (qs[byte] >> (2 * phase)) & 3;
+                        acc = acc.wrapping_add(
+                            i64::from(code).wrapping_sub(1).wrapping_mul(x[base + lane]),
+                        );
+                    }
+                    lane += 1;
+                }
+                sum = sum.wrapping_add(scale.wrapping_mul(acc));
+            }
+            Err(_) => {}
+        }
+        block += 1;
+    }
+    sum
+}
+
+/// The `PQ2_0` chart layout the device integer-dot GEMV reads
+/// (`gpu::simt::dp4a::gemv_dp4a_pq2_module`): a pure permutation of the file bytes through
+/// [`pq2_0_block`]'s order, no arithmetic on them.
+///
+/// `raw` is the `m × k` tensor, row-major: `groups = k / 128` 34-byte blocks per row, block `g` of
+/// row `r` at `r·groups·34 + g·34`. Returns `(codes, scales)`:
+///
+/// * `codes[c·m + r]` (`c < groups·8`) is the little-endian `u32` of the four code bytes
+///   `4·(c mod 8) … 4·(c mod 8)+3` of block `c / 8`, row `r` — weights `16c … 16c+15` in the file's
+///   own order, the k-packed word the kernel dots;
+/// * `scales[g·⌈m/2⌉ + r/2]` holds the two scale bytes of block `g` of row `r` (the even row in the
+///   low half, the odd row shifted 16; the high half is `0` when `m` is odd), byte-copied: the file's
+///   `f16 d` is never requantized and no second scale word exists (`lo = −d` is formed in the kernel).
+///
+/// Temporal: O(m·k/16) byte steps (one word per 16 weights, one scale word per two rows per
+/// block). Spatial: O(1) beyond the two outputs.
+///
+/// # Errors
+///
+/// [`EngineError::Quant`]`(`[`QuantError::Truncated`]`)` when `raw` is not exactly
+/// `m·groups·34` bytes, [`EngineError::LengthOverflow`] when that product does not fit `usize`.
+///
+/// # Panics
+///
+/// On `m == 0` or `groups == 0`.
+pub fn pq2_0_chart_layout(
+    raw: &[u8],
+    m: usize,
+    groups: usize,
+) -> Result<(Vec<u32>, Vec<u32>), EngineError> {
+    assert!(
+        m >= 1 && groups >= 1,
+        "pq2_0_chart_layout: m and groups must be at least 1"
+    );
+    let row_bytes = groups * PQ2_0_BLOCK_BYTES;
+    let need = m
+        .checked_mul(row_bytes)
+        .ok_or(EngineError::LengthOverflow)?;
+    if raw.len() != need {
+        return Err(EngineError::Quant(
+            crate::format::quant::QuantError::Truncated {
+                need,
+                have: raw.len(),
+            },
+        ));
+    }
+    let words = groups * (PQ2_0_QK / 16);
+    let mut codes = vec![0u32; words * m];
+    let mut chunk = 0usize;
+    while chunk < words {
+        let blk = chunk / (PQ2_0_QK / 16);
+        let off = 2 + 4 * (chunk % (PQ2_0_QK / 16));
+        let mut row = 0usize;
+        while row < m {
+            let base = row * row_bytes + blk * PQ2_0_BLOCK_BYTES + off;
+            codes[chunk * m + row] =
+                u32::from_le_bytes([raw[base], raw[base + 1], raw[base + 2], raw[base + 3]]);
+            row += 1;
+        }
+        chunk += 1;
+    }
+    let mrow = m.div_ceil(2);
+    let mut scales = vec![0u32; mrow * groups];
+    let mut grp = 0usize;
+    while grp < groups {
+        let mut pair = 0usize;
+        while pair < mrow {
+            let r0 = 2 * pair;
+            let base0 = r0 * row_bytes + grp * PQ2_0_BLOCK_BYTES;
+            let lo = u32::from(raw[base0]) | u32::from(raw[base0 + 1]) << 8;
+            let hi = if r0 + 1 < m {
+                let base1 = base0 + row_bytes;
+                u32::from(raw[base1]) | u32::from(raw[base1 + 1]) << 8
+            } else {
+                0
+            };
+            scales[grp * mrow + pair] = lo | hi << 16;
+            pair += 1;
+        }
+        grp += 1;
+    }
+    Ok((codes, scales))
+}

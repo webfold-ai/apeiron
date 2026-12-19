@@ -11,7 +11,7 @@ use crate::engine::EngineError;
 // resolves to the same `nous/src/engine/num/dequant_lowbit.rs` whether this module is `crate::engine::num::dequant`
 // or the extraction unit's `#[path]`-declared root module.
 #[path = "dequant_lowbit.rs"]
-mod lowbit;
+pub(crate) mod lowbit;
 
 /// Decode an `f16` bit pattern into Q32.32 exactly.
 ///

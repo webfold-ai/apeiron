@@ -61,8 +61,9 @@ device, the CPU engine's `KvCarrier` for the host):
 | int4 K per 32-group | device, lavapipe | 115.468 | — |
 | int4 K per 32-group | device, RTX 3060 | 101.909 | 93.279 |
 
-Resident device KV state per position per layer (24 layers): int8 K 392 B (9,408 B), int4 K 336 B
-(8,064 B) — the int4 plane saves 14 percent of the state and costs 4x the perplexity.
+Resident device KV state per position per layer in the served path (f16 V plane, 24 layers):
+int8 K 392 B (9,408 B), int4 K 336 B (8,064 B) — the int4 plane saves 14 percent of the state and
+costs 4x the perplexity.
 
 ## The mechanism
 

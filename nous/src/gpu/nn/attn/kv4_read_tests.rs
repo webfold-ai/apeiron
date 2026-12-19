@@ -588,6 +588,47 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64, rot: bool) {
             )
         })
         .collect();
+    if std::env::var("KV4_DENSE").is_ok() {
+        // diagnosis: the per-split maximum the device reports against the chart's maximum over
+        // the same key range (the dense stream: vlen = ceil(n / nsplit) keys per split)
+        let vlen = n.div_ceil(nsplit as usize);
+        for h in 0..nh.min(3) {
+            let kvh = h / sh.group();
+            for sp in 0..nsplit as usize {
+                let (v0, v1) = (sp * vlen, ((sp + 1) * vlen).min(n));
+                let cpu_m = (v0..v1)
+                    .map(|s| fast_score(cache, &charts[h], kvh, s, hd, scale))
+                    .fold(f64::NEG_INFINITY, f64::max);
+                let dev_m = f32::from_bits(dense.1[h * nsplit as usize + sp]);
+                let dev_l = f32::from_bits(dense.2[h * nsplit as usize + sp]);
+                let cpu_l: f64 = (v0..v1)
+                    .map(|s| (fast_score(cache, &charts[h], kvh, s, hd, scale) - cpu_m).exp())
+                    .sum();
+                let vref = |s: usize, i: usize| -> f64 {
+                    match v8ref {
+                        Some((vq, vsc)) => {
+                            f64::from(vq[(kvh * tmax + s) * hd + i]) * f64::from(vsc[kvh * tmax + s])
+                        }
+                        None => f64::from(case.vc16[(kvh * tmax + s) * hd + i]),
+                    }
+                };
+                let cpu_po0: f64 = (v0..v1)
+                    .map(|s| {
+                        (fast_score(cache, &charts[h], kvh, s, hd, scale) - cpu_m).exp() * vref(s, 0)
+                    })
+                    .sum();
+                let dev_po0 = f32::from_bits(dense.0[(h * nsplit as usize + sp) * hd]);
+                eprintln!(
+                    "  split diag h {h} sp {sp} keys [{v0},{v1}): device m {dev_m:.6e} l {dev_l:.6e} po[0] {dev_po0:.6e} | chart m {cpu_m:.6e} l {cpu_l:.6e} po[0] {cpu_po0:.6e}"
+                );
+            }
+        }
+        eprintln!(
+            "  out diag h0: device {:?} chart {:?}",
+            &f32s(&dense.3)[..4],
+            &fastrow[0][..4]
+        );
+    }
     let (fr_abs, fr_row) = deviation(&f32s(&dense.3), &fastrow);
     let mut line = format!(
         "flash_partial_k4 {:?} v8 {v8} pos {pos}: vs the chart on the CPU: max abs {fr_abs:.3e}, row-rel {fr_row:.3e}",

@@ -55,6 +55,7 @@ TESTS=(
   gpu_attn_step          # attention step vs reference
   gpu_linear_tiled       # tiled linear vs reference
   gpu_splitk             # split-K reduce vs the serial sum
+  parattt_decode         # the ParaTTT decode kernel vs the Q32.32 CPU definition
 )
 
 fail=0

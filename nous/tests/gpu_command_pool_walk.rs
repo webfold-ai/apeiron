@@ -40,13 +40,13 @@
     reason = "measurement test; lint profile follows the gpu_train_timeline test"
 )]
 
-use apeiron::engine::testdata::model_path;
-use apeiron::engine::Engine;
-use apeiron::format::gguf::Gguf;
-use apeiron::gpu::decode::{GpuCtx, GpuDecode};
-use apeiron::gpu::nn::train::{HostWeights, LayerCfg, Trainer};
-use apeiron::gpu::simt::Carrier;
-use apeiron::gpu::vulkan::*;
+use nous::engine::testdata::model_path;
+use nous::engine::Engine;
+use nous::format::gguf::Gguf;
+use nous::gpu::decode::{GpuCtx, GpuDecode};
+use nous::gpu::nn::train::{HostWeights, LayerCfg, Trainer};
+use nous::gpu::simt::Carrier;
+use nous::gpu::vulkan::*;
 use std::time::Instant;
 
 /// Default steps of each walk; `APEIRON_CMDPOOL_WALK_STEPS` overrides.

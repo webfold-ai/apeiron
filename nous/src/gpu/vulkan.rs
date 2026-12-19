@@ -2255,6 +2255,7 @@ impl Vk {
             (self.alloc_mem)(self.device, &mai, std::ptr::null(), &mut memory),
             "vkAllocateMemory",
         );
+        self.account_alloc(req.size, index);
         check(
             (self.bind_buf)(self.device, buffer, memory, 0),
             "vkBindBufferMemory",
@@ -2290,6 +2291,47 @@ impl Vk {
     /// The mapping is leaked deliberately: the imported allocation must outlive every submit that
     /// reads it, and this buffer lives for the process. `size` is rounded UP to a page, which the
     /// import alignment requires (`minImportedHostPointerAlignment`, 4 KB on this device).
+    /// Count one successful `vkAllocateMemory` of `bytes` at memory type `index` into the
+    /// allocation high-water mark when the type's heap is device-local (Orca item 578).
+    fn account_alloc(&self, bytes: u64, index: u32) {
+        let heap = self.mem.memory_types[index as usize].heap_index as usize;
+        let device_local = heap < self.mem.memory_heap_count as usize
+            && self.mem.memory_heaps[heap].flags & MEMORY_DEVICE_LOCAL != 0;
+        if !device_local {
+            return;
+        }
+        let total = self
+            .alloc_bytes
+            .fetch_add(bytes, std::sync::atomic::Ordering::Relaxed)
+            + bytes;
+        self.alloc_peak
+            .fetch_max(total, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Bytes of device-local memory this runtime holds (the allocation high-water mark's level;
+    /// Orca item 578).
+    pub fn allocation_bytes(&self) -> u64 {
+        self.alloc_bytes.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// The peak of [`Vk::allocation_bytes`] since [`Vk::load`] or the last [`Vk::reset_allocation_peak`].
+    pub fn allocation_peak_bytes(&self) -> u64 {
+        self.alloc_peak.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Re-arm the peak at the current level (a stage-boundary instrument resets it per stage).
+    ///
+    /// Not atomic against a concurrent allocation on another thread: a `Vk::buffer` landing
+    /// between the level load and the peak store leaves the peak below the level until the next
+    /// allocation bumps it. The instrument's reader runs on the chain's own thread, between
+    /// stages, where no allocation races it; a multi-threaded caller re-arms after its threads
+    /// join.
+    pub fn reset_allocation_peak(&self) {
+        let now = self.allocation_bytes();
+        self.alloc_peak
+            .store(now, std::sync::atomic::Ordering::Relaxed);
+    }
+
     pub unsafe fn buffer_from_host_ptr(
         &self,
         path: &std::path::Path,

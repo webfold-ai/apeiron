@@ -2065,9 +2065,10 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k5() {
     assert!(max_abs_diff < 1e-3, "max abs diff {max_abs_diff:e} >= 1e-3");
 }
 
-/// The one-layer (linear-memory) ParaTTT readout is this engine's Gated DeltaNet chunk scan, bit
-/// for bit: same entry state and deferred decay, same readouts, same exit state. The ParaTTT
-/// scan is an independent port in `numeric::parattt`, so a mutation of either side is visible.
+/// The one-layer (linear-memory) `ParaTTT` readout is this engine's Gated `DeltaNet` chunk scan,
+/// bit for bit: same entry state and deferred decay, same readouts, same exit state. The
+/// `ParaTTT` scan is an independent port in `numeric::parattt`, so a mutation of either side is
+/// visible.
 #[test]
 #[allow(
     clippy::cast_possible_wrap,

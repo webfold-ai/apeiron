@@ -151,6 +151,55 @@ pub fn fused_rope_kv_fold_module(
     rope_dims: u32,
     v8: bool,
 ) -> Vec<u32> {
+    fused_rope_kv_fold_impl(
+        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8, false,
+    )
+}
+
+/// [`fused_rope_kv_fold_module`] with the K plane at int4 (Orca item 673, `APEIRON_KV_BITS = 4`):
+/// `kcq[(kvh·(hd/8)+w)·tmax + pos]`, 8 codes per word in the DP4A phase order, and the group
+/// scale plane `sk[(kvh·tmax + pos)·G + g]`, `G = hd/32` — the CPU `KvCarrier::Q4` chart, packed
+/// by [`Kb::i4_scales_shared`] / [`Kb::pack_int4_shared`]. `v8`, the knot and the prologue are as
+/// the int8 kernel's; only the K pack differs.
+#[allow(clippy::too_many_arguments)]
+pub fn fused_rope_kv_fold_k4_module(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    theta: f32,
+    blk: u32,
+    segs: u32,
+    bias: bool,
+    rope_dims: u32,
+    v8: bool,
+) -> Vec<u32> {
+    fused_rope_kv_fold_impl(
+        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8, true,
+    )
+}
+
+/// One body for both K planes. `k4 = false` emits the module [`fused_rope_kv_fold_module`]
+/// emitted before the int4 plane existed, word for word; `k4 = true` swaps the K pack for the
+/// int4 one after the roped k reaches workgroup memory.
+#[allow(clippy::too_many_arguments)]
+fn fused_rope_kv_fold_impl(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    theta: f32,
+    blk: u32,
+    segs: u32,
+    bias: bool,
+    rope_dims: u32,
+    v8: bool,
+    k4: bool,
+) -> Vec<u32> {
+    assert!(
+        !k4 || hd % attn::I4_GROUP == 0,
+        "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
+    );
     // **PARTIAL rotary.** Qwen3.5 sets `partial_rotary_factor: 0.25` — 64 of a 256-wide head are
     // rotated and the tail is left ALONE (`rope_partial`, hybrid.rs:62). This kernel rotated the
     // whole head, which is not a wrong angle, it is a rotation applied to 192 dimensions that
@@ -201,6 +250,13 @@ pub fn fused_rope_kv_fold_module(
     };
     let vsc = v8.then(|| k.ssbo_f(vsc_bind)); // per-token V absmax scale vsc[kvh·tmax + pos]
     let (red, redp) = k.shared_f32(hd); // the per-token absmax tree-reduce scratch
+                                        // the int4 K plane's group scales (k4 only), in workgroup memory between the scale lanes
+                                        // and the pack lanes
+    let (skg, skgp) = if k4 {
+        k.shared_f32(hd / attn::I4_GROUP)
+    } else {
+        (0, 0)
+    };
 
     // The roped head values, read back by the int8 pack. Every leader→lane hand-off in this kernel
     // travels through WORKGROUP memory, never the qkv storage buffer: under the GLSL450 memory
@@ -336,7 +392,14 @@ pub fn fused_rope_kv_fold_module(
                 // then handed to the centroid fold and to the K absmax in turn; every one of those
                 // hand-offs in this kernel is already barrier-separated for the same WAR reason
                 // (all lanes read `red[0]`, then all lanes overwrite `red[lane]`).
-                k.absmax_reduce_reg(vv, red, redp, hd, lane);
+                // `vv` is a function VARIABLE (the V value is handed to this block through it):
+                // the absmax and the pack take its LOADED value. The int8-V arm passed the
+                // variable's id to `OpExtInst FAbs` — a pointer where a float belongs, which
+                // spirv-val rejects and llvmpipe crashes on at pipeline creation; found by the
+                // int4 K plane's device tests (Orca item 673), which are the first to compile
+                // this arm on a device.
+                let vvval = k.load_var_f(vv);
+                k.absmax_reduce_reg(vvval, red, redp, hd, lane);
                 let c0v = k.cu(0);
                 let vamax = k.shared_load(red, redp, c0v);
                 let inv127v = k.cf_bits(0x3c01_0204);
@@ -354,7 +417,7 @@ pub fn fused_rope_kv_fold_module(
                 // different address, same pack.)
                 let chd4v = k.cu(hd / 4);
                 let inpack = k.ult(lane, chd4v);
-                k.shared_store(sval, svalp, lane, vv);
+                k.shared_store(sval, svalp, lane, vvval);
                 k.wg_barrier();
                 k.iff(inpack, |mut k| {
                     let c4 = k.cu(4);
@@ -439,29 +502,34 @@ pub fn fused_rope_kv_fold_module(
             // decided by the small dims), then lanes lane<hd/4 pack 4 codes/word into the DP4A
             // K cache (word-i-major). The roped k is the register `kval` (workgroup memory
             // carries it to the pack), not a fresh read of the storage word.
-            let nb = if hd % 8 == 0 { hd / 8 } else { 1 };
-            let chd4 = k.cu(hd / 4);
-            let inpack = k.ult(lane, chd4);
-            if nb == 1 {
-                k.absmax_reduce_reg(kval, red, redp, hd, lane);
-                let c0b = k.cu(0);
-                let amax = k.shared_load(red, redp, c0b);
-                let inv127 = k.cf_bits(0x3c01_0204);
-                let sc = k.fmul(amax, inv127); // amax ≥ 1e-12 (floored) ⇒ nonzero scale
-                let isz = k.e(OP_IEQ, k.bool_t, &[lane, c0b]);
-                k.iff(isz, |mut k| {
-                    let skrow = k.imul(kvh, ct);
-                    let skidx = k.iadd(skrow, pos);
-                    k.store_f(sk, skidx, sc);
-                    k
-                });
+            if k4 {
+                // int4 K chart (Orca item 673): the roped k lands in workgroup memory once, the
+                // `G = hd/32` group scales are the CPU `quantise_row_i4`'s (`i4_scales_shared`),
+                // lane `g < G` writes `sk[(kvh·tmax + pos)·G + g]`, and lanes `lane < hd/8` pack
+                // 8 codes/word in the DP4A phase order (`pack_int4_shared`).
                 k.shared_store(sval, svalp, lane, kval);
                 k.wg_barrier();
+                let groups = hd / attn::I4_GROUP;
+                k.i4_scales_shared(sval, svalp, skg, skgp, groups, lane);
+                let cgroups = k.cu(groups);
+                let isg = k.ult(lane, cgroups);
+                k.iff(isg, |mut k| {
+                    let scg = k.shared_load(skg, skgp, lane);
+                    let srow0 = k.imul(kvh, ct);
+                    let srow1 = k.iadd(srow0, pos);
+                    let srow = k.imul(srow1, cgroups);
+                    let sidx = k.iadd(srow, lane);
+                    k.store_f(sk, sidx, scg);
+                    k
+                });
+                k.wg_barrier(); // the scale reads of the pack below see every lane's store
+                let chd8 = k.cu(hd / 8);
+                let inpack = k.ult(lane, chd8);
                 k.iff(inpack, |mut k| {
-                    let c4 = k.cu(4);
-                    let l4 = k.imul(lane, c4);
-                    let word = k.pack_int8_shared(sval, svalp, l4, sc);
-                    let wrow0 = k.imul(kvh, chd4);
+                    let c8 = k.cu(8);
+                    let l8 = k.imul(lane, c8);
+                    let word = k.pack_int4_shared(sval, svalp, l8, skg, skgp);
+                    let wrow0 = k.imul(kvh, chd8);
                     let wrow = k.iadd(wrow0, lane);
                     let w1 = k.imul(wrow, ct);
                     let kidx = k.iadd(w1, pos);
@@ -469,66 +537,100 @@ pub fn fused_rope_kv_fold_module(
                     k
                 });
             } else {
-                // Blockwise: |kval| into `red`, each lane folds its own 8-block serially from
-                // shared (max is exact, so the fold order is free), the block leader stores the
-                // scale to `sk[((kvh·NB)+b)·tmax + pos]`, and `red[lane]` then carries the scale
-                // to the pack lane of each word. The barrier between fold and scale publish
-                // keeps lane A's `red` overwrite from landing while lane B still folds it.
-                let c0b = k.cu(0);
-                let c8w = k.cu(8);
-                let f = k.float;
-                let g = k.glsl;
-                let av = k.e(OP_EXT_INST, f, &[g, GLSL_FABS, kval]);
-                let tiny = k.cf_bits(0x2b8c_bccc);
-                let am = k.ext2(GLSL_FMAX, av, tiny);
-                k.shared_store(red, redp, lane, am);
-                k.wg_barrier();
-                let cwb = k.cu((hd / 4) / nb);
-                let blk = k.udiv(lane, c8w);
-                let b32 = k.imul(blk, c8w);
-                let acc = k.fvar_f();
-                k.store_var(acc, tiny);
-                k.loop_u(c0b, c8w, |mut k, j| {
-                    let idx = k.iadd(b32, j);
-                    let v = k.shared_load(red, redp, idx);
-                    let a0 = k.load_var_f(acc);
-                    let m1 = k.ext2(GLSL_FMAX, a0, v);
-                    k.store_var(acc, m1);
-                    k
-                });
-                let inv127 = k.cf_bits(0x3c01_0204);
-                let am = k.load_var_f(acc);
-                let sc = k.fmul(am, inv127);
-                let lmod = k.umod(lane, c8w);
-                let islead = k.e(OP_IEQ, k.bool_t, &[lmod, c0b]);
-                k.iff(islead, |mut k| {
-                    let cnb = k.cu(nb);
-                    let r0 = k.imul(kvh, cnb);
-                    let r1 = k.iadd(r0, blk);
-                    let r2 = k.imul(r1, ct);
-                    let skidx = k.iadd(r2, pos);
-                    k.store_f(sk, skidx, sc);
-                    k
-                });
-                k.wg_barrier();
-                k.shared_store(red, redp, lane, sc);
-                k.shared_store(sval, svalp, lane, kval);
-                k.wg_barrier();
-                k.iff(inpack, |mut k| {
-                    let wb = k.udiv(lane, cwb);
-                    let sidx = k.imul(wb, c8w);
-                    let scw = k.shared_load(red, redp, sidx);
-                    let c4 = k.cu(4);
-                    let l4 = k.imul(lane, c4);
-                    let word = k.pack_int8_shared(sval, svalp, l4, scw);
-                    let wrow0 = k.imul(kvh, chd4);
-                    let wrow = k.iadd(wrow0, lane);
-                    let w1 = k.imul(wrow, ct);
-                    let kidx = k.iadd(w1, pos);
-                    k.store_u(kcq, kidx, word);
-                    k
-                });
+                let nb = if hd % 8 == 0 { hd / 8 } else { 1 };
+                let chd4 = k.cu(hd / 4);
+                let inpack = k.ult(lane, chd4);
+                if nb == 1 {
+                    k.absmax_reduce_reg(kval, red, redp, hd, lane);
+                    let c0b = k.cu(0);
+                    let amax = k.shared_load(red, redp, c0b);
+                    let inv127 = k.cf_bits(0x3c01_0204);
+                    let sc = k.fmul(amax, inv127); // amax ≥ 1e-12 (floored) ⇒ nonzero scale
+                    let isz = k.e(OP_IEQ, k.bool_t, &[lane, c0b]);
+                    k.iff(isz, |mut k| {
+                        let skrow = k.imul(kvh, ct);
+                        let skidx = k.iadd(skrow, pos);
+                        k.store_f(sk, skidx, sc);
+                        k
+                    });
+                    k.shared_store(sval, svalp, lane, kval);
+                    k.wg_barrier();
+                    k.iff(inpack, |mut k| {
+                        let c4 = k.cu(4);
+                        let l4 = k.imul(lane, c4);
+                        let word = k.pack_int8_shared(sval, svalp, l4, sc);
+                        let wrow0 = k.imul(kvh, chd4);
+                        let wrow = k.iadd(wrow0, lane);
+                        let w1 = k.imul(wrow, ct);
+                        let kidx = k.iadd(w1, pos);
+                        k.store_u(kcq, kidx, word);
+                        k
+                    });
+                } else {
+                    // Blockwise: |kval| into `red`, each lane folds its own 8-block serially from
+                    // shared (max is exact, so the fold order is free), the block leader stores the
+                    // scale to `sk[((kvh·NB)+b)·tmax + pos]`, and `red[lane]` then carries the scale
+                    // to the pack lane of each word. The barrier between fold and scale publish
+                    // keeps lane A's `red` overwrite from landing while lane B still folds it.
+                    let c0b = k.cu(0);
+                    let c8w = k.cu(8);
+                    let f = k.float;
+                    let g = k.glsl;
+                    let av = k.e(OP_EXT_INST, f, &[g, GLSL_FABS, kval]);
+                    let tiny = k.cf_bits(0x2b8c_bccc);
+                    let am = k.ext2(GLSL_FMAX, av, tiny);
+                    k.shared_store(red, redp, lane, am);
+                    k.wg_barrier();
+                    let cwb = k.cu((hd / 4) / nb);
+                    let blk = k.udiv(lane, c8w);
+                    let b32 = k.imul(blk, c8w);
+                    let acc = k.fvar_f();
+                    k.store_var(acc, tiny);
+                    k.loop_u(c0b, c8w, |mut k, j| {
+                        let idx = k.iadd(b32, j);
+                        let v = k.shared_load(red, redp, idx);
+                        let a0 = k.load_var_f(acc);
+                        let m1 = k.ext2(GLSL_FMAX, a0, v);
+                        k.store_var(acc, m1);
+                        k
+                    });
+                    let inv127 = k.cf_bits(0x3c01_0204);
+                    let am = k.load_var_f(acc);
+                    let sc = k.fmul(am, inv127);
+                    let lmod = k.umod(lane, c8w);
+                    let islead = k.e(OP_IEQ, k.bool_t, &[lmod, c0b]);
+                    k.iff(islead, |mut k| {
+                        let cnb = k.cu(nb);
+                        let r0 = k.imul(kvh, cnb);
+                        let r1 = k.iadd(r0, blk);
+                        let r2 = k.imul(r1, ct);
+                        let skidx = k.iadd(r2, pos);
+                        k.store_f(sk, skidx, sc);
+                        k
+                    });
+                    k.wg_barrier();
+                    k.shared_store(red, redp, lane, sc);
+                    k.shared_store(sval, svalp, lane, kval);
+                    k.wg_barrier();
+                    k.iff(inpack, |mut k| {
+                        let wb = k.udiv(lane, cwb);
+                        let sidx = k.imul(wb, c8w);
+                        let scw = k.shared_load(red, redp, sidx);
+                        let c4 = k.cu(4);
+                        let l4 = k.imul(lane, c4);
+                        let word = k.pack_int8_shared(sval, svalp, l4, scw);
+                        let wrow0 = k.imul(kvh, chd4);
+                        let wrow = k.iadd(wrow0, lane);
+                        let w1 = k.imul(wrow, ct);
+                        let kidx = k.iadd(w1, pos);
+                        k.store_u(kcq, kidx, word);
+                        k
+                    });
+                }
             }
+            let chd4 = k.cu(hd / 4);
+            let c0b = k.cu(0);
+            let chd4 = k.cu(hd / 4);
             // int8 selector chart: re-pack THIS block's f16 CENTROID → one SDot plane + per-block
             // scale (old blocks are immutable). Same-WG as the centroid fold; the barrier above
             // ordered the cross-lane centroid writes. theta_scan reads this plane for ⟪q,c⟫.
@@ -1071,6 +1173,44 @@ pub fn flash_partial_fold_bytes(
         nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims,
     ))
 }
+/// [`flash_partial_k4_module`] as bytes (the int4 K plane, Orca item 673).
+#[allow(clippy::too_many_arguments)]
+pub fn flash_partial_k4_bytes(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    knot: bool,
+    compact: bool,
+    v8: bool,
+    nb_list: u32,
+) -> Vec<u8> {
+    bytes(flash_partial_k4_module(
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list,
+    ))
+}
+/// [`flash_partial_fold_k4_module`] as bytes (the int4 K plane, Orca item 673).
+#[allow(clippy::too_many_arguments)]
+pub fn flash_partial_fold_k4_bytes(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    theta: f32,
+    segs: u32,
+    bias: bool,
+    rope_dims: u32,
+) -> Vec<u8> {
+    bytes(flash_partial_fold_k4_module(
+        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims,
+    ))
+}
 /// `theta_scan_module` as bytes.
 pub fn theta_scan_bytes(
     nh: u32,
@@ -1086,6 +1226,10 @@ pub fn theta_scan_bytes(
 /// `escore_module` as bytes (debug: exact per-block max score).
 pub fn escore_bytes(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u8> {
     bytes(escore_module(nh, nkv, hd, tmax, scale, blk))
+}
+/// [`escore_k4_module`] as bytes (debug: exact per-block max score over the int4 K plane).
+pub fn escore_k4_bytes(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u8> {
+    bytes(escore_k4_module(nh, nkv, hd, tmax, scale, blk))
 }
 /// `theta_select_module` as bytes.
 pub fn theta_select_bytes(
@@ -1139,6 +1283,24 @@ pub fn fused_rope_kv_fold_bytes(
     v8: bool,
 ) -> Vec<u8> {
     bytes(fused_rope_kv_fold_module(
+        nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8,
+    ))
+}
+/// [`fused_rope_kv_fold_k4_module`] as bytes.
+#[allow(clippy::too_many_arguments)]
+pub fn fused_rope_kv_fold_k4_bytes(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    theta: f32,
+    blk: u32,
+    segs: u32,
+    bias: bool,
+    rope_dims: u32,
+    v8: bool,
+) -> Vec<u8> {
+    bytes(fused_rope_kv_fold_k4_module(
         nh, nkv, hd, tmax, theta, blk, segs, bias, rope_dims, v8,
     ))
 }

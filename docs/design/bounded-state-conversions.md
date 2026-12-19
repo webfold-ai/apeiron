@@ -53,10 +53,15 @@ are Mathlib definitions and this module is core Lean, like `Nous/Model/KvCarrier
 `[propext, Quot.sound]`. All within the three. The rows are registered in
 `AxiomAudit/Core.lean` (`import Nous.Model.BoundedState`, three `#audit` lines).
 
-**Build.** The module is checked with the pinned Lean 4.31.0 toolchain as a standalone core file
-(`lean Nous/Model/BoundedState.lean`, no output). The full `lake build` of `AxiomAudit` could not
-run in this worktree: there is no Mathlib build here and the filesystem has 4.6 GB free. That is
-the box step, not a change to the statement.
+**Build.** On the box (`nervous-system-twn`, Lean 4.31.0 via elan, Mathlib v4.31.0 restored from
+`~/.cache/mathlib`), `lake build Nous.Model.BoundedState` is green, and a mirror module running
+the same `#audit` macro over the three headlines prints the cone above. `lake build
+AxiomAudit.Remaining` is **not** green on this base, for two modules outside this change:
+`Numeric.Engine.Attn` (rewrite failures from `:369`) and `Numeric.Engine.Sampler` (`:459` fields
+missing), the failures already recorded in `proof/README.md:383-386`. The whole-corpus build is
+9456 jobs with only those two failing, so both `BoundedState` modules build inside it; the
+`#audit` rows in `AxiomAudit/Core.lean` stand registered but are not evaluated until those two
+modules compile.
 
 **Mutation control.** Fixing the query in `h` to one `q0` (a weakened hypothesis) turns the file
 red: `Application type mismatch: The argument q ... in the application h S S' q`. Restoring the
@@ -83,13 +88,46 @@ one.
 Together: for a hot ring `S` and a cold store read at a quantised carrier, the triangle inequality
 splits the attention-layer error into the dropped-mass term (bounded by `attnOut_budget_gap`) and
 the carrier term (bounded by `dot_error` over the retained weights, normalised by the retained
-mass). Both terms are context-free. The two certificates are proved; the formal ratio-combination
-lemma that adds them is not yet in the corpus, so the combination is stated here as the
-composition, not as a checked theorem.
+mass). Both terms are context-free. The combination is now a checked theorem (`B2`).
 
 That is the way through: **bounded error with a proof, not losslessness.** A says no exact
 finite state below `2^n` exists; B says the error of a bounded hot state plus a compressed cold
 store is controlled by two quantities that do not grow with context.
+
+## B2. The ratio-combination lemma
+
+`proof/corpus/Nous/Model/BoundedStateError.lean`, built on the box. For a retained support `S`,
+scores `sc u ≥ 0`, values with `|v u| ≤ M`, carrier values `cv u` within half a scale `s` of
+`v u`, and kept mass `W = ∑ u ∈ S, sc u > 0`:
+
+```
+|att sc v − (∑ u ∈ S, sc u · cv u) / W|
+  ≤ 2M · ((∑ u, sc u) − W) / (∑ u, sc u)  +  s/2
+```
+
+| term | artifact | what it is |
+|---|---|---|
+| `att sc v` | `Sanguine.AttentionSpinor.att` | the bulk ratio `(∑ sc·v)/(∑ sc)` |
+| dropped mass | `Sanguine.NullTransformer.budget_attention_gap_is_context_free` (`Layers.lean:767`) | `2M · (total − kept)/total` |
+| carrier | `abs_weighted_average_sub_le` | a weighted average of per-slot errors `≤ s/2` is `≤ s/2`, since `w ≥ 0` and `∑ w = W` |
+| composition | `attention_layer_error_le` | the triangle inequality |
+
+The carrier lemma is the real-weight form of `KvCarrier.dot_error`: for nonnegative weights
+`Σ|q| = Σ q = W`, so its `(s/2)·Σ|q|` is `(s/2)·W`, and dividing by `W` is `s/2`.
+
+Axiom cone of both lemmas: `[propext, Classical.choice, Quot.sound]`. Mutation control: tightening
+the conclusion from `s/2` to `s/4` turns the build red (`Application type mismatch` at the
+triangle step); restoring it is green.
+
+What is open:
+
+- The carrier premise is on the **values**. Quantising the keys changes `sc` itself, and that
+  term is not bounded here.
+- The bridge from the stored `Int` codes of `KvCarrier.dot_error` to the real weights is the
+  per-slot inequality `2·|read − x| ≤ s`, supplied by the quantiser (`roundHalfAway_err`), not a
+  theorem of this file.
+- The token-level consequence is the emission margin (`SparseSelection.sparse_emits_same_token`),
+  not reproduced.
 
 ## C. The techniques that make conversion easy
 
@@ -148,11 +186,14 @@ here.
 ## Evidence and what remains
 
 * A: proved, kernel-checked, cone `{propext, Classical.choice, Quot.sound}`; registered in
-  `AxiomAudit/Core.lean`. The `AxiomAudit` build itself is the box step.
+  `AxiomAudit/Core.lean`.
 * B: proved (the four theorems are in the tree; `dot_error` on branch `yokoszn/item672-patterns`).
-  The combination of the two error terms is a composition, not yet a checked lemma.
+* B2: proved (`BoundedStateError.lean`), same cone, mutation control red/green.
 * C: proved where a Lean artifact is named; measured where only a receipt exists. The measured
   rows are attributed, not re-run here.
+* Box build: whole corpus 9456 jobs, 9454 green, 2 pre-existing failures
+  (`Numeric.Engine.Attn`, `Numeric.Engine.Sampler`); `AxiomAudit.Remaining` 9111 jobs, 9109 green,
+  the same two. Both `BoundedState` modules are green. The clone was deleted after the run.
 
-What remains is the box build of `AxiomAudit` and, if the owner wants a single certificate, the
-formal ratio-combination lemma joining `attnOut_budget_gap` and `KvCarrier.dot_error`.
+What remains is the repair of those two modules (the separate proof-repair task), after which the
+`#audit` rows run in the gate.

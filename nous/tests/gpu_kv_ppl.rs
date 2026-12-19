@@ -138,10 +138,27 @@ fn gpu_kv_state_perplexity() {
     );
     let t = Instant::now();
     let mut nll = 0f64;
+    let trace = env("APEIRON_PPL_TRACE", "0") == "1";
+    let mut first_bad = None;
     for (pos, &tok) in toks.iter().enumerate() {
         d.step(pos, tok as usize);
+        let lg = d.step_logits();
+        if let Some(bad) = lg.iter().position(|l| !l.is_finite()) {
+            if first_bad.is_none() {
+                first_bad = Some((pos, bad));
+                println!(
+                    "  first non-finite logit at pos {pos} (logit {bad} = {}); {:?}",
+                    lg[bad],
+                    &lg[..8.min(lg.len())]
+                );
+            }
+        }
+        if trace && (pos % 8 == 0 || pos + 1 == n) {
+            let mx = lg.iter().fold(0f32, |a, &l| a.max(l.abs()));
+            println!("  pos {pos}: max |logit| {mx:.4e}");
+        }
         if pos + 1 < n {
-            nll += cross_entropy(d.step_logits(), toks[pos + 1] as usize);
+            nll += cross_entropy(lg, toks[pos + 1] as usize);
         }
     }
     let dt = t.elapsed().as_secs_f64();
@@ -156,23 +173,14 @@ fn gpu_kv_state_perplexity() {
     );
     // ── the first-token agreement over the five harness prompts against the exact CPU engine ─
     //    (the item 673 acceptance row; `APEIRON_PPL_AGREE=1`): the served decode, one `GpuDecode`
-    //    restarted at position 0 per prompt (self-attention reads `0..=pos`, never the stale tail)
+    //    restarted at position 0 per prompt (self-attention reads `0..=pos`, never the stale tail).
+    //    The prompts' ids are lines 1-5 of the fixture (the tokenizer is not on every host).
     if env("APEIRON_PPL_AGREE", "0") == "1" {
-        use nous::format::bpe::Bpe;
-        const PROMPTS: [&str; 5] = [
-            "The capital of France is",
-            "The largest planet in the solar system is",
-            "Water boils at a temperature of",
-            "The author of Hamlet is",
-            "Two plus two equals",
-        ];
-        let tokenizer = model_path("models/qwen2.5-0.5b/tokenizer.json").expect("tokenizer");
-        let bpe = Bpe::from_tokenizer_json(&tokenizer).expect("tokenizer");
         let mode = nous::engine::KernelMode::Exact;
         let mut agree = 0usize;
         let mut tokens = Vec::new();
-        for prompt in PROMPTS {
-            let ids = bpe.encode(prompt).expect("encode");
+        for line in 1..=5 {
+            let ids = ids(&ids_path, line, usize::MAX);
             for (pos, &tok) in ids.iter().enumerate() {
                 d.step(pos, tok as usize);
             }
@@ -187,13 +195,11 @@ fn gpu_kv_state_perplexity() {
                     .step_logits_state(&mut st, tok, mode)
                     .expect("cpu step");
             }
-            let c = (0..cl.len())
-                .max_by(|&a, &b| cl[a].cmp(&cl[b]))
-                .unwrap_or(0);
+            let c = (0..cl.len()).max_by(|&a, &b| cl[a].cmp(&cl[b])).unwrap_or(0);
             agree += usize::from(g == c);
             tokens.push(g as u32);
             println!(
-                "  first token gpu {g} cpu {c} match={} ({prompt:?})",
+                "  prompt line {line}: first token gpu {g} cpu {c} match={}",
                 g == c
             );
         }

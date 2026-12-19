@@ -5451,4 +5451,18 @@ mod tests {
             std::fs::remove_file(&path).expect("remove mapped test file");
         }
     }
+
+    /// Under an explicit `APEIRON_KV_BITS` the host carrier and the device width name one
+    /// chart; a no-op when the dial is unset.
+    #[test]
+    fn the_explicit_kv_bits_dial_names_one_chart() {
+        if std::env::var_os("APEIRON_KV_BITS").is_none() {
+            return;
+        }
+        let host = kv_carrier_from_env();
+        match kv_bits() {
+            4 => assert_eq!(host, KvCarrier::Q4, "APEIRON_KV_BITS=4"),
+            _ => assert_eq!(host, KvCarrier::I8, "APEIRON_KV_BITS=8"),
+        }
+    }
 }

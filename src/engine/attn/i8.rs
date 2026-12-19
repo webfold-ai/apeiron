@@ -59,14 +59,14 @@ pub(super) const CODE_MAX: i32 = 127;
 /// chart can (`head_dim` bytes of code against four of scale): a 32-code group is one DP4A
 /// weight word's worth of codes, so the epilogue applies one scale per integer-dot group, the
 /// shape the Vulkan kernel's `d·(Σ q·x)` epilogue already has.
-pub(super) const I4_GROUP: usize = 32;
+pub(crate) const I4_GROUP: usize = 32;
 
 /// The int4 code range, two's complement over four bits: `-8..=7`. Unlike [`CODE_MAX`]'s
 /// symmetric `-127..=127` it is asymmetric, so the quantiser clamps at both ends.
-pub(super) const CODE_MAX_I4: i32 = 7;
+pub(crate) const CODE_MAX_I4: i32 = 7;
 
 /// The low end of the int4 code range.
-pub(super) const CODE_MIN_I4: i32 = -8;
+pub(crate) const CODE_MIN_I4: i32 = -8;
 
 /// The signed value of a 4-bit two's-complement nibble: `0..=7` is itself, `8..=15` is
 /// `nibble - 16`.
@@ -74,13 +74,32 @@ pub(super) const CODE_MIN_I4: i32 = -8;
 /// # Complexity
 ///
 /// `O(1)`.
-pub(super) fn sign4(nib: u8) -> i8 {
+pub(crate) fn sign4(nib: u8) -> i8 {
     let v = i32::from(nib);
     let s = if v < 8 { v } else { v - 16 };
     // The two arms are within `-8..=7`, so the narrowing is exact.
     #[allow(clippy::cast_possible_truncation, reason = "`s` is within -8..=7")]
     let code = s as i8;
     code
+}
+
+/// **The nibble slot of code `i` of a packed row — the one int4 K layout, host and device**
+/// (Orca item 673; `docs/design/item673-device-q4-kv.md`). The row is `hd/8` little-endian
+/// 32-bit words of 8 codes; within word `w = i/8`, code `8w + 4h + b` (`h` the half, `b` the
+/// byte) sits in byte `b`'s nibble `h`. So a word's even nibbles are its first four codes and its
+/// odd nibbles its last four: the device's two `OpSDot` phases dot them against the query words
+/// `2w` and `2w+1` of the sequential int8 query pack, and the plane a Vulkan writer stores is
+/// these bytes, word for word (`src/gpu/nn/attn/kv4_pack_tests.rs`).
+///
+/// # Complexity
+///
+/// `O(1)`.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "`(i % 8) / 4` is 0 or 1 before the cast, so the low bits are the value"
+)]
+pub(crate) const fn i4_nibble_slot(i: usize) -> (usize, u8) {
+    (4 * (i / 8) + i % 4, ((i % 8) / 4) as u8 * 4)
 }
 
 /// Quantise one Q32.32 row to signed 8-bit codes, returning the binary32 scale the read
@@ -142,9 +161,8 @@ pub(super) fn quantise_row(row: &[i64], codes: &mut [i8]) -> Result<F32, AttnErr
 /// Quantise one Q32.32 row to int4 key codes, two per byte, with one binary32 scale per
 /// [`I4_GROUP`]-code group.
 ///
-/// The nibble order is the packing the read decodes: code `2j` is the LOW nibble of byte `j` and
-/// code `2j+1` its high nibble, so a word's even-index codes are one mask away
-/// (`w & 0x0F0F0F0F`) exactly as the DP4A phase split reads them.
+/// The nibble order is [`i4_nibble_slot`], the one layout the device reads (the DP4A phase
+/// order): the bytes this writes are the plane the Vulkan writers store.
 ///
 /// # Errors
 ///
@@ -161,7 +179,7 @@ pub(super) fn quantise_row(row: &[i64], codes: &mut [i8]) -> Result<F32, AttnErr
     reason = "the clamp bounds `code` to the int4 range before the nibble mask, so the low four \
               bits are the value"
 )]
-pub(super) fn quantise_row_i4(
+pub(crate) fn quantise_row_i4(
     row: &[i64],
     packed: &mut [u8],
     scales: &mut [F32],
@@ -205,7 +223,7 @@ pub(super) fn quantise_row_i4(
     if bad != 0 {
         return Err(AttnError::Overflow);
     }
-    // Second pass: the codes, two per byte, one group scale each.
+    // Second pass: the codes, two per byte at [`i4_nibble_slot`], one group scale each.
     let mut g = 0usize;
     while g < hd / I4_GROUP {
         let lo = g * I4_GROUP;
@@ -218,9 +236,9 @@ pub(super) fn quantise_row_i4(
             // `code & 0xF` is the four-bit two's-complement pattern, `0..=15`.
             #[allow(clippy::cast_sign_loss, reason = "the nibble mask leaves 0..=15")]
             let nib = (code & 0xF) as u8;
-            let shift = (i % 2) * 4;
-            let byte = packed[i / 2] | (nib << shift);
-            packed[i / 2] = byte;
+            let (at, shift) = i4_nibble_slot(i);
+            let byte = packed[at] | (nib << shift);
+            packed[at] = byte;
             i += 1;
         }
         g += 1;
@@ -437,7 +455,7 @@ pub(super) fn attn_core_i8_group_scalar(
 /// # Complexity
 ///
 /// `O(hd)` multiplies and adds; no allocation. `hd` must be a whole number of groups.
-fn dot_codes_i4(q: &[F32], packed: &[u8], kgs: &[F32], hd: usize) -> F32 {
+pub(crate) fn dot_codes_i4(q: &[F32], packed: &[u8], kgs: &[F32], hd: usize) -> F32 {
     let mut total = F32::ZERO;
     let groups = hd / I4_GROUP;
     let mut g = 0usize;
@@ -447,9 +465,8 @@ fn dot_codes_i4(q: &[F32], packed: &[u8], kgs: &[F32], hd: usize) -> F32 {
         let mut acc = F32::ZERO;
         let mut i = lo;
         while i < hi {
-            let byte = packed[i / 2];
-            let shift = (i % 2) * 4;
-            let nib = (byte >> shift) & 0xF;
+            let (at, shift) = i4_nibble_slot(i);
+            let nib = (packed[at] >> shift) & 0xF;
             let code = sign4(nib);
             acc += q[i] * F32::from_i64(i64::from(code));
             i += 1;
@@ -493,7 +510,7 @@ fn dot_codes_i4(q: &[F32], packed: &[u8], kgs: &[F32], hd: usize) -> F32 {
     reason = "the carrier's geometry and its four planes are the call; the recurrence names follow \
               the int8 core it mirrors"
 )]
-pub(super) fn attn_core_i4k_group(
+pub(crate) fn attn_core_i4k_group(
     q: &[F32],
     group: usize,
     kc: &[u8],

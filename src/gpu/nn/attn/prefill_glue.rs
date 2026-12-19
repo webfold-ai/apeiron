@@ -81,7 +81,44 @@ pub fn embed_chart_batch_module(
 /// Bindings: 0 = kc, 1 = ks, 2 = vc, 3 = vs, 4 = params (`params[0]` = `pos0`), 5 = kcq, 6 = sk,
 /// 7 = vdec. Dispatch `(nkv, B)` at LocalSize `hd`.
 pub fn kv_seed_module(nkv: u32, hd: u32, tmax: u32) -> Vec<u32> {
+    kv_seed_impl(nkv, hd, tmax, false)
+}
+
+/// [`kv_seed_module`] with the K plane at int4 (Orca item 673): the key values `kc·ks` of the
+/// prefill cache are quantised as the CPU `KvCarrier::Q4` does — per-32-group `max/7` scale,
+/// `round_ties_even`, clamp `-8..=7` — into `kcq[(kvh·(hd/8)+w)·tmax + s]` (the DP4A phase
+/// order) and `sk[(kvh·tmax + s)·G + g]`, `G = hd/32`. The V plane is the int8 kernel's.
+pub fn kv_seed_k4_module(nkv: u32, hd: u32, tmax: u32) -> Vec<u32> {
+    kv_seed_impl(nkv, hd, tmax, true)
+}
+
+/// The prefill cache's key value at dim `d` of `(kvh, pos)`: `kc[(kvh·hd + d)·tmax + pos] · ksrow`,
+/// the int8 chart dequantised — what the int4 pack quantises.
+fn key_value(
+    k: &mut Kb,
+    kc: u32,
+    ksrow: u32,
+    kvh: u32,
+    chd: u32,
+    ct: u32,
+    pos: u32,
+    d: u32,
+) -> u32 {
+    let kh0 = k.imul(kvh, chd);
+    let row = k.iadd(kh0, d);
+    let rt = k.imul(row, ct);
+    let src = k.iadd(rt, pos);
+    let cv = k.load_f(kc, src);
+    k.fmul(cv, ksrow)
+}
+
+/// One body for both K planes; `k4 = false` emits [`kv_seed_module`]'s module word for word.
+fn kv_seed_impl(nkv: u32, hd: u32, tmax: u32, k4: bool) -> Vec<u32> {
     assert!(hd % 4 == 0, "K words pack 4 codes along the head dim");
+    assert!(
+        !k4 || hd % I4_GROUP == 0,
+        "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
+    );
     let mut k = Kb::new();
     let kc = k.ssbo_f(0);
     let ks = k.ssbo_f(1);
@@ -104,42 +141,108 @@ pub fn kv_seed_module(nkv: u32, hd: u32, tmax: u32) -> Vec<u32> {
     let sidx0 = k.imul(pos, cnkv);
     let sidx = k.iadd(sidx0, kvh); // scale slot [pos·nkv + kvh]
     let kvt = k.imul(kvh, ct);
-    // K word: lanes < hd/4 each pack dims 4w..4w+3
-    let chd4 = k.cu(hd / 4);
-    let packer = k.ult(lane, chd4);
-    k.iff(packer, |mut k| {
-        let u = k.uint;
-        let one = k.cf(1.0);
-        let mut word = k.cu(0);
-        for j in 0..4u32 {
+    if k4 {
+        // int4 K (Orca item 673): lane `g < G` takes the per-group scale of `kc·ks` over its
+        // 32 dims (the CPU quantiser's rule), publishes it in shared and in the scale plane;
+        // then lanes `< hd/8` pack 8 codes/word in the DP4A phase order.
+        let groups = hd / I4_GROUP;
+        let (skg, skgp) = k.shared_f32(groups);
+        let ksrow = k.load_f(ks, sidx);
+        let cg = k.cu(groups);
+        let ing = k.ult(lane, cg);
+        k.iff(ing, |mut k| {
+            let c32 = k.cu(I4_GROUP);
+            let base = k.imul(lane, c32);
+            let mxv = k.fvar_f();
+            let z = k.cf(0.0);
+            k.store_var(mxv, z);
+            let c0 = k.cu(0);
+            k.loop_u(c0, c32, |mut k, j| {
+                let d = k.iadd(base, j);
+                let v = key_value(&mut k, kc, ksrow, kvh, chd, ct, pos, d);
+                let f = k.float;
+                let g = k.glsl;
+                let av = k.e(OP_EXT_INST, f, &[g, GLSL_FABS, v]);
+                let m0 = k.load_var_f(mxv);
+                let m1 = k.ext2(GLSL_FMAX, m0, av);
+                k.store_var(mxv, m1);
+                k
+            });
+            let mx = k.load_var_f(mxv);
+            let scale = k.i4_scale_rule(mx);
+            k.shared_store(skg, skgp, lane, scale);
+            let srow0 = k.iadd(kvt, pos);
+            let srow = k.imul(srow0, cg);
+            let skidx = k.iadd(srow, lane);
+            k.store_f(sk, skidx, scale);
+            k
+        });
+        k.wg_barrier();
+        let chd8 = k.cu(hd / 8);
+        let packer = k.ult(lane, chd8);
+        k.iff(packer, |mut k| {
             let c4 = k.cu(4);
-            let l4 = k.imul(lane, c4);
-            let cj = k.cu(j);
-            let d = k.iadd(l4, cj);
-            let kh0 = k.imul(kvh, chd);
-            let row = k.iadd(kh0, d);
-            let rt = k.imul(row, ct);
-            let src = k.iadd(rt, pos);
-            let v = k.load_f(kc, src);
-            let byte = k.int8_code(v, one);
-            let csh = k.cu(8 * j);
-            let sh = k.e(OP_SHIFT_LEFT_LOGICAL, u, &[byte, csh]);
-            word = k.e(OP_BITWISE_OR, u, &[word, sh]);
-        }
-        let wr0 = k.imul(kvh, chd4);
-        let wr1 = k.iadd(wr0, lane);
-        let wr2 = k.imul(wr1, ct);
-        let dst = k.iadd(wr2, pos);
-        k.store_u(kcq, dst, word);
-        k
-    });
-    let is0 = k.e(OP_IEQ, k.bool_t, &[lane, c0]);
-    k.iff(is0, |mut k| {
-        let s = k.load_f(ks, sidx);
-        let di = k.iadd(kvt, pos);
-        k.store_f(sk, di, s);
-        k
-    });
+            let g = k.udiv(lane, c4);
+            let sc = k.shared_load(skg, skgp, g);
+            let u = k.uint;
+            let mut word = k.cu(0);
+            for i in 0..8u32 {
+                let c8 = k.cu(8);
+                let d0 = k.imul(lane, c8);
+                let ci = k.cu(i);
+                let d = k.iadd(d0, ci);
+                let v = key_value(&mut k, kc, ksrow, kvh, chd, ct, pos, d);
+                let nib = k.int4_code(v, sc);
+                let (byte, shift) = crate::engine::attn::i8::i4_nibble_slot(i as usize);
+                let sh = k.cu(8 * byte as u32 + u32::from(shift));
+                let shifted = k.e(OP_SHIFT_LEFT_LOGICAL, u, &[nib, sh]);
+                word = k.e(OP_BITWISE_OR, u, &[word, shifted]);
+            }
+            let wr0 = k.imul(kvh, chd8);
+            let wr1 = k.iadd(wr0, lane);
+            let wr2 = k.imul(wr1, ct);
+            let dst = k.iadd(wr2, pos);
+            k.store_u(kcq, dst, word);
+            k
+        });
+    } else {
+        // K word: lanes < hd/4 each pack dims 4w..4w+3
+        let chd4 = k.cu(hd / 4);
+        let packer = k.ult(lane, chd4);
+        k.iff(packer, |mut k| {
+            let u = k.uint;
+            let one = k.cf(1.0);
+            let mut word = k.cu(0);
+            for j in 0..4u32 {
+                let c4 = k.cu(4);
+                let l4 = k.imul(lane, c4);
+                let cj = k.cu(j);
+                let d = k.iadd(l4, cj);
+                let kh0 = k.imul(kvh, chd);
+                let row = k.iadd(kh0, d);
+                let rt = k.imul(row, ct);
+                let src = k.iadd(rt, pos);
+                let v = k.load_f(kc, src);
+                let byte = k.int8_code(v, one);
+                let csh = k.cu(8 * j);
+                let sh = k.e(OP_SHIFT_LEFT_LOGICAL, u, &[byte, csh]);
+                word = k.e(OP_BITWISE_OR, u, &[word, sh]);
+            }
+            let wr0 = k.imul(kvh, chd4);
+            let wr1 = k.iadd(wr0, lane);
+            let wr2 = k.imul(wr1, ct);
+            let dst = k.iadd(wr2, pos);
+            k.store_u(kcq, dst, word);
+            k
+        });
+        let is0 = k.e(OP_IEQ, k.bool_t, &[lane, c0]);
+        k.iff(is0, |mut k| {
+            let s = k.load_f(ks, sidx);
+            let di = k.iadd(kvt, pos);
+            k.store_f(sk, di, s);
+            k
+        });
+    }
     // V: f16(code · scale)
     let vi0 = k.iadd(kvt, pos);
     let vi1 = k.imul(vi0, chd);
@@ -163,4 +266,8 @@ pub fn embed_chart_batch_bytes(
 /// [`kv_seed_module`] as bytes.
 pub fn kv_seed_bytes(nkv: u32, hd: u32, tmax: u32) -> Vec<u8> {
     bytes(kv_seed_module(nkv, hd, tmax))
+}
+/// [`kv_seed_k4_module`] as bytes.
+pub fn kv_seed_k4_bytes(nkv: u32, hd: u32, tmax: u32) -> Vec<u8> {
+    bytes(kv_seed_k4_module(nkv, hd, tmax))
 }

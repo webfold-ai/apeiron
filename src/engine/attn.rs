@@ -16,7 +16,7 @@ mod cert;
 #[path = "attn/f32_core.rs"]
 pub mod f32_core;
 #[path = "attn/i8.rs"]
-pub(super) mod i8;
+pub(crate) mod i8;
 #[path = "attn/kvplane.rs"]
 pub mod kvplane;
 #[path = "attn/pool.rs"]
@@ -3549,8 +3549,8 @@ mod tests {
                         let mut acc = 0.0f64;
                         let mut i = grp * i8::I4_GROUP;
                         while i < (grp + 1) * i8::I4_GROUP {
-                            let byte = kc[krow + i / 2];
-                            let nib = (byte >> ((i % 2) * 4)) & 0xF;
+                            let (at, shift) = i8::i4_nibble_slot(i);
+                            let nib = (kc[krow + at] >> shift) & 0xF;
                             let code = f64::from(i8::sign4(nib));
                             acc += qrow[i] * code;
                             i += 1;
@@ -3622,9 +3622,8 @@ mod tests {
         let mut scales = vec![F32::ZERO; hd / i8::I4_GROUP];
         assert_eq!(i8::quantise_row_i4(&row, &mut packed, &mut scales), Ok(()));
         let at = |i: usize| -> f64 {
-            let byte = packed[i / 2];
-            let nib = (byte >> ((i % 2) * 4)) & 0xF;
-            f64::from(i8::sign4(nib))
+            let (at, shift) = i8::i4_nibble_slot(i);
+            f64::from(i8::sign4((packed[at] >> shift) & 0xF))
         };
         let mut i = 0usize;
         while i < hd {

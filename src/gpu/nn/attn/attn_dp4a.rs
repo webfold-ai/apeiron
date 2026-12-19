@@ -607,3 +607,160 @@ two-level face has no such word"
         self.load_var_f(accf)
     }
 }
+
+// ── the int4 K plane (Orca item 673): `KvCarrier::Q4`'s chart on the device ────────────────────
+//
+// At `APEIRON_KV_BITS = 4` the device K plane is the CPU carrier's (`crate::engine::attn::i8`):
+// int4 two's-complement codes, one f32 scale per [`I4_GROUP`] codes, the scale `max |x| / 7` of
+// the group (the unit scale where that is not a positive finite number), the code
+// `round_ties_even(x / scale)` clamped to `-8..=7`. [`Kb::int4_code`] and [`Kb::i4_scales_shared`]
+// ARE that quantiser, instruction for instruction, so the plane the writers store is the CPU
+// `quantise_row_i4` pack value for value (`src/gpu/nn/attn/kv4_tests.rs`: byte for byte once the
+// nibble permutation is undone, the scales bit for bit).
+//
+// The nibble order is the host's `engine::attn::i8::i4_nibble_slot`, the one layout (`docs/design/
+// item673-device-q4-kv.md`): code `8w+i` of word `w` sits in nibble `2·(i mod 4) + i/4`, so the
+// even nibbles are codes `8w..8w+3` and the odd ones `8w+4..8w+7`. Phase 0 dots `qq[2w]` (query dims `8w..8w+3`,
+// the sequential packing every query packer already emits) against `(W << 4) & 0xF0F0F0F0` and
+// phase 1 `qq[2w+1]` against `W & 0xF0F0F0F0`: each nibble is read from the HIGH half of its byte,
+// where `OpSDot` takes it for the signed lane `16·code` (the sign bit lands on bit 7). Each dot
+// is therefore `16·Σ q·code`, an exact power of two, and [`Kb::dp4a_score_i4`] scales it out once
+// per key.
+
+/// GLSL.std.450 `RoundEven` (enumerant 2): nearest integer, ties to the even one — the CPU
+/// quantiser's `round_ties_even`. `Round` (1) leaves the tie to the implementation.
+const GLSL_ROUND_EVEN: u32 = 2;
+
+/// The int4 chart's group width in codes: the CPU carrier's own constant.
+pub(crate) const I4_GROUP: u32 = crate::engine::attn::i8::I4_GROUP as u32;
+
+impl Kb {
+    /// The int4 code of `v / scale` as a two's-complement nibble (`0..=15`): the CPU
+    /// `quantise_row_i4` code map — binary32 division, round to nearest with ties to even, clamp
+    /// to `-8..=7` (`FMin`/`FMax`), one conversion to `i32` whose low four bits are the nibble.
+    pub(crate) fn int4_code(&mut self, v: u32, scale: u32) -> u32 {
+        let q = self.fdiv(v, scale);
+        let r = self.ext1(GLSL_ROUND_EVEN, q);
+        let f = self.float;
+        let g = self.glsl;
+        let hi = self.cf(crate::engine::attn::i8::CODE_MAX_I4 as f32);
+        let q1 = self.e(OP_EXT_INST, f, &[g, GLSL_FMIN, r, hi]);
+        let lo = self.cf(crate::engine::attn::i8::CODE_MIN_I4 as f32);
+        let q2 = self.e(OP_EXT_INST, f, &[g, GLSL_FMAX2, q1, lo]);
+        let s = self.sint_ty();
+        let si = self.e(OP_CONVERT_F_TO_S, s, &[q2]);
+        let u = self.uint;
+        let ub = self.e(OP_BITCAST, u, &[si]);
+        let c15 = self.cu(0xF);
+        self.e(OP_BITWISE_AND, u, &[ub, c15])
+    }
+
+    /// Pack `src[base..base+8]` of a Workgroup-shared f32 row into one int4 word in the
+    /// permuted nibble order, against the group scale `skg[base / 32]` (shared, written by
+    /// [`Self::i4_scales_shared`]).
+    ///
+    /// # Complexity
+    ///
+    /// 8 shared loads, 8 codes and 8 shift/ORs: `O(1)` per word.
+    pub(crate) fn pack_int4_shared(
+        &mut self,
+        src: u32,
+        srcp: u32,
+        base: u32,
+        skg: u32,
+        skgp: u32,
+    ) -> u32 {
+        let c32 = self.cu(I4_GROUP);
+        let g = self.udiv(base, c32);
+        let sc = self.shared_load(skg, skgp, g);
+        let word = self.fvar_u();
+        let z = self.cu(0);
+        self.store_var(word, z);
+        for i in 0..8u32 {
+            let ci = self.cu(i);
+            let idx = self.iadd(base, ci);
+            let v = self.shared_load(src, srcp, idx);
+            let nib = self.int4_code(v, sc);
+            let u = self.uint;
+            let (byte, shift) = crate::engine::attn::i8::i4_nibble_slot(i as usize);
+            let sh = self.cu(8 * byte as u32 + u32::from(shift));
+            let shifted = self.e(OP_SHIFT_LEFT_LOGICAL, u, &[nib, sh]);
+            let w0 = self.load_var_u(word);
+            let w1 = self.e(OP_BITWISE_OR, u, &[w0, shifted]);
+            self.store_var(word, w1);
+        }
+        self.load_var_u(word)
+    }
+
+    /// The per-group scales of the Workgroup-shared row `src[0..groups·32]` into the shared
+    /// `skg[0..groups]`, one lane per group (`lane < groups`): the CPU `quantise_row_i4` scale —
+    /// `max |x| / 7` by binary32 division, the unit scale where the maximum is not positive or the
+    /// quotient is not positive and finite. Publishes nothing itself: the caller's `wg_barrier`
+    /// after this stores orders the scales before the pack reads them.
+    ///
+    /// # Complexity
+    ///
+    /// 32 shared loads, 32 `fabs` and 31 `fmax` per group: `O(1)` per lane.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the three shared arrays and the two lane bounds are the call"
+    )]
+    pub(crate) fn i4_scales_shared(
+        &mut self,
+        src: u32,
+        srcp: u32,
+        skg: u32,
+        skgp: u32,
+        groups: u32,
+        lane: u32,
+    ) {
+        let cgroups = self.cu(groups);
+        let inr = self.ult(lane, cgroups);
+        self.iff(inr, |mut k| {
+            let c32 = k.cu(I4_GROUP);
+            let base = k.imul(lane, c32);
+            let mxv = k.fvar_f();
+            let z = k.cf(0.0);
+            k.store_var(mxv, z);
+            let c0 = k.cu(0);
+            k.loop_u(c0, c32, |mut k, j| {
+                let idx = k.iadd(base, j);
+                let v = k.shared_load(src, srcp, idx);
+                let f = k.float;
+                let g = k.glsl;
+                let av = k.e(OP_EXT_INST, f, &[g, GLSL_FABS, v]);
+                let m0 = k.load_var_f(mxv);
+                let m1 = k.ext2(GLSL_FMAX, m0, av);
+                k.store_var(mxv, m1);
+                k
+            });
+            let mx = k.load_var_f(mxv);
+            let scale = k.i4_scale_rule(mx);
+            k.shared_store(skg, skgp, lane, scale);
+            k
+        });
+    }
+
+    /// The CPU `quantise_row_i4` scale rule on a group maximum `mx` (= `max |x|`, `0` for an
+    /// all-zero group): `mx / 7` by binary32 division, and the unit scale where `mx` is not
+    /// positive or the quotient is not positive and finite.
+    ///
+    /// # Complexity
+    ///
+    /// `O(1)`: one division, three ordered compares, two ands, one select.
+    pub(crate) fn i4_scale_rule(&mut self, mx: u32) -> u32 {
+        let f = self.float;
+        let seven = self.cf(7.0);
+        let sc = self.fdiv(mx, seven);
+        let zero = self.cf(0.0);
+        let bt = self.bool_t;
+        let mxpos = self.e(OP_FORD_GREATER_THAN, bt, &[mx, zero]);
+        let scpos = self.e(OP_FORD_GREATER_THAN, bt, &[sc, zero]);
+        let inf = self.cf(f32::INFINITY);
+        let scfin = self.e(OP_FORD_LESS_THAN, bt, &[sc, inf]);
+        let ok1 = self.e(OP_LOGICAL_AND, bt, &[mxpos, scpos]);
+        let ok = self.e(OP_LOGICAL_AND, bt, &[ok1, scfin]);
+        let one = self.cf(1.0);
+        self.e(OP_SELECT, f, &[ok, sc, one])
+    }
+}

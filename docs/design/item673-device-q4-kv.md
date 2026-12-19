@@ -33,11 +33,13 @@ packed 4 consecutive int8 per word as it already is. The existing query packing 
 which is the point of the permutation: the alternative - codes in natural order - forces the
 query to be deinterleaved in every kernel that packs a query, and that is a dozen kernels.
 
-The CPU carrier stores code `2j` in the low nibble of byte `j`, i.e. natural order. The two
-layouts hold the same logical codes and group scales and differ by the stated permutation, so
-"the identity against the CPU carrier" is a value identity - the same codes, scales and query
-give the same score - checked by unpacking both and comparing the per-group integer sums,
-rather than a byte identity.
+**One layout, host and device.** `engine::attn::i8::i4_nibble_slot` is the statement of that
+order and the CPU carrier (`KvCarrier::Q4`: `quantise_row_i4`, `dot_codes_i4`) packs and reads
+through it, so the plane a Vulkan writer stores is the CPU pack's bytes, word for word
+(little-endian, four per word), and the identity against the CPU carrier is a byte identity
+(`src/gpu/nn/attn/kv4_pack_tests.rs`). The host carrier stored natural order (code `2j` in the low
+nibble of byte `j`) until the layout was fixed on the device's; the device permutation is the one
+kept because it leaves the sequential int8 query pack - a dozen kernels - untouched.
 
 ## The read
 

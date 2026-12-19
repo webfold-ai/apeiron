@@ -113,6 +113,17 @@ axiom core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next
   core.array.iter.IntoIter T N → Result ((Option T) ×
     (core.array.iter.IntoIter T N))
 
+/-- [core::array::{impl core::iter::traits::collect::IntoIterator<&'a mut T, core::slice::iter::IterMut<'a, T>> for &'a mut [T; N]}::into_iter]:
+    Source: '/rustc/library/core/src/array/mod.rs', lines 376:4-376:40
+    Name pattern: [core::array::{core::iter::traits::collect::IntoIterator<&'a mut [@T; @N], &'a mut @T, core::slice::iter::IterMut<'a, @T>>}::into_iter]
+    Visibility: public -/
+@[rust_fun
+  "core::array::{core::iter::traits::collect::IntoIterator<&'a mut [@T; @N], &'a mut @T, core::slice::iter::IterMut<'a, @T>>}::into_iter"]
+axiom MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter
+  {T : Type} {N : Std.Usize} :
+  Array T N → Result ((core.slice.iter.IterMut T) × (core.slice.iter.IterMut
+    T → Array T N))
+
 /-- [core::bool::{bool}::then]:
     Source: '/rustc/library/core/src/bool.rs', lines 65:4-65:94
     Name pattern: [core::bool::{bool}::then]
@@ -274,6 +285,13 @@ def I64.Insts.CoreFmtDisplay : core.fmt.Display Std.I64 := {
   fmt := core.fmt.num.imp.DisplayI64.fmt
 }
 
+/-- [core::hint::black_box]:
+    Source: '/rustc/library/core/src/hint.rs', lines 490:0-490:40
+    Name pattern: [core::hint::black_box]
+    Visibility: public -/
+@[rust_fun "core::hint::black_box"]
+axiom core.hint.black_box {T : Type} : T → Result T
+
 /-- [core::hint::must_use]:
     Source: '/rustc/library/core/src/hint.rs', lines 613:0-613:39
     Name pattern: [core::hint::must_use]
@@ -412,6 +430,13 @@ axiom core.f32.F32.from_bits : Std.U32 → Result F32
 
 
 
+
+/-- [core::num::{u64}::wrapping_neg]:
+    Source: '/rustc/library/core/src/num/uint_macros.rs', lines 2860:8-2860:47
+    Name pattern: [core::num::{u64}::wrapping_neg]
+    Visibility: public -/
+@[rust_fun "core::num::{u64}::wrapping_neg"]
+axiom core.num.U64.wrapping_neg : Std.U64 → Result Std.U64
 
 
 
@@ -5096,7 +5121,7 @@ def attn.KvState.append
       ok (r1, self)
 
 /-- [apeiron_word::quant::QuantError]
-    Source: '../../nous/src/format/quant.rs', lines 97:0-109:1
+    Source: '../../nous/src/format/quant.rs', lines 111:0-123:1
     Visibility: public -/
 @[discriminant isize]
 inductive quant.QuantError where
@@ -8348,7 +8373,7 @@ def chart.ffn.Q8ACT_MAX_CHUNKS : Std.Usize := 8#usize
 axiom chart.pool.FirstErr (K : Type) (E : Type) : Type
 
 /-- [apeiron_word::chart::Q8ActFast]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2076:0-2088:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2211:0-2223:1 -/
 structure chart.Q8ActFast where
   fast : Bool
   fast_avx : Bool
@@ -8356,7 +8381,7 @@ structure chart.Q8ActFast where
   xsums : alloc.vec.Vec Std.I32
 
 /-- [apeiron_word::chart::Q8ActPlan]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2092:0-2097:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2227:0-2232:1 -/
 @[discriminant isize]
 inductive chart.Q8ActPlan where
 | Fused : chart.Q8ActFast → chart.Q8ActPlan
@@ -8392,12 +8417,12 @@ def chart.ffn.q8act_chunk_task.closure :=
   chart.QuantAct
 
 /-- [apeiron_word::quant::PTQ1_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 91:0-91:33
+    Source: '../../nous/src/format/quant.rs', lines 105:0-105:33
     Visibility: public -/
 @[global_simps, irreducible] def quant.PTQ1_0_QK : Std.Usize := 128#usize
 
 /-- [apeiron_word::quant::PTQ1_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 93:0-93:96
+    Source: '../../nous/src/format/quant.rs', lines 107:0-107:96
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.PTQ1_0_BLOCK_BYTES : Result Std.Usize := do
@@ -8410,12 +8435,12 @@ def quant.PTQ1_0_BLOCK_BYTES : Result Std.Usize := do
   i5 + 2#usize
 
 /-- [apeiron_word::quant::TQ1_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 87:0-87:32
+    Source: '../../nous/src/format/quant.rs', lines 101:0-101:32
     Visibility: public -/
 @[global_simps, irreducible] def quant.TQ1_0_QK : Std.Usize := 256#usize
 
 /-- [apeiron_word::quant::TQ1_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 89:0-89:92
+    Source: '../../nous/src/format/quant.rs', lines 103:0-103:92
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.TQ1_0_BLOCK_BYTES : Result Std.Usize := do
@@ -8428,12 +8453,12 @@ def quant.TQ1_0_BLOCK_BYTES : Result Std.Usize := do
   i5 + 2#usize
 
 /-- [apeiron_word::quant::TQ2_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 83:0-83:32
+    Source: '../../nous/src/format/quant.rs', lines 97:0-97:32
     Visibility: public -/
 @[global_simps, irreducible] def quant.TQ2_0_QK : Std.Usize := 256#usize
 
 /-- [apeiron_word::quant::TQ2_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 85:0-85:54
+    Source: '../../nous/src/format/quant.rs', lines 99:0-99:54
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.TQ2_0_BLOCK_BYTES : Result Std.Usize := do
@@ -8441,12 +8466,12 @@ def quant.TQ2_0_BLOCK_BYTES : Result Std.Usize := do
   i + 2#usize
 
 /-- [apeiron_word::quant::PQ2_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 79:0-79:32
+    Source: '../../nous/src/format/quant.rs', lines 93:0-93:32
     Visibility: public -/
 @[global_simps, irreducible] def quant.PQ2_0_QK : Std.Usize := 128#usize
 
 /-- [apeiron_word::quant::PQ2_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 81:0-81:54
+    Source: '../../nous/src/format/quant.rs', lines 95:0-95:54
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.PQ2_0_BLOCK_BYTES : Result Std.Usize := do
@@ -8454,12 +8479,12 @@ def quant.PQ2_0_BLOCK_BYTES : Result Std.Usize := do
   2#usize + i
 
 /-- [apeiron_word::quant::Q2_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 75:0-75:30
+    Source: '../../nous/src/format/quant.rs', lines 89:0-89:30
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q2_0_QK : Std.Usize := 64#usize
 
 /-- [apeiron_word::quant::Q2_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 77:0-77:52
+    Source: '../../nous/src/format/quant.rs', lines 91:0-91:52
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q2_0_BLOCK_BYTES : Result Std.Usize := do
@@ -8467,12 +8492,12 @@ def quant.Q2_0_BLOCK_BYTES : Result Std.Usize := do
   2#usize + i
 
 /-- [apeiron_word::quant::Q1_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 71:0-71:31
+    Source: '../../nous/src/format/quant.rs', lines 85:0-85:31
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q1_0_QK : Std.Usize := 128#usize
 
 /-- [apeiron_word::quant::Q1_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 73:0-73:52
+    Source: '../../nous/src/format/quant.rs', lines 87:0-87:52
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q1_0_BLOCK_BYTES : Result Std.Usize := do
@@ -8480,12 +8505,28 @@ def quant.Q1_0_BLOCK_BYTES : Result Std.Usize := do
   2#usize + i
 
 /-- [apeiron_word::quant::QK_K]
-    Source: '../../nous/src/format/quant.rs', lines 18:0-18:28
+    Source: '../../nous/src/format/quant.rs', lines 19:0-19:28
     Visibility: public -/
 @[global_simps, irreducible] def quant.QK_K : Std.Usize := 256#usize
 
+/-- [apeiron_word::quant::IQ4_XS_BLOCK_BYTES]
+    Source: '../../nous/src/format/quant.rs', lines 78:0-78:67
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.IQ4_XS_BLOCK_BYTES : Result Std.Usize := do
+  let i ← 2#usize + 2#usize
+  let i1 ← quant.QK_K / 64#usize
+  let i2 ← i + i1
+  let i3 ← quant.QK_K / 2#usize
+  i2 + i3
+
+/-- [apeiron_word::quant::IQ4_XS_QK]
+    Source: '../../nous/src/format/quant.rs', lines 74:0-74:34
+    Visibility: public -/
+@[global_simps, irreducible] def quant.IQ4_XS_QK : Std.Usize := quant.QK_K
+
 /-- [apeiron_word::quant::Q6_K_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 66:0-66:72
+    Source: '../../nous/src/format/quant.rs', lines 70:0-70:72
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q6_K_BLOCK_BYTES : Result Std.Usize := do
@@ -8497,7 +8538,7 @@ def quant.Q6_K_BLOCK_BYTES : Result Std.Usize := do
   i4 + 2#usize
 
 /-- [apeiron_word::quant::Q4_K_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 64:0-64:58
+    Source: '../../nous/src/format/quant.rs', lines 68:0-68:58
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q4_K_BLOCK_BYTES : Result Std.Usize := do
@@ -8507,7 +8548,7 @@ def quant.Q4_K_BLOCK_BYTES : Result Std.Usize := do
   i1 + i2
 
 /-- [apeiron_word::quant::Q3_K_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 62:0-62:65
+    Source: '../../nous/src/format/quant.rs', lines 66:0-66:65
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q3_K_BLOCK_BYTES : Result Std.Usize := do
@@ -8518,7 +8559,7 @@ def quant.Q3_K_BLOCK_BYTES : Result Std.Usize := do
   i3 + 2#usize
 
 /-- [apeiron_word::quant::Q2_K_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 60:0-60:61
+    Source: '../../nous/src/format/quant.rs', lines 64:0-64:61
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q2_K_BLOCK_BYTES : Result Std.Usize := do
@@ -8528,17 +8569,17 @@ def quant.Q2_K_BLOCK_BYTES : Result Std.Usize := do
   i2 + 4#usize
 
 /-- [apeiron_word::quant::Q8_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 52:0-52:30
+    Source: '../../nous/src/format/quant.rs', lines 56:0-56:30
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q8_0_QK : Std.Usize := 32#usize
 
 /-- [apeiron_word::quant::Q5_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 56:0-56:35
+    Source: '../../nous/src/format/quant.rs', lines 60:0-60:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q5_0_QK : Std.Usize := quant.Q8_0_QK
 
 /-- [apeiron_word::quant::Q5_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 58:0-58:56
+    Source: '../../nous/src/format/quant.rs', lines 62:0-62:56
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q5_0_BLOCK_BYTES : Result Std.Usize := do
@@ -8547,13 +8588,13 @@ def quant.Q5_0_BLOCK_BYTES : Result Std.Usize := do
   i + i1
 
 /-- [apeiron_word::quant::Q8_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 54:0-54:43
+    Source: '../../nous/src/format/quant.rs', lines 58:0-58:43
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q8_0_BLOCK_BYTES : Result Std.Usize := 2#usize + 32#usize
 
 /-- [apeiron_word::quant::block_geom]:
-    Source: '../../nous/src/format/quant.rs', lines 129:0-147:1
+    Source: '../../nous/src/format/quant.rs', lines 143:0-162:1
     Visibility: public -/
 def quant.block_geom
   (t : Std.U32) : Result (Option (Std.Usize × Std.Usize)) := do
@@ -8573,6 +8614,9 @@ def quant.block_geom
                   ok (some (quant.QK_K, i))
   | 14#uscalar => let i ← quant.Q6_K_BLOCK_BYTES
                   ok (some (quant.QK_K, i))
+  | 23#uscalar =>
+    let i ← quant.IQ4_XS_BLOCK_BYTES
+    ok (some (quant.IQ4_XS_QK, i))
   | 41#uscalar => let i ← quant.Q1_0_BLOCK_BYTES
                   ok (some (quant.Q1_0_QK, i))
   | 42#uscalar => let i ← quant.Q2_0_BLOCK_BYTES
@@ -8685,7 +8729,7 @@ def dequant.f16_to_fixed
           Std.I64 (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::read_scale]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 125:0-127:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 126:0-128:1 -/
 def dequant.read_scale
   (raw : Slice Std.U8) (i : Std.Usize) :
   Result (core.result.Result Std.I64 error.EngineError)
@@ -10311,7 +10355,7 @@ def dequant.lowbit.dequant_q1_0_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::need]:
-    Source: '../../nous/src/format/quant.rs', lines 224:0-233:1 -/
+    Source: '../../nous/src/format/quant.rs', lines 240:0-249:1 -/
 def quant.need
   (blk : Slice Std.U8) (n : Std.Usize) :
   Result (core.result.Result Unit quant.QuantError)
@@ -10324,7 +10368,7 @@ def quant.need
   else ok (core.result.Result.Ok ())
 
 /-- [apeiron_word::quant::q6_k_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 584:8-595:9
+    Source: '../../nous/src/format/quant.rs', lines 600:8-611:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.q6_k_codes_loop0_loop0.body
@@ -10393,7 +10437,7 @@ def quant.q6_k_codes_loop0_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q6_k_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 584:8-595:9
+    Source: '../../nous/src/format/quant.rs', lines 600:8-611:9
     Visibility: public -/
 @[rust_loop]
 def quant.q6_k_codes_loop0_loop0
@@ -10407,7 +10451,7 @@ def quant.q6_k_codes_loop0_loop0
     (out, l)
 
 /-- [apeiron_word::quant::q6_k_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 580:4-597:5
+    Source: '../../nous/src/format/quant.rs', lines 596:4-613:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q6_k_codes_loop0.body
@@ -10426,7 +10470,7 @@ def quant.q6_k_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q6_k_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 580:4-597:5
+    Source: '../../nous/src/format/quant.rs', lines 596:4-613:5
     Visibility: public -/
 @[rust_loop]
 def quant.q6_k_codes_loop0
@@ -10439,7 +10483,7 @@ def quant.q6_k_codes_loop0
     (out, n)
 
 /-- [apeiron_word::quant::q6_k_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 574:0-599:1
+    Source: '../../nous/src/format/quant.rs', lines 590:0-615:1
     Visibility: public -/
 def quant.q6_k_codes
   (blk : Slice Std.U8) :
@@ -10469,7 +10513,7 @@ def quant.q6_k_codes
       residual
 
 /-- [apeiron_word::quant::u16le]:
-    Source: '../../nous/src/format/quant.rs', lines 215:0-217:1 -/
+    Source: '../../nous/src/format/quant.rs', lines 231:0-233:1 -/
 def quant.u16le (b : Slice Std.U8) (i : Std.Usize) : Result Std.U16 := do
   let i1 ← Slice.index_usize b i
   let i2 ← i + 1#usize
@@ -10477,7 +10521,7 @@ def quant.u16le (b : Slice Std.U8) (i : Std.Usize) : Result Std.U16 := do
   ok (core.num.U16.from_le_bytes (Array.make 2#usize [ i1, i3 ]))
 
 /-- [apeiron_word::quant::q6_k_d]:
-    Source: '../../nous/src/format/quant.rs', lines 568:0-571:1
+    Source: '../../nous/src/format/quant.rs', lines 584:0-587:1
     Visibility: public -/
 def quant.q6_k_d
   (blk : Slice Std.U8) :
@@ -10500,7 +10544,7 @@ def quant.q6_k_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q6_k_scales]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 560:4-563:5
+    Source: '../../nous/src/format/quant.rs', lines 576:4-579:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q6_k_scales_loop.body
@@ -10522,7 +10566,7 @@ def quant.q6_k_scales_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q6_k_scales]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 560:4-563:5
+    Source: '../../nous/src/format/quant.rs', lines 576:4-579:5
     Visibility: public -/
 @[rust_loop]
 def quant.q6_k_scales_loop
@@ -10534,7 +10578,7 @@ def quant.q6_k_scales_loop
     (out, k)
 
 /-- [apeiron_word::quant::q6_k_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 556:0-565:1
+    Source: '../../nous/src/format/quant.rs', lines 572:0-581:1
     Visibility: public -/
 def quant.q6_k_scales
   (blk : Slice Std.U8) :
@@ -10568,7 +10612,7 @@ def error.EngineError.Insts.CoreConvertFromQuantError : core.convert.From
 }
 
 /-- [apeiron_word::dequant::q6_k_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 189:0-195:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 190:0-196:1 -/
 def dequant.q6_k_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I8 16#usize) × (Array
@@ -10657,7 +10701,7 @@ def dequant.push_prefix
   dequant.push_prefix_loop out vals take 0#usize
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 644:20-653:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 710:20-719:21 -/
 @[rust_loop_body]
 def dequant.dequant_q6_k_row_loop0_loop0_loop0.body
   (codes : Array Std.I8 256#usize) (group : Std.Usize) (slope : Std.I64)
@@ -10690,7 +10734,7 @@ def dequant.dequant_q6_k_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 644:20-653:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 710:20-719:21 -/
 @[rust_loop]
 def dequant.dequant_q6_k_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -10705,7 +10749,7 @@ def dequant.dequant_q6_k_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 634:16-655:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 700:16-721:17 -/
 @[rust_loop_body]
 def dequant.dequant_q6_k_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I8 16#usize)
@@ -10736,7 +10780,7 @@ def dequant.dequant_q6_k_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 634:16-655:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 700:16-721:17 -/
 @[rust_loop]
 def dequant.dequant_q6_k_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64)
@@ -10751,7 +10795,7 @@ def dequant.dequant_q6_k_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 628:4-666:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 694:4-732:5 -/
 @[rust_loop_body]
 def dequant.dequant_q6_k_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -10789,7 +10833,7 @@ def dequant.dequant_q6_k_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 628:4-666:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 694:4-732:5 -/
 @[rust_loop]
 def dequant.dequant_q6_k_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -10803,7 +10847,7 @@ def dequant.dequant_q6_k_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 623:0-671:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 689:0-737:1 -/
 def dequant.dequant_q6_k_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -10816,8 +10860,411 @@ def dequant.dequant_q6_k_row
   | none => ok (core.result.Result.Ok (), out1)
   | some e => ok (core.result.Result.Err e, out1)
 
+/-- [apeiron_word::quant::KVALUES_IQ4NL]
+    Source: '../../nous/src/format/quant.rs', lines 80:0-82:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.KVALUES_IQ4NL : Array Std.I8 16#usize :=
+  Array.make 16#usize [
+    (-127)#i8, (-104)#i8, (-83)#i8, (-65)#i8, (-49)#i8, (-35)#i8, (-22)#i8,
+    (-10)#i8, 1#i8, 13#i8, 25#i8, 38#i8, 53#i8, 69#i8, 89#i8, 113#i8
+    ]
+
+/-- [apeiron_word::quant::IQ4_XS_GROUPS]
+    Source: '../../nous/src/format/quant.rs', lines 76:0-76:43
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.IQ4_XS_GROUPS : Result Std.Usize := quant.QK_K / 32#usize
+
+/-- [apeiron_word::quant::iq4_xs_codes]: loop body 1:
+    Source: '../../nous/src/format/quant.rs', lines 668:8-673:9
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq4_xs_codes_loop0_loop0.body
+  (blk : Slice Std.U8) (ib : Std.Usize) (out : Array Std.U8 256#usize)
+  (j : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 256#usize) × Std.Usize) (Array Std.U8
+    256#usize))
+  := do
+  if j < 16#usize
+  then
+    let i ← 16#usize * ib
+    let i1 ← 8#usize + i
+    let i2 ← i1 + j
+    let b ← Slice.index_usize blk i2
+    let i3 ← 32#usize * ib
+    let i4 ← i3 + j
+    let i5 ← lift (b &&& 15#u8)
+    let out1 ← Array.update out i4 i5
+    let i6 ← i3 + j
+    let i7 ← i6 + 16#usize
+    let i8 ← b >>> 4#i32
+    let a ← Array.update out1 i7 i8
+    let j1 ← j + 1#usize
+    ok (cont (a, j1))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq4_xs_codes]: loop 1:
+    Source: '../../nous/src/format/quant.rs', lines 668:8-673:9
+    Visibility: public -/
+@[rust_loop]
+def quant.iq4_xs_codes_loop0_loop0
+  (blk : Slice Std.U8) (out : Array Std.U8 256#usize) (ib : Std.Usize)
+  (j : Std.Usize) :
+  Result (Array Std.U8 256#usize)
+  := do
+  loop
+    (fun (out1, j1) => quant.iq4_xs_codes_loop0_loop0.body blk ib out1 j1)
+    (out, j)
+
+/-- [apeiron_word::quant::iq4_xs_codes]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 666:4-675:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq4_xs_codes_loop0.body
+  (blk : Slice Std.U8) (out : Array Std.U8 256#usize) (ib : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 256#usize) × Std.Usize) (Array Std.U8
+    256#usize))
+  := do
+  let i ← quant.IQ4_XS_GROUPS
+  if ib < i
+  then
+    let out1 ← quant.iq4_xs_codes_loop0_loop0 blk out ib 0#usize
+    let ib1 ← ib + 1#usize
+    ok (cont (out1, ib1))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq4_xs_codes]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 666:4-675:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq4_xs_codes_loop0
+  (blk : Slice Std.U8) (out : Array Std.U8 256#usize) (ib : Std.Usize) :
+  Result (Array Std.U8 256#usize)
+  := do
+  loop
+    (fun (out1, ib1) => quant.iq4_xs_codes_loop0.body blk out1 ib1)
+    (out, ib)
+
+/-- [apeiron_word::quant::iq4_xs_codes]:
+    Source: '../../nous/src/format/quant.rs', lines 662:0-677:1
+    Visibility: public -/
+def quant.iq4_xs_codes
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U8 256#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ4_XS_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 256#usize 0#u8
+    let out1 ← quant.iq4_xs_codes_loop0 blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U8 256#usize) (core.convert.FromSame quant.QuantError)
+      residual
+
+/-- [apeiron_word::quant::iq4_xs_scales]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 651:4-656:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq4_xs_scales_loop.body
+  (blk : Slice Std.U8) (scales_h : Std.U16) (out : Array Std.I32 8#usize)
+  (ib : Std.Usize) :
+  Result (ControlFlow ((Array Std.I32 8#usize) × Std.Usize) (Array Std.I32
+    8#usize))
+  := do
+  let i ← quant.IQ4_XS_GROUPS
+  if ib < i
+  then
+    let i1 ← ib / 2#usize
+    let i2 ← 4#usize + i1
+    let i3 ← Slice.index_usize blk i2
+    let i4 ← ib % 2#usize
+    let i5 ← 4#usize * i4
+    let i6 ← i3 >>> i5
+    let lo ← lift (i6 &&& 15#u8)
+    let i7 ← 2#usize * ib
+    let i8 ← scales_h >>> i7
+    let i9 ← lift (i8 &&& 3#u16)
+    let hi ← lift (UScalar.cast .U8 i9)
+    let i10 ← hi <<< 4#i32
+    let i11 ← lift (lo ||| i10)
+    let i12 ← I32.Insts.CoreConvertFromU8.from i11
+    let i13 ← i12 - 32#i32
+    let a ← Array.update out ib i13
+    let ib1 ← ib + 1#usize
+    ok (cont (a, ib1))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq4_xs_scales]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 651:4-656:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq4_xs_scales_loop
+  (blk : Slice Std.U8) (scales_h : Std.U16) (out : Array Std.I32 8#usize)
+  (ib : Std.Usize) :
+  Result (Array Std.I32 8#usize)
+  := do
+  loop
+    (fun (out1, ib1) => quant.iq4_xs_scales_loop.body blk scales_h out1 ib1)
+    (out, ib)
+
+/-- [apeiron_word::quant::iq4_xs_scales]:
+    Source: '../../nous/src/format/quant.rs', lines 646:0-658:1
+    Visibility: public -/
+def quant.iq4_xs_scales
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.I32 8#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ4_XS_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let scales_h ← quant.u16le blk 2#usize
+    let out := Array.repeat 8#usize 0#i32
+    let out1 ← quant.iq4_xs_scales_loop blk scales_h out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.I32 8#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq4_xs_d]:
+    Source: '../../nous/src/format/quant.rs', lines 639:0-642:1
+    Visibility: public -/
+def quant.iq4_xs_d
+  (blk : Slice Std.U8) :
+  Result (core.result.Result Std.U16 quant.QuantError)
+  := do
+  let i ← quant.IQ4_XS_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let i1 ← quant.u16le blk 0#usize
+    ok (core.result.Result.Ok i1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      Std.U16 (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::dequant::iq4_xs_block]:
+    Source: '../../nous/src/engine/num/dequant.rs', lines 626:0-635:1 -/
+def dequant.iq4_xs_block
+  (raw : Slice Std.U8) (block : Std.Usize) :
+  Result (core.result.Result (Std.I64 × (Array Std.I32 8#usize) × (Array
+    Std.U8 256#usize)) error.EngineError)
+  := do
+  let i ← quant.IQ4_XS_BLOCK_BYTES
+  let r ← dequant.block_slice raw block i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r1 ← quant.iq4_xs_d val
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let r2 ← dequant.f16_to_fixed val1
+      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val2 =>
+        let r3 ← quant.iq4_xs_scales val
+        let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
+        match cf3 with
+        | core.ops.control_flow.ControlFlow.Continue val3 =>
+          let r4 ← quant.iq4_xs_codes val
+          let cf4 ← core.result.Result.Insts.CoreOpsTry.branch r4
+          match cf4 with
+          | core.ops.control_flow.ControlFlow.Continue val4 =>
+            ok (core.result.Result.Ok (val2, val3, val4))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+              (Std.I64 × (Array Std.I32 8#usize) × (Array Std.U8 256#usize))
+              error.EngineError.Insts.CoreConvertFromQuantError residual
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+            (Std.I64 × (Array Std.I32 8#usize) × (Array Std.U8 256#usize))
+            error.EngineError.Insts.CoreConvertFromQuantError residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+          (Std.I64 × (Array Std.I32 8#usize) × (Array Std.U8 256#usize))
+          (core.convert.FromSame error.EngineError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+        (Std.I64 × (Array Std.I32 8#usize) × (Array Std.U8 256#usize))
+        error.EngineError.Insts.CoreConvertFromQuantError residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Std.I64 × (Array Std.I32 8#usize) × (Array Std.U8 256#usize))
+      (core.convert.FromSame error.EngineError) residual
+
+/-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop body 2:
+    Source: '../../nous/src/engine/num/dequant.rs', lines 658:20-669:21 -/
+@[rust_loop_body]
+def dequant.dequant_iq4_xs_row_loop0_loop0_loop0.body
+  (codes : Array Std.U8 256#usize) (group : Std.Usize) (slope : Std.I64)
+  (ok1 : Bool) (err : Option error.EngineError)
+  (vals : Array Std.I64 256#usize) (lane : Std.Usize) :
+  Result (ControlFlow (Bool × (Option error.EngineError) × (Array Std.I64
+    256#usize) × Std.Usize) (Bool × (Option error.EngineError) × (Array
+    Std.I64 256#usize)))
+  := do
+  if lane < 32#usize
+  then
+    if ok1
+    then
+      let i ← 32#usize * group
+      let i1 ← i + lane
+      let i2 ← Array.index_usize codes i1
+      let i3 ← lift (core.convert.num.FromUsizeU8.from i2)
+      let i4 ← Array.index_usize quant.KVALUES_IQ4NL i3
+      let lattice ← lift (core.convert.num.FromI64I8.from i4)
+      let r ← dequant.mul slope lattice
+      let (ok2, err1, vals1) ←
+        match r with
+        | core.result.Result.Ok v =>
+          do
+          let i5 ← i + lane
+          let a ← Array.update vals i5 v
+          ok (true, err, a)
+        | core.result.Result.Err e => ok (false, some e, vals)
+      let lane1 ← lane + 1#usize
+      ok (cont (ok2, err1, vals1, lane1))
+    else ok (done (false, err, vals))
+  else ok (done (ok1, err, vals))
+
+/-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop 2:
+    Source: '../../nous/src/engine/num/dequant.rs', lines 658:20-669:21 -/
+@[rust_loop]
+def dequant.dequant_iq4_xs_row_loop0_loop0_loop0
+  (ok1 : Bool) (err : Option error.EngineError)
+  (codes : Array Std.U8 256#usize) (vals : Array Std.I64 256#usize)
+  (group : Std.Usize) (slope : Std.I64) (lane : Std.Usize) :
+  Result (Bool × (Option error.EngineError) × (Array Std.I64 256#usize))
+  := do
+  loop
+    (fun (ok2, err1, vals1, lane1) =>
+      dequant.dequant_iq4_xs_row_loop0_loop0_loop0.body codes group slope ok2
+      err1 vals1 lane1)
+    (ok1, err, vals, lane)
+
+/-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop body 1:
+    Source: '../../nous/src/engine/num/dequant.rs', lines 648:16-671:17 -/
+@[rust_loop_body]
+def dequant.dequant_iq4_xs_row_loop0_loop0.body
+  (d : Std.I64) (scales : Array Std.I32 8#usize)
+  (codes : Array Std.U8 256#usize) (ok1 : Bool)
+  (err : Option error.EngineError) (vals : Array Std.I64 256#usize)
+  (group : Std.Usize) :
+  Result (ControlFlow (Bool × (Option error.EngineError) × (Array Std.I64
+    256#usize) × Std.Usize) (Bool × (Option error.EngineError) × (Array
+    Std.I64 256#usize)))
+  := do
+  let i ← quant.IQ4_XS_GROUPS
+  if group < i
+  then
+    if ok1
+    then
+      let i1 ← Array.index_usize scales group
+      let i2 ← lift (core.convert.num.FromI64I32.from i1)
+      let r ← dequant.mul d i2
+      let (ok2, err1, slope) ←
+        match r with
+        | core.result.Result.Ok slope1 => ok (true, err, slope1)
+        | core.result.Result.Err e => ok (false, some e, 0#i64)
+      let (ok3, err2, vals1) ←
+        dequant.dequant_iq4_xs_row_loop0_loop0_loop0 ok2 err1 codes vals group
+          slope 0#usize
+      let group1 ← group + 1#usize
+      ok (cont (ok3, err2, vals1, group1))
+    else ok (done (false, err, vals))
+  else ok (done (ok1, err, vals))
+
+/-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop 1:
+    Source: '../../nous/src/engine/num/dequant.rs', lines 648:16-671:17 -/
+@[rust_loop]
+def dequant.dequant_iq4_xs_row_loop0_loop0
+  (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64)
+  (scales : Array Std.I32 8#usize) (codes : Array Std.U8 256#usize)
+  (vals : Array Std.I64 256#usize) (group : Std.Usize) :
+  Result (Bool × (Option error.EngineError) × (Array Std.I64 256#usize))
+  := do
+  loop
+    (fun (ok2, err1, vals1, group1) =>
+      dequant.dequant_iq4_xs_row_loop0_loop0.body d scales codes ok2 err1 vals1
+      group1)
+    (ok1, err, vals, group)
+
+/-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop body 0:
+    Source: '../../nous/src/engine/num/dequant.rs', lines 642:4-682:5 -/
+@[rust_loop_body]
+def dequant.dequant_iq4_xs_row_loop0.body
+  (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
+  (out : alloc.vec.Vec Std.I64) (block : Std.Usize) (ok1 : Bool)
+  (err : Option error.EngineError) :
+  Result (ControlFlow ((alloc.vec.Vec Std.I64) × Std.Usize × Bool × (Option
+    error.EngineError)) ((alloc.vec.Vec Std.I64) × (Option
+    error.EngineError)))
+  := do
+  if block < blocks
+  then
+    if ok1
+    then
+      let r ← dequant.iq4_xs_block raw block
+      match r with
+      | core.result.Result.Ok t =>
+        let (d, scales, codes) := t
+        let i ← block * quant.QK_K
+        let i1 ← n_elems - i
+        let take ←
+          core.cmp.Ord.min.trait_default core.cmp.OrdUsize quant.QK_K i1
+        let vals := Array.repeat 256#usize 0#i64
+        let (ok2, err1, vals1) ←
+          dequant.dequant_iq4_xs_row_loop0_loop0 true err d scales codes vals
+            0#usize
+        let out1 ← if ok2
+                     then dequant.push_prefix out vals1 take
+                     else ok out
+        let block1 ← block + 1#usize
+        ok (cont (out1, block1, ok2, err1))
+      | core.result.Result.Err e =>
+        let block1 ← block + 1#usize
+        ok (cont (out, block1, false, some e))
+    else ok (done (out, err))
+  else ok (done (out, err))
+
+/-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop 0:
+    Source: '../../nous/src/engine/num/dequant.rs', lines 642:4-682:5 -/
+@[rust_loop]
+def dequant.dequant_iq4_xs_row_loop0
+  (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
+  (blocks : Std.Usize) (block : Std.Usize) (ok1 : Bool)
+  (err : Option error.EngineError) :
+  Result ((alloc.vec.Vec Std.I64) × (Option error.EngineError))
+  := do
+  loop
+    (fun (out1, block1, ok2, err1) => dequant.dequant_iq4_xs_row_loop0.body raw
+      n_elems blocks out1 block1 ok2 err1)
+    (out, block, ok1, err)
+
+/-- [apeiron_word::dequant::dequant_iq4_xs_row]:
+    Source: '../../nous/src/engine/num/dequant.rs', lines 637:0-687:1 -/
+def dequant.dequant_iq4_xs_row
+  (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
+  Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
+    Std.I64))
+  := do
+  let blocks ← core.num.Usize.div_ceil n_elems quant.QK_K
+  let (out1, err) ←
+    dequant.dequant_iq4_xs_row_loop0 raw n_elems out blocks 0#usize true none
+  match err with
+  | none => ok (core.result.Result.Ok (), out1)
+  | some e => ok (core.result.Result.Err e, out1)
+
 /-- [apeiron_word::quant::q4_k_scale_min]:
-    Source: '../../nous/src/format/quant.rs', lines 482:0-491:1
+    Source: '../../nous/src/format/quant.rs', lines 498:0-507:1
     Visibility: public -/
 def quant.q4_k_scale_min
   (scales : Array Std.U8 12#usize) (j : Std.Usize) :
@@ -10849,12 +11296,12 @@ def quant.q4_k_scale_min
     ok (i7, i13)
 
 /-- [apeiron_word::quant::Q4_K_SCALE_SIZE]
-    Source: '../../nous/src/format/quant.rs', lines 68:0-68:38
+    Source: '../../nous/src/format/quant.rs', lines 72:0-72:38
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q4_K_SCALE_SIZE : Std.Usize := 12#usize
 
 /-- [apeiron_word::quant::q4_k_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 502:8-506:9
+    Source: '../../nous/src/format/quant.rs', lines 518:8-522:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.q4_k_codes_loop0_loop0.body
@@ -10883,7 +11330,7 @@ def quant.q4_k_codes_loop0_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q4_k_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 502:8-506:9
+    Source: '../../nous/src/format/quant.rs', lines 518:8-522:9
     Visibility: public -/
 @[rust_loop]
 def quant.q4_k_codes_loop0_loop0
@@ -10896,7 +11343,7 @@ def quant.q4_k_codes_loop0_loop0
     (out, l)
 
 /-- [apeiron_word::quant::q4_k_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 500:4-508:5
+    Source: '../../nous/src/format/quant.rs', lines 516:4-524:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q4_k_codes_loop0.body
@@ -10912,7 +11359,7 @@ def quant.q4_k_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q4_k_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 500:4-508:5
+    Source: '../../nous/src/format/quant.rs', lines 516:4-524:5
     Visibility: public -/
 @[rust_loop]
 def quant.q4_k_codes_loop0
@@ -10924,7 +11371,7 @@ def quant.q4_k_codes_loop0
     (out, b)
 
 /-- [apeiron_word::quant::q4_k_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 495:0-510:1
+    Source: '../../nous/src/format/quant.rs', lines 511:0-526:1
     Visibility: public -/
 def quant.q4_k_codes
   (blk : Slice Std.U8) :
@@ -10949,7 +11396,7 @@ def quant.q4_k_codes
       residual
 
 /-- [apeiron_word::dequant::q4_k_block]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 180:4-183:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 181:4-184:5 -/
 @[rust_loop_body]
 def dequant.q4_k_block_loop.body
   (blk : Slice Std.U8) (sc : Array Std.U8 12#usize) (k : Std.Usize) :
@@ -10966,7 +11413,7 @@ def dequant.q4_k_block_loop.body
   else ok (done sc)
 
 /-- [apeiron_word::dequant::q4_k_block]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 180:4-183:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 181:4-184:5 -/
 @[rust_loop]
 def dequant.q4_k_block_loop
   (blk : Slice Std.U8) (sc : Array Std.U8 12#usize) (k : Std.Usize) :
@@ -10977,7 +11424,7 @@ def dequant.q4_k_block_loop
     (sc, k)
 
 /-- [apeiron_word::dequant::q4_k_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 171:0-186:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 172:0-187:1 -/
 def dequant.q4_k_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × Std.I64 × (Array Std.U8 12#usize) ×
@@ -11022,7 +11469,7 @@ def dequant.q4_k_block
       256#usize)) (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 571:20-599:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 572:20-600:21 -/
 @[rust_loop_body]
 def dequant.dequant_q4_k_row_loop0_loop0_loop0.body
   (codes : Array Std.U8 256#usize) (group : Std.Usize) (slope_lo : Std.I64)
@@ -11078,7 +11525,7 @@ def dequant.dequant_q4_k_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 571:20-599:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 572:20-600:21 -/
 @[rust_loop]
 def dequant.dequant_q4_k_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -11094,7 +11541,7 @@ def dequant.dequant_q4_k_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 535:16-601:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 536:16-602:17 -/
 @[rust_loop_body]
 def dequant.dequant_q4_k_row_loop0_loop0.body
   (scale : Std.I64) (min_scale : Std.I64) (sc : Array Std.U8 12#usize)
@@ -11146,7 +11593,7 @@ def dequant.dequant_q4_k_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 535:16-601:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 536:16-602:17 -/
 @[rust_loop]
 def dequant.dequant_q4_k_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (scale : Std.I64)
@@ -11162,7 +11609,7 @@ def dequant.dequant_q4_k_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 529:4-612:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 530:4-613:5 -/
 @[rust_loop_body]
 def dequant.dequant_q4_k_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -11200,7 +11647,7 @@ def dequant.dequant_q4_k_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 529:4-612:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 530:4-613:5 -/
 @[rust_loop]
 def dequant.dequant_q4_k_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -11214,7 +11661,7 @@ def dequant.dequant_q4_k_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 524:0-617:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 525:0-618:1 -/
 def dequant.dequant_q4_k_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -11228,7 +11675,7 @@ def dequant.dequant_q4_k_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop body 3:
-    Source: '../../nous/src/format/quant.rs', lines 443:16-448:17
+    Source: '../../nous/src/format/quant.rs', lines 459:16-464:17
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_codes_loop0_loop0_loop0_loop0.body
@@ -11262,7 +11709,7 @@ def quant.q3_k_codes_loop0_loop0_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q3_k_codes]: loop 3:
-    Source: '../../nous/src/format/quant.rs', lines 443:16-448:17
+    Source: '../../nous/src/format/quant.rs', lines 459:16-464:17
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_codes_loop0_loop0_loop0_loop0
@@ -11277,7 +11724,7 @@ def quant.q3_k_codes_loop0_loop0_loop0_loop0
     (out, y, l)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop body 2:
-    Source: '../../nous/src/format/quant.rs', lines 440:12-450:13
+    Source: '../../nous/src/format/quant.rs', lines 456:12-466:13
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_codes_loop0_loop0_loop0.body
@@ -11298,7 +11745,7 @@ def quant.q3_k_codes_loop0_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q3_k_codes]: loop 2:
-    Source: '../../nous/src/format/quant.rs', lines 440:12-450:13
+    Source: '../../nous/src/format/quant.rs', lines 456:12-466:13
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_codes_loop0_loop0_loop0
@@ -11313,7 +11760,7 @@ def quant.q3_k_codes_loop0_loop0_loop0
     (out, y, plane)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 438:8-454:9
+    Source: '../../nous/src/format/quant.rs', lines 454:8-470:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_codes_loop0_loop0.body
@@ -11334,7 +11781,7 @@ def quant.q3_k_codes_loop0_loop0.body
   else ok (done (out, m, y))
 
 /-- [apeiron_word::quant::q3_k_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 438:8-454:9
+    Source: '../../nous/src/format/quant.rs', lines 454:8-470:9
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_codes_loop0_loop0
@@ -11349,7 +11796,7 @@ def quant.q3_k_codes_loop0_loop0
     (out, m, y, shift, round)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 434:4-456:5
+    Source: '../../nous/src/format/quant.rs', lines 450:4-472:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_codes_loop0.body
@@ -11368,7 +11815,7 @@ def quant.q3_k_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 434:4-456:5
+    Source: '../../nous/src/format/quant.rs', lines 450:4-472:5
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_codes_loop0
@@ -11382,7 +11829,7 @@ def quant.q3_k_codes_loop0
     (out, m, y, half)
 
 /-- [apeiron_word::quant::q3_k_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 426:0-458:1
+    Source: '../../nous/src/format/quant.rs', lines 442:0-474:1
     Visibility: public -/
 def quant.q3_k_codes
   (blk : Slice Std.U8) :
@@ -11412,7 +11859,7 @@ def quant.q3_k_codes
       residual
 
 /-- [apeiron_word::quant::q3_k_d]:
-    Source: '../../nous/src/format/quant.rs', lines 420:0-423:1
+    Source: '../../nous/src/format/quant.rs', lines 436:0-439:1
     Visibility: public -/
 def quant.q3_k_d
   (blk : Slice Std.U8) :
@@ -11434,17 +11881,17 @@ def quant.q3_k_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q3_k_scales::KMASK2]
-    Source: '../../nous/src/format/quant.rs', lines 393:4-393:36 -/
+    Source: '../../nous/src/format/quant.rs', lines 409:4-409:36 -/
 @[global_simps, irreducible]
 def quant.q3_k_scales.KMASK2 : Std.U32 := 252645135#u32
 
 /-- [apeiron_word::quant::q3_k_scales::KMASK1]
-    Source: '../../nous/src/format/quant.rs', lines 392:4-392:36 -/
+    Source: '../../nous/src/format/quant.rs', lines 408:4-408:36 -/
 @[global_simps, irreducible]
 def quant.q3_k_scales.KMASK1 : Std.U32 := 50529027#u32
 
 /-- [apeiron_word::quant::q3_k_scales]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 398:4-402:5
+    Source: '../../nous/src/format/quant.rs', lines 414:4-418:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_scales_loop0.body
@@ -11470,7 +11917,7 @@ def quant.q3_k_scales_loop0.body
   else ok (done aux)
 
 /-- [apeiron_word::quant::q3_k_scales]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 398:4-402:5
+    Source: '../../nous/src/format/quant.rs', lines 414:4-418:5
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_scales_loop0
@@ -11482,7 +11929,7 @@ def quant.q3_k_scales_loop0
     (aux, k)
 
 /-- [apeiron_word::quant::q3_k_scales]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 412:4-415:5
+    Source: '../../nous/src/format/quant.rs', lines 428:4-431:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_scales_loop1.body
@@ -11506,7 +11953,7 @@ def quant.q3_k_scales_loop1.body
   else ok (done scales)
 
 /-- [apeiron_word::quant::q3_k_scales]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 412:4-415:5
+    Source: '../../nous/src/format/quant.rs', lines 428:4-431:5
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_scales_loop1
@@ -11519,7 +11966,7 @@ def quant.q3_k_scales_loop1
     (scales, j)
 
 /-- [apeiron_word::quant::q3_k_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 391:0-417:1
+    Source: '../../nous/src/format/quant.rs', lines 407:0-433:1
     Visibility: public -/
 def quant.q3_k_scales
   (blk : Slice Std.U8) :
@@ -11574,7 +12021,7 @@ def quant.q3_k_scales
       (Array Std.I8 16#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::q3_k_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 155:0-161:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 156:0-162:1 -/
 def dequant.q3_k_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I8 16#usize) × (Array
@@ -11624,7 +12071,7 @@ def dequant.q3_k_block
       (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 485:20-494:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 486:20-495:21 -/
 @[rust_loop_body]
 def dequant.dequant_q3_k_row_loop0_loop0_loop0.body
   (codes : Array Std.I8 256#usize) (group : Std.Usize) (slope : Std.I64)
@@ -11657,7 +12104,7 @@ def dequant.dequant_q3_k_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 485:20-494:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 486:20-495:21 -/
 @[rust_loop]
 def dequant.dequant_q3_k_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -11672,7 +12119,7 @@ def dequant.dequant_q3_k_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 475:16-496:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 476:16-497:17 -/
 @[rust_loop_body]
 def dequant.dequant_q3_k_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I8 16#usize)
@@ -11704,7 +12151,7 @@ def dequant.dequant_q3_k_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 475:16-496:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 476:16-497:17 -/
 @[rust_loop]
 def dequant.dequant_q3_k_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64)
@@ -11719,7 +12166,7 @@ def dequant.dequant_q3_k_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 469:4-507:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 470:4-508:5 -/
 @[rust_loop_body]
 def dequant.dequant_q3_k_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -11757,7 +12204,7 @@ def dequant.dequant_q3_k_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 469:4-507:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 470:4-508:5 -/
 @[rust_loop]
 def dequant.dequant_q3_k_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -11771,7 +12218,7 @@ def dequant.dequant_q3_k_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 464:0-512:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 465:0-513:1 -/
 def dequant.dequant_q3_k_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -11785,7 +12232,7 @@ def dequant.dequant_q3_k_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q2_k_scale_min]:
-    Source: '../../nous/src/format/quant.rs', lines 319:0-321:1
+    Source: '../../nous/src/format/quant.rs', lines 335:0-337:1
     Visibility: public -/
 def quant.q2_k_scale_min (sc : Std.U8) : Result (Std.U8 × Std.U8) := do
   let i ← lift (sc &&& 15#u8)
@@ -11793,7 +12240,7 @@ def quant.q2_k_scale_min (sc : Std.U8) : Result (Std.U8 × Std.U8) := do
   ok (i, i1)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop body 3:
-    Source: '../../nous/src/format/quant.rs', lines 351:16-355:17
+    Source: '../../nous/src/format/quant.rs', lines 367:16-371:17
     Visibility: public -/
 @[rust_loop_body]
 def quant.q2_k_codes_loop0_loop0_loop0_loop0.body
@@ -11816,7 +12263,7 @@ def quant.q2_k_codes_loop0_loop0_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q2_k_codes]: loop 3:
-    Source: '../../nous/src/format/quant.rs', lines 351:16-355:17
+    Source: '../../nous/src/format/quant.rs', lines 367:16-371:17
     Visibility: public -/
 @[rust_loop]
 def quant.q2_k_codes_loop0_loop0_loop0_loop0
@@ -11830,7 +12277,7 @@ def quant.q2_k_codes_loop0_loop0_loop0_loop0
     (out, y, l)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop body 2:
-    Source: '../../nous/src/format/quant.rs', lines 348:12-357:13
+    Source: '../../nous/src/format/quant.rs', lines 364:12-373:13
     Visibility: public -/
 @[rust_loop_body]
 def quant.q2_k_codes_loop0_loop0_loop0.body
@@ -11849,7 +12296,7 @@ def quant.q2_k_codes_loop0_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q2_k_codes]: loop 2:
-    Source: '../../nous/src/format/quant.rs', lines 348:12-357:13
+    Source: '../../nous/src/format/quant.rs', lines 364:12-373:13
     Visibility: public -/
 @[rust_loop]
 def quant.q2_k_codes_loop0_loop0_loop0
@@ -11863,7 +12310,7 @@ def quant.q2_k_codes_loop0_loop0_loop0
     (out, y, plane)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 346:8-360:9
+    Source: '../../nous/src/format/quant.rs', lines 362:8-376:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.q2_k_codes_loop0_loop0.body
@@ -11882,7 +12329,7 @@ def quant.q2_k_codes_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q2_k_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 346:8-360:9
+    Source: '../../nous/src/format/quant.rs', lines 362:8-376:9
     Visibility: public -/
 @[rust_loop]
 def quant.q2_k_codes_loop0_loop0
@@ -11896,7 +12343,7 @@ def quant.q2_k_codes_loop0_loop0
     (out, y, shift, round)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 342:4-362:5
+    Source: '../../nous/src/format/quant.rs', lines 358:4-378:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q2_k_codes_loop0.body
@@ -11914,7 +12361,7 @@ def quant.q2_k_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 342:4-362:5
+    Source: '../../nous/src/format/quant.rs', lines 358:4-378:5
     Visibility: public -/
 @[rust_loop]
 def quant.q2_k_codes_loop0
@@ -11927,7 +12374,7 @@ def quant.q2_k_codes_loop0
     (out, y, half)
 
 /-- [apeiron_word::quant::q2_k_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 336:0-364:1
+    Source: '../../nous/src/format/quant.rs', lines 352:0-380:1
     Visibility: public -/
 def quant.q2_k_codes
   (blk : Slice Std.U8) :
@@ -11953,7 +12400,7 @@ def quant.q2_k_codes
       residual
 
 /-- [apeiron_word::quant::q2_k_dmin]:
-    Source: '../../nous/src/format/quant.rs', lines 330:0-333:1
+    Source: '../../nous/src/format/quant.rs', lines 346:0-349:1
     Visibility: public -/
 def quant.q2_k_dmin
   (blk : Slice Std.U8) :
@@ -11975,7 +12422,7 @@ def quant.q2_k_dmin
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q2_k_d]:
-    Source: '../../nous/src/format/quant.rs', lines 324:0-327:1
+    Source: '../../nous/src/format/quant.rs', lines 340:0-343:1
     Visibility: public -/
 def quant.q2_k_d
   (blk : Slice Std.U8) :
@@ -11996,7 +12443,7 @@ def quant.q2_k_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q2_k_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 311:0-316:1
+    Source: '../../nous/src/format/quant.rs', lines 327:0-332:1
     Visibility: public -/
 def quant.q2_k_scales
   (blk : Slice Std.U8) :
@@ -12021,7 +12468,7 @@ def quant.q2_k_scales
       (Array Std.U8 16#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::q2_k_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 145:0-152:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 146:0-153:1 -/
 def dequant.q2_k_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × Std.I64 × (Array Std.U8 16#usize) ×
@@ -12090,7 +12537,7 @@ def dequant.q2_k_block
       256#usize)) (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 425:20-440:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 426:20-441:21 -/
 @[rust_loop_body]
 def dequant.dequant_q2_k_row_loop0_loop0_loop0.body
   (codes : Array Std.U8 256#usize) (group : Std.Usize) (slope : Std.I64)
@@ -12127,7 +12574,7 @@ def dequant.dequant_q2_k_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 425:20-440:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 426:20-441:21 -/
 @[rust_loop]
 def dequant.dequant_q2_k_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -12143,7 +12590,7 @@ def dequant.dequant_q2_k_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 406:16-442:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 407:16-443:17 -/
 @[rust_loop_body]
 def dequant.dequant_q2_k_row_loop0_loop0.body
   (d : Std.I64) (dmin : Std.I64) (scales : Array Std.U8 16#usize)
@@ -12181,7 +12628,7 @@ def dequant.dequant_q2_k_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 406:16-442:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 407:16-443:17 -/
 @[rust_loop]
 def dequant.dequant_q2_k_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64) (dmin : Std.I64)
@@ -12196,7 +12643,7 @@ def dequant.dequant_q2_k_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 400:4-453:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 401:4-454:5 -/
 @[rust_loop_body]
 def dequant.dequant_q2_k_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -12234,7 +12681,7 @@ def dequant.dequant_q2_k_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 400:4-453:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 401:4-454:5 -/
 @[rust_loop]
 def dequant.dequant_q2_k_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -12248,7 +12695,7 @@ def dequant.dequant_q2_k_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 395:0-458:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 396:0-459:1 -/
 def dequant.dequant_q2_k_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -12262,7 +12709,7 @@ def dequant.dequant_q2_k_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q5_0_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 286:4-295:5
+    Source: '../../nous/src/format/quant.rs', lines 302:4-311:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q5_0_codes_loop.body
@@ -12303,7 +12750,7 @@ def quant.q5_0_codes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q5_0_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 286:4-295:5
+    Source: '../../nous/src/format/quant.rs', lines 302:4-311:5
     Visibility: public -/
 @[rust_loop]
 def quant.q5_0_codes_loop
@@ -12316,7 +12763,7 @@ def quant.q5_0_codes_loop
     (out, j)
 
 /-- [apeiron_word::quant::q5_0_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 280:0-297:1
+    Source: '../../nous/src/format/quant.rs', lines 296:0-313:1
     Visibility: public -/
 def quant.q5_0_codes
   (blk : Slice Std.U8) :
@@ -12343,7 +12790,7 @@ def quant.q5_0_codes
       (Array Std.I8 32#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q5_0_d]:
-    Source: '../../nous/src/format/quant.rs', lines 271:0-274:1
+    Source: '../../nous/src/format/quant.rs', lines 287:0-290:1
     Visibility: public -/
 def quant.q5_0_d
   (blk : Slice Std.U8) :
@@ -12361,7 +12808,7 @@ def quant.q5_0_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::q5_0_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 137:0-142:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 138:0-143:1 -/
 def dequant.q5_0_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I8 32#usize))
@@ -12403,7 +12850,7 @@ def dequant.q5_0_block
       error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 367:16-376:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 368:16-377:17 -/
 @[rust_loop_body]
 def dequant.dequant_q5_0_row_loop0_loop0.body
   (scale : Std.I64) (codes : Array Std.I8 32#usize) (take : Std.Usize)
@@ -12433,7 +12880,7 @@ def dequant.dequant_q5_0_row_loop0_loop0.body
   else ok (done (out, ok1, err))
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 367:16-376:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 368:16-377:17 -/
 @[rust_loop]
 def dequant.dequant_q5_0_row_loop0_loop0
   (out : alloc.vec.Vec Std.I64) (ok1 : Bool) (err : Option error.EngineError)
@@ -12447,7 +12894,7 @@ def dequant.dequant_q5_0_row_loop0_loop0
     (out, ok1, err, lane)
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 362:4-384:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 363:4-385:5 -/
 @[rust_loop_body]
 def dequant.dequant_q5_0_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -12481,7 +12928,7 @@ def dequant.dequant_q5_0_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 362:4-384:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 363:4-385:5 -/
 @[rust_loop]
 def dequant.dequant_q5_0_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -12495,7 +12942,7 @@ def dequant.dequant_q5_0_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 357:0-389:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 358:0-390:1 -/
 def dequant.dequant_q5_0_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -12509,7 +12956,7 @@ def dequant.dequant_q5_0_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q8_0_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 245:4-248:5
+    Source: '../../nous/src/format/quant.rs', lines 261:4-264:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q8_0_codes_loop.body
@@ -12530,7 +12977,7 @@ def quant.q8_0_codes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q8_0_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 245:4-248:5
+    Source: '../../nous/src/format/quant.rs', lines 261:4-264:5
     Visibility: public -/
 @[rust_loop]
 def quant.q8_0_codes_loop
@@ -12543,7 +12990,7 @@ def quant.q8_0_codes_loop
     (out, j)
 
 /-- [apeiron_word::quant::q8_0_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 238:0-250:1
+    Source: '../../nous/src/format/quant.rs', lines 254:0-266:1
     Visibility: public -/
 def quant.q8_0_codes
   (raw : Slice Std.U8) (b : Std.Usize) :
@@ -12572,7 +13019,7 @@ def quant.q8_0_codes
       (Array Std.I8 32#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::q8_0_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 130:0-134:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 131:0-135:1 -/
 def dequant.q8_0_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I8 32#usize))
@@ -12599,7 +13046,7 @@ def dequant.q8_0_block
       error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 329:16-338:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 330:16-339:17 -/
 @[rust_loop_body]
 def dequant.dequant_q8_0_row_loop0_loop0.body
   (scale : Std.I64) (codes : Array Std.I8 32#usize) (take : Std.Usize)
@@ -12629,7 +13076,7 @@ def dequant.dequant_q8_0_row_loop0_loop0.body
   else ok (done (out, ok1, err))
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 329:16-338:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 330:16-339:17 -/
 @[rust_loop]
 def dequant.dequant_q8_0_row_loop0_loop0
   (out : alloc.vec.Vec Std.I64) (ok1 : Bool) (err : Option error.EngineError)
@@ -12643,7 +13090,7 @@ def dequant.dequant_q8_0_row_loop0_loop0
     (out, ok1, err, lane)
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 324:4-346:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 325:4-347:5 -/
 @[rust_loop_body]
 def dequant.dequant_q8_0_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -12677,7 +13124,7 @@ def dequant.dequant_q8_0_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 324:4-346:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 325:4-347:5 -/
 @[rust_loop]
 def dequant.dequant_q8_0_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -12691,7 +13138,7 @@ def dequant.dequant_q8_0_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 319:0-351:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 320:0-352:1 -/
 def dequant.dequant_q8_0_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -12705,7 +13152,7 @@ def dequant.dequant_q8_0_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::dequant::bf16_to_fixed]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 280:0-313:1
+    Source: '../../nous/src/engine/num/dequant.rs', lines 281:0-314:1
     Visibility: public -/
 def dequant.bf16_to_fixed
   (b : Std.U16) : Result (core.result.Result Std.I64 error.EngineError) := do
@@ -12763,7 +13210,7 @@ def dequant.bf16_to_fixed
         else ok (core.result.Result.Ok val)
 
 /-- [apeiron_word::dequant::dequant_bf16_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 236:4-251:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 237:4-252:5 -/
 @[rust_loop_body]
 def dequant.dequant_bf16_row_loop.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -12795,7 +13242,7 @@ def dequant.dequant_bf16_row_loop.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_bf16_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 236:4-251:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 237:4-252:5 -/
 @[rust_loop]
 def dequant.dequant_bf16_row_loop
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -12808,7 +13255,7 @@ def dequant.dequant_bf16_row_loop
     (out, idx, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_bf16_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 232:0-256:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 233:0-257:1 -/
 def dequant.dequant_bf16_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -12821,7 +13268,7 @@ def dequant.dequant_bf16_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::dequant::dequant_f16_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 205:4-220:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 206:4-221:5 -/
 @[rust_loop_body]
 def dequant.dequant_f16_row_loop.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -12853,7 +13300,7 @@ def dequant.dequant_f16_row_loop.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_f16_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 205:4-220:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 206:4-221:5 -/
 @[rust_loop]
 def dequant.dequant_f16_row_loop
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -12866,7 +13313,7 @@ def dequant.dequant_f16_row_loop
     (out, idx, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_f16_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 201:0-225:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 202:0-226:1 -/
 def dequant.dequant_f16_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -12879,7 +13326,7 @@ def dequant.dequant_f16_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::dequant::dequant_row_fixed]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 99:0-122:1
+    Source: '../../nous/src/engine/num/dequant.rs', lines 99:0-123:1
     Visibility: public -/
 def dequant.dequant_row_fixed
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_elems : Std.Usize)
@@ -12894,6 +13341,7 @@ def dequant.dequant_row_fixed
   | 6#uscalar => dequant.dequant_q5_0_row raw n_elems out
   | 12#uscalar => dequant.dequant_q4_k_row raw n_elems out
   | 14#uscalar => dequant.dequant_q6_k_row raw n_elems out
+  | 23#uscalar => dequant.dequant_iq4_xs_row raw n_elems out
   | 10#uscalar => dequant.dequant_q2_k_row raw n_elems out
   | 11#uscalar => dequant.dequant_q3_k_row raw n_elems out
   | 41#uscalar => dequant.lowbit.dequant_q1_0_row raw n_elems out
@@ -13049,7 +13497,7 @@ def matvec.matvec_fixed
       residual
 
 /-- [apeiron_word::chart::Tiled2]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2163:0-2168:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2302:0-2307:1 -/
 @[discriminant isize]
 inductive chart.Tiled2 where
 | Accs : Array Std.I128 2#usize → chart.Tiled2
@@ -13063,7 +13511,7 @@ axiom chart.x86.tiled2
     Slice Std.I64 → Slice Std.I32 → Result (Option chart.Tiled2)
 
 /-- [apeiron_word::chart::round_to_i64]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2177:0-2184:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2316:0-2323:1 -/
 def chart.round_to_i64 (acc : Std.I128) : Result (Option Std.I64) := do
   let rounded ← value.round_shift_32 acc
   let i ← lift (core.convert.num.FromI128I64.from core.num.I64.MAX)
@@ -13077,7 +13525,7 @@ def chart.round_to_i64 (acc : Std.I128) : Result (Option Std.I64) := do
          ok (some i2)
 
 /-- [apeiron_word::fused::group_take]:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 322:0-328:1 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 343:0-349:1 -/
 def fused.group_take
   (take : Std.Usize) (gbase : Std.Usize) (span : Std.Usize) :
   Result Std.Usize
@@ -13088,14 +13536,45 @@ def fused.group_take
     let i ← take - gbase
     core.cmp.Ord.min.trait_default core.cmp.OrdUsize i span
 
-/-- [apeiron_word::fused::q6_k_fields]:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 312:0-319:1 -/
-def fused.q6_k_fields
+/-- [apeiron_word::fused::iq4_xs_fields]: loop body 0:
+    Source: '../../nous/src/engine/ops/fused.rs', lines 325:4-328:5 -/
+@[rust_loop_body]
+def fused.iq4_xs_fields_loop.body
+  (raw : Array Std.U8 256#usize) (codes : Array Std.I8 256#usize)
+  (l : Std.Usize) :
+  Result (ControlFlow ((Array Std.I8 256#usize) × Std.Usize) (Array Std.I8
+    256#usize))
+  := do
+  if l < quant.QK_K
+  then
+    let i ← Array.index_usize raw l
+    let i1 ← lift (core.convert.num.FromUsizeU8.from i)
+    let i2 ← Array.index_usize quant.KVALUES_IQ4NL i1
+    let a ← Array.update codes l i2
+    let l1 ← l + 1#usize
+    ok (cont (a, l1))
+  else ok (done codes)
+
+/-- [apeiron_word::fused::iq4_xs_fields]: loop 0:
+    Source: '../../nous/src/engine/ops/fused.rs', lines 325:4-328:5 -/
+@[rust_loop]
+def fused.iq4_xs_fields_loop
+  (raw : Array Std.U8 256#usize) (codes : Array Std.I8 256#usize)
+  (l : Std.Usize) :
+  Result (Array Std.I8 256#usize)
+  := do
+  loop
+    (fun (codes1, l1) => fused.iq4_xs_fields_loop.body raw codes1 l1)
+    (codes, l)
+
+/-- [apeiron_word::fused::iq4_xs_fields]:
+    Source: '../../nous/src/engine/ops/fused.rs', lines 314:0-330:1 -/
+def fused.iq4_xs_fields
   (row : Slice Std.U8) (block : Std.Usize) :
-  Result (Option (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8
+  Result (Option (Std.I64 × (Array Std.I32 8#usize) × (Array Std.I8
     256#usize)))
   := do
-  let i ← quant.Q6_K_BLOCK_BYTES
+  let i ← quant.IQ4_XS_BLOCK_BYTES
   let off ← block * i
   let i1 ← off + i
   let o ←
@@ -13104,7 +13583,7 @@ def fused.q6_k_fields
   let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
-    let r ← quant.q6_k_d val
+    let r ← quant.iq4_xs_d val
     let o1 ← core.result.Result.ok r
     let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o1
     match cf1 with
@@ -13114,36 +13593,38 @@ def fused.q6_k_fields
       let cf2 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o2
       match cf2 with
       | core.ops.control_flow.ControlFlow.Continue val2 =>
-        let r2 ← quant.q6_k_scales val
+        let r2 ← quant.iq4_xs_scales val
         let o3 ← core.result.Result.ok r2
         let cf3 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o3
         match cf3 with
         | core.ops.control_flow.ControlFlow.Continue val3 =>
-          let r3 ← quant.q6_k_codes val
+          let r3 ← quant.iq4_xs_codes val
           let o4 ← core.result.Result.ok r3
           let cf4 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o4
           match cf4 with
           | core.ops.control_flow.ControlFlow.Continue val4 =>
-            ok (some (val2, val3, val4))
+            let codes := Array.repeat 256#usize 0#i8
+            let codes1 ← fused.iq4_xs_fields_loop val4 codes 0#usize
+            ok (some (val2, val3, codes1))
           | core.ops.control_flow.ControlFlow.Break residual =>
             core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
-              (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize))
+              (Std.I64 × (Array Std.I32 8#usize) × (Array Std.I8 256#usize))
               residual
         | core.ops.control_flow.ControlFlow.Break residual =>
           core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
-            (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize))
+            (Std.I64 × (Array Std.I32 8#usize) × (Array Std.I8 256#usize))
             residual
       | core.ops.control_flow.ControlFlow.Break residual =>
         core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
-          (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize))
+          (Std.I64 × (Array Std.I32 8#usize) × (Array Std.I8 256#usize))
           residual
     | core.ops.control_flow.ControlFlow.Break residual =>
       core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
-        (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize))
+        (Std.I64 × (Array Std.I32 8#usize) × (Array Std.I8 256#usize))
         residual
   | core.ops.control_flow.ControlFlow.Break residual =>
     core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
-      (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize)) residual
+      (Std.I64 × (Array Std.I32 8#usize) × (Array Std.I8 256#usize)) residual
 
 /-- [apeiron_word::fused::finish_row]:
     Source: '../../nous/src/engine/ops/fused.rs', lines 191:0-200:1 -/
@@ -13288,7 +13769,7 @@ def chart.portable.portable_i8_dot
 axiom chart.x86.avx2 : Result Bool
 
 /-- [apeiron_word::chart::avx2]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1556:0-1565:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1635:0-1644:1 -/
 def chart.avx2 : Result Bool := do
   chart.x86.avx2
 
@@ -13340,7 +13821,7 @@ def chart.portable.group_dot
       else chart.portable.portable_i8_dot code_window x_window
 
 /-- [apeiron_word::chart::q8act_pure]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1578:0-1593:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1657:0-1672:1 -/
 def chart.q8act_pure
   (s : Std.I64) (slope : Std.I64) (codes : Slice Std.I8) (cbase : Std.Usize)
   (xq : Slice Std.I8) (xbase : Std.Usize) (take : Std.Usize)
@@ -13377,8 +13858,195 @@ def chart.q8act_pure
     core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
       (Std.I128 × Std.I128) residual
 
+/-- [apeiron_word::chart::q8act_iq4_xs_row]: loop body 1:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2152:16-2184:17 -/
+@[rust_loop_body]
+def chart.q8act_iq4_xs_row_loop0_loop0.body
+  (d : Std.I64) (scales : Array Std.I32 8#usize)
+  (codes : Array Std.I8 256#usize) (xblock : Std.Usize) (take : Std.Usize)
+  (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
+  (group : Std.Usize) :
+  Result (ControlFlow (chart.QuantAct × Std.I128 × Std.I128 × Bool ×
+    Std.Usize) (chart.QuantAct × Std.I128 × Std.I128 × Bool))
+  := do
+  let i ← quant.IQ4_XS_GROUPS
+  if group < i
+  then
+    if ok1
+    then
+      let i1 ← Array.index_usize scales group
+      let i2 ← lift (core.convert.num.FromI64I32.from i1)
+      let o ← lift (I64.checked_mul d i2)
+      let (ok2, slope) ←
+        match o with
+        | none => ok (false, 0#i64)
+        | some v => ok (true, v)
+      let (q1, total1, wmax1, ok3) ←
+        if ok2
+        then
+          do
+          let gbase ← 32#usize * group
+          let take_g ← fused.group_take take gbase 32#usize
+          if take_g > 0#usize
+          then
+            let s := alloc.vec.Vec.deref q.scales
+            let i3 ← xblock + gbase
+            let i4 ← i3 / chart.ACT_QK
+            let o1 ←
+              core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
+                Std.I64) s i4
+            let (i5, i6, b) ←
+              match o1 with
+              | none => ok (total, wmax, false)
+              | some s1 =>
+                do
+                let s2 ← lift (Array.to_slice codes)
+                let s3 := alloc.vec.Vec.deref q.codes
+                let o2 ←
+                  chart.q8act_pure s1 slope s2 gbase s3 i3 take_g 32#usize
+                fused.fold_group total wmax true o2
+            ok (q, i5, i6, b)
+          else ok (q, total, wmax, true)
+        else ok (q, total, wmax, false)
+      let group1 ← group + 1#usize
+      ok (cont (q1, total1, wmax1, ok3, group1))
+    else ok (done (q, total, wmax, false))
+  else ok (done (q, total, wmax, ok1))
+
+/-- [apeiron_word::chart::q8act_iq4_xs_row]: loop 1:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2152:16-2184:17 -/
+@[rust_loop]
+def chart.q8act_iq4_xs_row_loop0_loop0
+  (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
+  (d : Std.I64) (scales : Array Std.I32 8#usize)
+  (codes : Array Std.I8 256#usize) (xblock : Std.Usize) (take : Std.Usize)
+  (group : Std.Usize) :
+  Result (chart.QuantAct × Std.I128 × Std.I128 × Bool)
+  := do
+  loop
+    (fun (q1, total1, wmax1, ok2, group1) =>
+      chart.q8act_iq4_xs_row_loop0_loop0.body d scales codes xblock take q1
+      total1 wmax1 ok2 group1)
+    (q, total, wmax, ok1, group)
+
+/-- [apeiron_word::chart::q8act_iq4_xs_row]: loop body 0:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2146:4-2189:5 -/
+@[rust_loop_body]
+def chart.q8act_iq4_xs_row_loop0.body
+  (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
+  (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
+  (block : Std.Usize) :
+  Result (ControlFlow (chart.QuantAct × Std.I128 × Std.I128 × Bool ×
+    Std.Usize) (Std.I128 × Std.I128 × Bool))
+  := do
+  if block < blocks
+  then
+    if ok1
+    then
+      let o ← fused.iq4_xs_fields row block
+      match o with
+      | none =>
+        let block1 ← block + 1#usize
+        ok (cont (q, total, wmax, false, block1))
+      | some t =>
+        let (d, scales, codes) := t
+        let xblock ← block * quant.QK_K
+        let i ← n_in - xblock
+        let take ←
+          core.cmp.Ord.min.trait_default core.cmp.OrdUsize quant.QK_K i
+        let (q1, total1, wmax1, ok2) ←
+          chart.q8act_iq4_xs_row_loop0_loop0 q total wmax true d scales codes
+            xblock take 0#usize
+        let block1 ← block + 1#usize
+        ok (cont (q1, total1, wmax1, ok2, block1))
+    else ok (done (total, wmax, false))
+  else ok (done (total, wmax, ok1))
+
+/-- [apeiron_word::chart::q8act_iq4_xs_row]: loop 0:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2146:4-2189:5 -/
+@[rust_loop]
+def chart.q8act_iq4_xs_row_loop0
+  (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
+  (blocks : Std.Usize) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
+  (block : Std.Usize) :
+  Result (Std.I128 × Std.I128 × Bool)
+  := do
+  loop
+    (fun (q1, total1, wmax1, ok2, block1) => chart.q8act_iq4_xs_row_loop0.body
+      row n_in blocks q1 total1 wmax1 ok2 block1)
+    (q, total, wmax, ok1, block)
+
+/-- [apeiron_word::chart::q8act_iq4_xs_row]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2140:0-2191:1 -/
+def chart.q8act_iq4_xs_row
+  (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
+  (xabs : Std.I128) :
+  Result (Option Std.I128)
+  := do
+  let blocks ← core.num.Usize.div_ceil n_in quant.QK_K
+  let (total, wmax, ok1) ←
+    chart.q8act_iq4_xs_row_loop0 row n_in q blocks 0#i128 0#i128 true 0#usize
+  fused.finish_row ok1 total wmax xabs
+
+/-- [apeiron_word::fused::q6_k_fields]:
+    Source: '../../nous/src/engine/ops/fused.rs', lines 333:0-340:1 -/
+def fused.q6_k_fields
+  (row : Slice Std.U8) (block : Std.Usize) :
+  Result (Option (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8
+    256#usize)))
+  := do
+  let i ← quant.Q6_K_BLOCK_BYTES
+  let off ← block * i
+  let i1 ← off + i
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)
+      row { start := off, «end» := i1 }
+  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let r ← quant.q6_k_d val
+    let o1 ← core.result.Result.ok r
+    let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let r1 ← dequant.f16_to_fixed val1
+      let o2 ← core.result.Result.ok r1
+      let cf2 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val2 =>
+        let r2 ← quant.q6_k_scales val
+        let o3 ← core.result.Result.ok r2
+        let cf3 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o3
+        match cf3 with
+        | core.ops.control_flow.ControlFlow.Continue val3 =>
+          let r3 ← quant.q6_k_codes val
+          let o4 ← core.result.Result.ok r3
+          let cf4 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o4
+          match cf4 with
+          | core.ops.control_flow.ControlFlow.Continue val4 =>
+            ok (some (val2, val3, val4))
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+              (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize))
+              residual
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+            (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize))
+            residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+          (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize))
+          residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+        (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize))
+        residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+      (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize)) residual
+
 /-- [apeiron_word::chart::q8act_q6_k_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2018:16-2050:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2097:16-2129:17 -/
 @[rust_loop_body]
 def chart.q8act_q6_k_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I8 16#usize)
@@ -13432,7 +14100,7 @@ def chart.q8act_q6_k_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q6_k_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2018:16-2050:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2097:16-2129:17 -/
 @[rust_loop]
 def chart.q8act_q6_k_row_loop0_loop0
   (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
@@ -13448,7 +14116,7 @@ def chart.q8act_q6_k_row_loop0_loop0
     (q, total, wmax, ok1, group)
 
 /-- [apeiron_word::chart::q8act_q6_k_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2012:4-2055:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2091:4-2134:5 -/
 @[rust_loop_body]
 def chart.q8act_q6_k_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -13481,7 +14149,7 @@ def chart.q8act_q6_k_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q6_k_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2012:4-2055:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2091:4-2134:5 -/
 @[rust_loop]
 def chart.q8act_q6_k_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -13495,7 +14163,7 @@ def chart.q8act_q6_k_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q6_k_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2006:0-2057:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2085:0-2136:1 -/
 def chart.q8act_q6_k_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -13690,7 +14358,7 @@ axiom chart.x86.q4_k_window_dot
     Std.I32)
 
 /-- [apeiron_word::chart::q4_k_pair_dots]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1851:0-1884:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1930:0-1963:1 -/
 def chart.q4_k_pair_dots
   (row : Slice Std.U8) (blk_off : Std.Usize) (pair : Std.Usize)
   (codes : Slice Std.I8) (xq : Slice Std.I8) (xblock : Std.Usize)
@@ -13801,7 +14469,7 @@ def chart.portable.group_xsum
   chart.portable.group_xsum_loop xq xbase take 0#i32 0#usize
 
 /-- [apeiron_word::chart::q8act_affine_with_dot]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1634:0-1655:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1713:0-1734:1 -/
 def chart.q8act_affine_with_dot
   (s : Std.I64) (slope : Std.I64) (intercept : Std.I64) (dot : Std.I32)
   (codes : Slice Std.I8) (cbase : Std.Usize) (count : Std.Usize)
@@ -13863,7 +14531,7 @@ def chart.q8act_affine_with_dot
       (Std.I128 × Std.I128) residual
 
 /-- [apeiron_word::chart::q8act_q4_k_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1905:16-1996:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1984:16-2075:17 -/
 @[rust_loop_body]
 def chart.q8act_q4_k_row_loop0_loop0.body
   (row : Slice Std.U8) (scale : Std.I64) (min_scale : Std.I64)
@@ -13985,7 +14653,7 @@ def chart.q8act_q4_k_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q4_k_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1905:16-1996:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1984:16-2075:17 -/
 @[rust_loop]
 def chart.q8act_q4_k_row_loop0_loop0
   (row : Slice Std.U8) (q : chart.QuantAct) (total : Std.I128)
@@ -14002,7 +14670,7 @@ def chart.q8act_q4_k_row_loop0_loop0
     (q, total, wmax, ok1, pair)
 
 /-- [apeiron_word::chart::q8act_q4_k_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1898:4-2001:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1977:4-2080:5 -/
 @[rust_loop_body]
 def chart.q8act_q4_k_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -14037,7 +14705,7 @@ def chart.q8act_q4_k_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q4_k_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1898:4-2001:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1977:4-2080:5 -/
 @[rust_loop]
 def chart.q8act_q4_k_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -14051,7 +14719,7 @@ def chart.q8act_q4_k_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q4_k_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1892:0-2003:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1971:0-2082:1 -/
 def chart.q8act_q4_k_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -14120,7 +14788,7 @@ def fused.q3_k_fields
       (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize)) residual
 
 /-- [apeiron_word::chart::q8act_q3_k_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1798:16-1830:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1877:16-1909:17 -/
 @[rust_loop_body]
 def chart.q8act_q3_k_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I8 16#usize)
@@ -14175,7 +14843,7 @@ def chart.q8act_q3_k_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q3_k_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1798:16-1830:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1877:16-1909:17 -/
 @[rust_loop]
 def chart.q8act_q3_k_row_loop0_loop0
   (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
@@ -14191,7 +14859,7 @@ def chart.q8act_q3_k_row_loop0_loop0
     (q, total, wmax, ok1, group)
 
 /-- [apeiron_word::chart::q8act_q3_k_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1792:4-1835:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1871:4-1914:5 -/
 @[rust_loop_body]
 def chart.q8act_q3_k_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -14224,7 +14892,7 @@ def chart.q8act_q3_k_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q3_k_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1792:4-1835:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1871:4-1914:5 -/
 @[rust_loop]
 def chart.q8act_q3_k_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -14238,7 +14906,7 @@ def chart.q8act_q3_k_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q3_k_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1786:0-1837:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1865:0-1916:1 -/
 def chart.q8act_q3_k_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -14359,7 +15027,7 @@ def fused.q2_k_fields
       256#usize)) residual
 
 /-- [apeiron_word::chart::q8act_affine]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1606:0-1621:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1685:0-1700:1 -/
 def chart.q8act_affine
   (s : Std.I64) (slope : Std.I64) (intercept : Std.I64) (codes : Slice Std.I8)
   (cbase : Std.Usize) (xq : Slice Std.I8) (xbase : Std.Usize)
@@ -14371,7 +15039,7 @@ def chart.q8act_affine
     take
 
 /-- [apeiron_word::chart::q8act_q2_k_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1736:16-1776:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1815:16-1855:17 -/
 @[rust_loop_body]
 def chart.q8act_q2_k_row_loop0_loop0.body
   (d : Std.I64) (dmin : Std.I64) (scales : Array Std.U8 16#usize)
@@ -14433,7 +15101,7 @@ def chart.q8act_q2_k_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q2_k_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1736:16-1776:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1815:16-1855:17 -/
 @[rust_loop]
 def chart.q8act_q2_k_row_loop0_loop0
   (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
@@ -14449,7 +15117,7 @@ def chart.q8act_q2_k_row_loop0_loop0
     (q, total, wmax, ok1, group)
 
 /-- [apeiron_word::chart::q8act_q2_k_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1730:4-1781:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1809:4-1860:5 -/
 @[rust_loop_body]
 def chart.q8act_q2_k_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -14482,7 +15150,7 @@ def chart.q8act_q2_k_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q2_k_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1730:4-1781:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1809:4-1860:5 -/
 @[rust_loop]
 def chart.q8act_q2_k_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -14496,7 +15164,7 @@ def chart.q8act_q2_k_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q2_k_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1724:0-1783:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1803:0-1862:1 -/
 def chart.q8act_q2_k_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -14552,7 +15220,7 @@ def fused.q5_0_fields
       (Std.I64 × (Array Std.I8 32#usize)) residual
 
 /-- [apeiron_word::chart::q8act_q5_0_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1697:4-1719:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1776:4-1798:5 -/
 @[rust_loop_body]
 def chart.q8act_q5_0_row_loop.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -14602,7 +15270,7 @@ def chart.q8act_q5_0_row_loop.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q5_0_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1697:4-1719:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1776:4-1798:5 -/
 @[rust_loop]
 def chart.q8act_q5_0_row_loop
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -14616,7 +15284,7 @@ def chart.q8act_q5_0_row_loop
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q5_0_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1691:0-1721:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1770:0-1800:1 -/
 def chart.q8act_q5_0_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -14661,7 +15329,7 @@ def fused.q8_0_fields
       (Std.I64 × (Array Std.I8 32#usize)) residual
 
 /-- [apeiron_word::chart::q8act_q8_0_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1664:4-1686:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1743:4-1765:5 -/
 @[rust_loop_body]
 def chart.q8act_q8_0_row_loop.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -14711,7 +15379,7 @@ def chart.q8act_q8_0_row_loop.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q8_0_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1664:4-1686:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1743:4-1765:5 -/
 @[rust_loop]
 def chart.q8act_q8_0_row_loop
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -14725,7 +15393,7 @@ def chart.q8act_q8_0_row_loop
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q8_0_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1658:0-1688:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1737:0-1767:1 -/
 def chart.q8act_q8_0_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -14737,7 +15405,7 @@ def chart.q8act_q8_0_row
   fused.finish_row ok1 total wmax xabs
 
 /-- [apeiron_word::chart::q8act_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2061:0-2071:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2195:0-2206:1 -/
 def chart.q8act_row
   (ggml_type : Std.U32) (row : Slice Std.U8) (n_in : Std.Usize)
   (q : chart.QuantAct) (xabs : Std.I128) :
@@ -14750,6 +15418,7 @@ def chart.q8act_row
   | 11#uscalar => chart.q8act_q3_k_row row n_in q xabs
   | 12#uscalar => chart.q8act_q4_k_row row n_in q xabs
   | 14#uscalar => chart.q8act_q6_k_row row n_in q xabs
+  | 23#uscalar => chart.q8act_iq4_xs_row row n_in q xabs
   | _ => ok none
 
 /-- Trait declaration: [apeiron_word::chart::GroupSink]
@@ -14805,7 +15474,7 @@ def chart.RowAcc.Insts.Apeiron_wordChartGroupSink : chart.GroupSink
 }
 
 /-- [apeiron_word::chart::q8act_accumulate_row_portable]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1438:4-1444:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1508:4-1514:1 -/
 @[rust_loop_body]
 def chart.q8act_accumulate_row_portable_loop.body
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
@@ -14832,7 +15501,7 @@ def chart.q8act_accumulate_row_portable_loop.body
   else ok (done (some sink.acc))
 
 /-- [apeiron_word::chart::q8act_accumulate_row_portable]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1438:4-1444:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1508:4-1514:1 -/
 @[rust_loop]
 def chart.q8act_accumulate_row_portable_loop
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
@@ -14846,7 +15515,7 @@ def chart.q8act_accumulate_row_portable_loop
     (sink, g)
 
 /-- [apeiron_word::chart::q8act_accumulate_row_portable]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1424:0-1444:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1494:0-1514:1 -/
 def chart.q8act_accumulate_row_portable
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
   (row : Slice Std.U8) (cols : Std.Usize) (codes : Slice Std.I8)
@@ -14858,7 +15527,7 @@ def chart.q8act_accumulate_row_portable
     total_groups { act_scales, base := 0#usize, acc := 0#i128 } 0#usize
 
 /-- [apeiron_word::chart::q8act_accumulate_row_avx2]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1415:4-1421:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1485:4-1491:1 -/
 @[rust_loop_body]
 def chart.q8act_accumulate_row_avx2_loop.body
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
@@ -14885,7 +15554,7 @@ def chart.q8act_accumulate_row_avx2_loop.body
   else ok (done (some sink.acc))
 
 /-- [apeiron_word::chart::q8act_accumulate_row_avx2]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1415:4-1421:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1485:4-1491:1 -/
 @[rust_loop]
 def chart.q8act_accumulate_row_avx2_loop
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
@@ -14899,7 +15568,7 @@ def chart.q8act_accumulate_row_avx2_loop
     (sink, g)
 
 /-- [apeiron_word::chart::q8act_accumulate_row_avx2]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1401:0-1421:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1471:0-1491:1 -/
 def chart.q8act_accumulate_row_avx2
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
   (row : Slice Std.U8) (cols : Std.Usize) (codes : Slice Std.I8)
@@ -14911,7 +15580,7 @@ def chart.q8act_accumulate_row_avx2
     total_groups { act_scales, base := 0#usize, acc := 0#i128 } 0#usize
 
 /-- [apeiron_word::chart::q8act_accumulate_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1378:0-1392:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1448:0-1462:1 -/
 def chart.q8act_accumulate_row
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
   (row : Slice Std.U8) (cols : Std.Usize) (q : chart.QuantAct)
@@ -14928,6 +15597,46 @@ def chart.q8act_accumulate_row
     let s1 := alloc.vec.Vec.deref q.scales
     chart.q8act_accumulate_row_portable FastBlockDecoderInst row cols s s1
       xsums
+
+/-- [apeiron_word::chart::portable::portable_u8_i8_dot]: loop body 0:
+    Source: '../../nous/src/engine/chart/portable.rs', lines 108:4-111:5 -/
+@[rust_loop_body]
+def chart.portable.portable_u8_i8_dot_loop.body
+  (codes : Slice Std.U8) (xq : Slice Std.I8) (acc : Std.I32) (l : Std.Usize) :
+  Result (ControlFlow (Std.I32 × Std.Usize) Std.I32)
+  := do
+  let i := Slice.len codes
+  if l < i
+  then
+    let i1 ← Slice.index_usize codes l
+    let i2 ← core.num.I8.from_ne_bytes (Array.make 1#usize [ i1 ])
+    let i3 ← lift (core.convert.num.FromI32I8.from i2)
+    let i4 ← Slice.index_usize xq l
+    let i5 ← lift (core.convert.num.FromI32I8.from i4)
+    let i6 ← i3 * i5
+    let acc1 ← acc + i6
+    let l1 ← l + 1#usize
+    ok (cont (acc1, l1))
+  else ok (done acc)
+
+/-- [apeiron_word::chart::portable::portable_u8_i8_dot]: loop 0:
+    Source: '../../nous/src/engine/chart/portable.rs', lines 108:4-111:5 -/
+@[rust_loop]
+def chart.portable.portable_u8_i8_dot_loop
+  (codes : Slice Std.U8) (xq : Slice Std.I8) (acc : Std.I32) (l : Std.Usize) :
+  Result Std.I32
+  := do
+  loop
+    (fun (acc1, l1) => chart.portable.portable_u8_i8_dot_loop.body codes xq
+      acc1 l1)
+    (acc, l)
+
+/-- [apeiron_word::chart::portable::portable_u8_i8_dot]:
+    Source: '../../nous/src/engine/chart/portable.rs', lines 105:0-113:1 -/
+@[reducible]
+def chart.portable.portable_u8_i8_dot
+  (codes : Slice Std.U8) (xq : Slice Std.I8) : Result Std.I32 := do
+  chart.portable.portable_u8_i8_dot_loop codes xq 0#i32 0#usize
 
 /-- [apeiron_word::chart::portable::F16_NONFINITE]
     Source: '../../nous/src/engine/chart/portable.rs', lines 14:0-14:29 -/
@@ -15011,6 +15720,167 @@ def chart.portable.f16_to_fixed_fast
   if i1 = 0#i64
   then ok (some v)
   else ok none
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq4XsDecoder}::decode_step_portable]: loop body 0:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1429:8-1433:9 -/
+@[rust_loop_body]
+def
+  chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable_loop.body
+  (qs : Slice Std.U8) (lut : Array Std.U8 32#usize) (j : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 32#usize) × Std.Usize) (Array Std.U8
+    32#usize))
+  := do
+  if j < 16#usize
+  then
+    let i ← Slice.index_usize qs j
+    let i1 ← lift (i &&& 15#u8)
+    let i2 ← lift (core.convert.num.FromUsizeU8.from i1)
+    let i3 ← Array.index_usize quant.KVALUES_IQ4NL i2
+    let i4 ← core.num.I8.cast_unsigned i3
+    let lut1 ← Array.update lut j i4
+    let i5 ← i >>> 4#i32
+    let i6 ← lift (core.convert.num.FromUsizeU8.from i5)
+    let i7 ← Array.index_usize quant.KVALUES_IQ4NL i6
+    let i8 ← core.num.I8.cast_unsigned i7
+    let i9 ← j + 16#usize
+    let a ← Array.update lut1 i9 i8
+    let j1 ← j + 1#usize
+    ok (cont (a, j1))
+  else ok (done lut)
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq4XsDecoder}::decode_step_portable]: loop 0:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1429:8-1433:9 -/
+@[rust_loop]
+def
+  chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable_loop
+  (qs : Slice Std.U8) (lut : Array Std.U8 32#usize) (j : Std.Usize) :
+  Result (Array Std.U8 32#usize)
+  := do
+  loop
+    (fun (lut1, j1) =>
+      chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable_loop.body
+      qs lut1 j1)
+    (lut, j)
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq4XsDecoder}::decode_step_portable]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1410:4-1438:5 -/
+def
+  chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+  {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
+  (g : Std.Usize) (_total_groups : Std.Usize) (codes : Slice Std.I8)
+  (_xsums : Slice Std.I32) (emit : S) :
+  Result ((Option Std.Usize) × S)
+  := do
+  let i ← quant.IQ4_XS_GROUPS
+  let b ← g / i
+  let ib ← g % i
+  let i1 ← quant.IQ4_XS_BLOCK_BYTES
+  let off ← b * i1
+  let i2 ← Slice.index_usize row off
+  let i3 ← off + 1#usize
+  let i4 ← Slice.index_usize row i3
+  let i5 ← lift (core.num.U16.from_le_bytes (Array.make 2#usize [ i2, i4 ]))
+  let o ← chart.portable.f16_to_fixed_fast i5
+  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let i6 ← off + 2#usize
+    let i7 ← Slice.index_usize row i6
+    let i8 ← off + 3#usize
+    let i9 ← Slice.index_usize row i8
+    let scales_h ←
+      lift (core.num.U16.from_le_bytes (Array.make 2#usize [ i7, i9 ]))
+    let i10 ← off + 4#usize
+    let i11 ← ib / 2#usize
+    let i12 ← i10 + i11
+    let i13 ← Slice.index_usize row i12
+    let i14 ← ib % 2#usize
+    let i15 ← 4#usize * i14
+    let i16 ← i13 >>> i15
+    let lo ← lift (i16 &&& 15#u8)
+    let i17 ← 2#usize * ib
+    let i18 ← scales_h >>> i17
+    let i19 ← lift (i18 &&& 3#u16)
+    let hi ← lift (UScalar.cast .U8 i19)
+    let i20 ← hi <<< 4#i32
+    let i21 ← lift (lo ||| i20)
+    let i22 ← I64.Insts.CoreConvertFromU8.from i21
+    let i23 ← i22 - 32#i64
+    let o1 ← lift (I64.checked_mul val i23)
+    let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let i24 ← off + 8#usize
+      let i25 ← 16#usize * ib
+      let i26 ← i24 + i25
+      let i27 ← i24 + i25
+      let i28 ← i27 + 16#usize
+      let qs ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) row
+          { start := i26, «end» := i28 }
+      let lut := Array.repeat 32#usize 0#u8
+      let lut1 ←
+        chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable_loop
+          qs lut 0#usize
+      let xbase ← g * chart.ACT_QK
+      let s ← lift (Array.to_slice lut1)
+      let i29 ← xbase + chart.ACT_QK
+      let s1 ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.I8) codes
+          { start := xbase, «end» := i29 }
+      let dot ← chart.portable.portable_u8_i8_dot s s1
+      let i30 ← lift (core.convert.num.FromI64I32.from dot)
+      let emit1 ← GroupSinkInst.emit emit 0#usize val1 0#i64 i30 0#i32
+      ok (some 1#usize, emit1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let o2 ←
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+          Std.Usize residual
+      ok (o2, emit)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let o1 ←
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+        Std.Usize residual
+    ok (o1, emit)
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq4XsDecoder}::decode_step_avx2]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1378:4-1407:5 -/
+axiom
+  chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+  {S : Type} (GroupSinkInst : chart.GroupSink S) :
+  Slice Std.U8 → Std.Usize → Std.Usize → Slice Std.I8 → Slice Std.I32
+    → S → Result ((Option Std.Usize) × S)
+
+/-- [apeiron_word::chart::Iq4XsDecoder]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1373:0-1373:31 -/
+@[reducible]
+def chart.Iq4XsDecoder := Unit
+
+/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq4XsDecoder}]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1375:0-1439:1 -/
+@[reducible]
+def chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
+  chart.FastBlockDecoder chart.Iq4XsDecoder := {
+  decode_step_avx2 := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+    GroupSinkInst
+  decode_step_portable := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+    GroupSinkInst
+}
+
+/-- [apeiron_word::chart::q8act_iq4_xs_row_fast]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1605:0-1607:1 -/
+def chart.q8act_iq4_xs_row_fast
+  (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
+  Result (Option Std.I128)
+  := do
+  let i ← blocks * quant.QK_K
+  let s ← lift (Array.to_slice (Std.Array.empty Std.I32))
+  chart.q8act_accumulate_row
+    chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
 
 /-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Q6_KDecoder}::decode_step_portable]: loop body 1:
     Source: '../../nous/src/engine/chart/mod.rs', lines 1351:12-1355:13 -/
@@ -15222,7 +16092,7 @@ def chart.Q6_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_q6_k_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1529:0-1531:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1599:0-1601:1 -/
 def chart.q8act_q6_k_row_fast
   (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
   Result (Option Std.I128)
@@ -15407,7 +16277,7 @@ def chart.Q4_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_q4_k_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1518:0-1526:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1588:0-1596:1 -/
 def chart.q8act_q4_k_row_fast
   (row : Slice Std.U8) (pairs : Std.Usize) (q : chart.QuantAct)
   (xsums : Slice Std.I32) (avx : Bool) :
@@ -15556,7 +16426,7 @@ def chart.Q5_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_q5_0_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1513:0-1515:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1583:0-1585:1 -/
 def chart.q8act_q5_0_row_fast
   (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
   Result (Option Std.I128)
@@ -15565,46 +16435,6 @@ def chart.q8act_q5_0_row_fast
   let s ← lift (Array.to_slice (Std.Array.empty Std.I32))
   chart.q8act_accumulate_row
     chart.Q5_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
-
-/-- [apeiron_word::chart::portable::portable_u8_i8_dot]: loop body 0:
-    Source: '../../nous/src/engine/chart/portable.rs', lines 108:4-111:5 -/
-@[rust_loop_body]
-def chart.portable.portable_u8_i8_dot_loop.body
-  (codes : Slice Std.U8) (xq : Slice Std.I8) (acc : Std.I32) (l : Std.Usize) :
-  Result (ControlFlow (Std.I32 × Std.Usize) Std.I32)
-  := do
-  let i := Slice.len codes
-  if l < i
-  then
-    let i1 ← Slice.index_usize codes l
-    let i2 ← core.num.I8.from_ne_bytes (Array.make 1#usize [ i1 ])
-    let i3 ← lift (core.convert.num.FromI32I8.from i2)
-    let i4 ← Slice.index_usize xq l
-    let i5 ← lift (core.convert.num.FromI32I8.from i4)
-    let i6 ← i3 * i5
-    let acc1 ← acc + i6
-    let l1 ← l + 1#usize
-    ok (cont (acc1, l1))
-  else ok (done acc)
-
-/-- [apeiron_word::chart::portable::portable_u8_i8_dot]: loop 0:
-    Source: '../../nous/src/engine/chart/portable.rs', lines 108:4-111:5 -/
-@[rust_loop]
-def chart.portable.portable_u8_i8_dot_loop
-  (codes : Slice Std.U8) (xq : Slice Std.I8) (acc : Std.I32) (l : Std.Usize) :
-  Result Std.I32
-  := do
-  loop
-    (fun (acc1, l1) => chart.portable.portable_u8_i8_dot_loop.body codes xq
-      acc1 l1)
-    (acc, l)
-
-/-- [apeiron_word::chart::portable::portable_u8_i8_dot]:
-    Source: '../../nous/src/engine/chart/portable.rs', lines 105:0-113:1 -/
-@[reducible]
-def chart.portable.portable_u8_i8_dot
-  (codes : Slice Std.U8) (xq : Slice Std.I8) : Result Std.I32 := do
-  chart.portable.portable_u8_i8_dot_loop codes xq 0#i32 0#usize
 
 /-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Q8_0Decoder}::decode_step_portable]:
     Source: '../../nous/src/engine/chart/mod.rs', lines 1042:4-1058:5 -/
@@ -15673,7 +16503,7 @@ def chart.Q8_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_q8_0_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1508:0-1510:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1578:0-1580:1 -/
 def chart.q8act_q8_0_row_fast
   (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
   Result (Option Std.I128)
@@ -15684,7 +16514,7 @@ def chart.q8act_q8_0_row_fast
     chart.Q8_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
 
 /-- [apeiron_word::chart::q8act_row_i128_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1538:0-1552:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1614:0-1631:1 -/
 def chart.q8act_row_i128_fast
   (ggml_type : Std.U32) (row : Slice Std.U8) (cols : Std.Usize)
   (q : chart.QuantAct) (plan : chart.Q8ActFast) :
@@ -15704,6 +16534,13 @@ def chart.q8act_row_i128_fast
   | 14#uscalar =>
     let i ← cols / quant.QK_K
     chart.q8act_q6_k_row_fast row i q plan.fast_avx
+  | 23#uscalar =>
+    let b ← core.num.Usize.is_multiple_of cols quant.QK_K
+    if b
+    then
+      let i ← cols / quant.QK_K
+      chart.q8act_iq4_xs_row_fast row i q plan.fast_avx
+    else ok none
   | _ => ok none
 
 /-- [apeiron_word::chart::{apeiron_word::chart::QuantAct}::dequant]: loop body 0:
@@ -15773,7 +16610,7 @@ def chart.QuantAct.dequant
   else ok none
 
 /-- [apeiron_word::chart::q8act_rows]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2222:4-2290:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2361:4-2429:1 -/
 @[rust_loop_body]
 def chart.q8act_rows_loop.body
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
@@ -16101,7 +16938,7 @@ def chart.q8act_rows_loop.body
       else ok (done (core.result.Result.Err matvec.MatvecError.OutputOverflow))
 
 /-- [apeiron_word::chart::q8act_rows]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2222:4-2290:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2361:4-2429:1 -/
 @[rust_loop]
 def chart.q8act_rows_loop
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
@@ -16116,7 +16953,7 @@ def chart.q8act_rows_loop
     (out, o, ok1, fallback)
 
 /-- [apeiron_word::chart::q8act_rows]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2208:0-2290:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2347:0-2429:1 -/
 def chart.q8act_rows
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
   (n_in : Std.Usize) (row_bytes : Std.Usize) (need : Std.Usize)
@@ -16128,37 +16965,42 @@ def chart.q8act_rows
     0#usize true false
 
 /-- [apeiron_word::quant::GGML_TYPE_Q4_K]
-    Source: '../../nous/src/format/quant.rs', lines 35:0-35:35
+    Source: '../../nous/src/format/quant.rs', lines 36:0-36:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q4_K : Std.U32 := 12#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q5_0]
-    Source: '../../nous/src/format/quant.rs', lines 29:0-29:34
+    Source: '../../nous/src/format/quant.rs', lines 30:0-30:34
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q5_0 : Std.U32 := 6#u32
 
+/-- [apeiron_word::quant::GGML_TYPE_IQ4_XS]
+    Source: '../../nous/src/format/quant.rs', lines 41:0-41:37
+    Visibility: public -/
+@[global_simps, irreducible] def quant.GGML_TYPE_IQ4_XS : Std.U32 := 23#u32
+
 /-- [apeiron_word::quant::GGML_TYPE_Q6_K]
-    Source: '../../nous/src/format/quant.rs', lines 37:0-37:35
+    Source: '../../nous/src/format/quant.rs', lines 38:0-38:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q6_K : Std.U32 := 14#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q3_K]
-    Source: '../../nous/src/format/quant.rs', lines 33:0-33:35
+    Source: '../../nous/src/format/quant.rs', lines 34:0-34:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q3_K : Std.U32 := 11#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q2_K]
-    Source: '../../nous/src/format/quant.rs', lines 31:0-31:35
+    Source: '../../nous/src/format/quant.rs', lines 32:0-32:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q2_K : Std.U32 := 10#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q8_0]
-    Source: '../../nous/src/format/quant.rs', lines 27:0-27:34
+    Source: '../../nous/src/format/quant.rs', lines 28:0-28:34
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q8_0 : Std.U32 := 8#u32
 
 /-- [apeiron_word::fused::fused_type]:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 616:0-623:1 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 684:0-692:1 -/
 def fused.fused_type (ggml_type : Std.U32) : Result Bool := do
   if ggml_type = quant.GGML_TYPE_Q8_0
   then ok true
@@ -16174,7 +17016,10 @@ def fused.fused_type (ggml_type : Std.U32) : Result Bool := do
         else
           if ggml_type = quant.GGML_TYPE_Q4_K
           then ok true
-          else ok (ggml_type = quant.GGML_TYPE_Q6_K)
+          else
+            if ggml_type = quant.GGML_TYPE_Q6_K
+            then ok true
+            else ok (ggml_type = quant.GGML_TYPE_IQ4_XS)
 
 /-- [apeiron_word::chart::portable::block_xsums]: loop body 1:
     Source: '../../nous/src/engine/chart/portable.rs', lines 169:8-172:9 -/
@@ -16375,7 +17220,7 @@ def chart.QuantAct.magnitude
   chart.QuantAct.magnitude_loop self 0#i128 0#usize
 
 /-- [apeiron_word::chart::q8act_plan]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2142:8-2147:9 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2281:8-2286:9 -/
 @[rust_loop_body]
 def chart.q8act_plan_loop.body
   (sums : alloc.vec.Vec Std.I32) (out : alloc.vec.Vec Std.I32) (j : Std.Usize)
@@ -16404,7 +17249,7 @@ def chart.q8act_plan_loop.body
   else ok (done out)
 
 /-- [apeiron_word::chart::q8act_plan]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2142:8-2147:9 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2281:8-2286:9 -/
 @[rust_loop]
 def chart.q8act_plan_loop
   (sums : alloc.vec.Vec Std.I32) (out : alloc.vec.Vec Std.I32) (j : Std.Usize)
@@ -16416,7 +17261,7 @@ def chart.q8act_plan_loop
     (out, j)
 
 /-- [apeiron_word::chart::q8act_plan]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2107:0-2158:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2242:0-2297:1 -/
 def chart.q8act_plan
   (ggml_type : Std.U32) (n_in : Std.Usize) (q : chart.QuantAct) :
   Result chart.Q8ActPlan
@@ -16453,6 +17298,14 @@ def chart.q8act_plan
           let b1 ← core.num.Usize.is_multiple_of n_in quant.QK_K
           if b1
           then chart.q8act_fast_bound_ok n_in 4096#i128 q false
+          else ok false
+        | 23#uscalar =>
+          do
+          let b1 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+          if b1
+          then
+            let i ← 32#i128 * 127#i128
+            chart.q8act_fast_bound_ok n_in i q false
           else ok false
         | _ => ok false
       if fast
@@ -16500,7 +17353,7 @@ def chart.QuantAct.len (self : chart.QuantAct) : Result Std.Usize := do
   ok (alloc.vec.Vec.len self.codes)
 
 /-- [apeiron_word::chart::matvec_q8act]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2318:0-2356:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2457:0-2495:1 -/
 def chart.matvec_q8act
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
   (n_in : Std.Usize) (q : chart.QuantAct) :
@@ -16812,12 +17665,12 @@ def chart.ffn.proj_prep
           matvec.MatvecError) residual
 
 /-- [apeiron_word::quant::GGML_TYPE_PQ2_0]
-    Source: '../../nous/src/format/quant.rs', lines 47:0-47:37
+    Source: '../../nous/src/format/quant.rs', lines 51:0-51:37
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_PQ2_0 : Std.U32 := 142#u32
 
 /-- [apeiron_word::quant::{impl core::clone::Clone for apeiron_word::quant::QuantError}::clone]:
-    Source: '../../nous/src/format/quant.rs', lines 96:16-96:21
+    Source: '../../nous/src/format/quant.rs', lines 110:16-110:21
     Visibility: public -/
 def quant.QuantError.Insts.CoreCloneClone.clone
   (self : quant.QuantError) : Result quant.QuantError := do
@@ -17016,7 +17869,7 @@ def chart.ffn.lut_at
         ok (core.result.Result.Err me)
 
 /-- [apeiron_word::loader::PayloadRef]
-    Source: '../../nous/src/engine/loader.rs', lines 450:0-455:1
+    Source: '../../nous/src/engine/loader.rs', lines 454:0-459:1
     Visibility: public -/
 structure loader.PayloadRef where
   off : Std.Usize
@@ -17615,7 +18468,7 @@ def chart.ffn.prepare_luts
   chart.ffn.prepare_luts_loop luts projs q prepared 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::PayloadRef}::bytes]:
-    Source: '../../nous/src/engine/loader.rs', lines 460:4-462:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 464:4-466:5 -/
 def loader.PayloadRef.bytes
   (self : loader.PayloadRef) (file : Slice Std.U8) :
   Result (Slice Std.U8)
@@ -30427,14 +31280,14 @@ def loader.nq.NqTable.Insts.CoreDefaultDefault.default
 @[global_simps, irreducible] def nq.NQ_KINDS : Std.Usize := 7#usize
 
 /-- [apeiron_word::loader::Image]
-    Source: '../../nous/src/engine/loader.rs', lines 400:0-406:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 404:0-410:1 -/
 @[discriminant isize]
 inductive loader.Image where
 | Owned : Slice Std.U8 → loader.Image
 | Mapped : nq.MappedFile → loader.Image
 
 /-- [apeiron_word::loader::AffineVectors]
-    Source: '../../nous/src/engine/loader.rs', lines 254:0-263:1
+    Source: '../../nous/src/engine/loader.rs', lines 258:0-267:1
     Visibility: public -/
 structure loader.AffineVectors where
   conv : alloc.vec.Vec Std.I64
@@ -30443,7 +31296,7 @@ structure loader.AffineVectors where
   norm : alloc.vec.Vec Std.I64
 
 /-- [apeiron_word::loader::DecodeVectors]
-    Source: '../../nous/src/engine/loader.rs', lines 235:0-250:1
+    Source: '../../nous/src/engine/loader.rs', lines 239:0-254:1
     Visibility: public -/
 structure loader.DecodeVectors where
   norms : alloc.vec.Vec (Array (Option (alloc.vec.Vec Std.I64)) 2#usize)
@@ -30454,7 +31307,7 @@ structure loader.DecodeVectors where
   nextn : alloc.vec.Vec (Array (Option (alloc.vec.Vec Std.I64)) 3#usize)
 
 /-- [apeiron_word::loader::QuantKind]
-    Source: '../../nous/src/engine/loader.rs', lines 50:0-65:1
+    Source: '../../nous/src/engine/loader.rs', lines 50:0-67:1
     Visibility: public -/
 @[discriminant isize]
 inductive loader.QuantKind where
@@ -30464,10 +31317,11 @@ inductive loader.QuantKind where
 | Q6K : loader.QuantKind
 | Q8_0 : loader.QuantKind
 | Q5_0 : loader.QuantKind
+| Iq4Xs : loader.QuantKind
 | Other : Std.U32 → loader.QuantKind
 
 /-- [apeiron_word::loader::TensorEntry]
-    Source: '../../nous/src/engine/loader.rs', lines 167:0-183:1
+    Source: '../../nous/src/engine/loader.rs', lines 171:0-187:1
     Visibility: public -/
 structure loader.TensorEntry where
   «name» : String
@@ -30479,7 +31333,7 @@ structure loader.TensorEntry where
   byte_range : core.ops.range.Range Std.U64
 
 /-- [apeiron_word::loader::TensorTable]
-    Source: '../../nous/src/engine/loader.rs', lines 187:0-189:1
+    Source: '../../nous/src/engine/loader.rs', lines 191:0-193:1
     Visibility: public -/
 structure loader.TensorTable where
   entries : alloc.vec.Vec loader.TensorEntry
@@ -30491,7 +31345,7 @@ structure loader.TensorTable where
 def fp.F64 := Std.U64
 
 /-- [apeiron_word::loader::AffineGeom]
-    Source: '../../nous/src/engine/loader.rs', lines 112:0-123:1
+    Source: '../../nous/src/engine/loader.rs', lines 116:0-127:1
     Visibility: public -/
 structure loader.AffineGeom where
   conv_kernel : Std.Usize
@@ -30501,7 +31355,7 @@ structure loader.AffineGeom where
   head_v : Std.Usize
 
 /-- [apeiron_word::loader::MixerKind]
-    Source: '../../nous/src/engine/loader.rs', lines 103:0-108:1
+    Source: '../../nous/src/engine/loader.rs', lines 107:0-112:1
     Visibility: public -/
 @[discriminant isize]
 inductive loader.MixerKind where
@@ -30509,7 +31363,7 @@ inductive loader.MixerKind where
 | Affine : loader.MixerKind
 
 /-- [apeiron_word::loader::EngineConfig]
-    Source: '../../nous/src/engine/loader.rs', lines 128:0-163:1
+    Source: '../../nous/src/engine/loader.rs', lines 132:0-167:1
     Visibility: public -/
 structure loader.EngineConfig where
   architecture : String
@@ -30530,7 +31384,7 @@ structure loader.EngineConfig where
   n_nextn : Std.Usize
 
 /-- [apeiron_word::loader::Engine]
-    Source: '../../nous/src/engine/loader.rs', lines 420:0-445:1
+    Source: '../../nous/src/engine/loader.rs', lines 424:0-449:1
     Visibility: public -/
 structure loader.Engine where
   path : String
@@ -30720,7 +31574,7 @@ def loader.DEFAULT_ROPE_THETA_BITS : Std.U64 := 4666723172467343360#u64
 def loader.DEFAULT_RMS_EPS_BITS : Std.U64 := 4517329193108106637#u64
 
 /-- [apeiron_word::loader::{apeiron_word::loader::QuantKind}::from_ggml]:
-    Source: '../../nous/src/engine/loader.rs', lines 70:4-80:5
+    Source: '../../nous/src/engine/loader.rs', lines 72:4-83:5
     Visibility: public -/
 def loader.QuantKind.from_ggml (t : Std.U32) : Result loader.QuantKind := do
   match t with
@@ -30730,10 +31584,11 @@ def loader.QuantKind.from_ggml (t : Std.U32) : Result loader.QuantKind := do
   | 14#uscalar => ok loader.QuantKind.Q6K
   | 8#uscalar => ok loader.QuantKind.Q8_0
   | 6#uscalar => ok loader.QuantKind.Q5_0
+  | 23#uscalar => ok loader.QuantKind.Iq4Xs
   | _ => ok (loader.QuantKind.Other t)
 
 /-- [apeiron_word::loader::{impl core::cmp::PartialEq<apeiron_word::loader::MixerKind> for apeiron_word::loader::MixerKind}::eq]:
-    Source: '../../nous/src/engine/loader.rs', lines 102:29-102:38
+    Source: '../../nous/src/engine/loader.rs', lines 106:29-106:38
     Visibility: public -/
 def loader.MixerKind.Insts.CoreCmpPartialEqMixerKind.eq
   (self : loader.MixerKind) (other : loader.MixerKind) : Result Bool := do
@@ -30742,7 +31597,7 @@ def loader.MixerKind.Insts.CoreCmpPartialEqMixerKind.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [apeiron_word::loader::{impl core::cmp::PartialEq<apeiron_word::loader::MixerKind> for apeiron_word::loader::MixerKind}]
-    Source: '../../nous/src/engine/loader.rs', lines 102:29-102:38 -/
+    Source: '../../nous/src/engine/loader.rs', lines 106:29-106:38 -/
 @[reducible]
 impl_def loader.MixerKind.Insts.CoreCmpPartialEqMixerKind : core.cmp.PartialEq
   loader.MixerKind loader.MixerKind := {
@@ -30752,7 +31607,7 @@ impl_def loader.MixerKind.Insts.CoreCmpPartialEqMixerKind : core.cmp.PartialEq
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::TensorTable}::get]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 197:8-202:9
+    Source: '../../nous/src/engine/loader.rs', lines 201:8-206:9
     Visibility: public -/
 @[rust_loop_body]
 def loader.TensorTable.get_loop.body
@@ -30782,7 +31637,7 @@ def loader.TensorTable.get_loop.body
   else ok (done found)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::TensorTable}::get]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 197:8-202:9
+    Source: '../../nous/src/engine/loader.rs', lines 201:8-206:9
     Visibility: public -/
 @[rust_loop]
 def loader.TensorTable.get_loop
@@ -30796,7 +31651,7 @@ def loader.TensorTable.get_loop
     (found, i)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::TensorTable}::get]:
-    Source: '../../nous/src/engine/loader.rs', lines 194:4-204:5
+    Source: '../../nous/src/engine/loader.rs', lines 198:4-208:5
     Visibility: public -/
 @[reducible]
 def loader.TensorTable.get
@@ -30806,14 +31661,14 @@ def loader.TensorTable.get
   loader.TensorTable.get_loop self «name» none 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::TensorTable}::entries]:
-    Source: '../../nous/src/engine/loader.rs', lines 208:4-210:5
+    Source: '../../nous/src/engine/loader.rs', lines 212:4-214:5
     Visibility: public -/
 def loader.TensorTable.impl.entries
   (self : loader.TensorTable) : Result (Slice loader.TensorEntry) := do
   ok (alloc.vec.Vec.deref self.entries)
 
 /-- [apeiron_word::loader::{impl core::default::Default for apeiron_word::loader::DecodeVectors}::default]:
-    Source: '../../nous/src/engine/loader.rs', lines 234:23-234:30
+    Source: '../../nous/src/engine/loader.rs', lines 238:23-238:30
     Visibility: public -/
 def loader.DecodeVectors.Insts.CoreDefaultDefault.default
   : Result loader.DecodeVectors := do
@@ -30839,7 +31694,7 @@ def loader.DecodeVectors.Insts.CoreDefaultDefault.default
     }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::DecodeVectors}::norms_of]:
-    Source: '../../nous/src/engine/loader.rs', lines 268:4-270:5
+    Source: '../../nous/src/engine/loader.rs', lines 272:4-274:5
     Visibility: public -/
 def loader.DecodeVectors.norms_of
   (self : loader.DecodeVectors) (layer : Std.Usize) :
@@ -30850,7 +31705,7 @@ def loader.DecodeVectors.norms_of
     (alloc.vec.Vec Std.I64)) 2#usize)) s layer
 
 /-- [apeiron_word::loader::{apeiron_word::loader::DecodeVectors}::biases_of]:
-    Source: '../../nous/src/engine/loader.rs', lines 274:4-276:5
+    Source: '../../nous/src/engine/loader.rs', lines 278:4-280:5
     Visibility: public -/
 def loader.DecodeVectors.biases_of
   (self : loader.DecodeVectors) (layer : Std.Usize) :
@@ -30861,7 +31716,7 @@ def loader.DecodeVectors.biases_of
     (alloc.vec.Vec Std.I64)) 3#usize)) s layer
 
 /-- [apeiron_word::loader::{apeiron_word::loader::DecodeVectors}::qk_norms_of]:
-    Source: '../../nous/src/engine/loader.rs', lines 280:4-282:5
+    Source: '../../nous/src/engine/loader.rs', lines 284:4-286:5
     Visibility: public -/
 def loader.DecodeVectors.qk_norms_of
   (self : loader.DecodeVectors) (layer : Std.Usize) :
@@ -31026,7 +31881,7 @@ def norm.rms_norm_fixed
     else ok (core.result.Result.Err norm.NormError.OutOfRange)
 
 /-- [apeiron_word::loader::qk_norm_heads]: loop body 1:
-    Source: '../../nous/src/engine/loader.rs', lines 366:16-381:17 -/
+    Source: '../../nous/src/engine/loader.rs', lines 370:16-385:17 -/
 @[rust_loop_body]
 def loader.qk_norm_heads_loop0_loop0.body
   (gain : Slice Std.I64) (hd : Std.Usize) (base : Std.Usize)
@@ -31073,7 +31928,7 @@ def loader.qk_norm_heads_loop0_loop0.body
   else ok (done (x, err))
 
 /-- [apeiron_word::loader::qk_norm_heads]: loop 1:
-    Source: '../../nous/src/engine/loader.rs', lines 366:16-381:17 -/
+    Source: '../../nous/src/engine/loader.rs', lines 370:16-385:17 -/
 @[rust_loop]
 def loader.qk_norm_heads_loop0_loop0
   (gain : Slice Std.I64) (x : Slice Std.I64) (hd : Std.Usize)
@@ -31087,7 +31942,7 @@ def loader.qk_norm_heads_loop0_loop0
     (x, err, i)
 
 /-- [apeiron_word::loader::qk_norm_heads]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 360:4-385:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 364:4-389:5 -/
 @[rust_loop_body]
 def loader.qk_norm_heads_loop0.body
   (gain : Slice Std.I64) (hd : Std.Usize) (eps : Std.I64) (heads : Std.Usize)
@@ -31121,7 +31976,7 @@ def loader.qk_norm_heads_loop0.body
   else ok (done (x, err))
 
 /-- [apeiron_word::loader::qk_norm_heads]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 360:4-385:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 364:4-389:5 -/
 @[rust_loop]
 def loader.qk_norm_heads_loop0
   (gain : Slice Std.I64) (x : Slice Std.I64) (hd : Std.Usize) (eps : Std.I64)
@@ -31134,7 +31989,7 @@ def loader.qk_norm_heads_loop0
     (x, h, err)
 
 /-- [apeiron_word::loader::qk_norm_heads]:
-    Source: '../../nous/src/engine/loader.rs', lines 343:0-390:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 347:0-394:1 -/
 def loader.qk_norm_heads
   (gain : Option (Slice Std.I64)) (x : Slice Std.I64) (hd : Std.Usize)
   (eps : Std.I64) :
@@ -31176,7 +32031,7 @@ def loader.qk_norm_heads
           ok (core.result.Result.Err (step.StepError.BadConfig s), x)
 
 /-- [apeiron_word::loader::opt_slice]:
-    Source: '../../nous/src/engine/loader.rs', lines 322:0-327:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 326:0-331:1 -/
 def loader.opt_slice
   {T : Type} (o : Option (alloc.vec.Vec T)) : Result (Option (Slice T)) := do
   match o with
@@ -31185,7 +32040,7 @@ def loader.opt_slice
               ok (some s)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::DecodeVectors}::apply_qk_norms]:
-    Source: '../../nous/src/engine/loader.rs', lines 292:4-313:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 296:4-317:5 -/
 def loader.DecodeVectors.apply_qk_norms
   (self : loader.DecodeVectors) (layer : Std.Usize) (query : Slice Std.I64)
   (key : Slice Std.I64) (hd : Std.Usize) (eps : Std.I64) :
@@ -31243,7 +32098,7 @@ def nq.MappedFile.bytes (self : nq.MappedFile) : Result (Slice Std.U8) := do
   core.slice.raw.from_raw_parts p1 self.len
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Image}::bytes]:
-    Source: '../../nous/src/engine/loader.rs', lines 409:4-415:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 413:4-419:5 -/
 def loader.Image.bytes (self : loader.Image) : Result (Slice Std.U8) := do
   match self with
   | loader.Image.Owned b => ok b
@@ -31260,7 +32115,7 @@ def gguf.GgufHeader.meta_i64
   | some v => gguf.GVal.as_i64 v
 
 /-- [apeiron_word::loader::require_i64]:
-    Source: '../../nous/src/engine/loader.rs', lines 466:0-469:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 470:0-473:1 -/
 def loader.require_i64
   (h : gguf.GgufHeader) (arch : Str) (suffix : Str) :
   Result (core.result.Result Std.I64 error.EngineError)
@@ -31282,17 +32137,17 @@ def loader.require_i64
   core.option.Option.ok_or o (error.EngineError.MissingMetadata key)
 
 /-- [apeiron_word::loader::optional_f64]:
-    Source: '../../nous/src/engine/loader.rs', lines 482:0-494:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 486:0-498:1 -/
 axiom loader.optional_f64
   : gguf.GgufHeader → Str → Str → Std.U64 → Result fp.F64
 
 /-- [apeiron_word::loader::positive_usize::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 501:31-501:76 -/
+    Source: '../../nous/src/engine/loader.rs', lines 505:31-505:76 -/
 @[reducible]
 def loader.positive_usize.closure := Str
 
 /-- [apeiron_word::loader::positive_usize::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::positive_usize::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 501:31-501:76 -/
+    Source: '../../nous/src/engine/loader.rs', lines 505:31-505:76 -/
 def
   loader.positive_usize.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.positive_usize.closure)
@@ -31303,7 +32158,7 @@ def
   ok (error.EngineError.BadMetadata s)
 
 /-- Trait implementation: [apeiron_word::loader::positive_usize::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::positive_usize::{closure}<'_0>}]
-    Source: '../../nous/src/engine/loader.rs', lines 501:31-501:76 -/
+    Source: '../../nous/src/engine/loader.rs', lines 505:31-505:76 -/
 @[reducible]
 def
   loader.positive_usize.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -31314,7 +32169,7 @@ def
 }
 
 /-- [apeiron_word::loader::positive_usize]:
-    Source: '../../nous/src/engine/loader.rs', lines 497:0-502:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 501:0-506:1 -/
 def loader.positive_usize
   (v : Std.I64) (key : Str) :
   Result (core.result.Result Std.Usize error.EngineError)
@@ -31366,7 +32221,7 @@ def gguf.GgufHeader.arch (self : gguf.GgufHeader) : Result String := do
     alloc.borrow.Cow.into_owned Str.Insts.AllocBorrowToOwnedString c
 
 /-- [apeiron_word::loader::AttentionMeta]
-    Source: '../../nous/src/engine/loader.rs', lines 655:0-661:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 659:0-665:1 -/
 structure loader.AttentionMeta where
   head_dim : Std.Usize
   rot_dims : Std.Usize
@@ -31429,12 +32284,12 @@ def gguf.GgufHeader.tensor
   gguf.GgufHeader.tensor_loop self «name» none 0#usize
 
 /-- [apeiron_word::loader::resolve_vocab::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 642:56-642:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 646:56-646:87 -/
 @[reducible]
 def loader.resolve_vocab.closure_1 := Unit
 
 /-- [apeiron_word::loader::resolve_vocab::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_vocab::{closure#1}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 642:56-642:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 646:56-646:87 -/
 def
   loader.resolve_vocab.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.resolve_vocab.closure_1)
@@ -31444,7 +32299,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::resolve_vocab::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_vocab::{closure#1}}]
-    Source: '../../nous/src/engine/loader.rs', lines 642:56-642:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 646:56-646:87 -/
 @[reducible]
 def
   loader.resolve_vocab.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -31455,12 +32310,12 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_vocab::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 629:20-629:82 -/
+    Source: '../../nous/src/engine/loader.rs', lines 633:20-633:82 -/
 @[reducible]
 def loader.resolve_vocab.closure := Unit
 
 /-- [apeiron_word::loader::resolve_vocab::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_vocab::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 629:20-629:82 -/
+    Source: '../../nous/src/engine/loader.rs', lines 633:20-633:82 -/
 def
   loader.resolve_vocab.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError.call_once
   (c : loader.resolve_vocab.closure) (_ : Unit) :
@@ -31470,7 +32325,7 @@ def
   ok (error.EngineError.MissingTensor tk)
 
 /-- Trait implementation: [apeiron_word::loader::resolve_vocab::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_vocab::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 629:20-629:82 -/
+    Source: '../../nous/src/engine/loader.rs', lines 633:20-633:82 -/
 @[reducible]
 def loader.resolve_vocab.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError :
   core.ops.function.FnOnce loader.resolve_vocab.closure Unit error.EngineError
@@ -31480,7 +32335,7 @@ def loader.resolve_vocab.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError :
 }
 
 /-- [apeiron_word::loader::resolve_vocab]:
-    Source: '../../nous/src/engine/loader.rs', lines 626:0-652:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 630:0-656:1 -/
 def loader.resolve_vocab
   (h : gguf.GgufHeader) (n_embd : Std.Usize) :
   Result (core.result.Result Std.Usize error.EngineError)
@@ -31592,12 +32447,12 @@ def loader.resolve_vocab
       Std.Usize (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_numeric_meta::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 612:55-612:86 -/
+    Source: '../../nous/src/engine/loader.rs', lines 616:55-616:86 -/
 @[reducible]
 def loader.resolve_numeric_meta.closure := Unit
 
 /-- [apeiron_word::loader::resolve_numeric_meta::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_numeric_meta::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 612:55-612:86 -/
+    Source: '../../nous/src/engine/loader.rs', lines 616:55-616:86 -/
 def
   loader.resolve_numeric_meta.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.resolve_numeric_meta.closure)
@@ -31607,7 +32462,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::resolve_numeric_meta::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_numeric_meta::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 612:55-612:86 -/
+    Source: '../../nous/src/engine/loader.rs', lines 616:55-616:86 -/
 @[reducible]
 def
   loader.resolve_numeric_meta.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -31618,7 +32473,7 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_numeric_meta]:
-    Source: '../../nous/src/engine/loader.rs', lines 610:0-623:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 614:0-627:1 -/
 def loader.resolve_numeric_meta
   (h : gguf.GgufHeader) (arch : Str) :
   Result (core.result.Result (Std.Usize × fp.F64 × fp.F64) error.EngineError)
@@ -31677,7 +32532,7 @@ def loader.resolve_numeric_meta
       ok (core.result.Result.Ok (0#usize, rope_theta, rms_eps))
 
 /-- [apeiron_word::loader::resolve_attn_gate]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 766:4-768:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 770:4-772:5 -/
 @[rust_loop_body]
 def loader.resolve_attn_gate_loop.body
   (mixers : Slice loader.MixerKind) (first : Std.Usize) :
@@ -31698,7 +32553,7 @@ def loader.resolve_attn_gate_loop.body
   else ok (done first)
 
 /-- [apeiron_word::loader::resolve_attn_gate]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 766:4-768:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 770:4-772:5 -/
 @[rust_loop]
 def loader.resolve_attn_gate_loop
   (mixers : Slice loader.MixerKind) (first : Std.Usize) :
@@ -31709,7 +32564,7 @@ def loader.resolve_attn_gate_loop
     first
 
 /-- [apeiron_word::loader::resolve_attn_gate]:
-    Source: '../../nous/src/engine/loader.rs', lines 759:0-789:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 763:0-793:1 -/
 def loader.resolve_attn_gate
   (h : gguf.GgufHeader) (mixers : Slice loader.MixerKind) (n_head : Std.Usize)
   (head_dim : Std.Usize) :
@@ -31773,11 +32628,11 @@ def loader.resolve_attn_gate
           ok (core.result.Result.Err (error.EngineError.ConfigMismatch s4))
 
 /-- [apeiron_word::loader::resolve_affine::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 737:8-737:95 -/
+    Source: '../../nous/src/engine/loader.rs', lines 741:8-741:95 -/
 def loader.resolve_affine.closure := gguf.GgufHeader × Str
 
 /-- [apeiron_word::loader::resolve_affine::{impl core::ops::function::Fn<(&'_ str,), core::result::Result<usize, apeiron_word::error::EngineError>> for apeiron_word::loader::resolve_affine::{closure}<'_0, '_1>}::call]:
-    Source: '../../nous/src/engine/loader.rs', lines 737:8-737:95 -/
+    Source: '../../nous/src/engine/loader.rs', lines 741:8-741:95 -/
 def
   loader.resolve_affine.closure.Insts.CoreOpsFunctionFnTupleSharedStrResultUsizeEngineError.call
   (c : loader.resolve_affine.closure) (tupled_args : Str) :
@@ -31794,7 +32649,7 @@ def
       Std.Usize (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_affine]:
-    Source: '../../nous/src/engine/loader.rs', lines 735:0-755:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 739:0-759:1 -/
 def loader.resolve_affine
   (h : gguf.GgufHeader) (arch : Str) :
   Result (core.result.Result loader.AffineGeom error.EngineError)
@@ -31914,7 +32769,7 @@ def loader.resolve_affine
       loader.AffineGeom (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_mixers]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 723:4-729:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 727:4-733:5 -/
 @[rust_loop_body]
 def loader.resolve_mixers_loop0.body
   (n_layer : Std.Usize) (out : alloc.vec.Vec loader.MixerKind) (l : Std.Usize)
@@ -31930,7 +32785,7 @@ def loader.resolve_mixers_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::loader::resolve_mixers]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 723:4-729:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 727:4-733:5 -/
 @[rust_loop]
 def loader.resolve_mixers_loop0
   (n_layer : Std.Usize) (out : alloc.vec.Vec loader.MixerKind) (l : Std.Usize)
@@ -31942,7 +32797,7 @@ def loader.resolve_mixers_loop0
     (out, l)
 
 /-- [apeiron_word::loader::resolve_mixers]: loop body 1:
-    Source: '../../nous/src/engine/loader.rs', lines 723:4-729:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 727:4-733:5 -/
 @[rust_loop_body]
 def loader.resolve_mixers_loop1.body
   (n_layer : Std.Usize) (val : Std.Usize)
@@ -31964,7 +32819,7 @@ def loader.resolve_mixers_loop1.body
   else ok (done out)
 
 /-- [apeiron_word::loader::resolve_mixers]: loop 1:
-    Source: '../../nous/src/engine/loader.rs', lines 723:4-729:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 727:4-733:5 -/
 @[rust_loop]
 def loader.resolve_mixers_loop1
   (n_layer : Std.Usize) (val : Std.Usize)
@@ -31976,7 +32831,7 @@ def loader.resolve_mixers_loop1
     (out, l)
 
 /-- [apeiron_word::loader::resolve_mixers]:
-    Source: '../../nous/src/engine/loader.rs', lines 712:0-731:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 716:0-735:1 -/
 def loader.resolve_mixers
   (h : gguf.GgufHeader) (arch : Str) (n_layer : Std.Usize) :
   Result (core.result.Result (alloc.vec.Vec loader.MixerKind)
@@ -32015,7 +32870,7 @@ def loader.resolve_mixers
         error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_head_geometry]:
-    Source: '../../nous/src/engine/loader.rs', lines 665:0-704:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 669:0-708:1 -/
 def loader.resolve_head_geometry
   (h : gguf.GgufHeader) (arch : Str) (n_embd : Std.Usize) (n_head : Std.Usize)
   :
@@ -32328,7 +33183,7 @@ def loader.resolve_head_geometry
         residual
 
 /-- [apeiron_word::loader::resolve_attention_meta]:
-    Source: '../../nous/src/engine/loader.rs', lines 585:0-607:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 589:0-611:1 -/
 def loader.resolve_attention_meta
   (h : gguf.GgufHeader) (arch : Str) (dims : Array Std.Usize 2#usize)
   (n_layer : Std.Usize) :
@@ -32403,7 +33258,7 @@ def loader.resolve_attention_meta
       loader.AttentionMeta (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_core_dims]:
-    Source: '../../nous/src/engine/loader.rs', lines 563:0-581:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 567:0-585:1 -/
 def loader.resolve_core_dims
   (h : gguf.GgufHeader) (arch : Str) :
   Result (core.result.Result (Array Std.Usize 4#usize) error.EngineError)
@@ -32478,12 +33333,12 @@ def loader.resolve_core_dims
       residual
 
 /-- [apeiron_word::loader::resolve_layer_count::{closure#2}]
-    Source: '../../nous/src/engine/loader.rs', lines 552:20-552:74 -/
+    Source: '../../nous/src/engine/loader.rs', lines 556:20-556:74 -/
 @[reducible]
 def loader.resolve_layer_count.closure_2 := Unit
 
 /-- [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_layer_count::{closure#2}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 552:20-552:74 -/
+    Source: '../../nous/src/engine/loader.rs', lines 556:20-556:74 -/
 def
   loader.resolve_layer_count.closure_2.Insts.CoreOpsFunctionFnOnceTupleEngineError.call_once
   (c : loader.resolve_layer_count.closure_2) (_ : Unit) :
@@ -32495,7 +33350,7 @@ def
   ok (error.EngineError.BadMetadata s)
 
 /-- Trait implementation: [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_layer_count::{closure#2}}]
-    Source: '../../nous/src/engine/loader.rs', lines 552:20-552:74 -/
+    Source: '../../nous/src/engine/loader.rs', lines 556:20-556:74 -/
 @[reducible]
 def
   loader.resolve_layer_count.closure_2.Insts.CoreOpsFunctionFnOnceTupleEngineError
@@ -32506,12 +33361,12 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_layer_count::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 551:16-551:26 -/
+    Source: '../../nous/src/engine/loader.rs', lines 555:16-555:26 -/
 @[reducible]
 def loader.resolve_layer_count.closure_1 := Unit
 
 /-- [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(&'_ usize,), bool> for apeiron_word::loader::resolve_layer_count::{closure#1}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 551:16-551:26 -/
+    Source: '../../nous/src/engine/loader.rs', lines 555:16-555:26 -/
 def
   loader.resolve_layer_count.closure_1.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeBool.call_once
   (c : loader.resolve_layer_count.closure_1) (tupled_args : Std.Usize) :
@@ -32520,7 +33375,7 @@ def
   ok (tupled_args > 0#usize)
 
 /-- Trait implementation: [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(&'_ usize,), bool> for apeiron_word::loader::resolve_layer_count::{closure#1}}]
-    Source: '../../nous/src/engine/loader.rs', lines 551:16-551:26 -/
+    Source: '../../nous/src/engine/loader.rs', lines 555:16-555:26 -/
 @[reducible]
 def
   loader.resolve_layer_count.closure_1.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeBool
@@ -32531,12 +33386,12 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_layer_count::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 545:56-545:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 549:56-549:87 -/
 @[reducible]
 def loader.resolve_layer_count.closure := Unit
 
 /-- [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_layer_count::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 545:56-545:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 549:56-549:87 -/
 def
   loader.resolve_layer_count.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.resolve_layer_count.closure)
@@ -32546,7 +33401,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_layer_count::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 545:56-545:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 549:56-549:87 -/
 @[reducible]
 def
   loader.resolve_layer_count.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -32557,7 +33412,7 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_layer_count]:
-    Source: '../../nous/src/engine/loader.rs', lines 541:0-560:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 545:0-564:1 -/
 def loader.resolve_layer_count
   (h : gguf.GgufHeader) (arch : Str) :
   Result (core.result.Result (Std.Usize × Std.Usize) error.EngineError)
@@ -32694,7 +33549,7 @@ def loader.resolve_layer_count
       residual
 
 /-- [apeiron_word::loader::resolve_config]:
-    Source: '../../nous/src/engine/loader.rs', lines 508:0-534:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 512:0-538:1 -/
 def loader.resolve_config
   (h : gguf.GgufHeader) :
   Result (core.result.Result loader.EngineConfig error.EngineError)
@@ -32768,7 +33623,7 @@ def loader.resolve_config
       loader.EngineConfig (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::quant::block_count]:
-    Source: '../../nous/src/format/quant.rs', lines 172:0-178:1
+    Source: '../../nous/src/format/quant.rs', lines 188:0-194:1
     Visibility: public -/
 def quant.block_count
   (t : Std.U32) (n_elements : Std.U64) :
@@ -32791,7 +33646,7 @@ def quant.block_count
       Std.U64 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::required_bytes]:
-    Source: '../../nous/src/format/quant.rs', lines 184:0-189:1
+    Source: '../../nous/src/format/quant.rs', lines 200:0-205:1
     Visibility: public -/
 def quant.required_bytes
   (t : Std.U32) (n_elements : Std.U64) :
@@ -32910,7 +33765,7 @@ def gguf.TensorDesc.n_bytes
         (Option Std.U64) (core.convert.FromSame gguf.GgufError) residual
 
 /-- [apeiron_word::loader::tensor_entry]:
-    Source: '../../nous/src/engine/loader.rs', lines 799:0-840:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 803:0-844:1 -/
 def loader.tensor_entry
   (desc : gguf.TensorDesc) (start : Std.U64) («end» : Std.U64)
   (file_len : Std.U64) :
@@ -33024,12 +33879,12 @@ def loader.tensor_entry
       residual
 
 /-- [apeiron_word::loader::build_table::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 881:22-881:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 885:22-885:40 -/
 @[reducible]
 def loader.build_table.closure := alloc.vec.Vec Std.U64
 
 /-- [apeiron_word::loader::build_table::{impl core::ops::function::FnMut<(&'_ usize,), u64> for apeiron_word::loader::build_table::{closure}<'_0>}::call_mut]:
-    Source: '../../nous/src/engine/loader.rs', lines 881:22-881:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 885:22-885:40 -/
 def
   loader.build_table.closure.Insts.CoreOpsFunctionFnMutTupleSharedUsizeU64.call_mut
   (c : loader.build_table.closure) (tupled_args : Std.Usize) :
@@ -33041,7 +33896,7 @@ def
   ok (i, c)
 
 /-- [apeiron_word::loader::build_table::{impl core::ops::function::FnOnce<(&'_ usize,), u64> for apeiron_word::loader::build_table::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 881:22-881:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 885:22-885:40 -/
 def
   loader.build_table.closure.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeU64.call_once
   (c : loader.build_table.closure) (i : Std.Usize) : Result Std.U64 := do
@@ -33051,7 +33906,7 @@ def
   ok i1
 
 /-- Trait implementation: [apeiron_word::loader::build_table::{impl core::ops::function::FnOnce<(&'_ usize,), u64> for apeiron_word::loader::build_table::{closure}<'_0>}]
-    Source: '../../nous/src/engine/loader.rs', lines 881:22-881:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 885:22-885:40 -/
 @[reducible]
 def loader.build_table.closure.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeU64 :
   core.ops.function.FnOnce loader.build_table.closure Std.Usize Std.U64 := {
@@ -33060,7 +33915,7 @@ def loader.build_table.closure.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeU64 :
 }
 
 /-- Trait implementation: [apeiron_word::loader::build_table::{impl core::ops::function::FnMut<(&'_ usize,), u64> for apeiron_word::loader::build_table::{closure}<'_0>}]
-    Source: '../../nous/src/engine/loader.rs', lines 881:22-881:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 885:22-885:40 -/
 @[reducible]
 def loader.build_table.closure.Insts.CoreOpsFunctionFnMutTupleSharedUsizeU64 :
   core.ops.function.FnMut loader.build_table.closure Std.Usize Std.U64 := {
@@ -33071,7 +33926,7 @@ def loader.build_table.closure.Insts.CoreOpsFunctionFnMutTupleSharedUsizeU64 :
 }
 
 /-- [apeiron_word::loader::build_table]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 853:4-871:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 857:4-875:5 -/
 @[rust_loop_body]
 def loader.build_table_loop0.body
   (v : alloc.vec.Vec gguf.TensorDesc) (i : Std.U64) (file_len : Std.U64)
@@ -33113,7 +33968,7 @@ def loader.build_table_loop0.body
   else ok (done (starts, err))
 
 /-- [apeiron_word::loader::build_table]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 853:4-871:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 857:4-875:5 -/
 @[rust_loop]
 def loader.build_table_loop0
   (v : alloc.vec.Vec gguf.TensorDesc) (i : Std.U64) (file_len : Std.U64)
@@ -33127,7 +33982,7 @@ def loader.build_table_loop0
     (starts, idx, err)
 
 /-- [apeiron_word::loader::build_table]: loop body 1:
-    Source: '../../nous/src/engine/loader.rs', lines 877:4-880:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 881:4-884:5 -/
 @[rust_loop_body]
 def loader.build_table_loop1.body
   (count : Std.Usize) (order : alloc.vec.Vec Std.Usize) (ord_fill : Std.Usize)
@@ -33143,7 +33998,7 @@ def loader.build_table_loop1.body
   else ok (done order)
 
 /-- [apeiron_word::loader::build_table]: loop 1:
-    Source: '../../nous/src/engine/loader.rs', lines 877:4-880:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 881:4-884:5 -/
 @[rust_loop]
 def loader.build_table_loop1
   (count : Std.Usize) (order : alloc.vec.Vec Std.Usize) (ord_fill : Std.Usize)
@@ -33156,7 +34011,7 @@ def loader.build_table_loop1
     (order, ord_fill)
 
 /-- [apeiron_word::loader::build_table]: loop body 2:
-    Source: '../../nous/src/engine/loader.rs', lines 884:4-887:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 888:4-891:5 -/
 @[rust_loop_body]
 def loader.build_table_loop2.body
   (count : Std.Usize) (starts : alloc.vec.Vec Std.U64)
@@ -33185,7 +34040,7 @@ def loader.build_table_loop2.body
   else ok (done ends)
 
 /-- [apeiron_word::loader::build_table]: loop 2:
-    Source: '../../nous/src/engine/loader.rs', lines 884:4-887:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 888:4-891:5 -/
 @[rust_loop]
 def loader.build_table_loop2
   (count : Std.Usize) (starts : alloc.vec.Vec Std.U64)
@@ -33199,7 +34054,7 @@ def loader.build_table_loop2
     (ends, rank)
 
 /-- [apeiron_word::loader::build_table]: loop body 3:
-    Source: '../../nous/src/engine/loader.rs', lines 891:4-899:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 895:4-903:5 -/
 @[rust_loop_body]
 def loader.build_table_loop3.body
   (v : alloc.vec.Vec gguf.TensorDesc) (file_len : Std.U64) (count : Std.Usize)
@@ -33238,7 +34093,7 @@ def loader.build_table_loop3.body
   else ok (done (err, entries))
 
 /-- [apeiron_word::loader::build_table]: loop 3:
-    Source: '../../nous/src/engine/loader.rs', lines 891:4-899:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 895:4-903:5 -/
 @[rust_loop]
 def loader.build_table_loop3
   (v : alloc.vec.Vec gguf.TensorDesc) (file_len : Std.U64) (count : Std.Usize)
@@ -33253,7 +34108,7 @@ def loader.build_table_loop3
     (err, entries, entry_idx)
 
 /-- [apeiron_word::loader::build_table]:
-    Source: '../../nous/src/engine/loader.rs', lines 848:0-904:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 852:0-908:1 -/
 def loader.build_table
   (header : gguf.GgufHeader) (file_len : Std.U64) :
   Result (core.result.Result loader.TensorTable error.EngineError)
@@ -33285,7 +34140,7 @@ def loader.build_table
   | some e => ok (core.result.Result.Err e)
 
 /-- [apeiron_word::loader::hold_heap]:
-    Source: '../../nous/src/engine/loader.rs', lines 916:0-929:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 920:0-933:1 -/
 def loader.hold_heap : Result Unit := do
   ok ()
 
@@ -34828,12 +35683,12 @@ def step.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
   else ok false
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 1475:48-1475:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1479:48-1479:79 -/
 @[reducible]
 def loader.Engine.payload.closure_1 := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure#1}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1475:48-1475:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1479:48-1479:79 -/
 def
   loader.Engine.payload.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.payload.closure_1)
@@ -34843,7 +35698,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure#1}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1475:48-1475:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1479:48-1479:79 -/
 @[reducible]
 def
   loader.Engine.payload.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -34854,12 +35709,12 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1474:48-1474:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1478:48-1478:79 -/
 @[reducible]
 def loader.Engine.payload.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1474:48-1474:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1478:48-1478:79 -/
 def
   loader.Engine.payload.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.payload.closure)
@@ -34869,7 +35724,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1474:48-1474:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1478:48-1478:79 -/
 @[reducible]
 def
   loader.Engine.payload.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -34880,7 +35735,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload]:
-    Source: '../../nous/src/engine/loader.rs', lines 1465:4-1480:5
+    Source: '../../nous/src/engine/loader.rs', lines 1469:4-1484:5
     Visibility: public -/
 def loader.Engine.payload
   (self : loader.Engine) («at» : Std.U64) (n : Std.U64) :
@@ -34930,7 +35785,7 @@ def loader.Engine.payload
       (Slice Std.U8) (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::build_pq2_luts]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1393:8-1407:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1397:8-1411:9 -/
 @[rust_loop_body]
 def loader.Engine.build_pq2_luts_loop.body
   (s : String) (i : Std.U64) (ec : loader.EngineConfig)
@@ -35010,7 +35865,7 @@ def loader.Engine.build_pq2_luts_loop.body
     ok (cont (iter2, out1))
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::build_pq2_luts]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1393:8-1407:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1397:8-1411:9 -/
 @[rust_loop]
 def loader.Engine.build_pq2_luts_loop
   (iter : core.slice.iter.Iter loader.TensorEntry) (s : String) (i : Std.U64)
@@ -35035,7 +35890,7 @@ def loader.Engine.build_pq2_luts_loop
     (iter, out)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::build_pq2_luts]:
-    Source: '../../nous/src/engine/loader.rs', lines 1390:4-1409:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1394:4-1413:5 -/
 def loader.Engine.build_pq2_luts
   (self : loader.Engine) :
   Result (alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
@@ -35054,7 +35909,7 @@ def loader.Engine.build_pq2_luts
     self.pq2_luts self.bitplane self.f16_tiles self.nq out
 
 /-- [apeiron_word::quant::GGML_TYPE_F32]
-    Source: '../../nous/src/format/quant.rs', lines 21:0-21:33
+    Source: '../../nous/src/format/quant.rs', lines 22:0-22:33
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_F32 : Std.U32 := 0#u32
 
@@ -35180,12 +36035,12 @@ def f32_convert.dequant_f32_row
   f32_convert.dequant_f32_row_loop raw n_elems out 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1132:50-1132:81 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1136:50-1136:81 -/
 @[reducible]
 def loader.Engine.read_f32_vector.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1132:50-1132:81 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1136:50-1136:81 -/
 def
   loader.Engine.read_f32_vector.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.read_f32_vector.closure)
@@ -35195,7 +36050,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1132:50-1132:81 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1136:50-1136:81 -/
 @[reducible]
 def
   loader.Engine.read_f32_vector.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -35206,7 +36061,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector]:
-    Source: '../../nous/src/engine/loader.rs', lines 1128:4-1156:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1132:4-1160:5 -/
 def loader.Engine.read_f32_vector
   (self : loader.Engine) («name» : Str) (len : Std.Usize) :
   Result (core.result.Result (Option (alloc.vec.Vec Std.I64))
@@ -35298,7 +36153,7 @@ def loader.Engine.read_f32_vector
         error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::layer_decode_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1259:4-1288:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1263:4-1292:5 -/
 def loader.Engine.layer_decode_vectors
   (self : loader.Engine) (layer : Std.Usize) (q_out : Std.Usize)
   (kv_out : Std.Usize) :
@@ -35594,7 +36449,7 @@ def loader.Engine.layer_decode_vectors
       Std.I64)) 2#usize)) (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_matrix]:
-    Source: '../../nous/src/engine/loader.rs', lines 1223:4-1256:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1227:4-1260:5 -/
 def loader.Engine.read_f32_matrix
   (self : loader.Engine) («name» : Str) (d0 : Std.Usize) (d1 : Std.Usize) :
   Result (core.result.Result (Option (alloc.vec.Vec Std.I64))
@@ -35698,12 +36553,12 @@ def loader.Engine.read_f32_matrix
                 error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 1198:23-1200:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1202:23-1204:13 -/
 @[reducible]
 def loader.Engine.load_affine_vectors.closure_1 := Std.Usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{impl core::ops::function::Fn<(u8, core::option::Option<alloc::vec::Vec<i64>>), core::result::Result<alloc::vec::Vec<i64>, apeiron_word::error::EngineError>> for apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure#1}<'_0>}::call]:
-    Source: '../../nous/src/engine/loader.rs', lines 1198:23-1200:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1202:23-1204:13 -/
 def
   loader.Engine.load_affine_vectors.closure_1.Insts.CoreOpsFunctionFnPairU8OptionVecI64ResultVecI64EngineError.call
   (c : loader.Engine.load_affine_vectors.closure_1)
@@ -35715,12 +36570,12 @@ def
   core.option.Option.ok_or v (error.EngineError.MissingTensor tk)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1196:28-1196:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1200:28-1200:89 -/
 @[reducible]
 def loader.Engine.load_affine_vectors.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1196:28-1196:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1200:28-1200:89 -/
 def
   loader.Engine.load_affine_vectors.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError.call_once
   (c : loader.Engine.load_affine_vectors.closure) (_ : Unit) :
@@ -35732,7 +36587,7 @@ def
   ok (error.EngineError.ConfigMismatch s)
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1196:28-1196:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1200:28-1200:89 -/
 @[reducible]
 def
   loader.Engine.load_affine_vectors.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError
@@ -35743,7 +36598,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1188:8-1218:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1192:8-1222:5 -/
 @[rust_loop_body]
 def loader.Engine.load_affine_vectors_loop.body
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -36077,7 +36932,7 @@ def loader.Engine.load_affine_vectors_loop.body
   else ok (done (core.result.Result.Ok out))
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1188:8-1218:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1192:8-1222:5 -/
 @[rust_loop]
 def loader.Engine.load_affine_vectors_loop
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -36106,7 +36961,7 @@ def loader.Engine.load_affine_vectors_loop
     (out, l)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1184:4-1218:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1188:4-1222:5 -/
 def loader.Engine.load_affine_vectors
   (self : loader.Engine) :
   Result (core.result.Result (alloc.vec.Vec (Option loader.AffineVectors))
@@ -36126,7 +36981,7 @@ def loader.Engine.load_affine_vectors
     self.config.n_layer self.config.mixers self.config.affine out 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_nextn_vectors]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1163:8-1176:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1167:8-1180:5 -/
 @[rust_loop_body]
 def loader.Engine.load_nextn_vectors_loop.body
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -36325,7 +37180,7 @@ def loader.Engine.load_nextn_vectors_loop.body
   else ok (done (core.result.Result.Ok out))
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_nextn_vectors]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1163:8-1176:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1167:8-1180:5 -/
 @[rust_loop]
 def loader.Engine.load_nextn_vectors_loop
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -36355,7 +37210,7 @@ def loader.Engine.load_nextn_vectors_loop
     (out, i16)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_nextn_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1159:4-1176:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1163:4-1180:5 -/
 def loader.Engine.load_nextn_vectors
   (self : loader.Engine) :
   Result (core.result.Result (alloc.vec.Vec (Array (Option (alloc.vec.Vec
@@ -36375,7 +37230,7 @@ def loader.Engine.load_nextn_vectors
     self.config.n_layer self.config.n_embd self.config.n_nextn out 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_decode_vectors]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1310:8-1320:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1314:8-1324:9 -/
 @[rust_loop_body]
 def loader.Engine.load_decode_vectors_loop.body
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -36461,7 +37316,7 @@ def loader.Engine.load_decode_vectors_loop.body
   else ok (done (norms, biases, qk_norms, err))
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_decode_vectors]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1310:8-1320:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1314:8-1324:9 -/
 @[rust_loop]
 def loader.Engine.load_decode_vectors_loop
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -36496,7 +37351,7 @@ def loader.Engine.load_decode_vectors_loop
     (norms, biases, qk_norms, layer, err)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_decode_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1295:4-1335:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1299:4-1339:5 -/
 def loader.Engine.load_decode_vectors
   (self : loader.Engine) :
   Result (core.result.Result loader.DecodeVectors error.EngineError)
@@ -36578,12 +37433,12 @@ def loader.Engine.load_decode_vectors
       loader.DecodeVectors (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1008:58-1008:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1012:58-1012:89 -/
 @[reducible]
 def loader.Engine.from_image.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1008:58-1008:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1012:58-1012:89 -/
 def
   loader.Engine.from_image.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.from_image.closure)
@@ -36593,7 +37448,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1008:58-1008:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1012:58-1012:89 -/
 @[reducible]
 def
   loader.Engine.from_image.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -36604,7 +37459,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1015:8-1019:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1019:8-1023:9 -/
 @[rust_loop_body]
 def loader.Engine.from_image_loop.body
   (entries : Slice loader.TensorEntry) (token_embd : Std.Usize) :
@@ -36629,7 +37484,7 @@ def loader.Engine.from_image_loop.body
   else ok (done token_embd)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1015:8-1019:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1019:8-1023:9 -/
 @[rust_loop]
 def loader.Engine.from_image_loop
   (entries : Slice loader.TensorEntry) (token_embd : Std.Usize) :
@@ -36640,7 +37495,7 @@ def loader.Engine.from_image_loop
     token_embd
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image]:
-    Source: '../../nous/src/engine/loader.rs', lines 1005:4-1041:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1009:4-1045:5 -/
 def loader.Engine.from_image
   (label : Str) (data : loader.Image) :
   Result (core.result.Result loader.Engine error.EngineError)
@@ -36773,12 +37628,12 @@ def loader.Engine.from_image
       loader.Engine (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::open::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 966:25-966:59 -/
+    Source: '../../nous/src/engine/loader.rs', lines 970:25-970:59 -/
 @[reducible]
 def loader.Engine.open.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::open::{impl core::ops::function::FnOnce<(core::io::error::Error,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::open::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 966:25-966:59 -/
+    Source: '../../nous/src/engine/loader.rs', lines 970:25-970:59 -/
 def
   loader.Engine.open.closure.Insts.CoreOpsFunctionFnOnceTupleErrorEngineError.call_once
   (c : loader.Engine.open.closure) (tupled_args : core.io.error.Error) :
@@ -36790,7 +37645,7 @@ def
   ok (error.EngineError.Io s)
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::open::{impl core::ops::function::FnOnce<(core::io::error::Error,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::open::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 966:25-966:59 -/
+    Source: '../../nous/src/engine/loader.rs', lines 970:25-970:59 -/
 @[reducible]
 def loader.Engine.open.closure.Insts.CoreOpsFunctionFnOnceTupleErrorEngineError
   : core.ops.function.FnOnce loader.Engine.open.closure core.io.error.Error
@@ -36800,7 +37655,7 @@ def loader.Engine.open.closure.Insts.CoreOpsFunctionFnOnceTupleErrorEngineError
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::open]:
-    Source: '../../nous/src/engine/loader.rs', lines 962:4-974:5
+    Source: '../../nous/src/engine/loader.rs', lines 966:4-978:5
     Visibility: public -/
 def loader.Engine.open
   (path : Str) :
@@ -36820,14 +37675,14 @@ def loader.Engine.open
       loader.Engine (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::decode_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1113:4-1115:5
+    Source: '../../nous/src/engine/loader.rs', lines 1117:4-1119:5
     Visibility: public -/
 def loader.Engine.decode_vectors
   (self : loader.Engine) : Result loader.DecodeVectors := do
   ok self.vectors
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::hadamard]:
-    Source: '../../nous/src/engine/loader.rs', lines 1119:4-1121:5
+    Source: '../../nous/src/engine/loader.rs', lines 1123:4-1125:5
     Visibility: public -/
 def loader.Engine.impl.hadamard
   (self : loader.Engine) : Result (Option loader.hadamard.HadamardMeta) := do
@@ -36839,7 +37694,7 @@ def loader.Engine.impl.hadamard
 def step.Engine.lm_head.closure := loader.Engine
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::token_embd]:
-    Source: '../../nous/src/engine/loader.rs', lines 1419:4-1421:5
+    Source: '../../nous/src/engine/loader.rs', lines 1423:4-1425:5
     Visibility: public -/
 def loader.Engine.impl.token_embd
   (self : loader.Engine) : Result loader.TensorEntry := do
@@ -36867,7 +37722,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::table]:
-    Source: '../../nous/src/engine/loader.rs', lines 1413:4-1415:5
+    Source: '../../nous/src/engine/loader.rs', lines 1417:4-1419:5
     Visibility: public -/
 def loader.Engine.impl.table
   (self : loader.Engine) : Result loader.TensorTable := do
@@ -36885,12 +37740,12 @@ def step.Engine.lm_head
     o self
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1341:25-1353:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1345:25-1357:13 -/
 @[reducible]
 def loader.Engine.bitplane_head.closure := loader.Engine
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{impl core::ops::function::FnOnce<(), core::option::Option<alloc::sync::Arc<apeiron_word::kern::bitplane::BitplaneHead>>> for apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1341:25-1353:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1345:25-1357:13 -/
 def
   loader.Engine.bitplane_head.closure.Insts.CoreOpsFunctionFnOnceTupleOptionArcBitplaneHead.call_once
   (c : loader.Engine.bitplane_head.closure) (_ : Unit) :
@@ -36919,7 +37774,7 @@ def
         (alloc.sync.Arc kern.bitplane.BitplaneHead) residual
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{impl core::ops::function::FnOnce<(), core::option::Option<alloc::sync::Arc<apeiron_word::kern::bitplane::BitplaneHead>>> for apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{closure}<'_0>}]
-    Source: '../../nous/src/engine/loader.rs', lines 1341:25-1353:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1345:25-1357:13 -/
 @[reducible]
 def
   loader.Engine.bitplane_head.closure.Insts.CoreOpsFunctionFnOnceTupleOptionArcBitplaneHead
@@ -36930,7 +37785,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head]:
-    Source: '../../nous/src/engine/loader.rs', lines 1339:4-1355:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1343:4-1359:5 -/
 def loader.Engine.bitplane_head
   (self : loader.Engine) :
   Result (Option (alloc.sync.Arc kern.bitplane.BitplaneHead))
@@ -36944,7 +37799,7 @@ def loader.Engine.bitplane_head
     alloc.alloc.Global.Insts.CoreAllocAllocatorClone) o
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::pq2_lut]:
-    Source: '../../nous/src/engine/loader.rs', lines 1368:4-1376:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1372:4-1380:5 -/
 def loader.Engine.pq2_lut
   (self : loader.Engine) (idx : Std.Usize) :
   Result (core.result.Result kern.lut.Pq2Lut matvec.MatvecError)
@@ -36970,7 +37825,7 @@ def loader.Engine.pq2_lut
         ok (core.result.Result.Err me)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::pq2_luts]:
-    Source: '../../nous/src/engine/loader.rs', lines 1379:4-1381:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1383:4-1385:5 -/
 def loader.Engine.impl.pq2_luts
   (self : loader.Engine) :
   Result (Slice (Option (core.result.Result kern.lut.Pq2Lut
@@ -36979,18 +37834,18 @@ def loader.Engine.impl.pq2_luts
   ok (alloc.vec.Vec.deref self.pq2_luts)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::token_embd_index]:
-    Source: '../../nous/src/engine/loader.rs', lines 1424:4-1426:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1428:4-1430:5 -/
 def loader.Engine.token_embd_index
   (self : loader.Engine) : Result Std.Usize := do
   ok self.token_embd
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 1498:48-1498:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1502:48-1502:79 -/
 @[reducible]
 def loader.Engine.payload_ref.closure_1 := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure#1}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1498:48-1498:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1502:48-1502:79 -/
 def
   loader.Engine.payload_ref.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.payload_ref.closure_1)
@@ -37000,7 +37855,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure#1}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1498:48-1498:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1502:48-1502:79 -/
 @[reducible]
 def
   loader.Engine.payload_ref.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -37011,12 +37866,12 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1497:48-1497:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1501:48-1501:79 -/
 @[reducible]
 def loader.Engine.payload_ref.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1497:48-1497:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1501:48-1501:79 -/
 def
   loader.Engine.payload_ref.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.payload_ref.closure)
@@ -37026,7 +37881,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1497:48-1497:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1501:48-1501:79 -/
 @[reducible]
 def
   loader.Engine.payload_ref.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -37037,7 +37892,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref]:
-    Source: '../../nous/src/engine/loader.rs', lines 1488:4-1506:5
+    Source: '../../nous/src/engine/loader.rs', lines 1492:4-1510:5
     Visibility: public -/
 def loader.Engine.payload_ref
   (self : loader.Engine) («at» : Std.U64) (n : Std.U64) :
@@ -37093,7 +37948,7 @@ def loader.Engine.payload_ref
       loader.PayloadRef (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::resident]:
-    Source: '../../nous/src/engine/loader.rs', lines 1510:4-1512:5
+    Source: '../../nous/src/engine/loader.rs', lines 1514:4-1516:5
     Visibility: public -/
 def loader.Engine.resident (self : loader.Engine) : Result (Slice Std.U8) := do
   loader.Image.bytes self.data
@@ -64366,7 +65221,7 @@ def packing.import_q6_k
       residual
 
 /-- [apeiron_word::quant::q4_k_scale_mins]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 519:4-522:5
+    Source: '../../nous/src/format/quant.rs', lines 535:4-538:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q4_k_scale_mins_loop.body
@@ -64384,7 +65239,7 @@ def quant.q4_k_scale_mins_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q4_k_scale_mins]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 519:4-522:5
+    Source: '../../nous/src/format/quant.rs', lines 535:4-538:5
     Visibility: public -/
 @[rust_loop]
 def quant.q4_k_scale_mins_loop
@@ -64397,7 +65252,7 @@ def quant.q4_k_scale_mins_loop
     (out, j)
 
 /-- [apeiron_word::quant::q4_k_scale_mins]:
-    Source: '../../nous/src/format/quant.rs', lines 513:0-524:1
+    Source: '../../nous/src/format/quant.rs', lines 529:0-540:1
     Visibility: public -/
 def quant.q4_k_scale_mins
   (blk : Slice Std.U8) :
@@ -65089,7 +65944,7 @@ def packing.convert_row
       residual
 
 /-- [apeiron_word::quant::ggml_type_name]:
-    Source: '../../nous/src/format/quant.rs', lines 150:0-169:1
+    Source: '../../nous/src/format/quant.rs', lines 165:0-185:1
     Visibility: public -/
 def quant.ggml_type_name (t : Std.U32) : Result String := do
   match t with
@@ -65111,6 +65966,8 @@ def quant.ggml_type_name (t : Std.U32) : Result String := do
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "Q4_K")
   | 14#uscalar =>
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "Q6_K")
+  | 23#uscalar =>
+    alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "IQ4_XS")
   | 41#uscalar =>
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "Q1_0")
   | 42#uscalar =>
@@ -98504,12 +99361,20 @@ def hashtrinity.algebra.alloc_uninit_boxed
   let v1 ← alloc.vec.Vec.set_len Global v n
   alloc.vec.Vec.into_boxed_slice Global v1
 
+/-- [apeiron_word::hashtrinity::algebra::FoldKey]
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 76:0-79:1
+    Visibility: public -/
+structure hashtrinity.algebra.FoldKey where
+  k0 : Std.U64
+  k1 : Std.U64
+
 /-- Trait declaration: [apeiron_word::hashtrinity::algebra::Coord]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 42:0-56:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 42:0-68:1
     Visibility: public -/
 structure hashtrinity.algebra.Coord (Self : Type) where
   INJECTIVE : Result Bool
   coord : Self → Result Std.U64
+  coord_keyed : Self → hashtrinity.algebra.FoldKey → Result Std.U64
 
 /-- [apeiron_word::hashtrinity::algebra::Coord::INJECTIVE]
     Source: '../../src/map/hashtrinity/algebra.rs', lines 53:4-53:34
@@ -98517,44 +99382,82 @@ structure hashtrinity.algebra.Coord (Self : Type) where
 @[global_simps, irreducible, trait_default]
 def hashtrinity.algebra.Coord.INJECTIVE.default (Self : Type) : Bool := false
 
+/-- [apeiron_word::hashtrinity::algebra::folded_mul]:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 474:0-477:1 -/
+def hashtrinity.algebra.folded_mul
+  (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
+  let i ← lift (UScalar.cast .U128 a)
+  let i1 ← lift (UScalar.cast .U128 b)
+  let wide ← lift (core.num.U128.wrapping_mul i i1)
+  let i2 ← lift (UScalar.cast .U64 wide)
+  let i3 ← wide >>> 64#i32
+  let i4 ← lift (UScalar.cast .U64 i3)
+  ok (i2 ^^^ i4)
+
+/-- [apeiron_word::hashtrinity::algebra::keyed_mix]:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 111:0-114:1 -/
+def hashtrinity.algebra.keyed_mix
+  (c : Std.U64) (k : hashtrinity.algebra.FoldKey) : Result Std.U64 := do
+  let i ← lift (c ^^^ k.k0)
+  let a ← hashtrinity.algebra.folded_mul i k.k1
+  let i1 ← lift (core.num.U64.rotate_left k.k0 17#u32)
+  let i2 ← lift (a ^^^ i1)
+  let i3 ← lift (core.num.U64.rotate_left k.k1 29#u32)
+  let i4 ← lift (i3 ||| 1#u64)
+  hashtrinity.algebra.folded_mul i2 i4
+
+/-- [apeiron_word::hashtrinity::algebra::Coord::coord_keyed]:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 65:4-67:5
+    Visibility: public -/
+@[trait_default]
+def hashtrinity.algebra.Coord.coord_keyed.default
+  {Self : Type} (CoordInst : hashtrinity.algebra.Coord Self) (self : Self)
+  (key : hashtrinity.algebra.FoldKey) :
+  Result Std.U64
+  := do
+  let i ← CoordInst.coord self
+  hashtrinity.algebra.keyed_mix i key
+
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Coord for u64}::coord]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 61:18-61:57
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 125:18-125:57
     Visibility: public -/
 def U64.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   (self : Std.U64) : Result Std.U64 := do
   ok self
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Coord for u64}::INJECTIVE]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 60:8-60:37
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 124:8-124:37
     Visibility: public -/
 @[global_simps, irreducible]
 def U64.Insts.Apeiron_wordHashtrinityAlgebraCoord.INJECTIVE : Bool := true
 
 /-- Trait implementation: [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Coord for u64}]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 59:24-62:5 -/
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 123:24-126:5 -/
 @[reducible]
-def U64.Insts.Apeiron_wordHashtrinityAlgebraCoord : hashtrinity.algebra.Coord
-  Std.U64 := {
+impl_def U64.Insts.Apeiron_wordHashtrinityAlgebraCoord :
+  hashtrinity.algebra.Coord Std.U64 := {
   INJECTIVE := ok U64.Insts.Apeiron_wordHashtrinityAlgebraCoord.INJECTIVE
   coord := U64.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
+  coord_keyed := hashtrinity.algebra.Coord.coord_keyed.default
+    U64.Insts.Apeiron_wordHashtrinityAlgebraCoord
 }
 
 /-- Trait declaration: [apeiron_word::hashtrinity::algebra::CoordInv]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 70:0-73:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 134:0-137:1
     Visibility: public -/
 structure hashtrinity.algebra.CoordInv (Self : Type) where
   CoordInst : hashtrinity.algebra.Coord Self
   from_coord : Std.U64 → Result Self
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::CoordInv for u64}::from_coord]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 76:18-76:61
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 140:18-140:61
     Visibility: public -/
 def U64.Insts.Apeiron_wordHashtrinityAlgebraCoordInv.from_coord
   (c : Std.U64) : Result Std.U64 := do
   ok c
 
 /-- Trait implementation: [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::CoordInv for u64}]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 75:24-77:5 -/
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 139:24-141:5 -/
 @[reducible]
 def U64.Insts.Apeiron_wordHashtrinityAlgebraCoordInv :
   hashtrinity.algebra.CoordInv Std.U64 := {
@@ -98563,7 +99466,7 @@ def U64.Insts.Apeiron_wordHashtrinityAlgebraCoordInv :
 }
 
 /-- Trait declaration: [apeiron_word::hashtrinity::algebra::KeyStore]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 91:0-116:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 155:0-200:1
     Visibility: public -/
 structure hashtrinity.algebra.KeyStore (Self : Type) (K : Type) where
   REGEN : Result Bool
@@ -98571,6 +99474,9 @@ structure hashtrinity.algebra.KeyStore (Self : Type) (K : Type) where
   alloc : Std.Usize → Result Self
   set : Self → Std.Usize → K → Result Self
   «matches» : Self → Std.Usize → Std.U64 → K → Result Bool
+  with_key : forall {R : Type} {T3 : Type}
+    (coreopsfunctionFnOncePTupleShared0T3PInst : core.ops.function.FnOnce T3 K
+    R), Self → Std.Usize → Std.U64 → T3 → Result R
   migrate : Self → Std.Usize → Self → Std.Usize → Result (Self × Self)
   take_key : Self → Std.Usize → Std.U64 → Result (K × Self)
   clone_live : forall (corecloneCloneInst : core.clone.Clone K), Self → Slice
@@ -98578,7 +99484,7 @@ structure hashtrinity.algebra.KeyStore (Self : Type) (K : Type) where
   drop_live : Self → Slice Std.U64 → Result Self
 
 /-- [apeiron_word::hashtrinity::algebra::KeyStore::REGEN]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 95:4-95:30
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 159:4-159:30
     Visibility: public -/
 @[global_simps, irreducible, trait_default]
 def hashtrinity.algebra.KeyStore.REGEN.default (Self : Type) (K : Type)
@@ -98586,24 +99492,24 @@ def hashtrinity.algebra.KeyStore.REGEN.default (Self : Type) (K : Type)
   false
 
 /-- [apeiron_word::hashtrinity::algebra::Stored]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 162:0-162:44
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 250:0-250:44
     Visibility: public -/
 @[reducible]
 def hashtrinity.algebra.Stored (K : Type) :=
   Slice (core.mem.maybe_uninit.MaybeUninit K)
 
 /-- [apeiron_word::hashtrinity::EMPTY]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 203:0-203:28 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 216:0-216:28 -/
 @[global_simps, irreducible]
 def hashtrinity.EMPTY : Std.U64 := core.num.U64.MAX
 
 /-- [apeiron_word::hashtrinity::TOMB]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 260:0-260:28 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 273:0-273:28 -/
 @[global_simps, irreducible]
 def hashtrinity.TOMB : Result Std.U64 := hashtrinity.EMPTY - 1#u64
 
 /-- [apeiron_word::hashtrinity::is_live]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 265:0-267:1 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 278:0-280:1 -/
 def hashtrinity.is_live (c : Std.U64) : Result Bool := do
   if c != hashtrinity.EMPTY
   then let i ← hashtrinity.TOMB
@@ -98611,7 +99517,7 @@ def hashtrinity.is_live (c : Std.U64) : Result Bool := do
   else ok false
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::drop_live]: loop body 0:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 227:12-235:13
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 320:12-328:13
     Visibility: public -/
 @[rust_loop_body]
 def
@@ -98643,7 +99549,7 @@ def
   else ok (done self)
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::drop_live]: loop 0:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 227:12-235:13
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 320:12-328:13
     Visibility: public -/
 @[rust_loop]
 def
@@ -98659,7 +99565,7 @@ def
     (self, i)
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::drop_live]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 224:4-237:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 317:4-330:5
     Visibility: public -/
 def
   hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.drop_live
@@ -98676,7 +99582,7 @@ def
   else ok self
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::alloc]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 172:4-175:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 260:4-263:5
     Visibility: public -/
 def
   hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.alloc
@@ -98688,7 +99594,7 @@ def
   ok s
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::clone_live]: loop body 0:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 211:8-221:9
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 304:8-314:9
     Visibility: public -/
 @[rust_loop_body]
 def
@@ -98727,7 +99633,7 @@ def
   else ok (done out)
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::clone_live]: loop 0:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 211:8-221:9
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 304:8-314:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -98744,7 +99650,7 @@ def
     (self, out, i)
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::clone_live]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 205:4-223:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 298:4-316:5
     Visibility: public -/
 def
   hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.clone_live
@@ -98761,7 +99667,7 @@ def
     corecloneCloneInst self coords out 0#usize
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::take_key]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 201:4-204:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 294:4-297:5
     Visibility: public -/
 def
   hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.take_key
@@ -98778,7 +99684,7 @@ def
   ok (t, s)
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::migrate]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 193:4-199:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 286:4-292:5
     Visibility: public -/
 def
   hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.migrate
@@ -98798,8 +99704,25 @@ def
   let s := get_unchecked_mut_back mu1
   ok (self, s)
 
+/-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::with_key]:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 281:4-284:5
+    Visibility: public -/
+def
+  hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.with_key
+  {K : Type} {R : Type} {T2 : Type} (CoordInst : hashtrinity.algebra.Coord K)
+  (corecmpEqInst : core.cmp.Eq K) (coreopsfunctionFnOnceT2TupleShared0KRInst :
+  core.ops.function.FnOnce T2 K R) (self : hashtrinity.algebra.Stored K)
+  (i : Std.Usize) (_coord : Std.U64) (f : T2) :
+  Result R
+  := do
+  let mu ←
+    core.slice.Slice.get_unchecked (core.slice.index.SliceIndexUsizeSlice
+      (core.mem.maybe_uninit.MaybeUninit K)) self i
+  let t ← core.mem.maybe_uninit.MaybeUninit.assume_init_ref mu
+  coreopsfunctionFnOnceT2TupleShared0KRInst.call_once f t
+
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::matches]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 182:4-191:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 270:4-279:5
     Visibility: public -/
 def
   hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.matches
@@ -98819,7 +99742,7 @@ def
     core.cmp.impls.PartialEqShared.eq corecmpEqInst.partialEqInst t q
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}::set]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 177:4-180:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 265:4-268:5
     Visibility: public -/
 def hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.set
   {K : Type} (CoordInst : hashtrinity.algebra.Coord K) (corecmpEqInst :
@@ -98835,7 +99758,7 @@ def hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.set
   ok s
 
 /-- Trait implementation: [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Stored<K>}]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 170:0-238:1 -/
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 258:0-331:1 -/
 @[reducible]
 def hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore {K
   : Type} (CoordInst1 : hashtrinity.algebra.Coord K) (corecmpEqInst :
@@ -98853,6 +99776,11 @@ def hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore {K
   «matches» :=
     hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.matches
     CoordInst1 corecmpEqInst
+  with_key := fun {R : Type} {T2 : Type}
+    (coreopsfunctionFnOncePTupleShared0RPInst : core.ops.function.FnOnce T2 K
+    R) =>
+    hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.with_key
+    CoordInst1 corecmpEqInst coreopsfunctionFnOncePTupleShared0RPInst
   migrate :=
     hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.migrate
     CoordInst1 corecmpEqInst
@@ -98868,13 +99796,13 @@ def hashtrinity.algebra.Stored.Insts.Apeiron_wordHashtrinityAlgebraKeyStore {K
 }
 
 /-- [apeiron_word::hashtrinity::algebra::Regen]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 267:0-267:49
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 360:0-360:49
     Visibility: public -/
 @[reducible]
 def hashtrinity.algebra.Regen (K : Type) := core.marker.PhantomData K
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::drop_live]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 301:4-301:47
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 398:4-398:54
     Visibility: public -/
 def
   hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.drop_live
@@ -98886,7 +99814,7 @@ def
   ok self
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::clone_live]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 294:4-299:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 391:4-396:5
     Visibility: public -/
 def
   hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.clone_live
@@ -98898,7 +99826,7 @@ def
   ok ()
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::take_key]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 290:4-292:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 387:4-389:5
     Visibility: public -/
 def
   hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.take_key
@@ -98911,7 +99839,7 @@ def
   ok (t, self)
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::migrate]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 288:4-288:67
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 385:4-385:74
     Visibility: public -/
 def
   hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.migrate
@@ -98922,8 +99850,23 @@ def
   := do
   ok (self, _dst)
 
+/-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::with_key]:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 381:4-383:5
+    Visibility: public -/
+def
+  hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.with_key
+  {K : Type} {R : Type} {T2 : Type} (CoordInvInst :
+  hashtrinity.algebra.CoordInv K) (corecmpEqInst : core.cmp.Eq K)
+  (coreopsfunctionFnOnceT2TupleShared0KRInst : core.ops.function.FnOnce T2 K R)
+  (self : hashtrinity.algebra.Regen K) (_i : Std.Usize) (coord : Std.U64)
+  (f : T2) :
+  Result R
+  := do
+  let t ← CoordInvInst.from_coord coord
+  coreopsfunctionFnOnceT2TupleShared0KRInst.call_once f t
+
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::matches]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 278:4-286:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 371:4-379:5
     Visibility: public -/
 def
   hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.matches
@@ -98935,7 +99878,7 @@ def
   ok true
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::set]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 276:4-276:42
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 369:4-369:49
     Visibility: public -/
 def hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.set
   {K : Type} (CoordInvInst : hashtrinity.algebra.CoordInv K) (corecmpEqInst :
@@ -98946,7 +99889,7 @@ def hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.set
   ok self
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::alloc]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 272:4-274:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 365:4-367:5
     Visibility: public -/
 def
   hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.alloc
@@ -98957,7 +99900,7 @@ def
   ok ()
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}::REGEN]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 270:4-270:29
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 363:4-363:29
     Visibility: public -/
 @[global_simps, irreducible]
 def
@@ -98967,7 +99910,7 @@ def
   true
 
 /-- Trait implementation: [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::KeyStore<K> for apeiron_word::hashtrinity::algebra::Regen<K>}]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 269:0-302:1 -/
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 362:0-399:1 -/
 @[reducible]
 def hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore {K :
   Type} (CoordInvInst : hashtrinity.algebra.CoordInv K) (corecmpEqInst :
@@ -98986,6 +99929,11 @@ def hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore {K :
   «matches» :=
     hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.matches
     CoordInvInst corecmpEqInst
+  with_key := fun {R : Type} {T2 : Type}
+    (coreopsfunctionFnOncePTupleShared0RPInst : core.ops.function.FnOnce T2 K
+    R) =>
+    hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.with_key
+    CoordInvInst corecmpEqInst coreopsfunctionFnOncePTupleShared0RPInst
   migrate :=
     hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.migrate
     CoordInvInst corecmpEqInst
@@ -99001,7 +99949,7 @@ def hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore {K :
 }
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Coord for u128}::coord]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 329:4-331:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 426:4-428:5
     Visibility: public -/
 def U128.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   (self : Std.U128) : Result Std.U64 := do
@@ -99011,7 +99959,7 @@ def U128.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   ok (i ^^^ i2)
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Coord for i128}::coord]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 335:4-337:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 440:4-442:5
     Visibility: public -/
 def I128.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   (self : Std.I128) : Result Std.U64 := do
@@ -99019,40 +99967,28 @@ def I128.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   U128.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord i
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Coord for bool}::coord]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 349:4-351:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 458:4-460:5
     Visibility: public -/
 def Bool.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   (self : Bool) : Result Std.U64 := do
   ok (UScalar.cast_fromBool .U64 self)
 
 /-- [apeiron_word::hashtrinity::algebra::PHI_HI]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 356:0-356:42 -/
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 465:0-465:42 -/
 @[global_simps, irreducible]
 def hashtrinity.algebra.PHI_HI : Std.U64 := 17554116967691831349#u64
 
-/-- [apeiron_word::hashtrinity::algebra::folded_mul]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 365:0-368:1 -/
-def hashtrinity.algebra.folded_mul
-  (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
-  let i ← lift (UScalar.cast .U128 a)
-  let i1 ← lift (UScalar.cast .U128 b)
-  let wide ← lift (core.num.U128.wrapping_mul i i1)
-  let i2 ← lift (UScalar.cast .U64 wide)
-  let i3 ← wide >>> 64#i32
-  let i4 ← lift (UScalar.cast .U64 i3)
-  ok (i2 ^^^ i4)
-
 /-- [apeiron_word::hashtrinity::PHI]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 196:0-196:43
+    Source: '../../src/map/hashtrinity/mod.rs', lines 209:0-209:43
     Visibility: public -/
 @[global_simps, irreducible]
 def hashtrinity.PHI : Std.U64 := 11400714819323198485#u64
 
-/-- [apeiron_word::hashtrinity::algebra::fold_bytes]: loop body 0:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 417:12-422:13 -/
+/-- [apeiron_word::hashtrinity::algebra::fold_bytes_with]: loop body 0:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 564:12-569:13 -/
 @[rust_loop_body]
-def hashtrinity.algebra.fold_bytes_loop.body
-  (acc : Std.U64) (s : Slice Std.U8) :
+def hashtrinity.algebra.fold_bytes_with_loop.body
+  (q : Std.U64) (acc : Std.U64) (s : Slice Std.U8) :
   Result (ControlFlow (Std.U64 × (Slice Std.U8)) Std.U64)
   := do
   let i := Slice.len s
@@ -99074,7 +100010,7 @@ def hashtrinity.algebra.fold_bytes_loop.body
     let a1 ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r1
     let y ← lift (core.num.U64.from_le_bytes a1)
     let i1 ← lift (acc ^^^ x)
-    let i2 ← lift (y ^^^ hashtrinity.algebra.PHI_HI)
+    let i2 ← lift (y ^^^ q)
     let acc1 ← hashtrinity.algebra.folded_mul i1 i2
     let s3 ←
       core.slice.index.Slice.index
@@ -99083,24 +100019,79 @@ def hashtrinity.algebra.fold_bytes_loop.body
     ok (cont (acc1, s3))
   else ok (done acc)
 
-/-- [apeiron_word::hashtrinity::algebra::fold_bytes]: loop 0:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 417:12-422:13 -/
+/-- [apeiron_word::hashtrinity::algebra::fold_bytes_with]: loop 0:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 564:12-569:13 -/
 @[rust_loop]
-def hashtrinity.algebra.fold_bytes_loop
-  (acc : Std.U64) (s : Slice Std.U8) : Result Std.U64 := do
+def hashtrinity.algebra.fold_bytes_with_loop
+  (q : Std.U64) (acc : Std.U64) (s : Slice Std.U8) : Result Std.U64 := do
   loop
-    (fun (acc1, s1) => hashtrinity.algebra.fold_bytes_loop.body acc1 s1)
+    (fun (acc1, s1) => hashtrinity.algebra.fold_bytes_with_loop.body q acc1 s1)
     (acc, s)
 
-/-- [apeiron_word::hashtrinity::algebra::fold_bytes]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 387:0-440:1 -/
-def hashtrinity.algebra.fold_bytes (b : Slice Std.U8) : Result Std.U64 := do
+/-- [apeiron_word::hashtrinity::algebra::fold_bytes_with]:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 510:0-575:1 -/
+def hashtrinity.algebra.fold_bytes_with
+  (b : Slice Std.U8) (p : Std.U64) (q : Std.U64) : Result Std.U64 := do
   let len := Slice.len b
-  let i ← lift (UScalar.cast .U64 len)
-  let i1 ← lift (core.num.U64.wrapping_mul i hashtrinity.algebra.PHI_HI)
-  let seed ← lift (hashtrinity.PHI ^^^ i1)
-  if len >= 8#usize
+  if len < 8#usize
   then
+    let packed ←
+      if len >= 4#usize
+      then
+        do
+        let s ←
+          core.slice.index.Slice.index
+            (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8) b
+            { «end» := 4#usize }
+        let r ←
+          core.array.TryFromArrayCopySlice.try_from 4#usize core.marker.CopyU8
+            s
+        let a ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r
+        let i ← lift (core.num.U32.from_le_bytes a)
+        let lo ← lift (UScalar.cast .U64 i)
+        let i1 ← len - 4#usize
+        let s1 ←
+          core.slice.index.Slice.index
+            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) b
+            { start := i1 }
+        let r1 ←
+          core.array.TryFromArrayCopySlice.try_from 4#usize core.marker.CopyU8
+            s1
+        let a1 ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r1
+        let i2 ← lift (core.num.U32.from_le_bytes a1)
+        let hi ← lift (UScalar.cast .U64 i2)
+        let i3 ← 8#usize - len
+        let i4 ← 8#usize * i3
+        let i5 ← hi >>> i4
+        let i6 ← i5 <<< 32#i32
+        ok (lo ||| i6)
+      else
+        if len > 0#usize
+        then
+          do
+          let i ← Slice.index_usize b 0#usize
+          let i1 ← lift (UScalar.cast .U64 i)
+          let i2 ← len / 2#usize
+          let i3 ← Slice.index_usize b i2
+          let i4 ← lift (UScalar.cast .U64 i3)
+          let i5 ← i4 <<< 8#i32
+          let i6 ← lift (i1 ||| i5)
+          let i7 ← len - 1#usize
+          let i8 ← Slice.index_usize b i7
+          let i9 ← lift (UScalar.cast .U64 i8)
+          let i10 ← i9 <<< 16#i32
+          ok (i6 ||| i10)
+        else ok 0#u64
+    let i ← lift (UScalar.cast .U64 len)
+    let i1 ← i <<< 56#i32
+    let i2 ← lift (packed ||| i1)
+    let x ← lift (i2 ^^^ p)
+    let i3 ← x >>> 32#i32
+    ok (x ^^^ i3)
+  else
+    let i ← lift (UScalar.cast .U64 len)
+    let i1 ← lift (core.num.U64.wrapping_mul i q)
+    let seed ← lift (p ^^^ i1)
     if len <= 16#usize
     then
       let s ←
@@ -99121,7 +100112,7 @@ def hashtrinity.algebra.fold_bytes (b : Slice Std.U8) : Result Std.U64 := do
       let a2 ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r1
       let c ← lift (core.num.U64.from_le_bytes a2)
       let i3 ← lift (a1 ^^^ seed)
-      let i4 ← lift (c ^^^ hashtrinity.algebra.PHI_HI)
+      let i4 ← lift (c ^^^ q)
       hashtrinity.algebra.folded_mul i3 i4
     else
       if len <= 24#usize
@@ -99155,15 +100146,15 @@ def hashtrinity.algebra.fold_bytes (b : Slice Std.U8) : Result Std.U64 := do
         let a3 ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r2
         let c ← lift (core.num.U64.from_le_bytes a3)
         let i3 ← lift (a1 ^^^ seed)
-        let i4 ← lift (mid ^^^ hashtrinity.algebra.PHI_HI)
+        let i4 ← lift (mid ^^^ q)
         let s0 ← hashtrinity.algebra.folded_mul i3 i4
         let i5 ← lift (c ^^^ seed)
-        let i6 ← lift (mid ^^^ hashtrinity.algebra.PHI_HI)
+        let i6 ← lift (mid ^^^ q)
         let s11 ← hashtrinity.algebra.folded_mul i5 i6
         let i7 ← lift (core.num.U64.rotate_left s0 5#u32)
         ok (i7 ^^^ s11)
       else
-        let acc ← hashtrinity.algebra.fold_bytes_loop seed b
+        let acc ← hashtrinity.algebra.fold_bytes_with_loop q seed b
         let i2 ← len - 16#usize
         let i3 ← len - 8#usize
         let s ←
@@ -99185,59 +100176,17 @@ def hashtrinity.algebra.fold_bytes (b : Slice Std.U8) : Result Std.U64 := do
         let a1 ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r1
         let y ← lift (core.num.U64.from_le_bytes a1)
         let i4 ← lift (acc ^^^ x)
-        let i5 ← lift (y ^^^ hashtrinity.algebra.PHI_HI)
+        let i5 ← lift (y ^^^ q)
         hashtrinity.algebra.folded_mul i4 i5
-  else
-    let raw ←
-      if len >= 4#usize
-      then
-        do
-        let s ←
-          core.slice.index.Slice.index
-            (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8) b
-            { «end» := 4#usize }
-        let r ←
-          core.array.TryFromArrayCopySlice.try_from 4#usize core.marker.CopyU8
-            s
-        let a ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r
-        let i2 ← lift (core.num.U32.from_le_bytes a)
-        let lo ← lift (UScalar.cast .U64 i2)
-        let i3 ← len - 4#usize
-        let s1 ←
-          core.slice.index.Slice.index
-            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) b
-            { start := i3 }
-        let r1 ←
-          core.array.TryFromArrayCopySlice.try_from 4#usize core.marker.CopyU8
-            s1
-        let a1 ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r1
-        let i4 ← lift (core.num.U32.from_le_bytes a1)
-        let hi ← lift (UScalar.cast .U64 i4)
-        let i5 ← lo <<< 32#i32
-        ok (i5 ||| hi)
-      else
-        if len > 0#usize
-        then
-          do
-          let i2 ← Slice.index_usize b 0#usize
-          let i3 ← lift (UScalar.cast .U64 i2)
-          let i4 ← len / 2#usize
-          let i5 ← Slice.index_usize b i4
-          let i6 ← lift (UScalar.cast .U64 i5)
-          let i7 ← i6 <<< 16#i32
-          let i8 ← lift (i3 ||| i7)
-          let i9 ← len - 1#usize
-          let i10 ← Slice.index_usize b i9
-          let i11 ← lift (UScalar.cast .U64 i10)
-          let i12 ← i11 <<< 32#i32
-          ok (i8 ||| i12)
-        else ok 0#u64
-    let x ← lift (raw ^^^ seed)
-    let i2 ← x >>> 32#i32
-    ok (x ^^^ i2)
+
+/-- [apeiron_word::hashtrinity::algebra::fold_bytes]:
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 502:0-504:1 -/
+def hashtrinity.algebra.fold_bytes (b : Slice Std.U8) : Result Std.U64 := do
+  hashtrinity.algebra.fold_bytes_with b hashtrinity.PHI
+    hashtrinity.algebra.PHI_HI
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Coord for str}::coord]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 444:4-446:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 579:4-581:5
     Visibility: public -/
 def Str.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   (self : Str) : Result Std.U64 := do
@@ -99245,14 +100194,14 @@ def Str.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   hashtrinity.algebra.fold_bytes s
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Coord for [u8]}::coord]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 456:4-458:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 599:4-601:5
     Visibility: public -/
 def SliceU8.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord
   (self : Slice Std.U8) : Result Std.U64 := do
   hashtrinity.algebra.fold_bytes self
 
 /-- [apeiron_word::hashtrinity::algebra::Face]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 484:0-493:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 644:0-653:1
     Visibility: public -/
 @[discriminant isize]
 inductive hashtrinity.algebra.Face where
@@ -99262,7 +100211,7 @@ inductive hashtrinity.algebra.Face where
 | Link : hashtrinity.algebra.Face
 
 /-- [apeiron_word::hashtrinity::algebra::Species]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 497:0-502:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 657:0-662:1
     Visibility: public -/
 @[discriminant isize]
 inductive hashtrinity.algebra.Species where
@@ -99270,7 +100219,7 @@ inductive hashtrinity.algebra.Species where
 | Directional : hashtrinity.algebra.Species
 
 /-- [apeiron_word::hashtrinity::algebra::{apeiron_word::hashtrinity::algebra::Face}::species]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 506:4-511:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 666:4-671:5
     Visibility: public -/
 def hashtrinity.algebra.Face.species
   (self : hashtrinity.algebra.Face) : Result hashtrinity.algebra.Species := do
@@ -99281,7 +100230,7 @@ def hashtrinity.algebra.Face.species
   | hashtrinity.algebra.Face.Link => ok hashtrinity.algebra.Species.Directional
 
 /-- [apeiron_word::hashtrinity::algebra::keep]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 518:0-520:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 678:0-680:1
     Visibility: public -/
 def hashtrinity.algebra.keep (new : Bool) (old : Bool) : Result Bool := do
   if new
@@ -99289,20 +100238,20 @@ def hashtrinity.algebra.keep (new : Bool) (old : Bool) : Result Bool := do
   else ok old
 
 /-- [apeiron_word::hashtrinity::algebra::set]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 523:0-525:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 683:0-685:1
     Visibility: public -/
 def hashtrinity.algebra.set {V : Type} (new : V) (_old : V) : Result V := do
   ok new
 
 /-- Trait declaration: [apeiron_word::hashtrinity::algebra::Monoid]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 540:0-546:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 700:0-706:1
     Visibility: public -/
 structure hashtrinity.algebra.Monoid (Self : Type) where
   identity : Result Self
   combine : Self → Self → Result Self
 
 /-- [apeiron_word::hashtrinity::algebra::count]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 528:0-530:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 688:0-690:1
     Visibility: public -/
 def hashtrinity.algebra.count
   {V : Type} (MonoidInst : hashtrinity.algebra.Monoid V) (new : V) (old : V) :
@@ -99311,7 +100260,7 @@ def hashtrinity.algebra.count
   MonoidInst.combine new old
 
 /-- [apeiron_word::hashtrinity::algebra::link]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 533:0-536:1
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 693:0-696:1
     Visibility: public -/
 def hashtrinity.algebra.link
   {T : Type} (new : alloc.vec.Vec T) (old : alloc.vec.Vec T) :
@@ -99321,21 +100270,21 @@ def hashtrinity.algebra.link
     (core.iter.traits.collect.IntoIteratorVec T) new old
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Monoid for i64}::combine]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 552:22-552:76
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 712:22-712:76
     Visibility: public -/
 def I64.Insts.Apeiron_wordHashtrinityAlgebraMonoid.combine
   (self : Std.I64) (other : Std.I64) : Result Std.I64 := do
   self + other
 
 /-- [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Monoid for i64}::identity]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 551:22-551:49
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 711:22-711:49
     Visibility: public -/
 def I64.Insts.Apeiron_wordHashtrinityAlgebraMonoid.identity
   : Result Std.I64 := do
   ok 0#i64
 
 /-- Trait implementation: [apeiron_word::hashtrinity::algebra::{impl apeiron_word::hashtrinity::algebra::Monoid for i64}]
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 550:8-553:9 -/
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 710:8-713:9 -/
 @[reducible]
 def I64.Insts.Apeiron_wordHashtrinityAlgebraMonoid : hashtrinity.algebra.Monoid
   Std.I64 := {
@@ -99353,7 +100302,7 @@ structure hashtrinity.side.SideStore (K : Type) (V : Type) (KS : Type) where
   _k : core.marker.PhantomData K
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::find]: loop body 0:
-    Source: '../../src/map/hashtrinity/side.rs', lines 63:8-70:5 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 74:8-82:5 -/
 @[rust_loop_body]
 def hashtrinity.side.SideStore.find_loop.body
   {K : Type} {V : Type} {KS : Type} (algebraKeyStoreInst :
@@ -99379,7 +100328,7 @@ def hashtrinity.side.SideStore.find_loop.body
   else ok (done none)
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::find]: loop 0:
-    Source: '../../src/map/hashtrinity/side.rs', lines 63:8-70:5 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 74:8-82:5 -/
 @[rust_loop]
 def hashtrinity.side.SideStore.find_loop
   {K : Type} {V : Type} {KS : Type} (algebraKeyStoreInst :
@@ -99393,7 +100342,7 @@ def hashtrinity.side.SideStore.find_loop
     i
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::find]:
-    Source: '../../src/map/hashtrinity/side.rs', lines 61:4-70:5 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 72:4-82:5 -/
 @[reducible]
 def hashtrinity.side.SideStore.find
   {K : Type} {V : Type} {KS : Type} (algebraCoordInst :
@@ -99405,7 +100354,7 @@ def hashtrinity.side.SideStore.find
   hashtrinity.side.SideStore.find_loop algebraKeyStoreInst self coord k 0#usize
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::push]: loop body 0:
-    Source: '../../src/map/hashtrinity/side.rs', lines 43:12-48:13 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 51:12-58:13 -/
 @[rust_loop_body]
 def hashtrinity.side.SideStore.push_loop.body
   {K : Type} {KS : Type} (algebraKeyStoreInst : hashtrinity.algebra.KeyStore KS
@@ -99424,7 +100373,7 @@ def hashtrinity.side.SideStore.push_loop.body
   else ok (done grown1)
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::push]: loop 0:
-    Source: '../../src/map/hashtrinity/side.rs', lines 43:12-48:13 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 51:12-58:13 -/
 @[rust_loop]
 def hashtrinity.side.SideStore.push_loop
   {K : Type} {KS : Type} (algebraKeyStoreInst : hashtrinity.algebra.KeyStore KS
@@ -99437,7 +100386,7 @@ def hashtrinity.side.SideStore.push_loop
     (grown, grown1, i)
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::push]:
-    Source: '../../src/map/hashtrinity/side.rs', lines 37:4-56:5 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 37:4-67:5 -/
 def hashtrinity.side.SideStore.push
   {K : Type} {V : Type} {KS : Type} (algebraCoordInst :
   hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -99445,6 +100394,8 @@ def hashtrinity.side.SideStore.push
   (coord : Std.U64) (k : K) (v : V) :
   Result (hashtrinity.side.SideStore K V KS)
   := do
+  let b ← algebraKeyStoreInst.REGEN
+  massert (¬ b)
   let i := alloc.vec.Vec.len self.coords
   let need ← i + 1#usize
   if need > self.cap
@@ -99479,7 +100430,7 @@ structure hashtrinity.overflow.Confirm (Self : Type) (K : Type) (KS : Type)
   confirm : Self → KS → Std.Usize → Result Bool
 
 /-- [apeiron_word::hashtrinity::overflow::Node]
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 165:0-177:1 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 166:0-178:1 -/
 structure hashtrinity.overflow.Node (K : Type) (V : Type) where
   key : Std.U64
   entries : alloc.vec.Vec (K × (Option V))
@@ -99489,7 +100440,7 @@ structure hashtrinity.overflow.Node (K : Type) (V : Type) where
   alive : Bool
 
 /-- [apeiron_word::hashtrinity::overflow::Overflow]
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 183:0-188:1 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 184:0-189:1 -/
 structure hashtrinity.overflow.Overflow (K : Type) (V : Type) where
   nodes : alloc.vec.Vec (hashtrinity.overflow.Node K V)
   free : alloc.vec.Vec Std.U32
@@ -99497,7 +100448,7 @@ structure hashtrinity.overflow.Overflow (K : Type) (V : Type) where
   len : Std.Usize
 
 /-- [apeiron_word::hashtrinity::Table]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 315:0-329:1
+    Source: '../../src/map/hashtrinity/mod.rs', lines 328:0-344:1
     Visibility: public -/
 structure hashtrinity.Table (K : Type) (V : Type) (KS : Type) where
   coords : Slice Std.U64
@@ -99508,10 +100459,11 @@ structure hashtrinity.Table (K : Type) (V : Type) (KS : Type) where
   bits : Std.U32
   len : Std.Usize
   tombs : Std.Usize
+  seed : Option hashtrinity.algebra.FoldKey
   _k : core.marker.PhantomData K
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::home]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 494:4-501:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 561:4-568:5 -/
 def hashtrinity.Table.home
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -99530,11 +100482,11 @@ def hashtrinity.Table.home
     ok (UScalar.cast .Usize i3)
 
 /-- [apeiron_word::hashtrinity::LINEAR_G]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 209:0-209:24 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 222:0-222:24 -/
 @[global_simps, irreducible] def hashtrinity.LINEAR_G : Std.U32 := 8#u32
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::descend]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 520:4-547:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 587:4-614:5 -/
 def hashtrinity.Table.descend
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -99577,7 +100529,7 @@ def hashtrinity.Table.descend
       ok (i10 &&& mask)
 
 /-- [apeiron_word::hashtrinity::Capped]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 233:0-240:1 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 246:0-253:1 -/
 @[discriminant isize]
 inductive hashtrinity.Capped where
 | Hit : Std.Usize → hashtrinity.Capped
@@ -99585,7 +100537,7 @@ inductive hashtrinity.Capped where
 | Blocked : hashtrinity.Capped
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_rest_with]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 695:8-708:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 681:8-694:5 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Table.probe_rest_with_loop.body
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -99621,7 +100573,7 @@ def hashtrinity.overflow.Table.probe_rest_with_loop.body
   else ok (done hashtrinity.Capped.Blocked)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_rest_with]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 695:8-708:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 681:8-694:5 -/
 @[rust_loop]
 def hashtrinity.overflow.Table.probe_rest_with_loop
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -99638,7 +100590,7 @@ def hashtrinity.overflow.Table.probe_rest_with_loop
     j
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_rest_with]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 688:4-708:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 674:4-694:5 -/
 @[reducible]
 def hashtrinity.overflow.Table.probe_rest_with
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -99690,7 +100642,7 @@ def hashtrinity.overflow.WINDOW_STEPS_BY_BITS
   hashtrinity.overflow.WINDOW_STEPS_BY_BITS_loop t 1#usize
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::window_steps]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 673:4-675:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 659:4-661:5 -/
 def hashtrinity.overflow.Table.window_steps
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -99702,12 +100654,12 @@ def hashtrinity.overflow.Table.window_steps
   Array.index_usize a i
 
 /-- [apeiron_word::hashtrinity::PROBE_CAP]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 220:0-220:30
+    Source: '../../src/map/hashtrinity/mod.rs', lines 233:0-233:30
     Visibility: public -/
 @[global_simps, irreducible] def hashtrinity.PROBE_CAP : Std.U32 := 16#u32
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_limit]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 680:4-682:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 666:4-668:5 -/
 def hashtrinity.overflow.Table.probe_limit
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -99720,7 +100672,7 @@ def hashtrinity.overflow.Table.probe_limit
   core.cmp.Ord.min.trait_default core.cmp.OrdU32 hashtrinity.PROBE_CAP i
 
 /-- [apeiron_word::hashtrinity::overflow::prefix_masks_avx2]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 121:0-142:1 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 122:0-143:1 -/
 def hashtrinity.overflow.prefix_masks_avx2
   (base : ConstRawPtr Std.U64) (coord : Std.U64) :
   Result (Std.U32 × Std.U32)
@@ -99758,7 +100710,7 @@ def hashtrinity.overflow.prefix_masks_avx2
   ok (hits, empties)
 
 /-- [apeiron_word::hashtrinity::overflow::prefix_masks]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 100:8-105:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 101:8-106:9 -/
 @[rust_loop_body]
 def hashtrinity.overflow.prefix_masks_loop.body
   (coords : Slice Std.U64) (home : Std.Usize) (coord : Std.U64)
@@ -99782,7 +100734,7 @@ def hashtrinity.overflow.prefix_masks_loop.body
   else ok (done (hits, empties))
 
 /-- [apeiron_word::hashtrinity::overflow::prefix_masks]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 100:8-105:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 101:8-106:9 -/
 @[rust_loop]
 def hashtrinity.overflow.prefix_masks_loop
   (coords : Slice Std.U64) (home : Std.Usize) (coord : Std.U64)
@@ -99795,7 +100747,7 @@ def hashtrinity.overflow.prefix_masks_loop
     (hits, empties, k)
 
 /-- [apeiron_word::hashtrinity::overflow::prefix_masks]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 78:0-108:1 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 79:0-109:1 -/
 def hashtrinity.overflow.prefix_masks
   (coords : Slice Std.U64) (home : Std.Usize) (coord : Std.U64) :
   Result (Std.U32 × Std.U32)
@@ -99811,7 +100763,7 @@ def hashtrinity.overflow.prefix_masks
       0#usize
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_capped_cold]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 783:12-800:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 769:12-786:5 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Table.probe_capped_cold_loop.body
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -99821,9 +100773,9 @@ def hashtrinity.overflow.Table.probe_capped_cold_loop.body
   (s1 : Slice (core.mem.maybe_uninit.MaybeUninit V)) (t : KS)
   (ss : hashtrinity.side.SideStore K V KS)
   (o : Option (hashtrinity.overflow.Overflow K V)) (i : Std.U32)
-  (i1 : Std.Usize) (i2 : Std.Usize) (pd : core.marker.PhantomData K)
-  (coord : Std.U64) (home : Std.Usize) (confirm : T3) (limit : Std.U32)
-  (empties : Std.U32) (hits : Std.U32) :
+  (i1 : Std.Usize) (i2 : Std.Usize) (o1 : Option hashtrinity.algebra.FoldKey)
+  (pd : core.marker.PhantomData K) (coord : Std.U64) (home : Std.Usize)
+  (confirm : T3) (limit : Std.U32) (empties : Std.U32) (hits : Std.U32) :
   Result (ControlFlow Std.U32 hashtrinity.Capped)
   := do
   if hits != 0#u32
@@ -99858,12 +100810,13 @@ def hashtrinity.overflow.Table.probe_capped_cold_loop.body
             bits := i,
             len := i1,
             tombs := i2,
+            seed := o1,
             _k := pd
           } coord hashtrinity.LINEAR_G limit confirm
       ok (done c)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_capped_cold]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 783:12-800:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 769:12-786:5 -/
 @[rust_loop]
 def hashtrinity.overflow.Table.probe_capped_cold_loop
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -99873,19 +100826,19 @@ def hashtrinity.overflow.Table.probe_capped_cold_loop
   (s1 : Slice (core.mem.maybe_uninit.MaybeUninit V)) (t : KS)
   (ss : hashtrinity.side.SideStore K V KS)
   (o : Option (hashtrinity.overflow.Overflow K V)) (i : Std.U32)
-  (i1 : Std.Usize) (i2 : Std.Usize) (pd : core.marker.PhantomData K)
-  (coord : Std.U64) (home : Std.Usize) (confirm : T3) (limit : Std.U32)
-  (hits : Std.U32) (empties : Std.U32) :
+  (i1 : Std.Usize) (i2 : Std.Usize) (o1 : Option hashtrinity.algebra.FoldKey)
+  (pd : core.marker.PhantomData K) (coord : Std.U64) (home : Std.Usize)
+  (confirm : T3) (limit : Std.U32) (hits : Std.U32) (empties : Std.U32) :
   Result hashtrinity.Capped
   := do
   loop
     (fun hits1 => hashtrinity.overflow.Table.probe_capped_cold_loop.body
       corecmpEqInst algebraCoordInst algebraKeyStoreInst ConfirmInst s s1 t ss
-      o i i1 i2 pd coord home confirm limit empties hits1)
+      o i i1 i2 o1 pd coord home confirm limit empties hits1)
     hits
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_capped_cold]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 770:4-800:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 756:4-786:5 -/
 def hashtrinity.overflow.Table.probe_capped_cold
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -99909,7 +100862,7 @@ def hashtrinity.overflow.Table.probe_capped_cold
       hashtrinity.overflow.Table.probe_capped_cold_loop corecmpEqInst
         algebraCoordInst algebraKeyStoreInst ConfirmInst self.coords
         self.vals self.keys self.side self.overflow self.bits self.len
-        self.tombs self._k coord home confirm limit hits empties
+        self.tombs self.seed self._k coord home confirm limit hits empties
     else
       hashtrinity.overflow.Table.probe_rest_with corecmpEqInst algebraCoordInst
         algebraKeyStoreInst ConfirmInst self coord 0#u32 limit confirm
@@ -99924,7 +100877,7 @@ structure hashtrinity.overflow.ByKey (K : Type) where
   k : K
 
 /-- [apeiron_word::hashtrinity::overflow::{impl apeiron_word::hashtrinity::overflow::Confirm<K, KS> for apeiron_word::hashtrinity::overflow::ByKey<'a, K>}::confirm]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 59:4-61:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 59:4-62:5 -/
 def
   hashtrinity.overflow.ByKey.Insts.Apeiron_wordHashtrinityOverflowConfirm.confirm
   {K : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K) (algebraCoordInst :
@@ -99936,7 +100889,7 @@ def
   algebraKeyStoreInst.«matches» keys i self.coord self.k
 
 /-- Trait implementation: [apeiron_word::hashtrinity::overflow::{impl apeiron_word::hashtrinity::overflow::Confirm<K, KS> for apeiron_word::hashtrinity::overflow::ByKey<'a, K>}]
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 57:0-62:1 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 57:0-63:1 -/
 @[reducible]
 def hashtrinity.overflow.ByKey.Insts.Apeiron_wordHashtrinityOverflowConfirm {K
   : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K) (algebraCoordInst1 :
@@ -99951,7 +100904,7 @@ def hashtrinity.overflow.ByKey.Insts.Apeiron_wordHashtrinityOverflowConfirm {K
 }
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_capped_keyed]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 812:4-825:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 798:4-812:5 -/
 def hashtrinity.overflow.Table.probe_capped_keyed
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -99990,7 +100943,7 @@ def hashtrinity.overflow.Table.probe_capped_keyed
         { coord, k }
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::write_back]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 467:4-469:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 468:4-470:5 -/
 def hashtrinity.overflow.Overflow.write_back
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (n : Std.U32) (e : Std.U32)
@@ -100010,7 +100963,7 @@ def hashtrinity.overflow.Overflow.write_back
   ok { self with nodes := v2 }
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::take_value]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 459:4-464:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 460:4-465:5 -/
 def hashtrinity.overflow.Overflow.take_value
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (n : Std.U32) (e : Std.U32) :
@@ -100031,12 +100984,12 @@ def hashtrinity.overflow.Overflow.take_value
   ok (t1, { self with nodes := v1 })
 
 /-- [apeiron_word::hashtrinity::overflow::NIL]
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 161:0-161:26 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 162:0-162:26 -/
 @[global_simps, irreducible]
 def hashtrinity.overflow.NIL : Std.U32 := core.num.U32.MAX
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::h]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 216:4-222:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 217:4-223:5 -/
 def hashtrinity.overflow.Overflow.h
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (i : Std.U32) :
@@ -100052,7 +101005,7 @@ def hashtrinity.overflow.Overflow.h
     ok n.height
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::update]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 224:4-232:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 225:4-233:5 -/
 def hashtrinity.overflow.Overflow.update
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (i : Std.U32) :
@@ -100080,7 +101033,7 @@ def hashtrinity.overflow.Overflow.update
   ok { self with nodes := v }
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::rotate_left]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 244:4-252:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 245:4-253:5 -/
 def hashtrinity.overflow.Overflow.rotate_left
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (x : Std.U32) :
@@ -100112,7 +101065,7 @@ def hashtrinity.overflow.Overflow.rotate_left
   ok (n.right, self2)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::rotate_right]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 234:4-242:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 235:4-243:5 -/
 def hashtrinity.overflow.Overflow.rotate_right
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (y : Std.U32) :
@@ -100144,7 +101097,7 @@ def hashtrinity.overflow.Overflow.rotate_right
   ok (n.left, self2)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::rebalance]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 256:4-281:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 257:4-282:5 -/
 def hashtrinity.overflow.Overflow.rebalance
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (i : Std.U32) :
@@ -100224,7 +101177,7 @@ def hashtrinity.overflow.Overflow.rebalance
     else ok (i, self1)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::rebalance_chain]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 287:8-301:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 288:8-302:9 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.rebalance_chain_loop.body
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -100266,7 +101219,7 @@ def hashtrinity.overflow.Overflow.rebalance_chain_loop.body
   else ok (done self)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::rebalance_chain]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 287:8-301:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 288:8-302:9 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.rebalance_chain_loop
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -100281,7 +101234,7 @@ def hashtrinity.overflow.Overflow.rebalance_chain_loop
     (self, idx)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::rebalance_chain]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 285:4-302:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 286:4-303:5 -/
 def hashtrinity.overflow.Overflow.rebalance_chain
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (chain : Slice Std.U32) :
@@ -100292,7 +101245,7 @@ def hashtrinity.overflow.Overflow.rebalance_chain
     chain idx
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::insert_node]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 572:8-590:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 558:8-576:9 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.insert_node_loop.body
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100337,7 +101290,7 @@ def hashtrinity.overflow.Overflow.insert_node_loop.body
     else ok (cont (chain1, n1.right))
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::insert_node]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 572:8-590:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 558:8-576:9 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.insert_node_loop
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100352,7 +101305,7 @@ def hashtrinity.overflow.Overflow.insert_node_loop
     (chain, cur)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::insert_node]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 564:4-592:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 550:4-578:5 -/
 def hashtrinity.overflow.Overflow.insert_node
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (i : Std.U32) :
@@ -100374,7 +101327,7 @@ def hashtrinity.overflow.Overflow.insert_node
       { self with nodes := v } s
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::find_node]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 334:8-346:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 335:8-347:5 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.find_node_loop.body
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100406,7 +101359,7 @@ def hashtrinity.overflow.Overflow.find_node_loop.body
   else ok (done hashtrinity.overflow.NIL)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::find_node]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 334:8-346:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 335:8-347:5 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.find_node_loop
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100419,7 +101372,7 @@ def hashtrinity.overflow.Overflow.find_node_loop
     cur
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::find_node]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 332:4-346:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 333:4-347:5 -/
 @[reducible]
 def hashtrinity.overflow.Overflow.find_node
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -100429,7 +101382,7 @@ def hashtrinity.overflow.Overflow.find_node
   hashtrinity.overflow.Overflow.find_node_loop self.nodes coord self.root
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::alloc]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 304:4-320:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 305:4-321:5 -/
 def hashtrinity.overflow.Overflow.alloc
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (key : Std.U64) (k : K)
@@ -100475,7 +101428,7 @@ def hashtrinity.overflow.Overflow.alloc
     ok (i, { self with nodes := v2, free := v1 })
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::insert_new_at]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 414:4-427:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 415:4-428:5 -/
 def hashtrinity.overflow.Overflow.insert_new_at
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) (coord : Std.U64) (k : K)
@@ -100514,7 +101467,7 @@ def hashtrinity.overflow.Overflow.insert_new_at
   ok ((node, e), self1)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::find_entry]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 360:8-367:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 361:8-368:5 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.find_entry_loop.body
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -100537,7 +101490,7 @@ def hashtrinity.overflow.Overflow.find_entry_loop.body
   else ok (done none)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::find_entry]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 360:8-367:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 361:8-368:5 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.find_entry_loop
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -100551,7 +101504,7 @@ def hashtrinity.overflow.Overflow.find_entry_loop
     e
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::find_entry]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 350:4-367:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 351:4-368:5 -/
 def hashtrinity.overflow.Overflow.find_entry
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (corecmpEqInst : core.cmp.Eq K) (self : hashtrinity.overflow.Overflow K V)
@@ -100570,7 +101523,7 @@ def hashtrinity.overflow.Overflow.find_entry
       corecmpEqInst k n n1.entries 0#usize
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::new]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 197:4-204:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 198:4-205:5 -/
 def hashtrinity.overflow.Overflow.new
   {K : Type} (V : Type) (algebraCoordInst : hashtrinity.algebra.Coord K) :
   Result (hashtrinity.overflow.Overflow K V)
@@ -100602,7 +101555,7 @@ def hashtrinity.side.SideStore.empty
     }
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::in_order]: loop body 1:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 550:12-553:13 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 536:12-539:13 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.in_order_loop0_loop0.body
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100621,7 +101574,7 @@ def hashtrinity.overflow.Overflow.in_order_loop0_loop0.body
   else ok (done stack)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::in_order]: loop 1:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 550:12-553:13 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 536:12-539:13 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.in_order_loop0_loop0
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100634,7 +101587,7 @@ def hashtrinity.overflow.Overflow.in_order_loop0_loop0
     (stack, cur)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::in_order]: loop body 2:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 550:12-553:13 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 536:12-539:13 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.in_order_loop0_loop1.body
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100653,7 +101606,7 @@ def hashtrinity.overflow.Overflow.in_order_loop0_loop1.body
   else ok (done stack)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::in_order]: loop 2:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 550:12-553:13 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 536:12-539:13 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.in_order_loop0_loop1
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100666,7 +101619,7 @@ def hashtrinity.overflow.Overflow.in_order_loop0_loop1
     (stack, cur)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::in_order]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 549:8-559:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 535:8-545:9 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.in_order_loop0.body
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100716,7 +101669,7 @@ def hashtrinity.overflow.Overflow.in_order_loop0.body
       ok (cont (out1, stack2, n2.right))
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::in_order]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 549:8-559:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 535:8-545:9 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.in_order_loop0
   {K : Type} {V : Type} (v : alloc.vec.Vec (hashtrinity.overflow.Node K V))
@@ -100730,7 +101683,7 @@ def hashtrinity.overflow.Overflow.in_order_loop0
     (out, stack, cur)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::in_order]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 546:4-560:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 532:4-546:5 -/
 @[reducible]
 def hashtrinity.overflow.Overflow.in_order
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -100741,7 +101694,7 @@ def hashtrinity.overflow.Overflow.in_order
     (alloc.vec.Vec.new Std.U32) self.root
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::into_entries]: loop body 1:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 526:12-530:13 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 512:12-516:13 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.into_entries_loop0_loop0.body
   {K : Type} {V : Type} (key : Std.U64)
@@ -100762,7 +101715,7 @@ def hashtrinity.overflow.Overflow.into_entries_loop0_loop0.body
       ok (cont (iter1, out1))
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::into_entries]: loop 1:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 526:12-530:13 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 512:12-516:13 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.into_entries_loop0_loop0
   {K : Type} {V : Type} (iter : alloc.vec.into_iter.IntoIter (K × (Option V)))
@@ -100776,7 +101729,7 @@ def hashtrinity.overflow.Overflow.into_entries_loop0_loop0
     (iter, out)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::into_entries]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 522:8-531:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 508:8-517:9 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Overflow.into_entries_loop0.body
   {K : Type} {V : Type} (iter : alloc.vec.into_iter.IntoIter Std.U32)
@@ -100804,7 +101757,7 @@ def hashtrinity.overflow.Overflow.into_entries_loop0.body
     ok (cont (iter1, v2, out1))
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::into_entries]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 522:8-531:9 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 508:8-517:9 -/
 @[rust_loop]
 def hashtrinity.overflow.Overflow.into_entries_loop0
   {K : Type} {V : Type} (iter : alloc.vec.into_iter.IntoIter Std.U32)
@@ -100818,7 +101771,7 @@ def hashtrinity.overflow.Overflow.into_entries_loop0
     (iter, v, out)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::into_entries]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 518:4-533:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 504:4-519:5 -/
 def hashtrinity.overflow.Overflow.into_entries
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) :
@@ -100832,7 +101785,7 @@ def hashtrinity.overflow.Overflow.into_entries
   hashtrinity.overflow.Overflow.into_entries_loop0 iter self.nodes out
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::place_capped]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 862:4-890:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 932:4-961:5 -/
 def hashtrinity.Table.place_capped
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -100890,7 +101843,7 @@ def hashtrinity.Table.place_capped
       ok { self with overflow := o2 }
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::with_bits]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 468:4-481:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 531:4-545:5 -/
 def hashtrinity.Table.with_bits
   {K : Type} (V : Type) {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -100914,11 +101867,12 @@ def hashtrinity.Table.with_bits
       bits,
       len := 0#usize,
       tombs := 0#usize,
+      seed := none,
       _k := ()
     }
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::clear]: loop body 0:
-    Source: '../../src/map/hashtrinity/side.rs', lines 121:12-125:13 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 138:12-142:13 -/
 @[rust_loop_body]
 def hashtrinity.side.SideStore.clear_loop0.body
   {V : Type} (vals : alloc.vec.Vec (core.mem.maybe_uninit.MaybeUninit V))
@@ -100939,7 +101893,7 @@ def hashtrinity.side.SideStore.clear_loop0.body
   else ok (done ())
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::clear]: loop 0:
-    Source: '../../src/map/hashtrinity/side.rs', lines 121:12-125:13 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 138:12-142:13 -/
 @[rust_loop]
 def hashtrinity.side.SideStore.clear_loop0
   {V : Type} (vals : alloc.vec.Vec (core.mem.maybe_uninit.MaybeUninit V))
@@ -100951,7 +101905,7 @@ def hashtrinity.side.SideStore.clear_loop0
     (vals, i)
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::clear]: loop body 1:
-    Source: '../../src/map/hashtrinity/side.rs', lines 128:8-132:9 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 145:8-150:9 -/
 @[rust_loop_body]
 def hashtrinity.side.SideStore.clear_loop1.body
   {K : Type} {KS : Type} (algebraKeyStoreInst : hashtrinity.algebra.KeyStore KS
@@ -100971,7 +101925,7 @@ def hashtrinity.side.SideStore.clear_loop1.body
   else ok (done t)
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::clear]: loop 1:
-    Source: '../../src/map/hashtrinity/side.rs', lines 128:8-132:9 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 145:8-150:9 -/
 @[rust_loop]
 def hashtrinity.side.SideStore.clear_loop1
   {K : Type} {KS : Type} (algebraKeyStoreInst : hashtrinity.algebra.KeyStore KS
@@ -100984,7 +101938,7 @@ def hashtrinity.side.SideStore.clear_loop1
     (t, i)
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::clear]: loop body 2:
-    Source: '../../src/map/hashtrinity/side.rs', lines 128:8-132:9 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 145:8-150:9 -/
 @[rust_loop_body]
 def hashtrinity.side.SideStore.clear_loop2.body
   {K : Type} {KS : Type} (algebraKeyStoreInst : hashtrinity.algebra.KeyStore KS
@@ -101004,7 +101958,7 @@ def hashtrinity.side.SideStore.clear_loop2.body
   else ok (done t)
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::clear]: loop 2:
-    Source: '../../src/map/hashtrinity/side.rs', lines 128:8-132:9 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 145:8-150:9 -/
 @[rust_loop]
 def hashtrinity.side.SideStore.clear_loop2
   {K : Type} {KS : Type} (algebraKeyStoreInst : hashtrinity.algebra.KeyStore KS
@@ -101017,7 +101971,7 @@ def hashtrinity.side.SideStore.clear_loop2
     (t, i)
 
 /-- [apeiron_word::hashtrinity::side::{apeiron_word::hashtrinity::side::SideStore<K, V, KS>}::clear]:
-    Source: '../../src/map/hashtrinity/side.rs', lines 116:4-133:5 -/
+    Source: '../../src/map/hashtrinity/side.rs', lines 133:4-151:5 -/
 def hashtrinity.side.SideStore.clear
   {K : Type} {V : Type} {KS : Type} (algebraCoordInst :
   hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -101045,7 +101999,7 @@ def hashtrinity.side.SideStore.clear
     ok { self with coords := v, vals := v1, keys := t }
 
 /-- [apeiron_word::hashtrinity::{impl core::ops::drop::Drop for apeiron_word::hashtrinity::Table<K, V, KS>}::drop]: loop body 0:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 337:12-343:13
+    Source: '../../src/map/hashtrinity/mod.rs', lines 352:12-358:13
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.Table.Insts.CoreOpsDropDrop.drop_loop.body
@@ -101055,7 +102009,7 @@ def hashtrinity.Table.Insts.CoreOpsDropDrop.drop_loop.body
     Std.U64) × (Slice (core.mem.maybe_uninit.MaybeUninit V)) × KS ×
     (hashtrinity.side.SideStore K V KS) × (Option
     (hashtrinity.overflow.Overflow K V)) × Std.U32 × Std.Usize × Std.Usize
-    × (core.marker.PhantomData K)))
+    × (Option hashtrinity.algebra.FoldKey) × (core.marker.PhantomData K)))
   := do
   let i1 := Slice.len self.coords
   if i < i1
@@ -101074,10 +102028,10 @@ def hashtrinity.Table.Insts.CoreOpsDropDrop.drop_loop.body
     ok (cont ({ self with vals := s }, i3))
   else
     ok (done (self.coords, self.vals, self.keys, self.side, self.overflow,
-      self.bits, self.len, self.tombs, self._k))
+      self.bits, self.len, self.tombs, self.seed, self._k))
 
 /-- [apeiron_word::hashtrinity::{impl core::ops::drop::Drop for apeiron_word::hashtrinity::Table<K, V, KS>}::drop]: loop 0:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 337:12-343:13
+    Source: '../../src/map/hashtrinity/mod.rs', lines 352:12-358:13
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.Table.Insts.CoreOpsDropDrop.drop_loop
@@ -101086,7 +102040,7 @@ def hashtrinity.Table.Insts.CoreOpsDropDrop.drop_loop
   Result ((Slice Std.U64) × (Slice (core.mem.maybe_uninit.MaybeUninit V)) ×
     KS × (hashtrinity.side.SideStore K V KS) × (Option
     (hashtrinity.overflow.Overflow K V)) × Std.U32 × Std.Usize × Std.Usize
-    × (core.marker.PhantomData K))
+    × (Option hashtrinity.algebra.FoldKey) × (core.marker.PhantomData K))
   := do
   loop
     (fun (self1, i1) => hashtrinity.Table.Insts.CoreOpsDropDrop.drop_loop.body
@@ -101094,7 +102048,7 @@ def hashtrinity.Table.Insts.CoreOpsDropDrop.drop_loop
     (self, i)
 
 /-- [apeiron_word::hashtrinity::{impl core::ops::drop::Drop for apeiron_word::hashtrinity::Table<K, V, KS>}::drop]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 334:4-351:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 349:4-367:5
     Visibility: public -/
 def hashtrinity.Table.Insts.CoreOpsDropDrop.drop
   {K : Type} {V : Type} {KS : Type} (algebraCoordInst :
@@ -101105,7 +102059,7 @@ def hashtrinity.Table.Insts.CoreOpsDropDrop.drop
   let b ← core.mem.needs_drop V
   if b
   then
-    let (s, s1, t, ss, o, i, i1, i2, pd) ←
+    let (s, s1, t, ss, o, i, i1, i2, o1, pd) ←
       hashtrinity.Table.Insts.CoreOpsDropDrop.drop_loop self 0#usize
     let (coords, s2) ←
       core.mem.take (BoxSlice.Insts.CoreDefaultDefault Std.U64) s
@@ -101122,6 +102076,7 @@ def hashtrinity.Table.Insts.CoreOpsDropDrop.drop
         bits := i,
         len := i1,
         tombs := i2,
+        seed := o1,
         _k := pd
       }
   else
@@ -101134,59 +102089,60 @@ def hashtrinity.Table.Insts.CoreOpsDropDrop.drop
     ok { self with coords := s, keys := t, side := ss }
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::resize]: loop body 0:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 930:8-943:9 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1003:8-1017:9 -/
 @[rust_loop_body]
 def hashtrinity.Table.resize_loop0.body
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
-  hashtrinity.algebra.KeyStore KS K) (self : hashtrinity.Table K V KS)
+  hashtrinity.algebra.KeyStore KS K) (s : Slice Std.U64)
+  (s1 : Slice (core.mem.maybe_uninit.MaybeUninit V)) (t : KS)
   (bigger : hashtrinity.Table K V KS) (i : Std.Usize) :
-  Result (ControlFlow ((hashtrinity.Table K V KS) × (hashtrinity.Table K V KS)
-    × Std.Usize) ((hashtrinity.side.SideStore K V KS) × (Option
-    (hashtrinity.overflow.Overflow K V)) × (hashtrinity.Table K V KS)))
+  Result (ControlFlow ((Slice Std.U64) × (Slice
+    (core.mem.maybe_uninit.MaybeUninit V)) × KS × (hashtrinity.Table K V KS)
+    × Std.Usize) (hashtrinity.Table K V KS))
   := do
-  let i1 := Slice.len self.coords
+  let i1 := Slice.len s
   if i < i1
   then
-    let c ← Slice.index_usize self.coords i
+    let c ← Slice.index_usize s i
     let b ← hashtrinity.is_live c
     if b
     then
-      let (key, t) ← algebraKeyStoreInst.take_key self.keys i c
+      let (key, t1) ← algebraKeyStoreInst.take_key t i c
       let (mu, get_unchecked_mut_back) ←
         core.slice.Slice.get_unchecked_mut
           (core.slice.index.SliceIndexUsizeSlice
-          (core.mem.maybe_uninit.MaybeUninit V)) self.vals i
+          (core.mem.maybe_uninit.MaybeUninit V)) s1 i
       let v ← core.mem.maybe_uninit.MaybeUninit.assume_init_read mu
-      let s ← Slice.update self.coords i hashtrinity.EMPTY
+      let s2 ← Slice.update s i hashtrinity.EMPTY
       let bigger1 ←
         hashtrinity.Table.place_capped corecmpEqInst algebraCoordInst
           algebraKeyStoreInst bigger c key v
       let i2 ← i + 1#usize
-      let s1 := get_unchecked_mut_back mu
-      ok (cont ({ self with coords := s, vals := s1, keys := t }, bigger1, i2))
+      let s3 := get_unchecked_mut_back mu
+      ok (cont (s2, s3, t1, bigger1, i2))
     else let i2 ← i + 1#usize
-         ok (cont (self, bigger, i2))
-  else ok (done (self.side, self.overflow, bigger))
+         ok (cont (s, s1, t, bigger, i2))
+  else ok (done bigger)
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::resize]: loop 0:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 930:8-943:9 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1003:8-1017:9 -/
 @[rust_loop]
 def hashtrinity.Table.resize_loop0
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
-  hashtrinity.algebra.KeyStore KS K) (self : hashtrinity.Table K V KS)
+  hashtrinity.algebra.KeyStore KS K) (s : Slice Std.U64)
+  (s1 : Slice (core.mem.maybe_uninit.MaybeUninit V)) (t : KS)
   (bigger : hashtrinity.Table K V KS) (i : Std.Usize) :
-  Result ((hashtrinity.side.SideStore K V KS) × (Option
-    (hashtrinity.overflow.Overflow K V)) × (hashtrinity.Table K V KS))
+  Result (hashtrinity.Table K V KS)
   := do
   loop
-    (fun (self1, bigger1, i1) => hashtrinity.Table.resize_loop0.body
-      corecmpEqInst algebraCoordInst algebraKeyStoreInst self1 bigger1 i1)
-    (self, bigger, i)
+    (fun (s2, s3, t1, bigger1, i1) => hashtrinity.Table.resize_loop0.body
+      corecmpEqInst algebraCoordInst algebraKeyStoreInst s2 s3 t1 bigger1 i1)
+    (s, s1, t, bigger, i)
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::resize]: loop body 1:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 949:12-951:13 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1023:12-1025:13 -/
 @[rust_loop_body]
 def hashtrinity.Table.resize_loop1.body
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -101208,7 +102164,7 @@ def hashtrinity.Table.resize_loop1.body
     ok (cont (iter1, bigger1))
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::resize]: loop 1:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 949:12-951:13 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1023:12-1025:13 -/
 @[rust_loop]
 def hashtrinity.Table.resize_loop1
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -101224,7 +102180,7 @@ def hashtrinity.Table.resize_loop1
     (iter, bigger)
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::resize]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 927:4-954:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 998:4-1028:5 -/
 def hashtrinity.Table.resize
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -101235,31 +102191,32 @@ def hashtrinity.Table.resize
   let bigger ←
     hashtrinity.Table.with_bits V corecmpEqInst algebraCoordInst
       algebraKeyStoreInst new_bits
-  let (ss, o, bigger1) ←
+  let bigger1 ←
     hashtrinity.Table.resize_loop0 corecmpEqInst algebraCoordInst
-      algebraKeyStoreInst self bigger 0#usize
-  let ss1 ←
+      algebraKeyStoreInst self.coords self.vals self.keys
+      { bigger with seed := self.seed } 0#usize
+  let ss ←
     hashtrinity.side.SideStore.empty V algebraCoordInst algebraKeyStoreInst
-  let (ss2, _) := core.mem.replace ss ss1
-  let (o1, _) := core.option.Option.take o
-  match o1 with
-  | none => ok { bigger1 with side := ss2 }
+  let (ss1, _) := core.mem.replace self.side ss
+  let (o, _) := core.option.Option.take self.overflow
+  match o with
+  | none => ok { bigger1 with side := ss1 }
   | some ov =>
     let v ← hashtrinity.overflow.Overflow.into_entries algebraCoordInst ov
     let iter ← alloc.vec.IntoIteratorVec.into_iter v
     hashtrinity.Table.resize_loop1 corecmpEqInst algebraCoordInst
-      algebraKeyStoreInst iter { bigger1 with side := ss2 }
+      algebraKeyStoreInst iter { bigger1 with side := ss1 }
 
 /-- [apeiron_word::hashtrinity::LOAD_DEN]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 228:0-228:26 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 241:0-241:26 -/
 @[global_simps, irreducible] def hashtrinity.LOAD_DEN : Std.Usize := 4#usize
 
 /-- [apeiron_word::hashtrinity::LOAD_NUM]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 227:0-227:26 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 240:0-240:26 -/
 @[global_simps, irreducible] def hashtrinity.LOAD_NUM : Std.Usize := 3#usize
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::grow_for_one]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 907:4-918:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 978:4-989:5 -/
 def hashtrinity.Table.grow_for_one
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -101282,7 +102239,7 @@ def hashtrinity.Table.grow_for_one
   else ok self
 
 /-- [apeiron_word::hashtrinity::Store]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 245:0-252:1 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 258:0-265:1 -/
 @[discriminant isize]
 inductive hashtrinity.Store where
 | Main : hashtrinity.Store
@@ -101290,7 +102247,7 @@ inductive hashtrinity.Store where
 | Overflow : hashtrinity.Store
 
 /-- [apeiron_word::hashtrinity::InsertHit]
-    Source: '../../src/map/hashtrinity/mod.rs', lines 652:0-667:1 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 720:0-735:1 -/
 structure hashtrinity.InsertHit (V : Type) where
   slot : Std.Usize
   node : Std.U32
@@ -101301,17 +102258,20 @@ structure hashtrinity.InsertHit (V : Type) where
   old : V
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::coord_of]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 487:4-489:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 551:4-556:5 -/
 def hashtrinity.Table.coord_of
-  {K : Type} (V : Type) {KS : Type} (corecmpEqInst : core.cmp.Eq K)
+  {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
-  hashtrinity.algebra.KeyStore KS K) (k : K) :
+  hashtrinity.algebra.KeyStore KS K) (self : hashtrinity.Table K V KS)
+  (k : K) :
   Result Std.U64
   := do
-  algebraCoordInst.coord k
+  match self.seed with
+  | none => algebraCoordInst.coord k
+  | some s => algebraCoordInst.coord_keyed k s
 
 /-- [apeiron_word::hashtrinity::is_sentinel]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 272:0-274:1 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 285:0-287:1 -/
 def hashtrinity.is_sentinel (c : Std.U64) : Result Bool := do
   if c = hashtrinity.EMPTY
   then ok true
@@ -101319,7 +102279,7 @@ def hashtrinity.is_sentinel (c : Std.U64) : Result Bool := do
        ok (c = i)
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::insert_core]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 725:4-818:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 794:4-888:5 -/
 def hashtrinity.Table.insert_core
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -101328,8 +102288,8 @@ def hashtrinity.Table.insert_core
   Result ((Option (hashtrinity.InsertHit V)) × (hashtrinity.Table K V KS))
   := do
   let coord ←
-    hashtrinity.Table.coord_of V corecmpEqInst algebraCoordInst
-      algebraKeyStoreInst k
+    hashtrinity.Table.coord_of corecmpEqInst algebraCoordInst
+      algebraKeyStoreInst self k
   let b ← hashtrinity.is_sentinel coord
   if b
   then
@@ -101485,7 +102445,7 @@ def hashtrinity.Table.insert_core
               }, { self1 with overflow := o3 })
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::insert_merge_last_write]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 852:4-857:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 922:4-927:5
     Visibility: public -/
 def hashtrinity.Table.insert_merge_last_write
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -101502,7 +102462,7 @@ def hashtrinity.Table.insert_merge_last_write
   | some _ => fail panic
 
 /-- [apeiron_word::hashtrinity::algebra::{apeiron_word::hashtrinity::Table<K, V, KS>}::put]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 573:4-575:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 748:4-750:5
     Visibility: public -/
 def hashtrinity.algebra.Table.put
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K) (CoordInst
@@ -101514,7 +102474,7 @@ def hashtrinity.algebra.Table.put
     KeyStoreInst self k v
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_capped_with]: loop body 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 740:12-752:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 726:12-738:5 -/
 @[rust_loop_body]
 def hashtrinity.overflow.Table.probe_capped_with_loop.body
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -101524,9 +102484,9 @@ def hashtrinity.overflow.Table.probe_capped_with_loop.body
   (s1 : Slice (core.mem.maybe_uninit.MaybeUninit V)) (t : KS)
   (ss : hashtrinity.side.SideStore K V KS)
   (o : Option (hashtrinity.overflow.Overflow K V)) (i : Std.U32)
-  (i1 : Std.Usize) (i2 : Std.Usize) (pd : core.marker.PhantomData K)
-  (coord : Std.U64) (home : Std.Usize) (confirm : T3) (empties : Std.U32)
-  (hits : Std.U32) :
+  (i1 : Std.Usize) (i2 : Std.Usize) (o1 : Option hashtrinity.algebra.FoldKey)
+  (pd : core.marker.PhantomData K) (coord : Std.U64) (home : Std.Usize)
+  (confirm : T3) (empties : Std.U32) (hits : Std.U32) :
   Result (ControlFlow Std.U32 hashtrinity.Capped)
   := do
   if hits != 0#u32
@@ -101561,12 +102521,13 @@ def hashtrinity.overflow.Table.probe_capped_with_loop.body
             bits := i,
             len := i1,
             tombs := i2,
+            seed := o1,
             _k := pd
           } coord home confirm
       ok (done c)
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_capped_with]: loop 0:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 740:12-752:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 726:12-738:5 -/
 @[rust_loop]
 def hashtrinity.overflow.Table.probe_capped_with_loop
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -101576,19 +102537,19 @@ def hashtrinity.overflow.Table.probe_capped_with_loop
   (s1 : Slice (core.mem.maybe_uninit.MaybeUninit V)) (t : KS)
   (ss : hashtrinity.side.SideStore K V KS)
   (o : Option (hashtrinity.overflow.Overflow K V)) (i : Std.U32)
-  (i1 : Std.Usize) (i2 : Std.Usize) (pd : core.marker.PhantomData K)
-  (coord : Std.U64) (home : Std.Usize) (confirm : T3) (hits : Std.U32)
-  (empties : Std.U32) :
+  (i1 : Std.Usize) (i2 : Std.Usize) (o1 : Option hashtrinity.algebra.FoldKey)
+  (pd : core.marker.PhantomData K) (coord : Std.U64) (home : Std.Usize)
+  (confirm : T3) (hits : Std.U32) (empties : Std.U32) :
   Result hashtrinity.Capped
   := do
   loop
     (fun hits1 => hashtrinity.overflow.Table.probe_capped_with_loop.body
       corecmpEqInst algebraCoordInst algebraKeyStoreInst ConfirmInst s s1 t ss
-      o i i1 i2 pd coord home confirm empties hits1)
+      o i i1 i2 o1 pd coord home confirm empties hits1)
     hits
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::probe_capped_with]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 729:4-752:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 715:4-738:5 -/
 def hashtrinity.overflow.Table.probe_capped_with
   {K : Type} {V : Type} {KS : Type} {T3 : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -101607,13 +102568,13 @@ def hashtrinity.overflow.Table.probe_capped_with
     hashtrinity.overflow.Table.probe_capped_with_loop corecmpEqInst
       algebraCoordInst algebraKeyStoreInst ConfirmInst self.coords self.vals
       self.keys self.side self.overflow self.bits self.len self.tombs
-      self._k coord home confirm hits empties
+      self.seed self._k coord home confirm hits empties
   else
     hashtrinity.overflow.Table.probe_capped_cold corecmpEqInst algebraCoordInst
       algebraKeyStoreInst ConfirmInst self coord home confirm
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::get]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 389:4-395:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 390:4-396:5 -/
 def hashtrinity.overflow.Overflow.get
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (corecmpEqInst : core.cmp.Eq K) (self : hashtrinity.overflow.Overflow K V)
@@ -101641,7 +102602,7 @@ def hashtrinity.overflow.Overflow.get
       V residual
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::get_coord]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 571:4-604:5 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 638:4-672:5 -/
 def hashtrinity.Table.get_coord
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
   (algebraCoordInst : hashtrinity.algebra.Coord K) (algebraKeyStoreInst :
@@ -101650,8 +102611,8 @@ def hashtrinity.Table.get_coord
   Result (Option V)
   := do
   let coord ←
-    hashtrinity.Table.coord_of V corecmpEqInst algebraCoordInst
-      algebraKeyStoreInst k
+    hashtrinity.Table.coord_of corecmpEqInst algebraCoordInst
+      algebraKeyStoreInst self k
   let b ← hashtrinity.is_sentinel coord
   if b
   then
@@ -101793,7 +102754,7 @@ def hashtrinity.Table.get_coord
               coord k
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::get]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 559:4-561:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 626:4-628:5
     Visibility: public -/
 def hashtrinity.Table.get
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -101806,7 +102767,7 @@ def hashtrinity.Table.get
     algebraKeyStoreInst self k
 
 /-- [apeiron_word::hashtrinity::algebra::{apeiron_word::hashtrinity::Table<K, bool, KS>}::has]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 589:4-591:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 764:4-766:5
     Visibility: public -/
 def hashtrinity.algebra.TableKBoolKS.has
   {K : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K) (CoordInst :
@@ -101818,7 +102779,7 @@ def hashtrinity.algebra.TableKBoolKS.has
   ok (core.option.Option.unwrap_or o false)
 
 /-- [apeiron_word::hashtrinity::algebra::{apeiron_word::hashtrinity::Table<K, i64, KS>}::count]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 676:4-678:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 852:4-854:5
     Visibility: public -/
 def hashtrinity.algebra.TableKI64KS.count
   {K : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K) (CoordInst :
@@ -101830,7 +102791,7 @@ def hashtrinity.algebra.TableKI64KS.count
   ok (core.option.Option.unwrap_or o 0#i64)
 
 /-- [apeiron_word::hashtrinity::algebra::{apeiron_word::hashtrinity::Table<K, V, KS>}::fold]:
-    Source: '../../src/map/hashtrinity/algebra.rs', lines 805:4-812:5
+    Source: '../../src/map/hashtrinity/algebra.rs', lines 981:4-988:5
     Visibility: public -/
 def hashtrinity.algebra.Table.fold
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K) (CoordInst
@@ -101846,7 +102807,7 @@ def hashtrinity.algebra.Table.fold
   | some v => corecloneCloneInst.clone v
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::P]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 912:4-917:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1185:4-1190:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ecdsa.P : Array Std.U64 4#usize :=
   Array.make 4#usize [
@@ -101854,7 +102815,7 @@ def hashtrinity.crypto.ecdsa.P : Array Std.U64 4#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::N]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 918:4-923:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1191:4-1196:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ecdsa.N : Array Std.U64 4#usize :=
   Array.make 4#usize [
@@ -101863,7 +102824,7 @@ def hashtrinity.crypto.ecdsa.N : Array Std.U64 4#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::GX]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 924:4-929:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1197:4-1202:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ecdsa.GX : Array Std.U64 4#usize :=
   Array.make 4#usize [
@@ -101872,7 +102833,7 @@ def hashtrinity.crypto.ecdsa.GX : Array Std.U64 4#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::GY]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 930:4-935:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1203:4-1208:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ecdsa.GY : Array Std.U64 4#usize :=
   Array.make 4#usize [
@@ -101881,7 +102842,7 @@ def hashtrinity.crypto.ecdsa.GY : Array Std.U64 4#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::from_be]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 939:8-941:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1212:8-1214:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.ecdsa.from_be_loop.body
   (b : Slice Std.U8) (iter : core.ops.range.Range Std.Usize)
@@ -101908,7 +102869,7 @@ def hashtrinity.crypto.ecdsa.from_be_loop.body
     ok (cont (iter1, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::from_be]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 939:8-941:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1212:8-1214:9 -/
 @[rust_loop]
 def hashtrinity.crypto.ecdsa.from_be_loop
   (iter : core.ops.range.Range Std.Usize) (b : Slice Std.U8)
@@ -101920,112 +102881,70 @@ def hashtrinity.crypto.ecdsa.from_be_loop
     (iter, r)
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::from_be]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 937:4-943:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1210:4-1216:5 -/
 def hashtrinity.crypto.ecdsa.from_be
   (b : Slice Std.U8) : Result (Array Std.U64 4#usize) := do
   let r := Array.repeat 4#usize 0#u64
   hashtrinity.crypto.ecdsa.from_be_loop
     { start := 0#usize, «end» := 4#usize } b r
 
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::to_be32]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1219:8-1221:9 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.to_be32_loop.body
+  (u : Array Std.U64 4#usize) (iter : core.ops.range.Range Std.Usize)
+  (b : Array Std.U8 32#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U8
+    32#usize)) (Array Std.U8 32#usize))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done b)
+  | some i =>
+    let i1 ← i * 8#usize
+    let i2 ← 24#usize - i1
+    let i3 ← 32#usize - i1
+    let (s, index_mut_back) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) b
+        { start := i2, «end» := i3 }
+    let i4 ← Array.index_usize u i
+    let a ← lift (core.num.U64.to_be_bytes i4)
+    let s1 ← lift (Array.to_slice a)
+    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+    let b1 := index_mut_back s2
+    ok (cont (iter1, b1))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::to_be32]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1219:8-1221:9 -/
+@[rust_loop]
+def hashtrinity.crypto.ecdsa.to_be32_loop
+  (iter : core.ops.range.Range Std.Usize) (u : Array Std.U64 4#usize)
+  (b : Array Std.U8 32#usize) :
+  Result (Array Std.U8 32#usize)
+  := do
+  loop
+    (fun (iter1, b1) => hashtrinity.crypto.ecdsa.to_be32_loop.body u iter1 b1)
+    (iter, b)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::to_be32]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1217:4-1223:5 -/
+def hashtrinity.crypto.ecdsa.to_be32
+  (u : Array Std.U64 4#usize) : Result (Array Std.U8 32#usize) := do
+  let b := Array.repeat 32#usize 0#u8
+  hashtrinity.crypto.ecdsa.to_be32_loop
+    { start := 0#usize, «end» := 4#usize } u b
+
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::is_zero]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 944:4-946:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1226:4-1228:5 -/
 def hashtrinity.crypto.ecdsa.is_zero
   (a : Array Std.U64 4#usize) : Result Bool := do
   let a1 := Array.repeat 4#usize 0#u64
   core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 a a1
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::ge5]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 949:8-956:5 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.ge5_loop.body
-  (a : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  if i > 0#usize
-  then
-    let i1 ← i - 1#usize
-    let i2 ← Array.index_usize a i1
-    let i3 ← Array.index_usize m i1
-    if i2 != i3
-    then ok (done (i2 > i3))
-    else ok (cont i1)
-  else ok (done true)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::ge5]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 949:8-956:5 -/
-@[rust_loop]
-def hashtrinity.crypto.ecdsa.ge5_loop
-  (a : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) (i : Std.Usize) :
-  Result Bool
-  := do
-  loop
-    (fun i1 => hashtrinity.crypto.ecdsa.ge5_loop.body a m i1)
-    i
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::ge5]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 947:4-956:5 -/
-@[reducible]
-def hashtrinity.crypto.ecdsa.ge5
-  (a : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) : Result Bool := do
-  hashtrinity.crypto.ecdsa.ge5_loop a m 5#usize
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub5]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 959:8-968:9 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.sub5_loop.body
-  (m : Array Std.U64 5#usize) (iter : core.ops.range.Range Std.Usize)
-  (a : Array Std.U64 5#usize) (br : Std.I128) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
-    5#usize) × Std.I128) (Array Std.U64 5#usize))
-  := do
-  let (o, iter1) ←
-    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
-  match o with
-  | none => ok (done a)
-  | some i =>
-    let i1 ← Array.index_usize a i
-    let i2 ← lift (UScalar.hcast .I128 i1)
-    let i3 ← Array.index_usize m i
-    let i4 ← lift (UScalar.hcast .I128 i3)
-    let i5 ← i2 - i4
-    let v ← i5 - br
-    if v < 0#i128
-    then
-      let i6 ← 1#i128 <<< 64#i32
-      let i7 ← v + i6
-      let i8 ← lift (IScalar.hcast .U64 i7)
-      let a1 ← Array.update a i i8
-      ok (cont (iter1, a1, 1#i128))
-    else
-      let i6 ← lift (IScalar.hcast .U64 v)
-      let a1 ← Array.update a i i6
-      ok (cont (iter1, a1, 0#i128))
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub5]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 959:8-968:9 -/
-@[rust_loop]
-def hashtrinity.crypto.ecdsa.sub5_loop
-  (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 5#usize)
-  (m : Array Std.U64 5#usize) (br : Std.I128) :
-  Result (Array Std.U64 5#usize)
-  := do
-  loop
-    (fun (iter1, a1, br1) => hashtrinity.crypto.ecdsa.sub5_loop.body m iter1 a1
-      br1)
-    (iter, a, br)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub5]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 957:4-969:5 -/
-@[reducible]
-def hashtrinity.crypto.ecdsa.sub5
-  (a : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) :
-  Result (Array Std.U64 5#usize)
-  := do
-  hashtrinity.crypto.ecdsa.sub5_loop { start := 0#usize, «end» := 5#usize } a
-    m 0#i128
-
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::ge4]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 972:8-979:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1231:8-1238:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.ecdsa.ge4_loop.body
   (a : Array Std.U64 4#usize) (m : Array Std.U64 4#usize) (i : Std.Usize) :
@@ -102042,7 +102961,7 @@ def hashtrinity.crypto.ecdsa.ge4_loop.body
   else ok (done true)
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::ge4]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 972:8-979:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1231:8-1238:5 -/
 @[rust_loop]
 def hashtrinity.crypto.ecdsa.ge4_loop
   (a : Array Std.U64 4#usize) (m : Array Std.U64 4#usize) (i : Std.Usize) :
@@ -102053,697 +102972,969 @@ def hashtrinity.crypto.ecdsa.ge4_loop
     i
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::ge4]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 970:4-979:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1229:4-1238:5 -/
 @[reducible]
 def hashtrinity.crypto.ecdsa.ge4
   (a : Array Std.U64 4#usize) (m : Array Std.U64 4#usize) : Result Bool := do
   hashtrinity.crypto.ecdsa.ge4_loop a m 4#usize
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul512]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 986:12-990:13 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::mask]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1247:4-1249:5 -/
+def hashtrinity.crypto.ecdsa.mask (bit : Std.U64) : Result Std.U64 := do
+  let i ← core.hint.black_box bit
+  core.num.U64.wrapping_neg i
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::eq_mask]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1252:4-1255:5 -/
+def hashtrinity.crypto.ecdsa.eq_mask
+  (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
+  let x ← lift (a ^^^ b)
+  let i ← core.num.U64.wrapping_neg x
+  let i1 ← lift (x ||| i)
+  let i2 ← i1 >>> 63#i32
+  let i3 ← lift (i2 ^^^ 1#u64)
+  hashtrinity.crypto.ecdsa.mask i3
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::select]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1260:8-1262:9 -/
 @[rust_loop_body]
-def hashtrinity.crypto.ecdsa.mul512_loop0_loop0.body
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) (i : Std.Usize)
-  (iter : core.ops.range.Range Std.Usize) (p : Array Std.U64 8#usize)
-  (cr : Std.U128) :
+def hashtrinity.crypto.ecdsa.select_loop.body
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) (m : Std.U64)
+  (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 4#usize) :
   Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
-    8#usize) × Std.U128) ((Array Std.U64 8#usize) × Std.U128))
+    4#usize)) (Array Std.U64 4#usize))
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
   match o with
-  | none => ok (done (p, cr))
-  | some j =>
-    let i1 ← Array.index_usize a i
-    let i2 ← lift (UScalar.cast .U128 i1)
-    let i3 ← Array.index_usize b j
-    let i4 ← lift (UScalar.cast .U128 i3)
-    let i5 ← i2 * i4
-    let i6 ← i + j
-    let i7 ← Array.index_usize p i6
-    let i8 ← lift (UScalar.cast .U128 i7)
-    let i9 ← i5 + i8
-    let t ← i9 + cr
-    let i10 ← lift (UScalar.cast .U64 t)
-    let a1 ← Array.update p i6 i10
-    let cr1 ← t >>> 64#i32
-    ok (cont (iter1, a1, cr1))
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul512]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 986:12-990:13 -/
-@[rust_loop]
-def hashtrinity.crypto.ecdsa.mul512_loop0_loop0
-  (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 4#usize)
-  (b : Array Std.U64 4#usize) (p : Array Std.U64 8#usize) (i : Std.Usize)
-  (cr : Std.U128) :
-  Result ((Array Std.U64 8#usize) × Std.U128)
-  := do
-  loop
-    (fun (iter1, p1, cr1) => hashtrinity.crypto.ecdsa.mul512_loop0_loop0.body a
-      b i iter1 p1 cr1)
-    (iter, p, cr)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul512]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 992:12-997:13 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.mul512_loop0_loop1.body
-  (p : Array Std.U64 8#usize) (cr : Std.U128) (k : Std.Usize) :
-  Result (ControlFlow ((Array Std.U64 8#usize) × Std.U128 × Std.Usize) (Array
-    Std.U64 8#usize))
-  := do
-  if cr != 0#u128
-  then
-    if k < 8#usize
-    then
-      let i ← Array.index_usize p k
-      let i1 ← lift (UScalar.cast .U128 i)
-      let t ← i1 + cr
-      let i2 ← lift (UScalar.cast .U64 t)
-      let a ← Array.update p k i2
-      let cr1 ← t >>> 64#i32
-      let k1 ← k + 1#usize
-      ok (cont (a, cr1, k1))
-    else ok (done p)
-  else ok (done p)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul512]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 992:12-997:13 -/
-@[rust_loop]
-def hashtrinity.crypto.ecdsa.mul512_loop0_loop1
-  (p : Array Std.U64 8#usize) (cr : Std.U128) (k : Std.Usize) :
-  Result (Array Std.U64 8#usize)
-  := do
-  loop
-    (fun (p1, cr1, k1) => hashtrinity.crypto.ecdsa.mul512_loop0_loop1.body p1
-      cr1 k1)
-    (p, cr, k)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul512]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 984:8-998:9 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.mul512_loop0.body
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
-  (iter : core.ops.range.Range Std.Usize) (p : Array Std.U64 8#usize) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
-    8#usize)) (Array Std.U64 8#usize))
-  := do
-  let (o, iter1) ←
-    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
-  match o with
-  | none => ok (done p)
+  | none => ok (done r)
   | some i =>
-    let (p1, cr) ←
-      hashtrinity.crypto.ecdsa.mul512_loop0_loop0
-        { start := 0#usize, «end» := 4#usize } a b p i 0#u128
-    let k ← i + 4#usize
-    let p2 ← hashtrinity.crypto.ecdsa.mul512_loop0_loop1 p1 cr k
-    ok (cont (iter1, p2))
+    let i1 ← Array.index_usize a i
+    let i2 ← Array.index_usize b i
+    let i3 ← lift (i1 ^^^ i2)
+    let i4 ← lift (m &&& i3)
+    let i5 ← Array.index_usize r i
+    let i6 ← lift (i5 ^^^ i4)
+    let a1 ← Array.update r i i6
+    ok (cont (iter1, a1))
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul512]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 984:8-998:9 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::select]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1260:8-1262:9 -/
 @[rust_loop]
-def hashtrinity.crypto.ecdsa.mul512_loop0
+def hashtrinity.crypto.ecdsa.select_loop
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 4#usize)
-  (b : Array Std.U64 4#usize) (p : Array Std.U64 8#usize) :
-  Result (Array Std.U64 8#usize)
-  := do
-  loop
-    (fun (iter1, p1) => hashtrinity.crypto.ecdsa.mul512_loop0.body a b iter1
-      p1)
-    (iter, p)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul512]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 982:4-1000:5 -/
-def hashtrinity.crypto.ecdsa.mul512
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
-  Result (Array Std.U64 8#usize)
-  := do
-  let p := Array.repeat 8#usize 0#u64
-  hashtrinity.crypto.ecdsa.mul512_loop0
-    { start := 0#usize, «end» := 4#usize } a b p
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mod_gen]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1010:12-1014:13 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.mod_gen_loop0_loop0.body
-  (iter : core.slice.iter.IterMut Std.U64)
-  (back : core.slice.iter.IterMut Std.U64 → core.slice.iter.IterMut Std.U64)
-  (c : Std.U64) :
-  Result (ControlFlow ((core.slice.iter.IterMut Std.U64) ×
-    (core.slice.iter.IterMut Std.U64 → core.slice.iter.IterMut Std.U64) ×
-    Std.U64) ((core.slice.iter.IterMut Std.U64) × (core.slice.iter.IterMut
-    Std.U64 → core.slice.iter.IterMut Std.U64)))
-  := do
-  let (o, iter1, next_back) ← core.slice.iter.IteratorIterMut.next iter
-  match o with
-  | none => ok (done (iter1, fun im => let im1 := next_back im none
-                                       back im1))
-  | some l =>
-    let nc ← l >>> 63#i32
-    let i ← l <<< 1#i32
-    let l1 ← lift (i ||| c)
-    ok (cont (iter1, fun im => let im1 := next_back im (some l1)
-                               back im1, nc))
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mod_gen]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1010:12-1014:13 -/
-@[rust_loop]
-def hashtrinity.crypto.ecdsa.mod_gen_loop0_loop0
-  (iter : core.slice.iter.IterMut Std.U64)
-  (back : core.slice.iter.IterMut Std.U64 → core.slice.iter.IterMut Std.U64)
-  (c : Std.U64) :
-  Result ((core.slice.iter.IterMut Std.U64) × (core.slice.iter.IterMut Std.U64
-    → core.slice.iter.IterMut Std.U64))
-  := do
-  loop
-    (fun (iter1, back1, c1) =>
-      hashtrinity.crypto.ecdsa.mod_gen_loop0_loop0.body iter1 back1 c1)
-    (iter, back, c)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mod_gen]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1006:8-1018:9 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.mod_gen_loop0.body
-  (x : Array Std.U64 8#usize) (m5 : Array Std.U64 5#usize)
-  (rem : Array Std.U64 5#usize) (i : Std.Usize) :
-  Result (ControlFlow ((Array Std.U64 5#usize) × Std.Usize) (Array Std.U64
-    5#usize))
-  := do
-  if i > 0#usize
-  then
-    let i1 ← i - 1#usize
-    let i2 ← i1 / 64#usize
-    let i3 ← Array.index_usize x i2
-    let i4 ← i1 % 64#usize
-    let i5 ← i3 >>> i4
-    let bit ← lift (i5 &&& 1#u64)
-    let (s, to_slice_mut_back) ← lift (Array.to_slice_mut rem)
-    let (iter, iter_mut_back) ← core.slice.Slice.iter_mut s
-    let (im, back) ←
-      hashtrinity.crypto.ecdsa.mod_gen_loop0_loop0 iter (fun im1 => im1) bit
-    let im1 := back im
-    let s1 := iter_mut_back im1
-    let rem1 := to_slice_mut_back s1
-    let b ← hashtrinity.crypto.ecdsa.ge5 rem1 m5
-    if b
-    then
-      let rem2 ← hashtrinity.crypto.ecdsa.sub5 rem1 m5
-      ok (cont (rem2, i1))
-    else ok (cont (rem1, i1))
-  else ok (done rem)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mod_gen]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1006:8-1018:9 -/
-@[rust_loop]
-def hashtrinity.crypto.ecdsa.mod_gen_loop0
-  (x : Array Std.U64 8#usize) (m5 : Array Std.U64 5#usize)
-  (rem : Array Std.U64 5#usize) (i : Std.Usize) :
-  Result (Array Std.U64 5#usize)
-  := do
-  loop
-    (fun (rem1, i1) => hashtrinity.crypto.ecdsa.mod_gen_loop0.body x m5 rem1
-      i1)
-    (rem, i)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mod_gen]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1002:4-1020:5 -/
-def hashtrinity.crypto.ecdsa.mod_gen
-  (x : Array Std.U64 8#usize) (m : Array Std.U64 4#usize) :
+  (b : Array Std.U64 4#usize) (m : Std.U64) (r : Array Std.U64 4#usize) :
   Result (Array Std.U64 4#usize)
   := do
-  let i ← Array.index_usize m 0#usize
-  let i1 ← Array.index_usize m 1#usize
-  let i2 ← Array.index_usize m 2#usize
-  let i3 ← Array.index_usize m 3#usize
-  let rem := Array.repeat 5#usize 0#u64
-  let rem1 ←
-    hashtrinity.crypto.ecdsa.mod_gen_loop0 x
-      (Array.make 5#usize [ i, i1, i2, i3, 0#u64 ]) rem 512#usize
-  let i4 ← Array.index_usize rem1 0#usize
-  let i5 ← Array.index_usize rem1 1#usize
-  let i6 ← Array.index_usize rem1 2#usize
-  let i7 ← Array.index_usize rem1 3#usize
-  ok (Array.make 4#usize [ i4, i5, i6, i7 ])
+  loop
+    (fun (iter1, r1) => hashtrinity.crypto.ecdsa.select_loop.body a b m iter1
+      r1)
+    (iter, r)
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::mulmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1021:4-1023:5 -/
-def hashtrinity.crypto.ecdsa.mulmod
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
-  (m : Array Std.U64 4#usize) :
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::select]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1258:4-1264:5 -/
+@[reducible]
+def hashtrinity.crypto.ecdsa.select
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) (m : Std.U64) :
   Result (Array Std.U64 4#usize)
   := do
-  let a1 ← hashtrinity.crypto.ecdsa.mul512 a b
-  hashtrinity.crypto.ecdsa.mod_gen a1 m
+  hashtrinity.crypto.ecdsa.select_loop { start := 0#usize, «end» := 4#usize }
+    a b m a
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::addmod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1027:8-1031:9 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::add4]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1268:8-1272:9 -/
 @[rust_loop_body]
-def hashtrinity.crypto.ecdsa.addmod_loop.body
+def hashtrinity.crypto.ecdsa.add4_loop.body
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
-  (iter : core.ops.range.Range Std.Usize) (s : Array Std.U64 5#usize)
-  (c : Std.U128) :
+  (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 4#usize)
+  (c : Std.U64) :
   Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
-    5#usize) × Std.U128) ((Array Std.U64 5#usize) × Std.U128))
+    4#usize) × Std.U64) ((Array Std.U64 4#usize) × Std.U64))
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
   match o with
-  | none => ok (done (s, c))
+  | none => ok (done (r, c))
   | some i =>
     let i1 ← Array.index_usize a i
     let i2 ← lift (UScalar.cast .U128 i1)
     let i3 ← Array.index_usize b i
     let i4 ← lift (UScalar.cast .U128 i3)
     let i5 ← i2 + i4
-    let t ← i5 + c
-    let i6 ← lift (UScalar.cast .U64 t)
-    let a1 ← Array.update s i i6
-    let c1 ← t >>> 64#i32
+    let i6 ← lift (UScalar.cast .U128 c)
+    let t ← i5 + i6
+    let i7 ← lift (UScalar.cast .U64 t)
+    let a1 ← Array.update r i i7
+    let i8 ← t >>> 64#i32
+    let c1 ← lift (UScalar.cast .U64 i8)
     ok (cont (iter1, a1, c1))
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::addmod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1027:8-1031:9 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::add4]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1268:8-1272:9 -/
 @[rust_loop]
-def hashtrinity.crypto.ecdsa.addmod_loop
+def hashtrinity.crypto.ecdsa.add4_loop
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 4#usize)
-  (b : Array Std.U64 4#usize) (s : Array Std.U64 5#usize) (c : Std.U128) :
-  Result ((Array Std.U64 5#usize) × Std.U128)
+  (b : Array Std.U64 4#usize) (r : Array Std.U64 4#usize) (c : Std.U64) :
+  Result ((Array Std.U64 4#usize) × Std.U64)
   := do
   loop
-    (fun (iter1, s1, c1) => hashtrinity.crypto.ecdsa.addmod_loop.body a b iter1
-      s1 c1)
-    (iter, s, c)
+    (fun (iter1, r1, c1) => hashtrinity.crypto.ecdsa.add4_loop.body a b iter1
+      r1 c1)
+    (iter, r, c)
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::addmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1024:4-1038:5 -/
-def hashtrinity.crypto.ecdsa.addmod
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
-  (m : Array Std.U64 4#usize) :
-  Result (Array Std.U64 4#usize)
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::add4]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1265:4-1274:5 -/
+def hashtrinity.crypto.ecdsa.add4
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
+  Result ((Array Std.U64 4#usize) × Std.U64)
   := do
-  let s := Array.repeat 5#usize 0#u64
-  let (s1, c) ←
-    hashtrinity.crypto.ecdsa.addmod_loop
-      { start := 0#usize, «end» := 4#usize } a b s 0#u128
-  let i ← lift (UScalar.cast .U64 c)
-  let s2 ← Array.update s1 4#usize i
-  let i1 ← Array.index_usize m 0#usize
-  let i2 ← Array.index_usize m 1#usize
-  let i3 ← Array.index_usize m 2#usize
-  let i4 ← Array.index_usize m 3#usize
-  let b1 ←
-    hashtrinity.crypto.ecdsa.ge5 s2
-      (Array.make 5#usize [ i1, i2, i3, i4, 0#u64 ])
-  let s3 ←
-    if b1
-    then
-      hashtrinity.crypto.ecdsa.sub5 s2
-        (Array.make 5#usize [ i1, i2, i3, i4, 0#u64 ])
-    else ok s2
-  let i5 ← Array.index_usize s3 0#usize
-  let i6 ← Array.index_usize s3 1#usize
-  let i7 ← Array.index_usize s3 2#usize
-  let i8 ← Array.index_usize s3 3#usize
-  ok (Array.make 4#usize [ i5, i6, i7, i8 ])
+  let r := Array.repeat 4#usize 0#u64
+  hashtrinity.crypto.ecdsa.add4_loop { start := 0#usize, «end» := 4#usize } a
+    b r 0#u64
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::submod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1043:12-1052:13 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub4]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1278:8-1282:9 -/
 @[rust_loop_body]
-def hashtrinity.crypto.ecdsa.submod_loop.body
-  (b : Array Std.U64 4#usize) (iter : core.ops.range.Range Std.Usize)
-  (r : Array Std.U64 4#usize) (br : Std.I128) :
+def hashtrinity.crypto.ecdsa.sub4_loop.body
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
+  (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 4#usize)
+  (br : Std.U64) :
   Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
-    4#usize) × Std.I128) (Array Std.U64 4#usize))
+    4#usize) × Std.U64) ((Array Std.U64 4#usize) × Std.U64))
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
   match o with
-  | none => ok (done r)
+  | none => ok (done (r, br))
   | some i =>
-    let i1 ← Array.index_usize r i
-    let i2 ← lift (UScalar.hcast .I128 i1)
+    let i1 ← Array.index_usize a i
+    let i2 ← lift (UScalar.cast .U128 i1)
     let i3 ← Array.index_usize b i
-    let i4 ← lift (UScalar.hcast .I128 i3)
-    let i5 ← i2 - i4
-    let v ← i5 - br
-    if v < 0#i128
-    then
-      let i6 ← 1#i128 <<< 64#i32
-      let i7 ← v + i6
-      let i8 ← lift (IScalar.hcast .U64 i7)
-      let a ← Array.update r i i8
-      ok (cont (iter1, a, 1#i128))
-    else
-      let i6 ← lift (IScalar.hcast .U64 v)
-      let a ← Array.update r i i6
-      ok (cont (iter1, a, 0#i128))
+    let i4 ← lift (UScalar.cast .U128 i3)
+    let i5 ← lift (UScalar.cast .U128 br)
+    let i6 ← i4 + i5
+    let t ← lift (core.num.U128.wrapping_sub i2 i6)
+    let i7 ← lift (UScalar.cast .U64 t)
+    let a1 ← Array.update r i i7
+    let i8 ← t >>> 64#i32
+    let i9 ← lift (UScalar.cast .U64 i8)
+    let br1 ← lift (i9 &&& 1#u64)
+    ok (cont (iter1, a1, br1))
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::submod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1043:12-1052:13 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub4]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1278:8-1282:9 -/
 @[rust_loop]
-def hashtrinity.crypto.ecdsa.submod_loop
-  (iter : core.ops.range.Range Std.Usize) (b : Array Std.U64 4#usize)
-  (r : Array Std.U64 4#usize) (br : Std.I128) :
-  Result (Array Std.U64 4#usize)
+def hashtrinity.crypto.ecdsa.sub4_loop
+  (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 4#usize)
+  (b : Array Std.U64 4#usize) (r : Array Std.U64 4#usize) (br : Std.U64) :
+  Result ((Array Std.U64 4#usize) × Std.U64)
   := do
   loop
-    (fun (iter1, r1, br1) => hashtrinity.crypto.ecdsa.submod_loop.body b iter1
+    (fun (iter1, r1, br1) => hashtrinity.crypto.ecdsa.sub4_loop.body a b iter1
       r1 br1)
     (iter, r, br)
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::submod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1039:4-1057:5 -/
-def hashtrinity.crypto.ecdsa.submod
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
-  (m : Array Std.U64 4#usize) :
-  Result (Array Std.U64 4#usize)
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub4]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1275:4-1284:5 -/
+def hashtrinity.crypto.ecdsa.sub4
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
+  Result ((Array Std.U64 4#usize) × Std.U64)
   := do
-  let b1 ← hashtrinity.crypto.ecdsa.ge4 a b
-  if b1
+  let r := Array.repeat 4#usize 0#u64
+  hashtrinity.crypto.ecdsa.sub4_loop { start := 0#usize, «end» := 4#usize } a
+    b r 0#u64
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::mac]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1287:4-1290:5 -/
+def hashtrinity.crypto.ecdsa.mac
+  (acc : Std.U64) (x : Std.U64) (y : Std.U64) (c : Std.U64) :
+  Result (Std.U64 × Std.U64)
+  := do
+  let i ← lift (UScalar.cast .U128 acc)
+  let i1 ← lift (UScalar.cast .U128 x)
+  let i2 ← lift (UScalar.cast .U128 y)
+  let i3 ← i1 * i2
+  let i4 ← i + i3
+  let i5 ← lift (UScalar.cast .U128 c)
+  let t ← i4 + i5
+  let i6 ← lift (UScalar.cast .U64 t)
+  let i7 ← t >>> 64#i32
+  let i8 ← lift (UScalar.cast .U64 i7)
+  ok (i6, i8)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul_reduce]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1302:8-1309:9 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.mul_reduce_loop.body
+  (q : Std.U64) (m : Array Std.U64 4#usize) (t : Array Std.U64 6#usize)
+  (c : Std.U64) (j : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 6#usize) × Std.U64 × Std.Usize) ((Array
+    Std.U64 6#usize) × Std.U64))
+  := do
+  if j < 4#usize
   then
-    hashtrinity.crypto.ecdsa.submod_loop
-      { start := 0#usize, «end» := 4#usize } b a 0#i128
-  else
-    let a1 ← hashtrinity.crypto.ecdsa.submod m b m
-    hashtrinity.crypto.ecdsa.addmod a a1 m
-partial_fixpoint
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub_small]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1061:8-1070:9 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.sub_small_loop.body
-  (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 4#usize)
-  (br : Std.I128) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
-    4#usize) × Std.I128) (Array Std.U64 4#usize))
-  := do
-  let (o, iter1) ←
-    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
-  match o with
-  | none => ok (done r)
-  | some i =>
-    let i1 ← Array.index_usize r i
-    let i2 ← lift (UScalar.hcast .I128 i1)
-    let v ← i2 - br
-    if v < 0#i128
+    let i ← Array.index_usize t j
+    let i1 ← Array.index_usize m j
+    let (i2, c1) ← hashtrinity.crypto.ecdsa.mac i q i1 c
+    if j > 0#usize
     then
-      let i3 ← 1#i128 <<< 64#i32
-      let i4 ← v + i3
-      let i5 ← lift (IScalar.hcast .U64 i4)
-      let a ← Array.update r i i5
-      ok (cont (iter1, a, 1#i128))
-    else
-      let i3 ← lift (IScalar.hcast .U64 v)
-      let a ← Array.update r i i3
-      ok (cont (iter1, a, 0#i128))
+      let i3 ← j - 1#usize
+      let a ← Array.update t i3 i2
+      let j1 ← j + 1#usize
+      ok (cont (a, c1, j1))
+    else let j1 ← j + 1#usize
+         ok (cont (t, c1, j1))
+  else ok (done (t, c))
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub_small]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1061:8-1070:9 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul_reduce]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1302:8-1309:9 -/
 @[rust_loop]
-def hashtrinity.crypto.ecdsa.sub_small_loop
-  (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 4#usize)
-  (br : Std.I128) :
-  Result (Array Std.U64 4#usize)
+def hashtrinity.crypto.ecdsa.mul_reduce_loop
+  (q : Std.U64) (m : Array Std.U64 4#usize) (t : Array Std.U64 6#usize)
+  (c : Std.U64) (j : Std.Usize) :
+  Result ((Array Std.U64 6#usize) × Std.U64)
   := do
   loop
-    (fun (iter1, r1, br1) => hashtrinity.crypto.ecdsa.sub_small_loop.body iter1
-      r1 br1)
-    (iter, r, br)
+    (fun (t1, c1, j1) => hashtrinity.crypto.ecdsa.mul_reduce_loop.body q m t1
+      c1 j1)
+    (t, c, j)
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::sub_small]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1058:4-1072:5 -/
-def hashtrinity.crypto.ecdsa.sub_small
-  (a : Array Std.U64 4#usize) (k : Std.U64) :
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::mul_reduce]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1296:4-1316:5 -/
+def hashtrinity.crypto.ecdsa.mul_reduce
+  (t0 : Array Std.U64 6#usize) (q : Std.U64) (m : Array Std.U64 4#usize)
+  (s : Std.U128) :
+  Result (Array Std.U64 6#usize)
+  := do
+  let t4 ← lift (UScalar.cast .U64 s)
+  let i ← s >>> 64#i32
+  let t5 ← lift (UScalar.cast .U64 i)
+  let (t, c) ← hashtrinity.crypto.ecdsa.mul_reduce_loop q m t0 0#u64 0#usize
+  let t1 ← Array.update t 4#usize t4
+  let t2 ← Array.update t1 5#usize t5
+  let i1 ← Array.index_usize t2 4#usize
+  let i2 ← lift (UScalar.cast .U128 i1)
+  let i3 ← lift (UScalar.cast .U128 c)
+  let s1 ← i2 + i3
+  let i4 ← lift (UScalar.cast .U64 s1)
+  let t3 ← Array.update t2 3#usize i4
+  let i5 ← s1 >>> 64#i32
+  let i6 ← lift (UScalar.cast .U64 i5)
+  let i7 ← t5 + i6
+  Array.update t3 4#usize i7
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::Modulus]
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1319:4-1325:5 -/
+structure hashtrinity.crypto.ecdsa.Modulus where
+  m : Array Std.U64 4#usize
+  m0inv : Std.U64
+  r2 : Array Std.U64 4#usize
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::FP]
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1327:4-1336:6 -/
+@[global_simps, irreducible]
+def hashtrinity.crypto.ecdsa.FP : hashtrinity.crypto.ecdsa.Modulus :=
+  {
+    m := hashtrinity.crypto.ecdsa.P,
+    m0inv := 1#u64,
+    r2 :=
+      (Array.make 4#usize [
+        3#u64, 18446744056529682431#u64, 18446744073709551614#u64,
+        21474836477#u64
+        ])
+  }
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::FN]
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1338:4-1347:6 -/
+@[global_simps, irreducible]
+def hashtrinity.crypto.ecdsa.FN : hashtrinity.crypto.ecdsa.Modulus :=
+  {
+    m := hashtrinity.crypto.ecdsa.N,
+    m0inv := 14758798090332847183#u64,
+    r2 :=
+      (Array.make 4#usize [
+        9449762124159643298#u64, 5087230966250696614#u64,
+        2901921493521525849#u64, 7413256579398063648#u64
+        ])
+  }
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::add]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1350:8-1355:9 -/
+def hashtrinity.crypto.ecdsa.Modulus.add
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize)
+  (b : Array Std.U64 4#usize) :
   Result (Array Std.U64 4#usize)
   := do
-  let br ← lift (UScalar.hcast .I128 k)
-  hashtrinity.crypto.ecdsa.sub_small_loop
-    { start := 0#usize, «end» := 4#usize } a br
+  let (s, c) ← hashtrinity.crypto.ecdsa.add4 a b
+  let (d, br) ← hashtrinity.crypto.ecdsa.sub4 s self.m
+  let i ← lift (br ^^^ 1#u64)
+  let i1 ← lift (c ||| i)
+  let i2 ← hashtrinity.crypto.ecdsa.mask i1
+  hashtrinity.crypto.ecdsa.select s d i2
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::powmod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1076:8-1081:9 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::sub]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1361:12-1363:13 -/
 @[rust_loop_body]
-def hashtrinity.crypto.ecdsa.powmod_loop.body
-  (e : Array Std.U64 4#usize) (m : Array Std.U64 4#usize)
-  (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 4#usize)
-  (base : Array Std.U64 4#usize) :
+def hashtrinity.crypto.ecdsa.Modulus.sub_loop.body
+  (br : Std.U64) (iter : core.slice.iter.IterMut Std.U64)
+  (back : core.slice.iter.IterMut Std.U64 → core.slice.iter.IterMut Std.U64)
+  :
+  Result (ControlFlow ((core.slice.iter.IterMut Std.U64) ×
+    (core.slice.iter.IterMut Std.U64 → core.slice.iter.IterMut Std.U64))
+    (core.slice.iter.IterMut Std.U64))
+  := do
+  let (o, iter1, next_back) ← core.slice.iter.IteratorIterMut.next iter
+  match o with
+  | none => ok (done (let im := next_back iter1 none
+                      back im))
+  | some l =>
+    let i ← hashtrinity.crypto.ecdsa.mask br
+    let l1 ← lift (l &&& i)
+    ok (cont (iter1, fun im => let im1 := next_back im (some l1)
+                               back im1))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::sub]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1361:12-1363:13 -/
+@[rust_loop]
+def hashtrinity.crypto.ecdsa.Modulus.sub_loop
+  (iter : core.slice.iter.IterMut Std.U64)
+  (back : core.slice.iter.IterMut Std.U64 → core.slice.iter.IterMut Std.U64)
+  (br : Std.U64) :
+  Result (core.slice.iter.IterMut Std.U64)
+  := do
+  loop
+    (fun (iter1, back1) => hashtrinity.crypto.ecdsa.Modulus.sub_loop.body br
+      iter1 back1)
+    (iter, back)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::sub]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1357:8-1365:9 -/
+def hashtrinity.crypto.ecdsa.Modulus.sub
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize)
+  (b : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  let (d, br) ← hashtrinity.crypto.ecdsa.sub4 a b
+  let (iter, into_iter_back) ←
+    MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter
+      self.m
+  let back ← hashtrinity.crypto.ecdsa.Modulus.sub_loop iter (fun im => im) br
+  let corr := into_iter_back back
+  let (a1, _) ← hashtrinity.crypto.ecdsa.add4 d corr
+  ok a1
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::reduce_once]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1367:8-1371:9 -/
+def hashtrinity.crypto.ecdsa.Modulus.reduce_once
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  let (d, br) ← hashtrinity.crypto.ecdsa.sub4 a self.m
+  let i ← hashtrinity.crypto.ecdsa.mask br
+  hashtrinity.crypto.ecdsa.select d a i
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::mul]: loop body 1:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1382:16-1384:17 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.Modulus.mul_loop0_loop0.body
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) (i : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (t : Array Std.U64 6#usize)
+  (c : Std.U64) :
   Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
-    4#usize) × (Array Std.U64 4#usize)) (Array Std.U64 4#usize))
+    6#usize) × Std.U64) ((Array Std.U64 6#usize) × Std.U64))
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
   match o with
-  | none => ok (done r)
+  | none => ok (done (t, c))
+  | some j =>
+    let i1 ← Array.index_usize t j
+    let i2 ← Array.index_usize a j
+    let i3 ← Array.index_usize b i
+    let (i4, c1) ← hashtrinity.crypto.ecdsa.mac i1 i2 i3 c
+    let a1 ← Array.update t j i4
+    ok (cont (iter1, a1, c1))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::mul]: loop 1:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1382:16-1384:17 -/
+@[rust_loop]
+def hashtrinity.crypto.ecdsa.Modulus.mul_loop0_loop0
+  (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 4#usize)
+  (b : Array Std.U64 4#usize) (t : Array Std.U64 6#usize) (i : Std.Usize)
+  (c : Std.U64) :
+  Result ((Array Std.U64 6#usize) × Std.U64)
+  := do
+  loop
+    (fun (iter1, t1, c1) =>
+      hashtrinity.crypto.ecdsa.Modulus.mul_loop0_loop0.body a b i iter1 t1 c1)
+    (iter, t, c)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::mul]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1380:12-1388:13 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.Modulus.mul_loop0.body
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize)
+  (b : Array Std.U64 4#usize) (iter : core.ops.range.Range Std.Usize)
+  (t : Array Std.U64 6#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
+    6#usize)) (hashtrinity.crypto.ecdsa.Modulus × (Array Std.U64 6#usize)))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done (self, t))
   | some i =>
-    let i1 ← i / 64#usize
-    let i2 ← Array.index_usize e i1
-    let i3 ← i % 64#usize
-    let i4 ← i2 >>> i3
-    let i5 ← lift (i4 &&& 1#u64)
+    let (t1, c) ←
+      hashtrinity.crypto.ecdsa.Modulus.mul_loop0_loop0
+        { start := 0#usize, «end» := 4#usize } a b t i 0#u64
+    let i1 ← Array.index_usize t1 4#usize
+    let i2 ← lift (UScalar.cast .U128 i1)
+    let i3 ← lift (UScalar.cast .U128 c)
+    let s ← i2 + i3
+    let i4 ← Array.index_usize t1 0#usize
+    let q ← lift (core.num.U64.wrapping_mul i4 self.m0inv)
+    let t2 ← hashtrinity.crypto.ecdsa.mul_reduce t1 q self.m s
+    ok (cont (iter1, t2))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::mul]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1380:12-1388:13 -/
+@[rust_loop]
+def hashtrinity.crypto.ecdsa.Modulus.mul_loop0
+  (iter : core.ops.range.Range Std.Usize)
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize)
+  (b : Array Std.U64 4#usize) (t : Array Std.U64 6#usize) :
+  Result (hashtrinity.crypto.ecdsa.Modulus × (Array Std.U64 6#usize))
+  := do
+  loop
+    (fun (iter1, t1) => hashtrinity.crypto.ecdsa.Modulus.mul_loop0.body self a
+      b iter1 t1)
+    (iter, t)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::mul]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1378:8-1394:9 -/
+def hashtrinity.crypto.ecdsa.Modulus.mul
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize)
+  (b : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  let t := Array.repeat 6#usize 0#u64
+  let (self1, t1) ←
+    hashtrinity.crypto.ecdsa.Modulus.mul_loop0
+      { start := 0#usize, «end» := 4#usize } self a b t
+  let i ← Array.index_usize t1 0#usize
+  let i1 ← Array.index_usize t1 1#usize
+  let i2 ← Array.index_usize t1 2#usize
+  let i3 ← Array.index_usize t1 3#usize
+  let (d, br) ←
+    hashtrinity.crypto.ecdsa.sub4 (Array.make 4#usize [ i, i1, i2, i3 ])
+      self1.m
+  let i4 ← Array.index_usize t1 4#usize
+  let i5 ← lift (br ^^^ 1#u64)
+  let i6 ← lift (i4 ||| i5)
+  let i7 ← hashtrinity.crypto.ecdsa.mask i6
+  hashtrinity.crypto.ecdsa.select (Array.make 4#usize [ i, i1, i2, i3 ]) d i7
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::to_mont]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1395:8-1397:9 -/
+def hashtrinity.crypto.ecdsa.Modulus.to_mont
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  hashtrinity.crypto.ecdsa.Modulus.mul self a self.r2
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::to_normal]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1398:8-1400:9 -/
+def hashtrinity.crypto.ecdsa.Modulus.to_normal
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  hashtrinity.crypto.ecdsa.Modulus.mul self a
+    (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ])
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::inv]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1411:12-1416:13 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.Modulus.inv_loop.body
+  (a : Array Std.U64 4#usize) (i : Std.U64) (a1 : Array Std.U64 4#usize)
+  (a2 : Array Std.U64 4#usize) (e : Array Std.U64 4#usize)
+  (iter : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize))
+  (r : Array Std.U64 4#usize) :
+  Result (ControlFlow ((core.iter.adapters.rev.Rev (core.ops.range.Range
+    Std.Usize)) × (Array Std.U64 4#usize)) (Array Std.U64 4#usize))
+  := do
+  let (o, iter1) ←
+    core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next
+      (core.ops.range.Range.Insts.DoubleEndedIterator
+      core.iter.range.StepUsize) iter
+  match o with
+  | none => ok (done r)
+  | some i1 =>
     let r1 ←
-      if i5 = 1#u64
-      then hashtrinity.crypto.ecdsa.mulmod r base m
-      else ok r
-    let base1 ← hashtrinity.crypto.ecdsa.mulmod base base m
-    ok (cont (iter1, r1, base1))
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::powmod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1076:8-1081:9 -/
-@[rust_loop]
-def hashtrinity.crypto.ecdsa.powmod_loop
-  (iter : core.ops.range.Range Std.Usize) (e : Array Std.U64 4#usize)
-  (m : Array Std.U64 4#usize) (r : Array Std.U64 4#usize)
-  (base : Array Std.U64 4#usize) :
-  Result (Array Std.U64 4#usize)
-  := do
-  loop
-    (fun (iter1, r1, base1) => hashtrinity.crypto.ecdsa.powmod_loop.body e m
-      iter1 r1 base1)
-    (iter, r, base)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::powmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1073:4-1083:5 -/
-@[reducible]
-def hashtrinity.crypto.ecdsa.powmod
-  (a : Array Std.U64 4#usize) (e : Array Std.U64 4#usize)
-  (m : Array Std.U64 4#usize) :
-  Result (Array Std.U64 4#usize)
-  := do
-  hashtrinity.crypto.ecdsa.powmod_loop
-    { start := 0#usize, «end» := 256#usize } e m
-    (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ]) a
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::invmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1084:4-1086:5 -/
-def hashtrinity.crypto.ecdsa.invmod
-  (a : Array Std.U64 4#usize) (m : Array Std.U64 4#usize) :
-  Result (Array Std.U64 4#usize)
-  := do
-  let a1 ← hashtrinity.crypto.ecdsa.sub_small m 2#u64
-  hashtrinity.crypto.ecdsa.powmod a a1 m
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::Jac]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1090:4-1094:5 -/
-structure hashtrinity.crypto.ecdsa.Jac where
-  x : Array Std.U64 4#usize
-  y : Array Std.U64 4#usize
-  z : Array Std.U64 4#usize
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::jinf]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1095:4-1101:5 -/
-def hashtrinity.crypto.ecdsa.jinf : Result hashtrinity.crypto.ecdsa.Jac := do
-  let a := Array.repeat 4#usize 0#u64
-  ok
-    {
-      x := (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ]),
-      y := (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ]),
-      z := a
-    }
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::fmul]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1102:4-1104:5 -/
-def hashtrinity.crypto.ecdsa.fmul
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
-  Result (Array Std.U64 4#usize)
-  := do
-  hashtrinity.crypto.ecdsa.mulmod a b hashtrinity.crypto.ecdsa.P
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::fsq]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1105:4-1107:5 -/
-def hashtrinity.crypto.ecdsa.fsq
-  (a : Array Std.U64 4#usize) : Result (Array Std.U64 4#usize) := do
-  hashtrinity.crypto.ecdsa.mulmod a a hashtrinity.crypto.ecdsa.P
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::fadd]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1108:4-1110:5 -/
-def hashtrinity.crypto.ecdsa.fadd
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
-  Result (Array Std.U64 4#usize)
-  := do
-  hashtrinity.crypto.ecdsa.addmod a b hashtrinity.crypto.ecdsa.P
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::fsub]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1111:4-1113:5 -/
-def hashtrinity.crypto.ecdsa.fsub
-  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
-  Result (Array Std.U64 4#usize)
-  := do
-  hashtrinity.crypto.ecdsa.submod a b hashtrinity.crypto.ecdsa.P
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::jdouble]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1115:4-1146:5 -/
-def hashtrinity.crypto.ecdsa.jdouble
-  (p : hashtrinity.crypto.ecdsa.Jac) :
-  Result hashtrinity.crypto.ecdsa.Jac
-  := do
-  let b ← hashtrinity.crypto.ecdsa.is_zero p.z
-  if b
-  then ok p
-  else
-    let delta ← hashtrinity.crypto.ecdsa.fsq p.z
-    let gamma ← hashtrinity.crypto.ecdsa.fsq p.y
-    let beta ← hashtrinity.crypto.ecdsa.fmul p.x gamma
-    let a ← hashtrinity.crypto.ecdsa.fsub p.x delta
-    let a1 ← hashtrinity.crypto.ecdsa.fadd p.x delta
-    let t ← hashtrinity.crypto.ecdsa.fmul a a1
-    let a2 ← hashtrinity.crypto.ecdsa.fadd t t
-    let alpha ← hashtrinity.crypto.ecdsa.fadd a2 t
-    let a3 ← hashtrinity.crypto.ecdsa.fsq alpha
-    let b2 ← hashtrinity.crypto.ecdsa.fadd beta beta
-    let b4 ← hashtrinity.crypto.ecdsa.fadd b2 b2
-    let a4 ← hashtrinity.crypto.ecdsa.fadd b4 b4
-    let x3 ← hashtrinity.crypto.ecdsa.fsub a3 a4
-    let a5 ← hashtrinity.crypto.ecdsa.fadd p.y p.z
-    let a6 ← hashtrinity.crypto.ecdsa.fsq a5
-    let a7 ← hashtrinity.crypto.ecdsa.fsub a6 gamma
-    let z3 ← hashtrinity.crypto.ecdsa.fsub a7 delta
-    let g2 ← hashtrinity.crypto.ecdsa.fsq gamma
-    let a8 ← hashtrinity.crypto.ecdsa.fadd g2 g2
-    let b1 ← hashtrinity.crypto.ecdsa.fadd a8 a8
-    let g8 ← hashtrinity.crypto.ecdsa.fadd b1 b1
-    let b41 ← hashtrinity.crypto.ecdsa.fadd b2 b2
-    let a9 ← hashtrinity.crypto.ecdsa.fsub b41 x3
-    let a10 ← hashtrinity.crypto.ecdsa.fmul alpha a9
-    let y3 ← hashtrinity.crypto.ecdsa.fsub a10 g8
-    ok { x := x3, y := y3, z := z3 }
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::jadd]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1147:4-1180:5 -/
-def hashtrinity.crypto.ecdsa.jadd
-  (p : hashtrinity.crypto.ecdsa.Jac) (q : hashtrinity.crypto.ecdsa.Jac) :
-  Result hashtrinity.crypto.ecdsa.Jac
-  := do
-  let b ← hashtrinity.crypto.ecdsa.is_zero p.z
-  if b
-  then ok q
-  else
-    let b1 ← hashtrinity.crypto.ecdsa.is_zero q.z
-    if b1
-    then ok p
-    else
-      let z1z1 ← hashtrinity.crypto.ecdsa.fsq p.z
-      let z2z2 ← hashtrinity.crypto.ecdsa.fsq q.z
-      let u1 ← hashtrinity.crypto.ecdsa.fmul p.x z2z2
-      let u2 ← hashtrinity.crypto.ecdsa.fmul q.x z1z1
-      let a ← hashtrinity.crypto.ecdsa.fmul p.y q.z
-      let s1 ← hashtrinity.crypto.ecdsa.fmul a z2z2
-      let a1 ← hashtrinity.crypto.ecdsa.fmul q.y p.z
-      let s2 ← hashtrinity.crypto.ecdsa.fmul a1 z1z1
-      let b2 ←
-        core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 u1 u2
-      if b2
-      then
-        let b3 ←
-          core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 s1 s2
-        if b3
-        then hashtrinity.crypto.ecdsa.jdouble p
-        else hashtrinity.crypto.ecdsa.jinf
-      else
-        let h ← hashtrinity.crypto.ecdsa.fsub u2 u1
-        let a2 ← hashtrinity.crypto.ecdsa.fadd h h
-        let i ← hashtrinity.crypto.ecdsa.fsq a2
-        let j ← hashtrinity.crypto.ecdsa.fmul h i
-        let a3 ← hashtrinity.crypto.ecdsa.fsub s2 s1
-        let rr ← hashtrinity.crypto.ecdsa.fadd a3 a3
-        let v ← hashtrinity.crypto.ecdsa.fmul u1 i
-        let a4 ← hashtrinity.crypto.ecdsa.fsq rr
-        let a5 ← hashtrinity.crypto.ecdsa.fsub a4 j
-        let a6 ← hashtrinity.crypto.ecdsa.fadd v v
-        let x3 ← hashtrinity.crypto.ecdsa.fsub a5 a6
-        let a7 ← hashtrinity.crypto.ecdsa.fsub v x3
-        let a8 ← hashtrinity.crypto.ecdsa.fmul rr a7
-        let a9 ← hashtrinity.crypto.ecdsa.fadd s1 s1
-        let a10 ← hashtrinity.crypto.ecdsa.fmul a9 j
-        let y3 ← hashtrinity.crypto.ecdsa.fsub a8 a10
-        let a11 ← hashtrinity.crypto.ecdsa.fadd p.z q.z
-        let a12 ← hashtrinity.crypto.ecdsa.fsq a11
-        let a13 ← hashtrinity.crypto.ecdsa.fsub a12 z1z1
-        let a14 ← hashtrinity.crypto.ecdsa.fsub a13 z2z2
-        let z3 ← hashtrinity.crypto.ecdsa.fmul a14 h
-        ok { x := x3, y := y3, z := z3 }
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::jscalar]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1184:8-1190:9 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.jscalar_loop.body
-  (k : Array Std.U64 4#usize) (p : hashtrinity.crypto.ecdsa.Jac)
-  (r : hashtrinity.crypto.ecdsa.Jac) (i : Std.Usize) :
-  Result (ControlFlow (hashtrinity.crypto.ecdsa.Jac × Std.Usize)
-    hashtrinity.crypto.ecdsa.Jac)
-  := do
-  if i > 0#usize
-  then
-    let i1 ← i - 1#usize
-    let r1 ← hashtrinity.crypto.ecdsa.jdouble r
+      hashtrinity.crypto.ecdsa.Modulus.mul { m := a, m0inv := i, r2 := a1 } r r
     let i2 ← i1 / 64#usize
-    let i3 ← Array.index_usize k i2
+    let i3 ← Array.index_usize e i2
     let i4 ← i1 % 64#usize
     let i5 ← i3 >>> i4
     let i6 ← lift (i5 &&& 1#u64)
     if i6 = 1#u64
-    then let r2 ← hashtrinity.crypto.ecdsa.jadd r1 p
-         ok (cont (r2, i1))
-    else ok (cont (r1, i1))
-  else ok (done r)
+    then
+      let r2 ←
+        hashtrinity.crypto.ecdsa.Modulus.mul { m := a, m0inv := i, r2 := a1 }
+          r1 a2
+      ok (cont (iter1, r2))
+    else ok (cont (iter1, r1))
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::jscalar]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1184:8-1190:9 -/
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::inv]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1411:12-1416:13 -/
 @[rust_loop]
-def hashtrinity.crypto.ecdsa.jscalar_loop
-  (k : Array Std.U64 4#usize) (p : hashtrinity.crypto.ecdsa.Jac)
-  (r : hashtrinity.crypto.ecdsa.Jac) (i : Std.Usize) :
-  Result hashtrinity.crypto.ecdsa.Jac
+def hashtrinity.crypto.ecdsa.Modulus.inv_loop
+  (iter : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize))
+  (a : Array Std.U64 4#usize) (i : Std.U64) (a1 : Array Std.U64 4#usize)
+  (a2 : Array Std.U64 4#usize) (e : Array Std.U64 4#usize)
+  (r : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
   := do
   loop
-    (fun (r1, i1) => hashtrinity.crypto.ecdsa.jscalar_loop.body k p r1 i1)
-    (r, i)
+    (fun (iter1, r1) => hashtrinity.crypto.ecdsa.Modulus.inv_loop.body a i a1
+      a2 e iter1 r1)
+    (iter, r)
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::jscalar]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1181:4-1192:5 -/
-def hashtrinity.crypto.ecdsa.jscalar
-  (k : Array Std.U64 4#usize) (p : hashtrinity.crypto.ecdsa.Jac) :
-  Result hashtrinity.crypto.ecdsa.Jac
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{apeiron_word::hashtrinity::crypto::ecdsa::Modulus}::inv]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1408:8-1418:9 -/
+def hashtrinity.crypto.ecdsa.Modulus.inv
+  (self : hashtrinity.crypto.ecdsa.Modulus) (a : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
   := do
-  let r ← hashtrinity.crypto.ecdsa.jinf
-  hashtrinity.crypto.ecdsa.jscalar_loop k p r 256#usize
+  let i ← Array.index_usize self.m 0#usize
+  let i1 ← i - 2#u64
+  let i2 ← Array.index_usize self.m 1#usize
+  let i3 ← Array.index_usize self.m 2#usize
+  let i4 ← Array.index_usize self.m 3#usize
+  let r ←
+    hashtrinity.crypto.ecdsa.Modulus.to_mont self
+      (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ])
+  let iter ←
+    core.iter.traits.iterator.Iterator.rev.trait_default
+      (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
+      (core.ops.range.Range.Insts.DoubleEndedIterator
+      core.iter.range.StepUsize) { start := 0#usize, «end» := 256#usize }
+  hashtrinity.crypto.ecdsa.Modulus.inv_loop iter self.m self.m0inv self.r2 a
+    (Array.make 4#usize [ i1, i2, i3, i4 ]) r
 
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::affine_x]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1194:4-1200:5 -/
-def hashtrinity.crypto.ecdsa.affine_x
-  (p : hashtrinity.crypto.ecdsa.Jac) :
-  Result (Option (Array Std.U64 4#usize))
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::ONE_M]
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1423:4-1428:6 -/
+@[global_simps, irreducible]
+def hashtrinity.crypto.ecdsa.ONE_M : Array Std.U64 4#usize :=
+  Array.make 4#usize [
+    1#u64, 18446744069414584320#u64, 18446744073709551615#u64, 4294967294#u64
+    ]
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::B_M]
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1430:4-1435:6 -/
+@[global_simps, irreducible]
+def hashtrinity.crypto.ecdsa.B_M : Array Std.U64 4#usize :=
+  Array.make 4#usize [
+    15608596021259845087#u64, 12461466548982526096#u64,
+    16546823903870267094#u64, 15866188208926050356#u64
+    ]
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::fmul]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1436:4-1438:5 -/
+def hashtrinity.crypto.ecdsa.fmul
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
   := do
+  hashtrinity.crypto.ecdsa.Modulus.mul hashtrinity.crypto.ecdsa.FP a b
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::fadd]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1439:4-1441:5 -/
+def hashtrinity.crypto.ecdsa.fadd
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  hashtrinity.crypto.ecdsa.Modulus.add hashtrinity.crypto.ecdsa.FP a b
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::fsub]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1442:4-1444:5 -/
+def hashtrinity.crypto.ecdsa.fsub
+  (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
+  Result (Array Std.U64 4#usize)
+  := do
+  hashtrinity.crypto.ecdsa.Modulus.sub hashtrinity.crypto.ecdsa.FP a b
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::Pt]
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1447:4-1451:5 -/
+structure hashtrinity.crypto.ecdsa.Pt where
+  x : Array Std.U64 4#usize
+  y : Array Std.U64 4#usize
+  z : Array Std.U64 4#usize
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::{impl core::clone::Clone for apeiron_word::hashtrinity::crypto::ecdsa::Pt}::clone]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1446:13-1446:18
+    Visibility: public -/
+def hashtrinity.crypto.ecdsa.Pt.Insts.CoreCloneClone.clone
+  (self : hashtrinity.crypto.ecdsa.Pt) :
+  Result hashtrinity.crypto.ecdsa.Pt
+  := do
+  ok self
+
+/-- Trait implementation: [apeiron_word::hashtrinity::crypto::ecdsa::{impl core::clone::Clone for apeiron_word::hashtrinity::crypto::ecdsa::Pt}]
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1446:13-1446:18 -/
+@[reducible]
+impl_def hashtrinity.crypto.ecdsa.Pt.Insts.CoreCloneClone : core.clone.Clone
+  hashtrinity.crypto.ecdsa.Pt := {
+  clone := hashtrinity.crypto.ecdsa.Pt.Insts.CoreCloneClone.clone
+  clone_from := core.clone.Clone.clone_from.default
+    hashtrinity.crypto.ecdsa.Pt.Insts.CoreCloneClone
+}
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::identity]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1452:4-1458:5 -/
+def hashtrinity.crypto.ecdsa.identity
+  : Result hashtrinity.crypto.ecdsa.Pt := do
+  let a := Array.repeat 4#usize 0#u64
+  let a1 := Array.repeat 4#usize 0#u64
+  ok { x := a, y := hashtrinity.crypto.ecdsa.ONE_M, z := a1 }
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::from_affine]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1459:4-1465:5 -/
+def hashtrinity.crypto.ecdsa.from_affine
+  (x : Array Std.U64 4#usize) (y : Array Std.U64 4#usize) :
+  Result hashtrinity.crypto.ecdsa.Pt
+  := do
+  let a ←
+    hashtrinity.crypto.ecdsa.Modulus.to_mont hashtrinity.crypto.ecdsa.FP x
+  let a1 ←
+    hashtrinity.crypto.ecdsa.Modulus.to_mont hashtrinity.crypto.ecdsa.FP y
+  ok { x := a, y := a1, z := hashtrinity.crypto.ecdsa.ONE_M }
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::generator]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1466:4-1468:5 -/
+def hashtrinity.crypto.ecdsa.generator
+  : Result hashtrinity.crypto.ecdsa.Pt := do
+  hashtrinity.crypto.ecdsa.from_affine hashtrinity.crypto.ecdsa.GX
+    hashtrinity.crypto.ecdsa.GY
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::pt_select]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1469:4-1475:5 -/
+def hashtrinity.crypto.ecdsa.pt_select
+  (a : hashtrinity.crypto.ecdsa.Pt) (b : hashtrinity.crypto.ecdsa.Pt)
+  (m : Std.U64) :
+  Result hashtrinity.crypto.ecdsa.Pt
+  := do
+  let a1 ← hashtrinity.crypto.ecdsa.select a.x b.x m
+  let a2 ← hashtrinity.crypto.ecdsa.select a.y b.y m
+  let a3 ← hashtrinity.crypto.ecdsa.select a.z b.z m
+  ok { x := a1, y := a2, z := a3 }
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::padd]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1479:4-1500:5 -/
+def hashtrinity.crypto.ecdsa.padd
+  (p : hashtrinity.crypto.ecdsa.Pt) (q : hashtrinity.crypto.ecdsa.Pt) :
+  Result hashtrinity.crypto.ecdsa.Pt
+  := do
+  let xx ← hashtrinity.crypto.ecdsa.fmul p.x q.x
+  let yy ← hashtrinity.crypto.ecdsa.fmul p.y q.y
+  let zz ← hashtrinity.crypto.ecdsa.fmul p.z q.z
+  let a ← hashtrinity.crypto.ecdsa.fadd p.x p.y
+  let a1 ← hashtrinity.crypto.ecdsa.fadd q.x q.y
+  let a2 ← hashtrinity.crypto.ecdsa.fmul a a1
+  let a3 ← hashtrinity.crypto.ecdsa.fadd xx yy
+  let xy ← hashtrinity.crypto.ecdsa.fsub a2 a3
+  let a4 ← hashtrinity.crypto.ecdsa.fadd p.y p.z
+  let a5 ← hashtrinity.crypto.ecdsa.fadd q.y q.z
+  let a6 ← hashtrinity.crypto.ecdsa.fmul a4 a5
+  let a7 ← hashtrinity.crypto.ecdsa.fadd yy zz
+  let yz ← hashtrinity.crypto.ecdsa.fsub a6 a7
+  let a8 ← hashtrinity.crypto.ecdsa.fadd p.x p.z
+  let a9 ← hashtrinity.crypto.ecdsa.fadd q.x q.z
+  let a10 ← hashtrinity.crypto.ecdsa.fmul a8 a9
+  let a11 ← hashtrinity.crypto.ecdsa.fadd xx zz
+  let xz ← hashtrinity.crypto.ecdsa.fsub a10 a11
+  let a12 ← hashtrinity.crypto.ecdsa.fmul hashtrinity.crypto.ecdsa.B_M zz
+  let bzz ← hashtrinity.crypto.ecdsa.fsub xz a12
+  let a13 ← hashtrinity.crypto.ecdsa.fadd bzz bzz
+  let bzz3 ← hashtrinity.crypto.ecdsa.fadd a13 bzz
+  let yy_m ← hashtrinity.crypto.ecdsa.fsub yy bzz3
+  let yy_p ← hashtrinity.crypto.ecdsa.fadd yy bzz3
+  let a14 ← hashtrinity.crypto.ecdsa.fadd zz zz
+  let zz3 ← hashtrinity.crypto.ecdsa.fadd a14 zz
+  let a15 ← hashtrinity.crypto.ecdsa.fmul hashtrinity.crypto.ecdsa.B_M xz
+  let a16 ← hashtrinity.crypto.ecdsa.fadd zz3 xx
+  let bxz ← hashtrinity.crypto.ecdsa.fsub a15 a16
+  let a17 ← hashtrinity.crypto.ecdsa.fadd bxz bxz
+  let bxz3 ← hashtrinity.crypto.ecdsa.fadd a17 bxz
+  let a18 ← hashtrinity.crypto.ecdsa.fadd xx xx
+  let a19 ← hashtrinity.crypto.ecdsa.fadd a18 xx
+  let xx3_m_zz3 ← hashtrinity.crypto.ecdsa.fsub a19 zz3
+  let a20 ← hashtrinity.crypto.ecdsa.fmul yy_p xy
+  let a21 ← hashtrinity.crypto.ecdsa.fmul yz bxz3
+  let a22 ← hashtrinity.crypto.ecdsa.fsub a20 a21
+  let a23 ← hashtrinity.crypto.ecdsa.fmul yy_p yy_m
+  let a24 ← hashtrinity.crypto.ecdsa.fmul xx3_m_zz3 bxz3
+  let a25 ← hashtrinity.crypto.ecdsa.fadd a23 a24
+  let a26 ← hashtrinity.crypto.ecdsa.fmul yy_m yz
+  let a27 ← hashtrinity.crypto.ecdsa.fmul xy xx3_m_zz3
+  let a28 ← hashtrinity.crypto.ecdsa.fadd a26 a27
+  ok { x := a22, y := a25, z := a28 }
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::pdbl]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1502:4-1530:5 -/
+def hashtrinity.crypto.ecdsa.pdbl
+  (p : hashtrinity.crypto.ecdsa.Pt) : Result hashtrinity.crypto.ecdsa.Pt := do
+  let xx ← hashtrinity.crypto.ecdsa.fmul p.x p.x
+  let yy ← hashtrinity.crypto.ecdsa.fmul p.y p.y
+  let zz ← hashtrinity.crypto.ecdsa.fmul p.z p.z
+  let xy ← hashtrinity.crypto.ecdsa.fmul p.x p.y
+  let xy2 ← hashtrinity.crypto.ecdsa.fadd xy xy
+  let xz ← hashtrinity.crypto.ecdsa.fmul p.x p.z
+  let xz2 ← hashtrinity.crypto.ecdsa.fadd xz xz
+  let a ← hashtrinity.crypto.ecdsa.fmul hashtrinity.crypto.ecdsa.B_M zz
+  let bzz ← hashtrinity.crypto.ecdsa.fsub a xz2
+  let a1 ← hashtrinity.crypto.ecdsa.fadd bzz bzz
+  let bzz3 ← hashtrinity.crypto.ecdsa.fadd a1 bzz
+  let yy_m ← hashtrinity.crypto.ecdsa.fsub yy bzz3
+  let yy_p ← hashtrinity.crypto.ecdsa.fadd yy bzz3
+  let y_frag ← hashtrinity.crypto.ecdsa.fmul yy_p yy_m
+  let x_frag ← hashtrinity.crypto.ecdsa.fmul yy_m xy2
+  let a2 ← hashtrinity.crypto.ecdsa.fadd zz zz
+  let zz3 ← hashtrinity.crypto.ecdsa.fadd a2 zz
+  let a3 ← hashtrinity.crypto.ecdsa.fmul hashtrinity.crypto.ecdsa.B_M xz2
+  let a4 ← hashtrinity.crypto.ecdsa.fadd zz3 xx
+  let bxz2 ← hashtrinity.crypto.ecdsa.fsub a3 a4
+  let a5 ← hashtrinity.crypto.ecdsa.fadd bxz2 bxz2
+  let bxz6 ← hashtrinity.crypto.ecdsa.fadd a5 bxz2
+  let a6 ← hashtrinity.crypto.ecdsa.fadd xx xx
+  let a7 ← hashtrinity.crypto.ecdsa.fadd a6 xx
+  let xx3_m_zz3 ← hashtrinity.crypto.ecdsa.fsub a7 zz3
+  let yz ← hashtrinity.crypto.ecdsa.fmul p.y p.z
+  let yz2 ← hashtrinity.crypto.ecdsa.fadd yz yz
+  let z ← hashtrinity.crypto.ecdsa.fmul yz2 yy
+  let z2 ← hashtrinity.crypto.ecdsa.fadd z z
+  let a8 ← hashtrinity.crypto.ecdsa.fmul bxz6 yz2
+  let a9 ← hashtrinity.crypto.ecdsa.fsub x_frag a8
+  let a10 ← hashtrinity.crypto.ecdsa.fmul xx3_m_zz3 bxz6
+  let a11 ← hashtrinity.crypto.ecdsa.fadd y_frag a10
+  let a12 ← hashtrinity.crypto.ecdsa.fadd z2 z2
+  ok { x := a9, y := a11, z := a12 }
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]: loop body 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1538:8-1540:9 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.scalar_mul_loop0.body
+  (p : hashtrinity.crypto.ecdsa.Pt) (iter : core.ops.range.Range Std.Usize)
+  (table : Array hashtrinity.crypto.ecdsa.Pt 16#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array
+    hashtrinity.crypto.ecdsa.Pt 16#usize)) (Array hashtrinity.crypto.ecdsa.Pt
+    16#usize))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done table)
+  | some i =>
+    let i1 ← i - 1#usize
+    let p1 ← Array.index_usize table i1
+    let p2 ← hashtrinity.crypto.ecdsa.padd p1 p
+    let a ← Array.update table i p2
+    ok (cont (iter1, a))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]: loop 0:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1538:8-1540:9 -/
+@[rust_loop]
+def hashtrinity.crypto.ecdsa.scalar_mul_loop0
+  (iter : core.ops.range.Range Std.Usize) (p : hashtrinity.crypto.ecdsa.Pt)
+  (table : Array hashtrinity.crypto.ecdsa.Pt 16#usize) :
+  Result (Array hashtrinity.crypto.ecdsa.Pt 16#usize)
+  := do
+  loop
+    (fun (iter1, table1) => hashtrinity.crypto.ecdsa.scalar_mul_loop0.body p
+      iter1 table1)
+    (iter, table)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]: loop body 2:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1543:12-1545:13 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.scalar_mul_loop1_loop0.body
+  (iter : core.ops.range.Range Std.I32) (r : hashtrinity.crypto.ecdsa.Pt) :
+  Result (ControlFlow ((core.ops.range.Range Std.I32) ×
+    hashtrinity.crypto.ecdsa.Pt) hashtrinity.crypto.ecdsa.Pt)
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepI32 iter
+  match o with
+  | none => ok (done r)
+  | some _ => let r1 ← hashtrinity.crypto.ecdsa.pdbl r
+              ok (cont (iter1, r1))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]: loop 2:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1543:12-1545:13 -/
+@[rust_loop]
+def hashtrinity.crypto.ecdsa.scalar_mul_loop1_loop0
+  (iter : core.ops.range.Range Std.I32) (r : hashtrinity.crypto.ecdsa.Pt) :
+  Result hashtrinity.crypto.ecdsa.Pt
+  := do
+  loop
+    (fun (iter1, r1) => hashtrinity.crypto.ecdsa.scalar_mul_loop1_loop0.body
+      iter1 r1)
+    (iter, r)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]: loop body 3:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1548:12-1550:13 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.scalar_mul_loop1_loop1.body
+  (nib : Std.U64)
+  (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.Iter
+  hashtrinity.crypto.ecdsa.Pt)) (sel : hashtrinity.crypto.ecdsa.Pt) :
+  Result (ControlFlow ((core.iter.adapters.enumerate.Enumerate
+    (core.slice.iter.Iter hashtrinity.crypto.ecdsa.Pt)) ×
+    hashtrinity.crypto.ecdsa.Pt) hashtrinity.crypto.ecdsa.Pt)
+  := do
+  let (o, iter1) ←
+    core.iter.adapters.enumerate.IteratorEnumerate.next
+      (core.iter.traits.iterator.IteratorSliceIter hashtrinity.crypto.ecdsa.Pt)
+      iter
+  match o with
+  | none => ok (done sel)
+  | some p =>
+    let (i, t) := p
+    let i1 ← lift (UScalar.cast .U64 i)
+    let i2 ← hashtrinity.crypto.ecdsa.eq_mask i1 nib
+    let sel1 ← hashtrinity.crypto.ecdsa.pt_select sel t i2
+    ok (cont (iter1, sel1))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]: loop 3:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1548:12-1550:13 -/
+@[rust_loop]
+def hashtrinity.crypto.ecdsa.scalar_mul_loop1_loop1
+  (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.Iter
+  hashtrinity.crypto.ecdsa.Pt)) (nib : Std.U64)
+  (sel : hashtrinity.crypto.ecdsa.Pt) :
+  Result hashtrinity.crypto.ecdsa.Pt
+  := do
+  loop
+    (fun (iter1, sel1) => hashtrinity.crypto.ecdsa.scalar_mul_loop1_loop1.body
+      nib iter1 sel1)
+    (iter, sel)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]: loop body 1:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1542:8-1552:9 -/
+@[rust_loop_body]
+def hashtrinity.crypto.ecdsa.scalar_mul_loop1.body
+  (p : hashtrinity.crypto.ecdsa.Pt) (k : Array Std.U64 4#usize)
+  (table : Array hashtrinity.crypto.ecdsa.Pt 16#usize)
+  (iter : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize))
+  (r : hashtrinity.crypto.ecdsa.Pt) :
+  Result (ControlFlow ((core.iter.adapters.rev.Rev (core.ops.range.Range
+    Std.Usize)) × hashtrinity.crypto.ecdsa.Pt) hashtrinity.crypto.ecdsa.Pt)
+  := do
+  let (o, iter1) ←
+    core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next
+      (core.ops.range.Range.Insts.DoubleEndedIterator
+      core.iter.range.StepUsize) iter
+  match o with
+  | none => ok (done r)
+  | some w =>
+    let r1 ←
+      hashtrinity.crypto.ecdsa.scalar_mul_loop1_loop0
+        { start := 0#i32, «end» := 4#i32 } r
+    let i ← w / 16#usize
+    let i1 ← Array.index_usize k i
+    let i2 ← w % 16#usize
+    let i3 ← i2 * 4#usize
+    let i4 ← i1 >>> i3
+    let nib ← lift (i4 &&& 15#u64)
+    let s ← lift (Array.to_slice table)
+    let i5 ← core.slice.Slice.iter s
+    let iter2 ←
+      core.iter.traits.iterator.Iterator.enumerate.trait_default
+        (core.iter.traits.iterator.IteratorSliceIter
+        hashtrinity.crypto.ecdsa.Pt) i5
+    let sel ← hashtrinity.crypto.ecdsa.scalar_mul_loop1_loop1 iter2 nib p
+    let r2 ← hashtrinity.crypto.ecdsa.padd r1 sel
+    ok (cont (iter1, r2))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]: loop 1:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1542:8-1552:9 -/
+@[rust_loop]
+def hashtrinity.crypto.ecdsa.scalar_mul_loop1
+  (p : hashtrinity.crypto.ecdsa.Pt)
+  (iter : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize))
+  (k : Array Std.U64 4#usize)
+  (table : Array hashtrinity.crypto.ecdsa.Pt 16#usize)
+  (r : hashtrinity.crypto.ecdsa.Pt) :
+  Result hashtrinity.crypto.ecdsa.Pt
+  := do
+  loop
+    (fun (iter1, r1) => hashtrinity.crypto.ecdsa.scalar_mul_loop1.body p k
+      table iter1 r1)
+    (iter, r)
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::scalar_mul]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1535:4-1554:5 -/
+def hashtrinity.crypto.ecdsa.scalar_mul
+  (k : Array Std.U64 4#usize) (p : hashtrinity.crypto.ecdsa.Pt) :
+  Result hashtrinity.crypto.ecdsa.Pt
+  := do
+  let p1 ← hashtrinity.crypto.ecdsa.identity
+  let table := Array.repeat 16#usize p1
+  let a ← Array.update table 1#usize p
+  let table1 ←
+    hashtrinity.crypto.ecdsa.scalar_mul_loop0
+      { start := 2#usize, «end» := 16#usize } p a
+  let iter ←
+    core.iter.traits.iterator.Iterator.rev.trait_default
+      (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
+      (core.ops.range.Range.Insts.DoubleEndedIterator
+      core.iter.range.StepUsize) { start := 0#usize, «end» := 64#usize }
+  hashtrinity.crypto.ecdsa.scalar_mul_loop1 p1 iter k table1 p1
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::to_affine]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1557:4-1566:5 -/
+def hashtrinity.crypto.ecdsa.to_affine
+  (p : hashtrinity.crypto.ecdsa.Pt) :
+  Result (Option ((Array Std.U64 4#usize) × (Array Std.U64 4#usize)))
+  := do
+  let zi ←
+    hashtrinity.crypto.ecdsa.Modulus.inv hashtrinity.crypto.ecdsa.FP p.z
+  let a ← hashtrinity.crypto.ecdsa.fmul p.x zi
+  let x ←
+    hashtrinity.crypto.ecdsa.Modulus.to_normal hashtrinity.crypto.ecdsa.FP a
+  let a1 ← hashtrinity.crypto.ecdsa.fmul p.y zi
+  let y ←
+    hashtrinity.crypto.ecdsa.Modulus.to_normal hashtrinity.crypto.ecdsa.FP a1
   let b ← hashtrinity.crypto.ecdsa.is_zero p.z
   if b
   then ok none
+  else ok (some (x, y))
+
+/-- [apeiron_word::hashtrinity::crypto::ecdsa::on_curve]:
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1571:4-1579:5 -/
+def hashtrinity.crypto.ecdsa.on_curve
+  (x : Array Std.U64 4#usize) (y : Array Std.U64 4#usize) : Result Bool := do
+  let b ← hashtrinity.crypto.ecdsa.ge4 x hashtrinity.crypto.ecdsa.P
+  if b
+  then ok false
   else
-    let zi ← hashtrinity.crypto.ecdsa.invmod p.z hashtrinity.crypto.ecdsa.P
-    let a ← hashtrinity.crypto.ecdsa.fsq zi
-    let a1 ← hashtrinity.crypto.ecdsa.fmul p.x a
-    ok (some a1)
+    let b1 ← hashtrinity.crypto.ecdsa.ge4 y hashtrinity.crypto.ecdsa.P
+    if b1
+    then ok false
+    else
+      let xm ←
+        hashtrinity.crypto.ecdsa.Modulus.to_mont hashtrinity.crypto.ecdsa.FP x
+      let ym ←
+        hashtrinity.crypto.ecdsa.Modulus.to_mont hashtrinity.crypto.ecdsa.FP y
+      let a ← hashtrinity.crypto.ecdsa.fmul xm xm
+      let x3 ← hashtrinity.crypto.ecdsa.fmul a xm
+      let a1 ← hashtrinity.crypto.ecdsa.fadd xm xm
+      let three_x ← hashtrinity.crypto.ecdsa.fadd a1 xm
+      let a2 ← hashtrinity.crypto.ecdsa.fmul ym ym
+      let a3 ← hashtrinity.crypto.ecdsa.fsub x3 three_x
+      let a4 ← hashtrinity.crypto.ecdsa.fadd a3 hashtrinity.crypto.ecdsa.B_M
+      core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 a2 a4
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::ecdsa_p256_verify]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1204:4-1235:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1584:4-1607:5
     Visibility: public -/
 def hashtrinity.crypto.ecdsa.ecdsa_p256_verify
   (pubkey : Array Std.U8 64#usize) (hash : Array Std.U8 32#usize)
@@ -102786,127 +103977,55 @@ def hashtrinity.crypto.ecdsa.ecdsa_p256_verify
         if b3
         then ok false
         else
-          let s5 ← lift (Array.to_slice hash)
-          let e ← hashtrinity.crypto.ecdsa.from_be s5
-          let w ←
-            hashtrinity.crypto.ecdsa.invmod s4 hashtrinity.crypto.ecdsa.N
-          let u1 ←
-            hashtrinity.crypto.ecdsa.mulmod e w hashtrinity.crypto.ecdsa.N
-          let u2 ←
-            hashtrinity.crypto.ecdsa.mulmod r w hashtrinity.crypto.ecdsa.N
-          let j ←
-            hashtrinity.crypto.ecdsa.jscalar u1
-              {
-                x := hashtrinity.crypto.ecdsa.GX,
-                y := hashtrinity.crypto.ecdsa.GY,
-                z := (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ])
-              }
-          let j1 ←
-            hashtrinity.crypto.ecdsa.jscalar u2
-              {
-                x := qx,
-                y := qy,
-                z := (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ])
-              }
-          let pt ← hashtrinity.crypto.ecdsa.jadd j j1
-          let o ← hashtrinity.crypto.ecdsa.affine_x pt
-          match o with
-          | none => ok false
-          | some x1 =>
-            let xr := Array.repeat 8#usize 0#u64
-            let (s6, index_mut_back) ←
-              core.array.Array.index_mut (core.ops.index.IndexMutSlice
-                (core.slice.index.SliceIndexRangeToUsizeSlice Std.U64)) xr
-                { «end» := 4#usize }
-            let s7 ← lift (Array.to_slice x1)
-            let s8 ←
-              core.slice.Slice.copy_from_slice core.marker.CopyU64 s6 s7
-            let xr1 := index_mut_back s8
-            let a ←
-              hashtrinity.crypto.ecdsa.mod_gen xr1 hashtrinity.crypto.ecdsa.N
-            core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 a r
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::to_be32]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1239:8-1241:9 -/
-@[rust_loop_body]
-def hashtrinity.crypto.ecdsa.to_be32_loop.body
-  (u : Array Std.U64 4#usize) (iter : core.ops.range.Range Std.Usize)
-  (b : Array Std.U8 32#usize) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U8
-    32#usize)) (Array Std.U8 32#usize))
-  := do
-  let (o, iter1) ←
-    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
-  match o with
-  | none => ok (done b)
-  | some i =>
-    let i1 ← i * 8#usize
-    let i2 ← 24#usize - i1
-    let i3 ← 32#usize - i1
-    let (s, index_mut_back) ←
-      core.array.Array.index_mut (core.ops.index.IndexMutSlice
-        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) b
-        { start := i2, «end» := i3 }
-    let i4 ← Array.index_usize u i
-    let a ← lift (core.num.U64.to_be_bytes i4)
-    let s1 ← lift (Array.to_slice a)
-    let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
-    let b1 := index_mut_back s2
-    ok (cont (iter1, b1))
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::to_be32]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1239:8-1241:9 -/
-@[rust_loop]
-def hashtrinity.crypto.ecdsa.to_be32_loop
-  (iter : core.ops.range.Range Std.Usize) (u : Array Std.U64 4#usize)
-  (b : Array Std.U8 32#usize) :
-  Result (Array Std.U8 32#usize)
-  := do
-  loop
-    (fun (iter1, b1) => hashtrinity.crypto.ecdsa.to_be32_loop.body u iter1 b1)
-    (iter, b)
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::to_be32]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1237:4-1243:5 -/
-def hashtrinity.crypto.ecdsa.to_be32
-  (u : Array Std.U64 4#usize) : Result (Array Std.U8 32#usize) := do
-  let b := Array.repeat 32#usize 0#u8
-  hashtrinity.crypto.ecdsa.to_be32_loop
-    { start := 0#usize, «end» := 4#usize } u b
-
-/-- [apeiron_word::hashtrinity::crypto::ecdsa::affine]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1299:4-1306:5 -/
-def hashtrinity.crypto.ecdsa.affine
-  (p : hashtrinity.crypto.ecdsa.Jac) :
-  Result (Option ((Array Std.U64 4#usize) × (Array Std.U64 4#usize)))
-  := do
-  let b ← hashtrinity.crypto.ecdsa.is_zero p.z
-  if b
-  then ok none
-  else
-    let zi ← hashtrinity.crypto.ecdsa.invmod p.z hashtrinity.crypto.ecdsa.P
-    let zi2 ← hashtrinity.crypto.ecdsa.fsq zi
-    let a ← hashtrinity.crypto.ecdsa.fmul p.x zi2
-    let a1 ← hashtrinity.crypto.ecdsa.fmul p.y zi2
-    let a2 ← hashtrinity.crypto.ecdsa.fmul a1 zi
-    ok (some (a, a2))
+          let b4 ← hashtrinity.crypto.ecdsa.on_curve qx qy
+          if b4
+          then
+            let s5 ← lift (Array.to_slice hash)
+            let a ← hashtrinity.crypto.ecdsa.from_be s5
+            let e ←
+              hashtrinity.crypto.ecdsa.Modulus.reduce_once
+                hashtrinity.crypto.ecdsa.FN a
+            let a1 ←
+              hashtrinity.crypto.ecdsa.Modulus.to_mont
+                hashtrinity.crypto.ecdsa.FN s4
+            let w ←
+              hashtrinity.crypto.ecdsa.Modulus.inv hashtrinity.crypto.ecdsa.FN
+                a1
+            let u1 ←
+              hashtrinity.crypto.ecdsa.Modulus.mul hashtrinity.crypto.ecdsa.FN
+                e w
+            let u2 ←
+              hashtrinity.crypto.ecdsa.Modulus.mul hashtrinity.crypto.ecdsa.FN
+                r w
+            let p ← hashtrinity.crypto.ecdsa.generator
+            let p1 ← hashtrinity.crypto.ecdsa.scalar_mul u1 p
+            let p2 ← hashtrinity.crypto.ecdsa.from_affine qx qy
+            let p3 ← hashtrinity.crypto.ecdsa.scalar_mul u2 p2
+            let pt ← hashtrinity.crypto.ecdsa.padd p1 p3
+            let o ← hashtrinity.crypto.ecdsa.to_affine pt
+            match o with
+            | none => ok false
+            | some p4 =>
+              let (x1, _) := p4
+              let a2 ←
+                hashtrinity.crypto.ecdsa.Modulus.reduce_once
+                  hashtrinity.crypto.ecdsa.FN x1
+              core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 a2 r
+          else ok false
 
 /-- [apeiron_word::hashtrinity::crypto::ecdsa::p256_pubkey]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1308:4-1322:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1663:4-1670:5
     Visibility: public -/
 def hashtrinity.crypto.ecdsa.p256_pubkey
   (secret : Array Std.U8 32#usize) : Result (Array Std.U8 64#usize) := do
   let s ← lift (Array.to_slice secret)
   let a ← hashtrinity.crypto.ecdsa.from_be s
-  let j ←
-    hashtrinity.crypto.ecdsa.jscalar a
-      {
-        x := hashtrinity.crypto.ecdsa.GX,
-        y := hashtrinity.crypto.ecdsa.GY,
-        z := (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ])
-      }
-  let o ← hashtrinity.crypto.ecdsa.affine j
-  let (x, y) ← core.option.Option.unwrap o
+  let p ← hashtrinity.crypto.ecdsa.generator
+  let p1 ← hashtrinity.crypto.ecdsa.scalar_mul a p
+  let o ← hashtrinity.crypto.ecdsa.to_affine p1
+  let (x, y) ←
+    core.option.Option.expect o (toStr
+      "P-256 secret is 0 mod n: no public key")
   let o1 := Array.repeat 64#usize 0#u8
   let (s1, index_mut_back) ←
     core.array.Array.index_mut (core.ops.index.IndexMutSlice
@@ -102926,7 +104045,7 @@ def hashtrinity.crypto.ecdsa.p256_pubkey
   ok (index_mut_back1 s6)
 
 /-- [apeiron_word::hashtrinity::crypto::jwt::b64url_decode]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1365:8-1387:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1825:8-1847:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.jwt.b64url_decode_loop.body
   (bytes : Slice Std.U8) (acc : Std.U32) (nbits : Std.U32)
@@ -103074,7 +104193,7 @@ def hashtrinity.crypto.jwt.b64url_decode_loop.body
   else ok (done (out, bad))
 
 /-- [apeiron_word::hashtrinity::crypto::jwt::b64url_decode]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1365:8-1387:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1825:8-1847:9 -/
 @[rust_loop]
 def hashtrinity.crypto.jwt.b64url_decode_loop
   (bytes : Slice Std.U8) (acc : Std.U32) (nbits : Std.U32)
@@ -103088,7 +104207,7 @@ def hashtrinity.crypto.jwt.b64url_decode_loop
     (acc, nbits, out, i, bad)
 
 /-- [apeiron_word::hashtrinity::crypto::jwt::b64url_decode]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 1359:4-1393:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 1819:4-1853:5 -/
 def hashtrinity.crypto.jwt.b64url_decode
   (s : Str) : Result (Option (alloc.vec.Vec Std.U8)) := do
   let bytes ← core.str.Str.as_bytes s
@@ -103104,7 +104223,7 @@ def hashtrinity.crypto.jwt.b64url_decode
   else ok (some out1)
 
 /-- [apeiron_word::hashtrinity::crypto::bech32::convert_bits]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2101:12-2104:13
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2561:12-2564:13
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.bech32.convert_bits_loop0_loop0.body
@@ -103124,7 +104243,7 @@ def hashtrinity.crypto.bech32.convert_bits_loop0_loop0.body
   else ok (done (bits, out))
 
 /-- [apeiron_word::hashtrinity::crypto::bech32::convert_bits]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2101:12-2104:13
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2561:12-2564:13
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.bech32.convert_bits_loop0_loop0
@@ -103139,7 +104258,7 @@ def hashtrinity.crypto.bech32.convert_bits_loop0_loop0
     (bits, out)
 
 /-- [apeiron_word::hashtrinity::crypto::bech32::convert_bits]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2095:8-2114:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2555:8-2574:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.bech32.convert_bits_loop0.body
@@ -103189,7 +104308,7 @@ def hashtrinity.crypto.bech32.convert_bits_loop0.body
       ok (cont (iter1, acc1, bits2, out1))
 
 /-- [apeiron_word::hashtrinity::crypto::bech32::convert_bits]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2095:8-2114:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2555:8-2574:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.bech32.convert_bits_loop0
@@ -103205,7 +104324,7 @@ def hashtrinity.crypto.bech32.convert_bits_loop0
     (iter, acc, bits, out)
 
 /-- [apeiron_word::hashtrinity::crypto::bech32::convert_bits]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2092:4-2114:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2552:4-2574:5
     Visibility: public -/
 def hashtrinity.crypto.bech32.convert_bits
   (data : Slice Std.U8) («from» : Std.U32) («to» : Std.U32) (pad : Bool) :
@@ -103220,7 +104339,7 @@ def hashtrinity.crypto.bech32.convert_bits
     0#u32 (alloc.vec.Vec.new Std.U8) maxv
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::IV]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2132:4-2141:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2592:4-2601:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.blake2.IV : Array Std.U64 8#usize :=
   Array.make 8#usize [
@@ -103230,7 +104349,7 @@ def hashtrinity.crypto.blake2.IV : Array Std.U64 8#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::SIGMA]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2142:4-2155:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2602:4-2615:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.blake2.SIGMA
   : Array (Array Std.Usize 16#usize) 12#usize :=
@@ -103298,7 +104417,7 @@ def hashtrinity.crypto.blake2.SIGMA
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::g]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2157:4-2166:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2617:4-2626:5 -/
 def hashtrinity.crypto.blake2.g
   (v : Array Std.U64 16#usize) (a : Std.Usize) (b : Std.Usize) (c : Std.Usize)
   (d : Std.Usize) (x : Std.U64) (y : Std.U64) :
@@ -103344,7 +104463,7 @@ def hashtrinity.crypto.blake2.g
   Array.update v7 b i29
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::compress]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2169:8-2171:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2629:8-2631:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.blake2.compress_loop0.body
   (block : Array Std.U8 128#usize) (iter : core.ops.range.Range Std.Usize)
@@ -103371,7 +104490,7 @@ def hashtrinity.crypto.blake2.compress_loop0.body
     ok (cont (iter1, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::compress]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2169:8-2171:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2629:8-2631:9 -/
 @[rust_loop]
 def hashtrinity.crypto.blake2.compress_loop0
   (iter : core.ops.range.Range Std.Usize) (block : Array Std.U8 128#usize)
@@ -103384,7 +104503,7 @@ def hashtrinity.crypto.blake2.compress_loop0
     (iter, m)
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::compress]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2180:8-2190:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2640:8-2650:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.blake2.compress_loop1.body
   (m : Array Std.U64 16#usize) (iter : core.ops.range.Range Std.Usize)
@@ -103449,7 +104568,7 @@ def hashtrinity.crypto.blake2.compress_loop1.body
     ok (cont (iter1, v8))
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::compress]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2180:8-2190:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2640:8-2650:9 -/
 @[rust_loop]
 def hashtrinity.crypto.blake2.compress_loop1
   (iter : core.ops.range.Range Std.Usize) (m : Array Std.U64 16#usize)
@@ -103462,7 +104581,7 @@ def hashtrinity.crypto.blake2.compress_loop1
     (iter, v)
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::compress]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2191:8-2193:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2651:8-2653:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.blake2.compress_loop2.body
   (v : Array Std.U64 16#usize) (iter : core.ops.range.Range Std.Usize)
@@ -103485,7 +104604,7 @@ def hashtrinity.crypto.blake2.compress_loop2.body
     ok (cont (iter1, a))
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::compress]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2191:8-2193:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2651:8-2653:9 -/
 @[rust_loop]
 def hashtrinity.crypto.blake2.compress_loop2
   (iter : core.ops.range.Range Std.Usize) (h : Array Std.U64 8#usize)
@@ -103498,7 +104617,7 @@ def hashtrinity.crypto.blake2.compress_loop2
     (iter, h)
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::compress]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2167:4-2194:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2627:4-2654:5 -/
 def hashtrinity.crypto.blake2.compress
   (h : Array Std.U64 8#usize) (block : Array Std.U8 128#usize) (t : Std.U128)
   (last : Bool) :
@@ -103548,7 +104667,7 @@ def hashtrinity.crypto.blake2.compress
     { start := 0#usize, «end» := 8#usize } h v5
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::blake2b]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2206:8-2214:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2666:8-2674:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.blake2.blake2b_loop0.body
@@ -103574,7 +104693,7 @@ def hashtrinity.crypto.blake2.blake2b_loop0.body
     ok (cont (iter1, h1, t1))
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::blake2b]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2206:8-2214:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2666:8-2674:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.blake2.blake2b_loop0
@@ -103588,7 +104707,7 @@ def hashtrinity.crypto.blake2.blake2b_loop0
     (iter, h, t)
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::blake2b]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2221:8-2223:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2681:8-2683:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.blake2.blake2b_loop1.body
@@ -103606,7 +104725,7 @@ def hashtrinity.crypto.blake2.blake2b_loop1.body
     ok (cont (iter1, out1))
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::blake2b]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2221:8-2223:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2681:8-2683:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.blake2.blake2b_loop1
@@ -103619,7 +104738,7 @@ def hashtrinity.crypto.blake2.blake2b_loop1
     (iter, out)
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::blake2b]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2197:4-2226:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2657:4-2686:5
     Visibility: public -/
 def hashtrinity.crypto.blake2.blake2b
   (msg : Slice Std.U8) (out_len : Std.Usize) :
@@ -103665,7 +104784,7 @@ def hashtrinity.crypto.blake2.blake2b
   alloc.vec.Vec.truncate Global out1 out_len
 
 /-- [apeiron_word::hashtrinity::crypto::blake2::blake2b512]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2228:4-2232:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2688:4-2692:5
     Visibility: public -/
 def hashtrinity.crypto.blake2.blake2b512
   (msg : Slice Std.U8) : Result (Array Std.U8 64#usize) := do
@@ -103677,7 +104796,7 @@ def hashtrinity.crypto.blake2.blake2b512
   ok (to_slice_mut_back s2)
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::der_len]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2247:12-2250:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2707:12-2710:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.certgen.der_len_loop0.body
   (b : alloc.vec.Vec Std.U8) (m : Std.Usize) :
@@ -103694,7 +104813,7 @@ def hashtrinity.crypto.certgen.der_len_loop0.body
   else ok (done b)
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::der_len]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2247:12-2250:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2707:12-2710:13 -/
 @[rust_loop]
 def hashtrinity.crypto.certgen.der_len_loop0
   (b : alloc.vec.Vec Std.U8) (m : Std.Usize) :
@@ -103705,7 +104824,7 @@ def hashtrinity.crypto.certgen.der_len_loop0
     (b, m)
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::der_len]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2253:12-2256:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2713:12-2716:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.certgen.der_len_loop1.body
   (b : alloc.vec.Vec Std.U8) (o : alloc.vec.Vec Std.U8) (i : Std.Usize) :
@@ -103722,7 +104841,7 @@ def hashtrinity.crypto.certgen.der_len_loop1.body
   else ok (done o)
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::der_len]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2253:12-2256:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2713:12-2716:13 -/
 @[rust_loop]
 def hashtrinity.crypto.certgen.der_len_loop1
   (b : alloc.vec.Vec Std.U8) (o : alloc.vec.Vec Std.U8) (i : Std.Usize) :
@@ -103733,7 +104852,7 @@ def hashtrinity.crypto.certgen.der_len_loop1
     (o, i)
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::der_len]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2241:4-2259:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2701:4-2719:5 -/
 def hashtrinity.crypto.certgen.der_len
   (n : Std.Usize) : Result (alloc.vec.Vec Std.U8) := do
   if n < 128#usize
@@ -103757,7 +104876,7 @@ def hashtrinity.crypto.certgen.der_len
     hashtrinity.crypto.certgen.der_len_loop1 b ret i3
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::tlv]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2260:4-2266:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2720:4-2726:5 -/
 def hashtrinity.crypto.certgen.tlv
   (tag : Std.U8) (c : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   let y ←
@@ -103771,7 +104890,7 @@ def hashtrinity.crypto.certgen.tlv
   alloc.vec.Vec.extend_from_slice core.clone.CloneU8 ret1 c
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::seq]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2269:8-2271:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2729:8-2731:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.certgen.seq_loop.body
   (iter : core.slice.iter.Iter (alloc.vec.Vec Std.U8))
@@ -103788,7 +104907,7 @@ def hashtrinity.crypto.certgen.seq_loop.body
     ok (cont (iter1, c1))
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::seq]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2269:8-2271:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2729:8-2731:9 -/
 @[rust_loop]
 def hashtrinity.crypto.certgen.seq_loop
   (iter : core.slice.iter.Iter (alloc.vec.Vec Std.U8))
@@ -103800,7 +104919,7 @@ def hashtrinity.crypto.certgen.seq_loop
     (iter, c)
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::seq]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2267:4-2273:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2727:4-2733:5 -/
 def hashtrinity.crypto.certgen.seq
   (items : Slice (alloc.vec.Vec Std.U8)) : Result (alloc.vec.Vec Std.U8) := do
   let iter ←
@@ -103811,13 +104930,13 @@ def hashtrinity.crypto.certgen.seq
   hashtrinity.crypto.certgen.tlv 48#u8 s
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::set]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2274:4-2276:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2734:4-2736:5 -/
 def hashtrinity.crypto.certgen.set
   (inner : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   hashtrinity.crypto.certgen.tlv 49#u8 inner
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::der_int]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2278:4-2289:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2738:4-2749:5 -/
 def hashtrinity.crypto.certgen.der_int
   (mag : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   let b ← core.slice.Slice.is_empty mag
@@ -103837,13 +104956,13 @@ def hashtrinity.crypto.certgen.der_int
   hashtrinity.crypto.certgen.tlv 2#u8 s
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::oid]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2290:4-2292:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2750:4-2752:5 -/
 def hashtrinity.crypto.certgen.oid
   (bytes : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   hashtrinity.crypto.certgen.tlv 6#u8 bytes
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::bitstr]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2293:4-2297:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2753:4-2757:5 -/
 def hashtrinity.crypto.certgen.bitstr
   (data : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   let y ←
@@ -103855,26 +104974,26 @@ def hashtrinity.crypto.certgen.bitstr
   hashtrinity.crypto.certgen.tlv 3#u8 s
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::ctx_explicit]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2298:4-2300:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2758:4-2760:5 -/
 def hashtrinity.crypto.certgen.ctx_explicit
   (n : Std.U8) (inner : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   let i ← lift (160#u8 ||| n)
   hashtrinity.crypto.certgen.tlv i inner
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::ED25519_OID]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2302:4-2302:63 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2762:4-2762:63 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.certgen.ED25519_OID : Array Std.U8 3#usize :=
   Array.make 3#usize [ 43#u8, 101#u8, 112#u8 ]
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::CN_OID]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2303:4-2303:47 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2763:4-2763:47 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.certgen.CN_OID : Array Std.U8 3#usize :=
   Array.make 3#usize [ 85#u8, 4#u8, 3#u8 ]
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::algid_ed25519]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2305:4-2307:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2765:4-2767:5 -/
 def hashtrinity.crypto.certgen.algid_ed25519
   : Result (alloc.vec.Vec Std.U8) := do
   let s ← lift (Array.to_slice hashtrinity.crypto.certgen.ED25519_OID)
@@ -103883,7 +105002,7 @@ def hashtrinity.crypto.certgen.algid_ed25519
   hashtrinity.crypto.certgen.seq s1
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::name_cn]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2308:4-2311:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2768:4-2771:5 -/
 def hashtrinity.crypto.certgen.name_cn
   (cn : Str) : Result (alloc.vec.Vec Std.U8) := do
   let s ← lift (Array.to_slice hashtrinity.crypto.certgen.CN_OID)
@@ -103898,7 +105017,7 @@ def hashtrinity.crypto.certgen.name_cn
   hashtrinity.crypto.certgen.seq s4
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::validity]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2312:4-2315:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2772:4-2775:5 -/
 def hashtrinity.crypto.certgen.validity : Result (alloc.vec.Vec Std.U8) := do
   let s ←
     lift (Array.to_slice
@@ -103918,7 +105037,7 @@ def hashtrinity.crypto.certgen.validity : Result (alloc.vec.Vec Std.U8) := do
   hashtrinity.crypto.certgen.seq s2
 
 /-- [apeiron_word::hashtrinity::crypto::certgen::spki]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2316:4-2318:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 2776:4-2778:5 -/
 def hashtrinity.crypto.certgen.spki
   (pubkey : Array Std.U8 32#usize) : Result (alloc.vec.Vec Std.U8) := do
   let v ← hashtrinity.crypto.certgen.algid_ed25519
@@ -103928,7 +105047,7 @@ def hashtrinity.crypto.certgen.spki
   hashtrinity.crypto.certgen.seq s1
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::RL]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2920:4-2924:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3380:4-3384:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ripemd160.RL : Array Std.Usize 80#usize :=
   Array.make 80#usize [
@@ -103946,7 +105065,7 @@ def hashtrinity.crypto.ripemd160.RL : Array Std.Usize 80#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::RR]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2925:4-2929:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3385:4-3389:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ripemd160.RR : Array Std.Usize 80#usize :=
   Array.make 80#usize [
@@ -103963,7 +105082,7 @@ def hashtrinity.crypto.ripemd160.RR : Array Std.Usize 80#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::SL]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2930:4-2934:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3390:4-3394:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ripemd160.SL : Array Std.U32 80#usize :=
   Array.make 80#usize [
@@ -103979,7 +105098,7 @@ def hashtrinity.crypto.ripemd160.SL : Array Std.U32 80#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::SR]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2935:4-2939:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3395:4-3399:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ripemd160.SR : Array Std.U32 80#usize :=
   Array.make 80#usize [
@@ -103994,7 +105113,7 @@ def hashtrinity.crypto.ripemd160.SR : Array Std.U32 80#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::KL]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2940:4-2940:86 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3400:4-3400:86 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ripemd160.KL : Array Std.U32 5#usize :=
   Array.make 5#usize [
@@ -104002,7 +105121,7 @@ def hashtrinity.crypto.ripemd160.KL : Array Std.U32 5#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::KR]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2941:4-2941:86 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3401:4-3401:86 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.ripemd160.KR : Array Std.U32 5#usize :=
   Array.make 5#usize [
@@ -104010,7 +105129,7 @@ def hashtrinity.crypto.ripemd160.KR : Array Std.U32 5#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::f]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2943:4-2951:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3403:4-3411:5 -/
 def hashtrinity.crypto.ripemd160.f
   (j : Std.Usize) (x : Std.U32) (y : Std.U32) (z : Std.U32) :
   Result Std.U32
@@ -104037,7 +105156,7 @@ def hashtrinity.crypto.ripemd160.f
          ok (x ^^^ i2)
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::compress]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2955:8-2957:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3415:8-3417:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.ripemd160.compress_loop0.body
   (block : Array Std.U8 64#usize) (iter : core.ops.range.Range Std.Usize)
@@ -104064,7 +105183,7 @@ def hashtrinity.crypto.ripemd160.compress_loop0.body
     ok (cont (iter1, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::compress]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2955:8-2957:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3415:8-3417:9 -/
 @[rust_loop]
 def hashtrinity.crypto.ripemd160.compress_loop0
   (iter : core.ops.range.Range Std.Usize) (block : Array Std.U8 64#usize)
@@ -104077,7 +105196,7 @@ def hashtrinity.crypto.ripemd160.compress_loop0
     (iter, m)
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::compress]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2960:8-2983:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3420:8-3443:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.ripemd160.compress_loop1.body
   (m : Array Std.U32 16#usize) (iter : core.ops.range.Range Std.Usize)
@@ -104120,7 +105239,7 @@ def hashtrinity.crypto.ripemd160.compress_loop1.body
     ok (cont (iter1, el, t, bl, dl1, dl, er, t1, br, dr1, dr))
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::compress]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2960:8-2983:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3420:8-3443:9 -/
 @[rust_loop]
 def hashtrinity.crypto.ripemd160.compress_loop1
   (iter : core.ops.range.Range Std.Usize) (m : Array Std.U32 16#usize)
@@ -104136,7 +105255,7 @@ def hashtrinity.crypto.ripemd160.compress_loop1
     (iter, al, bl, cl, dl, el, ar, br, cr, dr, er)
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::compress]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2953:4-2990:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3413:4-3450:5 -/
 def hashtrinity.crypto.ripemd160.compress
   (h : Array Std.U32 5#usize) (block : Array Std.U8 64#usize) :
   Result (Array Std.U32 5#usize)
@@ -104176,7 +105295,7 @@ def hashtrinity.crypto.ripemd160.compress
   Array.update h4 0#usize t
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::ripemd160]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2998:8-3000:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3458:8-3460:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.ripemd160.ripemd160_loop0.body
@@ -104191,7 +105310,7 @@ def hashtrinity.crypto.ripemd160.ripemd160_loop0.body
   else ok (done m)
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::ripemd160]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2998:8-3000:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3458:8-3460:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.ripemd160.ripemd160_loop0
@@ -104201,7 +105320,7 @@ def hashtrinity.crypto.ripemd160.ripemd160_loop0
     m
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::ripemd160]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3002:8-3004:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3462:8-3464:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.ripemd160.ripemd160_loop1.body
@@ -104219,7 +105338,7 @@ def hashtrinity.crypto.ripemd160.ripemd160_loop1.body
     ok (cont (iter1, h1))
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::ripemd160]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3002:8-3004:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3462:8-3464:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.ripemd160.ripemd160_loop1
@@ -104232,7 +105351,7 @@ def hashtrinity.crypto.ripemd160.ripemd160_loop1
     (iter, h)
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::ripemd160]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3006:8-3008:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3466:8-3468:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.ripemd160.ripemd160_loop2.body
@@ -104260,7 +105379,7 @@ def hashtrinity.crypto.ripemd160.ripemd160_loop2.body
     ok (cont (iter1, o2))
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::ripemd160]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3006:8-3008:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3466:8-3468:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.ripemd160.ripemd160_loop2
@@ -104274,7 +105393,7 @@ def hashtrinity.crypto.ripemd160.ripemd160_loop2
     (iter, o)
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::ripemd160]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 2993:4-3010:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3453:4-3470:5
     Visibility: public -/
 def hashtrinity.crypto.ripemd160.ripemd160
   (msg : Slice Std.U8) : Result (Array Std.U8 20#usize) := do
@@ -104300,7 +105419,7 @@ def hashtrinity.crypto.ripemd160.ripemd160
     { start := 0#usize, «end» := 5#usize } h o
 
 /-- [apeiron_word::hashtrinity::crypto::Sha256]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6990:0-6995:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7703:0-7708:1
     Visibility: public -/
 structure hashtrinity.crypto.Sha256 where
   h : Array Std.U32 8#usize
@@ -104309,7 +105428,7 @@ structure hashtrinity.crypto.Sha256 where
   total : Std.U64
 
 /-- [apeiron_word::hashtrinity::crypto::K256]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6926:0-6935:2 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7639:0-7648:2 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.K256 : Array Std.U32 64#usize :=
   Array.make 64#usize [
@@ -104332,7 +105451,7 @@ def hashtrinity.crypto.K256 : Array Std.U32 64#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::compress256]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6941:4-6943:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7654:4-7656:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.compress256_loop0.body
   (blk : Slice Std.U8) (iter : core.ops.range.Range Std.Usize)
@@ -104359,7 +105478,7 @@ def hashtrinity.crypto.compress256_loop0.body
     ok (cont (iter1, a))
 
 /-- [apeiron_word::hashtrinity::crypto::compress256]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6941:4-6943:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7654:4-7656:5 -/
 @[rust_loop]
 def hashtrinity.crypto.compress256_loop0
   (iter : core.ops.range.Range Std.Usize) (blk : Slice Std.U8)
@@ -104371,7 +105490,7 @@ def hashtrinity.crypto.compress256_loop0
     (iter, w)
 
 /-- [apeiron_word::hashtrinity::crypto::compress256]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6944:4-6951:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7657:4-7664:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.compress256_loop1.body
   (iter : core.ops.range.Range Std.Usize) (w : Array Std.U32 64#usize) :
@@ -104412,7 +105531,7 @@ def hashtrinity.crypto.compress256_loop1.body
     ok (cont (iter1, a))
 
 /-- [apeiron_word::hashtrinity::crypto::compress256]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6944:4-6951:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7657:4-7664:5 -/
 @[rust_loop]
 def hashtrinity.crypto.compress256_loop1
   (iter : core.ops.range.Range Std.Usize) (w : Array Std.U32 64#usize) :
@@ -104423,7 +105542,7 @@ def hashtrinity.crypto.compress256_loop1
     (iter, w)
 
 /-- [apeiron_word::hashtrinity::crypto::compress256]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6954:4-6973:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7667:4-7686:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.compress256_loop2.body
   (w : Array Std.U32 64#usize) (iter : core.ops.range.Range Std.Usize)
@@ -104470,7 +105589,7 @@ def hashtrinity.crypto.compress256_loop2.body
     ok (cont (iter1, a1, a, b, c, e1, e, f, g))
 
 /-- [apeiron_word::hashtrinity::crypto::compress256]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6954:4-6973:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7667:4-7686:5 -/
 @[rust_loop]
 def hashtrinity.crypto.compress256_loop2
   (iter : core.ops.range.Range Std.Usize) (w : Array Std.U32 64#usize)
@@ -104486,7 +105605,7 @@ def hashtrinity.crypto.compress256_loop2
     (iter, a, b, c, d, e, f, g, hh)
 
 /-- [apeiron_word::hashtrinity::crypto::compress256]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6939:0-6983:1 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7652:0-7696:1 -/
 def hashtrinity.crypto.compress256
   (h : Array Std.U32 8#usize) (blk : Slice Std.U8) :
   Result (Array Std.U32 8#usize)
@@ -104535,7 +105654,7 @@ def hashtrinity.crypto.compress256
   Array.update h7 7#usize i15
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::finalize]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7037:8-7039:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7750:8-7752:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.Sha256.finalize_loop0.body
@@ -104550,7 +105669,7 @@ def hashtrinity.crypto.Sha256.finalize_loop0.body
   else ok (done tail)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::finalize]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7037:8-7039:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7750:8-7752:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.Sha256.finalize_loop0
@@ -104560,7 +105679,7 @@ def hashtrinity.crypto.Sha256.finalize_loop0
     tail
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::finalize]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7042:8-7044:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7755:8-7757:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.Sha256.finalize_loop1.body
@@ -104576,7 +105695,7 @@ def hashtrinity.crypto.Sha256.finalize_loop1.body
     ok (cont (iter1, h1))
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::finalize]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7042:8-7044:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7755:8-7757:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.Sha256.finalize_loop1
@@ -104588,7 +105707,7 @@ def hashtrinity.crypto.Sha256.finalize_loop1
     (iter, h)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::finalize]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7046:8-7048:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7759:8-7761:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.Sha256.finalize_loop2.body
@@ -104616,7 +105735,7 @@ def hashtrinity.crypto.Sha256.finalize_loop2.body
     ok (cont (iter1, o2))
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::finalize]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7046:8-7048:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7759:8-7761:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.Sha256.finalize_loop2
@@ -104630,7 +105749,7 @@ def hashtrinity.crypto.Sha256.finalize_loop2
     (iter, o)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::finalize]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7033:4-7050:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7746:4-7763:5
     Visibility: public -/
 def hashtrinity.crypto.Sha256.finalize
   (self : hashtrinity.crypto.Sha256) : Result (Array Std.U8 32#usize) := do
@@ -104653,7 +105772,7 @@ def hashtrinity.crypto.Sha256.finalize
     { start := 0#usize, «end» := 8#usize } h o
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::update]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7023:8-7026:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7736:8-7739:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.Sha256.update_loop.body
@@ -104677,7 +105796,7 @@ def hashtrinity.crypto.Sha256.update_loop.body
   else ok (done (a, data))
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::update]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7023:8-7026:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7736:8-7739:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.Sha256.update_loop
@@ -104689,7 +105808,7 @@ def hashtrinity.crypto.Sha256.update_loop
     (a, data)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::update]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7011:4-7031:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7724:4-7744:5
     Visibility: public -/
 def hashtrinity.crypto.Sha256.update
   (self : hashtrinity.crypto.Sha256) (data : Slice Std.U8) :
@@ -104747,7 +105866,7 @@ def hashtrinity.crypto.Sha256.update
     ok { h := a2, buf := a3, n := i5, total := i2 }
 
 /-- [apeiron_word::hashtrinity::crypto::H256]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6923:0-6925:2 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7636:0-7638:2 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.H256 : Array Std.U32 8#usize :=
   Array.make 8#usize [
@@ -104756,14 +105875,14 @@ def hashtrinity.crypto.H256 : Array Std.U32 8#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha256}::new]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7002:4-7009:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7715:4-7722:5
     Visibility: public -/
 def hashtrinity.crypto.Sha256.new : Result hashtrinity.crypto.Sha256 := do
   let a := Array.repeat 64#usize 0#u8
   ok { h := hashtrinity.crypto.H256, buf := a, n := 0#usize, total := 0#u64 }
 
 /-- [apeiron_word::hashtrinity::crypto::sha256]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7054:0-7058:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7767:0-7771:1
     Visibility: public -/
 def hashtrinity.crypto.sha256
   (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
@@ -104772,7 +105891,7 @@ def hashtrinity.crypto.sha256
   hashtrinity.crypto.Sha256.finalize s1
 
 /-- [apeiron_word::hashtrinity::crypto::ripemd160::hash160]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3012:4-3014:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3472:4-3474:5
     Visibility: public -/
 def hashtrinity.crypto.ripemd160.hash160
   (data : Slice Std.U8) : Result (Array Std.U8 20#usize) := do
@@ -104781,7 +105900,7 @@ def hashtrinity.crypto.ripemd160.hash160
   hashtrinity.crypto.ripemd160.ripemd160 s
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::P]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3023:4-3028:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3483:4-3488:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.secp256k1.P : Array Std.U64 4#usize :=
   Array.make 4#usize [
@@ -104790,7 +105909,7 @@ def hashtrinity.crypto.secp256k1.P : Array Std.U64 4#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::GX]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3035:4-3040:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3495:4-3500:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.secp256k1.GX : Array Std.U64 4#usize :=
   Array.make 4#usize [
@@ -104799,7 +105918,7 @@ def hashtrinity.crypto.secp256k1.GX : Array Std.U64 4#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::GY]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3041:4-3046:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3501:4-3506:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.secp256k1.GY : Array Std.U64 4#usize :=
   Array.make 4#usize [
@@ -104808,7 +105927,7 @@ def hashtrinity.crypto.secp256k1.GY : Array Std.U64 4#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::from_be]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3050:8-3052:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3510:8-3512:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.from_be_loop.body
   (b : Slice Std.U8) (iter : core.ops.range.Range Std.Usize)
@@ -104835,7 +105954,7 @@ def hashtrinity.crypto.secp256k1.from_be_loop.body
     ok (cont (iter1, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::from_be]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3050:8-3052:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3510:8-3512:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.from_be_loop
   (iter : core.ops.range.Range Std.Usize) (b : Slice Std.U8)
@@ -104848,7 +105967,7 @@ def hashtrinity.crypto.secp256k1.from_be_loop
     (iter, r)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::from_be]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3048:4-3054:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3508:4-3514:5 -/
 def hashtrinity.crypto.secp256k1.from_be
   (b : Slice Std.U8) : Result (Array Std.U64 4#usize) := do
   let r := Array.repeat 4#usize 0#u64
@@ -104856,7 +105975,7 @@ def hashtrinity.crypto.secp256k1.from_be
     { start := 0#usize, «end» := 4#usize } b r
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::to_be]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3057:8-3059:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3517:8-3519:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.to_be_loop.body
   (u : Array Std.U64 4#usize) (iter : core.ops.range.Range Std.Usize)
@@ -104884,7 +106003,7 @@ def hashtrinity.crypto.secp256k1.to_be_loop.body
     ok (cont (iter1, b1))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::to_be]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3057:8-3059:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3517:8-3519:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.to_be_loop
   (iter : core.ops.range.Range Std.Usize) (u : Array Std.U64 4#usize)
@@ -104897,7 +106016,7 @@ def hashtrinity.crypto.secp256k1.to_be_loop
     (iter, b)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::to_be]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3055:4-3061:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3515:4-3521:5 -/
 def hashtrinity.crypto.secp256k1.to_be
   (u : Array Std.U64 4#usize) : Result (Array Std.U8 32#usize) := do
   let b := Array.repeat 32#usize 0#u8
@@ -104905,14 +106024,14 @@ def hashtrinity.crypto.secp256k1.to_be
     { start := 0#usize, «end» := 4#usize } u b
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::is_zero]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3062:4-3064:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3522:4-3524:5 -/
 def hashtrinity.crypto.secp256k1.is_zero
   (a : Array Std.U64 4#usize) : Result Bool := do
   let a1 := Array.repeat 4#usize 0#u64
   core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 a a1
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::ge5]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3067:8-3074:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3527:8-3534:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.ge5_loop.body
   (a : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) (i : Std.Usize) :
@@ -104929,7 +106048,7 @@ def hashtrinity.crypto.secp256k1.ge5_loop.body
   else ok (done true)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::ge5]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3067:8-3074:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3527:8-3534:5 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.ge5_loop
   (a : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) (i : Std.Usize) :
@@ -104940,14 +106059,14 @@ def hashtrinity.crypto.secp256k1.ge5_loop
     i
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::ge5]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3065:4-3074:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3525:4-3534:5 -/
 @[reducible]
 def hashtrinity.crypto.secp256k1.ge5
   (a : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) : Result Bool := do
   hashtrinity.crypto.secp256k1.ge5_loop a m 5#usize
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::sub5]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3077:8-3086:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3537:8-3546:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.sub5_loop.body
   (m : Array Std.U64 5#usize) (iter : core.ops.range.Range Std.Usize)
@@ -104979,7 +106098,7 @@ def hashtrinity.crypto.secp256k1.sub5_loop.body
       ok (cont (iter1, a1, 0#i128))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::sub5]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3077:8-3086:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3537:8-3546:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.sub5_loop
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 5#usize)
@@ -104992,7 +106111,7 @@ def hashtrinity.crypto.secp256k1.sub5_loop
     (iter, a, br)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::sub5]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3075:4-3087:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3535:4-3547:5 -/
 @[reducible]
 def hashtrinity.crypto.secp256k1.sub5
   (a : Array Std.U64 5#usize) (m : Array Std.U64 5#usize) :
@@ -105002,7 +106121,7 @@ def hashtrinity.crypto.secp256k1.sub5
     { start := 0#usize, «end» := 5#usize } a m 0#i128
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::ge4]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3090:8-3097:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3550:8-3557:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.ge4_loop.body
   (a : Array Std.U64 4#usize) (m : Array Std.U64 4#usize) (i : Std.Usize) :
@@ -105019,7 +106138,7 @@ def hashtrinity.crypto.secp256k1.ge4_loop.body
   else ok (done true)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::ge4]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3090:8-3097:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3550:8-3557:5 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.ge4_loop
   (a : Array Std.U64 4#usize) (m : Array Std.U64 4#usize) (i : Std.Usize) :
@@ -105030,14 +106149,14 @@ def hashtrinity.crypto.secp256k1.ge4_loop
     i
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::ge4]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3088:4-3097:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3548:4-3557:5 -/
 @[reducible]
 def hashtrinity.crypto.secp256k1.ge4
   (a : Array Std.U64 4#usize) (m : Array Std.U64 4#usize) : Result Bool := do
   hashtrinity.crypto.secp256k1.ge4_loop a m 4#usize
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mul512]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3102:12-3106:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3562:12-3566:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.mul512_loop0_loop0.body
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) (i : Std.Usize)
@@ -105067,7 +106186,7 @@ def hashtrinity.crypto.secp256k1.mul512_loop0_loop0.body
     ok (cont (iter1, a1, cr1))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mul512]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3102:12-3106:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3562:12-3566:13 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.mul512_loop0_loop0
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 4#usize)
@@ -105081,7 +106200,7 @@ def hashtrinity.crypto.secp256k1.mul512_loop0_loop0
     (iter, p, cr)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mul512]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3108:12-3113:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3568:12-3573:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.mul512_loop0_loop1.body
   (p : Array Std.U64 8#usize) (cr : Std.U128) (k : Std.Usize) :
@@ -105104,7 +106223,7 @@ def hashtrinity.crypto.secp256k1.mul512_loop0_loop1.body
   else ok (done p)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mul512]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3108:12-3113:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3568:12-3573:13 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.mul512_loop0_loop1
   (p : Array Std.U64 8#usize) (cr : Std.U128) (k : Std.Usize) :
@@ -105116,7 +106235,7 @@ def hashtrinity.crypto.secp256k1.mul512_loop0_loop1
     (p, cr, k)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mul512]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3100:8-3114:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3560:8-3574:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.mul512_loop0.body
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
@@ -105137,7 +106256,7 @@ def hashtrinity.crypto.secp256k1.mul512_loop0.body
     ok (cont (iter1, p2))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mul512]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3100:8-3114:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3560:8-3574:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.mul512_loop0
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 4#usize)
@@ -105150,7 +106269,7 @@ def hashtrinity.crypto.secp256k1.mul512_loop0
     (iter, p)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mul512]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3098:4-3116:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3558:4-3576:5 -/
 def hashtrinity.crypto.secp256k1.mul512
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
   Result (Array Std.U64 8#usize)
@@ -105160,7 +106279,7 @@ def hashtrinity.crypto.secp256k1.mul512
     { start := 0#usize, «end» := 4#usize } a b p
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mod_gen]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3125:12-3129:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3585:12-3589:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.mod_gen_loop0_loop0.body
   (iter : core.slice.iter.IterMut Std.U64)
@@ -105183,7 +106302,7 @@ def hashtrinity.crypto.secp256k1.mod_gen_loop0_loop0.body
                                back im1, nc))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mod_gen]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3125:12-3129:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3585:12-3589:13 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.mod_gen_loop0_loop0
   (iter : core.slice.iter.IterMut Std.U64)
@@ -105198,7 +106317,7 @@ def hashtrinity.crypto.secp256k1.mod_gen_loop0_loop0
     (iter, back, c)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mod_gen]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3121:8-3133:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3581:8-3593:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.mod_gen_loop0.body
   (x : Array Std.U64 8#usize) (m5 : Array Std.U64 5#usize)
@@ -105231,7 +106350,7 @@ def hashtrinity.crypto.secp256k1.mod_gen_loop0.body
   else ok (done rem)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mod_gen]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3121:8-3133:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3581:8-3593:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.mod_gen_loop0
   (x : Array Std.U64 8#usize) (m5 : Array Std.U64 5#usize)
@@ -105244,7 +106363,7 @@ def hashtrinity.crypto.secp256k1.mod_gen_loop0
     (rem, i)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mod_gen]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3117:4-3135:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3577:4-3595:5 -/
 def hashtrinity.crypto.secp256k1.mod_gen
   (x : Array Std.U64 8#usize) (m : Array Std.U64 4#usize) :
   Result (Array Std.U64 4#usize)
@@ -105264,7 +106383,7 @@ def hashtrinity.crypto.secp256k1.mod_gen
   ok (Array.make 4#usize [ i4, i5, i6, i7 ])
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::mulmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3136:4-3138:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3596:4-3598:5 -/
 def hashtrinity.crypto.secp256k1.mulmod
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
   (m : Array Std.U64 4#usize) :
@@ -105274,7 +106393,7 @@ def hashtrinity.crypto.secp256k1.mulmod
   hashtrinity.crypto.secp256k1.mod_gen a1 m
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::addmod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3142:8-3146:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3602:8-3606:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.addmod_loop.body
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
@@ -105300,7 +106419,7 @@ def hashtrinity.crypto.secp256k1.addmod_loop.body
     ok (cont (iter1, a1, c1))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::addmod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3142:8-3146:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3602:8-3606:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.addmod_loop
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 4#usize)
@@ -105313,7 +106432,7 @@ def hashtrinity.crypto.secp256k1.addmod_loop
     (iter, s, c)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::addmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3139:4-3153:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3599:4-3613:5 -/
 def hashtrinity.crypto.secp256k1.addmod
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
   (m : Array Std.U64 4#usize) :
@@ -105345,7 +106464,7 @@ def hashtrinity.crypto.secp256k1.addmod
   ok (Array.make 4#usize [ i5, i6, i7, i8 ])
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::submod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3158:12-3167:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3618:12-3627:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.submod_loop.body
   (b : Array Std.U64 4#usize) (iter : core.ops.range.Range Std.Usize)
@@ -105377,7 +106496,7 @@ def hashtrinity.crypto.secp256k1.submod_loop.body
       ok (cont (iter1, a, 0#i128))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::submod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3158:12-3167:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3618:12-3627:13 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.submod_loop
   (iter : core.ops.range.Range Std.Usize) (b : Array Std.U64 4#usize)
@@ -105390,7 +106509,7 @@ def hashtrinity.crypto.secp256k1.submod_loop
     (iter, r, br)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::submod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3154:4-3172:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3614:4-3632:5 -/
 def hashtrinity.crypto.secp256k1.submod
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize)
   (m : Array Std.U64 4#usize) :
@@ -105407,7 +106526,7 @@ def hashtrinity.crypto.secp256k1.submod
 partial_fixpoint
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::sub_small]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3176:8-3185:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3636:8-3645:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.sub_small_loop.body
   (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 4#usize)
@@ -105436,7 +106555,7 @@ def hashtrinity.crypto.secp256k1.sub_small_loop.body
       ok (cont (iter1, a, 0#i128))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::sub_small]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3176:8-3185:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3636:8-3645:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.sub_small_loop
   (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 4#usize)
@@ -105449,7 +106568,7 @@ def hashtrinity.crypto.secp256k1.sub_small_loop
     (iter, r, br)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::sub_small]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3173:4-3187:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3633:4-3647:5 -/
 def hashtrinity.crypto.secp256k1.sub_small
   (a : Array Std.U64 4#usize) (k : Std.U64) :
   Result (Array Std.U64 4#usize)
@@ -105459,7 +106578,7 @@ def hashtrinity.crypto.secp256k1.sub_small
     { start := 0#usize, «end» := 4#usize } a br
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::powmod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3191:8-3196:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3651:8-3656:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.powmod_loop.body
   (e : Array Std.U64 4#usize) (m : Array Std.U64 4#usize)
@@ -105486,7 +106605,7 @@ def hashtrinity.crypto.secp256k1.powmod_loop.body
     ok (cont (iter1, r1, base1))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::powmod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3191:8-3196:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3651:8-3656:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.powmod_loop
   (iter : core.ops.range.Range Std.Usize) (e : Array Std.U64 4#usize)
@@ -105500,7 +106619,7 @@ def hashtrinity.crypto.secp256k1.powmod_loop
     (iter, r, base)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::powmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3188:4-3198:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3648:4-3658:5 -/
 @[reducible]
 def hashtrinity.crypto.secp256k1.powmod
   (a : Array Std.U64 4#usize) (e : Array Std.U64 4#usize)
@@ -105512,7 +106631,7 @@ def hashtrinity.crypto.secp256k1.powmod
     (Array.make 4#usize [ 1#u64, 0#u64, 0#u64, 0#u64 ]) a
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::invmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3199:4-3201:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3659:4-3661:5 -/
 def hashtrinity.crypto.secp256k1.invmod
   (a : Array Std.U64 4#usize) (m : Array Std.U64 4#usize) :
   Result (Array Std.U64 4#usize)
@@ -105521,14 +106640,14 @@ def hashtrinity.crypto.secp256k1.invmod
   hashtrinity.crypto.secp256k1.powmod a a1 m
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::Jac]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3217:4-3221:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3677:4-3681:5 -/
 structure hashtrinity.crypto.secp256k1.Jac where
   x : Array Std.U64 4#usize
   y : Array Std.U64 4#usize
   z : Array Std.U64 4#usize
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::jinf]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3222:4-3228:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3682:4-3688:5 -/
 def hashtrinity.crypto.secp256k1.jinf
   : Result hashtrinity.crypto.secp256k1.Jac := do
   let a := Array.repeat 4#usize 0#u64
@@ -105540,7 +106659,7 @@ def hashtrinity.crypto.secp256k1.jinf
     }
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::fmul]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3229:4-3231:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3689:4-3691:5 -/
 def hashtrinity.crypto.secp256k1.fmul
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
   Result (Array Std.U64 4#usize)
@@ -105548,13 +106667,13 @@ def hashtrinity.crypto.secp256k1.fmul
   hashtrinity.crypto.secp256k1.mulmod a b hashtrinity.crypto.secp256k1.P
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::fsq]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3232:4-3234:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3692:4-3694:5 -/
 def hashtrinity.crypto.secp256k1.fsq
   (a : Array Std.U64 4#usize) : Result (Array Std.U64 4#usize) := do
   hashtrinity.crypto.secp256k1.mulmod a a hashtrinity.crypto.secp256k1.P
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::fadd]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3235:4-3237:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3695:4-3697:5 -/
 def hashtrinity.crypto.secp256k1.fadd
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
   Result (Array Std.U64 4#usize)
@@ -105562,7 +106681,7 @@ def hashtrinity.crypto.secp256k1.fadd
   hashtrinity.crypto.secp256k1.addmod a b hashtrinity.crypto.secp256k1.P
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::fsub]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3238:4-3240:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3698:4-3700:5 -/
 def hashtrinity.crypto.secp256k1.fsub
   (a : Array Std.U64 4#usize) (b : Array Std.U64 4#usize) :
   Result (Array Std.U64 4#usize)
@@ -105570,7 +106689,7 @@ def hashtrinity.crypto.secp256k1.fsub
   hashtrinity.crypto.secp256k1.submod a b hashtrinity.crypto.secp256k1.P
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::jdouble]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3242:4-3270:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3702:4-3730:5 -/
 def hashtrinity.crypto.secp256k1.jdouble
   (p : hashtrinity.crypto.secp256k1.Jac) :
   Result hashtrinity.crypto.secp256k1.Jac
@@ -105603,7 +106722,7 @@ def hashtrinity.crypto.secp256k1.jdouble
     ok { x := x3, y := y3, z := z3 }
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::jadd]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3271:4-3304:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3731:4-3764:5 -/
 def hashtrinity.crypto.secp256k1.jadd
   (p : hashtrinity.crypto.secp256k1.Jac) (q : hashtrinity.crypto.secp256k1.Jac)
   :
@@ -105659,7 +106778,7 @@ def hashtrinity.crypto.secp256k1.jadd
         ok { x := x3, y := y3, z := z3 }
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::jscalar]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3308:8-3314:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3768:8-3774:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.secp256k1.jscalar_loop.body
   (k : Array Std.U64 4#usize) (p : hashtrinity.crypto.secp256k1.Jac)
@@ -105683,7 +106802,7 @@ def hashtrinity.crypto.secp256k1.jscalar_loop.body
   else ok (done r)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::jscalar]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3308:8-3314:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3768:8-3774:9 -/
 @[rust_loop]
 def hashtrinity.crypto.secp256k1.jscalar_loop
   (k : Array Std.U64 4#usize) (p : hashtrinity.crypto.secp256k1.Jac)
@@ -105695,7 +106814,7 @@ def hashtrinity.crypto.secp256k1.jscalar_loop
     (r, i)
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::jscalar]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3305:4-3316:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3765:4-3776:5 -/
 def hashtrinity.crypto.secp256k1.jscalar
   (k : Array Std.U64 4#usize) (p : hashtrinity.crypto.secp256k1.Jac) :
   Result hashtrinity.crypto.secp256k1.Jac
@@ -105704,7 +106823,7 @@ def hashtrinity.crypto.secp256k1.jscalar
   hashtrinity.crypto.secp256k1.jscalar_loop k p r 256#usize
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::affine]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3317:4-3324:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3777:4-3784:5 -/
 def hashtrinity.crypto.secp256k1.affine
   (p : hashtrinity.crypto.secp256k1.Jac) :
   Result (Option ((Array Std.U64 4#usize) × (Array Std.U64 4#usize)))
@@ -105722,7 +106841,7 @@ def hashtrinity.crypto.secp256k1.affine
     ok (some (a, a2))
 
 /-- [apeiron_word::hashtrinity::crypto::secp256k1::pubkey]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3363:4-3377:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3823:4-3837:5
     Visibility: public -/
 def hashtrinity.crypto.secp256k1.pubkey
   (secret : Array Std.U8 32#usize) : Result (Array Std.U8 64#usize) := do
@@ -105756,7 +106875,7 @@ def hashtrinity.crypto.secp256k1.pubkey
   ok (index_mut_back1 s6)
 
 /-- [apeiron_word::hashtrinity::crypto::x509::der_tlv]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3532:12-3535:13
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3996:12-3999:13
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.x509.der_tlv_loop.body
@@ -105777,7 +106896,7 @@ def hashtrinity.crypto.x509.der_tlv_loop.body
   else ok (done v)
 
 /-- [apeiron_word::hashtrinity::crypto::x509::der_tlv]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3532:12-3535:13
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3996:12-3999:13
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.x509.der_tlv_loop
@@ -105790,7 +106909,7 @@ def hashtrinity.crypto.x509.der_tlv_loop
     (v, i)
 
 /-- [apeiron_word::hashtrinity::crypto::x509::der_tlv]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3511:4-3545:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 3975:4-4009:5
     Visibility: public -/
 def hashtrinity.crypto.x509.der_tlv
   (d : Slice Std.U8) (off : Std.Usize) :
@@ -105811,11 +106930,17 @@ def hashtrinity.crypto.x509.der_tlv
       then
         let len ← lift (UScalar.cast .Usize l0)
         let cs ← off + 2#usize
-        let ce ← cs + len
-        let i3 := Slice.len d
-        if ce > i3
-        then ok none
-        else ok (some (tag, cs, ce, ce))
+        let o ← lift (Usize.checked_add cs len)
+        let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let i3 := Slice.len d
+          if val > i3
+          then ok none
+          else ok (some (tag, cs, val, val))
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+            (Std.U8 × Std.Usize × Std.Usize × Std.Usize) residual
       else
         let i3 ← lift (l0 &&& 127#u8)
         let nb ← lift (UScalar.cast .Usize i3)
@@ -105835,14 +106960,20 @@ def hashtrinity.crypto.x509.der_tlv
                 hashtrinity.crypto.x509.der_tlv_loop d off nb 0#usize 0#usize
               let hdr ← 2#usize + nb
               let cs ← off + hdr
-              let ce ← cs + v
-              let i7 := Slice.len d
-              if ce > i7
-              then ok none
-              else ok (some (tag, cs, ce, ce))
+              let o ← lift (Usize.checked_add cs v)
+              let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+              match cf with
+              | core.ops.control_flow.ControlFlow.Continue val =>
+                let i7 := Slice.len d
+                if val > i7
+                then ok none
+                else ok (some (tag, cs, val, val))
+              | core.ops.control_flow.ControlFlow.Break residual =>
+                core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+                  (Std.U8 × Std.Usize × Std.Usize × Std.Usize) residual
 
 /-- [apeiron_word::hashtrinity::crypto::x509::der_children]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3550:8-3558:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 4015:8-4023:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.x509.der_children_loop.body
@@ -105858,12 +106989,14 @@ def hashtrinity.crypto.x509.der_children_loop.body
     | none => ok (done out)
     | some t =>
       let (t1, s, e, n) := t
-      let out1 ← alloc.vec.Vec.push out (t1, s, e)
-      ok (cont (out1, n))
+      if e <= ce
+      then let out1 ← alloc.vec.Vec.push out (t1, s, e)
+           ok (cont (out1, n))
+      else ok (done out)
   else ok (done out)
 
 /-- [apeiron_word::hashtrinity::crypto::x509::der_children]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3550:8-3558:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 4015:8-4023:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.x509.der_children_loop
@@ -105877,7 +107010,7 @@ def hashtrinity.crypto.x509.der_children_loop
     (out, o)
 
 /-- [apeiron_word::hashtrinity::crypto::x509::der_children]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 3547:4-3560:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 4012:4-4025:5
     Visibility: public -/
 @[reducible]
 def hashtrinity.crypto.x509.der_children
@@ -105888,7 +107021,7 @@ def hashtrinity.crypto.x509.der_children
     Std.Usize × Std.Usize)) cs
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::qr]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4368:4-4381:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5081:4-5094:5 -/
 def hashtrinity.crypto.chacha_poly.qr
   (s : Array Std.U32 16#usize) (a : Std.Usize) (b : Std.Usize) (c : Std.Usize)
   (d : Std.Usize) :
@@ -105940,7 +107073,7 @@ def hashtrinity.crypto.chacha_poly.qr
   Array.update s11 b i31
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4388:8-4390:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5101:8-5103:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.chacha_poly.chacha_block_loop0.body
   (key : Array Std.U8 32#usize) (iter : core.ops.range.Range Std.Usize)
@@ -105968,7 +107101,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block_loop0.body
     ok (cont (iter1, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4388:8-4390:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5101:8-5103:9 -/
 @[rust_loop]
 def hashtrinity.crypto.chacha_poly.chacha_block_loop0
   (iter : core.ops.range.Range Std.Usize) (key : Array Std.U8 32#usize)
@@ -105981,7 +107114,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block_loop0
     (iter, s)
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4392:8-4394:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5105:8-5107:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.chacha_poly.chacha_block_loop1.body
   (nonce : Array Std.U8 12#usize) (iter : core.ops.range.Range Std.Usize)
@@ -106009,7 +107142,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block_loop1.body
     ok (cont (iter1, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4392:8-4394:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5105:8-5107:9 -/
 @[rust_loop]
 def hashtrinity.crypto.chacha_poly.chacha_block_loop1
   (iter : core.ops.range.Range Std.Usize) (nonce : Array Std.U8 12#usize)
@@ -106022,7 +107155,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block_loop1
     (iter, s)
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4396:8-4405:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5109:8-5118:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.chacha_poly.chacha_block_loop2.body
   (iter : core.ops.range.Range Std.I32) (s : Array Std.U32 16#usize) :
@@ -106053,7 +107186,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block_loop2.body
     ok (cont (iter1, s8))
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4396:8-4405:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5109:8-5118:9 -/
 @[rust_loop]
 def hashtrinity.crypto.chacha_poly.chacha_block_loop2
   (iter : core.ops.range.Range Std.I32) (s : Array Std.U32 16#usize) :
@@ -106065,7 +107198,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block_loop2
     (iter, s)
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]: loop body 3:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4407:8-4409:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5120:8-5122:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.chacha_poly.chacha_block_loop3.body
   (s : Array Std.U32 16#usize) (init : Array Std.U32 16#usize)
@@ -106094,7 +107227,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block_loop3.body
     ok (cont (iter1, out1))
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]: loop 3:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4407:8-4409:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5120:8-5122:9 -/
 @[rust_loop]
 def hashtrinity.crypto.chacha_poly.chacha_block_loop3
   (iter : core.ops.range.Range Std.Usize) (s : Array Std.U32 16#usize)
@@ -106107,7 +107240,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block_loop3
     (iter, out)
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha_block]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4382:4-4411:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5095:4-5124:5 -/
 def hashtrinity.crypto.chacha_poly.chacha_block
   (key : Array Std.U8 32#usize) (counter : Std.U32)
   (nonce : Array Std.U8 12#usize) :
@@ -106133,7 +107266,7 @@ def hashtrinity.crypto.chacha_poly.chacha_block
     { start := 0#usize, «end» := 16#usize } s5 init out
 
 /-- [apeiron_word::hashtrinity::crypto::chacha_poly::chacha20_block]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4610:4-4612:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5323:4-5325:5
     Visibility: public -/
 def hashtrinity.crypto.chacha_poly.chacha20_block
   (key : Array Std.U8 32#usize) (counter : Std.U32)
@@ -106143,7 +107276,7 @@ def hashtrinity.crypto.chacha_poly.chacha20_block
   hashtrinity.crypto.chacha_poly.chacha_block key counter nonce
 
 /-- [apeiron_word::hashtrinity::crypto::p384::P]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4623:4-4630:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5336:4-5343:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.p384.P : Array Std.U64 6#usize :=
   Array.make 6#usize [
@@ -106153,7 +107286,7 @@ def hashtrinity.crypto.p384.P : Array Std.U64 6#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::p384::N]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4631:4-4638:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5344:4-5351:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.p384.N : Array Std.U64 6#usize :=
   Array.make 6#usize [
@@ -106163,7 +107296,7 @@ def hashtrinity.crypto.p384.N : Array Std.U64 6#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::p384::GX]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4639:4-4646:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5352:4-5359:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.p384.GX : Array Std.U64 6#usize :=
   Array.make 6#usize [
@@ -106172,7 +107305,7 @@ def hashtrinity.crypto.p384.GX : Array Std.U64 6#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::p384::GY]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4647:4-4654:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5360:4-5367:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.p384.GY : Array Std.U64 6#usize :=
   Array.make 6#usize [
@@ -106181,7 +107314,7 @@ def hashtrinity.crypto.p384.GY : Array Std.U64 6#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::p384::from_be]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4658:8-4660:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5371:8-5373:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.from_be_loop.body
   (b : Slice Std.U8) (iter : core.ops.range.Range Std.Usize)
@@ -106208,7 +107341,7 @@ def hashtrinity.crypto.p384.from_be_loop.body
     ok (cont (iter1, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::from_be]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4658:8-4660:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5371:8-5373:9 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.from_be_loop
   (iter : core.ops.range.Range Std.Usize) (b : Slice Std.U8)
@@ -106220,7 +107353,7 @@ def hashtrinity.crypto.p384.from_be_loop
     (iter, r)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::from_be]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4656:4-4662:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5369:4-5375:5 -/
 def hashtrinity.crypto.p384.from_be
   (b : Slice Std.U8) : Result (Array Std.U64 6#usize) := do
   let r := Array.repeat 6#usize 0#u64
@@ -106228,14 +107361,14 @@ def hashtrinity.crypto.p384.from_be
     b r
 
 /-- [apeiron_word::hashtrinity::crypto::p384::is_zero]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4663:4-4665:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5376:4-5378:5 -/
 def hashtrinity.crypto.p384.is_zero
   (a : Array Std.U64 6#usize) : Result Bool := do
   let a1 := Array.repeat 6#usize 0#u64
   core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 a a1
 
 /-- [apeiron_word::hashtrinity::crypto::p384::ge7]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4668:8-4675:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5381:8-5388:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.ge7_loop.body
   (a : Array Std.U64 7#usize) (m : Array Std.U64 7#usize) (i : Std.Usize) :
@@ -106252,7 +107385,7 @@ def hashtrinity.crypto.p384.ge7_loop.body
   else ok (done true)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::ge7]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4668:8-4675:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5381:8-5388:5 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.ge7_loop
   (a : Array Std.U64 7#usize) (m : Array Std.U64 7#usize) (i : Std.Usize) :
@@ -106263,14 +107396,14 @@ def hashtrinity.crypto.p384.ge7_loop
     i
 
 /-- [apeiron_word::hashtrinity::crypto::p384::ge7]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4666:4-4675:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5379:4-5388:5 -/
 @[reducible]
 def hashtrinity.crypto.p384.ge7
   (a : Array Std.U64 7#usize) (m : Array Std.U64 7#usize) : Result Bool := do
   hashtrinity.crypto.p384.ge7_loop a m 7#usize
 
 /-- [apeiron_word::hashtrinity::crypto::p384::sub7]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4678:8-4687:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5391:8-5400:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.sub7_loop.body
   (m : Array Std.U64 7#usize) (iter : core.ops.range.Range Std.Usize)
@@ -106302,7 +107435,7 @@ def hashtrinity.crypto.p384.sub7_loop.body
       ok (cont (iter1, a1, 0#i128))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::sub7]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4678:8-4687:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5391:8-5400:9 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.sub7_loop
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 7#usize)
@@ -106315,7 +107448,7 @@ def hashtrinity.crypto.p384.sub7_loop
     (iter, a, br)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::sub7]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4676:4-4688:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5389:4-5401:5 -/
 @[reducible]
 def hashtrinity.crypto.p384.sub7
   (a : Array Std.U64 7#usize) (m : Array Std.U64 7#usize) :
@@ -106325,7 +107458,7 @@ def hashtrinity.crypto.p384.sub7
     m 0#i128
 
 /-- [apeiron_word::hashtrinity::crypto::p384::ge6]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4691:8-4698:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5404:8-5411:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.ge6_loop.body
   (a : Array Std.U64 6#usize) (m : Array Std.U64 6#usize) (i : Std.Usize) :
@@ -106342,7 +107475,7 @@ def hashtrinity.crypto.p384.ge6_loop.body
   else ok (done true)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::ge6]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4691:8-4698:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5404:8-5411:5 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.ge6_loop
   (a : Array Std.U64 6#usize) (m : Array Std.U64 6#usize) (i : Std.Usize) :
@@ -106353,14 +107486,14 @@ def hashtrinity.crypto.p384.ge6_loop
     i
 
 /-- [apeiron_word::hashtrinity::crypto::p384::ge6]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4689:4-4698:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5402:4-5411:5 -/
 @[reducible]
 def hashtrinity.crypto.p384.ge6
   (a : Array Std.U64 6#usize) (m : Array Std.U64 6#usize) : Result Bool := do
   hashtrinity.crypto.p384.ge6_loop a m 6#usize
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mul]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4704:12-4708:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5417:12-5421:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.mul_loop0_loop0.body
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize) (i : Std.Usize)
@@ -106390,7 +107523,7 @@ def hashtrinity.crypto.p384.mul_loop0_loop0.body
     ok (cont (iter1, a1, cr1))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mul]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4704:12-4708:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5417:12-5421:13 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.mul_loop0_loop0
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 6#usize)
@@ -106404,7 +107537,7 @@ def hashtrinity.crypto.p384.mul_loop0_loop0
     (iter, p, cr)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mul]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4710:12-4715:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5423:12-5428:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.mul_loop0_loop1.body
   (p : Array Std.U64 12#usize) (cr : Std.U128) (k : Std.Usize) :
@@ -106427,7 +107560,7 @@ def hashtrinity.crypto.p384.mul_loop0_loop1.body
   else ok (done p)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mul]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4710:12-4715:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5423:12-5428:13 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.mul_loop0_loop1
   (p : Array Std.U64 12#usize) (cr : Std.U128) (k : Std.Usize) :
@@ -106439,7 +107572,7 @@ def hashtrinity.crypto.p384.mul_loop0_loop1
     (p, cr, k)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mul]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4702:8-4716:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5415:8-5429:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.mul_loop0.body
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize)
@@ -106460,7 +107593,7 @@ def hashtrinity.crypto.p384.mul_loop0.body
     ok (cont (iter1, p2))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mul]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4702:8-4716:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5415:8-5429:9 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.mul_loop0
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 6#usize)
@@ -106472,7 +107605,7 @@ def hashtrinity.crypto.p384.mul_loop0
     (iter, p)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mul]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4700:4-4718:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5413:4-5431:5 -/
 def hashtrinity.crypto.p384.mul
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize) :
   Result (Array Std.U64 12#usize)
@@ -106482,7 +107615,7 @@ def hashtrinity.crypto.p384.mul
     b p
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mod_gen]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4727:12-4731:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5440:12-5444:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.mod_gen_loop0_loop0.body
   (iter : core.slice.iter.IterMut Std.U64)
@@ -106505,7 +107638,7 @@ def hashtrinity.crypto.p384.mod_gen_loop0_loop0.body
                                back im1, nc))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mod_gen]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4727:12-4731:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5440:12-5444:13 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.mod_gen_loop0_loop0
   (iter : core.slice.iter.IterMut Std.U64)
@@ -106520,7 +107653,7 @@ def hashtrinity.crypto.p384.mod_gen_loop0_loop0
     (iter, back, c)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mod_gen]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4723:8-4735:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5436:8-5448:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.mod_gen_loop0.body
   (x : Array Std.U64 12#usize) (m7 : Array Std.U64 7#usize)
@@ -106551,7 +107684,7 @@ def hashtrinity.crypto.p384.mod_gen_loop0.body
   else ok (done rem)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mod_gen]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4723:8-4735:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5436:8-5448:9 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.mod_gen_loop0
   (x : Array Std.U64 12#usize) (m7 : Array Std.U64 7#usize)
@@ -106563,7 +107696,7 @@ def hashtrinity.crypto.p384.mod_gen_loop0
     (rem, i)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mod_gen]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4719:4-4737:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5432:4-5450:5 -/
 def hashtrinity.crypto.p384.mod_gen
   (x : Array Std.U64 12#usize) (m : Array Std.U64 6#usize) :
   Result (Array Std.U64 6#usize)
@@ -106587,7 +107720,7 @@ def hashtrinity.crypto.p384.mod_gen
   ok (Array.make 6#usize [ i6, i7, i8, i9, i10, i11 ])
 
 /-- [apeiron_word::hashtrinity::crypto::p384::mulmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4738:4-4740:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5451:4-5453:5 -/
 def hashtrinity.crypto.p384.mulmod
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize)
   (m : Array Std.U64 6#usize) :
@@ -106597,7 +107730,7 @@ def hashtrinity.crypto.p384.mulmod
   hashtrinity.crypto.p384.mod_gen a1 m
 
 /-- [apeiron_word::hashtrinity::crypto::p384::addmod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4744:8-4748:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5457:8-5461:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.addmod_loop.body
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize)
@@ -106623,7 +107756,7 @@ def hashtrinity.crypto.p384.addmod_loop.body
     ok (cont (iter1, a1, c1))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::addmod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4744:8-4748:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5457:8-5461:9 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.addmod_loop
   (iter : core.ops.range.Range Std.Usize) (a : Array Std.U64 6#usize)
@@ -106636,7 +107769,7 @@ def hashtrinity.crypto.p384.addmod_loop
     (iter, s, c)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::addmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4741:4-4755:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5454:4-5468:5 -/
 def hashtrinity.crypto.p384.addmod
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize)
   (m : Array Std.U64 6#usize) :
@@ -106672,7 +107805,7 @@ def hashtrinity.crypto.p384.addmod
   ok (Array.make 6#usize [ i7, i8, i9, i10, i11, i12 ])
 
 /-- [apeiron_word::hashtrinity::crypto::p384::submod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4760:12-4769:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5473:12-5482:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.submod_loop.body
   (b : Array Std.U64 6#usize) (iter : core.ops.range.Range Std.Usize)
@@ -106704,7 +107837,7 @@ def hashtrinity.crypto.p384.submod_loop.body
       ok (cont (iter1, a, 0#i128))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::submod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4760:12-4769:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5473:12-5482:13 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.submod_loop
   (iter : core.ops.range.Range Std.Usize) (b : Array Std.U64 6#usize)
@@ -106717,7 +107850,7 @@ def hashtrinity.crypto.p384.submod_loop
     (iter, r, br)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::submod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4756:4-4774:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5469:4-5487:5 -/
 def hashtrinity.crypto.p384.submod
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize)
   (m : Array Std.U64 6#usize) :
@@ -106734,7 +107867,7 @@ def hashtrinity.crypto.p384.submod
 partial_fixpoint
 
 /-- [apeiron_word::hashtrinity::crypto::p384::sub_small]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4778:8-4787:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5491:8-5500:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.sub_small_loop.body
   (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 6#usize)
@@ -106763,7 +107896,7 @@ def hashtrinity.crypto.p384.sub_small_loop.body
       ok (cont (iter1, a, 0#i128))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::sub_small]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4778:8-4787:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5491:8-5500:9 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.sub_small_loop
   (iter : core.ops.range.Range Std.Usize) (r : Array Std.U64 6#usize)
@@ -106776,7 +107909,7 @@ def hashtrinity.crypto.p384.sub_small_loop
     (iter, r, br)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::sub_small]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4775:4-4789:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5488:4-5502:5 -/
 def hashtrinity.crypto.p384.sub_small
   (a : Array Std.U64 6#usize) (k : Std.U64) :
   Result (Array Std.U64 6#usize)
@@ -106786,7 +107919,7 @@ def hashtrinity.crypto.p384.sub_small
     { start := 0#usize, «end» := 6#usize } a br
 
 /-- [apeiron_word::hashtrinity::crypto::p384::powmod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4793:8-4798:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5506:8-5511:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.powmod_loop.body
   (e : Array Std.U64 6#usize) (m : Array Std.U64 6#usize)
@@ -106813,7 +107946,7 @@ def hashtrinity.crypto.p384.powmod_loop.body
     ok (cont (iter1, r1, base1))
 
 /-- [apeiron_word::hashtrinity::crypto::p384::powmod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4793:8-4798:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5506:8-5511:9 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.powmod_loop
   (iter : core.ops.range.Range Std.Usize) (e : Array Std.U64 6#usize)
@@ -106827,7 +107960,7 @@ def hashtrinity.crypto.p384.powmod_loop
     (iter, r, base)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::powmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4790:4-4800:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5503:4-5513:5 -/
 @[reducible]
 def hashtrinity.crypto.p384.powmod
   (a : Array Std.U64 6#usize) (e : Array Std.U64 6#usize)
@@ -106839,7 +107972,7 @@ def hashtrinity.crypto.p384.powmod
     (Array.make 6#usize [ 1#u64, 0#u64, 0#u64, 0#u64, 0#u64, 0#u64 ]) a
 
 /-- [apeiron_word::hashtrinity::crypto::p384::invmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4801:4-4803:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5514:4-5516:5 -/
 def hashtrinity.crypto.p384.invmod
   (a : Array Std.U64 6#usize) (m : Array Std.U64 6#usize) :
   Result (Array Std.U64 6#usize)
@@ -106848,14 +107981,14 @@ def hashtrinity.crypto.p384.invmod
   hashtrinity.crypto.p384.powmod a a1 m
 
 /-- [apeiron_word::hashtrinity::crypto::p384::Jac]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4806:4-4810:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5519:4-5523:5 -/
 structure hashtrinity.crypto.p384.Jac where
   x : Array Std.U64 6#usize
   y : Array Std.U64 6#usize
   z : Array Std.U64 6#usize
 
 /-- [apeiron_word::hashtrinity::crypto::p384::jinf]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4811:4-4817:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5524:4-5530:5 -/
 def hashtrinity.crypto.p384.jinf : Result hashtrinity.crypto.p384.Jac := do
   let a := Array.repeat 6#usize 0#u64
   ok
@@ -106866,7 +107999,7 @@ def hashtrinity.crypto.p384.jinf : Result hashtrinity.crypto.p384.Jac := do
     }
 
 /-- [apeiron_word::hashtrinity::crypto::p384::fmul]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4818:4-4820:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5531:4-5533:5 -/
 def hashtrinity.crypto.p384.fmul
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize) :
   Result (Array Std.U64 6#usize)
@@ -106874,13 +108007,13 @@ def hashtrinity.crypto.p384.fmul
   hashtrinity.crypto.p384.mulmod a b hashtrinity.crypto.p384.P
 
 /-- [apeiron_word::hashtrinity::crypto::p384::fsq]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4821:4-4823:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5534:4-5536:5 -/
 def hashtrinity.crypto.p384.fsq
   (a : Array Std.U64 6#usize) : Result (Array Std.U64 6#usize) := do
   hashtrinity.crypto.p384.mulmod a a hashtrinity.crypto.p384.P
 
 /-- [apeiron_word::hashtrinity::crypto::p384::fadd]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4824:4-4826:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5537:4-5539:5 -/
 def hashtrinity.crypto.p384.fadd
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize) :
   Result (Array Std.U64 6#usize)
@@ -106888,7 +108021,7 @@ def hashtrinity.crypto.p384.fadd
   hashtrinity.crypto.p384.addmod a b hashtrinity.crypto.p384.P
 
 /-- [apeiron_word::hashtrinity::crypto::p384::fsub]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4827:4-4829:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5540:4-5542:5 -/
 def hashtrinity.crypto.p384.fsub
   (a : Array Std.U64 6#usize) (b : Array Std.U64 6#usize) :
   Result (Array Std.U64 6#usize)
@@ -106896,7 +108029,7 @@ def hashtrinity.crypto.p384.fsub
   hashtrinity.crypto.p384.submod a b hashtrinity.crypto.p384.P
 
 /-- [apeiron_word::hashtrinity::crypto::p384::jdouble]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4831:4-4862:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5544:4-5575:5 -/
 def hashtrinity.crypto.p384.jdouble
   (p : hashtrinity.crypto.p384.Jac) : Result hashtrinity.crypto.p384.Jac := do
   let b ← hashtrinity.crypto.p384.is_zero p.z
@@ -106931,7 +108064,7 @@ def hashtrinity.crypto.p384.jdouble
     ok { x := x3, y := y3, z := z3 }
 
 /-- [apeiron_word::hashtrinity::crypto::p384::jadd]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4863:4-4896:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5576:4-5609:5 -/
 def hashtrinity.crypto.p384.jadd
   (p : hashtrinity.crypto.p384.Jac) (q : hashtrinity.crypto.p384.Jac) :
   Result hashtrinity.crypto.p384.Jac
@@ -106986,7 +108119,7 @@ def hashtrinity.crypto.p384.jadd
         ok { x := x3, y := y3, z := z3 }
 
 /-- [apeiron_word::hashtrinity::crypto::p384::jscalar]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4900:8-4906:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5613:8-5619:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.p384.jscalar_loop.body
   (k : Array Std.U64 6#usize) (p : hashtrinity.crypto.p384.Jac)
@@ -107010,7 +108143,7 @@ def hashtrinity.crypto.p384.jscalar_loop.body
   else ok (done r)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::jscalar]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4900:8-4906:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5613:8-5619:9 -/
 @[rust_loop]
 def hashtrinity.crypto.p384.jscalar_loop
   (k : Array Std.U64 6#usize) (p : hashtrinity.crypto.p384.Jac)
@@ -107022,7 +108155,7 @@ def hashtrinity.crypto.p384.jscalar_loop
     (r, i)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::jscalar]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4897:4-4908:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5610:4-5621:5 -/
 def hashtrinity.crypto.p384.jscalar
   (k : Array Std.U64 6#usize) (p : hashtrinity.crypto.p384.Jac) :
   Result hashtrinity.crypto.p384.Jac
@@ -107031,7 +108164,7 @@ def hashtrinity.crypto.p384.jscalar
   hashtrinity.crypto.p384.jscalar_loop k p r 384#usize
 
 /-- [apeiron_word::hashtrinity::crypto::p384::affine_x]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4909:4-4915:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5622:4-5628:5 -/
 def hashtrinity.crypto.p384.affine_x
   (p : hashtrinity.crypto.p384.Jac) :
   Result (Option (Array Std.U64 6#usize))
@@ -107046,7 +108179,7 @@ def hashtrinity.crypto.p384.affine_x
     ok (some a1)
 
 /-- [apeiron_word::hashtrinity::crypto::p384::ecdsa_p384_verify]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 4919:4-4950:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 5632:4-5663:5
     Visibility: public -/
 def hashtrinity.crypto.p384.ecdsa_p384_verify
   (pubkey : Array Std.U8 96#usize) (hash : Array Std.U8 48#usize)
@@ -107135,7 +108268,7 @@ def hashtrinity.crypto.p384.ecdsa_p384_verify
             core.array.equality.PartialEqArray.eq core.cmp.PartialEqU64 a r
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_from_be]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5327:8-5329:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6040:8-6042:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_from_be_loop0.body
   (bytes : alloc.vec.Vec Std.U8) :
@@ -107149,7 +108282,7 @@ def hashtrinity.crypto.rsa.bn_from_be_loop0.body
   else ok (done bytes)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_from_be]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5327:8-5329:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6040:8-6042:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_from_be_loop0
   (bytes : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
@@ -107158,7 +108291,7 @@ def hashtrinity.crypto.rsa.bn_from_be_loop0
     bytes
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_from_be]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5332:8-5334:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6045:8-6047:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_from_be_loop1.body
   (bytes : alloc.vec.Vec Std.U8) (n : Std.Usize)
@@ -107190,7 +108323,7 @@ def hashtrinity.crypto.rsa.bn_from_be_loop1.body
     ok (cont (iter1, r2))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_from_be]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5332:8-5334:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6045:8-6047:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_from_be_loop1
   (iter : core.ops.range.Range Std.Usize) (bytes : alloc.vec.Vec Std.U8)
@@ -107203,7 +108336,7 @@ def hashtrinity.crypto.rsa.bn_from_be_loop1
     (iter, r)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_from_be]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5325:4-5336:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6038:4-6049:5 -/
 def hashtrinity.crypto.rsa.bn_from_be
   (b : Slice Std.U8) : Result (alloc.vec.Vec Std.U64) := do
   let bytes ← alloc.slice.Slice.to_vec core.clone.CloneU8 b
@@ -107215,7 +108348,7 @@ def hashtrinity.crypto.rsa.bn_from_be
     bytes1 n r
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_trim]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5339:8-5341:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6052:8-6054:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_trim_loop.body
   (a : alloc.vec.Vec Std.U64) :
@@ -107235,7 +108368,7 @@ def hashtrinity.crypto.rsa.bn_trim_loop.body
   else ok (done a)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_trim]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5339:8-5341:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6052:8-6054:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_trim_loop
   (a : alloc.vec.Vec Std.U64) : Result (alloc.vec.Vec Std.U64) := do
@@ -107244,14 +108377,14 @@ def hashtrinity.crypto.rsa.bn_trim_loop
     a
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_trim]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5337:4-5342:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6050:4-6055:5 -/
 @[reducible]
 def hashtrinity.crypto.rsa.bn_trim
   (a : alloc.vec.Vec Std.U64) : Result (alloc.vec.Vec Std.U64) := do
   hashtrinity.crypto.rsa.bn_trim_loop a
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_cmp]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5346:14-5348:77 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6059:14-6061:77 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_cmp_loop.body
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) (i : Std.Usize) :
@@ -107276,7 +108409,7 @@ def hashtrinity.crypto.rsa.bn_cmp_loop.body
   else ok (done Ordering.eq)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_cmp]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5346:14-5348:77 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6059:14-6061:77 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_cmp_loop
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) (i : Std.Usize) :
@@ -107287,7 +108420,7 @@ def hashtrinity.crypto.rsa.bn_cmp_loop
     i
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_cmp]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5343:4-5354:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6056:4-6067:5 -/
 def hashtrinity.crypto.rsa.bn_cmp
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) :
   Result Ordering
@@ -107298,7 +108431,7 @@ def hashtrinity.crypto.rsa.bn_cmp
   hashtrinity.crypto.rsa.bn_cmp_loop a b m
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_ge]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5355:4-5361:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6068:4-6074:5 -/
 def hashtrinity.crypto.rsa.bn_ge
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) : Result Bool := do
   let o ← hashtrinity.crypto.rsa.bn_cmp a b
@@ -107308,7 +108441,7 @@ def hashtrinity.crypto.rsa.bn_ge
   | Ordering.gt => ok true
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mul]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5366:12-5370:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6079:12-6083:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_mul_loop0_loop0.body
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) (i : Std.Usize)
@@ -107344,7 +108477,7 @@ def hashtrinity.crypto.rsa.bn_mul_loop0_loop0.body
     ok (cont (iter1, r1, cr1))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mul]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5366:12-5370:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6079:12-6083:13 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_mul_loop0_loop0
   (iter : core.ops.range.Range Std.Usize) (a : alloc.vec.Vec Std.U64)
@@ -107358,7 +108491,7 @@ def hashtrinity.crypto.rsa.bn_mul_loop0_loop0
     (iter, r, cr)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mul]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5372:12-5377:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6085:12-6090:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_mul_loop0_loop1.body
   (r : alloc.vec.Vec Std.U64) (cr : Std.U128) (k : Std.Usize) :
@@ -107382,7 +108515,7 @@ def hashtrinity.crypto.rsa.bn_mul_loop0_loop1.body
   else ok (done r)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mul]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5372:12-5377:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6085:12-6090:13 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_mul_loop0_loop1
   (r : alloc.vec.Vec Std.U64) (cr : Std.U128) (k : Std.Usize) :
@@ -107394,7 +108527,7 @@ def hashtrinity.crypto.rsa.bn_mul_loop0_loop1
     (r, cr, k)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mul]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5364:8-5378:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6077:8-6091:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_mul_loop0.body
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64)
@@ -107417,7 +108550,7 @@ def hashtrinity.crypto.rsa.bn_mul_loop0.body
     ok (cont (iter1, r2))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mul]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5364:8-5378:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6077:8-6091:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_mul_loop0
   (iter : core.ops.range.Range Std.Usize) (a : alloc.vec.Vec Std.U64)
@@ -107429,7 +108562,7 @@ def hashtrinity.crypto.rsa.bn_mul_loop0
     (iter, r)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mul]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5362:4-5381:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6075:4-6094:5 -/
 def hashtrinity.crypto.rsa.bn_mul
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) :
   Result (alloc.vec.Vec Std.U64)
@@ -107445,7 +108578,7 @@ def hashtrinity.crypto.rsa.bn_mul
   hashtrinity.crypto.rsa.bn_trim r1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_sub]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5384:12-5385:44 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6097:12-6098:44 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_sub_loop.body
   (b : alloc.vec.Vec Std.U64) (iter : core.ops.range.Range Std.Usize)
@@ -107480,7 +108613,7 @@ def hashtrinity.crypto.rsa.bn_sub_loop.body
       ok (cont (iter1, s1, 0#i128))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_sub]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5384:12-5385:44 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6097:12-6098:44 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_sub_loop
   (iter : core.ops.range.Range Std.Usize) (a : Slice Std.U64)
@@ -107493,7 +108626,7 @@ def hashtrinity.crypto.rsa.bn_sub_loop
     (iter, a, br)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_sub]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5382:4-5395:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6095:4-6108:5 -/
 def hashtrinity.crypto.rsa.bn_sub
   (a : Slice Std.U64) (b : alloc.vec.Vec Std.U64) :
   Result (Slice Std.U64)
@@ -107503,7 +108636,7 @@ def hashtrinity.crypto.rsa.bn_sub
     0#i128
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mod]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5405:12-5409:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6118:12-6122:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_mod_loop0_loop0.body
   (iter : core.slice.iter.IterMut Std.U64)
@@ -107526,7 +108659,7 @@ def hashtrinity.crypto.rsa.bn_mod_loop0_loop0.body
                                back im1, nc))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mod]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5405:12-5409:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6118:12-6122:13 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_mod_loop0_loop0
   (iter : core.slice.iter.IterMut Std.U64)
@@ -107541,7 +108674,7 @@ def hashtrinity.crypto.rsa.bn_mod_loop0_loop0
     (iter, back, c)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5401:8-5413:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6114:8-6126:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_mod_loop0.body
   (x : alloc.vec.Vec Std.U64) (m : alloc.vec.Vec Std.U64)
@@ -107576,7 +108709,7 @@ def hashtrinity.crypto.rsa.bn_mod_loop0.body
   else ok (done rem)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5401:8-5413:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6114:8-6126:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_mod_loop0
   (x : alloc.vec.Vec Std.U64) (m : alloc.vec.Vec Std.U64)
@@ -107588,7 +108721,7 @@ def hashtrinity.crypto.rsa.bn_mod_loop0
     (rem, i)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_mod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5397:4-5416:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6110:4-6129:5 -/
 def hashtrinity.crypto.rsa.bn_mod
   (x : alloc.vec.Vec Std.U64) (m : alloc.vec.Vec Std.U64) :
   Result (alloc.vec.Vec Std.U64)
@@ -107602,7 +108735,7 @@ def hashtrinity.crypto.rsa.bn_mod
   hashtrinity.crypto.rsa.bn_trim rem1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_modexp]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5422:8-5430:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6135:8-6143:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_modexp_loop.body
   (m : alloc.vec.Vec Std.U64) (r : alloc.vec.Vec Std.U64)
@@ -107630,7 +108763,7 @@ def hashtrinity.crypto.rsa.bn_modexp_loop.body
   else ok (done r)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_modexp]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5422:8-5430:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6135:8-6143:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_modexp_loop
   (m : alloc.vec.Vec Std.U64) (r : alloc.vec.Vec Std.U64)
@@ -107643,7 +108776,7 @@ def hashtrinity.crypto.rsa.bn_modexp_loop
     (r, b, ee)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_modexp]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5418:4-5432:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6131:4-6145:5 -/
 def hashtrinity.crypto.rsa.bn_modexp
   (base : alloc.vec.Vec Std.U64) (e : Std.U64) (m : alloc.vec.Vec Std.U64) :
   Result (alloc.vec.Vec Std.U64)
@@ -107656,7 +108789,7 @@ def hashtrinity.crypto.rsa.bn_modexp
   hashtrinity.crypto.rsa.bn_modexp_loop m ret b e
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_to_be]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5437:12-5442:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6150:12-6155:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_to_be_loop0_loop0.body
   (len : Std.Usize) (i : Std.Usize)
@@ -107687,7 +108820,7 @@ def hashtrinity.crypto.rsa.bn_to_be_loop0_loop0.body
     else ok (cont (iter1, out))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_to_be]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5437:12-5442:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6150:12-6155:13 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_to_be_loop0_loop0
   (iter : core.iter.adapters.enumerate.Enumerate (core.slice.iter.Iter Std.U8))
@@ -107700,7 +108833,7 @@ def hashtrinity.crypto.rsa.bn_to_be_loop0_loop0
     (iter, out)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_to_be]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5435:8-5443:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6148:8-6156:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_to_be_loop0.body
   (a : alloc.vec.Vec Std.U64) (len : Std.Usize)
@@ -107725,7 +108858,7 @@ def hashtrinity.crypto.rsa.bn_to_be_loop0.body
     ok (cont (iter1, out1))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_to_be]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5435:8-5443:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6148:8-6156:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_to_be_loop0
   (iter : core.ops.range.Range Std.Usize) (a : alloc.vec.Vec Std.U64)
@@ -107738,7 +108871,7 @@ def hashtrinity.crypto.rsa.bn_to_be_loop0
     (iter, out)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_to_be]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5433:4-5445:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6146:4-6158:5 -/
 def hashtrinity.crypto.rsa.bn_to_be
   (a : alloc.vec.Vec Std.U64) (len : Std.Usize) :
   Result (alloc.vec.Vec Std.U8)
@@ -107749,7 +108882,7 @@ def hashtrinity.crypto.rsa.bn_to_be
     len out
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::SHA256_DI]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5449:4-5452:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6162:4-6165:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.rsa.SHA256_DI : Array Std.U8 19#usize :=
   Array.make 19#usize [
@@ -107758,7 +108891,7 @@ def hashtrinity.crypto.rsa.SHA256_DI : Array Std.U8 19#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::SHA384_DI]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5453:4-5456:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6166:4-6169:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.rsa.SHA384_DI : Array Std.U8 19#usize :=
   Array.make 19#usize [
@@ -107767,7 +108900,7 @@ def hashtrinity.crypto.rsa.SHA384_DI : Array Std.U8 19#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::SHA512_DI]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5457:4-5460:6 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6170:4-6173:6 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.rsa.SHA512_DI : Array Std.U8 19#usize :=
   Array.make 19#usize [
@@ -107776,7 +108909,7 @@ def hashtrinity.crypto.rsa.SHA512_DI : Array Std.U8 19#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_verify_generic]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5477:8-5479:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6190:8-6192:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic_loop.body
   (k : Std.Usize) (em : alloc.vec.Vec Std.U8) (i : Std.Usize) :
@@ -107793,7 +108926,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic_loop.body
   else ok (done i)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_verify_generic]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5477:8-5479:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6190:8-6192:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic_loop
   (k : Std.Usize) (em : alloc.vec.Vec Std.U8) (i : Std.Usize) :
@@ -107805,7 +108938,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic_loop
     i
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_verify_generic]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5464:4-5486:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6177:4-6199:5 -/
 def hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic
   (n_be : Slice Std.U8) (e : Std.U64) (sig_be : Slice Std.U8)
   (di : Slice Std.U8) (hash : Slice Std.U8) :
@@ -107881,7 +109014,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic
                 else ok false
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sha256_verify]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5490:4-5492:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6203:4-6205:5
     Visibility: public -/
 def hashtrinity.crypto.rsa.rsa_pkcs1_sha256_verify
   (n_be : Slice Std.U8) (e : Std.U64) (sig_be : Slice Std.U8)
@@ -107893,7 +109026,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sha256_verify
   hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic n_be e sig_be s s1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sha384_verify]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5493:4-5495:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6206:4-6208:5
     Visibility: public -/
 def hashtrinity.crypto.rsa.rsa_pkcs1_sha384_verify
   (n_be : Slice Std.U8) (e : Std.U64) (sig_be : Slice Std.U8)
@@ -107905,7 +109038,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sha384_verify
   hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic n_be e sig_be s s1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sha512_verify]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5496:4-5498:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6209:4-6211:5
     Visibility: public -/
 def hashtrinity.crypto.rsa.rsa_pkcs1_sha512_verify
   (n_be : Slice Std.U8) (e : Std.U64) (sig_be : Slice Std.U8)
@@ -107917,7 +109050,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sha512_verify
   hashtrinity.crypto.rsa.rsa_pkcs1_verify_generic n_be e sig_be s s1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_modexp_big]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5504:8-5509:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6217:8-6222:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_modexp_big_loop.body
   (e : alloc.vec.Vec Std.U64) (m : alloc.vec.Vec Std.U64)
@@ -107949,7 +109082,7 @@ def hashtrinity.crypto.rsa.bn_modexp_big_loop.body
     ok (cont (iter1, r1, b1))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_modexp_big]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5504:8-5509:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6217:8-6222:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_modexp_big_loop
   (iter : core.ops.range.Range Std.Usize) (e : alloc.vec.Vec Std.U64)
@@ -107963,7 +109096,7 @@ def hashtrinity.crypto.rsa.bn_modexp_big_loop
     (iter, r, b)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_modexp_big]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5501:4-5511:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6214:4-6224:5 -/
 def hashtrinity.crypto.rsa.bn_modexp_big
   (base : alloc.vec.Vec Std.U64) (e : alloc.vec.Vec Std.U64)
   (m : alloc.vec.Vec Std.U64) :
@@ -107980,7 +109113,7 @@ def hashtrinity.crypto.rsa.bn_modexp_big
     e m ret b
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sign_generic]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5520:8-5523:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6233:8-6236:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic_loop.body
   (em : alloc.vec.Vec Std.U8) (ps : Std.Usize) :
@@ -107995,7 +109128,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic_loop.body
   else ok (done em)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sign_generic]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5520:8-5523:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6233:8-6236:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic_loop
   (em : alloc.vec.Vec Std.U8) (ps : Std.Usize) :
@@ -108007,7 +109140,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic_loop
     (em, ps)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sign_generic]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5515:4-5529:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6228:4-6242:5 -/
 def hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic
   (n_be : Slice Std.U8) (d_be : Slice Std.U8) (di : Slice Std.U8)
   (hash : Slice Std.U8) :
@@ -108035,7 +109168,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic
   hashtrinity.crypto.rsa.bn_to_be sig k
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sha256_sign]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5532:4-5534:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6245:4-6247:5
     Visibility: public -/
 def hashtrinity.crypto.rsa.rsa_pkcs1_sha256_sign
   (n_be : Slice Std.U8) (d_be : Slice Std.U8)
@@ -108047,7 +109180,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sha256_sign
   hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic n_be d_be s s1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sha384_sign]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5535:4-5537:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6248:4-6250:5
     Visibility: public -/
 def hashtrinity.crypto.rsa.rsa_pkcs1_sha384_sign
   (n_be : Slice Std.U8) (d_be : Slice Std.U8)
@@ -108059,7 +109192,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sha384_sign
   hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic n_be d_be s s1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pkcs1_sha512_sign]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5538:4-5540:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6251:4-6253:5
     Visibility: public -/
 def hashtrinity.crypto.rsa.rsa_pkcs1_sha512_sign
   (n_be : Slice Std.U8) (d_be : Slice Std.U8)
@@ -108071,7 +109204,7 @@ def hashtrinity.crypto.rsa.rsa_pkcs1_sha512_sign
   hashtrinity.crypto.rsa.rsa_pkcs1_sign_generic n_be d_be s s1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bitlen]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5546:8-5553:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6259:8-6266:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bitlen_loop.body
   (n_be : Slice Std.U8) (i : Std.Usize) (bits : Std.Usize) (found : Bool) :
@@ -108101,7 +109234,7 @@ def hashtrinity.crypto.rsa.bitlen_loop.body
   else ok (done bits)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bitlen]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5546:8-5553:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6259:8-6266:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bitlen_loop
   (n_be : Slice Std.U8) (i : Std.Usize) (bits : Std.Usize) (found : Bool) :
@@ -108113,14 +109246,14 @@ def hashtrinity.crypto.rsa.bitlen_loop
     (i, bits, found)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bitlen]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5542:4-5555:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6255:4-6268:5 -/
 @[reducible]
 def hashtrinity.crypto.rsa.bitlen
   (n_be : Slice Std.U8) : Result Std.Usize := do
   hashtrinity.crypto.rsa.bitlen_loop n_be 0#usize 0#usize false
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::mgf1]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5559:8-5564:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6272:8-6277:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.mgf1_loop.body
   (seed : Slice Std.U8) (len : Std.Usize) (out : alloc.vec.Vec Std.U8)
@@ -108144,7 +109277,7 @@ def hashtrinity.crypto.rsa.mgf1_loop.body
   else ok (done out)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::mgf1]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5559:8-5564:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6272:8-6277:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.mgf1_loop
   (seed : Slice Std.U8) (len : Std.Usize) (out : alloc.vec.Vec Std.U8)
@@ -108156,7 +109289,7 @@ def hashtrinity.crypto.rsa.mgf1_loop
     (out, c)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::mgf1]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5556:4-5567:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6269:4-6280:5 -/
 def hashtrinity.crypto.rsa.mgf1
   (seed : Slice Std.U8) (len : Std.Usize) : Result (alloc.vec.Vec Std.U8) := do
   let out ←
@@ -108164,7 +109297,7 @@ def hashtrinity.crypto.rsa.mgf1
   alloc.vec.Vec.truncate Global out len
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::emsa_pss_encode]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5581:8-5584:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6294:8-6297:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.emsa_pss_encode_loop.body
   (db : alloc.vec.Vec Std.U8) (mask : alloc.vec.Vec Std.U8)
@@ -108189,7 +109322,7 @@ def hashtrinity.crypto.rsa.emsa_pss_encode_loop.body
   else ok (done mdb)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::emsa_pss_encode]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5581:8-5584:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6294:8-6297:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.emsa_pss_encode_loop
   (db : alloc.vec.Vec Std.U8) (mask : alloc.vec.Vec Std.U8)
@@ -108202,7 +109335,7 @@ def hashtrinity.crypto.rsa.emsa_pss_encode_loop
     (mdb, i)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::emsa_pss_encode]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5568:4-5590:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6281:4-6303:5 -/
 def hashtrinity.crypto.rsa.emsa_pss_encode
   (m_hash : Array Std.U8 32#usize) (em_bits : Std.Usize) (salt : Slice Std.U8)
   :
@@ -108242,7 +109375,7 @@ def hashtrinity.crypto.rsa.emsa_pss_encode
   alloc.vec.Vec.push mdb3 188#u8
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_sign]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5593:4-5600:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6306:4-6313:5
     Visibility: public -/
 def hashtrinity.crypto.rsa.rsa_pss_sha256_sign
   (n_be : Slice Std.U8) (d_be : Slice Std.U8) (m_hash : Array Std.U8 32#usize)
@@ -108261,7 +109394,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_sign
   hashtrinity.crypto.rsa.bn_to_be v3 k
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5632:8-5635:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6345:8-6348:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop0.body
@@ -108286,7 +109419,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop0.body
   else ok (done db)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5632:8-5635:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6345:8-6348:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop0
@@ -108300,7 +109433,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop0
     (db, i)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5640:8-5645:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6353:8-6358:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop1.body
@@ -108320,7 +109453,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop1.body
   else ok (done nonzero)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5640:8-5645:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6353:8-6358:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop1
@@ -108335,7 +109468,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop1
     (i, nonzero)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5632:8-5635:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6345:8-6348:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop2.body
@@ -108360,7 +109493,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop2.body
   else ok (done db)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5632:8-5635:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6345:8-6348:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop2
@@ -108374,7 +109507,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop2
     (db, i)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]: loop body 3:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5640:8-5645:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6353:8-6358:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop3.body
@@ -108394,7 +109527,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop3.body
   else ok (done nonzero)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]: loop 3:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5640:8-5645:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6353:8-6358:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop3
@@ -108409,7 +109542,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify_loop3
     (i, nonzero)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_pss_sha256_verify]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5602:4-5653:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6315:4-6366:5
     Visibility: public -/
 def hashtrinity.crypto.rsa.rsa_pss_sha256_verify
   (n_be : Slice Std.U8) (e : Std.U64) (sig_be : Slice Std.U8)
@@ -108553,7 +109686,7 @@ def hashtrinity.crypto.rsa.rsa_pss_sha256_verify
               core.slice.cmp.PartialEqSlice.eq core.cmp.PartialEqU8 s4 h
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_from_u64]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5661:4-5663:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6374:4-6376:5 -/
 def hashtrinity.crypto.rsa.bn_from_u64
   (x : Std.U64) : Result (alloc.vec.Vec Std.U64) := do
   let y ←
@@ -108562,7 +109695,7 @@ def hashtrinity.crypto.rsa.bn_from_u64
   ok (alloc.slice.Slice.into_vec y)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_is_zero]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5667:8-5672:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6380:8-6385:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_is_zero_loop.body
   (a : alloc.vec.Vec Std.U64) (z : Bool) (i : Std.Usize) :
@@ -108581,7 +109714,7 @@ def hashtrinity.crypto.rsa.bn_is_zero_loop.body
   else ok (done z)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_is_zero]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5667:8-5672:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6380:8-6385:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_is_zero_loop
   (a : alloc.vec.Vec Std.U64) (z : Bool) (i : Std.Usize) : Result Bool := do
@@ -108590,14 +109723,14 @@ def hashtrinity.crypto.rsa.bn_is_zero_loop
     (z, i)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_is_zero]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5664:4-5674:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6377:4-6387:5 -/
 @[reducible]
 def hashtrinity.crypto.rsa.bn_is_zero
   (a : alloc.vec.Vec Std.U64) : Result Bool := do
   hashtrinity.crypto.rsa.bn_is_zero_loop a true 0#usize
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_is_even]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5675:4-5677:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6388:4-6390:5 -/
 def hashtrinity.crypto.rsa.bn_is_even
   (a : alloc.vec.Vec Std.U64) : Result Bool := do
   let i ←
@@ -108607,7 +109740,7 @@ def hashtrinity.crypto.rsa.bn_is_even
   ok (i1 = 0#u64)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_add]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5682:12-5683:85 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6395:12-6396:85 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_add_loop.body
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64)
@@ -108642,7 +109775,7 @@ def hashtrinity.crypto.rsa.bn_add_loop.body
     ok (cont (iter1, r1, carry1))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_add]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5682:12-5683:85 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6395:12-6396:85 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_add_loop
   (iter : core.ops.range.Range Std.Usize) (a : alloc.vec.Vec Std.U64)
@@ -108655,7 +109788,7 @@ def hashtrinity.crypto.rsa.bn_add_loop
     (iter, r, carry)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_add]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5678:4-5690:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6391:4-6403:5 -/
 def hashtrinity.crypto.rsa.bn_add
   (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) :
   Result (alloc.vec.Vec Std.U64)
@@ -108676,7 +109809,7 @@ def hashtrinity.crypto.rsa.bn_add
   hashtrinity.crypto.rsa.bn_trim r2
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_shr1]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5695:8-5699:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6408:8-6412:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_shr1_loop.body
   (a : alloc.vec.Vec Std.U64) (r : alloc.vec.Vec Std.U64) (carry : Std.U64)
@@ -108701,7 +109834,7 @@ def hashtrinity.crypto.rsa.bn_shr1_loop.body
   else ok (done r)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_shr1]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5695:8-5699:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6408:8-6412:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_shr1_loop
   (a : alloc.vec.Vec Std.U64) (r : alloc.vec.Vec Std.U64) (carry : Std.U64)
@@ -108714,7 +109847,7 @@ def hashtrinity.crypto.rsa.bn_shr1_loop
     (r, carry, i)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_shr1]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5691:4-5702:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6404:4-6415:5 -/
 def hashtrinity.crypto.rsa.bn_shr1
   (a : alloc.vec.Vec Std.U64) : Result (alloc.vec.Vec Std.U64) := do
   let i := alloc.vec.Vec.len a
@@ -108724,7 +109857,7 @@ def hashtrinity.crypto.rsa.bn_shr1
   hashtrinity.crypto.rsa.bn_trim r1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_sub1]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5703:4-5708:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6416:4-6421:5 -/
 def hashtrinity.crypto.rsa.bn_sub1
   (a : alloc.vec.Vec Std.U64) : Result (alloc.vec.Vec Std.U64) := do
   let r ← alloc.vec.CloneVec.clone core.clone.CloneU64 a
@@ -108738,7 +109871,7 @@ def hashtrinity.crypto.rsa.bn_sub1
   hashtrinity.crypto.rsa.bn_trim r1
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_divmod]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5720:12-5724:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6433:12-6437:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_divmod_loop0_loop0.body
   (iter : core.slice.iter.IterMut Std.U64)
@@ -108761,7 +109894,7 @@ def hashtrinity.crypto.rsa.bn_divmod_loop0_loop0.body
                                back im1, nc))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_divmod]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5720:12-5724:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6433:12-6437:13 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_divmod_loop0_loop0
   (iter : core.slice.iter.IterMut Std.U64)
@@ -108776,7 +109909,7 @@ def hashtrinity.crypto.rsa.bn_divmod_loop0_loop0
     (iter, back, c)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_divmod]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5716:8-5729:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6429:8-6442:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.bn_divmod_loop0.body
   (x : alloc.vec.Vec Std.U64) (m : alloc.vec.Vec Std.U64)
@@ -108820,7 +109953,7 @@ def hashtrinity.crypto.rsa.bn_divmod_loop0.body
   else ok (done (rem, quot))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_divmod]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5716:8-5729:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6429:8-6442:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.bn_divmod_loop0
   (x : alloc.vec.Vec Std.U64) (m : alloc.vec.Vec Std.U64)
@@ -108834,7 +109967,7 @@ def hashtrinity.crypto.rsa.bn_divmod_loop0
     (rem, quot, i)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::bn_divmod]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5711:4-5733:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6424:4-6446:5 -/
 def hashtrinity.crypto.rsa.bn_divmod
   (x : alloc.vec.Vec Std.U64) (m : alloc.vec.Vec Std.U64) :
   Result ((alloc.vec.Vec Std.U64) × (alloc.vec.Vec Std.U64))
@@ -108853,19 +109986,19 @@ def hashtrinity.crypto.rsa.bn_divmod
   ok (quot2, rem2)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::SBn]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5736:4-5739:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6449:4-6452:5 -/
 structure hashtrinity.crypto.rsa.SBn where
   neg : Bool
   mag : alloc.vec.Vec Std.U64
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::sbn]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5740:4-5742:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6453:4-6455:5 -/
 def hashtrinity.crypto.rsa.sbn
   (mag : alloc.vec.Vec Std.U64) : Result hashtrinity.crypto.rsa.SBn := do
   ok { neg := false, mag }
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::sbn_sub]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5743:4-5777:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6456:4-6490:5 -/
 def hashtrinity.crypto.rsa.sbn_sub
   (a : hashtrinity.crypto.rsa.SBn) (b : hashtrinity.crypto.rsa.SBn) :
   Result hashtrinity.crypto.rsa.SBn
@@ -108906,7 +110039,7 @@ def hashtrinity.crypto.rsa.sbn_sub
 partial_fixpoint
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::sbn_mul_bn]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5778:4-5783:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6491:4-6496:5 -/
 def hashtrinity.crypto.rsa.sbn_mul_bn
   (a : hashtrinity.crypto.rsa.SBn) (b : alloc.vec.Vec Std.U64) :
   Result hashtrinity.crypto.rsa.SBn
@@ -108915,7 +110048,7 @@ def hashtrinity.crypto.rsa.sbn_mul_bn
   ok { a with mag := v }
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::mod_inverse]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5790:8-5797:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6503:8-6510:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.mod_inverse_loop.body
   (r0 : alloc.vec.Vec Std.U64) (r1 : alloc.vec.Vec Std.U64)
@@ -108934,7 +110067,7 @@ def hashtrinity.crypto.rsa.mod_inverse_loop.body
     ok (cont (r1, r, t1, new_t1))
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::mod_inverse]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5790:8-5797:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6503:8-6510:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.mod_inverse_loop
   (r0 : alloc.vec.Vec Std.U64) (r1 : alloc.vec.Vec Std.U64)
@@ -108947,7 +110080,7 @@ def hashtrinity.crypto.rsa.mod_inverse_loop
     (r0, r1, t0, t1)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::mod_inverse]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5787:4-5810:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6500:4-6523:5 -/
 def hashtrinity.crypto.rsa.mod_inverse
   (e : Std.U64) (phi : alloc.vec.Vec Std.U64) :
   Result (Option (alloc.vec.Vec Std.U64))
@@ -108991,7 +110124,7 @@ def hashtrinity.crypto.rsa.mod_inverse
   else ok none
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::RSA_OID]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5922:4-5922:84 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6635:4-6635:84 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.rsa.RSA_OID : Array Std.U8 9#usize :=
   Array.make 9#usize [
@@ -108999,7 +110132,7 @@ def hashtrinity.crypto.rsa.RSA_OID : Array Std.U8 9#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_algid]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5923:4-5925:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6636:4-6638:5 -/
 def hashtrinity.crypto.rsa.rsa_algid : Result (alloc.vec.Vec Std.U8) := do
   let s ← lift (Array.to_slice hashtrinity.crypto.rsa.RSA_OID)
   let v ← hashtrinity.crypto.certgen.oid s
@@ -109009,7 +110142,7 @@ def hashtrinity.crypto.rsa.rsa_algid : Result (alloc.vec.Vec Std.U8) := do
   hashtrinity.crypto.certgen.seq s2
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::trim_int]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5928:4-5934:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6641:4-6647:5 -/
 def hashtrinity.crypto.rsa.trim_int
   (b : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   let i := Slice.len b
@@ -109027,7 +110160,7 @@ def hashtrinity.crypto.rsa.trim_int
   else alloc.slice.Slice.to_vec core.clone.CloneU8 b
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_to_pkcs8_der]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5940:12-5942:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6653:12-6655:13 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.rsa_to_pkcs8_der_loop.body
   (v : Slice Std.U8) : Result (ControlFlow (Slice Std.U8) (Slice Std.U8)) := do
@@ -109046,7 +110179,7 @@ def hashtrinity.crypto.rsa.rsa_to_pkcs8_der_loop.body
   else ok (done v)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_to_pkcs8_der]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5940:12-5942:13 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6653:12-6655:13 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.rsa_to_pkcs8_der_loop
   (v : Slice Std.U8) : Result (Slice Std.U8) := do
@@ -109055,7 +110188,7 @@ def hashtrinity.crypto.rsa.rsa_to_pkcs8_der_loop
     v
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_to_pkcs8_der]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5936:4-5952:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6649:4-6665:5 -/
 def hashtrinity.crypto.rsa.rsa_to_pkcs8_der
   (n_be : Slice Std.U8) (e : Std.U64) (d_be : Slice Std.U8) :
   Result (alloc.vec.Vec Std.U8)
@@ -109079,7 +110212,7 @@ def hashtrinity.crypto.rsa.rsa_to_pkcs8_der
   hashtrinity.crypto.certgen.seq s4
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_from_pkcs8_der]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6003:8-6006:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6716:8-6719:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.rsa.rsa_from_pkcs8_der_loop.body
   (e_bytes : alloc.vec.Vec Std.U8) (e_val : Std.U64) (j : Std.Usize) :
@@ -109099,7 +110232,7 @@ def hashtrinity.crypto.rsa.rsa_from_pkcs8_der_loop.body
   else ok (done e_val)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_from_pkcs8_der]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6003:8-6006:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6716:8-6719:9 -/
 @[rust_loop]
 def hashtrinity.crypto.rsa.rsa_from_pkcs8_der_loop
   (e_bytes : alloc.vec.Vec Std.U8) (e_val : Std.U64) (j : Std.Usize) :
@@ -109111,7 +110244,7 @@ def hashtrinity.crypto.rsa.rsa_from_pkcs8_der_loop
     (e_val, j)
 
 /-- [apeiron_word::hashtrinity::crypto::rsa::rsa_from_pkcs8_der]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 5953:4-6008:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 6666:4-6721:5 -/
 def hashtrinity.crypto.rsa.rsa_from_pkcs8_der
   (d : Slice Std.U8) :
   Result (Option ((alloc.vec.Vec Std.U8) × Std.U64 × (alloc.vec.Vec Std.U8)))
@@ -109209,7 +110342,7 @@ def hashtrinity.crypto.rsa.rsa_from_pkcs8_der
                               ok (some (n_be, e_val, d_be))
 
 /-- [apeiron_word::hashtrinity::crypto::age::b64d]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6326:8-6348:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7039:8-7061:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.age.b64d_loop.body
   (bytes : Slice Std.U8) (acc : Std.U32) (nb : Std.U32)
@@ -109357,7 +110490,7 @@ def hashtrinity.crypto.age.b64d_loop.body
   else ok (done (o, bad))
 
 /-- [apeiron_word::hashtrinity::crypto::age::b64d]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6326:8-6348:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7039:8-7061:9 -/
 @[rust_loop]
 def hashtrinity.crypto.age.b64d_loop
   (bytes : Slice Std.U8) (acc : Std.U32) (nb : Std.U32)
@@ -109370,7 +110503,7 @@ def hashtrinity.crypto.age.b64d_loop
     (acc, nb, o, i, bad)
 
 /-- [apeiron_word::hashtrinity::crypto::age::b64d]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 6320:4-6354:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7033:4-7067:5 -/
 def hashtrinity.crypto.age.b64d
   (s : Str) : Result (Option (alloc.vec.Vec Std.U8)) := do
   let bytes ← core.str.Str.as_bytes s
@@ -109382,7 +110515,7 @@ def hashtrinity.crypto.age.b64d
   else ok (some o)
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha256]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7074:4-7077:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7787:4-7790:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.hmac_sha256_loop.body
@@ -109405,7 +110538,7 @@ def hashtrinity.crypto.hmac_sha256_loop.body
     ok (cont (iter1, a, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha256]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7074:4-7077:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7787:4-7790:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.hmac_sha256_loop
@@ -109419,7 +110552,7 @@ def hashtrinity.crypto.hmac_sha256_loop
     (iter, ipad, opad)
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha256]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7064:0-7085:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7777:0-7798:1
     Visibility: public -/
 def hashtrinity.crypto.hmac_sha256
   (key : Slice Std.U8) (msg : Slice Std.U8) :
@@ -109465,7 +110598,7 @@ def hashtrinity.crypto.hmac_sha256
   hashtrinity.crypto.Sha256.finalize outer1
 
 /-- [apeiron_word::hashtrinity::crypto::pbkdf2_sha256]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7100:12-7102:13
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7813:12-7815:13
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.pbkdf2_sha256_loop0_loop0_loop0.body
@@ -109486,7 +110619,7 @@ def hashtrinity.crypto.pbkdf2_sha256_loop0_loop0_loop0.body
     ok (cont (iter1, a))
 
 /-- [apeiron_word::hashtrinity::crypto::pbkdf2_sha256]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7100:12-7102:13
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7813:12-7815:13
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.pbkdf2_sha256_loop0_loop0_loop0
@@ -109500,7 +110633,7 @@ def hashtrinity.crypto.pbkdf2_sha256_loop0_loop0_loop0
     (iter, t)
 
 /-- [apeiron_word::hashtrinity::crypto::pbkdf2_sha256]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7098:8-7103:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7811:8-7816:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.pbkdf2_sha256_loop0_loop0.body
@@ -109522,7 +110655,7 @@ def hashtrinity.crypto.pbkdf2_sha256_loop0_loop0.body
     ok (cont (iter1, u1, t1))
 
 /-- [apeiron_word::hashtrinity::crypto::pbkdf2_sha256]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7098:8-7103:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7811:8-7816:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.pbkdf2_sha256_loop0_loop0
@@ -109536,7 +110669,7 @@ def hashtrinity.crypto.pbkdf2_sha256_loop0_loop0
     (iter, u, t)
 
 /-- [apeiron_word::hashtrinity::crypto::pbkdf2_sha256]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7093:4-7106:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7806:4-7819:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.pbkdf2_sha256_loop0.body
@@ -109564,7 +110697,7 @@ def hashtrinity.crypto.pbkdf2_sha256_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::hashtrinity::crypto::pbkdf2_sha256]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7093:4-7106:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7806:4-7819:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.pbkdf2_sha256_loop0
@@ -109578,7 +110711,7 @@ def hashtrinity.crypto.pbkdf2_sha256_loop0
     (out, i)
 
 /-- [apeiron_word::hashtrinity::crypto::pbkdf2_sha256]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7090:0-7109:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7803:0-7822:1
     Visibility: public -/
 def hashtrinity.crypto.pbkdf2_sha256
   (pass : Slice Std.U8) (salt : Slice Std.U8) (iters : Std.U32)
@@ -109591,7 +110724,7 @@ def hashtrinity.crypto.pbkdf2_sha256
   alloc.vec.Vec.truncate Global out1 dklen
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_extract_sha256]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7114:0-7120:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7827:0-7833:1
     Visibility: public -/
 def hashtrinity.crypto.hkdf_extract_sha256
   (salt : Slice Std.U8) (ikm : Slice Std.U8) :
@@ -109606,7 +110739,7 @@ def hashtrinity.crypto.hkdf_extract_sha256
   else hashtrinity.crypto.hmac_sha256 salt ikm
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_expand_sha256]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7127:4-7135:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7840:4-7848:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.hkdf_expand_sha256_loop.body
@@ -109632,7 +110765,7 @@ def hashtrinity.crypto.hkdf_expand_sha256_loop.body
   else ok (done out)
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_expand_sha256]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7127:4-7135:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7840:4-7848:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.hkdf_expand_sha256_loop
@@ -109646,7 +110779,7 @@ def hashtrinity.crypto.hkdf_expand_sha256_loop
     (out, t, i)
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_expand_sha256]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7123:0-7138:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7836:0-7851:1
     Visibility: public -/
 def hashtrinity.crypto.hkdf_expand_sha256
   (prk : Slice Std.U8) (info : Slice Std.U8) (len : Std.Usize) :
@@ -109659,7 +110792,7 @@ def hashtrinity.crypto.hkdf_expand_sha256
   alloc.vec.Vec.truncate Global out1 len
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_sha256]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7141:0-7143:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7854:0-7856:1
     Visibility: public -/
 def hashtrinity.crypto.hkdf_sha256
   (salt : Slice Std.U8) (ikm : Slice Std.U8) (info : Slice Std.U8)
@@ -109671,7 +110804,7 @@ def hashtrinity.crypto.hkdf_sha256
   hashtrinity.crypto.hkdf_expand_sha256 s info len
 
 /-- [apeiron_word::hashtrinity::crypto::Sha512]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7333:0-7338:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8046:0-8051:1
     Visibility: public -/
 structure hashtrinity.crypto.Sha512 where
   h : Array Std.U64 8#usize
@@ -109680,7 +110813,7 @@ structure hashtrinity.crypto.Sha512 where
   total : Std.U128
 
 /-- [apeiron_word::hashtrinity::crypto::K512]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7190:0-7271:2 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7903:0-7984:2 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.K512 : Array Std.U64 80#usize :=
   Array.make 80#usize [
@@ -109718,7 +110851,7 @@ def hashtrinity.crypto.K512 : Array Std.U64 80#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::compress512]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7275:4-7277:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7988:4-7990:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.compress512_loop0.body
   (blk : Slice Std.U8) (iter : core.ops.range.Range Std.Usize)
@@ -109744,7 +110877,7 @@ def hashtrinity.crypto.compress512_loop0.body
     ok (cont (iter1, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::compress512]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7275:4-7277:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7988:4-7990:5 -/
 @[rust_loop]
 def hashtrinity.crypto.compress512_loop0
   (iter : core.ops.range.Range Std.Usize) (blk : Slice Std.U8)
@@ -109756,7 +110889,7 @@ def hashtrinity.crypto.compress512_loop0
     (iter, w)
 
 /-- [apeiron_word::hashtrinity::crypto::compress512]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7278:4-7285:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7991:4-7998:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.compress512_loop1.body
   (iter : core.ops.range.Range Std.Usize) (w : Array Std.U64 80#usize) :
@@ -109797,7 +110930,7 @@ def hashtrinity.crypto.compress512_loop1.body
     ok (cont (iter1, a))
 
 /-- [apeiron_word::hashtrinity::crypto::compress512]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7278:4-7285:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7991:4-7998:5 -/
 @[rust_loop]
 def hashtrinity.crypto.compress512_loop1
   (iter : core.ops.range.Range Std.Usize) (w : Array Std.U64 80#usize) :
@@ -109808,7 +110941,7 @@ def hashtrinity.crypto.compress512_loop1
     (iter, w)
 
 /-- [apeiron_word::hashtrinity::crypto::compress512]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7288:4-7307:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8001:4-8020:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.compress512_loop2.body
   (w : Array Std.U64 80#usize) (iter : core.ops.range.Range Std.Usize)
@@ -109855,7 +110988,7 @@ def hashtrinity.crypto.compress512_loop2.body
     ok (cont (iter1, a1, a, b, c, e1, e, f, g))
 
 /-- [apeiron_word::hashtrinity::crypto::compress512]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7288:4-7307:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8001:4-8020:5 -/
 @[rust_loop]
 def hashtrinity.crypto.compress512_loop2
   (iter : core.ops.range.Range Std.Usize) (w : Array Std.U64 80#usize)
@@ -109871,7 +111004,7 @@ def hashtrinity.crypto.compress512_loop2
     (iter, a, b, c, d, e, f, g, hh)
 
 /-- [apeiron_word::hashtrinity::crypto::compress512]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7273:0-7317:1 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7986:0-8030:1 -/
 def hashtrinity.crypto.compress512
   (h : Array Std.U64 8#usize) (blk : Slice Std.U8) :
   Result (Array Std.U64 8#usize)
@@ -109920,7 +111053,7 @@ def hashtrinity.crypto.compress512
   Array.update h7 7#usize i15
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finish]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7386:8-7388:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8099:8-8101:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.Sha512.finish_loop0.body
   (tail : alloc.vec.Vec Std.U8) :
@@ -109934,7 +111067,7 @@ def hashtrinity.crypto.Sha512.finish_loop0.body
   else ok (done tail)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finish]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7386:8-7388:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8099:8-8101:9 -/
 @[rust_loop]
 def hashtrinity.crypto.Sha512.finish_loop0
   (tail : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
@@ -109943,7 +111076,7 @@ def hashtrinity.crypto.Sha512.finish_loop0
     tail
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finish]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7391:8-7393:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8104:8-8106:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.Sha512.finish_loop1.body
   (iter : core.slice.iter.ChunksExact Std.U8) (h : Array Std.U64 8#usize) :
@@ -109958,7 +111091,7 @@ def hashtrinity.crypto.Sha512.finish_loop1.body
     ok (cont (iter1, h1))
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finish]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7391:8-7393:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8104:8-8106:9 -/
 @[rust_loop]
 def hashtrinity.crypto.Sha512.finish_loop1
   (iter : core.slice.iter.ChunksExact Std.U8) (h : Array Std.U64 8#usize) :
@@ -109969,7 +111102,7 @@ def hashtrinity.crypto.Sha512.finish_loop1
     (iter, h)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finish]: loop body 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7395:8-7397:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8108:8-8110:9 -/
 @[rust_loop_body]
 def hashtrinity.crypto.Sha512.finish_loop2.body
   (iter : core.slice.iter.Iter Std.U64) (o : alloc.vec.Vec Std.U8) :
@@ -109986,7 +111119,7 @@ def hashtrinity.crypto.Sha512.finish_loop2.body
     ok (cont (iter1, o2))
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finish]: loop 2:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7395:8-7397:9 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8108:8-8110:9 -/
 @[rust_loop]
 def hashtrinity.crypto.Sha512.finish_loop2
   (iter : core.slice.iter.Iter Std.U64) (o : alloc.vec.Vec Std.U8) :
@@ -109997,7 +111130,7 @@ def hashtrinity.crypto.Sha512.finish_loop2
     (iter, o)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finish]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7382:4-7400:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8095:4-8113:5 -/
 def hashtrinity.crypto.Sha512.finish
   (self : hashtrinity.crypto.Sha512) (out : Std.Usize) :
   Result (alloc.vec.Vec Std.U8)
@@ -110023,7 +111156,7 @@ def hashtrinity.crypto.Sha512.finish
   alloc.vec.Vec.truncate Global o1 out
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finalize_384]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7406:4-7410:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8119:4-8123:5
     Visibility: public -/
 def hashtrinity.crypto.Sha512.finalize_384
   (self : hashtrinity.crypto.Sha512) : Result (Array Std.U8 48#usize) := do
@@ -110035,7 +111168,7 @@ def hashtrinity.crypto.Sha512.finalize_384
   ok (to_slice_mut_back s2)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::update]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7373:8-7376:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8086:8-8089:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.Sha512.update_loop.body
@@ -110059,7 +111192,7 @@ def hashtrinity.crypto.Sha512.update_loop.body
   else ok (done (a, data))
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::update]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7373:8-7376:9
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8086:8-8089:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.Sha512.update_loop
@@ -110071,7 +111204,7 @@ def hashtrinity.crypto.Sha512.update_loop
     (a, data)
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::update]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7361:4-7381:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8074:4-8094:5
     Visibility: public -/
 def hashtrinity.crypto.Sha512.update
   (self : hashtrinity.crypto.Sha512) (data : Slice Std.U8) :
@@ -110129,7 +111262,7 @@ def hashtrinity.crypto.Sha512.update
     ok { h := a2, buf := a3, n := i5, total := i2 }
 
 /-- [apeiron_word::hashtrinity::crypto::H384]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7319:0-7328:2 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8032:0-8041:2 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.H384 : Array Std.U64 8#usize :=
   Array.make 8#usize [
@@ -110139,14 +111272,14 @@ def hashtrinity.crypto.H384 : Array Std.U64 8#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::new_384]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7353:4-7360:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8066:4-8073:5
     Visibility: public -/
 def hashtrinity.crypto.Sha512.new_384 : Result hashtrinity.crypto.Sha512 := do
   let a := Array.repeat 128#usize 0#u8
   ok { h := hashtrinity.crypto.H384, buf := a, n := 0#usize, total := 0#u128 }
 
 /-- [apeiron_word::hashtrinity::crypto::sha384]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7420:0-7424:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8133:0-8137:1
     Visibility: public -/
 def hashtrinity.crypto.sha384
   (msg : Slice Std.U8) : Result (Array Std.U8 48#usize) := do
@@ -110155,7 +111288,7 @@ def hashtrinity.crypto.sha384
   hashtrinity.crypto.Sha512.finalize_384 s1
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha384]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7461:4-7464:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8174:4-8177:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.hmac_sha384_loop.body
@@ -110178,7 +111311,7 @@ def hashtrinity.crypto.hmac_sha384_loop.body
     ok (cont (iter1, a, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha384]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7461:4-7464:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8174:4-8177:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.hmac_sha384_loop
@@ -110192,7 +111325,7 @@ def hashtrinity.crypto.hmac_sha384_loop
     (iter, ipad, opad)
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha384]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7451:0-7472:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8164:0-8185:1
     Visibility: public -/
 def hashtrinity.crypto.hmac_sha384
   (key : Slice Std.U8) (msg : Slice Std.U8) :
@@ -110238,7 +111371,7 @@ def hashtrinity.crypto.hmac_sha384
   hashtrinity.crypto.Sha512.finalize_384 outer1
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_sha384]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7149:4-7157:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7862:4-7870:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.hkdf_sha384_loop.body
@@ -110265,7 +111398,7 @@ def hashtrinity.crypto.hkdf_sha384_loop.body
   else ok (done out)
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_sha384]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7149:4-7157:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7862:4-7870:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.hkdf_sha384_loop
@@ -110279,7 +111412,7 @@ def hashtrinity.crypto.hkdf_sha384_loop
     (out, t, i)
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_sha384]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7146:0-7160:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7859:0-7873:1
     Visibility: public -/
 def hashtrinity.crypto.hkdf_sha384
   (salt : Slice Std.U8) (ikm : Slice Std.U8) (info : Slice Std.U8)
@@ -110300,7 +111433,7 @@ def hashtrinity.crypto.hkdf_sha384
   alloc.vec.Vec.truncate Global out1 len
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::finalize]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7401:4-7405:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8114:4-8118:5
     Visibility: public -/
 def hashtrinity.crypto.Sha512.finalize
   (self : hashtrinity.crypto.Sha512) : Result (Array Std.U8 64#usize) := do
@@ -110312,7 +111445,7 @@ def hashtrinity.crypto.Sha512.finalize
   ok (to_slice_mut_back s2)
 
 /-- [apeiron_word::hashtrinity::crypto::H512]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7180:0-7189:2 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7893:0-7902:2 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.H512 : Array Std.U64 8#usize :=
   Array.make 8#usize [
@@ -110322,14 +111455,14 @@ def hashtrinity.crypto.H512 : Array Std.U64 8#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::{apeiron_word::hashtrinity::crypto::Sha512}::new]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7345:4-7352:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8058:4-8065:5
     Visibility: public -/
 def hashtrinity.crypto.Sha512.new : Result hashtrinity.crypto.Sha512 := do
   let a := Array.repeat 128#usize 0#u8
   ok { h := hashtrinity.crypto.H512, buf := a, n := 0#usize, total := 0#u128 }
 
 /-- [apeiron_word::hashtrinity::crypto::sha512]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7414:0-7418:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8127:0-8131:1
     Visibility: public -/
 def hashtrinity.crypto.sha512
   (msg : Slice Std.U8) : Result (Array Std.U8 64#usize) := do
@@ -110338,7 +111471,7 @@ def hashtrinity.crypto.sha512
   hashtrinity.crypto.Sha512.finalize s1
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha512]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7437:4-7440:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8150:4-8153:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.hmac_sha512_loop.body
@@ -110361,7 +111494,7 @@ def hashtrinity.crypto.hmac_sha512_loop.body
     ok (cont (iter1, a, a1))
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha512]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7437:4-7440:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8150:4-8153:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.hmac_sha512_loop
@@ -110375,7 +111508,7 @@ def hashtrinity.crypto.hmac_sha512_loop
     (iter, ipad, opad)
 
 /-- [apeiron_word::hashtrinity::crypto::hmac_sha512]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7427:0-7448:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8140:0-8161:1
     Visibility: public -/
 def hashtrinity.crypto.hmac_sha512
   (key : Slice Std.U8) (msg : Slice Std.U8) :
@@ -110421,7 +111554,7 @@ def hashtrinity.crypto.hmac_sha512
   hashtrinity.crypto.Sha512.finalize outer1
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_sha512]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7165:4-7173:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7878:4-7886:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.hkdf_sha512_loop.body
@@ -110448,7 +111581,7 @@ def hashtrinity.crypto.hkdf_sha512_loop.body
   else ok (done out)
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_sha512]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7165:4-7173:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7878:4-7886:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.hkdf_sha512_loop
@@ -110462,7 +111595,7 @@ def hashtrinity.crypto.hkdf_sha512_loop
     (out, t, i)
 
 /-- [apeiron_word::hashtrinity::crypto::hkdf_sha512]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7162:0-7176:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 7875:0-7889:1
     Visibility: public -/
 def hashtrinity.crypto.hkdf_sha512
   (salt : Slice Std.U8) (ikm : Slice Std.U8) (info : Slice Std.U8)
@@ -110483,7 +111616,7 @@ def hashtrinity.crypto.hkdf_sha512
   alloc.vec.Vec.truncate Global out1 len
 
 /-- [apeiron_word::hashtrinity::crypto::MD5_INIT]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7480:0-7480:80 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8193:0-8193:80 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.MD5_INIT : Array Std.U32 4#usize :=
   Array.make 4#usize [
@@ -110491,7 +111624,7 @@ def hashtrinity.crypto.MD5_INIT : Array Std.U32 4#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::MD5_K]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7481:0-7546:2 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8194:0-8259:2 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.MD5_K : Array Std.U32 64#usize :=
   Array.make 64#usize [
@@ -110514,7 +111647,7 @@ def hashtrinity.crypto.MD5_K : Array Std.U32 64#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::MD5_S]
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7547:0-7551:2 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8260:0-8264:2 -/
 @[global_simps, irreducible]
 def hashtrinity.crypto.MD5_S : Array Std.U32 64#usize :=
   Array.make 64#usize [
@@ -110528,7 +111661,7 @@ def hashtrinity.crypto.MD5_S : Array Std.U32 64#usize :=
     ]
 
 /-- [apeiron_word::hashtrinity::crypto::compress_md5]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7555:4-7557:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8268:4-8270:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.compress_md5_loop0.body
   (blk : Slice Std.U8) (iter : core.ops.range.Range Std.Usize)
@@ -110555,7 +111688,7 @@ def hashtrinity.crypto.compress_md5_loop0.body
     ok (cont (iter1, a))
 
 /-- [apeiron_word::hashtrinity::crypto::compress_md5]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7555:4-7557:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8268:4-8270:5 -/
 @[rust_loop]
 def hashtrinity.crypto.compress_md5_loop0
   (iter : core.ops.range.Range Std.Usize) (blk : Slice Std.U8)
@@ -110568,7 +111701,7 @@ def hashtrinity.crypto.compress_md5_loop0
     (iter, m)
 
 /-- [apeiron_word::hashtrinity::crypto::compress_md5]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7559:4-7571:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8272:4-8284:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.compress_md5_loop1.body
   (m : Array Std.U32 16#usize) (iter : core.ops.range.Range Std.Usize)
@@ -110755,7 +111888,7 @@ def hashtrinity.crypto.compress_md5_loop1.body
     ok (cont (iter2, d, b1, b, c))
 
 /-- [apeiron_word::hashtrinity::crypto::compress_md5]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7559:4-7571:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8272:4-8284:5 -/
 @[rust_loop]
 def hashtrinity.crypto.compress_md5_loop1
   (iter : core.ops.range.Range Std.Usize) (m : Array Std.U32 16#usize)
@@ -110768,7 +111901,7 @@ def hashtrinity.crypto.compress_md5_loop1
     (iter, a, b, c, d)
 
 /-- [apeiron_word::hashtrinity::crypto::compress_md5]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7553:0-7577:1 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8266:0-8290:1 -/
 def hashtrinity.crypto.compress_md5
   (h : Array Std.U32 4#usize) (blk : Slice Std.U8) :
   Result (Array Std.U32 4#usize)
@@ -110798,7 +111931,7 @@ def hashtrinity.crypto.compress_md5
   Array.update h3 3#usize i7
 
 /-- [apeiron_word::hashtrinity::crypto::pad64_le]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7583:4-7585:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8296:4-8298:5 -/
 @[rust_loop_body]
 def hashtrinity.crypto.pad64_le_loop.body
   (m : alloc.vec.Vec Std.U8) :
@@ -110812,7 +111945,7 @@ def hashtrinity.crypto.pad64_le_loop.body
   else ok (done m)
 
 /-- [apeiron_word::hashtrinity::crypto::pad64_le]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7583:4-7585:5 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8296:4-8298:5 -/
 @[rust_loop]
 def hashtrinity.crypto.pad64_le_loop
   (m : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
@@ -110821,7 +111954,7 @@ def hashtrinity.crypto.pad64_le_loop
     m
 
 /-- [apeiron_word::hashtrinity::crypto::pad64_le]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7579:0-7588:1 -/
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8292:0-8301:1 -/
 def hashtrinity.crypto.pad64_le
   (msg : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   let m ← alloc.slice.Slice.to_vec core.clone.CloneU8 msg
@@ -110835,7 +111968,7 @@ def hashtrinity.crypto.pad64_le
   alloc.vec.Vec.extend_from_slice core.clone.CloneU8 m2 s
 
 /-- [apeiron_word::hashtrinity::crypto::md5]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7597:4-7600:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8310:4-8313:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.md5_loop0.body
@@ -110855,7 +111988,7 @@ def hashtrinity.crypto.md5_loop0.body
   else ok (done h)
 
 /-- [apeiron_word::hashtrinity::crypto::md5]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7597:4-7600:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8310:4-8313:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.md5_loop0
@@ -110867,7 +112000,7 @@ def hashtrinity.crypto.md5_loop0
     (h, i)
 
 /-- [apeiron_word::hashtrinity::crypto::md5]: loop body 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7602:4-7604:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8315:4-8317:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.md5_loop1.body
@@ -110895,7 +112028,7 @@ def hashtrinity.crypto.md5_loop1.body
     ok (cont (iter1, o2))
 
 /-- [apeiron_word::hashtrinity::crypto::md5]: loop 1:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7602:4-7604:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8315:4-8317:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.md5_loop1
@@ -110908,7 +112041,7 @@ def hashtrinity.crypto.md5_loop1
     (iter, o)
 
 /-- [apeiron_word::hashtrinity::crypto::md5]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7591:0-7606:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8304:0-8319:1
     Visibility: public -/
 def hashtrinity.crypto.md5
   (msg : Slice Std.U8) : Result (Array Std.U8 16#usize) := do
@@ -110918,7 +112051,7 @@ def hashtrinity.crypto.md5
   hashtrinity.crypto.md5_loop1 { start := 0#usize, «end» := 4#usize } h o
 
 /-- [apeiron_word::hashtrinity::crypto::ct_eq]: loop body 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7621:4-7623:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8334:4-8336:5
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.crypto.ct_eq_loop.body
@@ -110938,7 +112071,7 @@ def hashtrinity.crypto.ct_eq_loop.body
     ok (cont (iter1, d1))
 
 /-- [apeiron_word::hashtrinity::crypto::ct_eq]: loop 0:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7621:4-7623:5
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8334:4-8336:5
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.crypto.ct_eq_loop
@@ -110951,7 +112084,7 @@ def hashtrinity.crypto.ct_eq_loop
     (iter, d)
 
 /-- [apeiron_word::hashtrinity::crypto::ct_eq]:
-    Source: '../../src/map/hashtrinity/crypto.rs', lines 7616:0-7625:1
+    Source: '../../src/map/hashtrinity/crypto.rs', lines 8329:0-8338:1
     Visibility: public -/
 def hashtrinity.crypto.ct_eq
   (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
@@ -110967,16 +112100,17 @@ def hashtrinity.crypto.ct_eq
     ok (d = 0#u8)
 
 /-- Trait declaration: [apeiron_word::hashtrinity::face::Locate]
-    Source: '../../src/map/hashtrinity/face.rs', lines 73:0-78:1
+    Source: '../../src/map/hashtrinity/face.rs', lines 75:0-83:1
     Visibility: public -/
 structure hashtrinity.face.Locate (Self : Type) (K : Type) where
   algebraCoordInst : hashtrinity.algebra.Coord K
   corecmpEqInst : core.cmp.Eq K
   coord : Self → Result Std.U64
+  coord_keyed : Self → hashtrinity.algebra.FoldKey → Result Std.U64
   same : Self → K → Result Bool
 
 /-- Trait declaration: [apeiron_word::hashtrinity::face::Absorb]
-    Source: '../../src/map/hashtrinity/face.rs', lines 82:0-85:1
+    Source: '../../src/map/hashtrinity/face.rs', lines 87:0-90:1
     Visibility: public -/
 structure hashtrinity.face.Absorb (Self : Type) (K : Type) where
   LocateInst : hashtrinity.face.Locate Self K
@@ -110985,7 +112119,7 @@ structure hashtrinity.face.Absorb (Self : Type) (K : Type) where
   absorb : Self → Result K
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<K> for &'_0 K}::same]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 93:4-95:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 102:4-104:5
     Visibility: public -/
 def Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate.same
   {K : Type} (algebraCoordInst : hashtrinity.algebra.Coord K) (corecmpEqInst :
@@ -110994,8 +112128,18 @@ def Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate.same
   := do
   core.cmp.impls.PartialEqShared.eq corecmpEqInst.partialEqInst self k
 
+/-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<K> for &'_0 K}::coord_keyed]:
+    Source: '../../src/map/hashtrinity/face.rs', lines 98:4-100:5
+    Visibility: public -/
+def Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate.coord_keyed
+  {K : Type} (algebraCoordInst : hashtrinity.algebra.Coord K) (corecmpEqInst :
+  core.cmp.Eq K) (self : K) (key : hashtrinity.algebra.FoldKey) :
+  Result Std.U64
+  := do
+  algebraCoordInst.coord_keyed self key
+
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<K> for &'_0 K}::coord]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 89:4-91:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 94:4-96:5
     Visibility: public -/
 def Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate.coord
   {K : Type} (algebraCoordInst : hashtrinity.algebra.Coord K) (corecmpEqInst :
@@ -111005,7 +112149,7 @@ def Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate.coord
   algebraCoordInst.coord self
 
 /-- Trait implementation: [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<K> for &'_0 K}]
-    Source: '../../src/map/hashtrinity/face.rs', lines 87:0-96:1 -/
+    Source: '../../src/map/hashtrinity/face.rs', lines 92:0-105:1 -/
 @[reducible]
 def Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate {K : Type}
   (algebraCoordInst1 : hashtrinity.algebra.Coord K) (corecmpEqInst1 :
@@ -111014,12 +112158,14 @@ def Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate {K : Type}
   corecmpEqInst := corecmpEqInst1
   coord := Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate.coord
     algebraCoordInst1 corecmpEqInst1
+  coord_keyed := Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate.coord_keyed
+    algebraCoordInst1 corecmpEqInst1
   same := Shared0K.Insts.Apeiron_wordHashtrinityFaceLocate.same
     algebraCoordInst1 corecmpEqInst1
 }
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Absorb<K> for &'_0 K}::absorb]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 99:4-101:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 108:4-110:5
     Visibility: public -/
 def Shared0K.Insts.Apeiron_wordHashtrinityFaceAbsorb.absorb
   {K : Type} (algebraCoordInst : hashtrinity.algebra.Coord K) (corecmpEqInst :
@@ -111029,7 +112175,7 @@ def Shared0K.Insts.Apeiron_wordHashtrinityFaceAbsorb.absorb
   corecloneCloneInst.clone self
 
 /-- Trait implementation: [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Absorb<K> for &'_0 K}]
-    Source: '../../src/map/hashtrinity/face.rs', lines 97:0-102:1 -/
+    Source: '../../src/map/hashtrinity/face.rs', lines 106:0-111:1 -/
 @[reducible]
 def Shared0K.Insts.Apeiron_wordHashtrinityFaceAbsorb {K : Type}
   (algebraCoordInst1 : hashtrinity.algebra.Coord K) (corecmpEqInst1 :
@@ -111044,14 +112190,14 @@ def Shared0K.Insts.Apeiron_wordHashtrinityFaceAbsorb {K : Type}
 }
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<alloc::string::String> for &'_0 str}::coord]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 106:4-109:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 115:4-118:5
     Visibility: public -/
 def Shared0Str.Insts.Apeiron_wordHashtrinityFaceLocateString.coord
   (self : Str) : Result Std.U64 := do
   Str.Insts.Apeiron_wordHashtrinityAlgebraCoord.coord self
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<alloc::string::String> for &'_0 str}::same]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 111:4-115:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 124:4-128:5
     Visibility: public -/
 def Shared0Str.Insts.Apeiron_wordHashtrinityFaceLocateString.same
   (self : Str) (k : String) : Result Bool := do
@@ -111060,14 +112206,14 @@ def Shared0Str.Insts.Apeiron_wordHashtrinityFaceLocateString.same
   core.slice.cmp.PartialEqSlice.eq core.cmp.PartialEqU8 s s1
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Absorb<alloc::string::String> for &'_0 str}::absorb]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 119:4-121:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 132:4-134:5
     Visibility: public -/
 def Shared0Str.Insts.Apeiron_wordHashtrinityFaceAbsorbString.absorb
   (self : Str) : Result String := do
   Str.Insts.AllocBorrowToOwnedString.to_owned self
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<(A, B)> for (PA, PB)}::coord]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 126:4-129:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 139:4-142:5
     Visibility: public -/
 def Pair.Insts.Apeiron_wordHashtrinityFaceLocatePair.coord
   {A : Type} {B : Type} {PA : Type} {PB : Type} (algebraCoordInst :
@@ -111084,7 +112230,7 @@ def Pair.Insts.Apeiron_wordHashtrinityFaceLocatePair.coord
   ok (i1 ^^^ i2)
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<(A, B)> for (PA, PB)}::same]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 131:4-133:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 148:4-150:5
     Visibility: public -/
 def Pair.Insts.Apeiron_wordHashtrinityFaceLocatePair.same
   {A : Type} {B : Type} {PA : Type} {PB : Type} (algebraCoordInst :
@@ -111102,7 +112248,7 @@ def Pair.Insts.Apeiron_wordHashtrinityFaceLocatePair.same
   else ok false
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Absorb<(A, B)> for (PA, PB)}::absorb]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 137:4-139:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 154:4-156:5
     Visibility: public -/
 def Pair.Insts.Apeiron_wordHashtrinityFaceAbsorbPair.absorb
   {A : Type} {B : Type} {PA : Type} {PB : Type} (algebraCoordInst :
@@ -111118,7 +112264,7 @@ def Pair.Insts.Apeiron_wordHashtrinityFaceAbsorbPair.absorb
   ok (t2, t3)
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<(A, B, C)> for (PA, PB, PC)}::coord]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 146:4-148:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 163:4-165:5
     Visibility: public -/
 def TuplePAPBPC.Insts.Apeiron_wordHashtrinityFaceLocateTupleABC.coord
   {A : Type} {B : Type} {C : Type} {PA : Type} {PB : Type} {PC : Type}
@@ -111140,7 +112286,7 @@ def TuplePAPBPC.Insts.Apeiron_wordHashtrinityFaceLocateTupleABC.coord
   ok (i4 ^^^ i5)
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Locate<(A, B, C)> for (PA, PB, PC)}::same]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 150:4-152:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 172:4-174:5
     Visibility: public -/
 def TuplePAPBPC.Insts.Apeiron_wordHashtrinityFaceLocateTupleABC.same
   {A : Type} {B : Type} {C : Type} {PA : Type} {PB : Type} {PC : Type}
@@ -111164,7 +112310,7 @@ def TuplePAPBPC.Insts.Apeiron_wordHashtrinityFaceLocateTupleABC.same
   else ok false
 
 /-- [apeiron_word::hashtrinity::face::{impl apeiron_word::hashtrinity::face::Absorb<(A, B, C)> for (PA, PB, PC)}::absorb]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 158:4-160:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 180:4-182:5
     Visibility: public -/
 def TuplePAPBPC.Insts.Apeiron_wordHashtrinityFaceAbsorbTupleABC.absorb
   {A : Type} {B : Type} {C : Type} {PA : Type} {PB : Type} {PC : Type}
@@ -111183,7 +112329,7 @@ def TuplePAPBPC.Insts.Apeiron_wordHashtrinityFaceAbsorbTupleABC.absorb
   ok (t3, t4, t5)
 
 /-- [apeiron_word::hashtrinity::face::VacantEntry]
-    Source: '../../src/map/hashtrinity/face.rs', lines 187:0-193:1
+    Source: '../../src/map/hashtrinity/face.rs', lines 209:0-215:1
     Visibility: public -/
 structure hashtrinity.face.VacantEntry (K : Type) (V : Type) (KS : Type) where
   t : hashtrinity.Table K V KS
@@ -111193,7 +112339,7 @@ structure hashtrinity.face.VacantEntry (K : Type) (V : Type) (KS : Type) where
   store : hashtrinity.Store
 
 /-- [apeiron_word::hashtrinity::face::OccupiedEntry]
-    Source: '../../src/map/hashtrinity/face.rs', lines 177:0-184:1
+    Source: '../../src/map/hashtrinity/face.rs', lines 199:0-206:1
     Visibility: public -/
 structure hashtrinity.face.OccupiedEntry (K : Type) (V : Type) (KS : Type)
   where
@@ -111205,7 +112351,7 @@ structure hashtrinity.face.OccupiedEntry (K : Type) (V : Type) (KS : Type)
   store : hashtrinity.Store
 
 /-- [apeiron_word::hashtrinity::face::Entry]
-    Source: '../../src/map/hashtrinity/face.rs', lines 168:0-173:1
+    Source: '../../src/map/hashtrinity/face.rs', lines 190:0-195:1
     Visibility: public -/
 @[discriminant isize]
 inductive hashtrinity.face.Entry (K : Type) (V : Type) (KS : Type) where
@@ -111217,12 +112363,12 @@ inductive hashtrinity.face.Entry (K : Type) (V : Type) (KS : Type) where
   hashtrinity.face.Entry K V KS
 
 /-- [apeiron_word::hashtrinity::face::{apeiron_word::hashtrinity::Table<K, V, KS>}::entry::{closure}]
-    Source: '../../src/map/hashtrinity/face.rs', lines 472:30-472:57 -/
+    Source: '../../src/map/hashtrinity/face.rs', lines 498:30-498:57 -/
 def hashtrinity.face.Table.entry.closure (K : Type) (V : Type) (KS : Type) :=
   Std.U64 × K
 
 /-- [apeiron_word::hashtrinity::face::{apeiron_word::hashtrinity::Table<K, V, KS>}::entry::{impl core::ops::function::FnOnce<(&'_ apeiron_word::hashtrinity::overflow::Overflow<K, V>,), core::option::Option<(u32, u32)>> for apeiron_word::hashtrinity::face::{apeiron_word::hashtrinity::Table<K, V, KS>[TraitClause1, TraitClause2]}::entry::{closure}<'_0, '_1, K, V, KS>}::call_once]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 472:30-472:57 -/
+    Source: '../../src/map/hashtrinity/face.rs', lines 498:30-498:57 -/
 def
   hashtrinity.face.Table.entry.closure.Insts.CoreOpsFunctionFnOnceTupleSharedOverflowOptionPairU32U32.call_once
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -111237,7 +112383,7 @@ def
     tupled_args i t
 
 /-- Trait implementation: [apeiron_word::hashtrinity::face::{apeiron_word::hashtrinity::Table<K, V, KS>}::entry::{impl core::ops::function::FnOnce<(&'_ apeiron_word::hashtrinity::overflow::Overflow<K, V>,), core::option::Option<(u32, u32)>> for apeiron_word::hashtrinity::face::{apeiron_word::hashtrinity::Table<K, V, KS>[TraitClause1, TraitClause2]}::entry::{closure}<'_0, '_1, K, V, KS>}]
-    Source: '../../src/map/hashtrinity/face.rs', lines 472:30-472:57 -/
+    Source: '../../src/map/hashtrinity/face.rs', lines 498:30-498:57 -/
 @[reducible]
 def
   hashtrinity.face.Table.entry.closure.Insts.CoreOpsFunctionFnOnceTupleSharedOverflowOptionPairU32U32
@@ -111252,7 +112398,7 @@ def
 }
 
 /-- [apeiron_word::hashtrinity::face::{apeiron_word::hashtrinity::Table<K, V, KS>}::entry]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 430:4-492:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 456:4-518:5
     Visibility: public -/
 def hashtrinity.face.Table.entry
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -111263,8 +112409,8 @@ def hashtrinity.face.Table.entry
     hashtrinity.Table K V KS))
   := do
   let coord ←
-    hashtrinity.Table.coord_of V corecmpEqInst algebraCoordInst
-      algebraKeyStoreInst k
+    hashtrinity.Table.coord_of corecmpEqInst algebraCoordInst
+      algebraKeyStoreInst self k
   let b ← hashtrinity.is_sentinel coord
   if b
   then
@@ -111384,7 +112530,7 @@ def hashtrinity.face.Table.entry
           }, back)
 
 /-- [apeiron_word::hashtrinity::face::{apeiron_word::hashtrinity::Table<K, V, KS>}::contains_key]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 624:4-638:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 650:4-664:5
     Visibility: public -/
 def hashtrinity.face.Table.contains_key
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -111394,8 +112540,8 @@ def hashtrinity.face.Table.contains_key
   Result Bool
   := do
   let coord ←
-    hashtrinity.Table.coord_of V corecmpEqInst algebraCoordInst
-      algebraKeyStoreInst k
+    hashtrinity.Table.coord_of corecmpEqInst algebraCoordInst
+      algebraKeyStoreInst self k
   let b ← hashtrinity.is_sentinel coord
   if b
   then
@@ -111421,7 +112567,7 @@ def hashtrinity.face.Table.contains_key
         ok (core.option.Option.is_some o2)
 
 /-- [apeiron_word::hashtrinity::bits_for]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 433:0-436:1 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 456:0-459:1 -/
 def hashtrinity.bits_for (cap : Std.Usize) : Result Std.U32 := do
   let i ← core.num.Usize.saturating_mul cap hashtrinity.LOAD_DEN
   let i1 ← i / hashtrinity.LOAD_NUM
@@ -111434,7 +112580,7 @@ def hashtrinity.bits_for (cap : Std.Usize) : Result Std.U32 := do
   core.cmp.Ord.max.default core.cmp.OrdU32 i6 3#u32
 
 /-- [apeiron_word::hashtrinity::face::{apeiron_word::hashtrinity::Table<K, V, KS>}::reserve]:
-    Source: '../../src/map/hashtrinity/face.rs', lines 1055:4-1060:5
+    Source: '../../src/map/hashtrinity/face.rs', lines 1095:4-1100:5
     Visibility: public -/
 def hashtrinity.face.Table.reserve
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -111740,12 +112886,12 @@ def hashtrinity.freq.FreqMapKI64.count_aggregate_start
     (hashtrinity.freq.FreqMapKI64.COUNT_AGGREGATE_START algebraCoordInst)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, i64>}::add::{closure}]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1508:43-1508:63 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1517:43-1517:63 -/
 @[reducible]
 def hashtrinity.freq.FreqMapKI64.add.closure (K : Type) := Unit
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, i64>}::add::{impl core::ops::function::FnOnce<(i64, i64), i64> for apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, i64>}::add::{closure}<K>}::call_once]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1508:43-1508:63 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1517:43-1517:63 -/
 def
   hashtrinity.freq.FreqMapKI64.add.closure.Insts.CoreOpsFunctionFnOncePairI64I64I64.call_once
   {K : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -111757,7 +112903,7 @@ def
   new + old
 
 /-- Trait implementation: [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, i64>}::add::{impl core::ops::function::FnOnce<(i64, i64), i64> for apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, i64>}::add::{closure}<K>}]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1508:43-1508:63 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1517:43-1517:63 -/
 @[reducible]
 def
   hashtrinity.freq.FreqMapKI64.add.closure.Insts.CoreOpsFunctionFnOncePairI64I64I64
@@ -111770,7 +112916,7 @@ def
 }
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::freq]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1274:4-1276:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1281:4-1283:5 -/
 def hashtrinity.freq.FreqMap.freq
   {K : Type} (V : Type) (algebraCoordInst : hashtrinity.algebra.Coord K)
   (k : K) :
@@ -111779,14 +112925,14 @@ def hashtrinity.freq.FreqMap.freq
   algebraCoordInst.coord k
 
 /-- [apeiron_word::hashtrinity::freq::FreqSide]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 403:0-409:1 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 405:0-411:1 -/
 structure hashtrinity.freq.FreqSide (V : Type) where
   coords : alloc.vec.Vec Std.U64
   vals : alloc.vec.Vec (core.mem.maybe_uninit.MaybeUninit V)
   live : alloc.vec.Vec Bool
 
 /-- [apeiron_word::hashtrinity::freq::FreqLine]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 557:0-574:1 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 559:0-576:1 -/
 structure hashtrinity.freq.FreqLine (V : Type) where
   ctrl : Slice Std.U8
   slots : Slice (Std.U64 × (core.mem.maybe_uninit.MaybeUninit V))
@@ -111798,20 +112944,20 @@ structure hashtrinity.freq.FreqLine (V : Type) where
   overflow : Option (hashtrinity.overflow.Overflow Std.U64 V)
 
 /-- [apeiron_word::hashtrinity::freq::FreqMap]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1249:0-1252:1
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1256:0-1259:1
     Visibility: public -/
 structure hashtrinity.freq.FreqMap (K : Type) (V : Type) where
   inner : hashtrinity.freq.FreqLine V
   _k : core.marker.PhantomData K
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_limit]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 747:4-749:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 749:4-751:5 -/
 def hashtrinity.freq.FreqLine.probe_limit
   {V : Type} (self : hashtrinity.freq.FreqLine V) : Result Std.U32 := do
   ok hashtrinity.PROBE_CAP
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::descend_group]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 726:4-738:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 728:4-740:5 -/
 def hashtrinity.freq.FreqLine.descend_group
   {V : Type} (self : hashtrinity.freq.FreqLine V) (p : Std.U64) (j : Std.U32) :
   Result Std.Usize
@@ -111841,7 +112987,7 @@ def hashtrinity.freq.FreqLine.descend_group
       ok (i8 &&& self.gmask)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::home_group]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 711:4-713:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 713:4-715:5 -/
 def hashtrinity.freq.FreqLine.home_group
   {V : Type} (self : hashtrinity.freq.FreqLine V) (p : Std.U64) :
   Result Std.Usize
@@ -111851,11 +112997,12 @@ def hashtrinity.freq.FreqLine.home_group
   ok (i1 &&& self.gmask)
 
 /-- [apeiron_word::hashtrinity::freq::GROUP]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 579:0-579:35 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 581:0-581:28
+    Visibility: public -/
 @[global_simps, irreducible] def hashtrinity.freq.GROUP : Std.Usize := 16#usize
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::match_empty]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 686:4-706:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 688:4-708:5 -/
 def hashtrinity.freq.FreqLine.match_empty
   {V : Type} (self : hashtrinity.freq.FreqLine V) (g : Std.Usize) :
   Result Std.U16
@@ -111870,7 +113017,8 @@ def hashtrinity.freq.FreqLine.match_empty
   ok (IScalar.hcast .U16 i)
 
 /-- [apeiron_word::hashtrinity::freq::group_tag_mask]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 596:0-616:1 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 598:0-618:1
+    Visibility: public -/
 def hashtrinity.freq.group_tag_mask
   (ctrl : Slice Std.U8) (base : Std.Usize) (tag : Std.U8) :
   Result Std.U16
@@ -111890,7 +113038,7 @@ def hashtrinity.freq.group_tag_mask
   ok (IScalar.hcast .U16 i3)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::match_tag]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 676:4-679:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 678:4-681:5 -/
 def hashtrinity.freq.FreqLine.match_tag
   {V : Type} (self : hashtrinity.freq.FreqLine V) (g : Std.Usize)
   (tag : Std.U8) :
@@ -111900,7 +113048,7 @@ def hashtrinity.freq.FreqLine.match_tag
   hashtrinity.freq.group_tag_mask self.ctrl i tag
 
 /-- [apeiron_word::hashtrinity::freq::TAG_SHIFT]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 587:0-587:103 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 589:0-589:103 -/
 @[global_simps, irreducible]
 def hashtrinity.freq.TAG_SHIFT : Result Std.U32 := do
   let i ←
@@ -111914,7 +113062,7 @@ def hashtrinity.freq.TAG_SHIFT : Result Std.U32 := do
   i1 - 7#u32
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_tagged]: loop body 1:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 791:12-801:13 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 793:12-803:13 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.probe_tagged_loop0_loop0.body
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64)
@@ -111940,7 +113088,7 @@ def hashtrinity.freq.FreqLine.probe_tagged_loop0_loop0.body
   else ok (done (self, found, slot))
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_tagged]: loop 1:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 791:12-801:13 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 793:12-803:13 -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.probe_tagged_loop0_loop0
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) (found : Bool)
@@ -111954,7 +113102,7 @@ def hashtrinity.freq.FreqLine.probe_tagged_loop0_loop0
     (found, slot, «matches»)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_tagged]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 788:8-823:9 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 790:8-825:9 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.probe_tagged_loop0.body
   {V : Type} (f : Std.U64) (p : Std.U64) (tag : Std.U8) (limit : Std.U32)
@@ -111990,7 +113138,7 @@ def hashtrinity.freq.FreqLine.probe_tagged_loop0.body
           ok (cont (self1, g1, j1, false, false, blocked, slot1))
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_tagged]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 788:8-823:9 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 790:8-825:9 -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.probe_tagged_loop0
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) (p : Std.U64)
@@ -112005,7 +113153,7 @@ def hashtrinity.freq.FreqLine.probe_tagged_loop0
     (self, g, j, done1, found, blocked, slot)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_tagged]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 778:4-825:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 780:4-827:5 -/
 def hashtrinity.freq.FreqLine.probe_tagged
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) :
   Result (Std.Usize × Bool × Bool × Std.U8)
@@ -112023,7 +113171,7 @@ def hashtrinity.freq.FreqLine.probe_tagged
   ok (slot, found, blocked, tag)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::set_lane]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 664:4-667:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 666:4-669:5 -/
 def hashtrinity.freq.FreqLine.set_lane
   {V : Type} (self : hashtrinity.freq.FreqLine V) (i : Std.Usize) (s : Std.U8)
   :
@@ -112036,7 +113184,7 @@ def hashtrinity.freq.FreqLine.set_lane
   ok { self with ctrl := s1 }
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::find]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 426:8-433:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 428:8-435:5 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqSide.find_loop.body
   {V : Type} (self : hashtrinity.freq.FreqSide V) (coord : Std.U64)
@@ -112056,7 +113204,7 @@ def hashtrinity.freq.FreqSide.find_loop.body
   else ok (done none)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::find]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 426:8-433:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 428:8-435:5 -/
 @[rust_loop]
 def hashtrinity.freq.FreqSide.find_loop
   {V : Type} (self : hashtrinity.freq.FreqSide V) (coord : Std.U64)
@@ -112068,7 +113216,7 @@ def hashtrinity.freq.FreqSide.find_loop
     i
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::find]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 424:4-433:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 426:4-435:5 -/
 @[reducible]
 def hashtrinity.freq.FreqSide.find
   {V : Type} (self : hashtrinity.freq.FreqSide V) (coord : Std.U64) :
@@ -112077,7 +113225,7 @@ def hashtrinity.freq.FreqSide.find
   hashtrinity.freq.FreqSide.find_loop self coord 0#usize
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::place_capped]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1099:4-1136:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1101:4-1138:5 -/
 def hashtrinity.freq.FreqLine.place_capped
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) (v : V) :
   Result (hashtrinity.freq.FreqLine V)
@@ -112155,11 +113303,11 @@ def hashtrinity.freq.FreqLine.place_capped
         ok { self1 with len := i1 }
 
 /-- [apeiron_word::hashtrinity::freq::EMPTY_CTRL]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 624:0-624:28 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 626:0-626:28 -/
 @[global_simps, irreducible] def hashtrinity.freq.EMPTY_CTRL : Std.U8 := 128#u8
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::empty]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 412:4-418:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 414:4-420:5 -/
 def hashtrinity.freq.FreqSide.empty
   (V : Type) : Result (hashtrinity.freq.FreqSide V) := do
   ok
@@ -112170,7 +113318,7 @@ def hashtrinity.freq.FreqSide.empty
     }
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::with_bits]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 636:8-639:9 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 638:8-641:9 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.with_bits_loop.body
   {V : Type} (n : Std.Usize)
@@ -112189,7 +113337,7 @@ def hashtrinity.freq.FreqLine.with_bits_loop.body
   else ok (done slots)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::with_bits]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 636:8-639:9 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 638:8-641:9 -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.with_bits_loop
   {V : Type} (n : Std.Usize)
@@ -112203,7 +113351,7 @@ def hashtrinity.freq.FreqLine.with_bits_loop
     (slots, i)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::with_bits]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 630:4-650:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 632:4-652:5 -/
 def hashtrinity.freq.FreqLine.with_bits
   (V : Type) (bits : Std.U32) : Result (hashtrinity.freq.FreqLine V) := do
   let bits1 ← core.cmp.Ord.max.default core.cmp.OrdU32 bits 4#u32
@@ -112236,7 +113384,7 @@ def hashtrinity.freq.FreqLine.with_bits
     }
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::drop_live]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 480:12-486:13 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 482:12-488:13 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqSide.drop_live_loop.body
   {V : Type} (self : hashtrinity.freq.FreqSide V) (i : Std.Usize) :
@@ -112268,7 +113416,7 @@ def hashtrinity.freq.FreqSide.drop_live_loop.body
   else ok (done (self.coords, self.vals, self.live))
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::drop_live]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 480:12-486:13 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 482:12-488:13 -/
 @[rust_loop]
 def hashtrinity.freq.FreqSide.drop_live_loop
   {V : Type} (self : hashtrinity.freq.FreqSide V) (i : Std.Usize) :
@@ -112280,7 +113428,7 @@ def hashtrinity.freq.FreqSide.drop_live_loop
     (self, i)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::drop_live]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 477:4-488:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 479:4-490:5 -/
 def hashtrinity.freq.FreqSide.drop_live
   {V : Type} (self : hashtrinity.freq.FreqSide V) :
   Result (hashtrinity.freq.FreqSide V)
@@ -112293,7 +113441,7 @@ def hashtrinity.freq.FreqSide.drop_live
   else ok self
 
 /-- [apeiron_word::hashtrinity::freq::{impl core::ops::drop::Drop for apeiron_word::hashtrinity::freq::FreqLine<V>}::drop]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1186:12-1191:13
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1188:12-1193:13
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.Insts.CoreOpsDropDrop.drop_loop.body
@@ -112326,7 +113474,7 @@ def hashtrinity.freq.FreqLine.Insts.CoreOpsDropDrop.drop_loop.body
                                     back im1))
 
 /-- [apeiron_word::hashtrinity::freq::{impl core::ops::drop::Drop for apeiron_word::hashtrinity::freq::FreqLine<V>}::drop]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1186:12-1191:13
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1188:12-1193:13
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.Insts.CoreOpsDropDrop.drop_loop
@@ -112346,7 +113494,7 @@ def hashtrinity.freq.FreqLine.Insts.CoreOpsDropDrop.drop_loop
     (iter, back)
 
 /-- [apeiron_word::hashtrinity::freq::{impl core::ops::drop::Drop for apeiron_word::hashtrinity::freq::FreqLine<V>}::drop]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1184:4-1196:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1186:4-1198:5
     Visibility: public -/
 def hashtrinity.freq.FreqLine.Insts.CoreOpsDropDrop.drop
   {V : Type} (self : hashtrinity.freq.FreqLine V) :
@@ -112365,7 +113513,7 @@ def hashtrinity.freq.FreqLine.Insts.CoreOpsDropDrop.drop
   else ok self
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::grow]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1143:8-1153:9 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1145:8-1155:9 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.grow_loop0.body
   {V : Type} (n : Std.Usize)
@@ -112396,7 +113544,7 @@ def hashtrinity.freq.FreqLine.grow_loop0.body
   else ok (done bigger)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::grow]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1143:8-1153:9 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1145:8-1155:9 -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.grow_loop0
   {V : Type} (s : Slice (Std.U64 × (core.mem.maybe_uninit.MaybeUninit V)))
@@ -112409,7 +113557,7 @@ def hashtrinity.freq.FreqLine.grow_loop0
     (s, bigger, i)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::grow]: loop body 1:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1159:12-1161:13 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1161:12-1163:13 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.grow_loop1.body
   {V : Type} (iter : alloc.vec.into_iter.IntoIter (Std.U64 × Std.U64 × V))
@@ -112426,7 +113574,7 @@ def hashtrinity.freq.FreqLine.grow_loop1.body
     ok (cont (iter1, bigger1))
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::grow]: loop 1:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1159:12-1161:13 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1161:12-1163:13 -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.grow_loop1
   {V : Type} (iter : alloc.vec.into_iter.IntoIter (Std.U64 × Std.U64 × V))
@@ -112439,7 +113587,7 @@ def hashtrinity.freq.FreqLine.grow_loop1
     (iter, bigger)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::grow]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1139:4-1164:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1141:4-1166:5 -/
 def hashtrinity.freq.FreqLine.grow
   {V : Type} (self : hashtrinity.freq.FreqLine V) :
   Result (hashtrinity.freq.FreqLine V)
@@ -112462,7 +113610,7 @@ def hashtrinity.freq.FreqLine.grow
     hashtrinity.freq.FreqLine.grow_loop1 iter { bigger1 with side := fs1 }
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::insert_with]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1019:4-1093:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1021:4-1095:5 -/
 def hashtrinity.freq.FreqLine.insert_with
   {V : Type} {T1 : Type} (coreopsfunctionFnOnceT1PairVInst :
   core.ops.function.FnOnce T1 (V × V) V) (self : hashtrinity.freq.FreqLine V)
@@ -112599,7 +113747,7 @@ def hashtrinity.freq.FreqLine.insert_with
         ok { self2 with len := i5 }
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, i64>}::add]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1506:4-1509:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1515:4-1518:5
     Visibility: public -/
 def hashtrinity.freq.FreqMapKI64.add
   {K : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -112614,7 +113762,7 @@ def hashtrinity.freq.FreqMapKI64.add
   ok { self with inner := fl }
 
 /-- [apeiron_word::hashtrinity::bits_for_slots]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 441:0-443:1 -/
+    Source: '../../src/map/hashtrinity/mod.rs', lines 464:0-466:1 -/
 def hashtrinity.bits_for_slots (slots : Std.Usize) : Result Std.U32 := do
   let i ← core.cmp.Ord.max.default core.cmp.OrdUsize slots 8#usize
   let i1 ← core.num.Usize.next_power_of_two i
@@ -112624,7 +113772,7 @@ def hashtrinity.bits_for_slots (slots : Std.Usize) : Result Std.U32 := do
   core.cmp.Ord.max.default core.cmp.OrdU32 i4 3#u32
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::with_capacity]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1290:4-1295:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1298:4-1303:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.with_capacity
   {K : Type} (V : Type) (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -112690,13 +113838,13 @@ def hashtrinity.freq.FreqMapKI64.count_aggregate
     m lo
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::len]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 420:4-422:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 422:4-424:5 -/
 def hashtrinity.freq.FreqSide.len
   {V : Type} (self : hashtrinity.freq.FreqSide V) : Result Std.Usize := do
   ok (alloc.vec.Vec.len self.coords)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqSide<V>}::get]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 435:4-439:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 437:4-441:5 -/
 def hashtrinity.freq.FreqSide.get
   {V : Type} (self : hashtrinity.freq.FreqSide V) (coord : Std.U64) :
   Result (Option V)
@@ -112716,7 +113864,7 @@ def hashtrinity.freq.FreqSide.get
       V residual
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_examinations]: loop body 1:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 846:12-854:13 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 848:12-856:13 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.probe_examinations_loop0_loop0.body
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) (j : Std.U32)
@@ -112745,7 +113893,7 @@ def hashtrinity.freq.FreqLine.probe_examinations_loop0_loop0.body
   else ok (done (self, result, done1))
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_examinations]: loop 1:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 846:12-854:13 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 848:12-856:13 -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.probe_examinations_loop0_loop0
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64)
@@ -112760,7 +113908,7 @@ def hashtrinity.freq.FreqLine.probe_examinations_loop0_loop0
     (result, done1, «matches»)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_examinations]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 843:8-869:9 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 845:8-871:9 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.probe_examinations_loop0.body
   {V : Type} (f : Std.U64) (p : Std.U64) (tag : Std.U8) (limit : Std.U32)
@@ -112793,7 +113941,7 @@ def hashtrinity.freq.FreqLine.probe_examinations_loop0.body
           ok (cont (self1, result1, g1, j1, false))
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_examinations]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 843:8-869:9 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 845:8-871:9 -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.probe_examinations_loop0
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64)
@@ -112808,7 +113956,7 @@ def hashtrinity.freq.FreqLine.probe_examinations_loop0
     (self, result, g, j, done1)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::probe_examinations]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 830:4-871:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 832:4-873:5 -/
 def hashtrinity.freq.FreqLine.probe_examinations
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) :
   Result Std.U32
@@ -112828,7 +113976,7 @@ def hashtrinity.freq.FreqLine.probe_examinations
       g 0#u32 false
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::get_p]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 900:8-925:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 902:8-927:5 -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqLine.get_p_loop.body
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) (g : Std.Usize)
@@ -112879,7 +114027,7 @@ def hashtrinity.freq.FreqLine.get_p_loop.body
         else ok (done none)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::get_p]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 900:8-925:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 902:8-927:5 -/
 @[rust_loop]
 def hashtrinity.freq.FreqLine.get_p_loop
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) (g : Std.Usize)
@@ -112892,7 +114040,7 @@ def hashtrinity.freq.FreqLine.get_p_loop
     «matches»
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::get_p]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 885:4-925:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 887:4-927:5 -/
 def hashtrinity.freq.FreqLine.get_p
   {V : Type} (self : hashtrinity.freq.FreqLine V) (p : Std.U64) (f : Std.U64) :
   Result (Option V)
@@ -112911,7 +114059,7 @@ def hashtrinity.freq.FreqLine.get_p
     hashtrinity.freq.FreqLine.get_p_loop self f g base «matches»
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqLine<V>}::get]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 874:4-876:5 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 876:4-878:5 -/
 def hashtrinity.freq.FreqLine.get
   {V : Type} (self : hashtrinity.freq.FreqLine V) (f : Std.U64) :
   Result (Option V)
@@ -112920,7 +114068,7 @@ def hashtrinity.freq.FreqLine.get
   hashtrinity.freq.FreqLine.get_p self i f
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::stream_with_capacity]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1300:4-1302:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1308:4-1310:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.stream_with_capacity
   {K : Type} (V : Type) (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -112930,7 +114078,7 @@ def hashtrinity.freq.FreqMap.stream_with_capacity
   hashtrinity.freq.FreqMap.with_capacity V algebraCoordInst cap
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::get]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1306:4-1308:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1315:4-1317:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.get
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -112941,7 +114089,7 @@ def hashtrinity.freq.FreqMap.get
   hashtrinity.freq.FreqLine.get self.inner i
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::insert_with]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1312:4-1314:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1321:4-1323:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.insert_with
   {K : Type} {V : Type} {T2 : Type} (algebraCoordInst :
@@ -112957,12 +114105,12 @@ def hashtrinity.freq.FreqMap.insert_with
   ok { self with inner := fl }
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::insert::{closure}]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1319:49-1319:61 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1328:49-1328:61 -/
 @[reducible]
 def hashtrinity.freq.FreqMap.insert.closure (K : Type) (V : Type) := Unit
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::insert::{impl core::ops::function::FnOnce<(V, V), V> for apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::insert::{closure}<K, V>}::call_once]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1319:49-1319:61 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1328:49-1328:61 -/
 def
   hashtrinity.freq.FreqMap.insert.closure.Insts.CoreOpsFunctionFnOncePairV.call_once
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -112973,7 +114121,7 @@ def
   ok new
 
 /-- Trait implementation: [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::insert::{impl core::ops::function::FnOnce<(V, V), V> for apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::insert::{closure}<K, V>}]
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1319:49-1319:61 -/
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1328:49-1328:61 -/
 @[reducible]
 def hashtrinity.freq.FreqMap.insert.closure.Insts.CoreOpsFunctionFnOncePairV {K
   : Type} (V : Type) (algebraCoordInst : hashtrinity.algebra.Coord K) :
@@ -112985,7 +114133,7 @@ def hashtrinity.freq.FreqMap.insert.closure.Insts.CoreOpsFunctionFnOncePairV {K
 }
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::insert]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1318:4-1320:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1327:4-1329:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.insert
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -113000,7 +114148,7 @@ def hashtrinity.freq.FreqMap.insert
   ok { self with inner := fl }
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::len]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 207:4-209:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 208:4-210:5 -/
 def hashtrinity.overflow.Overflow.impl.len
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) :
@@ -113009,7 +114157,7 @@ def hashtrinity.overflow.Overflow.impl.len
   ok self.len
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::len]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1324:4-1332:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1333:4-1341:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.len
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -113027,7 +114175,7 @@ def hashtrinity.freq.FreqMap.len
   i1 + overflow_len
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::is_empty]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1334:4-1336:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1343:4-1345:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.is_empty
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -113038,7 +114186,7 @@ def hashtrinity.freq.FreqMap.is_empty
   ok (i = 0#usize)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::capacity]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1338:4-1340:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1347:4-1349:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.capacity
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -113048,7 +114196,7 @@ def hashtrinity.freq.FreqMap.capacity
   ok (Slice.len self.inner.slots)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::primary_examinations]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1347:4-1349:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1356:4-1358:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.primary_examinations
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -113059,7 +114207,7 @@ def hashtrinity.freq.FreqMap.primary_examinations
   hashtrinity.freq.FreqLine.probe_examinations self.inner i
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::longest_probe]: loop body 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1355:8-1360:9
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1364:8-1369:9
     Visibility: public -/
 @[rust_loop_body]
 def hashtrinity.freq.FreqMap.longest_probe_loop.body
@@ -113096,7 +114244,7 @@ def hashtrinity.freq.FreqMap.longest_probe_loop.body
     else ok (cont (iter1, worst))
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::longest_probe]: loop 0:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1355:8-1360:9
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1364:8-1369:9
     Visibility: public -/
 @[rust_loop]
 def hashtrinity.freq.FreqMap.longest_probe_loop
@@ -113113,7 +114261,7 @@ def hashtrinity.freq.FreqMap.longest_probe_loop
     (iter, worst)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::longest_probe]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1353:4-1362:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1362:4-1371:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.longest_probe
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -113129,7 +114277,7 @@ def hashtrinity.freq.FreqMap.longest_probe
   ok (UScalar.cast .Usize worst)
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::overflow_len]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1366:4-1371:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1375:4-1380:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.overflow_len
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -113143,7 +114291,7 @@ def hashtrinity.freq.FreqMap.overflow_len
       U64.Insts.Apeiron_wordHashtrinityAlgebraCoord o
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::overflow::Overflow<K, V>}::height]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 212:4-214:5 -/
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 213:4-215:5 -/
 def hashtrinity.overflow.Overflow.height
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
   (self : hashtrinity.overflow.Overflow K V) :
@@ -113152,7 +114300,7 @@ def hashtrinity.overflow.Overflow.height
   hashtrinity.overflow.Overflow.h algebraCoordInst self self.root
 
 /-- [apeiron_word::hashtrinity::freq::{apeiron_word::hashtrinity::freq::FreqMap<K, V>}::overflow_height]:
-    Source: '../../src/map/hashtrinity/freq.rs', lines 1375:4-1380:5
+    Source: '../../src/map/hashtrinity/freq.rs', lines 1384:4-1389:5
     Visibility: public -/
 def hashtrinity.freq.FreqMap.overflow_height
   {K : Type} {V : Type} (algebraCoordInst : hashtrinity.algebra.Coord K)
@@ -113166,7 +114314,7 @@ def hashtrinity.freq.FreqMap.overflow_height
       U64.Insts.Apeiron_wordHashtrinityAlgebraCoord o
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, apeiron_word::hashtrinity::algebra::Stored<K>>}::new]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 449:4-451:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 472:4-474:5
     Visibility: public -/
 def hashtrinity.TableKVStored.new
   {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) (algebraCoordInst :
@@ -113178,7 +114326,7 @@ def hashtrinity.TableKVStored.new
     algebraCoordInst corecmpEqInst) 3#u32
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, apeiron_word::hashtrinity::algebra::Stored<K>>}::with_capacity]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 454:4-456:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 477:4-479:5
     Visibility: public -/
 def hashtrinity.TableKVStored.with_capacity
   {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) (algebraCoordInst :
@@ -113191,7 +114339,7 @@ def hashtrinity.TableKVStored.with_capacity
     algebraCoordInst corecmpEqInst) i
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, apeiron_word::hashtrinity::algebra::Regen<K>>}::coordinate_with_capacity]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 462:4-464:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 525:4-527:5
     Visibility: public -/
 def hashtrinity.TableKVRegen.coordinate_with_capacity
   {K : Type} (V : Type) (algebraCoordInvInst : hashtrinity.algebra.CoordInv K)
@@ -113204,7 +114352,7 @@ def hashtrinity.TableKVRegen.coordinate_with_capacity
     algebraCoordInvInst corecmpEqInst) i
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::len]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 957:4-965:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1031:4-1039:5
     Visibility: public -/
 def hashtrinity.Table.impl.len
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -113221,7 +114369,7 @@ def hashtrinity.Table.impl.len
   i1 + overflow_len
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::is_empty]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 967:4-969:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1041:4-1043:5
     Visibility: public -/
 def hashtrinity.Table.is_empty
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -113235,7 +114383,7 @@ def hashtrinity.Table.is_empty
   ok (i = 0#usize)
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::capacity]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 975:4-977:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1049:4-1051:5
     Visibility: public -/
 def hashtrinity.Table.capacity
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -113246,7 +114394,7 @@ def hashtrinity.Table.capacity
   ok (Slice.len self.coords)
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::get_exact]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 996:4-998:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1070:4-1072:5
     Visibility: public -/
 def hashtrinity.Table.get_exact
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -113274,7 +114422,7 @@ def hashtrinity.seed.CoordSeed.new
   ok { bits }
 
 /-- [apeiron_word::hashtrinity::{apeiron_word::hashtrinity::Table<K, V, KS>}::coord_seed]:
-    Source: '../../src/map/hashtrinity/mod.rs', lines 1019:4-1021:5
+    Source: '../../src/map/hashtrinity/mod.rs', lines 1094:4-1096:5
     Visibility: public -/
 def hashtrinity.Table.coord_seed
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)
@@ -113285,7 +114433,7 @@ def hashtrinity.Table.coord_seed
   hashtrinity.seed.CoordSeed.new self.bits
 
 /-- [apeiron_word::hashtrinity::overflow::{apeiron_word::hashtrinity::Table<K, V, KS>}::tombstones]:
-    Source: '../../src/map/hashtrinity/overflow.rs', lines 925:4-927:5
+    Source: '../../src/map/hashtrinity/overflow.rs', lines 885:4-887:5
     Visibility: public -/
 def hashtrinity.overflow.Table.tombstones
   {K : Type} {V : Type} {KS : Type} (corecmpEqInst : core.cmp.Eq K)

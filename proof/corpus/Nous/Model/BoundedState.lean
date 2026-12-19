@@ -18,7 +18,8 @@ Consequently no state of fewer than `2^n` values answers every needle query
 exactly (`not_exact_of_lt`): the KV cache is the minimal exact state for exact
 softmax retrieval over needles.
 
-This is core Lean, no Mathlib import, like `Nous/Model/KvCarrierRead.lean`: the
+This is core Lean, no Mathlib import, like the item 672 KV carrier module (PR
+104): the
 cardinality of the state is carried by an explicit encoding `State → Fin m`
 rather than by `Nat.card`, which is a Mathlib definition. `Fin m` is the state
 space of cardinality `m`.

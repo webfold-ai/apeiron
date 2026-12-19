@@ -46,7 +46,7 @@ nodup image list `(finRange (2^n)).map f` against `finRange m` (the list pigeonh
 `Nat.card`: `Nat.card (Fin m) = m`, so `bounded_state_exact_implies_card_fin` is the requested
 statement `2^n ≤ Nat.card State` for `State = Fin m`. The general form carries an explicit
 injection `encode : State → Fin m` instead of a `Fintype` instance because `Fintype` and `Nat.card`
-are Mathlib definitions and this module is core Lean, like `Nous/Model/KvCarrierRead.lean`.
+are Mathlib definitions and this module is core Lean, like the item 672 KV carrier module (PR 104).
 
 **Axiom audit.** `#print axioms` on the three headlines prints
 `[propext, Classical.choice, Quot.sound]`; `read_needle` and `digitStore_injective` print
@@ -83,12 +83,12 @@ one.
 | `attnOut_streams_in_O1_state` | `.../NullTransformer/Layers.lean:678` | the online-softmax carry `(m, den, num)` reproduces `attnOut` exactly | the read streams exactly in O(1) *carry* for a fixed query | it is not a store-independent bounded state: the carry is per query and the stream contains every `(score, value)` pair, so it does not contradict A |
 | `attnOut_budget_gap` | `.../NullTransformer/Layers.lean:735` | `\|full − renormalised on S\| ≤ 2M·(total mass − retained mass)/(total mass)` | the error from **dropping** the keys outside `S`; no `T` in the bound | it assumes the retained scores and values are exact; it does not bound their storage error |
 | `budget_attention_gap_is_context_free` | `.../NullTransformer/Layers.lean:767` | the same bound for arbitrary nonnegative `sc`, values bounded by `M` | the support-restriction error as a function of dropped mass fraction | same: no quantisation term |
-| `KvCarrier.dot_error` | `Nous/Model/KvCarrierRead.lean:52` on branch `yokoszn/item672-patterns` (475098c6) | `\|Σ q·e\| ≤ (s/2)·Σ\|q\|` when every stored error is within half a scale `s` | the **quantisation** error of the kept values, with no length term | it does not know which keys are kept, nor the softmax denominator |
+| the carrier term | `abs_weighted_average_sub_le`, `Nous/Model/BoundedStateError.lean` (this PR); the stored-code statement is `KvCarrier.dot_error`, pending in item 672 PR 104 (webfold-ai/apeiron, the `KvCarrierRead` module) | a weighted average of per-slot errors `≤ s/2` is `≤ s/2` (real weights); `\|Σ q·e\| ≤ (s/2)·Σ\|q\|` for stored `Int` codes | the **quantisation** error of the kept values, with no length term | it does not know which keys are kept, nor the softmax denominator |
 
 Together: for a hot ring `S` and a cold store read at a quantised carrier, the triangle inequality
 splits the attention-layer error into the dropped-mass term (bounded by `attnOut_budget_gap`) and
-the carrier term (bounded by `dot_error` over the retained weights, normalised by the retained
-mass). Both terms are context-free. The combination is now a checked theorem (`B2`).
+the carrier term (bounded by `abs_weighted_average_sub_le` over the retained weights, normalised
+by the retained mass). Both terms are context-free. The combination is now a checked theorem (`B2`).
 
 That is the way through: **bounded error with a proof, not losslessness.** A says no exact
 finite state below `2^n` exists; B says the error of a bounded hot state plus a compressed cold
@@ -112,7 +112,8 @@ scores `sc u ≥ 0`, values with `|v u| ≤ M`, carrier values `cv u` within hal
 | carrier | `abs_weighted_average_sub_le` | a weighted average of per-slot errors `≤ s/2` is `≤ s/2`, since `w ≥ 0` and `∑ w = W` |
 | composition | `attention_layer_error_le` | the triangle inequality |
 
-The carrier lemma is the real-weight form of `KvCarrier.dot_error`: for nonnegative weights
+The carrier lemma is the real-weight form of the stored-code bound `KvCarrier.dot_error` (item
+672 PR 104, pending): for nonnegative weights
 `Σ|q| = Σ q = W`, so its `(s/2)·Σ|q|` is `(s/2)·W`, and dividing by `W` is `s/2`.
 
 Axiom cone of both lemmas: `[propext, Classical.choice, Quot.sound]`. Mutation control: tightening
@@ -123,7 +124,8 @@ What is open:
 
 - The carrier premise is on the **values**. Quantising the keys changes `sc` itself, and that
   term is not bounded here.
-- The bridge from the stored `Int` codes of `KvCarrier.dot_error` to the real weights is the
+- The bridge from the stored `Int` codes of `KvCarrier.dot_error` (item 672 PR 104, pending) to
+  the real weights is the
   per-slot inequality `2·|read − x| ≤ s`, supplied by the quantiser (`roundHalfAway_err`), not a
   theorem of this file.
 - The token-level consequence is the emission margin (`SparseSelection.sparse_emits_same_token`),
@@ -137,7 +139,9 @@ here.
 1. **The carrier dial.** Any quantisation is a value in the one loop: the KV state is
    `KvCarrier::{Q32,F32,I8}` (`src/engine/attn.rs`), and the dequantisation family is proved in
    `proof/corpus/Numeric/Dequant/` (`K.Q4K`, `K.Q6K`, `Q8_0`, `Q5_0`, `Q1Q2`, `TQ2_0`, ...).
-   The read-error bound is `KvCarrier.dot_error` (`KvCarrierRead.lean:52`). The model's weights move
+   The read-error bound in this PR is `abs_weighted_average_sub_le`
+   (`Nous/Model/BoundedStateError.lean`); the stored-code statement `KvCarrier.dot_error` is
+   pending in item 672 PR 104 (webfold-ai/apeiron, the `KvCarrierRead` module). The model's weights move
    carrier-to-carrier through the dial with the test-only oracle as reference: Q4_K_M, IQ4_XS,
    Q8_0, q4, q2, sign. *Receipt:* item 676 (`item-676-iq4-xs-as-stored-Dl83KmQXctFj89BFd5xKR2`,
    max abs diff 0 on the real tensors) and item 665. *Grade:* measured (the oracle diffs), proved
@@ -187,7 +191,8 @@ here.
 
 * A: proved, kernel-checked, cone `{propext, Classical.choice, Quot.sound}`; registered in
   `AxiomAudit/Core.lean`.
-* B: proved (the four theorems are in the tree; `dot_error` on branch `yokoszn/item672-patterns`).
+* B: proved (the four theorems are in the tree; the stored-code carrier bound `dot_error` is
+  pending in item 672 PR 104).
 * B2: proved (`BoundedStateError.lean`), same cone, mutation control red/green.
 * C: proved where a Lean artifact is named; measured where only a receipt exists. The measured
   rows are attributed, not re-run here.

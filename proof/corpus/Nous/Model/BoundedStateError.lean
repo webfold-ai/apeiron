@@ -22,7 +22,8 @@ The two terms are the two proved bounds.
 * `abs_weighted_average_sub_le` (below): if every kept value is within half a
   scale of its carrier read, the weighted average of the carrier values is
   within `s/2` of the weighted average of the values. This is the real-weight
-  form of `KvCarrier.dot_error` (`Nous/Model/KvCarrierRead.lean`), which bounds
+  form of the stored-code bound `KvCarrier.dot_error` (the `KvCarrierRead`
+  module, pending in item 672 PR 104, webfold-ai/apeiron), which bounds
   `|Σ q·e|` by `(s/2)·Σ|q|` for stored `Int` codes; the weights here are
   nonnegative reals, so `Σ|q| = Σ q` is the kept mass and the bound is `s/2`.
 
@@ -32,8 +33,8 @@ The composition is `attention_layer_error_le`, by the triangle inequality.
 
 The carrier premise is on the **values**; quantising the keys changes the
 weights and adds a term that is not bounded here. The bridge from the stored
-`Int` codes of `KvCarrier.dot_error` to the real weights of
-`abs_weighted_average_sub_le` is the per-slot inequality `2·|read − x| ≤ s`, not
+`Int` codes of `KvCarrier.dot_error` (item 672 PR 104, pending) to the real
+weights of `abs_weighted_average_sub_le` is the per-slot inequality `2·|read − x| ≤ s`, not
 a theorem of this file. The token-level consequence (the emission margin) is
 `SparseSelection.sparse_emits_same_token`, not reproduced here.
 -/

@@ -1238,14 +1238,22 @@ fn coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks() {
         let mut base: Option<Vec<f32>> = None;
         for spec in list.split(':').filter(|s| !s.is_empty()) {
             let (name, rest) = spec.split_once('=').expect("name=path");
-            let (path, bn) = match rest.split_once('@') {
-                Some((p, b)) => (p, b.parse::<u32>().expect("@bn")),
-                None => (rest, TILE_BN),
+            // `@bn` and `*bm`: the compile's token tile (default `TILE_BN`) and row tile (default 128)
+            let (path, bn, bm) = match rest.split_once('@') {
+                Some((p, t)) => match t.split_once('*') {
+                    Some((b, m)) => (
+                        p,
+                        b.parse::<u32>().expect("@bn"),
+                        m.parse::<u32>().expect("*bm"),
+                    ),
+                    None => (p, t.parse::<u32>().expect("@bn"), 128),
+                },
+                None => (rest, TILE_BN, 128),
             };
             let spv = std::fs::read(path).expect("variant spv");
             let words = coopmat_gemm_module_from(&spv, M as u32, K as u32, Carrier::IQ4_XS);
             let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
-            let (cgx, cgy) = ((M as u32).div_ceil(128), (n as u32).div_ceil(bn));
+            let (cgx, cgy) = ((M as u32).div_ceil(bm), (n as u32).div_ceil(bn));
             let step = unsafe {
                 make_step_named(
                     &g,
@@ -1275,7 +1283,7 @@ fn coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks() {
             let secs = t0.elapsed().as_secs_f64() / f64::from(reps);
             let tflops = 2.0 * M as f64 * n as f64 * K as f64 / secs / 1e12;
             println!(
-                "VARIANT {name} bn={bn} n={n} m={M} k={K}: {:.3} us/row, {tflops:.2} TFLOPS, max abs diff vs base {}",
+                "VARIANT {name} bm={bm} bn={bn} n={n} m={M} k={K}: {:.3} us/row, {tflops:.2} TFLOPS, max abs diff vs base {}",
                 secs * 1e6 / M as f64,
                 mirror.map_or("n/a".to_string(), |d| format!("{d:e}"))
             );

@@ -2064,3 +2064,47 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k5() {
     println!("fused conv+deltanet k=5 vs Q32 oracle: max |Δo| = {max_abs_diff:.6e}");
     assert!(max_abs_diff < 1e-3, "max abs diff {max_abs_diff:e} >= 1e-3");
 }
+
+/// The one-layer (linear-memory) ParaTTT readout is this engine's Gated DeltaNet chunk scan, bit
+/// for bit: same entry state and deferred decay, same readouts, same exit state. The ParaTTT
+/// scan is an independent port in `numeric::parattt`, so a mutation of either side is visible.
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn parattt_one_layer_equals_the_chunk_scan() {
+    use crate::numeric::parattt::{delta_chunk, CHUNK_MAX, ONE};
+    let dk = 8usize;
+    let dv = 6usize;
+    let mut rng = 0x51ed_2701_9e37_79b9_u64;
+    let mut word = |bound: i64| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng as i64) % bound
+    };
+    let entry: Vec<i64> = (0..dk * dv).map(|_| word(1 << 30)).collect();
+    for chunk in [2usize, 8, CHUNK_MAX] {
+        let q: Vec<i64> = (0..chunk * dk).map(|_| word(1 << 30)).collect();
+        let k: Vec<i64> = (0..chunk * dk).map(|_| word(1 << 30)).collect();
+        let v: Vec<i64> = (0..chunk * dv).map(|_| word(1 << 31)).collect();
+        let decay: Vec<i64> = (0..chunk).map(|_| word(1 << 32).abs()).collect();
+        let beta: Vec<i64> = (0..chunk).map(|_| word(1 << 31).abs()).collect();
+        let mut s_eng = entry.clone();
+        let mut c_eng = ONE;
+        let want = delta_head_chunk(
+            &mut s_eng, &mut c_eng, &q, &k, &v, &decay, &beta, dk, dv, chunk,
+        )
+        .expect("engine chunk");
+        let mut s_par = entry.clone();
+        let mut c_par = ONE;
+        let got = delta_chunk(
+            &mut s_par, &mut c_par, &q, &k, &v, &decay, &beta, dk, dv, chunk, false,
+        )
+        .expect("parattt chunk");
+        assert_eq!(got, want, "readouts differ at chunk {chunk}");
+        assert_eq!(s_par, s_eng, "state differs at chunk {chunk}");
+        assert_eq!(c_par, c_eng, "decay differs at chunk {chunk}");
+    }
+}

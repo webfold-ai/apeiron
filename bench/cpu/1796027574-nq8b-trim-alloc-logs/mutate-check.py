@@ -12,8 +12,9 @@ import shutil
 import struct
 import subprocess
 import sys
+HOME_ROOT = os.environ.get("HOME_ROOT") or os.path.expanduser("~")
 
-PACK = "/home/user/models/arelath/verify-mut.nqp"
+PACK = HOME_ROOT + "/models/arelath/verify-mut.nqp"
 
 
 def main():
@@ -58,7 +59,7 @@ def main():
 def run(verifier, full, cut, want, _):
     result = subprocess.run(
         [sys.executable, verifier, full, cut, "bench/cpu/1796027574-nq8b-trim-alloc-logs/trim-map.txt"],
-        capture_output=True, text=True, cwd="/home/user/Workspace/apeiron")
+        capture_output=True, text=True, cwd=HOME_ROOT + "/Workspace/apeiron")
     text = result.stdout + result.stderr
     ok = result.returncode != 0 and (want is None or want in text)
     print(f"{'refused' if ok else 'NOT refused'}: wanted {want!r}, exit {result.returncode}")

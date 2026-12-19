@@ -1,10 +1,11 @@
 #!/bin/bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # I1 capture: Intent's full assembled prompt through serve/, with the served request body teed.
 # Writes final-intent-{server,client}.log, -request.txt and -events.jsonl beside this script.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-BIN=${NQ_SERVE:-/home/user/Workspace/apeiron/serve/target/release/nq-serve}
-M=${MODEL:-/home/user/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf}
+BIN=${NQ_SERVE:-$HOME_ROOT/Workspace/apeiron/serve/target/release/nq-serve}
+M=${MODEL:-$HOME_ROOT/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf}
 WORK=${WORK:-/tmp/opencode/intent-code}
 OUT=$HERE
 LOG=$OUT/final-intent-server.log

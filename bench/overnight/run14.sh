@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Fourteenth queue: the decisive PPL span, windows 6-25, sampled across the whole test file.
 #
 # Why this replaces the 0-shot screen for tonight. The per-window ratios on windows 1-3 are 1.499225,
@@ -20,17 +21,17 @@
 # Each job is ~7.5 min (Q4) and ~9.4 min (NQ); 20 skips is ~5.6 h.
 set -u
 
-ROOT=/home/user/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/user/models/arelath/nq8b-late-v4/model.nqp
-Q4=/home/user/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
-TOK=/home/user/models/arelath/nq8b/tokenizer.json
-DATA=/home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-late-v4/model.nqp
+Q4=$HOME_ROOT/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
+DATA=$HOME_ROOT/models/wikitext2/wikitext-2-raw/wiki.test.raw
 PPL="$ROOT/target/release/examples/ppl"
 SCOPE=(systemd-run --user --scope -q -p MemoryMax=3600M -p MemorySwapMax=0 --)
 

@@ -1,10 +1,11 @@
 #!/bin/bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Regenerates the 12 h signed PUT URLs the L4 campaign uses to checkpoint to GCS, and installs
 # them on the host. The instance's service account has no storage scope; the URLs are signed by
 # the laptop's user through the nq-sync service account. Run every 10 h while the campaign runs.
 set -euo pipefail
 HOST=${Q2_HOST:-nq-fit-l4.us-central1-a.infrastructure-499103}
-GCLOUD=${GCLOUD:-/home/user/.local/bin/gcloud}
+GCLOUD=${GCLOUD:-$HOME_ROOT/.local/bin/gcloud}
 SSH=${SSH:-/usr/bin/ssh}
 SCP=${SCP:-/usr/bin/scp}
 BUCKET=gs://sanguine-checkpoints-scribe-461316/nq/q2

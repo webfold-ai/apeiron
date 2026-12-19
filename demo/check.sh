@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Pre-flight for the demo: is the box quiet, is there room, is the model there,
 # and is the listener bound to loopback only?
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-MODEL=${DEMO_MODEL:-/home/user/models/qwen2.5-0.5b/qwen2.5-0.5b-instruct-q4_k_m.gguf}
+MODEL=${DEMO_MODEL:-$HOME_ROOT/models/qwen2.5-0.5b/qwen2.5-0.5b-instruct-q4_k_m.gguf}
 PORT=${DEMO_PORT:-8080}
 fail=0
 

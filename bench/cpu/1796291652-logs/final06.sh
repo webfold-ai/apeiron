@@ -1,8 +1,9 @@
 #!/bin/bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 set -u
-BIN=/home/user/Workspace/apeiron/serve/target/release/nq-serve
-M=/home/user/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf
-OUT=/home/user/Workspace/apeiron/bench/cpu/1796291652-logs
+BIN=$HOME_ROOT/Workspace/apeiron/serve/target/release/nq-serve
+M=$HOME_ROOT/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf
+OUT=$HOME_ROOT/Workspace/apeiron/bench/cpu/1796291652-logs
 LOG=$OUT/final06-server.log
 RSS=$OUT/final06.rss
 : > "$LOG"; : > "$RSS"

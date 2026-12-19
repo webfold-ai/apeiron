@@ -1,4 +1,5 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Box-side: DOES THE MODEL STILL RUN WELL AFTER THE ROUND-TRIP?
 #
 # The weight-level round-trip is measured (max abs diff 3.8e-6, below the q8_0 grid).
@@ -13,11 +14,11 @@
 # token ids are compared. "Identical for all 64 tokens" is the answer we want.
 set -u
 export PATH=$HOME/.cargo/bin:$PATH
-export CARGO_TARGET_DIR=/home/user/factory/.target/apeiron-rt
+export CARGO_TARGET_DIR=$HOME_ROOT/factory/.target/apeiron-rt
 
-BOXDIR=/home/user/factory/apeiron-rt
-LLAMA=/home/user/llama.cpp
-MODELS=/home/user/models/roundtrip
+BOXDIR=$HOME_ROOT/factory/apeiron-rt
+LLAMA=$HOME_ROOT/llama.cpp
+MODELS=$HOME_ROOT/models/roundtrip
 SRC=$MODELS/qwen2.5-0.5b-instruct
 RT=$BOXDIR/.box/rt
 WORK=$MODELS/rt
@@ -35,9 +36,9 @@ say "arm B: the original checkpoint with our round-tripped matrices substituted"
 python3 - <<'PY'
 import json, shutil, os
 from safetensors.torch import load_file, save_file
-src = "/home/user/models/roundtrip/qwen2.5-0.5b-instruct"
-dst = "/home/user/models/roundtrip/rt"
-rt = load_file("/home/user/factory/apeiron-rt/.box/rt/roundtrip.safetensors")
+src = "$HOME_ROOT/models/roundtrip/qwen2.5-0.5b-instruct"
+dst = "$HOME_ROOT/models/roundtrip/rt"
+rt = load_file("$HOME_ROOT/factory/apeiron-rt/.box/rt/roundtrip.safetensors")
 orig = load_file(src + "/model.safetensors")
 MAP = {
   "token_embd.weight": "model.embed_tokens.weight",
@@ -94,7 +95,7 @@ IFS=$OLDIFS
 say "compare: the generated token ids, arm A (original) vs arm B (round-tripped)"
 python3 - <<'PY'
 import os
-box = "/home/user/factory/apeiron-rt/.box"
+box = "$HOME_ROOT/factory/apeiron-rt/.box"
 total = same = 0
 for i in (1, 2, 3):
     a = [l.strip() for l in open(f"{box}/ids.orig.{i}") if l.strip()]

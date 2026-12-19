@@ -1,18 +1,19 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Box-side, step 2 of the roundtrip: the measurement.
 #
 # Run directly over ssh (not through box-run) because the box-run disk gate refused:
 # the box was at 8.8 GB free after another job filled it. This step needs no build
-# (the examples are already built in /home/user/factory/.target/apeiron-rt),
+# (the examples are already built in $HOME_ROOT/factory/.target/apeiron-rt),
 # no download (the GGUF is on disk) and writes only kilobytes, so the 12 GB gate is
 # not the binding constraint here. That is the reason, recorded rather than hidden.
 set -u
 export PATH=$HOME/.cargo/bin:$PATH
-export CARGO_TARGET_DIR=/home/user/factory/.target/apeiron-rt
+export CARGO_TARGET_DIR=$HOME_ROOT/factory/.target/apeiron-rt
 
-BOXDIR=/home/user/factory/apeiron-rt
-LLAMA=/home/user/llama.cpp
-MODELS=/home/user/models/roundtrip
+BOXDIR=$HOME_ROOT/factory/apeiron-rt
+LLAMA=$HOME_ROOT/llama.cpp
+MODELS=$HOME_ROOT/models/roundtrip
 GGUF=$MODELS/qwen2.5-0.5b-instruct-q8_0.gguf
 say() { echo "=== $* ==="; }
 
@@ -25,10 +26,10 @@ sha256sum "$MODELS/qwen2.5-0.5b-instruct/model.safetensors" "$GGUF" | cut -c1-16
 say "prompt ids for THIS model's vocabulary (the fixture belongs to another model)"
 python3 - <<'PY'
 from transformers import AutoTokenizer
-tok = AutoTokenizer.from_pretrained("/home/user/models/roundtrip/qwen2.5-0.5b-instruct")
+tok = AutoTokenizer.from_pretrained("$HOME_ROOT/models/roundtrip/qwen2.5-0.5b-instruct")
 text = ("The three laws of the fold are: " * 20) + " First, the fold is commutative. Second, the fold is associative. Third, the fold has an identity. "
 ids = tok(text, add_special_tokens=False)["input_ids"]
-open("/home/user/factory/apeiron-rt/.box/prompt.ids", "w").write(" ".join(map(str, ids)))
+open("$HOME_ROOT/factory/apeiron-rt/.box/prompt.ids", "w").write(" ".join(map(str, ids)))
 print("PROMPT_IDS", len(ids))
 PY
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Stop the K4 2k decode job after its three 4-thread runs, so the queued Q2 windows (run7) are not
 # blocked behind a 1-thread prefill that duplicates a cheaper measurement.
 #
@@ -8,7 +9,7 @@
 # lets run5 continue to K5 (the Q6_K equality test).
 set -u
 
-ROOT=/home/user/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 LOG=bench/cpu/1794912865-nq8b-overnight-logs/K4-decode-2k.log
 STATUS=bench/overnight/status.txt

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Tenth queue: the Q6_K equality test over all 16 block groups, with a filter that matches.
 #
 # K5 used `chart::avx2_group_cores_match_the_portable_loop`, but the full test path is
@@ -6,13 +7,13 @@
 # cargo reported "0 passed" with exit 0. A filter that selects nothing is not a pass.
 set -u
 
-ROOT=/home/user/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-GUARD=/home/user/Workspace/tools/agent-guard
+GUARD=$HOME_ROOT/Workspace/tools/agent-guard
 
 mkdir -p "$DONE" "$LOGS"
 

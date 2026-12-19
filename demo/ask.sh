@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Ask the running demo model one question and print the answer with timings.
 #
 #   ./demo/ask.sh "Write a two-sentence welcome message for a community clinic."
@@ -77,7 +78,7 @@ print(f"finish       {finish}")
 print(f"characters   {len(text)}")
 PY
 
-PID=$(pgrep -f "^/home/user/Workspace/apeiron-nq/nous/serve/target/release/nq-serve --model" | head -1 || true)
+PID=$(pgrep -f "^$HOME_ROOT/Workspace/apeiron-nq/nous/serve/target/release/nq-serve --model" | head -1 || true)
 if [ -n "${PID:-}" ]; then
   awk '/VmHWM|VmRSS/ {printf "memory       %s %s kB\n", $1, $2}' "/proc/$PID/status"
 fi

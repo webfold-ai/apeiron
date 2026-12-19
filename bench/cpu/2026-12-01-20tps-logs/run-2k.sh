@@ -1,11 +1,12 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # 3-run 2k decode baseline on the 1.00 b/w pack, plus the dominant-term gate on run 3.
 # Machine: i5-10210U (4C/8T, 15 W). Threads: 4. Command per run is the same; only the log differs.
 set -e
-cd /home/user/Workspace/apeiron
+cd $HOME_ROOT/Workspace/apeiron
 BIN=target/release/examples/phase_split
-MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/user/models/arelath/nq8b-v4-s0/model.nqp
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-v4-s0/model.nqp
 LOG=bench/cpu/2026-12-01-20tps-logs
 mkdir -p "$LOG"
 for r in 1 2 3; do

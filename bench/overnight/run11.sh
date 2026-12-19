@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Eleventh queue: the NQ arm of the six-task 0-shot screen, cheapest task first.
 #
 # The screen is 201,440 prefill + 43,827 head positions total; at the measured 0.239 s/position of a
@@ -12,15 +13,15 @@
 # returns exit 3 (`screen`) while any task is below its full split. It can refute.
 set -u
 
-ROOT=/home/user/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/user/models/arelath/nq8b-late-v4/model.nqp
-TOK=/home/user/models/arelath/nq8b/tokenizer.json
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-late-v4/model.nqp
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
 ITEMS="$ROOT/bench/quality/items"
 QUALITY="$ROOT/target/release/examples/quality"
 OUT="$LOGS/quality-nq"

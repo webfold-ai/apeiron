@@ -1,4 +1,5 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Box-side: DOES THE MODEL STILL RUN WELL AFTER THE ROUND-TRIP?
 #
 # The weight-level round-trip is measured (max abs diff 3.8e-6, below the q8_0 grid).
@@ -22,8 +23,8 @@ python3 - <<'PY'
 import torch, json
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
-SRC = "/home/user/models/roundtrip/qwen2.5-0.5b-instruct"
-RT  = "/home/user/models/roundtrip/rt"
+SRC = "$HOME_ROOT/models/roundtrip/qwen2.5-0.5b-instruct"
+RT  = "$HOME_ROOT/models/roundtrip/rt"
 tok = AutoTokenizer.from_pretrained(SRC)
 PROMPTS = [
     "The three laws of the fold are: ",

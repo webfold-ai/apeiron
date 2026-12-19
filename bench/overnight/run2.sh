@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Second overnight queue: rebuild the release examples with the v4 reader, then measure the
 # speed split that the first queue could not open. Waits for the first queue's lock.
 set -u
 
-ROOT=/home/user/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/user/models/arelath/nq8b-late-v4/model.nqp
-TOK=/home/user/models/arelath/nq8b/tokenizer.json
-DATA=/home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-late-v4/model.nqp
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
+DATA=$HOME_ROOT/models/wikitext2/wikitext-2-raw/wiki.test.raw
 PPL="$ROOT/target/release/examples/ppl"
 SPLIT="$ROOT/target/release/examples/phase_split"
 HEAD="$ROOT/target/release/examples/head_time"
 GEN="$ROOT/target/release/examples/generate"
-GUARD=/home/user/Workspace/tools/agent-guard
+GUARD=$HOME_ROOT/Workspace/tools/agent-guard
 SCOPE=(systemd-run --user --scope -q -p MemoryMax=3200M -p MemorySwapMax=0 --)
 
 mkdir -p "$DONE" "$LOGS"

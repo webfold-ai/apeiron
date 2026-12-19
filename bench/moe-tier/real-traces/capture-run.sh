@@ -1,11 +1,12 @@
 #!/bin/bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Instrumented real-trace capture on twn-desktop-liam (PeeWee-lane protocol).
 # Staged 2026-12-08; runs only after the serving lane releases the desktop and
 # names the head (peewee/vram-pool caeee854 or later). Builds on the desktop
 # only; never on twnlpt01. 4 jobs, nice 10, one build, one loaded model.
 set -euo pipefail
 
-BOX_REPO=/home/user/factory/peewee-omniguous.git
+BOX_REPO=$HOME_ROOT/factory/peewee-omniguous.git
 HEAD=${1:-caeee854}
 TREE=~/src/webfold/omnigenous
 MODEL=/srv/models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
@@ -13,7 +14,7 @@ LOG=~/real-trace-capture.log
 SCOPE="systemd-run --user --scope -p MemoryMax=9G -p MemorySwapMax=0"
 
 cd "$TREE"
-git fetch "ctown-admin@10.0.63.10:/home/user/factory/peewee-omniguous.git" peewee/vram-pool
+git fetch "ctown-admin@10.0.63.10:$HOME_ROOT/factory/peewee-omniguous.git" peewee/vram-pool
 git checkout -q -B twn-lloyd/trace-capture "$HEAD"
 
 export PATH="$HOME/.cargo/bin:$PATH"

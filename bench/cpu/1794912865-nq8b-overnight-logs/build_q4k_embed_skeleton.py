@@ -8,11 +8,12 @@ unchanged and their offsets are rewritten for the smaller payloads.
 
 import os
 import struct
+HOME_ROOT = os.environ.get("HOME_ROOT") or os.path.expanduser("~")
 
-SRC = "/home/user/models/arelath/nq8b/skeleton.gguf"
-HEAD = "/home/user/models/qwen3-8b/head-q6k/output.weight.bin"
-TOKEN = "/home/user/models/qwen3-8b/head-q6k/token_embd_q4k.bin"
-OUT = "/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf"
+SRC = HOME_ROOT + "/models/arelath/nq8b/skeleton.gguf"
+HEAD = HOME_ROOT + "/models/qwen3-8b/head-q6k/output.weight.bin"
+TOKEN = HOME_ROOT + "/models/qwen3-8b/head-q6k/token_embd_q4k.bin"
+OUT = HOME_ROOT + "/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf"
 
 SZ = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 FMT = {0: "<B", 1: "<b", 2: "<H", 3: "<h", 4: "<I", 5: "<i", 6: "<f", 7: "<?", 10: "<Q", 11: "<q", 12: "<d"}

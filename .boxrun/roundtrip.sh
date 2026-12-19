@@ -1,4 +1,5 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Box-side: the ROUNDTRIP, measured, on a real PyTorch checkpoint.
 #
 #   HF safetensors (PyTorch)  --llama.cpp's converter-->  GGUF  -->  OUR engine (apeiron)
@@ -12,8 +13,8 @@ export PATH=$HOME/.cargo/bin:$PATH
 
 say() { echo "=== $* ==="; }
 BOXDIR=$PWD
-LLAMA=/home/user/llama.cpp
-MODELS=/home/user/models/roundtrip
+LLAMA=$HOME_ROOT/llama.cpp
+MODELS=$HOME_ROOT/models/roundtrip
 HF=Qwen/Qwen2.5-0.5B-Instruct
 mkdir -p "$MODELS" .box/out
 
@@ -22,7 +23,7 @@ python3 - <<'PY' 2>&1 | tail -5
 from huggingface_hub import snapshot_download
 p = snapshot_download("Qwen/Qwen2.5-0.5B-Instruct",
                       allow_patterns=["*.json", "*.safetensors", "*.txt"],
-                      local_dir="/home/user/models/roundtrip/qwen2.5-0.5b-instruct")
+                      local_dir="$HOME_ROOT/models/roundtrip/qwen2.5-0.5b-instruct")
 print("SNAPSHOT", p)
 PY
 ls -l "$MODELS/qwen2.5-0.5b-instruct" | head -8
@@ -61,11 +62,11 @@ echo "build ok"
 say "4. ours vs llama-bench, interleaved, same model, same host"
 python3 - <<'PY'
 from transformers import AutoTokenizer
-tok = AutoTokenizer.from_pretrained("/home/user/models/roundtrip/qwen2.5-0.5b-instruct")
+tok = AutoTokenizer.from_pretrained("$HOME_ROOT/models/roundtrip/qwen2.5-0.5b-instruct")
 text = ("The three laws of the fold are: " * 20) + " First, the fold is commutative. "
         "Second, the fold is associative. Third, the fold has an identity. ")
 ids = tok(text, add_special_tokens=False)["input_ids"]
-with open("/home/user/factory/apeiron-rt/.box/prompt.ids", "w") as f:
+with open("$HOME_ROOT/factory/apeiron-rt/.box/prompt.ids", "w") as f:
     f.write(" ".join(str(i) for i in ids))
 print("PROMPT_IDS", len(ids))
 PY

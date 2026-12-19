@@ -1,14 +1,15 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # The evidence sequence after the 2k baseline: count acceptance on two held-out documents,
 # the lookup exactness check at ctx 0 and at 2k, the i8 KV carrier at 2k, and the carrier's PPL.
 # Every step is independent; a refusal is logged and the next step still runs.
-cd /home/user/Workspace/apeiron
+cd $HOME_ROOT/Workspace/apeiron
 LOG=bench/cpu/2026-12-01-20tps-logs
-MODEL=/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/user/models/arelath/nq8b-v4-s0/model.nqp
-TOK=/home/user/models/arelath/nq8b/tokenizer.json
-TRAIN=/home/user/models/wikitext2/wikitext-2-raw/wiki.train.raw
-TEST=/home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-v4-s0/model.nqp
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
+TRAIN=$HOME_ROOT/models/wikitext2/wikitext-2-raw/wiki.train.raw
+TEST=$HOME_ROOT/models/wikitext2/wikitext-2-raw/wiki.test.raw
 export APEIRON_THREADS=4
 
 # 1. count drafter acceptance on two held-out documents, and the order-1 control.

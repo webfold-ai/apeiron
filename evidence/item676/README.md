@@ -41,5 +41,5 @@ which do not depend on the selection, and their IQ4_XS rows are unaffected.
   the Q8 carrier fails only the tie-count limit, as the PR body says.
 - The harness and DP4A `.out` files were appended to by more than one hold; each committed file is the
   section of the hold named in its `.lease`, split at the device line.
-- The box's absolute paths in `.head`/`.out` are the run's own provenance; no address, host name or user
-  of the owner's infrastructure is written here.
+- The absolute paths and the host name in the `.head`/`.out` files are the run's own
+  provenance; no network address or account credential of the owner's infrastructure is written here.

@@ -2,9 +2,9 @@
 Refinement of the extracted `Q2_K` dequantizer.
 
 The Rust bodies are `dequant::q2_k_block` and `dequant::dequant_q2_k_row` in
-`src/engine/dequant.rs`; the block accessors `quant::q2_k_d`, `quant::q2_k_dmin`,
+`nous/src/engine/dequant.rs`; the block accessors `quant::q2_k_d`, `quant::q2_k_dmin`,
 `quant::q2_k_scales`, `quant::q2_k_scale_min` and `quant::q2_k_codes` are in
-`src/format/quant.rs`. The decode is exact integer arithmetic over Q32.32: `d` and `dmin` are
+`nous/src/format/quant.rs`. The decode is exact integer arithmetic over Q32.32: `d` and `dmin` are
 finite `f16` values decoded exactly by `f16_to_fixed_exact`, the 16 packed `(scale, min)` bytes
 are split by `q2_k_scale_min` into low/high nibbles, the 256 two-bit codes are unpacked from the
 64 `qs` bytes, and each weight is `d·(sc & 0xF)·q − dmin·(sc >> 4)` with checked `i64` multiply

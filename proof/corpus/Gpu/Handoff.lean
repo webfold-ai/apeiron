@@ -3,16 +3,16 @@ import ApeironWord
 /-!
 # Gpu.Handoff — the Vulkan handoff contract
 
-`src/gpu/runtime.rs` records host copies and compute dispatches into one Vulkan command buffer
+`nous/src/gpu/runtime.rs` records host copies and compute dispatches into one Vulkan command buffer
 and submits it once. The bodies bottom out in FFI calls on a dlopen'd `Vk`
-(`src/gpu/vulkan.rs`), which are neither extracted nor proved. This file separates the two
+(`nous/src/gpu/vulkan.rs`), which are neither extracted nor proved. This file separates the two
 halves of that layer.
 
 * The **handoff**: the pure arithmetic and list structure of the runtime — binding order,
   staging offsets and 256-byte alignment, uploads before dispatches, one submit per command
   buffer, a memory barrier between consecutive dispatches, and region containment for `scatter`.
   These are proved from definitions that mirror the Rust bodies. The `word_gpu_runtime_*` roots
-  of `src/gpu/runtime.rs` are in `ApeironWord`, and the executing Vulkan path calls the same pure
+  of `nous/src/gpu/runtime.rs` are in `ApeironWord`, and the executing Vulkan path calls the same pure
   functions: `stage_fit`, `scatter_src` and `stage_align` in `Gpu::scatter`/`staged_dispatch`,
   `stage_region` in `Gpu::write`/`staged_dispatch`, `write_chunk` in `Gpu::write`,
   `binds_exactly` in `Gpu::bind`, `bar_emits` in `Gpu::step_barrier`. The model's statements are
@@ -75,11 +75,11 @@ def barriersBetween : Cmds → Bool
   | _ :: rest => barriersBetween rest
 
 /-- The barrier `Gpu::record` emits for `PREFILL_BAR = mode`. Mode 9 records none
-(`src/gpu/runtime.rs`, `step_barrier`); every other mode records one. -/
+(`nous/src/gpu/runtime.rs`, `step_barrier`); every other mode records one. -/
 def barrierAt (mode : Nat) : Cmds := if mode = 9 then [] else [.barrier]
 
 /-- `Gpu::record`: bind, dispatch, and a barrier between each adjacent pair
-(`src/gpu/runtime.rs:407`). `ds` carries each dispatch's pipeline id and bound buffer ids. -/
+(`nous/src/gpu/runtime.rs:407`). `ds` carries each dispatch's pipeline id and bound buffer ids. -/
 def recordCmds (mode : Nat) : List (Nat × List Nat) → Cmds
   | [] => []
   | d :: rest =>
@@ -90,12 +90,12 @@ def recordCmds (mode : Nat) : List (Nat × List Nat) → Cmds
 def runCmds (mode : Nat) (ds : List (Nat × List Nat)) : Cmds := recordCmds mode ds
 
 /-- `Gpu::time`: the same recording, bracketed by the two device timestamps
-(`src/gpu/runtime.rs:349`). -/
+(`nous/src/gpu/runtime.rs:349`). -/
 def timeCmds (mode : Nat) (ds : List (Nat × List Nat)) : Cmds :=
   Cmd.timestamp 0 :: (recordCmds mode ds ++ [Cmd.timestamp 1])
 
 /-- `Gpu::staged_dispatch`: every staged copy, one transfer→compute barrier, then the dispatches
-(`src/gpu/runtime.rs:375`). -/
+(`nous/src/gpu/runtime.rs:375`). -/
 def stagedCmds (mode : Nat) (uploads : List (Nat × Nat))
     (ds : List (Nat × List Nat)) : Cmds :=
   uploads.map (fun u => Cmd.copy u.1 0 u.2) ++ Cmd.barrier :: recordCmds mode ds
@@ -197,7 +197,7 @@ theorem staged_uploads_first (mode : Nat) (uploads : List (Nat × Nat))
   simp [uploadsFirst, noCopyAnywhere_record]
 
 /-- `staged_dispatch` submits once. This is the model's construction, not a driver fact: the
-Rust body calls `submit_wait` exactly once (`src/gpu/runtime.rs:403`). -/
+Rust body calls `submit_wait` exactly once (`nous/src/gpu/runtime.rs:403`). -/
 theorem staged_one_submit (mode : Nat) (uploads : List (Nat × Nat))
     (ds : List (Nat × List Nat)) :
     (stagedSubmission mode uploads ds).submits = 1 := rfl
@@ -248,7 +248,7 @@ example : uploadsFirst [Cmd.dispatch 3 [7], Cmd.copy 7 0 8] = false := by decide
 
 /-! ## Handoff arithmetic (the extracted `gpu.runtime` bodies)
 
-Each definition below is the Lean statement of a Rust function in `src/gpu/runtime.rs`. The
+Each definition below is the Lean statement of a Rust function in `nous/src/gpu/runtime.rs`. The
 extraction roots them through `proof/extract/ports/gpu_runtime_port.rs` as
 `gpu.runtime.stage_fit`, `stage_align`, `stage_region`, `scatter_src`, `binds_exactly`,
 `write_chunk` and `bar_emits`. -/
@@ -337,7 +337,7 @@ def writesFrom (k : Nat) : List Nat → List (Nat × Nat)
   | b :: bs => (k, b) :: writesFrom (k + 1) bs
 
 /-- `Gpu::bind`: one storage buffer per binding, in order, or a refusal when the buffer count
-disagrees with the pipeline's layout (`src/gpu/runtime.rs:323`). -/
+disagrees with the pipeline's layout (`nous/src/gpu/runtime.rs:323`). -/
 def bindSet (p : Pipe) (bufs : List Nat) : Option (List (Nat × Nat)) :=
   if bindsExactly bufs.length p.nBindings then some (writesFrom 0 bufs) else none
 
@@ -409,7 +409,7 @@ def addressTableId (addrs : List Nat) : Nat := addrs.length
 /-- The table's contents: one GPU address per buffer, in order. -/
 def addressTable (addrs : List Nat) : List Nat := addrs
 
-/-- `Gpu::bind_addrs`: one binding (the address table) or a refusal (`src/gpu/runtime.rs:306`). -/
+/-- `Gpu::bind_addrs`: one binding (the address table) or a refusal (`nous/src/gpu/runtime.rs:306`). -/
 def bindAddrs (p : Pipe) (addrs : List Nat) : Option (List (Nat × Nat)) :=
   if p.nBindings = 1 then bindSet p [addressTableId addrs] else none
 

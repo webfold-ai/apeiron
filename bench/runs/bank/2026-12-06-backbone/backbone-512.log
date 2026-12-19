@@ -1,0 +1,5 @@
+# 2026-12-06, OVH box, 8 vCPU EPYC Milan, 32 GiB. Program stdout; the agent-guard banner is dropped.
+# Data: val.bin bytes [30 MiB, 32 MiB], cut at the first document boundary (777 docs, 2,094,220 B).
+$ target/release/examples/ppl --model ~/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base.q8_0.gguf --tokenizer ~/models/qwen3-0.6b-base-e8/tokenizer.json --data /tmp/val_score_30m.txt --tokens 20000 --ctx 512 --head-batch 16 --ids-out /tmp/ids20k.u32
+ppl 16.233091 on 19929 tokens (39 windows of <= 512, kernel Q8Act): mean nll 2.787052, 101.9 tok/s in 195.6 s
+peak rss 851.5 MiB

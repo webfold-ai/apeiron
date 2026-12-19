@@ -1,0 +1,12 @@
+docs 13352, tokens 9250568, vocab 33024 (16 bits/symbol)
+doc tokens: mean 693, p10 136, p50 566, p90 1008, max 155760
+in-doc repeat order 1: 58.65%
+in-doc repeat order 2: 23.44%
+in-doc repeat order 3: 11.67%
+context seen, successor new order 2: 35.20%
+context seen, successor new order 3: 11.78%
+bits/token: global unigram 10.8995
+bits/token: doc unigram mu     10 11.3630  (+0.4635)
+bits/token: doc unigram mu    100 10.3517  (-0.5479)
+bits/token: doc unigram mu   1000 10.0618  (-0.8377)
+bytes 39986649 (4.323 B/tok); best doc-cache bits/byte 2.3277 vs global 2.5215

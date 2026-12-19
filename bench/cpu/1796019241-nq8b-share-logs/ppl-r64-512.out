@@ -1,0 +1,12 @@
+== r64 ctx 512 Mon Nov 30 07:32:17 UTC 2026
+5f4f9b5cc42b85160210ab045ff53778a629fdd67a761b841226a22c026dd611  target/release/examples/ppl
+3927454ca530ce26afdcd5dafe78f2d29d5ac006ea09151c8387d973a2ceaa28  /home/ubuntu/models/nq8b-v4r64/skeleton.gguf
+66d63fd27c643f8dbdc9af57ce39cc5293238c263036639631fdcdfbaf6b03cd  /home/ubuntu/models/nq8b-v4r64/model.nqp
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08  /home/ubuntu/models/wiki.test.raw
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+pack: 252 linears, 0.996410 b/w, 865104336 factor bytes
+pack factors: 865104336 stored bytes for 6945767424 weights, 0.996410 b/w
+ppl 16.803938 on 1020 tokens (4 windows of <= 512, kernel Q8Act): mean nll 2.821613, 23.3 tok/s in 43.8 s
+peak rss 2090.1 MiB
+wall 44.51 s maxrss 2139484 KB

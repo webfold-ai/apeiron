@@ -2,7 +2,7 @@
 Refinement of the extracted `f16` and `F16`-row dequantizers.
 
 The Rust bodies are `dequant::f16_to_fixed`, `dequant::read_u16`, `dequant::dequant_f16_row` and
-the `GGML_TYPE_F16` arm of `dequant::dequant_row_fixed` in `src/engine/dequant.rs`, extracted into
+the `GGML_TYPE_F16` arm of `dequant::dequant_row_fixed` in `nous/src/engine/dequant.rs`, extracted into
 `proof/ApeironWord.lean`. The decode is exact integer arithmetic: every finite IEEE 754-2008
 binary16 value is a multiple of `2^-24`, hence of the Q32.32 unit `2^-32`, so the law is an `ℤ`
 equality, not an error bound.

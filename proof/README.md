@@ -77,9 +77,7 @@ The authoritative Charon selection is the `--start-from` entries in `regen.sh`. 
   --start-from crate::word_{stored,regen}_relocate_{entry,all} \
   --start-from crate::word_{stored,regen}_apply_pending_and_commit \
   --start-from crate::word_{stored,regen}_publish_prepared \
-  --start-from crate::word_capacity_bound_holds \
-  --start-from crate::word_{chart_fold_pq2_row,pq2_0_chart_layout} \
-  --start-from crate::gpu_port::word_{gpu_fwht_fixed_module,gpu_gemv_dp4a_q2_module}
+  --start-from crate::word_capacity_bound_holds
 ```
 
 `regen.sh` also prints the SHA-256 digest of every extraction source, and `--check` re-extracts from the current sources and fails on any
@@ -108,6 +106,55 @@ boundary axioms listed under Evidence cones belong to the `f32` attention carrie
 slots in turn, so the acceptance obligation is decided by source-word equality; the corpus theorems
 below prove the exact acceptance/rejection behaviour without reading `ZMod (2^64)` equality back as
 word equality.
+
+### Count histogram extraction
+
+`token_extract/lib.rs` includes the real `nous/src/token_kn.rs` and calls the real
+`ContextStat::increment` and `TokenKn::read_exact_count_at`. `TokenKn.lean` is the generated body;
+`TokenKnRefine.lean` proves `increment_spec` and the exact-read specs over it, and
+`proof/corpus/Count/TokenKn.lean` bridges `increment_spec` to
+`Sanguine.ModifiedKneserNey.histogram_update`. The increment's domain is the no-overflow path; the
+`HashMap` read for counts `≥ 255` and `f64` rounding are outside. The token extraction uses the
+same bootstrap identity receipt; see `proof/token_extract/README.md`.
+
+`read_exact_count_at_spec` covers the extracted exact-row selection. For `token < vocab` and
+`depth_max < 8`, the extracted `min` starts the loop at `min(depth_max, cap)`; the loop returns the
+pair at the deepest level whose stored total reaches `min_total`, and the depth-zero
+`fallbackRead` supplies the pair when no level reaches the cut. `read_exact_count_at_oov` returns
+`none` for `token ≥ vocab`. The hash probe at the selected level and the fallback table read are
+hypotheses, because `PairTable::get` consults a `HashMap` for counts saturated at 255, which Aeneas
+does not model; the theorem proves the depth selection, the threshold and the fallback, not the
+probe.
+
+`ContextStat::increment` reaches the same count state under either order of two distinct
+observations (`increment_swap_of_ne`). That is the extracted demonstration that a count histogram
+cannot carry the order of its observations.
+
+`proof/corpus/Count/CountState.lean` states the consequence for the count model's conditioning
+state. `stateOf` is the suffix plus the bag; `stateOf_eq_of_perm` and `score_eq_of_perm` show every
+read of that state is invariant under a permutation of the earlier text; `witness_state` and
+`witness_plot` exhibit two texts with the same state and opposite successor plots;
+`no_state_decoder_is_coherent` and `no_state_function_outputs_both` prove no decoder from that state
+reproduces both, and `eventTape_separates` / `no_state_factors_eventTape` show the ordered tape is
+the separating state. `witness_state16` and `no_state_decoder_is_coherent16` repeat the witness with
+a shared sixteen-token tail, so the suffix-array base (order up to 16) is covered by the same
+impossibility: a longer surface suffix still does not carry the older event order. `SuffixRead` is
+the specification of the longest-match read: `prob_sum` proves the smoothed read is a distribution
+and `prob_eq_zero` proves it cannot invent an unseen successor. `PlanRead` is the same
+specification for the prompt-selected plan expert `(held + alpha * base) / (mass + alpha)`:
+`held_sum` counts each live plan at its cursor, `prob_sum` proves the read is a distribution, and
+`prob_eq_zero` proves it cannot invent an unseen successor. `exactRow_of_singleton` is the
+specification of the exact-row value; the extracted `read_exact_count_at` supplies the count and
+total, while `read_exact_view`'s `f64` division, `SuffixIndex::read` and `StoryRead::prob` are
+outside the extraction root, so those last three are specifications, not extracted bodies.
+`PairTable::get` consults a `HashMap` for counts saturated at 255, which Aeneas does not model; the
+extracted count histogram and exact-read selection are the integer core. The checked axioms are
+`{propext, Classical.choice, Quot.sound}`.
+
+```sh
+proof/token_extract/extract.sh
+cd proof/corpus && lake build AxiomAudit
+```
 
 ## Stage 2: refinement (`proof/corpus/`, alias `apeironWordBridge`)
 
@@ -264,136 +311,65 @@ The acceptance proofs select the branch by source-word equality of the two `I64`
 (`word_cell_eq_eq`) and carry the result over with `word_elastic_exchange_denote`; they never infer
 word equality from `ZMod (2^64)` equality.
 
-### PQ2_0 chart fold and the Walsh–Hadamard laws
+### Executed map body and the capped probe
 
-The Bonsai/PQ2_0 serving path reads its weights through `engine::num::pq2_0_block` (the 34-byte
-block reader, `pub`, re-exported at the engine root) and folds a row without forming a weight
-value: `engine::chart_fold_pq2_row(row, x, k)` accumulates each block's signed code sum
-`Σ (q − 1)·x` in wrapping `i64` and multiplies by the block scale once. The rotation on the
-activation side is `engine::fwht_fixed` (`fwht_int` is re-exported beside it).
-`engine::pq2_0_chart_layout(raw, m, groups)` is the pure permutation of the file bytes into the
-device chart (codes as `u32` words, the `f16` scale one per 128 weights).
+`proof/corpus/Map/` links the extracted `freq::Table` body (`src/map/hashtrinity/`, extracted as
+`hashtrinity.Table` in `proof/ApeironWord.lean`) to the canonical
+`Apeiron.Table.{get,insertWith,build}`. The representation is `MapRep` for `Stored<u64>` and
+`CoordMapRep` for `Regen<u64>`.
 
-Device kernels, both pinned to the CPU kernels by tests on the box's RTX 3060 (`tested`):
+- `new_mapRep` / `with_capacity_mapRep` / `coordinate_with_capacity_mapRep`: the constructors
+  produce a `MapRep` (or `CoordMapRep`) representing the empty canonical map.
+- `build_refines` / `coord_build_refines`: the executed `execBuild` (the extracted `with_capacity`,
+  then one extracted last-write `insert` per pair in a Lean `List.foldlM`) represents the canonical
+  last-write build on the stream's keys, with the arena plus main count at most the stream length.
+- `map_insert_refines` / `coord_map_insert_refines`, and `insert_refines` / `coord_insert_refines`
+  for the overflow invariant: the executed insert on `Stored<u64>` / `Regen<u64>` refines
+  `insertWith (fun new _ => new)` and preserves `OvWF`.
+- `build_get_refines` / `coord_build_get_refines`, and `executed_get_refines_canonical_get_total`:
+  a read of a reachable build returns `some v` exactly at a key of the stream, with `v` the
+  canonical read, and `none` off it. `avx2_spec_holds` discharges the AVX2 branch premise.
+- `stored_insert_total` / `coord_insert_ok` discharge the successful-return premise of the insert
+  refinement under the stated representation and overflow domains. `Table::remove` /
+  `CoordMap::remove` are not rooted: their blocked-overflow path uses `alloc.vec.Vec.remove` and
+  `core.slice.Slice.last`, which the pinned Lean model does not define
+  (`proof/extract/hashtrinity_port.rs`).
 
-- `gpu::simt::hadamard::fwht_fixed_module`, the device form of `fwht_fixed`: the sign vector, `k`
-  butterfly stages, the one normalized rounding with the `i128` product reproduced from 32-bit
-  limbs, the three `Overflow` refusals through a status word; `tests/gpu_fwht_fixed.rs` holds the
-  device output bit-identical to the CPU rotation (33,684 entries over `k ∈ {1,2,3,5,6,7,8,10,12}`)
-  and the refusals equal;
-- `gpu::simt::dp4a::gemv_dp4a_pq2_module`, the integer-dot GEMV over the file's own 128-weight
-  scale group, `d·(Σ₁₂₈ q·x) − d·(Σ₁₂₈ x)` in four 32-wide DP4A sub-sums with `lo = −d` formed in
-  the kernel; `tests/gpu_dp4a_pq2.rs` holds it to the CPU fold (worst relative error 1.3e-8 at
-  `(m, k) ∈ {(1,128), (4,128), (37,512), (64,1024)}`). The per-32 `Carrier::Q2` builder
-  `gemv_dp4a_module` is unchanged for its other users.
+`proof/corpus/Security/HashDosCapped.lean` proves the bound by `extracted_probe_limit_le_cap`,
+which bounds the extracted `hashtrinity.overflow.Table.probe_limit` by `PROBE_CAP = 16` for every
+table state with `0 < bits`; `blocked_all_steps_pass` and `vacant_stop_below_cap` read the `CappedOK`
+contract that `probe_rest_spec` proves of the extracted loop; `exams_le_cap` bounds the walk's
+examination count by `limN b ≤ 16` for every address sequence and occupied set, with
+`cap_is_attained` showing the bound is tight; `avl_height_le` bounds an AVL overflow of `n` entries
+by `2·log2(n+1)+1`; and `capped_build_cost_le` sums `n` operations to `n·(16 + 2·log2(n+1) + 1)`.
+`capped_table_bounds` conjoins the three headlines. The count is the
+model `exams`, not a ghost counter on the extracted loop; the extracted loop is proved to satisfy
+`CappedOK`, and a total-correctness variant that returns its iteration count is not stated. The
+induction over a key stream that builds the per-step AVL list is open; `capped_build_cost_le` proves
+the arithmetic given that list.
 
-Extraction roots (`proof/extract/ports/`): `word_chart_fold_pq2_row` and `word_pq2_0_chart_layout`
-are in `regen.sh`'s `--start-from` list. `gpu_port::word_gpu_fwht_fixed_module` and
-`gpu_port::word_gpu_gemv_dp4a_q2_module` name the two device builders with concrete geometry but
-are **not registered**: alone, each lane root extracts in 5–9 s at a 1.1 GB peak (`measured`, `proof/regen.sh`; the lane's
-scratch logs under .item-562/ on the box), and the full extraction of the merged tree is OOM-killed at a
-20 GiB cap with or without them (three runs on the box: 62, 68 and 67 min in, anon-rss 20.9 GB,
-after a 13.5–14 GB plateau; regen-4/5/6 logs, .item-562/ on the box).
+On the OVH box (8 vCPU EPYC Milan, 32 GiB, Lean 4.31.0, Mathlib `v4.31.0`), `lake build
+ApeironWord` in `proof` exited 0 with 1720 jobs, and `lake build` in `proof/corpus` exited 0 with
+9443 jobs. `AxiomAudit/Core.lean:791–804` printed the closed cone for `exams_le_cap`,
+`extracted_probe_limit_le_cap`, `blocked_all_steps_pass`, `vacant_stop_below_cap`, `avl_height_le`,
+`avl_height_le_of_len`, `capped_build_cost_le` and `capped_table_bounds`; `AxiomAudit.lean:239–361`
+audits the probe, constructor, insert and build headlines (`avx2_spec_holds` at `:275`); and the
+selected read, `stored_insert_total` and `coord_insert_ok` carry in-module rows
+(`Map/ExecutedSelected.lean:193–194`, `Map/ExecutedInsertStored.lean:938`,
+`Map/ExecutedInsertOk.lean:1445`).
 
-The committed `ApeironWord.lean` is the item-303 rig's regeneration of the merged tree, `measured`
-with `proof/regen.sh`: one plain run under a systemd-run scope with MemoryMax=28G and
-MemorySwapMax=0, alone, timeout 14400, OCAMLRUNPARAM=o=40; Aeneas 5,347 s, wall 5,364 s (1:29:23),
-cgroup memory.peak 23.7 GB (22.07 GiB), oom_kill 0 (regen-7.log and peak-regen-7.log,
-.item-562/ on the box). `regen.sh --check` on the same rig: extraction is fresh, wall 5,300 s,
-memory.peak 24.3 GB, oom_kill 0 (check-7.log, .item-562/ on the box). The audit's 166 admitted boundary items match the extraction
-exactly; the eight chart.fastrows and chart.ffn.swiglu_f32_avx2_8_into entries PR 58 added to the
-allowlist are in no committed extraction (PR 58's own included) and are removed.
-`Numeric.Engine.Matvec` unfolds the extracted matvec_geometry body before its block_geom
-rewrite (the prologue ?-operator shape).
-
-`Numeric/Dequant/Pq2ChartFold.lean` and `Numeric/Matvec/Dp4aPq2.lean` build on the box against
-the regenerated bridge. Their theorems are `proved`: `#print axioms` lists only `propext`,
-`Classical.choice` and `Quot.sound` (print-axioms.log, .item-562/ on the box).
-
-- `pq2_code_order`: the extracted block reader puts weight 4m + l at bits 2l..2l+2 of byte m
-  of its qs image, the order the fold reads.
-- `chart_fold_pq2_eq`: with the row's ⌈k/128⌉ blocks whole with finite scales and k + 128 within
-  usize (the extracted checked block · 128 and base + lane stay on their ok sides), the extracted
-  fold returns y whose `denote` is `chartFoldRef` at min k x.len: the signed sum
-  Σ (q_i − 1)·d_{b(i)}·x_i over the first min k x.len lanes in ZMod (2^64); lanes past the
-  activation read 0.
-- `foldLane_loop_spec` and `foldBlock_loop_spec`: the lane loop and the block loop of the
-  extracted fold, each a decreasing-measure induction over the loop body; the reference lemmas
-  are `scale_mul_laneSum`, `sum_range_partition` and `chartFoldRef_partition`.
-- `dp4a_group_fold_int`: Σ (d·q − d)·x = d·Σ q·x − d·Σ x over the four 32-wide sub-sums, the
-  integer form of the dot-product factorization `chart_factor` states at W = M = d;
-  `dp4a_group_term_eq`: the kernel's real-arithmetic term equals the signed sum when the
-  activation quantization sx_b·xq_i = x_i is exact; `chartFoldRef_group_eq`: the CPU fold's
-  reference over one block is d·((Σ q·x) − (Σ x)), the form the kernel's epilogue takes.
-
-All are registered in `AxiomAudit/Remaining.lean`.
-
-### The Q32.32 glue laws
-
-`Numeric/Engine/Q32Glue.lean` links the extracted Q32.32 boundary conversion to its ideal.
-`fp.F32.to_q32` is the pure-integer body of `gpu::nn::glue_q32::word_f32_to_q32`
-(`f32_convert::f32_to_fixed`). Its rounding law is `proved`: for every binary32 pattern, the
-extracted conversion computes `q32Ideal` - `i64 = round(x · 2^32)`, rounded half away from
-zero, when it fits `i64` and `none` otherwise - and the glue root refuses with `NonFinite`
-exactly for exponent 255 and `OutOfRange` otherwise (`to_q32_ideal`, `word_f32_to_q32_ideal`);
-a successful word is within one half-ulp of `x · 2^32` (`to_q32_within_half_ulp`). The proof
-is a simulation: the spec `to_q32_spec` runs phase by phase through the extracted chain
-(`to_q32_mag_phase` for the two magnitude branches, `to_q32_tail_eq` for the shared range-and-sign
-tail), and `to_q32_spec_ideal` identifies the spec with `q32Ideal` through the two rounding laws
-of the algorithm's shift forms (`roundHalfAway_mul_pow`, `roundHalfAway_div_pow`). The
-specification layer applies the sign bit in `q32Scaled`; the layer PR 80 merged omitted it, so
-its `q32Ideal` was the magnitude's image. `fp.F32.to_q32` is pure integer arithmetic, so the
-law depends only on the standard axioms; `fp.F32.is_finite` is the exponent-field test
-(`is_finite_eq`), also pure.
-
-The two-pass reconstruction bound is stated over the int8 grids of one 32-block with the `F32`
-primitives abstract (`ResidualChart`): given the first-pass scale `sx = max(tiny, max|x|) ·
-inv127`, the codes `chartCode sx x = clamp127 (roundHalfAway (x / sx))`, the residual `x −
-sx·q1` and the second chart of the residual, `|x − (sx·q1 + rx·q2)| ≤ rx/2` against the one-pass
-`|x − sx·q1| ≤ sx/2`, and `rx ≤ sx/254` when `2·tiny ≤ A · inv127`
-(`two_pass_reconstruction_bound`, `one_pass_reconstruction_bound`, `two_pass_residual_scale_le`,
-`two_pass_refines_one_pass`), instantiated at the extracted constants `tiny = 0x2b8c_bccc`,
-`inv127 = 0x3c01_0204`, `hi = 0x42fe_0000`, `lo = 0xc2fe_0000` (`glue_*`). The hypotheses are
-the properties of the `fp.prim` set the chart's loops rely on (exact `div`, `mul`, `add`, `sub`,
-the comparisons, `to_i32_sat` on an integer-valued float); the theorems name none of the
-primitives, so their axiom lists are the standard three. The primitives themselves are `tested`,
-not `proved`, by `cargo test -p apeiron --features gpu --test gpu_glue_q32`
-(`tests/gpu_glue_q32.rs`; each test skips without a Vulkan compute device). The four tests of
-that file compare the device kernels with the CPU references of `src/gpu/nn/glue_q32.rs`:
-residual_quantizer_matches_the_reference runs the device quantizer on a generated 64-block fixture
-(k = 8192) against the CPU quantize_residual_ref - the per-32 scales and sums bit-exact, rx ≤ sx,
-the pointwise |x − (sx·q1 + rx·q2)| ≤ rx/2 of the bound, the two-pass relative L2 under 1e-3 and an
-order below the one-pass, the residual sums within 1e-5; f32_to_q32_matches_the_engine_conversion
-checks the device f32_to_q32 bit-exact against the CPU word_f32_to_q32 on the in-range words
-including the i64 boundary, and the NonFinite/OutOfRange refusals; q32_to_f32_matches_the_engine_readout
-checks the device readout against word_q32_to_f32; two_pass_gemv_matches_the_pq2_fold checks the
-two-pass GEMV against the exact f64 PQ2 fold over the device's own reconstruction within
-2e-5·(1 + bound). The float chart's agreement with its ideal is the trust
-boundary.
-
-Mutation control: in a throwaway copy of `ApeironWord.lean`, changing the exponent bias of
-`fp.F32.to_q32` from `118` to `117` breaks `to_q32_simulation` and the law built on it; restoring
-the committed file builds the module green (`.item-573/mutation-2.log` on the build box, run on
-this module: red at `Numeric/Engine/Q32Glue.lean:644:17`, green restored).
-
-Gate registration: `Numeric.Engine.Q32Glue` is a root of `ApeironWordBridge`
-(`proof/corpus/lakefile.lean`) and `AxiomAudit/Remaining.lean` imports it and `#audit`s its 63
-theorems, so a `lake build` of the gate compiles the module and a `sorry` under any headline fails
-the build. On the build box: as a root, `lake build Numeric.Engine.Q32Glue` is green
-(`.item-573/audit-2.log`); `lake build AxiomAudit.Remaining` does not reach the rows, because the
-import list of `AxiomAudit/Core.lean` carries `Numeric/Engine/Sampler.lean` and
-`Numeric/Engine/Attn.lean`, which do not compile against the regenerated extraction on `main` as
-it stands (`Sampler.lean:459` fields missing, `Attn.lean:369` onward; `.item-573/audit-2.log`);
-the 63 rows under the same `#audit` macro in a mirror-only module are green, 63 names each within
-the three (`.item-573/audit-3.log`), and a `sorry` under that macro fails the build
-(`.item-573/audit-4.log`).
-
-Launch rule for the 28G rig, as text: start `proof/regen.sh` only when MemAvailable of
-`/proc/meminfo` read in MB is at least 29,500 (the field is kB; a script that compares it with
-29500 never refuses), `/` has at least 8,000 MB free and no other `aeneas -backend` or
-`charon cargo` is running; then under `systemd-run --user --scope -p MemoryMax=28G
--p MemorySwapMax=0` with `timeout`, recording `free -m` before and `memory.peak`, wall and the
-exit code after.
+The box carries the `PINS` host toolchain set (`aeneas` `b882c2f3…`, `charon` `7175631…`). Its
+generation names the five `libc` externals `libc_1.*` (`libc#1` in the source comments) and the
+committed `ApeironWord.lean` and `boundary-axioms.txt` say `libc.*`: the extract unit reaches `libc`
+both as the crate dependency and as the `proof/extract` dev-dependency, and Charon's
+disambiguating `#1` suffix is part of the name it gives the crate. `regen.sh --check` removes that
+suffix from the fresh generation before it audits and diffs it; the audited extraction is the
+fresh one, and its rewritten bytes equal the committed file byte for byte (`sha256
+94566703bcc490b825b9aef52d9de50a27fc12328d901cd15de233d23e207736`), so the committed extraction is
+fresh for the current source. `audit-extraction.py` compares an allowlist name against the
+generated name with only that suffix removed and refuses every other difference, including two
+generated names that reduce to one entry; `proof/audit-extraction-test.py` pins the admitted names,
+the refusals, and the rewrite `regen.sh` applies. The corpus build is over the committed extraction.
 
 ### Historical fixed-shard table refinement
 
@@ -595,6 +571,17 @@ debug instance and the word and table theorems depend only on the standard axiom
 branch is a generated `if` on the generated componentwise equality, and the result correspondence
 is the existing `word_elastic_exchange_denote`.
 
+Six headlines stated over `attn.KvState` or `attn.kvplane.KvPlane` are audited with
+`#audit_kvstate` rather than `#audit`: `word_attn_head_ok_domain_witness`, `attn2_loop0_body_step`,
+`attn2_loop0_spec`, `attn3_loop2_spec`, `attn_domain_v2_witness` and `attnRef_lipschitz`. Their
+statements name four constants by type — `alloc.sync.Arc` (the record's `map : Option (Arc KvMap)`
+field), the `Arc` model's `core.sync.atomic.Atomic` and `core.sync.atomic.private.Align8`, and
+`attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref` (the plane read the pinned translator
+rejects on the mapped arm). All four are rows of `proof/boundary-axioms.txt`; none is a proof term,
+and no rewrite can remove a constant a type mentions. The command admits exactly those four, so a
+`sorryAx` or any fifth axiom still fails the build. `deref_mut`, the append path's boundary, is not
+in the set because no audited headline reaches it.
+
 ### Mutation control
 
 For the table contract, a same-filesystem throwaway proof copy changes the generated fresh-write
@@ -677,7 +664,7 @@ populated, `target/aeneas-sysroot/nightly-2026-08-18` built), 32 threads, each p
 
 | phase | wall (s) | exit |
 | --- | ---: | ---: |
-| Charon `cargo --preset aeneas` (511 `--start-from` roots at that measurement; the script has 508 now, after `7531c28d` removed three roots), warm `target/apeiron-extract` | 6.9 | 0 |
+| Charon `cargo --preset aeneas` (511 `--start-from` roots), warm `target/apeiron-extract` | 6.9 | 0 |
 | Aeneas `-backend lean` on the 250 MB `.llbc` | 510 (peak RSS 13.7 GB) | 0 |
 | audit + `diff -u` | < 1 | 0 |
 | full `--check`, run 1 | 537.2 | 1 |
@@ -695,8 +682,8 @@ pinned at 11.5 GB. The cap must exceed the 13.7 GB peak.
 
 Current state of the gate at `6c724104`: both runs exit 1 on
 `stale: ApeironWord.lean does not match regeneration from current source` (415 diff hunks). The
-committed file predates the extracted-source changes in `src/engine/kern/gemm.rs` (`9b290304`) and
-`src/engine/kern/limb.rs` (`c5dcb0b0`): 37 trailing-blank lines, shifted `Source:` spans, and the
+committed file predates the extracted-source changes in `nous/src/engine/kern/gemm.rs` (`9b290304`) and
+`nous/src/engine/kern/limb.rs` (`c5dcb0b0`): 37 trailing-blank lines, shifted `Source:` spans, and the
 `kern::limb::Prepared::syrk` loop decomposition differ. Regenerating `ApeironWord.lean` and
 re-elaborating `proof/corpus` is a separate task; the budget is not what holds the gate red.
 
@@ -712,59 +699,79 @@ The opaque boundary item is admitted in `proof/boundary-axioms.txt`.
 The audit admitted 159 items and rejected 13 unlisted intrinsics before the entry was added.
 Board .
 
+The `Q8_0`/`Q5_0`/`Q4_K`/`Q6_K` AVX2 row cores of `chart::kcols` and `kern::matmat`, and
+`kern::nq::sign_dot_avx2`, have no extracted body: Charon has no translation for `core::arch`
+intrinsics, so the bodies that call them are outside the translation unit. What is extracted is the
+caller's control flow (`matmat::pooled_rows`, `matmat_q8act`), not the arithmetic of a core. The
+equality of each core to a safe definition is a Rust test, not a refinement theorem:
+`the_vector_source_equals_the_scalar_source` for `sign_dot_avx2` against `sign_dot_i64`, and
+`pooled_q4_k_matches_per_column` for the `Q4_K` lane against the per-column `matvec_q8act` oracle.
+`sign_dot_i64` is a safe twin but is not a root of `proof/extract/lib.rs`, so no refinement theorem
+covers it yet; the `Q4_K` lane has no safe twin at all, only the oracle equality. Both are unverified
+debt under the `## Unsafe` rule in `AGENTS.md`.
+
+The prefill tile's AVX2 bodies (`attn_core_tile_avx2_inner`, `gemm_tile`, the
+const-generic `gemm_ukernel`, twin `attn_core_tile_scalar` over the `f32` and `i8` row sources) and
+the NQ blocked reader's bodies
+(`code_select_block_avx2`, `code_select_rows_avx2`, `code_select_block2_avx2`,
+`code_select_rows2_avx2`, `code_select_row8_avx2`, the `lane_sum` helper, twins
+`code_select_rows_twin` and `code_select_twin`) are in the same
+class: opaque in `SERVING_OPAQUE`, twin in the crate and equal under the equality tests
+(`test_attn_core_tiled_equals_scalar_on_tile_edges`,
+`the_blocked_code_source_equals_the_per_row_source`,
+`the_two_column_source_equals_two_per_row_sources`,
+`the_wide_source_equals_eight_per_column_sources`), neither twin a `--start-from` root, so no
+refinement theorem. The tile's per-tile rescale is deliberately not equal to the per-column oracle;
+that relation is `tested` as a bound, not an equality. `proof/regen.sh --check` has not run on
+either host since these changes; the extractor's acceptance of the new `--opaque` entries, the
+const-generic name, and the remaining process-flag entry (`attn_tile_enabled`) is unverified.
+
 Board .
 
 A fresh clone `git clone`d from the published repository, with the changed `proof/` files added, ran
 `proof/bootstrap.sh && proof/regen.sh --check` to `extraction is fresh` (exit 0, 89 s wall clock)
 against `ApeironWord.lean`, with `APEIRON_AENEAS_BUILD_ROOT` set to a build root other than the one
 step 1 recorded. That receipt is revision-bound to that clone; the measured route above supersedes it
-as the current cost. `bootstrap.sh` fetches the archive above, verifies its sha256 and refuses on
-mismatch, materialises both pinned revisions (local object databases when present, otherwise the
-public upstream repositories by commit), runs `proof/install-patches.sh` (which checks the commit,
-the git tree and every base file digest in `PINS`), builds `charon`/`charon-driver` (Rust) and
-`aeneas` (OCaml `dune`) when the pinned products are absent, strips each binary with
-`strip -R .note.gnu.build-id` before installing it, installs `target/aeneas`, and checks the
-translator by VERSION: the opam switch against `proof/opam-switch.export`, aeneas against
-`PINS:AENEAS_VERSION` (`nightly-2026.09.09-505b6ca`) and charon against `PINS:CHARON_VERSION`
-(`0.1.254`). The stripped digests are written to `target/aeneas/translator-identity.txt` as a
-receipt; no digest is compared. `--check` re-verifies an existing install without building.
+as the current cost. `bootstrap.sh` fetches the archive above, verifies
+`PINS:AENEAS_ARCHIVE_SHA256` and refuses on mismatch, materialises both pinned revisions (local
+object databases when present, otherwise the public upstream repositories by commit), runs
+`proof/install-patches.sh` (which checks the commit, the git tree and every base file digest in
+`PINS`), builds `charon`/`charon-driver` (Rust) and `aeneas` (OCaml `dune`) when the pinned products
+are absent, strips each binary with `strip -R .note.gnu.build-id` before installing it, installs
+`target/aeneas`, and records the three stripped digests with the verified source pin in
+`target/aeneas/tool-identity.txt`. `bootstrap.sh --check`, `regen.sh` and `extract.sh` accept a
+binary when its digest matches a known `PINS` set (the original installation, the canonical runner
+build, or the recorded host build) or matches a receipt whose source fields equal the current `PINS`
+and opam switch export. `--check` re-verifies an existing install without building.
 
 The fixed-shard table constructor extraction requires the patched Charon/Aeneas: Charon's `Repeat`
 carries an `Option<TraitRef>` so a `const` element operand needs no `Copy` clause, and Aeneas lowers
-native `Repeat` to `Array.repeat`. A digest is still measured and recorded, never compared: `PINS` keeps the digests of the builds
-that produced receipts (`AENEAS_TRANSLATOR_RECORD`, `CHARON_RECORD`, `CHARON_DRIVER_RECORD`) so a
-receipt can be matched to a binary. The identity is path-independent: `strip -R
-.note.gnu.build-id` removes the symbol table, the debug sections and the content-derived build-id,
-so the recorded digest depends on source and toolchain only, not on the build root. The OCaml
-standard-library directory is baked into the translator and is not removed by the strip, so digests
-from switches at different roots differ; that is why each record carries its path, and why the path
-is no longer an acceptance input.
+native `Repeat` to `Array.repeat`. The installed binaries are stripped and accepted as the original
+`PINS` set: `aeneas` `7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df`, `charon`
+`a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232`, `charon-driver`
+`3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1`. `regen.sh` asserts translator
+identity; `bootstrap.sh` verifies all three before installing.
 
-### Version is the identity; the digest is recorded
+The strip is **path-independent within a host toolchain**. `aeneas/src/dune` keeps `-g` in every
+OCaml profile, so the raw `dune build` records the compilation directory in debug info and the linker
+derives `.note.gnu.build-id` from the linked content; the raw product therefore differs at each build
+root. `bootstrap.sh` removes the symbol table, the debug sections and that note with
+`strip -R .note.gnu.build-id`, so the installed digest depends on source and host toolchain only.
+Measured across three build roots at different paths the raw products give three digests
+(`6fde1a4dc7708d2f71d66da782bc9c21cfa6193a1d16900fddabfb59240d19de`,
+`acbfb9fada0bb5c1624675f72a1eff3e441c2dafe989cddec806c7f5af88bc2c`,
+`b8188aac4a63482a863b30f6b7408698b6b0c869e6abdaf7d36cf5dd9b231463`) and strip to one
+`7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df`. The two Charon binaries are
+already path-independent within that host (Rust records crate paths relative to the workspace root
+and the release profile carries no debug sections): a build at `ti-rootB` equals the `aeneas-build`
+build at `a96627e9…` / `3e1ae2c1…`. The host C toolchain, libc and Rust startup objects survive the
+strip, so the digest is a host receipt, not a cross-host constant; `PINS` carries the original,
+canonical and host sets and a fresh build writes its own receipt.
 
-The translator's identity is its VERSION: the Aeneas release tag, the Charon version, and the opam
-closure of `proof/opam-switch.export`. The owner's answer on item 618: "I don't fucking care for
-commit pins. Semver's". A digest identifies one build at one path against one host toolchain - the
-OCaml stdlib directory is baked into the binary and the host runtime enters the stripped bytes - so
-a digest list refuses correct rebuilds and accepts nothing a version does not. It is recorded, not
-compared.
-
-`proof/translator-version.sh` holds the checks, and `proof/bootstrap.sh` and `proof/regen.sh` use
-it:
-
-* the opam switch must install `TRANSLATOR_OPAM_PINS` (`ocaml-base-compiler` 5.2.1,
-  `ocaml-options-vanilla` 1, `dune` 3.24.2) at the versions `proof/opam-switch.export` records; a
-  wrong or absent package is refused and named;
-* aeneas must report the pinned release's commit and charon the pinned version;
-* the stripped digests are printed and written to the install receipt.
-
-`PINS` keeps the historical record (`AENEAS_TRANSLATOR_RECORD` and the Charon records), each entry
-`<sha256>:<ocaml stdlib path>:<origin>` for the canonical build, the CI runner image and the build
-box. It records which builds produced which receipts; nothing is accepted or refused by it.
-
-`proof/translator-identity-controls.py` exercises the version checks against the shipped pins: a
-wrong version is refused, the right one accepted, and an arbitrary digest is recorded. The CI
-`proof` job runs it before the toolchain build.
+A rebuild from the same pinned bases with the current patch (`patches/aeneas-array-repeat.patch`,
+`cd src && dune build -j 16`, ≈42 s from an empty `_build`) plus the strip reproduces the host
+receipt at any build root on that host; without the strip it reproduces only at the root that built
+it.
 
 ### Patched tool sources
 
@@ -821,7 +828,7 @@ order is fixed:
 
 | step | command | what performs it |
 | --- | --- | --- |
-| 1. install the pinned tools | `proof/bootstrap.sh` | fetches the sha256-pinned Aeneas archive, materialises the pinned Aeneas/Charon revisions, applies `patches/*`, builds when the pinned products are absent, strips each binary (`strip -R .note.gnu.build-id`), installs `target/aeneas`, runs `model-patches.sh` and checks the translator by VERSION (the opam switch against `proof/opam-switch.export`, aeneas and charon against their `PINS` versions), recording the digests; `regen.sh` defaults `AENEAS_HOME` to `target/aeneas` and symlinks `target/aeneas` to an installation named elsewhere |
+| 1. install the pinned tools | `proof/bootstrap.sh` | fetches the sha256-pinned Aeneas archive, materialises the pinned Aeneas/Charon revisions, applies `patches/*`, builds when the pinned products are absent, strips each binary (`strip -R .note.gnu.build-id`), installs `target/aeneas`, writes `target/aeneas/tool-identity.txt`, runs `model-patches.sh` and checks each binary against a `PINS` set or the receipt; `regen.sh` defaults `AENEAS_HOME` to `target/aeneas` and symlinks `target/aeneas` to an installation named elsewhere |
 | 2. materialise the patched Lean model | `proof/model-patches.sh` | copies `${AENEAS_HOME:-$REPO_DIR/target/aeneas}/backends/lean` to `target/aeneas-model/lean` and applies `patches/aeneas-lean-model.patch` with `patch -p1 --forward` (step 1 runs it) |
 | 3. extract, audit and build `proof/` | `proof/regen.sh`, or `proof/regen.sh --check` | extraction reads `LEAN_BACKEND="$AENEAS_HOME/backends/lean"`, the unpatched installed backend; its `lake build` resolves the `aeneas` path dependency from step 2 |
 | 4. build the bridge | `cd proof/corpus && lake build` | `proof/corpus/lakefile.lean`; still requires the private corpus below |
@@ -857,18 +864,31 @@ proof/regen.sh --check          # prints: extraction is fresh
   of which the aeneas `dune build` from an empty `_build` is ≈42 s, and regen 40 s). Revision-bound
   to that clone; the measured route cost above is the current figure. `bootstrap.sh`
   reuses pinned products already present at `--build-root`, so a machine that already holds the
-  toolchain does not rebuild it; a machine that does not needs `opam` with the OCaml closure of `proof/opam-switch.export`
-  at the root `bootstrap.sh` reads: `--opamroot`, else `$APEIRON_OPAMROOT`, else `$OPAMROOT`,
-  else `$HOME/.opam` (`opam init --bare --disable-sandboxing --root "$APEIRON_OPAMROOT"`, then
-  `opam switch import proof/opam-switch.export --switch default --root "$APEIRON_OPAMROOT"`; the
-  build box sets `APEIRON_OPAMROOT=$HOME/.cache/apeiron/opamroot`), the
-  `nightly-2026-08-18` Rust toolchain carrying `rustc-dev` and `miri`, and binutils `strip`.
-- Tool identity: the translator is accepted by VERSION - the opam switch against
-  `proof/opam-switch.export`, Aeneas and Charon against their pinned versions in
-  `proof/patches/PINS`. Digests are recorded in `target/aeneas/translator-identity.txt`, never
-  compared; `PINS` keeps the historical build records.
-- CI: the `proof` job in `.github/workflows/ci.yml` runs `proof/bootstrap.sh`, `proof/regen.sh --check`
-  and `cd proof/corpus && lake exe cache get && lake build` on a clean runner. Its steps, run
+  toolchain does not rebuild it; a machine that does not needs `opam`, `libgmp-dev`, `pkg-config`,
+  `libzstd-dev`, `binutils` and `bubblewrap` installed before the OCaml closure of
+  `proof/opam-switch.export` is created at `/tmp/apeiron-opam` (`opam init --bare
+  --disable-sandboxing --root /tmp/apeiron-opam`, then `opam switch import
+  proof/opam-switch.export --switch default --root /tmp/apeiron-opam`), the `nightly-2026-08-18`
+  Rust toolchain carrying `rustc-dev` and `miri`, and binutils `strip`. The OCaml compiler detects
+  `libzstd` through `pkg-config` at configure time; install the system packages before creating the
+  switch. Bootstrap checks `ocamlc -config` for `-lzstd` before building and names the
+  `opam reinstall ocaml-base-compiler.5.2.1` repair if the switch was built without it.
+- Tool identity: the portable identity is the source pin in `proof/patches/PINS` (commits, trees,
+  patch digests, base-file digests, archive digest) plus `proof/opam-switch.export`. The OCaml
+  standard-library directory and Cargo/rustup source paths are embedded in the binaries, so a build
+  fixes the OCaml root at `/tmp/apeiron-opam` and remaps `CARGO_HOME`/`RUSTUP_HOME`; the host C
+  compiler, libc and Rust startup objects also enter the stripped bytes, so exact binary digests are
+  host receipts. `PINS` records three historical sets (original `*_SHA256`, canonical runner
+  `*_CANON_SHA256`, host `*_HOST_SHA256`). A fresh `bootstrap.sh` verifies the source pin, writes
+  `tool-identity.txt` beside the installed binaries with that pin and the stripped digests, and
+  `bootstrap.sh --check`, `regen.sh` and `extract.sh` accept a binary whose digest matches one of the
+  PINS sets or a receipt whose source fields equal the current `PINS` and opam switch export. A
+  fresh build on another host therefore passes without repinning its host-bound bytes, while a
+  changed source commit, tree, patch, archive or opam export is refused.
+- CI: the `proof` job in `.github/workflows/ci.yml` installs `libzstd-dev` and `pkg-config` before
+  importing the opam switch, runs `python3 proof/tool-identity-test.py`, `proof/bootstrap.sh`,
+  `python3 proof/audit-extraction-test.py`, `proof/regen.sh --check` and
+  `cd proof/corpus && lake exe cache get && lake build` on a clean runner. Its steps, run
   verbatim in a fresh clone under a clean `HOME`, exit 0; editing `proof/ApeironWord.lean` makes
   `regen.sh --check` exit 1 (`stale: ApeironWord.lean does not match regeneration from current
   source`), and restoring it exits 0.
@@ -897,6 +917,9 @@ proof/regen.sh --check          # prints: extraction is fresh
   hypotheses, and the refusal witnesses (`word_diffusive_line3_step_odd_refusal`,
   `word_diffusive_line3_step_unrepresentable_refusal`) show the partiality is real while
   `word_diffusive_line3_step_zero_success` shows the success branch is inhabited.
+- The count-histogram refinement covers the no-overflow bucket update and the `< 255`
+  successor-count path; the `HashMap` path for counts `≥ 255`, the caller's saturation policy, and
+  the `f64` rounding of the modified-KN weights are outside it.
 - That every integer state is iterable, or that an updated value remains a norm-form square.
 - Any property of rustc/LLVM code generation, the generated machine code or a GPU backend.
 - That the finite conservation theorem is a physical mass law: `word_conservative_total_mass` is

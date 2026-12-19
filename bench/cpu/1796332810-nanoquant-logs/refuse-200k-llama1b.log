@@ -1,0 +1,3 @@
+template      3827 bytes
+loaded        16 layers, vocab 128256, 0.387 s
+nq-serve: --context 200000 is above the model's declared 131072 positions

@@ -1,0 +1,20 @@
+== Q4_K_M boolq replay, current quality binary, 100 items, ctx 2048 Mon Nov 30 11:35:39 UTC 2026
+041588d6fc769170090427a1e51602a541deb3787aad1e7ec43d1cee25e5583d  target/release/examples/quality
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+9ac67dd678dec2bb53ba7ffcc4524d24fb50a70f3996e9db37d13e7552c16485  /home/ubuntu/models/qwen3-8b/tokenizer.json
+520c16de792c346cc45cca559d6c28fbf1495f40971d2d1406cdc6753c28cd28  bench/quality/items/boolq-100.jsonl
+item 1 elapsed 1.4 s
+item 10 elapsed 37.7 s
+item 20 elapsed 76.4 s
+item 30 elapsed 124.2 s
+item 40 elapsed 163.3 s
+item 50 elapsed 204.1 s
+item 60 elapsed 248.5 s
+item 70 elapsed 289.9 s
+item 80 elapsed 321.7 s
+item 90 elapsed 354.7 s
+item 100 elapsed 403.9 s
+{"summary":true,"task":"boolq","items":100,"scored":100,"refused":0,"truncated":0,"ties":0,"acc":0.880000,"acc_norm":0.850000,"acc_tok":0.880000,"seconds":403.9,"kernel":"Q8Act"}
+peak rss 4945.1 MiB
+wall 404.23 s maxrss 5062912 KB
+== done Mon Nov 30 11:42:27 UTC 2026

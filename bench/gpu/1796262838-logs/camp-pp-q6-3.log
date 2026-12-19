@@ -1,0 +1,5 @@
+[GPU-PREFILL] carrier q4 | construct 25.84 s | pp512 tmax 528
+  argmax prefill 0 token-by-token 33071 match false; repeat-stable true; hidden max rel err 9.968e-1
+  DIAG logits rel L2 1.000e0; prefill top2 (0,0.0000) (1,0.0000); tbt top2 (33071,11.8442) (82,10.7755)
+  reps in temporal order: [10737.7, 10731.1, 10722.8]
+  BENCH carrier=q4 pp512: mean 10730.5 tok/s min 10722.8 max 10737.7 over 3 reps

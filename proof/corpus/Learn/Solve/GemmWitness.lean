@@ -5,7 +5,7 @@ import Apeiron.Linter.Notation
 import Apeiron.Linter.Citation
 
 /-!
-# The extracted `src/learn/solve/gemm.rs` products: non-vacuity witness
+# The extracted `nous/src/learn/solve/gemm.rs` products: non-vacuity witness
 
 `Learn.Solve.GemmSpec` states the parameters `BND`, `MAXK`, `withinBound` and the refusal chain
 `gemmRefuse` under which the extracted blocked Q32.32 products `gemm_nn`/`gemm_nt` are specified; this

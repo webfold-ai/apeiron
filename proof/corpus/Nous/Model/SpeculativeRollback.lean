@@ -35,10 +35,10 @@ undone by subtraction alone.
 
 Engine sites this licenses:
 
-* `src/engine/mixer.rs`, `delta_head_step_ref` / `delta_head_step_fast`, the rank-1 write pass
+* `nous/src/engine/mixer.rs`, `delta_head_step_ref` / `delta_head_step_fast`, the rank-1 write pass
   `S̃ += k · d'ᵀ` (`delta_head_step_ref` lines 442–457): rejecting a speculative token subtracts the
   same rank-1 term elementwise.
-* `src/engine/attn.rs`, `KvState::truncate(m)`: causal attention makes rows `0..m` independent of
+* `nous/src/engine/attn.rs`, `KvState::truncate(m)`: causal attention makes rows `0..m` independent of
   later appends, so rewinding the occupied counters to `m` is the append/truncate identity below
   (`truncate_append_length`, `truncate_length_add_append`); no cache row is copied or recomputed.
 

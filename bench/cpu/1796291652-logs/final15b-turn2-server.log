@@ -1,0 +1,11 @@
+template      2507 bytes
+loaded        28 layers, vocab 151936, 0.374 s
+warmup        0.454 s
+listening     http://127.0.0.1:8111/v1  model=q15b kernel=Q8Act max_tokens=64 think=false
+prefix        0 MiB, block 16 positions
+request       prompt 75 tok (4 messages)
+request       prompt 75 tok prefill 2.128 s, decode 2.133 s, 16 tok, stop (3.75 tok/s end-to-end)
+request       prompt 75 tok (4 messages)
+request       prompt 75 tok prefill 2.149 s, decode 2.163 s, 16 tok, stop (3.71 tok/s end-to-end)
+request       prompt 75 tok (4 messages)
+request       prompt 75 tok prefill 2.126 s, decode 2.298 s, 16 tok, stop (3.62 tok/s end-to-end)

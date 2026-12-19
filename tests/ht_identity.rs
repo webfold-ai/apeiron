@@ -1,3 +1,4 @@
+#![cfg(feature = "hashtrinity")]
 //! Logical-key identity for the vendored `Table`.
 //!
 //! Two identity faults are pinned here. First, the coordinates reserved as occupancy markers

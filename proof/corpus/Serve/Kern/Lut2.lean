@@ -1,5 +1,5 @@
 /-
-Integer refinement of the outer `PQ2_0` lookup-table kernels (`src/engine/kern/lut.rs`), group
+Integer refinement of the outer `PQ2_0` lookup-table kernels (`nous/src/engine/kern/lut.rs`), group
 `kern.lut`, continuing `Serve/Lut.lean` (which proves `split_nibbles` and the two inner loops of
 `build_tables_range`).
 
@@ -18,7 +18,7 @@ Boundaries stated, not papered over:
 * the `+508` byte encode assumes the `PQ2_0` weights satisfy `|xq| ≤ 127` (Rust documents this but
   performs no check); it is carried as the explicit hypothesis `hcode : codeRange codes …`.
 
-Grade: `proved` for each named theorem, `tested` for `src/engine/kern/lut_tests.rs`.
+Grade: `proved` for each named theorem, `tested` for `nous/src/engine/kern/lut_tests.rs`.
 -/
 import Serve.Kern.Lut
 

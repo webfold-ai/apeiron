@@ -1,0 +1,72 @@
+# phase_split --target on the 8B: ffn must exit 0, head must exit 1
+
+== --target head
+pool.wait n=9-16    912 calls  p50 < 2048 ns  p95 < 4096 ns  max 344923 ns
+pool.wait n=17-32   864 calls  p50 < 4096 ns  p95 < 8192 ns  max 63909 ns
+REFUSED: target head holds 7.6% (ceiling 1.08x); the dominant term is ffn at 59.7% (ceiling 2.48x). Target the dominant term, or instrument it if it is the untraced remainder.
+
+# --target ffn, three runs
+agent-guard: available=29624MiB cap=16384MiB jobs=8
+--- run 1
+decode split: 24 steps after a 0 token prefix, 1.777 s wall, 74.02 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.021 | 0.0% | 24 |
+| norm | 2.211 | 3.0% | 1752 |
+| residual | 0.515 | 0.7% | 1728 |
+| attn.proj_in | 12.674 | 17.1% | 864 |
+| attn.core | 2.206 | 3.0% | 864 |
+| attn.proj_out | 6.441 | 8.7% | 864 |
+| ffn | 44.242 | 59.8% | 864 |
+| head | 5.592 | 7.6% | 24 |
+| pass (encloses) | 68.430 | 92.4% | 24 |
+| pool.wait (overlay) | 3.321 | 4.5% | 15600 |
+| untraced | 0.120 | 0.2% | |
+dominant term: ffn at 59.8%, ceiling 2.49x
+pool.wait n=5-8   13824 calls  p50 < 4096 ns  p95 < 16384 ns  max 2993929 ns
+pool.wait n=9-16    912 calls  p50 < 2048 ns  p95 < 4096 ns  max 278505 ns
+pool.wait n=17-32   864 calls  p50 < 4096 ns  p95 < 8192 ns  max 44049 ns
+TARGET ffn: share 59.8%, ceiling 2.49x
+exit=0
+--- run 2
+decode split: 24 steps after a 0 token prefix, 1.869 s wall, 77.88 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.022 | 0.0% | 24 |
+| norm | 2.337 | 3.0% | 1752 |
+| residual | 0.506 | 0.6% | 1728 |
+| attn.proj_in | 13.419 | 17.2% | 864 |
+| attn.core | 2.341 | 3.0% | 864 |
+| attn.proj_out | 6.805 | 8.7% | 864 |
+| ffn | 46.128 | 59.2% | 864 |
+| head | 6.204 | 8.0% | 24 |
+| pass (encloses) | 71.678 | 92.0% | 24 |
+| pool.wait (overlay) | 6.972 | 9.0% | 15600 |
+| untraced | 0.121 | 0.2% | |
+dominant term: ffn at 59.2%, ceiling 2.45x
+pool.wait n=5-8   13824 calls  p50 < 4096 ns  p95 < 32768 ns  max 6817471 ns
+pool.wait n=9-16    912 calls  p50 < 2048 ns  p95 < 4096 ns  max 7228984 ns
+pool.wait n=17-32   864 calls  p50 < 4096 ns  p95 < 16384 ns  max 214885 ns
+TARGET ffn: share 59.2%, ceiling 2.45x
+exit=0
+--- run 3
+decode split: 24 steps after a 0 token prefix, 1.799 s wall, 74.97 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.021 | 0.0% | 24 |
+| norm | 2.277 | 3.0% | 1752 |
+| residual | 0.501 | 0.7% | 1728 |
+| attn.proj_in | 12.775 | 17.0% | 864 |
+| attn.core | 2.254 | 3.0% | 864 |
+| attn.proj_out | 6.512 | 8.7% | 864 |
+| ffn | 44.642 | 59.5% | 864 |
+| head | 5.862 | 7.8% | 24 |
+| pass (encloses) | 69.108 | 92.2% | 24 |
+| pool.wait (overlay) | 4.123 | 5.5% | 15600 |
+| untraced | 0.126 | 0.2% | |
+dominant term: ffn at 59.5%, ceiling 2.47x
+pool.wait n=5-8   13824 calls  p50 < 4096 ns  p95 < 32768 ns  max 458671 ns
+pool.wait n=9-16    912 calls  p50 < 1024 ns  p95 < 4096 ns  max 1656547 ns
+pool.wait n=17-32   864 calls  p50 < 4096 ns  p95 < 16384 ns  max 46839 ns
+exit=0
+TARGET ffn: share 59.5%, ceiling 2.47x

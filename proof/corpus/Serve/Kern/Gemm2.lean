@@ -2,7 +2,7 @@
 Integer and layout refinement of the extracted `kern::gemm` bodies, continued from `Serve/Gemm.lean`.
 
 Serving path: `Engine::next_token_state` -> `step::cols` -> `kern::gemm::gemm_q8_0_group`. This
-module refines the portable (non-AVX2, non-`unsafe`) layout bodies of `src/engine/kern/gemm.rs`:
+module refines the portable (non-AVX2, non-`unsafe`) layout bodies of `nous/src/engine/kern/gemm.rs`:
 
 * the layout bodies `empty_columns`, `split_part`, `part_row_starts`.
 

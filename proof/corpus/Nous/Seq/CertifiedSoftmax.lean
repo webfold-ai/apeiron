@@ -8,7 +8,7 @@ Task (id sparse-t1). Contract: the subquadratic-decode note.
 
 ## Specification
 
-In the fixed-point attention kernel (`src/engine/attn.rs:95-200`, `Numeric.EngineAttnRefinement`),
+In the fixed-point attention kernel (`nous/src/engine/attn.rs:95-200`, `Numeric.EngineAttnRefinement`),
 the windowed exponential `exp_at` returns exactly `0` whenever `score - max < -16·ONE`
 (`exp_at_window`). Keys whose scores fall below this underflow threshold contribute nothing to the
 denominator or the value mix accumulation. Skipping these keys leaves the softmax output bit-identical.

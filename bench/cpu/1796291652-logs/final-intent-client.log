@@ -1,0 +1,7 @@
+intent: credential provider=local source=none
+```rust
+fn sum_slice(slice: &[i64]) -> i64 {
+    slice.iter().sum()
+}
+```
+intent_exit=0 intent_wall_s=137

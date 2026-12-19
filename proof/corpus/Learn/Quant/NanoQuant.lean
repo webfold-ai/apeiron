@@ -1,10 +1,11 @@
-import Learn.QuantVerdicts
+import Mathlib.Tactic
+import Mathlib.Analysis.Real.Pi.Bounds
 
 
 /-!
 # NanoQuant on the crate: budget, measured quality and the tune's cost equation
 
-The port is `src/learn/nanoquant.rs` (`SamsungLabs/NanoQuant` @ `a9e0a43`); the epic is
+The port is `nous/src/learn/nanoquant.rs` (`SamsungLabs/NanoQuant` @ `a9e0a43`); the epic is
 the nanoquant-subsume note. Every measured figure is a `model` input copied from its log under
 `lead-1023/nq/`: relH `tr(EHEᵀ)/tr(WHWᵀ)` in millionths, a share in
 millionths. The cost theorems count multiply-adds of the stated equations; they are `model` grade, not a
@@ -359,7 +360,7 @@ theorem admm_budget_l23_down :
     budgetFinal[0]! - budgetFinal[1]! < iterCurveFinal[1]! - iterCurveFinal[3]! := by
   decide
 
-/-- Entries that differ between the device limb product (`src/gpu/limb.rs`, int8 cooperative matrices,
+/-- Entries that differ between the device limb product (`nous/src/gpu/limb.rs`, int8 cooperative matrices,
 64-bit lo/hi accumulator, pooled host finish) and the CPU `product_rows`, at 1024×768×3584, 768×768×3584,
 768×128×3584, 1024×768×128, 1024×768×768, 768×768×1024, 256×256×1024 and 100×37×70, direct and routed
 through `gemm_q32` (`gfp.log`). `List` [a finite sequence of things, in order]. -/
@@ -642,7 +643,7 @@ theorem resident_iterate :
 `h u = (2³⁰ + u) − 2³⁰`, the term `Σ (v − h v)·h θ` evaluates to `0.0` in binary32 while autograd's
 symbolic derivative applies `v(θ)` as the gradient, so `optimizer.step()` runs an arbitrary
 `θ ↦ F θ` at zero loss. The block tune has no autograd and no pluggable loss term: its backward is
-the fixed chain in `BlockTune::new` (`src/gpu/nn/train/block.rs`), seeded by `mse_grad`. The GPU
+the fixed chain in `BlockTune::new` (`nous/src/gpu/nn/train/block.rs`), seeded by `mse_grad`. The GPU
 path is `tested` (`block_tune_matches_host`, `zero_residual_seeds_zero_gradient`); the statements
 below are `model` grade over the algebra of that chain. SPIR-V codegen and the driver are outside. -/
 

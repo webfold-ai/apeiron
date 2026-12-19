@@ -1,0 +1,19 @@
+   Compiling apeiron v0.1.0 (/root/apeiron-new)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.75s
+     Running unittests src/lib.rs (/root/target-shared/debug/deps/apeiron-4ba59190f866a9e1)
+
+running 10 tests
+test engine::tests::q6_k_block_applies_signed_scale ... ok
+test format::quant::tests::q6_k_codes_fold_the_high_plane ... ok
+test format::packing::tests::q6_k_conversion_matches_the_quant_decoder ... ok
+test gpu::decode::state::tests::all_q6_k_needs_every_tensor ... ok
+test gpu::nn::spec::tests::q6_needs_a_fused_fold_that_reads_plane_b ... ok
+test engine::chart::tests::q6_k_kcols_matches_single_column_calls ... ok
+test engine::kern::matmat::tests::pooled_q6_k_matches_per_column ... ok
+test engine::chart::tests::q6_k_matmat_equals_the_per_column_contract ... ok
+test gpu::decode::state::tests::q6_k_selection_on_qwen05b ... ok
+q6_k_chart_is_exact: blk.0.ffn_down.weight m=896 k=4864 elements=4358144
+test gpu::decode::pack::tests::q6_k_chart_is_exact ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 976 filtered out; finished in 0.47s
+

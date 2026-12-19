@@ -2,7 +2,7 @@
 Refinement of the extracted canonical packing decoder's bit-plane code reader
 .
 
-The Rust body is `src/format/packing.rs:571-591` (`Packing::unpack_code`), extracted at
+The Rust body is `nous/src/format/packing.rs:571-591` (`Packing::unpack_code`), extracted at
 `proof/ApeironWord.lean:9821-9888` as `packing.Packing.unpack_code_loop` plus
 `packing.Packing.unpack_code`. This file supplies the *bit-plane reference law* that
 `Numeric/Packing/Refinement.lean` names as residual item 1: the generic `unpack_code` reads

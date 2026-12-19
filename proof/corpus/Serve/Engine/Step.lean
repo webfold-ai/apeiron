@@ -1,10 +1,10 @@
 /-
 Refinement of the extracted `step.attn_block.*` and `step.*` serving kernels (`SERVE3-step`).
 
-The Rust bodies are `src/engine/step/attn_block.rs` (`mul_round_2p32` 39-42, `recip_est` 68-79,
+The Rust bodies are `nous/src/engine/step/attn_block.rs` (`mul_round_2p32` 39-42, `recip_est` 68-79,
 `sigmoid_lanes` 104-159, `sigmoid_gate` 172-206, `gate_product` 213-215, `rotate_pair_prefixes`
-237-307) and `src/engine/step.rs` (`affine_slots` 442-454, `apply_sigmoid_gate` 516-518,
-`bytes_at` 686-699, `any_vec_len_ne` 706-715). Every function here is on the
+237-307) and `nous/src/engine/step.rs` (`affine_slots` 442-454, `apply_sigmoid_gate` 516-518,
+`bytes_at` 686-699, `any_vec_len_ne` 706-715, `bytes_eq` 722-724). Every function here is on the
 serving path reachable from `Engine::next_token_state`.
 
 This module states WHAT each extracted body computes, as a reference over `Int`/`Nat`/`List`, and
@@ -79,7 +79,7 @@ theorem stp_attn_MAX_PAIRS_eq : step.attn_block.MAX_PAIRS = 128#usize := by
 
 /-! ## `mul_round_2p32`
 
-`src/engine/step/attn_block.rs:39-42`: `round(a · r / 2^32)`, ties away from zero, without a sign
+`nous/src/engine/step/attn_block.rs:39-42`: `round(a · r / 2^32)`, ties away from zero, without a sign
 branch: `(v + 2^31 + (v >> 127)) >> 32` with `v = a · r`, where `>>` is the arithmetic shift (floor
 division by the power of two). The reference below is the rounding itself, not the shift chain. -/
 
@@ -241,7 +241,7 @@ example : stp_mulRoundRef (-3) 2147483648 = -2 := by decide
 
 /-! ## `recip_est`
 
-`src/engine/step/attn_block.rs:68-79`: `floor(n_wide / den)` saturated to `u64` (`u64::MAX` for
+`nous/src/engine/step/attn_block.rs:68-79`: `floor(n_wide / den)` saturated to `u64` (`u64::MAX` for
 `den = 0` and for a quotient above `u64::MAX`). -/
 
 /-- `floor(n / d)` saturated to `u64::MAX`. -/
@@ -305,8 +305,8 @@ example : stp_recipRef (2 ^ 70) 1 = 2 ^ 64 - 1 := by decide
 
 /-! ## `value.mul_q32` and `gate_product`
 
-`src/engine/value.rs:31-33`: `mul_q32 a b = i64::try_from(round_shift_32 (a · b)).ok()`, the `None`
-arm when the rounded product leaves `i64`. `src/engine/step/attn_block.rs:213-215`: `gate_product a s`
+`nous/src/engine/value.rs:31-33`: `mul_q32 a b = i64::try_from(round_shift_32 (a · b)).ok()`, the `None`
+arm when the rounded product leaves `i64`. `nous/src/engine/step/attn_block.rs:213-215`: `gate_product a s`
 maps that `Option` to `Ok` / `Err Overflow`. The `i64` product is bounded by `2^126 < 2^127`, so the
 `i128` multiply and the biased sum never overflow; only the `i64` narrowing can refuse. -/
 
@@ -427,12 +427,12 @@ example : stp_gateProdRef (2 ^ 62) (2 ^ 62) =
   unfold stp_gateProdRef roundShift32
   norm_num [Int.shiftRight_eq_div_pow]
 
-/-! ## `bytes_at`
+/-! ## `bytes_at` and `bytes_eq`
 
-`src/engine/step.rs:686-699`: `bytes_at hay at needle` is `true` iff the `needle.length` bytes at
+`nous/src/engine/step.rs:686-699`: `bytes_at hay at needle` is `true` iff the `needle.length` bytes at
 `hay[at..]` equal `needle`, guarded by `at + needle.length ≤ hay.length` (else `false`). The loop
-accumulates the byte comparisons with `&&`. (The former `bytes_eq` section member is retired: the
-regen-7 extraction no longer holds it; see the note at the end of this section.) -/
+accumulates the byte comparisons with `&&`. `:722-724`: `bytes_eq a b` is `bytes_at a 0 b` when the
+lengths agree, `false` otherwise. -/
 
 /-- The loop accumulator's reference: `c` byte comparisons starting at `hay[off + j]` / `needle[j]`. -/
 def stp_bytesAtPrefix (hay needle : List U8) (off j : ℕ) : ℕ → Bool
@@ -636,19 +636,40 @@ theorem word_bytes_at_ok (hay : Slice U8) (p : Usize) (needle : Slice U8) :
         exact hz.trans hconv
   exact stp_spec_eq h
 
-/- **`bytes_eq`: RETIRED with the regen-7 extraction.** The corpus once proved
-`word_bytes_eq_ok : step.bytes_eq a b = ok (stp_bytesEq a.val b.val)` (the length test choosing
-between the `bytes_at` scan and `false`, with the reference `stp_bytesEq`). The regen-7
-extraction no longer holds `step.bytes_eq` as a root (the old extraction had it at
-`step.bytes_eq`, used by `Engine::next_token_state`-path code; the only current Rust caller is
-the `token_embd` name check at `src/engine/loader.rs:1020`). The subject still exists in the
-Rust source: `src/engine/step.rs:763 pub(crate) fn bytes_eq(a: &[u8], b: &[u8]) -> bool`. The
-corpus no longer states anything about `bytes_eq`; the `bytes_at` machinery above stays (still
-an extraction root). -/
+/-- **`bytes_eq` reference.** The bytes agree iff the lengths agree and the `bytes_at` scan from `0`
+agrees. -/
+def stp_bytesEq (a b : List U8) : Bool :=
+  if a.length = b.length then stp_bytesAt a b 0 else false
+
+/-- **`bytes_eq` refinement.** The length test chooses between the `bytes_at` scan and `false`;
+the second scan's checked `a.len - 0` is the identity, so the guard is the length equality. -/
+theorem word_bytes_eq_ok (a b : Slice U8) :
+    step.bytes_eq a b = ok (stp_bytesEq a.val b.val) := by
+  unfold step.bytes_eq
+  dsimp only
+  by_cases hlen : Slice.len a = Slice.len b
+  · rw [if_pos hlen, word_bytes_at_ok]
+    have hlenv : a.val.length = b.val.length := by
+      have := congrArg UScalar.val hlen
+      simpa [Slice.len_val, Slice.length] using this
+    rw [show (0#usize : Std.Usize).val = 0 from rfl, stp_bytesEq, if_pos hlenv]
+  · rw [if_neg hlen]
+    have hlenv : a.val.length ≠ b.val.length := by
+      intro hc
+      exact hlen ((UScalar.eq_equiv (Slice.len a) (Slice.len b)).2 (by
+        simpa [Slice.len_val, Slice.length] using hc))
+    rw [stp_bytesEq, if_neg hlenv]
+
+/-- Non-vacuity: equal bytes agree, a differing byte disagrees, and unequal lengths disagree. -/
+example : stp_bytesEq [1#u8, 2#u8, 3#u8] [1#u8, 2#u8, 3#u8] = true := by decide
+
+example : stp_bytesEq [1#u8, 2#u8, 3#u8] [1#u8, 9#u8, 3#u8] = false := by decide
+
+example : stp_bytesEq [1#u8] [1#u8, 2#u8] = false := by decide
 
 /-! ## `any_vec_len_ne`
 
-`src/engine/step.rs:706-715`: `true` iff some vector of `xs` has length other than `n`. The
+`nous/src/engine/step.rs:706-715`: `true` iff some vector of `xs` has length other than `n`. The
 reference scans the length list `stp_vecLens xs` for an entry `≠ n`. -/
 
 /-- The lengths of the vectors of `xs`. -/

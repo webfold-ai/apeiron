@@ -1,7 +1,7 @@
 /-
 Refinement of the extracted fixed-point projection kernel.
 
-The Rust body is `src/engine/matvec.rs`; `i64` Q32.32. The public entry point is
+The Rust body is `nous/src/engine/matvec.rs`; `i64` Q32.32. The public entry point is
 `apeiron_word.word_matvec_fixed`, the extracted wrapper over `matvec.matvec_fixed`. The kernel
 dequantizes each of `n_out` weight rows to Q32.32 and reduces it against the activation `x` by the
 row-dot helper `matvec.row_dot_fixed`, giving `y[o] = round(Σ_i W[o,i]·x_i / 2^32)`.
@@ -165,8 +165,7 @@ theorem word_matvec_fixed_unfold
     simp only [Slice.len_val, Slice.length] at h
     omega
   rw [word_matvec_fixed, matvec.matvec_fixed]
-  -- the prologue is the extracted `matvec_geometry` body: its `block_geom` read is `hgeom`
-  simp only [matvec.matvec_geometry, hgeom, hcond, Bool.false_eq_true, if_false, hdiv, hrowb, hneed,
+  simp only [hgeom, hcond, Bool.false_eq_true, if_false, hdiv, hrowb, hneed,
     if_neg hlenraw, lift, bind_tc_ok, uncurry_apply_pair,
     core.option.Option.ok_or_some, core.result.Result.Insts.CoreOpsTry.branch]
   rfl

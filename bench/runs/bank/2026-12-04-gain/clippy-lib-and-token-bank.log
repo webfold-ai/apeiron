@@ -1,0 +1,27 @@
+agent-guard: available=29211MiB cap=16384MiB jobs=8
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+agent-guard: available=29210MiB cap=16384MiB jobs=8
+    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+error: field `total` is never read
+  --> examples/token_bank/attn.rs:76:16
+   |
+73 | pub(crate) struct CountAttn {
+   |                   --------- field in this struct
+...
+76 |     pub(crate) total: u64,
+   |                ^^^^^
+   |
+   = note: `-D dead-code` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+
+error: the use of negated comparison operators on partially ordered types produces code that is hard to read and refactor, please consider using the `partial_cmp` method instead, to make it clear that the two values could be incomparable
+   --> examples/token_bank/attn.rs:366:12
+    |
+366 |         if !(z > 0.0) || !z.is_finite() {
+    |            ^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#neg_cmp_op_on_partial_ord
+    = note: `-D clippy::neg-cmp-op-on-partial-ord` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::neg_cmp_op_on_partial_ord)]`
+
+error: could not compile `apeiron` (example "token_bank") due to 2 previous errors

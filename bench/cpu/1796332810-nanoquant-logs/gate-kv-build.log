@@ -1,0 +1,32 @@
+$ cd serve && cargo build --release --locked
+warning: struct `Inline` is never constructed
+   --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool.rs:831:19
+    |
+831 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inline` is never used
+   --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool.rs:834:15
+    |
+834 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron` (lib) generated 4 warnings
+   Compiling nq-serve v0.1.0 (/home/ubuntu/Workspace/apeiron-nq/serve)
+    Finished `release` profile [optimized] target(s) in 1.19s
+exit=0
+b1a2bb5404a8d8f0b87bf6633665d7df0127015ce59bea05678b2a93e346fc2b  target/release/nq-serve

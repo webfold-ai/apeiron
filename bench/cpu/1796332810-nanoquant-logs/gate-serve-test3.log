@@ -1,0 +1,66 @@
+$ cd serve && cargo test --release --locked
+warning: struct `Inline` is never constructed
+   --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool.rs:831:19
+    |
+831 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `inline` is never used
+   --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool.rs:834:15
+    |
+834 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> /home/ubuntu/Workspace/apeiron-nq/src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron` (lib) generated 4 warnings
+    Finished `release` profile [optimized] target(s) in 0.04s
+     Running unittests src/main.rs (target/release/build/nq-serve/87e523ad8e7512ce/out/nq_serve-87e523ad8e7512ce)
+
+running 30 tests
+test template::tests::a_checkpoint_template_decides_the_thinking_block ... ok
+test template::tests::a_llama_template_renders_without_a_family_branch ... ok
+test template::tests::a_missing_template_is_none_not_a_panic ... ok
+test template::tests::a_mistral_template_uses_its_own_markers ... ok
+test template::tests::a_named_template_list_prefers_default ... ok
+test template::tests::a_request_without_tools_renders_tools_as_none ... ok
+test template::tests::a_tokenizer_config_token_is_a_bare_string_or_an_object ... ok
+test template::tests::raise_exception_is_a_render_error_not_a_panic ... ok
+test template::tests::renders_a_chatml_template_with_the_generation_prompt ... ok
+test template::tests::strftime_now_formats_the_common_directives ... ok
+test tests::a_content_part_array_is_its_text_parts ... ok
+test tests::a_context_reservation_raises_the_state_capacity ... ok
+test tests::a_held_back_prefix_never_splits_a_character ... ok
+test tests::a_message_without_a_string_role_is_refused ... ok
+test tests::a_non_text_content_part_is_refused ... ok
+test tests::an_unknown_role_is_refused ... ok
+test tests::developer_becomes_system_before_the_template ... ok
+test tests::first_stop_is_the_earliest_match_after_from ... ok
+test tests::no_tools_leaves_the_messages_alone ... ok
+test tests::stop_accepts_a_string_or_an_array ... ok
+test tests::stop_rejects_a_non_string ... ok
+test tests::the_stop_set_includes_the_llama_eot ... ok
+test tests::tool_definitions_follow_a_normalized_developer_message ... ok
+test tests::tool_definitions_follow_the_leading_system_message ... ok
+test tokenizer::tests::a_llama_bpe_pre_tokenizer_is_accepted ... ok
+test tokenizer::tests::a_repeated_token_string_is_refused ... ok
+test tokenizer::tests::a_user_defined_token_is_a_literal ... ok
+test tokenizer::tests::an_unknown_pre_tokenizer_is_refused_with_the_fallback ... ok
+test tokenizer::tests::the_gguf_tables_build_a_bpe_with_literals_and_merges ... ok
+test tokenizer::tests::unused_tokens_are_not_added_tokens ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit=0

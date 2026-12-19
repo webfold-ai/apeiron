@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 319
+Connection: close
+
+{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"I should cast my nets near the shore where the sea is calm.","role":"assistant"}}],"created":1796292890,"id":"chatcmpl-1796292890-1793049","model":"q06b","object":"chat.completion","usage":{"completion_tokens":14,"prompt_tokens":79,"total_tokens":93}}

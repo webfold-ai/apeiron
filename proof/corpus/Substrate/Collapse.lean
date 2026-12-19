@@ -71,9 +71,10 @@ same lemma, not that a new fact was established.
 * **Anchor:** that the three lanes named in the section comment — the Dict's
   global memo over 134,120 declarations, `Opportunity.dragfield_sterile`'s per-edge market
   field, and `TrainingCollapse.gram_stack`'s `(B,U)` batch ledger — are instances of
-  `streaming_exact`. The 134,120 figure is real and reachable (`theory/THE_HASHMAP_PATH.md`,
-  `theory/SUBSUMPTION_SPRINT.md`), and the two theorems exist; but neither module is imported
-  here and no theorem below is applied to either, so the identification is read on, not checked.
+  `streaming_exact`. The 134,120 figure is a measurement recorded outside this repository (the
+  `theory/THE_HASHMAP_PATH.md` and `theory/SUBSUMPTION_SPRINT.md` it cites are not in this tree),
+  and the two theorems exist; but neither module is imported here and no theorem below is applied
+  to either, so the identification is read on, not checked.
 * **Anchor:** *"The proof IS the performance"* and the `O(N·full) → O(seed +
   critical)` collapse in `streaming_exact`'s own docstring. No cost model, no complexity
   measure and no re-scan occurs in any type in this file; `foldKey` is a `List.sum`. The

@@ -1,0 +1,14 @@
+# Memory of the 8B skeleton + I8 run
+# Server: /tmp/opencode/nq-serve-i8, port 8179, --kv-carrier i8, --context 512,
+#         --prefix-mb 64 --prefix-ctx 512, skeleton.gguf + qwen3-8b-nanoquant.nqp
+# Read from /proc/98569/status immediately after the 112-token request in
+# i8-nq8b-skeleton.log (19.624 s prefill), and from `free -m` at the same point.
+
+# During startup, before the request: available 643 MB
+#   Mem: 6747 6104 333 614 1500 643
+VmRSS:  2083096 kB
+VmSwap:  146252 kB
+
+              total        used        free      shared  buff/cache   available
+Mem:           6747        5732         317         479        1742        1015
+Swap:          7469        5704        1764

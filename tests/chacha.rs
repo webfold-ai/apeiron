@@ -1,3 +1,4 @@
+#![cfg(feature = "crypto")]
 #![allow(
     clippy::doc_markdown,
     reason = "`ChaCha20` and `Poly1305` are the specification's names for the algorithms, so prose \

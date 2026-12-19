@@ -1,0 +1,38 @@
+agent-guard: available=29695MiB cap=16384MiB jobs=8
+    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+error: used `assert!` to check that a value is empty
+   --> tests/engine_tap.rs:377:5
+    |
+377 |     assert!(rows.is_empty());
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#assert_is_empty
+    = note: `-D clippy::assert-is-empty` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::assert_is_empty)]`
+help: use `assert_eq!` to show the value on failure
+    |
+377 -     assert!(rows.is_empty());
+377 +     assert_eq!(rows, [] as [std::vec::Vec<std::vec::Vec<std::vec::Vec<i64>>>; 0]);
+    |
+
+error: could not compile `apeiron` (test "engine_tap") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: using `chunks_exact` with a constant chunk size
+  --> examples/hybrid_read.rs:53:10
+   |
+53 |         .chunks_exact(4)
+   |          ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<4>().0.iter()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+   = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: using `chunks_exact` with a constant chunk size
+  --> examples/hybrid_read.rs:93:20
+   |
+93 |     for r in bytes.chunks_exact(STRIDE) {
+   |                    ^^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<STRIDE>().0`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+error: could not compile `apeiron` (example "hybrid_read") due to 2 previous errors

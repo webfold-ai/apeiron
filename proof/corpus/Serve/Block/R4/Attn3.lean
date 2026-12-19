@@ -583,8 +583,10 @@ private lemma ne_true_of_eq_false {b : Bool} (h : b = false) : ¬ (b = true) := 
 /-! ## The driver -/
 
 /-- **Driver composition.** The extracted `attn.KvState.attn_head` (through the `word_attn_head`
-wrapper), past the carrier test, the four guard tests, the two plane reads, the two `usize` GQA
-divisions and the three `checked`/`ok_or`/`branch` admissions, returns `Ok ()` exactly on the output
+wrapper), past the `attn.KvState.slot` routing of `layer` (carried as `hslot`, the bind the live
+body starts with; `Numeric/Engine/Attn.lean`), the carrier test, the four guard tests, the two
+plane reads, the two `usize` GQA divisions and the three `checked`/`ok_or`/`branch` admissions,
+returns `Ok ()` exactly on the output
 slice `out1` the output loop wrote, when the four loop bodies return their success arms with the
 accumulators `scores1`/`mx`, `exps1`/`total`, `a1` and `out1`.
 
@@ -596,6 +598,7 @@ loop specification (`attn2_loop0_spec`, `attn2_loop1_spec`, `attn3_loop2_spec`, 
 by `WP.spec_equiv_exists`. -/
 theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
+    (hslot : attn.KvState.slot state layer = ok layer)
     (hblocks : core.option.Option.is_some state.blocks = false)
     (hcar8 : carrierI8False state)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
@@ -639,7 +642,7 @@ theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
         = ok (out1, none)) :
     word_attn_head state layer q_head q pos out = ok (core.result.Result.Ok (), out1) := by
   rw [word_attn_head, attn.KvState.attn_head]
-  simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
+  simp only [hslot, attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg (carrier_eq_ne hcar), if_neg (ne_true_of_eq_false hblocks), if_neg hlayer,
     if_neg hhead, if_neg (ne_true_of_eq_false hq), if_neg (ne_true_of_eq_false hout)]
   rw [hlen]

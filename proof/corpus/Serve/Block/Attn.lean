@@ -2,9 +2,11 @@
 Serving-path refinement of the extracted single-token attention head
 (map `serve3-map.md` stage 6).
 
-The Rust body is `src/engine/attn.rs` (`KvState::attn_head` 1053-1263); the extracted kernel
-is `attn.KvState.attn_head` in `proof/ApeironWord.lean:10542`, reached through the public
-wrapper `apeiron_word.word_attn_head` (`ApeironWord.lean:102923`).
+The Rust body is `src/engine/attn.rs` (`KvState::attn_head` 1712-1933); the extracted kernel
+is `attn.KvState.attn_head` in `proof/ApeironWord.lean:12833`, reached through the public
+wrapper `apeiron_word.word_attn_head` (`ApeironWord.lean:145106`). The body routes `layer` through
+`attn.KvState.slot` before its guard chain, so `word_attn_head_refuses` carries that bind as
+`hslot` exactly as `Numeric/Engine/Attn.lean` does.
 
 The plain-mathematical reference, per query head `q_head` at position `pos`, over the causal
 prefix `0..=pos` (positions past `pos` are never read):
@@ -88,6 +90,7 @@ complete pre-stage refusal surface (the loop-carried refusals — `ExpOutOfRange
 `i128` `Overflow` and `ZeroSum` — are downstream of these guards). -/
 theorem word_attn_head_refuses (state : attn.KvState) (layer q_head pos : Usize)
     (q out : Slice I64) (hcar : carrierQ32 state)
+    (hslot : attn.KvState.slot state layer = ok layer)
     (hblocks : core.option.Option.is_some state.blocks = false) (len : Usize)
     (hlen : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
       state.occupied layer = ok len) :
@@ -120,16 +123,16 @@ theorem word_attn_head_refuses (state : attn.KvState) (layer q_head pos : Usize)
         word_attn_head state layer q_head q pos out =
           ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro h; exact word_attn_head_layer_refuses state layer q_head q out pos hcar hblocks h
+  · intro h; exact word_attn_head_layer_refuses state layer q_head q out pos hcar hslot hblocks h
   · intro hlayer h
-    exact word_attn_head_head_refuses state layer q_head q out pos hcar hblocks hlayer h
+    exact word_attn_head_head_refuses state layer q_head q out pos hcar hslot hblocks hlayer h
   · intro hlayer hhead h
-    exact word_attn_head_q_len_refuses state layer q_head q out pos hcar hblocks hlayer hhead h
+    exact word_attn_head_q_len_refuses state layer q_head q out pos hcar hslot hblocks hlayer hhead h
   · intro hlayer hhead hq h
-    exact word_attn_head_out_len_refuses state layer q_head q out pos hcar hblocks hlayer hhead
+    exact word_attn_head_out_len_refuses state layer q_head q out pos hcar hslot hblocks hlayer hhead
       hq h
   · intro hlayer hhead hq hout h
-    exact word_attn_head_pos_refuses state layer q_head q out pos hcar hblocks hlayer hhead hq
+    exact word_attn_head_pos_refuses state layer q_head q out pos hcar hslot hblocks hlayer hhead hq
       hout len hlen h
 
 /-! ## The positive target -/
@@ -161,7 +164,8 @@ example (h : carrierQ32 attnOneState) :
       = ok (core.result.Result.Err
           (attn.AttnError.LayerOutOfRange (1#usize) (1#usize)), attnZeroRow) :=
   word_attn_head_layer_refuses attnOneState (1#usize) (0#usize) attnZeroRow attnZeroRow
-    (0#usize) h (by simp [attnOneState]) (by simp [attnOneState])
+    (0#usize) h (by simp [attn.KvState.slot, attnOneState]) (by simp [attnOneState])
+    (by simp [attnOneState])
 
 /-- The `attn_domain_v2` precondition of the positive target is inhabited (non-vacuity of
 `word_attn_head_ok`'s domain), re-exported from `Numeric.Attn.SoftmaxPerturb`. -/

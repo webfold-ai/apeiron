@@ -752,13 +752,14 @@ def attnOnePlanes : alloc.vec.Vec (attn.kvplane.KvPlane I64) :=
 theorem attnOnePlanes_index : attnOnePlanes.val[0]? = some attnOnePlaneKv := rfl
 
 /-- A one-layer, one-head, one-position state with one appended zero key/value and the
-`fixed_rsqrt` scale. -/
+`fixed_rsqrt` scale, in the constructor's shape (`attn.KvState.with_carrier`: `blocks`, `pool` and
+`frozen` all `none`, `src/engine/attn.rs:353-371`), so `attn.KvState.slot` is the identity on it. -/
 def attnOneState : attn.KvState :=
   { carrier := attn.KvCarrier.Q32, n_layer := 1#usize, n_head := 1#usize, n_head_kv := 1#usize,
     head_dim := 1#usize, cap := 1#usize, scale := attnUnitScale,
     occupied := alloc.vec.Vec.from [1#usize] (by simpa using attn_one_le_usize_max),
     storage := attn.KvStorage.Q32 attnOnePlanes attnOnePlanes,
-    map := none, blocks := none }
+    map := none, blocks := none, pool := none, frozen := none }
 
 /-- **Joint witness.** `attnOneState` at layer 0, head 0, position 0 satisfies every conjunct
 of `attn_domain_v2` at once. -/

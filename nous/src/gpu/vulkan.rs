@@ -2998,3 +2998,20 @@ impl Vk {
         }
     }
 }
+
+/// Unmap every host mapping before the driver tears the process down.
+///
+/// `vkFreeMemory` already requires its memory to be unmapped, and nothing else unmaps the
+/// persistent staging/readback mappings at exit. The RTX 3060 driver tolerates a mapped
+/// allocation at process exit; the RTX 3090 Ti (550.163.01) faults. The allocation itself is
+/// still left to the driver's process teardown, as before.
+impl Drop for Vk {
+    fn drop(&mut self) {
+        let Ok(mut mapped) = self.mapped.lock() else {
+            return;
+        };
+        for h in mapped.drain(..) {
+            unsafe { (self.unmap)(self.device, h) };
+        }
+    }
+}

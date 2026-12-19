@@ -9,10 +9,11 @@
 //! Refusal is explicit: every length is checked against the block geometry and every failure is a
 //! [`QuantError`]. There is no indexing before a bounds check and no panic on the data path.
 //!
-//! Implements the `F32`, `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q2_K`, `Q3_K`, `Q4_K` and `Q6_K` formats, and the
-//! geometry and type ids of the six low-bit faces `Q1_0`, `Q2_0`, `PQ2_0`, `TQ2_0`, `TQ1_0` and
-//! `PTQ1_0` (whose fixed-point row dequantizers live in `crate::engine::num::dequant`). The codebook
-//! `IQ*` i-quants need their lookup grids and are not ported here.
+//! Implements the `F32`, `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q2_K`, `Q3_K`, `Q4_K`, `Q6_K` and `IQ4_XS`
+//! formats, and the geometry and type ids of the six low-bit faces `Q1_0`, `Q2_0`, `PQ2_0`, `TQ2_0`,
+//! `TQ1_0` and `PTQ1_0` (whose fixed-point row dequantizers live in `crate::engine::num::dequant`).
+//! `IQ4_XS` is the one codebook i-quant ported here: its 16-entry `IQ4_NL` lattice is a constant
+//! table, so the block decodes with a lookup and no trained grid.
 
 /// Weights per k-quant super-block (ggml `QK_K`).
 pub const QK_K: usize = 256;
@@ -35,6 +36,11 @@ pub const GGML_TYPE_Q3_K: u32 = 11;
 pub const GGML_TYPE_Q4_K: u32 = 12;
 /// ggml `Q6_K`.
 pub const GGML_TYPE_Q6_K: u32 = 14;
+/// ggml `IQ4_XS`: 4-bit codes indexing the 16-entry `IQ4_NL` lattice, with a per-32 sub-block
+/// 6-bit scale and one fp16 super-block scale.
+pub const GGML_TYPE_IQ4_XS: u32 = 23;
+/// ggml `IQ4_NL`: 32 four-bit codes indexing the same 16-entry lattice, one fp16 scale.
+pub const GGML_TYPE_IQ4_NL: u32 = 20;
 /// ggml `TQ1_0` (ternary base-3 trits, 256 weights per block).
 pub const GGML_TYPE_TQ1_0: u32 = 34;
 /// ggml `TQ2_0` (four-level 2-bit ternary codes, 256 weights per block).
@@ -66,6 +72,20 @@ pub const Q4_K_BLOCK_BYTES: usize = 2 + 2 + 12 + QK_K / 2;
 pub const Q6_K_BLOCK_BYTES: usize = QK_K / 2 + QK_K / 4 + QK_K / 16 + 2;
 /// Bytes of the packed 6-bit `scales`/`mins` field of a `Q4_K` block (ggml `K_SCALE_SIZE`).
 pub const Q4_K_SCALE_SIZE: usize = 12;
+/// Weights per `IQ4_XS` block (ggml `QK_K`).
+pub const IQ4_XS_QK: usize = QK_K;
+/// Sub-blocks of 32 weights in one `IQ4_XS` block: one 6-bit scale each (ggml `QK_K/32`).
+pub const IQ4_XS_GROUPS: usize = QK_K / 32;
+/// Bytes per `IQ4_XS` block: `f16 d`, `u16 scales_h`, `scales_l[QK_K/64]`, `qs[QK_K/2]`.
+pub const IQ4_XS_BLOCK_BYTES: usize = 2 + 2 + QK_K / 64 + QK_K / 2;
+/// The fixed 16-entry int8 `IQ4_NL` lattice (llama.cpp `kvalues_iq4nl`, `ggml-common.h`).
+pub const KVALUES_IQ4NL: [i8; 16] = [
+    -127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113,
+];
+/// Weights per `IQ4_NL` block (ggml `QK4_NL`).
+pub const IQ4_NL_QK: usize = 32;
+/// Bytes per `IQ4_NL` block: `f16 d`, `qs[16]`.
+pub const IQ4_NL_BLOCK_BYTES: usize = 2 + IQ4_NL_QK / 2;
 
 /// Weights per Q1_0 block: one `f16` scale and 16 packed sign bits.
 pub const Q1_0_QK: usize = 128;
@@ -136,6 +156,8 @@ pub fn block_geom(t: u32) -> Option<(usize, usize)> {
         GGML_TYPE_Q3_K => (QK_K, Q3_K_BLOCK_BYTES),
         GGML_TYPE_Q4_K => (QK_K, Q4_K_BLOCK_BYTES),
         GGML_TYPE_Q6_K => (QK_K, Q6_K_BLOCK_BYTES),
+        GGML_TYPE_IQ4_XS => (IQ4_XS_QK, IQ4_XS_BLOCK_BYTES),
+        GGML_TYPE_IQ4_NL => (IQ4_NL_QK, IQ4_NL_BLOCK_BYTES),
         GGML_TYPE_Q1_0 => (Q1_0_QK, Q1_0_BLOCK_BYTES),
         GGML_TYPE_Q2_0 => (Q2_0_QK, Q2_0_BLOCK_BYTES),
         GGML_TYPE_PQ2_0 => (PQ2_0_QK, PQ2_0_BLOCK_BYTES),
@@ -158,6 +180,8 @@ pub fn ggml_type_name(t: u32) -> String {
         GGML_TYPE_Q3_K => String::from("Q3_K"),
         GGML_TYPE_Q4_K => String::from("Q4_K"),
         GGML_TYPE_Q6_K => String::from("Q6_K"),
+        GGML_TYPE_IQ4_XS => String::from("IQ4_XS"),
+        GGML_TYPE_IQ4_NL => String::from("IQ4_NL"),
         GGML_TYPE_Q1_0 => String::from("Q1_0"),
         GGML_TYPE_Q2_0 => String::from("Q2_0"),
         GGML_TYPE_PQ2_0 => String::from("PQ2_0"),
@@ -365,6 +389,8 @@ pub fn q2_k_codes(blk: &[u8]) -> Result<[u8; QK_K], QuantError> {
 
 /// Q2_K → `f32`: `w = d·(sc & 0xF)·q − dmin·(sc >> 4)`, sixteen 16-weight groups.
 pub fn dequant_q2_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, Q2_K_BLOCK_BYTES)?;
     let d = f16le(blk, QK_K / 16 + QK_K / 4);
     let dmin = f16le(blk, QK_K / 16 + QK_K / 4 + 2);
@@ -459,6 +485,8 @@ pub fn q3_k_codes(blk: &[u8]) -> Result<[i8; QK_K], QuantError> {
 
 /// Q3_K → `f32`: `w = d·(sc − 32)·code`.
 pub fn dequant_q3_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, Q3_K_BLOCK_BYTES)?;
     let d_all = f16le(blk, QK_K / 8 + QK_K / 4 + 12);
     let scales = q3_k_scales(blk)?;
@@ -526,6 +554,8 @@ pub fn q4_k_scale_mins(blk: &[u8]) -> Result<[(u8, u8); 8], QuantError> {
 /// Q4_K → `f32`: `w = d·sc·code − dmin·min`. Each 32-byte `qs` window serves two 32-weight groups,
 /// low nibbles with pair `2b` and high nibbles with pair `2b+1` (ggml `get_scale_min_k4` order).
 pub fn dequant_q4_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, Q4_K_BLOCK_BYTES)?;
     let d = f16le(blk, 0);
     let dmin = f16le(blk, 2);
@@ -600,6 +630,8 @@ pub fn q6_k_codes(blk: &[u8]) -> Result<[i8; QK_K], QuantError> {
 
 /// Q6_K → `f32`: `w = d·sc·code`, sixteen 16-weight groups.
 pub fn dequant_q6_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     need(blk, Q6_K_BLOCK_BYTES)?;
     let d = f16le(blk, QK_K / 2 + QK_K / 4 + QK_K / 16);
     let scales = q6_k_scales(blk)?;
@@ -617,6 +649,101 @@ pub fn dequant_q6_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), Quant
     Ok(())
 }
 
+// ── IQ4_XS ──────────────────────────────────────────────────────────────────────────────────────
+
+/// The raw little-endian `f16` bits of the IQ4_XS super-block scale `d`.
+pub fn iq4_xs_d(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, IQ4_XS_BLOCK_BYTES)?;
+    Ok(u16le(blk, 0))
+}
+
+/// The eight signed sub-block scales of an IQ4_XS block, in output order: the stored 6-bit
+/// `ls` minus 32 (`llama.cpp dequantize_row_iq4_xs`: `dl = d * (ls - 32)`).
+pub fn iq4_xs_scales(blk: &[u8]) -> Result<[i32; IQ4_XS_GROUPS], QuantError> {
+    need(blk, IQ4_XS_BLOCK_BYTES)?;
+    let scales_h = u16le(blk, 2);
+    let mut out = [0i32; IQ4_XS_GROUPS];
+    let mut ib = 0usize;
+    while ib < IQ4_XS_GROUPS {
+        let lo = (blk[4 + ib / 2] >> (4 * (ib % 2))) & 0xF;
+        let hi = ((scales_h >> (2 * ib)) & 3) as u8;
+        out[ib] = i32::from(lo | (hi << 4)) - 32;
+        ib += 1;
+    }
+    Ok(out)
+}
+
+/// The 256 four-bit `IQ4_XS` codes, in output order: per 32-weight sub-block, the low nibbles of
+/// the 16-byte `qs` window then the high nibbles.
+pub fn iq4_xs_codes(blk: &[u8]) -> Result<[u8; QK_K], QuantError> {
+    need(blk, IQ4_XS_BLOCK_BYTES)?;
+    let mut out = [0u8; QK_K];
+    let mut ib = 0usize;
+    while ib < IQ4_XS_GROUPS {
+        let mut j = 0usize;
+        while j < 16 {
+            let b = blk[8 + 16 * ib + j];
+            out[32 * ib + j] = b & 0xF;
+            out[32 * ib + j + 16] = b >> 4;
+            j += 1;
+        }
+        ib += 1;
+    }
+    Ok(out)
+}
+
+/// IQ4_XS → `f32` (the test oracle): `w = d·(ls − 32)·lattice[code]`. Never on the serving path.
+pub fn dequant_iq4_xs_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
+    need(blk, IQ4_XS_BLOCK_BYTES)?;
+    let d = f16le(blk, 0);
+    let scales = iq4_xs_scales(blk)?;
+    let codes = iq4_xs_codes(blk)?;
+    let mut i = 0usize;
+    while i < QK_K {
+        let dl = d * scales[i / 32] as f32;
+        out[i] = dl * f32::from(KVALUES_IQ4NL[usize::from(codes[i])]);
+        i += 1;
+    }
+    Ok(())
+}
+
+/// The 32 four-bit `IQ4_NL` codes, in output order: the low nibbles of the 16-byte `qs` window
+/// then the high nibbles.
+pub fn iq4_nl_codes(blk: &[u8]) -> Result<[u8; IQ4_NL_QK], QuantError> {
+    need(blk, IQ4_NL_BLOCK_BYTES)?;
+    let mut out = [0u8; IQ4_NL_QK];
+    let mut j = 0usize;
+    while j < IQ4_NL_QK / 2 {
+        out[j] = blk[2 + j] & 0xF;
+        out[j + IQ4_NL_QK / 2] = blk[2 + j] >> 4;
+        j += 1;
+    }
+    Ok(out)
+}
+
+/// The raw little-endian `f16` bits of the IQ4_NL scale `d`.
+pub fn iq4_nl_d(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, IQ4_NL_BLOCK_BYTES)?;
+    Ok(u16le(blk, 0))
+}
+
+/// IQ4_NL → `f32` (the test oracle): `w = d·lattice[code]`. Never on the serving path.
+pub fn dequant_iq4_nl_block(blk: &[u8], out: &mut [f32; IQ4_NL_QK]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
+    need(blk, IQ4_NL_BLOCK_BYTES)?;
+    let d = f16le(blk, 0);
+    let codes = iq4_nl_codes(blk)?;
+    let mut i = 0usize;
+    while i < IQ4_NL_QK {
+        out[i] = d * f32::from(KVALUES_IQ4NL[usize::from(codes[i])]);
+        i += 1;
+    }
+    Ok(())
+}
+
 /// Dequantize one 256-weight super-block of type `t` from `blk` into `out`.
 pub fn dequant_block(t: u32, blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
     match t {
@@ -624,6 +751,7 @@ pub fn dequant_block(t: u32, blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), Qu
         GGML_TYPE_Q3_K => dequant_q3_k_block(blk, out),
         GGML_TYPE_Q4_K => dequant_q4_k_block(blk, out),
         GGML_TYPE_Q6_K => dequant_q6_k_block(blk, out),
+        GGML_TYPE_IQ4_XS => dequant_iq4_xs_block(blk, out),
         other => Err(QuantError::UnknownType(other)),
     }
 }
@@ -698,6 +826,7 @@ mod tests {
         assert_eq!(block_geom(GGML_TYPE_Q3_K), Some((256, 110)));
         assert_eq!(block_geom(GGML_TYPE_Q4_K), Some((256, 144)));
         assert_eq!(block_geom(GGML_TYPE_Q6_K), Some((256, 210)));
+        assert_eq!(block_geom(GGML_TYPE_IQ4_XS), Some((256, 136)));
         assert_eq!(block_geom(3), None);
     }
 
@@ -885,6 +1014,180 @@ mod tests {
         assert_eq!(f16_to_f32(h(1.0)), 1.0);
         assert_eq!(f16_to_f32(0x0000), 0.0);
         assert!(f16_to_f32(0x7C00).is_infinite());
+    }
+
+    #[test]
+    fn iq4_xs_scales_and_codes_unpack() {
+        let mut blk = vec![0u8; IQ4_XS_BLOCK_BYTES];
+        blk[0..2].copy_from_slice(&h(0.5).to_le_bytes());
+        // scales_h: group 0 high bits 0b10, group 1 high bits 0b01 -> bits 0..4 = 0b0110.
+        blk[2] = 0b0000_0110;
+        // scales_l: group 0 low nibble 0x3, group 1 high nibble 0x5.
+        blk[4] = 0x53;
+        // First 16-byte qs window: byte 0 low nibble 1, high nibble 2.
+        blk[8] = 0x21;
+        let s = iq4_xs_scales(&blk).unwrap();
+        assert_eq!(s[0], (0x3 | (0b10 << 4)) - 32);
+        assert_eq!(s[1], (0x5 | (0b01 << 4)) - 32);
+        assert_eq!(s[2], -32);
+        let codes = iq4_xs_codes(&blk).unwrap();
+        assert_eq!(codes[0], 1);
+        assert_eq!(codes[16], 2);
+        assert_eq!(codes[32], 0);
+        assert_eq!(iq4_xs_d(&blk).unwrap(), h(0.5));
+    }
+
+    #[test]
+    fn iq4_xs_dequant_reads_the_lattice() {
+        let mut blk = vec![0u8; IQ4_XS_BLOCK_BYTES];
+        blk[0..2].copy_from_slice(&h(1.0).to_le_bytes());
+        // Group 0 stored scale 47 (low nibble 0xF, high bits 2) -> +15; group 1 stored 1 -> -31.
+        blk[4] = 0x1F;
+        blk[2] = 0b0000_0010;
+        // qs byte 0: low code 0, high code 15.
+        blk[8] = 0xF0;
+        let mut out = [0f32; QK_K];
+        dequant_iq4_xs_block(&blk, &mut out).unwrap();
+        assert_eq!(out[0], 15.0 * f32::from(KVALUES_IQ4NL[0]));
+        assert_eq!(out[16], 15.0 * f32::from(KVALUES_IQ4NL[15]));
+        // Group 1's first code is 0 with scale -31.
+        assert_eq!(out[32], -31.0 * f32::from(KVALUES_IQ4NL[0]));
+    }
+
+    #[test]
+    fn iq4_xs_short_payload_is_refused() {
+        let short = [0u8; IQ4_XS_BLOCK_BYTES - 1];
+        assert_eq!(
+            iq4_xs_scales(&short),
+            Err(QuantError::Truncated {
+                need: IQ4_XS_BLOCK_BYTES,
+                have: IQ4_XS_BLOCK_BYTES - 1
+            })
+        );
+        let mut out = [0f32; QK_K];
+        assert!(dequant_iq4_xs_block(&short, &mut out).is_err());
+    }
+
+    #[test]
+    fn iq4_nl_lattice_is_the_llama_cpp_table() {
+        // ggml-common.h kvalues_iq4nl: strictly increasing, first -127, last 113.
+        assert_eq!(KVALUES_IQ4NL[0], -127);
+        assert_eq!(KVALUES_IQ4NL[15], 113);
+        assert!(KVALUES_IQ4NL.windows(2).all(|w| w[0] < w[1]));
+    }
+
+    /// The dequant oracle over every real `IQ4_XS` block, checked against llama.cpp
+    /// `dequantize_row_iq4_xs` at `af6528e`. The input is the 16 `ffn_{gate,up}_exps` tensors of
+    /// layers 0-7 of `Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf` (sha256
+    /// `d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433`), concatenated as raw
+    /// 136-byte blocks (2,281,701,376 bytes, sha256
+    /// `610b2b041e32c1c476838aca80de7ae47c540c07b2a45b91913ec1ceabe2a769`), staged by
+    /// `IQ4_XS_RAW`. The aggregates are order-independent `u64` sums over the f32 bit patterns, so
+    /// they compare exactly across the two implementations. Skipped when the file is not staged.
+    #[test]
+    fn iq4_xs_real_blocks_agree_with_llama_cpp() {
+        let Ok(path) = std::env::var("IQ4_XS_RAW") else {
+            return;
+        };
+        let raw = std::fs::read(path).expect("read IQ4_XS_RAW");
+        assert_eq!(raw.len() % IQ4_XS_BLOCK_BYTES, 0, "whole blocks only");
+        let blocks = raw.len() / IQ4_XS_BLOCK_BYTES;
+        let mut sum = 0u64;
+        let mut xor = 0u64;
+        let mut mix = 0u64;
+        let mut nan = 0usize;
+        let mut maxabs = 0f32;
+        let mut out = [0f32; QK_K];
+        let mut b = 0usize;
+        while b < blocks {
+            let o = b * IQ4_XS_BLOCK_BYTES;
+            dequant_iq4_xs_block(&raw[o..o + IQ4_XS_BLOCK_BYTES], &mut out).expect("whole block");
+            let mut i = 0usize;
+            while i < QK_K {
+                let bits = u64::from(out[i].to_bits());
+                sum = sum.wrapping_add(bits);
+                xor ^= bits;
+                mix = mix.wrapping_add(bits.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                maxabs = maxabs.max(out[i].abs());
+                nan += usize::from(out[i].is_nan());
+                i += 1;
+            }
+            b += 1;
+        }
+        assert_eq!(blocks, 16_777_216);
+        assert_eq!(nan, 0);
+        assert_eq!(maxabs, 1.546_646_1_f32);
+        assert_eq!(sum, 0x7c59_1fc7_6468_3ef0);
+        assert_eq!(xor, 0x00f4_4220);
+        assert_eq!(mix, 0xf3cb_d8c8_fc69_69b0);
+    }
+
+    #[test]
+    fn iq4_nl_block_is_18_bytes_and_reads_the_lattice() {
+        assert_eq!(block_geom(GGML_TYPE_IQ4_NL), Some((32, 18)));
+        assert_eq!(ggml_type_name(GGML_TYPE_IQ4_NL), "IQ4_NL");
+        let mut blk = vec![0u8; IQ4_NL_BLOCK_BYTES];
+        blk[0..2].copy_from_slice(&h(1.0).to_le_bytes());
+        blk[2] = 0xF0; // low code 0, high code 15
+        assert_eq!(iq4_nl_d(&blk).unwrap(), h(1.0));
+        let codes = iq4_nl_codes(&blk).unwrap();
+        assert_eq!(codes[0], 0);
+        assert_eq!(codes[16], 15);
+        let mut out = [0f32; IQ4_NL_QK];
+        dequant_iq4_nl_block(&blk, &mut out).unwrap();
+        assert_eq!(out[0], f32::from(KVALUES_IQ4NL[0]));
+        assert_eq!(out[16], f32::from(KVALUES_IQ4NL[15]));
+        let short = [0u8; IQ4_NL_BLOCK_BYTES - 1];
+        assert_eq!(
+            iq4_nl_codes(&short),
+            Err(QuantError::Truncated {
+                need: IQ4_NL_BLOCK_BYTES,
+                have: IQ4_NL_BLOCK_BYTES - 1
+            })
+        );
+    }
+
+    /// The `IQ4_NL` dequant oracle over real blocks, checked against llama.cpp
+    /// `dequantize_row_iq4_nl` at `af6528e`. The input is every 320th 18-byte block of the 35B
+    /// `per_layer_token_embd.weight` PLE gather table (640,014,336 blocks, 11,520,258,048 bytes,
+    /// shard 2), 2,000,000 blocks staged by `IQ4_NL_RAW`. The aggregates are the order-independent
+    /// `u64` sums over the f32 bit patterns. Skipped when the file is not staged.
+    #[test]
+    fn iq4_nl_real_blocks_agree_with_llama_cpp() {
+        let Ok(path) = std::env::var("IQ4_NL_RAW") else {
+            return;
+        };
+        let raw = std::fs::read(path).expect("read IQ4_NL_RAW");
+        assert_eq!(raw.len() % IQ4_NL_BLOCK_BYTES, 0, "whole blocks only");
+        let blocks = raw.len() / IQ4_NL_BLOCK_BYTES;
+        let mut sum = 0u64;
+        let mut xor = 0u64;
+        let mut mix = 0u64;
+        let mut nan = 0usize;
+        let mut maxabs = 0f32;
+        let mut out = [0f32; IQ4_NL_QK];
+        let mut b = 0usize;
+        while b < blocks {
+            let o = b * IQ4_NL_BLOCK_BYTES;
+            dequant_iq4_nl_block(&raw[o..o + IQ4_NL_BLOCK_BYTES], &mut out).expect("whole block");
+            let mut i = 0usize;
+            while i < IQ4_NL_QK {
+                let bits = u64::from(out[i].to_bits());
+                sum = sum.wrapping_add(bits);
+                xor ^= bits;
+                mix = mix.wrapping_add(bits.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                maxabs = maxabs.max(out[i].abs());
+                nan += usize::from(out[i].is_nan());
+                i += 1;
+            }
+            b += 1;
+        }
+        assert_eq!(blocks, 2_000_000);
+        assert_eq!(nan, 0);
+        assert_eq!(maxabs, 1.588_081_4f32);
+        assert_eq!(sum, 0x01e0_6fa3_5fee_5300);
+        assert_eq!(xor, 0x0000_0000_86b7_c000);
+        assert_eq!(mix, 0xfcc2_3bef_4cc0_cf00);
     }
 
     #[test]

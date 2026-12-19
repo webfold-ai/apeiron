@@ -646,15 +646,24 @@ struct PhysicalDeviceSubgroupProperties {
 }
 const ST_PHYSICAL_DEVICE_PROPERTIES2: u32 = 1_000_059_000;
 const ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES: u32 = 1_000_094_000;
-/// `VkPhysicalDeviceProperties2`: the head (`sType`, `pNext`) and the properties struct the driver
-/// fills. `repr(C)` gives it the 8-byte alignment the `pNext` pointer needs - a `[u8]` scratch
-/// buffer has alignment 1, and a pointer written into it is a misaligned dereference (the debug
-/// build's check aborts on lavapipe).
+/// `VkPhysicalDeviceProperties` is 824 bytes: the 292-byte header (`apiVersion` through
+/// `pipelineCacheUUID`) and the 8-aligned 532-byte `limits`. `VkPhysicalDeviceProperties2` is 840:
+/// `sType` at 0, `pNext` at 8, the properties at 16.
+const PHYSICAL_DEVICE_PROPERTIES_BYTES: usize = 824;
+
+/// `VkPhysicalDeviceProperties2`: the head (`sType`, `pNext`) and the properties the driver fills.
+///
+/// `repr(C)` gives the 8-byte alignment the `pNext` pointer needs - a `[u8]` scratch buffer has
+/// alignment 1 and a pointer written into it is a misaligned dereference. The properties member is
+/// its FULL 824-byte extent, kept opaque because the driver writes all of it: [`PhysicalDeviceProperties`]
+/// stops at `timestamp_period` (the only limit this runtime reads), and a short typed member after
+/// it is a stack overwrite the compiler cannot see. [`the_subgroup_query_writes_only_its_struct`]
+/// guards it with a canary.
 #[repr(C)]
 struct PhysicalDeviceProperties2 {
     s_type: u32,
     p_next: *mut c_void,
-    properties: PhysicalDeviceProperties,
+    properties: [u8; PHYSICAL_DEVICE_PROPERTIES_BYTES],
 }
 /// `vkGetPhysicalDeviceProperties2`: the one query that reaches the subgroup properties.
 type GetDeviceProps2 = unsafe extern "C" fn(PhysicalDevice, *mut PhysicalDeviceProperties2);
@@ -3358,5 +3367,61 @@ mod loader_tests {
                 b"vkCmdWriteTimestamp2EXT"
             ]
         );
+    }
+
+    /// **The subgroup query writes `VkPhysicalDeviceProperties2` and no more.** The driver writes
+    /// the full 824-byte properties member at offset 16; a struct that stopped short of that is a
+    /// stack overwrite the compiler cannot see (the first round's `[u8; 4096]` was the mirror
+    /// defect, a misaligned head). A 32-byte canary behind the struct must survive the call.
+    #[test]
+    fn the_subgroup_query_writes_only_its_struct() {
+        let vk = match unsafe { Vk::load() } {
+            Ok(vk) => vk,
+            Err(e) => {
+                println!("SKIP: no Vulkan device: {e}");
+                return;
+            }
+        };
+        unsafe {
+            let lib = load_lib("libvulkan.so.1");
+            assert!(!lib.is_null());
+            let gipa: GetProcAddr =
+                std::mem::transmute(dlsym_step(lib, b"vkGetInstanceProcAddr\0"));
+            let c = std::ffi::CString::new("vkGetPhysicalDeviceProperties2").unwrap();
+            let p = gipa(vk.instance, c.as_ptr());
+            if p.is_null() {
+                println!("SKIP: no vkGetPhysicalDeviceProperties2");
+                return;
+            }
+            let f: GetDeviceProps2 = std::mem::transmute(p);
+            #[repr(C)]
+            struct Guarded {
+                props: PhysicalDeviceProperties2,
+                canary: [u64; 4],
+            }
+            const CANARY: [u64; 4] = [0xA5A5_A5A5_A5A5_A5A5; 4];
+            let mut g: Guarded = std::mem::zeroed();
+            g.canary = CANARY;
+            let mut sub = PhysicalDeviceSubgroupProperties {
+                s_type: ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES,
+                p_next: std::ptr::null_mut(),
+                subgroup_size: 0,
+                supported_stages: 0,
+                supported_operations: 0,
+                quad_operations_in_all_stages: 0,
+                subgroup_size_control: 0,
+                max_compute_workgroup_subgroups: 0,
+                required_subgroup_size_stages: 0,
+            };
+            g.props.s_type = ST_PHYSICAL_DEVICE_PROPERTIES2;
+            g.props.p_next = (&mut sub as *mut PhysicalDeviceSubgroupProperties).cast();
+            f(vk.pd, &mut g.props);
+            assert_eq!(
+                g.canary, CANARY,
+                "the driver wrote past VkPhysicalDeviceProperties2"
+            );
+            assert_eq!(sub.subgroup_size, vk.subgroup_size);
+            println!("canary intact, subgroup {}", sub.subgroup_size);
+        }
     }
 }

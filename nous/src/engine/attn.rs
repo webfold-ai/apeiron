@@ -1344,7 +1344,8 @@ impl KvState {
             KvCarrier::Q4 => {
                 let groups = self.head_dim / i8::I4_GROUP;
                 let keys = self.n_head_kv * (self.head_dim / 2 + groups * 4) * self.n_layer;
-                let vals = values + self.n_head_kv * self.n_layer * 4;
+                let vals = self.n_head_kv * self.head_dim * self.n_layer
+                    + self.n_head_kv * self.n_layer * 4;
                 keys + vals
             }
         }

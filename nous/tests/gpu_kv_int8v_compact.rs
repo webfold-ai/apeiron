@@ -168,7 +168,9 @@ fn build_inputs(sh: &Shape, pos: usize, seed: u64) -> Inputs {
     let kc: Vec<i8> = (0..nkv * tmax * hd)
         .map(|_| (rng.unit() * 127.0) as i32 as i8)
         .collect();
-    let sk: Vec<f32> = (0..nkv * tmax)
+    // the K scale is per 8-block group of the head: `hd/8` planes per kv-head
+    let ns = hd / 8;
+    let sk: Vec<f32> = (0..nkv * ns * tmax)
         .map(|_| (0.5 + 0.25 * (rng.unit() + 1.0)) as f32)
         .collect();
     let vq: Vec<i8> = (0..nkv * tmax * hd)
@@ -304,19 +306,25 @@ fn scores(inp: &Inputs, sh: &Shape, h: usize, core: bool) -> Vec<(f64, usize, bo
                 continue;
             }
             let sc = if core {
+                let ns = hd / 8;
                 let mut dot = 0f64;
                 for i in 0..hd {
                     dot += f64::from(inp.q[h * hd + i])
                         * f64::from(kc_at(inp, sh, kvh, s, i))
-                        * f64::from(inp.sk[kvh * tmax + s]);
+                        * f64::from(inp.sk[(kvh * ns + i / 8) * tmax + s]);
                 }
                 scale * dot
             } else {
-                let mut fsum = 0i32;
-                for i in 0..hd {
-                    fsum += qq[i] * i32::from(kc_at(inp, sh, kvh, s, i));
+                let ns = hd / 8;
+                let mut fsum = 0f64;
+                for g8 in 0..ns {
+                    let mut part = 0i32;
+                    for i in g8 * 8..(g8 + 1) * 8 {
+                        part += qq[i] * i32::from(kc_at(inp, sh, kvh, s, i));
+                    }
+                    fsum += f64::from(inp.sk[(kvh * ns + g8) * tmax + s]) * f64::from(part);
                 }
-                scale * sq * f64::from(inp.sk[kvh * tmax + s]) * f64::from(fsum)
+                scale * sq * fsum
             };
             out.push((sc, s, true));
         }
@@ -530,7 +538,8 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
     // footprint is visible in the readback
     let pk = unsafe { g.dev_zeroed(nkv * (hd / 4) * ppos * 4) };
     let pv8 = unsafe { g.dev_zeroed(nkv * ppos * (hd / 4) * 4) };
-    let psk = unsafe { g.dev_zeroed(nkv * ppos * 4) };
+    let ns = hd / 8;
+    let psk = unsafe { g.dev_zeroed(nkv * ns * ppos * 4) };
     let psv = unsafe { g.dev_zeroed(nkv * ppos * 4) };
     // ── the fill ─────────────────────────────────────────────────────────────────────────────
     let spv_fill = pool_fill_v8_bytes(
@@ -555,7 +564,7 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
     };
     let (rb_pk, p_pk) = host_words(vk, nkv * (hd / 4) * ppos);
     let (rb_pv, p_pv) = host_words(vk, nkv * ppos * (hd / 4));
-    let (rb_psk, p_psk) = host_words(vk, nkv * ppos);
+    let (rb_psk, p_psk) = host_words(vk, nkv * ns * ppos);
     let (rb_psv, p_psv) = host_words(vk, nkv * ppos);
     unsafe {
         let cb = vk.command_buffer();
@@ -564,7 +573,7 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
         let planes = [
             (pk, rb_pk, nkv * (hd / 4) * ppos),
             (pv8, rb_pv, nkv * ppos * (hd / 4)),
-            (psk, rb_psk, nkv * ppos),
+            (psk, rb_psk, nkv * ns * ppos),
             (psv, rb_psv, nkv * ppos),
         ];
         vk.barrier(
@@ -596,11 +605,13 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
     let (got_pk, got_pv, got_psk, got_psv) = (
         words_at(p_pk, nkv * (hd / 4) * ppos),
         words_at(p_pv, nkv * ppos * (hd / 4)),
-        words_at(p_psk, nkv * ppos),
+        words_at(p_psk, nkv * ns * ppos),
         words_at(p_psv, nkv * ppos),
     );
     let mut pool_words = 0usize;
     let mut pool_bad = 0usize;
+    let mut bad_plane = [0usize; 4];
+    let mut first_bad: [Option<(usize, usize, u32, u32)>; 4] = [None; 4];
     let sk_bits = f32_bits(&inp.sk);
     let vsc_bits = f32_bits(&inp.vsc);
     for kvh in 0..nkv {
@@ -612,27 +623,47 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
                     let src = (kvh * (hd / 4) + w) * tmax + b * blk + off;
                     let dst = (kvh * (hd / 4) + w) * ppos + s * blk + off;
                     pool_words += 1;
-                    pool_bad += usize::from(kc_words[src] != got_pk[dst]);
+                    if kc_words[src] != got_pk[dst] {
+                        pool_bad += 1; bad_plane[0] += 1;
+                        first_bad[0].get_or_insert((src, dst, kc_words[src], got_pk[dst]));
+                    }
                 }
             }
             for i in 0..blk * hd / 4 {
                 let src = (kvh * tmax + b * blk) * (hd / 4) + i;
                 let dst = (kvh * ppos + s * blk) * (hd / 4) + i;
                 pool_words += 1;
-                pool_bad += usize::from(vq_words[src] != got_pv[dst]);
+                if vq_words[src] != got_pv[dst] {
+                    pool_bad += 1; bad_plane[1] += 1;
+                    first_bad[1].get_or_insert((src, dst, vq_words[src], got_pv[dst]));
+                }
             }
             for off in 0..blk {
+                // the K scale is per 8-block group; the V scale is per token
+                for g8 in 0..ns {
+                    let src = (kvh * ns + g8) * tmax + b * blk + off;
+                    let dst = (kvh * ns + g8) * ppos + s * blk + off;
+                    pool_words += 1;
+                    if sk_bits[src] != got_psk[dst] {
+                        pool_bad += 1; bad_plane[2] += 1;
+                        first_bad[2].get_or_insert((src, dst, sk_bits[src], got_psk[dst]));
+                    }
+                }
                 let src = kvh * tmax + b * blk + off;
                 let dst = kvh * ppos + s * blk + off;
-                pool_words += 2;
-                pool_bad += usize::from(sk_bits[src] != got_psk[dst]);
-                pool_bad += usize::from(vsc_bits[src] != got_psv[dst]);
+                pool_words += 1;
+                if vsc_bits[src] != got_psv[dst] {
+                    pool_bad += 1; bad_plane[3] += 1;
+                    first_bad[3].get_or_insert((src, dst, vsc_bits[src], got_psv[dst]));
+                }
             }
         }
     }
     assert_eq!(
         pool_bad, 0,
-        "pos {pos} seed {seed:#x}: {pool_bad} of {pool_words} pool words differ from the source"
+        "pos {pos} seed {seed:#x}: {pool_bad} of {pool_words} pool words differ from the source; \
+         per plane (K codes, V codes, K scales, V scales) {bad_plane:?}; first (src, dst, want, got) \
+         {first_bad:?}"
     );
     // ── the flash pair, non-compact (the cache's planes) ────────────────────────────────────
     let scale = scale_of(hd);

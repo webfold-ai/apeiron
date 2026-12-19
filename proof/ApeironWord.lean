@@ -748,26 +748,12 @@ axiom core.slice.raw.from_ref {T : Type} : T → Result (Slice T)
 @[rust_fun "core::str::{str}::as_bytes"]
 axiom core.str.Str.as_bytes : Str → Result (Slice Std.U8)
 
-/-- [core::str::{str}::trim]:
-    Source: '/rustc/library/core/src/str/mod.rs', lines 2187:4-2187:30
-    Name pattern: [core::str::{str}::trim]
-    Visibility: public -/
-@[rust_fun "core::str::{str}::trim"]
-axiom core.str.Str.trim : Str → Result Str
-
 /-- [core::str::{str}::eq_ignore_ascii_case]:
     Source: '/rustc/library/core/src/str/mod.rs', lines 2860:4-2860:65
     Name pattern: [core::str::{str}::eq_ignore_ascii_case]
     Visibility: public -/
 @[rust_fun "core::str::{str}::eq_ignore_ascii_case"]
 axiom core.str.Str.eq_ignore_ascii_case : Str → Str → Result Bool
-
-/-- [core::str::traits::{impl core::cmp::PartialEq<str> for str}::eq]:
-    Source: '/rustc/library/core/src/str/traits.rs', lines 29:4-29:37
-    Name pattern: [core::str::traits::{core::cmp::PartialEq<str, str>}::eq]
-    Visibility: public -/
-@[rust_fun "core::str::traits::{core::cmp::PartialEq<str, str>}::eq"]
-axiom Str.Insts.CoreCmpPartialEqStr.eq : Str → Str → Result Bool
 
 /-- [core::sync::atomic::private::Align8]
     Source: '/rustc/library/core/src/sync/atomic.rs', lines 271:4-271:24
@@ -1852,11 +1838,7 @@ def fp.F32.to_q32 (self : fp.F32) : Result (Option Std.I64) := do
              ok (some i2)
 
 /-- [apeiron_word::attn::AttnError]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 151:0-198:1
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 147:0-194:1
->>>>>>> origin/main
     Visibility: public -/
 @[discriminant isize]
 inductive attn.AttnError where
@@ -4519,11 +4501,7 @@ def attn.pool.Pool.impl.channel_of
     self.channel_of layer
 
 /-- [apeiron_word::attn::KvCarrier]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 38:0-50:1
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 34:0-46:1
->>>>>>> origin/main
     Visibility: public -/
 @[discriminant isize]
 inductive attn.KvCarrier where
@@ -4542,91 +4520,12 @@ def attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-<<<<<<< HEAD
-/-- [apeiron_word::attn::kv_bits::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 62:22-72:5 -/
-@[reducible]
-def attn.kv_bits.closure := Unit
-
-/-- [apeiron_word::attn::kv_bits::{impl core::ops::function::FnOnce<(), u32> for apeiron_word::attn::kv_bits::{closure}}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 62:22-72:5 -/
-def attn.kv_bits.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
-  (c : attn.kv_bits.closure) (_ : Unit) : Result Std.U32 := do
-  let r ←
-    std.env.var (Shared0T.Insts.CoreConvertAsRef
-      Str.Insts.CoreConvertAsRefOsStr) (toStr "APEIRON_KV_BITS")
-  match r with
-  | core.result.Result.Ok v =>
-    let s ← alloc.string.String.Insts.CoreOpsDerefDerefStr.deref v
-    let s1 ← core.str.Str.trim s
-    let b ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "8")
-    if b
-    then ok 8#u32
-    else
-      let b1 ← Str.Insts.CoreCmpPartialEqStr.eq s1 (toStr "4")
-      if b1
-      then ok 4#u32
-      else
-        let a ←
-          core.fmt.rt.Argument.new_debug alloc.string.String.Insts.CoreFmtDebug
-            v
-        let _ ←
-          core.fmt.Arguments.new
-            (Array.make 140#usize [
-              16#u8, 65#u8, 80#u8, 69#u8, 73#u8, 82#u8, 79#u8, 78#u8, 95#u8,
-              75#u8, 86#u8, 95#u8, 66#u8, 73#u8, 84#u8, 83#u8, 61#u8, 192#u8,
-              120#u8, 32#u8, 105#u8, 115#u8, 32#u8, 110#u8, 101#u8, 105#u8,
-              116#u8, 104#u8, 101#u8, 114#u8, 32#u8, 52#u8, 32#u8, 110#u8,
-              111#u8, 114#u8, 32#u8, 56#u8, 46#u8, 32#u8, 84#u8, 104#u8,
-              101#u8, 32#u8, 75#u8, 32#u8, 112#u8, 108#u8, 97#u8, 110#u8,
-              101#u8, 32#u8, 105#u8, 115#u8, 32#u8, 116#u8, 104#u8, 101#u8,
-              32#u8, 105#u8, 110#u8, 116#u8, 56#u8, 32#u8, 99#u8, 104#u8,
-              97#u8, 114#u8, 116#u8, 32#u8, 40#u8, 56#u8, 41#u8, 32#u8, 111#u8,
-              114#u8, 32#u8, 116#u8, 104#u8, 101#u8, 32#u8, 105#u8, 110#u8,
-              116#u8, 52#u8, 32#u8, 111#u8, 110#u8, 101#u8, 32#u8, 40#u8,
-              52#u8, 41#u8, 59#u8, 32#u8, 114#u8, 101#u8, 102#u8, 117#u8,
-              115#u8, 105#u8, 110#u8, 103#u8, 32#u8, 114#u8, 97#u8, 116#u8,
-              104#u8, 101#u8, 114#u8, 32#u8, 116#u8, 104#u8, 97#u8, 110#u8,
-              32#u8, 115#u8, 101#u8, 114#u8, 118#u8, 105#u8, 110#u8, 103#u8,
-              32#u8, 115#u8, 111#u8, 109#u8, 101#u8, 116#u8, 104#u8, 105#u8,
-              110#u8, 103#u8, 32#u8, 101#u8, 108#u8, 115#u8, 101#u8, 46#u8,
-              0#u8
-              ]) (Array.make 1#usize [ a ])
-        fail panic
-  | core.result.Result.Err _ => ok 8#u32
-
-/-- Trait implementation: [apeiron_word::attn::kv_bits::{impl core::ops::function::FnOnce<(), u32> for apeiron_word::attn::kv_bits::{closure}}]
-    Source: '../../nous/src/engine/attn.rs', lines 62:22-72:5 -/
-@[reducible]
-def attn.kv_bits.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
-  core.ops.function.FnOnce attn.kv_bits.closure Unit Std.U32 := {
-  call_once :=
-    attn.kv_bits.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
-}
-
-/-- [apeiron_word::attn::kv_bits::BITS]
-    Source: '../../nous/src/engine/attn.rs', lines 61:4-61:71 -/
-@[global_simps, irreducible]
-def attn.kv_bits.BITS : Result (std.sync.once_lock.OnceLock Std.U32) :=
-  std.sync.once_lock.OnceLock.new Std.U32
-
 /-- [apeiron_word::attn::kv_bits]:
     Source: '../../nous/src/engine/attn.rs', lines 60:0-73:1 -/
-def attn.kv_bits : Result Std.U32 := do
-  let ol ← attn.kv_bits.BITS
-  std.sync.once_lock.OnceLock.get_or_init
-    attn.kv_bits.closure.Insts.CoreOpsFunctionFnOnceTupleU32 ol ()
-
-/-- [apeiron_word::attn::host_width_matches]:
-    Source: '../../nous/src/engine/attn.rs', lines 77:0-84:1 -/
-=======
-/-- [apeiron_word::attn::kv_bits]:
-    Source: '../../nous/src/engine/attn.rs', lines 56:0-69:1 -/
 axiom attn.kv_bits : Result Std.U32
 
 /-- [apeiron_word::attn::host_width_matches]:
-    Source: '../../nous/src/engine/attn.rs', lines 73:0-80:1 -/
->>>>>>> origin/main
+    Source: '../../nous/src/engine/attn.rs', lines 77:0-84:1 -/
 def attn.host_width_matches (host : Str) (width : Std.U32) : Result Unit := do
   let o ←
     std.env.var_os (Shared0T.Insts.CoreConvertAsRef
@@ -4679,20 +4578,12 @@ inductive mixer.Carrier where
 axiom mixer.carrier_from_env : Result mixer.Carrier
 
 /-- [apeiron_word::attn::kv_carrier_from_env::{closure}]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 96:25-123:5 -/
->>>>>>> origin/main
 @[reducible]
 def attn.kv_carrier_from_env.closure := Unit
 
 /-- [apeiron_word::attn::kv_carrier_from_env::{impl core::ops::function::FnOnce<(), apeiron_word::attn::KvCarrier> for apeiron_word::attn::kv_carrier_from_env::{closure}}::call_once]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 96:25-123:5 -/
->>>>>>> origin/main
 def
   attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier.call_once
   (c : attn.kv_carrier_from_env.closure) (_ : Unit) :
@@ -4761,11 +4652,7 @@ def
       | mixer.Carrier.F32 => ok attn.KvCarrier.F32
 
 /-- Trait implementation: [apeiron_word::attn::kv_carrier_from_env::{impl core::ops::function::FnOnce<(), apeiron_word::attn::KvCarrier> for apeiron_word::attn::kv_carrier_from_env::{closure}}]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 96:25-123:5 -/
->>>>>>> origin/main
 @[reducible]
 def attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier
   : core.ops.function.FnOnce attn.kv_carrier_from_env.closure Unit
@@ -4775,22 +4662,14 @@ def attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier
 }
 
 /-- [apeiron_word::attn::kv_carrier_from_env::CARRIER]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 99:4-99:80 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 95:4-95:80 -/
->>>>>>> origin/main
 @[global_simps, irreducible]
 def attn.kv_carrier_from_env.CARRIER
   : Result (std.sync.once_lock.OnceLock attn.KvCarrier) :=
   std.sync.once_lock.OnceLock.new attn.KvCarrier
 
 /-- [apeiron_word::attn::kv_carrier_from_env]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 98:0-128:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 94:0-124:1 -/
->>>>>>> origin/main
 def attn.kv_carrier_from_env : Result attn.KvCarrier := do
   let ol ← attn.kv_carrier_from_env.CARRIER
   std.sync.once_lock.OnceLock.get_or_init
@@ -4798,11 +4677,7 @@ def attn.kv_carrier_from_env : Result attn.KvCarrier := do
     ol ()
 
 /-- [apeiron_word::attn::KvStorage]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 206:0-260:1
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 202:0-256:1
->>>>>>> origin/main
     Visibility: public -/
 @[discriminant isize]
 inductive attn.KvStorage where
@@ -4832,11 +4707,7 @@ inductive attn.KvStorage where
   attn.KvStorage
 
 /-- [apeiron_word::attn::alloc_f32_storage]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 276:0-281:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 272:0-277:1 -/
->>>>>>> origin/main
 def attn.alloc_f32_storage
   (plane : Std.Usize) (n_layer : Std.Usize) : Result attn.KvStorage := do
   let v ← alloc.vec.from_elem fp.F32.Insts.CoreCloneClone fp.F32.ZERO plane
@@ -4853,11 +4724,7 @@ def attn.alloc_f32_storage
   ok (attn.KvStorage.F32 k v1)
 
 /-- [apeiron_word::attn::alloc_f16_storage]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 293:0-298:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 289:0-294:1 -/
->>>>>>> origin/main
 def attn.alloc_f16_storage
   (plane : Std.Usize) (n_layer : Std.Usize) : Result attn.KvStorage := do
   let v ← alloc.vec.from_elem core.clone.CloneU16 0#u16 plane
@@ -4873,11 +4740,7 @@ def attn.alloc_f16_storage
   ok (attn.KvStorage.F16 k v1)
 
 /-- [apeiron_word::attn::alloc_i8_storage]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 311:0-320:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 307:0-316:1 -/
->>>>>>> origin/main
 def attn.alloc_i8_storage
   (plane : Std.Usize) (rows : Std.Usize) (n_layer : Std.Usize) :
   Result attn.KvStorage
@@ -4906,11 +4769,7 @@ def attn.alloc_i8_storage
   ok (attn.KvStorage.I8 v2 v3 v4 v5)
 
 /-- [apeiron_word::attn::alloc_q4_storage]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 334:0-345:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 330:0-341:1 -/
->>>>>>> origin/main
 def attn.alloc_q4_storage
   (plane : Std.Usize) (rows : Std.Usize) (n_layer : Std.Usize) :
   Result attn.KvStorage
@@ -5068,20 +4927,12 @@ def fixed_rsqrt.fixed_rsqrt
         ok (core.result.Result.Ok i6)
 
 /-- [apeiron_word::attn::checked_geometry::{closure}]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 423:46-423:76 -/
->>>>>>> origin/main
 @[reducible]
 def attn.checked_geometry.closure := Unit
 
 /-- [apeiron_word::attn::checked_geometry::{impl core::ops::function::FnOnce<(apeiron_word::fixed_rsqrt::RsqrtError,), apeiron_word::attn::AttnError> for apeiron_word::attn::checked_geometry::{closure}}::call_once]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 423:46-423:76 -/
->>>>>>> origin/main
 def
   attn.checked_geometry.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError.call_once
   (c : attn.checked_geometry.closure) (tupled_args : fixed_rsqrt.RsqrtError) :
@@ -5090,11 +4941,7 @@ def
   ok attn.AttnError.ScaleOutOfRange
 
 /-- Trait implementation: [apeiron_word::attn::checked_geometry::{impl core::ops::function::FnOnce<(apeiron_word::fixed_rsqrt::RsqrtError,), apeiron_word::attn::AttnError> for apeiron_word::attn::checked_geometry::{closure}}]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 423:46-423:76 -/
->>>>>>> origin/main
 @[reducible]
 def
   attn.checked_geometry.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError
@@ -5105,11 +4952,7 @@ def
 }
 
 /-- [apeiron_word::attn::checked_geometry]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 397:0-437:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 393:0-433:1 -/
->>>>>>> origin/main
 def attn.checked_geometry
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
   (head_dim : Std.Usize) (cap : Std.Usize) :
@@ -5173,11 +5016,7 @@ def attn.checked_geometry
             else ok (core.result.Result.Err attn.AttnError.BadGeometry)
 
 /-- [apeiron_word::attn::KvState]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 461:0-479:1
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 457:0-471:1
->>>>>>> origin/main
     Visibility: public -/
 structure attn.KvState where
   carrier : attn.KvCarrier
@@ -5382,20 +5221,12 @@ def fixed_exp.fixed_exp
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [apeiron_word::attn::exp_at::{closure}]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 646:35-646:63 -/
->>>>>>> origin/main
 @[reducible]
 def attn.exp_at.closure := Unit
 
 /-- [apeiron_word::attn::exp_at::{impl core::ops::function::FnOnce<(apeiron_word::fixed_exp::ExpError,), apeiron_word::attn::AttnError> for apeiron_word::attn::exp_at::{closure}}::call_once]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 646:35-646:63 -/
->>>>>>> origin/main
 def
   attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError.call_once
   (c : attn.exp_at.closure) (tupled_args : fixed_exp.ExpError) :
@@ -5404,11 +5235,7 @@ def
   ok attn.AttnError.ExpOutOfRange
 
 /-- Trait implementation: [apeiron_word::attn::exp_at::{impl core::ops::function::FnOnce<(apeiron_word::fixed_exp::ExpError,), apeiron_word::attn::AttnError> for apeiron_word::attn::exp_at::{closure}}]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 646:35-646:63 -/
->>>>>>> origin/main
 @[reducible]
 def attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError :
   core.ops.function.FnOnce attn.exp_at.closure fixed_exp.ExpError
@@ -5418,11 +5245,7 @@ def attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError :
 }
 
 /-- [apeiron_word::attn::exp_at]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 651:0-658:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 641:0-648:1 -/
->>>>>>> origin/main
 def attn.exp_at
   (score : Std.I64) (mx : Std.I64) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -5454,11 +5277,7 @@ def value.div_round_nearest
   i1 / den
 
 /-- [apeiron_word::attn::weight_at]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 667:0-676:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 657:0-666:1 -/
->>>>>>> origin/main
 def attn.weight_at
   (e : Std.I64) (total : Std.I128) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -5486,11 +5305,7 @@ def attn.weight_at
       Std.I64 (core.convert.FromSame attn.AttnError) residual
 
 /-- [apeiron_word::attn::recip_u64]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 697:0-703:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 687:0-693:1 -/
->>>>>>> origin/main
 def attn.recip_u64 (total : Std.I128) : Result (Option Std.U64) := do
   if total < 2#i128
   then ok none
@@ -5507,11 +5322,7 @@ def attn.recip_u64 (total : Std.I128) : Result (Option Std.U64) := do
       ok (U64.checked_add base 1#u64)
 
 /-- [apeiron_word::attn::weight_at_recip]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 724:0-760:1 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 714:0-750:1 -/
->>>>>>> origin/main
 def attn.weight_at_recip
   (e : Std.I64) (total : Std.I128) (recip : Std.U64) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -5567,11 +5378,7 @@ def attn.weight_at_recip
         ok (core.result.Result.Ok i13)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::with_carrier]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1173:4-1220:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1160:4-1205:5 -/
->>>>>>> origin/main
 def attn.KvState.with_carrier
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
   (head_dim : Std.Usize) (cap : Std.Usize) (carrier : attn.KvCarrier) :
@@ -5700,13 +5507,9 @@ def attn.KvState.with_carrier
               occupied := v,
               storage,
               map := none,
-<<<<<<< HEAD
               blocks := none,
               pool := none,
               frozen := none
-=======
-              blocks := none
->>>>>>> origin/main
             })
         | core.ops.control_flow.ControlFlow.Break residual =>
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -5717,11 +5520,7 @@ def attn.KvState.with_carrier
       attn.KvState (core.convert.FromSame attn.AttnError) residual
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::new]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1140:4-1155:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1127:4-1142:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.new
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
@@ -5743,51 +5542,31 @@ def attn.KvState.slot
     else ok layer
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_layer]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1461:4-1463:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1410:4-1412:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.impl.n_layer (self : attn.KvState) : Result Std.Usize := do
   ok self.n_layer
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_head]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1467:4-1469:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1416:4-1418:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.impl.n_head (self : attn.KvState) : Result Std.Usize := do
   ok self.n_head
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_head_kv]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1473:4-1475:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1422:4-1424:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.impl.n_head_kv (self : attn.KvState) : Result Std.Usize := do
   ok self.n_head_kv
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::head_dim]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1479:4-1481:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1428:4-1430:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.impl.head_dim (self : attn.KvState) : Result Std.Usize := do
   ok self.head_dim
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::occupied]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1500:4-1509:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1449:4-1457:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.impl.occupied
   (self : attn.KvState) (layer : Std.Usize) :
@@ -5806,11 +5585,7 @@ def attn.KvState.impl.occupied
     ok (core.result.Result.Ok i1)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::seal_completed_block]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1783:4-1809:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1680:4-1706:5 -/
->>>>>>> origin/main
 def attn.KvState.seal_completed_block
   (self : attn.KvState) (layer : Std.Usize) (len : Std.Usize) :
   Result ((core.result.Result Unit attn.AttnError) × attn.KvState)
@@ -5860,19 +5635,11 @@ def attn.KvState.seal_completed_block
       else ok (core.result.Result.Ok (), self)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
 def attn.KvState.append.closure := Std.Usize × Std.Usize × Std.Usize
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}::call_once]:
     Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1626:62-1629:21 -/
-def attn.KvState.append.closure := Std.Usize × Std.Usize × Std.Usize
-
-/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 1626:62-1629:21 -/
->>>>>>> origin/main
 def
   attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize.call_once
   (c : attn.KvState.append.closure) (tupled_args : Std.Usize) :
@@ -5903,11 +5670,7 @@ def
       (Std.Usize × Std.Usize) residual
 
 /-- Trait implementation: [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}]
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1626:62-1629:21 -/
->>>>>>> origin/main
 @[reducible]
 def
   attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize
@@ -5918,11 +5681,7 @@ def
 }
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1661:20-1666:21
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1558:20-1563:21
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop0.body
@@ -5944,11 +5703,7 @@ def attn.KvState.append_loop0_loop0.body
   else ok (done (bad, k_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1661:20-1666:21
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1558:20-1563:21
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop0
@@ -5962,11 +5717,7 @@ def attn.KvState.append_loop0_loop0
     (bad, k_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 2:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1669:20-1674:21
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1566:20-1571:21
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop1.body
@@ -5988,11 +5739,7 @@ def attn.KvState.append_loop0_loop1.body
   else ok (done (bad, v_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 2:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1669:20-1674:21
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1566:20-1571:21
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop1
@@ -6006,11 +5753,7 @@ def attn.KvState.append_loop0_loop1
     (bad, v_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 3:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1683:20-1689:21
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1580:20-1586:21
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop2.body
@@ -6037,11 +5780,7 @@ def attn.KvState.append_loop0_loop2.body
   else ok (done (bad, k_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 3:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1683:20-1689:21
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1580:20-1586:21
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop2
@@ -6055,11 +5794,7 @@ def attn.KvState.append_loop0_loop2
     (bad, k_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 4:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1692:20-1698:21
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1589:20-1595:21
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop3.body
@@ -6086,11 +5821,7 @@ def attn.KvState.append_loop0_loop3.body
   else ok (done (bad, v_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 4:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1692:20-1698:21
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1589:20-1595:21
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop3
@@ -6104,21 +5835,12 @@ def attn.KvState.append_loop0_loop3
     (bad, v_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1639:8-1759:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0.body
   (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (k_rows : Slice Std.I64)
   (v_rows : Slice Std.I64) (layer : Std.Usize) (pos : Std.Usize)
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1536:8-1656:9
-    Visibility: public -/
-@[rust_loop_body]
-def attn.KvState.append_loop0.body
-  (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (layer : Std.Usize)
-  (k_rows : Slice Std.I64) (v_rows : Slice Std.I64) (pos : Std.Usize)
->>>>>>> origin/main
   (head : Std.Usize) (ks : attn.KvStorage) («at» : Std.Usize)
   (s_at : Std.Usize) (row : Std.Usize) (bad : Std.U32)
   (err : Option attn.AttnError) (h : Std.Usize) :
@@ -6434,20 +6156,12 @@ def attn.KvState.append_loop0.body
   else ok (done (ks, bad, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1639:8-1759:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1536:8-1656:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0
   (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (ks : attn.KvStorage)
-<<<<<<< HEAD
   (k_rows : Slice Std.I64) (v_rows : Slice Std.I64) (layer : Std.Usize)
-=======
-  (layer : Std.Usize) (k_rows : Slice Std.I64) (v_rows : Slice Std.I64)
->>>>>>> origin/main
   (pos : Std.Usize) (head : Std.Usize) («at» : Std.Usize) (s_at : Std.Usize)
   (row : Std.Usize) (bad : Std.U32) (err : Option attn.AttnError)
   (h : Std.Usize) :
@@ -6455,20 +6169,12 @@ def attn.KvState.append_loop0
   := do
   loop
     (fun (ks1, at1, s_at1, row1, bad1, err1, h1) =>
-<<<<<<< HEAD
       attn.KvState.append_loop0.body i hd cap k_rows v_rows layer pos head ks1
-=======
-      attn.KvState.append_loop0.body i hd cap layer k_rows v_rows pos head ks1
->>>>>>> origin/main
       at1 s_at1 row1 bad1 err1 h1)
     (ks, «at», s_at, row, bad, err, h)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1580:4-1770:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1486:4-1667:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.append
   (self : attn.KvState) (layer : Std.Usize) (k_rows : Slice Std.I64)
@@ -6498,7 +6204,6 @@ def attn.KvState.append
             let i1 := Slice.len k_rows
             ok (core.result.Result.Err (attn.AttnError.RowLength val i1), self)
           else
-<<<<<<< HEAD
             let i1 := Slice.len v_rows
             if i1 != val
             then
@@ -6577,30 +6282,6 @@ def attn.KvState.append
                         ok (core.result.Result.Err e,
                           { self with storage := ks })
                   | core.ops.control_flow.ControlFlow.Break residual =>
-=======
-            let o1 ← lift (Usize.checked_mul self.cap self.head_dim)
-            let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
-            let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-            match cf1 with
-            | core.ops.control_flow.ControlFlow.Continue val1 =>
-              let o2 ← lift (Usize.checked_mul pos self.head_dim)
-              let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
-              let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
-              match cf2 with
-              | core.ops.control_flow.ControlFlow.Continue val2 =>
-                let (ks, bad, err) ←
-                  attn.KvState.append_loop0 self.n_head_kv self.head_dim
-                    self.cap self.storage layer k_rows v_rows pos val1 val2 pos
-                    0#usize 0#u32 none 0#usize
-                if bad != 0#u32
-                then
-                  ok (core.result.Result.Err attn.AttnError.Overflow,
-                    { self with storage := ks })
-                else
-                  match err with
-                  | none =>
-                    let o3 ← lift (Usize.checked_add pos 1#usize)
->>>>>>> origin/main
                     let r3 ←
                       core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
                         Std.Usize (core.convert.FromSame attn.AttnError)
@@ -6818,11 +6499,7 @@ def fp.F32.sqrt (self : fp.F32) : Result fp.F32 := do
   fp.prim.sqrt self
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop body 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3660:8-3665:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3546:8-3551:9 -/
->>>>>>> origin/main
 @[rust_loop_body]
 def attn.KvState.attn_head_group_q4_loop0.body
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -6846,11 +6523,7 @@ def attn.KvState.attn_head_group_q4_loop0.body
   else ok (done (qf, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3660:8-3665:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3546:8-3551:9 -/
->>>>>>> origin/main
 @[rust_loop]
 def attn.KvState.attn_head_group_q4_loop0
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -6863,11 +6536,7 @@ def attn.KvState.attn_head_group_q4_loop0
     (qf, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop body 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3687:8-3693:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3573:8-3579:9 -/
->>>>>>> origin/main
 @[rust_loop_body]
 def attn.KvState.attn_head_group_q4_loop1.body
   (width : Std.Usize) (of : alloc.vec.Vec fp.F32) (outs : Slice Std.I64)
@@ -6896,11 +6565,7 @@ def attn.KvState.attn_head_group_q4_loop1.body
   else ok (done (outs, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3687:8-3693:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3573:8-3579:9 -/
->>>>>>> origin/main
 @[rust_loop]
 def attn.KvState.attn_head_group_q4_loop1
   (outs : Slice Std.I64) (width : Std.Usize) (of : alloc.vec.Vec fp.F32)
@@ -6913,11 +6578,7 @@ def attn.KvState.attn_head_group_q4_loop1
     (outs, i, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3608:4-3698:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3494:4-3584:5 -/
->>>>>>> origin/main
 def attn.KvState.attn_head_group_q4
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64)
@@ -7257,11 +6918,7 @@ def attn.KvState.attn_head_group_q4
           ok (r1, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop body 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3553:8-3558:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3439:8-3444:9 -/
->>>>>>> origin/main
 @[rust_loop_body]
 def attn.KvState.attn_head_group_i8_loop0.body
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -7285,11 +6942,7 @@ def attn.KvState.attn_head_group_i8_loop0.body
   else ok (done (qf, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3553:8-3558:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3439:8-3444:9 -/
->>>>>>> origin/main
 @[rust_loop]
 def attn.KvState.attn_head_group_i8_loop0
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -7302,11 +6955,7 @@ def attn.KvState.attn_head_group_i8_loop0
     (qf, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop body 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3580:8-3586:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3466:8-3472:9 -/
->>>>>>> origin/main
 @[rust_loop_body]
 def attn.KvState.attn_head_group_i8_loop1.body
   (width : Std.Usize) (of : alloc.vec.Vec fp.F32) (outs : Slice Std.I64)
@@ -7335,11 +6984,7 @@ def attn.KvState.attn_head_group_i8_loop1.body
   else ok (done (outs, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3580:8-3586:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3466:8-3472:9 -/
->>>>>>> origin/main
 @[rust_loop]
 def attn.KvState.attn_head_group_i8_loop1
   (outs : Slice Std.I64) (width : Std.Usize) (of : alloc.vec.Vec fp.F32)
@@ -7352,11 +6997,7 @@ def attn.KvState.attn_head_group_i8_loop1
     (outs, i, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3514:4-3591:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3401:4-3477:5 -/
->>>>>>> origin/main
 def attn.KvState.attn_head_group_i8
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64)
@@ -7547,11 +7188,7 @@ def attn.KvState.attn_head_group_i8
         ok (core.result.Result.Err attn.AttnError.BadGeometry, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop body 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3065:8-3070:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2957:8-2962:9 -/
->>>>>>> origin/main
 @[rust_loop_body]
 def attn.KvState.attn_group_f16_rows_loop0.body
   (q : Slice Std.I64) (q_f32 : Slice fp.F32) (bad : Std.U32) (i : Std.Usize) :
@@ -7572,11 +7209,7 @@ def attn.KvState.attn_group_f16_rows_loop0.body
   else ok (done (q_f32, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3065:8-3070:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2957:8-2962:9 -/
->>>>>>> origin/main
 @[rust_loop]
 def attn.KvState.attn_group_f16_rows_loop0
   (q : Slice Std.I64) (q_f32 : Slice fp.F32) (bad : Std.U32) (i : Std.Usize) :
@@ -7588,11 +7221,7 @@ def attn.KvState.attn_group_f16_rows_loop0
     (q_f32, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop body 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3084:8-3093:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2976:8-2985:9 -/
->>>>>>> origin/main
 @[rust_loop_body]
 def attn.KvState.attn_group_f16_rows_loop1.body
   (out_f32 : Slice fp.F32) (out : Slice Std.I64) (i : Std.Usize) (ok1 : Bool)
@@ -7620,11 +7249,7 @@ def attn.KvState.attn_group_f16_rows_loop1.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3084:8-3093:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2976:8-2985:9 -/
->>>>>>> origin/main
 @[rust_loop]
 def attn.KvState.attn_group_f16_rows_loop1
   (out : Slice Std.I64) (out_f32 : Slice fp.F32) (i : Std.Usize) (ok1 : Bool)
@@ -7637,11 +7262,7 @@ def attn.KvState.attn_group_f16_rows_loop1
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3051:4-3098:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2943:4-2990:5 -/
->>>>>>> origin/main
 def attn.KvState.attn_group_f16_rows
   (kx : Slice Std.U16) (vx : Slice Std.U16) (q : Slice Std.I64)
   (group : Std.Usize) (hd : Std.Usize) (stride : Std.Usize) (pos : Std.Usize)
@@ -7677,11 +7298,7 @@ def attn.KvState.attn_group_f16_rows
       ok (r1, out, q_f321, out_f321)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2946:4-3039:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2839:4-2931:5 -/
->>>>>>> origin/main
 def attn.KvState.attn_group_f16
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64) :
@@ -7872,11 +7489,7 @@ def attn.KvState.attn_group_f16
         ok (r1, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f16]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3107:4-3148:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2999:4-3039:5 -/
->>>>>>> origin/main
 def attn.KvState.attn_head_f16
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
   (q : Slice Std.I64) (pos : Std.Usize) (out : Slice Std.I64) :
@@ -7920,11 +7533,7 @@ def attn.KvState.attn_head_f16
             attn.KvState.attn_group_f16 self layer1 kvh q pos out
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop body 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2631:8-2636:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2525:8-2530:9 -/
->>>>>>> origin/main
 @[rust_loop_body]
 def attn.KvState.attn_head_f32_rows_loop0.body
   (q : Slice Std.I64) (hd : Std.Usize) (q_f32 : Slice fp.F32) (bad : Std.U32)
@@ -7945,11 +7554,7 @@ def attn.KvState.attn_head_f32_rows_loop0.body
   else ok (done (q_f32, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2631:8-2636:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2525:8-2530:9 -/
->>>>>>> origin/main
 @[rust_loop]
 def attn.KvState.attn_head_f32_rows_loop0
   (q : Slice Std.I64) (hd : Std.Usize) (q_f32 : Slice fp.F32) (bad : Std.U32)
@@ -7962,11 +7567,7 @@ def attn.KvState.attn_head_f32_rows_loop0
     (q_f32, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop body 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2657:8-2666:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2551:8-2560:9 -/
->>>>>>> origin/main
 @[rust_loop_body]
 def attn.KvState.attn_head_f32_rows_loop1.body
   (hd : Std.Usize) (out_f32 : Slice fp.F32) (out : Slice Std.I64)
@@ -7993,11 +7594,7 @@ def attn.KvState.attn_head_f32_rows_loop1.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2657:8-2666:9 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2551:8-2560:9 -/
->>>>>>> origin/main
 @[rust_loop]
 def attn.KvState.attn_head_f32_rows_loop1
   (hd : Std.Usize) (out : Slice Std.I64) (out_f32 : Slice fp.F32)
@@ -8010,11 +7607,7 @@ def attn.KvState.attn_head_f32_rows_loop1
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2608:4-2672:5 -/
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2502:4-2566:5 -/
->>>>>>> origin/main
 def attn.KvState.attn_head_f32_rows
   (kx : Slice fp.F32) (vx : Slice fp.F32) (q : Slice Std.I64) (hd : Std.Usize)
   (stride : Std.Usize) (pos : Std.Usize) (out : Slice Std.I64)
@@ -8050,11 +7643,7 @@ def attn.KvState.attn_head_f32_rows
       ok (r1, out, q_f321, out_f321)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2506:4-2600:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2401:4-2494:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.attn_head_f32
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
@@ -8205,11 +7794,7 @@ def attn.KvState.attn_head_f32
               ok (r1, out)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_certified]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2195:4-2480:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2091:4-2375:5
->>>>>>> origin/main
     Visibility: public -/
 axiom attn.KvState.attn_head_certified
   :
@@ -8218,11 +7803,7 @@ axiom attn.KvState.attn_head_certified
     attn.AttnError) × (Slice Std.I64) × attn.cert.CertStats)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2002:8-2032:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1898:8-1928:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop0.body
@@ -8287,11 +7868,7 @@ def attn.KvState.attn_head_loop0.body
   else ok (done (scores, mx, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2002:8-2032:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1898:8-1928:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop0
@@ -8307,11 +7884,7 @@ def attn.KvState.attn_head_loop0
     (scores, mx, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2044:8-2061:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1940:8-1957:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop1.body
@@ -8348,11 +7921,7 @@ def attn.KvState.attn_head_loop1.body
   else ok (done (exps, total, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 1:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2044:8-2061:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1940:8-1957:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop1
@@ -8367,11 +7936,7 @@ def attn.KvState.attn_head_loop1
     (exps, total, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 3:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2106:24-2119:25
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2002:24-2015:25
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop2_loop0.body
@@ -8412,11 +7977,7 @@ def attn.KvState.attn_head_loop2_loop0.body
   else ok (done (acc, ok1, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 3:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2106:24-2119:25
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2002:24-2015:25
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop2_loop0
@@ -8431,11 +7992,7 @@ def attn.KvState.attn_head_loop2_loop0
     (acc, ok1, err, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 2:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2090:8-2128:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1986:8-2024:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop2.body
@@ -8494,11 +8051,7 @@ def attn.KvState.attn_head_loop2.body
   else ok (done (acc, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 2:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2090:8-2128:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1986:8-2024:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop2
@@ -8514,11 +8067,7 @@ def attn.KvState.attn_head_loop2
     (acc, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 4:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2135:8-2144:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2031:8-2040:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop3.body
@@ -8554,11 +8103,7 @@ def attn.KvState.attn_head_loop3.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 4:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2135:8-2144:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2031:8-2040:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop3
@@ -8572,11 +8117,7 @@ def attn.KvState.attn_head_loop3
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 1916:4-2149:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 1813:4-2045:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.attn_head
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
@@ -8651,11 +8192,7 @@ def attn.KvState.attn_head
                         self.carrier attn.KvCarrier.Q4
                     if b4
                     then
-<<<<<<< HEAD
                       attn.KvState.attn_head_group_q4 self layer1 kvh q pos out
-=======
-                      attn.KvState.attn_head_group_q4 self layer kvh q pos out
->>>>>>> origin/main
                         1#usize self.head_dim
                     else
                       match self.storage with
@@ -8663,19 +8200,11 @@ def attn.KvState.attn_head
                         let kplane ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-<<<<<<< HEAD
                             (attn.kvplane.KvPlane Std.I64)) k layer1
                         let vplane ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
                             (attn.kvplane.KvPlane Std.I64)) v layer1
-=======
-                            (attn.kvplane.KvPlane Std.I64)) k layer
-                        let vplane ←
-                          alloc.vec.Vec.index
-                            (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane Std.I64)) v layer
->>>>>>> origin/main
                         let o ← lift (Usize.checked_add pos 1#usize)
                         let r ←
                           core.option.Option.ok_or o attn.AttnError.Overflow
@@ -8775,11 +8304,7 @@ def attn.KvState.attn_head
                           out)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 2695:4-2756:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 2589:4-2650:5
->>>>>>> origin/main
     Visibility: public -/
 axiom attn.KvState.attn_head_group
   :
@@ -8788,11 +8313,7 @@ axiom attn.KvState.attn_head_group
     attn.AttnError) × (Slice Std.I64))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]: loop body 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3716:8-3721:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3602:8-3607:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.truncate_loop.body
@@ -8828,11 +8349,7 @@ def attn.KvState.truncate_loop.body
       self.map, self.blocks, self.pool, self.frozen, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]: loop 0:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3716:8-3721:9
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3602:8-3607:9
->>>>>>> origin/main
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.truncate_loop
@@ -8849,11 +8366,7 @@ def attn.KvState.truncate_loop
     (bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]:
-<<<<<<< HEAD
     Source: '../../nous/src/engine/attn.rs', lines 3713:4-3732:5
-=======
-    Source: '../../nous/src/engine/attn.rs', lines 3599:4-3618:5
->>>>>>> origin/main
     Visibility: public -/
 def attn.KvState.truncate
   (self : attn.KvState) (m : Std.Usize) :

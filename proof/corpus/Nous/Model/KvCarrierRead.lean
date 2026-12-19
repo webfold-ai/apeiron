@@ -1,3 +1,6 @@
+import ApeironWord
+import Mathlib
+
 /-!
 # The quantised KV carrier read: int4 keys, one scale per 32-code group
 
@@ -34,9 +37,6 @@ The single-scale statements are core Lean (no Mathlib dependency beyond the modu
 no axioms); the ties-even rounding uses the rational casts of Mathlib. Every headline is
 audited in `AxiomAudit/Remaining.lean`.
 -/
-
-import ApeironWord
-import Mathlib
 
 namespace Nous
 namespace Model
@@ -129,7 +129,7 @@ theorem dot_error_groups :
   intro qs
   induction qs with
   | nil =>
-    intro es gs _ hlen _
+    intro es gs hlen hglen _
     simp at hlen
     subst hlen
     simp
@@ -161,13 +161,12 @@ theorem dot_error_groups :
               (g.natAbs / 2) * q.natAbs ::
                 (qs.zip gs).map (fun p : Int × Int => (p.2.natAbs / 2) * p.1.natAbs) := by
           simp
-        rw [hstep, hstep', List.map_cons, List.sum_cons, List.sum_cons]
+        rw [hstep, hstep', List.sum_cons, List.sum_cons]
         have hmul : (q * e).natAbs ≤ (g.natAbs / 2) * q.natAbs := by
           rw [Int.natAbs_mul]
           have hle : e.natAbs ≤ g.natAbs / 2 := by omega
-          calc e.natAbs * q.natAbs ≤ (g.natAbs / 2) * q.natAbs :=
-                  Nat.mul_le_mul_right _ hle
-            _ = (g.natAbs / 2) * q.natAbs := rfl
+          calc q.natAbs * e.natAbs = e.natAbs * q.natAbs := Nat.mul_comm _ _
+            _ ≤ (g.natAbs / 2) * q.natAbs := Nat.mul_le_mul hle (le_refl _)
         have hadd : (q * e + ((qs.zip es).map (fun p : Int × Int => p.1 * p.2)).sum).natAbs
             ≤ (q * e).natAbs + ((qs.zip es).map (fun p : Int × Int => p.1 * p.2)).sum.natAbs :=
           Int.natAbs_add_le _ _
@@ -184,7 +183,7 @@ theorem groups_length (g : Nat) (ks : List Int) (n : Nat) : (groups g ks n).leng
 
 theorem groups_get (g : Nat) (ks : List Int) (n i : Nat) (hi : i < n) :
     (groups g ks n).getD i 0 = ks.getD (i / g) 0 := by
-  simp [groups, List.getD_map, List.getD_range, hi]
+  simp [groups, hi]
 
 /-! ## The quantiser's rounding: nearest, ties to even -/
 
@@ -225,13 +224,11 @@ theorem roundTiesEven_le_of_abs_le {r : ℚ} (h : |r| ≤ 7) :
   rw [abs_le] at h herr
   rw [abs_le]
   have hlo : (-8 : ℤ) < roundTiesEven r := by
-    apply Int.cast_lt.mp
-    push_cast
-    linarith
+    have h : ((-8 : ℤ) : ℚ) < ((roundTiesEven r : ℤ) : ℚ) := by push_cast; linarith
+    exact_mod_cast h
   have hhi : roundTiesEven r < (8 : ℤ) := by
-    apply Int.cast_lt.mp
-    push_cast
-    linarith
+    have h : ((roundTiesEven r : ℤ) : ℚ) < ((8 : ℤ) : ℚ) := by push_cast; linarith
+    exact_mod_cast h
   have hlo' : (-7 : ℤ) ≤ roundTiesEven r := by omega
   have hhi' : roundTiesEven r ≤ (7 : ℤ) := by omega
   constructor
@@ -242,7 +239,7 @@ theorem roundTiesEven_le_of_abs_le {r : ℚ} (h : |r| ≤ 7) :
 (`|x / k| ≤ 7`, `k` the positive group scale), the stored code times the scale is within half
 a scale unit of the value: `2 · |code · k − x| ≤ k` in the integer unit — the hypothesis
 [`dot_error_groups`] takes with `g = k` (`Int.abs_eq_natAbs`). -/
-theorem quantise_i4_value_error {x k : ℤ} (hk : 0 < k) (hx : |(x : ℚ) / k| ≤ 7) :
+theorem quantise_i4_value_error {x k : ℤ} (hk : 0 < k) (_hx : |(x : ℚ) / k| ≤ 7) :
     2 * |roundTiesEven ((x : ℚ) / k) * k - x| ≤ k := by
   have herr := roundTiesEven_err ((x : ℚ) / k)
   rw [abs_le] at herr
@@ -251,7 +248,7 @@ theorem quantise_i4_value_error {x k : ℤ} (hk : 0 < k) (hx : |(x : ℚ) / k| �
   set c := roundTiesEven ((x : ℚ) / k) with hc
   have hmul :
       ((c : ℤ) : ℚ) * k - (x : ℚ) = (k : ℚ) * (((c : ℤ) : ℚ) - (x : ℚ) / k) := by
-    field_simp [hkn] <;> ring
+    field_simp [hkn]
   have habs :
       |((c : ℤ) : ℚ) * k - (x : ℚ)| = (k : ℚ) * |((c : ℤ) : ℚ) - (x : ℚ) / k| := by
     rw [hmul, abs_mul, abs_of_pos hkq]
@@ -259,13 +256,17 @@ theorem quantise_i4_value_error {x k : ℤ} (hk : 0 < k) (hx : |(x : ℚ) / k| �
     have h1 : ((c : ℤ) : ℚ) * k - (x : ℚ) = (((c * k - x : ℤ) : ℚ)) := by push_cast; ring
     rw [h1, Int.cast_abs]
   have hnonneg : 0 ≤ |((c : ℤ) : ℚ) - (x : ℚ) / k| := abs_nonneg _
+  have habs' : 2 * |((c : ℤ) : ℚ) - (x : ℚ) / k| ≤ 1 := by
+    have h1 : |((c : ℤ) : ℚ) - (x : ℚ) / k| ≤ 1 / 2 := by
+      rw [abs_le]
+      constructor <;> linarith
+    linarith
   have hfinal : 2 * ((|(c * k - x : ℤ)| : ℤ) : ℚ) ≤ (k : ℚ) := by
     rw [← hcast, habs]
     calc (2 : ℚ) * ((k : ℚ) * |((c : ℤ) : ℚ) - (x : ℚ) / k|)
         = (k : ℚ) * (2 * |((c : ℤ) : ℚ) - (x : ℚ) / k|) := by ring
-      _ ≤ (k : ℚ) * 1 := mul_le_mul_of_nonneg_left (by linarith [abs_nonneg _]) hkq.le
+      _ ≤ (k : ℚ) * 1 := mul_le_mul (le_refl _) habs' (by positivity) hkq.le
       _ = (k : ℚ) := mul_one _
-  rw [abs_of_pos hk]
   exact_mod_cast hfinal
 
 end KvCarrier

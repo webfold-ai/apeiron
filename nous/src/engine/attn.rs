@@ -1716,34 +1716,39 @@ impl KvState {
                 // The int4 key chart: two codes per byte with one group scale per 32 codes, and
                 // the int8 value chart byte for byte. The K cursors are this head's row and
                 // group run at the position: `(pos + h·cap)·(hd/2)` and `·(hd/32)`.
+                // The int4 key chart: two codes per byte with one group scale per 32 codes, and
+                // the int8 value chart byte for byte. The K cursors are this head's row and group
+                // run at the position, `(pos + h·cap)·(hd/2)` and `·(hd/32)`, checked as the F32
+                // arm's index is: a `?` whose target is the function boundary crossed from inside
+                // the loop nest is refused by the pinned Aeneas model ("Early returns inside of
+                // loops are not supported yet"), so an overflow sets `err` and writes nothing for
+                // this head, and the loop's tail reports it.
                 KvStorage::Q4 { k, v, kg, vs } => {
                     let krow = hd / 2;
                     let grows = hd / i8::I4_GROUP;
-                    // The pinned translator has no early return inside a loop, so the checked
-                    // products are matched and set the loop failure flag, not `?`-ed.
-                    let hpos = h.checked_mul(cap).and_then(|x| x.checked_add(pos));
-                    let kat = hpos.and_then(|x| x.checked_mul(krow));
-                    let gat = hpos.and_then(|x| x.checked_mul(grows));
-                    match (kat, gat) {
-                        (Some(kat), Some(gat)) => {
-                            let (k_plane, v_plane) = (&mut k[layer], &mut v[layer]);
-                            let (g_plane, v_scales) = (&mut kg[layer], &mut vs[layer]);
-                            match i8::quantise_row_i4(
-                                k_src,
-                                &mut k_plane[kat..kat + krow],
-                                &mut g_plane[gat..gat + grows],
-                            ) {
-                                Ok(()) => {}
+                    let cursors = h.checked_mul(cap).and_then(|x| {
+                        let hpos = x.checked_add(pos)?;
+                        Some((hpos.checked_mul(krow)?, hpos.checked_mul(grows)?))
+                    });
+                    if let Some((kat, gat)) = cursors {
+                        let (k_plane, v_plane) = (&mut k[layer], &mut v[layer]);
+                        let (g_plane, v_scales) = (&mut kg[layer], &mut vs[layer]);
+                        match i8::quantise_row_i4(
+                            k_src,
+                            &mut k_plane[kat..kat + krow],
+                            &mut g_plane[gat..gat + grows],
+                        ) {
+                            Ok(()) => {}
+                            Err(e) => err = Some(e),
+                        }
+                        if err.is_none() {
+                            match i8::quantise_row(v_src, &mut v_plane[at..at_end]) {
+                                Ok(s) => v_scales[s_at] = s,
                                 Err(e) => err = Some(e),
                             }
-                            if err.is_none() {
-                                match i8::quantise_row(v_src, &mut v_plane[at..at_end]) {
-                                    Ok(s) => v_scales[s_at] = s,
-                                    Err(e) => err = Some(e),
-                                }
-                            }
                         }
-                        _ => err = Some(AttnError::Overflow),
+                    } else {
+                        err = Some(AttnError::Overflow);
                     }
                 }
             }

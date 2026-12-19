@@ -4,6 +4,7 @@ import Nous.Model.HyperbolicAttention
 import Nous.Model.OneBitAttention
 import Numeric.OneBit.SigmaDelta
 import Numeric.Hadamard.HiddenPerm
+import Numeric.Hadamard.Involution
 import Numeric.OneBit.Units
 import Numeric.OneBit.SignPlanes
 
@@ -657,6 +658,13 @@ open apeiron_word
 #audit apeiron_word.fwht_fixed_spec
 #audit apeiron_word.fwht_fixed_refines
 #audit apeiron_word.fwht_fixed_refines_sylvester
+-- Numeric.Hadamard.Involution (the exact involution the activation-side fold relies on)
+#audit apeiron_word.fwhtRef_involution_block
+#audit apeiron_word.fwhtRef_involution
+#audit apeiron_word.smulList_involution
+#audit apeiron_word.smulList_map_mul_left
+#audit apeiron_word.fwht_int_involution
+#audit apeiron_word.fwht_int_signed_orthogonal
 -- Numeric.KvReachable (attn_domain_v2 structural reachability)
 -- Moved to `work/wip/attn-downstream/`: `KvReachable_inv`, `attn_domain_v2_structural` and
 -- `attn_head_refines_reachable` are dropped with it (lead-authorized).
@@ -1185,7 +1193,10 @@ open apeiron_word
 #audit Nous.Model.KvCarrier.roundTiesEven_err
 #audit Nous.Model.KvCarrier.roundTiesEven_le_of_abs_le
 #audit Nous.Model.KvCarrier.quantise_i4_value_error
-#audit apeiron_word.word_i4_quantise_row
-#audit apeiron_word.word_i4_dot_codes
-#audit apeiron_word.word_i4_sign4
-#audit apeiron_word.word_i4_nibble_slot
+-- The four extracted roots are declared in `proof/extract/lib.rs` (item 673) but the committed
+-- `ApeironWord.lean` does not carry them yet: item 673 regenerates the extraction over the merged
+-- source on its branch, and these four rows come back by uncommenting (Orca item 702).
+-- #audit apeiron_word.word_i4_quantise_row
+-- #audit apeiron_word.word_i4_dot_codes
+-- #audit apeiron_word.word_i4_sign4
+-- #audit apeiron_word.word_i4_nibble_slot

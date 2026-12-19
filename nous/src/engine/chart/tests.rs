@@ -45,7 +45,7 @@ fn random_payload(
     while block < total_blocks {
         let o = block * bb;
         match ggml_type {
-            quant::GGML_TYPE_Q8_0 | quant::GGML_TYPE_Q5_0 => {
+            quant::GGML_TYPE_Q8_0 | quant::GGML_TYPE_Q5_0 | quant::GGML_TYPE_IQ4_XS => {
                 raw[o..o + 2].copy_from_slice(&d.to_le_bytes());
             }
             quant::GGML_TYPE_Q2_K => {
@@ -1705,4 +1705,45 @@ fn probe_quant_act_rate() {
         secs * 1e3,
         secs * 1e9 / n as f64
     );
+}
+
+/// `matvec_q8act(IQ4_XS, …)` equals the dequantising reference `matvec_fixed` on random stored
+/// blocks and activations, and `matmat_q8act` equals the per-column contract: the lattice lookup
+/// is the only weight decode, and the fast row's sub-scale fold is the reference's arithmetic.
+#[test]
+fn iq4_xs_carrier_equals_the_dequant_reference() {
+    const ROWS: usize = 5;
+    const N_IN: usize = 512;
+    const D: u16 = 0x3800;
+    let mut seed = 0x1a4b_0bad_5eed_1234u64;
+    let raw = random_payload(quant::GGML_TYPE_IQ4_XS, ROWS, N_IN, D, 0, seed);
+    seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+    let x = random_x(N_IN, seed);
+    let q = quant_act(&x).expect("activations quantize");
+    let got = matvec_q8act(quant::GGML_TYPE_IQ4_XS, &raw, ROWS, N_IN, &q)
+        .expect("the IQ4_XS carrier admits the call");
+    let want = matvec_fixed(
+        quant::GGML_TYPE_IQ4_XS,
+        &raw,
+        ROWS,
+        N_IN,
+        &q.dequant().expect("the activation dequantizes"),
+    )
+    .expect("the reference dequantizes IQ4_XS");
+    assert_eq!(got, want, "the carrier diverged from the dequant reference");
+
+    let acts = kcols_columns(N_IN, 4, seed).0;
+    let cols =
+        crate::engine::kern::matmat::matmat_q8act(quant::GGML_TYPE_IQ4_XS, &raw, ROWS, N_IN, &acts)
+            .expect("matmat admits IQ4_XS on the contract path");
+    let mut c = 0usize;
+    while c < acts.len() {
+        assert_eq!(
+            cols[c],
+            matvec_q8act(quant::GGML_TYPE_IQ4_XS, &raw, ROWS, N_IN, &acts[c])
+                .expect("the per-column contract computes"),
+            "matmat column {c} diverged"
+        );
+        c += 1;
+    }
 }

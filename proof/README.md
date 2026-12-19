@@ -639,6 +639,70 @@ copy of `Carrier/Derived/ScalarKernelAnyRing.lean` and elaborating it **fails** 
 longer matches), and the same swap breaks the downstream `scalarCarrierStep_total_mass`; the
 working file is not modified for the control.
 
+### The Attn/Sampler repair (Orca item 702), superseded by the item 663 sync
+
+Against the item-562 extraction - the cross-layer channel pool: `attn.KvState` with `pool` and
+`frozen`, `attn.KvState.slot` ahead of the `attn_head` guard chain - `Numeric/Engine/Attn.lean`
+and `Numeric/Engine/Sampler.lean` did not compile, so the rows registered in `AxiomAudit/Core.lean`
+were not evaluated by the corpus gate. PR 109 (a67ce76b and a95985d9 on b8d67044) repaired both
+at statement level - the slot bind carried as `hslot`, the two fields as `none` - with the whole
+corpus 9457 of 9457 jobs green and two mutation controls on `word_attn_head_layer_refuses` red,
+then green. The item 663 sync (d609fc20) then replaced the engine layer with upstream's
+`nous/src/engine/attn.rs`, which has no pool, no `frozen` and no `slot`, regenerated
+`ApeironWord.lean` from it, and took upstream's lineage of `Numeric/Engine/Attn.lean`,
+`Numeric/Engine/Sampler.lean`, `Numeric/Attn/SoftmaxPerturb.lean`, `Serve/Block/Attn.lean` and
+`Serve/Block/R4/Attn3.lean`; the merge of PR 109 into that main (5964ab87) keeps main's five
+modules, so the repair is superseded and the two modules compile on main as they stand. The fork's
+`word_kv_state_new_geometry` and `word_kv_append_ok` (with `stp_kplaneSetRows`) are dropped exactly
+as main has them.
+
+The same merge found the sync's last regeneration (b9ed01e3, from the merged root map) ahead of
+its proof tree: the eighteen `Map/Executed*.lean` modules it had taken from upstream unfold
+`hashtrinity.Table` and `hashtrinity.overflow` bodies that no longer match, the whole-corpus build
+was red at `Map/ExecutedProbe.lean:587` and `Map/ExecutedRead.lean:131`, and `AxiomAudit.Core` was
+never reached (the 9443-job record above predates that regeneration). 743d5285 and e5a9b799
+restore the b8d67044 files verbatim, the ones written against the committed bodies. On the build
+box at the merged head: whole corpus `lake build` 9446 of 9446 jobs green; `lake build
+AxiomAudit.Remaining AxiomAudit` 9281 jobs green; the five item-684 rows
+(`AxiomAudit/Core.lean:991-998`: `bounded_state_exact_implies_card`,
+`bounded_state_exact_implies_card_fin`, `not_exact_of_lt`, `abs_weighted_average_sub_le`,
+`attention_layer_error_le`) print within `[propext, Classical.choice, Quot.sound]`, and no row
+prints outside the cone. Mutation controls on main's `word_attn_head_layer_refuses`, `lake build
+Numeric.Engine.Attn` against e5a9b799: the `LayerOutOfRange` payload changed from `layer` to
+`layer + 1#usize` is red at `Attn.lean:353:41` (type mismatch), restored green; the hypothesis
+weakened to `layer ≥ state.n_layer ∨ True` is red at `Attn.lean:358:25` (the `if_pos` rewrite),
+restored green.
+
+**The sync's dropped proof modules (Orca item 702, round 2).** The item 663 sync deleted 28 corpus
+modules and nine extraction-side artifacts of the fork (`git diff --name-status --diff-filter=D
+6ffaba79 768fbfa7 -- proof/`). Eight modules that refine no extracted body are restored byte for
+byte from 6ffaba79 (60de025e): `Nous.Model.FaceOfClass`, `Nous.Model.FieldMerge`,
+`Nous.Model.ResidualGate`, `Numeric.Hadamard.Involution`, `Perf.FaceTypedE8`,
+`Substrate.Algebra.Bulk.UniversalEquation`, `Substrate.Algebra.Trinity.BeingMonism` and
+`Substrate.Algebra.Trinity.NonBeing`; `AxiomAudit/Remaining.lean` again imports the involution and
+audits its six headlines, `AxiomAudit.lean` again imports the E8 face module and audits its
+eleven, and the three `Nous` modules, on no build path at 6ffaba79, are imported by
+`AxiomAudit/Core.lean` so their in-module rows build. The other twenty stay out until their
+subjects return: `Learn/{Admission,E8Code,FitIcm,IcmCert,IcmCount,IcmError,Log2,QuantVerdicts,
+RateSpikes,SyrkExact,WaterFill}`, `Numeric/{Dequant/Pq2ChartFold,Engine/Q32Glue,LloydCodebook,
+Matvec/Dp4aPq2,MixerChunk,MixerChunkScan,OneBit/SigmaDeltaRefinement,Planner}` and
+`Perf/BitsRefine` refine `learn_port.e8`, `learn_port.lloyd`, `fit_port.*`,
+`fold_port.stats.basis.*`, `syrk_i8.*`, `dequant.lowbit.chart_fold_pq2_*`,
+`gpu.nn.glue_q32.word_f32_to_q32`/`word_q32_to_f32` (with the fork's `src/gpu/nn/glue_q32`),
+`sigma_delta.*`, `onebit_bits.*`, `mixer.delta_chunk_*` and `planner.*`, none of which origin/main's
+source or `ApeironWord.lean` carries, or import the deleted `Wave1TenRoots`/`ChunkScanRoots` libs;
+item 663 round 1 (PR 112) ports the absent symbols, and the modules return verbatim in a follow-up
+once the extraction is regenerated - `Numeric.Engine.Q32Glue` with its 63 rows and this
+README's "The Q32.32 glue laws" section among them. The same merge found main 768fbfa7's gate red
+on PR 108's unbuilt `Nous/Model/KvCarrierRead.lean` (module doc ahead of the imports, six tactic
+errors, four rows for roots the committed extraction lacks); aa921df5 builds it, no conclusion
+changed, and keeps those four rows as commented lines until item 673's regen. On the build box at
+aa921df5: whole corpus `lake build` 9455 of 9455 jobs green; `lake build AxiomAudit.Remaining
+AxiomAudit` 9287 jobs green, 0 rows outside the closed cone; the five item-684 rows, the six
+involution rows, the eleven E8-face rows, the thirty-one `Nous` rows and the ten `KvCarrier` rows
+print within the three; the two mutation controls on `word_attn_head_layer_refuses` red at
+`Attn.lean:353:41` and `:358:25`, green restored.
+
 ## Toolchain
 
 - Lean `4.31.0` (`lean-toolchain`).
@@ -895,7 +959,7 @@ proof/regen.sh --check          # prints: extraction is fresh
 - An exported `AENEAS_HOME` that names no installation (for example a source checkout) is ignored:
   `regen.sh` falls back to `target/aeneas` and says so. An `AENEAS_HOME` that contains `aeneas` is
   still authoritative.
-- `cd proof/corpus && lake build` runs from a clone with no route to any private host: the corpus is `proof/canonical/`. A cold build is 9302 jobs and exceeds one 580 s window; `lake build` resumes.
+- `cd proof/corpus && lake build` runs from a clone with no route to any private host: the corpus is `proof/canonical/`. A cold build is 9455 jobs and exceeds one 580 s window; `lake build` resumes.
 
 ## What this does not establish
 

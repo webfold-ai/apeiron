@@ -159,6 +159,8 @@ pub fn dequant_rows(gguf: &Gguf, name: &str, r0: usize, n: usize) -> Result<Vec<
         .map_err(|e| format!("{name}: {e:?}"))?;
         out.extend(row.iter().map(|&v| (v as f64 / 4294967296.0) as f32));
     }
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
     Ok(out)
 }
 

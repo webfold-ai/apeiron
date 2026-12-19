@@ -115,6 +115,8 @@ pub fn pack_proj_f32(carrier: Carrier, rows: &[&[f32]], k: usize, mirror: bool) 
     if carrier == Carrier::IQ4_XS {
         return pack_iq4_xs_f32(rows, k, mirror);
     }
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(rows.iter().map(|r| r.len() as u64).sum());
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
     let m: usize = rows.iter().map(|r| r.len() / k).sum();
     let pack = carrier.pack() as usize;
@@ -176,6 +178,8 @@ pub fn pack_proj_f32(carrier: Carrier, rows: &[&[f32]], k: usize, mirror: bool) 
 /// scale face.
 pub fn pack_iq4_xs_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(rows.iter().map(|r| r.len() as u64).sum());
     let m: usize = rows.iter().map(|r| r.len() / k).sum();
     let blocks = k / 32;
     let mut words = vec![0u32; (k / 8) * m];
@@ -245,6 +249,8 @@ pub fn pack_iq4_xs_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
 /// is formed.
 pub fn pack_iq4_nl_f32(rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(rows.iter().map(|r| r.len() as u64).sum());
     let m: usize = rows.iter().map(|r| r.len() / k).sum();
     let blocks = k / 32;
     let mut words = vec![0u32; (k / 8) * m];

@@ -4900,8 +4900,12 @@ mod tests {
         let hd = 32usize;
         let mut packed = vec![0u8; hd / 2];
         let mut scales = vec![F32::ZERO; hd / super::i8::I4_GROUP];
-        let row_a: Vec<i64> = (0..hd).map(|i| (i as i64 - 16) << 32).collect();
-        let row_b: Vec<i64> = (0..hd).map(|i| (16 - i as i64) << 32).collect();
+        let row_a: Vec<i64> = (0..hd)
+            .map(|i| (i64::try_from(i).expect("small") - 16) << 32)
+            .collect();
+        let row_b: Vec<i64> = (0..hd)
+            .map(|i| (16 - i64::try_from(i).expect("small")) << 32)
+            .collect();
         super::i8::quantise_row_i4(&row_a, &mut packed, &mut scales).expect("a");
         let mut fresh = vec![0u8; hd / 2];
         let mut fresh_scales = vec![F32::ZERO; hd / super::i8::I4_GROUP];

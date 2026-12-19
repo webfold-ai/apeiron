@@ -116,6 +116,7 @@ import Nous.Model.TopKRouter
 import Numeric.Packing.DecodeBlock
 import Nous.Model.BlockGroundedWitness1
 import Nous.Model.BlockMulBox
+import Nous.Model.BoundedState
 import Nous.Model.MoeStage
 import Numeric.Dequant.K.Q3K
 import Numeric.Matvec.Chunk
@@ -850,6 +851,12 @@ elab "#audit " id:ident : command => do
 #audit Nous.Model.run_memory_eq_memoryFold
 #audit Nous.Model.run_eq
 #audit Nous.Model.readout_add_lowerReadout
+
+-- Bounded-state impossibility (`Nous/Model/BoundedState.lean`): the needle-query family forces
+-- `2^n ≤ m` for any state encoded in `m` values, so no sub-`2^n` state is exact.
+#audit Nous.Model.BoundedState.bounded_state_exact_implies_card
+#audit Nous.Model.BoundedState.bounded_state_exact_implies_card_fin
+#audit Nous.Model.BoundedState.not_exact_of_lt
 
 -- Locate-loop slice: the `spill_locate` inner completion invariant;
 -- `SpillLocateFoundFullMatch` closes after the outer sweep (L4-L6). The scanner-coincidence

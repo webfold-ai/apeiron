@@ -462,6 +462,8 @@ impl LayerFwd {
             add(y, h, t * d),
         ]);
         let vk = g.vk;
+        // Cold: one command buffer from the device pool, never freed: the forward tape, recorded
+        // once per mixer and re-submitted per step (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         for s in &steps {
@@ -745,6 +747,8 @@ impl DeltaBwd {
             ));
         }
         let vk = g.vk;
+        // Cold: one command buffer from the device pool, never freed: the backward tape, recorded
+        // once per mixer and re-submitted per step (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         // The reverse pass accumulates the head's channel gradient into `dqkv` from up to four taps.
@@ -1462,6 +1466,7 @@ mod tests {
             )
         };
         let vkk = g.vk;
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let fcb = unsafe { vkk.command_buffer() };
         unsafe {
             vkk.begin(fcb);

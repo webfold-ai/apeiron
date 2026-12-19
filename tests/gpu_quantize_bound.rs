@@ -119,6 +119,7 @@ fn run_step(
         .zip(alias)
         .map(|((b, (hb, hp)), &a)| (*b, *hb, *hp, inputs[a].len()))
         .collect();
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);

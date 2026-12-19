@@ -284,6 +284,8 @@ impl Rank1 {
         let back: *const u8 = vk.map(back_mem).cast_const().cast();
 
         // Initialisation: zero digit planes (rows past the count stay zero) and the meta words.
+        // Cold: one command buffer from the device pool, never freed: the build's initialisation
+        // tape, recorded once (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         for p in [pa, pt, pv[U], pv[V]] {
@@ -362,6 +364,8 @@ impl Rank1 {
     ) -> (CommandBuffer, usize) {
         let (rows, cols) = (self.rows, self.cols);
         let (s, t) = if start_rows { (U, V) } else { (V, U) };
+        // Cold: one command buffer from the device pool, never freed; recorded on a `cbs` miss,
+        // once per `(iters, start_rows, resident)` (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         let mut r = Rec {
@@ -431,6 +435,8 @@ impl Rank1 {
             return c.1;
         }
         let bytes = 8 * self.rows * self.cols;
+        // Cold: one command buffer from the device pool, never freed; recorded once per peer and
+        // cached in `commits` (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         full(vk, cb);

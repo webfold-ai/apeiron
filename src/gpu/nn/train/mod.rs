@@ -18,9 +18,10 @@
 //! place the composition names and nowhere else.
 //!
 //! `Trainer::step` records ONE command buffer per step (staging copies, forward, KL, backward,
-//! Adam, the gradient readbacks), so a step is one submission; `Trainer::sync_weights` records the
-//! nine weight readbacks on demand. Weights, moments and every activation are device-resident and
-//! carried across steps.
+//! Adam, the gradient readbacks), so a step is one submission; the buffer is the trainer's own,
+//! reset and re-recorded, and `step` allocates nothing (Orca item 662). `Trainer::sync_weights`
+//! records the nine weight readbacks on demand. Weights, moments and every activation are
+//! device-resident and carried across steps.
 //!
 //! This module is host composition of SPIR-V dispatches, outside the extraction domain: the
 //! builders and dispatches it calls are the waived `gpu`/`ffi` surface (`Gpu.Handoff`).
@@ -253,7 +254,7 @@ pub const STEP_DISPATCHES: usize = 56;
 
 /// One traced step: its device timeline and its host split.
 pub struct StepProfile {
-    /// Host microseconds of the last step, `[bias write, pool, record, submit+idle]`.
+    /// Host microseconds of the last step, `[bias write, reset, record, submit+idle]`.
     pub host_us: [f64; 4],
     /// Device microseconds from the global start query to the global end query.
     pub total_us: f64,
@@ -307,9 +308,15 @@ pub struct Trainer {
     /// The current step's `[β₁ᵗ, √(1−β₂ᵗ)]`, host-visible; copied to `bias_buf` by `step`.
     bias_stage: HostBuffer,
     bias_buf: Handle,
-    /// Host microseconds of the last `step`, `[bias write, pool, record, submit+idle]`.
+    /// Host microseconds of the last `step`, `[bias write, reset, record, submit+idle]`.
     host_us: [f64; 4],
     step_no: u32,
+    /// The step's tape: one command buffer, reset and re-recorded at every step (Orca item 662).
+    /// `step` ends in `submit_wait`, so the reset never meets a pending submission.
+    cb: CommandBuffer,
+    /// `sync_weights`' tape, on the same discipline; separate so a `sync_weights` between two
+    /// steps leaves the step's tape alone.
+    wcb: CommandBuffer,
     x: Handle,
     zt: Handle,
     /// Residual accumulators, written by the step's two seeding copies.
@@ -590,6 +597,8 @@ impl Trainer {
             bias_buf,
             host_us: [0.0; 4],
             step_no: 0,
+            cb: unsafe { g.vk.reusable_command_buffer() },
+            wcb: unsafe { g.vk.reusable_command_buffer() },
             x,
             zt,
             x1,
@@ -670,8 +679,9 @@ impl Trainer {
         }
     }
 
-    /// Record one command buffer: staging→device copies, the forward, the KL head, the backward,
-    /// Adam, and the gradient readbacks; submit and wait.
+    /// Record the step's command buffer: staging→device copies, the forward, the KL head, the
+    /// backward, Adam, and the gradient readbacks; submit and wait. The buffer is the trainer's
+    /// one, reset and re-recorded; the step allocates nothing (Orca item 662).
     ///
     /// Dispatch count: 56 (47 layer dispatches + 9 Adam), excluding the compute barriers and the
     /// copies. No pipeline is built here: the nine Adam dispatches are built in
@@ -691,7 +701,7 @@ impl Trainer {
         self.step_inner(g, Some(pool))
     }
 
-    /// Host microseconds of the last step, `[bias write, pool, record, submit+idle]`.
+    /// Host microseconds of the last step, `[bias write, reset, record, submit+idle]`.
     #[must_use]
     pub fn last_host_us(&self) -> [f64; 4] {
         self.host_us
@@ -713,7 +723,8 @@ impl Trainer {
         host[0] = t0.elapsed().as_secs_f64() * 1e6;
 
         let t1 = std::time::Instant::now();
-        let cb = unsafe { vk.command_buffer() };
+        let cb = self.cb;
+        unsafe { vk.reset_cb(cb) };
         host[1] = t1.elapsed().as_secs_f64() * 1e6;
 
         let mut trace = pool.map(|pool| Trace {
@@ -925,13 +936,16 @@ impl Trainer {
         }
     }
 
-    /// Record the nine weight readbacks on demand; call after `step` before `weights()`.
+    /// Record the nine weight readbacks on demand; call after `step` before `weights()`. The
+    /// buffer is the trainer's second one, reset and re-recorded; nothing is allocated (Orca
+    /// item 662).
     ///
     /// Complexity: O(1) host records, 9 device→host copies.
     pub fn sync_weights(&mut self, g: &GpuCtx) {
         let vk = g.vk;
-        let cb = unsafe { vk.command_buffer() };
+        let cb = self.wcb;
         unsafe {
+            vk.reset_cb(cb);
             vk.begin(cb);
             vk.barrier(
                 cb,

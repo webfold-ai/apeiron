@@ -160,6 +160,7 @@ fn test_gpu_gemv_match() {
     }
     .expect("readback buffer");
 
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);
@@ -357,6 +358,7 @@ fn q5_chart_actq_gemv_matches_cpu() {
             )
         }
         .expect("readback buffer");
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = unsafe { vk.command_buffer() };
         unsafe {
             vk.begin(cb);
@@ -520,6 +522,7 @@ fn q6_chart_actq_gemv_matches_cpu() {
         )
     }
     .expect("readback buffer");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);
@@ -675,6 +678,7 @@ unsafe fn run_actq(
             MEMORY_HOST_VISIBLE | MEMORY_HOST_COHERENT,
         )
         .expect("readback buffer");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     rec_gemv(vk, cb, &gemv);

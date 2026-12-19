@@ -862,6 +862,7 @@ fn coopmat_int8_kernel_matches_cpu() {
         std::ptr::copy_nonoverlapping(meta.as_ptr().cast::<u8>(), vk.map(mm).cast(), 16);
         let (layout, dset) = vk.ssbo_set(&[ba, bb, bc, bm]);
         let pipe = vk.pipeline(gpu_spv::CRT_I8_COOPMAT_SPV, layout);
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         (vk.bind_pipe)(cb, PIPELINE_BIND_POINT_COMPUTE, pipe);

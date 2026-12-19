@@ -149,6 +149,7 @@ fn run_fixture(vk: &Vk, f: &Fixture) {
     };
     let (rb_dx, rb_dx_p) = host(n * i);
     let (rb_dw, rb_dw_p) = host(o * i);
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);

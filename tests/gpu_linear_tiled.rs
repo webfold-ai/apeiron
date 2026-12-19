@@ -107,6 +107,7 @@ unsafe fn run(vk: &Vk, step: &Step, out: Handle, count: usize) -> Vec<f32> {
             MEMORY_HOST_VISIBLE | MEMORY_HOST_COHERENT,
         )
         .expect("readback buffer");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     rec_step(vk, cb, step);
@@ -304,6 +305,8 @@ fn linear_gemm_timings() {
 /// # Safety
 /// Vulkan submission over caller-owned handles.
 unsafe fn timed(vk: &Vk, step: &Step, pool: &QueryPool) -> f64 {
+    // Bounded test loop (3 + 5 per step): one command buffer from the device pool per iteration,
+    // never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     vk.cmd_reset_timestamps(cb, pool);

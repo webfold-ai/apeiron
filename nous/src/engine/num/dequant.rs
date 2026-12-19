@@ -110,6 +110,7 @@ pub fn dequant_row_fixed(
         quant::GGML_TYPE_Q4_K => dequant_q4_k_row(raw, n_elems, out),
         quant::GGML_TYPE_Q6_K => dequant_q6_k_row(raw, n_elems, out),
         quant::GGML_TYPE_IQ4_XS => dequant_iq4_xs_row(raw, n_elems, out),
+        quant::GGML_TYPE_IQ4_NL => dequant_iq4_nl_row(raw, n_elems, out),
         quant::GGML_TYPE_Q2_K => dequant_q2_k_row(raw, n_elems, out),
         quant::GGML_TYPE_Q3_K => dequant_q3_k_row(raw, n_elems, out),
         quant::GGML_TYPE_Q1_0 => lowbit::dequant_q1_0_row(raw, n_elems, out),
@@ -671,6 +672,57 @@ fn dequant_iq4_xs_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<
                 }
                 if ok {
                     push_prefix(out, &vals, take);
+                }
+            }
+            Err(e) => {
+                err = Some(e);
+                ok = false;
+            }
+        }
+        block += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok(())
+}
+
+/// `IQ4_NL` block `block`'s `f16` scale (Q32.32) and its 32 four-bit codes.
+fn iq4_nl_block(raw: &[u8], block: usize) -> Result<(i64, [u8; quant::IQ4_NL_QK]), EngineError> {
+    let blk = block_slice(raw, block, quant::IQ4_NL_BLOCK_BYTES)?;
+    let d = f16_to_fixed(quant::iq4_nl_d(blk)?)?;
+    let codes = quant::iq4_nl_codes(blk)?;
+    Ok((d, codes))
+}
+
+fn dequant_iq4_nl_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<(), EngineError> {
+    let blocks = n_elems.div_ceil(quant::IQ4_NL_QK);
+    let mut block = 0usize;
+    let mut ok = true;
+    let mut err: Option<EngineError> = None;
+    while block < blocks && ok {
+        match iq4_nl_block(raw, block) {
+            Ok((d, codes)) => {
+                let take = quant::IQ4_NL_QK.min(n_elems - block * quant::IQ4_NL_QK);
+                let mut vals = [0i64; quant::IQ4_NL_QK];
+                let mut lane = 0usize;
+                while lane < quant::IQ4_NL_QK && ok {
+                    let lattice = i64::from(quant::KVALUES_IQ4NL[usize::from(codes[lane])]);
+                    match mul(d, lattice) {
+                        Ok(v) => vals[lane] = v,
+                        Err(e) => {
+                            err = Some(e);
+                            ok = false;
+                        }
+                    }
+                    lane += 1;
+                }
+                if ok {
+                    let mut l = 0usize;
+                    while l < take {
+                        out.push(vals[l]);
+                        l += 1;
+                    }
                 }
             }
             Err(e) => {

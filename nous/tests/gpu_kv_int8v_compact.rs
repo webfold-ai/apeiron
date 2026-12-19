@@ -624,7 +624,8 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
                     let dst = (kvh * (hd / 4) + w) * ppos + s * blk + off;
                     pool_words += 1;
                     if kc_words[src] != got_pk[dst] {
-                        pool_bad += 1; bad_plane[0] += 1;
+                        pool_bad += 1;
+                        bad_plane[0] += 1;
                         first_bad[0].get_or_insert((src, dst, kc_words[src], got_pk[dst]));
                     }
                 }
@@ -634,7 +635,8 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
                 let dst = (kvh * ppos + s * blk) * (hd / 4) + i;
                 pool_words += 1;
                 if vq_words[src] != got_pv[dst] {
-                    pool_bad += 1; bad_plane[1] += 1;
+                    pool_bad += 1;
+                    bad_plane[1] += 1;
                     first_bad[1].get_or_insert((src, dst, vq_words[src], got_pv[dst]));
                 }
             }
@@ -645,7 +647,8 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
                     let dst = (kvh * ns + g8) * ppos + s * blk + off;
                     pool_words += 1;
                     if sk_bits[src] != got_psk[dst] {
-                        pool_bad += 1; bad_plane[2] += 1;
+                        pool_bad += 1;
+                        bad_plane[2] += 1;
                         first_bad[2].get_or_insert((src, dst, sk_bits[src], got_psk[dst]));
                     }
                 }
@@ -653,7 +656,8 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
                 let dst = kvh * ppos + s * blk + off;
                 pool_words += 1;
                 if vsc_bits[src] != got_psv[dst] {
-                    pool_bad += 1; bad_plane[3] += 1;
+                    pool_bad += 1;
+                    bad_plane[3] += 1;
                     first_bad[3].get_or_insert((src, dst, vsc_bits[src], got_psv[dst]));
                 }
             }

@@ -116,18 +116,19 @@ fn pre_item_modules() -> Vec<(&'static str, Fingerprint)> {
     ]
 }
 
-/// The pins at the merge base `768fbfa7` (origin/main), measured on that tree by a probe that
+/// The pins at the merge base `070e17c2` (origin/main), measured on that tree by a probe that
 /// calls the same six builders: the fork's own `2a6c4c17` pins do not survive the upstream sync,
 /// which reworked `pool_fill` (per-8-block K scales, then the int4 K carrier) and
-/// `flash_partial` before it. These values are what the restored int8-V form must leave
+/// `flash_partial` before it (the last move is PR 115's barrier: a sync adds words, the
+/// per-form byte footprint is unchanged). These values are what the restored int8-V form must leave
 /// untouched: measured again after the restoration, every row is identical.
 const PRE_ITEM_PINS: [Fingerprint; 6] = [
     (4301, 0x67e4_c699_b82f_8a25),
     (1621, 0x59aa_d141_253c_652b),
-    (8694, 0xf1ee_6689_7cec_1f00),
-    (4456, 0x8e44_b3a6_c57c_b4e2),
-    (4509, 0x5db8_2e25_5d19_67b6),
-    (4041, 0x12a7_281f_d545_41aa),
+    (8698, 0x057e_61c0_2940_570e),
+    (4460, 0xde4d_72bd_803d_b8a5),
+    (4513, 0x1631_4198_9f03_0c2a),
+    (4045, 0x211a_6507_c607_8ef2),
 ];
 
 #[test]
@@ -145,7 +146,7 @@ fn the_pre_item_pool_fill_and_flash_partial_keep_the_merge_base_words() {
     }
     assert_eq!(
         moved, 0,
-        "{moved} of the pre-item modules moved against their 768fbfa7 pins"
+        "{moved} of the pre-item modules moved against their 070e17c2 pins"
     );
 }
 

@@ -5669,7 +5669,7 @@ def attn.KvState.impl.occupied
     ok (core.result.Result.Ok i1)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::seal_completed_block]:
-    Source: '../../nous/src/engine/attn.rs', lines 1778:4-1804:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 1783:4-1809:5 -/
 def attn.KvState.seal_completed_block
   (self : attn.KvState) (layer : Std.Usize) (len : Std.Usize) :
   Result ((core.result.Result Unit attn.AttnError) × attn.KvState)
@@ -5718,79 +5718,50 @@ def attn.KvState.seal_completed_block
         | attn.KvStorage.Q4 _ _ _ _ => ok (core.result.Result.Ok (), self)
       else ok (core.result.Result.Ok (), self)
 
-/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure#2}]
-    Source: '../../nous/src/engine/attn.rs', lines 1726:44-1726:68 -/
-@[reducible]
-def attn.KvState.append.closure_2 := Std.Usize
-
-/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<usize>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure#2}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 1726:44-1726:68 -/
-def
-  attn.KvState.append.closure_2.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once
-  (c : attn.KvState.append.closure_2) (tupled_args : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  ok (Usize.checked_mul tupled_args c)
-
-/-- Trait implementation: [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<usize>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure#2}<'_0>}]
-    Source: '../../nous/src/engine/attn.rs', lines 1726:44-1726:68 -/
-@[reducible]
-def
-  attn.KvState.append.closure_2.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize
-  : core.ops.function.FnOnce attn.KvState.append.closure_2 Std.Usize (Option
-  Std.Usize) := {
-  call_once :=
-    attn.KvState.append.closure_2.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once
-}
-
-/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure#1}]
-    Source: '../../nous/src/engine/attn.rs', lines 1725:44-1725:67 -/
-@[reducible]
-def attn.KvState.append.closure_1 := Std.Usize
-
-/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<usize>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure#1}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 1725:44-1725:67 -/
-def
-  attn.KvState.append.closure_1.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once
-  (c : attn.KvState.append.closure_1) (tupled_args : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  ok (Usize.checked_mul tupled_args c)
-
-/-- Trait implementation: [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<usize>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure#1}<'_0>}]
-    Source: '../../nous/src/engine/attn.rs', lines 1725:44-1725:67 -/
-@[reducible]
-def
-  attn.KvState.append.closure_1.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize
-  : core.ops.function.FnOnce attn.KvState.append.closure_1 Std.Usize (Option
-  Std.Usize) := {
-  call_once :=
-    attn.KvState.append.closure_1.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once
-}
-
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 1724:59-1724:81 -/
-@[reducible]
-def attn.KvState.append.closure := Std.Usize
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
+def attn.KvState.append.closure := Std.Usize × Std.Usize × Std.Usize
 
-/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<usize>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 1724:59-1724:81 -/
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}::call_once]:
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
 def
-  attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once
+  attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize.call_once
   (c : attn.KvState.append.closure) (tupled_args : Std.Usize) :
-  Result (Option Std.Usize)
+  Result (Option (Std.Usize × Std.Usize))
   := do
-  ok (Usize.checked_add tupled_args c)
+  let (i, i1, i2) := c
+  let o ← lift (Usize.checked_add tupled_args i)
+  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let o1 ← lift (Usize.checked_mul val i1)
+    let cf1 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val1 =>
+      let o2 ← lift (Usize.checked_mul val i2)
+      let cf2 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o2
+      match cf2 with
+      | core.ops.control_flow.ControlFlow.Continue val2 =>
+        ok (some (val1, val2))
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+          (Std.Usize × Std.Usize) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+        (Std.Usize × Std.Usize) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+      (Std.Usize × Std.Usize) residual
 
-/-- Trait implementation: [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<usize>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0>}]
-    Source: '../../nous/src/engine/attn.rs', lines 1724:59-1724:81 -/
+/-- Trait implementation: [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}]
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
 @[reducible]
 def
-  attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize
+  attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize
   : core.ops.function.FnOnce attn.KvState.append.closure Std.Usize (Option
-  Std.Usize) := {
+  (Std.Usize × Std.Usize)) := {
   call_once :=
-    attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once
+    attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize.call_once
 }
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 1:
@@ -5948,7 +5919,7 @@ def attn.KvState.append_loop0_loop3
     (bad, v_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1639:8-1754:9
+    Source: '../../nous/src/engine/attn.rs', lines 1639:8-1759:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0.body
@@ -6166,110 +6137,100 @@ def attn.KvState.append_loop0.body
         let krow ← hd / 2#usize
         let grows ← hd / attn.i8.I4_GROUP
         let o ← lift (Usize.checked_mul h cap)
-        let hpos ←
+        let cursors ←
           core.option.Option.and_then
-            attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize
-            o pos
-        let kat ←
-          core.option.Option.and_then
-            attn.KvState.append.closure_1.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize
-            hpos krow
-        let gat ←
-          core.option.Option.and_then
-            attn.KvState.append.closure_2.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize
-            hpos grows
+            attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize
+            o (pos, krow, grows)
         let (err1, v1, v2, v3, v4) ←
-          match kat with
+          match cursors with
           | none => ok (some attn.AttnError.Overflow, k, v, kg, vs)
-          | some kat1 =>
-            match gat with
-            | none => ok (some attn.AttnError.Overflow, k, v, kg, vs)
-            | some gat1 =>
-              do
-              let (k_plane, index_mut_back) ←
-                alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-                  (attn.kvplane.KvPlane Std.U8)) k layer
-              let (v_plane, index_mut_back1) ←
-                alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-                  (attn.kvplane.KvPlane Std.I8)) v layer
-              let (g_plane, index_mut_back2) ←
-                alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-                  (attn.kvplane.KvPlane fp.F32)) kg layer
-              let (v_scales, index_mut_back3) ←
-                alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
-                  (attn.kvplane.KvPlane fp.F32)) vs layer
-              let (s, deref_mut_back) ←
+          | some p =>
+            do
+            let (kat, gat) := p
+            let (k_plane, index_mut_back) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (attn.kvplane.KvPlane Std.U8)) k layer
+            let (v_plane, index_mut_back1) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (attn.kvplane.KvPlane Std.I8)) v layer
+            let (g_plane, index_mut_back2) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (attn.kvplane.KvPlane fp.F32)) kg layer
+            let (v_scales, index_mut_back3) ←
+              alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+                (attn.kvplane.KvPlane fp.F32)) vs layer
+            let (s, deref_mut_back) ←
+              attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
+                k_plane
+            let i1 ← kat + krow
+            let (s1, index_mut_back4) ←
+              core.slice.index.Slice.index_mut
+                (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s
+                { start := kat, «end» := i1 }
+            let (s2, deref_mut_back1) ←
+              attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
+                g_plane
+            let i2 ← gat + grows
+            let (s3, index_mut_back5) ←
+              core.slice.index.Slice.index_mut
+                (core.slice.index.SliceIndexRangeUsizeSlice fp.F32) s2
+                { start := gat, «end» := i2 }
+            let (r, s4, s5) ← attn.i8.quantise_row_i4 k_src s1 s3
+            let err2 ←
+              match r with
+              | core.result.Result.Ok _ => ok err
+              | core.result.Result.Err e => ok (some e)
+            let b1 := core.option.Option.is_none err2
+            if b1
+            then
+              let (s6, deref_mut_back2) ←
                 attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
-                  k_plane
-              let i1 ← kat1 + krow
-              let (s1, index_mut_back4) ←
+                  v_plane
+              let (s7, index_mut_back6) ←
                 core.slice.index.Slice.index_mut
-                  (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) s
-                  { start := kat1, «end» := i1 }
-              let (s2, deref_mut_back1) ←
-                attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
-                  g_plane
-              let i2 ← gat1 + grows
-              let (s3, index_mut_back5) ←
-                core.slice.index.Slice.index_mut
-                  (core.slice.index.SliceIndexRangeUsizeSlice fp.F32) s2
-                  { start := gat1, «end» := i2 }
-              let (r, s4, s5) ← attn.i8.quantise_row_i4 k_src s1 s3
-              let err2 ←
-                match r with
-                | core.result.Result.Ok _ => ok err
-                | core.result.Result.Err e => ok (some e)
-              let b1 := core.option.Option.is_none err2
-              if b1
-              then
-                let (s6, deref_mut_back2) ←
+                  (core.slice.index.SliceIndexRangeUsizeSlice Std.I8) s6
+                  { start := «at», «end» := at_end }
+              let (r1, s8) ← attn.i8.quantise_row v_src s7
+              match r1 with
+              | core.result.Result.Ok s9 =>
+                let (s10, deref_mut_back3) ←
                   attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
-                    v_plane
-                let (s7, index_mut_back6) ←
-                  core.slice.index.Slice.index_mut
-                    (core.slice.index.SliceIndexRangeUsizeSlice Std.I8) s6
-                    { start := «at», «end» := at_end }
-                let (r1, s8) ← attn.i8.quantise_row v_src s7
-                match r1 with
-                | core.result.Result.Ok s9 =>
-                  let (s10, deref_mut_back3) ←
-                    attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
-                      v_scales
-                  let s11 ← Slice.update s10 s_at s9
-                  let s12 := index_mut_back6 s8
-                  let v_plane1 := deref_mut_back2 s12
-                  let s13 := index_mut_back5 s5
-                  let g_plane1 := deref_mut_back1 s13
-                  let s14 := index_mut_back4 s4
-                  let k_plane1 := deref_mut_back s14
-                  let kg1 := index_mut_back2 g_plane1
-                  let v5 := index_mut_back1 v_plane1
-                  let k1 := index_mut_back k_plane1
-                  let kp := deref_mut_back3 s11
-                  let v6 := index_mut_back3 kp
-                  ok (err2, k1, v5, kg1, v6)
-                | core.result.Result.Err e =>
-                  let s9 := index_mut_back6 s8
-                  let v_plane1 := deref_mut_back2 s9
-                  let s10 := index_mut_back5 s5
-                  let g_plane1 := deref_mut_back1 s10
-                  let s11 := index_mut_back4 s4
-                  let k_plane1 := deref_mut_back s11
-                  let vs1 := index_mut_back3 v_scales
-                  let kg1 := index_mut_back2 g_plane1
-                  let v5 := index_mut_back1 v_plane1
-                  let k1 := index_mut_back k_plane1
-                  ok (some e, k1, v5, kg1, vs1)
-              else
-                let s6 := index_mut_back5 s5
-                let g_plane1 := deref_mut_back1 s6
-                let s7 := index_mut_back4 s4
-                let k_plane1 := deref_mut_back s7
+                    v_scales
+                let s11 ← Slice.update s10 s_at s9
+                let s12 := index_mut_back6 s8
+                let v_plane1 := deref_mut_back2 s12
+                let s13 := index_mut_back5 s5
+                let g_plane1 := deref_mut_back1 s13
+                let s14 := index_mut_back4 s4
+                let k_plane1 := deref_mut_back s14
+                let kg1 := index_mut_back2 g_plane1
+                let v5 := index_mut_back1 v_plane1
+                let k1 := index_mut_back k_plane1
+                let kp := deref_mut_back3 s11
+                let v6 := index_mut_back3 kp
+                ok (err2, k1, v5, kg1, v6)
+              | core.result.Result.Err e =>
+                let s9 := index_mut_back6 s8
+                let v_plane1 := deref_mut_back2 s9
+                let s10 := index_mut_back5 s5
+                let g_plane1 := deref_mut_back1 s10
+                let s11 := index_mut_back4 s4
+                let k_plane1 := deref_mut_back s11
                 let vs1 := index_mut_back3 v_scales
                 let kg1 := index_mut_back2 g_plane1
-                let v5 := index_mut_back1 v_plane
+                let v5 := index_mut_back1 v_plane1
                 let k1 := index_mut_back k_plane1
-                ok (err2, k1, v5, kg1, vs1)
+                ok (some e, k1, v5, kg1, vs1)
+            else
+              let s6 := index_mut_back5 s5
+              let g_plane1 := deref_mut_back1 s6
+              let s7 := index_mut_back4 s4
+              let k_plane1 := deref_mut_back s7
+              let vs1 := index_mut_back3 v_scales
+              let kg1 := index_mut_back2 g_plane1
+              let v5 := index_mut_back1 v_plane
+              let k1 := index_mut_back k_plane1
+              ok (err2, k1, v5, kg1, vs1)
         let at1 ← «at» + head
         let s_at1 ← s_at + cap
         let h1 ← h + 1#usize
@@ -6279,7 +6240,7 @@ def attn.KvState.append_loop0.body
   else ok (done (ks, bad, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1639:8-1754:9
+    Source: '../../nous/src/engine/attn.rs', lines 1639:8-1759:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0
@@ -6297,7 +6258,7 @@ def attn.KvState.append_loop0
     (ks, «at», s_at, row, bad, err, h)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]:
-    Source: '../../nous/src/engine/attn.rs', lines 1580:4-1765:5
+    Source: '../../nous/src/engine/attn.rs', lines 1580:4-1770:5
     Visibility: public -/
 def attn.KvState.append
   (self : attn.KvState) (layer : Std.Usize) (k_rows : Slice Std.I64)
@@ -6622,7 +6583,7 @@ def fp.F32.sqrt (self : fp.F32) : Result fp.F32 := do
   fp.prim.sqrt self
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3655:8-3660:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3660:8-3665:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_q4_loop0.body
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -6646,7 +6607,7 @@ def attn.KvState.attn_head_group_q4_loop0.body
   else ok (done (qf, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3655:8-3660:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3660:8-3665:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_q4_loop0
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -6659,7 +6620,7 @@ def attn.KvState.attn_head_group_q4_loop0
     (qf, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3682:8-3688:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3687:8-3693:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_q4_loop1.body
   (width : Std.Usize) (of : alloc.vec.Vec fp.F32) (outs : Slice Std.I64)
@@ -6688,7 +6649,7 @@ def attn.KvState.attn_head_group_q4_loop1.body
   else ok (done (outs, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3682:8-3688:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3687:8-3693:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_q4_loop1
   (outs : Slice Std.I64) (width : Std.Usize) (of : alloc.vec.Vec fp.F32)
@@ -6701,7 +6662,7 @@ def attn.KvState.attn_head_group_q4_loop1
     (outs, i, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]:
-    Source: '../../nous/src/engine/attn.rs', lines 3603:4-3693:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3608:4-3698:5 -/
 def attn.KvState.attn_head_group_q4
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64)
@@ -7041,7 +7002,7 @@ def attn.KvState.attn_head_group_q4
           ok (r1, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3548:8-3553:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3553:8-3558:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_i8_loop0.body
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -7065,7 +7026,7 @@ def attn.KvState.attn_head_group_i8_loop0.body
   else ok (done (qf, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3548:8-3553:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3553:8-3558:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_i8_loop0
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -7078,7 +7039,7 @@ def attn.KvState.attn_head_group_i8_loop0
     (qf, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3575:8-3581:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3580:8-3586:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_i8_loop1.body
   (width : Std.Usize) (of : alloc.vec.Vec fp.F32) (outs : Slice Std.I64)
@@ -7107,7 +7068,7 @@ def attn.KvState.attn_head_group_i8_loop1.body
   else ok (done (outs, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3575:8-3581:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3580:8-3586:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_i8_loop1
   (outs : Slice Std.I64) (width : Std.Usize) (of : alloc.vec.Vec fp.F32)
@@ -7120,7 +7081,7 @@ def attn.KvState.attn_head_group_i8_loop1
     (outs, i, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]:
-    Source: '../../nous/src/engine/attn.rs', lines 3509:4-3586:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3514:4-3591:5 -/
 def attn.KvState.attn_head_group_i8
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64)
@@ -7311,7 +7272,7 @@ def attn.KvState.attn_head_group_i8
         ok (core.result.Result.Err attn.AttnError.BadGeometry, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3060:8-3065:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3065:8-3070:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_group_f16_rows_loop0.body
   (q : Slice Std.I64) (q_f32 : Slice fp.F32) (bad : Std.U32) (i : Std.Usize) :
@@ -7332,7 +7293,7 @@ def attn.KvState.attn_group_f16_rows_loop0.body
   else ok (done (q_f32, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3060:8-3065:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3065:8-3070:9 -/
 @[rust_loop]
 def attn.KvState.attn_group_f16_rows_loop0
   (q : Slice Std.I64) (q_f32 : Slice fp.F32) (bad : Std.U32) (i : Std.Usize) :
@@ -7344,7 +7305,7 @@ def attn.KvState.attn_group_f16_rows_loop0
     (q_f32, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3079:8-3088:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3084:8-3093:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_group_f16_rows_loop1.body
   (out_f32 : Slice fp.F32) (out : Slice Std.I64) (i : Std.Usize) (ok1 : Bool)
@@ -7372,7 +7333,7 @@ def attn.KvState.attn_group_f16_rows_loop1.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3079:8-3088:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3084:8-3093:9 -/
 @[rust_loop]
 def attn.KvState.attn_group_f16_rows_loop1
   (out : Slice Std.I64) (out_f32 : Slice fp.F32) (i : Std.Usize) (ok1 : Bool)
@@ -7385,7 +7346,7 @@ def attn.KvState.attn_group_f16_rows_loop1
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]:
-    Source: '../../nous/src/engine/attn.rs', lines 3046:4-3093:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3051:4-3098:5 -/
 def attn.KvState.attn_group_f16_rows
   (kx : Slice Std.U16) (vx : Slice Std.U16) (q : Slice Std.I64)
   (group : Std.Usize) (hd : Std.Usize) (stride : Std.Usize) (pos : Std.Usize)
@@ -7421,7 +7382,7 @@ def attn.KvState.attn_group_f16_rows
       ok (r1, out, q_f321, out_f321)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16]:
-    Source: '../../nous/src/engine/attn.rs', lines 2941:4-3034:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2946:4-3039:5 -/
 def attn.KvState.attn_group_f16
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64) :
@@ -7612,7 +7573,7 @@ def attn.KvState.attn_group_f16
         ok (r1, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f16]:
-    Source: '../../nous/src/engine/attn.rs', lines 3102:4-3143:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3107:4-3148:5 -/
 def attn.KvState.attn_head_f16
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
   (q : Slice Std.I64) (pos : Std.Usize) (out : Slice Std.I64) :
@@ -7656,7 +7617,7 @@ def attn.KvState.attn_head_f16
             attn.KvState.attn_group_f16 self layer1 kvh q pos out
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2626:8-2631:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2631:8-2636:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_f32_rows_loop0.body
   (q : Slice Std.I64) (hd : Std.Usize) (q_f32 : Slice fp.F32) (bad : Std.U32)
@@ -7677,7 +7638,7 @@ def attn.KvState.attn_head_f32_rows_loop0.body
   else ok (done (q_f32, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2626:8-2631:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2631:8-2636:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_f32_rows_loop0
   (q : Slice Std.I64) (hd : Std.Usize) (q_f32 : Slice fp.F32) (bad : Std.U32)
@@ -7690,7 +7651,7 @@ def attn.KvState.attn_head_f32_rows_loop0
     (q_f32, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2652:8-2661:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2657:8-2666:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_f32_rows_loop1.body
   (hd : Std.Usize) (out_f32 : Slice fp.F32) (out : Slice Std.I64)
@@ -7717,7 +7678,7 @@ def attn.KvState.attn_head_f32_rows_loop1.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2652:8-2661:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2657:8-2666:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_f32_rows_loop1
   (hd : Std.Usize) (out : Slice Std.I64) (out_f32 : Slice fp.F32)
@@ -7730,7 +7691,7 @@ def attn.KvState.attn_head_f32_rows_loop1
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]:
-    Source: '../../nous/src/engine/attn.rs', lines 2603:4-2667:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2608:4-2672:5 -/
 def attn.KvState.attn_head_f32_rows
   (kx : Slice fp.F32) (vx : Slice fp.F32) (q : Slice Std.I64) (hd : Std.Usize)
   (stride : Std.Usize) (pos : Std.Usize) (out : Slice Std.I64)
@@ -7766,7 +7727,7 @@ def attn.KvState.attn_head_f32_rows
       ok (r1, out, q_f321, out_f321)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32]:
-    Source: '../../nous/src/engine/attn.rs', lines 2501:4-2595:5
+    Source: '../../nous/src/engine/attn.rs', lines 2506:4-2600:5
     Visibility: public -/
 def attn.KvState.attn_head_f32
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
@@ -7917,7 +7878,7 @@ def attn.KvState.attn_head_f32
               ok (r1, out)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_certified]:
-    Source: '../../nous/src/engine/attn.rs', lines 2190:4-2475:5
+    Source: '../../nous/src/engine/attn.rs', lines 2195:4-2480:5
     Visibility: public -/
 axiom attn.KvState.attn_head_certified
   :
@@ -7926,7 +7887,7 @@ axiom attn.KvState.attn_head_certified
     attn.AttnError) × (Slice Std.I64) × attn.cert.CertStats)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1997:8-2027:9
+    Source: '../../nous/src/engine/attn.rs', lines 2002:8-2032:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop0.body
@@ -7991,7 +7952,7 @@ def attn.KvState.attn_head_loop0.body
   else ok (done (scores, mx, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1997:8-2027:9
+    Source: '../../nous/src/engine/attn.rs', lines 2002:8-2032:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop0
@@ -8007,7 +7968,7 @@ def attn.KvState.attn_head_loop0
     (scores, mx, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2039:8-2056:9
+    Source: '../../nous/src/engine/attn.rs', lines 2044:8-2061:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop1.body
@@ -8044,7 +8005,7 @@ def attn.KvState.attn_head_loop1.body
   else ok (done (exps, total, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2039:8-2056:9
+    Source: '../../nous/src/engine/attn.rs', lines 2044:8-2061:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop1
@@ -8059,7 +8020,7 @@ def attn.KvState.attn_head_loop1
     (exps, total, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 3:
-    Source: '../../nous/src/engine/attn.rs', lines 2101:24-2114:25
+    Source: '../../nous/src/engine/attn.rs', lines 2106:24-2119:25
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop2_loop0.body
@@ -8100,7 +8061,7 @@ def attn.KvState.attn_head_loop2_loop0.body
   else ok (done (acc, ok1, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 3:
-    Source: '../../nous/src/engine/attn.rs', lines 2101:24-2114:25
+    Source: '../../nous/src/engine/attn.rs', lines 2106:24-2119:25
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop2_loop0
@@ -8115,7 +8076,7 @@ def attn.KvState.attn_head_loop2_loop0
     (acc, ok1, err, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 2:
-    Source: '../../nous/src/engine/attn.rs', lines 2085:8-2123:9
+    Source: '../../nous/src/engine/attn.rs', lines 2090:8-2128:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop2.body
@@ -8174,7 +8135,7 @@ def attn.KvState.attn_head_loop2.body
   else ok (done (acc, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 2:
-    Source: '../../nous/src/engine/attn.rs', lines 2085:8-2123:9
+    Source: '../../nous/src/engine/attn.rs', lines 2090:8-2128:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop2
@@ -8190,7 +8151,7 @@ def attn.KvState.attn_head_loop2
     (acc, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 4:
-    Source: '../../nous/src/engine/attn.rs', lines 2130:8-2139:9
+    Source: '../../nous/src/engine/attn.rs', lines 2135:8-2144:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop3.body
@@ -8226,7 +8187,7 @@ def attn.KvState.attn_head_loop3.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 4:
-    Source: '../../nous/src/engine/attn.rs', lines 2130:8-2139:9
+    Source: '../../nous/src/engine/attn.rs', lines 2135:8-2144:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop3
@@ -8240,7 +8201,7 @@ def attn.KvState.attn_head_loop3
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]:
-    Source: '../../nous/src/engine/attn.rs', lines 1911:4-2144:5
+    Source: '../../nous/src/engine/attn.rs', lines 1916:4-2149:5
     Visibility: public -/
 def attn.KvState.attn_head
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
@@ -8427,7 +8388,7 @@ def attn.KvState.attn_head
                           out)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group]:
-    Source: '../../nous/src/engine/attn.rs', lines 2690:4-2751:5
+    Source: '../../nous/src/engine/attn.rs', lines 2695:4-2756:5
     Visibility: public -/
 axiom attn.KvState.attn_head_group
   :
@@ -8436,7 +8397,7 @@ axiom attn.KvState.attn_head_group
     attn.AttnError) × (Slice Std.I64))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3711:8-3716:9
+    Source: '../../nous/src/engine/attn.rs', lines 3716:8-3721:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.truncate_loop.body
@@ -8472,7 +8433,7 @@ def attn.KvState.truncate_loop.body
       self.map, self.blocks, self.pool, self.frozen, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3711:8-3716:9
+    Source: '../../nous/src/engine/attn.rs', lines 3716:8-3721:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.truncate_loop
@@ -8489,7 +8450,7 @@ def attn.KvState.truncate_loop
     (bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]:
-    Source: '../../nous/src/engine/attn.rs', lines 3708:4-3727:5
+    Source: '../../nous/src/engine/attn.rs', lines 3713:4-3732:5
     Visibility: public -/
 def attn.KvState.truncate
   (self : attn.KvState) (m : Std.Usize) :

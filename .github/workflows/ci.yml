@@ -210,10 +210,10 @@ jobs:
           # The temporary disk when it is its own device with room; otherwise
           # what the root disk keeps after the toolchain and the Lean cache.
           if [ "$mnt_dev" != "$root_dev" ] && [ "$mnt_free_gb" -ge 8 ]; then
-            swap_file=/mnt/apeiron-swap
+            swap_file=/mnt/ci-swap
             size_gb=$(( mnt_free_gb - 2 ))
           elif [ "$root_free_gb" -ge 30 ]; then
-            swap_file="$RUNNER_TEMP/apeiron-swap"
+            swap_file="$RUNNER_TEMP/ci-swap"
             size_gb=$(( root_free_gb - 22 ))
           else
             swap_file=""

@@ -63,6 +63,7 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 PINS="$SCRIPT_DIR/patches/PINS"
+VERSION_SH="$SCRIPT_DIR/translator-version.sh"
 INSTALL_PATCHES="$SCRIPT_DIR/install-patches.sh"
 MODEL_PATCHES="$SCRIPT_DIR/model-patches.sh"
 TOOL_IDENTITY="$SCRIPT_DIR/tool-identity.py"
@@ -128,6 +129,7 @@ fi
 [ -f "$CHARON_PATCH" ] || die "missing patch: $CHARON_PATCH"
 [ -f "$AENEAS_PATCH" ] || die "missing patch: $AENEAS_PATCH"
 
+[ -f "$VERSION_SH" ] || die "missing version check driver: $VERSION_SH"
 # shellcheck source=patches/PINS
 . "$PINS"
 # shellcheck source=translator-version.sh

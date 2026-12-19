@@ -289,7 +289,7 @@ bits of every weight"
         };
         let coff = if two_level { self.cu(scale.sup_off) } else { 0 };
 
-        // ── `DEC_UNROLL` (default 2): blocks per loop iteration ─────────────────────────────────
+        // ── `DEC_UNROLL` (default 1): blocks per loop iteration ─────────────────────────────────
         //
         // The loop below is a dependent chain per block — load the code word, unpack, two OpSUDot,
         // convert, one f32 add — and at 4-5 warps/SM (the 7B `o`/`qkv`/`dn` grids) one chain per
@@ -300,15 +300,19 @@ bits of every weight"
         //
         // Measured at the 7B on the 4090 (`DEC_PDL=0`, `DEC_TL=0`, 128 tokens): `u = 1` 144.0,
         // `u = 2` 154.0, `u = 4` 153.4, `u = 8` 142.4 tok/s; `SEQHASH` is `283fd73ceaa84db5` at
-        // every arm, so the reassociation-free form is confirmed against the shipped token
-        // stream, not only against the unit tests. `u = 2` is the default because the win is the
-        // `dn`/`o` grids (2 007 → 1 660 µs and 447 → 381 µs) and `u = 8` spills.
+        // every arm. `u = 8` spills.
+        //
+        // The unrolled path is NOT portable and is therefore opt-in: on llvmpipe (subgroup 8) it
+        // returns NaN logits from the first position while `u = 1` is right (ppl 24.983, kv8/Q4),
+        // and on the RTX 3060 the Qwen2.5-0.5B-Q4_K_M logit row is bit-identical between the two
+        // (`nous/tests/gpu_unroll_identity.rs`, Orca item 663). The UB llvmpipe exposes is not yet
+        // named; until it is, the default is the form every device is measured to compute.
         // `crate::gpu::decode` is behind the `gpu` feature, and this file is compiled by the
         // extraction crate with that feature off (`proof/extract` mounts `nous/src/gpu` for the `Kb`
         // port), so the dial is read with `std::env` here rather than through `decode::envu`.
         let unroll = std::env::var_os("DEC_UNROLL")
             .and_then(|v| v.to_str().and_then(|s| s.parse::<u32>().ok()))
-            .unwrap_or(2);
+            .unwrap_or(1);
         let u = if unroll > 1 && span > 0 && span % unroll == 0 {
             unroll
         } else {

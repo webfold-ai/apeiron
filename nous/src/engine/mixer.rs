@@ -77,11 +77,11 @@ use std::mem::MaybeUninit;
 
 use super::chart::ffn::attn_heads;
 use super::step::StepError;
-use super::{rms_norm_fixed, silu_fixed, AffineGeom, AffineVectors};
+use super::{rms_norm_fixed, silu_fixed, AffineGeom, AffineVectors, ParaTttGeom};
 use crate::engine::num::fp::F32;
 use crate::engine::num::value::{mul_q32, round_shift_32};
 use crate::numeric::fixed_exp::fixed_exp;
-use crate::numeric::fixed_ln::{fixed_sigmoid, fixed_softplus};
+use crate::numeric::fixed_ln::{fixed_ln, fixed_sigmoid, fixed_softplus};
 use crate::numeric::fixed_rsqrt::{fixed_rsqrt, isqrt};
 
 #[path = "mixer/conv_f32.rs"]
@@ -108,6 +108,11 @@ pub enum HeadState {
 #[derive(Debug)]
 pub struct AffineHead {
     pub state: HeadState,
+    /// `ParaTTT` deep memory only: the fast hidden weights `M_k` and `M_q`, each
+    /// `head_k x memory_dim` (key major), empty for a plain affine head.
+    pub m_k: Vec<i64>,
+    /// The query copy of the fast hidden weights, `head_k x memory_dim`.
+    pub m_q: Vec<i64>,
 }
 
 impl AffineHead {
@@ -127,11 +132,15 @@ impl AffineHead {
                     s: vec![0; len],
                     c: 1i64 << 32,
                 },
+                m_k: Vec::new(),
+                m_q: Vec::new(),
             },
             Carrier::F32 => AffineHead {
                 state: HeadState::F32 {
                     s: vec![F32::ZERO; len],
                 },
+                m_k: Vec::new(),
+                m_q: Vec::new(),
             },
         }
     }
@@ -147,6 +156,8 @@ impl Clone for AffineHead {
                 },
                 HeadState::F32 { s } => HeadState::F32 { s: s.clone() },
             },
+            m_k: self.m_k.clone(),
+            m_q: self.m_q.clone(),
         }
     }
 
@@ -165,6 +176,8 @@ impl Clone for AffineHead {
                 *self = src.clone();
             }
         }
+        self.m_k.clone_from(&src.m_k);
+        self.m_q.clone_from(&src.m_q);
     }
 }
 
@@ -266,6 +279,8 @@ pub(crate) struct ConvF32Shared {
 pub struct AffineLayer {
     pub conv: ConvState,
     pub heads: Vec<Excl<AffineHead>>,
+    /// `Some` exactly on a `ParaTTT` layer; `depth = 1` dispatches to the existing scan.
+    pub parattt: Option<ParaTttGeom>,
     pub slices: usize,
     /// Index of this layer in its [`AffineState`]; the tag `conv_shared` checks.
     pub(crate) slot: usize,
@@ -335,6 +350,7 @@ impl Clone for AffineLayer {
             hi += 1;
         }
         AffineLayer {
+            parattt: self.parattt,
             slices: self.slices,
             conv: self.conv.clone(),
             heads,
@@ -437,6 +453,7 @@ impl AffineState {
                 h += 1;
             }
             layers.push(AffineLayer {
+                parattt: None,
                 conv: match carrier {
                     Carrier::Q32 => ConvState::Q32(vec![0; conv_len]),
                     Carrier::F32 => ConvState::F32(vec![F32::ZERO; conv_len]),
@@ -452,6 +469,40 @@ impl AffineState {
             slot += 1;
         }
         AffineState { layers }
+    }
+
+    /// Zeroed state for `n_layers` `ParaTTT` layers of geometry `g` and memory `memory`.
+    ///
+    /// A deep memory (`memory.is_deep()`) keeps one unsliced head per value head and gives it the
+    /// two fast hidden weights `head_k x memory_dim`; a one-layer memory has no extra state and
+    /// is the plain affine carrier.
+    #[must_use]
+    pub(crate) fn with_parattt(
+        g: &AffineGeom,
+        n_layers: usize,
+        memory: ParaTttGeom,
+        carrier: Carrier,
+    ) -> AffineState {
+        let slices = if memory.is_deep() {
+            1
+        } else {
+            head_slices(g.head_v)
+        };
+        let mut st = Self::with_slices_carrier(g, n_layers, slices, carrier);
+        for layer in &mut st.layers {
+            layer.parattt = Some(memory);
+            if memory.is_deep() {
+                // The readout state of a deep memory is `memory_dim x head_v`, not
+                // `head_k x head_v`, and each head carries the two fast hidden weights.
+                for head in &mut layer.heads {
+                    let mut h = AffineHead::with_carrier(memory.memory_dim * g.head_v, carrier);
+                    h.m_k = vec![0; g.head_k * memory.memory_dim];
+                    h.m_q = vec![0; g.head_k * memory.memory_dim];
+                    *head.get_mut() = h;
+                }
+            }
+        }
+        st
     }
 
     /// Affine layers held.
@@ -4387,6 +4438,147 @@ fn gate_norm_q32(
     Ok(())
 }
 
+/// Stage 1 for a `ParaTTT` layer: the memory's per-head update through all `k` columns.
+///
+/// `depth = 1` never reaches here (it dispatches to the existing gated delta-rule scan). For a
+/// deep memory the whole block of columns runs the parallel iteration
+/// [`crate::numeric::parattt::picard`] from the zero state when `k > 1`, and the fused one-token
+/// recurrence [`crate::numeric::parattt::fused_recurrent_step`] when `k == 1` (decode), carrying
+/// the head's `(S, M_k, M_q)` between calls. A continuation prefill (`k > 1` after cached tokens)
+/// is not supported by the deep form: the iteration is the reference's full-sequence form.
+///
+/// The head gates are the readout's: `beta` is both the readout step size and the hidden write
+/// rate, and the gate is the engine's multiplicative decay, whose logarithm the scan takes.
+///
+/// # Complexity
+///
+/// `O(k · (D·V + 2·K·D) + k² · (K + D + V))` Q32 operations per head, `O(D·V + K·D)` state words.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "the layer state, geometry, parameters, flat inputs and outputs are the stage's \
+              input; the body is the memory's one section per stage"
+)]
+fn parattt_stage1(
+    layer: &AffineLayer,
+    g: &AffineGeom,
+    memory: ParaTttGeom,
+    p: &AffineVectors,
+    fa: &FlatAffine,
+    qk: &[i64],
+    bd: &[i64],
+    raw: &mut [i64],
+    chunked: bool,
+) -> Result<(), StepError> {
+    use crate::numeric::parattt::{
+        fused_recurrent_step, picard, ParaGeom, ParaState, ParaWeights, Readout, CHUNK_MAX, ONE,
+    };
+    let hk = g.head_k;
+    let k = fa.k;
+    let key_dim = g.n_k_heads * hk;
+    let cdim = 2 * key_dim + g.n_v_heads * g.head_v;
+    let dv = g.head_v;
+    let dd = memory.memory_dim;
+    if memory.depth < 2 || dd == 0 {
+        return Err(StepError::BadConfig(String::from(
+            "parattt memory geometry",
+        )));
+    }
+    let pg = ParaGeom { dk: hk, d: dd, dv };
+    let mut h = 0usize;
+    while h < g.n_v_heads {
+        let kh = h % g.n_k_heads;
+        let mut qv = Vec::with_capacity(k * hk);
+        let mut kv = Vec::with_capacity(k * hk);
+        let mut vv = Vec::with_capacity(k * dv);
+        let mut decay = Vec::with_capacity(k);
+        let mut beta = Vec::with_capacity(k);
+        let mut c = 0usize;
+        while c < k {
+            let at = kh * k * 2 * hk + c * 2 * hk;
+            qv.extend_from_slice(&qk[at..at + hk]);
+            kv.extend_from_slice(&qk[at + hk..at + 2 * hk]);
+            let v_at = c * cdim + 2 * key_dim + h * dv;
+            vv.extend_from_slice(&fa.conv[v_at..v_at + dv]);
+            beta.push(bd[h * k * 2 + c * 2]);
+            decay.push(fixed_ln(bd[h * k * 2 + c * 2 + 1]).map_err(|_| StepError::Overflow)?);
+            c += 1;
+        }
+        let w1 = &p.w1[h * dd * hk..(h + 1) * dd * hk];
+        let b1 = &p.b1[h * dd..(h + 1) * dd];
+        let w2 = &p.w2[h * dd * dv..(h + 1) * dd * dv];
+        let gain = p.gain.get(h).copied();
+        let w = ParaWeights {
+            w1,
+            b1: Some(b1),
+            w2: Some(w2),
+            gain: Some(gain.unwrap_or(ONE)),
+            readout: Readout::Centered,
+        };
+        let mut guard = layer.heads[h].lock();
+        let head = &mut *guard;
+        let (m_k, m_q) = (&mut head.m_k, &mut head.m_q);
+        let HeadState::Q32 {
+            ref mut s,
+            c: ref mut scale,
+        } = head.state
+        else {
+            return Err(StepError::BadConfig(String::from("parattt carrier")));
+        };
+        if *scale != ONE {
+            // The deep form keeps its readout state at the real scale between calls.
+            let mut i = 0usize;
+            while i < s.len() {
+                s[i] =
+                    crate::engine::num::value::mul_q32(s[i], *scale).ok_or(StepError::Overflow)?;
+                i += 1;
+            }
+            *scale = ONE;
+        }
+        if k == 1 {
+            let mut state = ParaState {
+                s: s.clone(),
+                m_k: m_k.clone(),
+                m_q: m_q.clone(),
+            };
+            let o = fused_recurrent_step(
+                pg, &w, &mut state, &qv, &kv, &vv, decay[0], beta[0], beta[0],
+            )
+            .map_err(|_| StepError::Overflow)?;
+            s.copy_from_slice(&state.s);
+            m_k.clone_from(&state.m_k);
+            m_q.clone_from(&state.m_q);
+            raw[h * dv..(h + 1) * dv].copy_from_slice(&o);
+        } else {
+            let out = picard(
+                pg,
+                &w,
+                &qv,
+                &kv,
+                &vv,
+                &decay,
+                &beta,
+                &beta,
+                memory.iters,
+                memory.damping,
+                if chunked { CHUNK_MAX } else { 1 },
+            )
+            .map_err(|_| StepError::Overflow)?;
+            s.copy_from_slice(&out.state.s);
+            m_k.clone_from(&out.state.m_k);
+            m_q.clone_from(&out.state.m_q);
+            let mut c = 0usize;
+            while c < k {
+                let dst = h * k * dv + c * dv;
+                raw[dst..dst + dv].copy_from_slice(&out.o[c * dv..(c + 1) * dv]);
+                c += 1;
+            }
+        }
+        h += 1;
+    }
+    Ok(())
+}
+
 /// The Q32 carrier path of [`delta_heads_vecs_impl`], returning the columns and the stage 1 `raw`
 /// buffer.
 ///
@@ -4449,18 +4641,30 @@ fn delta_heads_q32(
     // Stage 1, per (value head, slice): the slice's update through all k columns in token order,
     // its state hot in cache; `raw[t·k·w + c·w ..]`. The rollback copy is taken inside the task.
     let mut raw = vec![0i64; k * val_dim];
-    let update = UpdateQ32Ctx {
-        layer,
-        g,
-        fa,
-        snap,
-        has_snap,
-        qk: &qk,
-        bd: &bd,
-        chunked,
-    };
-    if let Some((_, e)) = attn_heads(n_tasks, k * w, &mut raw, parallel, &update) {
-        return Err(e);
+    match layer.parattt {
+        Some(memory) if memory.is_deep() => {
+            if slices != 1 {
+                return Err(StepError::BadConfig(String::from(
+                    "parattt deep memory needs one slice per head",
+                )));
+            }
+            parattt_stage1(layer, g, memory, p, fa, &qk, &bd, &mut raw, chunked)?;
+        }
+        _ => {
+            let update = UpdateQ32Ctx {
+                layer,
+                g,
+                fa,
+                snap,
+                has_snap,
+                qk: &qk,
+                bd: &bd,
+                chunked,
+            };
+            if let Some((_, e)) = attn_heads(n_tasks, k * w, &mut raw, parallel, &update) {
+                return Err(e);
+            }
+        }
     }
     // Stage 2, per value head: reassemble each column's `o_h` from its slices, then the gated
     // norm. Per head, the k columns' outputs side by side: `out[h·k·head_v + c·head_v + j]`.

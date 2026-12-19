@@ -1,0 +1,29 @@
+=== 2026-12-19T14:37:46Z hold taken (host lease ~/item676-iq4xs-gpu/gpu.lock)
+NVIDIA GeForce RTX 3090 Ti, 30 MiB, 550.163.01
+
+running 1 test
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... IQ4_XS coopmat n=64 m=4096 k=14336: 0.124 us/row, 72.00 GB/s effective, 14.75 TFLOPS, max abs diff 4.663597792387009e-6 (max |ref| 6.439854206983e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 0.171 us/row, 52.34 GB/s effective, 42.88 TFLOPS, max abs diff 5.445908755064011e-6 (max |ref| 6.936774151399732e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 0.311 us/row, 28.82 GB/s effective, 47.22 TFLOPS, max abs diff 5.352776497602463e-6 (max |ref| 7.589051814749837e0)
+VARIANT base bm=128 bn=64 n=512 m=4096 k=14336: 0.312 us/row, 47.13 TFLOPS, max abs diff vs base n/a
+VARIANT onem bm=128 bn=64 n=512 m=4096 k=14336: 0.265 us/row, 55.34 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256 bm=256 bn=64 n=512 m=4096 k=14336: 0.367 us/row, 39.95 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_kb1 bm=256 bn=64 n=512 m=4096 k=14336: 0.327 us/row, 44.87 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_sg41 bm=256 bn=64 n=512 m=4096 k=14336: 0.342 us/row, 42.94 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_bn32 bm=256 bn=32 n=512 m=4096 k=14336: 0.420 us/row, 34.97 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_bn128_sg41 bm=256 bn=128 n=512 m=4096 k=14336: 2.083 us/row, 7.05 TFLOPS, max abs diff vs base 0e0
+VARIANT bn128 bm=128 bn=128 n=512 m=4096 k=14336: 0.367 us/row, 40.00 TFLOPS, max abs diff vs base 0e0
+VARIANT sg41 bm=128 bn=64 n=512 m=4096 k=14336: 0.324 us/row, 45.33 TFLOPS, max abs diff vs base 0e0
+VARIANT bn256 bm=128 bn=256 n=512 m=4096 k=14336: 2.531 us/row, 5.80 TFLOPS, max abs diff vs base 0e0
+VARIANT bn256_sg14 bm=128 bn=256 n=512 m=4096 k=14336: 1.973 us/row, 7.44 TFLOPS, max abs diff vs base 0e0
+VARIANT bn128_onem_sg14 bm=128 bn=128 n=512 m=4096 k=14336: 0.322 us/row, 45.63 TFLOPS, max abs diff vs base 0e0
+VARIANT onem_bm256 bm=256 bn=64 n=512 m=4096 k=14336: 0.340 us/row, 43.13 TFLOPS, max abs diff vs base 0e0
+VARIANT onem_bm256_bn128_sg41 bm=256 bn=128 n=512 m=4096 k=14336: 1.946 us/row, 7.54 TFLOPS, max abs diff vs base 0e0
+VARIANT onem_bn128 bm=128 bn=128 n=512 m=4096 k=14336: 0.299 us/row, 49.15 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_kb1_sg41 bm=256 bn=64 n=512 m=4096 k=14336: 0.451 us/row, 32.55 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_kb1_bn128_sg41 bm=256 bn=128 n=512 m=4096 k=14336: 1.454 us/row, 10.10 TFLOPS, max abs diff vs base 0e0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 4.44s
+
+=== 2026-12-19T14:37:51Z rc=0

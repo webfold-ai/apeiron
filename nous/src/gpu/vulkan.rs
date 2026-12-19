@@ -1819,26 +1819,48 @@ impl Vk {
         // query availability but never captures the counter on this driver → reads back 0)
         let gdpa: GetDeviceProcAddr =
             std::mem::transmute(load_fn(gipa, instance, "vkGetDeviceProcAddr"));
-        let dpa = |name: &str| -> *const c_void {
+        let dpa_alias = |name: &str| -> *const c_void {
             for cand in device_entry_names(name) {
                 let p = gdpa(device, cand.as_ptr());
                 if !p.is_null() {
                     return p;
                 }
             }
-            panic!("{name} (or its KHR/EXT alias) not found via vkGetDeviceProcAddr");
+            std::ptr::null()
+        };
+        let dpa = |name: &str| -> *const c_void {
+            let p = dpa_alias(name);
+            assert!(
+                !p.is_null(),
+                "{name} (or its KHR/EXT alias) not found via vkGetDeviceProcAddr"
+            );
+            p
+        };
+        // Vulkan 1.3 promoted entry points: an ICD may export them only as the instance
+        // trampoline (lavapipe has no device-level vkCmdWriteTimestamp2). The trampoline issues
+        // the same command; on such a device the timestamp counter may read 0 - the reason the
+        // device form is preferred above - and every row is still computed.
+        let dpa13 = |name: &str| -> *const c_void {
+            let p = dpa_alias(name);
+            if !p.is_null() {
+                return p;
+            }
+            let c = std::ffi::CString::new(name).unwrap();
+            let q = gipa(instance, c.as_ptr());
+            assert!(!q.is_null(), "{name} not found via either proc-addr");
+            q
         };
         let create_query_pool: CreateQueryPool = std::mem::transmute(dpa("vkCreateQueryPool"));
         let cmd_reset_query_pool: CmdResetQueryPool =
             std::mem::transmute(dpa("vkCmdResetQueryPool"));
         let cmd_write_timestamp2_f: CmdWriteTimestamp2 =
-            std::mem::transmute(dpa("vkCmdWriteTimestamp2"));
+            std::mem::transmute(dpa13("vkCmdWriteTimestamp2"));
         let cmd_pipeline_barrier2_f: CmdPipelineBarrier2 =
-            std::mem::transmute(dpa("vkCmdPipelineBarrier2"));
+            std::mem::transmute(dpa13("vkCmdPipelineBarrier2"));
         let get_query_results: GetQueryPoolResults =
             std::mem::transmute(dpa("vkGetQueryPoolResults"));
         let reset_query_pool_host: Option<ResetQueryPool> =
-            has_hqr.then(|| std::mem::transmute::<_, ResetQueryPool>(dpa("vkResetQueryPool")));
+            has_hqr.then(|| std::mem::transmute::<_, ResetQueryPool>(dpa13("vkResetQueryPool")));
 
         // a persistent pipeline cache; the driver stores its compiled cubin in the serialized blob
         let create_cache = vk_fn!(gipa, instance, "vkCreatePipelineCache", CreatePipelineCache);

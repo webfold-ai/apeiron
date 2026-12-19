@@ -598,6 +598,15 @@ pub enum Carrier {
         reason = "`IQ4_XS` is the GGML format name, as in the carrier tables"
     )]
     IQ4_XS,
+    /// **`IQ4_NL` as stored**: 4-bit codes over the same fixed `IQ4_NL` int8 lattice, one `f16`
+    /// scale per 18-byte block of 32 weights. The code plane is [`Self::IQ4_XS`]'s nibble plane;
+    /// there is no sub-block scale, so `dm`'s high half is zero and the block scale is the only
+    /// factor.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ4_NL` is the GGML format name, as in the carrier tables"
+    )]
+    IQ4_NL,
 }
 
 impl Carrier {
@@ -617,6 +626,7 @@ impl Carrier {
             Carrier::Q6 => 8,
             // the IQ4_NL lattice is indexed by Q4's nibble
             Carrier::IQ4_XS => 8,
+            Carrier::IQ4_NL => 8,
         }
     }
 
@@ -653,6 +663,7 @@ impl Carrier {
                 | Carrier::Q5
                 | Carrier::Q6
                 | Carrier::IQ4_XS
+                | Carrier::IQ4_NL
         )
     }
     /// The code mask for chart carriers.
@@ -665,6 +676,7 @@ impl Carrier {
             Carrier::Q5 => 31,
             Carrier::Q6 => 63,
             Carrier::IQ4_XS => 15,
+            Carrier::IQ4_NL => 15,
             _ => 0,
         }
     }
@@ -680,6 +692,7 @@ impl Carrier {
             Carrier::Q5 => "q5",
             Carrier::Q6 => "q6",
             Carrier::IQ4_XS => "iq4_xs",
+            Carrier::IQ4_NL => "iq4_nl",
         }
     }
     /// Weight bytes per element (params excluded).
@@ -701,6 +714,7 @@ impl Carrier {
             Carrier::Q6 => 3,
             // the nibble plane is Q4's; the lattice table and sub-scale are the scale face
             Carrier::IQ4_XS => 2,
+            Carrier::IQ4_NL => 2,
         }
     }
 }

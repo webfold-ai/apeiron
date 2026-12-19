@@ -681,6 +681,8 @@ type DestroyFence = unsafe extern "C" fn(Device, Handle, *const c_void);
 type DestroyBuffer = unsafe extern "C" fn(Device, Handle, *const c_void);
 type FreeMemory = unsafe extern "C" fn(Device, Handle, *const c_void);
 type UnmapMemory = unsafe extern "C" fn(Device, Handle);
+type DestroyDevice = unsafe extern "C" fn(Device, *const c_void);
+type DestroyInstance = unsafe extern "C" fn(Instance, *const c_void);
 
 /// One live buffer allocation: the handle, the memory bound to it, and whether [`Vk`] allocated the
 /// memory (an imported host pointer's memory is the host's, so only the buffer is destroyed).
@@ -1236,6 +1238,8 @@ pub struct Vk {
     pub destroy_buffer: DestroyBuffer,
     pub free_memory: FreeMemory,
     unmap: UnmapMemory,
+    destroy_device: DestroyDevice,
+    destroy_instance: DestroyInstance,
     // GPU timestamps: the tick period (ns) and the compute queue's valid-bit width (0 = unsupported)
     pub timestamp_period: f32,
     pub timestamp_valid_bits: u32,
@@ -1888,6 +1892,8 @@ impl Vk {
             destroy_buffer: vk_fn!(gipa, instance, "vkDestroyBuffer", DestroyBuffer),
             free_memory: vk_fn!(gipa, instance, "vkFreeMemory", FreeMemory),
             unmap: vk_fn!(gipa, instance, "vkUnmapMemory", UnmapMemory),
+            destroy_device: vk_fn!(gipa, instance, "vkDestroyDevice", DestroyDevice),
+            destroy_instance: vk_fn!(gipa, instance, "vkDestroyInstance", DestroyInstance),
             timestamp_period,
             timestamp_valid_bits,
             create_query_pool,
@@ -3016,12 +3022,12 @@ impl Vk {
     }
 }
 
-/// Unmap every host mapping before the driver tears the process down.
+/// Unmap every host mapping and destroy the device and instance.
 ///
 /// `vkFreeMemory` already requires its memory to be unmapped, and nothing else unmaps the
-/// persistent staging/readback mappings at exit. The RTX 3060 driver tolerates a mapped
-/// allocation at process exit; the RTX 3090 Ti (550.163.01) faults. The allocation itself is
-/// still left to the driver's process teardown, as before.
+/// persistent staging/readback mappings at exit. The RTX 3060 driver tolerates a live device at
+/// process exit; the RTX 3090 Ti (550.163.01) faults, so the runtime tears its own objects down in
+/// the order Vulkan requires: idle queue, unmapped host memory, device, instance.
 impl Drop for Vk {
     fn drop(&mut self) {
         let Ok(mut mapped) = self.mapped.lock() else {
@@ -3029,6 +3035,15 @@ impl Drop for Vk {
         };
         for h in mapped.drain(..) {
             unsafe { (self.unmap)(self.device, h) };
+        }
+        drop(mapped);
+        unsafe {
+            if !self.device.is_null() {
+                (self.destroy_device)(self.device, std::ptr::null());
+            }
+            if !self.instance.is_null() {
+                (self.destroy_instance)(self.instance, std::ptr::null());
+            }
         }
     }
 }

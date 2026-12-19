@@ -138,6 +138,10 @@ fn main() {
             .unwrap_or_else(|| vec![8, 8192]);
         real_rows(&g, &raw, shape[0], shape[1]);
     }
+    if let Ok(path) = std::env::var("IQ4_NL_RAW") {
+        let raw = std::fs::read(path).expect("read IQ4_NL_RAW");
+        real_rows_nl(&g, &raw, 8, 256);
+    }
     bench(&g, 8, 8192);
     bench(&g, 512, 2048);
 }
@@ -328,4 +332,79 @@ fn bench(g: &Gpu, m: usize, k: usize) {
         "shape m={m} k={k}: {:.3} us/row, {gbs:.2} GB/s effective, max abs diff vs exact {d_exact:e}, vs llama.cpp dequant {d_oracle:e}",
         med / m as f64
     );
+}
+
+/// The `IQ4_NL` identity on real 18-byte blocks: `m` rows, `k/32` chart blocks each, row `r`
+/// taking block `cb·m + r`. `dm` is `(d, 0)`, so the block scale is the only factor.
+fn real_rows_nl(g: &Gpu, raw: &[u8], m: usize, k: usize) {
+    use nous::format::quant::{f16_to_f32, KVALUES_IQ4NL};
+    const BLK: usize = 18;
+    assert!(m.is_multiple_of(8), "the carrier packs eight rows per word");
+    assert!(k.is_multiple_of(32));
+    let cb_n = k / 32;
+    assert!(raw.len() / BLK >= cb_n * m, "the stream has the blocks");
+    let mut words = vec![0u32; (k / 8) * m];
+    let mut dmf = vec![0f32; 2 * m * cb_n];
+    for cb in 0..cb_n {
+        for r in 0..m {
+            let o = (cb * m + r) * BLK;
+            let blk = &raw[o..o + BLK];
+            let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+            dmf[2 * (cb * m + r)] = d;
+            for (j, &byte) in blk[2..].iter().enumerate() {
+                let kk = cb * 32 + j;
+                words[(kk / 8) * m + r] |= u32::from(byte & 0xF) << ((kk % 8) as u32 * 4);
+                let kk2 = kk + 16;
+                words[(kk2 / 8) * m + r] |= u32::from(byte >> 4) << ((kk2 % 8) as u32 * 4);
+            }
+        }
+    }
+    let groups = m / 8;
+    let mut fwords = vec![0u32; k * groups];
+    for kk in 0..k {
+        let shift = (kk % 8) as u32 * 4;
+        let src = (kk / 8) * m;
+        for r0 in 0..groups {
+            let mut word = 0u32;
+            for l in 0..8 {
+                word |= ((words[src + r0 * 8 + l] >> shift) & 0xF) << (l as u32 * 4);
+            }
+            fwords[kk * groups + r0] = word;
+        }
+    }
+    let x: Vec<f32> = (0..k).map(|j| ((j % 9) as f32) - 4.0).collect();
+    let xs = vec![0f32; k / 32];
+    let wb = g.upload(&fwords);
+    let xb = g.upload(&x);
+    let dmb = g.upload(&dmf);
+    let xsb = g.upload(&xs);
+    let out = output_buffer(g, m);
+    let pipe = g.pipeline(
+        &gemv_bytes(m as u32, k as u32, LOCAL, 1, Carrier::IQ4_NL),
+        5,
+    );
+    let dset = g.bind(&pipe, &[&wb, &xb, &out, &dmb, &xsb]);
+    let dispatch = Dispatch {
+        pipe,
+        dset,
+        groups: ((m as u32).div_ceil(LOCAL), 1),
+    };
+    let got = unsafe {
+        g.run(&[dispatch]);
+        readback(g, out.buffer, m)
+    };
+    let mut worst = 0f64;
+    for (r, &gv) in got.iter().enumerate().take(m) {
+        let mut want = 0f64;
+        for cb in 0..cb_n {
+            let d = f64::from(dmf[2 * (cb * m + r)]);
+            for j in 0..32 {
+                let kk = cb * 32 + j;
+                let c = ((words[(kk / 8) * m + r] >> ((kk % 8) as u32 * 4)) & 0xF) as usize;
+                want += d * f64::from(KVALUES_IQ4NL[c]) * f64::from(x[kk]);
+            }
+        }
+        worst = worst.max((f64::from(gv) - want).abs());
+    }
+    println!("IQ4_NL real blocks m={m} k={k}: CPU/Vulkan max abs diff {worst:e}");
 }

@@ -212,7 +212,7 @@ pub use self::attn::f32_core::attn_core_f32_strided;
 // Named at a public path because public signatures carry these types (`attn_core_f32_strided`,
 // `f32_to_fixed`, `RopeTable::new`, `Engine`'s config fields); behind the private `num::fp` they
 // were `pub` and unnameable outside the crate (Orca item 649).
-pub use self::attn::{AttnError, KvState};
+pub use self::attn::{AttnError, KvState, PoolError};
 pub use self::error::{EngineError, TensorKey};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};

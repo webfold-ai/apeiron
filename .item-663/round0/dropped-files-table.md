@@ -33,7 +33,7 @@
 | `src/engine/chart_native.rs` | 949 | 9 | ActPlan: 4; ChartNativeError: 2; act_plan_admitted: 3; build_act_plan: 8; native_dot_to_f32: 3; row_dot_fast: 3; row_dot_native: 2; row_dot_plan: 3 | ADAPT |
 | `src/gpu/simt/hadamard.rs` | 933 | 6 | - | NOT ON THE SERVING PATH (fork GPU extra) |
 | `src/learn/fold/layer/resq.rs` | 894 | 7 | - | NOT ON THE SERVING PATH (fork research/training) |
-| `tests/gpu_kv_int8v_compact.rs` | 867 | 0 | - | RESTORE/DEPEND (646; needs the dropped `gpu::decode::{make_step_named, rec_step}`) |
+| `tests/gpu_kv_int8v_compact.rs` | 867 | 0 | - | RESTORE (646; the decode pair is present in nous) |
 | `tests/learn_fold_basis.rs` | 838 | 0 | - | NOT ON THE SERVING PATH (fork test) |
 | `tests/learn_fold_nb_refine.rs` | 818 | 0 | - | NOT ON THE SERVING PATH (fork test) |
 | `tests/gpu_dp4a_batch_parity.rs` | 804 | 0 | - | NOT ON THE SERVING PATH (fork test) |

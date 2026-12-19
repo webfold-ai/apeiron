@@ -43,7 +43,7 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | 933 | `src/gpu/simt/hadamard.rs` | fork GPU extra |
 | 894 | `src/learn/fold/layer/resq.rs` | fork research/training |
 | 87 | `tests/gpu_quantize_identity.rs` | fork test |
-| 867 | `tests/gpu_kv_int8v_compact.rs` | RESTORE/DEPEND: the 646 compact int8-V test; needs the dropped `gpu::decode::{make_step_named, rec_step}` |
+| 867 | `tests/gpu_kv_int8v_compact.rs` | RESTORE: the 646 compact int8-V test. `gpu::decode::{make_step_named, rec_step}` are present in nous (`decode.rs:426/628`) - an earlier grep missed their `pub unsafe fn` form |
 | 838 | `tests/learn_fold_basis.rs` | fork test |
 | 818 | `tests/learn_fold_nb_refine.rs` | fork test |
 | 804 | `tests/gpu_dp4a_batch_parity.rs` | fork test |

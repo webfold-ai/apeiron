@@ -605,6 +605,8 @@ mod tests {
         let step =
             unsafe { ce_row_dispatch(&g, zs_b, zt_b, loss_b, zs_b, rows as u32, v as u32, inv_t) };
         unsafe {
+            // One-shot test work: one command buffer from the device pool, never freed (Orca item
+            // 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             rec_step(&vk, cb, &step);

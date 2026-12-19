@@ -5,10 +5,17 @@
 use super::*;
 
 mod attn_dp4a;
+pub(crate) use attn_dp4a::I4_GROUP;
 mod bwd;
 mod fwd;
 #[cfg(feature = "gpu")]
 pub mod kd;
+#[cfg(all(test, feature = "gpu"))]
+mod kv4_pack_tests;
+#[cfg(all(test, feature = "gpu"))]
+mod kv4_read_tests;
+#[cfg(all(test, feature = "gpu"))]
+mod kv4_test_support;
 mod pool;
 mod prefill;
 mod prefill_glue;

@@ -137,6 +137,7 @@ fn run_fixture(vk: &Vk, f: &Fixture) {
         (b, vk.map(m).cast::<f32>())
     };
     let (rb_y, rb_y_p) = host(n * o);
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);

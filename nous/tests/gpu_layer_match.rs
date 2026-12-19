@@ -136,6 +136,7 @@ fn test_gpu_layer_match() {
     let (rb_norm, rb_norm_p) = host(h);
     let (rb_hid, rb_hid_p) = host(h);
 
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);

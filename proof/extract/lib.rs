@@ -1059,6 +1059,39 @@ pub fn word_attn_head(
     state.attn_head(layer, q_head, q, pos, out)
 }
 
+/// The real `engine::attn::i8::quantise_row_i4`, the int4 K carrier's pack (Orca item 673; one
+/// layout host and device, `engine::attn::i8::i4_nibble_slot`), rooted at the concrete Q32.32
+/// `i64` word and the software binary32 `F32`.
+///
+/// This calls the real `src/engine/attn/i8.rs` body: the per-32-code group scale `max |x| / 7`
+/// (the unit scale where that is not positive and finite), the code `round_ties_even(x / scale)`
+/// clamped to `-8..=7`, two codes per byte at `i4_nibble_slot`. It does not restate the geometry
+/// guard, the scale rule, the rounding or the clamp. The wrapper only fixes the row types.
+pub fn word_i4_quantise_row(
+    row: &[i64],
+    packed: &mut [u8],
+    scales: &mut [fp::F32],
+) -> Result<(), attn::AttnError> {
+    attn::i8::quantise_row_i4(row, packed, scales)
+}
+
+/// The real `engine::attn::i8::dot_codes_i4`, the int4 K carrier's read:
+/// `Σ_g kg_g · Σ_{i∈g} q_i · code_i` in binary32, the codes decoded in place through
+/// [`word_i4_sign4`] at [`word_i4_nibble_slot`]. Calls the real body; restates nothing.
+pub fn word_i4_dot_codes(q: &[fp::F32], packed: &[u8], kgs: &[fp::F32], hd: usize) -> fp::F32 {
+    attn::i8::dot_codes_i4(q, packed, kgs, hd)
+}
+
+/// The real `engine::attn::i8::sign4`: the signed value of a two's-complement nibble.
+pub fn word_i4_sign4(nib: u8) -> i8 {
+    attn::i8::sign4(nib)
+}
+
+/// The one int4 K layout's nibble slot of code `i`: the real `engine::attn::i8::i4_nibble_slot`.
+pub fn word_i4_nibble_slot(i: usize) -> (usize, u8) {
+    attn::i8::i4_nibble_slot(i)
+}
+
 /// The real greedy `argmax_fixed` sampler, rooted at the concrete Q32.32 `i64` word.
 ///
 /// This calls the real `nous/src/engine/ops/sampler.rs` body; it does not restate the strict-`>` tie rule or

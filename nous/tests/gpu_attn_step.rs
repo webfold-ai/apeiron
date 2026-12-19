@@ -312,6 +312,7 @@ fn run(vk: &Vk, pins: &[Pins; 2]) {
             adam_update_dispatch(&g, u_buf, du_buf, mu_buf, vu_buf, tv * tq, LR_Q32, step)
         };
 
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = unsafe { vk.command_buffer() };
         unsafe {
             vk.begin(cb);

@@ -58,3 +58,10 @@ pub mod vulkan;
 pub use runtime::{Buffer, DescriptorSet, Dispatch, Gpu, Pipeline};
 #[cfg(feature = "gpu")]
 pub use vulkan::*;
+// The PQ2 as-stored family at the crate root's `gpu` face, so a consumer that imported the bare
+// names from the pre-split `apeiron::gpu` keeps them (the chain migration, item 710). The glue's
+// real items are the module/bytes pair in each direction, not a bare `f32_to_q32`.
+pub use nn::{f32_to_q32_bytes, f32_to_q32_module, q32_to_f32_bytes, q32_to_f32_module};
+pub use nn::{word_f32_to_q32, word_q32_to_f32};
+pub use simt::dp4a::gemv_dp4a_pq2_module;
+pub use simt::hadamard::fwht_fixed_module;

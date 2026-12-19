@@ -18,3 +18,9 @@ pub mod fold;
 
 /// Q32.32 SPD solve, inverse factor and weighted Gram fold shared by NanoQuant and the solvers.
 pub mod solve;
+
+/// Codebook fitting: the Lloyd (k-means) scalar codebook and the ternary code.
+pub mod code;
+
+/// Exact-integer SYRK over `i8` rows: `G = XᵀX` folded into an `i64` Gram accumulator.
+pub mod syrk_i8;

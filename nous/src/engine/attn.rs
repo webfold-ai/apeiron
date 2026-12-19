@@ -1719,27 +1719,31 @@ impl KvState {
                 KvStorage::Q4 { k, v, kg, vs } => {
                     let krow = hd / 2;
                     let grows = hd / i8::I4_GROUP;
-                    let hpos = h
-                        .checked_mul(cap)
-                        .and_then(|x| x.checked_add(pos))
-                        .ok_or(AttnError::Overflow)?;
-                    let kat = hpos.checked_mul(krow).ok_or(AttnError::Overflow)?;
-                    let gat = hpos.checked_mul(grows).ok_or(AttnError::Overflow)?;
-                    let (k_plane, v_plane) = (&mut k[layer], &mut v[layer]);
-                    let (g_plane, v_scales) = (&mut kg[layer], &mut vs[layer]);
-                    match i8::quantise_row_i4(
-                        k_src,
-                        &mut k_plane[kat..kat + krow],
-                        &mut g_plane[gat..gat + grows],
-                    ) {
-                        Ok(()) => {}
-                        Err(e) => err = Some(e),
-                    }
-                    if err.is_none() {
-                        match i8::quantise_row(v_src, &mut v_plane[at..at_end]) {
-                            Ok(s) => v_scales[s_at] = s,
-                            Err(e) => err = Some(e),
+                    // The pinned translator has no early return inside a loop, so the checked
+                    // products are matched and set the loop failure flag, not `?`-ed.
+                    let hpos = h.checked_mul(cap).and_then(|x| x.checked_add(pos));
+                    let kat = hpos.and_then(|x| x.checked_mul(krow));
+                    let gat = hpos.and_then(|x| x.checked_mul(grows));
+                    match (kat, gat) {
+                        (Some(kat), Some(gat)) => {
+                            let (k_plane, v_plane) = (&mut k[layer], &mut v[layer]);
+                            let (g_plane, v_scales) = (&mut kg[layer], &mut vs[layer]);
+                            match i8::quantise_row_i4(
+                                k_src,
+                                &mut k_plane[kat..kat + krow],
+                                &mut g_plane[gat..gat + grows],
+                            ) {
+                                Ok(()) => {}
+                                Err(e) => err = Some(e),
+                            }
+                            if err.is_none() {
+                                match i8::quantise_row(v_src, &mut v_plane[at..at_end]) {
+                                    Ok(s) => v_scales[s_at] = s,
+                                    Err(e) => err = Some(e),
+                                }
+                            }
                         }
+                        _ => err = Some(AttnError::Overflow),
                     }
                 }
             }

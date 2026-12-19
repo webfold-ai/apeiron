@@ -675,9 +675,69 @@ pub fn naive_recurrent(
 
 // ── the iteration with sequential scans ──────────────────────────────────────────────────────
 
+/// One state word decayed: `x ← x·decay`, or `None` on overflow.
+fn delta_decay_word(x: i64, decay: i64) -> Option<i64> {
+    mul_q32(x, decay).ok()
+}
+
+/// `Sᵀx` for value column `jv`: the `dk`-long dot in ascending key order, one rounding.
+fn delta_read_col(s: &[i64], x: &[i64], dk: usize, dv: usize, jv: usize) -> Option<i64> {
+    let mut acc: i128 = 0;
+    let mut i = 0usize;
+    while i < dk {
+        acc += i128::from(s[i * dv + jv]) * i128::from(x[i]);
+        i += 1;
+    }
+    i64::try_from(round_shift_32(acc)).ok()
+}
+
+/// One value column of the delta rule's write: `m = Sᵀk`, `d = β(v − m)`.
+fn delta_write_value(
+    s: &[i64],
+    k: &[i64],
+    v_j: i64,
+    beta: i64,
+    dk: usize,
+    dv: usize,
+    jv: usize,
+) -> Option<i64> {
+    let m = delta_read_col(s, k, dk, dv, jv)?;
+    let diff = v_j.checked_sub(m)?;
+    mul_q32(beta, diff).ok()
+}
+
+/// One word of the rank-1 write: `S[i,jv] += k_i·d_jv`.
+fn delta_write_word(
+    s: &mut [i64],
+    k_i: i64,
+    d_j: i64,
+    dv: usize,
+    i: usize,
+    jv: usize,
+) -> Option<()> {
+    let delta = mul_q32(k_i, d_j).ok()?;
+    let at = i * dv + jv;
+    s[at] = s[at].checked_add(delta)?;
+    Some(())
+}
+
 /// One gated-delta-rule step on a `dk x dv` state, `S ← α S + β k (v − (α S)ᵀ k)ᵀ`, reading
 /// shifted (before the write) or unshifted (after it).
-fn delta_step(
+///
+/// # Errors
+///
+/// [`ParaError::BadConfig`] on a geometry mismatch, [`ParaError::Overflow`] on a word leaving the
+/// carrier.
+///
+/// # Complexity
+///
+/// `O(dk·dv)` Q32 multiplies over `O(dv)` scratch words, in ascending key order.
+///
+/// The body is written for extraction: every fallible operation sits in a leaf helper with no
+/// enclosing loop, and the loops below continue on an error flag, so there is no labelled break.
+/// The operation order is the reference's: decay, per-column write value, shifted read, rank-1
+/// write, unshifted read.
+pub(crate) fn delta_step(
     s: &mut [i64],
     q: &[i64],
     k: &[i64],
@@ -688,45 +748,76 @@ fn delta_step(
     dk: usize,
     dv: usize,
 ) -> Result<Vec<i64>, ParaError> {
-    for x in s.iter_mut() {
-        *x = mul_q32(*x, decay)?;
+    if s.len() != dk * dv || q.len() != dk || k.len() != dk || v.len() != dv {
+        return Err(ParaError::BadConfig);
     }
-    let mut d = Vec::with_capacity(dv);
-    for jv in 0..dv {
-        let mut acc: i128 = 0;
-        for i in 0..dk {
-            acc += i128::from(s[i * dv + jv]) * i128::from(k[i]);
+    // Decay every state word.
+    let mut idx = 0usize;
+    let mut err = false;
+    while idx < s.len() && !err {
+        match delta_decay_word(s[idx], decay) {
+            Some(x) => s[idx] = x,
+            None => err = true,
         }
-        let m = i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?;
-        let diff = v[jv].checked_sub(m).ok_or(ParaError::Overflow)?;
-        d.push(mul_q32(beta, diff)?);
+        idx += 1;
+    }
+    if err {
+        return Err(ParaError::Overflow);
+    }
+    // The corrected values `d`.
+    let mut d = Vec::with_capacity(dv);
+    let mut jv = 0usize;
+    while jv < dv && !err {
+        match delta_write_value(s, k, v[jv], beta, dk, dv, jv) {
+            Some(x) => d.push(x),
+            None => err = true,
+        }
+        jv += 1;
+    }
+    if err {
+        return Err(ParaError::Overflow);
     }
     let mut o = vec![0i64; dv];
+    // The shifted read sees the state before this token's write.
     if shifted {
-        for (jv, oj) in o.iter_mut().enumerate() {
-            let mut acc: i128 = 0;
-            for i in 0..dk {
-                acc += i128::from(s[i * dv + jv]) * i128::from(q[i]);
+        let mut jv = 0usize;
+        while jv < dv && !err {
+            match delta_read_col(s, q, dk, dv, jv) {
+                Some(x) => o[jv] = x,
+                None => err = true,
             }
-            *oj = i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?;
+            jv += 1;
         }
     }
-    for i in 0..dk {
-        for jv in 0..dv {
-            let delta = mul_q32(k[i], d[jv])?;
-            s[i * dv + jv] = s[i * dv + jv]
-                .checked_add(delta)
-                .ok_or(ParaError::Overflow)?;
+    // The rank-1 write.
+    let mut i = 0usize;
+    while i < dk && !err {
+        let mut jv = 0usize;
+        while jv < dv && !err {
+            match delta_write_word(s, k[i], d[jv], dv, i, jv) {
+                Some(()) => {}
+                None => err = true,
+            }
+            jv += 1;
         }
+        i += 1;
     }
+    if err {
+        return Err(ParaError::Overflow);
+    }
+    // The unshifted read sees the state after it.
     if !shifted {
-        for (jv, oj) in o.iter_mut().enumerate() {
-            let mut acc: i128 = 0;
-            for i in 0..dk {
-                acc += i128::from(s[i * dv + jv]) * i128::from(q[i]);
+        let mut jv = 0usize;
+        while jv < dv && !err {
+            match delta_read_col(s, q, dk, dv, jv) {
+                Some(x) => o[jv] = x,
+                None => err = true,
             }
-            *oj = i64::try_from(round_shift_32(acc)).map_err(|_| ParaError::Overflow)?;
+            jv += 1;
         }
+    }
+    if err {
+        return Err(ParaError::Overflow);
     }
     Ok(o)
 }

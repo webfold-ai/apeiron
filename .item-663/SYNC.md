@@ -233,3 +233,22 @@ kernels, GPU allocation counters, the cold tier, the Q32.32 learning
 migration), then the extraction regenerated and the proof tree re-derived.
 Until then this branch is upstream's core plus the fork's root-crate modules,
 not the chain.
+
+## Round 2 - the PINS / tool-identity resolution
+
+The translator is identified by version, not by a digest (owner ruling on item
+618, PR 90's shape). The merge moved neither source pin: Aeneas
+`nightly-2026.09.09-505b6ca` (`505b6ca3…`), Charon `0.1.254` (`b104e24f…`); the
+opam packages are the merged `proof/opam-switch.export` (ocaml-base-compiler
+5.2.1, ocaml-options-vanilla 1, dune 3.24.2). `proof/bootstrap.sh --check` exits
+0 on the box install. Every known digest is recorded in PINS and none is
+compared: `7b698238…` (upstream), `d5e8a171…` (the box), `b882c2f3…` (the
+runner), the canonical and host receipts.
+
+`proof/regen.sh --check` under `MemoryMax=48G` now passes tool identity, runs
+the extraction (2667.8 s), and stops at the freshness diff: the merged root map
+source does not match upstream's committed `ApeironWord.lean`. The audit of the
+regenerated file accepts it once three boundary items are admitted
+(`MutAArray…into_iter`, `core.hint.black_box`, `core.num.U64.wrapping_neg`);
+they are not committed because the committed extraction does not declare them.
+The detail is in `.item-663/step0/0-step0-report.md`.

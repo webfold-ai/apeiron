@@ -112,6 +112,20 @@ fn table_records_q5_0_geometry_and_checks_the_extent() {
     assert_eq!(e.n_bytes, Some(22)); // 32 weights = 1 Q5_0 block x 22 bytes
 }
 
+/// The loader accounts an `IQ4_XS` tensor as its STORED block bytes (32 weights = one 136-byte
+/// block), not as 32 expanded `f32` weights (128 bytes) or any dequantized intermediate: the
+/// `n_bytes` pin is the no-f32-at-load check for this type.
+#[test]
+fn table_records_iq4_xs_as_stored() {
+    let h = qwen2_header_typed(quant::GGML_TYPE_IQ4_XS, [4, 8], 0, 1 << 16);
+    let t = build_table(&h, 1 << 16).expect("table builds");
+    let e = t.get("token_embd.weight").expect("embedding entry");
+    assert_eq!(e.quant, QuantKind::Iq4Xs);
+    assert_eq!(e.n_elements, 32);
+    assert_eq!(e.n_bytes, Some(136)); // 32 weights = 1 IQ4_XS block x 136 bytes
+    assert_ne!(e.n_bytes, Some(32 * 4)); // never the f32 expansion
+}
+
 #[test]
 fn config_resolves_from_qwen2_metadata() {
     let h = qwen2_header(0, 1 << 16);

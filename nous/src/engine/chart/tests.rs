@@ -1747,3 +1747,46 @@ fn iq4_xs_carrier_equals_the_dequant_reference() {
         c += 1;
     }
 }
+
+/// The `IQ4_XS` carrier against the dequant contract on REAL stored blocks: the 16 `IQ4_XS`
+/// `ffn_{gate,up}_exps` tensors of layers 0-7 of the `Qwen4-35B-A3B-UD-Q4_K_M` shard (see
+/// `format::quant::tests::iq4_xs_real_blocks_agree_with_llama_cpp` for the file and block-stream
+/// sha256), 4 rows of 64 blocks per tensor, read from the staged block stream in `IQ4_XS_RAW`.
+/// The max abs diff between `matvec_q8act` and `matvec_fixed` on the dequantized activation is
+/// asserted to be 0 over all 64 sampled rows. Skipped when the file is not staged.
+#[test]
+fn iq4_xs_real_tensor_rows_match_the_contract() {
+    const BLOCK: usize = 136;
+    const TENSOR_BLOCKS: usize = 1_048_576; // 268,435,456 weights
+    const ROW_BLOCKS: usize = 64;
+    const N_IN: usize = ROW_BLOCKS * 256;
+    let Ok(path) = std::env::var("IQ4_XS_RAW") else {
+        return;
+    };
+    let raw = std::fs::read(path).expect("read IQ4_XS_RAW");
+    let x = random_x(N_IN, 0x6764_5eed_1234_5678);
+    let q = quant_act(&x).expect("activations quantize");
+    let xhat = q.dequant().expect("the activation dequantizes");
+    let mut max_diff = 0i64;
+    let mut t = 0usize;
+    while t < 16 {
+        let mut r = 0usize;
+        while r < 4 {
+            let o = (t * TENSOR_BLOCKS + r * 4093) * BLOCK;
+            let row = &raw[o..o + ROW_BLOCKS * BLOCK];
+            let got = matvec_q8act(quant::GGML_TYPE_IQ4_XS, row, 1, N_IN, &q)
+                .expect("the carrier admits a real row");
+            let want = matvec_fixed(quant::GGML_TYPE_IQ4_XS, row, 1, N_IN, &xhat)
+                .expect("the contract computes a real row");
+            assert_eq!(got.len(), 1);
+            let diff = (got[0] - want[0]).abs();
+            if diff > max_diff {
+                max_diff = diff;
+            }
+            assert_eq!(got[0], want[0], "tensor {t} row {r} diverged");
+            r += 1;
+        }
+        t += 1;
+    }
+    assert_eq!(max_diff, 0, "max abs diff over 64 real rows");
+}

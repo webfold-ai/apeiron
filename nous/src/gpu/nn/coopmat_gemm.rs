@@ -63,6 +63,7 @@ const SPEC_SMOFF: u32 = 5;
 const SPEC_KSPLIT: u32 = 6;
 const SPEC_PLANEB: u32 = 7;
 const SPEC_Q6: u32 = 8;
+const SPEC_IQ4XS: u32 = 9;
 
 /// Rewrite the default value of every 32-bit `OpSpecConstant` whose `SpecId` is a key of `vals`.
 /// Panics when a requested `SpecId` is absent: a constant left at its default is a different kernel.
@@ -202,9 +203,9 @@ fn coopmat_gemm_specialized(
     assert!(
         matches!(
             carrier,
-            Carrier::Q8 | Carrier::Q4 | Carrier::Q2 | Carrier::Q5 | Carrier::Q6
+            Carrier::Q8 | Carrier::Q4 | Carrier::Q2 | Carrier::Q5 | Carrier::Q6 | Carrier::IQ4_XS
         ),
-        "coopmat GEMM serves the chart carriers Q8/Q4/Q2 and the two-plane Q5/Q6, not {carrier:?}"
+        "coopmat GEMM serves the chart carriers Q8/Q4/Q2, the two-plane Q5/Q6 and IQ4_XS, not {carrier:?}"
     );
     assert!(
         k % (32 * TILE_KB) == 0,
@@ -230,6 +231,7 @@ fn coopmat_gemm_specialized(
             (SPEC_KSPLIT, ksplit),
             (SPEC_PLANEB, carrier.plane_b_off(m, k)),
             (SPEC_Q6, u32::from(carrier == Carrier::Q6)),
+            (SPEC_IQ4XS, u32::from(carrier == Carrier::IQ4_XS)),
         ],
     )
 }

@@ -1838,7 +1838,7 @@ def fp.F32.to_q32 (self : fp.F32) : Result (Option Std.I64) := do
              ok (some i2)
 
 /-- [apeiron_word::attn::AttnError]
-    Source: '../../nous/src/engine/attn.rs', lines 147:0-194:1
+    Source: '../../nous/src/engine/attn.rs', lines 151:0-198:1
     Visibility: public -/
 @[discriminant isize]
 inductive attn.AttnError where
@@ -4486,8 +4486,22 @@ impl_def attn.kvplane.KvPlane.Insts.CoreCloneClone {T : Type}
     (attn.kvplane.KvPlane.Insts.CoreCloneClone corecloneCloneInst)
 }
 
+/-- [apeiron_word::attn::pool::Pool]
+    Source: '../../nous/src/engine/attn/pool.rs', lines 43:0-50:1 -/
+structure attn.pool.Pool where
+  channels : Std.Usize
+  channel_of : alloc.vec.Vec Std.Usize
+  weights : alloc.vec.Vec Std.I64
+
+/-- [apeiron_word::attn::pool::{apeiron_word::attn::pool::Pool}::channel_of]:
+    Source: '../../nous/src/engine/attn/pool.rs', lines 59:4-61:5 -/
+def attn.pool.Pool.impl.channel_of
+  (self : attn.pool.Pool) (layer : Std.Usize) : Result Std.Usize := do
+  alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+    self.channel_of layer
+
 /-- [apeiron_word::attn::KvCarrier]
-    Source: '../../nous/src/engine/attn.rs', lines 34:0-46:1
+    Source: '../../nous/src/engine/attn.rs', lines 38:0-50:1
     Visibility: public -/
 @[discriminant isize]
 inductive attn.KvCarrier where
@@ -4498,7 +4512,7 @@ inductive attn.KvCarrier where
 | Q4 : attn.KvCarrier
 
 /-- [apeiron_word::attn::{impl core::cmp::PartialEq<apeiron_word::attn::KvCarrier> for apeiron_word::attn::KvCarrier}::eq]:
-    Source: '../../nous/src/engine/attn.rs', lines 33:29-33:38
+    Source: '../../nous/src/engine/attn.rs', lines 37:29-37:38
     Visibility: public -/
 def attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq
   (self : attn.KvCarrier) (other : attn.KvCarrier) : Result Bool := do
@@ -4507,11 +4521,11 @@ def attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq
   ok (self1 = other1)
 
 /-- [apeiron_word::attn::kv_bits]:
-    Source: '../../nous/src/engine/attn.rs', lines 56:0-69:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 60:0-73:1 -/
 axiom attn.kv_bits : Result Std.U32
 
 /-- [apeiron_word::attn::host_width_matches]:
-    Source: '../../nous/src/engine/attn.rs', lines 73:0-80:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 77:0-84:1 -/
 def attn.host_width_matches (host : Str) (width : Std.U32) : Result Unit := do
   let o ←
     std.env.var_os (Shared0T.Insts.CoreConvertAsRef
@@ -4564,12 +4578,12 @@ inductive mixer.Carrier where
 axiom mixer.carrier_from_env : Result mixer.Carrier
 
 /-- [apeiron_word::attn::kv_carrier_from_env::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 96:25-123:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
 @[reducible]
 def attn.kv_carrier_from_env.closure := Unit
 
 /-- [apeiron_word::attn::kv_carrier_from_env::{impl core::ops::function::FnOnce<(), apeiron_word::attn::KvCarrier> for apeiron_word::attn::kv_carrier_from_env::{closure}}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 96:25-123:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
 def
   attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier.call_once
   (c : attn.kv_carrier_from_env.closure) (_ : Unit) :
@@ -4638,7 +4652,7 @@ def
       | mixer.Carrier.F32 => ok attn.KvCarrier.F32
 
 /-- Trait implementation: [apeiron_word::attn::kv_carrier_from_env::{impl core::ops::function::FnOnce<(), apeiron_word::attn::KvCarrier> for apeiron_word::attn::kv_carrier_from_env::{closure}}]
-    Source: '../../nous/src/engine/attn.rs', lines 96:25-123:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 100:25-127:5 -/
 @[reducible]
 def attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier
   : core.ops.function.FnOnce attn.kv_carrier_from_env.closure Unit
@@ -4648,14 +4662,14 @@ def attn.kv_carrier_from_env.closure.Insts.CoreOpsFunctionFnOnceTupleKvCarrier
 }
 
 /-- [apeiron_word::attn::kv_carrier_from_env::CARRIER]
-    Source: '../../nous/src/engine/attn.rs', lines 95:4-95:80 -/
+    Source: '../../nous/src/engine/attn.rs', lines 99:4-99:80 -/
 @[global_simps, irreducible]
 def attn.kv_carrier_from_env.CARRIER
   : Result (std.sync.once_lock.OnceLock attn.KvCarrier) :=
   std.sync.once_lock.OnceLock.new attn.KvCarrier
 
 /-- [apeiron_word::attn::kv_carrier_from_env]:
-    Source: '../../nous/src/engine/attn.rs', lines 94:0-124:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 98:0-128:1 -/
 def attn.kv_carrier_from_env : Result attn.KvCarrier := do
   let ol ← attn.kv_carrier_from_env.CARRIER
   std.sync.once_lock.OnceLock.get_or_init
@@ -4663,7 +4677,7 @@ def attn.kv_carrier_from_env : Result attn.KvCarrier := do
     ol ()
 
 /-- [apeiron_word::attn::KvStorage]
-    Source: '../../nous/src/engine/attn.rs', lines 202:0-256:1
+    Source: '../../nous/src/engine/attn.rs', lines 206:0-260:1
     Visibility: public -/
 @[discriminant isize]
 inductive attn.KvStorage where
@@ -4693,7 +4707,7 @@ inductive attn.KvStorage where
   attn.KvStorage
 
 /-- [apeiron_word::attn::alloc_f32_storage]:
-    Source: '../../nous/src/engine/attn.rs', lines 272:0-277:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 276:0-281:1 -/
 def attn.alloc_f32_storage
   (plane : Std.Usize) (n_layer : Std.Usize) : Result attn.KvStorage := do
   let v ← alloc.vec.from_elem fp.F32.Insts.CoreCloneClone fp.F32.ZERO plane
@@ -4710,7 +4724,7 @@ def attn.alloc_f32_storage
   ok (attn.KvStorage.F32 k v1)
 
 /-- [apeiron_word::attn::alloc_f16_storage]:
-    Source: '../../nous/src/engine/attn.rs', lines 289:0-294:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 293:0-298:1 -/
 def attn.alloc_f16_storage
   (plane : Std.Usize) (n_layer : Std.Usize) : Result attn.KvStorage := do
   let v ← alloc.vec.from_elem core.clone.CloneU16 0#u16 plane
@@ -4726,7 +4740,7 @@ def attn.alloc_f16_storage
   ok (attn.KvStorage.F16 k v1)
 
 /-- [apeiron_word::attn::alloc_i8_storage]:
-    Source: '../../nous/src/engine/attn.rs', lines 307:0-316:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 311:0-320:1 -/
 def attn.alloc_i8_storage
   (plane : Std.Usize) (rows : Std.Usize) (n_layer : Std.Usize) :
   Result attn.KvStorage
@@ -4755,7 +4769,7 @@ def attn.alloc_i8_storage
   ok (attn.KvStorage.I8 v2 v3 v4 v5)
 
 /-- [apeiron_word::attn::alloc_q4_storage]:
-    Source: '../../nous/src/engine/attn.rs', lines 330:0-341:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 334:0-345:1 -/
 def attn.alloc_q4_storage
   (plane : Std.Usize) (rows : Std.Usize) (n_layer : Std.Usize) :
   Result attn.KvStorage
@@ -4913,12 +4927,12 @@ def fixed_rsqrt.fixed_rsqrt
         ok (core.result.Result.Ok i6)
 
 /-- [apeiron_word::attn::checked_geometry::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 423:46-423:76 -/
+    Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
 @[reducible]
 def attn.checked_geometry.closure := Unit
 
 /-- [apeiron_word::attn::checked_geometry::{impl core::ops::function::FnOnce<(apeiron_word::fixed_rsqrt::RsqrtError,), apeiron_word::attn::AttnError> for apeiron_word::attn::checked_geometry::{closure}}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 423:46-423:76 -/
+    Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
 def
   attn.checked_geometry.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError.call_once
   (c : attn.checked_geometry.closure) (tupled_args : fixed_rsqrt.RsqrtError) :
@@ -4927,7 +4941,7 @@ def
   ok attn.AttnError.ScaleOutOfRange
 
 /-- Trait implementation: [apeiron_word::attn::checked_geometry::{impl core::ops::function::FnOnce<(apeiron_word::fixed_rsqrt::RsqrtError,), apeiron_word::attn::AttnError> for apeiron_word::attn::checked_geometry::{closure}}]
-    Source: '../../nous/src/engine/attn.rs', lines 423:46-423:76 -/
+    Source: '../../nous/src/engine/attn.rs', lines 427:46-427:76 -/
 @[reducible]
 def
   attn.checked_geometry.closure.Insts.CoreOpsFunctionFnOnceTupleRsqrtErrorAttnError
@@ -4938,7 +4952,7 @@ def
 }
 
 /-- [apeiron_word::attn::checked_geometry]:
-    Source: '../../nous/src/engine/attn.rs', lines 393:0-433:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 397:0-437:1 -/
 def attn.checked_geometry
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
   (head_dim : Std.Usize) (cap : Std.Usize) :
@@ -5002,7 +5016,7 @@ def attn.checked_geometry
             else ok (core.result.Result.Err attn.AttnError.BadGeometry)
 
 /-- [apeiron_word::attn::KvState]
-    Source: '../../nous/src/engine/attn.rs', lines 457:0-471:1
+    Source: '../../nous/src/engine/attn.rs', lines 461:0-479:1
     Visibility: public -/
 structure attn.KvState where
   carrier : attn.KvCarrier
@@ -5016,6 +5030,8 @@ structure attn.KvState where
   storage : attn.KvStorage
   map : Option (alloc.sync.Arc attn.kvplane.KvMap)
   blocks : Option attn.cert.KvBlockIndex
+  pool : Option attn.pool.Pool
+  frozen : Option Std.Usize
 
 /-- [apeiron_word::fixed_exp::ExpError]
     Source: '../../nous/src/numeric/fixed_exp.rs', lines 42:0-46:1
@@ -5205,12 +5221,12 @@ def fixed_exp.fixed_exp
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [apeiron_word::attn::exp_at::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 646:35-646:63 -/
+    Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
 @[reducible]
 def attn.exp_at.closure := Unit
 
 /-- [apeiron_word::attn::exp_at::{impl core::ops::function::FnOnce<(apeiron_word::fixed_exp::ExpError,), apeiron_word::attn::AttnError> for apeiron_word::attn::exp_at::{closure}}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 646:35-646:63 -/
+    Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
 def
   attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError.call_once
   (c : attn.exp_at.closure) (tupled_args : fixed_exp.ExpError) :
@@ -5219,7 +5235,7 @@ def
   ok attn.AttnError.ExpOutOfRange
 
 /-- Trait implementation: [apeiron_word::attn::exp_at::{impl core::ops::function::FnOnce<(apeiron_word::fixed_exp::ExpError,), apeiron_word::attn::AttnError> for apeiron_word::attn::exp_at::{closure}}]
-    Source: '../../nous/src/engine/attn.rs', lines 646:35-646:63 -/
+    Source: '../../nous/src/engine/attn.rs', lines 656:35-656:63 -/
 @[reducible]
 def attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError :
   core.ops.function.FnOnce attn.exp_at.closure fixed_exp.ExpError
@@ -5229,7 +5245,7 @@ def attn.exp_at.closure.Insts.CoreOpsFunctionFnOnceTupleExpErrorAttnError :
 }
 
 /-- [apeiron_word::attn::exp_at]:
-    Source: '../../nous/src/engine/attn.rs', lines 641:0-648:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 651:0-658:1 -/
 def attn.exp_at
   (score : Std.I64) (mx : Std.I64) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -5261,7 +5277,7 @@ def value.div_round_nearest
   i1 / den
 
 /-- [apeiron_word::attn::weight_at]:
-    Source: '../../nous/src/engine/attn.rs', lines 657:0-666:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 667:0-676:1 -/
 def attn.weight_at
   (e : Std.I64) (total : Std.I128) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -5289,7 +5305,7 @@ def attn.weight_at
       Std.I64 (core.convert.FromSame attn.AttnError) residual
 
 /-- [apeiron_word::attn::recip_u64]:
-    Source: '../../nous/src/engine/attn.rs', lines 687:0-693:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 697:0-703:1 -/
 def attn.recip_u64 (total : Std.I128) : Result (Option Std.U64) := do
   if total < 2#i128
   then ok none
@@ -5306,7 +5322,7 @@ def attn.recip_u64 (total : Std.I128) : Result (Option Std.U64) := do
       ok (U64.checked_add base 1#u64)
 
 /-- [apeiron_word::attn::weight_at_recip]:
-    Source: '../../nous/src/engine/attn.rs', lines 714:0-750:1 -/
+    Source: '../../nous/src/engine/attn.rs', lines 724:0-760:1 -/
 def attn.weight_at_recip
   (e : Std.I64) (total : Std.I128) (recip : Std.U64) :
   Result (core.result.Result Std.I64 attn.AttnError)
@@ -5362,7 +5378,7 @@ def attn.weight_at_recip
         ok (core.result.Result.Ok i13)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::with_carrier]:
-    Source: '../../nous/src/engine/attn.rs', lines 1160:4-1205:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 1173:4-1220:5 -/
 def attn.KvState.with_carrier
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
   (head_dim : Std.Usize) (cap : Std.Usize) (carrier : attn.KvCarrier) :
@@ -5399,7 +5415,9 @@ def attn.KvState.with_carrier
           occupied := v2,
           storage := (attn.KvStorage.Q32 k v1),
           map := none,
-          blocks := none
+          blocks := none,
+          pool := none,
+          frozen := none
         })
     | attn.KvCarrier.F32 =>
       let storage ← attn.alloc_f32_storage plane n_layer
@@ -5416,7 +5434,9 @@ def attn.KvState.with_carrier
           occupied := v,
           storage,
           map := none,
-          blocks := none
+          blocks := none,
+          pool := none,
+          frozen := none
         })
     | attn.KvCarrier.F16 =>
       let storage ← attn.alloc_f16_storage plane n_layer
@@ -5433,7 +5453,9 @@ def attn.KvState.with_carrier
           occupied := v,
           storage,
           map := none,
-          blocks := none
+          blocks := none,
+          pool := none,
+          frozen := none
         })
     | attn.KvCarrier.I8 =>
       let o ← lift (Usize.checked_mul n_head_kv cap)
@@ -5455,7 +5477,9 @@ def attn.KvState.with_carrier
             occupied := v,
             storage,
             map := none,
-            blocks := none
+            blocks := none,
+            pool := none,
+            frozen := none
           })
       | core.ops.control_flow.ControlFlow.Break residual =>
         core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -5483,7 +5507,9 @@ def attn.KvState.with_carrier
               occupied := v,
               storage,
               map := none,
-              blocks := none
+              blocks := none,
+              pool := none,
+              frozen := none
             })
         | core.ops.control_flow.ControlFlow.Break residual =>
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -5494,7 +5520,7 @@ def attn.KvState.with_carrier
       attn.KvState (core.convert.FromSame attn.AttnError) residual
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::new]:
-    Source: '../../nous/src/engine/attn.rs', lines 1127:4-1142:5
+    Source: '../../nous/src/engine/attn.rs', lines 1140:4-1155:5
     Visibility: public -/
 def attn.KvState.new
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
@@ -5504,49 +5530,62 @@ def attn.KvState.new
   let kc ← attn.kv_carrier_from_env
   attn.KvState.with_carrier n_layer n_head n_head_kv head_dim cap kc
 
+/-- [apeiron_word::attn::{apeiron_word::attn::KvState}::slot]:
+    Source: '../../nous/src/engine/attn.rs', lines 1452:4-1457:5 -/
+def attn.KvState.slot
+  (self : attn.KvState) (layer : Std.Usize) : Result Std.Usize := do
+  match self.pool with
+  | none => ok layer
+  | some p =>
+    if layer < self.n_layer
+    then attn.pool.Pool.impl.channel_of p layer
+    else ok layer
+
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_layer]:
-    Source: '../../nous/src/engine/attn.rs', lines 1410:4-1412:5
+    Source: '../../nous/src/engine/attn.rs', lines 1461:4-1463:5
     Visibility: public -/
 def attn.KvState.impl.n_layer (self : attn.KvState) : Result Std.Usize := do
   ok self.n_layer
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_head]:
-    Source: '../../nous/src/engine/attn.rs', lines 1416:4-1418:5
+    Source: '../../nous/src/engine/attn.rs', lines 1467:4-1469:5
     Visibility: public -/
 def attn.KvState.impl.n_head (self : attn.KvState) : Result Std.Usize := do
   ok self.n_head
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::n_head_kv]:
-    Source: '../../nous/src/engine/attn.rs', lines 1422:4-1424:5
+    Source: '../../nous/src/engine/attn.rs', lines 1473:4-1475:5
     Visibility: public -/
 def attn.KvState.impl.n_head_kv (self : attn.KvState) : Result Std.Usize := do
   ok self.n_head_kv
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::head_dim]:
-    Source: '../../nous/src/engine/attn.rs', lines 1428:4-1430:5
+    Source: '../../nous/src/engine/attn.rs', lines 1479:4-1481:5
     Visibility: public -/
 def attn.KvState.impl.head_dim (self : attn.KvState) : Result Std.Usize := do
   ok self.head_dim
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::occupied]:
-    Source: '../../nous/src/engine/attn.rs', lines 1449:4-1457:5
+    Source: '../../nous/src/engine/attn.rs', lines 1500:4-1509:5
     Visibility: public -/
 def attn.KvState.impl.occupied
   (self : attn.KvState) (layer : Std.Usize) :
   Result (core.result.Result Std.Usize attn.AttnError)
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer))
   else
-    let i ←
+    let i ← attn.KvState.slot self layer1
+    let i1 ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
-        self.occupied layer
-    ok (core.result.Result.Ok i)
+        self.occupied i
+    ok (core.result.Result.Ok i1)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::seal_completed_block]:
-    Source: '../../nous/src/engine/attn.rs', lines 1680:4-1706:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 1783:4-1809:5 -/
 def attn.KvState.seal_completed_block
   (self : attn.KvState) (layer : Std.Usize) (len : Std.Usize) :
   Result ((core.result.Result Unit attn.AttnError) × attn.KvState)
@@ -5596,11 +5635,11 @@ def attn.KvState.seal_completed_block
       else ok (core.result.Result.Ok (), self)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}]
-    Source: '../../nous/src/engine/attn.rs', lines 1626:62-1629:21 -/
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
 def attn.KvState.append.closure := Std.Usize × Std.Usize × Std.Usize
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: '../../nous/src/engine/attn.rs', lines 1626:62-1629:21 -/
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
 def
   attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize.call_once
   (c : attn.KvState.append.closure) (tupled_args : Std.Usize) :
@@ -5631,7 +5670,7 @@ def
       (Std.Usize × Std.Usize) residual
 
 /-- Trait implementation: [apeiron_word::attn::{apeiron_word::attn::KvState}::append::{impl core::ops::function::FnOnce<(usize,), core::option::Option<(usize, usize)>> for apeiron_word::attn::{apeiron_word::attn::KvState}::append::{closure}<'_0, '_1, '_2>}]
-    Source: '../../nous/src/engine/attn.rs', lines 1626:62-1629:21 -/
+    Source: '../../nous/src/engine/attn.rs', lines 1729:62-1732:21 -/
 @[reducible]
 def
   attn.KvState.append.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPairUsizeUsize
@@ -5642,7 +5681,7 @@ def
 }
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 1558:20-1563:21
+    Source: '../../nous/src/engine/attn.rs', lines 1661:20-1666:21
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop0.body
@@ -5664,7 +5703,7 @@ def attn.KvState.append_loop0_loop0.body
   else ok (done (bad, k_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 1558:20-1563:21
+    Source: '../../nous/src/engine/attn.rs', lines 1661:20-1666:21
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop0
@@ -5678,7 +5717,7 @@ def attn.KvState.append_loop0_loop0
     (bad, k_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 2:
-    Source: '../../nous/src/engine/attn.rs', lines 1566:20-1571:21
+    Source: '../../nous/src/engine/attn.rs', lines 1669:20-1674:21
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop1.body
@@ -5700,7 +5739,7 @@ def attn.KvState.append_loop0_loop1.body
   else ok (done (bad, v_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 2:
-    Source: '../../nous/src/engine/attn.rs', lines 1566:20-1571:21
+    Source: '../../nous/src/engine/attn.rs', lines 1669:20-1674:21
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop1
@@ -5714,7 +5753,7 @@ def attn.KvState.append_loop0_loop1
     (bad, v_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 3:
-    Source: '../../nous/src/engine/attn.rs', lines 1580:20-1586:21
+    Source: '../../nous/src/engine/attn.rs', lines 1683:20-1689:21
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop2.body
@@ -5741,7 +5780,7 @@ def attn.KvState.append_loop0_loop2.body
   else ok (done (bad, k_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 3:
-    Source: '../../nous/src/engine/attn.rs', lines 1580:20-1586:21
+    Source: '../../nous/src/engine/attn.rs', lines 1683:20-1689:21
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop2
@@ -5755,7 +5794,7 @@ def attn.KvState.append_loop0_loop2
     (bad, k_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 4:
-    Source: '../../nous/src/engine/attn.rs', lines 1589:20-1595:21
+    Source: '../../nous/src/engine/attn.rs', lines 1692:20-1698:21
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0_loop3.body
@@ -5782,7 +5821,7 @@ def attn.KvState.append_loop0_loop3.body
   else ok (done (bad, v_dst))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 4:
-    Source: '../../nous/src/engine/attn.rs', lines 1589:20-1595:21
+    Source: '../../nous/src/engine/attn.rs', lines 1692:20-1698:21
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0_loop3
@@ -5796,12 +5835,12 @@ def attn.KvState.append_loop0_loop3
     (bad, v_dst, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1536:8-1656:9
+    Source: '../../nous/src/engine/attn.rs', lines 1639:8-1759:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.append_loop0.body
-  (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (layer : Std.Usize)
-  (k_rows : Slice Std.I64) (v_rows : Slice Std.I64) (pos : Std.Usize)
+  (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (k_rows : Slice Std.I64)
+  (v_rows : Slice Std.I64) (layer : Std.Usize) (pos : Std.Usize)
   (head : Std.Usize) (ks : attn.KvStorage) («at» : Std.Usize)
   (s_at : Std.Usize) (row : Std.Usize) (bad : Std.U32)
   (err : Option attn.AttnError) (h : Std.Usize) :
@@ -6117,12 +6156,12 @@ def attn.KvState.append_loop0.body
   else ok (done (ks, bad, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1536:8-1656:9
+    Source: '../../nous/src/engine/attn.rs', lines 1639:8-1759:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.append_loop0
   (i : Std.Usize) (hd : Std.Usize) (cap : Std.Usize) (ks : attn.KvStorage)
-  (layer : Std.Usize) (k_rows : Slice Std.I64) (v_rows : Slice Std.I64)
+  (k_rows : Slice Std.I64) (v_rows : Slice Std.I64) (layer : Std.Usize)
   (pos : Std.Usize) (head : Std.Usize) («at» : Std.Usize) (s_at : Std.Usize)
   (row : Std.Usize) (bad : Std.U32) (err : Option attn.AttnError)
   (h : Std.Usize) :
@@ -6130,12 +6169,12 @@ def attn.KvState.append_loop0
   := do
   loop
     (fun (ks1, at1, s_at1, row1, bad1, err1, h1) =>
-      attn.KvState.append_loop0.body i hd cap layer k_rows v_rows pos head ks1
+      attn.KvState.append_loop0.body i hd cap k_rows v_rows layer pos head ks1
       at1 s_at1 row1 bad1 err1 h1)
     (ks, «at», s_at, row, bad, err, h)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::append]:
-    Source: '../../nous/src/engine/attn.rs', lines 1486:4-1667:5
+    Source: '../../nous/src/engine/attn.rs', lines 1580:4-1770:5
     Visibility: public -/
 def attn.KvState.append
   (self : attn.KvState) (layer : Std.Usize) (k_rows : Slice Std.I64)
@@ -6147,103 +6186,118 @@ def attn.KvState.append
     ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
       self.n_layer), self)
   else
-    let o ← lift (Usize.checked_mul self.n_head_kv self.head_dim)
-    let r ← core.option.Option.ok_or o attn.AttnError.Overflow
-    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
-    match cf with
-    | core.ops.control_flow.ControlFlow.Continue val =>
-      let i := Slice.len k_rows
-      if i != val
-      then
-        let i1 := Slice.len k_rows
-        ok (core.result.Result.Err (attn.AttnError.RowLength val i1), self)
+    match self.frozen with
+    | none =>
+      let b := core.option.Option.is_some self.pool
+      if b
+      then ok (core.result.Result.Err attn.AttnError.BadGeometry, self)
       else
-        let i1 := Slice.len v_rows
-        if i1 != val
-        then
-          let i2 := Slice.len v_rows
-          ok (core.result.Result.Err (attn.AttnError.RowLength val i2), self)
-        else
-          let pos ←
-            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              Std.Usize) self.occupied layer
-          if pos >= self.cap
+        let layer1 ← attn.KvState.slot self layer
+        let o ← lift (Usize.checked_mul self.n_head_kv self.head_dim)
+        let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+        | core.ops.control_flow.ControlFlow.Continue val =>
+          let i := Slice.len k_rows
+          if i != val
           then
-            ok (core.result.Result.Err (attn.AttnError.CapacityExceeded
-              self.cap), self)
+            let i1 := Slice.len k_rows
+            ok (core.result.Result.Err (attn.AttnError.RowLength val i1), self)
           else
-            let o1 ← lift (Usize.checked_mul self.cap self.head_dim)
-            let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
-            let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
-            match cf1 with
-            | core.ops.control_flow.ControlFlow.Continue val1 =>
-              let o2 ← lift (Usize.checked_mul pos self.head_dim)
-              let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
-              let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
-              match cf2 with
-              | core.ops.control_flow.ControlFlow.Continue val2 =>
-                let (ks, bad, err) ←
-                  attn.KvState.append_loop0 self.n_head_kv self.head_dim
-                    self.cap self.storage layer k_rows v_rows pos val1 val2 pos
-                    0#usize 0#u32 none 0#usize
-                if bad != 0#u32
-                then
-                  ok (core.result.Result.Err attn.AttnError.Overflow,
-                    { self with storage := ks })
-                else
-                  match err with
-                  | none =>
-                    let o3 ← lift (Usize.checked_add pos 1#usize)
+            let i1 := Slice.len v_rows
+            if i1 != val
+            then
+              let i2 := Slice.len v_rows
+              ok (core.result.Result.Err (attn.AttnError.RowLength val i2),
+                self)
+            else
+              let pos ←
+                alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+                  Std.Usize) self.occupied layer1
+              if pos >= self.cap
+              then
+                ok (core.result.Result.Err (attn.AttnError.CapacityExceeded
+                  self.cap), self)
+              else
+                let o1 ← lift (Usize.checked_mul self.cap self.head_dim)
+                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                match cf1 with
+                | core.ops.control_flow.ControlFlow.Continue val1 =>
+                  let o2 ← lift (Usize.checked_mul pos self.head_dim)
+                  let r2 ←
+                    core.option.Option.ok_or o2 attn.AttnError.Overflow
+                  let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                  match cf2 with
+                  | core.ops.control_flow.ControlFlow.Continue val2 =>
+                    let (ks, bad, err) ←
+                      attn.KvState.append_loop0 self.n_head_kv self.head_dim
+                        self.cap self.storage k_rows v_rows layer1 pos val1
+                        val2 pos 0#usize 0#u32 none 0#usize
+                    if bad != 0#u32
+                    then
+                      ok (core.result.Result.Err attn.AttnError.Overflow,
+                        { self with storage := ks })
+                    else
+                      match err with
+                      | none =>
+                        let o3 ← lift (Usize.checked_add pos 1#usize)
+                        let r3 ←
+                          core.option.Option.ok_or o3 attn.AttnError.Overflow
+                        let cf3 ←
+                          core.result.Result.Insts.CoreOpsTry.branch r3
+                        match cf3 with
+                        | core.ops.control_flow.ControlFlow.Continue val3 =>
+                          let (_, index_mut_back) ←
+                            alloc.vec.Vec.index_mut
+                              (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+                              self.occupied layer1
+                          let v := index_mut_back val3
+                          let len ←
+                            alloc.vec.Vec.index
+                              (core.slice.index.SliceIndexUsizeSlice Std.Usize)
+                              v layer1
+                          let (r4, self1) ←
+                            attn.KvState.seal_completed_block
+                              { self with occupied := v, storage := ks } layer1
+                              len
+                          let cf4 ←
+                            core.result.Result.Insts.CoreOpsTry.branch r4
+                          match cf4 with
+                          | core.ops.control_flow.ControlFlow.Continue _ =>
+                            ok (core.result.Result.Ok pos, self1)
+                          | core.ops.control_flow.ControlFlow.Break residual =>
+                            let r5 ←
+                              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                Std.Usize (core.convert.FromSame
+                                attn.AttnError) residual
+                            ok (r5, self1)
+                        | core.ops.control_flow.ControlFlow.Break residual =>
+                          let r4 ←
+                            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                              Std.Usize (core.convert.FromSame attn.AttnError)
+                              residual
+                          ok (r4, { self with storage := ks })
+                      | some e =>
+                        ok (core.result.Result.Err e,
+                          { self with storage := ks })
+                  | core.ops.control_flow.ControlFlow.Break residual =>
                     let r3 ←
-                      core.option.Option.ok_or o3 attn.AttnError.Overflow
-                    let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
-                    match cf3 with
-                    | core.ops.control_flow.ControlFlow.Continue val3 =>
-                      let (_, index_mut_back) ←
-                        alloc.vec.Vec.index_mut
-                          (core.slice.index.SliceIndexUsizeSlice Std.Usize)
-                          self.occupied layer
-                      let v := index_mut_back val3
-                      let len ←
-                        alloc.vec.Vec.index
-                          (core.slice.index.SliceIndexUsizeSlice Std.Usize) v
-                          layer
-                      let (r4, self1) ←
-                        attn.KvState.seal_completed_block
-                          { self with occupied := v, storage := ks } layer len
-                      let cf4 ← core.result.Result.Insts.CoreOpsTry.branch r4
-                      match cf4 with
-                      | core.ops.control_flow.ControlFlow.Continue _ =>
-                        ok (core.result.Result.Ok pos, self1)
-                      | core.ops.control_flow.ControlFlow.Break residual =>
-                        let r5 ←
-                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                            Std.Usize (core.convert.FromSame attn.AttnError)
-                            residual
-                        ok (r5, self1)
-                    | core.ops.control_flow.ControlFlow.Break residual =>
-                      let r4 ←
-                        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                          Std.Usize (core.convert.FromSame attn.AttnError)
-                          residual
-                      ok (r4, { self with storage := ks })
-                  | some e =>
-                    ok (core.result.Result.Err e, { self with storage := ks })
-              | core.ops.control_flow.ControlFlow.Break residual =>
-                let r3 ←
-                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                    Std.Usize (core.convert.FromSame attn.AttnError) residual
-                ok (r3, self)
-            | core.ops.control_flow.ControlFlow.Break residual =>
-              let r2 ←
-                core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                  Std.Usize (core.convert.FromSame attn.AttnError) residual
-              ok (r2, self)
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      let r1 ←
-        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-          Std.Usize (core.convert.FromSame attn.AttnError) residual
-      ok (r1, self)
+                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                        Std.Usize (core.convert.FromSame attn.AttnError)
+                        residual
+                    ok (r3, self)
+                | core.ops.control_flow.ControlFlow.Break residual =>
+                  let r2 ←
+                    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                      Std.Usize (core.convert.FromSame attn.AttnError) residual
+                  ok (r2, self)
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          let r1 ←
+            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+              Std.Usize (core.convert.FromSame attn.AttnError) residual
+          ok (r1, self)
+    | some pos => ok (core.result.Result.Ok pos, self)
 
 /-- [apeiron_word::quant::QuantError]
     Source: '../../nous/src/format/quant.rs', lines 117:0-129:1
@@ -6445,7 +6499,7 @@ def fp.F32.sqrt (self : fp.F32) : Result fp.F32 := do
   fp.prim.sqrt self
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3546:8-3551:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3660:8-3665:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_q4_loop0.body
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -6469,7 +6523,7 @@ def attn.KvState.attn_head_group_q4_loop0.body
   else ok (done (qf, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3546:8-3551:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3660:8-3665:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_q4_loop0
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -6482,7 +6536,7 @@ def attn.KvState.attn_head_group_q4_loop0
     (qf, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3573:8-3579:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3687:8-3693:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_q4_loop1.body
   (width : Std.Usize) (of : alloc.vec.Vec fp.F32) (outs : Slice Std.I64)
@@ -6511,7 +6565,7 @@ def attn.KvState.attn_head_group_q4_loop1.body
   else ok (done (outs, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3573:8-3579:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3687:8-3693:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_q4_loop1
   (outs : Slice Std.I64) (width : Std.Usize) (of : alloc.vec.Vec fp.F32)
@@ -6524,7 +6578,7 @@ def attn.KvState.attn_head_group_q4_loop1
     (outs, i, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_q4]:
-    Source: '../../nous/src/engine/attn.rs', lines 3494:4-3584:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3608:4-3698:5 -/
 def attn.KvState.attn_head_group_q4
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64)
@@ -6864,7 +6918,7 @@ def attn.KvState.attn_head_group_q4
           ok (r1, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3439:8-3444:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3553:8-3558:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_i8_loop0.body
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -6888,7 +6942,7 @@ def attn.KvState.attn_head_group_i8_loop0.body
   else ok (done (qf, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3439:8-3444:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3553:8-3558:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_i8_loop0
   (queries : Slice Std.I64) (width : Std.Usize) (qf : alloc.vec.Vec fp.F32)
@@ -6901,7 +6955,7 @@ def attn.KvState.attn_head_group_i8_loop0
     (qf, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3466:8-3472:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3580:8-3586:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_group_i8_loop1.body
   (width : Std.Usize) (of : alloc.vec.Vec fp.F32) (outs : Slice Std.I64)
@@ -6930,7 +6984,7 @@ def attn.KvState.attn_head_group_i8_loop1.body
   else ok (done (outs, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 3466:8-3472:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3580:8-3586:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_group_i8_loop1
   (outs : Slice Std.I64) (width : Std.Usize) (of : alloc.vec.Vec fp.F32)
@@ -6943,21 +6997,22 @@ def attn.KvState.attn_head_group_i8_loop1
     (outs, i, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group_i8]:
-    Source: '../../nous/src/engine/attn.rs', lines 3401:4-3477:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3514:4-3591:5 -/
 def attn.KvState.attn_head_group_i8
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64)
   (group : Std.Usize) (width : Std.Usize) :
   Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer), outs)
   else
     let len ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.Usize)
-        self.occupied layer
+        self.occupied layer1
     if pos >= len
     then
       ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len),
@@ -7031,7 +7086,7 @@ def attn.KvState.attn_head_group_i8
                         let kp ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane Std.I8)) k layer
+                            (attn.kvplane.KvPlane Std.I8)) k layer1
                         let s1 ←
                           attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
                             kp
@@ -7042,7 +7097,7 @@ def attn.KvState.attn_head_group_i8
                         let kp1 ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane Std.I8)) v layer
+                            (attn.kvplane.KvPlane Std.I8)) v layer1
                         let s3 ←
                           attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
                             kp1
@@ -7053,7 +7108,7 @@ def attn.KvState.attn_head_group_i8
                         let kp2 ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane fp.F32)) ks layer
+                            (attn.kvplane.KvPlane fp.F32)) ks layer1
                         let s5 ←
                           attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
                             kp2
@@ -7064,7 +7119,7 @@ def attn.KvState.attn_head_group_i8
                         let kp3 ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane fp.F32)) vs layer
+                            (attn.kvplane.KvPlane fp.F32)) vs layer1
                         let s7 ←
                           attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref
                             kp3
@@ -7133,7 +7188,7 @@ def attn.KvState.attn_head_group_i8
         ok (core.result.Result.Err attn.AttnError.BadGeometry, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2957:8-2962:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3065:8-3070:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_group_f16_rows_loop0.body
   (q : Slice Std.I64) (q_f32 : Slice fp.F32) (bad : Std.U32) (i : Std.Usize) :
@@ -7154,7 +7209,7 @@ def attn.KvState.attn_group_f16_rows_loop0.body
   else ok (done (q_f32, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2957:8-2962:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3065:8-3070:9 -/
 @[rust_loop]
 def attn.KvState.attn_group_f16_rows_loop0
   (q : Slice Std.I64) (q_f32 : Slice fp.F32) (bad : Std.U32) (i : Std.Usize) :
@@ -7166,7 +7221,7 @@ def attn.KvState.attn_group_f16_rows_loop0
     (q_f32, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2976:8-2985:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3084:8-3093:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_group_f16_rows_loop1.body
   (out_f32 : Slice fp.F32) (out : Slice Std.I64) (i : Std.Usize) (ok1 : Bool)
@@ -7194,7 +7249,7 @@ def attn.KvState.attn_group_f16_rows_loop1.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2976:8-2985:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3084:8-3093:9 -/
 @[rust_loop]
 def attn.KvState.attn_group_f16_rows_loop1
   (out : Slice Std.I64) (out_f32 : Slice fp.F32) (i : Std.Usize) (ok1 : Bool)
@@ -7207,7 +7262,7 @@ def attn.KvState.attn_group_f16_rows_loop1
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16_rows]:
-    Source: '../../nous/src/engine/attn.rs', lines 2943:4-2990:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3051:4-3098:5 -/
 def attn.KvState.attn_group_f16_rows
   (kx : Slice Std.U16) (vx : Slice Std.U16) (q : Slice Std.I64)
   (group : Std.Usize) (hd : Std.Usize) (stride : Std.Usize) (pos : Std.Usize)
@@ -7243,15 +7298,16 @@ def attn.KvState.attn_group_f16_rows
       ok (r1, out, q_f321, out_f321)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_group_f16]:
-    Source: '../../nous/src/engine/attn.rs', lines 2839:4-2931:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2946:4-3039:5 -/
 def attn.KvState.attn_group_f16
   (self : attn.KvState) (layer : Std.Usize) (kv_head : Std.Usize)
   (queries : Slice Std.I64) (pos : Std.Usize) (outs : Slice Std.I64) :
   Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer), outs)
   else
     if kv_head >= self.n_head_kv
@@ -7279,7 +7335,7 @@ def attn.KvState.attn_group_f16
           else
             let len ←
               alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                Std.Usize) self.occupied layer
+                Std.Usize) self.occupied layer1
             if pos >= len
             then
               ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos
@@ -7306,11 +7362,11 @@ def attn.KvState.attn_group_f16
                     let kplane ←
                       alloc.vec.Vec.index
                         (core.slice.index.SliceIndexUsizeSlice
-                        (attn.kvplane.KvPlane Std.U16)) k layer
+                        (attn.kvplane.KvPlane Std.U16)) k layer1
                     let vplane ←
                       alloc.vec.Vec.index
                         (core.slice.index.SliceIndexUsizeSlice
-                        (attn.kvplane.KvPlane Std.U16)) v layer
+                        (attn.kvplane.KvPlane Std.U16)) v layer1
                     let o3 ← lift (Usize.checked_mul pos self.head_dim)
                     let r3 ←
                       core.option.Option.ok_or o3 attn.AttnError.Overflow
@@ -7433,15 +7489,16 @@ def attn.KvState.attn_group_f16
         ok (r1, outs)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f16]:
-    Source: '../../nous/src/engine/attn.rs', lines 2999:4-3039:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 3107:4-3148:5 -/
 def attn.KvState.attn_head_f16
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
   (q : Slice Std.I64) (pos : Std.Usize) (out : Slice Std.I64) :
   Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer), out)
   else
     if q_head >= self.n_head
@@ -7465,7 +7522,7 @@ def attn.KvState.attn_head_f16
         else
           let len ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              Std.Usize) self.occupied layer
+              Std.Usize) self.occupied layer1
           if pos >= len
           then
             ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos
@@ -7473,10 +7530,10 @@ def attn.KvState.attn_head_f16
           else
             let group ← self.n_head / self.n_head_kv
             let kvh ← q_head / group
-            attn.KvState.attn_group_f16 self layer kvh q pos out
+            attn.KvState.attn_group_f16 self layer1 kvh q pos out
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2525:8-2530:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2631:8-2636:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_f32_rows_loop0.body
   (q : Slice Std.I64) (hd : Std.Usize) (q_f32 : Slice fp.F32) (bad : Std.U32)
@@ -7497,7 +7554,7 @@ def attn.KvState.attn_head_f32_rows_loop0.body
   else ok (done (q_f32, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 2525:8-2530:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2631:8-2636:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_f32_rows_loop0
   (q : Slice Std.I64) (hd : Std.Usize) (q_f32 : Slice fp.F32) (bad : Std.U32)
@@ -7510,7 +7567,7 @@ def attn.KvState.attn_head_f32_rows_loop0
     (q_f32, bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2551:8-2560:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2657:8-2666:9 -/
 @[rust_loop_body]
 def attn.KvState.attn_head_f32_rows_loop1.body
   (hd : Std.Usize) (out_f32 : Slice fp.F32) (out : Slice Std.I64)
@@ -7537,7 +7594,7 @@ def attn.KvState.attn_head_f32_rows_loop1.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 2551:8-2560:9 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2657:8-2666:9 -/
 @[rust_loop]
 def attn.KvState.attn_head_f32_rows_loop1
   (hd : Std.Usize) (out : Slice Std.I64) (out_f32 : Slice fp.F32)
@@ -7550,7 +7607,7 @@ def attn.KvState.attn_head_f32_rows_loop1
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32_rows]:
-    Source: '../../nous/src/engine/attn.rs', lines 2502:4-2566:5 -/
+    Source: '../../nous/src/engine/attn.rs', lines 2608:4-2672:5 -/
 def attn.KvState.attn_head_f32_rows
   (kx : Slice fp.F32) (vx : Slice fp.F32) (q : Slice Std.I64) (hd : Std.Usize)
   (stride : Std.Usize) (pos : Std.Usize) (out : Slice Std.I64)
@@ -7586,16 +7643,17 @@ def attn.KvState.attn_head_f32_rows
       ok (r1, out, q_f321, out_f321)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_f32]:
-    Source: '../../nous/src/engine/attn.rs', lines 2401:4-2494:5
+    Source: '../../nous/src/engine/attn.rs', lines 2506:4-2600:5
     Visibility: public -/
 def attn.KvState.attn_head_f32
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
   (q : Slice Std.I64) (pos : Std.Usize) (out : Slice Std.I64) :
   Result ((core.result.Result Unit attn.AttnError) × (Slice Std.I64))
   := do
-  if layer >= self.n_layer
+  let layer1 ← attn.KvState.slot self layer
+  if layer1 >= self.n_layer
   then
-    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
       self.n_layer), out)
   else
     if q_head >= self.n_head
@@ -7619,7 +7677,7 @@ def attn.KvState.attn_head_f32
         else
           let len ←
             alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-              Std.Usize) self.occupied layer
+              Std.Usize) self.occupied layer1
           if pos >= len
           then
             ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos
@@ -7643,10 +7701,10 @@ def attn.KvState.attn_head_f32
                 | attn.KvStorage.F32 k v =>
                   let kplane ←
                     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                      (attn.kvplane.KvPlane fp.F32)) k layer
+                      (attn.kvplane.KvPlane fp.F32)) k layer1
                   let vplane ←
                     alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                      (attn.kvplane.KvPlane fp.F32)) v layer
+                      (attn.kvplane.KvPlane fp.F32)) v layer1
                   let i2 ← pos * self.head_dim
                   let last_base ← val1 + i2
                   let s ←
@@ -7736,7 +7794,7 @@ def attn.KvState.attn_head_f32
               ok (r1, out)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_certified]:
-    Source: '../../nous/src/engine/attn.rs', lines 2091:4-2375:5
+    Source: '../../nous/src/engine/attn.rs', lines 2195:4-2480:5
     Visibility: public -/
 axiom attn.KvState.attn_head_certified
   :
@@ -7745,7 +7803,7 @@ axiom attn.KvState.attn_head_certified
     attn.AttnError) × (Slice Std.I64) × attn.cert.CertStats)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1898:8-1928:9
+    Source: '../../nous/src/engine/attn.rs', lines 2002:8-2032:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop0.body
@@ -7810,7 +7868,7 @@ def attn.KvState.attn_head_loop0.body
   else ok (done (scores, mx, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 1898:8-1928:9
+    Source: '../../nous/src/engine/attn.rs', lines 2002:8-2032:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop0
@@ -7826,7 +7884,7 @@ def attn.KvState.attn_head_loop0
     (scores, mx, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 1:
-    Source: '../../nous/src/engine/attn.rs', lines 1940:8-1957:9
+    Source: '../../nous/src/engine/attn.rs', lines 2044:8-2061:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop1.body
@@ -7863,7 +7921,7 @@ def attn.KvState.attn_head_loop1.body
   else ok (done (exps, total, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 1:
-    Source: '../../nous/src/engine/attn.rs', lines 1940:8-1957:9
+    Source: '../../nous/src/engine/attn.rs', lines 2044:8-2061:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop1
@@ -7878,7 +7936,7 @@ def attn.KvState.attn_head_loop1
     (exps, total, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 3:
-    Source: '../../nous/src/engine/attn.rs', lines 2002:24-2015:25
+    Source: '../../nous/src/engine/attn.rs', lines 2106:24-2119:25
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop2_loop0.body
@@ -7919,7 +7977,7 @@ def attn.KvState.attn_head_loop2_loop0.body
   else ok (done (acc, ok1, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 3:
-    Source: '../../nous/src/engine/attn.rs', lines 2002:24-2015:25
+    Source: '../../nous/src/engine/attn.rs', lines 2106:24-2119:25
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop2_loop0
@@ -7934,7 +7992,7 @@ def attn.KvState.attn_head_loop2_loop0
     (acc, ok1, err, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 2:
-    Source: '../../nous/src/engine/attn.rs', lines 1986:8-2024:9
+    Source: '../../nous/src/engine/attn.rs', lines 2090:8-2128:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop2.body
@@ -7993,7 +8051,7 @@ def attn.KvState.attn_head_loop2.body
   else ok (done (acc, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 2:
-    Source: '../../nous/src/engine/attn.rs', lines 1986:8-2024:9
+    Source: '../../nous/src/engine/attn.rs', lines 2090:8-2128:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop2
@@ -8009,7 +8067,7 @@ def attn.KvState.attn_head_loop2
     (acc, s, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop body 4:
-    Source: '../../nous/src/engine/attn.rs', lines 2031:8-2040:9
+    Source: '../../nous/src/engine/attn.rs', lines 2135:8-2144:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.attn_head_loop3.body
@@ -8045,7 +8103,7 @@ def attn.KvState.attn_head_loop3.body
   else ok (done (out, err))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]: loop 4:
-    Source: '../../nous/src/engine/attn.rs', lines 2031:8-2040:9
+    Source: '../../nous/src/engine/attn.rs', lines 2135:8-2144:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.attn_head_loop3
@@ -8059,7 +8117,7 @@ def attn.KvState.attn_head_loop3
     (out, i, ok1, err)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head]:
-    Source: '../../nous/src/engine/attn.rs', lines 1813:4-2045:5
+    Source: '../../nous/src/engine/attn.rs', lines 1916:4-2149:5
     Visibility: public -/
 def attn.KvState.attn_head
   (self : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
@@ -8086,9 +8144,10 @@ def attn.KvState.attn_head
           attn.KvState.attn_head_certified self layer q_head q pos out cs
         ok (r, out1)
       else
-        if layer >= self.n_layer
+        let layer1 ← attn.KvState.slot self layer
+        if layer1 >= self.n_layer
         then
-          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1
             self.n_layer), out)
         else
           if q_head >= self.n_head
@@ -8112,7 +8171,7 @@ def attn.KvState.attn_head
               else
                 let len ←
                   alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-                    Std.Usize) self.occupied layer
+                    Std.Usize) self.occupied layer1
                 if pos >= len
                 then
                   ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange
@@ -8125,7 +8184,7 @@ def attn.KvState.attn_head
                       self.carrier attn.KvCarrier.I8
                   if b3
                   then
-                    attn.KvState.attn_head_group_i8 self layer kvh q pos out
+                    attn.KvState.attn_head_group_i8 self layer1 kvh q pos out
                       1#usize self.head_dim
                   else
                     let b4 ←
@@ -8133,7 +8192,7 @@ def attn.KvState.attn_head
                         self.carrier attn.KvCarrier.Q4
                     if b4
                     then
-                      attn.KvState.attn_head_group_q4 self layer kvh q pos out
+                      attn.KvState.attn_head_group_q4 self layer1 kvh q pos out
                         1#usize self.head_dim
                     else
                       match self.storage with
@@ -8141,11 +8200,11 @@ def attn.KvState.attn_head
                         let kplane ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane Std.I64)) k layer
+                            (attn.kvplane.KvPlane Std.I64)) k layer1
                         let vplane ←
                           alloc.vec.Vec.index
                             (core.slice.index.SliceIndexUsizeSlice
-                            (attn.kvplane.KvPlane Std.I64)) v layer
+                            (attn.kvplane.KvPlane Std.I64)) v layer1
                         let o ← lift (Usize.checked_add pos 1#usize)
                         let r ←
                           core.option.Option.ok_or o attn.AttnError.Overflow
@@ -8245,7 +8304,7 @@ def attn.KvState.attn_head
                           out)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::attn_head_group]:
-    Source: '../../nous/src/engine/attn.rs', lines 2589:4-2650:5
+    Source: '../../nous/src/engine/attn.rs', lines 2695:4-2756:5
     Visibility: public -/
 axiom attn.KvState.attn_head_group
   :
@@ -8254,7 +8313,7 @@ axiom attn.KvState.attn_head_group
     attn.AttnError) × (Slice Std.I64))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]: loop body 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3602:8-3607:9
+    Source: '../../nous/src/engine/attn.rs', lines 3716:8-3721:9
     Visibility: public -/
 @[rust_loop_body]
 def attn.KvState.truncate_loop.body
@@ -8264,7 +8323,7 @@ def attn.KvState.truncate_loop.body
     Std.Usize × Std.Usize × Std.Usize × Std.Usize × Std.Usize × Std.I64 ×
     (alloc.vec.Vec Std.Usize) × attn.KvStorage × (Option (alloc.sync.Arc
     attn.kvplane.KvMap)) × (Option attn.cert.KvBlockIndex) × (Option
-    Std.Usize)))
+    attn.pool.Pool) × (Option Std.Usize) × (Option Std.Usize)))
   := do
   let i1 := alloc.vec.Vec.len self.occupied
   if i < i1
@@ -8283,14 +8342,14 @@ def attn.KvState.truncate_loop.body
     else
       ok (done (self.carrier, self.n_layer, self.n_head, self.n_head_kv,
         self.head_dim, self.cap, self.scale, self.occupied, self.storage,
-        self.map, self.blocks, bad))
+        self.map, self.blocks, self.pool, self.frozen, bad))
   else
     ok (done (self.carrier, self.n_layer, self.n_head, self.n_head_kv,
       self.head_dim, self.cap, self.scale, self.occupied, self.storage,
-      self.map, self.blocks, bad))
+      self.map, self.blocks, self.pool, self.frozen, bad))
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]: loop 0:
-    Source: '../../nous/src/engine/attn.rs', lines 3602:8-3607:9
+    Source: '../../nous/src/engine/attn.rs', lines 3716:8-3721:9
     Visibility: public -/
 @[rust_loop]
 def attn.KvState.truncate_loop
@@ -8299,30 +8358,31 @@ def attn.KvState.truncate_loop
   Result (attn.KvCarrier × Std.Usize × Std.Usize × Std.Usize × Std.Usize ×
     Std.Usize × Std.I64 × (alloc.vec.Vec Std.Usize) × attn.KvStorage ×
     (Option (alloc.sync.Arc attn.kvplane.KvMap)) × (Option
-    attn.cert.KvBlockIndex) × (Option Std.Usize))
+    attn.cert.KvBlockIndex) × (Option attn.pool.Pool) × (Option Std.Usize) ×
+    (Option Std.Usize))
   := do
   loop
     (fun (bad1, i1) => attn.KvState.truncate_loop.body self m bad1 i1)
     (bad, i)
 
 /-- [apeiron_word::attn::{apeiron_word::attn::KvState}::truncate]:
-    Source: '../../nous/src/engine/attn.rs', lines 3599:4-3618:5
+    Source: '../../nous/src/engine/attn.rs', lines 3713:4-3732:5
     Visibility: public -/
 def attn.KvState.truncate
   (self : attn.KvState) (m : Std.Usize) :
   Result ((core.result.Result Unit attn.AttnError) × attn.KvState)
   := do
-  let (kc, i, i1, i2, i3, i4, i5, v, ks, o, o1, bad) ←
+  let (kc, i, i1, i2, i3, i4, i5, v, ks, o, o1, o2, o3, bad) ←
     attn.KvState.truncate_loop self m none 0#usize
   match bad with
   | none =>
     let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut v)
     let s1 ← core.slice.Slice.fill core.clone.CloneUsize s m
-    let (o2, as_mut_back) ← core.option.Option.as_mut o1
-    match o2 with
+    let (o4, as_mut_back) ← core.option.Option.as_mut o1
+    match o4 with
     | none =>
       let v1 := deref_mut_back s1
-      let o3 := as_mut_back none
+      let o5 := as_mut_back none
       ok (core.result.Result.Ok (),
         {
           carrier := kc,
@@ -8335,12 +8395,14 @@ def attn.KvState.truncate
           occupied := v1,
           storage := ks,
           map := o,
-          blocks := o3
+          blocks := o5,
+          pool := o2,
+          frozen := o3
         })
     | some idx =>
       let idx1 ← attn.cert.KvBlockIndex.truncate idx m
       let v1 := deref_mut_back s1
-      let o3 := as_mut_back (some idx1)
+      let o5 := as_mut_back (some idx1)
       ok (core.result.Result.Ok (),
         {
           carrier := kc,
@@ -8353,7 +8415,9 @@ def attn.KvState.truncate
           occupied := v1,
           storage := ks,
           map := o,
-          blocks := o3
+          blocks := o5,
+          pool := o2,
+          frozen := o3
         })
   | some len =>
     ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange m len),
@@ -8368,7 +8432,9 @@ def attn.KvState.truncate
         occupied := v,
         storage := ks,
         map := o,
-        blocks := o1
+        blocks := o1,
+        pool := o2,
+        frozen := o3
       })
 
 /-- [apeiron_word::chart::ffn::copy_i64_at]: loop body 0:
@@ -68119,7 +68185,7 @@ def quant.ggml_type_name (t : Std.U32) : Result String := do
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "UNKNOWN")
 
 /-- [apeiron_word::gpu::nn::push_all]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 794:4-797:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 796:4-799:5 -/
 @[rust_loop_body]
 def gpu.nn.push_all_loop.body
   (xs : Slice Std.U32) (dst : alloc.vec.Vec Std.U32) (i : Std.Usize) :
@@ -68136,7 +68202,7 @@ def gpu.nn.push_all_loop.body
   else ok (done dst)
 
 /-- [apeiron_word::gpu::nn::push_all]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 794:4-797:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 796:4-799:5 -/
 @[rust_loop]
 def gpu.nn.push_all_loop
   (dst : alloc.vec.Vec Std.U32) (xs : Slice Std.U32) (i : Std.Usize) :
@@ -68147,7 +68213,7 @@ def gpu.nn.push_all_loop
     (dst, i)
 
 /-- [apeiron_word::gpu::nn::push_all]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 792:0-798:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 794:0-800:1 -/
 @[reducible]
 def gpu.nn.push_all
   (dst : alloc.vec.Vec Std.U32) (xs : Slice Std.U32) :
@@ -68156,7 +68222,7 @@ def gpu.nn.push_all
   gpu.nn.push_all_loop dst xs 0#usize
 
 /-- [apeiron_word::gpu::nn::Kb]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 201:0-236:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 203:0-238:1 -/
 structure gpu.nn.Kb where
   deco : alloc.vec.Vec Std.U32
   tycon : alloc.vec.Vec Std.U32
@@ -68193,7 +68259,7 @@ structure gpu.nn.Kb where
   sg_arith : Bool
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ty]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 387:4-391:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 389:4-393:5 -/
 def gpu.nn.Kb.ty
   (self : gpu.nn.Kb) (opcode : Std.U32) (operands : Slice Std.U32) :
   Result gpu.nn.Kb
@@ -68208,17 +68274,17 @@ def gpu.nn.Kb.ty
   ok { self with tycon := v1 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::id]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 377:4-381:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 379:4-383:5 -/
 def gpu.nn.Kb.id (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let i ← self.next + 1#u32
   ok (self.next, { self with next := i })
 
 /-- [apeiron_word::gpu::nn::OP_CONSTANT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 101:0-101:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 103:0-103:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONSTANT : Std.U32 := 43#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 407:8-413:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 409:8-415:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.cu_loop.body
   (self : gpu.nn.Kb) (v : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -68252,7 +68318,7 @@ def gpu.nn.Kb.cu_loop.body
       self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 407:8-413:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 409:8-415:9 -/
 @[rust_loop]
 def gpu.nn.Kb.cu_loop
   (self : gpu.nn.Kb) (v : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -68269,7 +68335,7 @@ def gpu.nn.Kb.cu_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 404:4-424:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 406:4-426:5 -/
 def gpu.nn.Kb.cu
   (self : gpu.nn.Kb) (v : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v1, v2, v3, v4, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
@@ -68358,7 +68424,7 @@ def gpu.nn.Kb.cu
       })
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ins]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 392:4-395:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 394:4-397:5 -/
 def gpu.nn.Kb.ins
   (self : gpu.nn.Kb) (opcode : Std.U32) (operands : Slice Std.U32) :
   Result gpu.nn.Kb
@@ -68373,7 +68439,7 @@ def gpu.nn.Kb.ins
   ok { self with body := v1 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::e]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 397:4-403:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 399:4-405:5 -/
 def gpu.nn.Kb.e
   (self : gpu.nn.Kb) (opcode : Std.U32) (ty : Std.U32) (args : Slice Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -68389,11 +68455,11 @@ def gpu.nn.Kb.e
   ok (res, self2)
 
 /-- [apeiron_word::gpu::nn::OP_ACCESS_CHAIN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 107:0-107:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 109:0-109:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_ACCESS_CHAIN : Std.U32 := 65#u32
 
 /-- [apeiron_word::gpu::nn::OP_STORE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 106:0-106:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 108:0-108:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_STORE : Std.U32 := 62#u32
 
 /-- [apeiron_word::gpu::nn::attn::attn_dp4a::{apeiron_word::gpu::nn::Kb}::store_u]:
@@ -68420,30 +68486,30 @@ def gpu.simt.SPV_VERSION_1_3 : Std.U32 := 66304#u32
 @[global_simps, irreducible] def gpu.simt.SPV_MAGIC : Std.U32 := 119734787#u32
 
 /-- [apeiron_word::gpu::nn::CAP_DOT_INPUT_4X8_PACKED]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1395:0-1395:43 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1397:0-1397:43 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_DOT_INPUT_4X8_PACKED : Std.U32 := 6018#u32
 
 /-- [apeiron_word::gpu::nn::CAP_GROUP_NON_UNIFORM_ARITHMETIC]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1394:0-1394:49 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1396:0-1396:49 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_GROUP_NON_UNIFORM_ARITHMETIC : Std.U32 := 63#u32
 
 /-- [apeiron_word::gpu::nn::CAP_GROUP_NON_UNIFORM]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1393:0-1393:38 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1395:0-1395:38 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_GROUP_NON_UNIFORM : Std.U32 := 61#u32
 
 /-- [apeiron_word::gpu::nn::CAP_DOT_PRODUCT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1392:0-1392:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1394:0-1394:34 -/
 @[global_simps, irreducible] def gpu.nn.CAP_DOT_PRODUCT : Std.U32 := 6019#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXTENSION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1386:0-1386:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1388:0-1388:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXTENSION : Std.U32 := 10#u32
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 176:4-179:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 178:4-181:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop0.body
   (sb : Slice Std.U8) (bytes : alloc.vec.Vec Std.U8) (j : Std.Usize) :
@@ -68460,7 +68526,7 @@ def gpu.nn.lit_string_loop0.body
   else ok (done bytes)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 176:4-179:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 178:4-181:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop0
   (sb : Slice Std.U8) (bytes : alloc.vec.Vec Std.U8) (j : Std.Usize) :
@@ -68471,7 +68537,7 @@ def gpu.nn.lit_string_loop0
     (bytes, j)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 1:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 181:4-183:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 183:4-185:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop1.body
   (bytes : alloc.vec.Vec Std.U8) :
@@ -68485,7 +68551,7 @@ def gpu.nn.lit_string_loop1.body
   else ok (done bytes)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 1:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 181:4-183:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 183:4-185:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop1
   (bytes : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
@@ -68494,7 +68560,7 @@ def gpu.nn.lit_string_loop1
     bytes
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 2:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 186:4-193:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 188:4-195:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop2.body
   (bytes : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -68536,7 +68602,7 @@ def gpu.nn.lit_string_loop2.body
   else ok (done out)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 2:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 186:4-193:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 188:4-195:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop2
   (bytes : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -68548,7 +68614,7 @@ def gpu.nn.lit_string_loop2
     (out, i)
 
 /-- [apeiron_word::gpu::nn::lit_string]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 172:0-195:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 174:0-197:1 -/
 def gpu.nn.lit_string (s : Str) : Result (alloc.vec.Vec Std.U32) := do
   let sb ← core.str.Str.as_bytes s
   let bytes ← gpu.nn.lit_string_loop0 sb (alloc.vec.Vec.new Std.U8) 0#usize
@@ -68557,68 +68623,68 @@ def gpu.nn.lit_string (s : Str) : Result (alloc.vec.Vec Std.U32) := do
   gpu.nn.lit_string_loop2 bytes2 (alloc.vec.Vec.new Std.U32) 0#usize
 
 /-- [apeiron_word::gpu::nn::MODE_LOCAL_SIZE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 145:0-145:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 147:0-147:32 -/
 @[global_simps, irreducible] def gpu.nn.MODE_LOCAL_SIZE : Std.U32 := 17#u32
 
 /-- [apeiron_word::gpu::nn::MEM_GLSL450]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 144:0-144:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 146:0-146:27 -/
 @[global_simps, irreducible] def gpu.nn.MEM_GLSL450 : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::ADDR_LOGICAL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 143:0-143:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 145:0-145:28 -/
 @[global_simps, irreducible] def gpu.nn.ADDR_LOGICAL : Std.U32 := 0#u32
 
 /-- [apeiron_word::gpu::nn::MODEL_GL_COMPUTE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 142:0-142:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 144:0-144:32 -/
 @[global_simps, irreducible] def gpu.nn.MODEL_GL_COMPUTE : Std.U32 := 5#u32
 
 /-- [apeiron_word::gpu::nn::CAP_SHADER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 141:0-141:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 143:0-143:26 -/
 @[global_simps, irreducible] def gpu.nn.CAP_SHADER : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::CAP_STORAGE_BUFFER_16BIT_ACCESS]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 138:0-138:50 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 140:0-140:50 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_STORAGE_BUFFER_16BIT_ACCESS : Std.U32 := 4433#u32
 
 /-- [apeiron_word::gpu::nn::OP_RETURN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 136:0-136:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 138:0-138:27 -/
 @[global_simps, irreducible] def gpu.nn.OP_RETURN : Std.U32 := 253#u32
 
 /-- [apeiron_word::gpu::nn::OP_LABEL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 133:0-133:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 135:0-135:26 -/
 @[global_simps, irreducible] def gpu.nn.OP_LABEL : Std.U32 := 248#u32
 
 /-- [apeiron_word::gpu::nn::OP_FUNCTION_END]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 103:0-103:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 105:0-105:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_FUNCTION_END : Std.U32 := 56#u32
 
 /-- [apeiron_word::gpu::nn::OP_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 102:0-102:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 104:0-104:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_FUNCTION : Std.U32 := 54#u32
 
 /-- [apeiron_word::gpu::nn::OP_CAPABILITY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 91:0-91:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 93:0-93:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_CAPABILITY : Std.U32 := 17#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXECUTION_MODE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 90:0-90:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 92:0-92:34 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXECUTION_MODE : Std.U32 := 16#u32
 
 /-- [apeiron_word::gpu::nn::OP_ENTRY_POINT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 89:0-89:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 91:0-91:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_ENTRY_POINT : Std.U32 := 15#u32
 
 /-- [apeiron_word::gpu::nn::OP_MEMORY_MODEL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 88:0-88:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 90:0-90:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_MEMORY_MODEL : Std.U32 := 14#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXT_INST_IMPORT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 86:0-86:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 88:0-88:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXT_INST_IMPORT : Std.U32 := 11#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::finish]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 704:4-786:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 706:4-788:5 -/
 def gpu.nn.Kb.finish
   (self : gpu.nn.Kb) («local» : Std.U32) :
   Result (alloc.vec.Vec Std.U32)
@@ -68772,7 +68838,7 @@ def gpu.nn.Kb.finish
   gpu.nn.push_all w19 s14
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::deco]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 382:4-386:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 384:4-388:5 -/
 def gpu.nn.Kb.impl.deco
   (self : gpu.nn.Kb) (words : Slice Std.U32) : Result gpu.nn.Kb := do
   let i := Slice.len words
@@ -68789,89 +68855,89 @@ def gpu.nn.Kb.impl.deco
   ok { self with deco := v1 }
 
 /-- [apeiron_word::gpu::nn::BUILTIN_GLOBAL_INVOCATION_ID]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 155:0-155:45 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 157:0-157:45 -/
 @[global_simps, irreducible]
 def gpu.nn.BUILTIN_GLOBAL_INVOCATION_ID : Std.U32 := 28#u32
 
 /-- [apeiron_word::gpu::nn::DEC_OFFSET]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 154:0-154:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 156:0-156:27 -/
 @[global_simps, irreducible] def gpu.nn.DEC_OFFSET : Std.U32 := 35#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BUILT_IN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 151:0-151:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 153:0-153:29 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BUILT_IN : Std.U32 := 11#u32
 
 /-- [apeiron_word::gpu::nn::DEC_ARRAY_STRIDE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 150:0-150:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 152:0-152:32 -/
 @[global_simps, irreducible] def gpu.nn.DEC_ARRAY_STRIDE : Std.U32 := 6#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BLOCK]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 149:0-149:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 151:0-151:25 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BLOCK : Std.U32 := 2#u32
 
 /-- [apeiron_word::gpu::nn::SC_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 148:0-148:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 150:0-150:27 -/
 @[global_simps, irreducible] def gpu.nn.SC_FUNCTION : Std.U32 := 7#u32
 
 /-- [apeiron_word::gpu::nn::SC_INPUT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 147:0-147:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 149:0-149:24 -/
 @[global_simps, irreducible] def gpu.nn.SC_INPUT : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::SC_STORAGE_BUFFER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 146:0-146:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 148:0-148:34 -/
 @[global_simps, irreducible] def gpu.nn.SC_STORAGE_BUFFER : Std.U32 := 12#u32
 
 /-- [apeiron_word::gpu::nn::OP_MEMBER_DECORATE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 109:0-109:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 111:0-111:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_MEMBER_DECORATE : Std.U32 := 72#u32
 
 /-- [apeiron_word::gpu::nn::OP_DECORATE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 108:0-108:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 110:0-110:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_DECORATE : Std.U32 := 71#u32
 
 /-- [apeiron_word::gpu::nn::OP_VARIABLE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 104:0-104:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 106:0-106:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_VARIABLE : Std.U32 := 59#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 100:0-100:33 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 102:0-102:33 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_FUNCTION : Std.U32 := 33#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_POINTER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 99:0-99:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 101:0-101:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_POINTER : Std.U32 := 32#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_STRUCT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 98:0-98:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 100:0-100:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_STRUCT : Std.U32 := 30#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_RUNTIME_ARRAY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 97:0-97:38 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 99:0-99:38 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_TYPE_RUNTIME_ARRAY : Std.U32 := 29#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_VECTOR]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 96:0-96:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 98:0-98:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_VECTOR : Std.U32 := 23#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_FLOAT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 95:0-95:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 97:0-97:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_FLOAT : Std.U32 := 22#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_INT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 94:0-94:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 96:0-96:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_INT : Std.U32 := 21#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_BOOL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 93:0-93:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 95:0-95:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_BOOL : Std.U32 := 20#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_VOID]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 92:0-92:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 94:0-94:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_VOID : Std.U32 := 19#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::new]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 239:4-327:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 241:4-329:5 -/
 def gpu.nn.Kb.new : Result gpu.nn.Kb := do
   let (i, k) ←
     gpu.nn.Kb.id
@@ -69030,20 +69096,20 @@ def gpu.nn.Kb.new : Result gpu.nn.Kb := do
   ok { k46 with ptr_sb_buf_f := pbf, ptr_sb_buf_u := pbu }
 
 /-- [apeiron_word::gpu::nn::OP_BRANCH_CONDITIONAL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 135:0-135:39 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 137:0-137:39 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_BRANCH_CONDITIONAL : Std.U32 := 250#u32
 
 /-- [apeiron_word::gpu::nn::OP_BRANCH]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 134:0-134:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 136:0-136:27 -/
 @[global_simps, irreducible] def gpu.nn.OP_BRANCH : Std.U32 := 249#u32
 
 /-- [apeiron_word::gpu::nn::OP_SELECTION_MERGE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 132:0-132:36 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 134:0-134:36 -/
 @[global_simps, irreducible] def gpu.nn.OP_SELECTION_MERGE : Std.U32 := 247#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::iff]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 601:4-610:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 603:4-612:5 -/
 def gpu.nn.Kb.iff
   {T0 : Type} (coreopsfunctionFnOnceT0TupleKbKbInst : core.ops.function.FnOnce
   T0 gpu.nn.Kb gpu.nn.Kb) (self : gpu.nn.Kb) (cond : Std.U32) («then» : T0) :
@@ -69066,11 +69132,11 @@ def gpu.nn.Kb.iff
   gpu.nn.Kb.ins self7 gpu.nn.OP_LABEL s4
 
 /-- [apeiron_word::gpu::nn::OP_ULESS_THAN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 123:0-123:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 125:0-125:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_ULESS_THAN : Std.U32 := 176#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ult]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 572:4-575:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 574:4-577:5 -/
 def gpu.nn.Kb.ult
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69079,16 +69145,16 @@ def gpu.nn.Kb.ult
   gpu.nn.Kb.e self gpu.nn.OP_ULESS_THAN self.bool_t s
 
 /-- [apeiron_word::gpu::nn::OP_COMPOSITE_EXTRACT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 111:0-111:37 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 113:0-113:37 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_COMPOSITE_EXTRACT : Std.U32 := 81#u32
 
 /-- [apeiron_word::gpu::nn::OP_LOAD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 105:0-105:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 107:0-107:24 -/
 @[global_simps, irreducible] def gpu.nn.OP_LOAD : Std.U32 := 61#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::gid_comp]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 516:4-520:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 518:4-522:5 -/
 def gpu.nn.Kb.gid_comp
   (self : gpu.nn.Kb) (comp : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ self.gid ]))
@@ -69097,15 +69163,15 @@ def gpu.nn.Kb.gid_comp
   gpu.nn.Kb.e self1 gpu.nn.OP_COMPOSITE_EXTRACT self.uint s1
 
 /-- [apeiron_word::gpu::nn::DEC_DESCRIPTOR_SET]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 153:0-153:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 155:0-155:35 -/
 @[global_simps, irreducible] def gpu.nn.DEC_DESCRIPTOR_SET : Std.U32 := 34#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BINDING]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 152:0-152:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 154:0-154:28 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BINDING : Std.U32 := 33#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 463:4-470:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 465:4-472:5 -/
 def gpu.nn.Kb.ssbo_u
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (var, self1) ← gpu.nn.Kb.id self
@@ -69130,7 +69196,7 @@ def gpu.nn.Kb.ssbo_u
   ok (var, self4)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 454:4-461:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 456:4-463:5 -/
 def gpu.nn.Kb.ssbo_f
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (var, self1) ← gpu.nn.Kb.id self
@@ -69155,11 +69221,11 @@ def gpu.nn.Kb.ssbo_f
   ok (var, self4)
 
 /-- [apeiron_word::gpu::nn::OP_UMOD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 121:0-121:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 123:0-123:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_UMOD : Std.U32 := 137#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umod]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 534:4-537:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 536:4-539:5 -/
 def gpu.nn.Kb.umod
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69168,11 +69234,11 @@ def gpu.nn.Kb.umod
   gpu.nn.Kb.e self gpu.nn.OP_UMOD self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_UDIV]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 119:0-119:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 121:0-121:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_UDIV : Std.U32 := 134#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::udiv]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 530:4-533:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 532:4-535:5 -/
 def gpu.nn.Kb.udiv
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69181,11 +69247,11 @@ def gpu.nn.Kb.udiv
   gpu.nn.Kb.e self gpu.nn.OP_UDIV self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_IMUL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 117:0-117:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 119:0-119:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_IMUL : Std.U32 := 132#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::imul]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 526:4-529:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 528:4-531:5 -/
 def gpu.nn.Kb.imul
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69194,11 +69260,11 @@ def gpu.nn.Kb.imul
   gpu.nn.Kb.e self gpu.nn.OP_IMUL self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_IADD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 113:0-113:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 115:0-115:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_IADD : Std.U32 := 128#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::iadd]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 522:4-525:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 524:4-527:5 -/
 def gpu.nn.Kb.iadd
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69207,7 +69273,7 @@ def gpu.nn.Kb.iadd
   gpu.nn.Kb.e self gpu.nn.OP_IADD self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 509:4-514:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 511:4-516:5 -/
 def gpu.nn.Kb.load_u
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69219,7 +69285,7 @@ def gpu.nn.Kb.load_u
   gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.uint s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 503:4-508:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 505:4-510:5 -/
 def gpu.nn.Kb.store_f
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
   Result gpu.nn.Kb
@@ -69231,17 +69297,17 @@ def gpu.nn.Kb.store_f
   gpu.nn.Kb.ins self2 gpu.nn.OP_STORE s1
 
 /-- [apeiron_word::gpu::nn::GLSL_UNPACK_HALF2X16]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 169:0-169:37 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 171:0-171:37 -/
 @[global_simps, irreducible]
 def gpu.nn.GLSL_UNPACK_HALF2X16 : Std.U32 := 62#u32
 
 /-- [apeiron_word::gpu::nn::OP_VECTOR_EXTRACT_DYNAMIC]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 110:0-110:42 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 112:0-112:42 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_VECTOR_EXTRACT_DYNAMIC : Std.U32 := 77#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXT_INST]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 87:0-87:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 89:0-89:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXT_INST : Std.U32 := 12#u32
 
 /-- [apeiron_word::gpu::nn::glue::embed_f16_module::{closure}]
@@ -69310,11 +69376,11 @@ def gpu.nn.glue.embed_f16_module
   gpu.nn.Kb.finish k7 «local»
 
 /-- [apeiron_word::gpu::nn::OP_FNEG]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 814:0-814:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 816:0-816:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FNEG : Std.U32 := 127#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext1]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 581:4-584:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 583:4-586:5 -/
 def gpu.nn.Kb.ext1
   (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69323,11 +69389,11 @@ def gpu.nn.Kb.ext1
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FDIV]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 120:0-120:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 122:0-122:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FDIV : Std.U32 := 136#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fdiv]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 568:4-571:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 570:4-573:5 -/
 def gpu.nn.Kb.fdiv
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69336,11 +69402,11 @@ def gpu.nn.Kb.fdiv
   gpu.nn.Kb.e self gpu.nn.OP_FDIV self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FMUL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 118:0-118:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 120:0-120:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FMUL : Std.U32 := 133#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fmul]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 557:4-560:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 559:4-562:5 -/
 def gpu.nn.Kb.fmul
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69349,11 +69415,11 @@ def gpu.nn.Kb.fmul
   gpu.nn.Kb.e self gpu.nn.OP_FMUL self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FADD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 114:0-114:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 116:0-116:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FADD : Std.U32 := 129#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fadd]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 549:4-552:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 551:4-554:5 -/
 def gpu.nn.Kb.fadd
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69362,7 +69428,7 @@ def gpu.nn.Kb.fadd
   gpu.nn.Kb.e self gpu.nn.OP_FADD self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 497:4-502:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 499:4-504:5 -/
 def gpu.nn.Kb.load_f
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69374,7 +69440,7 @@ def gpu.nn.Kb.load_f
   gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.float s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 435:8-441:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 437:8-443:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.cf_bits_loop.body
   (self : gpu.nn.Kb) (bits : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -69408,7 +69474,7 @@ def gpu.nn.Kb.cf_bits_loop.body
       self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 435:8-441:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 437:8-443:9 -/
 @[rust_loop]
 def gpu.nn.Kb.cf_bits_loop
   (self : gpu.nn.Kb) (bits : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -69425,7 +69491,7 @@ def gpu.nn.Kb.cf_bits_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 432:4-452:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 434:4-454:5 -/
 def gpu.nn.Kb.cf_bits
   (self : gpu.nn.Kb) (bits : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
@@ -69515,7 +69581,7 @@ def gpu.nn.Kb.cf_bits
       })
 
 /-- [apeiron_word::gpu::nn::GLSL_EXP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 161:0-161:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 163:0-163:25 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_EXP : Std.U32 := 27#u32
 
 /-- [apeiron_word::gpu::nn::glue::silu_mul_module::{closure}]
@@ -69619,7 +69685,7 @@ def gpu.nn.glue.add_inplace_module
   gpu.nn.Kb.finish k6 «local»
 
 /-- [apeiron_word::gpu::nn::OP_IEQ]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 813:0-813:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 815:0-815:24 -/
 @[global_simps, irreducible] def gpu.nn.OP_IEQ : Std.U32 := 170#u32
 
 /-- [apeiron_word::gpu::nn::glue::commit_advance_module::{closure}]
@@ -69725,31 +69791,31 @@ def gpu.nn.glue.copy_vec_module
   gpu.nn.Kb.finish k6 gpu.nn.glue.copy_vec_module.LOCAL
 
 /-- [apeiron_word::gpu::nn::OP_CONVERT_U_TO_F]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 112:0-112:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 114:0-114:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONVERT_U_TO_F : Std.U32 := 112#u32
 
 /-- [apeiron_word::gpu::nn::OP_FSUB]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 116:0-116:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 118:0-118:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FSUB : Std.U32 := 131#u32
 
 /-- [apeiron_word::gpu::nn::OP_BITWISE_AND]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 130:0-130:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 132:0-132:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_BITWISE_AND : Std.U32 := 199#u32
 
 /-- [apeiron_word::gpu::nn::OP_LOOP_MERGE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 131:0-131:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 133:0-133:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_LOOP_MERGE : Std.U32 := 246#u32
 
 /-- [apeiron_word::gpu::nn::OP_FCONVERT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 137:0-137:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 139:0-139:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_FCONVERT : Std.U32 := 115#u32
 
 /-- [apeiron_word::gpu::nn::GLSL_FMA]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 168:0-168:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 170:0-170:25 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_FMA : Std.U32 := 50#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ensure_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 330:4-349:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 332:4-351:5 -/
 def gpu.nn.Kb.ensure_f16 (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   if self.f16_storage
   then ok self
@@ -69794,7 +69860,7 @@ def gpu.nn.Kb.ensure_f16 (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
     ok { self13 with ptr_sb_buf_f16 := pbf16 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 351:4-359:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 353:4-361:5 -/
 def gpu.nn.Kb.ssbo_f16
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let self1 ← gpu.nn.Kb.ensure_f16 self
@@ -69820,7 +69886,7 @@ def gpu.nn.Kb.ssbo_f16
   ok (id, self5)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 361:4-367:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 363:4-369:5 -/
 def gpu.nn.Kb.load_f16
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69834,7 +69900,7 @@ def gpu.nn.Kb.load_f16
   gpu.nn.Kb.e self3 gpu.nn.OP_FCONVERT self.float s2
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 369:4-375:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 371:4-377:5 -/
 def gpu.nn.Kb.store_f16
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
   Result gpu.nn.Kb
@@ -69848,7 +69914,7 @@ def gpu.nn.Kb.store_f16
   gpu.nn.Kb.ins self3 gpu.nn.OP_STORE s2
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 471:4-476:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 473:4-478:5 -/
 def gpu.nn.Kb.fvar
   (self : gpu.nn.Kb) (ptr_ty : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, self1) ← gpu.nn.Kb.id self
@@ -69862,38 +69928,38 @@ def gpu.nn.Kb.fvar
   ok (v, { self1 with fvars := v2 })
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 477:4-480:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 479:4-482:5 -/
 def gpu.nn.Kb.fvar_f (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   gpu.nn.Kb.fvar self self.ptr_fn_f
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 481:4-484:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 483:4-486:5 -/
 def gpu.nn.Kb.fvar_u (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   gpu.nn.Kb.fvar self self.ptr_fn_u
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 485:4-488:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 487:4-490:5 -/
 def gpu.nn.Kb.load_var_f
   (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
   gpu.nn.Kb.e self gpu.nn.OP_LOAD self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 489:4-492:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 491:4-494:5 -/
 def gpu.nn.Kb.load_var_u
   (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
   gpu.nn.Kb.e self gpu.nn.OP_LOAD self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_var]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 493:4-495:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 495:4-497:5 -/
 def gpu.nn.Kb.store_var
   (self : gpu.nn.Kb) (var : Std.U32) (val : Std.U32) : Result gpu.nn.Kb := do
   let s ← lift (Array.to_slice (Array.make 2#usize [ var, val ]))
   gpu.nn.Kb.ins self gpu.nn.OP_STORE s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::mandala]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 544:4-548:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 546:4-550:5 -/
 def gpu.nn.Kb.mandala
   (self : gpu.nn.Kb) (idx : Std.U32) (mask : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69903,7 +69969,7 @@ def gpu.nn.Kb.mandala
   gpu.nn.Kb.e self1 gpu.nn.OP_BITWISE_AND self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fsub]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 553:4-556:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 555:4-558:5 -/
 def gpu.nn.Kb.fsub
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69912,7 +69978,7 @@ def gpu.nn.Kb.fsub
   gpu.nn.Kb.e self gpu.nn.OP_FSUB self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fma]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 564:4-567:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 566:4-569:5 -/
 def gpu.nn.Kb.fma
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) (c : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69923,14 +69989,14 @@ def gpu.nn.Kb.fma
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::utof]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 576:4-579:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 578:4-581:5 -/
 def gpu.nn.Kb.utof
   (self : gpu.nn.Kb) (a : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ a ]))
   gpu.nn.Kb.e self gpu.nn.OP_CONVERT_U_TO_F self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext2]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 585:4-588:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 587:4-590:5 -/
 def gpu.nn.Kb.ext2
   (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) (y : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69940,11 +70006,11 @@ def gpu.nn.Kb.ext2
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::GLSL_UMIN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1484:0-1484:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1486:0-1486:26 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_UMIN : Std.U32 := 38#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umin]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 591:4-594:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 593:4-596:5 -/
 def gpu.nn.Kb.umin
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -69955,7 +70021,7 @@ def gpu.nn.Kb.umin
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::loop_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 613:4-636:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 615:4-638:5 -/
 def gpu.nn.Kb.loop_u
   {T0 : Type} (coreopsfunctionFnOnceT0PairKbU32KbInst :
   core.ops.function.FnOnce T0 (gpu.nn.Kb × Std.U32) gpu.nn.Kb)
@@ -70002,12 +70068,12 @@ def gpu.nn.Kb.loop_u
   gpu.nn.Kb.ins self24 gpu.nn.OP_LABEL s10
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 658:34-667:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 660:34-669:13 -/
 def gpu.nn.Kb.fold_bias_store.closure :=
   Std.U32 × Std.U32 × Std.U32 × Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 658:34-667:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 660:34-669:13 -/
 def
   gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
   (c : gpu.nn.Kb.fold_bias_store.closure)
@@ -70025,7 +70091,7 @@ def
   gpu.nn.Kb.store_var k6 i3 a1
 
 /-- Trait implementation: [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 658:34-667:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 660:34-669:13 -/
 @[reducible]
 def gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb :
   core.ops.function.FnOnce gpu.nn.Kb.fold_bias_store.closure (gpu.nn.Kb ×
@@ -70035,7 +70101,7 @@ def gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb :
 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 641:4-678:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 643:4-680:5 -/
 def gpu.nn.Kb.fold_bias_store
   (self : gpu.nn.Kb) (src : Std.U32) (bias : Option Std.U32) (dst : Std.U32)
   (i : Std.U32) (n : Std.U32) (segs : Std.U32) :
@@ -70070,7 +70136,7 @@ def gpu.nn.Kb.fold_bias_store
   gpu.nn.Kb.store_f self2 dst i out1
 
 /-- [apeiron_word::gpu::nn::bytes]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 803:4-810:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 805:4-812:5 -/
 @[rust_loop_body]
 def gpu.nn.bytes_loop.body
   (words : alloc.vec.Vec Std.U32) (out : alloc.vec.Vec Std.U8) (i : Std.Usize)
@@ -70098,7 +70164,7 @@ def gpu.nn.bytes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::gpu::nn::bytes]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 803:4-810:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 805:4-812:5 -/
 @[rust_loop]
 def gpu.nn.bytes_loop
   (words : alloc.vec.Vec Std.U32) (out : alloc.vec.Vec Std.U8) (i : Std.Usize)
@@ -70110,14 +70176,14 @@ def gpu.nn.bytes_loop
     (out, i)
 
 /-- [apeiron_word::gpu::nn::bytes]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 800:0-812:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 802:0-814:1 -/
 @[reducible]
 def gpu.nn.bytes
   (words : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U8) := do
   gpu.nn.bytes_loop words (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 835:8-841:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 837:8-843:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.sint_ty_loop.body
   (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
@@ -70151,7 +70217,7 @@ def gpu.nn.Kb.sint_ty_loop.body
       self.ucache, self.fcache, self.lii, self.wgid, self.sg_arith, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 835:8-841:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 837:8-843:9 -/
 @[rust_loop]
 def gpu.nn.Kb.sint_ty_loop
   (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
@@ -70168,7 +70234,7 @@ def gpu.nn.Kb.sint_ty_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 832:4-851:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 834:4-853:5 -/
 def gpu.nn.Kb.sint_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
     i12, i13, i14, i15, i16, i17, i18, i19, i20, i21, v4, v5, i22, i23, b2,
@@ -70256,27 +70322,27 @@ def gpu.nn.Kb.sint_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
       })
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_ARRAY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 854:0-854:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 856:0-856:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_ARRAY : Std.U32 := 28#u32
 
 /-- [apeiron_word::gpu::nn::OP_CONTROL_BARRIER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 855:0-855:36 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 857:0-857:36 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONTROL_BARRIER : Std.U32 := 224#u32
 
 /-- [apeiron_word::gpu::nn::SC_WORKGROUP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 856:0-856:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 858:0-858:28 -/
 @[global_simps, irreducible] def gpu.nn.SC_WORKGROUP : Std.U32 := 4#u32
 
 /-- [apeiron_word::gpu::nn::SCOPE_WORKGROUP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 857:0-857:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 859:0-859:31 -/
 @[global_simps, irreducible] def gpu.nn.SCOPE_WORKGROUP : Std.U32 := 2#u32
 
 /-- [apeiron_word::gpu::nn::SEM_WG_ACQREL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 859:0-859:33 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 861:0-861:33 -/
 @[global_simps, irreducible] def gpu.nn.SEM_WG_ACQREL : Std.U32 := 264#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_f32]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 871:4-880:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 873:4-882:5 -/
 def gpu.nn.Kb.shared_f32
   (self : gpu.nn.Kb) (len : Std.U32) :
   Result ((Std.U32 × Std.U32) × gpu.nn.Kb)
@@ -70304,7 +70370,7 @@ def gpu.nn.Kb.shared_f32
   ok ((var, ptr_el), self9)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_load]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 881:4-885:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 883:4-887:5 -/
 def gpu.nn.Kb.shared_load
   (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -70315,7 +70381,7 @@ def gpu.nn.Kb.shared_load
   gpu.nn.Kb.e self1 gpu.nn.OP_LOAD self.float s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_store]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 886:4-889:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 888:4-891:5 -/
 def gpu.nn.Kb.shared_store
   (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32)
   (val : Std.U32) :
@@ -70327,7 +70393,7 @@ def gpu.nn.Kb.shared_store
   gpu.nn.Kb.ins self1 gpu.nn.OP_STORE s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::wg_barrier]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 891:4-895:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 893:4-897:5 -/
 def gpu.nn.Kb.wg_barrier (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   let (sc, self1) ← gpu.nn.Kb.cu self gpu.nn.SCOPE_WORKGROUP
   let (sem, self2) ← gpu.nn.Kb.cu self1 gpu.nn.SEM_WG_ACQREL
@@ -70335,7 +70401,7 @@ def gpu.nn.Kb.wg_barrier (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   gpu.nn.Kb.ins self2 gpu.nn.OP_CONTROL_BARRIER s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::strided_idx]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 897:4-903:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 899:4-905:5 -/
 def gpu.nn.Kb.strided_idx
   (self : gpu.nn.Kb) (tid : Std.U32) (t : Std.U32) (wg : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -70348,7 +70414,7 @@ def gpu.nn.Kb.strided_idx
     gpu.nn.Kb.iadd self1 tid off
 
 /-- [apeiron_word::gpu::nn::ChartScale]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1416:0-1426:1
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1418:0-1428:1
     Visibility: public -/
 structure gpu.nn.ChartScale where
   dm : Std.U32
@@ -70356,13 +70422,13 @@ structure gpu.nn.ChartScale where
   mrow : Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::ChartScale}::dm]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1430:4-1436:5
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1432:4-1438:5
     Visibility: public -/
 def gpu.nn.ChartScale.impl.dm (dm : Std.U32) : Result gpu.nn.ChartScale := do
   ok { dm, sup_off := 0#u32, mrow := 0#u32 }
 
 /-- [apeiron_word::gpu::nn::two_level_chart_buffer]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1456:0-1461:1
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1458:0-1463:1
     Visibility: public -/
 def gpu.nn.two_level_chart_buffer
   (sub : Slice Std.U32) (sup : Slice Std.U32) :
@@ -70376,12 +70442,12 @@ def gpu.nn.two_level_chart_buffer
   alloc.vec.Vec.extend_from_slice core.clone.CloneU32 v1 sup
 
 /-- [apeiron_word::gpu::nn::BUILTIN_LOCAL_INVOCATION_INDEX]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1466:0-1466:47 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1468:0-1468:47 -/
 @[global_simps, irreducible]
 def gpu.nn.BUILTIN_LOCAL_INVOCATION_INDEX : Std.U32 := 29#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::local_index]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1470:4-1482:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1472:4-1484:5 -/
 def gpu.nn.Kb.local_index
   (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let self1 ←

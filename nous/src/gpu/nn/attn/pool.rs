@@ -266,9 +266,9 @@ fn pool_fill_impl(
                     });
                 }
             }
-            // the per-token V absmax, under `v8` — the same `blk` contiguous floats at the same
-            // (source, destination) bases as the K scale; the score and the V are both wrong
-            // without it (`flash_partial` reads it on binding 11 under compact)
+            // the per-token V absmax, under `v8` — `blk` contiguous floats at the V row's
+            // (source, destination) bases; the V is wrong without it (`flash_partial` reads the
+            // pool's copy on binding 11 under compact)
             if let (Some(vsc), Some(psv)) = (vsc, psv) {
                 k.loop_step(tid, cblk, cstride, |k, off| {
                     let si = k.iadd(ssb, off);

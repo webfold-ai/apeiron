@@ -968,6 +968,9 @@ elab "#audit_kvstate " id:ident : command => do
 #audit Nous.Core.mapAccum_back?_cons
 #audit Nous.Core.mapAccumRight_getElem?_zero
 #audit Nous.Model.ringUpper_tokenStep
+#audit Nous.Model.KvCarrier.dot_error
+#audit Nous.Model.KvCarrier.codeMax_four
+#audit Nous.Model.KvCarrier.codeMax_two
 #audit Nous.Model.ringLower_tokenStep
 #audit Nous.Model.channelWeight_eq
 #audit Nous.Model.channelWeight_add_lowerChannelWeight

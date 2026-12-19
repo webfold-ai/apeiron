@@ -45,8 +45,45 @@ pub enum KvCarrier {
     Q4,
 }
 
-/// The cache carrier from `APEIRON_KV_CARRIER` (`q32` | `f32` | `f16` | `i8`), falling back to
-/// [`carrier_from_env`] when unset or unrecognised.
+/// The K plane's code width from `APEIRON_KV_BITS`: `8` (default) or `4`. Read once per process;
+/// a set value that is neither is refused by name. This is the ONE source: the host carrier
+/// selection below and the device plane (`gpu::decode::kv_bits`) both read it, so they cannot
+/// disagree.
+///
+/// # Complexity
+///
+/// `O(1)` after the first call.
+pub(crate) fn kv_bits() -> u32 {
+    static BITS: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *BITS.get_or_init(|| match std::env::var("APEIRON_KV_BITS") {
+        Err(_) => 8,
+        Ok(v) => match v.trim() {
+            "8" => 8,
+            "4" => 4,
+            _ => panic!(
+                "APEIRON_KV_BITS={v:?} is neither 4 nor 8. The K plane is the int8 chart (8) or \
+                 the int4 one (4); refusing rather than serving something else."
+            ),
+        },
+    })
+}
+
+/// Refuse a host carrier that disagrees with the device K width, by name. Both dials are
+/// explicit here, so the refusal names both values and the chart each expects.
+fn host_width_matches(host: &str, width: u32) {
+    assert!(
+        std::env::var_os("APEIRON_KV_BITS").is_none() || kv_bits() == width,
+        "APEIRON_KV_CARRIER={host} is the {width}-bit K chart but APEIRON_KV_BITS={} is set: \
+         the host carrier and the device K plane must name one chart",
+        kv_bits()
+    );
+}
+
+/// The cache carrier from `APEIRON_KV_CARRIER` (`q32` | `f32` | `i8` | `q4`), falling back to
+/// [`carrier_from_env`] when unset or unrecognised. When both `APEIRON_KV_CARRIER` and
+/// `APEIRON_KV_BITS` are set they must name the same K chart, or the process refuses by name:
+/// the host carrier and the device plane read one width ([`kv_bits`]), so a disagreement is a
+/// configuration error rather than something to serve.
 ///
 /// `APEIRON_F32_CARRIER=0` still selects Q32 and every other value F32, so a run that sets only
 /// the older dial keeps its carrier. Parsed once per process.
@@ -57,15 +94,32 @@ pub enum KvCarrier {
 pub(crate) fn kv_carrier_from_env() -> KvCarrier {
     static CARRIER: std::sync::OnceLock<KvCarrier> = std::sync::OnceLock::new();
     *CARRIER.get_or_init(|| match std::env::var("APEIRON_KV_CARRIER").as_deref() {
-        Ok(v) if v.eq_ignore_ascii_case("i8") => KvCarrier::I8,
-        Ok(v) if v.eq_ignore_ascii_case("q4") => KvCarrier::Q4,
+        Ok(v) if v.eq_ignore_ascii_case("q4") => {
+            host_width_matches("q4", 4);
+            KvCarrier::Q4
+        }
+        Ok(v) if v.eq_ignore_ascii_case("i8") => {
+            host_width_matches("i8", 8);
+            KvCarrier::I8
+        }
         Ok(v) if v.eq_ignore_ascii_case("f32") => KvCarrier::F32,
         Ok(v) if v.eq_ignore_ascii_case("f16") => KvCarrier::F16,
         Ok(v) if v.eq_ignore_ascii_case("q32") => KvCarrier::Q32,
-        _ => match carrier_from_env() {
-            Carrier::Q32 => KvCarrier::Q32,
-            Carrier::F32 => KvCarrier::F32,
-        },
+        _ => {
+            if std::env::var_os("APEIRON_KV_BITS").is_some() {
+                // The one dial selects both sides: 4 is the packed int4 K carrier, 8 the int8
+                // chart. `kv_bits` is the single once-read width the device plane also uses.
+                match kv_bits() {
+                    4 => KvCarrier::Q4,
+                    _ => KvCarrier::I8,
+                }
+            } else {
+                match carrier_from_env() {
+                    Carrier::Q32 => KvCarrier::Q32,
+                    Carrier::F32 => KvCarrier::F32,
+                }
+            }
+        }
     })
 }
 
@@ -5180,6 +5234,96 @@ mod tests {
         );
     }
 
+    /// The resident KV bytes per position at the chain geometry (2 KV heads of 256,
+    /// 10 attention layers), summed from the real allocated planes and divided by capacity:
+    /// int8 10,400, int4 K + int8 V 8,400. A regression that allocated the int4 K plane at
+    /// int8 width raises the sum and fails here.
+    #[test]
+    fn the_carrier_bytes_per_position_at_the_chain_geometry() {
+        let (n_head, nkv, hd, layers, cap) = (8usize, 2usize, 256usize, 10usize, 4usize);
+        let allocated = |state: &KvState| -> usize {
+            let words = match &state.storage {
+                KvStorage::I8 { k, v, ks, vs } => (0..layers)
+                    .map(|l| k[l].len() + v[l].len() + 4 * ks[l].len() + 4 * vs[l].len())
+                    .sum(),
+                KvStorage::Q4 { k, v, kg, vs } => (0..layers)
+                    .map(|l| k[l].len() + v[l].len() + 4 * kg[l].len() + 4 * vs[l].len())
+                    .sum(),
+                _ => 0,
+            };
+            words / cap
+        };
+        let i8_state =
+            KvState::with_carrier(layers, n_head, nkv, hd, cap, KvCarrier::I8).expect("i8");
+        let q4_state =
+            KvState::with_carrier(layers, n_head, nkv, hd, cap, KvCarrier::Q4).expect("q4");
+        assert_eq!(allocated(&i8_state), i8_state.bytes_per_position());
+        assert_eq!(allocated(&q4_state), q4_state.bytes_per_position());
+        assert_eq!(allocated(&i8_state), 10_400, "int8 K + int8 V");
+        assert_eq!(allocated(&q4_state), 8_400, "int4 K + int8 V");
+        // The design's int4-V row is not a carrier here; it is arithmetic on the same planes:
+        // K int4 3,200 + V int4 2,560 + V row scales 80 = 5,840.
+        assert_eq!(3_200 + 2_640, 5_840);
+    }
+
+    /// The read bound at the int4 carrier on a case where it is tight: one 32-code group with
+    /// scale 4, the value 6 reads as code 2 (8), so a unit query on that slot has error exactly
+    /// `2 = scale/2`. Removing the group scale from the read makes it red.
+    #[test]
+    fn the_int4_read_bound_is_tight_and_needs_its_scale() {
+        let hd = 32usize;
+        let mut row = vec![0i64; hd];
+        row[0] = 28 << 32;
+        row[1] = 6 << 32;
+        let mut packed = vec![0u8; hd / 2];
+        let mut scales = vec![F32::ZERO; hd / super::i8::I4_GROUP];
+        super::i8::quantise_row_i4(&row, &mut packed, &mut scales).expect("quantise");
+        let s = f32::from_bits(scales[0].to_bits());
+        let close = |a: f32, b: f32| (a - b).abs() < 1e-6;
+        assert!(close(s, 4.0), "group scale {s}");
+        let mut q = vec![F32::ZERO; hd];
+        q[1] = F32::ONE;
+        let read = f32::from_bits(super::i8::dot_codes_i4(&q, &packed, &scales, hd).to_bits());
+        let exact = f32::from_bits(F32::from_q32(row[1]).to_bits());
+        let bound = s / 2.0;
+        assert!(close(read, 8.0), "read {read}");
+        assert!(close(exact, 6.0), "exact {exact}");
+        assert!(
+            (read - exact).abs() <= bound,
+            "read {read} exact {exact} bound {bound}"
+        );
+        assert!(
+            ((read - exact).abs() - bound).abs() < 1e-6,
+            "the bound is tight: error {} bound {bound}",
+            (read - exact).abs()
+        );
+    }
+
+    /// Rewriting a packed int4 row clears the previous nibbles: an OR without the mask
+    /// leaves the earlier token's bits in the shared byte.
+    #[test]
+    fn requantising_a_row_clears_the_previous_nibbles() {
+        let hd = 32usize;
+        let mut packed = vec![0u8; hd / 2];
+        let mut scales = vec![F32::ZERO; hd / super::i8::I4_GROUP];
+        let row_a: Vec<i64> = (0..hd)
+            .map(|i| (i64::try_from(i).expect("small") - 16) << 32)
+            .collect();
+        let row_b: Vec<i64> = (0..hd)
+            .map(|i| (16 - i64::try_from(i).expect("small")) << 32)
+            .collect();
+        super::i8::quantise_row_i4(&row_a, &mut packed, &mut scales).expect("a");
+        let mut fresh = vec![0u8; hd / 2];
+        let mut fresh_scales = vec![F32::ZERO; hd / super::i8::I4_GROUP];
+        super::i8::quantise_row_i4(&row_b, &mut fresh, &mut fresh_scales).expect("b");
+        super::i8::quantise_row_i4(&row_b, &mut packed, &mut scales).expect("b again");
+        assert_eq!(packed, fresh, "a rewrite must clear the old nibbles");
+        assert_eq!(
+            scales.iter().map(|s| s.to_bits()).collect::<Vec<_>>(),
+            fresh_scales.iter().map(|s| s.to_bits()).collect::<Vec<_>>()
+        );
+    }
+
     fn assert_kv_clone_eq(serial: &KvState, parallel: &KvState) {
         assert_eq!(parallel.carrier(), serial.carrier());
         assert_eq!(parallel.n_layer(), serial.n_layer());
@@ -5305,6 +5449,20 @@ mod tests {
             assert_kv_clone_eq(&serial, &parallel);
             drop(kv);
             std::fs::remove_file(&path).expect("remove mapped test file");
+        }
+    }
+
+    /// Under an explicit `APEIRON_KV_BITS` the host carrier and the device width name one
+    /// chart; a no-op when the dial is unset.
+    #[test]
+    fn the_explicit_kv_bits_dial_names_one_chart() {
+        if std::env::var_os("APEIRON_KV_BITS").is_none() {
+            return;
+        }
+        let host = kv_carrier_from_env();
+        match kv_bits() {
+            4 => assert_eq!(host, KvCarrier::Q4, "APEIRON_KV_BITS=4"),
+            _ => assert_eq!(host, KvCarrier::I8, "APEIRON_KV_BITS=8"),
         }
     }
 }

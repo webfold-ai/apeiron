@@ -234,8 +234,10 @@ pub(crate) fn quantise_row_i4(
             #[allow(clippy::cast_sign_loss, reason = "the nibble mask leaves 0..=15")]
             let nib = (code & 0xF) as u8;
             let (at, shift) = i4_nibble_slot(i);
-            let byte = packed[at] | (nib << shift);
-            packed[at] = byte;
+            // Clear the target nibble first: on a resumed or rewritten plane the byte
+            // already holds a code from an earlier token, and an OR would keep its bits.
+            let mask = !(0xFu8 << shift);
+            packed[at] = (packed[at] & mask) | (nib << shift);
             i += 1;
         }
         g += 1;

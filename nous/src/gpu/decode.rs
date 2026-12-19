@@ -52,18 +52,9 @@ request for the default ({dflt}) — refusing rather than serving something else
 ///
 /// `O(1)` after the first call; one `OnceLock` and one environment lookup.
 pub fn kv_bits() -> u32 {
-    static KV_BITS: OnceLock<u32> = OnceLock::new();
-    *KV_BITS.get_or_init(|| match std::env::var("APEIRON_KV_BITS") {
-        Err(_) => 8,
-        Ok(v) => match v.trim() {
-            "8" => 8,
-            "4" => 4,
-            _ => panic!(
-                "APEIRON_KV_BITS={v:?} is neither 4 nor 8. The device K plane is the int8 chart (8) \
-or the int4 one (4); refusing rather than serving something else."
-            ),
-        },
-    })
+    // One source of truth: the host carrier selection reads the same function
+    // (`engine::attn::kv_bits`), so the host and device widths cannot disagree.
+    crate::engine::attn::kv_bits()
 }
 
 /// Whether the device K plane is the int4 one ([`kv_bits`] `== 4`).

@@ -103,8 +103,11 @@ fn run(carrier: Carrier) {
     let gguf = Gguf::open(&model).expect("gguf open");
     let engine = Engine::open(&model).expect("engine open");
     let vocab = gguf_vocab::Vocab::of(&gguf).expect("the model carries its tokens");
-    let prompts = gguf_vocab::prompt_ids();
-    assert_eq!(prompts.len(), PROMPTS.len(), "one id line per prompt");
+    // The shared fixture carries one line per prompt of the whole GPU family; this test reads
+    // the first `PROMPTS.len()` of them (the prefill test adds a long one past these).
+    let all = gguf_vocab::prompt_ids();
+    assert!(all.len() >= PROMPTS.len(), "one id line per prompt");
+    let prompts: Vec<Vec<u32>> = all.into_iter().take(PROMPTS.len()).collect();
     for (prompt, ids) in PROMPTS.iter().zip(&prompts) {
         assert_eq!(
             vocab.decode(ids),

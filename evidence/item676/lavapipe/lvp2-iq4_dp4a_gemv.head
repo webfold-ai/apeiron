@@ -1,5 +1,5 @@
-head 2e7c1c141cd95855cf07eaa47502cb6a9c614185  2026-12-19T15:40:34Z  host nervous-system-twn  surface lavapipe  binary /home/ctown-admin/factory/.target/apeiron-shared/release/examples/iq4_dp4a_gemv
+head 2e7c1c141cd95855cf07eaa47502cb6a9c614185  2026-12-19T15:40:34Z  host nervous-system-twn  surface lavapipe  binary /home/user/factory/.target/apeiron-shared/release/examples/iq4_dp4a_gemv
 binary sha256 796c9e8c8e6e319c66ec446f59c4864efb91b6bf3e9f86405820421ba164024c
-env IQ4_XS_RAW=/home/ctown-admin/factory/item676-iq4xs-data/iq4xs.raw sha256=610b2b041e32c1c476838aca80de7ae47c540c07b2a45b91913ec1ceabe2a769
-env IQ4_NL_RAW=/home/ctown-admin/factory/item676-iq4xs-logs/data/iq4nl-2m.raw sha256=e34faee73ce019d0583a0e5b51bdc84baa4c2db0b8bf802e0774bda88ff20574
+env IQ4_XS_RAW=/home/user/factory/item676-iq4xs-data/iq4xs.raw sha256=610b2b041e32c1c476838aca80de7ae47c540c07b2a45b91913ec1ceabe2a769
+env IQ4_NL_RAW=/home/user/factory/item676-iq4xs-logs/data/iq4nl-2m.raw sha256=e34faee73ce019d0583a0e5b51bdc84baa4c2db0b8bf802e0774bda88ff20574
 env VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json

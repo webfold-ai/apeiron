@@ -1,5 +1,5 @@
-head 2e7c1c141cd95855cf07eaa47502cb6a9c614185  2026-12-19T15:41:51Z  host nervous-system-twn  binary /home/ctown-admin/factory/.target/apeiron-shared/release/deps/gpu_decode_step-6dd96907772da3e4
+head 2e7c1c141cd95855cf07eaa47502cb6a9c614185  2026-12-19T15:41:51Z  host nervous-system-twn  binary /home/user/factory/.target/apeiron-shared/release/deps/gpu_decode_step-6dd96907772da3e4
 binary sha256 6d9367e69d2451fa55d324d8dd3ca44e0833340ba365c8f1a83a3e06727361d0
-env APEIRON_MODELS=/home/ctown-admin/factory/item676-iq4xs-logs/models-root
+env APEIRON_MODELS=/home/user/factory/item676-iq4xs-logs/models-root
 env APEIRON_GPU_DEVICE=NVIDIA GeForce RTX 3060
 nvidia-smi: NVIDIA GeForce RTX 3060, 580.196.07

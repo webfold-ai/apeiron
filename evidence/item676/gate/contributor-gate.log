@@ -5,7 +5,7 @@ fmt rc=0
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.96s
 clippy rc=0
 == check-claims
-repo: /home/ctown-admin/factory/item676-iq4xs
+repo: /home/user/factory/item676-iq4xs
 documents: 30 scanned: README.md, proof/README.md, book/src/SUMMARY.md, book/src/engine/cpu.md, book/src/engine/formats.md, book/src/engine/nanoquant.md, book/src/engine/onepath.md, book/src/engine/results.md, book/src/engine/spirv.md, book/src/goal.md, book/src/introduction.md, book/src/reference/bibliography.md, book/src/reference/glossary.md, book/src/start/cell.md, book/src/start/install.md, book/src/start/model.md, book/src/start/table.md, book/src/start/vulkan.md, book/src/theory/addressing.md, book/src/theory/algebra.md, book/src/theory/faces.md, book/src/theory/layers.md, book/src/theory/scalars.md, book/src/theory/table.md, book/src/verification/controls.md, book/src/verification/evidence.md, book/src/verification/extraction.md, book/src/verification/refinement.md, book/src/verification/song.md, book/src/verification/trust.md
 [claims] 63 graded claims (40 structured, 23 prose); 51397 Lean declarations, 521 namespaces, 1844 #audit names indexed
   OK   README.md:237 grade=proved kind=structured

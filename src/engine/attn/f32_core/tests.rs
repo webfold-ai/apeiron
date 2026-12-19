@@ -1293,7 +1293,8 @@ fn attn_layer_segments_k200() {
         let (kp, vp) = match &kv.storage {
             crate::engine::attn::KvStorage::F32 { k, v } => (&k[0][..], &v[0][..]),
             crate::engine::attn::KvStorage::Q32 { .. }
-            | crate::engine::attn::KvStorage::I8 { .. } => unreachable!(),
+            | crate::engine::attn::KvStorage::I8 { .. }
+            | crate::engine::attn::KvStorage::Q4 { .. } => unreachable!(),
         };
         crate::engine::chart::pool::chunks_mut_global(
             att,

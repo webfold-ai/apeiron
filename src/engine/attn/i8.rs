@@ -53,6 +53,36 @@ use std::arch::x86_64::*;
 /// The largest code magnitude. `-128` is never stored so that negation is exact.
 pub(super) const CODE_MAX: i32 = 127;
 
+/// The group width of the int4 key chart's scale: one binary32 scale per 32 codes.
+///
+/// The int4 chart stores two codes per byte and cannot afford one scale per row the way the int8
+/// chart can (`head_dim` bytes of code against four of scale): a 32-code group is one DP4A
+/// weight word's worth of codes, so the epilogue applies one scale per integer-dot group, the
+/// shape the Vulkan kernel's `d·(Σ q·x)` epilogue already has.
+pub(super) const I4_GROUP: usize = 32;
+
+/// The int4 code range, two's complement over four bits: `-8..=7`. Unlike [`CODE_MAX`]'s
+/// symmetric `-127..=127` it is asymmetric, so the quantiser clamps at both ends.
+pub(super) const CODE_MAX_I4: i32 = 7;
+
+/// The low end of the int4 code range.
+pub(super) const CODE_MIN_I4: i32 = -8;
+
+/// The signed value of a 4-bit two's-complement nibble: `0..=7` is itself, `8..=15` is
+/// `nibble - 16`.
+///
+/// # Complexity
+///
+/// `O(1)`.
+pub(super) fn sign4(nib: u8) -> i8 {
+    let v = i32::from(nib);
+    let s = if v < 8 { v } else { v - 16 };
+    // The two arms are within `-8..=7`, so the narrowing is exact.
+    #[allow(clippy::cast_possible_truncation, reason = "`s` is within -8..=7")]
+    let code = s as i8;
+    code
+}
+
 /// Quantise one Q32.32 row to signed 8-bit codes, returning the binary32 scale the read
 /// multiplies each code by.
 ///
@@ -107,6 +137,95 @@ pub(super) fn quantise_row(row: &[i64], codes: &mut [i8]) -> Result<F32, AttnErr
         i += 1;
     }
     Ok(scale)
+}
+
+/// Quantise one Q32.32 row to int4 key codes, two per byte, with one binary32 scale per
+/// [`I4_GROUP`]-code group.
+///
+/// The nibble order is the packing the read decodes: code `2j` is the LOW nibble of byte `j` and
+/// code `2j+1` its high nibble, so a word's even-index codes are one mask away
+/// (`w & 0x0F0F0F0F`) exactly as the DP4A phase split reads them.
+///
+/// # Errors
+///
+/// [`AttnError::BadGeometry`] for a zero width, a width that is not a whole number of groups, or
+/// `packed`/`scales` lengths other than half the row and the row's group count; and
+/// [`AttnError::Overflow`] when a row word is not finite as binary32. Nothing is written on `Err`.
+///
+/// # Complexity
+///
+/// `O(hd)` time in two passes over the row (one maximum per group, one quantisation) and no
+/// allocation.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the clamp bounds `code` to the int4 range before the nibble mask, so the low four \
+              bits are the value"
+)]
+pub(super) fn quantise_row_i4(
+    row: &[i64],
+    packed: &mut [u8],
+    scales: &mut [F32],
+) -> Result<(), AttnError> {
+    let hd = row.len();
+    if hd == 0 || !hd.is_multiple_of(I4_GROUP) {
+        return Err(AttnError::BadGeometry);
+    }
+    if packed.len() != hd / 2 || scales.len() != hd / I4_GROUP {
+        return Err(AttnError::BadGeometry);
+    }
+    // First pass: the per-group scale and the finiteness check, before any code is written.
+    let mut bad = 0u32;
+    let mut g = 0usize;
+    while g < hd / I4_GROUP {
+        let lo = g * I4_GROUP;
+        let hi = lo + I4_GROUP;
+        let mut max = F32::ZERO;
+        let mut i = lo;
+        while i < hi {
+            let x = q32_to_f32(row[i]);
+            bad += u32::from(!x.is_finite());
+            let mag = x.abs();
+            if mag.gt(max) {
+                max = mag;
+            }
+            i += 1;
+        }
+        let unit = F32::from_i64(i64::from(CODE_MAX_I4));
+        let mut scale = if max.le(F32::ZERO) {
+            F32::ONE
+        } else {
+            max / unit
+        };
+        if scale.le(F32::ZERO) || !scale.is_finite() {
+            scale = F32::ONE;
+        }
+        scales[g] = scale;
+        g += 1;
+    }
+    if bad != 0 {
+        return Err(AttnError::Overflow);
+    }
+    // Second pass: the codes, two per byte, one group scale each.
+    let mut g = 0usize;
+    while g < hd / I4_GROUP {
+        let lo = g * I4_GROUP;
+        let hi = lo + I4_GROUP;
+        let scale = scales[g];
+        let mut i = lo;
+        while i < hi {
+            let q = (q32_to_f32(row[i]) / scale).round_ties_even().to_i32_sat();
+            let code = q.clamp(CODE_MIN_I4, CODE_MAX_I4);
+            // `code & 0xF` is the four-bit two's-complement pattern, `0..=15`.
+            #[allow(clippy::cast_sign_loss, reason = "the nibble mask leaves 0..=15")]
+            let nib = (code & 0xF) as u8;
+            let shift = (i % 2) * 4;
+            let byte = packed[i / 2] | (nib << shift);
+            packed[i / 2] = byte;
+            i += 1;
+        }
+        g += 1;
+    }
+    Ok(())
 }
 
 /// `Σ_i q_i · code_i` in binary32, eight independent lanes summed in ascending lane order.
@@ -251,6 +370,201 @@ pub(super) fn attn_core_i8_group_scalar(
             let lo = g * head_dim;
             let score =
                 dot_codes(&q[lo..lo + head_dim], &kc[row..row + head_dim], head_dim) * k_scale;
+            if !score.is_finite() {
+                ok = false;
+            } else {
+                let m_prev = m[g];
+                let m_next = if score.gt(m_prev) { score } else { m_prev };
+                let alpha = exp_f32_scalar(m_prev - m_next);
+                let w = exp_f32_scalar(score - m_next);
+                den[g] = den[g] * alpha + w;
+                let wv = w * v_scale;
+                axpy_codes(
+                    &mut acc[lo..lo + head_dim],
+                    &vc[row..row + head_dim],
+                    head_dim,
+                    alpha,
+                    wv,
+                );
+                m[g] = m_next;
+            }
+            g += 1;
+        }
+        s += 1;
+    }
+    if !ok {
+        return Err(AttnError::Overflow);
+    }
+
+    let mut err: Option<AttnError> = None;
+    let mut g = 0usize;
+    while g < group && ok {
+        let d = den[g];
+        if d.le(F32::ZERO) || !d.is_finite() {
+            err = Some(AttnError::ZeroSum);
+            ok = false;
+        } else {
+            let lo = g * head_dim;
+            let inv = F32::ONE / d;
+            let mut i = 0usize;
+            while i < head_dim && ok {
+                let res = acc[lo + i] * inv;
+                if !res.is_finite() {
+                    err = Some(AttnError::Overflow);
+                    ok = false;
+                } else {
+                    out[lo + i] = res;
+                }
+                i += 1;
+            }
+        }
+        g += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok(())
+}
+
+/// `Σ_g kg_g · Σ_{i∈g} q_i · code_i` in binary32: the int4 key chart's integer dot, one group
+/// scale applied per [`I4_GROUP`] codes.
+///
+/// The codes are the stored nibbles, decoded in place (`sign4`) - the row is never materialised
+/// as a dequantised float vector. The group's sum is accumulated first and scaled once, which is
+/// the order the DP4A epilogue takes (`d·(Σ q·x)`), so the read is the same mechanism at the
+/// same rounding points.
+///
+/// # Complexity
+///
+/// `O(hd)` multiplies and adds; no allocation. `hd` must be a whole number of groups.
+fn dot_codes_i4(q: &[F32], packed: &[u8], kgs: &[F32], hd: usize) -> F32 {
+    let mut total = F32::ZERO;
+    let groups = hd / I4_GROUP;
+    let mut g = 0usize;
+    while g < groups {
+        let lo = g * I4_GROUP;
+        let hi = lo + I4_GROUP;
+        let mut acc = F32::ZERO;
+        let mut i = lo;
+        while i < hi {
+            let byte = packed[i / 2];
+            let shift = (i % 2) * 4;
+            let nib = (byte >> shift) & 0xF;
+            let code = sign4(nib);
+            acc += q[i] * F32::from_i64(i64::from(code));
+            i += 1;
+        }
+        total += kgs[g] * acc;
+        g += 1;
+    }
+    total
+}
+
+/// Causal attention of `group` query heads over one KV head's int4 key codes and int8 value
+/// codes, scalar body.
+///
+/// The key plane is packed two codes per byte with one binary32 scale per [`I4_GROUP`] codes;
+/// the value plane is the int8 chart (`vc`, one scale per row). `q` is `group · head_dim`
+/// binary32 query words, slot `g` at `g · head_dim`; `kc` holds `count · head_dim / 2` bytes
+/// with row `s` at `s · head_dim / 2`; `kg` holds `count · head_dim / I4_GROUP` group scales with
+/// row `s` at `s · head_dim / I4_GROUP`; `vc`/`vs` are the int8 value rows and their scales;
+/// `scale` is `1 / sqrt(head_dim)`; `out` receives `group · head_dim` binary32 words.
+///
+/// The recurrence, the refusal flags and the readout are [`attn_core_i8_group_scalar`]'s; only
+/// the score's key term differs, and it is [`dot_codes_i4`] against the stored nibbles.
+///
+/// # Errors
+///
+/// [`AttnError::BadGeometry`] for a zero width, a `head_dim` that is not a whole number of key
+/// groups, or a slice that is not the stated length; [`AttnError::Overflow`] for a non-finite
+/// score or readout; [`AttnError::ZeroSum`] for a denominator that is not positive and finite.
+///
+/// # Complexity
+///
+/// `O(group · head_dim · count)` multiplies and adds, `O(count)` exponentials per slot, and
+/// `O(group · head_dim)` space for the accumulators. Scalar only: there is no AVX2 twin of this
+/// body, so it carries no vector claim.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    clippy::similar_names,
+    clippy::many_single_char_names,
+    clippy::if_not_else,
+    reason = "the carrier's geometry and its four planes are the call; the recurrence names follow \
+              the int8 core it mirrors"
+)]
+pub(super) fn attn_core_i4k_group(
+    q: &[F32],
+    group: usize,
+    kc: &[u8],
+    vc: &[i8],
+    kg: &[F32],
+    vs: &[F32],
+    head_dim: usize,
+    count: usize,
+    scale: F32,
+    out: &mut [F32],
+) -> Result<(), AttnError> {
+    let width = group.checked_mul(head_dim).ok_or(AttnError::Overflow)?;
+    let rows = count.checked_mul(head_dim).ok_or(AttnError::Overflow)?;
+    if head_dim == 0 || group == 0 || !head_dim.is_multiple_of(I4_GROUP) {
+        return Err(AttnError::BadGeometry);
+    }
+    let kwords = count.checked_mul(head_dim / 2).ok_or(AttnError::Overflow)?;
+    let kgroups = count
+        .checked_mul(head_dim / I4_GROUP)
+        .ok_or(AttnError::Overflow)?;
+    if q.len() != width || out.len() != width || kc.len() < kwords || vc.len() < rows {
+        return Err(AttnError::BadGeometry);
+    }
+    if kg.len() < kgroups || vs.len() < count {
+        return Err(AttnError::BadGeometry);
+    }
+    let gstride = head_dim / I4_GROUP;
+    let mut acc = vec![F32::ZERO; width];
+    let mut m = vec![F32::ZERO; group];
+    let mut den = vec![F32::ZERO; group];
+
+    let mut ok = true;
+    let mut g = 0usize;
+    while g < group && ok {
+        let lo = g * head_dim;
+        let score = dot_codes_i4(
+            &q[lo..lo + head_dim],
+            &kc[..head_dim / 2],
+            &kg[..gstride],
+            head_dim,
+        ) * scale;
+        if !score.is_finite() {
+            ok = false;
+        } else {
+            m[g] = score;
+            den[g] = F32::ONE;
+            let vs0 = vs[0];
+            let mut i = 0usize;
+            while i < head_dim {
+                acc[lo + i] = F32::from_i64(i64::from(vc[i])) * vs0;
+                i += 1;
+            }
+        }
+        g += 1;
+    }
+
+    let mut s = 1usize;
+    while s < count && ok {
+        let row = s * head_dim;
+        let krow = s * (head_dim / 2);
+        let grow = s * gstride;
+        let v_scale = vs[s];
+        let mut g = 0usize;
+        while g < group && ok {
+            let lo = g * head_dim;
+            let score = dot_codes_i4(
+                &q[lo..lo + head_dim],
+                &kc[krow..krow + head_dim / 2],
+                &kg[grow..grow + gstride],
+                head_dim,
+            ) * scale;
             if !score.is_finite() {
                 ok = false;
             } else {

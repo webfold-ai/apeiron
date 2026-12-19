@@ -524,7 +524,7 @@ mod tests {
         let mut index = KvBlockIndex::new(1, n_head_kv, hd, block);
         let kplane = match &kv.storage {
             KvStorage::Q32 { k, .. } => &k[0],
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => unreachable!(),
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => unreachable!(),
         };
         index.rebuild_layer(0, kplane, keys);
 
@@ -661,7 +661,7 @@ mod tests {
         }
         let kplane = match &kv.storage {
             KvStorage::Q32 { k, .. } => &k[0],
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => unreachable!(),
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => unreachable!(),
         };
         let mut index = KvBlockIndex::new(1, n_head_kv, hd, block);
         index.rebuild_layer(0, kplane, keys);

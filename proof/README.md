@@ -673,6 +673,36 @@ Numeric.Engine.Attn` against e5a9b799: the `LayerOutOfRange` payload changed fro
 weakened to `layer ≥ state.n_layer ∨ True` is red at `Attn.lean:358:25` (the `if_pos` rewrite),
 restored green.
 
+**The sync's dropped proof modules (Orca item 702, round 2).** The item 663 sync deleted 28 corpus
+modules and nine extraction-side artifacts of the fork (`git diff --name-status --diff-filter=D
+6ffaba79 768fbfa7 -- proof/`). Eight modules that refine no extracted body are restored byte for
+byte from 6ffaba79 (60de025e): `Nous.Model.FaceOfClass`, `Nous.Model.FieldMerge`,
+`Nous.Model.ResidualGate`, `Numeric.Hadamard.Involution`, `Perf.FaceTypedE8`,
+`Substrate.Algebra.Bulk.UniversalEquation`, `Substrate.Algebra.Trinity.BeingMonism` and
+`Substrate.Algebra.Trinity.NonBeing`; `AxiomAudit/Remaining.lean` again imports the involution and
+audits its six headlines, `AxiomAudit.lean` again imports the E8 face module and audits its
+eleven, and the three `Nous` modules, on no build path at 6ffaba79, are imported by
+`AxiomAudit/Core.lean` so their in-module rows build. The other twenty stay out until their
+subjects return: `Learn/{Admission,E8Code,FitIcm,IcmCert,IcmCount,IcmError,Log2,QuantVerdicts,
+RateSpikes,SyrkExact,WaterFill}`, `Numeric/{Dequant/Pq2ChartFold,Engine/Q32Glue,LloydCodebook,
+Matvec/Dp4aPq2,MixerChunk,MixerChunkScan,OneBit/SigmaDeltaRefinement,Planner}` and
+`Perf/BitsRefine` refine `learn_port.e8`, `learn_port.lloyd`, `fit_port.*`,
+`fold_port.stats.basis.*`, `syrk_i8.*`, `dequant.lowbit.chart_fold_pq2_*`,
+`gpu.nn.glue_q32.word_f32_to_q32`/`word_q32_to_f32` (with the fork's `src/gpu/nn/glue_q32`),
+`sigma_delta.*`, `onebit_bits.*`, `mixer.delta_chunk_*` and `planner.*`, none of which origin/main's
+source or `ApeironWord.lean` carries, or import the deleted `Wave1TenRoots`/`ChunkScanRoots` libs;
+item 663 round 1 (PR 112) ports the absent symbols, and the modules return verbatim in a follow-up
+once the extraction is regenerated - `Numeric.Engine.Q32Glue` with its 63 rows and this
+README's "The Q32.32 glue laws" section among them. The same merge found main 768fbfa7's gate red
+on PR 108's unbuilt `Nous/Model/KvCarrierRead.lean` (module doc ahead of the imports, six tactic
+errors, four rows for roots the committed extraction lacks); aa921df5 builds it, no conclusion
+changed, and keeps those four rows as commented lines until item 673's regen. On the build box at
+aa921df5: whole corpus `lake build` 9455 of 9455 jobs green; `lake build AxiomAudit.Remaining
+AxiomAudit` 9287 jobs green, 0 rows outside the closed cone; the five item-684 rows, the six
+involution rows, the eleven E8-face rows, the thirty-one `Nous` rows and the ten `KvCarrier` rows
+print within the three; the two mutation controls on `word_attn_head_layer_refuses` red at
+`Attn.lean:353:41` and `:358:25`, green restored.
+
 ## Toolchain
 
 - Lean `4.31.0` (`lean-toolchain`).
@@ -929,7 +959,7 @@ proof/regen.sh --check          # prints: extraction is fresh
 - An exported `AENEAS_HOME` that names no installation (for example a source checkout) is ignored:
   `regen.sh` falls back to `target/aeneas` and says so. An `AENEAS_HOME` that contains `aeneas` is
   still authoritative.
-- `cd proof/corpus && lake build` runs from a clone with no route to any private host: the corpus is `proof/canonical/`. A cold build is 9446 jobs and exceeds one 580 s window; `lake build` resumes.
+- `cd proof/corpus && lake build` runs from a clone with no route to any private host: the corpus is `proof/canonical/`. A cold build is 9455 jobs and exceeds one 580 s window; `lake build` resumes.
 
 ## What this does not establish
 

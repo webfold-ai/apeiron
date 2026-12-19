@@ -187,7 +187,6 @@ pub fn gemv_coop_module_sc(
             false,
             None,
             carrier.plane_b_off(m, k),
-            0,
         );
         if sg_path {
             // every lane of this subgroup holds the row's total after the shuffle

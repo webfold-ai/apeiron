@@ -236,11 +236,6 @@ impl Kb {
         // the high bit in from a second plane appended to the SAME buffer — see
         // `q3_planes_gpu_chart` for the layout and why plane B is bit-permuted.
         plane_b_off: u32,
-        // **Compile-time block count of `[start_blk, bound_blk)`**, or 0 when the caller cannot
-        // state one (the refuted `Mapping::Coop`, whose last lane's window is clamped at runtime).
-        // It exists only for `DEC_UNROLL`: an unrolled iteration computes `u` terms, so the loop
-        // must run a whole number of chunks and must not read past a clamped window.
-        span: u32,
     ) -> u32 {
         self.dp4a = true;
         let q3 = carrier == crate::gpu::simt::Carrier::Q3;
@@ -295,36 +290,40 @@ bits of every weight"
         // convert, one f32 add — and at 4-5 warps/SM (the 7B `o`/`qkv`/`dn` grids) one chain per
         // thread leaves the HBM pipe idle. Computing `u` terms before adding them gives `u`
         // independent load chains in flight and keeps the f32 sum in block order, so the value is
-        // the one the one-at-a-time loop produces. `span` is required for the chunk count and for
-        // not reading past a clamped window.
+        // the one the one-at-a-time loop produces.
+        //
+        // **The window is the only bound.** `[start_blk, bound_blk)` is a split-K segment and can
+        // be empty (its start sits past the last block) or shorter than `u`. The chunk count is
+        // therefore `floor((bound_blk - start_blk) / u)` at RUNTIME, and the remainder runs as
+        // the rolled loop: the last partial window reads exactly the blocks the rolled path reads.
+        // An earlier form took the block count as a host-side `span` and unrolled whenever
+        // `span % u == 0`; that is not the window length - at `DEC_SPLITK=8192` the trailing
+        // segments are empty while `span` is even - so it read past the weight, `dm` and shared
+        // chart buffers (NaN on llvmpipe, Orca item 713).
         //
         // Measured at the 7B on the 4090 (`DEC_PDL=0`, `DEC_TL=0`, 128 tokens): `u = 1` 144.0,
         // `u = 2` 154.0, `u = 4` 153.4, `u = 8` 142.4 tok/s; `SEQHASH` is `283fd73ceaa84db5` at
-        // every arm. `u = 8` spills.
-        //
-        // The unrolled path is NOT portable and is therefore opt-in: on llvmpipe (subgroup 8) it
-        // returns NaN logits from the first position while `u = 1` is right (ppl 24.983, kv8/Q4),
-        // and on the RTX 3060 the Qwen2.5-0.5B-Q4_K_M logit row is bit-identical between the two
-        // (`nous/tests/gpu_unroll_identity.rs`, Orca item 663). The UB llvmpipe exposes is not yet
-        // named; until it is, the default is the form every device is measured to compute.
+        // every arm. `u = 8` spills. The default stays at 1 until a device measurement at the
+        // product justifies 2 (`nous/tests/gpu_unroll_identity.rs`).
         // `crate::gpu::decode` is behind the `gpu` feature, and this file is compiled by the
         // extraction crate with that feature off (`proof/extract` mounts `nous/src/gpu` for the `Kb`
         // port), so the dial is read with `std::env` here rather than through `decode::envu`.
         let unroll = std::env::var_os("DEC_UNROLL")
             .and_then(|v| v.to_str().and_then(|s| s.parse::<u32>().ok()))
             .unwrap_or(1);
-        let u = if unroll > 1 && span > 0 && span % unroll == 0 {
-            unroll
-        } else {
-            1
-        };
+        let u = if unroll > 1 { unroll } else { 1 };
         if u > 1 {
             let accf = self.fvar_f();
             let z = self.cf(0.0);
             self.store_var(accf, z);
             let c0 = self.cu(0);
-            let cn = self.cu(span / u);
-            self.loop_u(c0, cn, |mut kb, ci| {
+            // `count = bound_blk - min(start_blk, bound_blk)`: the window length, 0 when empty,
+            // without an underflow on the empty segment.
+            let s0 = self.umin(start_blk, bound_blk);
+            let count = self.e(OP_ISUB, self.uint, &[bound_blk, s0]);
+            let cu_u = self.cu(u);
+            let full = self.udiv(count, cu_u);
+            self.loop_u(c0, full, |mut kb, ci| {
                 let ccu = kb.cu(u);
                 let base = kb.imul(ci, ccu);
                 let b0 = kb.iadd(start_blk, base);
@@ -350,6 +349,27 @@ bits of every weight"
                     acc = kb.fadd(acc, t);
                 }
                 kb.store_var(accf, acc);
+                kb
+            });
+            // the tail: `count % u` blocks, one term at a time, exactly the rolled path
+            let done = self.imul(full, cu_u);
+            let tail0 = self.iadd(start_blk, done);
+            self.loop_u(tail0, bound_blk, |mut kb, b| {
+                let t = kb.dp4a_block_term(
+                    w,
+                    scale,
+                    r,
+                    cm,
+                    b,
+                    [xq, xqp, sx, sxp, xs, xsp],
+                    carrier,
+                    act_shared,
+                    xq_base_blk,
+                    plane_b_off,
+                );
+                let a0 = kb.load_var_f(accf);
+                let a1 = kb.fadd(a0, t);
+                kb.store_var(accf, a1);
                 kb
             });
             return self.load_var_f(accf);

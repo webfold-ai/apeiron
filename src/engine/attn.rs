@@ -68,9 +68,22 @@ pub(crate) fn kv_bits() -> u32 {
     })
 }
 
+/// Refuse a host carrier that disagrees with the device K width, by name. Both dials are
+/// explicit here, so the refusal names both values and the chart each expects.
+fn host_width_matches(host: &str, width: u32) {
+    assert!(
+        std::env::var_os("APEIRON_KV_BITS").is_none() || kv_bits() == width,
+        "APEIRON_KV_CARRIER={host} is the {width}-bit K chart but APEIRON_KV_BITS={} is set: \
+         the host carrier and the device K plane must name one chart",
+        kv_bits()
+    );
+}
+
 /// The cache carrier from `APEIRON_KV_CARRIER` (`q32` | `f32` | `i8` | `q4`), falling back to
-/// `APEIRON_KV_BITS` (`4` selects the packed int4 key carrier, `8` the int8 one) and then to
-/// [`carrier_from_env`] when both are unset or unrecognised.
+/// [`carrier_from_env`] when unset or unrecognised. When both `APEIRON_KV_CARRIER` and
+/// `APEIRON_KV_BITS` are set they must name the same K chart, or the process refuses by name:
+/// the host carrier and the device plane read one width ([`kv_bits`]), so a disagreement is a
+/// configuration error rather than something to serve.
 ///
 /// `APEIRON_F32_CARRIER=0` still selects Q32 and every other value F32, so a run that sets only
 /// the older dial keeps its carrier. Parsed once per process.
@@ -81,25 +94,20 @@ pub(crate) fn kv_bits() -> u32 {
 pub(crate) fn kv_carrier_from_env() -> KvCarrier {
     static CARRIER: std::sync::OnceLock<KvCarrier> = std::sync::OnceLock::new();
     *CARRIER.get_or_init(|| match std::env::var("APEIRON_KV_CARRIER").as_deref() {
-        Ok(v) if v.eq_ignore_ascii_case("i8") => KvCarrier::I8,
-        Ok(v) if v.eq_ignore_ascii_case("q4") => KvCarrier::Q4,
+        Ok(v) if v.eq_ignore_ascii_case("q4") => {
+            host_width_matches("q4", 4);
+            KvCarrier::Q4
+        }
+        Ok(v) if v.eq_ignore_ascii_case("i8") => {
+            host_width_matches("i8", 8);
+            KvCarrier::I8
+        }
         Ok(v) if v.eq_ignore_ascii_case("f32") => KvCarrier::F32,
         Ok(v) if v.eq_ignore_ascii_case("q32") => KvCarrier::Q32,
-        _ => {
-            if std::env::var_os("APEIRON_KV_BITS").is_some() {
-                // The same once-read width as the device plane: 4 is the packed int4 carrier, 8
-                // the int8 chart.
-                match kv_bits() {
-                    4 => KvCarrier::Q4,
-                    _ => KvCarrier::I8,
-                }
-            } else {
-                match carrier_from_env() {
-                    Carrier::Q32 => KvCarrier::Q32,
-                    Carrier::F32 => KvCarrier::F32,
-                }
-            }
-        }
+        _ => match carrier_from_env() {
+            Carrier::Q32 => KvCarrier::Q32,
+            Carrier::F32 => KvCarrier::F32,
+        },
     })
 }
 

@@ -123,6 +123,12 @@ import Nous.Model.BlockGroundedWitness1
 import Nous.Model.BlockMulBox
 import Nous.Model.BoundedState
 import Nous.Model.BoundedStateError
+-- Restored from 6ffaba79 after the item 663 sync dropped them (Orca item 702). Nothing imports
+-- these three `Nous` modules, so their in-module `#audit` rows were on no build path; imported
+-- here so the gate builds and evaluates them.
+import Nous.Model.FaceOfClass
+import Nous.Model.FieldMerge
+import Nous.Model.ResidualGate
 import Nous.Model.MoeStage
 import Numeric.Dequant.K.Q3K
 import Numeric.Matvec.Chunk

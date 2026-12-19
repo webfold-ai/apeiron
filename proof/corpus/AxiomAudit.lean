@@ -67,6 +67,7 @@ import Perf.AttnCoop
 import Perf.IdentityFloat
 import Perf.Overlap
 import Perf.FaceTyped
+import Perf.FaceTypedE8
 import Perf.SideInfo
 import Perf.Generalisation
 import Perf.KLTilt
@@ -1161,6 +1162,17 @@ import Gpu.Handoff
 #audit Perf.FaceTyped.null_basis_diag_cross_zero
 #audit Perf.FaceTyped.coefC_symm
 #audit Perf.FaceTyped.bilinear_junction_hyperbolic
+#audit Perf.FaceTypedE8.spinor_mul_closed
+#audit Perf.FaceTypedE8.spinor_mul_self
+#audit Perf.FaceTypedE8.spinorNullBasis_involutive
+#audit Perf.FaceTypedE8.spinor_pair_null_channel
+#audit Perf.FaceTypedE8.spinor_cross_diag
+#audit Perf.FaceTypedE8.joint_block_cost_expand
+#audit Perf.FaceTypedE8.joint_move_le_planewise
+#audit Perf.FaceTypedE8.joint_move_le_planewise'
+#audit Perf.FaceTypedE8.spinor_card
+#audit Perf.FaceTypedE8.pair_rate_eq
+#audit Perf.FaceTypedE8.sparse_not_injective
 #audit Perf.CostCorrespondence.w16_t6_sideinfo
 #audit Perf.SideInfo.char_coords_norm
 #audit Perf.SideInfo.norm_boost_blind

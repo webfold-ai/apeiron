@@ -4,7 +4,7 @@
 //!
 //! 1. The f16 `pool_fill_bytes` and every `flash_partial_bytes` form that existed before this
 //!    item keep the words of the merge base: `(SPIR-V words, FNV-1a of the bytes)` pinned at
-//!    `d609fc20` (the fork's own `2a6c4c17` pins do not survive the sync, which reworked both
+//!    `768fbfa7` (the fork's own `2a6c4c17` pins do not survive the sync, which reworked both
 //!    builders upstream). The int8 refusal was an `assert!`, and removing an assert emits
 //!    nothing, so every row must be identical after the restoration.
 //! 2. The capability is declared where bindings are: `pool_fill_v8_bytes` decorates bindings 8
@@ -116,14 +116,14 @@ fn pre_item_modules() -> Vec<(&'static str, Fingerprint)> {
     ]
 }
 
-/// The pins at the merge base `d609fc20` (origin/main), measured on that tree by a probe that
+/// The pins at the merge base `768fbfa7` (origin/main), measured on that tree by a probe that
 /// calls the same six builders: the fork's own `2a6c4c17` pins do not survive the upstream sync,
-/// which reworked `pool_fill` (per-8-block K scales) and `flash_partial` before it. These values
-/// are what the restored int8-V form must leave untouched: measured again after the restoration,
-/// every row is identical.
+/// which reworked `pool_fill` (per-8-block K scales, then the int4 K carrier) and
+/// `flash_partial` before it. These values are what the restored int8-V form must leave
+/// untouched: measured again after the restoration, every row is identical.
 const PRE_ITEM_PINS: [Fingerprint; 6] = [
-    (4291, 0xc8f9_5bb2_a968_f3f3),
-    (1611, 0x6032_b4c4_4cc2_01c6),
+    (4301, 0x67e4_c699_b82f_8a25),
+    (1621, 0x59aa_d141_253c_652b),
     (8694, 0xf1ee_6689_7cec_1f00),
     (4456, 0x8e44_b3a6_c57c_b4e2),
     (4509, 0x5db8_2e25_5d19_67b6),
@@ -145,7 +145,7 @@ fn the_pre_item_pool_fill_and_flash_partial_keep_the_merge_base_words() {
     }
     assert_eq!(
         moved, 0,
-        "{moved} of the pre-item modules moved against their d609fc20 pins"
+        "{moved} of the pre-item modules moved against their 768fbfa7 pins"
     );
 }
 

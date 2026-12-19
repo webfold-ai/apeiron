@@ -88,6 +88,11 @@ required-features = ["hashtrinity"]
 blake3 = "=1.8.9"
 sha2 = "=0.11.3"
 
+# The served decode's device timing (`tg`/`pp`), the harness the book's Results chapter names.
+[[example]]
+name = "gpu_decode_bench"
+required-features = ["gpu"]
+
 [workspace]
 members = ["derive", "fold-abi", "nous", "nous/wasm"]
 # `fuzz` builds under a sanitizer with its own flags and its own lockfile; `serve` has its own

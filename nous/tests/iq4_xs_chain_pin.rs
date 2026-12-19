@@ -17,6 +17,11 @@
 //! 0 after the whole chain — and a control reads it non-zero on purpose first (`Gguf::dequant`
 //! of one F32 tensor of the same shard), so a dead counter cannot pass.
 //!
+//! Two byte counts, kept apart: the STORED GGUF bytes of the 16 tensors are 2,281,701,376
+//! (0.53125 B/w: 136 B per 256 weights); the CARRIER the kernels read is 2,684,354,560 B
+//! (0.625 B/w: the 0.5 B/w nibble plane plus the 0.125 B/w `dm` word per 32-block). The pin is
+//! that no f32 weight is formed on the way from one to the other.
+//!
 //! Run: `IQ4_35B_SHARD1=<shard 1> cargo test --release -p nous --features gpu,expand-count
 //! --test iq4_xs_chain_pin -- --ignored --nocapture` on the box (CPU only when no Vulkan device is
 //! present), on lavapipe (`VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`), on the 3060
@@ -161,6 +166,7 @@ fn iq4_xs_layers0_7_gateup_through_the_chain_loader_expand_nothing() {
 
     // ── layers 0-7 gate/up through pack_group: the stored block, nothing else ─────────────
     let mut total_bytes = 0usize;
+    let mut stored_bytes = 0usize;
     for li in 0..8 {
         let names: Vec<String> = [
             format!("blk.{li}.ffn_gate_exps.weight"),
@@ -171,6 +177,11 @@ fn iq4_xs_layers0_7_gateup_through_the_chain_loader_expand_nothing() {
             let t = gguf.header.tensor(n).expect("expert tensor");
             assert_eq!(t.ggml_type, GGML_TYPE_IQ4_XS, "{n} is IQ4_XS");
             assert_eq!(t.dims, vec![2048, 512, 256], "{n} is [2048, 512, 256]");
+            let nb = t
+                .n_bytes()
+                .expect("the tensor's byte count")
+                .expect("IQ4_XS has a geometry");
+            stored_bytes += usize::try_from(nb).expect("the byte count fits usize");
         }
         let (p, carrier) = pack_group(&gguf, &names, K, &cfg, true, true).expect("pack_group");
         assert_eq!(
@@ -211,7 +222,7 @@ fn iq4_xs_layers0_7_gateup_through_the_chain_loader_expand_nothing() {
             "layer {li}: pack_group expanded f32 weights"
         );
         println!(
-            "layer {li}: pack_group gate/up -> Carrier::IQ4_XS, {} words, {} dm words, {} B, f32 expansions {}",
+            "layer {li}: pack_group gate/up -> Carrier::IQ4_XS, {} words, {} dm words, {} B carrier, f32 expansions {}",
             p.words.len(),
             p.dm.len(),
             p.words.len() * 4 + p.dm.len() * 4,
@@ -219,8 +230,22 @@ fn iq4_xs_layers0_7_gateup_through_the_chain_loader_expand_nothing() {
         );
         drop(p);
     }
+    // the two byte counts, from the geometry: 16 tensors of 256·512·2048 weights
+    const WEIGHTS: usize = 16 * 256 * 512 * 2048;
+    // stored: 136 B per 256 weights (0.53125 B/w)
+    assert_eq!(
+        stored_bytes, 2_281_701_376,
+        "the stored GGUF bytes of the 16 tensors"
+    );
+    assert_eq!(stored_bytes, WEIGHTS / 256 * IQ4_XS_BLOCK_BYTES);
+    // carrier: the nibble plane (0.5 B/w) plus one dm word per 32-block (0.125 B/w) = 0.625 B/w
+    assert_eq!(
+        total_bytes, 2_684_354_560,
+        "the carrier bytes the kernels read"
+    );
+    assert_eq!(total_bytes, WEIGHTS / 8 * 4 + WEIGHTS / 32 * 4);
     println!(
-        "layers 0-7 gate/up through the chain loader: 16 IQ4_XS tensors, {total_bytes} B served, f32 expansions {}",
+        "layers 0-7 gate/up through the chain loader: 16 IQ4_XS tensors, stored GGUF bytes {stored_bytes} (0.53125 B/w), carrier {total_bytes} B (0.625 B/w: nibble plane + dm), f32 expansions {}",
         expand_count::get()
     );
     assert_eq!(expand_count::get(), 0);

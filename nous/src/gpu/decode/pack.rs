@@ -910,6 +910,14 @@ pub fn pack_iq4_xs_raw(
     let blocks = k / 32;
     let super_blocks = k / QK_K;
     let row_bytes = super_blocks * IQ4_XS_BLOCK_BYTES;
+    // A short payload refuses with the crate's own error: `m·row_bytes` stored bytes are read.
+    let need = m.checked_mul(row_bytes).ok_or(QuantError::LengthOverflow)?;
+    if raw.len() < need {
+        return Err(QuantError::Truncated {
+            need,
+            have: raw.len(),
+        });
+    }
     let mut words = vec![0u32; (k / 8) * m];
     let mut dm = vec![0u32; m * blocks];
     for r in 0..m {
@@ -953,11 +961,19 @@ pub fn pack_iq4_nl_raw(
     m: usize,
     k: usize,
 ) -> Result<Proj, crate::format::quant::QuantError> {
-    use crate::format::quant::{iq4_nl_codes, iq4_nl_d, IQ4_NL_BLOCK_BYTES, IQ4_NL_QK};
+    use crate::format::quant::{iq4_nl_codes, iq4_nl_d, QuantError, IQ4_NL_BLOCK_BYTES, IQ4_NL_QK};
     assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
     let blocks = k / 32;
     let blocks_per_row = k.div_ceil(IQ4_NL_QK);
     let row_bytes = blocks_per_row * IQ4_NL_BLOCK_BYTES;
+    // A short payload refuses with the crate's own error: `m·row_bytes` stored bytes are read.
+    let need = m.checked_mul(row_bytes).ok_or(QuantError::LengthOverflow)?;
+    if raw.len() < need {
+        return Err(QuantError::Truncated {
+            need,
+            have: raw.len(),
+        });
+    }
     let mut words = vec![0u32; (k / 8) * m];
     let mut dm = vec![0u32; m * blocks];
     for r in 0..m {
@@ -991,7 +1007,7 @@ mod iq4_pack_tests {
     use super::*;
     use crate::format::quant::{
         dequant_iq4_nl_block, dequant_iq4_xs_block, f16_to_f32, iq4_nl_codes, iq4_xs_codes,
-        iq4_xs_scales, IQ4_NL_BLOCK_BYTES, IQ4_XS_BLOCK_BYTES, KVALUES_IQ4NL, QK_K,
+        iq4_xs_scales, QuantError, IQ4_NL_BLOCK_BYTES, IQ4_XS_BLOCK_BYTES, KVALUES_IQ4NL, QK_K,
     };
 
     /// A deterministic byte stream with each block's f16 scale set to `d_bits`.
@@ -1007,6 +1023,38 @@ mod iq4_pack_tests {
             raw[b * block_bytes..b * block_bytes + 2].copy_from_slice(&d_bits.to_le_bytes());
         }
         raw
+    }
+
+    /// A payload shorter than `m` rows refuses with `Truncated { need, have }` instead of
+    /// panicking, and a row count whose byte count overflows refuses with `LengthOverflow`.
+    #[test]
+    fn iq4_raw_packs_refuse_a_short_payload() {
+        let raw = payload(4, IQ4_XS_BLOCK_BYTES, 0x3800, 0x6764);
+        // 2 rows of k = 256 need 2 blocks; one byte short refuses
+        let need = 2 * IQ4_XS_BLOCK_BYTES;
+        assert_eq!(
+            pack_iq4_xs_raw(&raw[..need - 1], 2, 256).err(),
+            Some(QuantError::Truncated {
+                need,
+                have: need - 1,
+            })
+        );
+        assert!(pack_iq4_xs_raw(&raw[..need], 2, 256).is_ok());
+        // the 18-byte form: 2 rows of k = 32 need 2 blocks
+        let nl = payload(2, IQ4_NL_BLOCK_BYTES, 0x3800, 0x4e4c);
+        let need = 2 * IQ4_NL_BLOCK_BYTES;
+        assert_eq!(
+            pack_iq4_nl_raw(&nl[..need - 1], 2, 32).err(),
+            Some(QuantError::Truncated {
+                need,
+                have: need - 1,
+            })
+        );
+        assert!(pack_iq4_nl_raw(&nl, 2, 32).is_ok());
+        assert_eq!(
+            pack_iq4_nl_raw(&nl, usize::MAX, 32).err(),
+            Some(QuantError::LengthOverflow)
+        );
     }
 
     #[test]

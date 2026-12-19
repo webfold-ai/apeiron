@@ -618,10 +618,6 @@ fn dequant_q4_k_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<()
     Ok(())
 }
 
-/// `Q6_K` row: `w = d * sc * q`, sixteen 16-weight groups with signed scales and codes.
-///
-/// The group and lane loops carry a `bool` failure flag and stop on the first refusal, so no `?`
-/// and no early `return` appears inside either loop.
 /// `IQ4_XS` block `block`'s `f16` scale (Q32.32), its eight signed sub-block scales and its 256
 /// four-bit codes.
 fn iq4_xs_block(
@@ -635,6 +631,11 @@ fn iq4_xs_block(
     Ok((d, scales, codes))
 }
 
+/// `IQ4_XS` row: `w = d·(ls − 32)·lattice[code]`, eight 32-weight groups per 256-weight block,
+/// the code looked up in the fixed `IQ4_NL` int8 lattice.
+///
+/// The group and lane loops carry a `bool` failure flag and stop on the first refusal, so no `?`
+/// and no early `return` appears inside either loop.
 fn dequant_iq4_xs_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<(), EngineError> {
     let blocks = n_elems.div_ceil(QK_K);
     let mut block = 0usize;
@@ -695,6 +696,9 @@ fn iq4_nl_block(raw: &[u8], block: usize) -> Result<(i64, [u8; quant::IQ4_NL_QK]
     Ok((d, codes))
 }
 
+/// `IQ4_NL` row: `w = d·lattice[code]`, one 32-weight group per 18-byte block, the code looked
+/// up in the fixed `IQ4_NL` int8 lattice. The lane loop carries a `bool` failure flag and stops on
+/// the first refusal, so no `?` and no early `return` appears inside it.
 fn dequant_iq4_nl_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<(), EngineError> {
     let blocks = n_elems.div_ceil(quant::IQ4_NL_QK);
     let mut block = 0usize;
@@ -738,6 +742,10 @@ fn dequant_iq4_nl_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<
     Ok(())
 }
 
+/// `Q6_K` row: `w = d * sc * q`, sixteen 16-weight groups with signed scales and codes.
+///
+/// The group and lane loops carry a `bool` failure flag and stop on the first refusal, so no `?`
+/// and no early `return` appears inside either loop.
 fn dequant_q6_k_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<(), EngineError> {
     let blocks = n_elems.div_ceil(QK_K);
     let mut block = 0usize;

@@ -601,8 +601,8 @@ fn fused_q4_k_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i12
     finish_row(ok, total, wmax, x_abs)
 }
 
-/// `Q6_K` fused row: `w = d·sc·q`, sixteen 16-weight pure groups per block.
-/// `IQ4_XS` fused row: `w = d·(ls − 32)·lattice[code]`, eight 32-weight groups per block.
+/// `IQ4_XS` fused row: `w = d·(ls − 32)·lattice[code]`, eight 32-weight pure groups per block,
+/// the codes already looked up through the fixed `IQ4_NL` lattice.
 fn fused_iq4_xs_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i128> {
     let blocks = n_in.div_ceil(QK_K);
     let mut total: i128 = 0;
@@ -675,6 +675,7 @@ fn fused_iq4_nl_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i
     finish_row(ok, total, wmax, x_abs)
 }
 
+/// `Q6_K` fused row: `w = d·sc·q`, sixteen 16-weight pure groups per block.
 fn fused_q6_k_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i128> {
     let blocks = n_in.div_ceil(QK_K);
     let mut total: i128 = 0;

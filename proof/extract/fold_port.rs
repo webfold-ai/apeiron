@@ -180,13 +180,13 @@ pub fn word_fit_eigh(
 }
 
 /// The `o × o` Gram `(ΔW·Hl)·ΔWᵀ` in the word carrier.
-pub fn word_fit_eigen_syrk(
+pub fn word_fit_eigen_gram(
     delta_w: &[i64],
     hl: &[i64],
     o: usize,
     n: usize,
 ) -> Result<(Vec<i64>, i32), fit::eigh::EighError> {
-    fit::eigh::eigen_syrk(delta_w, hl, o, n)
+    fit::eigh::eigen_gram(delta_w, hl, o, n)
 }
 
 /// The exact rank-`rank` corrector.
@@ -233,8 +233,8 @@ pub fn word_fit_r_hier_reconstruct(r: &fit::quant::RHier) -> Vec<i64> {
 }
 
 /// The exact power-of-two exponent [`eigen_parts`] applies to the raw Gram words.
-pub fn word_fit_syrk_scale(m: &[i64]) -> i32 {
-    fit::eigh::syrk_scale(m)
+pub fn word_fit_gram_scale(m: &[i64]) -> i32 {
+    fit::eigh::gram_scale(m)
 }
 
 // ── `learn::fold::stats::basis` ─────────────────────────────────────────────────────────────

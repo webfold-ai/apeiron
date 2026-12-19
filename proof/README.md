@@ -77,9 +77,7 @@ The authoritative Charon selection is the `--start-from` entries in `regen.sh`. 
   --start-from crate::word_{stored,regen}_relocate_{entry,all} \
   --start-from crate::word_{stored,regen}_apply_pending_and_commit \
   --start-from crate::word_{stored,regen}_publish_prepared \
-  --start-from crate::word_capacity_bound_holds \
-  --start-from crate::word_{chart_fold_pq2_row,pq2_0_chart_layout} \
-  --start-from crate::gpu_port::word_{gpu_fwht_fixed_module,gpu_gemv_dp4a_q2_module}
+  --start-from crate::word_capacity_bound_holds
 ```
 
 `regen.sh` also prints the SHA-256 digest of every extraction source, and `--check` re-extracts from the current sources and fails on any
@@ -666,7 +664,7 @@ populated, `target/aeneas-sysroot/nightly-2026-08-18` built), 32 threads, each p
 
 | phase | wall (s) | exit |
 | --- | ---: | ---: |
-| Charon `cargo --preset aeneas` (511 `--start-from` roots at that measurement; the script has 508 now, after `7531c28d` removed three roots), warm `target/apeiron-extract` | 6.9 | 0 |
+| Charon `cargo --preset aeneas` (511 `--start-from` roots), warm `target/apeiron-extract` | 6.9 | 0 |
 | Aeneas `-backend lean` on the 250 MB `.llbc` | 510 (peak RSS 13.7 GB) | 0 |
 | audit + `diff -u` | < 1 | 0 |
 | full `--check`, run 1 | 537.2 | 1 |

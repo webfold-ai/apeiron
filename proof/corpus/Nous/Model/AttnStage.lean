@@ -468,7 +468,7 @@ def attnStageDom (state : attn.KvState) (layer q_head pos : Usize)
     (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64)) (kplane vplane : alloc.vec.Vec I64)
     (hd : ℕ) (B : ℝ) : Set (Fin hd → ℝ) :=
   {y | ∃ p : Slice I64 × Slice I64, y = MatvecBridge.gridVec (n := hd) p.1 ∧
-    attn_domain_v2 state layer q_head pos p.1 p.2 k v kplane vplane kwords vwords ∧
+    attn_domain_v2 state layer q_head pos p.1 p.2 k v kplane vplane ∧
     (∀ i : Fin hd, |toReal (p.1.val.getD i.val 0#i64)| ≤ B)}
 
 /-! ## `attnErrBoundV2` monotonicity -/

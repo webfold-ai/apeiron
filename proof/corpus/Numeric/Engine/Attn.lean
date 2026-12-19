@@ -285,8 +285,7 @@ def attn_head_refines : Prop :=
     (k v : alloc.vec.Vec (attn.kvplane.KvPlane I64))
     (kplane vplane : alloc.vec.Vec I64) (hdim : ℝ),
     attn_domain state layer q_head pos q out →
-    carrierQ32 state → carrierI8False state →
-    state.blocks = none →
+    carrierQ32 state →
     state.storage = attn.KvStorage.Q32 k v →
     (∃ kp : attn.kvplane.KvPlane I64, k.val[layer.val]? = some kp ∧
       attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref kp
@@ -300,9 +299,9 @@ def attn_head_refines : Prop :=
       out'.val.length = out.val.length ∧
       ∀ i : ℕ, i < state.head_dim.val →
         let kvh := q_head.val / (state.n_head.val / state.n_head_kv.val)
-        let sc := idealScoreList kwords.slice.val q.val state.n_head_kv.val state.head_dim.val
+        let sc := idealScoreList kplane.val q.val state.n_head_kv.val state.head_dim.val
           kvh hdim pos.val
-        let vs := valueList vwords.slice.val state.n_head_kv.val state.head_dim.val kvh pos.val i
+        let vs := valueList vplane.val state.n_head_kv.val state.head_dim.val kvh pos.val i
         |toReal (out'.val.getD i 0#i64) - denseAttnReal (listAbsMax sc) sc (toRealList vs)|
           ≤ attnErrBound (pos.val + 1) (listAbsMax (toRealList vs))
               (scoreErr hdim (listAbsMax sc) |toReal state.scale|)
@@ -348,7 +347,6 @@ theorem softmaxWeights_shift_invariant (m m' : ℝ) (sc : List ℝ) :
 /-- **Layer refusal.** `layer ≥ n_layer` returns `Err LayerOutOfRange` exactly, on a `Q32` carrier. -/
 theorem word_attn_head_layer_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hblocks : core.option.Option.is_some state.blocks = false)
     (h : layer ≥ state.n_layer) :
     word_attn_head state layer q_head q pos out =
       ok (core.result.Result.Err
@@ -362,7 +360,6 @@ theorem word_attn_head_layer_refuses (state : attn.KvState) (layer q_head : Usiz
 /-- **Query-head refusal.** `q_head ≥ n_head` returns `Err HeadOutOfRange` exactly. -/
 theorem word_attn_head_head_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hblocks : core.option.Option.is_some state.blocks = false)
     (hlayer : ¬ (layer ≥ state.n_layer)) (h : q_head ≥ state.n_head) :
     word_attn_head state layer q_head q pos out =
       ok (core.result.Result.Err
@@ -376,7 +373,6 @@ theorem word_attn_head_head_refuses (state : attn.KvState) (layer q_head : Usize
 /-- **Query width refusal.** A query row not `head_dim` wide returns `Err RowLength` exactly. -/
 theorem word_attn_head_q_len_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hblocks : core.option.Option.is_some state.blocks = false)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (h : q.val.length ≠ state.head_dim.val) :
     word_attn_head state layer q_head q pos out =
@@ -397,7 +393,6 @@ theorem word_attn_head_q_len_refuses (state : attn.KvState) (layer q_head : Usiz
 /-- **Output width refusal.** An output row not `head_dim` wide returns `Err RowLength` exactly. -/
 theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hblocks : core.option.Option.is_some state.blocks = false)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (h : out.val.length ≠ state.head_dim.val) :
@@ -420,7 +415,6 @@ theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Us
 `Err PositionOutOfRange` exactly. -/
 theorem word_attn_head_pos_refuses (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hblocks : core.option.Option.is_some state.blocks = false)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (hout : (Slice.len out != state.head_dim) = false)
@@ -449,8 +443,6 @@ score/softmax/weight/output loops with their refusal arms. The non-`Q32` storage
 `Err BadGeometry` and are out of the `Q32` reach. -/
 theorem word_attn_head_unfold (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hcar8 : carrierI8False state)
-    (hblocks : core.option.Option.is_some state.blocks = false)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (hout : (Slice.len out != state.head_dim) = false)
@@ -554,12 +546,9 @@ before the score/softmax/weight/output stages (`nous/src/engine/attn.rs`, the `s
 The `group = n_head / n_head_kv` and `kvh = q_head / group` binds are `Result`-valued
 `UScalar.div` binds, not pure lifts, so a zero divisor refuses with `divisionByZero`, which is not
 an `AttnError`; they are carried as the two `ok` equations `hgroup`/`hkvh` instead of being derived
-from the geometry. In the regen-7 extraction the GQA binds and the `I8` carrier test precede the
-storage match. -/
+from the geometry. -/
 theorem word_attn_head_slots_overflow (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hcar8 : carrierI8False state)
-    (hblocks : core.option.Option.is_some state.blocks = false)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (hout : (Slice.len out != state.head_dim) = false)

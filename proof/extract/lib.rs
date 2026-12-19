@@ -116,8 +116,8 @@ pub mod pow2;
 /// under the engine mirror.
 pub mod engine {
     pub use super::{
-        attn, chart, chart_native, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
-        moe, norm, par, planner, rope, sampler, silu, step, trace, value,
+        attn, chart, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
+        moe, norm, par, rope, sampler, silu, step, trace, value,
     };
     pub use super::rope::{RopeError, RopeTable};
     /// `nous/src/learn/grad/model.rs` names `crate::engine::dequant_row_fixed`, the real crate's
@@ -131,9 +131,7 @@ pub mod engine {
     }
     /// See [`num`].
     pub mod ops {
-        pub use crate::{
-            ffn, fused, hadamard, lm_head, matvec, moe, norm, par, planner, rope, sampler,
-        };
+        pub use crate::{ffn, fused, hadamard, lm_head, matvec, moe, norm, par, rope, sampler};
     }
 
     /// The engine refusal types at their real `crate::engine::{EngineError, TensorKey}` paths.
@@ -142,8 +140,6 @@ pub mod engine {
     pub use super::kern::nq::NqError;
     /// The attention refusal and cache at their real `crate::engine` paths.
     pub use super::attn::{AttnError, KvState};
-    /// The sign-rank product refusal at its real `crate::engine::NqError` path.
-    pub use super::kern::nq::NqError;
     /// The LM-head refusal at its real `crate::engine::LmHeadError` path.
     pub use super::lm_head::LmHeadError;
     /// The projection refusal at its real `crate::engine::MatvecError` path.
@@ -157,7 +153,6 @@ pub mod engine {
     /// absolute `crate::engine::` paths rather than `super::`).
     pub use super::{
         argmax_fixed, f16_to_fixed, f32_to_fixed, ffn_fixed, ffn_fixed_tapped, fwht_fixed,
-        F32Error,
         matvec_fixed, row_dot_fixed, rms_norm_fixed, silu_fixed, top_p_fixed, FfnError, FfnStages,
         HadamardError, NormError, ProjWeights,
     };
@@ -188,8 +183,6 @@ pub mod packing;
 pub mod nq;
 #[path = "../../nous/src/format/quant.rs"]
 pub mod quant;
-#[path = "../../src/format/nq.rs"]
-pub mod nq;
 #[path = "../../src/scalar.rs"]
 pub mod scalar;
 #[path = "../../src/map/table.rs"]
@@ -895,144 +888,6 @@ pub fn word_gate_weights(
     engine::moe::gate_weights(logits, sel, renorm)
 }
 
-/// The real MoE planner format chooser, rooted at the concrete `i64`/`u64` word slices.
-///
-/// This calls the real `src/engine/ops/planner.rs` body (one pass over the table keeping the
-/// least-bytes admissible index); the wrapper only fixes the slice and result types.
-pub fn word_choose_format(
-    err: &[i64],
-    bytes: &[u64],
-    bound: i64,
-) -> Result<usize, engine::planner::PlannerError> {
-    engine::planner::choose_format(err, bytes, bound)
-}
-
-/// The real MoE tier planner, rooted at the concrete `u64` word slices.
-///
-/// This calls the real `src/engine/ops/planner.rs` body (the traffic/bytes expert ranking and the
-/// first-fit fold over tiers); the wrapper only fixes the slice and result types.
-pub fn word_plan_tiers(
-    traffic: &[u64],
-    bytes: &[u64],
-    caps: &[u64],
-) -> Result<Vec<u32>, engine::planner::PlannerError> {
-    engine::planner::plan_tiers(traffic, bytes, caps)
-}
-
-/// The real routed-traffic tally of the MoE planner, rooted at the concrete `u32`/`u64` slices.
-///
-/// This calls the real `src/engine/ops/planner.rs` body (one checked pass over a `route_topk`
-/// window); the wrapper only fixes the slice and result types.
-pub fn word_tally_routes(
-    sel: &[u32],
-    n_experts: usize,
-) -> Result<Vec<u64>, engine::planner::PlannerError> {
-    engine::planner::tally_routes(sel, n_experts)
-}
-
-/// The real Gated `DeltaNet` scalar oracle step, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the deferred decay, the renormalization fold,
-/// the fused read pass and the rank-1 write pass); the wrapper only fixes the slice and result types.
-pub fn word_delta_head_step_ref(
-    s: &mut [i64],
-    c: &mut i64,
-    q: &[i64],
-    k: &[i64],
-    v: &[i64],
-    decay: i64,
-    beta: i64,
-) -> Result<Vec<i64>, StepError> {
-    mixer::delta_head_step_ref(s, c, q, k, v, decay, beta)
-}
-
-/// The real Gated `DeltaNet` chunked (WY/UT) composition, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the per-chunk forward substitution at the fixed
-/// grid precision and the one boundary rounding); the wrapper only fixes the slice and result types.
-pub fn word_delta_head_chunk(
-    s: &mut [i64],
-    c: &mut i64,
-    q: &[i64],
-    k: &[i64],
-    v: &[i64],
-    decay: &[i64],
-    beta: &[i64],
-    dk: usize,
-    dv: usize,
-    chunk: usize,
-) -> Result<Vec<i64>, StepError> {
-    mixer::delta_head_chunk(s, c, q, k, v, decay, beta, dk, dv, chunk)
-}
-
-/// The chunk scan's exit pair, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the zero-entry exit state at the folded
-/// carrier and the probed linear part of the chunk's transition); the wrapper only fixes the
-/// slice and result types.
-pub fn word_delta_chunk_pair(
-    q: &[i64],
-    k: &[i64],
-    v: &[i64],
-    decay: &[i64],
-    beta: &[i64],
-    dk: usize,
-    dv: usize,
-    chunk: usize,
-) -> Result<(Vec<i64>, Vec<i64>), StepError> {
-    mixer::delta_chunk_pair(q, k, v, decay, beta, dk, dv, chunk)
-}
-
-/// The affine composition of two chunk exit pairs, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the checked `i128` products rounded once
-/// with the kernel's `>> 32` epilogue); the wrapper only fixes the slice and result types.
-pub fn word_delta_chunk_compose(
-    a2: &[i64],
-    b2: &[i64],
-    a1: &[i64],
-    b1: &[i64],
-    dk: usize,
-) -> Result<(Vec<i64>, Vec<i64>), StepError> {
-    mixer::delta_chunk_compose(a2, b2, a1, b1, dk)
-}
-
-/// The readout correction term of a row against the chunk's entry state, rooted at the
-/// concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the transposed operator-vector product and
-/// the state dot, each one exact `i128` reduction and one rounding); the wrapper only fixes
-/// the slice and result types.
-pub fn word_delta_readout_correct(
-    q_t: &[i64],
-    prefix_to_t: &[i64],
-    entry_state: &[i64],
-) -> Result<Vec<i64>, StepError> {
-    mixer::delta_readout_correct(q_t, prefix_to_t, entry_state)
-}
-
-/// The real PQ2_0 chart fold, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/num/dequant_lowbit.rs` body (the 34-byte block reader, the
-/// per-block integer code sum and the one scale multiply); the wrapper only fixes the slice and
-/// result types. It forms no weight value.
-pub fn word_chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
-    dequant::chart_fold_pq2_row(row, x, k)
-}
-
-/// The real PQ2_0 chart layout, rooted at the concrete byte slice and `usize` geometry.
-///
-/// This calls the real `src/engine/num/dequant_lowbit.rs` body (the k-packed code words and the
-/// row-packed `f16` scale words, a permutation of the file bytes through `pq2_0_block`'s order);
-/// the wrapper only fixes the slice and result types.
-pub fn word_pq2_0_chart_layout(
-    raw: &[u8],
-    m: usize,
-    groups: usize,
-) -> Result<(Vec<u32>, Vec<u32>), EngineError> {
-    dequant::pq2_0_chart_layout(raw, m, groups)
-}
-
 /// The real exact-integer Walsh–Hadamard rotation, rooted at the concrete Q32.32 `i64` word.
 ///
 /// This calls the real `nous/src/engine/ops/hadamard.rs` body (sign multiply, `k` checked butterfly stages,
@@ -1102,14 +957,13 @@ pub fn word_lm_head_fixed(
     engine::lm_head::lm_head_fixed(ggml_type, raw, vocab, n_embd, x)
 }
 
-/// The real `KvState::with_carrier` constructor at the Q32 carrier, rooted at the concrete Q32.32
-/// `i64` word.
+/// The real `KvState::with_carrier` constructor at the concrete Q32.32 carrier, rooted at the
+/// concrete Q32.32 `i64` word.
 ///
 /// This calls the real `nous/src/engine/attn.rs` body, which computes the load-time
 /// `fixed_rsqrt(head_dim)` score scale and allocates one zeroed plane per layer; it does not restate
-/// the geometry guard, the scale call or the plane sizing. The wrapper fixes the geometry types and
-/// passes [`attn::KvCarrier::Q32`], the exact fixed-point carrier whose `i64` planes the extracted
-/// [`word_kv_append`]/[`word_attn_head`] bodies read; the `F32` and `I8` carriers stay unextracted.
+/// the geometry guard, the scale call or the plane sizing. The wrapper only fixes the geometry
+/// types and the carrier.
 ///
 /// **Coverage consequence.** This wrapper replaced a call to `KvState::new`, which is
 /// `Self::with_carrier(.., kv_carrier_from_env())` — an environment read behind a `OnceLock` that
@@ -1302,11 +1156,7 @@ pub use lm_head::LmHeadError;
 pub use loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use matvec::{matvec_fixed, row_dot_fixed};
 pub use mixer::AffineState;
-pub use moe::{
-    gate_weights, moe_ffn_fixed, moe_ffn_fixed_counted, route_topk, ExpertWeights, MoeError,
-    MoeStats,
-};
-pub use planner::{choose_format, plan_tiers, tally_routes, PlannerError};
+pub use moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
 pub use norm::{rms_norm_fixed, NormError};
 pub use rope::{rope_rotate_fixed, RopeError, RopeTable};
 pub use sampler::{argmax_fixed, top_p_fixed, SamplerError};
@@ -1460,8 +1310,6 @@ pub fn word_shake256(msg: &[u8], out: &mut [u8]) {
 // item's source span moves.
 #[path = "../../src/map/hashtrinity/mod.rs"]
 pub mod hashtrinity;
-#[path = "links_port.rs"]
-pub mod links_port;
 
 /// Real `hashtrinity::Table::<u64, i64>::new` — the stored-key constructor (`with_bits(3)`).
 pub fn word_hashtrinity_new() -> hashtrinity::Table<u64, i64> {

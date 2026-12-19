@@ -587,8 +587,6 @@ theorem word_matmat5_fast_family_eq (ggml_type : Std.U32) (n_in : Std.Usize)
     (qs : Slice chart.QuantAct) (blocks : Std.Usize)
     (htype : ggml_type = 8#uscalar ∨ ggml_type = 6#uscalar)
     (hblk : n_in / kern.matmat.ACT_QK = ok blocks)
-    (h86 : ggml_type = 8#uscalar ∨ ggml_type = 6#uscalar)
-    (hpool : ¬ (kern.matmat.MAX_POOLED_K.val < qs.val.length))
     (hb8 : ∀ (j : Nat) (hj : j < qs.val.length),
       ∃ b : Bool, kern.matmat.fast_bound_ok n_in 128#i128 true (qs.val[j]'hj) = ok b)
     (hM8 : ∀ (j : Nat) (hj : j < qs.val.length),

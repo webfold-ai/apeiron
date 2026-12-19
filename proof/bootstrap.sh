@@ -68,7 +68,6 @@ MODEL_PATCHES="$SCRIPT_DIR/model-patches.sh"
 TOOL_IDENTITY="$SCRIPT_DIR/tool-identity.py"
 CHARON_PATCH="$SCRIPT_DIR/patches/charon-repeat-optional-trait.patch"
 AENEAS_PATCH="$SCRIPT_DIR/patches/aeneas-array-repeat.patch"
-VERSION_SH="$SCRIPT_DIR/translator-version.sh"
 
 # Pinned public artifacts. The archive digest and source revisions come from proof/patches/PINS.
 AENEAS_ARCHIVE_URL="https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.09.09-505b6ca/aeneas-linux-x86_64.tar.gz"
@@ -128,20 +127,15 @@ fi
 [ -f "$TOOL_IDENTITY" ] || die "missing identity checker: $TOOL_IDENTITY"
 [ -f "$CHARON_PATCH" ] || die "missing patch: $CHARON_PATCH"
 [ -f "$AENEAS_PATCH" ] || die "missing patch: $AENEAS_PATCH"
-[ -f "$VERSION_SH" ] || die "missing version check driver: $VERSION_SH"
 
 # shellcheck source=patches/PINS
 . "$PINS"
+# shellcheck source=translator-version.sh
+. "$VERSION_SH"
 [ -n "${AENEAS_ARCHIVE_SHA256:-}" ] || die "$PINS has no AENEAS_ARCHIVE_SHA256"
-[ -n "${AENEAS_TRANSLATOR_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_SHA256"
-[ -n "${CHARON_SHA256:-}" ] || die "$PINS has no CHARON_SHA256"
-[ -n "${CHARON_DRIVER_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_SHA256"
-[ -n "${AENEAS_TRANSLATOR_CANON_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_CANON_SHA256"
-[ -n "${CHARON_CANON_SHA256:-}" ] || die "$PINS has no CHARON_CANON_SHA256"
-[ -n "${CHARON_DRIVER_CANON_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_CANON_SHA256"
-[ -n "${AENEAS_TRANSLATOR_HOST_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_HOST_SHA256"
-[ -n "${CHARON_HOST_SHA256:-}" ] || die "$PINS has no CHARON_HOST_SHA256"
-[ -n "${CHARON_DRIVER_HOST_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_HOST_SHA256"
+[ -n "${AENEAS_VERSION:-}" ] || die "$PINS has no AENEAS_VERSION"
+[ -n "${CHARON_VERSION:-}" ] || die "$PINS has no CHARON_VERSION"
+[ -n "${TRANSLATOR_OPAM_PINS:-}" ] || die "$PINS has no TRANSLATOR_OPAM_PINS"
 [ -n "${AENEAS_COMMIT:-}" ] || die "$PINS has no AENEAS_COMMIT"
 [ -n "${AENEAS_TREE:-}" ] || die "$PINS has no AENEAS_TREE"
 [ -n "${CHARON_COMMIT:-}" ] || die "$PINS has no CHARON_COMMIT"
@@ -169,44 +163,45 @@ ARCHIVE_CACHE=$(resolve_path "$ARCHIVE_CACHE")
 [ "$AENEAS_HOME" != "/" ] || die "refusing --aeneas-home /"
 [ "$BUILD_ROOT" != "/" ] || die "refusing --build-root /"
 
-# opam_listing — `name version` for every installed package of the switch, empty when the
-# switch is absent, and a refusal (1) when opam is present but its listing fails: a gate that
-# cannot establish its answer fails closed rather than skipping the check. opam is used when it
-# is installed; otherwise the switch's own `.opam-switch/switch-state` (the same opam 2.0 export
-# format as proof/opam-switch.export) is read for the packages TRANSLATOR_OPAM_PINS names, so the
-# check runs on a box that has the switch but not the opam binary.
-opam_listing() {
-    if command -v opam >/dev/null 2>&1 && [ -d "$OPAMROOT_DIR/$OPAM_SWITCH" ]; then
-        _listing=$(opam list --root "$OPAMROOT_DIR" --switch "$OPAM_SWITCH" --installed \
-            --columns=name,version 2>&1) || {
-            printf 'bootstrap: opam list failed for %s/%s: %s\n' "$OPAMROOT_DIR" "$OPAM_SWITCH" "$_listing" >&2
-            return 1
-        }
-        printf '%s\n' "$_listing" | awk '$1 !~ /^#/ && NF >= 2 { print $1, $2 }'
-        return 0
-    fi
-    _state="$OPAMROOT_DIR/$OPAM_SWITCH/.opam-switch/switch-state"
-    [ -f "$_state" ] || return 0
-    for _key in $TRANSLATOR_OPAM_PINS; do
-        _v=$(translator_version_expected "$_state" "$_key")
-        [ -n "$_v" ] && printf '%s %s\n' "$_key" "$_v"
-    done
-    return 0
-}
-
 verify_home() {
     for f in aeneas charon charon-driver; do
         [ -x "$AENEAS_HOME/$f" ] || die "missing executable $AENEAS_HOME/$f"
     done
     [ -d "$AENEAS_HOME/backends/lean" ] || die "missing Aeneas Lean backend at $AENEAS_HOME/backends/lean"
-    python3 "$TOOL_IDENTITY" check --proof "$SCRIPT_DIR" --home "$AENEAS_HOME" \
-        --tools aeneas,charon,charon-driver \
-        || die "installed toolchain identity check failed for $AENEAS_HOME"
+
+    # Version is the acceptance. The switch is compared with the export; the binaries report
+    # their own version. No digest is compared. An errored listing is a refusal, not a skip.
+    if ! opam_installed=$(opam_listing); then
+        die "cannot establish the opam switch's package versions; refusing rather than skipping the check"
+    fi
+    if [ -n "$opam_installed" ]; then
+        translator_version_check_opam "$SCRIPT_DIR/opam-switch.export" "$opam_installed" \
+            || die "the opam switch at $OPAMROOT_DIR/$OPAM_SWITCH does not match proof/opam-switch.export"
+        log "check: opam switch at $OPAMROOT_DIR/$OPAM_SWITCH matches proof/opam-switch.export ($TRANSLATOR_OPAM_PINS)"
+    else
+        log "check: no opam switch at $OPAMROOT_DIR/$OPAM_SWITCH; the switch is not checked (the installed binaries are)"
+    fi
+    aeneas_version=$(timeout 60 "$AENEAS_HOME/aeneas" -version 2>&1 || true)
+    translator_version_check_aeneas "$AENEAS_VERSION" "$AENEAS_COMMIT" "$aeneas_version" \
+        || die "aeneas is not the pinned version (reported: $aeneas_version)"
+    charon_version=$(timeout 60 "$AENEAS_HOME/charon" version 2>&1 || true)
+    translator_version_check_charon "$CHARON_VERSION" "$charon_version" \
+        || die "charon is not the pinned version (reported: $charon_version)"
+    log "check: aeneas == $AENEAS_VERSION, charon == $CHARON_VERSION"
+
+    # The digest is recorded, not compared: it names the build this receipt came from.
+    got=$(sha256 "$AENEAS_HOME/aeneas")
+    got_c=$(sha256 "$AENEAS_HOME/charon")
+    got_d=$(sha256 "$AENEAS_HOME/charon-driver")
+    translator_record_digest aeneas "$got" "$AENEAS_HOME/aeneas"
+    translator_record_digest charon "$got_c" "$AENEAS_HOME/charon"
+    translator_record_digest charon-driver "$got_d" "$AENEAS_HOME/charon-driver"
+    log "record: aeneas $got charon $got_c charon-driver $got_d (information, not acceptance)"
 }
 
 if [ "$CHECK" = 1 ]; then
     verify_home
-    log "OK (installed toolchain matches PINS or a valid receipt)"
+    log "OK (installed toolchain matches the pin)"
     exit 0
 fi
 
@@ -414,9 +409,11 @@ fi
 [ -n "${CHARON_BIN:-}" ] || die "charon build produced no charon binary"
 [ -n "${CHARON_DRIVER:-}" ] || die "charon build produced no charon-driver binary"
 charon_version=$(timeout 30 "$CHARON_BIN" version 2>/dev/null || true)
-translator_version_check_charon "$CHARON_VERSION" "$charon_version" \
-    || die "charon is not the pinned version (reported: $charon_version)"
-log "charon: version $CHARON_VERSION ($charon_version)"
+case "$charon_version" in
+    *"$CHARON_COMMIT"*) : ;;
+    *) die "charon reports '$charon_version', not pinned commit $CHARON_COMMIT" ;;
+esac
+log "charon: $charon_version"
 # Rust records dependency source paths under CARGO_HOME and the std source under RUSTUP_HOME in
 # panic locations; the build remaps both so the digest does not depend on the user's home. The same
 # strip is applied to all three binaries; the receipt records their stripped digests with the
@@ -448,19 +445,6 @@ python3 "$TOOL_IDENTITY" write --proof "$SCRIPT_DIR" --home "$AENEAS_HOME" --qui
     || die "cannot record installed tool identity in $AENEAS_HOME"
 
 verify_home
-
-# The receipt: the versions accepted and the digests recorded. It is information; nothing reads it
-# back as an acceptance list.
-{
-    printf '# recorded by proof/bootstrap.sh; versions are the acceptance, digests are information\n'
-    printf 'aeneas-version %s\n' "$AENEAS_VERSION"
-    printf 'charon-version %s\n' "$CHARON_VERSION"
-    printf 'opam-pins %s\n' "$TRANSLATOR_OPAM_PINS"
-    printf 'aeneas sha256=%s stdlib=%s\n' "$(sha256 "$AENEAS_HOME/aeneas")" "$(cat "$AENEAS_STDLIB_FILE" 2>/dev/null || true)"
-    printf 'charon sha256=%s\n' "$(sha256 "$AENEAS_HOME/charon")"
-    printf 'charon-driver sha256=%s\n' "$(sha256 "$AENEAS_HOME/charon-driver")"
-} > "$AENEAS_HOME/translator-identity.txt"
-log "receipt: $AENEAS_HOME/translator-identity.txt"
 
 # --- 6. patched Lean model -----------------------------------------------------------------------
 AENEAS_HOME="$AENEAS_HOME" "$MODEL_PATCHES"

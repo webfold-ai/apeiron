@@ -298,18 +298,6 @@ theorem argmaxAt_real (logits : Slice I64) (best : Nat) (h : argmaxAt logits bes
   exact ⟨fun j hj => toReal_le_toReal (hmax j hj),
     fun j hj => toReal_lt_toReal (hstrict j hj)⟩
 
-/-- The owned-plane `deref_mut` arm, reduced: the plane's row slice and the back-closure
-rebuilding the plane from a written slice, with the continuation applied. -/
-theorem stp_kplaneDerefMut_Owned {T β : Type} {words : alloc.vec.Vec T}
-    (f : (Slice T) × (Slice T → attn.kvplane.KvPlane T) → Result β) :
-    (do let (s, d) ← attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut
-          { inner := attn.kvplane.Inner.Owned words }
-        f (s, d)) =
-      f (words.slice,
-        fun s1 => { inner := attn.kvplane.Inner.Owned (alloc.vec.Vec.ofSlice s1) }) := by
-  simp [attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefMutSlice.deref_mut, alloc.vec.Vec.deref_mut,
-    lift, bind_tc_ok, uncurry_apply_pair]
-
 /-! ## The attention KV-state constructor
 
 `attn.KvState.with_carrier` is the port-map row 5 allocator: five zero-parameter guards, the GQA

@@ -306,13 +306,6 @@ theorem attn2_loop0_body_step
   have hklen : kwords.val.length ≤ Usize.max := Slice.length_ineq kwords
   have hrows := hrow s.val hsle
   have hsle' : s ≤ pos := (UScalar.le_equiv s pos).2 hsle
-  have hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref kp
-      = ok (alloc.vec.Vec.deref kplane) := by
-    simp only [attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref, hp]
-  have hdereflen : (Slice.len (alloc.vec.Vec.deref kplane)).val = kplane.val.length := by
-    simp [alloc.vec.Vec.deref, Slice.from_val]
-  have hderefval : (alloc.vec.Vec.deref kplane).val = kplane.val := by
-    simp [alloc.vec.Vec.deref, Slice.from_val]
   obtain ⟨i1v, hi1eq, hi1val⟩ := WP.spec_imp_exists
     (Usize.mul_spec (x := s) (y := hd) (by omega))
   obtain ⟨basev, hbaseeq, hbaseval⟩ := WP.spec_imp_exists
@@ -339,10 +332,6 @@ theorem attn2_loop0_body_step
     show endv.val ≤ kwords.val.length
     rw [hendval, hbaseval, hi1val]
     omega
-  have hendle' : ((⟨basev, endv⟩ : core.ops.range.Range Usize).«end»).val ≤
-      (alloc.vec.Vec.deref kplane).val.length := by
-    rw [hderefval]
-    exact hendle
   obtain ⟨s1v, hs1eq, hs1val, hs1len⟩ := WP.spec_imp_exists
     (core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec (α := I64)
       ⟨basev, endv⟩ kwords hstart hendle)

@@ -631,7 +631,7 @@ example (x : Slice Std.I64) (h : chart.ffn.quant_act_pooled x = ok none) :
   · cases hsome
   · exact hq
 
-/-! ## §5 · `chart.ffn.swiglu_cols_carrier`: RETIRED
+/-! ## §5 · `chart.ffn.swiglu_cols_carrier`: the geometry refusals
 
 `nous/src/engine/chart/ffn.rs:493`. `swiglu_cols_carrier` first requires the `up` and `out` column
 buffers to have one entry per `gate` column; each mismatch returns
@@ -650,7 +650,18 @@ lemma ffn3_one_le_usize_max : (1 : Nat) ≤ Usize.max := by
 lemma ffn3_zero_le_usize_max : (0 : Nat) ≤ Usize.max :=
   Nat.zero_le _
 
-/-! ## §6 · `chart.ffn.swiglu_one`: RETIRED, the conversion lemma kept
+theorem word_swiglu_cols_refuses_up (gate up out : Slice (alloc.vec.Vec Std.I64))
+    (carrier : mixer.Carrier) (h : up.val.length ≠ gate.val.length) :
+    chart.ffn.swiglu_cols_carrier gate up out carrier
+      = ok (core.result.Result.Err ffn.FfnError.BadGeometry, out) := by
+  unfold chart.ffn.swiglu_cols_carrier
+  rw [if_pos (by
+    rw [bne_iff_ne]
+    intro heq
+    exact h (by
+      have hv : (Slice.len up).val = (Slice.len gate).val := congrArg UScalar.val heq
+      rw [Slice.len_val up, Slice.len_val gate] at hv
+      exact hv))]
 
 theorem word_swiglu_cols_refuses_out (gate up out : Slice (alloc.vec.Vec Std.I64))
     (carrier : mixer.Carrier) (hk : up.val.length = gate.val.length)
@@ -708,6 +719,46 @@ lemma ffn3_i64_ofInt_val (x : Int) (h : I64.min ≤ x ∧ x ≤ I64.max) :
     have : (2 ^ (64 - 1) : Int) = 9223372036854775808 := by norm_num
     rw [this]; omega
 
+theorem word_swiglu_one_ok_closed (gate up : I64) (s : I64)
+    (hs : ffn.silu_fixed gate = ok (core.result.Result.Ok s))
+    (hprodlo : I128.min ≤ s.val * up.val)
+    (hprodhi : s.val * up.val ≤ I128.max)
+    (hrlo : I128.min ≤ s.val * up.val + 2147483648)
+    (hrhi : s.val * up.val + 2147483648 ≤ I128.max)
+    (hlo : I64.min ≤ swigluRef s.val up.val) (hhi : swigluRef s.val up.val ≤ I64.max) :
+    ∃ out : I64, chart.ffn.swiglu_one gate up = ok (core.result.Result.Ok out) ∧
+      out.val = swigluRef s.val up.val := by
+  unfold chart.ffn.swiglu_one
+  rw [hs]
+  simp only [bind_tc_ok]
+  have hb1 : core.result.Result.Insts.CoreOpsTry.branch (T := I64) (E := ffn.FfnError)
+        (core.result.Result.Ok s)
+      = ok (core.ops.control_flow.ControlFlow.Continue
+              (B := core.result.Result core.convert.Infallible ffn.FfnError) s) := rfl
+  rw [hb1]
+  simp only [bind_tc_ok, lift]
+  obtain ⟨p, i2, hp, hi2, hi2v⟩ :=
+    word_swiglu_one_round gate up s hs hprodlo hprodhi hrlo hrhi
+  rw [hp]
+  simp only [core.option.Option.ok_or_some, bind_tc_ok]
+  have hb2 : core.result.Result.Insts.CoreOpsTry.branch (T := I128) (E := ffn.FfnError)
+        (core.result.Result.Ok p)
+      = ok (core.ops.control_flow.ControlFlow.Continue
+              (B := core.result.Result core.convert.Infallible ffn.FfnError) p) := rfl
+  rw [hb2]
+  simp only [bind_tc_ok]
+  rw [hi2]
+  simp only [bind_tc_ok]
+  have hbnd : I64.min ≤ i2.val ∧ i2.val ≤ I64.max := by rw [hi2v]; exact ⟨hlo, hhi⟩
+  have htf : I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from i2
+      = ok (core.result.Result.Ok (⟨BitVec.ofInt 64 i2.val⟩ : I64)) := by
+    unfold I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from
+    rw [if_pos hbnd]
+  rw [htf]
+  simp only [bind_tc_ok, core.result.Result.map_err_ok]
+  refine ⟨⟨BitVec.ofInt 64 i2.val⟩, rfl, ?_⟩
+  rw [ffn3_i64_ofInt_val i2.val hbnd, hi2v]
+
 /-- Non-vacuity of §6: the `i64`-range hypothesis is satisfiable at a concrete `i128` value, and the
 converted `i64` then carries that value — the equality the headline's conclusion names. -/
 example : (⟨BitVec.ofInt 64 4611686018427387904⟩ : I64).val = 4611686018427387904 ∧
@@ -745,6 +796,9 @@ headlines print the three plus the externals their statements name. The opaque e
 #print axioms ffn3_lane_body_done_lane
 #print axioms ffn3_lane_body_done_ok
 #print axioms word_quantize_ok
+#print axioms word_swiglu_cols_refuses_up
+#print axioms word_swiglu_cols_refuses_out
 #print axioms ffn3_i64_ofInt_val
+#print axioms word_swiglu_one_ok_closed
 
 end apeiron_word

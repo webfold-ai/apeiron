@@ -316,8 +316,6 @@ the domain every checked operation stays on its success arm and the invariant is
 theorem attn3_loop2_body_step
     (hd pos : Usize) (vplane : attn.kvplane.KvPlane I64) (vwords : Slice I64) (first : Usize)
     (exps : alloc.vec.Vec I64) (total : I128) (recip : Option U64)
-    (vp : attn.kvplane.KvPlane I64)
-    (hvp : vp.inner = attn.kvplane.Inner.Owned vplane)
     (hlen : exps.val.length = pos.val + 1) (f : ℕ → I64) (a0 : List ℤ)
     (hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref vplane = ok vwords)
     (hdom : attn3_Loop2Dom hd pos vwords first f a0)
@@ -333,13 +331,6 @@ theorem attn3_loop2_body_step
   obtain ⟨hok, herr, hle, hW, hacclen, haccval⟩ := hinv
   dsimp only at hok herr hle hW hacclen haccval
   have hsle' : s ≤ pos := (UScalar.le_equiv s pos).2 hsle
-  have hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref vp
-      = ok (alloc.vec.Vec.deref vplane) := by
-    simp only [attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref, hvp]
-  have hdereflen : (Slice.len (alloc.vec.Vec.deref vplane)).val = vplane.val.length := by
-    simp [alloc.vec.Vec.deref, Slice.from_val]
-  have hderefval : (alloc.vec.Vec.deref vplane).val = vplane.val := by
-    simp [alloc.vec.Vec.deref, Slice.from_val]
   have hsid : s.val < exps.val.length := by rw [hlen]; omega
   have hvlen : vwords.val.length ≤ Usize.max := Slice.length_ineq vwords
   -- read exps[s]
@@ -371,10 +362,6 @@ theorem attn3_loop2_body_step
     show endv.val ≤ vwords.val.length
     rw [hendval, hbaseval, hival]
     exact hnowof s.val hsle
-  have hendle' : ((⟨basev, endv⟩ : core.ops.range.Range Usize).«end»).val ≤
-      (alloc.vec.Vec.deref vplane).val.length := by
-    rw [hderefval]
-    exact hendle
   obtain ⟨row, hroweq, hrowval, hrowlen⟩ := WP.spec_imp_exists
     (core.slice.index.SliceIndexRangeUsizeSlice.index.step_spec (α := I64)
       ⟨basev, endv⟩ vwords hstart hendle)
@@ -512,8 +499,6 @@ hypotheses: they are the fixed-point boundary this stage consumes, not axioms. -
 theorem attn3_loop2_spec
     (hd pos : Usize) (vplane : attn.kvplane.KvPlane I64) (vwords : Slice I64) (first : Usize)
     (exps : alloc.vec.Vec I64) (total : I128) (recip : Option U64)
-    (vp : attn.kvplane.KvPlane I64)
-    (hvp : vp.inner = attn.kvplane.Inner.Owned vplane)
     (hlen : exps.val.length = pos.val + 1) (f : ℕ → I64) (a0 : List ℤ)
     (hderef : attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref vplane = ok vwords)
     (hdom : attn3_Loop2Dom hd pos vwords first f a0)
@@ -577,21 +562,6 @@ theorem attn3_loop2_spec
       rw [h0]
       exact hacc0 i hi
 
-/-- A carrier-guard negation, unfolded to the `decide`d `read_discriminant` comparison the body
-dispatches on. Mirrors the bridge in `Numeric.Engine.Attn`, which is file-private there. -/
-private lemma carrier_eq_ne {state : attn.KvState} {other : attn.KvCarrier}
-    (h : ¬ ((attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq state.carrier other) = ok true)) :
-    ¬ (decide (attn.KvCarrier.read_discriminant state.carrier =
-        attn.KvCarrier.read_discriminant other) = true) := by
-  intro hc
-  apply h
-  rw [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq]
-  rw [hc]
-
-/-- A `Bool` width test decided `false` does not decide `true`. -/
-private lemma ne_true_of_eq_false {b : Bool} (h : b = false) : ¬ (b = true) := by
-  rw [h]; simp
-
 /-! ## The driver -/
 
 /-- **Driver composition.** The extracted `attn.KvState.attn_head` (through the `word_attn_head`
@@ -608,8 +578,6 @@ loop specification (`attn2_loop0_spec`, `attn2_loop1_spec`, `attn3_loop2_spec`, 
 by `WP.spec_equiv_exists`. -/
 theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
     (q out : Slice I64) (pos : Usize) (hcar : carrierQ32 state)
-    (hblocks : core.option.Option.is_some state.blocks = false)
-    (hcar8 : carrierI8False state)
     (hlayer : ¬ (layer ≥ state.n_layer)) (hhead : ¬ (q_head ≥ state.n_head))
     (hq : (Slice.len q != state.head_dim) = false)
     (hout : (Slice.len out != state.head_dim) = false)
@@ -728,12 +696,21 @@ theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
           attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
         match err3 with
         | none => ok (core.result.Result.Ok (), out1)
-        | some e => ok (core.result.Result.Err e, out1)) =
-      ok (core.result.Result.Ok (), out1)
-    rw [hL3]
-    simp only [bind_tc_ok]
-    rfl
-  | true => exact absurd hc8 (carrier_eq_ne hcar8)
+        | some e => ok (core.result.Result.Err e, out1)
+      | some e => ok (core.result.Result.Err e, out)) =
+    ok (core.result.Result.Ok (), out1)
+  rw [hL2]
+  simp only [bind_tc_ok]
+  show (do
+      let (out1, err3) ←
+        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
+      match err3 with
+      | none => ok (core.result.Result.Ok (), out1)
+      | some e => ok (core.result.Result.Err e, out1)) =
+    ok (core.result.Result.Ok (), out1)
+  rw [hL3]
+  simp only [bind_tc_ok]
+  rfl
 
 /-! ## Non-vacuity -/
 

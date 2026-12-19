@@ -73,3 +73,23 @@ pub fn word_quant_q4_k_scale_mins(
 pub fn word_quant_ggml_type_name(t: u32) -> String {
     crate::quant::ggml_type_name(t)
 }
+
+/// The real `bpe::hex_val` body, the hex-digit scalar of the JSON reader's unicode escapes.
+pub fn word_bpe_hex_val(c: u8) -> Option<u32> {
+    crate::format_port::bpe::hex_val(c)
+}
+
+/// The real `bpe::contains_nul` body over a caller-supplied piece.
+pub fn word_bpe_contains_nul(s: &str) -> bool {
+    crate::format_port::bpe::contains_nul(s)
+}
+
+/// The real `bpe::is_nl` body, the carriage-return/line-feed predicate of the split rules.
+pub fn word_bpe_is_nl(c: char) -> bool {
+    crate::format_port::bpe::is_nl(c)
+}
+
+/// The real `bpe::find_sub` body, the first-index byte search the added-token split uses.
+pub fn word_bpe_find_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    crate::format_port::bpe::find_sub(hay, needle)
+}

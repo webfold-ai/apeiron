@@ -689,20 +689,19 @@ def attn_domain_v2 (state : attn.KvState) (layer q_head pos : Usize) (q out : Sl
   (∃ len : Usize, state.occupied.val[layer.val]? = some len ∧ pos.val < len.val) ∧
   (∃ r : I64, r.val = (state.head_dim.val : ℤ) * (2 : ℤ) ^ (32 : ℕ) ∧
     word_fixed_rsqrt r = ok (core.result.Result.Ok state.scale)) ∧
-  state.blocks = none ∧
   state.storage = attn.KvStorage.Q32 k v ∧
   kvOwnedAt k layer = some kplane ∧ kvOwnedAt v layer = some vplane ∧
   kplane.val.length = state.n_head_kv.val * state.cap.val * state.head_dim.val ∧
   vplane.val.length = state.n_head_kv.val * state.cap.val * state.head_dim.val ∧
   (∀ s, s ≤ pos.val → ∀ krow : Slice I64,
-    krow.val = planeRow kwords.slice.val state.n_head_kv.val state.head_dim.val
+    krow.val = planeRow kplane.val state.n_head_kv.val state.head_dim.val
       (q_head.val / (state.n_head.val / state.n_head_kv.val)) s →
     row_dot_domain krow q) ∧
-  (∀ sc ∈ scoreList kwords.slice.val q.val state.n_head_kv.val state.head_dim.val
+  (∀ sc ∈ scoreList kplane.val q.val state.n_head_kv.val state.head_dim.val
       (q_head.val / (state.n_head.val / state.n_head_kv.val)) state.scale.val pos.val,
     |sc| ≤ (2 : ℤ) ^ (62 : ℕ)) ∧
   (∀ s, s ≤ pos.val → ∀ i, i < state.head_dim.val →
-    |((planeRow vwords.slice.val state.n_head_kv.val state.head_dim.val
+    |((planeRow vplane.val state.n_head_kv.val state.head_dim.val
       (q_head.val / (state.n_head.val / state.n_head_kv.val)) s).getD i 0#i64).val|
       ≤ (2 : ℤ) ^ (62 : ℕ)) ∧
   pos.val + 1 ≤ 2 ^ 30
@@ -727,9 +726,9 @@ def attn_head_refines_v2 : Prop :=
       ∀ i : ℕ, i < state.head_dim.val →
         let kvh := q_head.val / (state.n_head.val / state.n_head_kv.val)
         let hdim : ℝ := (state.head_dim.val : ℝ)
-        let sc := idealScoreList kwords.slice.val q.val state.n_head_kv.val state.head_dim.val
+        let sc := idealScoreList kplane.val q.val state.n_head_kv.val state.head_dim.val
           kvh hdim pos.val
-        let vs := valueList vwords.slice.val state.n_head_kv.val state.head_dim.val kvh pos.val i
+        let vs := valueList vplane.val state.n_head_kv.val state.head_dim.val kvh pos.val i
         |toReal (out'.val.getD i 0#i64) - denseAttnReal (listAbsMax sc) sc (toRealList vs)|
           ≤ attnErrBoundV2 (pos.val + 1) (listAbsMax (toRealList vs))
               (scoreErrV2 hdim (listAbsMax sc) |toReal state.scale|)
@@ -762,7 +761,7 @@ def attnOnePlanes : alloc.vec.Vec (attn.kvplane.KvPlane I64) :=
   alloc.vec.Vec.from [attnOnePlane] (by simpa using attn_one_le_usize_max)
 
 /-- `attnOnePlanes` at layer 0 is the zero plane. -/
-theorem attnOnePlanes_index : attnOnePlanes.val[0]? = some attnOnePlaneKv := rfl
+theorem attnOnePlanes_index : attnOnePlanes.val[0]? = some attnOnePlane := rfl
 
 /-- The owned words of `attnOnePlane`. -/
 theorem attnOnePlanes_owned :
@@ -802,8 +801,8 @@ theorem attn_domain_v2_witness :
     · simp [dotPrefix, hk, attnZeroRow, Slice.from_val, divRoundNearest]
     · simp [dotPrefix, hk, attnZeroRow, Slice.from_val, divRoundNearest]
   · intro sc hsc
-    simp [scoreList, planeRow, attnOneState, attnOnePlane, attnZeroRow, Slice.from_val,
-      attnScoreInt, divRoundNearest] at hsc
+    simp [scoreList, planeRow, attnOneState, attnZeroRow, Slice.from_val, attnScoreInt,
+      divRoundNearest] at hsc
     subst hsc
     norm_num
   · intro s hs i hi

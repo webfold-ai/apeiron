@@ -2,14 +2,9 @@
 Refinement of the extracted bit-plane serving kernels (`nous/src/engine/kern/bitplane.rs`) to stated Lean
 references. Round 2 of the `Serve/Bitplane` lane; the extracted bodies are
 `apeiron_word.kern.bitplane.*` in `proof/ApeironWord.lean`. `Serve/Bitplane.lean` (round 1) holds
-the layout constants and the nibble-dot references.
+the layout constants, `decode_f16`, the nibble-dot references and the code window `block`.
 
-Retired against the regen-7 extraction (the merged tree's bitplane dot path is unreachable, so
-Charon prunes the bodies and no boundary axiom carries them): `bp2_round_logit_ok` /
-`bp2_round_logit_refuses` (`kern.bitplane.round_logit` no longer emitted), the two portable-dot
-theorems `bp2_high_dot_portable_ok` / `bp2_low_dot_portable_ok` (their extracted loops
-`high_dot_loop` / `low_dot_loop` no longer emitted), and `bp2_chunkreduce_default_ok`
-(`kern.bitplane.ChunkReduce` no longer emitted).
+Added here:
 
 * The exact `integerOverflow` refusal of the checked `i128` half-add inside
   `value.round_shift_32`, stated at that extracted body.
@@ -43,8 +38,10 @@ The executed `avx = false` arm IS `high_dot_loop packed a 0#i32 0#usize` (kernel
 
 ## Boundaries (not covered, stated)
 
-`argmax` is now a boundary axiom (`kern.bitplane.BitplaneHead.argmax`); the `from_q8_0` builder is
-no longer extracted; `avx2()` is opaque runtime feature detection.
+`kern.bitplane.x86.*` are extraction axioms (the `unsafe` AVX2 bodies); `avx2()` is opaque runtime
+feature detection; `argmax` is extracted only as closures plus an `Excl`/`Vec`/`Arc` driver, not as
+one plain function; the `from_q8_0` builder returns `Option (Arc BitplaneHead)`; the `i128`
+accumulations of `row_interval` / `row_exact` are checked and their overflow refusal is not stated.
 
 No `sorry`/`admit`/`set_option`/`native_decide`/`bv_decide`; `decide` only on closed literal facts.
 -/

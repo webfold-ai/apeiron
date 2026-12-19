@@ -29,12 +29,12 @@
 # `extract.sh` accept a binary whose digest matches one of these sets or a receipt whose source
 # fields equal the current pin and opam switch export.
 #
-# The installed translator is accepted by VERSION, not by a digest (see the version pins at the
-# end of this file): `AENEAS_VERSION` for aeneas, `CHARON_VERSION` for charon, and the opam switch
-# against `proof/opam-switch.export`. The digests of installed binaries are still measured and
-# recorded in the install receipt, but no digest is an acceptance criterion: a rebuild at another
-# root or against another host toolchain is the same translator when its version is the pinned
-# one. The recorded builds at the end of the file are the historical receipts.
+# REPINNED 2026-10-06 (path-independent): three build roots at different paths build the pinned sources to
+# three different raw `main.exe` digests (6fde1a4d…, acbfb9fa…, b8188aac…) that strip to one
+# 7b698238…; the earlier 6fde1a4d… pin named the raw product and reproduced only at its build path.
+# The same strip makes charon (a96627e9…) and charon-driver (3e1ae2c1…) equal across roots. Receipt:
+# proof/README.md ("Pinned toolchain"); the earlier path-bound finding and its b8188aac control build
+# are in the aeneas-tool-identity note.
 
 CHARON_COMMIT=b104e24fea7d721b71e6c39fd70f26ff20bc0980
 CHARON_TREE=784a177101bbfd956047ac2ee1b7335d4c057b7b
@@ -74,3 +74,37 @@ CHARON_DRIVER_CANON_SHA256=0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91
 AENEAS_TRANSLATOR_HOST_SHA256=b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635
 CHARON_HOST_SHA256=7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e
 CHARON_DRIVER_HOST_SHA256=a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c
+
+# --- Version pins: the acceptance identity ------------------------------------------------
+# The translator is identified by VERSION, not by the digest of a local build. The owner's
+# answer on item 618: "I don't fucking care for commit pins. Semver's". A digest names one
+# build; a version names what the build is. `proof/translator-version.sh` makes the check, and
+# `proof/bootstrap.sh --check` and `proof/regen.sh` use it. The merge moved neither source pin:
+# Aeneas stays 505b6ca3 and Charon stays b104e24f, so the versions below are unchanged.
+#
+# AENEAS_VERSION is the Aeneas release tag; the source's src/dune-project claims 0.1 and
+# `aeneas -version` prints the short commit (505b6ca3-dirty), so the tag's trailing commit is
+# what the binary can be checked against.
+AENEAS_VERSION=nightly-2026.09.09-505b6ca
+AENEAS_SOURCE_VERSION=0.1
+# CHARON_VERSION is charon/Cargo.toml's `version`; `charon version` prints `<version> (<commit>)`.
+CHARON_VERSION=0.1.254
+# The opam packages compared with proof/opam-switch.export (ocaml-base-compiler 5.2.1,
+# ocaml-options-vanilla 1, dune 3.24.2 as recorded there; the export is the single source).
+TRANSLATOR_OPAM_PINS="ocaml-base-compiler ocaml-options-vanilla dune"
+
+# --- Recorded builds: information, never acceptance ----------------------------------------
+# Each entry is `<sha256>:<origin>`. These are the digests of builds that produced receipts;
+# they are kept so a receipt can be matched to the build that made it, and no build is refused
+# or accepted by comparing against them. The *_SHA256 values above are records of the same kind.
+AENEAS_TRANSLATOR_RECORD="7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df:upstream ebd90af5's recorded set
+d5e8a171748c729b5a6290bc4b14f886ee279e01b773c9878b0cf9c0cdad0df1:the build box install (~/.cache/apeiron/aeneas-home)
+b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635:the CI runner image (ubuntu-24.04)
+93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce:the canonical build
+9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53:the build box (PR 90's receipt)"
+CHARON_RECORD="a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232:the original installation
+fe5a5a2caa3a20ee70c9d322752d983b823cf8688e0943a87770100a9a1b3809:the canonical build
+7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e:the CI runner image / the build box"
+CHARON_DRIVER_RECORD="3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1:the original installation
+0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91b27904c3689:the canonical build
+a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c8:the CI runner image / the build box"

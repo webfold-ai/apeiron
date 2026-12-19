@@ -165,8 +165,7 @@ theorem word_matvec_fixed_unfold
     simp only [Slice.len_val, Slice.length] at h
     omega
   rw [word_matvec_fixed, matvec.matvec_fixed]
-  -- the prologue is the extracted `matvec_geometry` body: its `block_geom` read is `hgeom`
-  simp only [matvec.matvec_geometry, hgeom, hcond, Bool.false_eq_true, if_false, hdiv, hrowb, hneed,
+  simp only [hgeom, hcond, Bool.false_eq_true, if_false, hdiv, hrowb, hneed,
     if_neg hlenraw, lift, bind_tc_ok, uncurry_apply_pair,
     core.option.Option.ok_or_some, core.result.Result.Insts.CoreOpsTry.branch]
   rfl

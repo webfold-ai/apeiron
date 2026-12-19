@@ -108,8 +108,7 @@ theorem rotate_refuses_out_of_range (table : rope.RopeTable) (q k : Slice I64) (
     (hlen : Slice.len q = Slice.len k)
     (hmult : core.num.Usize.is_multiple_of (Slice.len q) table.head_dim = ok true)
     (hdiv : Slice.len q / table.head_dim = ok heads)
-    (hloop : rope.RopeTable.rotate_loop table table.head_dim table.turns table.adjacent q k pos
-      heads 0#usize
+    (hloop : rope.RopeTable.rotate_loop table table.head_dim table.turns q k pos heads 0#usize
       true = ok (q', k', false)) :
     rope.RopeTable.rotate table q k pos =
       ok (core.result.Result.Err rope.RopeError.OutOfRange, q', k') := by
@@ -132,8 +131,7 @@ theorem rotate_refuses_out_of_range (table : rope.RopeTable) (q k : Slice I64) (
 /-- The `rotate_head` refusal arm: a `false` loop flag is `OutOfRange` with the mutated slice. -/
 theorem rotate_head_refuses (self : rope.RopeTable) (x : Slice I64) (pos : U32) (d2 : Usize)
     (x' : Slice I64) (hd2 : self.head_dim / 2#usize = ok d2)
-    (h : rope.RopeTable.rotate_head_loop self.turns self.adjacent x pos d2 0#usize true
-      = ok (x', false)) :
+    (h : rope.RopeTable.rotate_head_loop self.turns x pos d2 0#usize true = ok (x', false)) :
     rope.RopeTable.rotate_head self x pos =
       ok (core.result.Result.Err rope.RopeError.OutOfRange, x') :=
   rotate_head_refusal_eq self x pos d2 x' hd2 h
@@ -154,15 +152,13 @@ theorem rotate_refuses :
       Slice.len q = Slice.len k →
       core.num.Usize.is_multiple_of (Slice.len q) table.head_dim = ok true →
       Slice.len q / table.head_dim = ok heads →
-      rope.RopeTable.rotate_loop table table.head_dim table.turns table.adjacent q k pos heads
-        0#usize true =
+      rope.RopeTable.rotate_loop table table.head_dim table.turns q k pos heads 0#usize true =
         ok (q', k', false) →
       rope.RopeTable.rotate table q k pos =
         ok (core.result.Result.Err rope.RopeError.OutOfRange, q', k')) ∧
     (∀ (table : rope.RopeTable) (x : Slice I64) (pos : U32) (d2 : Usize) (x' : Slice I64),
       table.head_dim / 2#usize = ok d2 →
-      rope.RopeTable.rotate_head_loop table.turns table.adjacent x pos d2 0#usize true
-        = ok (x', false) →
+      rope.RopeTable.rotate_head_loop table.turns x pos d2 0#usize true = ok (x', false) →
       rope.RopeTable.rotate_head table x pos =
         ok (core.result.Result.Err rope.RopeError.OutOfRange, x')) :=
   ⟨fun _ _ _ _ h => rotate_refuses_vector_length_ne _ _ _ _ h,
@@ -213,7 +209,6 @@ iteration replaces the head windows of `q1` and `k1` by their `rotPrefix` conten
 index. -/
 private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos : U32)
     (heads : Usize) (q k : Slice I64) (scAt : ℕ → fixed_trig.SinCos)
-    (hadj : self.adjacent = false)
     (hhd : 0 < self.head_dim.val)
     (hlenq : q.val.length = self.head_dim.val * heads.val)
     (hlenk : k.val.length = self.head_dim.val * heads.val)
@@ -223,7 +218,7 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
     (hkfit : ∀ hh, hh < heads.val → RotHeadFitsL (headWin k.val self.head_dim.val hh) d2.val scAt)
     (st : Slice I64 × Slice I64 × Usize × Bool)
     (hst : RotateLoopInv self.head_dim d2 scAt q k heads st) :
-    rope.RopeTable.rotate_loop.body self self.head_dim self.turns self.adjacent pos heads
+    rope.RopeTable.rotate_loop.body self self.head_dim self.turns pos heads
         st.1 st.2.1 st.2.2.1 st.2.2.2 ⦃ r =>
       match r with
       | .done y => y.2.2 = true ∧
@@ -304,9 +299,9 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
       rw [Nat.mul_comm]
       exact Nat.div_mul_le_self _ _
     obtain ⟨s1, hrot_q0, hcont_q⟩ :=
-      rotate_head_content { head_dim := self.head_dim, turns := self.turns, adjacent := false }
-        s pos d2 hd2 rfl scAt htrig hfit_q hx_q
-    have hrot_q : (rope.RopeTable.mk self.head_dim self.turns false).rotate_head s pos =
+      rotate_head_content { head_dim := self.head_dim, turns := self.turns } s pos d2
+        hd2 scAt htrig hfit_q hx_q
+    have hrot_q : (rope.RopeTable.mk self.head_dim self.turns).rotate_head s pos =
         ok (core.result.Result.Ok (), s1) := hrot_q0
     have hs1len : s1.val.length = self.head_dim.val := by
       have := congrArg List.length hcont_q
@@ -342,9 +337,9 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
       rw [Nat.mul_comm]
       exact Nat.div_mul_le_self _ _
     obtain ⟨s4, hrot_k0, hcont_k⟩ :=
-      rotate_head_content { head_dim := self.head_dim, turns := self.turns, adjacent := false }
-        s3 pos d2 hd2 rfl scAt htrig hfit_k hx_k
-    have hrot_k : (rope.RopeTable.mk self.head_dim self.turns false).rotate_head s3 pos =
+      rotate_head_content { head_dim := self.head_dim, turns := self.turns } s3 pos d2
+        hd2 scAt htrig hfit_k hx_k
+    have hrot_k : (rope.RopeTable.mk self.head_dim self.turns).rotate_head s3 pos =
         ok (core.result.Result.Ok (), s4) := hrot_k0
     have hs4len : s4.val.length = self.head_dim.val := by
       have := congrArg List.length hcont_k
@@ -361,13 +356,13 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
     obtain ⟨h1u, hinc_eq, h1uv⟩ := rr_usize_add hi 1#usize (by simpa using hinc)
     have h1v : h1u.val = hi.val + 1 := by simpa using h1uv
     -- body equality
-    have hbody : rope.RopeTable.rotate_loop.body self self.head_dim self.turns self.adjacent pos
-        heads q1 k1 hi true =
+    have hbody : rope.RopeTable.rotate_loop.body self self.head_dim self.turns pos heads
+        q1 k1 hi true =
         ok (ControlFlow.cont
           (q1.setSlice! base.val s1, k1.setSlice! base.val s4, h1u, true)) := by
       unfold rope.RopeTable.rotate_loop.body
       dsimp only
-      rw [hadj, if_pos hlt, if_pos rfl]
+      rw [if_pos hlt, if_pos rfl]
       rw [hbase]
       simp only [bind_tc_ok]
       rw [hiadd]
@@ -423,8 +418,8 @@ private theorem rotate_loop_body_spec (self : rope.RopeTable) (d2 : Usize) (pos 
   · have hhev : hi.val = heads.val := by
       have hnlt : ¬ hi.val < heads.val := fun h => hlt ((UScalar.lt_equiv hi heads).mpr h)
       omega
-    have hbody : rope.RopeTable.rotate_loop.body self self.head_dim self.turns self.adjacent pos
-        heads q1 k1 hi true = ok (ControlFlow.done (q1, k1, true)) := by
+    have hbody : rope.RopeTable.rotate_loop.body self self.head_dim self.turns pos heads
+        q1 k1 hi true = ok (ControlFlow.done (q1, k1, true)) := by
       unfold rope.RopeTable.rotate_loop.body
       dsimp only
       rw [if_neg hlt]
@@ -437,7 +432,6 @@ head carries its `RopeTrigAt` trig pair and `RotHeadFits` bounds — `rotate_loo
 `true` and the two slices denote the concatenation of the per-head `rotPrefix` contents. -/
 theorem rotate_loop_spec (self : rope.RopeTable) (pos : U32) (heads : Usize)
     (q k : Slice I64) (d2 : Usize) (scAt : ℕ → fixed_trig.SinCos)
-    (hadj : self.adjacent = false)
     (hhd : 0 < self.head_dim.val)
     (hlenq : q.val.length = self.head_dim.val * heads.val)
     (hlenk : k.val.length = self.head_dim.val * heads.val)
@@ -446,8 +440,7 @@ theorem rotate_loop_spec (self : rope.RopeTable) (pos : U32) (heads : Usize)
     (hqfit : ∀ hh, hh < heads.val → RotHeadFitsL (headWin q.val self.head_dim.val hh) d2.val scAt)
     (hkfit : ∀ hh, hh < heads.val → RotHeadFitsL (headWin k.val self.head_dim.val hh) d2.val scAt) :
     ∃ q' k' : Slice I64,
-      rope.RopeTable.rotate_loop self self.head_dim self.turns self.adjacent q k pos heads
-        0#usize true =
+      rope.RopeTable.rotate_loop self self.head_dim self.turns q k pos heads 0#usize true =
         ok (q', k', true) ∧
       q'.val.map (fun a => a.val) =
         rotHeadsState q.val self.head_dim.val d2.val scAt heads.val ∧
@@ -455,7 +448,7 @@ theorem rotate_loop_spec (self : rope.RopeTable) (pos : U32) (heads : Usize)
         rotHeadsState k.val self.head_dim.val d2.val scAt heads.val := by
   have hspec : loop
       (fun (s : Slice I64 × Slice I64 × Usize × Bool) =>
-        rope.RopeTable.rotate_loop.body self self.head_dim self.turns self.adjacent pos heads
+        rope.RopeTable.rotate_loop.body self self.head_dim self.turns pos heads
           s.1 s.2.1 s.2.2.1 s.2.2.2)
       (q, k, 0#usize, true) ⦃ r =>
         r.2.2 = true ∧
@@ -474,7 +467,7 @@ theorem rotate_loop_spec (self : rope.RopeTable) (pos : U32) (heads : Usize)
         r.2.1.val.map (fun a => a.val) =
           rotHeadsState k.val self.head_dim.val d2.val scAt heads.val)
     · intro st hst
-      convert rotate_loop_body_spec self d2 pos heads q k scAt hadj hhd hlenq hlenk hd2 htrig
+      convert rotate_loop_body_spec self d2 pos heads q k scAt hhd hlenq hlenk hd2 htrig
         hqfit hkfit st hst using 1
       funext r
       cases r with
@@ -509,8 +502,7 @@ def ropeWit2Head : Slice I64 :=
 theorem rope_two_head_witness :
     ∃ q' k' : Slice I64,
       rope.RopeTable.rotate_loop ropeWitTable ropeWitTable.head_dim ropeWitTable.turns
-        ropeWitTable.adjacent ropeWit2Head ropeWit2Head ropeWitPos 2#usize 0#usize true =
-        ok (q', k', true) ∧
+        ropeWit2Head ropeWit2Head ropeWitPos 2#usize 0#usize true = ok (q', k', true) ∧
       q'.val.map (fun a => a.val) =
         rotHeadsState ropeWit2Head.val ropeWitTable.head_dim.val ropeWitD2.val ropeWitScAt 2 ∧
       k'.val.map (fun a => a.val) =
@@ -532,7 +524,7 @@ theorem rope_two_head_witness :
     exact (RotHeadFitsL_slice ropeWitHead ropeWitD2 ropeWitScAt).mpr ropeWitTable_hfit
   have hhd : 0 < ropeWitTable.head_dim.val := by simp [ropeWitTable]
   exact rotate_loop_spec ropeWitTable ropeWitPos 2#usize ropeWit2Head ropeWit2Head ropeWitD2
-    ropeWitScAt rfl hhd hlen hlen hd2 htrig hfit hfit
+    ropeWitScAt hhd hlen hlen hd2 htrig hfit hfit
 
 end
 

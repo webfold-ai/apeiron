@@ -292,8 +292,7 @@ theorem matmat9_body_cont
 /-- The outer body past the block range returns the final accumulator as a clean `Values` outcome. -/
 theorem matmat9_body_done (family : kern.matmat.Family) (row : Slice Std.U8)
     (geom : kern.matmat.Geom) (acts : Slice chart.QuantAct) (k : Std.Usize)
-    (state : Slice kern.matmat.ColumnState) (avx : Bool) (family : kern.matmat.Family)
-    (T : Array I128 16#usize)
+    (state : Slice kern.matmat.ColumnState) (avx : Bool) (T : Array I128 16#usize)
     (blk : Std.Usize) (hlt : ¬ blk.val < geom.blocks.val) :
     kern.matmat.row_accs_loop0.body row geom acts k state avx family T none blk
       = ok (ControlFlow.done (kern.matmat.RowOutcome.Values T)) := by
@@ -302,10 +301,9 @@ theorem matmat9_body_done (family : kern.matmat.Family) (row : Slice Std.U8)
 
 /-- The outer body with `early = some x` returns immediately: an earlier block already stopped the
 row. -/
-theorem matmat9_body_early (row : Slice Std.U8)
+theorem matmat9_body_early (family : kern.matmat.Family) (row : Slice Std.U8)
     (geom : kern.matmat.Geom) (acts : Slice chart.QuantAct) (k : Std.Usize)
-    (state : Slice kern.matmat.ColumnState) (avx : Bool) (family : kern.matmat.Family)
-    (T : Array I128 16#usize)
+    (state : Slice kern.matmat.ColumnState) (avx : Bool) (T : Array I128 16#usize)
     (x : kern.matmat.RowOutcome) (blk : Std.Usize) :
     kern.matmat.row_accs_loop0.body row geom acts k state avx family T (some x) blk
       = ok (ControlFlow.done x) := by
@@ -434,8 +432,7 @@ theorem word_matmat9_row_accs_loop0_ok
       · -- the cursor reached `nb`: the loop is finished
         have hcke : blk'.val = nb := le_antisymm (by omega) (by omega)
         have hb' : ¬ blk'.val < geom.blocks.val := by rw [← hnb]; exact hlt
-        rw [matmat9_body_done row geom acts k state avx kern.matmat.Family.Q8_0 totals' blk'
-          hb']
+        rw [matmat9_body_done kern.matmat.Family.Q8_0 row geom acts k state avx totals' blk' hb']
         simp only [WP.spec_ok]
         refine Or.inl ⟨by omega, totals', rfl, ?_⟩
         rw [← hcke]
@@ -444,7 +441,7 @@ theorem word_matmat9_row_accs_loop0_ok
       dsimp only at he hcur hbref
       simp only []
       rw [he]
-      rw [matmat9_body_early row geom acts k state avx fam totals'
+      rw [matmat9_body_early kern.matmat.Family.Q8_0 row geom acts k state avx totals'
         kern.matmat.RowOutcome.Bail blk']
       simp only [WP.spec_ok]
       exact Or.inr ⟨hb0lt, trivial⟩

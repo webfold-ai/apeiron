@@ -4,10 +4,6 @@ import Nous.Model.HyperbolicAttention
 import Nous.Model.OneBitAttention
 import Numeric.OneBit.SigmaDelta
 import Numeric.Hadamard.HiddenPerm
-import Numeric.Dequant.Pq2ChartFold
-import Numeric.Hadamard.Involution
-import Numeric.Matvec.Dp4aPq2
-import Numeric.Engine.Q32Glue
 import Numeric.OneBit.Units
 import Numeric.OneBit.SignPlanes
 
@@ -575,17 +571,6 @@ open apeiron_word
 #audit apeiron_word.pq2_0_block_ok
 #audit apeiron_word.dequant_q2_0_row_spec
 #audit apeiron_word.dequant_row_fixed_q2_0
--- Numeric.Dequant.Pq2ChartFold (the PQ2_0 ternary chart fold on the extraction basis)
-#audit apeiron_word.pq2_code_order
-#audit apeiron_word.laneTerm_past
-#audit apeiron_word.scale_mul_laneSum
-#audit apeiron_word.sum_range_partition
-#audit apeiron_word.chartFoldRef_partition
-#audit apeiron_word.foldLane_body_step
-#audit apeiron_word.foldLane_loop_spec
-#audit apeiron_word.foldBlock_body_step
-#audit apeiron_word.foldBlock_loop_spec
-#audit apeiron_word.chart_fold_pq2_eq
 -- Numeric.DequantTQ2_0
 #audit apeiron_word.tq2_0_block_ok
 #audit apeiron_word.dequant_tq2_0_row_spec
@@ -672,87 +657,6 @@ open apeiron_word
 #audit apeiron_word.fwht_fixed_spec
 #audit apeiron_word.fwht_fixed_refines
 #audit apeiron_word.fwht_fixed_refines_sylvester
--- Numeric.Hadamard.Involution (the exact involution the activation-side fold relies on)
-#audit apeiron_word.fwhtRef_involution_block
-#audit apeiron_word.fwhtRef_involution
-#audit apeiron_word.smulList_involution
-#audit apeiron_word.smulList_map_mul_left
-#audit apeiron_word.fwht_int_involution
-#audit apeiron_word.fwht_int_signed_orthogonal
--- Numeric.Matvec.Dp4aPq2 (the per-128 scale-group fold law of the PQ2_0 DP4A gemv)
-#audit apeiron_word.grp_val
-#audit apeiron_word.grp_div
-#audit apeiron_word.sub4_grp
-#audit apeiron_word.sum_group_eq
-#audit apeiron_word.dp4a_group_fold_int
-#audit apeiron_word.dp4a_group_term_eq
-#audit apeiron_word.chartFoldRef_group_eq
--- Numeric.Engine.Q32Glue (the Q32.32 boundary conversion: the extracted rounding law against
--- `q32Ideal`, and the two-pass reconstruction bound over the int8 grids); every theorem of the
--- module, the nine helper lemmas included, so a `sorry` anywhere in the chain fails the build.
-#audit apeiron_word.roundHalfAway_mul_pow
-#audit apeiron_word.floor_div_cast
-#audit apeiron_word.roundHalfAway_div_pow
-#audit apeiron_word.roundHalfAway_err
-#audit apeiron_word.roundHalfAway_neg
-#audit apeiron_word.roundHalfAway_le_of_abs_le
-#audit apeiron_word.u32_val_lt
-#audit apeiron_word.f32Exp_lt
-#audit apeiron_word.f32Frac_lt
-#audit apeiron_word.f32Man_lt
-#audit apeiron_word.f32Man_ge
-#audit apeiron_word.f32Ee_bounds
-#audit apeiron_word.f32Man_sub
-#audit apeiron_word.f32Man_norm
-#audit apeiron_word.f32Ee_sub
-#audit apeiron_word.f32Ee_norm
-#audit apeiron_word.and_mask_eq
-#audit apeiron_word.u32_bne_iff
-#audit apeiron_word.u32_bne_false_iff
-#audit apeiron_word.is_finite_eq
-#audit apeiron_word.U128_shiftLeft_63
-#audit apeiron_word.to_q32_tail_eq
-#audit apeiron_word.to_q32_mag_phase
-#audit apeiron_word.to_q32_simulation
-#audit apeiron_word.to_q32_mag_eq_round
-#audit apeiron_word.to_q32_mag_none
-#audit apeiron_word.to_q32_mag_none_signed
-#audit apeiron_word.to_q32_sign_ideal
-#audit apeiron_word.to_q32_spec_ideal
-#audit apeiron_word.nonfinite_ideal
-#audit apeiron_word.to_q32_ideal
-#audit apeiron_word.map_val_eq_none
-#audit apeiron_word.to_q32_within_half_ulp
-#audit apeiron_word.word_f32_to_q32_ideal
-#audit apeiron_word.to_q32_nonfinite
-#audit apeiron_word.to_q32_out_of_range
-#audit apeiron_word.f32Val_lit
-#audit apeiron_word.maxAbs_le_of_idx
-#audit apeiron_word.le_maxAbs_idx
-#audit apeiron_word.maxAbs_nonneg
-#audit apeiron_word.resid_len
-#audit apeiron_word.resid_get
-#audit apeiron_word.roundHalfAway_lt_of_abs_lt
-#audit apeiron_word.chartCode_bound
-#audit apeiron_word.ratio_lt_clamp
-#audit apeiron_word.inv_pos
-#audit apeiron_word.one_pass_residual_bound
-#audit apeiron_word.two_pass_reconstruction_bound
-#audit apeiron_word.one_pass_reconstruction_bound
-#audit apeiron_word.two_pass_residual_scale_le
-#audit apeiron_word.two_pass_refines_one_pass
-#audit apeiron_word.glue_hi
-#audit apeiron_word.glue_lo
-#audit apeiron_word.glue_half
-#audit apeiron_word.glue_nhalf
-#audit apeiron_word.glue_tiny_val
-#audit apeiron_word.glue_tiny_pos
-#audit apeiron_word.glue_inv127_val
-#audit apeiron_word.glue_inv127_bounds
-#audit apeiron_word.glue_two_pass_reconstruction_bound
-#audit apeiron_word.glue_one_pass_reconstruction_bound
-#audit apeiron_word.glue_two_pass_residual_scale_le
-#audit apeiron_word.glue_two_pass_refines_one_pass
 -- Numeric.KvReachable (attn_domain_v2 structural reachability)
 -- Moved to `work/wip/attn-downstream/`: `KvReachable_inv`, `attn_domain_v2_structural` and
 -- `attn_head_refines_reachable` are dropped with it (lead-authorized).

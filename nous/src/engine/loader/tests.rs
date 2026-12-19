@@ -198,6 +198,8 @@ fn quant_kind_classifies_known_ids() {
     assert_eq!(QuantKind::from_ggml(14), QuantKind::Q6K);
     assert_eq!(QuantKind::from_ggml(8), QuantKind::Q8_0);
     assert_eq!(QuantKind::from_ggml(6), QuantKind::Q5_0);
+    assert_eq!(QuantKind::from_ggml(23), QuantKind::Iq4Xs);
+    assert_eq!(QuantKind::Iq4Xs.name(), "IQ4_XS");
     assert_eq!(QuantKind::from_ggml(7), QuantKind::Other(7));
 }
 

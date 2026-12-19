@@ -60,6 +60,8 @@ pub enum QuantKind {
     Q8_0,
     /// ggml `Q5_0`, a 32-weight block with one `f16` scale, a high-bit plane and nibbles.
     Q5_0,
+    /// ggml `IQ4_XS`, a 256-weight block of 4-bit codes indexing the `IQ4_NL` lattice.
+    Iq4Xs,
     /// A ggml type `crate::format::quant` has no geometry for; the raw id is kept.
     Other(u32),
 }
@@ -75,6 +77,7 @@ impl QuantKind {
             quant::GGML_TYPE_Q6_K => QuantKind::Q6K,
             quant::GGML_TYPE_Q8_0 => QuantKind::Q8_0,
             quant::GGML_TYPE_Q5_0 => QuantKind::Q5_0,
+            quant::GGML_TYPE_IQ4_XS => QuantKind::Iq4Xs,
             other => QuantKind::Other(other),
         }
     }
@@ -89,6 +92,7 @@ impl QuantKind {
             QuantKind::Q6K => String::from("Q6_K"),
             QuantKind::Q8_0 => String::from("Q8_0"),
             QuantKind::Q5_0 => String::from("Q5_0"),
+            QuantKind::Iq4Xs => String::from("IQ4_XS"),
             QuantKind::Other(_) => String::from("OTHER"),
         }
     }

@@ -242,6 +242,18 @@ pub enum SpecError {
         /// The axis that could not be honoured.
         axis: &'static str,
     },
+    /// **The IQ4 lattice carriers are served by exactly one decode kernel**: the row DP4A gemv
+    /// ([`crate::gpu::simt::gemv_dp4a_dyn_bytes_sc`], the MoE form) on the `Dm32` face, where the
+    /// nibble is mapped through the `IQ4_NL` lattice before a signed dot and the stored
+    /// sub-scale byte is folded in the integer ring. Every other emitter would dot the nibble as
+    /// an affine Q4 code and read the sub-scale byte as an f16 `lo`: a plausible wrong answer. The
+    /// scalar `gemv_module` and the coopmat batch form carry the lattice outside this family.
+    LatticeCarrierNeedsRowDm32 {
+        /// The axis that could not be honoured.
+        axis: &'static str,
+        /// The carrier that was asked for.
+        carrier: Carrier,
+    },
 }
 
 impl std::fmt::Display for SpecError {
@@ -308,6 +320,14 @@ a plausible Q4. Q5 needs a Fusion::ActQ/Fusion::Norm fold on ScaleFace::Dm32, no
 folds read it, so the `{axis}` axis cannot be honoured — this emitter would drop the two high \
 bits of every code and misread the scales. Q6 needs a Fusion::ActQ/Fusion::Norm fold on \
 ScaleFace::Dm32 or TwoLevel, no experts."
+            ),
+            SpecError::LatticeCarrierNeedsRowDm32 { axis, carrier } => write!(
+                f,
+                "{} is a lattice carrier (a code indexes the IQ4_NL lattice) and only the row DP4A \
+decode kernel maps it, so the `{axis}` axis cannot be honoured — this emitter would dot the nibble \
+as an affine Q4 code and read the sub-scale byte as an f16 lo. IQ4_XS/IQ4_NL need \
+Fusion::None, Mapping::Row and ScaleFace::Dm32 (experts allowed).",
+                carrier.name()
             ),
         }
     }
@@ -585,6 +605,25 @@ impl GemvSpec {
                     SpecError::Q6NeedsFusedFold { axis }
                 } else {
                     SpecError::Q5NeedsFusedFold { axis }
+                });
+            }
+        }
+        // The lattice carriers have one decode kernel (the row DP4A gemv, Dm32 face); the MoE arm
+        // above already pinned scale/mapping/fusion/reduce for them, so this rule is the dense form.
+        if self.carrier.is_lattice() && self.experts.is_none() {
+            let axis = if self.scale != ScaleFace::Dm32 {
+                Some("scale")
+            } else if !matches!(self.mapping, Mapping::Row) {
+                Some("mapping")
+            } else if !matches!(self.fusion, Fusion::None) {
+                Some("fusion")
+            } else {
+                None
+            };
+            if let Some(axis) = axis {
+                return Err(SpecError::LatticeCarrierNeedsRowDm32 {
+                    axis,
+                    carrier: self.carrier,
                 });
             }
         }

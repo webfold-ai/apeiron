@@ -1,0 +1,5 @@
+head 2e7c1c141cd95855cf07eaa47502cb6a9c614185  2026-12-19T15:40:31Z  host nervous-system-twn  surface lavapipe  binary /home/ctown-admin/factory/.target/apeiron-shared/release/examples/iq4_xs_gemv
+binary sha256 e5cc3afe6e753a1b27f9afca1141e2ec35c961f33e982c0b28ec384c18a9d5ee
+env IQ4_XS_RAW=/home/ctown-admin/factory/item676-iq4xs-data/iq4xs.raw sha256=610b2b041e32c1c476838aca80de7ae47c540c07b2a45b91913ec1ceabe2a769
+env IQ4_NL_RAW=/home/ctown-admin/factory/item676-iq4xs-logs/data/iq4nl-2m.raw sha256=e34faee73ce019d0583a0e5b51bdc84baa4c2db0b8bf802e0774bda88ff20574
+env VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json

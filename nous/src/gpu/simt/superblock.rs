@@ -65,6 +65,7 @@ pub fn gemv_dp4a_batch_rt_module(
         carrier.is_chart(),
         "DP4A folds a chart carrier (Q8/Q4/Q2 are one plane; Q3/Q5 are two and are refused below)"
     );
+    crate::gpu::simt::refuse_lattice("gemv_dp4a_batch_rt (the non-coopmat prefill GEMM)", carrier);
     // A two-plane chart (Q3/Q5) carries its high bit in a plane appended to `w`, one word per
     // 32-block per row; this kernel walks ONE code plane and would read plane B as the next row's
     // plane A, returning a plausible wrong number. Refuse by name, and point at the path that does
@@ -898,6 +899,7 @@ pub fn gemv_dp4a_sb_module_ex(
     pb: bool,
     carrier: Carrier,
 ) -> Vec<u32> {
+    crate::gpu::simt::refuse_lattice("gemv_dp4a_sb (the superblock scale face)", carrier);
     assert!(
         k % 128 == 0,
         "the superblock chart needs k % 128 == 0 (q2sb_fits)"

@@ -45,6 +45,13 @@ pub fn gemv_module(m: u32, k: u32, local: u32, segments: u32, carrier: Carrier) 
 /// layout `load_model_moe` keeps on the host, and the same one an expert cache moves as a single
 /// transfer (`results/moe-route-locality.md`: 1.46 MB at 96% of bulk PCIe bandwidth).
 ///
+/// `dm_per_expert` is ONE EXPERT'S scale face, and its size is the carrier's: on the f32 pair
+/// face (`Q8`, `Q4`, `Q2`, one `d` and one `m` per (block, row)) it is `2·(k/32)·m` words; for a
+/// lattice carrier (`IQ4_XS`, `IQ4_NL`, one u32 per (block, row)) it is `(k/32)·m` words — `n`,
+/// not `2n`. Passing the f32 figure for a lattice chart makes every expert but the first read
+/// the next expert's scales: a wrong number of the right shape. `tests/iq4_moe_gemv.rs` executes
+/// both forms on real blocks against the per-expert CPU carrier.
+///
 /// Bindings extend the chart set by one: 5 = SEL (u32 runtime array, `n_used` entries).
 /// `m` is the per-EXPERT row count, not the concatenated total. Dispatch
 /// `groups = (ceil(m/local), n_used)`.

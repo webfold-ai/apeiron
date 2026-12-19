@@ -153,7 +153,7 @@ fn avx2_fast_row_cores_match_the_portable_twins() {
 #[cfg(target_arch = "x86_64")]
 #[test]
 fn fast_row_bodies_match_their_portable_twins() {
-    const CASES: [(u32, usize, usize); 8] = [
+    const CASES: [(u32, usize, usize); 12] = [
         (quant::GGML_TYPE_Q8_0, 3, 96),
         (quant::GGML_TYPE_Q5_0, 3, 96),
         (quant::GGML_TYPE_Q8_0, 2, 256),
@@ -162,6 +162,11 @@ fn fast_row_bodies_match_their_portable_twins() {
         (quant::GGML_TYPE_Q4_K, 1, 192),
         (quant::GGML_TYPE_Q6_K, 2, 512),
         (quant::GGML_TYPE_Q5_0, 1, 32),
+        // the IQ4 lattice decoders: the AVX2 and portable decode steps of each `FastBlockDecoder`
+        (quant::GGML_TYPE_IQ4_XS, 2, 512),
+        (quant::GGML_TYPE_IQ4_XS, 1, 256),
+        (quant::GGML_TYPE_IQ4_NL, 2, 256),
+        (quant::GGML_TYPE_IQ4_NL, 1, 32),
     ];
     if !x86::avx2() {
         return;
@@ -203,6 +208,14 @@ fn fast_row_bodies_match_their_portable_twins() {
                             q4_k_row_avx2(row, pairs, &q.codes, &q.scales, &xsums),
                         )
                     }
+                    quant::GGML_TYPE_IQ4_XS => (
+                        q8act_accumulate_row::<Iq4XsDecoder>(row, n_in, &q, &[], false),
+                        q8act_accumulate_row::<Iq4XsDecoder>(row, n_in, &q, &[], true),
+                    ),
+                    quant::GGML_TYPE_IQ4_NL => (
+                        q8act_accumulate_row::<Iq4NlDecoder>(row, n_in, &q, &[], false),
+                        q8act_accumulate_row::<Iq4NlDecoder>(row, n_in, &q, &[], true),
+                    ),
                     _ => {
                         let b = n_in / QK_K;
                         (

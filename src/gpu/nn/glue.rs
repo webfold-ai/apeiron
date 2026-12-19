@@ -1106,6 +1106,44 @@ pub fn flash_partial_fold_bytes(
         nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims,
     ))
 }
+/// [`flash_partial_k4_module`] as bytes (the int4 K plane, Orca item 673).
+#[allow(clippy::too_many_arguments)]
+pub fn flash_partial_k4_bytes(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    knot: bool,
+    compact: bool,
+    v8: bool,
+    nb_list: u32,
+) -> Vec<u8> {
+    bytes(flash_partial_k4_module(
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list,
+    ))
+}
+/// [`flash_partial_fold_k4_module`] as bytes (the int4 K plane, Orca item 673).
+#[allow(clippy::too_many_arguments)]
+pub fn flash_partial_fold_k4_bytes(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    theta: f32,
+    segs: u32,
+    bias: bool,
+    rope_dims: u32,
+) -> Vec<u8> {
+    bytes(flash_partial_fold_k4_module(
+        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims,
+    ))
+}
 /// `theta_scan_module` as bytes.
 pub fn theta_scan_bytes(
     nh: u32,
@@ -1121,6 +1159,10 @@ pub fn theta_scan_bytes(
 /// `escore_module` as bytes (debug: exact per-block max score).
 pub fn escore_bytes(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u8> {
     bytes(escore_module(nh, nkv, hd, tmax, scale, blk))
+}
+/// [`escore_k4_module`] as bytes (debug: exact per-block max score over the int4 K plane).
+pub fn escore_k4_bytes(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u8> {
+    bytes(escore_k4_module(nh, nkv, hd, tmax, scale, blk))
 }
 /// `theta_select_module` as bytes.
 pub fn theta_select_bytes(

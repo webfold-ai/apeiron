@@ -763,4 +763,154 @@ impl Kb {
         let one = self.cf(1.0);
         self.e(OP_SELECT, f, &[ok, sc, one])
     }
+
+    /// The signed integer dot of one 32-code group: words `w0..w0+4`, two `OpSDot` phases each
+    /// (`qq[2w]` against the even nibbles moved to the high half, `qq[2w+1]` against the odd
+    /// ones already there), summed in `i32` — exact, since `|lane| ≤ 128` and `|q| ≤ 127` bound
+    /// the eight dots by `8·4·127·128 = 520 448`. `word_of` is the word source: the cache or the
+    /// current position's shared copy. Returns the `i32` sum.
+    ///
+    /// # Complexity
+    ///
+    /// 4 words × (1 shift, 2 ands, 2 dots, 2 adds): `O(1)`.
+    fn i4_group_dot(
+        &mut self,
+        qq: u32,
+        qqp: u32,
+        w0: u32,
+        word_of: impl Fn(&mut Kb, u32) -> u32,
+    ) -> u32 {
+        let sint = self.sint_ty();
+        let iacc = self.fvar_s();
+        let z = self.sconst0();
+        self.store_var(iacc, z);
+        let c0 = self.cu(0);
+        let four = self.cu(4);
+        self.loop_u(c0, four, |mut k, j| {
+            let w = k.iadd(w0, j);
+            let kw = word_of(&mut k, w);
+            let c2 = k.cu(2);
+            let w2 = k.imul(w, c2);
+            let qw0 = k.shared_load_u(qq, qqp, w2);
+            let one = k.cu(1);
+            let w2a = k.iadd(w2, one);
+            let qw1 = k.shared_load_u(qq, qqp, w2a);
+            let u = k.uint;
+            let c4 = k.cu(4);
+            let hi = k.e(OP_SHIFT_LEFT_LOGICAL, u, &[kw, c4]);
+            let mhi = k.cu(0xF0F0_F0F0);
+            let p0 = k.e(OP_BITWISE_AND, u, &[hi, mhi]);
+            let p1 = k.e(OP_BITWISE_AND, u, &[kw, mhi]);
+            let d0 = k.e(OP_SDOT, sint, &[qw0, p0, PACKED_VEC_4X8]);
+            let a0 = k.load_var_s(iacc);
+            let a1 = k.e(OP_IADD, sint, &[a0, d0]);
+            k.store_var(iacc, a1);
+            let d1 = k.e(OP_SDOT, sint, &[qw1, p1, PACKED_VEC_4X8]);
+            let a2 = k.load_var_s(iacc);
+            let a3 = k.e(OP_IADD, sint, &[a2, d1]);
+            k.store_var(iacc, a3);
+            k
+        });
+        self.load_var_s(iacc)
+    }
+
+    /// The int4 q·k of one key: per 32-code group `g`, [`Self::i4_group_dot`] (exact `i32`),
+    /// converted to f32 once and multiplied by the group's scale; the group products are summed
+    /// in f32 in ascending group order and the total is scaled by `1/16` once — each lane carries
+    /// `16·code`, and the power of two commutes exactly with the additions. `nwords` is the
+    /// key's word count (`hd / 8`). `word_of`/`scale_of` are the two sources.
+    ///
+    /// # Complexity
+    ///
+    /// `nwords / 4` groups of one [`Self::i4_group_dot`] plus 2 loads and 2 float ops: `O(hd)`
+    /// per key, counted in dots and loads.
+    fn dp4a_score_i4_with(
+        &mut self,
+        qq: u32,
+        qqp: u32,
+        nwords: u32,
+        word_of: impl Fn(&mut Kb, u32) -> u32,
+        scale_of: impl Fn(&mut Kb, u32) -> u32,
+    ) -> u32 {
+        self.dp4a = true;
+        let fsum = self.fvar_f();
+        let zf = self.cf(0.0);
+        self.store_var(fsum, zf);
+        let c0 = self.cu(0);
+        let cng = self.cu(nwords / 4);
+        self.loop_u(c0, cng, |mut k, g| {
+            let c4 = k.cu(4);
+            let gbase = k.imul(g, c4);
+            let acc = k.i4_group_dot(qq, qqp, gbase, &word_of);
+            let f = k.float;
+            let fs = k.e(OP_CONVERT_S_TO_F, f, &[acc]);
+            let skg = scale_of(&mut k, g);
+            let prod = k.fmul(fs, skg);
+            let a0 = k.load_var_f(fsum);
+            let a1 = k.fadd(a0, prod);
+            k.store_var(fsum, a1);
+            k
+        });
+        let t = self.load_var_f(fsum);
+        let inv16 = self.cf(0.0625);
+        self.fmul(t, inv16)
+    }
+
+    /// [`Self::dp4a_score`] over the int4 K cache: `kcq[(kbase_w + w)·ct + s]` (`kbase_w =
+    /// kvh·(hd/8)`), the scales `sk[sbase + g]` (`sbase = (kvh·tmax + s)·(hd/32)`), `nwords =
+    /// hd / 8`. The value is `Σ_g sk_g · Σ_{i∈g} q_i·code_i`, the CPU `dot_codes_i4` with the
+    /// group's integer sum taken exactly instead of accumulated in f32.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the cache, its two strides and the scale plane are the call"
+    )]
+    pub(crate) fn dp4a_score_i4(
+        &mut self,
+        kcq: u32,
+        qq: u32,
+        qqp: u32,
+        kbase_w: u32,
+        s: u32,
+        ct: u32,
+        nwords: u32,
+        sk: u32,
+        sbase: u32,
+    ) -> u32 {
+        self.dp4a_score_i4_with(
+            qq,
+            qqp,
+            nwords,
+            |k, w| {
+                let row = k.iadd(kbase_w, w);
+                let kw = k.imul(row, ct);
+                let idx = k.iadd(kw, s);
+                k.load_u(kcq, idx)
+            },
+            |k, g| {
+                let gi = k.iadd(sbase, g);
+                k.load_f(sk, gi)
+            },
+        )
+    }
+
+    /// [`Self::dp4a_score_shared`] over the current position's int4 K held in Workgroup memory:
+    /// the words `kqs[0..nwords]` and the group scales `skg[0..nwords/4]`, both shared.
+    pub(crate) fn dp4a_score_i4_shared(
+        &mut self,
+        qq: u32,
+        qqp: u32,
+        kqs: u32,
+        kqsp: u32,
+        nwords: u32,
+        skg: u32,
+        skgp: u32,
+    ) -> u32 {
+        self.dp4a_score_i4_with(
+            qq,
+            qqp,
+            nwords,
+            |k, w| k.shared_load_u(kqs, kqsp, w),
+            |k, g| k.shared_load(skg, skgp, g),
+        )
+    }
 }

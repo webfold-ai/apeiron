@@ -13,6 +13,8 @@ pub mod kd;
 #[cfg(all(test, feature = "gpu"))]
 mod kv4_pack_tests;
 #[cfg(all(test, feature = "gpu"))]
+mod kv4_read_tests;
+#[cfg(all(test, feature = "gpu"))]
 mod kv4_test_support;
 mod pool;
 mod prefill;

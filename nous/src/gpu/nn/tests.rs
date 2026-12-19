@@ -78,6 +78,7 @@ fn modules_walk() {
         ),
         ("rmsqsb", rmsnorm_batch_qsb_module(896, 1e-6, true)),
         ("rmsqsb0", rmsnorm_batch_qsb_module(896, 1e-6, false)),
+        ("parattt_decode", parattt_decode_module(4, 3, 4, 2)),
         ("quantsb", quantize_batch_sb_module(4864)),
         (
             "lastrowgathersb",
@@ -120,4 +121,12 @@ fn modules_walk() {
         }
         assert_eq!(i, m.len(), "{name}: instruction stream misaligned");
     }
+}
+
+/// Write the ParaTTT decode module for the external validator. Run on the box:
+/// `cargo test -p nous --all-features --lib dump_parattt_spv -- --ignored`.
+#[test]
+#[ignore = "writes a file for spirv-val"]
+fn dump_parattt_spv() {
+    std::fs::write("parattt.spv", parattt_decode_bytes(4, 3, 4, 2)).expect("write");
 }

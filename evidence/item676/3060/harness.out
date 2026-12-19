@@ -1,0 +1,93 @@
+
+
+running 2 tests
+test test_gpu_decode_step_q4 ... device: NVIDIA GeForce RTX 3060
+carrier Q4: GpuDecode::new 4.02 s, 126 dispatches per token
+prompt "The capital of France is" ids [785, 6722, 315, 9625, 374]
+  first token gpu=12095 cpu=12095 match=true
+  agreement 1/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " Paris. It is the largest city in the world. It is also the capital of the country of France. It is the largest city in the world. It"
+  gpu ids [12095, 13, 1084, 374, 279, 7772, 3283, 304, 279, 1879, 13, 1084, 374, 1083, 279, 6722, 315, 279, 3146, 315, 9625, 13, 1084, 374, 279, 7772, 3283, 304, 279, 1879, 13, 1084]
+  cpu ids [12095]
+  tie: gap 0.0000 (cpu_tok 12095 - gpu_tok 12095) rel L2 7.5039e-2 admitted no
+prompt "The largest planet in the solar system is" ids [785, 7772, 11580, 304, 279, 12941, 1849, 374]
+  first token gpu=49689 cpu=49689 match=true
+  agreement 1/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " Jupiter, which is 12 times the size of Earth. If the size of Earth is 1000 units, what is the total size of"
+  gpu ids [49689, 11, 892, 374, 220, 16, 17, 3039, 279, 1379, 315, 9237, 13, 1416, 279, 1379, 315, 9237, 374, 220, 16, 15, 15, 15, 8153, 11, 1128, 374, 279, 2790, 1379, 315]
+  cpu ids [49689]
+  tie: gap 0.0000 (cpu_tok 49689 - gpu_tok 49689) rel L2 5.5240e-2 admitted no
+prompt "Water boils at a temperature of" ids [28253, 88955, 518, 264, 9315, 315]
+  first token gpu=220 cpu=220 match=true
+  agreement 1/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " 25°C is 100% efficient. If the temperature of the water is increased to 35°C, what is the new efficiency of"
+  gpu ids [220, 17, 20, 30937, 374, 220, 16, 15, 15, 4, 11050, 13, 1416, 279, 9315, 315, 279, 3015, 374, 7172, 311, 220, 18, 20, 30937, 11, 1128, 374, 279, 501, 15024, 315]
+  cpu ids [220]
+  tie: gap 0.0000 (cpu_tok 220 - gpu_tok 220) rel L2 5.3321e-1 admitted no
+prompt "The author of Hamlet is" ids [785, 3150, 315, 9582, 1149, 374]
+  first token gpu=32671 cpu=32671 match=true
+  agreement 1/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " ______.\nA. Shakespeare\nB. William Shakespeare\nC. William\nD. William\nAnswer:\n\nB\n\nWhich of the following is NOT a type of"
+  gpu ids [32671, 624, 32, 13, 41382, 198, 33, 13, 12375, 41382, 198, 34, 13, 12375, 198, 35, 13, 12375, 198, 16141, 1447, 33, 271, 23085, 315, 279, 2701, 374, 4183, 264, 943, 315]
+  cpu ids [32671]
+  tie: gap 0.0000 (cpu_tok 32671 - gpu_tok 32671) rel L2 6.9201e-2 admitted no
+prompt "Two plus two equals" ids [11613, 5519, 1378, 16819]
+  first token gpu=1304 cpu=32671 match=false
+  agreement 0/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " ____. To solve the problem of finding the sum of two plus two, we simply add the numbers together. \n\nThe calculation is as follows:\n\n\\[ 2"
+  gpu ids [1304, 18725, 2014, 11625, 279, 3491, 315, 9271, 279, 2629, 315, 1378, 5519, 1378, 11, 582, 4936, 912, 279, 5109, 3786, 13, 4710, 785, 21937, 374, 438, 11017, 1447, 78045, 220, 17]
+  cpu ids [32671]
+  tie: gap 0.0765 (cpu_tok 32671 - gpu_tok 1304) rel L2 9.2986e-2 admitted yes
+tie contract: 1 prompt(s) admitted (limit 1)
+decode tok/s over 128 steps, 3 runs: mean 375.3 min 373.5 max 376.2 (shared box)
+ok
+test test_gpu_decode_step_q8 ... device: NVIDIA GeForce RTX 3060
+carrier Q8: GpuDecode::new 5.94 s, 126 dispatches per token
+prompt "The capital of France is" ids [785, 6722, 315, 9625, 374]
+  first token gpu=12095 cpu=12095 match=true
+  agreement 1/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " Paris. It is the largest city in Europe and the second largest in the world. It is located in the center of the Île de France, a peninsula"
+  gpu ids [12095, 13, 1084, 374, 279, 7772, 3283, 304, 4505, 323, 279, 2086, 7772, 304, 279, 1879, 13, 1084, 374, 7407, 304, 279, 4126, 315, 279, 59108, 273, 409, 9625, 11, 264, 65395]
+  cpu ids [12095]
+  tie: gap 0.0000 (cpu_tok 12095 - gpu_tok 12095) rel L2 6.5648e-2 admitted no
+prompt "The largest planet in the solar system is" ids [785, 7772, 11580, 304, 279, 12941, 1849, 374]
+  first token gpu=49689 cpu=49689 match=true
+  agreement 1/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " Jupiter, which is 5 times the size of Earth. If the size of Earth is 1000 units, what is the total size of Jupiter"
+  gpu ids [49689, 11, 892, 374, 220, 20, 3039, 279, 1379, 315, 9237, 13, 1416, 279, 1379, 315, 9237, 374, 220, 16, 15, 15, 15, 8153, 11, 1128, 374, 279, 2790, 1379, 315, 49689]
+  cpu ids [49689]
+  tie: gap 0.0000 (cpu_tok 49689 - gpu_tok 49689) rel L2 6.3340e-2 admitted no
+prompt "Water boils at a temperature of" ids [28253, 88955, 518, 264, 9315, 315]
+  first token gpu=220 cpu=220 match=true
+  agreement 1/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " 25°C is 100% efficient. If the temperature of the water is increased to 35°C, what is the new efficiency of"
+  gpu ids [220, 17, 20, 30937, 374, 220, 16, 15, 15, 4, 11050, 13, 1416, 279, 9315, 315, 279, 3015, 374, 7172, 311, 220, 18, 20, 30937, 11, 1128, 374, 279, 501, 15024, 315]
+  cpu ids [220]
+  tie: gap 0.0000 (cpu_tok 220 - gpu_tok 220) rel L2 5.4144e-1 admitted no
+prompt "The author of Hamlet is" ids [785, 3150, 315, 9582, 1149, 374]
+  first token gpu=264 cpu=32671 match=false
+  agreement 0/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " a famous playwright from which country?\nAnswer:\n\nEngland. The author of Hamlet is a famous playwright from England. Shakespeare was an English playwright and poet who lived"
+  gpu ids [264, 11245, 98368, 504, 892, 3146, 5267, 16141, 1447, 66208, 13, 576, 3150, 315, 9582, 1149, 374, 264, 11245, 98368, 504, 9448, 13, 41382, 572, 458, 6364, 98368, 323, 39260, 879, 12163]
+  cpu ids [32671]
+  tie: gap 0.1132 (cpu_tok 32671 - gpu_tok 264) rel L2 6.3746e-2 admitted yes
+prompt "Two plus two equals" ids [11613, 5519, 1378, 16819]
+  first token gpu=1304 cpu=32671 match=false
+  agreement 0/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text " ____. To solve the problem of finding the sum of two plus two, we simply add the numbers together. Here's the step-by-step reasoning:\n\n1."
+  gpu ids [1304, 18725, 2014, 11625, 279, 3491, 315, 9271, 279, 2629, 315, 1378, 5519, 1378, 11, 582, 4936, 912, 279, 5109, 3786, 13, 5692, 594, 279, 3019, 14319, 29208, 32711, 1447, 16, 13]
+  cpu ids [32671]
+  tie: gap 0.0765 (cpu_tok 32671 - gpu_tok 1304) rel L2 7.1343e-2 admitted yes
+
+thread 'test_gpu_decode_step_q8' (4120509) panicked at nous/tests/gpu_decode_step.rs:212:5:
+2 prompts admitted by the tie contract, limit 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    test_gpu_decode_step_q8
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.36s
+

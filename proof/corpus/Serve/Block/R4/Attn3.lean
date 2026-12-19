@@ -620,7 +620,7 @@ theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
   simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg hcar.1]
   rw [if_neg hcar.2.1]
-  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
+  rw [if_neg hcar.2.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
     if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
@@ -628,6 +628,7 @@ theorem attn3_driver_spec (state : attn.KvState) (layer q_head : Usize)
   simp only [hstor]
   simp only [hkplane, hvplane, hgroup, hkvh, bind_tc_ok]
   rw [if_neg hcar.2.2.1]
+  rw [if_neg hcar.2.2.2.1]
   rw [hval]
   simp only [lift, core.option.Option.ok_or_some, bind_tc_ok]
   rw [result_branch_ok]

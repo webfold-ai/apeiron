@@ -489,6 +489,7 @@ pub fn gemv_norm_module_ks(
     rows: u32,
     ks: u32,
 ) -> Vec<u32> {
+    crate::gpu::simt::refuse_lattice("gemv_norm (the fused-norm DP4A gemv)", carrier);
     assert!(
         (rows == 256 && ks == 1)
             || (segments == 1
@@ -1250,6 +1251,10 @@ pub fn gemv_actq_module_sc(
     act: ActQ,
     two_level: bool,
 ) -> Vec<u32> {
+    crate::gpu::simt::refuse_lattice(
+        "gemv_actq (the fused activation-quantize DP4A gemv)",
+        carrier,
+    );
     let chart = carrier.is_chart();
     assert!(
         chart,

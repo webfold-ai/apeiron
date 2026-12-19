@@ -21,6 +21,10 @@ engine = ["dep:libc"]
 # Off by default. The sovereign GPU runtime (`nous/src/gpu`): dlopen Vulkan device + dispatch over the
 # `spirv::simt` kernel builders. Implies `engine`; zero crates, the unsafe FFI is the boundary.
 gpu = ["engine"]
+# Off by default. The f32-expansion counter (`nous/src/format/expand_count.rs`): every entry point
+# that forms `f32` weights from stored blocks counts there, so a serving path can assert it formed
+# none (`tests/iq4_xs_chain_pin.rs`). Off in the extraction unit, which carries no static atomic.
+expand-count = []
 
 [dependencies]
 apeiron = { path = "..", default-features = false, features = ["hash"] }
@@ -44,6 +48,14 @@ required-features = ["gpu"]
 [[example]]
 name = "gpu_gemv_debug"
 required-features = ["gpu"]
+
+[[example]]
+name = "iq4_xs_gemv"
+required-features = ["gpu"]
+
+[[example]]
+name = "iq4_dp4a_gemv"
+required-features = ["gpu", "engine"]
 
 [[example]]
 name = "nq_hostmem_probe"

@@ -1,0 +1,9 @@
+device: NVIDIA GeForce RTX 3060
+IQ4_XS staged stream: 2281701376 bytes, 16777216 blocks
+IQ4_XS real blocks (expert 0): m=512 k=2048 DP4A vs CPU carrier (Q8Act chart): max abs 1.5832483768463135e-8, max rel 6.286918928173957e-5, epilogue bound 6.889202894022617e-5
+IQ4_XS real blocks (expert 0): m=512 k=2048 decode shape (batch 1): DP4A 0.478 us/row (2.7 GB/s chart read), scalar GEMV 0.998 us/row (1.3 GB/s); median of 21
+IQ4_XS real blocks (experts 0-7): m=4096 k=2048 DP4A vs CPU carrier (Q8Act chart): max abs 2.2351741790771484e-8, max rel 6.006006006006006e-4, epilogue bound 5.56969376915406e-4
+IQ4_XS real blocks (experts 0-7): m=4096 k=2048 decode shape (batch 1): DP4A 0.060 us/row (21.3 GB/s chart read), scalar GEMV 0.204 us/row (6.3 GB/s); median of 21
+IQ4_NL staged stream: 36000000 bytes, 2000000 blocks
+IQ4_NL real blocks: m=512 k=2048 DP4A vs CPU carrier (Q8Act chart): max abs 1.708976924419403e-7, max rel 2.106539919485827e-5, epilogue bound 6.228436659583281e-4
+IQ4_NL real blocks: m=512 k=2048 decode shape (batch 1): DP4A 0.488 us/row (2.6 GB/s chart read), scalar GEMV 1.004 us/row (1.3 GB/s); median of 21

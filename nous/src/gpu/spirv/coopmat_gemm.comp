@@ -190,6 +190,14 @@ layout(constant_id = 7) const uint PLANEB = 0;
 // `2q`. Codes are signed (`u - 32`), the MMA is `s8*s8 -> s32`, the per-16 scale split rides in `dm`, and
 // `sBias` is unused (A and B are both signed: no recentring). 0 = Q5's one-word plane B or a single plane.
 layout(constant_id = 8) const uint Q6 = 0;
+// IQ4_XS chart (PACK == 8, no plane B): the 4-bit code indexes the fixed IQ4_NL lattice, and the
+// signed 6-bit sub-scale rides in dm's high bytes exactly as Q6's per-half scales do. Both halves
+// get the same sub-scale, so the Q6 integer-ring combine is the block's full 32-lane dot.
+layout(constant_id = 9) const uint IQ4XS = 0;
+// IQ4_NL chart: the same lattice lookup as IQ4XS, but the block is 32 weights with one
+// super-block scale and no sub-scale, so dm carries (d, 1, 1) and the integer-ring combine is the
+// plain 32-lane dot.
+layout(constant_id = 10) const uint IQ4NL = 0;
 // the fused writer reads its own input chart at offset 0; SCOFF/SMOFF address its output
 const uint RDSC = FUSE == 0u ? SCOFF : 0u;
 const uint RDSM = FUSE == 0u ? SMOFF : 0u;
@@ -199,6 +207,8 @@ const uint QMASK = (1u << WBITS) - 1u;
 const uint BMASK = 0x01010101u * QMASK;
 const uint CPB = 32u / PACK;                   // chart words per row per block
 const uint CPH = CPB / 2u;                     // chart words per half row (16 k positions)
+const bool LATTICE = IQ4XS != 0u || IQ4NL != 0u; // the 4-bit code indexes IQ4_NL
+const bool SIGNED = Q6 != 0u || LATTICE; // signed s8*s8 MMA with per-half integer scales
 const uint XW4 = BLOCKS * 2u;                  // uvec4 activation words per token row
 
 layout(set = 0, binding = 0, std430) readonly buffer W_ { uint w[]; };
@@ -298,6 +308,18 @@ void fetch(uint b0, uint lid, uint row0, uint tok0,
     }
 }
 
+// The fixed IQ4_NL lattice (llama.cpp kvalues_iq4nl) as signed byte bit patterns, applied to the
+// four code bytes of one packed word.
+uint iq4Map4(uint v) {
+    int L[16] = int[16](-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113);
+    uint o = 0u;
+    [[unroll]] for (uint i = 0u; i < 4u; ++i) {
+        uint c = (v >> (8u * i)) & 0xFFu;
+        o |= (uint(L[c]) & 0xFFu) << (8u * i);
+    }
+    return o;
+}
+
 // Registers -> shared: chart words to s8 k-words, activation sums, scales.
 void commit(uint lid, uint ar[IA], uint ah[IA]) {
     [[unroll]] for (uint kb = 0u; kb < KB; ++kb) {
@@ -322,9 +344,13 @@ void commit(uint lid, uint ar[IA], uint ah[IA]) {
                         val |= (nib * 0x02040810u) & 0x10101010u;
                     }
                 }
+                if (LATTICE) {
+                    // the 4-bit code indexes the lattice; the bytes are the signed int8 value
+                    val = iq4Map4(val);
+                }
                 v[q] = val;
             }
-            if (Q6 != 0u) {
+            if (SIGNED) {
                 // Q6 half h occupies slot 2h; slot 1 is zero so the 16-wide A fragment starting at slot 1 is
                 // the other half alone (the per-half scale split needs two MMAs, no cross-term)
                 sA[(kb * BM + r) * AS4 + 2u * h] = v;
@@ -357,12 +383,19 @@ void commit(uint lid, uint ar[IA], uint ah[IA]) {
             if (r < BM) {
                 vec2 p = unpackHalf2x16(pd[kb][it]);
                 sD[kb * BM + r] = p.x;
-                sLo[kb * BM + r] = Q6 != 0u ? 0.0 : p.y;
-                if (Q6 != 0u) {
-                    // dm = f16(d) | sc_a << 16 | sc_b << 24: signed per-16 code scales (lo is not used)
+                sLo[kb * BM + r] = SIGNED ? 0.0 : p.y;
+                if (SIGNED) {
+                    // dm = f16(d) | sc_a << 16 | sc_b << 24: signed per-16 code scales (lo is not used).
+                    // IQ4_XS stores the same sub-scale in both bytes; the 8-bit field is sign-extended.
                     int dp = int(pd[kb][it]);
-                    sScA[kb * BM + r] = bitfieldExtract(dp, 16, 8);
-                    sScB[kb * BM + r] = bitfieldExtract(dp, 24, 8);
+                    int sa = bitfieldExtract(dp, 16, 8);
+                    int sb = bitfieldExtract(dp, 24, 8);
+                    if (LATTICE) {
+                        sa = (sa << 24) >> 24;
+                        sb = (sb << 24) >> 24;
+                    }
+                    sScA[kb * BM + r] = sa;
+                    sScB[kb * BM + r] = sb;
                 }
             }
         }
@@ -758,14 +791,14 @@ void main() {
                 FRAG_I fsa;
                 FRAG_I fsb;
                 coopMatLoad(am, sA, r * AS4, AS4, gl_CooperativeMatrixLayoutRowMajor);
-                if (Q6 != 0u) {
+                if (SIGNED) {
                     coopMatLoad(am1, sA, r * AS4 + 1u, AS4, gl_CooperativeMatrixLayoutRowMajor);
                     coopMatLoad(fsa, sScA, r, 0u, gl_CooperativeMatrixLayoutColumnMajor);
                     coopMatLoad(fsb, sScB, r, 0u, gl_CooperativeMatrixLayoutColumnMajor);
                 }
                 [[unroll]] for (uint j = 0u; j < WN; ++j) {
                     FRAG_F a = acc[i * WN + j];
-                    if (Q6 != 0u) {
+                    if (SIGNED) {
                         // qa/qb are the signed half dots (s8*s8 -> s32); the exact per-half integer scales
                         // combine in the integer ring: qi = sc_a*qa + sc_b*qb is the block's code dot, and
                         // d*qi*sx matches `d*sc_h*(u-32)*x*sx` summed over the 32 positions.

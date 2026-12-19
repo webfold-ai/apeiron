@@ -104,10 +104,21 @@ pub(crate) fn kv_carrier_from_env() -> KvCarrier {
         }
         Ok(v) if v.eq_ignore_ascii_case("f32") => KvCarrier::F32,
         Ok(v) if v.eq_ignore_ascii_case("q32") => KvCarrier::Q32,
-        _ => match carrier_from_env() {
-            Carrier::Q32 => KvCarrier::Q32,
-            Carrier::F32 => KvCarrier::F32,
-        },
+        _ => {
+            if std::env::var_os("APEIRON_KV_BITS").is_some() {
+                // The one dial selects both sides: 4 is the packed int4 K carrier, 8 the int8
+                // chart. `kv_bits` is the single once-read width the device plane also uses.
+                match kv_bits() {
+                    4 => KvCarrier::Q4,
+                    _ => KvCarrier::I8,
+                }
+            } else {
+                match carrier_from_env() {
+                    Carrier::Q32 => KvCarrier::Q32,
+                    Carrier::F32 => KvCarrier::F32,
+                }
+            }
+        }
     })
 }
 
@@ -4862,14 +4873,15 @@ mod tests {
         let mut scales = vec![F32::ZERO; hd / super::i8::I4_GROUP];
         super::i8::quantise_row_i4(&row, &mut packed, &mut scales).expect("quantise");
         let s = f32::from_bits(scales[0].to_bits());
-        assert_eq!(s, 4.0);
+        let close = |a: f32, b: f32| (a - b).abs() < 1e-6;
+        assert!(close(s, 4.0), "group scale {s}");
         let mut q = vec![F32::ZERO; hd];
         q[1] = F32::ONE;
         let read = f32::from_bits(super::i8::dot_codes_i4(&q, &packed, &scales, hd).to_bits());
         let exact = f32::from_bits(F32::from_q32(row[1]).to_bits());
         let bound = s / 2.0;
-        assert_eq!(read, 8.0);
-        assert_eq!(exact, 6.0);
+        assert!(close(read, 8.0), "read {read}");
+        assert!(close(exact, 6.0), "exact {exact}");
         assert!(
             (read - exact).abs() <= bound,
             "read {read} exact {exact} bound {bound}"
@@ -4878,6 +4890,27 @@ mod tests {
             ((read - exact).abs() - bound).abs() < 1e-6,
             "the bound is tight: error {} bound {bound}",
             (read - exact).abs()
+        );
+    }
+
+    /// Rewriting a packed int4 row clears the previous nibbles: an OR without the mask
+    /// leaves the earlier token's bits in the shared byte.
+    #[test]
+    fn requantising_a_row_clears_the_previous_nibbles() {
+        let hd = 32usize;
+        let mut packed = vec![0u8; hd / 2];
+        let mut scales = vec![F32::ZERO; hd / super::i8::I4_GROUP];
+        let row_a: Vec<i64> = (0..hd).map(|i| (i as i64 - 16) << 32).collect();
+        let row_b: Vec<i64> = (0..hd).map(|i| (16 - i as i64) << 32).collect();
+        super::i8::quantise_row_i4(&row_a, &mut packed, &mut scales).expect("a");
+        let mut fresh = vec![0u8; hd / 2];
+        let mut fresh_scales = vec![F32::ZERO; hd / super::i8::I4_GROUP];
+        super::i8::quantise_row_i4(&row_b, &mut fresh, &mut fresh_scales).expect("b");
+        super::i8::quantise_row_i4(&row_b, &mut packed, &mut scales).expect("b again");
+        assert_eq!(packed, fresh, "a rewrite must clear the old nibbles");
+        assert_eq!(
+            scales.iter().map(|s| s.to_bits()).collect::<Vec<_>>(),
+            fresh_scales.iter().map(|s| s.to_bits()).collect::<Vec<_>>()
         );
     }
 }

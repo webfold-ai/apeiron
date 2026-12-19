@@ -1368,9 +1368,9 @@ fn coopmat_gemm_q4_k_batch_row() {
     let sample: Vec<usize> = (0..8).map(|s| (s * 997 + 13) % M).collect();
     let code = coopmat_gemm_bytes(M as u32, K as u32, Carrier::Q4);
     for n in [64usize, 256, 512] {
-        let act = grid_act(g, &mut rng, K, n);
+        let act = grid_act(&g, &mut rng, K, n);
         let (cgx, cgy) = coopmat_gemm_groups(M as u32, n as u32);
-        let o_cm = unsafe { out_buf(vk, n * M * 4) };
+        let o_cm = unsafe { out_buf(&vk, n * M * 4) };
         let step = unsafe {
             make_step_named(
                 &g,
@@ -1381,8 +1381,8 @@ fn coopmat_gemm_q4_k_batch_row() {
                 "gemm",
             )
         };
-        unsafe { run(vk, &step) };
-        let got = unsafe { readback(vk, o_cm, n * M) };
+        unsafe { run(&vk, &step) };
+        let got = unsafe { readback(&vk, o_cm, n * M) };
         let mut max_diff = 0f64;
         let mut max_ref = 0f64;
         for &r in &sample {
@@ -1410,7 +1410,7 @@ fn coopmat_gemm_q4_k_batch_row() {
         let reps = 5u32;
         let t0 = std::time::Instant::now();
         for _ in 0..reps {
-            unsafe { run(vk, &step) };
+            unsafe { run(&vk, &step) };
         }
         let secs = t0.elapsed().as_secs_f64() / f64::from(reps);
         let tflops = 2.0 * M as f64 * n as f64 * K as f64 / secs / 1e12;

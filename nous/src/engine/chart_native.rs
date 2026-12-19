@@ -720,9 +720,9 @@ mod tests {
             let xf: Vec<f64> = x.iter().map(|&v| v as f64 / 4_294_967_296.0).collect();
             let plan = build_act_plan(&xf).expect("chart fixtures quantize");
             let q = quant_act(&x).expect("the same input quantizes");
-            assert_eq!(plan.codes, q.codes);
-            assert_eq!(plan.act_scales, q.scales);
-            assert_eq!(plan.xsums, block_sums(&q.codes));
+            assert_eq!(plan.codes, q.codes());
+            assert_eq!(plan.act_scales, q.scales());
+            assert_eq!(plan.xsums, block_sums(q.codes()));
         }
     }
 

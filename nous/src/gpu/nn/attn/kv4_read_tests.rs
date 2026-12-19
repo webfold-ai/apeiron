@@ -83,7 +83,10 @@ fn q_chart(q: &[f32], h: usize, hd: usize) -> QChart {
 
 /// The sum of the absolute terms of the chart's score for key `s` (the magnitude the device's
 /// binary32 accumulation rounds against): `scale·sq·Σ_g |sk_g|·|Σ_{i∈g} qq_i·code_i|`.
-#[allow(clippy::too_many_arguments, reason = "the chart, the key's place and the width are the call")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the chart, the key's place and the width are the call"
+)]
 fn fast_terms(cache: &K4Cache, qc: &QChart, kvh: usize, s: usize, hd: usize, scale: f32) -> f64 {
     let groups = hd / I4_GROUP;
     let mut t = 0f64;
@@ -673,11 +676,10 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64, rot: bool) {
     }
     eprintln!("{line}");
     // ── the compact form (int8 V only: `pool_fill_v8_k4` writes the int8 V and its scale): keep
-    //    every block, identity slots, the pool filled by `pool_fill_v8_k4`. The merged
-    //    `flash_partial` refuses `v8 && compact` (the int8-V pool form with its `psv` plane is
-    //    not on this tree: upstream carries the f16-V pool only), so the section waits behind
-    //    `COMPACT_INT8_V` for the form's return; the pool copy itself is covered by the pack
-    //    suite (`pool_fill_v8_k4_is_a_copy`).
+    //    every block, identity slots, the pool filled by `pool_fill_v8_k4`. `flash_partial`
+    //    refuses `v8 && compact` by name (the int8-V pool form with its `psv` plane is not on
+    //    this tree: the f16-V pool is), so the section waits behind `COMPACT_INT8_V` for the
+    //    form's return; the pool copy itself is covered by the pack suite.
     const COMPACT_INT8_V: bool = false;
     if v8 && COMPACT_INT8_V {
         let nb = sh.nb();

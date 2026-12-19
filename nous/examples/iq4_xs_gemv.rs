@@ -129,6 +129,8 @@ fn main() {
         let raw = std::fs::read(path).expect("read IQ4_XS_RAW");
         real_rows(&g, &raw);
     }
+    bench(&g, 8, 8192);
+    bench(&g, 512, 2048);
 }
 
 /// The same identity over REAL stored blocks: eight rows, 256 chart blocks each (k = 8192),
@@ -218,5 +220,83 @@ fn real_rows(g: &Gpu, raw: &[u8]) {
     }
     println!(
         "real blocks: CPU/Vulkan max abs diff {worst:e}, max rel {rel:e} over {M} rows, k={K}"
+    );
+}
+
+/// One measured row: the Vulkan kernel at `[m, k]`, its microseconds per row and effective
+/// weight-read GB/s, plus the two max abs diffs against the exact f64 chart fold and against
+/// llama.cpp's dequantized f32 weights summed in f64.
+fn bench(g: &Gpu, m: usize, k: usize) {
+    use nous::format::quant::KVALUES_IQ4NL;
+    let weights: Vec<f32> = (0..m * k)
+        .map(|i| (((i * 37 + 11) % 251) as f32) - 125.0)
+        .collect();
+    let rows: Vec<&[f32]> = (0..m).map(|r| &weights[r * k..(r + 1) * k]).collect();
+    let proj = pack_iq4_xs_f32(&rows, k, true);
+    let groups = m / 8;
+    let mut fwords = vec![0u32; k * groups];
+    for kk in 0..k {
+        let shift = (kk % 8) as u32 * 4;
+        let src = (kk / 8) * m;
+        for r0 in 0..groups {
+            let mut word = 0u32;
+            for l in 0..8 {
+                word |= ((proj.words[src + r0 * 8 + l] >> shift) & 0xF) << (l as u32 * 4);
+            }
+            fwords[kk * groups + r0] = word;
+        }
+    }
+    let x: Vec<f32> = (0..k).map(|j| ((j % 9) as f32) - 4.0).collect();
+    let xs = vec![0f32; k / 32];
+    let wb = g.upload(&fwords);
+    let xb = g.upload(&x);
+    let dmb = g.upload(&proj.dmf);
+    let xsb = g.upload(&xs);
+    let out = output_buffer(g, m);
+    let pipe = g.pipeline(
+        &gemv_bytes(m as u32, k as u32, LOCAL, 1, Carrier::IQ4_XS),
+        5,
+    );
+    let dset = g.bind(&pipe, &[&wb, &xb, &out, &dmb, &xsb]);
+    let dispatch = Dispatch {
+        pipe,
+        dset,
+        groups: ((m as u32).div_ceil(LOCAL), 1),
+    };
+    let got = unsafe {
+        g.run(&[dispatch]);
+        readback(g, out.buffer, m)
+    };
+    let mut us = Vec::with_capacity(21);
+    for _ in 0..21 {
+        us.push(g.time(&[dispatch]));
+    }
+    us.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let med = us[us.len() / 2];
+    let bytes = (m * k / 8 * 4 + m * k / 32 * 2 * 4) as f64;
+    let gbs = if med > 0.0 { bytes / med * 1e-3 } else { 0.0 };
+    let mut d_exact = 0f64;
+    let mut d_oracle = 0f64;
+    for (r, &gv) in got.iter().enumerate() {
+        let mut want = 0f64;
+        let mut oracle = 0f64;
+        for cb in 0..k / 32 {
+            let d = f64::from(proj.dmf[2 * (cb * m + r)]);
+            let sub = f64::from(proj.dmf[2 * (cb * m + r) + 1]);
+            for j in 0..32 {
+                let kk = cb * 32 + j;
+                let c = ((proj.words[(kk / 8) * m + r] >> ((kk % 8) as u32 * 4)) & 0xF) as usize;
+                let xv = f64::from(x[kk]);
+                want += d * sub * f64::from(KVALUES_IQ4NL[c]) * xv;
+                let wl = (d as f32 * sub as f32) * f32::from(KVALUES_IQ4NL[c]);
+                oracle += f64::from(wl) * xv;
+            }
+        }
+        d_exact = d_exact.max((f64::from(gv) - want).abs());
+        d_oracle = d_oracle.max((f64::from(gv) - oracle).abs());
+    }
+    println!(
+        "shape m={m} k={k}: {:.3} us/row, {gbs:.2} GB/s effective, max abs diff vs exact {d_exact:e}, vs llama.cpp dequant {d_oracle:e}",
+        med / m as f64
     );
 }

@@ -51,6 +51,8 @@ fn modules_walk() {
             "flashpartialcompact",
             flash_partial_module(14, 2, 64, 2048, 0.125, 8, 64, true, true, false, 0),
         ),
+        // the compact pool's device allocator (Orca item 649): the active block is unmapped first
+        ("poolalloc", pool_alloc_module(14, 2, 64, 64, 16, 4, 64)),
         // the rope-fold flash at the decode bench shape (tmax 512 ⇒ nsplit 7), the default
         // (`DEC_FLASH_V2` unset) merged-prologue / subgroup-max / chunked-pass-3 arm.
         (

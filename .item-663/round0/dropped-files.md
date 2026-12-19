@@ -9,14 +9,16 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | ADAPT | 1 |
 | NOT ON THE SERVING PATH | 103 |
 
-## RESTORE (7)
+## RESTORE (9)
 
 | lines | file | note |
 |---:|---|---|
-| 867 | `tests/gpu_kv_int8v_compact.rs` | the 646 compact int8-V test, restored; `gpu::decode::{make_step_named, rec_step}` are present in nous (an earlier grep missed their `pub unsafe fn` form) |
-| 421 | `src/engine/attn/pool.rs` | round 0, this branch: `Pool`, `PoolError`, `convert_to_pool`, frozen read mode; the chain names no `KvState` symbol at 3ef5c3c0 - API parity with the v0.4.2 pin it consumes |
-| 289 | `src/gpu/nn/pool.rs` | PR 107 (item 649, head 53acb89a): `pool_alloc_bytes` is called by `serving/peregrine/src/serve/gpu.rs:2777` through `use apeiron::gpu::nn::*`; this branch is stacked on it and does not duplicate it |
-| 264 | `tests/gpu_kv_int8v_footprint.rs` | the 646 footprint test, restored; pins re-based on the merge base 768fbfa7 |
+| 933 | `src/gpu/simt/hadamard.rs` | PR 112: `fwht_fixed_module`, imported through `apeiron::gpu::*` - a glob caller the audit missed |
+| 867 | `tests/gpu_kv_int8v_compact.rs` | the 646 compact int8-V test; `gpu::decode::{make_step_named, rec_step}` are present in nous |
+| 792 | `src/gpu/nn/glue_q32.rs` | PR 112: the chain imports `f32_to_q32`/`q32_to_f32` through `apeiron::gpu::*` - a glob caller the audit missed |
+| 421 | `src/engine/attn/pool.rs` | round 0, this branch (merged as main c168d750): `Pool`, `PoolError`, `convert_to_pool`, frozen read mode; the chain names no `KvState` symbol at 3ef5c3c0 - API parity with the v0.4.2 pin it consumes |
+| 289 | `src/gpu/nn/pool.rs` | PR 107 (item 649, head 53acb89a): `pool_alloc_bytes` is called by `serving/peregrine/src/serve/gpu.rs:2777` through `use apeiron::gpu::nn::*` |
+| 264 | `tests/gpu_kv_int8v_footprint.rs` | the 646 footprint test; pins re-based on the merge base 070e17c2 |
 | 2 | `src/learn/code/mod.rs` | the module declaration for `lloyd`; the chain imports `apeiron::learn::code::lloyd` |
 | 1151 | `src/learn/code/lloyd.rs` | the chain imports `LloydError`, `lloyd_fit`, `nearest_index`, `sse` (codebook.rs, fold_profile.rs, tests) |
 | 1069 | `src/engine/ops/planner.rs` | the chain imports `PlannerError`, `choose_format`, `plan_tiers`, `tally_routes` (moe.rs, tiers.rs, fold_prune.rs, tests) |
@@ -33,7 +35,7 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 |---:|---|---|
 | 949 | `src/engine/chart_native.rs` | the chain imports `ActPlan`, `act_plan_admitted`, `build_act_plan`, `native_dot_to_f32`, `row_dot_fast`, `row_dot_plan`; the map names `nous::engine::{row_dot_fixed, matvec_fixed}` |
 
-## NOT ON THE SERVING PATH (105)
+## NOT ON THE SERVING PATH (103)
 
 | lines | file | note |
 |---:|---|---|
@@ -42,17 +44,11 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | 957 | `tests/learn_fold_driver.rs` | fork test |
 | 956 | `tests/learn_down_code.rs` | fork test |
 | 956 | `src/learn/seal.rs` | fork research/training |
-| 933 | `src/gpu/simt/hadamard.rs` | RESTORE (PR 112: `fwht_fixed_module`, imported through `apeiron::gpu::*`) |
 | 894 | `src/learn/fold/layer/resq.rs` | fork research/training |
 | 87 | `tests/gpu_quantize_identity.rs` | fork test |
-<<<<<<< HEAD
-| 867 | `tests/gpu_kv_int8v_compact.rs` | RESTORE: the 646 compact int8-V test. `gpu::decode::{make_step_named, rec_step}` are present in nous (`decode.rs:426/628`) - an earlier grep missed their `pub unsafe fn` form |
-=======
->>>>>>> yokoszn/item663-round0
 | 838 | `tests/learn_fold_basis.rs` | fork test |
 | 818 | `tests/learn_fold_nb_refine.rs` | fork test |
 | 804 | `tests/gpu_dp4a_batch_parity.rs` | fork test |
-| 792 | `src/gpu/nn/glue_q32.rs` | RESTORE (PR 112: the chain imports `f32_to_q32`/`q32_to_f32` through `apeiron::gpu::*`) |
 | 786 | `examples/checkpoint_roundtrip.rs` | fork example |
 | 769 | `src/learn/fold/layer/stage.rs` | fork research/training |
 | 767 | `src/learn/fold/fit/fold_fit.rs` | fork research/training |
@@ -151,13 +147,7 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 
 | file | dropped | disposition |
 |---|---|---|
-| `src/engine/attn.rs` -> `nous/src/engine/attn.rs` | the cross-layer KV pool, the frozen read mode, the slot routing every plane-indexed read goes through (98 references at 6ffaba79, 34 at main), and the statements `word_kv_state_new_geometry`, `word_kv_append_ok`, `stp_kplaneSetRows`, `stp_kplaneDerefMut_Owned` (`proof/corpus/Numeric/Engine/Sampler.lean` at the fork) | **restored in this branch** (`nous/src/engine/attn/pool.rs`, the fields and methods on the nous form) |
-<<<<<<< HEAD
-| `src/gpu/nn/attn/{pool,sparse}.rs`, `src/gpu/nn/tests.rs` | the 646 compact int8-V form: `pool_fill` with the `psv` plane, `flash_partial` compact reading int8 V (PR 95 at 6ffaba79) | **restored in this branch**: one definition, the footprint test green at the merge-base pins |
-| `src/gpu/vulkan.rs` -> `nous/src/gpu/vulkan.rs` | the device entry-point KHR/EXT alias fallback (`vkGetDeviceProcAddr` NULL for core-1.3 names on an API 1.1 instance), the NUL-terminated soname (8c4066aa), the instance-version gating | owned by the 673 lane's loader hot-fix PR (`yokoszn/vulkan-loader-hotfix`): not duplicated here. The device proof ran with a local-only NUL fix on the box, not with this branch's tree. |
-| `src/gpu/nn/pool.rs` | the whole module (`pool_alloc_bytes`, `pool_alloc_module`) | restored by PR 107 (item 649) at `nous/src/gpu/nn/pool.rs`; this branch is stacked on it and does not duplicate it |
-=======
-| `src/gpu/nn/attn/{pool,sparse}.rs`, `src/gpu/nn/tests.rs` | the 646 compact int8-V form: `pool_fill` with the `psv` plane, `flash_partial` compact reading int8 V (PR 95 at 6ffaba79) | **restored in this branch**; main 768fbfa7 now carries the fill and the k4 form, this branch carries the compact capability and the tests |
-| `src/gpu/vulkan.rs` -> `nous/src/gpu/vulkan.rs` | the device entry-point KHR/EXT alias fallback (`vkGetDeviceProcAddr` NULL for core-1.3 names on an API 1.1 instance), the NUL-terminated soname (8c4066aa), the instance-version gating | merged from main 768fbfa7 (PR 113); not duplicated here |
->>>>>>> yokoszn/item663-round0
-| `src/gpu/nn/pool.rs` | the whole module (`pool_alloc_bytes`, `pool_alloc_module`) | restored by PR 107 (item 649) at `nous/src/gpu/nn/pool.rs`; this branch is stacked on it and does not duplicate it |
+| `src/engine/attn.rs` -> `nous/src/engine/attn.rs` | the cross-layer KV pool, the frozen read mode, the slot routing every plane-indexed read goes through (98 references at 6ffaba79, 34 at main), and the statements `word_kv_state_new_geometry`, `word_kv_append_ok`, `stp_kplaneSetRows`, `stp_kplaneDerefMut_Owned` (`proof/corpus/Numeric/Engine/Sampler.lean` at the fork) | restored in round 0 (merged as main c168d750) |
+| `src/gpu/nn/attn/{pool,sparse}.rs`, `src/gpu/nn/tests.rs` | the 646 compact int8-V form: `pool_fill` with the `psv` plane, `flash_partial` compact reading int8 V | restored in round 0 |
+| `src/gpu/vulkan.rs` -> `nous/src/gpu/vulkan.rs` | the device entry-point KHR/EXT alias fallback, the NUL-terminated soname (8c4066aa), the instance-version gating | merged from main 768fbfa7 (PR 113) |
+| `src/gpu/nn/pool.rs` | the whole module (`pool_alloc_bytes`, `pool_alloc_module`) | restored by PR 107 (item 649) |

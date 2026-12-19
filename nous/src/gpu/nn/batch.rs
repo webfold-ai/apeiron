@@ -1641,7 +1641,6 @@ pub fn qkv_rope_batch_k4_bytes(
     bytes(qkv_rope_batch_k4_module(
         nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows,
     ))
-
 }
 
 pub fn swiglu_batch_bytes(dff: u32) -> Vec<u8> {

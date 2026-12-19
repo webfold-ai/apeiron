@@ -4,10 +4,10 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 
 | disposition | files |
 |---|---:|
-| RESTORE | 7 |
+| RESTORE | 9 |
 | PORT/ADAPT | 1 |
 | ADAPT | 1 |
-| NOT ON THE SERVING PATH | 105 |
+| NOT ON THE SERVING PATH | 103 |
 
 ## RESTORE (7)
 
@@ -42,7 +42,7 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | 957 | `tests/learn_fold_driver.rs` | fork test |
 | 956 | `tests/learn_down_code.rs` | fork test |
 | 956 | `src/learn/seal.rs` | fork research/training |
-| 933 | `src/gpu/simt/hadamard.rs` | fork GPU extra |
+| 933 | `src/gpu/simt/hadamard.rs` | RESTORE (PR 112: `fwht_fixed_module`, imported through `apeiron::gpu::*`) |
 | 894 | `src/learn/fold/layer/resq.rs` | fork research/training |
 | 87 | `tests/gpu_quantize_identity.rs` | fork test |
 <<<<<<< HEAD
@@ -52,7 +52,7 @@ Fork `6ffaba79` (`src/`, `tests/`, `benches/`, `examples/`) against origin/main 
 | 838 | `tests/learn_fold_basis.rs` | fork test |
 | 818 | `tests/learn_fold_nb_refine.rs` | fork test |
 | 804 | `tests/gpu_dp4a_batch_parity.rs` | fork test |
-| 792 | `src/gpu/nn/glue_q32.rs` | fork GPU extra |
+| 792 | `src/gpu/nn/glue_q32.rs` | RESTORE (PR 112: the chain imports `f32_to_q32`/`q32_to_f32` through `apeiron::gpu::*`) |
 | 786 | `examples/checkpoint_roundtrip.rs` | fork example |
 | 769 | `src/learn/fold/layer/stage.rs` | fork research/training |
 | 767 | `src/learn/fold/fit/fold_fit.rs` | fork research/training |

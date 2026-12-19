@@ -31,13 +31,13 @@
 | `tests/learn_down_code.rs` | 956 | 0 | - | NOT ON THE SERVING PATH (fork test) |
 | `src/learn/seal.rs` | 956 | 8 | - | NOT ON THE SERVING PATH (fork research/training) |
 | `src/engine/chart_native.rs` | 949 | 9 | ActPlan: 4; ChartNativeError: 2; act_plan_admitted: 3; build_act_plan: 8; native_dot_to_f32: 3; row_dot_fast: 3; row_dot_native: 2; row_dot_plan: 3 | ADAPT |
-| `src/gpu/simt/hadamard.rs` | 933 | 6 | - | NOT ON THE SERVING PATH (fork GPU extra) |
+| `src/gpu/simt/hadamard.rs` | 933 | 6 | - | RESTORE (PR 112: `fwht_fixed_module`, imported through `apeiron::gpu::*`) |
 | `src/learn/fold/layer/resq.rs` | 894 | 7 | - | NOT ON THE SERVING PATH (fork research/training) |
 | `tests/gpu_kv_int8v_compact.rs` | 867 | 0 | - | RESTORE (646; the decode pair is present in nous) |
 | `tests/learn_fold_basis.rs` | 838 | 0 | - | NOT ON THE SERVING PATH (fork test) |
 | `tests/learn_fold_nb_refine.rs` | 818 | 0 | - | NOT ON THE SERVING PATH (fork test) |
 | `tests/gpu_dp4a_batch_parity.rs` | 804 | 0 | - | NOT ON THE SERVING PATH (fork test) |
-| `src/gpu/nn/glue_q32.rs` | 792 | 16 | - | NOT ON THE SERVING PATH (fork GPU extra) |
+| `src/gpu/nn/glue_q32.rs` | 792 | 16 | - | RESTORE (PR 112: the chain imports it through `apeiron::gpu::*` - a missed glob caller) |
 | `examples/checkpoint_roundtrip.rs` | 786 | 0 | - | NOT ON THE SERVING PATH (fork example) |
 | `src/learn/fold/layer/stage.rs` | 769 | 12 | new: 17 | NOT ON THE SERVING PATH (fork research/training) |
 | `src/learn/fold/fit/fold_fit.rs` | 767 | 9 | - | NOT ON THE SERVING PATH (fork research/training) |

@@ -57,6 +57,7 @@ mod coopmat_gemm;
 mod deltanet;
 pub mod fwd;
 mod glue;
+mod glue_q32;
 mod gridsync;
 mod moe;
 mod norm;
@@ -75,6 +76,7 @@ pub use coop::*;
 pub use coopmat_gemm::*;
 pub use deltanet::*;
 pub use glue::*;
+pub use glue_q32::*;
 pub use gridsync::*;
 pub use moe::*;
 pub use norm::*;
@@ -235,6 +237,9 @@ pub(crate) struct Kb {
     lii: u32,       // LocalInvocationIndex builtin var, lazily made (0 = unused)
     wgid: u32,      // WorkgroupId builtin var, lazily made (0 = unused)
     sg_arith: bool, // uses OpGroupNonUniformFAdd -> emit the subgroup-arithmetic capabilities
+    slong: u32,     // signed 64-bit type, lazily made (0 = unused)
+    ulong: u32,     // unsigned 64-bit type, lazily made (0 = unused)
+    int64: bool,    // uses a 64-bit integer type -> emit the int64 capability
 }
 
 impl Kb {
@@ -273,6 +278,9 @@ impl Kb {
             lii: 0,
             wgid: 0,
             sg_arith: false,
+            slong: 0,
+            ulong: 0,
+            int64: false,
         };
         k.glsl = k.id();
         k.main_id = k.id();
@@ -625,6 +633,35 @@ impl Kb {
         *self = els(k);
         self.ins(OP_BRANCH, &[end_l]);
         self.ins(OP_LABEL, &[end_l]);
+    }
+    /// The signed 64-bit type, created on first use.
+    pub(crate) fn slong_ty(&mut self) -> u32 {
+        if self.slong == 0 {
+            let id = self.id();
+            self.ty(OP_TYPE_INT, &[id, 64, 1]);
+            self.slong = id;
+            self.int64 = true;
+        }
+        self.slong
+    }
+    /// The unsigned 64-bit type, created on first use.
+    pub(crate) fn ulong_ty(&mut self) -> u32 {
+        if self.ulong == 0 {
+            let id = self.id();
+            self.ty(OP_TYPE_INT, &[id, 64, 0]);
+            self.ulong = id;
+            self.int64 = true;
+        }
+        self.ulong
+    }
+    /// An unsigned 64-bit constant (two operand words: low, high).
+    pub(crate) fn cu64(&mut self, v: u64) -> u32 {
+        let t = self.ulong_ty();
+        let id = self.id();
+        let lo = v as u32;
+        let hi = (v >> 32) as u32;
+        self.ty(OP_CONSTANT, &[t, id, lo, hi]);
+        id
     }
     /// `for c in start..bound { body(self, c) }` — a structured loop; `c` is the loaded counter.
     /// Closure and receiver threaded as in [`Kb::iff`].

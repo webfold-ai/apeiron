@@ -4,7 +4,7 @@
   (`Int` arithmetic: the biased floor shift, the narrowed product, the half-biased quotient),
   not the Rust loop.
 
-  Group: `mixer` (`src/engine/mixer.rs`).  Round 3: the `i128 → i64` narrowing is a *model*
+  Group: `mixer` (`nous/src/engine/mixer.rs`).  Round 3: the `i128 → i64` narrowing is a *model*
   definition (`I64.Insts.CoreConvertTryFromI128TryFromIntError.try_from`), so the narrowed value
   is knowable and the positive theorems are provable.  `Serve/Mixer.lean` holds the refusal
   theorems and the `hist_q32`/`chunked_route` positives; this file holds the positives the

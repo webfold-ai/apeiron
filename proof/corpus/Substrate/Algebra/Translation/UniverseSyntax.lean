@@ -41,9 +41,12 @@ under the bulk's own applicative.
   `Polymorphic.state_congr`) — requirement 3, evaluation depends on the
   applicative only as a function. A corollary of initiality, not a
   fourth induction.
-* `universe_syntax_route_distinction_pointwiseDiv` — under the bulk's
-  applicative the two routing directions give different states; the
+* `universe_syntax_route_distinction_pointwiseDiv` — under pointwise
+  division on `ℝ → ℝ` the two routing directions give different states; the
   third requirement is not vacuous. (In `UniverseSyntaxParity`.)
+  The name records the witness applicative, not the bulk: this corpus's bulk
+  carrier is a coefficient triple read by the diagonal, and pointwise function
+  division is not it.
 
 Requirements 1 and 2 are `TermCore`'s three equation lemmas; requirement 3
 is initiality. The module's "three requirements" are its own §2, restated
@@ -171,11 +174,11 @@ theorem universe_syntax_can_route_right {α : Type u}
 
     ## What this does NOT say
 
-    This is not the trinity `{NB, B, B/U}` of `TrinityCodex`. That is a
-    signature trichotomy on a norm; this is a slot-occupancy trichotomy
-    on a node. Same count, different level — the corpus's own fractal law
-    is that face labels do not transport across levels, and nothing here
-    proves they do. -/
+    This is not the trichotomy of `Apeiron.Trichotomy` (`σ = B² − A·C`, the
+    elliptic / parabolic / hyperbolic sign). That is a sign classification on a
+    quadratic form; this is a slot-occupancy trichotomy on a node. Same count,
+    different object — nothing here proves the two are the same, and the
+    labels do not transport between them. -/
 structure AlgebraStructure (α : Type u) (T : Type v) where
   inj : α → α → T
   extL : T → α → T

@@ -1,0 +1,745 @@
+//! Weight packing for DP4A GPU decode serving ported from fold `bedrock/src/serve/model/pack.rs`.
+#![allow(
+    clippy::all,
+    clippy::pedantic,
+    clippy::allow_attributes_without_reason,
+    missing_docs,
+    reason = "faithful port of fold's bedrock/src/serve/model/pack.rs; lint profile is fold's, not apeiron's"
+)]
+
+use crate::format::gguf::{Gguf, GgufError, TensorDesc};
+use crate::format::quant::f16_to_f32;
+use crate::gpu::simt::Carrier;
+
+/// Convert `f32` to IEEE 754 half-precision `f16` bit pattern with round-to-nearest-even.
+pub fn f32_to_f16(x: f32) -> u16 {
+    let b = x.to_bits();
+    let s = ((b >> 16) & 0x8000) as u16;
+    let e = ((b >> 23) & 0xff) as i32;
+    let m = b & 0x7f_ffff;
+    if e == 255 {
+        return s | 0x7c00 | u16::from(m != 0);
+    }
+    let e16 = e - 127 + 15;
+    if e16 >= 31 {
+        return s | 0x7c00;
+    }
+    let (mant, shift) = if e16 <= 0 {
+        if e16 < -10 {
+            return s;
+        }
+        (m | 0x80_0000, (13 + 1 - e16) as u32)
+    } else {
+        (m, 13u32)
+    };
+    let base = if e16 <= 0 { 0u32 } else { (e16 as u32) << 10 };
+    let kept = mant >> shift;
+    let rem = mant & ((1 << shift) - 1);
+    let half = 1u32 << (shift - 1);
+    let round_up = rem > half || (rem == half && kept & 1 == 1);
+    s | ((base | (kept & 0x3ff)) + u32::from(round_up)) as u16
+}
+
+/// Decode f16-packed (d, lo) chart words to interleaved f32 pairs (`[d0, lo0, d1, lo1, …]`).
+pub fn dmf_of(dm: &[u32]) -> Vec<f32> {
+    let mut out = vec![0f32; dm.len() * 2];
+    for (i, &w) in dm.iter().enumerate() {
+        out[2 * i] = f16_to_f32((w & 0xffff) as u16);
+        out[2 * i + 1] = f16_to_f32((w >> 16) as u16);
+    }
+    out
+}
+
+/// One projection prepared for GPU DP4A chart GEMV.
+#[derive(Clone, Debug)]
+pub struct Proj {
+    pub words: Vec<u32>,
+    pub dm: Vec<u32>,
+    pub dmf: Vec<f32>,
+    pub cpu: Vec<f32>,
+    pub qsub: Vec<u8>,
+    pub qsup: Vec<u16>,
+    /// The two-level GPU buffer (`[sub][sup]`) the decode kernel binds when [`tl_face`] holds. Empty
+    /// when the packer built no face. Decode reads this; prefill keeps reading `dm`, which stays the
+    /// single-level face so a batch kernel that has no two-level decode is never fed one. `Q4_K`
+    /// puts `(scale, min)` codes and f16 `(d, dmin)` here; `Q6_K` puts `(sc_a, sc_b)` and the f16
+    /// `d` — the same layout, read by the carrier's branch in `dp4a_block_term`.
+    pub tldm: Vec<u32>,
+    pub m: usize,
+    pub k: usize,
+}
+
+impl Proj {
+    pub fn empty() -> Self {
+        Self {
+            words: Vec::new(),
+            dm: Vec::new(),
+            dmf: Vec::new(),
+            cpu: Vec::new(),
+            qsub: Vec::new(),
+            qsup: Vec::new(),
+            tldm: Vec::new(),
+            m: 0,
+            k: 0,
+        }
+    }
+
+    /// Bytes this projection's decode reads per token: the code chart plus the scale face it binds
+    /// (`tldm` when [`tl_face`] holds, else `dm`). `qsub`/`qsup` are the host-side row chart `tldm`
+    /// was built from, and `dm` is still resident for prefill, so neither is added here.
+    pub fn served_bytes(&self) -> usize {
+        let scales = if tl_face(self) {
+            self.tldm.len()
+        } else {
+            self.dm.len()
+        };
+        self.words.len() * 4 + scales * 4
+    }
+}
+
+/// Whether this projection carries the two-level scale face.
+pub fn tl_face(p: &Proj) -> bool {
+    if p.k % 32 != 0 || p.tldm.is_empty() || p.qsub.is_empty() || p.qsup.is_empty() {
+        return false;
+    }
+    let blocks = p.k / 32;
+    let sblocks = blocks.div_ceil(8);
+    !p.words.is_empty()
+        && p.qsub.len() == p.m * blocks * 2
+        && p.qsup.len() == p.m * sblocks * 2
+        && p.tldm.len() == blocks * p.m.div_ceil(2) + sblocks * p.m
+}
+
+/// Pack an f32 row-major [m, k] tensor into the DP4A k-packed chart (Carrier::Q4).
+pub fn pack_proj_f32(carrier: Carrier, rows: &[&[f32]], k: usize, mirror: bool) -> Proj {
+    assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
+    let m: usize = rows.iter().map(|r| r.len() / k).sum();
+    let pack = carrier.pack() as usize;
+    let width = (32 / pack) as u32;
+    let levels = carrier.qmask() as f32;
+    let blocks = k / 32;
+
+    let mut words = vec![0u32; (k / pack) * m];
+    let mut dm = vec![0u32; m * blocks];
+    let mut cpu = vec![0f32; if mirror { m * k } else { 0 }];
+
+    let mut rr = 0usize;
+    for part in rows {
+        for r in 0..part.len() / k {
+            let row = &part[r * k..(r + 1) * k];
+            for b in 0..blocks {
+                let vals = &row[b * 32..b * 32 + 32];
+                let lo = vals.iter().copied().fold(f32::INFINITY, f32::min);
+                let hi = vals.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                let d = if hi > lo { (hi - lo) / levels } else { 1.0 };
+                let d16 = f16_to_f32(f32_to_f16(d));
+                let d16 = if d16 == 0.0 { 1.0 } else { d16 };
+                let lo16 = f16_to_f32(f32_to_f16(lo));
+                let dm_idx = b * m + rr;
+                dm[dm_idx] = (f32_to_f16(d16) as u32) | ((f32_to_f16(lo16) as u32) << 16);
+                for (j, &v) in vals.iter().enumerate() {
+                    let q = (((v - lo16) / d16).round() as i64).clamp(0, levels as i64) as u32;
+                    let kk = b * 32 + j;
+                    words[(kk / pack) * m + rr] |= q << ((kk % pack) as u32 * width);
+                    if mirror {
+                        cpu[rr * k + kk] = d16 * (q as f32) + lo16;
+                    }
+                }
+            }
+            rr += 1;
+        }
+    }
+
+    Proj {
+        dmf: dmf_of(&dm),
+        qsub: Vec::new(),
+        qsup: Vec::new(),
+        tldm: Vec::new(),
+        words,
+        dm,
+        cpu,
+        m,
+        k,
+    }
+}
+
+/// Pack a row-concatenation of ALL-Q5_0 tensors from raw GGUF bytes into the [`Carrier::Q5`]
+/// two-plane chart, 5.0 bits/weight — the Q4 nibble plane (`q & 0xF`, 8 codes/word, the identical
+/// k-packed layout [`pack_proj_f32`] emits for `Carrier::Q4`) followed by one permuted 1-bit
+/// high-plane word per (32-block, row), and `dm = f16(d) ‖ f16(−16·d)` so the chart reconstructs
+/// `w = d·q + lo = d·(q−16)` exactly (the Q4/Q8 epilogue already reads `d·Σ(q·x) + lo·Σx`; the
+/// reference [`crate::format::quant::q5_0_codes`] is that same code offset by −16).
+///
+/// The high plane is permuted so a DP4A phase's four codes are adjacent in the word: code `j` of a
+/// block gets its bit at `pos(j) = (j>>3)·8 + (j&1)·4 + ((j>>1)&3)`. The kernel expands the 4-bit
+/// field with `nib · 0x0204_0810 & 0x1010_1010` (llama.cpp CUDA `vecdotq.cuh:182-196`), putting
+/// each code's fifth bit into bit 4 of its byte lane.
+///
+/// Temporal cost: O(m·k) — one plane-A nibble write and one plane-B bit set per element.
+/// Spatial footprint: `Carrier::Q5.code_words_per_row(k)·m` u32 words (plane A plus the plane-B
+/// plane, no constant restated here) plus `(k/32)·m` `dm` words.
+pub fn pack_q5_0_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    use crate::format::quant::{q5_0_codes, q5_0_d, Q5_0_BLOCK_BYTES, Q5_0_QK};
+    assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
+    let pack = Carrier::Q5.pack() as usize;
+    let width = 4u32;
+    let blocks = k / 32;
+    let blocks_per_row = k.div_ceil(Q5_0_QK);
+    let row_bytes = blocks_per_row * Q5_0_BLOCK_BYTES;
+    let hi_off = Carrier::Q5.plane_b_off(m as u32, k as u32) as usize; // the high plane follows plane A
+    let mut words = vec![0u32; Carrier::Q5.code_words_per_row(k as u32) as usize * m];
+    let mut dm = vec![0u32; m * blocks];
+
+    for r in 0..m {
+        let row = &raw[r * row_bytes..(r + 1) * row_bytes];
+        for b in 0..blocks {
+            let blk = &row[b * Q5_0_BLOCK_BYTES..(b + 1) * Q5_0_BLOCK_BYTES];
+            let d = f16_to_f32(q5_0_d(blk)?);
+            let lo = -16.0f32 * d;
+            // d is already f16; -16·d is exact in f16 for every finite block scale here.
+            let dm_idx = b * m + r;
+            dm[dm_idx] = (f32_to_f16(d) as u32) | ((f32_to_f16(lo) as u32) << 16);
+            let codes = q5_0_codes(blk)?;
+            for j in 0..32 {
+                let q = (i32::from(codes[j]) + 16) as u32; // 0..31
+                let kk = b * 32 + j;
+                words[(kk / pack) * m + r] |= (q & 0xF) << ((kk % pack) as u32 * width);
+                let pos = ((j >> 3) * 8 + (j & 1) * 4 + ((j >> 1) & 3)) as u32;
+                words[hi_off + b * m + r] |= (q >> 4) << pos;
+            }
+        }
+    }
+
+    Ok(Proj {
+        dmf: dmf_of(&dm),
+        qsub: Vec::new(),
+        qsup: Vec::new(),
+        tldm: Vec::new(),
+        words,
+        dm,
+        cpu: Vec::new(),
+        m,
+        k,
+    })
+}
+
+/// Pack a row-concatenation of Q6_K tensors from raw GGUF bytes into the [`Carrier::Q6`] two-plane
+/// chart, `(k/8 + k/16)·m` words plus `(k/32)·m` `dm` words = **0.875 B/w** (6-bit codes plus the
+/// per-16 scale face), against the Q8 re-chart's 1.125. Plane A is the low 4 bits of the biased code
+/// `u = code + 32` (`u & 0xF`, 8 codes/word, the identical k-packed layout [`pack_proj_f32`] emits
+/// for `Carrier::Q4`); plane B is the high 2 bits, two permuted words per (32-block, row). Code `j`
+/// of a block gets its 2-bit pair at `pos(j) = ((j>>1)&3)·8 + 2·(p&3)` of word `wi = p>>2`, with
+/// `p = (j>>3)·2 + (j&1)`, so a DP4A phase reads four contiguous 2-bit lanes. `dm = f16(d) ‖ sc_a ‖
+/// sc_b`: `d` is the super-block scale, `sc_a` the group scale of the block's first 16 codes and
+/// `sc_b` that of its last 16 (32-block `t` of a 256-superblock covers groups `2t`, `2t+1`), so the
+/// chart reconstructs `w = f16(d)·sc_h·(u−32)` — `u−32` is the signed `q6_k_codes` value the kernel
+/// must recover with a subtract-32 and a SIGNED dot.
+///
+/// The **decode face** is built by default (`DEC_Q6SUP=0` restores the single-level word for both
+/// worlds): the same `sc_a`/`sc_b` bytes and the same f16 `d` as [`q4_sub8_gpu_chart`]'s layout —
+/// 2 B per (block, row) plus 4 B per (super-block, row), 2.5 B per 32-block against `dm`'s 4. `dm`
+/// stays the single-level word for prefill; decode binds `tldm`. Nothing is rounded on this face
+/// (the scale pair multiplies the integer dot and `d` is the stored f16), so it decodes to the
+/// single-level word bit for bit.
+///
+/// Temporal cost: O(m·k) — one plane-A nibble write, one plane-B 2-bit write and one `dm` word per
+/// element, plus a second O(m·k/32) pass when the decode face is built. Spatial footprint:
+/// `Carrier::Q6.code_words_per_row(k)·m` u32 words (plane A plus the two-word plane B at
+/// `Carrier::Q6.plane_b_off(m, k)`; no constant restated here) plus `(k/32)·m` `dm` words and, on
+/// the decode face, `(k/32)·⌈m/2⌉ + (k/256)·m` words.
+///
+/// `k` must be a whole number of 256-weight `Q6_K` super-blocks; a ragged `k` is refused with the
+/// crate's [`crate::format::quant::QuantError`], not truncated.
+pub fn pack_q6_k_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    use crate::format::quant::{
+        q6_k_codes, q6_k_d, q6_k_scales, QuantError, GGML_TYPE_Q6_K, Q6_K_BLOCK_BYTES, QK_K,
+    };
+    if k % QK_K != 0 {
+        // No QuantError variant names a shape; `dequant_super_block` uses `UnknownType` for the same
+        // super-block-alignment refusal (a non-256 geometry this module cannot serve).
+        return Err(QuantError::UnknownType(GGML_TYPE_Q6_K));
+    }
+    let pack = Carrier::Q6.pack() as usize;
+    let blocks = k / 32;
+    let super_blocks = k / QK_K;
+    let row_bytes = super_blocks * Q6_K_BLOCK_BYTES;
+    let hi_off = Carrier::Q6.plane_b_off(m as u32, k as u32) as usize; // the high plane follows plane A
+    let mut words = vec![0u32; Carrier::Q6.code_words_per_row(k as u32) as usize * m];
+    let mut dm = vec![0u32; m * blocks];
+    // The decode face: the same `(sc_a, sc_b)` bytes and the same f16 `d`, re-laid as the Q4_K
+    // two-level chart — one code pair per (block, row) with two rows per word, one f16 `d` per
+    // (super-block, row). Unlike Q4_K nothing is multiplied or rounded: `d` is the checkpoint's
+    // f16 and the pair is folded into the integer dot, so decode reproduces `dm` bit for bit
+    // while reading 2.5 B per 32-block instead of 4. `DEC_Q6SUP=0` is the control arm.
+    let q6sup = !std::env::var_os("DEC_Q6SUP").is_some_and(|v| v == "0");
+    let mut qsub = if q6sup {
+        vec![0u8; m * blocks * 2]
+    } else {
+        Vec::new()
+    };
+    let mut qsup = if q6sup {
+        vec![0u16; m * super_blocks * 2]
+    } else {
+        Vec::new()
+    };
+
+    for r in 0..m {
+        let row = &raw[r * row_bytes..(r + 1) * row_bytes];
+        for sb in 0..super_blocks {
+            let blk = &row[sb * Q6_K_BLOCK_BYTES..(sb + 1) * Q6_K_BLOCK_BYTES];
+            let d = q6_k_d(blk)?;
+            let scales = q6_k_scales(blk)?;
+            let codes = q6_k_codes(blk)?;
+            if q6sup {
+                qsup[(r * super_blocks + sb) * 2] = d;
+            }
+            for t in 0..8 {
+                let b = sb * 8 + t;
+                dm[b * m + r] = (d as u32)
+                    | ((scales[2 * t] as u8 as u32) << 16)
+                    | ((scales[2 * t + 1] as u8 as u32) << 24);
+                if q6sup {
+                    qsub[(r * blocks + b) * 2] = scales[2 * t] as u8;
+                    qsub[(r * blocks + b) * 2 + 1] = scales[2 * t + 1] as u8;
+                }
+                for j in 0..32 {
+                    let u = (i32::from(codes[t * 32 + j]) + 32) as u32; // 0..63
+                    let kk = b * 32 + j;
+                    words[(kk / pack) * m + r] |= (u & 0xF) << ((kk % pack) as u32 * 4);
+                    let p = (j >> 3) * 2 + (j & 1);
+                    let bit = (((j >> 1) & 3) * 8 + 2 * (p & 3)) as u32;
+                    words[hi_off + (2 * b + (p >> 2)) * m + r] |= ((u >> 4) & 0x3) << bit;
+                }
+            }
+        }
+    }
+
+    let tldm = if q6sup {
+        let (sub, sup) = crate::gpu::simt::q4_sub8_gpu_chart(&qsub, &qsup, m, blocks);
+        crate::gpu::nn::two_level_chart_buffer(&sub, &sup)
+    } else {
+        Vec::new()
+    };
+
+    Ok(Proj {
+        dmf: dmf_of(&dm),
+        qsub,
+        qsup,
+        tldm,
+        words,
+        dm,
+        cpu: Vec::new(),
+        m,
+        k,
+    })
+}
+
+/// Pack a Q4_K tensor directly from raw GGUF bytes into the DP4A k-packed chart (Carrier::Q4).
+pub fn pack_q4_k_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+    mirror: bool,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_q4_k_raw_face(raw, m, k, mirror, false)
+}
+
+/// [`pack_q4_k_raw`] with the **two-level scale face** built as well: `qsub`/`qsup` and the GPU
+/// buffer decode binds (`tldm`), against the same `words` and the same single-level `dm`.
+///
+/// The face stores one `(d_code, min_code)` byte pair per (block, row) — the 6-bit Q4_K sub-block
+/// scale and min codes — plus one f16 `(d, dmin)` pair per super-block. Decode reconstructs
+/// `d_block = f16(d) · code` and `lo_block = -(f16(dmin) · min_code)` in f32, which is exactly the
+/// product llama.cpp's dequantiser forms: the face is a repack of the raw Q4_K scale stream, not a
+/// requantisation, so no value changes. 2 bytes per 32-block plus 4 per 256 is **0.375
+/// bits/weight** of scales against the single-level face's 1.0. `dm` stays the single-level face
+/// for prefill and the CPU reference.
+pub fn pack_q4_k_raw_two_level(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_q4_k_raw_face(raw, m, k, false, true)
+}
+
+fn pack_q4_k_raw_face(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+    mirror: bool,
+    two_level: bool,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    assert!(k % 32 == 0, "chart carriers need k % 32 == 0");
+    let pack = 8usize; // Carrier::Q4.pack()
+    let width = 4u32;
+    let blocks = k / 32;
+    let (qk, bb) = crate::format::quant::block_geom(crate::format::quant::GGML_TYPE_Q4_K)
+        .expect("Q4_K block geom");
+    let blocks_per_row = k.div_ceil(qk);
+    let row_bytes = blocks_per_row * bb;
+
+    let mut words = vec![0u32; (k / pack) * m];
+    let mut dm = vec![0u32; m * blocks];
+    let mut cpu = vec![0f32; if mirror { m * k } else { 0 }];
+    // The two-level face keeps the raw 6-bit Q4_K codes and the super-block f16 (d, dmin), so it
+    // is built here, where those values already are, rather than re-derived from the rounded `dm`.
+    let mut qsub = if two_level {
+        vec![0u8; m * blocks * 2]
+    } else {
+        Vec::new()
+    };
+    let mut qsup = if two_level {
+        vec![0u16; m * blocks_per_row * 2]
+    } else {
+        Vec::new()
+    };
+
+    for r in 0..m {
+        let row_slice = &raw[r * row_bytes..(r + 1) * row_bytes];
+        for super_b in 0..blocks_per_row {
+            let blk = &row_slice[super_b * bb..(super_b + 1) * bb];
+            let d_bits = u16::from_le_bytes([blk[0], blk[1]]);
+            let dmin_bits = u16::from_le_bytes([blk[2], blk[3]]);
+            let d = f16_to_f32(d_bits);
+            let dmin = f16_to_f32(dmin_bits);
+            let pairs = crate::format::quant::q4_k_scale_mins(blk)?;
+            let codes = crate::format::quant::q4_k_codes(blk)?;
+            if two_level {
+                qsup[(r * blocks_per_row + super_b) * 2] = d_bits;
+                qsup[(r * blocks_per_row + super_b) * 2 + 1] = dmin_bits;
+            }
+
+            for sub_b in 0..8 {
+                let b_32 = super_b * 8 + sub_b;
+                if b_32 >= blocks {
+                    break;
+                }
+                let (sl, ml) = pairs[sub_b];
+                let is_high = (sub_b % 2) == 1;
+                let pair_b = sub_b / 2;
+                let d_sub = d * f32::from(sl);
+                let m_sub = dmin * f32::from(ml);
+                let lo_sub = -m_sub;
+
+                let d16 = f16_to_f32(f32_to_f16(d_sub));
+                let lo16 = f16_to_f32(f32_to_f16(lo_sub));
+                let dm_idx = b_32 * m + r;
+                dm[dm_idx] = (f32_to_f16(d16) as u32) | ((f32_to_f16(lo16) as u32) << 16);
+                if two_level {
+                    qsub[(r * blocks + b_32) * 2] = sl;
+                    qsub[(r * blocks + b_32) * 2 + 1] = ml;
+                }
+
+                let code_offset = 64 * pair_b + if is_high { 32 } else { 0 };
+                for j in 0..32 {
+                    let q = codes[code_offset + j] as u32;
+                    let kk = b_32 * 32 + j;
+                    words[(kk / pack) * m + r] |= q << ((kk % pack) as u32 * width);
+                    if mirror {
+                        cpu[r * k + kk] = d16 * (q as f32) + lo16;
+                    }
+                }
+            }
+        }
+    }
+
+    let tldm = if two_level {
+        let (sub, sup) = crate::gpu::simt::q4_sub8_gpu_chart(&qsub, &qsup, m, blocks);
+        crate::gpu::nn::two_level_chart_buffer(&sub, &sup)
+    } else {
+        Vec::new()
+    };
+
+    Ok(Proj {
+        dmf: dmf_of(&dm),
+        qsub,
+        qsup,
+        tldm,
+        words,
+        dm,
+        cpu,
+        m,
+        k,
+    })
+}
+
+/// Pack ONE projection from a GGUF file via apeiron's own loader (`nous/src/format/gguf.rs`).
+pub fn pack_gguf_tensor(gguf: &Gguf, tensor_name: &str) -> Result<Proj, GgufError> {
+    let t = gguf
+        .header
+        .tensor(tensor_name)
+        .ok_or_else(|| GgufError::MissingTensor(tensor_name.to_string()))?;
+    pack_tensor_desc(gguf, t)
+}
+
+/// Pack a projection described by [`TensorDesc`] via apeiron's own loader.
+pub fn pack_tensor_desc(gguf: &Gguf, desc: &TensorDesc) -> Result<Proj, GgufError> {
+    let k = desc.dims.first().copied().unwrap_or(0) as usize;
+    let m = desc.dims.get(1).copied().unwrap_or(1) as usize;
+    let raw = gguf.tensor_bytes(desc)?;
+    if desc.ggml_type == crate::format::quant::GGML_TYPE_Q4_K {
+        pack_q4_k_raw(&raw, m, k, false).map_err(GgufError::Quant)
+    } else {
+        let name_str = String::from_utf8_lossy(&desc.name);
+        let weights = gguf.dequant(&name_str)?;
+        Ok(pack_proj_f32(Carrier::Q4, &[&weights], k, false))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::format::gguf::Gguf;
+    use crate::format::quant::{
+        f16_to_f32, q5_0_codes, q5_0_d, GGML_TYPE_Q5_0, Q5_0_BLOCK_BYTES, Q5_0_QK,
+    };
+    use crate::gpu::simt::Carrier;
+
+    const QWEN05B_PATH: &str = "models/gguf/qwen05b-Q4_K_M.gguf";
+
+    /// [`Carrier::Q5`]'s two-plane chart must reproduce the crate's own Q5_0 dequantizer
+    /// bit-for-bit, over every element of a real Q5_0 tensor.
+    #[test]
+    fn q5_0_chart_is_exact() {
+        let Some(path) = crate::engine::testdata::model_path(QWEN05B_PATH) else {
+            eprintln!("skip q5_0_chart_is_exact: {QWEN05B_PATH} absent");
+            return;
+        };
+        let gguf = Gguf::open(&path).expect("open qwen05b");
+        let t = gguf
+            .header
+            .tensor("blk.0.ffn_gate.weight")
+            .expect("blk.0.ffn_gate.weight")
+            .clone();
+        assert_eq!(t.ggml_type, GGML_TYPE_Q5_0, "gate tensor is Q5_0");
+        let k = usize::try_from(t.dims[0]).expect("k fits usize");
+        let m = usize::try_from(t.dims[1]).expect("m fits usize");
+        let raw = gguf.tensor_bytes(&t).expect("gate tensor bytes");
+        let p = super::pack_q5_0_raw(&raw, m, k).expect("pack_q5_0_raw");
+
+        assert_eq!(
+            p.words.len(),
+            Carrier::Q5.code_words_per_row(k as u32) as usize * m,
+            "word count is code_words_per_row(k)·m"
+        );
+        let pack = Carrier::Q5.pack() as usize;
+        let hi_off = Carrier::Q5.plane_b_off(m as u32, k as u32) as usize;
+        let row_bytes = k.div_ceil(Q5_0_QK) * Q5_0_BLOCK_BYTES;
+
+        let mut checked = 0usize;
+        for r in 0..m {
+            let row = &raw[r * row_bytes..(r + 1) * row_bytes];
+            for b in 0..k / 32 {
+                let blk = &row[b * Q5_0_BLOCK_BYTES..(b + 1) * Q5_0_BLOCK_BYTES];
+                let want_d = f16_to_f32(q5_0_d(blk).expect("q5_0_d"));
+                let codes = q5_0_codes(blk).expect("q5_0_codes");
+                let dmw = p.dm[b * m + r];
+                let d = f16_to_f32((dmw & 0xffff) as u16);
+                let lo = f16_to_f32((dmw >> 16) as u16);
+                for j in 0..32 {
+                    let kk = b * 32 + j;
+                    let nib = (p.words[(kk / pack) * m + r] >> ((kk % pack) as u32 * 4)) & 0xF;
+                    // The permuted plane-B bit for code j, stated independently of the packer.
+                    let bit = (j >> 3) * 8 + (j & 1) * 4 + ((j >> 1) & 3);
+                    let hi = (p.words[hi_off + b * m + r] >> bit) & 1;
+                    let q = nib | (hi << 4);
+                    let got = d * (q as f32) + lo;
+                    let want = want_d * f32::from(codes[j]);
+                    // The fold is exact: `d·q + lo` and `d·(q−16)` differ only in the SIGN OF ZERO
+                    // (for `d < 0`, `q = 16` the fold gives `+0.0` and the product `−0.0`; IEEE `==`
+                    // equates them and no other value differs). Compare bits, canonicalizing that
+                    // one non-value difference.
+                    assert!(
+                        got.to_bits() == want.to_bits() || (got == 0.0 && want == 0.0),
+                        "chart weight mismatch r={r} b={b} j={j}: got {got} ({:#010x}) want \
+{want} ({:#010x})",
+                        got.to_bits(),
+                        want.to_bits()
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        assert_eq!(checked, m * k, "every element decoded");
+    }
+
+    /// [`Carrier::Q6`]'s two-plane chart must reproduce the crate's own Q6_K dequantizer bit-for-bit,
+    /// over every element of a real Q6_K tensor.
+    #[test]
+    fn q6_k_chart_is_exact() {
+        use crate::format::quant::{dequant_q6_k_block, GGML_TYPE_Q6_K, Q6_K_BLOCK_BYTES, QK_K};
+        let Some(path) = crate::engine::testdata::model_path(QWEN05B_PATH) else {
+            eprintln!("skip q6_k_chart_is_exact: {QWEN05B_PATH} absent");
+            return;
+        };
+        let gguf = Gguf::open(&path).expect("open qwen05b");
+        // The FIRST `blk.N.ffn_down.weight` stored as Q6_K (ggml_type 14).
+        let (name, t) = (0..256)
+            .find_map(|i| {
+                let name = format!("blk.{i}.ffn_down.weight");
+                gguf.header
+                    .tensor(&name)
+                    .filter(|t| t.ggml_type == GGML_TYPE_Q6_K)
+                    .map(|t| (name, t.clone()))
+            })
+            .expect("a Q6_K ffn_down tensor");
+        let k = usize::try_from(t.dims[0]).expect("k fits usize");
+        let m = usize::try_from(t.dims[1]).expect("m fits usize");
+        let raw = gguf.tensor_bytes(&t).expect("ffn_down tensor bytes");
+        let p = super::pack_q6_k_raw(&raw, m, k).expect("pack_q6_k_raw");
+
+        assert_eq!(
+            p.words.len(),
+            Carrier::Q6.code_words_per_row(k as u32) as usize * m,
+            "word count is code_words_per_row(k)·m"
+        );
+        let pack = Carrier::Q6.pack() as usize;
+        let hi_off = Carrier::Q6.plane_b_off(m as u32, k as u32) as usize;
+        let row_bytes = (k / QK_K) * Q6_K_BLOCK_BYTES;
+
+        let mut checked = 0usize;
+        for r in 0..m {
+            let row = &raw[r * row_bytes..(r + 1) * row_bytes];
+            for sb in 0..k / QK_K {
+                let blk = &row[sb * Q6_K_BLOCK_BYTES..(sb + 1) * Q6_K_BLOCK_BYTES];
+                let mut want = [0f32; QK_K];
+                dequant_q6_k_block(blk, &mut want).expect("dequant_q6_k_block");
+                for t32 in 0..8 {
+                    let b = sb * 8 + t32;
+                    let dmw = p.dm[b * m + r];
+                    let d = f16_to_f32((dmw & 0xffff) as u16);
+                    let sc_a = ((dmw >> 16) & 0xff) as u8 as i8;
+                    let sc_b = ((dmw >> 24) & 0xff) as u8 as i8;
+                    // The decode face is a permutation of `dm`: the same f16 `d` per super-block
+                    // and the same `(sc_a, sc_b)` byte pair per block, at the Q4_K face's offsets.
+                    if !p.tldm.is_empty() {
+                        let blocks = k / 32;
+                        let mrow = m.div_ceil(2);
+                        let sub = (p.tldm[b * mrow + r / 2] >> (16 * (r & 1))) & 0xffff;
+                        assert_eq!(sub, (dmw >> 16) & 0xffff, "two-level sub pair r={r} b={b}");
+                        assert_eq!(
+                            p.tldm[blocks * mrow + sb * m + r] & 0xffff,
+                            dmw & 0xffff,
+                            "two-level d r={r} sb={sb}"
+                        );
+                    }
+                    for j in 0..32 {
+                        let kk = b * 32 + j;
+                        let nib = (p.words[(kk / pack) * m + r] >> ((kk % pack) as u32 * 4)) & 0xF;
+                        // The permuted plane-B pair for code j, stated independently of the packer.
+                        let phase = (j >> 3) * 2 + (j & 1);
+                        let bit = ((j >> 1) & 3) * 8 + 2 * (phase & 3);
+                        let hi = (p.words[hi_off + (2 * b + (phase >> 2)) * m + r] >> bit) & 0x3;
+                        let u = nib | (hi << 4);
+                        let sc_h = if j < 16 { sc_a } else { sc_b };
+                        let got = (d * f32::from(sc_h)) * ((u as i32 - 32) as f32);
+                        let want_v = want[t32 * 32 + j];
+                        assert!(
+                            got.to_bits() == want_v.to_bits(),
+                            "chart weight mismatch r={r} sb={sb} t={t32} j={j}: got {got} \
+({:#010x}) want {want_v} ({:#010x})",
+                            got.to_bits(),
+                            want_v.to_bits()
+                        );
+                        checked += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(checked, m * k, "every element decoded");
+        println!("q6_k_chart_is_exact: {name} m={m} k={k} elements={checked}");
+    }
+
+    /// **The two-level face decodes to the single-level `dm` WORD, not merely near it.** The kernel
+    /// computes `f16(f16(sup)·code)` and `-f16(f16(sup_hi)·min_code)`, and `dm` stores exactly
+    /// those f16 products. Equality is the requirement: a face that is one ulp off flips the 7B
+    /// greedy text at step 2 under `DEC_TL=1`, which is how the first (lossy) face was rejected.
+    #[test]
+    fn two_level_face_reconstructs_llama_cpp_scales_exactly() {
+        let Some(path) = crate::engine::testdata::model_path(QWEN05B_PATH) else {
+            eprintln!(
+                "skip two_level_face_reconstructs_llama_cpp_scales_exactly: {QWEN05B_PATH} absent"
+            );
+            return;
+        };
+        let gguf = Gguf::open(&path).expect("open qwen05b");
+        // The pack mixes Q4_K with Q5_0/Q6_K, so take the first Q4_K tensor with a whole number of
+        // 256-value super-blocks rather than naming one that a different pack may encode otherwise.
+        let t = gguf
+            .header
+            .tensors
+            .iter()
+            .find(|t| {
+                t.ggml_type == crate::format::quant::GGML_TYPE_Q4_K
+                    && t.dims.len() == 2
+                    && t.dims[0] % 256 == 0
+            })
+            .expect("a 2-D Q4_K tensor with k % 256 == 0")
+            .clone();
+        let k = usize::try_from(t.dims[0]).expect("k fits usize");
+        let m = usize::try_from(t.dims[1]).expect("m fits usize");
+        let raw = gguf.tensor_bytes(&t).expect("attn_q bytes");
+        let p = super::pack_q4_k_raw_two_level(&raw, m, k).expect("pack_q4_k_raw_two_level");
+        assert!(super::tl_face(&p), "the packed projection carries the face");
+
+        let blocks = k / 32;
+        let sblocks = blocks.div_ceil(8);
+        let mrow = m.div_ceil(2);
+        assert_eq!(
+            p.qsub.len(),
+            m * blocks * 2,
+            "one code pair per (row, block)"
+        );
+        assert_eq!(
+            p.qsup.len(),
+            m * sblocks * 2,
+            "one f16 pair per (row, super-block)"
+        );
+        assert_eq!(p.tldm.len(), blocks * mrow + sblocks * m, "sub then sup");
+        let (qk, bb) = crate::format::quant::block_geom(crate::format::quant::GGML_TYPE_Q4_K)
+            .expect("Q4_K block geom");
+        let row_bytes = k.div_ceil(qk) * bb;
+
+        for r in 0..m {
+            let row = &raw[r * row_bytes..(r + 1) * row_bytes];
+            for sb in 0..k.div_ceil(qk) {
+                let blk = &row[sb * bb..(sb + 1) * bb];
+                let d_bits = u16::from_le_bytes([blk[0], blk[1]]);
+                let dmin_bits = u16::from_le_bytes([blk[2], blk[3]]);
+                let pairs = crate::format::quant::q4_k_scale_mins(blk).expect("scale mins");
+                let supw = p.tldm[blocks * mrow + sb * m + r];
+                assert_eq!(supw & 0xffff, u32::from(d_bits), "d at r={r} sb={sb}");
+                assert_eq!(supw >> 16, u32::from(dmin_bits), "dmin at r={r} sb={sb}");
+                let d_sup = f16_to_f32((supw & 0xffff) as u16);
+                let dmin_sup = f16_to_f32((supw >> 16) as u16);
+                for sub_b in 0..8 {
+                    let b = sb * 8 + sub_b;
+                    if b >= blocks {
+                        break;
+                    }
+                    let (sl, ml) = pairs[sub_b];
+                    let word = p.tldm[b * mrow + r / 2];
+                    let half = (word >> (16 * (r & 1))) & 0xffff;
+                    assert_eq!(half & 0xff, u32::from(sl), "code at r={r} b={b}");
+                    assert_eq!(half >> 8, u32::from(ml), "min code at r={r} b={b}");
+                    // the kernel's decode: round each f32 product to f16, negate the min
+                    let d16 = super::f32_to_f16(d_sup * f32::from(sl));
+                    let m16 = super::f32_to_f16(-(dmin_sup * f32::from(ml)));
+                    let got = u32::from(d16) | (u32::from(m16) << 16);
+                    assert_eq!(
+                        got,
+                        p.dm[b * m + r],
+                        "decoded word at r={r} b={b}: the compressed face must equal `dm`"
+                    );
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+template      4168 bytes
+pack          252 linears, 1.124186 b/w
+loaded        36 layers, vocab 151936, 2.533 s
+kv            i8 76032 B/position, 148 MiB at 2048
+listening     http://127.0.0.1:8176/v1  model=lin kernel=Q8Act max_tokens=1 think=false
+prefix        0 MiB, block 16 positions

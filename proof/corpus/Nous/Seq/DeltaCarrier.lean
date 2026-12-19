@@ -10,7 +10,7 @@ import Nous.Seq.StatePrecision
 rounding carrier obeys that sequence. That is the argument that licenses evaluating the recurrence
 in a carrier cheaper than exact arithmetic: binary32 in llama.cpp
 (`ggml/src/ggml-cpu/ops.cpp`, `ggml_compute_forward_gated_delta_net_one_chunk`, rev `0324696b8`),
-Q32.32 in `src/engine/mixer.rs`.
+Q32.32 in `nous/src/engine/mixer.rs`.
 
 Per value column `j` the gated delta step (Yang, Kautz and Hatamizadeh, *Gated Delta Networks*,
 arXiv:2412.06464, 2024; llama.cpp `delta-net-base.cpp`) acts on the key-dimension vector `s` as

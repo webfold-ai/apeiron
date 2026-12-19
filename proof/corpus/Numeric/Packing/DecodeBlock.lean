@@ -43,7 +43,7 @@ the loops.
 ## Trust boundary
 
 Reaches the extracted `packing.Packing.epilogue(.body)` and the decoded `Vec` values of
-`proof/ApeironWord.lean`. Does not cover rustc/LLVM codegen of `src/format/packing.rs`, the kernel
+`proof/ApeironWord.lean`. Does not cover rustc/LLVM codegen of `nous/src/format/packing.rs`, the kernel
 ABI, GPU/SPIR-V, or the `unsafe` container.
 -/
 import Numeric.Packing.DecodeFields

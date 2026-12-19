@@ -1,0 +1,54 @@
+retrieval: 63319 docs, rare-cue postings, 0.0 MB, 32899 content tokens, 63319 story starts
+vocab 33024, fit 48.3M tokens, val 11.8M tokens, experts 5 (["base", "doc", "decay 64", "decay 512", "story 800"]), alpha 0.5
+pruned fit: first walk 1.3s
+pruned fit: 4213154 contexts at cut 2, 35633598 observations, mean 8.5
+pruned fit: filters 0.3s
+pruned fit: second walk done in 5.2s
+kn compact: freed 191.4 MB
+kn tables: [525971, 37650327, 175252269, 207067569] bytes, [(24953, 9696), (3534754, 24080), (16682763, 10428), (19731446, 1817)] live/head pairs
+kn order 4: 48261128 tokens, [24953, 3534754, 16682763, 19731446] entries, discounts [Some([0.663, 1.057, 1.404]), Some([0.772, 1.089, 1.337]), Some([0.774, 1.24, 1.502])], local 0, 8.2s
+drop ["doc", "decay 64", "decay 512"]: refit over 2 experts
+story weight fixed at 1.0000 (fitted 0.4950)
+tune: 1480143 tokens (1/4 stride), uniform 1.6409, em 1.6409 b/B, w [0.5050, 0.0000, 0.0000, 0.0000, 0.4950]
+  position bucket 0: w [0.0000, 0.0000, 0.0000, 0.0000, 1.0000]
+score: 5917771 tokens, 23.9 MB
+  kn base     1.6426
+  convex mix  1.6428
+  base sole -1.6426, coverage 1.000
+  doc sole -2.8738, coverage 0.530
+  decay 64 sole -2.6588, coverage 0.530
+  decay 512 sole -2.8080, coverage 0.530
+  story 800 sole -1.6428, coverage 0.949
+  doc-covered 3137813 tokens: base 5.2318, mix 5.2299
+  novel 2779958 tokens: base 8.1969, mix 8.2009
+surprise >=  1.0 b/t:  90.22% tokens,  99.45% of bits
+surprise >=  2.0 b/t:  81.80% tokens,  97.50% of bits
+surprise >=  4.0 b/t:  61.48% tokens,  88.38% of bits
+surprise >=  8.0 b/t:  33.29% tokens,  63.54% of bits
+surprise >= 16.0 b/t:   6.17% tokens,  17.39% of bits
+layers (read stopped at each depth; base and mix):
+  cap 0: base 2.7759, mix 2.7747 (+1.1320, +68.9%)
+  cap 1: base 1.7779, mix 1.7779 (+0.1351, +8.2%)
+  cap 2: base 1.6455, mix 1.6457 (+0.0029, +0.2%)
+  cap 3: base 1.6426, mix 1.6428 (+0.0000, +0.0%)
+ledger 0: ["Powers", "The prompt", "The story"]
+ledger 1: ["Shyamalan"]
+ledger 2: ["The man", "The problem", "The island"]
+ledger 3: ["America"]
+ledger 4: []
+ledger 5: ["The event"]
+ledger 6: ["Elon Musk", "Prometheus", "Gods", "The gift"]
+ledger 7: ["The devil", "The afterlife"]
+ledger 8: ["The superhero"]
+ledger 9: ["The time"]
+ledger 10: ["The detective", "The murderer"]
+ledger 11: ["Ash Ketchum", "Pikachu", "The assassin"]
+ledger 12: ["The world"]
+ledger 13: []
+ledger 14: ["The world", "The mutation", "The day", "The severity"]
+ledger 15: ["The prison", "The man", "The cases"]
+ledger 16: ["The man", "The world"]
+ledger 17: ["Empire", "The landing", "The emerges"]
+ledger 18: ["The year", "The world", "The ability", "The sense"]
+ledger 19: ["The story"]
+prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev_fixed.txt

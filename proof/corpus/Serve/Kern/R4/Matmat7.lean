@@ -15,7 +15,7 @@ open Aeneas Aeneas.Std Result ControlFlow
 /-!
 # Serving kernel group `kern.matmat` (part 7): the `row_accs` accumulation loop
 
-`src/engine/kern/matmat.rs:494-523` is `row_accs`' inner loop: for each output block `blk` it walks the
+`nous/src/engine/kern/matmat.rs:494-523` is `row_accs`' inner loop: for each output block `blk` it walks the
 activation columns `c ∈ [0, |state|)`, and for a `Live` column writes
 `totals[c] += d · (scales_blk[c] · dots[c])` into the `i128` accumulator, bailing with
 `RowOutcome.Bail` on the first checked `i64`/`i128` overflow.

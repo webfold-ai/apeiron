@@ -1,0 +1,27 @@
+pack: 252 linears, 0.999998 b/w, 868219200 factor bytes
+pack factors: 868219200 stored bytes for 6945767424 weights, 0.999998 b/w
+ppl 525203.754484 on 1022 tokens (2 windows of <= 512, kernel Q8Act): mean nll 13.171542, 8.2 tok/s in 124.3 s
+peak rss 1864.0 MiB
+	Command being timed: "./target/release/examples/ppl --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --data /home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw --tokens 1024 --ctx 512"
+	User time (seconds): 476.70
+	System time (seconds): 0.46
+	Percent of CPU this job got: 379%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:05.76
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1908000
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 145
+	Minor (reclaiming a frame) page faults: 161221
+	Voluntary context switches: 1505
+	Involuntary context switches: 4902
+	Swaps: 0
+	File system inputs: 31688
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

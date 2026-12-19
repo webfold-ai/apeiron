@@ -1,0 +1,3 @@
+agent-guard: available=30252MiB cap=16384MiB jobs=8
+    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.86s

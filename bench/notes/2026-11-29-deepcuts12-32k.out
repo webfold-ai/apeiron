@@ -1,0 +1,32 @@
+deepcuts: order 4, 4065280 docs, 151646 symbols, 2800571911 tokens
+cut  12: 22097306 contexts, 2044341828 observations
+cut  24: 11323149 contexts, 1870202076 observations
+cut  32: 8578854 contexts, 1795737209 observations
+cut  48: 5784703 contexts, 1688285072 observations
+cut  64: 4360205 contexts, 1610286605 observations
+cut  96: 2912502 contexts, 1498198929 observations
+cut 128: 2177442 contexts, 1417345361 observations
+deepcuts: 88.2s
+	Command being timed: "target/release/examples/token_bank deepcuts --fit /home/ubuntu/data/tok/train12.tok --kn 4 --threads 8 --cuts 12,24,32,48,64,96,128 --mmap"
+	User time (seconds): 651.35
+	System time (seconds): 13.22
+	Percent of CPU this job got: 716%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:32.75
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 17262720
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 147
+	Minor (reclaiming a frame) page faults: 2262248
+	Voluntary context switches: 190
+	Involuntary context switches: 4403
+	Swaps: 0
+	File system inputs: 5648
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,27 @@
+source: /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf 2214297824 B, 36 layers, 1407 tensors, 0 dense linears, 0 residual layers
+pack: /home/lucas/models/arelath/nq8b-v4/model.nqp 884601680 B, 252 linears, 1.018855 b/w on 6945767424 fitted weights, version 4
+skeleton: /home/lucas/models/arelath/nq8b-v4/skeleton.gguf 1329625696 B, 147 tensors, 0 B of dense linears
+artifact: 2214227376 B on disk
+	Command being timed: "python3 tools/nq_convert.py --source /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.gguf --out-dir /home/lucas/models/arelath/nq8b-v4 --share-qkv"
+	User time (seconds): 0.95
+	System time (seconds): 1.71
+	Percent of CPU this job got: 57%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:04.65
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 88296
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3
+	Minor (reclaiming a frame) page faults: 72674
+	Voluntary context switches: 13500
+	Involuntary context switches: 51
+	Swaps: 0
+	File system inputs: 4420856
+	File system outputs: 4324776
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -62,8 +62,7 @@ the executed face `executedFace enc` satisfies the read contract of `Map/Selecte
 theorem selectedReadRep_of_tableRep
     (hA : std_detect.detect.arch.x86.avx2_probe = true → Avx2Spec)
     (enc : MapKey → U64) (s : Tbl (hashtrinity.algebra.Stored U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
-    (hR : TableRep s m live)
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : TableRep s m live)
     (default : I64) (hok : ∀ key, ∃ r, word_hashtrinity_get s (enc key) = ok r) :
     SelectedReadRep (executedFace enc) s (fun key => live (enc key))
       (fun key => if live (enc key) then m (enc key) else default) default := by
@@ -72,7 +71,7 @@ theorem selectedReadRep_of_tableRep
       (¬ live (enc key) → r = none) := by
     intro key
     obtain ⟨r, hr⟩ := hok key
-    exact ⟨r, executedFace_read enc s key r hr, get_refines hA s m live hseed hR (enc key) r hr⟩
+    exact ⟨r, executedFace_read enc s key r hr, get_refines hA s m live hR (enc key) r hr⟩
   refine ⟨?_, ?_, ?_⟩
   · intro key
     obtain ⟨r, hrd, hsome, _⟩ := hread key
@@ -114,9 +113,9 @@ theorem selectedReadRep_reachable
       (fun key => if enc key ∈ xs.map Prod.fst then
         Apeiron.Table.get (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (enc key)
         else default) default := by
-  obtain ⟨hR, -, hseed⟩ := build_refines n xs hlen s h
+  obtain ⟨hR, _⟩ := build_refines n xs hlen s h
   have h := selectedReadRep_of_tableRep (fun _ => avx2_spec_holds) enc s
-    (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (fun c => c ∈ xs.map Prod.fst) hseed hR.1
+    (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (fun c => c ∈ xs.map Prod.fst) hR.1
     default hok
   refine ⟨fun key => h.liveSet key, ?_, ?_⟩
   · intro key hlive
@@ -165,10 +164,10 @@ theorem selectedReadRep_total
       (fun key => if enc key ∈ xs.map Prod.fst then
         Apeiron.Table.get (Apeiron.Table.build (fun new _ => new) 0#i64 xs) (enc key)
         else default) default := by
-  obtain ⟨hR, -, hseed⟩ := build_refines n xs hlen s h
+  obtain ⟨hR, _⟩ := build_refines n xs hlen s h
   exact selectedReadRep_reachable enc n xs hlen s h
     (fun key => get_ok_of_mapRep s (Apeiron.Table.build (fun new _ => new) 0#i64 xs)
-      (fun c => c ∈ xs.map Prod.fst) hseed hR (enc key)) default
+      (fun c => c ∈ xs.map Prod.fst) hR (enc key)) default
 
 open Classical in
 /-- **The executed read refines the canonical build read on every reachable state, no `hok`.**

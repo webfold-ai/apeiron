@@ -1,0 +1,7 @@
+== generation-phase RSS sample, seed 1 (tape)
+INFERENCE VmRSS:	 2046968 kB
+INFERENCE RssAnon:	 2043132 kB
+
+ledger 18: ["The year", "The world", "The ability", "The sense"]
+ledger 19: ["The story"]
+prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt

@@ -745,7 +745,9 @@ fn attn_tile_task(
         KvCarrier::I8 => {
             kv.attn_head_group_tile_i8(layer, kvh, &queries, first, &mut dst[..len * width])
         }
-        KvCarrier::Q32 => Err(AttnError::BadGeometry),
+        // The tiled prefill read is the int8 chart's; the int4 key chart has no tile form, so the
+        // caller takes the per-column group read instead of a silent requantisation.
+        KvCarrier::Q32 | KvCarrier::Q4 => Err(AttnError::BadGeometry),
     };
     let done = match read {
         Ok(()) if gated => {

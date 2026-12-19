@@ -281,11 +281,15 @@ mod tests {
             // Planes: the byte arrays of the control.
             let (bk, bv) = match &base.storage {
                 KvStorage::Q32 { k, v } => (k, v),
-                KvStorage::F32 { .. } | KvStorage::I8 { .. } => unreachable!("Q32 baseline"),
+                KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
+                    unreachable!("Q32 baseline")
+                }
             };
             let (pk, pv) = match &pool.storage {
                 KvStorage::Q32 { k, v } => (k, v),
-                KvStorage::F32 { .. } | KvStorage::I8 { .. } => unreachable!("Q32 pool"),
+                KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
+                    unreachable!("Q32 pool")
+                }
             };
             for l in 0..n_layer {
                 assert_eq!(bk[l].to_vec(), pk[l].to_vec(), "key plane {l}");

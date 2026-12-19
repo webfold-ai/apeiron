@@ -40,6 +40,9 @@ pub enum KvCarrier {
     F32,
     /// Signed 8-bit codes with one binary32 scale per row.
     I8,
+    /// Packed 4-bit key codes, two per byte, with one binary32 scale per 32-code group, and
+    /// signed 8-bit value codes with one binary32 scale per row.
+    Q4,
 }
 
 /// The cache carrier from `APEIRON_KV_CARRIER` (`q32` | `f32` | `i8`), falling back to
@@ -55,6 +58,7 @@ pub(crate) fn kv_carrier_from_env() -> KvCarrier {
     static CARRIER: std::sync::OnceLock<KvCarrier> = std::sync::OnceLock::new();
     *CARRIER.get_or_init(|| match std::env::var("APEIRON_KV_CARRIER").as_deref() {
         Ok(v) if v.eq_ignore_ascii_case("i8") => KvCarrier::I8,
+        Ok(v) if v.eq_ignore_ascii_case("q4") => KvCarrier::Q4,
         Ok(v) if v.eq_ignore_ascii_case("f32") => KvCarrier::F32,
         Ok(v) if v.eq_ignore_ascii_case("q32") => KvCarrier::Q32,
         _ => match carrier_from_env() {
@@ -169,6 +173,23 @@ pub enum KvStorage {
         /// Value scale of `(kv_head, position)`, `n_head_kv · cap` per layer.
         vs: Vec<KvPlane<F32>>,
     },
+    /// Packed 4-bit key codes with one binary32 scale per 32-code group, and signed 8-bit value
+    /// codes with one binary32 scale per row.
+    ///
+    /// Component `i` of position `s` of KV head `kvh` is the nibble `i & 1` of key byte
+    /// `((kvh · cap) + s) · head_dim / 2 + i / 2`; its group scale is
+    /// `((kvh · cap) + s) · (head_dim / 32) + i / 32`. The value plane is the int8 chart's, byte
+    /// for byte.
+    Q4 {
+        /// KV-head-major packed key planes, two codes per byte, one per layer.
+        k: Vec<KvPlane<u8>>,
+        /// KV-head-major value code planes, one per layer.
+        v: Vec<KvPlane<i8>>,
+        /// Key group scale of `(kv_head, position, group)`, `n_head_kv · cap · head_dim / 32`.
+        kg: Vec<KvPlane<F32>>,
+        /// Value scale of `(kv_head, position)`, `n_head_kv · cap` per layer.
+        vs: Vec<KvPlane<F32>>,
+    },
 }
 
 /// Allocate the zeroed native binary32 key and value planes for `n_layer` layers of `plane` values.
@@ -214,7 +235,31 @@ fn alloc_i8_storage(plane: usize, rows: usize, n_layer: usize) -> KvStorage {
     }
 }
 
-/// A refused file-backed key/value cache ([`KvState::with_file`]).
+/// Allocate the zeroed int4 key planes (packed), their group scales and the int8 value planes.
+///
+/// `plane` is the element count the int8 chart would hold (`n_head_kv · cap · head_dim`), `rows`
+/// the scale-plane length (`n_head_kv · cap`) and `n_layer` the layer count. Codes start at zero
+/// and every scale at one, the int8 allocation's convention: a partly written position reads as a
+/// zero row rather than a row scaled by zero.
+///
+/// # Complexity
+///
+/// `O(n_layer · (plane / 2 + plane + plane / 32 + rows))` time and space in the unions of the
+/// element types: one zeroed packed key plane, one zeroed value plane, one unit group-scale
+/// plane and one unit value-scale plane, cloned `n_layer` times each.
+fn alloc_q4_storage(plane: usize, rows: usize, n_layer: usize) -> KvStorage {
+    let blank_k = KvPlane::owned(vec![0u8; plane / 2]);
+    let blank_v = KvPlane::owned(vec![0i8; plane]);
+    let blank_g = KvPlane::owned(vec![F32::ONE; plane / i8::I4_GROUP]);
+    let blank_vs = KvPlane::owned(vec![F32::ONE; rows]);
+    KvStorage::Q4 {
+        k: vec![blank_k; n_layer],
+        v: vec![blank_v; n_layer],
+        kg: vec![blank_g; n_layer],
+        vs: vec![blank_vs; n_layer],
+    }
+}
+
 #[derive(Debug)]
 pub enum KvInitError {
     /// The geometry the cache was asked for is not a cache geometry.
@@ -822,7 +867,9 @@ impl KvState {
         let mut scores: Vec<i64> = Vec::with_capacity(slots);
         let kplane = match &self.storage {
             KvStorage::Q32 { k, .. } => &k[layer],
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => return Err(AttnError::BadGeometry),
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
+                return Err(AttnError::BadGeometry)
+            }
         };
         let mut s = 0usize;
         let mut ok = true;
@@ -866,7 +913,9 @@ impl KvState {
         let kv = self.n_head_kv;
         let vplane = match &self.storage {
             KvStorage::Q32 { v, .. } => &v[layer],
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => return Err(AttnError::BadGeometry),
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
+                return Err(AttnError::BadGeometry)
+            }
         };
         let mut den: i128 = 0;
         let mut num: Vec<i128> = vec![0i128; hd];
@@ -1075,6 +1124,15 @@ impl KvState {
             KvCarrier::I8 => {
                 let rows = n_head_kv.checked_mul(cap).ok_or(AttnError::Overflow)?;
                 alloc_i8_storage(plane, rows, n_layer)
+            }
+            KvCarrier::Q4 => {
+                // The group scale is per 32 codes, so a head width that is not a whole number of
+                // groups has no chart: refused by name rather than rounded.
+                if !head_dim.is_multiple_of(i8::I4_GROUP) {
+                    return Err(AttnError::BadGeometry);
+                }
+                let rows = n_head_kv.checked_mul(cap).ok_or(AttnError::Overflow)?;
+                alloc_q4_storage(plane, rows, n_layer)
             }
         };
         Ok(KvState {
@@ -1301,6 +1359,14 @@ impl KvState {
             KvCarrier::Q32 => values * 8,
             KvCarrier::F32 => values * 4,
             KvCarrier::I8 => values + 2 * self.n_head_kv * slots * 4,
+            // K: two codes per byte and one f32 group scale per 32 codes; V: one int8 code
+            // per value and one f32 scale per row.
+            KvCarrier::Q4 => {
+                let groups = self.head_dim / i8::I4_GROUP;
+                let keys = self.n_head_kv * (self.head_dim / 2 + groups * 4) * slots;
+                let vals = self.n_head_kv * self.head_dim * slots + self.n_head_kv * slots * 4;
+                keys + vals
+            }
         }
     }
 
@@ -1564,6 +1630,57 @@ impl KvState {
                     return Err(e);
                 }
             }
+            // The int4 key chart: two codes per byte with one group scale per 32 codes, and the
+            // int8 value chart byte for byte. The cursors advance by whole-head strides, so the
+            // loop body holds no checked index product and no early return.
+            KvStorage::Q4 { k, v, kg, vs } => {
+                let hd = self.head_dim;
+                let cap = self.cap;
+                let kv = self.n_head_kv;
+                let krow = hd / 2;
+                let grows = hd / i8::I4_GROUP;
+                let head_stride = cap.checked_mul(hd).ok_or(AttnError::Overflow)?;
+                let khead_stride = cap.checked_mul(krow).ok_or(AttnError::Overflow)?;
+                let ghead_stride = cap.checked_mul(grows).ok_or(AttnError::Overflow)?;
+                let mut at = pos.checked_mul(hd).ok_or(AttnError::Overflow)?;
+                let mut kat = pos.checked_mul(krow).ok_or(AttnError::Overflow)?;
+                let mut gat = pos.checked_mul(grows).ok_or(AttnError::Overflow)?;
+                let mut s_at = pos;
+                let (k_plane, v_plane) = (&mut k[layer], &mut v[layer]);
+                let (g_plane, v_scales) = (&mut kg[layer], &mut vs[layer]);
+                let mut row = 0usize;
+                let mut h = 0usize;
+                let mut err: Option<AttnError> = None;
+                while h < kv && err.is_none() {
+                    let row_end = row + hd;
+                    let at_end = at + hd;
+                    let kat_end = kat + krow;
+                    let gat_end = gat + grows;
+                    match i8::quantise_row_i4(
+                        &k_rows[row..row_end],
+                        &mut k_plane[kat..kat_end],
+                        &mut g_plane[gat..gat_end],
+                    ) {
+                        Ok(()) => {}
+                        Err(e) => err = Some(e),
+                    }
+                    if err.is_none() {
+                        match i8::quantise_row(&v_rows[row..row_end], &mut v_plane[at..at_end]) {
+                            Ok(s) => v_scales[s_at] = s,
+                            Err(e) => err = Some(e),
+                        }
+                    }
+                    row += hd;
+                    at += head_stride;
+                    kat += khead_stride;
+                    gat += ghead_stride;
+                    s_at += cap;
+                    h += 1;
+                }
+                if let Some(e) = err {
+                    return Err(e);
+                }
+            }
         }
         self.occupied[layer] = pos.checked_add(1).ok_or(AttnError::Overflow)?;
         let len = self.occupied[layer];
@@ -1596,7 +1713,7 @@ impl KvState {
             KvStorage::Q32 { k, .. } => &k[layer],
             // The block index is Q32-only (`enable_block_index` refuses the other carriers), so
             // neither arm is reachable with `blocks` set.
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => return Ok(()),
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => return Ok(()),
         };
         if let Some(idx) = self.blocks.as_mut() {
             idx.seal(
@@ -1640,7 +1757,9 @@ impl KvState {
                     layer += 1;
                 }
             }
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => return Err(AttnError::BadGeometry),
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
+                return Err(AttnError::BadGeometry)
+            }
         }
         self.blocks = Some(index);
         Ok(())
@@ -1762,9 +1881,16 @@ impl KvState {
             // binary32 arithmetic and the same Q32.32 readout conversion.
             return self.attn_head_group_i8(layer, kvh, q, pos, out, 1, hd);
         }
+        if self.carrier == KvCarrier::Q4 {
+            // The same reduction for the int4 key chart: one slot, the packed nibbles and their
+            // group scales.
+            return self.attn_head_group_q4(layer, kvh, q, pos, out, 1, hd);
+        }
         let (kplane, vplane) = match &self.storage {
             KvStorage::Q32 { k, v } => (&k[layer], &v[layer]),
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => return Err(AttnError::BadGeometry),
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
+                return Err(AttnError::BadGeometry)
+            }
         };
         let kv = self.n_head_kv;
         let slots = pos.checked_add(1).ok_or(AttnError::Overflow)?;
@@ -2017,7 +2143,9 @@ impl KvState {
         }
         let (kplane, vplane) = match &self.storage {
             KvStorage::Q32 { k, v } => (&k[layer], &v[layer]),
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => return Err(AttnError::BadGeometry),
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
+                return Err(AttnError::BadGeometry)
+            }
         };
         let index = match &self.blocks {
             Some(i) => i,
@@ -2385,7 +2513,7 @@ impl KvState {
 
         let (kplane, vplane) = match &self.storage {
             KvStorage::F32 { k, v } => (&k[layer], &v[layer]),
-            KvStorage::Q32 { .. } | KvStorage::I8 { .. } => {
+            KvStorage::Q32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
                 return Err(AttnError::BadGeometry);
             }
         };
@@ -2558,6 +2686,9 @@ impl KvState {
         if matches!(self.storage, KvStorage::I8 { .. }) {
             return self.attn_head_group_i8(layer, kv_head, queries, pos, outs, group, width);
         }
+        if matches!(self.storage, KvStorage::Q4 { .. }) {
+            return self.attn_head_group_q4(layer, kv_head, queries, pos, outs, group, width);
+        }
         let first_head = kv_head.checked_mul(group).ok_or(AttnError::Overflow)?;
         // The per-slot failure flags: the loop stops on the first refusal, so no early return
         // appears inside the loop body and the caller sees the same first error either way.
@@ -2632,7 +2763,9 @@ impl KvState {
         let (hd, group, last) = self.tile_group_shape(layer, kv_head, queries, first, outs)?;
         let (kplane, vplane) = match &self.storage {
             KvStorage::F32 { k, v } => (&k[layer], &v[layer]),
-            KvStorage::Q32 { .. } | KvStorage::I8 { .. } => return Err(AttnError::BadGeometry),
+            KvStorage::Q32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
+                return Err(AttnError::BadGeometry)
+            }
         };
         let stride = self.n_head_kv.checked_mul(hd).ok_or(AttnError::Overflow)?;
         let base = kv_head.checked_mul(hd).ok_or(AttnError::Overflow)?;
@@ -2777,7 +2910,9 @@ impl KvState {
         let (hd, group, last) = self.tile_group_shape(layer, kv_head, queries, first, outs)?;
         let (k, v, ks, vs) = match &self.storage {
             KvStorage::I8 { k, v, ks, vs } => (&k[layer], &v[layer], &ks[layer], &vs[layer]),
-            KvStorage::Q32 { .. } | KvStorage::F32 { .. } => return Err(AttnError::BadGeometry),
+            KvStorage::Q32 { .. } | KvStorage::F32 { .. } | KvStorage::Q4 { .. } => {
+                return Err(AttnError::BadGeometry)
+            }
         };
         let cap = self.cap;
         let head_stride = cap.checked_mul(hd).ok_or(AttnError::Overflow)?;
@@ -2935,6 +3070,114 @@ impl KvState {
         Ok(())
     }
 
+    /// The [`KvCarrier::Q4`] arm of [`KvState::attn_head_group`]: the int8 group read with the
+    /// key term taken against the stored int4 nibbles and their per-group scales.
+    ///
+    /// The query words convert to binary32 once, the read runs as binary32 arithmetic on
+    /// `code · group_scale` for the keys and `code · scale` for the values, and the result
+    /// converts back to Q32.32 with the same round-to-nearest and the same `Overflow` refusal as
+    /// [`KvState::attn_head_f32`].
+    ///
+    /// # Complexity
+    ///
+    /// `O(group · head_dim · (pos + 1))` time; `O(group · head_dim)` scratch.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the caller's guards and geometry are the arguments; the arm is one call"
+    )]
+    fn attn_head_group_q4(
+        &self,
+        layer: usize,
+        kv_head: usize,
+        queries: &[i64],
+        pos: usize,
+        outs: &mut [i64],
+        group: usize,
+        width: usize,
+    ) -> Result<(), AttnError> {
+        let layer = self.slot(layer);
+        if layer >= self.n_layer {
+            return Err(AttnError::LayerOutOfRange {
+                layer,
+                n_layer: self.n_layer,
+            });
+        }
+        let len = self.occupied[layer];
+        if pos >= len {
+            return Err(AttnError::PositionOutOfRange { pos, len });
+        }
+        let hd = self.head_dim;
+        let cap = self.cap;
+        let KvStorage::Q4 { k, v, kg, vs } = &self.storage else {
+            return Err(AttnError::BadGeometry);
+        };
+        let krow = hd / 2;
+        let grows = hd / i8::I4_GROUP;
+        let head_stride = cap.checked_mul(hd).ok_or(AttnError::Overflow)?;
+        let khead_stride = cap.checked_mul(krow).ok_or(AttnError::Overflow)?;
+        let ghead_stride = cap.checked_mul(grows).ok_or(AttnError::Overflow)?;
+        let code_first = kv_head
+            .checked_mul(head_stride)
+            .ok_or(AttnError::Overflow)?;
+        let k_first = kv_head
+            .checked_mul(khead_stride)
+            .ok_or(AttnError::Overflow)?;
+        let g_first = kv_head
+            .checked_mul(ghead_stride)
+            .ok_or(AttnError::Overflow)?;
+        let rows = pos.checked_add(1).ok_or(AttnError::Overflow)?;
+        let count = rows.checked_mul(hd).ok_or(AttnError::Overflow)?;
+        let code_end = code_first.checked_add(count).ok_or(AttnError::Overflow)?;
+        let kcount = rows.checked_mul(krow).ok_or(AttnError::Overflow)?;
+        let k_end = k_first.checked_add(kcount).ok_or(AttnError::Overflow)?;
+        let gcount = rows.checked_mul(grows).ok_or(AttnError::Overflow)?;
+        let g_end = g_first.checked_add(gcount).ok_or(AttnError::Overflow)?;
+        let scale_first = kv_head.checked_mul(cap).ok_or(AttnError::Overflow)?;
+        let scale_end = scale_first.checked_add(rows).ok_or(AttnError::Overflow)?;
+
+        let mut qf = vec![F32::ZERO; width];
+        let mut bad = 0u32;
+        let mut i = 0usize;
+        while i < width {
+            let f = q32_to_f32(queries[i]);
+            bad += u32::from(!f.is_finite());
+            qf[i] = f;
+            i += 1;
+        }
+        if bad != 0 {
+            return Err(AttnError::Overflow);
+        }
+        let mut of = vec![F32::ZERO; width];
+        // `hd as i64` is exact: `hd` is a head width, far below 2^53.
+        #[allow(clippy::cast_possible_wrap, reason = "head width < 2^53")]
+        let scale = F32::ONE / F32::from_i64(hd as i64).sqrt();
+        i8::attn_core_i4k_group(
+            &qf,
+            group,
+            &k[layer][k_first..k_end],
+            &v[layer][code_first..code_end],
+            &kg[layer][g_first..g_end],
+            &vs[layer][scale_first..scale_end],
+            hd,
+            rows,
+            scale,
+            &mut of,
+        )?;
+        let mut i = 0usize;
+        let mut err: Option<AttnError> = None;
+        while i < width && err.is_none() {
+            match f32_core::f32_to_q32_checked(of[i]) {
+                Ok(w) => outs[i] = w,
+                Err(e) => err = Some(e),
+            }
+            i += 1;
+        }
+        if let Some(e) = err {
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// Rewind every layer to `m` positions. Causal attention makes the rows at `0..m` independent
     /// of later appends, so the rewound state equals one that stopped at `m`; rows at `m..` stay in
     /// the planes and the next [`KvState::append`] overwrites position `m`.
@@ -3004,7 +3247,7 @@ mod tests {
         let kvh = q_head / (kv.n_head / kv_n);
         let (kplane, vplane) = match &kv.storage {
             KvStorage::Q32 { k, v } => (&k[layer], &v[layer]),
-            KvStorage::F32 { .. } | KvStorage::I8 { .. } => {
+            KvStorage::F32 { .. } | KvStorage::I8 { .. } | KvStorage::Q4 { .. } => {
                 return Err(AttnError::BadGeometry);
             }
         };
@@ -3253,6 +3496,151 @@ mod tests {
                 g += 1;
             }
             kvh += 1;
+        }
+    }
+
+    #[test]
+    fn q4_group_read_matches_a_float_oracle() {
+        // head_dim 32 is one whole int4 scale group, the narrowest width the chart admits.
+        let (n_head, n_kv, hd, rows) = (4usize, 2usize, 32usize, 5usize);
+        let mut kv =
+            KvState::with_carrier(1, n_head, n_kv, hd, rows, KvCarrier::Q4).expect("geometry");
+        let mut seed = 0x1357_9BDF_2468_ACE0u64;
+        let mut s = 0usize;
+        while s < rows {
+            let k: Vec<i64> = (0..n_kv * hd).map(|_| word(&mut seed)).collect();
+            let v: Vec<i64> = (0..n_kv * hd).map(|_| word(&mut seed)).collect();
+            assert_eq!(kv.append(0, &k, &v), Ok(s));
+            s += 1;
+        }
+        let query: Vec<i64> = (0..n_head * hd).map(|_| word(&mut seed)).collect();
+        let (kc, vc, kg, vs) = match &kv.storage {
+            KvStorage::Q4 { k, v, kg, vs } => (&k[0], &v[0], &kg[0], &vs[0]),
+            _ => panic!("the state carries the int4 key storage"),
+        };
+        let native = |x: &F32| f64::from(f32::from_bits(x.to_bits()));
+        let qf: Vec<f64> = query
+            .iter()
+            .map(|w| f64::from(f32::from_bits(q32_to_f32(*w).to_bits())))
+            .collect();
+        let scale = 1.0f64 / f64::from(u32::try_from(hd).expect("head_dim fits u32")).sqrt();
+        let group = n_head / n_kv;
+        let width = group * hd;
+        let cap = kv.cap;
+        let grows = hd / i8::I4_GROUP;
+        let mut kvh = 0usize;
+        while kvh < n_kv {
+            let lo = kvh * width;
+            let mut got = vec![0i64; width];
+            kv.attn_head_group(0, kvh, &query[lo..lo + width], rows - 1, 0, &mut got)
+                .expect("group read");
+            let mut g = 0usize;
+            while g < group {
+                let qrow = &qf[lo + g * hd..lo + (g + 1) * hd];
+                let mut scores = vec![0.0f64; rows];
+                let mut mx = f64::NEG_INFINITY;
+                let mut s = 0usize;
+                while s < rows {
+                    let krow = (kvh * cap + s) * (hd / 2);
+                    let grow0 = (kvh * cap + s) * grows;
+                    let mut total = 0.0f64;
+                    let mut grp = 0usize;
+                    while grp < grows {
+                        let mut acc = 0.0f64;
+                        let mut i = grp * i8::I4_GROUP;
+                        while i < (grp + 1) * i8::I4_GROUP {
+                            let byte = kc[krow + i / 2];
+                            let nib = (byte >> ((i % 2) * 4)) & 0xF;
+                            let code = f64::from(i8::sign4(nib));
+                            acc += qrow[i] * code;
+                            i += 1;
+                        }
+                        total += native(&kg[grow0 + grp]) * acc;
+                        grp += 1;
+                    }
+                    scores[s] = total * scale;
+                    if scores[s] > mx {
+                        mx = scores[s];
+                    }
+                    s += 1;
+                }
+                let mut den = 0.0f64;
+                let mut acc = vec![0.0f64; hd];
+                let mut s = 0usize;
+                while s < rows {
+                    let w = (scores[s] - mx).exp();
+                    let v_scale = native(&vs[kvh * cap + s]);
+                    den += w;
+                    let row = (kvh * cap + s) * hd;
+                    let mut i = 0usize;
+                    while i < hd {
+                        acc[i] += w * f64::from(vc[row + i]) * v_scale;
+                        i += 1;
+                    }
+                    s += 1;
+                }
+                let mut i = 0usize;
+                while i < hd {
+                    let want = acc[i] / den;
+                    let have = f64::from(f32::from_bits(q32_to_f32(got[g * hd + i]).to_bits()));
+                    let tol = 1e-4 * want.abs().max(1.0);
+                    assert!(
+                        (have - want).abs() <= tol,
+                        "kv head {kvh} slot {g} component {i}: have {have}, want {want}"
+                    );
+                    i += 1;
+                }
+                g += 1;
+            }
+            kvh += 1;
+        }
+    }
+
+    /// The int4 key chart's resident accounting at the serving geometry item 646 records: two KV
+    /// heads of 256, ten attention layers. The int8 chart is 10,400 B/position; the int4 keys are
+    /// `nkv·(hd/2 + (hd/32)·4)` per layer against the int8 chart's `nkv·hd`, the values stay int8.
+    #[test]
+    fn q4_bytes_per_position_at_the_chain_geometry() {
+        let (nkv, hd, layers) = (2usize, 256usize, 10usize);
+        let i8s =
+            KvState::with_carrier(layers, 16, nkv, hd, 1, KvCarrier::I8).expect("i8 geometry");
+        let q4s =
+            KvState::with_carrier(layers, 16, nkv, hd, 1, KvCarrier::Q4).expect("q4 geometry");
+        assert_eq!(i8s.bytes_per_position_kv(), 10_400, "the int8 record");
+        // keys 2·(128 + 8·4)·10 = 3200, values (2·256 + 2·4)·10 = 5200
+        assert_eq!(q4s.bytes_per_position_kv(), 8_400, "int4 keys, int8 values");
+    }
+
+    /// The int4 quantiser's group bound: every code is in `-8..=7`, and a group's reconstruction
+    /// is within half its scale of the row word it encodes.
+    #[test]
+    fn int4_group_quantiser_bounds_the_row_error() {
+        let hd = 64usize;
+        let mut seed = 0x51ED_270B_8493_6A1Fu64;
+        let row: Vec<i64> = (0..hd).map(|_| word(&mut seed)).collect();
+        let mut packed = vec![0u8; hd / 2];
+        let mut scales = vec![F32::ZERO; hd / i8::I4_GROUP];
+        assert_eq!(i8::quantise_row_i4(&row, &mut packed, &mut scales), Ok(()));
+        let at = |i: usize| -> f64 {
+            let byte = packed[i / 2];
+            let nib = (byte >> ((i % 2) * 4)) & 0xF;
+            f64::from(i8::sign4(nib))
+        };
+        let mut i = 0usize;
+        while i < hd {
+            let g = i / i8::I4_GROUP;
+            let scale = f64::from(f32::from_bits(scales[g].to_bits()));
+            let x = f64::from(f32::from_bits(q32_to_f32(row[i]).to_bits()));
+            let have = at(i) * scale;
+            assert!(
+                (have - x).abs() <= scale / 2.0 + 1e-6 * x.abs().max(1.0),
+                "component {i}: have {have}, want {x}, scale {scale}"
+            );
+            assert!(
+                at(i) >= -8.0 && at(i) <= 7.0,
+                "code {i} left the int4 range"
+            );
+            i += 1;
         }
     }
 

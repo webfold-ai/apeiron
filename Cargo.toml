@@ -74,6 +74,11 @@ required-features = ["cold-tier"]
 name = "submit_overhead"
 required-features = ["gpu"]
 
+# The served decode's device timing (`tg`/`pp`), the harness the book's Results chapter names.
+[[example]]
+name = "gpu_decode_bench"
+required-features = ["gpu"]
+
 [workspace]
 members = ["derive", "fold-abi"]
 # `fuzz` builds under a sanitizer with its own flags and its own lockfile; it is a sibling

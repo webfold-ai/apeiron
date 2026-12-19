@@ -362,8 +362,16 @@ impl LayerW {
             gu_dm: g.up_u32(&gu.dm),
             dn_w: g.up_u32(&dn.words),
             dn_dm: g.up_u32(&dn.dm),
-            kcq: g.dev_maybe_zeroed(kn * tmax),
-            sk: g.dev_maybe_zeroed(nkv * nb * tmax * 4),
+            // the K planes at the `APEIRON_KV_BITS` width: int8 is `kn·tmax` bytes of codes and
+            // `nb` f32 scales per position (one per 8-dim block, `nb = hd/8`); int4 (Orca item
+            // 673) halves the codes and holds `hd/32` group scales per position, `2·(hd/2 +
+            // (hd/32)·4)` bytes per KV head against the int8 chart's `hd + nb·4`
+            kcq: g.dev_maybe_zeroed(if kv4() { kn * tmax / 2 } else { kn * tmax }),
+            sk: g.dev_maybe_zeroed(if kv4() {
+                nkv * tmax * (c.hd as usize / crate::engine::attn::i8::I4_GROUP) * 4
+            } else {
+                nkv * nb * tmax * 4
+            }),
             vc: g.dev_maybe_zeroed(kn * tmax * 2),
         })
     }

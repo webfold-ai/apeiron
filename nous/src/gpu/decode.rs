@@ -40,6 +40,28 @@ request for the default ({dflt}) — refusing rather than serving something else
     }
 }
 
+/// **The device K plane's code width — the dial `APEIRON_KV_BITS`** (Orca item 673). `8` (default)
+/// is the int8 plane: one signed code per component, `kcq[(kvh·(hd/4)+w)·tmax + s]`, and one f32
+/// scale per `(kv-head, position)`. `4` is the int4 plane: two's-complement nibbles, 8 per word in
+/// the DP4A phase order, `kcq[(kvh·(hd/8)+w)·tmax + s]`, and one f32 scale per 32-code group,
+/// `sk[(kvh·tmax + s)·G + g]` — the CPU `KvCarrier::Q4` chart, which bounds a K outlier to its
+/// group instead of the whole row. Parsed once per process; a value that is set but is neither
+/// `4` nor `8` is a typo, not a request, and panics like [`envu`].
+///
+/// # Complexity
+///
+/// `O(1)` after the first call; one `OnceLock` and one environment lookup.
+pub fn kv_bits() -> u32 {
+    // One source of truth: the host carrier selection reads the same function
+    // (`engine::attn::kv_bits`), so the host and device widths cannot disagree.
+    crate::engine::attn::kv_bits()
+}
+
+/// Whether the device K plane is the int4 one ([`kv_bits`] `== 4`).
+pub fn kv4() -> bool {
+    kv_bits() == 4
+}
+
 /// Partial count for the two-stage GPU argmax.
 pub const AMAX_P: u32 = 256;
 /// Staging-buffer chunk for host→device upload.

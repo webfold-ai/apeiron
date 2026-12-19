@@ -1023,6 +1023,52 @@ mod tests {
         assert!(KVALUES_IQ4NL.windows(2).all(|w| w[0] < w[1]));
     }
 
+    /// The dequant oracle over every real `IQ4_XS` block, checked against llama.cpp
+    /// `dequantize_row_iq4_xs` at `af6528e`. The input is the 16 `ffn_{gate,up}_exps` tensors of
+    /// layers 0-7 of `Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf` (sha256
+    /// `d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433`), concatenated as raw
+    /// 136-byte blocks (2,281,701,376 bytes, sha256
+    /// `610b2b041e32c1c476838aca80de7ae47c540c07b2a45b91913ec1ceabe2a769`), staged by
+    /// `IQ4_XS_RAW`. The aggregates are order-independent `u64` sums over the f32 bit patterns, so
+    /// they compare exactly across the two implementations. Skipped when the file is not staged.
+    #[test]
+    fn iq4_xs_real_blocks_agree_with_llama_cpp() {
+        let Ok(path) = std::env::var("IQ4_XS_RAW") else {
+            return;
+        };
+        let raw = std::fs::read(path).expect("read IQ4_XS_RAW");
+        assert_eq!(raw.len() % IQ4_XS_BLOCK_BYTES, 0, "whole blocks only");
+        let blocks = raw.len() / IQ4_XS_BLOCK_BYTES;
+        let mut sum = 0u64;
+        let mut xor = 0u64;
+        let mut mix = 0u64;
+        let mut nan = 0usize;
+        let mut maxabs = 0f32;
+        let mut out = [0f32; QK_K];
+        let mut b = 0usize;
+        while b < blocks {
+            let o = b * IQ4_XS_BLOCK_BYTES;
+            dequant_iq4_xs_block(&raw[o..o + IQ4_XS_BLOCK_BYTES], &mut out).expect("whole block");
+            let mut i = 0usize;
+            while i < QK_K {
+                let bits = u64::from(out[i].to_bits());
+                sum = sum.wrapping_add(bits);
+                xor ^= bits;
+                mix = mix.wrapping_add(bits.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                maxabs = maxabs.max(out[i].abs());
+                nan += usize::from(out[i].is_nan());
+                i += 1;
+            }
+            b += 1;
+        }
+        assert_eq!(blocks, 16_777_216);
+        assert_eq!(nan, 0);
+        assert_eq!(maxabs, 1.546_646_1_f32);
+        assert_eq!(sum, 0x7c59_1fc7_6468_3ef0);
+        assert_eq!(xor, 0x00f4_4220);
+        assert_eq!(mix, 0xf3cb_d8c8_fc69_69b0);
+    }
+
     #[test]
     fn dequant_zero_block_is_constant_min() {
         let mut blk = vec![0u8; Q4_K_BLOCK_BYTES];

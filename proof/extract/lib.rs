@@ -116,7 +116,7 @@ pub mod pow2;
 /// under the engine mirror.
 pub mod engine {
     pub use super::{
-        attn, chart, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
+        attn, chart, chart_native, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
         moe, norm, par, rope, sampler, silu, step, trace, value,
     };
     pub use super::rope::{RopeError, RopeTable};
@@ -1137,6 +1137,8 @@ pub mod loader;
 pub mod step;
 #[path = "../../nous/src/engine/chart/mod.rs"]
 pub mod chart;
+#[path = "../../nous/src/engine/chart_native.rs"]
+pub mod chart_native;
 #[path = "../../nous/src/engine/kern/mod.rs"]
 pub mod kern;
 #[path = "../../nous/src/engine/trace.rs"]

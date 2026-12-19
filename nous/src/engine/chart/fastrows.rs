@@ -149,7 +149,9 @@ pub(crate) fn row_dot_fast_cores(
     avx: bool,
 ) -> Option<f32> {
     match ggml_type {
-        GGML_TYPE_Q5_K => q5_k_row_fast(row, blocks, codes, act_scales, xsums, avx),
+        crate::engine::chart_native::GGML_TYPE_Q5_K => {
+            q5_k_row_fast(row, blocks, codes, act_scales, xsums, avx)
+        }
         quant::GGML_TYPE_Q6_K => q6_k_row_fast(row, blocks, codes, act_scales, avx),
         quant::GGML_TYPE_Q8_0 => q8_0_row_fast(row, blocks, codes, act_scales, avx),
         quant::GGML_TYPE_Q2_K => {

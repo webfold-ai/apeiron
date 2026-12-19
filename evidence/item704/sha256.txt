@@ -1,5 +1,13 @@
 # sha256 of the evidence files and the committed images they cite
-# generated from HEAD de2fc284
+# generated from HEAD 0c282893
+a4adc7b56fd2fcd67f420efa57ce988d493529ae35ba27f245ec37ea4e1da682  evidence/item704/3060-suite-model-rows.txt
+0da6f994ca99c8c010829c52107191dc47b4b8cd0ae17ad2845169c45e845010  evidence/item704/3060-suite-rows.txt
+fc04e13902f5cec17f88adf465c8462b4f8ce20c8f8e730923885e82bb3ef003  evidence/item704/3090-suite-and-q4k.txt
+5a9a7a6373e120ce42d9bbc709b518d59dd6afc334a65f9456169c545ff52a12  evidence/item704/3090-suite-head.txt
+9268058e32130c632db382fbb812ee8f3f1c4f080aa321bf22ca7e5b1ff8a8dc  evidence/item704/3090-sweep-rows.txt
+c1f268b7188a52817583de96b8d644be85e38db59a2cb1695ae6add25c08d361  evidence/item704/basehead-layer0-rows.txt
+53ea60490e852b99c355f2bd36fb4e487666f3d4e8ade13f7fdf078c0c2b1ce9  evidence/item704/command-3090.txt
+b1eb8e4ff765046fe73741519baf757980941bc320af511e15f115d025b9959c  evidence/item704/committed-rows.txt
 b24c6a84a5dfdd235795055cb756af79056229bcd828b330a3967534d33075a8  evidence/item704/glslc-version.txt
 cf6e12623e0da54ba9e12263b908620d72b1070d720e0a9addc95c0f98029dce  evidence/item704/onem-rows.txt
 2f0aee08922f77003fec503665b27a9593262020cb66d28c86903343d84f46e5  evidence/item704/profile-command.txt
@@ -10,7 +18,3 @@ cf6e12623e0da54ba9e12263b908620d72b1070d720e0a9addc95c0f98029dce  evidence/item7
 # the committed kernel image and source at HEAD
 fa1e14224901f268fb5d7fac4479cb6e66f30346837e00e7ddc3957ca7c61d7a  nous/src/gpu/spirv/coopmat_gemm.spv
 9cd737d24a0bf566b44e80d7bd42208d8c66be90b6226307741e9e76bd20d58d  nous/src/gpu/spirv/coopmat_gemm.comp
-
-# the source the first profile ran at (pre-change base)
-1ae177841dc7ada0f0c3512a85de3f78c20dda38
-5bb71a89036e172b0f5517094da1b2eb722ca88a3e4d46ef50f754b3625db22b  -

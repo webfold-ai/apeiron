@@ -1,0 +1,24 @@
+
+running 1 test
+test coopmat_gemm_matches_dp4a_on_qwen_layer0 ... qkv      Q8/Q8 m=1152 k=896 int: 589824 cells, 0 differ
+qkv      Q8/Q8 m=1152 k=896 f32: 589824 cells, 455358 differ (first at token 0 row 0: dp4a -1.4138612e-1 coopmat -1.413861e-1)
+
+thread 'coopmat_gemm_matches_dp4a_on_qwen_layer0' (54939) panicked at nous/tests/gpu_coopmat_gemm.rs:383:17:
+assertion `left == right` failed: qkv Q8 f32: coopmat != dp4a
+  left: 455358
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    coopmat_gemm_matches_dp4a_on_qwen_layer0
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.62s
+
+=== lease hold:
+2026-12-19T16:29:58Z gap: waiting 872s since my last release
+2026-12-19T16:44:30Z hold taken: lease_wait_s=0 flock_pid=54917 lease_inode=15001906 device=NVIDIA GeForce RTX 3060
+pre: vram_used_mib=1 mem_avail_mib=66736 load=3.92 8.59 10.99 root_free_mib=29928
+2026-12-19T16:44:30Z rc=101 wall_s=0 device=NVIDIA GeForce RTX 3060 vram_used_end_mib=1 mem_avail_end_mib=66440

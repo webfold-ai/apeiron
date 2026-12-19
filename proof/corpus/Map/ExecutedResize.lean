@@ -218,29 +218,30 @@ theorem resize_loop0_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok t
     (hR : RepW ks s m live) (hK : KC s.coords s.keys) (hsmall : arenaLen s + mainCount s < nilN)
     (b0 : Tbl KS) (hb0 : RepW ks b0 m (LowMain s 0)) (hKb0 : KC b0.coords b0.keys)
     (hcb0 : arenaLen b0 + mainCount b0 = 0)
-    (r : hashtrinity.side.SideStore U64 I64 KS × Option Ov × Tbl KS)
-    (h : hashtrinity.Table.resize_loop0 core.cmp.EqU64 CI ks s b0 0#usize = ok r) :
-    r.1 = s.side ∧ r.2.1 = s.overflow ∧ RepW ks r.2.2 m (InMain s) ∧
-      KC r.2.2.coords r.2.2.keys ∧ arenaLen r.2.2 + mainCount r.2.2 ≤ mainCount s := by
+    (r : Tbl KS)
+    (h : hashtrinity.Table.resize_loop0 core.cmp.EqU64 CI ks s.coords s.vals s.keys b0
+        0#usize = ok r) :
+    RepW ks r m (InMain s) ∧
+      KC r.coords r.keys ∧ arenaLen r + mainCount r ≤ mainCount s := by
   unfold hashtrinity.Table.resize_loop0 at h
-  refine loop_pc (fun (p : Tbl KS × Tbl KS × Usize) =>
-      p.1.coords.val.length = s.coords.val.length ∧
-      (∀ d, p.2.2.val ≤ d → p.1.coords.val[d]? = s.coords.val[d]?) ∧
-      p.1.vals.val = s.vals.val ∧ KC p.1.coords p.1.keys ∧
-      p.1.side = s.side ∧ p.1.overflow = s.overflow ∧
-      RepW ks p.2.1 m (LowMain s p.2.2.val) ∧ KC p.2.1.coords p.2.1.keys ∧
-      arenaLen p.2.1 + mainCount p.2.1 ≤
-        (s.coords.val.take p.2.2.val).countP (fun c => decide (¬ IsSent c)))
-    (fun r => r.1 = s.side ∧ r.2.1 = s.overflow ∧ RepW ks r.2.2 m (InMain s) ∧
-      KC r.2.2.coords r.2.2.keys ∧ arenaLen r.2.2 + mainCount r.2.2 ≤ mainCount s) _ ?_ _
-    ⟨rfl, fun _ _ => rfl, rfl, hK, rfl, rfl, hb0, hKb0, by
+  refine loop_pc (fun (p : Slice U64 × Slice (core.mem.maybe_uninit.MaybeUninit I64) × KS ×
+        Tbl KS × Usize) =>
+      p.1.val.length = s.coords.val.length ∧
+      (∀ d, p.2.2.2.2.val ≤ d → p.1.val[d]? = s.coords.val[d]?) ∧
+      p.2.1.val = s.vals.val ∧ KC p.1 p.2.2.1 ∧
+      RepW ks p.2.2.2.1 m (LowMain s p.2.2.2.2.val) ∧ KC p.2.2.2.1.coords p.2.2.2.1.keys ∧
+      arenaLen p.2.2.2.1 + mainCount p.2.2.2.1 ≤
+        (s.coords.val.take p.2.2.2.2.val).countP (fun c => decide (¬ IsSent c)))
+    (fun r => RepW ks r m (InMain s) ∧
+      KC r.coords r.keys ∧ arenaLen r + mainCount r ≤ mainCount s) _ ?_ _
+    ⟨rfl, fun _ _ => rfl, rfl, hK, hb0, hKb0, by
       show arenaLen b0 + mainCount b0 ≤ (s.coords.val.take 0).countP _
       rw [hcb0]; exact Nat.zero_le _⟩ r h
-  rintro ⟨t, b, i⟩ ⟨hA, hB, hC, hD, hE1, hE2, hF, hG, hH⟩ cf hcf
-  dsimp only at hcf hA hB hC hD hE1 hE2 hF hG hH
+  rintro ⟨cs, vs, kt, b, i⟩ ⟨hA, hB, hC, hD, hF, hG, hH⟩ cf hcf
+  dsimp only at hcf hA hB hC hD hF hG hH
   unfold hashtrinity.Table.resize_loop0.body at hcf
-  have hLlt : (Slice.len t.coords).val = s.coords.val.length := by rw [Slice.len_val]; exact hA
-  by_cases hlt : i < Slice.len t.coords
+  have hLlt : (Slice.len cs).val = s.coords.val.length := by rw [Slice.len_val]; exact hA
+  by_cases hlt : i < Slice.len cs
   · rw [if_pos hlt] at hcf
     have hilt : i.val < s.coords.val.length := by rw [UScalar.lt_equiv] at hlt; omega
     obtain ⟨c, hc, hcf⟩ := bind_inv hcf
@@ -257,7 +258,7 @@ theorem resize_loop0_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok t
       subst this
       dsimp only
       have hi2v : i2.val = i.val + 1 := by have := (uadd_ok hi2).1; rw [this]; rfl
-      refine ⟨hA, fun d hd => hB d (by omega), hC, hD, hE1, hE2, ?_, hG, ?_⟩
+      refine ⟨hA, fun d hd => hB d (by omega), hC, hD, ?_, hG, ?_⟩
       · refine repW_live_congr ks hF (fun x => ⟨fun ⟨hx, d, hd, hdx⟩ => ⟨hx, d, by omega, hdx⟩,
           fun ⟨hx, d, hd, hdx⟩ => ⟨hx, d, ?_, hdx⟩⟩)
         by_contra hge
@@ -271,7 +272,7 @@ theorem resize_loop0_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok t
       obtain ⟨⟨mu, back⟩, hg, hcf⟩ := bind_inv hcf
       obtain ⟨hmu, hback⟩ := get_unchecked_mut_ok _ _ _ _ hg
       obtain ⟨v, hv, hcf⟩ := bind_inv hcf
-      obtain ⟨cs, hcs, hcf⟩ := bind_inv hcf
+      obtain ⟨cs', hcs, hcf⟩ := bind_inv hcf
       have hcsv := slice_update_ok _ _ _ _ hcs
       obtain ⟨b1, hpl, hcf⟩ := bind_inv hcf
       obtain ⟨i2, hi2, hcf⟩ := bind_inv hcf
@@ -279,11 +280,11 @@ theorem resize_loop0_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok t
       subst this
       dsimp only
       have hi2v : i2.val = i.val + 1 := by have := (uadd_ok hi2).1; rw [this]; rfl
-      have htc : t.coords.val[i.val]? = some c := by rw [hB i.val le_rfl]; exact hc'
-      obtain ⟨rfl, hKt⟩ := hTK t.coords cs t.keys i c key keys' hD htc hns htk hcsv
+      have htc : cs.val[i.val]? = some c := by rw [hB i.val le_rfl]; exact hc'
+      obtain ⟨rfl, hKt⟩ := hTK cs cs' kt i c key keys' hD htc hns htk hcsv
       obtain ⟨_, hval⟩ := hR.1.main_val i.val key hc' hns
       have hmu' : mu = some (m key) := by
-        have : t.vals.val[i.val]? = some mu := hmu
+        have : vs.val[i.val]? = some mu := hmu
         rw [hC, hval] at this
         exact (Option.some.inj this).symm
       have hvv : v = m key := by
@@ -302,10 +303,10 @@ theorem resize_loop0_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok t
         simp only [hns, decide_true, if_true, not_false_eq_true] at this
         omega
       obtain ⟨hRb1, hKb1, hcb1⟩ := place_rep ks hm KC hKC hF hG (by omega) hns hnl hpl
-      refine ⟨?_, fun d hd => ?_, ?_, hKt, hE1, hE2, ?_, hKb1, ?_⟩
-      · show cs.val.length = _
+      refine ⟨?_, fun d hd => ?_, ?_, hKt, ?_, hKb1, ?_⟩
+      · show cs'.val.length = _
         rw [hcsv, List.length_set]; exact hA
-      · show cs.val[d]? = _
+      · show cs'.val[d]? = _
         rw [hcsv, List.getElem?_set_ne (by omega)]
         exact hB d (by omega)
       · show (back mu).val = _
@@ -327,7 +328,7 @@ theorem resize_loop0_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok t
     subst this
     dsimp only
     have hge : s.coords.val.length ≤ i.val := by rw [UScalar.lt_equiv] at hlt; omega
-    refine ⟨hE1, hE2, repW_live_congr ks hF (fun x => ⟨fun ⟨hx, d, _, hdx⟩ => ⟨hx, d, hdx⟩,
+    refine ⟨repW_live_congr ks hF (fun x => ⟨fun ⟨hx, d, _, hdx⟩ => ⟨hx, d, hdx⟩,
       fun ⟨hx, d, hdx⟩ => ⟨hx, d, ?_, hdx⟩⟩), hG, ?_⟩
     · exact lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hdx).1 hge
     · rw [List.take_of_length_le hge] at hH; exact hH
@@ -428,19 +429,29 @@ theorem resize_rep (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
   intro s s' nb m live hR hK hsmall hpos h
   unfold hashtrinity.Table.resize at h
   obtain ⟨b0, hwb, h⟩ := bind_inv h
-  have hb0C := rep_map_congr ks (m' := m) (with_bits_rep ks nb hpos b0 hwb) (fun _ h => h.elim)
-  have hb0o := with_bits_overflow ks nb b0 hwb
-  have hb0 : RepW ks b0 m (LowMain s 0) := by
+  obtain ⟨c0, v0, k0, s0, o0, bt0, l0, tm0, se0, kk0⟩ := b0
+  -- the extraction feeds the loop the seed-updated fresh table; with `b0` case-split the
+  -- update is the literal constructor below. `RepW`, `arenaLen`, `mainCount` never read
+  -- `seed`, so the loop hypotheses transfer field-wise.
+  let b0c : Tbl KS := hashtrinity.Table.mk c0 v0 k0 s0 o0 bt0 l0 tm0 se0 kk0
+  let b0s : Tbl KS := hashtrinity.Table.mk c0 v0 k0 s0 o0 bt0 l0 tm0 s.seed kk0
+  have hb0C := rep_map_congr ks (m' := m) (with_bits_rep ks nb hpos b0c hwb) (fun _ h => h.elim)
+  have hb0o := with_bits_overflow ks nb b0c hwb
+  have hb0 : RepW ks b0c m (LowMain s 0) := by
     refine repW_live_congr ks ⟨hb0C, by unfold OvWF; rw [hb0o]; trivial⟩ (fun c => ?_)
     exact ⟨False.elim, fun ⟨_, d, hd, _⟩ => absurd hd (Nat.not_lt_zero d)⟩
-  have hcb0 : arenaLen b0 + mainCount b0 = 0 := by
-    have h1 : arenaLen b0 = 0 := by unfold arenaLen; rw [hb0o]
+  have hcb0 : arenaLen b0c + mainCount b0c = 0 := by
+    have h1 : arenaLen b0c = 0 := by unfold arenaLen; rw [hb0o]
     rw [h1, mainCount_zero ks hb0C]
-  obtain ⟨⟨ss, o, b1⟩, hl0, h⟩ := bind_inv h
-  obtain ⟨hss, hoo, hRb1, hKb1, hcb1⟩ :=
-    resize_loop0_spec ks hm KC hKC hTK hR hK hsmall b0 hb0 (hKW nb b0 hpos hwb) hcb0 _ hl0
-  dsimp only at hss hoo hRb1 hKb1 hcb1
-  subst hss hoo
+  obtain ⟨b1, hl0, h⟩ := bind_inv h
+  obtain ⟨hc1, hw1⟩ := hb0
+  obtain ⟨f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12⟩ := hc1
+  have hb0s : RepW ks b0s m (LowMain s 0) :=
+    ⟨⟨f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12⟩, hw1⟩
+  have hKb0s : KC b0s.coords b0s.keys := hKW nb b0c hpos hwb
+  have hcb0s : arenaLen b0s + mainCount b0s = 0 := hcb0
+  obtain ⟨hRb1, hKb1, hcb1⟩ :=
+    resize_loop0_spec ks hm KC hKC hTK hR hK hsmall b0s hb0s hKb0s hcb0s b1 hl0
   obtain ⟨ss1, -, h⟩ := bind_inv h
   have hRs := attach_side ks hR.1 hRb1
   simp only [core.mem.replace, core.option.Option.take] at h
@@ -587,39 +598,41 @@ theorem resizeOK_regen : ResizeOK RKS (fun _ _ => True) :=
 `TableRep ∧ OvWF` and updates the canonical map by `insertWith (fun new _ => new)`, while the arena
 plus the main count is below `NIL`. -/
 theorem insert_preserves (s : Tbl (hashtrinity.algebra.Stored U64)) (m : Apeiron.Table.HMap U64 I64)
-    (live : U64 → Prop) (hR : TableRep s m live) (hW : OvWF s)
+    (live : U64 → Prop) (hseed : s.seed = none) (hR : TableRep s m live) (hW : OvWF s)
     (hsmall : arenaLen s + mainCount s < nilN) (k : U64) (hns : ¬ IsSent k) (v : I64)
     (s' : Tbl (hashtrinity.algebra.Stored U64)) (h : word_hashtrinity_insert s k v = ok s') :
     TableRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       OvWF s' :=
-  insert_preserves_of_resize resizeOK_stored s m live hR hW hsmall k hns v s' h
+  insert_preserves_of_resize resizeOK_stored s m live hseed hR hW hsmall k hns v s' h
 
 /-- **`coord_insert_preserves` (`Regen<u64>`).** -/
 theorem coord_insert_preserves (s : Tbl (hashtrinity.algebra.Regen U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : CoordRep s m live) (hW : OvWF s)
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
+    (hR : CoordRep s m live) (hW : OvWF s)
     (hsmall : arenaLen s + mainCount s < nilN) (k : U64) (hns : ¬ IsSent k) (v : I64)
     (s' : Tbl (hashtrinity.algebra.Regen U64)) (h : word_coordmap_insert s k v = ok s') :
     CoordRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       OvWF s' :=
-  coord_insert_preserves_of_resize resizeOK_regen s m live hR hW hsmall k hns v s' h
+  coord_insert_preserves_of_resize resizeOK_regen s m live hseed hR hW hsmall k hns v s' h
 
 /-- **`insert_refines` (`Stored<u64>`, every key).** -/
 theorem insert_refines (s : Tbl (hashtrinity.algebra.Stored U64)) (m : Apeiron.Table.HMap U64 I64)
-    (live : U64 → Prop) (hR : TableRep s m live) (hW : OvWF s)
+    (live : U64 → Prop) (hseed : s.seed = none) (hR : TableRep s m live) (hW : OvWF s)
     (hsmall : arenaLen s + mainCount s < nilN) (k : U64) (v : I64)
     (s' : Tbl (hashtrinity.algebra.Stored U64)) (h : word_hashtrinity_insert s k v = ok s') :
     TableRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       OvWF s' :=
-  insert_refines_of_resize resizeOK_stored s m live hR hW hsmall k v s' h
+  insert_refines_of_resize resizeOK_stored s m live hseed hR hW hsmall k v s' h
 
 /-- **`coord_insert_refines` (`Regen<u64>`, every key).** -/
 theorem coord_insert_refines (s : Tbl (hashtrinity.algebra.Regen U64))
-    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hR : CoordRep s m live) (hW : OvWF s)
+    (m : Apeiron.Table.HMap U64 I64) (live : U64 → Prop) (hseed : s.seed = none)
+    (hR : CoordRep s m live) (hW : OvWF s)
     (hsmall : arenaLen s + mainCount s < nilN) (k : U64) (v : I64)
     (s' : Tbl (hashtrinity.algebra.Regen U64)) (h : word_coordmap_insert s k v = ok s') :
     CoordRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) ∧
       OvWF s' :=
-  coord_insert_refines_of_resize resizeOK_regen s m live hR hW hsmall k v s' h
+  coord_insert_refines_of_resize resizeOK_regen s m live hseed hR hW hsmall k v s' h
 
 /-- The constructors establish `OvWF` and an empty arena and main array. -/
 theorem with_bits_wf {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64) (b : U32) (hb : 0 < b.val)

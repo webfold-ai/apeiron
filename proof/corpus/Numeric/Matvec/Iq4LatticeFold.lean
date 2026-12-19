@@ -29,8 +29,10 @@ extracted `chart.Iq4XsDecoder` portable decode step (Orca item 676).
   `chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable` emits
   `(0, d · dm, 0, Σ_j iq4_nl c_j · x_j, 0)` for group `g` of the raw block bytes and returns `1`.
   The two refusal arms return `none` with the sink unchanged (`iq4_decode_step_portable_refuses_*`).
-* `iq4_rowAcc_emit_val`, `iq4_row_portable_spec`: the extracted `RowAcc::emit` and the extracted
-  `chart.q8act_accumulate_row_portable` over the IQ4_XS decoder accumulate exactly the epilogue sum.
+* `iq4_rowAcc_emit_val`, `iq4_row_body_spec`, `iq4_row_portable_spec`: the extracted
+  `RowAcc::emit` and the extracted `chart.q8act_accumulate_row_portable` accumulate exactly the
+  epilogue sum, stated over any `FastBlockDecoder` instance whose portable step is the extracted
+  `decode_step_portable` (the `Iq4XsDecoder` instance itself carries the opaque AVX2 twin).
 * `iq4_lane_loop_spec`: the extracted IQ4_NL lane decode
   `dequant.dequant_iq4_xs_row_loop0_loop0_loop0` writes `slope · iq4_nl c` at each of the 32
   lanes of a group.
@@ -1472,9 +1474,13 @@ theorem pow2_le_I128_max {k : ℕ} (hk : k ≤ 126) : (2 : ℤ) ^ k ≤ I128.max
         simp only [I128.max_eq]
         norm_num
 
-/-- **The extracted row-loop body over the IQ4_XS decoder.** One iteration on the row domain:
-either it stops with the reference sum, or it continues with the next group's accumulated sum. -/
-theorem iq4_row_body_spec (row : Slice U8) (codes : Slice I8) (xsums : Slice I32)
+/-- **The extracted row-loop body over the IQ4_XS portable step.** One iteration on the row domain,
+for any decoder instance whose portable step is the extracted one: either it stops with the
+reference sum, or it continues with the next group's accumulated sum. -/
+theorem iq4_row_body_spec {S : Type} (D : chart.FastBlockDecoder S)
+    (hD : @chart.FastBlockDecoder.decode_step_portable S D
+      = @chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable)
+    (row : Slice U8) (codes : Slice I8) (xsums : Slice I32)
     (act_scales : Slice I64) (total : Usize) (d : Nat → I64) (sink : chart.RowAcc) (g : Usize)
     (hrow : ∀ g, g < total.val → 136 * (g / 8 + 1) ≤ row.val.length)
     (hcodes : ∀ g, g < total.val → 32 * (g + 1) ≤ codes.val.length)
@@ -1484,8 +1490,7 @@ theorem iq4_row_body_spec (row : Slice U8) (codes : Slice I8) (xsums : Slice I32
     (hdbound : ∀ b, 136 * (b + 1) ≤ row.val.length → |(d b).val| ≤ 2 ^ 48)
     (hG : total.val ≤ 8192) (hslen : total.val ≤ act_scales.val.length)
     (hinv : Iq4RowInv row.val codes.val act_scales.val d total (sink, g)) :
-    chart.q8act_accumulate_row_portable_loop.body
-        chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder row codes xsums total sink g
+    chart.q8act_accumulate_row_portable_loop.body D row codes xsums total sink g
       ⦃ r =>
       match r with
       | ControlFlow.done y => ∃ acc' : I128, y = some acc' ∧
@@ -1499,6 +1504,7 @@ theorem iq4_row_body_spec (row : Slice U8) (codes : Slice I8) (xsums : Slice I32
   unfold chart.q8act_accumulate_row_portable_loop.body
   by_cases hlt : g < total
   · rw [if_pos hlt]
+    simp only [hD]
     have hg'lt : g.val < total.val := (UScalar.lt_equiv g total).1 hlt
     -- the decode step on this group
     have hrowg : 136 * (g.val / 8 + 1) ≤ row.val.length := hrow g.val hg'lt
@@ -1617,15 +1623,20 @@ theorem iq4_row_body_spec (row : Slice U8) (codes : Slice I8) (xsums : Slice I32
       have h := (UScalar.lt_equiv g total).not.mp hlt; omega
     exact ⟨sink.acc, rfl, by rw [← hgt, ← hacc']⟩
 
-/-- **The extracted row loop over the IQ4_XS decoder.** On the row domain,
-`chart.q8act_accumulate_row_portable` returns the epilogue sum
-`Σ_g s_g · ((d · dm_g) · Σ_j iq4_nl c_{g,j} · x_{g,j})`. -/
-theorem iq4_row_portable_spec (row : Slice U8) (codes : Slice I8) (act_scales : Slice I64)
+/-- **The extracted row loop over the IQ4_XS portable step.** On the row domain, for any decoder
+instance whose portable step is the extracted one, `chart.q8act_accumulate_row_portable` returns
+the epilogue sum `Σ_g s_g · ((d · dm_g) · Σ_j iq4_nl c_{g,j} · x_{g,j})`. The instance
+`chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder` is the one; its statement carries the
+opaque AVX2 twin `decode_step_avx2` in its cone, named as such, so the theorem is stated over the
+instance hypothesis and stays within the three standard axioms. -/
+theorem iq4_row_portable_spec {S : Type} (D : chart.FastBlockDecoder S)
+    (hD : @chart.FastBlockDecoder.decode_step_portable S D
+      = @chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable)
+    (row : Slice U8) (codes : Slice I8) (act_scales : Slice I64)
     (xsums : Slice I32) (cols : Usize) (d : Nat → I64)
     (hdom : Iq4RowDomain row.val codes.val act_scales.val d (cols.val / 32)) :
     ∃ acc' : I128,
-      chart.q8act_accumulate_row_portable
-          chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder row cols codes act_scales xsums
+      chart.q8act_accumulate_row_portable D row cols codes act_scales xsums
         = ok (some acc') ∧
       acc'.val = iq4RowAcc row.val codes.val act_scales.val d (cols.val / 32) := by
   obtain ⟨hG, hrow, hcodes, hs, hd, hdbound, hsbound⟩ := hdom
@@ -1644,8 +1655,7 @@ theorem iq4_row_portable_spec (row : Slice U8) (codes : Slice I8) (act_scales : 
   have hloop : ∀ (sink : chart.RowAcc) (g : Usize),
       g.val ≤ total.val → sink.act_scales.val = act_scales.val →
       sink.acc.val = iq4RowAcc row.val codes.val act_scales.val d g.val →
-      chart.q8act_accumulate_row_portable_loop
-          chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder row codes xsums total sink g
+      chart.q8act_accumulate_row_portable_loop D row codes xsums total sink g
         ⦃ r => ∃ acc' : I128, r = some acc' ∧
           acc'.val = iq4RowAcc row.val codes.val act_scales.val d total.val ⦄ := by
     intro sink g hg hact hacc
@@ -1657,7 +1667,7 @@ theorem iq4_row_portable_spec (row : Slice U8) (codes : Slice I8) (act_scales : 
         acc'.val = iq4RowAcc row.val codes.val act_scales.val d total.val)
     · rintro ⟨sink', g'⟩ hinv'
       obtain ⟨r, hr, hpost⟩ := WP.spec_imp_exists
-        (iq4_row_body_spec row codes xsums act_scales total d sink' g' hrow' hcodes' hs' hd hdbound hG'
+        (iq4_row_body_spec D hD row codes xsums act_scales total d sink' g' hrow' hcodes' hs' hd hdbound hG'
           (by rw [← hG'']; exact hs) hinv')
       dsimp only at ⊢
       rw [hr]

@@ -81,6 +81,38 @@ fn q_chart(q: &[f32], h: usize, hd: usize) -> QChart {
     QChart { sq, qq }
 }
 
+/// The sum of the absolute terms of the chart's score for key `s` (the magnitude the device's
+/// binary32 accumulation rounds against): `scale·sq·Σ_g |sk_g|·|Σ_{i∈g} qq_i·code_i|`.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the chart, the key's place and the width are the call"
+)]
+fn fast_terms(cache: &K4Cache, qc: &QChart, kvh: usize, s: usize, hd: usize, scale: f32) -> f64 {
+    let groups = hd / I4_GROUP;
+    let mut t = 0f64;
+    for g in 0..groups {
+        let mut fsum = 0i64;
+        for i in g * I4_GROUP..(g + 1) * I4_GROUP {
+            fsum += i64::from(qc.qq[i]) * i64::from(cache.code(kvh, s, i));
+        }
+        t += fsum.unsigned_abs() as f64 * cache.scale(kvh, s, g).abs();
+    }
+    f64::from(scale) * f64::from(qc.sq) * t
+}
+
+/// The deviation of a device score from the chart's, `None` when the difference is the binary32
+/// rounding of the sum itself (`|have − want| ≤ 256·ε·terms`, with `terms` from [`fast_terms`]):
+/// a pure per-key ratio reads that rounding of a cancelling sum as a departure (measured: keys
+/// scoring −8.8e-7 and 6.8e-6 off by 1.5e-11 and 1.0e-10 read as 1.7e-5 and 1.5e-5). The
+/// ratio that remains is against the key's own score.
+fn score_rel(have: f64, want: f64, terms: f64) -> Option<f64> {
+    let d = (have - want).abs();
+    if d <= 256.0 * f64::from(f32::EPSILON) * terms {
+        return None;
+    }
+    Some(d / want.abs().max(1e-30))
+}
+
 /// The fastrow score of key `s` of KV head `kvh` under head `h`'s chart:
 /// `scale·sq·Σ_g sk_g·(Σ_{i∈g} qq_i·code_i)` — the device's chart on the CPU in f64 (the device
 /// sums the group products in f32 and scales its `16·Σ` dot by `1/16` exactly).
@@ -359,6 +391,7 @@ fn check_per_key_read(vk: &Vk, case: &Case, sh: &Shape, pos: usize, bufs: &[Hand
     let got = words_at(p, nh * tmax);
     let mut max_abs = 0f64;
     let mut max_rel = 0f64;
+    let mut roundoff_exact = 0usize;
     let mut bound_viol = 0usize;
     let mut bound_slack = f64::INFINITY;
     let mut worst_slack_at = (0usize, 0usize);
@@ -369,7 +402,10 @@ fn check_per_key_read(vk: &Vk, case: &Case, sh: &Shape, pos: usize, bufs: &[Hand
             let want = fast_score(&case.cache, &qc, kvh, s, hd, scale);
             let have = f64::from(f32::from_bits(got[h * tmax + s]));
             max_abs = max_abs.max((have - want).abs());
-            max_rel = max_rel.max((have - want).abs() / want.abs().max(1e-30));
+            match score_rel(have, want, fast_terms(&case.cache, &qc, kvh, s, hd, scale)) {
+                Some(d) => max_rel = max_rel.max(d),
+                None => roundoff_exact += 1,
+            }
             // |Σ_g sk_g·(qq·c)_g − Σ_i qq_i·x_i| ≤ Σ_g ½·sk_g·Σ_{i∈g}|qq_i|, x the row the
             // codes were packed from (the CPU quantiser's half-scale reconstruction bound,
             // applied to the weighted read)
@@ -396,7 +432,7 @@ fn check_per_key_read(vk: &Vk, case: &Case, sh: &Shape, pos: usize, bufs: &[Hand
         }
     }
     eprintln!(
-        "escore_k4 {:?} pos {pos}: {} per-key reads vs the chart on the CPU: max abs {max_abs:.3e}, max rel {max_rel:.3e}; half-scale bound: {bound_viol} violations, min slack {bound_slack:.3e} at (head, key) {worst_slack_at:?}",
+        "escore_k4 {:?} pos {pos}: {} per-key reads vs the chart on the CPU: max abs {max_abs:.3e}, max rel {max_rel:.3e} over the keys above the binary32 rounding of their own sum ({roundoff_exact} keys are within it); half-scale bound: {bound_viol} violations, min slack {bound_slack:.3e} at (head, key) {worst_slack_at:?}",
         (nh, nkv, hd, tmax, sh.blk, sh.nsplit),
         nh * n
     );
@@ -587,8 +623,12 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
     }
     eprintln!("{line}");
     // ── the compact form (int8 V only: `pool_fill_v8_k4` writes the int8 V and its scale): keep
-    //    every block, identity slots, the pool filled by `pool_fill_v8_k4` ─────────────────────
-    if v8 {
+    //    every block, identity slots, the pool filled by `pool_fill_v8_k4`. `flash_partial`
+    //    refuses `v8 && compact` by name (the int8-V pool form with its `psv` plane is not on
+    //    this tree: the f16-V pool is), so the section waits behind `COMPACT_INT8_V` for the
+    //    form's return; the pool copy itself is covered by the pack suite.
+    const COMPACT_INT8_V: bool = false;
+    if v8 && COMPACT_INT8_V {
         let nb = sh.nb();
         let pblocks = nb;
         let ppos = pblocks * blk;
@@ -1036,19 +1076,24 @@ fn flash_partial_fold_k4_writes_and_reads_the_cpu_carrier() {
             unsafe { run_and_readback(&vk, &step_e, &[(escore, rbe, nh * tmax)]) };
             let ge = words_at(pe, nh * tmax);
             let mut worst = (0f64, 0usize, 0usize);
+            let mut roundoff_exact = 0usize;
             for h in 0..nh {
                 let kvh = h / sh.group();
                 for s in 0..=pos {
                     let want = fast_score(&kc, &charts[h], kvh, s, hd, scale);
                     let have = f64::from(f32::from_bits(ge[h * tmax + s]));
-                    let d = (have - want).abs() / want.abs().max(1e-30);
-                    if d > worst.0 {
-                        worst = (d, h, s);
+                    match score_rel(have, want, fast_terms(&kc, &charts[h], kvh, s, hd, scale)) {
+                        Some(d) => {
+                            if d > worst.0 {
+                                worst = (d, h, s);
+                            }
+                        }
+                        None => roundoff_exact += 1,
                     }
                 }
             }
             eprintln!(
-                "escore_k4 on the post-fold cache pos {pos}: {} per-key reads vs the fastrow (roped query): worst rel {:.3e} at (head, key) ({}, {})",
+                "escore_k4 on the post-fold cache pos {pos}: {} per-key reads vs the fastrow (roped query): worst rel {:.3e} at (head, key) ({}, {}); {roundoff_exact} keys within the binary32 rounding of their own sum",
                 nh * (pos + 1),
                 worst.0,
                 worst.1,

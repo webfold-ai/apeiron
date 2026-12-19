@@ -288,6 +288,8 @@ fn run_case(vk: &Vk, pos: usize, seed: u64) -> usize {
     let (rb_l, p_l) = host_buf(vk, n_out);
     let mut snaps: Vec<(Vec<f32>, Vec<f32>, Vec<f32>)> = Vec::new();
     for _ in 0..REPEATS {
+        // Bounded test loop (REPEATS = 48 per case): one command buffer from the device pool per
+        // iteration, never freed (Orca item 662).
         let cb = unsafe { vk.command_buffer() };
         unsafe {
             vk.begin(cb);

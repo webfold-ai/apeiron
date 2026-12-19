@@ -472,6 +472,7 @@ unsafe fn run_flash(
 ) {
     let step = make_step_named(g, spv_partial, bufs_partial, gx, 1, "flash_partial");
     let comb = make_step_named(g, spv_combine, bufs_combine, nh, 1, "flash_combine");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     rec_step(vk, cb, &step);
@@ -558,6 +559,7 @@ fn run_case(vk: &Vk, sh: &Shape, pos: usize, seed: u64) -> Totals {
     let (rb_psk, p_psk) = host_words(vk, nkv * ppos);
     let (rb_psv, p_psv) = host_words(vk, nkv * ppos);
     unsafe {
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         rec_step(vk, cb, &step);

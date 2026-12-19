@@ -520,6 +520,8 @@ impl Frame {
         };
 
         // Initialisation: zero digit planes (rows past the count stay zero) and the meta words.
+        // Cold: one command buffer from the device pool, never freed: the build's initialisation
+        // tape, recorded once (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         for p in [w, zt, rt, hi] {
@@ -535,6 +537,8 @@ impl Frame {
         vk.submit_wait(cb);
 
         // cbw: the target's words and plane.
+        // Cold: one command buffer from the device pool, never freed: `cbw`, recorded once per
+        // solver (Orca item 662).
         me.cbw = vk.command_buffer();
         let cb = me.cbw;
         vk.begin(cb);
@@ -548,6 +552,8 @@ impl Frame {
 
         // cb1: inputs, Z_xᵀ and its plane, the Gram, d, stab, hw, W·Z_x, R and its plane.
         let rec1 = |resident: bool| {
+            // Cold: one command buffer from the device pool, never freed: a `cb1` variant, two per
+            // solver (Orca item 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             copy(vk, cb, stage, 0, prm, 0, 16);
@@ -586,6 +592,8 @@ impl Frame {
         };
         // cb2: H⁻¹ and its plane, Rᵀ·H⁻¹, the read map.
         let rec2 = |resident: bool, dev: bool| {
+            // Cold: one command buffer from the device pool, never freed: a `cb2` variant, four per
+            // solver (Orca item 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             if !dev {
@@ -620,6 +628,8 @@ impl Frame {
             me.inv = super::inverse::Inverse::build(vk, r, cut, limbs, hw, hi[0]).map(Box::new);
         }
         // cbl: the iterate's upload; cbr: one iterate buffer to the readback.
+        // Cold: one command buffer from the device pool, never freed: `cbl`, recorded once per
+        // solver (Orca item 662).
         me.cbl = vk.command_buffer();
         vk.begin(me.cbl);
         for (b, at, len) in [(zx, off[0], n), (z, off[1], k), (du, off[2], k)] {
@@ -628,6 +638,8 @@ impl Frame {
         full(vk, me.cbl);
         check((vk.end_cb)(me.cbl), "vkEndCommandBuffer");
         me.cbr = [out, z, du].map(|b| {
+            // Cold: one command buffer from the device pool, never freed: one `cbr` per readout
+            // buffer, three per solver (Orca item 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             full(vk, cb);

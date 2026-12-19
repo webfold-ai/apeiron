@@ -42,3 +42,10 @@ argmax with a host scan of the full logit row.
 The GPU path is single-tenant. Buffers run without `robustBufferAccess` and workgroup memory is not
 cleared between dispatches. Do not share one device between mutually untrusted users through this
 crate. The [trust boundary](../verification/trust.md) states what is and is not covered.
+
+The runtime frees no device object: a buffer, a pipeline, a command buffer or a query pool lives
+until the process exits. The device owns one command pool, and `Vk::command_buffers_allocated`
+counts every command buffer handed out. A caller on a per-step, per-position or per-layer path
+holds one `Vk::reusable_command_buffer`, resets it with `Vk::reset_cb` once its submission has
+completed and records again; `Vk::command_buffer` is for construction and one-shot work. The test
+`gpu_command_pool_walk` walks some thousand training steps and reads both counters flat.

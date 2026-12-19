@@ -88,6 +88,7 @@ fn run_step(vk: &Vk, spv: &[u8], inputs: &[Vec<f32>], gx: u32, gy: u32) -> Vec<V
         .zip(inputs)
         .map(|((b, (hb, hp)), v)| (*b, *hb, *hp, v.len()))
         .collect();
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);

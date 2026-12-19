@@ -309,6 +309,7 @@ fn run(vk: &Vk) {
             )
         };
 
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = unsafe { vk.command_buffer() };
         unsafe {
             vk.begin(cb);

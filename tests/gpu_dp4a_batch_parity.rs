@@ -338,6 +338,8 @@ fn ulp(x: f32) -> f32 {
 
 /// Record one 3-D dispatch (the runtime's `Dispatch` is the 2-D surface; split-K needs `z`).
 unsafe fn dispatch3(gpu: &Gpu, pipe: &Pipeline, dset: &DescriptorSet, groups: (u32, u32, u32)) {
+    // Bounded test loop (one per dispatch of a case): one command buffer from the device pool per
+    // iteration, never freed (Orca item 662).
     let cb = gpu.vk.command_buffer();
     gpu.vk.begin(cb);
     (gpu.vk.bind_pipe)(cb, PIPELINE_BIND_POINT_COMPUTE, pipe.pipe);
@@ -609,6 +611,8 @@ fn prefill_chunk_throughput_split_vs_unsplit() {
             let t = unsafe {
                 let pool = gpu.vk.timestamp_pool(2);
                 gpu.vk.reset_timestamps_host(&pool);
+                // Bounded test loop (one per timed configuration): one command buffer from the
+                // device pool per iteration, never freed (Orca item 662).
                 let cb = gpu.vk.command_buffer();
                 gpu.vk.begin(cb);
                 gpu.vk.cmd_write_timestamp(cb, &pool, STAGE_ALL_COMMANDS, 0);

@@ -196,6 +196,7 @@ fn run_fixture(vk: &Vk, f: &Fixture) {
             unsafe { adam_update_dispatch(&g, p_buf, g_buf, m_buf, v_buf, n as u32, LR_Q32, step) };
         let (cpu_m, cpu_v) = moments(&adam);
         let record = step == 1 || step == 2 || step == 5;
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = unsafe { vk.command_buffer() };
         unsafe {
             vk.begin(cb);

@@ -141,6 +141,8 @@ fn stats(v: &[f64]) -> (f64, f64, f64) {
 /// # Safety
 /// Vulkan submission over caller-owned handles; the steps' buffers must outlive the call.
 unsafe fn timed(vk: &Vk, steps: &[&Step], pool: &QueryPool) -> (f64, f64) {
+    // Bounded test loop (WARM + REPS = 10): one command buffer from the device pool per iteration,
+    // never freed (Orca item 662).
     let cb = vk.command_buffer();
     let t0 = Instant::now();
     vk.begin(cb);
@@ -191,6 +193,7 @@ unsafe fn read_f32(vk: &Vk, src: Handle, count: usize) -> Vec<f32> {
         )
         .expect("readback buffer");
     let p = vk.map(m).cast::<f32>();
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     vk.barrier(

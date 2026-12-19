@@ -513,6 +513,8 @@ mod tests {
                 q32_base(BASE),
                 AdamHyper::OPTIMI,
             );
+            // One-shot test work: one command buffer from the device pool, never freed (Orca item
+            // 662).
             let cb = vk.command_buffer();
             for (t, g_t) in gs.iter().enumerate() {
                 for i in 0..N {

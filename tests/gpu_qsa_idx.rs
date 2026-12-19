@@ -74,6 +74,7 @@ fn run_and_read(
     steps: &[apeiron::gpu::decode::Step],
     copies: &[(Handle, Handle, *mut f32, usize)],
 ) -> Vec<Vec<f32>> {
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);

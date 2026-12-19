@@ -20,8 +20,12 @@
 use nous::engine::dequant_row_fixed;
 use nous::engine::testdata::model_path;
 use nous::format::gguf::Gguf;
-use nous::format::quant::{block_geom, f16_to_f32, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K};
-use nous::gpu::decode::pack::{pack_proj_f32, pack_q4_k_raw, pack_q5_0_raw, pack_q6_k_raw, Proj};
+use nous::format::quant::{
+    block_geom, f16_to_f32, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K, KVALUES_IQ4NL,
+};
+use nous::gpu::decode::pack::{
+    f32_to_f16, pack_proj_f32, pack_q4_k_raw, pack_q5_0_raw, pack_q6_k_raw, Proj,
+};
 use nous::gpu::decode::prefill::prefill_tile;
 use nous::gpu::decode::state::dequant_rows;
 use nous::gpu::decode::{local_wg, make_step_named, rec_step, GpuCtx, Step};
@@ -1089,4 +1093,136 @@ fn coopmat_chart_grid_exact_every_tensor() {
         failures[0]
     );
     assert!(global <= 1e-5, "global rel {global:e} > 1e-5");
+}
+
+/// **The IQ4_XS batch form on real stored blocks.** The 16 `ffn_{gate,up}_exps` IQ4_XS tensors of the
+/// Qwen4-35B shard are a staged block stream (`IQ4_XS_RAW`); 4096 rows of 14,336 weights are charted
+/// (Q4 nibble plane, `dm = f16(d) | sub<<16 | sub<<24`) and run through the coopmat chart GEMM at
+/// `n = 64, 256, 512`. Reference: the f64 chart fold `d·sub·lattice[code]` against the same
+/// grid-aligned int8 activation chart (`sx = 2^-7`, exact), sampled on 8 rows. The integer tile
+/// accumulate is int32 and exact; the epilogue is f32 (`(d*q)*sx`, one rounding), so the bound is
+/// `n_blocks·eps_f32·|d·q·sx|` and the measured max abs diff is asserted `<= 1e-6 · max|ref|`.
+#[test]
+fn coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks() {
+    let vk = {
+        let _guard = VK_LOAD_LOCK.lock().unwrap();
+        match unsafe { Vk::load() } {
+            Ok(vk) => vk,
+            Err(e) => {
+                println!("SKIP: No Vulkan device present: {e}");
+                return;
+            }
+        }
+    };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix");
+        return;
+    }
+    let Ok(path) = std::env::var("IQ4_XS_RAW") else {
+        println!("SKIP: IQ4_XS_RAW not staged");
+        return;
+    };
+    let raw = std::fs::read(path).expect("read IQ4_XS_RAW");
+    let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
+    let mut rng = Rng(0x00c0_0b4a_7e11_0676);
+    const M: usize = 4096;
+    const K: usize = 14_336;
+    const BLK: usize = 136;
+    let blocks = K / 32;
+    assert!(
+        raw.len() / BLK >= (blocks / 8) * M,
+        "the staged stream has the blocks"
+    );
+    let mut words = vec![0u32; (K / 8) * M];
+    let mut dm = vec![0u32; M * blocks];
+    for cb in 0..blocks {
+        let (rb, ib) = (cb / 8, cb % 8);
+        for r in 0..M {
+            let o = (rb * M + r) * BLK;
+            let blk = &raw[o..o + BLK];
+            let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+            let sh = u16::from_le_bytes([blk[2], blk[3]]);
+            let lo = (blk[4 + ib / 2] >> (4 * (ib % 2))) & 0xF;
+            let hi = ((sh >> (2 * ib)) & 3) as u8;
+            let sub = (i32::from(lo | (hi << 4)) - 32) as i8;
+            dm[cb * M + r] = u32::from(f32_to_f16(d))
+                | (u32::from(sub as u8) << 16)
+                | (u32::from(sub as u8) << 24);
+            let qs = &blk[8 + 16 * ib..8 + 16 * ib + 16];
+            for (j, &byte) in qs.iter().enumerate() {
+                let kk = cb * 32 + j;
+                words[(kk / 8) * M + r] |= u32::from(byte & 0xF) << ((kk % 8) as u32 * 4);
+                let kk2 = kk + 16;
+                words[(kk2 / 8) * M + r] |= u32::from(byte >> 4) << ((kk2 % 8) as u32 * 4);
+            }
+        }
+    }
+    let (wb, dmb) = unsafe { (g.up_u32(&words), g.up_u32(&dm)) };
+    let sample: Vec<usize> = (0..8).map(|s| (s * 997 + 13) % M).collect();
+    let code = coopmat_gemm_bytes(M as u32, K as u32, Carrier::IQ4_XS);
+    for n in [64usize, 256, 512] {
+        let act = grid_act(&g, &mut rng, K, n);
+        let (cgx, cgy) = coopmat_gemm_groups(M as u32, n as u32);
+        let o_cm = unsafe { out_buf(&vk, n * M * 4) };
+        let step = unsafe {
+            make_step_named(
+                &g,
+                &code,
+                &[wb, act.bxq, o_cm, dmb, act.bxs, act.bsx],
+                cgx,
+                cgy,
+                "gemm",
+            )
+        };
+        unsafe { run(&vk, &step) };
+        let got = unsafe { readback(&vk, o_cm, n * M) };
+        // reference: the chart weight at true k j, permuted to the activation byte p the kernel pairs.
+        let mut max_diff = 0f64;
+        let mut max_ref = 0f64;
+        for &r in &sample {
+            let mut wp = vec![0f64; K];
+            for cb in 0..blocks {
+                let (rb, ib) = (cb / 8, cb % 8);
+                let blk = &raw[(rb * M + r) * BLK..(rb * M + r) * BLK + BLK];
+                let d = f64::from(f16_to_f32(u16::from_le_bytes([blk[0], blk[1]])));
+                let sh = u16::from_le_bytes([blk[2], blk[3]]);
+                let lo = (blk[4 + ib / 2] >> (4 * (ib % 2))) & 0xF;
+                let hi = ((sh >> (2 * ib)) & 3) as u8;
+                let sub = f64::from(i32::from(lo | (hi << 4)) - 32);
+                let qs = &blk[8 + 16 * ib..8 + 16 * ib + 16];
+                for j in 0..32 {
+                    let c = if j < 16 { qs[j] & 0xF } else { qs[j - 16] >> 4 };
+                    let p = cb * 32 + q6_act(j); // IQ4_XS reuses the Q6 A-fragment layout
+                    wp[p] = d * sub * f64::from(KVALUES_IQ4NL[usize::from(c)]);
+                }
+            }
+            for t in 0..n {
+                let mut acc = 0f64;
+                for (p, &w) in wp.iter().enumerate() {
+                    acc += w * f64::from(act.codes[t * K + p]);
+                }
+                acc /= 128.0;
+                let gotv = f64::from(got[t * M + r]);
+                max_diff = max_diff.max((gotv - acc).abs());
+                max_ref = max_ref.max(acc.abs());
+            }
+        }
+        let reps = 5u32;
+        let t0 = std::time::Instant::now();
+        for _ in 0..reps {
+            unsafe { run(&vk, &step) };
+        }
+        let secs = t0.elapsed().as_secs_f64() / f64::from(reps);
+        let bytes = (M * K / 8 * 4 + M * K / 32 * 4) as f64;
+        let tflops = 2.0 * M as f64 * n as f64 * K as f64 / secs / 1e12;
+        println!(
+            "IQ4_XS coopmat n={n} m={M} k={K}: {:.3} us/row, {:.2} GB/s effective, {tflops:.2} TFLOPS, max abs diff {max_diff:e} (max |ref| {max_ref:e})",
+            secs * 1e6 / M as f64,
+            bytes / secs / 1e9
+        );
+        assert!(
+            max_diff <= 1e-6 * max_ref.max(1.0),
+            "n={n}: max abs diff {max_diff:e} exceeds the f32 bound"
+        );
+    }
 }

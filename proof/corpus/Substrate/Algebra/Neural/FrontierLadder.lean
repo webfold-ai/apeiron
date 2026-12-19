@@ -34,7 +34,7 @@ import Substrate.Algebra.Neural.CountLMFloor
                                             `CountLMFloor.seed_tokens_le_recon_budget`, `bulk_budget_scale_invariant`, `bulk_budget_le_card`
     · Semantic/flat recall                — `SpectralRecall.semantic_recall`, `LSHRecall.clean_recall`,
                                             `FinderRecall.finder_recall_is_the_capacity`, `RidgeFiltration.ridge_filtration_law`
-    · Controller = x=B/U (δS=δF=loop)     — `UniversalEquation.stationary_phase`, `AffineLoopCollapse.affineLoopEquation_state`,
+    · Controller = ∇²R/R (δS=δF=loop)     — `PrincipalForm.stationary_phase`, `AffineLoopCollapse.affineLoopEquation_state`,
                                             `FreeEnergyPrinciple.the_free_energy_principle`, `InferenceLoop.inference_is_the_spinor_loop`
     · Greedy collapse IS a theorem + fix  — `SelectionFold.balanced_selects_nothing`, `flaw_breaks_symmetry`;
                                             `SelectIsThePathPastTheMonad.select_is_two_paths_past_the_monad`; `BiasInjectedRecovery.unique_global_min`
@@ -42,7 +42,7 @@ import Substrate.Algebra.Neural.CountLMFloor
     · Reasoning/SAT = one collapse (spec)  — `OneCollapse.one_collapse_recovers_all`, `UniversalSatCollapse.sat_iff_residual_floor`
     · Meaning forced (NAND universality)   — `MeaningIsForced.meaning_is_forced`, `nand_complete`
     · Book: regime-not-size; window=W       — `InitialConditionCovariance.unit_scale_fixed_iff_zero`, `Origin.origin_is_starMap`, `origin_read_equivariant`
-    · Scale-covariance (zoom = shape-fixed) — `ObserverScale.bulk_ratio_scale_invariant`; `EncapsulatedRegion.encapsulated_floor` (boundary⇒interior)
+    · Scale-covariance (zoom = shape-fixed) — `bulk_budget_scale_invariant`; `EncapsulatedRegion.encapsulated_floor` (boundary⇒interior)
     · Belief update = the merge             — `BayesFilter.update_is_merge`
 
   **The OPEN seams (this is the whole distance).** Each is a corpus-self-declared gap, not hidden:

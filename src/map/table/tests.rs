@@ -1199,11 +1199,10 @@ fn every_live_spill_slot_is_tagged_and_counted_on_the_real_insertion_path() {
     for shard_at in 0..SHARDS {
         let region = &table.shards[shard_at];
         let mut counted = 0usize;
-        for index in 0..region.slots.len() {
-            if region.slots[index].tag != 0 {
+        for slot in &region.slots {
+            if slot.tag != 0 {
                 counted += 1;
                 live += 1;
-                let slot = &region.slots[index];
                 let address = <Stored<i64> as KeyRep<i64, WordKeyHome>>::address_held(
                     &table.home,
                     slot.sigma,

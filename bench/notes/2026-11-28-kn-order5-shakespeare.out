@@ -1,0 +1,10 @@
+file /tmp/opencode/tinyshakespeare.txt: 1115394 B, V 65, fit 903469, calib 100385, test 111540, max order 5
+discounts: {2: 0.465, 3: 0.4773, 4: 0.5369, 5: 0.5914}
+frozen tables: {2: 1380, 3: 11228, 4: 48539, 5: 133293}
+
+  order    frozen   stream     gain
+  5        2.4657   2.1954  -0.2703
+
+tables after test: {2: 1403, 3: 11556, 4: 50712, 5: 141021}
+sparse entries 2..5: 204692 (~6.25 MiB at 32 B/entry)
+wall: build+score frozen 0.39 s, stream 0.76 s, total 8.71 s

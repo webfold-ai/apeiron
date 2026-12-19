@@ -13,7 +13,7 @@ open Aeneas Aeneas.Std Result
 /-!
 # Serving kernel group `kern.matmat` (part 3): `fast_bound_ok_loop`
 
-`src/engine/kern/matmat.rs:451-470` (`fast_bound_ok`) walks the `I64` activation scale slice
+`nous/src/engine/kern/matmat.rs:451-470` (`fast_bound_ok`) walks the `I64` activation scale slice
 `q.scales` and folds an `I128` running maximum of the lane magnitudes `|scales[b]|`; the driver then
 compares two saturating products against `I64::MAX` and `I128::MAX`.
 

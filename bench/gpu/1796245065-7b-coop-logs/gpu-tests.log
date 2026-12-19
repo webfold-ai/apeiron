@@ -1,0 +1,204 @@
+
+running 4 tests
+Testing blk.11.ffn_down.weight: m=896, k=4864, ggml_type=12
+Q5 blk.0.ffn_gate.weight: m=4864, k=896, ggml_type=6
+Q5_0 tensor count: 133
+  attn_k.weight: 24
+  attn_output.weight: 24
+  attn_q.weight: 24
+  attn_v.weight: 12
+  ffn_gate.weight: 24
+  ffn_up.weight: 24
+  token_embd.weight: 1
+Q6 blk.0.ffn_down.weight: m=896, k=4864, ggml_type=14
+Q5 blk.0.ffn_gate.weight: segs=4 GPU argmax 3149, CPU argmax 3149
+Q5 blk.0.ffn_gate.weight: measured max relative error 8.179541e-3
+Q5 blk.0.attn_output.weight: m=896, k=896, ggml_type=6
+Sample outputs (first 5):
+  r=0: gpu=-0.069204 gguf_cpu=-0.068549
+  r=1: gpu=0.144977 gguf_cpu=0.144859
+  r=2: gpu=-0.125267 gguf_cpu=-0.125353
+  r=3: gpu=-0.051003 gguf_cpu=-0.050941
+  r=4: gpu=0.246094 gguf_cpu=0.247836
+Vector ref_scale (max |ref_y|): 1.097408
+Max absolute difference: 0.007350
+GPU argmax: 669, CPU argmax: 669
+Measured max relative error: 6.697511e-3
+test test_gpu_gemv_match ... ok
+Q5 blk.0.attn_output.weight: segs=28 GPU argmax 817, CPU argmax 817
+Q5 blk.0.attn_output.weight: measured max relative error 6.658747e-3
+Q6 blk.0.ffn_down.weight: segs=32 GPU argmax 21, CPU argmax 21
+Q6 blk.0.ffn_down.weight: measured max relative error 5.163890e-3
+test q5_chart_actq_gemv_matches_cpu ... ok
+test q6_chart_actq_gemv_matches_cpu ... ok
+token_embd.weight 8.932e-8 5.206e-3 7.537e-3 8.731e-3
+blk.0.ffn_gate.weight 1.001e-7 4.457e-3 1.238e-2 1.134e-2
+blk.0.ffn_up.weight 7.226e-8 5.013e-3 6.119e-3 6.804e-3
+blk.0.attn_k.weight 9.081e-8 5.016e-3 1.438e-2 1.587e-2
+blk.0.attn_output.weight 9.995e-8 1.082e-2 7.482e-3 1.192e-2
+blk.0.attn_q.weight 1.079e-7 1.289e-2 1.012e-2 1.523e-2
+blk.1.ffn_gate.weight 8.304e-8 5.428e-3 1.668e-2 1.282e-2
+blk.1.ffn_up.weight 7.703e-8 3.832e-3 1.394e-2 8.666e-3
+blk.1.attn_k.weight 1.577e-7 5.572e-3 1.237e-2 1.412e-2
+blk.1.attn_output.weight 1.193e-7 5.162e-3 5.651e-3 6.780e-3
+blk.1.attn_q.weight 1.555e-7 5.586e-3 9.993e-3 1.432e-2
+blk.10.ffn_gate.weight 6.580e-8 4.653e-3 1.310e-2 1.476e-2
+blk.10.ffn_up.weight 5.628e-8 3.173e-3 1.150e-2 1.214e-2
+blk.10.attn_k.weight 1.053e-7 6.616e-3 1.652e-2 1.410e-2
+blk.10.attn_output.weight 9.745e-8 5.399e-3 5.975e-3 5.607e-3
+blk.10.attn_q.weight 6.282e-8 3.445e-3 1.062e-2 1.228e-2
+blk.11.ffn_gate.weight 9.335e-8 6.589e-3 1.643e-2 1.775e-2
+blk.11.ffn_up.weight 8.318e-8 3.378e-3 1.488e-2 1.790e-2
+blk.11.attn_k.weight 1.770e-7 1.004e-2 2.159e-2 1.147e-2
+blk.11.attn_output.weight 4.525e-8 3.366e-3 1.089e-2 7.921e-3
+blk.11.attn_q.weight 1.082e-7 5.685e-3 1.200e-2 1.390e-2
+blk.11.attn_v.weight 1.480e-7 4.846e-3 8.978e-3 1.223e-2
+blk.12.ffn_gate.weight 9.975e-8 6.574e-3 6.289e-3 7.502e-3
+blk.12.ffn_up.weight 1.299e-7 4.993e-3 7.679e-3 8.020e-3
+blk.12.attn_k.weight 8.043e-8 4.596e-3 1.454e-2 1.633e-2
+blk.12.attn_output.weight 1.048e-7 4.824e-3 9.828e-3 1.447e-2
+blk.12.attn_q.weight 1.949e-7 5.451e-3 7.836e-3 9.601e-3
+blk.12.attn_v.weight 1.086e-7 6.019e-3 1.333e-2 1.619e-2
+blk.13.ffn_gate.weight 7.781e-8 4.745e-3 1.301e-2 1.374e-2
+blk.13.ffn_up.weight 7.755e-8 6.200e-3 1.109e-2 1.194e-2
+blk.13.attn_k.weight 1.238e-7 2.602e-3 1.543e-2 8.068e-3
+blk.13.attn_output.weight 1.011e-7 4.852e-3 8.215e-3 1.052e-2
+blk.13.attn_q.weight 6.365e-8 3.086e-3 1.744e-2 9.699e-3
+blk.14.ffn_gate.weight 8.492e-8 5.556e-3 1.686e-2 1.197e-2
+blk.14.ffn_up.weight 6.449e-8 5.130e-3 1.619e-2 1.022e-2
+blk.14.attn_k.weight 1.593e-7 4.609e-3 2.050e-2 1.829e-2
+blk.14.attn_output.weight 1.730e-7 4.671e-3 7.264e-3 1.602e-2
+blk.14.attn_q.weight 1.731e-7 4.369e-3 1.233e-2 8.314e-3
+blk.14.attn_v.weight 6.096e-8 5.452e-3 1.139e-2 1.428e-2
+blk.15.ffn_gate.weight 9.062e-8 5.060e-3 6.641e-3 1.052e-2
+blk.15.ffn_up.weight 6.646e-8 4.383e-3 7.601e-3 1.015e-2
+blk.15.attn_k.weight 8.811e-8 4.827e-3 1.282e-2 1.227e-2
+blk.15.attn_output.weight 6.565e-8 3.819e-3 9.842e-3 1.135e-2
+blk.15.attn_q.weight 1.073e-7 8.116e-3 1.205e-2 1.041e-2
+blk.15.attn_v.weight 2.700e-7 5.317e-3 1.026e-2 1.026e-2
+blk.16.ffn_gate.weight 6.968e-8 5.583e-3 1.409e-2 1.561e-2
+blk.16.ffn_up.weight 8.581e-8 5.393e-3 9.584e-3 1.069e-2
+blk.16.attn_k.weight 7.580e-8 4.238e-3 1.603e-2 1.729e-2
+blk.16.attn_output.weight 6.256e-8 3.945e-3 9.434e-3 1.208e-2
+blk.16.attn_q.weight 7.740e-8 4.555e-3 9.970e-3 1.390e-2
+blk.17.ffn_gate.weight 8.071e-8 3.876e-3 1.370e-2 1.181e-2
+blk.17.ffn_up.weight 8.931e-8 4.520e-3 1.210e-2 1.044e-2
+blk.17.attn_k.weight 1.796e-7 3.397e-3 1.512e-2 1.752e-2
+blk.17.attn_output.weight 9.930e-8 5.202e-3 3.926e-3 3.585e-3
+blk.17.attn_q.weight 1.260e-7 7.010e-3 8.812e-3 1.069e-2
+blk.17.attn_v.weight 1.111e-7 5.644e-3 1.035e-2 9.937e-3
+blk.18.ffn_gate.weight 9.551e-8 6.627e-3 1.914e-2 2.314e-2
+blk.18.ffn_up.weight 6.995e-8 4.615e-3 7.292e-3 8.449e-3
+blk.18.attn_k.weight 1.776e-7 6.702e-3 1.459e-2 1.638e-2
+blk.18.attn_output.weight 8.090e-8 4.377e-3 1.371e-2 1.468e-2
+blk.18.attn_q.weight 8.905e-8 6.113e-3 1.297e-2 1.780e-2
+blk.18.attn_v.weight 1.544e-7 6.479e-3 1.042e-2 9.291e-3
+blk.19.ffn_gate.weight 8.608e-8 5.475e-3 1.712e-2 1.653e-2
+blk.19.ffn_up.weight 1.007e-7 4.355e-3 7.300e-3 9.399e-3
+blk.19.attn_k.weight 8.619e-8 4.648e-3 1.392e-2 2.004e-2
+blk.19.attn_output.weight 7.409e-8 3.567e-3 5.558e-3 9.150e-3
+blk.19.attn_q.weight 2.017e-7 5.804e-3 9.390e-3 1.673e-2
+blk.2.ffn_gate.weight 8.240e-8 6.123e-3 1.221e-2 2.516e-2
+blk.2.ffn_up.weight 1.046e-7 4.415e-3 9.363e-3 9.642e-3
+blk.2.attn_k.weight 1.765e-7 6.023e-3 1.209e-2 1.296e-2
+blk.2.attn_output.weight 1.506e-7 5.603e-3 1.615e-2 1.391e-2
+blk.2.attn_q.weight 1.089e-7 5.083e-3 8.083e-3 8.276e-3
+blk.2.attn_v.weight 1.309e-7 5.566e-3 1.641e-2 1.246e-2
+blk.20.ffn_gate.weight 1.111e-7 6.982e-3 1.561e-2 1.832e-2
+blk.20.ffn_up.weight 7.970e-8 4.906e-3 1.137e-2 1.317e-2
+blk.20.attn_k.weight 1.323e-7 4.517e-3 1.092e-2 1.259e-2
+blk.20.attn_output.weight 8.398e-8 5.852e-3 8.731e-3 1.542e-2
+blk.20.attn_q.weight 1.766e-7 3.956e-3 7.119e-3 1.072e-2
+blk.20.attn_v.weight 8.330e-8 8.879e-3 1.763e-2 1.931e-2
+blk.21.ffn_gate.weight 3.365e-8 2.061e-3 7.696e-3 3.387e-2
+blk.21.ffn_up.weight 9.005e-8 4.822e-3 8.045e-3 9.611e-3
+blk.21.attn_k.weight 1.417e-7 4.434e-3 1.579e-2 1.753e-2
+blk.21.attn_output.weight 1.126e-7 3.861e-3 6.618e-3 1.188e-2
+blk.21.attn_q.weight 1.482e-7 3.970e-3 7.601e-3 1.103e-2
+blk.22.ffn_gate.weight 8.763e-8 4.552e-3 9.923e-3 2.100e-2
+blk.22.ffn_up.weight 1.114e-7 5.349e-3 1.021e-2 7.899e-3
+blk.22.attn_k.weight 1.284e-7 4.504e-3 1.514e-2 1.648e-2
+blk.22.attn_output.weight 1.033e-7 5.520e-3 9.264e-3 1.192e-2
+blk.22.attn_q.weight 2.066e-7 5.191e-3 9.509e-3 1.189e-2
+blk.22.attn_v.weight 1.464e-7 6.682e-3 1.927e-2 1.737e-2
+blk.23.ffn_gate.weight 1.466e-7 6.068e-3 6.794e-3 9.590e-3
+blk.23.ffn_up.weight 1.190e-7 4.081e-3 8.414e-3 1.092e-2
+blk.23.attn_k.weight 1.167e-7 4.266e-3 1.308e-2 1.550e-2
+blk.23.attn_output.weight 1.214e-7 6.726e-3 1.520e-2 1.765e-2
+blk.23.attn_q.weight 6.080e-8 2.335e-3 9.837e-3 1.444e-2
+blk.23.attn_v.weight 1.170e-7 7.934e-3 1.079e-2 1.390e-2
+blk.3.ffn_gate.weight 7.283e-8 4.060e-3 1.292e-2 1.067e-2
+blk.3.ffn_up.weight 9.497e-8 4.745e-3 8.217e-3 8.926e-3
+blk.3.attn_k.weight 5.572e-8 4.661e-3 1.306e-2 1.618e-2
+blk.3.attn_output.weight 6.134e-8 3.220e-3 9.888e-3 1.769e-2
+blk.3.attn_q.weight 9.812e-8 4.770e-3 1.129e-2 1.129e-2
+blk.4.ffn_gate.weight 4.828e-8 3.358e-3 1.309e-2 1.383e-2
+blk.4.ffn_up.weight 6.287e-8 4.898e-3 1.103e-2 9.520e-3
+blk.4.attn_k.weight 1.506e-7 7.997e-3 1.790e-2 1.546e-2
+blk.4.attn_output.weight 7.314e-8 4.382e-3 1.017e-2 1.332e-2
+blk.4.attn_q.weight 1.170e-7 3.835e-3 1.111e-2 1.494e-2
+blk.4.attn_v.weight 1.044e-7 5.908e-3 1.086e-2 1.301e-2
+blk.5.ffn_gate.weight 9.877e-8 5.257e-3 9.745e-3 1.180e-2
+blk.5.ffn_up.weight 9.534e-8 5.600e-3 9.397e-3 1.199e-2
+blk.5.attn_k.weight 1.703e-7 4.816e-3 1.210e-2 1.781e-2
+blk.5.attn_output.weight 1.136e-7 4.493e-3 9.987e-3 1.797e-2
+blk.5.attn_q.weight 9.330e-8 5.646e-3 9.888e-3 1.046e-2
+blk.5.attn_v.weight 1.313e-7 5.950e-3 1.034e-2 1.279e-2
+blk.6.ffn_gate.weight 8.601e-8 7.472e-3 1.868e-2 1.685e-2
+blk.6.ffn_up.weight 1.192e-7 4.685e-3 1.168e-2 1.246e-2
+blk.6.attn_k.weight 1.089e-7 4.640e-3 1.804e-2 1.926e-2
+blk.6.attn_output.weight 7.734e-8 5.104e-3 1.691e-2 1.463e-2
+blk.6.attn_q.weight 1.821e-7 4.780e-3 1.056e-2 1.082e-2
+blk.7.ffn_gate.weight 1.240e-7 6.633e-3 1.181e-2 9.560e-3
+blk.7.ffn_up.weight 1.237e-7 5.274e-3 8.677e-3 9.667e-3
+blk.7.attn_k.weight 1.506e-7 7.348e-3 1.463e-2 1.941e-2
+blk.7.attn_output.weight 1.209e-7 8.596e-3 1.109e-2 1.073e-2
+blk.7.attn_q.weight 1.133e-7 6.893e-3 2.024e-2 1.964e-2
+blk.8.ffn_gate.weight 6.502e-8 4.231e-3 1.014e-2 1.058e-2
+blk.8.ffn_up.weight 8.090e-8 5.023e-3 1.022e-2 1.384e-2
+blk.8.attn_k.weight 8.778e-8 4.405e-3 7.388e-3 1.376e-2
+blk.8.attn_output.weight 1.036e-7 4.296e-3 1.663e-2 9.422e-3
+blk.8.attn_q.weight 1.553e-7 1.124e-2 1.936e-2 1.554e-2
+blk.9.ffn_gate.weight 9.591e-8 3.741e-3 1.423e-2 1.153e-2
+blk.9.ffn_up.weight 9.221e-8 6.140e-3 1.037e-2 1.421e-2
+blk.9.attn_k.weight 1.657e-7 7.517e-3 1.598e-2 1.368e-2
+blk.9.attn_output.weight 8.924e-8 4.057e-3 8.641e-3 8.422e-3
+blk.9.attn_q.weight 2.097e-7 5.944e-3 1.687e-2 1.667e-2
+rel_q5_G max per suffix (tensor):
+  attn_k.weight: 1.796e-7 (blk.17.attn_k.weight)
+  attn_output.weight: 1.730e-7 (blk.14.attn_output.weight)
+  attn_q.weight: 2.097e-7 (blk.9.attn_q.weight)
+  attn_v.weight: 2.700e-7 (blk.15.attn_v.weight)
+  ffn_gate.weight: 1.466e-7 (blk.23.ffn_gate.weight)
+  ffn_up.weight: 1.299e-7 (blk.12.ffn_up.weight)
+  token_embd.weight: 8.932e-8 (token_embd.weight)
+q5_chart_grid_exact_every_layer: all 133 Q5_0 tensors rel_q5_G <= 1e-5
+test q5_chart_grid_exact_every_layer ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.91s
+
+
+running 1 test
+Q8 int S=2: 458752 cells, 0 differ from unsplit
+Q8 int S=3: 458752 cells, 0 differ from unsplit
+Q8 int S=5: 458752 cells, 0 differ from unsplit
+Q8 f32 S=3: 458752 cells, 396253 differ; max|unsplit| 6.275023e0, max abs diff 2.861023e-6 (rel to max 4.5593825e-7), mean abs diff 1.0734500583658197e-7, sum|d|/sum|x| 2.0415938314133227e-7
+Q4 int S=2: 458752 cells, 0 differ from unsplit
+Q4 int S=3: 458752 cells, 0 differ from unsplit
+Q4 int S=5: 458752 cells, 0 differ from unsplit
+Q4 f32 S=3: 458752 cells, 396706 differ; max|unsplit| 5.1461377e0, max abs diff 3.33786e-6 (rel to max 6.486146e-7), mean abs diff 3.245776515812894e-8, sum|d|/sum|x| 2.0489062718639294e-7
+test splitk_down_gemm_sums_every_k_range_once ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.57s
+
+
+running 6 tests
+test captured_module_carries_the_dot_product_opcode ... ok
+test captured_emitter_module_is_admitted ... ok
+test duplicate_result_id_is_refused ... ok
+test out_of_set_opcode_is_refused ... ok
+test overrun_word_count_is_refused ... ok
+test zero_word_count_is_refused ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

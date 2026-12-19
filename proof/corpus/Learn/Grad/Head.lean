@@ -6,7 +6,7 @@ import Numeric.Engine.Attn
 /-!
 # The extracted vocabulary head: KL and TV losses, their logit gradients, and the chunked head
 
-`src/learn/grad/head.rs` holds the head of the ported one-bit transfer: softmax rows in Q32.32 with the
+`nous/src/learn/grad/head.rs` holds the head of the ported one-bit transfer: softmax rows in Q32.32 with the
 `fixed_exp` underflow flush, `KL(p_t ‖ p_s)` and `TV(p_s, p_t)` with their logit gradients formed in
 the forward, and `head_chunked`, the chunked `W_head` backward. This module refines the extracted
 bodies (`apeiron_word.learn_port.head.*`) against closed forms stated as exact integer (`ℤ`)

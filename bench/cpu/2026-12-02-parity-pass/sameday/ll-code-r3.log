@@ -1,0 +1,211 @@
+0.00.002.404 I llama_completion: llama backend init
+0.00.002.414 I llama_completion: load the model and apply lora adapter, if any
+0.00.333.827 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.04.371.709 I llama_completion: llama threadpool init, n_threads = 8
+0.04.371.740 I llama_completion: chat template is available, enabling conversation mode (disable it with -no-cnv)
+0.04.371.740 W *** User-specified prompt will pre-start conversation, did you mean to set --system-prompt (-sys) instead?
+0.04.371.852 I llama_completion: chat template example:
+<|im_start|>system
+You are a helpful assistant<|im_end|>
+<|im_start|>user
+Hello<|im_end|>
+<|im_start|>assistant
+Hi there<|im_end|>
+<|im_start|>user
+How are you?<|im_end|>
+<|im_start|>assistant
+
+0.04.371.852 I 
+0.04.371.950 I system_info: n_threads = 8 (n_threads_batch = 8) / 8 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.04.371.950 I 
+0.04.375.547 I sampler seed: 3620741480
+0.04.375.563 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = -1
+	top_k = 40, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.04.375.570 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> dist 
+0.04.375.571 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 128, n_keep = 0
+0.04.375.571 I 
+user
+//! Byte-level BPE tokenizer for the served Qwen/GPT-2-family checkpoints.
+//!
+//! Ported from the sibling `fold` tree (`fold/modelfold/src/text.rs`, module
+//! `text::tokenizer`), which reads a HuggingFace `tokenizer.json` through hashtrinity's JSON
+//! parser. This port keeps the same pre-tokenization, merge-rank and byte-level decode
+//! algorithms, but reads the file with a self-contained checked JSON reader and returns
+//! [`BpeError`] refusals instead of panicking.
+//!
+//! The served vocabulary is Qwen2.5-0.5B: `model.type = "BPE"` with a cl100k `Split` regex
+//! (single-digit `\p{N}` cap) followed by the GPT-2 `ByteLevel` alphabet, and 22 added tokens
+//! (``, ``, ``, …) that are matched literally before BPE.
+//!
+//! # Trust boundary
+//!
+//! * The `normalizer` stage is not applied. Qwen declares NFC; on the reference vectors here
+//!   (ASCII, precomposed Unicode, CJK) NFC is the identity, so the ported stream is exact.
+//!   Text that is not already NFC-normalized may segment differently, as it does in `fold`.
+//! * Only byte-level BPE is built. A `SentencePiece`/`Metaspace` checkpoint, a non-`BPE`
+//!   `model.type`, or a `byte_fallback` model is refused rather than approximated.
+//! * Codegen, the kernel ABI and the inference engine are out of scope; this module ends at
+//!   `Vec<u32>` ids.
+
+use std::collections::HashMap;
+
+/// The GPT-2 `bytes_to_unicode` alphabet maps byte 0x20 (space) to U+0120, the char a merged
+/// token carries when it begins with a space.
+#[cfg(test)]
+const SPACE_CHAR: char = '\u{0120}';
+
+/// The separator joining a merge pair `(a, b)` into one rank-key string. Byte-level pieces use
+/// chars from U+0021 upward (space is `Ġ`), so U+0000 occurs in no piece and the split back to
+/// `(a, b)` is unique.
+const RANK_SEP: char = '\u{0000}';
+
+/// A refused tokenizer operation. Integer- and string-carrying so callers can match without
+/// formatting; every variant is reachable only from file data, never from a panic path.
+#[derive(Debug, PartialEq, Eq)]
+pub enum BpeError {
+    /// The tokenizer file could not be read.
+    Io(String),
+    /// The JSON reader refused at byte `at` with `msg`.
+    Json {
+        /// Byte offset where the parse stopped.
+        at: usize,
+        /// Static description of the refusal.
+        msg: &'static str,
+    },
+    /// A required member of `tokenizer.json` is absent or has the wrong shape.
+    Missing(&'static str),
+    /// The checkpoint is not a byte-level BPE this module can run.
+    Unsupported(&'static str),
+    /// A merge entry was not a `"a b"` string or a two-element array.
+    MergeMalformed(usize),
+    /// A merge piece contains the rank-key separator, so the key would not be injective.
+    MergeSeparator(usize),
+    /// A `decode` id has no token string.
+    UnknownToken(u32),
+    /// A BPE piece resolved to no vocabulary entry.
+    UnknownPiece(String),
+}
+
+impl core::fmt::Display for BpeError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            BpeError::Io(e) => write!(f, "io: {e}"),
+            BpeError::Json { at, msg } => write!(f, "json at byte {at}: {msg}"),
+            BpeError::Missing(what) => write!(f, "tokenizer.json: missing {what}"),
+            BpeError::Unsupported(why) => write!(f, "unsupported checkpoint: {why}"),
+            BpeError::MergeMalformed(rank) => write!(f, "merge {rank} is not a pair"),
+            BpeError::MergeSeparator(rank) => {
+                write!(f, "merge {rank} piece contains the rank-key separator")
+            }
+            BpeError::UnknownToken(id) => write!(f, "no token for id {id}"),
+            BpeError::UnknownPiece(p) => write!(f, "no vocabulary entry for piece {p:?}"),
+        }
+    }
+}
+
+impl std::error::Error for BpeError {}
+
+/// A loaded byte-level BPE tokenizer. Built by [`Bpe::from_tokenizer_json`] or
+/// [`Bpe::from_tokenizer_bytes`].
+pub struct Bpe {
+    /// token string → id, for the encode lookup.
+    vocab: HashMap<String, u32>,
+    /// id → token string, for decode. Holes where a vocab id is absent hold `""`.
+    id_to_tok: Vec<String>,
+    /// merge rank keys `a ‖ RANK_SEP ‖ b` → rank.
+    ranks: HashMap<String, u32>,
+    /// added tokens matched literally in the raw text, longest first.
+    specials: Vec<(String, u32)>,
+    /// byte → printable char (the GPT-2 alphabet).
+    b2u: [char; 256],
+    /// inverse of `b2u`, indexed by the char's scalar value; `None` outside the alphabet.
+    u2b: Vec<Option<u8>>,
+    /// the `\p{N}` quantifier's upper bound read from the declared split regex (1 for Qwen).
+    digit_cap: usize,
+    /// merges with a rank at or above this cap are not applied; `u32::MAX` keeps every merge.
+    merge_cap: u32,
+}
+
+impl Bpe {
+    /// Load a byte-level BPE tokenizer from the bytes of a HuggingFace `tokenizer.json`.
+    ///
+    /// The JSON reader works on the slice, so the wasm ABI passes the bytes the browser already
+    /// holds; the refusal is its message so JavaScript can surface it. The file path entry point
+    /// [`Bpe::from_tokenizer_json`] shares this body and keeps its typed [`BpeError`].
+    pub fn from_tokenizer_bytes(raw: &[u8]) -> Result<Bpe, String> {
+        Self::from_tokenizer_document(raw).map_err(|e| e.to_string())
+    }
+
+    /// Load a byte-level BPE tokenizer from a HuggingFace `tokenizer.json`.
+    ///
+    /// Refuses, rather than approximating, a checkpoint whose `model.type` is not `BPE`, whose
+    /// `model.byte_fallback` is set, or whose `pre_tokenizer` declares no `Split` regex.
+    pub fn from_tokenizer_json(path: &str) -> Result<Bpe, BpeError> {
+        let raw = std::fs::read(path).map_err(|e| BpeError::Io(e.to_string()))?;
+        Self::from_tokenizer_document(&raw)
+    }
+
+    /// The shared loader behind [`Bpe::from_tokenizer_json`] and [`Bpe::from_tokenizer_bytes`]:
+    /// the JSON document bytes in, the typed refusal out.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one linear, stage-per-block loader; splitting it would spread the field paths \
+                  that a reader must check together"
+    )]
+    fn from_tokenizer_document(raw: &[u8]) -> Result<Bpe, BpeError> {
+        let root = parse_document(raw)?;
+
+        let model = obj_get(&root, "model").ok_or(BpeError::Missing("model"))?;
+        match obj_get(model, "type").and_then(as_str) {
+            Some("BPE") => {}
+            _ => return Err(BpeError::Unsupported("model.type is not BPE")),
+        }
+        if matches!(obj_get(model, "byte_fallback"), Some(Json::Bool(true))) {
+            return Err(BpeError::Unsupported(
+                "byte_fallback models are not byte-level BPE",
+            ));
+        }
+        let digit_cap = detect_digit_cap(&root)?;
+
+        let vobj = obj_get(model, "vocab").ok_or(BpeError::Missing("model.vocab"))?;
+        let Json::Obj(vps) = vobj else {
+            return Err(BpeError::Missing("model.vocab object"));
+        };
+
+        let mut vocab: HashMap<String, u32> = HashMap::with_capacity(vps.len());
+        let mut maxid: usize = 0;
+        let mut vi = 0;
+        while vi < vps.len() {
+            let id = as_u32(&vps[vi].1).ok_or(BpeError::Missing("integer vocab id"))?;
+            if id as usize > maxid {
+                maxid = id as usize;
+            }
+            vocab.insert(vps[vi].0.clone(), id);
+            vi += 1;
+        }
+
+        let mut id_to_tok: Vec<String> = Vec::with_capacity(maxid + 1);
+        let mut k = 0;
+        while k <= maxid {
+            id_to_tok.push(String::new());
+            k += 1;
+        }
+        v
+assistant
+<think>
+Okay, I need to figure out what's going on with this code. Let me start by reading through the provided Rust code. The code0.51.119.156 W 
+
+llama_completion: context full and context shift is disabled => stopping
+
+
+0.51.119.167 I common_perf_print:    sampling time =       6.06 ms
+0.51.119.169 I common_perf_print:    samplers time =       2.07 ms /  2048 tokens
+0.51.119.174 I common_perf_print:        load time =    4094.78 ms
+0.51.119.175 I common_perf_print: prompt eval time =   45078.36 ms /  2018 tokens (   22.34 ms per token,    44.77 tokens per second)
+0.51.119.176 I common_perf_print:        eval time =    1655.52 ms /    29 runs   (   57.09 ms per token,    17.52 tokens per second)
+0.51.119.177 I common_perf_print:       total time =   46747.47 ms /  2047 tokens
+0.51.119.177 I common_perf_print: unaccounted time =       7.53 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.51.119.178 I common_perf_print:    graphs reused =         28

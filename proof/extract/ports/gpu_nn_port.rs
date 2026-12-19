@@ -1,6 +1,6 @@
-//! The `word_gpu_nn_*` extraction roots for the `Kb` SPIR-V builder in `src/gpu/nn/mod.rs`.
+//! The `word_gpu_nn_*` extraction roots for the `Kb` SPIR-V builder in `nous/src/gpu/nn/mod.rs`.
 //!
-//! `lib.rs` declares the real `src/gpu/mod.rs` as the crate-root `gpu` module, so this port file
+//! `lib.rs` declares the real `nous/src/gpu/mod.rs` as the crate-root `gpu` module, so this port file
 //! only carries the monomorphic roots for the builder methods the six module roots in
 //! `ports/gpu_port.rs` do not reach. Every wrapper constructs the real [`Kb`] and calls the real
 //! method; none restates a SPIR-V word, an opcode or a section layout.
@@ -18,10 +18,10 @@
 //!
 //! # Visibility
 //!
-//! `Kb` and the 25 builder methods below are `pub(crate)` in `src/gpu/nn/mod.rs`, so
+//! `Kb` and the 25 builder methods below are `pub(crate)` in `nous/src/gpu/nn/mod.rs`, so
 //! this crate-root unit can name them; the change widens no public API.
 //!
-//! # Refusals (recorded on the `src/gpu/nn/mod.rs` debt row)
+//! # Refusals (recorded on the `nous/src/gpu/nn/mod.rs` debt row)
 //!
 //! - `Kb::tree_reduce`: `Unreachable`, `mod.rs` 912:24-916:17 (the `if is_max` inside the
 //!   `iff` closure).

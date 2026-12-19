@@ -1,0 +1,42 @@
+vocab 33024, fit 48.3M tokens, val 11.8M tokens, experts 9 (["base", "doc", "decay 64", "decay 512", "class 128", "count attn", "long match", "plan 32", "tape 3"]), alpha 0.5
+count attention: 24 cells x 8 rarity buckets, alpha 1, 3534754 bigrams, 4.3s
+class read: 128 classes x 64 dims, 8 sweeps, 1.7s
+plan read: 32 states x 16 dims, 3 sweeps, 3105030 sentences, 1.0s
+tape read: order 3, stop 256, 40.6% events, 10635114 keys, 14.6s
+kn tables: [525971, 37650327, 175252269, 207067569] bytes, [(24953, 9696), (3534754, 24080), (16682763, 10428), (19731446, 1817)] live/head pairs
+kn order 4: 48261128 tokens, [24953, 3534754, 16682763, 19731446] entries, discounts [Some([0.663, 1.057, 1.404]), Some([0.772, 1.089, 1.337]), Some([0.774, 1.24, 1.502])], local 0, 8.0s
+  token gate: 198 params, tune 1.5743 b/B (em 1.5857)
+tune: 1480143 tokens (1/4 stride), uniform 1.7143, em 1.5857 b/B, w [0.3603, 0.0124, 0.0214, 0.0151, 0.0446, 0.0261, 0.4714, 0.0028, 0.0460]
+  position bucket 0: w [0.3603, 0.0124, 0.0214, 0.0151, 0.0446, 0.0261, 0.4714, 0.0028, 0.0460]
+score: 5917771 tokens, 23.9 MB
+  kn base     1.6426
+  token gate  1.5776
+  base sole 1.6426, coverage 1.000
+  doc sole 2.8738, coverage 0.530
+  decay 64 sole 2.6588, coverage 0.530
+  decay 512 sole 2.8080, coverage 0.530
+  class 128 sole 2.3046, coverage 1.000
+  count attn sole 1.8877, coverage 0.969
+  long match sole 1.6343, coverage 0.019
+  plan 32 sole 2.5242, coverage 1.000
+  tape 3 sole 1.7045, coverage 0.156
+count attention by read agreement (bits per token):
+  no fire     183902 tokens, head  5.669, mix  4.941, candidate right 0.000
+  q<.25       178588 tokens, head  9.848, mix  7.048, candidate right 0.023
+  q .25-.5    481723 tokens, head  8.780, mix  6.673, candidate right 0.031
+  q .5-.75    902804 tokens, head  8.094, mix  6.509, candidate right 0.037
+  q>=.75     4170754 tokens, head  7.365, mix  6.329, candidate right 0.060
+  doc-covered 3137813 tokens: base 5.2318, mix 4.7535
+  novel 2779958 tokens: base 8.1969, mix 8.1793
+surprise >=  1.0 b/t:  90.96% tokens,  99.36% of bits
+surprise >=  2.0 b/t:  82.29% tokens,  97.27% of bits
+surprise >=  4.0 b/t:  61.01% tokens,  87.32% of bits
+surprise >=  8.0 b/t:  32.33% tokens,  60.97% of bits
+surprise >= 16.0 b/t:   4.21% tokens,  12.04% of bits
+expert ceiling 1.3724 b/B (the reference is TinyStories-33M at 0.4782): the mix is +0.2052 above it (+13.0% of bits), the limit of any per-token weighting over the current experts; wins ["base 3791089", "class 128 620864", "decay 64 371892", "plan 32 366999", "count attn 337585", "doc 214835", "decay 512 107714", "tape 3 80066", "long match 26727"]
+layers (read stopped at each depth; base and mix):
+  cap 0: base 2.7759, mix 2.4931 (+0.9154, +58.0%)
+  cap 1: base 1.7779, mix 1.7396 (+0.1620, +10.3%)
+  cap 2: base 1.6455, mix 1.6022 (+0.0246, +1.6%)
+  cap 3: base 1.6426, mix 1.5888 (+0.0111, +0.7%)
+convex wall 19.5s

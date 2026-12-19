@@ -1,7 +1,7 @@
 /-
 Row-chunked matvec equals the whole.
 
-The Rust body is `src/engine/par.rs`; `matvec_rows_chunked` splits the `n_out` rows of a projection
+The Rust body is `nous/src/engine/par.rs`; `matvec_rows_chunked` splits the `n_out` rows of a projection
 into contiguous row chunks, calls the extracted `matvec_fixed` on each chunk's row-aligned byte
 sub-range and concatenates the outputs in row order. The chunk split is exactly a byte split at a
 row boundary: `row_bytes` is `div_ceil n_in qk · bb`, rows are contiguous with that stride, and

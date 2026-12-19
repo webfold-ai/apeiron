@@ -1,0 +1,14 @@
+/home/lucas/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf 639446688
+9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  /home/lucas/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf
+/home/lucas/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf 986048768
+1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370  /home/lucas/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf
+
+tied head: Q8_0 vocab 151936 x hidden 1024 / 32 x 34 = 165306368
+tied head: Q6_K vocab 151936 x hidden 1536 / 256 x 210 = 191439360
+
+  tokenizer.ggml.add_eos_token = None
+  token_type counts Counter({1: 151643, 5: 267, 3: 20, 4: 6})
+  non-normal sample [(151643, '<|endoftext|>', 3), (151644, '<|im_start|>', 3), (151645, '<|im_end|>', 3), (151646, '<|object_ref_start|>', 3), (151647, '<|object_ref_end|>', 3), (151648, '<|box_start|>', 3)]
+  tokenizer.ggml.add_eos_token = None
+  token_type counts Counter({1: 151643, 5: 271, 3: 20, 4: 2})
+  non-normal sample [(151643, '<|endoftext|>', 3), (151644, '<|im_start|>', 3), (151645, '<|im_end|>', 3), (151646, '<|object_ref_start|>', 3), (151647, '<|object_ref_end|>', 3), (151648, '<|box_start|>', 3)]

@@ -1,0 +1,8 @@
+Thu Dec  3 10:30:21 AM UTC 2026
+               total        used        free      shared  buff/cache   available
+Mem:            6747        5132         671        1393        2907        1615
+Swap:           7469        4812        2657
+MemTotal:        6909672 kB
+MemAvailable:    1653836 kB
+SwapTotal:       7648760 kB
+SwapFree:        2720916 kB

@@ -1,0 +1,22 @@
+file proof/ApeironWord.lean: 5930269 B, train 5337242 B, held 593027 B, V 103
+active contexts n2>=5: 2600 / 2955
+interaction matrix energy by rank: {2: 0.5956, 4: 0.7025, 8: 0.7974, 16: 0.8675, 32: 0.9339, 64: 0.9864}
+positions 593025: seen_ctx 592214, unseen_ctx 811, seen_tri 584832, unseen_tri 8193
+
+  arm                    all  seen_ctx unseen_ctx  seen_tri unseen_tri
+  additive L0           3.1953    3.1820   12.8995    3.1063    9.5471
+  trigram table         2.4075    2.4016    6.6865    2.2622   12.7791
+  rank-2                4.1539    4.1420   12.8995    4.0696   10.1716
+  rank-4                4.1288    4.1168   12.8995    4.0427   10.2777
+  rank-8                3.8946    3.8823   12.8995    3.8055   10.2516
+  rank-16               3.6734    3.6608   12.8995    3.5759   10.6348
+  rank-32               3.1114    3.0980   12.8995    2.9968   11.2928
+  rank-64               2.5064    2.4922   12.8995    2.3594   13.0032
+
+== summary ==
+  rank-2   all 4.1539  unseen_tri 10.1716  params 5406 (21 KiB)
+  rank-4   all 4.1288  unseen_tri 10.2777  params 10812 (42 KiB)
+  rank-8   all 3.8946  unseen_tri 10.2516  params 21624 (84 KiB)
+  rank-16  all 3.6734  unseen_tri 10.6348  params 43248 (169 KiB)
+  rank-32  all 3.1114  unseen_tri 11.2928  params 86496 (338 KiB)
+  rank-64  all 2.5064  unseen_tri 13.0032  params 172992 (676 KiB)

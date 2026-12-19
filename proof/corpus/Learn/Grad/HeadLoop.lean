@@ -6,7 +6,7 @@ import Apeiron.Linter.Citation
 /-!
 # The extracted vocabulary head: the loop refinements
 
-`src/learn/grad/head.rs` holds the head of the ported one-bit transfer. `Learn/Grad/Head.lean`
+`nous/src/learn/grad/head.rs` holds the head of the ported one-bit transfer. `Learn/Grad/Head.lean`
 refines its non-loop bodies against the `ℤ` specifications; this module refines the thirteen
 extracted `_loop` bodies and the public entry points that compose them.
 

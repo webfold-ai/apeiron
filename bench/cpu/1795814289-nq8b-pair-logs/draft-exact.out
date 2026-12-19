@@ -1,0 +1,6 @@
+agent-guard: available=30135MiB cap=16384MiB jobs=8
+stream 128 ids; rounds 49; mean 2.633 ids/round; drafts 80; accepted 80 (100.0% per draft); accepted/round 1.633
+accepted-run histogram (0..=8): [9, 0, 40, 0, 0, 0, 0, 0, 0]
+first ids: [42, 8, 284, 220, 16, 17, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15]
+greedy wall 9.743 s = 76.115 ms/token
+lookup wall 15.081 s = 117.819 ms/token; rounds 48 accepted 80 drafted 80; exact

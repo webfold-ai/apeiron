@@ -1,3 +1,4 @@
+#![cfg(feature = "experiments")]
 //! The carrier readout is one generic kernel, not a third formula.
 //!
 //! [`point_density`] and [`point_flux`] are the Rust mirror of

@@ -29,10 +29,11 @@ time-squared term** — which `NullCell` proved is the whole of Non-Being.
 So the naive Madelung/HJ picture is the **Wick-rotated, all-Being, Euclidean shadow** of
 the one-Null-cell Lorentzian world:
 
-* **imaginary time** = all spinning disks = the smooth naive stage (the side where you
-  compute the quantum potential `x = B/U = ∇²R/R`);
+* **imaginary time** = all spinning disks = the smooth naive stage (the side where the
+  quantum potential is the curvature ratio `∇²R/R`, an elliptic principal part);
 * **real time** = one funnel punched in = the Lorentzian spacetime we live in (the side
-  with a lightcone, where `x = B/U` goes singular — Non-Being, causal structure).
+  with a lightcone, the hyperbolic principal part, where the characteristic cone is the
+  causal structure).
 
 Un-Wick-rotating — letting one spinning disk spring back into a lightcone funnel — is
 exactly the promotion from the naive picture to the real one. The only thing the rotation
@@ -46,7 +47,7 @@ moves is the sign of the time-squared term; everything else (the amplitude `R`, 
   is the `i² = −1` (`Complex.I_sq`) ↔ `j² = +1` (`NullCell.nj_sq`) sign flip.
 * **Anchor:** that the corpus's Madelung/HJ picture is the Euclidean side
   and physical spacetime is the Lorentzian side, related by this one rotation — the same
-  interpreted reading as the rest of the `x = B/U` physics. The standard physics name for
+  interpreted reading as the rest of the second-order physics. The standard physics name for
   this map is Wick rotation; here it is identified with the Being-cell ↔ Null-cell swap.
 
 -/
@@ -152,14 +153,14 @@ end CrossUniverse
 
 namespace BulkTower
 
-/-- **Wick swap on the tower: flip every step kind.** Each `stepB` (Being
-    routing) becomes `stepU` (Null routing) and vice versa, carrying the same
-    `ℝ → ℝ` data. This is the Being ↔ Null cell swap (`cell_units_swap`)
-    acting on the tower's transition structure. -/
+/-- **Wick swap on the tower: flip every step kind.** Each `stepB` (the `u_tt` routing)
+    becomes `stepU` (the `u_xx` routing) and vice versa, carrying the same outer coefficient
+    pair. This is the Being ↔ Null cell swap (`cell_units_swap`) acting on the tower's
+    transition structure. -/
 def wickSwap : BulkTower → BulkTower
   | .base e => .base e
-  | .stepB prev U_outer => .stepU U_outer prev.wickSwap
-  | .stepU B_outer prev => .stepB prev.wickSwap B_outer
+  | .stepB prev outer₁ outer₂ => .stepU prev.wickSwap outer₁ outer₂
+  | .stepU prev outer₁ outer₂ => .stepB prev.wickSwap outer₁ outer₂
 
 /-- **The swap exchanges the Being / Null counters.** Wick-swapping the tower
     turns every Being-routed (`stepB`) transition into a Null-routed (`stepU`)
@@ -169,16 +170,16 @@ theorem wickSwap_stepU_count (t : BulkTower) :
     t.wickSwap.stepU_count = t.stepB_count := by
   induction t with
   | base e => rfl
-  | stepB prev U_outer ih => simp [wickSwap, stepU_count, stepB_count, ih]
-  | stepU B_outer prev ih => simp [wickSwap, stepU_count, stepB_count, ih]
+  | stepB prev outer₁ outer₂ ih => simp [wickSwap, stepU_count, stepB_count, ih]
+  | stepU prev outer₁ outer₂ ih => simp [wickSwap, stepU_count, stepB_count, ih]
 
 /-- Dually, the swap sends the Null count to the prior Being count's partner. -/
 theorem wickSwap_stepB_count (t : BulkTower) :
     t.wickSwap.stepB_count = t.stepU_count := by
   induction t with
   | base e => rfl
-  | stepB prev U_outer ih => simp [wickSwap, stepU_count, stepB_count, ih]
-  | stepU B_outer prev ih => simp [wickSwap, stepU_count, stepB_count, ih]
+  | stepB prev outer₁ outer₂ ih => simp [wickSwap, stepU_count, stepB_count, ih]
+  | stepU prev outer₁ outer₂ ih => simp [wickSwap, stepU_count, stepB_count, ih]
 
 /-- **The swap preserves depth.** Flipping step kinds never adds or drops a
     transition, so the tower's height is Wick-invariant — only the sign
@@ -188,8 +189,8 @@ theorem wickSwap_depth (t : BulkTower) :
     t.wickSwap.depth = t.depth := by
   induction t with
   | base e => rfl
-  | stepB prev U_outer ih => simp [wickSwap, depth, ih]
-  | stepU B_outer prev ih => simp [wickSwap, depth, ih]
+  | stepB prev outer₁ outer₂ ih => simp [wickSwap, depth, ih]
+  | stepU prev outer₁ outer₂ ih => simp [wickSwap, depth, ih]
 
 /-- **Wick swap is an involution.** Applying the swap twice returns the tower
     unchanged: the rotor → boost → rotor round trip, the `i²=−1`-twice = `+1`
@@ -199,8 +200,8 @@ theorem wickSwap_wickSwap (t : BulkTower) :
     t.wickSwap.wickSwap = t := by
   induction t with
   | base e => rfl
-  | stepB prev U_outer ih => simp [wickSwap, ih]
-  | stepU B_outer prev ih => simp [wickSwap, ih]
+  | stepB prev outer₁ outer₂ ih => simp [wickSwap, ih]
+  | stepU prev outer₁ outer₂ ih => simp [wickSwap, ih]
 
 /-- **The tower chord (headline).** The Wick rotation's Being ↔ Null cell swap
     (`CrossUniverse.cell_units_swap`, `i²=−1 ↔ j²=+1`) is realised on the bulk tower as

@@ -1,6 +1,6 @@
 /-
 Argument-reduction constants of the extracted `fixed_trig.fixed_sin_cos`
-(`src/numeric/fixed_trig.rs` lines 193–228; `proof/ApeironWord.lean`,
+(`nous/src/numeric/fixed_trig.rs` lines 193–228; `proof/ApeironWord.lean`,
 `fixed_trig.fixed_sin_cos`):
 
 * `pi_red_bound`: the Q64 half-turn `HALF_PI_Q64 = 28_976_077_832_308_490_240` is within

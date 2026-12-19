@@ -1,7 +1,7 @@
 /-
 # RoPE on the turn ring: the angle as an element of `Z/2^64`
 
-`src/numeric/fixed_trig.rs` is total only on `[-4096, 4096]` Q32.32 radians, and
+`nous/src/numeric/fixed_trig.rs` is total only on `[-4096, 4096]` Q32.32 radians, and
 `RopeTable` forms the angle as `pos · freq` in radians. A frequency stored as a `u64`
 fraction of a turn makes the phase `(f · p) mod 2^64`, so the turn ring has no window.
 
@@ -24,7 +24,7 @@ import Mathlib.Tactic
 namespace Numeric.RopeTurns
 
 /-- `round(2π · 2^32)`, the Q32.32 radian-per-turn scale. Read from
-`src/numeric/fixed_trig.rs` (`TWO_PI_Q32`), not recomputed. -/
+`nous/src/numeric/fixed_trig.rs` (`TWO_PI_Q32`), not recomputed. -/
 def TWO_PI_Q32 : ℤ := 26986075409
 
 /-- The turn-ring modulus `2^64`: one full turn. -/
@@ -143,7 +143,7 @@ theorem turn_to_radians_window_sharp (s : ℤ)
     rw [hT] at hmul ⊢
     omega
 
-/-- The Q32.32 window of `fixed_sin_cos` (`src/numeric/fixed_trig.rs:149-150`): for `s` in
+/-- The Q32.32 window of `fixed_sin_cos` (`nous/src/numeric/fixed_trig.rs:149-150`): for `s` in
 the signed `i64` range, `toRad s` stays inside `[-4096 · 2^32, 4096 · 2^32]`. -/
 theorem turn_to_radians_window (s : ℤ)
     (h1 : -(2 ^ 63 : ℤ) ≤ s) (h2 : s < (2 ^ 63 : ℤ)) :
@@ -251,7 +251,7 @@ theorem turn_total_error (f p : ℕ) (θ δ : ℝ)
     _ = 2 * Real.pi * (p : ℝ) * δ + (2 : ℝ) ^ (-32 : ℤ) := by ring
 
 /- Small closed-literal checks of the definitions, including `toRad` of a quarter turn
-against `round(π/2 · 2^32) = 6746518852` (`src/numeric/fixed_trig.rs`, `HALF_PI_Q32`). -/
+against `round(π/2 · 2^32) = 6746518852` (`nous/src/numeric/fixed_trig.rs`, `HALF_PI_Q32`). -/
 namespace Witness
 
 #guard phase 3 4 = 12

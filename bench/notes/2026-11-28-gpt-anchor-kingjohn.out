@@ -1,0 +1,15 @@
+agent-guard: waiting for another guarded job to finish...
+agent-guard: available=2249MiB cap=1225MiB jobs=2
+  12900 / 119539 bytes
+  25800 / 119539 bytes
+  38700 / 119539 bytes
+  51600 / 119539 bytes
+  64500 / 119539 bytes
+  77400 / 119539 bytes
+  90300 / 119539 bytes
+  103200 / 119539 bytes
+  116100 / 119539 bytes
+
+GPT overall 2.1928 bits/B, 119539 positions
+seen   2.1121  n=118325
+unseen 10.0555  n=1214

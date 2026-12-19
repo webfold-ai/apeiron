@@ -4,43 +4,66 @@ version = "0.4.2"
 edition = "2021"
 description = "The two-slot algebra R[x]/(x^2 - sigma), and the table that falls out of it."
 readme = "README.md"
+repository = "https://github.com/webfold-ai/apeiron"
 authors = ["Lucas 'Paperboy' Rose-Winters"]
 license = "Apache-2.0"
-repository = "https://github.com/webfold-ai/apeiron"
 keywords = ["hashmap", "hash", "algebra", "deterministic", "hashdos"]
 categories = ["data-structures", "algorithms", "concurrency"]
-# 1.89 stabilised the AVX-512 and AVX-VNNI target features, so `is_x86_feature_detected!("avxvnni")`
-# in the engine kernels compiles. `cargo +1.87 check --lib` fails on it (E0658); `cargo +1.89.0
-# check --lib --locked` passes.
+# The workspace needs 1.89: `nous`'s engine kernels use `is_x86_feature_detected!("avxvnni")`,
+# which stabilised in that release (E0658 before it). `cargo +1.87 check --lib` on `apeiron`
+# happens to pass; `cargo +1.89.0 check --workspace --lib --locked` is the workspace floor.
 rust-version = "1.89"
 # Published to the organization's private registry only, never to crates.io: the
 # registry is named `freighter` in a developer/CI Cargo config (see README.md).
 publish = ["freighter"]
+# The published package is the library, its examples and its tests. `proof/` (~389 MB),
+# `bench/` (~74 MB), `book/`, `nous/`, `tools/` and the owner state under `.intent/`/`.claude/`
+# are not build inputs, so they stay out of every consumer's download.
+include = [
+    "src/**/*",
+    "examples/**/*",
+    "tests/**/*",
+    "Cargo.toml",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+]
 
 [features]
-# Off by default, so the ordinary build of this crate still has **zero** dependencies. Turning it
-# on pulls syn/quote/proc-macro2 in as build-time-only deps of the derive crate.
+# The default is the whole library, so an ordinary build is unchanged. A consumer that needs one
+# component turns the default off and names it, e.g.
+# `apeiron = { path = "../apeiron", default-features = false, features = ["hashtrinity"] }`.
+default = ["full"]
+full = ["algebra", "hash", "crypto", "experiments"]
+# The scalar/cell algebra. Zero crate dependencies.
+algebra = []
+# The algebra plus the hashtrinity count face (`freq::FreqMap`) and map face (`freq::Table`).
+hashtrinity = ["algebra"]
+# The algebra plus the flat/spill table and the key addressing/storage faces it rests on
+# (`table`, `coord`, `fold`, `keystore`, `merge`, `pepper`, `map::count`). Zero crate dependencies.
+table = ["algebra"]
+# Both hash faces. Zero crate dependencies.
+hash = ["hashtrinity", "table"]
+# AES-128, ChaCha20-Poly1305, SHA-3/SHAKE and SHA-256. Zero crate dependencies.
+crypto = []
+# The isolated experiment and policy kernels: the attention cut, the carrier readout, the elastic
+# exchange, the Kepler solve and the authorization decision core.
+experiments = ["algebra"]
+# Off by default, so a `hashtrinity`-only build has **zero** dependencies. Turning it on pulls
+# syn/quote/proc-macro2 in as build-time-only deps of the derive crate.
 derive = ["dep:apeiron-derive"]
-# Off by default. Enables the read-path attribution counters (`apeiron::table::read_stats`), which
+# Off by default. Enables the read-path attribution counters (`apeiron::map::table::read_stats`), which
 # use a `thread_local` and therefore must not enter the Charon/Aeneas extraction unit; the extraction
 # runs a debug profile (so `debug_assertions` is on), which is why they are gated by this feature and
 # not by `debug_assertions`. The timed release path is counter-free with or without it.
 read-stats = []
-# Off by default. The sovereign GPU runtime (`src/gpu`): dlopen Vulkan device + dispatch over the
-# always-on `spirv::simt` kernel builders. Zero crates; the unsafe FFI is the boundary.
-gpu = []
 # Off by default. Enables the test-only one-shot seams and observation probes
-# (`apeiron::coord::locator::reservation_failure` and the injection-gated seams/probes in
-# `apeiron::table::parallel` and `apeiron::table::locator`), which use a `thread_local` and
+# (`apeiron::map::coord::locator::reservation_failure` and the injection-gated seams/probes in
+# `apeiron::map::table::parallel` and `apeiron::map::table::locator`), which use a `thread_local` and
 # therefore must stay off in the Charon/Aeneas extraction unit (Charon builds with default
 # features). With it off, the default build contains no `thread_local` and no seam call; the real
 # `SizeOverflow`, `AllocationFailed` and `Capacity` refusal paths are unaffected.
 injection = []
-# Off by default. The SSD cold tier (`src/engine/tier`): the `MoE` expert cold store and the KV
-# block store, one digest-verified file per record over `std::fs` and the in-tree
-# `crypto::sha256`. No dependency; the default build stays zero-dep, and the feature-gated
-# modules stay outside the Charon/Aeneas extraction unit.
-cold-tier = []
 
 [dependencies]
 apeiron-derive = { path = "derive", version = "0.1.0", optional = true }
@@ -49,30 +72,21 @@ apeiron-derive = { path = "derive", version = "0.1.0", optional = true }
 # is the in-tree port (`src/map/hashtrinity/`, re-exported through `src/map/freq.rs`); the external crate was
 # the comparison baseline and nothing under `src/` imports it.
 
-# Thread affinity for the Q8Act worker pool (`src/engine/chart/pool.rs`).
-[target.'cfg(target_os = "linux")'.dependencies]
-libc = "0.2"
+# The inference engine, format layer, quantiser and GPU stack live in the workspace member `nous`,
+# which depends on this crate.
+
+# The hash comparison example needs the table face and is skipped by a minimal build.
+[[example]]
+name = "hashdos"
+required-features = ["hashtrinity"]
 
 [dev-dependencies]
 # The REG-1 comparison dev-dependencies (criterion, hashbrown, foldhash, fxhash, rayon, rustc-hash,
-# twox-hash, wyhash, ahash, fnv), the harness-only `libc` (its consumer `examples/support/counter.rs`
-# is gone) and the `hashtrinity` baseline are removed with the comparison harness. `blake3`/`sha2`
-# are the reference oracles for the crypto module's tests (`src/map/hashtrinity/crypto.rs`) and the
-# bench/example digests.
-blake3 = "=1.8.7"
-sha2 = "=0.10.9"
-
-# The cold-tier example needs the `cold-tier` feature; the other examples are default-build ones.
-# Without `required-features` a `cargo test --all-targets` on the default build would try to
-# compile the tier API that is not there.
-[[example]]
-name = "moe_tier_bench"
-required-features = ["cold-tier"]
-
-# The item-615 submission-overhead experiment drives the Vulkan decode path.
-[[example]]
-name = "submit_overhead"
-required-features = ["gpu"]
+# twox-hash, wyhash, ahash, fnv) and the `hashtrinity` baseline are removed with the comparison
+# harness. `blake3`/`sha2` are the reference oracles for the crypto module's tests
+# (`src/map/hashtrinity/crypto.rs`) and the bench/example digests.
+blake3 = "=1.8.9"
+sha2 = "=0.11.3"
 
 # The served decode's device timing (`tg`/`pp`), the harness the book's Results chapter names.
 [[example]]
@@ -80,12 +94,12 @@ name = "gpu_decode_bench"
 required-features = ["gpu"]
 
 [workspace]
-members = ["derive", "fold-abi"]
-# `fuzz` builds under a sanitizer with its own flags and its own lockfile; it is a sibling
-# project, not a member of this one. `mlperf/sut` links the MLPerf LoadGen C++ library and the
-# `mlshim` shim, both outside the repository, so it too is a sibling project and stays out of
-# every workspace build.
-exclude = ["fuzz", "mlperf/sut"]
+members = ["derive", "fold-abi", "nous", "nous/wasm"]
+# `fuzz` builds under a sanitizer with its own flags and its own lockfile; `serve` has its own
+# workspace and lockfile; both are sibling projects under `nous/`, not members of this one.
+# `mlperf/sut` links the MLPerf LoadGen C++ library and the `mlshim` shim, both outside the
+# repository, so it too is a sibling project and stays out of every workspace build.
+exclude = ["nous/fuzz", "nous/serve", "fuzz", "mlperf/sut"]
 
 # Pedantic is on. Most of what it flags in this crate is numeric casts, and numeric casts are
 # exactly what this code does -- which is the argument for the lint rather than against it: a cast

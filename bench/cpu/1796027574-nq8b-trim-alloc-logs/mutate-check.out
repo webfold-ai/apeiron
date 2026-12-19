@@ -1,0 +1,8 @@
+== verify-trim mutation check Mon Nov 30 12:19:17 PM UTC 2026
+7fa622156343270555b2825fb85a64bf723ab4d1b01cc19eee70b05927c51f67  bench/cpu/1796027574-nq8b-trim-alloc-logs/mutate-check.py
+0a822e2ca98df5f0ad45e29011f2b8f50bbbdb64d7e55d1d9b31a8583ae648cd  bench/cpu/1796027574-nq8b-trim-alloc-logs/verify-trim.py
+refused: wanted 'post differs', exit 1
+  section 1: post differs
+  1 findings
+refused: wanted None, exit 1
+  /home/lucas/models/arelath/verify-mut.nqp: section 245 has layer 35 kind 0

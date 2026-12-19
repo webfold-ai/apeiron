@@ -10,7 +10,7 @@ helpers, and the `Q2_0` lane/block loop scaffolding with the row law `dequant_q2
 `dequant_row_fixed_q2_0` specialization.
 
 The Rust bodies are `dequant::lowbit::q1_q2_block`, `dequant::lowbit::pq2_0_block` and
-`dequant::lowbit::dequant_q2_0_row` in `src/engine/dequant_lowbit.rs`; the decode is exact integer
+`dequant::lowbit::dequant_q2_0_row` in `nous/src/engine/dequant_lowbit.rs`; the decode is exact integer
 arithmetic over Q32.32, with the block `d` a finite `f16` decoded by `f16_to_fixed_exact` and every
 weight an integer multiple of `d`. The `PQ2_0` and `Q1_0` row laws, the raw-level lane references and
 the one-block joint domain witnesses remain in `Numeric.DequantQ1Q2`, which imports this module.

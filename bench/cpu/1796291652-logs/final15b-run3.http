@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 309
+Connection: close
+
+{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"Today, it's a bit chilly and the fish are biting.","role":"assistant"}}],"created":1796292725,"id":"chatcmpl-1796292725-1792447","model":"q15b","object":"chat.completion","usage":{"completion_tokens":13,"prompt_tokens":51,"total_tokens":64}}

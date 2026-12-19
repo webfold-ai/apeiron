@@ -1,0 +1,30 @@
+retrieval: 63319 docs, rare-cue postings, 0.0 MB, 32899 content tokens, 63319 story starts
+vocab 33024, fit 48.4M tokens, val 11.9M tokens, experts 5 (["base", "doc", "decay 64", "decay 512", "story 400"]), alpha 0.5
+kn compact: freed 166.4 MB
+kn tables: [541936, 37761775, 175506031, 337528726] bytes, [(24957, 9714), (3541221, 24135), (16705283, 10428), (32166045, 1965)] live/head pairs
+kn order 4: 48418277 tokens, [24957, 3541221, 16705283, 32166045] entries, discounts [Some([0.663, 1.056, 1.405]), Some([0.772, 1.089, 1.337]), Some([0.86, 1.155, 1.334])], local 0, 9.0s
+drop ["doc", "decay 64", "decay 512"]: refit over 2 experts
+story weight fixed at 1.0000 (fitted 0.3674)
+tune: 1485007 tokens (1/4 stride), uniform 1.6438, em 1.6429 b/B, w [0.6326, 0.0000, 0.0000, 0.0000, 0.3674]
+  position bucket 0: w [0.0000, 0.0000, 0.0000, 0.0000, 1.0000]
+score: 5937490 tokens, 23.8 MB
+  kn base     1.6424
+  convex mix  1.6541
+  base sole -1.6424, coverage 1.000
+  doc sole -2.8864, coverage 0.530
+  decay 64 sole -2.6687, coverage 0.530
+  decay 512 sole -2.8199, coverage 0.530
+  story 400 sole -1.6541, coverage 0.950
+  doc-covered 3144408 tokens: base 5.1992, mix 5.2178
+  novel 2793082 tokens: base 8.1670, mix 8.2460
+surprise >=  1.0 b/t:  89.77% tokens,  99.46% of bits
+surprise >=  2.0 b/t:  81.39% tokens,  97.53% of bits
+surprise >=  4.0 b/t:  61.65% tokens,  88.69% of bits
+surprise >=  8.0 b/t:  33.61% tokens,  63.99% of bits
+surprise >= 16.0 b/t:   6.23% tokens,  17.55% of bits
+layers (read stopped at each depth; base and mix):
+  cap 0: base 2.7909, mix 2.8024 (+1.1483, +69.4%)
+  cap 1: base 1.7815, mix 1.7931 (+0.1390, +8.4%)
+  cap 2: base 1.6484, mix 1.6601 (+0.0060, +0.4%)
+  cap 3: base 1.6424, mix 1.6541 (+0.0000, +0.0%)
+prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt

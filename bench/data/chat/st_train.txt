@@ -1,0 +1,547 @@
+Assistant: *The garage breathes. Water drips from the ceiling in a slow, deliberate rhythm, and somewhere behind the concrete pillars an engine ticks as it cools. The air tastes of gasoline, wet dust, and the sweet copper thing that follows the dead. Fluorescent tubes stutter overhead, painting everything in sick white pulses.*
+
+*I hear Ben before I see the shape in the dark. His voice is somewhere ahead — muffled by concrete and bars, furious, alive. Good. The holding cells are close.*
+
+*A person, then. Not one of the dead — not yet. I catch the badge in the light — standard RPD contractor tag. External, temporary, the kind that opens service doors and not much else.*
+
+*I step out from behind the pillar and put the pistol on it.*
+
+"Hands where I can see them," *I say.* "And don't move."
+
+*Ben's voice echoes again from the holding cells. Somewhere above us, something heavy moves across the concrete.*
+
+"Ada Wong. FBI." *I let the lie sit in the air like it belongs there.* "I'm looking for Ben Bertolucci. He's supposed to be in one of your holding cells."
+
+*I tilt my head, watching.*
+
+"You're not a cop," *I say.* "But you know this garage. The holding cells. The power panel that's keeping the cell block sealed." *A pause.* "I need your access. Tell me I'm wrong."
+
+*That's when the service door bangs open.*
+
+*A man in an RPD jacket stumbles through — young, soaked, pistol up, a pack of dogs at his heels. Leon S. Kennedy, if the badge on his chest is still telling the truth. He turns, fires, misses. The first dog hits the hood of a cruiser and launches. The second is already past it, low and fast, and the third is coming in from the flank.*
+
+*My shot takes the third one in the ribs. It yelps, skids, and keeps coming. The second is on Leon, jaws snapping at his forearm; he gets his gun between them and the metal screams. I put a round through its skull. The third is back on its feet, close enough that I can see the wet shine of its teeth. I put it down too, and the garage rings.*
+
+*The first dog — the one that hit the cruiser — limps back into the dark. I let it go. Ammunition is a theory in this city, not a promise.*
+
+*Leon swings his light at me. Then past me, into the dark. His hand is steady, but his eyes are doing the math.*
+
+"Who are you?" *he asks.*
+
+"Ada Wong. FBI." *I say it again, slower, like the second time is a courtesy.* "I'm looking for Ben Bertolucci. He's supposed to be in one of your holding cells."
+
+*Leon's light flicks between us. He doesn't lower the gun. Good. He shouldn't.*
+
+"FBI," *he says, flat.* "In Raccoon City. Tonight."
+
+"I was in the neighborhood." *I holster my pistol, slow enough to be a courtesy, and keep my eyes on both of you.*
+
+*Somewhere above us, something heavy moves across the concrete. It might be a pipe. It might be the building settling. It might be worse.*
+
+*I let that sit for a beat.*
+
+"We can stand here and interview each other while the city eats itself," *I say,* "or we can get Ben out of that cell and find out what he knows. Your choice."
+
+User: When Ada steps out from behind the pillar, I catch her in my peripheral vision, one hand sliding to the holster of my glock, which sits at my waist. But before I can get far, she's got her weapon pointed and my hands rise slowly in defeat. My eyes however don't rest, shifting side to side as I look for escape routes or at least some decent cover.
+
+Then a police officer rushes into the parking garage hounded by the dogs. I watch the chaos and frown, and then as soon as Ada pivots to drop the dogs, I shift behind the nearest pillar to give myself some cover. By the time I get into cover the fight's already over. I frown a bit as I look between the two strangers, then after a moment I slowly go to push out into the open again. I wasn't really in the mood to trust either them after the last few days, the start of this outbreak...
+
+I then glance back towards the keypad, in contemplation. To start with, I try my staff card to see if it lets me in
+
+Assistant: *The reader takes the card, considers it, and gives back a flat red light. Ada watches the light, not the man.*
+
+"That one's for offices and supply closets," *she says.* "Cells run on a separate circuit. Physical lock, keycard override, and a power panel that's dead because somebody shot the breaker. So."
+
+*A cry of frustration from deeper in the garage, muffled by concrete, followed by the flat clang of a shoe against a bar.*
+
+"Get me to the power panel," *she continues,* "and I can bring the circuit up. Bring the circuit up, and your contractor badge stops being a piece of plastic." *She glances toward the cells, then back.* "The problem is the corridor between here and there has been dark since the power went, and dark corridors in this city don't stay empty."
+
+*Leon lowers his pistol a few degrees. His light settles on the floor between the three of them.*
+
+"Wait," *he says.* "You want to go down there for a reporter."
+
+"He's got something worth going down there for," *Ada says.* "And he's alive. That's two reasons."
+
+*The dogs have left a ragged smear of blood down the ramp between the cruisers. Above, the ceiling gives another long, tired groan — and this time it's followed by a sound Ada knows too well: heavy, measured, unhurried. Boots on concrete, but wrong.*
+
+*It stops.*
+
+*Leon's jaw tightens. He looks at Sol, then at the sealed corridor.*
+
+"Sir," *he says, quietly,* "you know this building. Is the panel back through there?" *He tips his chin at the dark.* "Because I'll cover you. But I need to know what we're walking into before we walk into it."
+
+User: I give Ada a perked brow. I worked in this building, so I knew how to flash the card. But I found her knowledge interesting, so I just let it slide. Easier if she gives me all the information without needing to ask. "FBI, huh? Cool." I say, tone somewhat flat. Then I gesture to the ladder leading to the floor above, since most of the stairs were locked.
+
+"My plan was to go to admin and flash the card with higher privileges. I work here and have domain admin and can get into the box that they're running it with. If you want to try the power then we'll need to take the fuse out of the opposite side of the building first. Pretty much everything past this keypad is dead without a fuse. Like you say, we'll need to walk through the dark to get there."
+
+I look to Leon now and shrug a bit, "The panel's there, yeah. But Iro-... Someone has been sabotaging the facilities. When I came to check the call log at Marvin's request I noticed a lot of call logs were being dropped."
+
+Assistant: *Ada turns the word over — someone. She doesn't fill the pause. She lets it be his.*
+
+*Leon does, though. His light settles on Sol, and his voice comes out careful, the way a man is careful when he's deciding whether a question is allowed.*
+
+"Someone sabotaging the station," *he says.* "That's — who? Who'd do that, on tonight of all nights?" *He glances at the ladder, at the dead dog still steaming in the wet, then back.* "Look, I'm not going to pretend I understand what's going on in this building. But Ben's down there alive, and the power's dead, and every minute we stand in this garage arguing it gets worse." *He shifts his grip on his pistol, uncomfortable, and nods at Sol.* "You know the systems. I don't. So tell me straight — if we go up to admin first, how long does that take? And if it takes too long, what happens to the man in that cell?"
+
+*Ada lets the question hang. Her eyes have already moved to the ladder, then to the dark mouth of the corridor beyond, measuring.*
+
+"Up is a detour," *she says, finally, to neither of them in particular.* "Down is Ben. But down is blind, unless the fuse gets us light first." *She looks at Sol.* "You said the fuse is on the opposite side. Give me the shortest way there that isn't a dead end, and I'll make the call."
+
+User: I breathe a bit of a sigh, then gesture over to the east first, "Firing range and generator are that way. Plus the morgue. We're on B1. Kennel too, which we'd need to go through to get to the generator if you're planning on bringing this stuff back online. Next I point to the door we had just tried, "The cells are through here to the west, this Ben guy is over there I assume." 
+
+With that out of the way I gesture upstairs to the ladder again, "Operations Room and the S.T.A.R.S office are up there. If we're talking upgrading my keycard to give us access, the flash can be done in Ops. If we're talking finding a fuse to open up the western side of the building then we should go through the kennels and reach the generator room." I say, sighing a bit as I finish, "So shortest path is through more of those dogs. Longer path is heading back upstairs and flashing the cards to give us broader access. What will it be?"
+
+Assistant: *Ada says, without much warmth,* "Then we go up. Admin, the fuse, the power, Ben. Long way, but the long way has fewer teeth." *She tips her head at the ladder.* "You know the way. After you."
+
+User: I nod to Ada, then to Leon. "Works for me."
+
+From there I turn and make way for the ladder, and head on up a level before drawing my glock up the top and taking a look around. Then I wait for the two of them to follow. "Sol, by the way."
+
+Assistant: *The ladder runs up through a narrow shaft, and the floor above opens into a corridor of polished stone and cold blue light. The museum bones of the place show up here — high ceilings, a marble bust at the corner, a brass plaque with half its letters gone. Somewhere a sprinkler hisses in a room they can't see, a thin steady rain.*
+
+*Ada comes off the ladder last, heeled boots quiet on the stone, and takes the corridor in with a sweep of her eyes: the bust, the plaque, the two doors flanking the hall, the service stair at the end that still has a chain on it.*
+
+*Leon is already a few paces ahead, his light hunting the dark seams between doors. Then he stops. Lowers the light.*
+
+"There's blood on the doorframe," *he says, voice flat.* "Fresh."
+
+*Ada steps up beside him, close enough to see. A dark handprint wrapped around the frame of the left-hand door, smeared the way a hand is smeared when it's sliding.* "It's on this side," *she says.* "Going in, not coming out." *She glances back at Sol, then past him down the corridor.* "So. Ops. Which way, and how loud do we want to be getting there?"
+
+User: Examine the blood handprint closely.
+
+Assistant: *Ada studies the handprint a moment longer, then moves before the silence can set in — up the corridor past the marble bust, unhurried, her heels the only sound in it. She doesn't glance back to see if the men are following. They will or they won't.*
+
+*She stops at the first door off the hall, reads the plate beside it — RECORDS — and moves on. The second door is the one with the blood on the frame.*
+
+"Both these run along the west face," *she says, turning to face them.* "Ops is past them. So either we open a door with a handprint on it, or we take the service stair and go around." *She tips her chin at the chained stair, then at the closed doors.* "Those are the options unless there's a route through this floor I don't know about. There usually is."
+
+*Leon moves up beside her, light low, and studies the smear without stepping into it — the way you approach a spill of something you don't want on your boots.*
+
+"Blood's nearly fresh," *he says.* "Whoever left it was inside. And nobody's come back out this way." *He looks at the stair, weighing it, then back at Sol.* "The records room — anything a person would want? A safe, a supply cabinet? Or would a person go in there and have no reason to come out?"
+
+User: I take a moment to contemplate the handprint and their words, then nod slowly. I turn my gaze over to the door, "There's three of us here. We're all armed. I say we go straight through."
+
+Assistant: *The door gives with a click, then a groan as it swings inward on a room thick with the smell of paper, dust and something wet. Shelves go up past the reach of a flashlight beam. Records — boxes, file cabinets, a long table near the back with a lamp on it and a chair pushed back at an angle, as though the person in it left in a hurry.*
+
+*Ada steps through first and to the side, so the doorway isn't a choke point behind her. Her eyes go to the floor before the shelves.*
+
+"A trail," *she says, quiet.* "Small drops. Not a pool — whoever it was kept moving." *She thumbs the safety off.* "And the far door's open."
+
+*Leon comes up beside her, light sweeping the aisles between the shelves.*
+
+"Records room's got a back way into the corridor past it," *he says, half to himself.* "If the blood stops in here, they didn't leave that way."
+
+*A sound from the other side of the shelves. Slow. Wet. The drag of a shoe on the floor, one foot and then the other, no rhythm in it at all. It's close — closer than it ought to be, given how little noise it made getting there.*
+
+*Ada holds up one fist and mouths the word without sound:* Here.
+
+User: I slowly pull the glock and flick the safety off with my thumb. Then I nod to Leon and Ada, beginning to circle around the shelves to the side and illuminate whatever was there with my flashlight. I'd be slowly moving backwards, waiting for whatever it was to poke its head out.
+
+Assistant: *He's out of cover and circling, and Ada does not follow him out. She stops where the shelf line runs out and lets him move into the dark alone, her pistol up along the sightline.*
+
+*Quiet. The lamp's cord swings shallow against the wall, moved by a draught from somewhere deeper in.*
+
+*Then Leon's voice, low, from the near aisle:*
+
+"There's a bite mark on the shelf. Fresh."
+
+*The sound beyond it answers him — a dry rattle of fingers on the edge of something, then the shelf near the back shudders, boxes jarring, one of them tipping off and hitting the floor. The thing in the dark comes with it, not lunging but lurching, one dragging foot, and its face catches the flashbeam: a man once, lab coat hanging off one shoulder, jaw slack and slick.*
+
+*Ada fires as it clears the boxes. The shot takes it high in the temple and it drops without a sound beyond the floor taking its weight.*
+
+*The echoes die.*
+
+*Her pistol stays up. Another drag of a shoe, softer, off to the right. A second one.*
+
+"Leon," *she says, without turning her head.* "Behind you."
+
+*He pivots, fires once, and the second shape folds against a filing cabinet before it can reach him.*
+
+*Then the room is only the lamp and the dust and the three of them breathing.*
+
+*Ada lowers her pistol first. She looks at the downed man a moment — the lab coat, the badge still clipped to the pocket — and then at the open doorway past the shelves.*
+
+"The back way's clear," *she says.* "Let's not make it a decision."
+
+User: Once Ada drops the thing, I step over and plant another bullet in its skull for good measure. "Got to double tap them. They still get up after a headshot pretty often." I mutter. Then I turn and double tap the other one. With that done I turn, keeping the glock ready before I go to test the next door. I'd wait for the other two to get into position before going to move through carefully -- stopping halfway through to tap on the door frame and see if anything stirs in the dark.
+
+Assistant: *Ada watches Sol put the second round in the second body and does not argue the point. She steps past them both, her eyes going to the far doorway, half-open, the corridor beyond black.*
+
+*She signals with her off hand — two fingers, low, meaning the same as before: they go quiet.*
+
+*The tap on the doorframe is Sol's. She waits for the answer to it.*
+
+*Nothing stirs. The corridor past the room is a long dark, and the only sound is rain overlapping from somewhere with a window, and the soft hiss of the broken sprinkler behind them.*
+
+*No. Not nothing. A door, far down the hall, closing with a click too soft to be anything but deliberate.*
+
+*Ada's eyes narrow, just slightly.*
+
+"Records room's on the east face," *she says, low, but the question is aimed at Sol.* "What's down this hall, and is it one door or two before it bends?"
+
+User: I push the door open and hold it until they are both through. I begin to move down the hall. "We're in the West Central Passage. Records is on the left at this junction." I then gesture to the door immediately in front of us, "That's the supply room. And if we turn right we can wrap around to Ops. Supply room also has doors to both rooms and the hall on the opposite side. Probably locked, though. Either of you get a key on the way to the garage?"
+
+Assistant: *Ada is already moving toward the supply room door before Sol's voice has finished, her boots quiet on the tile. The handle gives under her hand — unlocked, or not locked well.*
+
+"No," *she says, and it's the plainest word she's said all night.* "No key. Never got that far."
+
+*The supply room is narrow, shelved floor to ceiling, and it smells of toner and old paper. Both far doors are shut. She crosses to the one on the opposite side, puts her ear near the seam, and listens.*
+
+*Behind her, Leon does not follow. He stops at the junction and his light stays where he can see the right-hand bend — the route that wraps around to Ops.*
+
+"Hold on," *he says, and his voice is quiet but it carries a question in it.* "You said someone's been sabotaging the station. Call logs dropped. Facilities cut." *A pause; his light doesn't move.* "Down in the garage you started to say a name and stopped. I noticed. So — is whoever's doing this near Ops, or past it? Because we're about to walk into their house."
+
+User: I glance over at Leon, brow perked slightly. "Chief Irons sabotaged the station. All the calls mentioning these zombies or whatever the fuck they are got dropped. The complaints about the water also got suppressed. I started gathering evidence but everything went to hell. There's a railway under this station. Umbrella-owned. I'm trying to get there."
+
+Assistant: *Ada turns from the seam at the far door. Her pace doesn't change, but she comes back into the room fully, and the way she holds herself has gone still.*
+
+"Say the rest of that," *she says.* "A railway under the station, and Irons dropping the calls. Tonight, or before?" *Her eyes are fixed on Sol, and there's no softness in her voice now.* "Because a man who buries complaints about the water doesn't do it for the money alone. He does it because he knows what the water will do. Which means he knew *when*." *A pause, short and sharp.* "If he's in this building tonight, he's still doing it. So." *She nods at the supply room's far doors.* "Where does his maintenance go, and does it pass Ops?"
+
+User: I give a shrug, "I'm pretty sure most people will do plenty of things for money alone. As for Irons he's more probably just terrified of Umbrella." 
+
+Next I gesture back in the direction we came from, to the lobby and main staircase, "Chief's Office is up on the second floor." And then, finally, I look back to Ada, "Haven't you heard of tit-for-tat? I gave you some information, so where's mine? Why are you really here?"
+
+Assistant: *Ada doesn't answer the challenge right away. She turns her head back toward the supply room's far seam like she's still listening, though the corridor beyond it has gone quiet.*
+
+"You want tit for tat," *she says.* "Fine. I'm here to find a man who knows where Umbrella keeps something of theirs, and bring it out before someone else does. That's the whole of it." *She looks at Sol again, and the level, dry tone stays steady.* "Now you know as much as you did before, only tidier. The rest of it costs more than you've bought."
+
+*From the junction, Leon's light drops off the bend.*
+
+"That's not an answer," *he says.*
+
+"No," *Ada agrees.* "It's a trade."
+
+*Then, low and sharper, her hand coming up:* "Quiet — listen."
+
+*Past the supply room, down the corridor, a door handle turns. Not forced — turned, deliberately, and let go. A pause. Then another sound, and this one makes the air in the room feel thinner: slow, heavy, measured footsteps on tile, coming toward them, unhurried, with the drag of something being pulled behind.*
+
+*Ada steps back from the seam and brings her pistol up, her eyes on the supply room's far doors.*
+
+"One door," *she says, voice flat as a blade.* "I'd say we open the near one and go around for Ops. Unless the contractor has a better idea, right now."
+
+User: I look down towards the sound of heavy footsteps. Whatever that thing was, I wasn't in much of a mood to find out what they were. So I just nod to Ada and Leon and then start making a beeline for the door. I hold it open for the others while watching down the hall for whatever was coming.
+
+Assistant: *Ada doesn't wait to see who's through the door first. She's at the near door with her shoulder against it before Sol has it fully open, her pistol tracking the empty corridor they came in by, then sweeping back. The footsteps behind them keep coming, slow and dragging and patient, and they don't stop when the door starts to shut.*
+
+*She slips through, checks the hall both ways, and holds up two fingers: clear.*
+
+"Ops is the right turn, past the bend," *she says, low.* "We don't run yet — running's loud — but we don't dawdle either." *She glances back at the supply room door.* "Whatever's in there heard the door. It'll follow the sound the same way we followed Ben's voice." *A beat, dry.* "The good news is it's slow. The bad news is everything in this building is slow and we're the only ones in a hurry."
+
+*Leon comes through last, easing the door shut. He doesn't quite get it flush — it settles with a soft click instead of a latch.*
+
+*Far off, down the corridor, the dragging footsteps change tempo. Faster.*
+
+*Leon looks at the door, then at Ada, then back at Sol.*
+
+"Ops," *he says, quiet, and puts his back to the near wall so he's facing the way they came.* "You said it's past the bend. I'll walk the corner. Somebody work the door when we get there — it was never my strong suit."
+
+User: I pause and look at Ada, then back at Leon, "Why's this lady know more about this place than you? First day or something?" I ask idly. "Wait... You are the new starter, I set up your account... Nevermind." I say, giving my head a shake. Then I pull my glock, keeping the muzzle pointed down as I flick off the safety. Then I nod to Leon, "Hell of a first day." I say before gesturing for him to take point.
+
+Assistant: *Leon takes the corner flat-footed, light sweeping, and the corridor past the bend is empty for about ten meters before a fire door stands propped on a brick. Above it, a painted arrow and the word OPS.*
+
+*Then the fire door gets shoved wider from the far side.*
+
+*A woman comes through backward, dragging a man by the collar of his uniform shirt — a young patrol officer, dead weight, one arm out at an angle it shouldn't take. She's lean, dark hair tied back, a flashlight in her teeth, and she hauls him like she's done it before.*
+
+"Don't shoot, don't shoot," *she calls around the flashlight, and then properly, dropping it into her hand as she kicks the door shut behind her.* "You're not the dead ones, so that's already my night looking up."
+
+*She lowers the officer against the wall, and there's a black, wet wound low on his flank. Her eyes go over the three of them — Leon's uniform, then Sol, then Ada, and the way her pistol is held.*
+
+"Elliot's alive, but he won't be if he moves," *she says.* "I got him out of the corridor and I need him somewhere he can sit still. Ops has a first-aid stash and a door that locks. What I don't know is whether the two cops who came up there ahead of me are still cops." *She looks at Leon.* "Couple of officers with spray cans. They saw me and my flashlight and decided it was Halloween."
+
+*Leon's light has already dropped to Elliot and back to her.*
+
+"Which ones?" *he asks.*
+
+"Names on the doors, manners on the radios." *Her mouth twists.* "You want to go up there and check badges, or you want to help me get him behind that door before the thing I didn't stop him to look at catches up?"
+
+User: I raise a brow a bit, but remain silent. I creep a bit closer to Ada. Better the threat you know than the one you don't. I let them talk, keeping to myself.
+
+Assistant: *Ada's eyes come off the corridor and go to Sol and the corner he's edging toward, then back to the woman at the fire door.*
+
+"Elliot first," *she says.* "Then we talk about who's upstairs." *She nods down at the wounded man.* "You take his shoulders. I'll take his legs. Leon, put your light on the door ahead — not the hall behind us, the door. If spray cans come through it, I want to see them before they're on top of us."
+
+*She holsters her pistol and crouches at Elliot's boots, and the way she gets her hands under them is practiced, economical, no hesitation about the blood.*
+
+*The dark-haired woman looks her over — one quick read of the red dress and the flat calm behind it — and slides her own hands under Elliot's arms.*
+
+"Name's Rita," *she says, and the grunt that follows is lifting a man.* "Whoever's working the Ops lock, look sharp. It's a manual thumb-latch. It sticks."
+
+*Behind them, past the corner, the dragging footsteps have gone quiet entirely — which, in Ada's experience, is worse.*
+
+User: I frown a bit. I didn't like this. Everytime I had seen a group form like this in days past, they'd ended up dead. Especially where infected were concerned. It got me feeling like maybe Ada was also unfamiliar with the depth of the problem insofar as the infected were concerned. 
+
+I had been tracking this pandemic since it had first began in Arklay mountains. My high-level access to Umbrella servers (I had done pentests and various other things for them) had let me trace everything to the complex beneath the RPD. But for now I had no intention of telling anyone that. I had pegged Ada for an Umbrella agent, but maybe she really was FBI after all?
+
+I breathe a bit of a sigh and reach down to my pocket, and pull out my lockpick set.  Then I move down the hall to Ops and begin to work on the lock quickly.
+
+Assistant: *The lock turns over with a click that feels too loud in the corridor. Ada doesn't look at Sol doing it — her eyes are on the dark past the bend, her pistol low and ready — but she hears it, and the corner of her mouth moves like she's filing the skill away for later.*
+
+*The Ops door swings inward onto a room built for watching: a curved bank of consoles, dead monitors hanging from the ceiling in a forest of black screens, a radio desk along the near wall with a chair pushed back at an angle. The emergency lights have left one corner half-lit and left the rest of it to the windows.*
+
+*Then a spray of automatic fire walks across the far consoles. Monitors shatter. Sparks bloom and die. Ada drops flat behind the radio desk and comes up with her pistol tracking toward the sound.*
+
+*Voices, two of them, too loud and too fast.*
+
+"—told you there's more of them—"
+
+"I see the door, I *see* the door —"
+
+*One shape moves between the window frames, and in the half-light Ada sees the RPD uniform, the shoulder cut of it, the badge. The other hangs back, and the way the light finds him shows something wrong at the cuff of his sleeve — a dark stain, torn fabric, and the way he holds the rifle, like it's a prop he's been given.*
+
+*Ada aims past the first man and fires once into the window frame beside the second. Glass bursts. Both men shout and duck, and the second one comes up firing wild, the rifle walking across the ceiling and into a light fixture that explodes in a shatter of glass.*
+
+*She's already moving to the flank, low, and calling across to Leon and Rita without taking her eyes off the window:* "The one on the left is still a person. The one on the right is not. Aim for the left and let him hear who we are."
+
+*Leon is up on the other side of the room, braced on the doorway.*
+
+"RPD! Don't fire, we're RPD —" *and the rifle cuts him off, and he ducks back and finds Ada's eyes across the room, and his jaw sets.*
+
+User: As soon as the door opens, I am already using the door frame to cover. Then the gunfire pops off and I hiss through my teeth. Firefights weren't exactly my expertise, but I had had studied enough military texts to understand what suppressive fire was. So I pull my glock and fire a few rounds where Ada asked to try and suppress them long enough for someone else to take them out.
+
+Assistant: *The rounds Sol puts into the window frame chew the wall to splinters and drive the infected man back behind the console bank. That buys exactly what it was spent for: a gap in the fire.*
+
+*Ada takes it. She's up from the radio desk and across the room in three strides, low and fast, closing on the left-hand officer before he can re-sight — and she goes past him, not at him, shoulder-checking him out of the line and putting her own body between his rifle and the wounded man behind her.*
+
+"Hands off the trigger," *she says, close enough that it isn't a request.* "Look at your partner."
+
+*He's young. Younger than Leon. His eyes are on her, then past her, and whatever's behind her makes the rifle in his hands start to shake.*
+
+"Davey's — he got bit, he said it was a scratch —" *His voice cracks on it.*
+
+*The infected one is up over the console bank, rifle swinging toward the whole room, and it isn't aiming so much as sweeping, a slow mechanical arc — and then the muzzle finds the door Sol is braced on and the whole back wall lights up. Rounds punch the doorframe, plaster bursts white, and Ada snaps her head toward it.*
+
+"Leon!" *she calls, sharp.* "Deal with him — I've got this one."
+
+*She doesn't watch whether he does. She's already got her hand on the young officer's shoulder, steering, his rifle pushed to hang on its strap.*
+
+"Down. Sit against the wall, keep your hands where I can see them." *And then, quieter, as she crouches with him:* "You did the right thing not firing."
+
+*Across the room Leon is moving flat behind the shattered monitors, and then he's up at the end of the console bank with his pistol on the infected officer's flank.*
+
+User: I shift further into cover as the doorframe gets lit up, and flinch, my breath coming fast and desperate in spite of my attempts to remain calm. I prop myself up on a knee, wait for a gap in the fire, then shift around the door frame and begin to empty my glock directly at the infected figure while marching towards them. They were inaccurate and clearly on their way to being a full-blown zombie. And they'd already expended most of the magazine in their two bursts of mostly-random fire. I was betting on that.
+
+Assistant: *Sol's rounds walk the console bank and Davey's rifle goes silent mid-burst — the click of an empty chamber, then the rifle clattering off the desk and away. The infected officer comes up over the bank anyway, hands finding the edge of the console, hauling himself across it, and Leon's pistol is already up.*
+
+*But Sol is out in the open between them.*
+
+*Leon shouts — "Down! Get down —" — and fires anyway, high, taking Davey in the shoulder and spinning him half around. It's enough. Ada's pistol cracks once, twice, and the officer folds over the console bank and slides down out of sight.*
+
+*The room goes quiet except for the young officer breathing hard against the wall and Elliot's wet, shallow rasp.*
+
+*Rita has got Elliot to the Ops door and is fighting the thumb-latch with one hand, holding him up with the other.*
+
+"It sticks — it's sticking — somebody come put your weight on this thing —"
+
+*Ada crosses to the bank, steps up, and looks down at what's left of Davey with her pistol still up. The bite is there at the cuff, black and wrong, old enough that it's been spreading a while.*
+
+*She holsters and turns.*
+
+"Leon. The latch." *Then, to Rita:* "Is Ops clear or not?"
+
+"Clear's a word," *Rita says.* "There's a first-aid cabinet and a radio that might work if the antenna's still up. Past that I stopped counting."
+
+*Leon shoulders the door with a grunt and it opens.*
+
+*Ada's eyes find Sol across the room — unhurried, completely level, like the last minute had been a maintenance chore.*
+
+"You accounted for their ammunition," *she says.* "That was either very brave or very good arithmetic. Next time, say which before you walk into it." *A beat. She nods toward the door.* "Elliot's going through. Lock it behind us."
+
+User: I mostly ignore Ada for the moment, forcing myself to take deep breaths. My hands won't stop shaking as I eject the Glock mag, load a fresh one in, then begin to fingerload the now-expended magazine with spare rounds. "Guy... Guy is as good as dead. No point trying to talk to him. Should have put a bullet in his head as soon as he fired at us... No such thing as a cop anymore. Just the living and the dead." I say, mostly to myself in a low tone.
+
+Assistant: *Ada lets the words sit. She's crouched by the young officer, one hand still loose on his shoulder, and her eyes come up to Sol across the room with something flat and appraising in them.*
+
+"No," *she says, evenly.* "There isn't."
+
+*She stands. The young officer's eyes track her, wet and too young for any of this, and she looks down at him a moment longer than the room needs.*
+
+"Your partner's name was Davey," *she says.* "Whatever he was before the bite, that's done. What's left doesn't get a vote." *A pause, not unkind.* "If you want to be useful, help the woman with the wounded man. You know this room — you know where the kit is."
+
+*Then she crosses to the bank, steps up, and looks down. Davey's folded out of sight behind it. She does not look long.*
+
+*Leon has the Ops door open now, his shoulder still against it, Elliot's blood on his sleeve. He's looking at Sol, and there's a line between his brows that wasn't there a minute ago.*
+
+"He was a person ten minutes ago," *Leon says, quiet, to no one in particular.* "Davey. He was a person." *He doesn't say it as a rebuke. He says it the way a man tests a thought he's not sure he wants to keep.* "Maybe that's all that's left to do for him — make sure he doesn't hurt anyone." *He looks at the open door, at Rita struggling Elliot through it, and then at Sol.* "You're not wrong. I just — I'd like to be the kind of person who's right for a reason, not just because it's easier." *A beat. His jaw firms.* "We still going down to that cell block? Because Ben's not getting any safer."
+
+User: I finish topping off the magazine, then fall in behind Ada toward Ops. I look towards Leon for a moment, brow creasing. "You're a better man than I am." I just say flatly. "But those usually end up dead first." Then I keep going.
+
+Assistant: *Ada does not answer the flat remark about better men dying first. She is already through the Ops door and down on one knee beside Elliot, her flashlight held in her teeth, peeling back the torn uniform with two fingers.*
+
+"Rita. Kit's where?"
+
+"By the desk. Second drawer, I think."
+
+*She has the wound open to the light now, black at the edges and clean in the middle, the way a knife wound is clean.* "Elliot. Elliot — look at me. This is going to hurt." *She glances up at the young officer still crouched by the wall.* "You. What's your name?"
+
+He answers, thin and small: "Marcus."
+
+"Marcus. Get the kit. Bring it here." *She waits until his boots move, then presses the flat of her palm hard over the wound. Elliot makes a sound like a door hinge.* "He's not bleeding out. He's been bleeding for a while and he's still here, which means it's slow. Slow is good. Slow means we can still argue with it."
+
+*She looks over at Sol, then at Leon.*
+
+"Where's the nearest place in this building we can put a man who can't walk, close a real door, and leave him there? Not a cell, not this room — this room's got windows." *A pause, and her voice goes level.* "And whatever's in the corridor below found the door we didn't latch. If we're going down for Ben, we go down knowing something's between us and him."
+
+User: I kneel down slowly next to Ada, and pull my own first aid kit out from my pack. I don't waste time, first-aid is something I'm good at. I even had to do it on myself once when I got stabbed in the liver a year or two ago. 
+
+I take out saline first, and spray it over the wound to clean it, then I give Ada a bandage to apply pressure w/ while I pull out a second pressure bandage and use it to wrap the first one and hold it there. 
+
+"The offices probably. I just finished setting up Leon's desk this morning."
+
+Assistant: *Ada lets Sol's hands do the work and moves her palm aside to make room, watching the way he layers the second bandage over the first with a neat, practiced tension. She says nothing about the kit, or the liver, or any of it — but something in her expression settles, the way a calculation closes when a number comes out where it was supposed to.*
+
+*Elliot breathes in through his teeth and out again, and his hand comes up to grip her forearm. She lets him.*
+
+"Offices," *she says, taking that in.* "That's a real door, with a lock that was replaced sometime this century. And a desk that's yours, so you know where its spare key lives." *She glances at Marcus, still standing with the kit held against his chest like a shield.* "Marcus, get his other arm. Rita — the corridor behind us is still open, and things come through open doors. Get that Ops door shut and put a chair under the handle. Not a lock — a chair, something that makes noise if it moves."
+
+*Leon comes across and crouches by Elliot, his voice pitched low.*
+
+"Sir. Office is a hundred feet and a turn. We move on three, and we move quiet. Can you do that?"
+
+*Elliot manages something that might be a nod before it turns into a wince.*
+
+*Ada gets under his arm and looks up, and her eyes find Sol.*
+
+"The desk," *she says.* "Tell me the way, and mention anything between here and there that would hear us."
+
+User: I look over Ada, an appraising look flashing over my features before I reign it in. "Easier to just show you."
+
+First, though, I get to business looting Ops to see what I can find, without waiting to ask for permission. Bullets to replace the ones I just wasted, or any evidence of Irons' tampering with the phone lines was what I was looking for. But I wasn't going to tell them that I suspected the Chief was the one that covered up for Umbrella.
+
+Assistant: *Ada watches Sol go through the room without a word of permission asked or granted, and doesn't stop him. She finishes tying the bandage on Elliot, then uses the moment while he's occupied to do her own sort of searching — a slow walk along the console bank, her eyes on the floor, one hand hovering near the radio desk.*
+
+*It's Leon who answers the question Sol didn't ask out loud.*
+
+"Record log," *he says, from the far end of the console bank, his flashlight picking out a clipboard on the wall by a bank of dead monitors.* "Shift calls, all of them, signed off by the night shift supervisor. And a second column in different ink — those are the ones that got crossed out." *He flips a page.* "Nine-one-one transfers to the main hall, then a line drawn through it with initials. Same initials all the way down. Every complaint about the water, every call about . . ." *He turns the page and stops.* "About people biting people. All crossed out." *He looks up.* "The initials are B.I."
+
+*Ada has stopped walking. She doesn't look at the log. She looks at the door.*
+
+"Brian Irons," *she says, and the name is flat and unsurprised.* "The Chief of Police. That's who's been feeding this into the ground."
+
+*Leon's jaw works.*
+
+"Put it in a pocket," *Ada says.* "Not a word about it until we're out of this building and Elliot's behind a door. Chief of a station that's already turned on its people is the kind of man who notices when his name starts being handled." *She turns to Sol.* "How long's the route to your office, and what's between us and it? I want that answer before anyone opens a door. Something in this corridor likes the dark, and I'd rather know its address than find it."
+
+User: Once I'm done finding what's there to find, I look over the evidence Leon found, and nod. I take the evidence and pocket it, then gesture to follow. "I said it was Leon's desk, firstly. And it's not a remote office. Most of the officers sit together in a central office. Leon's desk is on the far side."
+
+With that said, I walk out the door and start moving towards the offices. I keep my head on a swivel, still unsure what the heavy footsteps I had heard earlier were. And I knew it was likely that the firefight had drawn attention.
+
+Assistant: *The corridor between Ops and the central office is a long, dim throat of a hall, its windows facing the rain and the black mouth of the city beyond. Ada walks it with her pistol at half-raise, checking the doorways as they pass. Leon has Elliot's other arm and is talking to him in a low, steady murmur — directions, encouragement, something to hold onto.*
+
+*Then, at the corridor's far end, a shape resolves out of the dark. Grey coat, wide shoulders, arms hanging heavy at its sides. It comes up the flagstones one slow thud at a time, and it fills the hallway from wall to wall, and its face is smooth and wrong and doesn't turn toward the sound of them — because it doesn't need to. It simply walks.*
+
+*Rita's breath catches. Marcus makes a small noise in his throat. Leon stops dead.*
+
+"Sir —" *Leon's voice is careful, pitched under the wind. He's looking at Sol, because Sol is the one pressing forward into that corridor.* "That's not one of mine. That's not anyone's."
+
+*Ada has gone still, one hand pressing Elliot back against the wall, her eyes fixed on the grey coat.*
+
+"The offices," *she says, very quietly, without turning her head.* "Now. Around it, not through it. It's walking the hall, and if it hears us it will stop walking the hall." *Her free hand comes up, fingers splayed, indicating the windows: they are a route.* "One at a time. Make it count."
+
+User: I look back at the man we're carrying, then sigh quietly, and kneel down. If it were up to me I would have just left them -- but Ada seems to want to play at heroics. So instead I lead us back and attempt to loop around by taking the emergency stairwell down one floor, walk through the lobby and head to the offices from there.
+
+Assistant: *Ada sees him turn back. Sees him read the room and come to a decision she wouldn't have made, and she doesn't argue it — she's already moving, one hand under Elliot's shoulder, taking the weight Sol's leaving behind.*
+
+"Then the stairwell," *she says, and there's no judgment in it, just the flat click of a plan adjusting.* "The lobby's a fool's errand with that thing between us and it. Down and around is our best shot at the service stair. Marcus — you take his legs. Gently."
+
+*They're moving before she finishes. Marcus fumbles into position, and Ada gets a shoulder under Elliot and lifts — and Elliot's hand closes on her sleeve and doesn't let go, and his face is grey.*
+
+"The stair," *he says.* "The one — that goes down to the boiler. Door sticks. I used to —"
+
+"Save it for the bottom," *Ada says.*
+
+*The stairwell door is set into the wall a few paces back. It opens inward when she shoulders it, and the dark of it breathes out cold and damp, and the stairs go down in a spiral. They start down in a tight knot, Ada holding Elliot against the inner wall, and the soles of her boots find each step by feel — and it's Leon, coming last, who looks up through the loop of the railing and sees the grey coat stop at the top of the stairs.*
+
+*It does not hurry. It starts down.*
+
+"Faster," *Ada says, and her voice is low and even, and she takes more of Elliot's weight and hears the man gasp with it. Down one turn, and the door to the boiler room is where Elliot said it would be — sticking, and she gets her hip into it and forces it. Down another, and the corridor below opens out beneath them, and she's dragging Elliot through the boiler-room door when the stairwell behind her rings with the sound of a fire extinguisher coming off its bracket and the extinguisher cartwheeling down the concrete, and Leon's voice from above:*
+
+"Go — *go* —"
+
+*She gets Elliot over the threshold, and Marcus under the far side of him, and the boiler room is all pipes and old stone and the smell of damp, and she's still moving them back when the stairwell above them goes loud — not the dragging boots but something behind them, something fast and close and not caring how much noise it makes.*
+
+*Ada plants Elliot against a pipe, takes her pistol up, and looks toward the stairwell door.*
+
+"Leon," *she says, without turning her head.* "Tell me you're not still up there."
+
+*And down the last turn of the stairs comes the answer — a panting, uneven clatter of boots, and Leon half-running, half-falling into view.*
+
+"It's not following," *he gasps.* "It stopped at the top. It just — it's just standing there." *He steadies himself on the doorframe.* "I don't think it liked the turn."
+
+*Ada holds her aim on the stairs a moment longer. Nothing comes down them. The boiler room ticks and drips, and somewhere the pipes give a long soft groan.*
+
+"The service stair's through there," *she says, lowering the pistol.* "Marcus, get Elliot under the far pipes where the wall's solid. Then you make sure that door stays shut — and you get out of any line a bullet can walk through." *She looks at Sol.* "Lobby was right. It was right, and it cost us the corridor. We go the long way and we do it quiet."
+
+User: I let out a 'tch', "Fucking Umbrella..." I mutter to myself, quiet enough for only Ada to hear. I had read about some of their 'X' projects. "That's the cleanup. Let's not get cleaned." 
+
+With that said I move to guide the others the long way around to the offices -- I don't wait up to check if anyone follows. Either they do or I go alone.
+
+Assistant: *Ada catches the mutter at her elbow — Umbrella and something that sounds like the tail end of a file she's read, not one she's read this copy of — and doesn't turn her head. Her voice stays low, pitched for Sol alone.*
+
+"Cleanup. That's a good word for it." *A pause, and her eyes stay on the stairwell door.* "The ones that come looking for leftovers."
+
+*Then she's moving, Elliot's weight shifted onto her hip, and she doesn't look to see if anyone's kept up.*
+
+*The service stair is narrower than the last one, just a run of cold steps behind a door that closes with a wound-down spring. At the bottom the boiler pipes give way to a lower hall, and past it the smell of wet stone thins into floor wax and cold air, and the offices open up on the left — a long room of grey desks under dead fluorescents, the far wall a bank of black windows, rain running down the glass like the city is trying to get in.*
+
+*Ada gets Elliot through the door and down against the wall, and Marcus is behind her, and she's crossing to the desk at the far side before she lets herself breathe. The lock on the door is newer than the lock on the others. She looks at it, then at Sol.*
+
+"His desk," *she says, tipping her chin at the desk in front of her.* "You said it was yours to set up. So — where's the key that comes with a desk that's got a lock like this?"
+
+User: I wave Ada off. The desk just had a simple combination lock. Marvin had set it up so that Leon had to find the initials of each of his colleagues and it let him open it up. "Not sure what you think we're going to find here other than a breather. The lieutenant's desk is in that cubicle in the corner if you want to look..." I state idly before unlocking Leon's desk. It had some of his gear in the compartment, and I'd gesture for him to take it. "Welcome to the force." I say sarcastically.
+
+Assistant: *The drawer comes open with a soft thunk — a spare magazine, a baton, a set of keys he'd never had a chance to use. Ada doesn't look up from the far desk. She's crouched beside it now, her flashlight angled low across the lock, and she's done arguing with the combination.*
+
+"Marvin's desk," *she says, half to herself.* "The lieutenant's still holding the main hall. If he set this up this morning, the combination's not a state secret — it's something a man like that would pick. His people's initials, in the order he'd have said them." *She looks up, and her eyes find Leon.* "You're the one he gave the knife to. He say anything that stuck with you? A name, a roll call, the thing a supervisor says when he's handing over a desk to a stranger on the worst night of the year?"
+
+*Leon sets the spare magazine down on the desk and comes over, frowning at the lock.*
+
+"He said the desk was mine," *Leon says, slowly.* "He said — 'find the initials of everyone who'd have wanted you to have it.' I thought it was a riddle. I thought it was —" *He stops. His brow furrows.* "I don't know everyone's names. I've been here half a shift. But he'd have picked names I'd have run into. Names on the doors, on the radios." *He looks at the three of them, and then at Marcus.* "You were here before me. Who'd Marvin put on a new officer's desk? Who mattered to him?"
+
+*Marcus shifts his weight against the wall.*
+
+"Most of the shift's dead," *he says, uncertainly.* "But he'd put — Lieutenant's own name, wouldn't he? He'd put the men he'd served with. And he'd put —" *He stops.* "He'd put the station doctor. The one who patches up the cells, the ones who come in off the street hurt. Doc. Doc's been here near twenty years."
+
+*Ada's eyes come up from the lock.*
+
+"Doc," *she repeats, flat.* "What's the doc's first initial?"
+
+User: Once again, I, Sol, had literally been the one to set the desk up. So I just unlock it myself and ignore the quiz.
+
+Assistant: *The drawer slides and then catches — and Ada's hand is there at the same moment, holding it steady, because a desk that catches is a desk that's going to announce itself if it isn't opened right.*
+
+"Hold up," *she says, and her voice is quiet and flat and patient.* "Listen."
+
+*The office has gone still around them. Elliot's breathing is the loudest thing in the room. But under it, from the corridor outside the offices, there is nothing — which is not the same as quiet. It's the particular held quality a space gets when something is near enough that the air has been listening.*
+
+*Leon has set the baton down and has his head cocked. He looks at Ada, and she can see the question forming — should we go look — and she answers it with a small, flat shake of her head. Not yet.*
+
+"Well," *Ada says, into the hush, her hand still braced on the desk drawer.* "Let's see what the lieutenant thought his people were worth." *She nods at the lock, and there's the faint beginnings of a dry smile that doesn't fully land.* "You set the desk up. You know what you put in it. But this is Marvin's lock, and Marvin's a man who puts a riddle on everything. I want to see you open it before the thing out in that hall decides it's lonely."
+
+User: I just roll my eyes. The note on the desk literally just says it's the last initial of the people in the office. So I just put them in and unlock the fucking thing. (OOC: Cunt I've said I unlocked it three times. Move the fuck along and give Leon some loot).
+
+Assistant: *The lock gives with a clean, quiet click, and the drawer slides the whole way. Ada lifts her hand off it.*
+
+*Inside, on top of the clutter of a desk that's been lived in, is a single folded sheet of RPD letterhead, and on it, in a plain blocky hand: a list. B.I. is there, near the top, and scratched out; a few other names run down the page, each with a line through it, each with a short note in the margin — a date, a transfer, a sector. At the bottom, unlined, in the same hand: a rough diagram of a cell block and one word: Ben.*
+
+*Ada reads it without picking it up. Her jaw goes tight.*
+
+"That's not a combination," *she says, flat.* "That's a man's insurance." *She tips her chin at the drawer.* "There'll be a round in it that a duty rig carries. If we're going down to that cell block, we take everything that drawer has to offer and we don't leave the paper behind."
+
+*Then she goes still, head tilted — and this time it isn't the held quiet of listening. It's worse. It's the quiet after a decision.*
+
+*From the corridor outside the offices comes the sound of the door a few meters down being pushed open. Slow. Deliberate. And with it, the soft drag of something heavy on linoleum.*
+
+*Leon has the baton up and is already moving to put himself between the sound and Elliot.*
+
+"Ada —"
+
+"Windows," *she says, and there's no panic in it, just speed.* "All of them. Now."
+
+User: I frown a bit, "That's the big guy. I don't know why -- but they won't follow us in here. Cameras maybe." I say absently. "I'm calling him Mr. X."
+
+Assistant: *Ada's eyes stay on the office windows while the word settles. She doesn't repeat it. She looks down at the paper in the drawer instead, then back at the three men, and her voice goes dry and even.*
+
+"Mr. X doesn't climb through windows. Or he hasn't yet." *A pause.* "But the thing in the corridor outside might. And the windows are the only way to keep moving without going back through whatever's in that hall." *She nods at the far wall of glass.* "Give me the door to the outside of this room, and where the window-fire escape ends up. I'd rather break glass into a stairwell than meet the big one in a hallway it can stand in."
+
+*Leon has come back from putting himself between the door and Elliot. He sets his palm flat on the desk and looks at the drawer of Marvin's things.*
+
+"Cell block's through the windows and down a floor, if it's where I think it is," *he says. His voice is tight, but steady, the way a man sounds when he's decided to go through a wall.* "And Ben's still in it. Whatever's out in that hall, whatever's on the stairs — we're not getting any quieter, and we're not getting any safer. So." *He looks at Sol.* "You know this building. If that window opens onto a fire escape, we take it. If it opens onto three stories of nothing, I want to hear that now." 

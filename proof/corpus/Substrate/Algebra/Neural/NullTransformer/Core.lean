@@ -110,10 +110,10 @@ theorem nNorm_nExp (φ : ℝ) : nNorm (nExp φ) = 1 := by
 def softmax {ι : Type} [Fintype ι] (s : ι → ℝ) (i : ι) : ℝ :=
   Real.exp (s i) / ∑ j, Real.exp (s j)
 
-/-- **Softmax IS `B/U` on the boost's `+` channel (headline).** Every `exp` in a transformer's
-    attention is the `+`-lightcone coordinate of the null cell's boost `e^{js}`, and the softmax
-    is that channel over the summed channels — the bulk ratio `x = B/U` with the drag
-    `U = Σ L₊(e^{jsⱼ})`. The activation is not chosen; it is the cell's group, divided. -/
+/-- **Softmax normalises the boost's `+` channel (headline).** Every `exp` in a transformer's
+    attention is the `+`-lightcone coordinate of the boost `e^{js}`, and the softmax is that
+    channel over its sum `Σ L₊(e^{jsⱼ})`. The activation is not chosen; it is the cell's group,
+    normalised. -/
 theorem softmax_is_boost_channel {ι : Type} [Fintype ι] (s : ι → ℝ) (i : ι) :
     softmax s i = lPlus (nExp (s i)) / ∑ j, lPlus (nExp (s j)) := by
   simp only [softmax, lPlus_nExp]
@@ -136,8 +136,8 @@ theorem sigmoid_is_cell_ratio (x : ℝ) :
   linear_combination (-Real.exp (-(x / 2))) * hab
 
 /-- **The sigmoid is the two-point softmax** — `σ(2x) = softmax ![x, −x] 0`. The gate is
-    attention over a two-element context: the same `B/U`, the same boost, one cell instead of a
-    sequence. -/
+    attention over a two-element context: the same normalised channel, the same boost, one cell
+    instead of a sequence. -/
 theorem sigmoid_is_two_point_softmax (x : ℝ) :
     sigmoid (2 * x) = softmax ![x, -x] 0 := by
   have hb : Real.exp (-(2 * x)) = Real.exp (-x) * Real.exp (-x) := by
@@ -318,7 +318,7 @@ theorem differentiable_div_const {P : ℕ} {f : Node P} (hf : Differentiable ℝ
 /-- A weight block: the index map `κ → ι → Fin P` read as nodes. Weights ARE slots of θ. -/
 def wt {P : ℕ} {ι κ : Type} (W : κ → ι → Fin P) : κ → ι → Node P := fun k i => prm (W k i)
 
-/-- **The contraction** — `(W·x)ₖ = Σᵢ Wₖᵢ·xᵢ`, the `B/U` accumulator fold
+/-- **The contraction** — `(W·x)ₖ = Σᵢ Wₖᵢ·xᵢ`, the accumulator fold
     (`MLPrimitivesBridge.contraction_is_fold`) at the graph level. -/
 def lin {P : ℕ} {ι κ : Type} [Fintype ι] (W : κ → ι → Node P) (x : Act P ι) : Act P κ :=
   fun k θ => ∑ i, W k i θ * x i θ
@@ -337,7 +337,7 @@ theorem lin_differentiable {P : ℕ} {ι κ : Type} [Fintype ι] {W : κ → ι 
 -- these five laws. Everything downstream — fusing QKV into one pass, collapsing QKVO into two
 -- circuits (§3b), split-K tiling, warp scheduling — is one of them applied.
 
-/-- **The instruction.** One contraction `(A·x)ₖ = Σᵢ Aₖᵢ·xᵢ`: the `B/U` accumulator fold
+/-- **The instruction.** One contraction `(A·x)ₖ = Σᵢ Aₖᵢ·xᵢ`: the accumulator fold
     (`MLPrimitivesBridge.contraction_is_fold`), which §1b already read as the null cell's own
     multiply-accumulate (`contraction_is_cell_mac`). -/
 def mv {ι κ : Type} [Fintype ι] (A : κ → ι → ℝ) (x : ι → ℝ) : κ → ℝ :=
@@ -446,8 +446,8 @@ theorem differentiable_sqrt_pos {P : ℕ} {f : Node P} (hf : Differentiable ℝ 
     (hpos : ∀ θ, 0 < f θ) : Differentiable ℝ (fun θ => Real.sqrt (f θ)) :=
   fun θ => ((Real.hasDerivAt_sqrt (ne_of_gt (hpos θ))).differentiableAt).comp θ (hf θ)
 
-/-- **RMSNorm** — `xᵢ ↦ gᵢ·xᵢ / √(mean(x²) + ε)`, the definite norm's own `B/U`: the boundary is
-    the gained coordinate, the drag is the vector's root-mean-square. -/
+/-- **RMSNorm** — `xᵢ ↦ gᵢ·xᵢ / √(mean(x²) + ε)`: the gained coordinate over the vector's
+    root-mean-square. -/
 def rms {P : ℕ} {ι : Type} [Fintype ι] (ε : ℝ) (g x : Act P ι) : Act P ι :=
   fun i θ => g i θ * x i θ / Real.sqrt ((∑ k, (x k θ) ^ 2) / (Fintype.card ι : ℝ) + ε)
 
@@ -597,7 +597,7 @@ theorem score_differentiable {q k : Fin T → Act P (Dim H dp)}
   unfold score
   exact differentiable_div_const (Differentiable.fun_sum fun pl _ => (hq t _).mul (hk u _)) _
 
-/-- **The attention read — `B/U` on the boost's channel.** At position `t`, head `h`, lane
+/-- **The attention read — the normalised sum on the boost's channel.** At position `t`, head `h`, lane
     `(p, l)`: the exp-score-weighted value sum over the causal prefix, over the summed
     exp-scores. Written as the single ratio (`softmax_attention_ratio`), which is what the
     machine computes: one division per output, not one per key. -/
@@ -621,9 +621,9 @@ theorem attnOut_differentiable {q k v : Fin T → Act P (Dim H dp)}
   · exact Differentiable.fun_sum fun u _ =>
       Differentiable.exp (score_differentiable hq hk i.1 t u)
 
-/-- **The attention read is one bulk ratio** — the softmax-weighted value sum collapses to
-    `(Σ e^{sc}·v)/(Σ e^{sc})`: one division per output, the drag pulled out. -/
-theorem attnOut_is_bulk_ratio (dp : ℕ) (q k v : Fin T → Act P (Dim H dp))
+/-- **The attention read is one normalised sum** — the softmax-weighted value sum collapses to
+    `(Σ e^{sc}·v)/(Σ e^{sc})`: one division per output, the normaliser pulled out. -/
+theorem attnOut_is_normalised_sum (dp : ℕ) (q k v : Fin T → Act P (Dim H dp))
     (t : Fin T) (i : Dim H dp) (θ : Fin P → ℝ) :
     attnOut dp q k v t i θ
       = (∑ u ∈ pre t, Real.exp (score dp q k i.1 t u θ) * v u i θ)
@@ -636,7 +636,7 @@ theorem attnOut_eq_softmax_weighted (dp : ℕ) (q k v : Fin T → Act P (Dim H d
     attnOut dp q k v t i θ
       = ∑ u ∈ pre t, (Real.exp (score dp q k i.1 t u θ)
           / ∑ u' ∈ pre t, Real.exp (score dp q k i.1 t u' θ)) * v u i θ := by
-  rw [attnOut_is_bulk_ratio, Finset.sum_div]
+  rw [attnOut_is_normalised_sum, Finset.sum_div]
   exact Finset.sum_congr rfl fun u _ => by rw [div_mul_eq_mul_div]
 
 /-- One block's forward pass: pre-norm causal attention with a residual, then pre-norm SwiGLU

@@ -3,7 +3,7 @@
 //! This is a development-only translation unit, not a crate in the Apeiron workspace.
 //! Charon drives rustc over this single file; the modules it pulls in by `#[path]` are the
 //! real `src/scalar.rs`, `src/cell.rs`, `src/exchange.rs`, `src/carrier.rs`, `src/map/table.rs`,
-//! `src/map/coord.rs` and `src/numeric/{fixed_exp,fixed_rsqrt,fixed_trig}.rs`, so the extracted
+//! `src/map/coord.rs` and `nous/src/numeric/{fixed_exp,fixed_rsqrt,fixed_trig}.rs`, so the extracted
 //! definitions track the source the
 //! library builds. The wrappers
 //! below exist only to give Charon concrete, monomorphic roots and to call the real methods; they do
@@ -19,76 +19,87 @@ pub mod cell;
 pub mod coord;
 #[path = "../../src/exchange.rs"]
 pub mod exchange;
-#[path = "../../src/numeric/fixed_rsqrt.rs"]
+#[path = "../../nous/src/numeric/fixed_rsqrt.rs"]
 pub mod fixed_rsqrt;
-#[path = "../../src/numeric/fixed_trig.rs"]
+#[path = "../../nous/src/numeric/fixed_trig.rs"]
 pub mod fixed_trig;
-#[path = "../../src/format/gguf.rs"]
+#[path = "../../nous/src/format/gguf.rs"]
 pub mod gguf;
 
-#[path = "../../src/numeric/fixed_exp.rs"]
+#[path = "../../nous/src/numeric/fixed_exp.rs"]
 pub mod fixed_exp;
-#[path = "../../src/numeric/register.rs"]
+#[path = "../../nous/src/numeric/register.rs"]
 pub mod register;
 
-/// Mirror of `crate::numeric` for the extraction unit: the real `src/engine/{silu,norm}.rs` import
+/// Mirror of `crate::numeric` for the extraction unit: the real `nous/src/engine/{silu,norm}.rs` import
 /// `crate::numeric::fixed_exp::fixed_exp` and `crate::numeric::fixed_rsqrt::{fixed_rsqrt,RsqrtError}`,
-/// and `src/engine/ops/rope.rs` imports `crate::numeric::fixed_trig::fixed_sin_cos`, so the three
+/// and `nous/src/engine/ops/rope.rs` imports `crate::numeric::fixed_trig::fixed_sin_cos`, so the three
 /// `numeric::*` aliases name the modules above.
 pub mod numeric {
     pub use super::{fixed_exp, fixed_ln, fixed_rsqrt, fixed_trig, register};
 }
 
-/// Mirror of `crate::format` for the extraction unit: the real `src/engine/error.rs` imports
-/// `crate::format::gguf::GgufError` and `crate::format::quant::QuantError`,
-/// `src/engine/num/dequant.rs` and `src/engine/ops/matvec.rs` import `crate::format::quant`, and
-/// the `src/engine/loader.rs`, `src/engine/loader/nq.rs` and `src/engine/kern/nq.rs` mirrors import
-/// `crate::format::nq`, so these aliases name the crate-root modules declared below.
+/// Mirror of `crate::format` for the extraction unit: the real `nous/src/engine/error.rs` imports
+/// `crate::format::gguf::GgufError` and `crate::format::quant::QuantError`, and
+/// `nous/src/engine/num/dequant.rs` and `nous/src/engine/ops/matvec.rs` import `crate::format::quant`, so these
+/// aliases name the crate-root modules declared below.
 pub mod format {
     pub use super::{gguf, nq, packing, quant};
+
+    /// The real `nous/src/format/bpe.rs`, declared in `format_port.rs`; this alias names it at its
+    /// `crate::format::bpe` path so a mirrored reader resolves there.
+    pub mod bpe {
+        pub use crate::format_port::bpe;
+    }
 }
 
 /// Mirror of the real `src/map/` parent over the crate-root modules, so the absolute
 /// `crate::map::{coord,table,hashtrinity}` paths in the mirrored files resolve.
 pub mod map {
     pub use super::{coord, hashtrinity, table};
+
+    /// The `map::freq` public face over the extracted hashtrinity port.
+    pub mod freq {
+        pub use super::super::hashtrinity::{Coord, CoordMap, FreqMap, Table};
+    }
 }
 
-#[path = "../../src/engine/num/value.rs"]
+/// Mirror of the external `apeiron` dependency name used by the extracted `nous` sources.
+extern crate self as apeiron;
+
+#[path = "../../nous/src/engine/num/value.rs"]
 pub mod value;
-#[path = "../../src/engine/ops/silu.rs"]
+#[path = "../../nous/src/engine/ops/silu.rs"]
 pub mod silu;
-#[path = "../../src/engine/ops/norm.rs"]
+#[path = "../../nous/src/engine/ops/norm.rs"]
 pub mod norm;
-#[path = "../../src/engine/ops/rope.rs"]
+#[path = "../../nous/src/engine/ops/rope.rs"]
 pub mod rope;
-#[path = "../../src/engine/error.rs"]
+#[path = "../../nous/src/engine/error.rs"]
 pub mod error;
-#[path = "../../src/engine/num/f32_convert.rs"]
+#[path = "../../nous/src/engine/num/f32_convert.rs"]
 pub mod f32_convert;
-#[path = "../../src/engine/num/fp.rs"]
+#[path = "../../nous/src/engine/num/fp.rs"]
 pub mod fp;
-#[path = "../../src/engine/num/dequant.rs"]
+#[path = "../../nous/src/engine/num/dequant.rs"]
 pub mod dequant;
-#[path = "../../src/engine/ops/matvec.rs"]
+#[path = "../../nous/src/engine/ops/matvec.rs"]
 pub mod matvec;
-#[path = "../../src/engine/attn.rs"]
+#[path = "../../nous/src/engine/attn.rs"]
 pub mod attn;
-#[path = "../../src/engine/mixer.rs"]
+#[path = "../../nous/src/engine/mixer.rs"]
 pub mod mixer;
-#[path = "../../src/engine/ops/lm_head.rs"]
+#[path = "../../nous/src/engine/ops/lm_head.rs"]
 pub mod lm_head;
-#[path = "../../src/engine/ops/sampler.rs"]
+#[path = "../../nous/src/engine/ops/sampler.rs"]
 pub mod sampler;
-#[path = "../../src/engine/ops/hadamard.rs"]
+#[path = "../../nous/src/engine/ops/hadamard.rs"]
 pub mod hadamard;
-#[path = "../../src/engine/ops/ffn.rs"]
+#[path = "../../nous/src/engine/ops/ffn.rs"]
 pub mod ffn;
-#[path = "../../src/engine/ops/moe.rs"]
+#[path = "../../nous/src/engine/ops/moe.rs"]
 pub mod moe;
-#[path = "../../src/engine/ops/planner.rs"]
-pub mod planner;
-#[path = "../../src/engine/kern/pow2.rs"]
+#[path = "../../nous/src/engine/kern/pow2.rs"]
 pub mod pow2;
 
 /// Mirror of `crate::engine` for the extraction unit: `crate::engine::silu` (the real kernel's
@@ -105,32 +116,30 @@ pub mod pow2;
 /// under the engine mirror.
 pub mod engine {
     pub use super::{
-        attn, chart, chart_native, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
-        moe, norm, par, planner, rope, sampler, silu, step, trace, value,
+        attn, chart, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
+        moe, norm, par, rope, sampler, silu, step, trace, value,
     };
     pub use super::rope::{RopeError, RopeTable};
-    /// `src/learn/grad/model.rs` names `crate::engine::dequant_row_fixed`, the real crate's
+    /// `nous/src/learn/grad/model.rs` names `crate::engine::dequant_row_fixed`, the real crate's
     /// re-export; mirror it over the extracted `dequant` module.
     pub use super::dequant::dequant_row_fixed;
 
-    /// The real `src/engine/num/` and `src/engine/ops/` parents, mirrored over the crate-root
+    /// The real `nous/src/engine/num/` and `nous/src/engine/ops/` parents, mirrored over the crate-root
     /// modules so the absolute `crate::engine::{num,ops}::*` paths in the mirrored files resolve.
     pub mod num {
         pub use crate::{dequant, f32_convert, fp, value};
     }
     /// See [`num`].
     pub mod ops {
-        pub use crate::{
-            ffn, fused, hadamard, lm_head, matvec, moe, norm, par, planner, rope, sampler,
-        };
+        pub use crate::{ffn, fused, hadamard, lm_head, matvec, moe, norm, par, rope, sampler};
     }
 
-    /// The engine refusal type and loader tensor key at their real `crate::engine` paths.
+    /// The engine refusal types at their real `crate::engine::{EngineError, TensorKey}` paths.
     pub use super::error::{EngineError, TensorKey};
+    /// The `NanoQuant` projection refusal at its real `crate::engine::NqError` path.
+    pub use super::kern::nq::NqError;
     /// The attention refusal and cache at their real `crate::engine` paths.
     pub use super::attn::{AttnError, KvState};
-    /// The sign-rank product refusal at its real `crate::engine::NqError` path.
-    pub use super::kern::nq::NqError;
     /// The LM-head refusal at its real `crate::engine::LmHeadError` path.
     pub use super::lm_head::LmHeadError;
     /// The projection refusal at its real `crate::engine::MatvecError` path.
@@ -138,13 +147,12 @@ pub mod engine {
     /// The sampler refusal at its real `crate::engine::SamplerError` path.
     pub use super::sampler::SamplerError;
 
-    /// The remaining engine-root re-exports the mirrored `src/engine/{loader,step,chart,kern,
-    /// trace,mixer}.rs` closure reads at `crate::engine::*` (the real `src/engine/mod.rs:219-234`
+    /// The remaining engine-root re-exports the mirrored `nous/src/engine/{loader,step,chart,kern,
+    /// trace,mixer}.rs` closure reads at `crate::engine::*` (the real `nous/src/engine/mod.rs:219-234`
     /// re-export block, which this mirror reproduces because the mirrored submodules reach it by
     /// absolute `crate::engine::` paths rather than `super::`).
     pub use super::{
         argmax_fixed, f16_to_fixed, f32_to_fixed, ffn_fixed, ffn_fixed_tapped, fwht_fixed,
-        F32Error,
         matvec_fixed, row_dot_fixed, rms_norm_fixed, silu_fixed, top_p_fixed, FfnError, FfnStages,
         HadamardError, NormError, ProjWeights,
     };
@@ -169,12 +177,12 @@ pub use error::EngineError;
 /// `MatvecError` its real `crate::engine` parent re-exports.
 pub use matvec::MatvecError;
 
-#[path = "../../src/format/packing.rs"]
+#[path = "../../nous/src/format/packing.rs"]
 pub mod packing;
-#[path = "../../src/format/quant.rs"]
-pub mod quant;
-#[path = "../../src/format/nq.rs"]
+#[path = "../../nous/src/format/nq.rs"]
 pub mod nq;
+#[path = "../../nous/src/format/quant.rs"]
+pub mod quant;
 #[path = "../../src/scalar.rs"]
 pub mod scalar;
 #[path = "../../src/map/table.rs"]
@@ -728,7 +736,7 @@ pub fn word_capacity_bound_holds(required_len: usize, observed_capacity: usize) 
 
 /// The real fixed-point `exp` body, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/numeric/fixed_exp.rs` body; it does not restate the `ln 2` reduction,
+/// This calls the real `nous/src/numeric/fixed_exp.rs` body; it does not restate the `ln 2` reduction,
 /// the degree-7 Horner polynomial or the `2^k` scaling. The wrapper only fixes the argument and
 /// result types.
 pub fn word_fixed_exp(x: i64) -> Result<i64, fixed_exp::ExpError> {
@@ -737,28 +745,28 @@ pub fn word_fixed_exp(x: i64) -> Result<i64, fixed_exp::ExpError> {
 
 /// The real power-of-two activation block scale that `quant_act` uses.
 ///
-/// Calls `src/engine/kern/pow2.rs` `act_scale`; the wrapper does not restate the doubling loop.
+/// Calls `nous/src/engine/kern/pow2.rs` `act_scale`; the wrapper does not restate the doubling loop.
 pub fn word_act_scale(absmax: u64) -> Option<u64> {
     pow2::act_scale(absmax)
 }
 
 /// The real `f16` weight-scale split `d = m·2^k` that the power-of-two GEMM uses.
 ///
-/// Calls `src/engine/kern/pow2.rs` `f16_split`; the wrapper only fixes the types.
+/// Calls `nous/src/engine/kern/pow2.rs` `f16_split`; the wrapper only fixes the types.
 pub fn word_f16_split(h: u16) -> Option<(i32, u32)> {
     pow2::f16_split(h)
 }
 
 /// The real final rounding `round_shift_32(acc·2^s)` of the power-of-two GEMM.
 ///
-/// Calls `src/engine/kern/pow2.rs` `finish`; the wrapper only fixes the types.
+/// Calls `nous/src/engine/kern/pow2.rs` `finish`; the wrapper only fixes the types.
 pub fn word_pow2_finish(acc: i64, s: u32) -> Option<i64> {
     pow2::finish(acc, s)
 }
 
 /// The real fixed-point `SiLU` body, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/silu.rs` body, which `crate::engine::silu_fixed` also delegates
+/// This calls the real `nous/src/engine/ops/silu.rs` body, which `crate::engine::silu_fixed` also delegates
 /// to; it does not restate the two saturation branches, the `fixed_exp` call or the
 /// round-to-nearest division. The wrapper only fixes the argument and result types.
 pub fn word_silu_fixed(v: i64) -> Result<i64, engine::silu::SiluError> {
@@ -767,7 +775,7 @@ pub fn word_silu_fixed(v: i64) -> Result<i64, engine::silu::SiluError> {
 
 /// The real fixed-point `RMSNorm` body, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/norm.rs` body, which `crate::engine::rms_norm_fixed` also
+/// This calls the real `nous/src/engine/ops/norm.rs` body, which `crate::engine::rms_norm_fixed` also
 /// re-exports; it does not restate the `i128` sum of squares, the round-to-nearest mean, the
 /// `eps_fixed` addend, the `fixed_rsqrt` call or the value-path epilogue. The wrapper only fixes
 /// the row and epsilon types.
@@ -780,7 +788,7 @@ pub fn word_rms_norm_fixed(
 
 /// The real per-token `RoPE` rotation body, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/rope.rs` body, which `crate::engine::rope_rotate_fixed` also
+/// This calls the real `nous/src/engine/ops/rope.rs` body, which `crate::engine::rope_rotate_fixed` also
 /// re-exports; it does not restate the checked angle product, the `fixed_sin_cos` pair or the
 /// round-to-nearest epilogue. The wrapper only fixes the vector, position and table types.
 pub fn word_rope_rotate_fixed(
@@ -792,13 +800,13 @@ pub fn word_rope_rotate_fixed(
     engine::rope::rope_rotate_fixed(q, k, pos, table)
 }
 
-/// This calls the real `src/numeric/fixed_rsqrt.rs` body; it does not restate the scaled integer
+/// This calls the real `nous/src/numeric/fixed_rsqrt.rs` body; it does not restate the scaled integer
 /// square root, the division or the rounding. The wrapper only fixes the argument and result types.
 pub fn word_fixed_rsqrt(x: i64) -> Result<i64, fixed_rsqrt::RsqrtError> {
     fixed_rsqrt::fixed_rsqrt(x)
 }
 
-/// This calls the real `src/numeric/fixed_trig.rs` body; it does not restate the `2π` reduction,
+/// This calls the real `nous/src/numeric/fixed_trig.rs` body; it does not restate the `2π` reduction,
 /// the quadrant fold or the Taylor polynomials. The wrapper only fixes the argument and result types.
 pub fn word_fixed_sin_cos(x: i64) -> Result<fixed_trig::SinCos, fixed_trig::TrigError> {
     fixed_trig::fixed_sin_cos(x)
@@ -862,7 +870,7 @@ pub fn word_packing_decode_block(
 
 /// The real MoE top-k selection, rooted at the concrete Q32.32 `i64` router logits.
 ///
-/// This calls the real `src/engine/ops/moe.rs` body (k passes of a max scan, lower index on ties); the
+/// This calls the real `nous/src/engine/ops/moe.rs` body (k passes of a max scan, lower index on ties); the
 /// wrapper only fixes the slice and result types.
 pub fn word_route_topk(logits: &[i64], k: usize) -> Result<Vec<u32>, engine::moe::MoeError> {
     engine::moe::route_topk(logits, k)
@@ -870,7 +878,7 @@ pub fn word_route_topk(logits: &[i64], k: usize) -> Result<Vec<u32>, engine::moe
 
 /// The real MoE gate weights over the selected experts, rooted at the concrete Q32.32 `i64` words.
 ///
-/// This calls the real `src/engine/ops/moe.rs` body (max-shifted fixed `exp`, checked total, rounded
+/// This calls the real `nous/src/engine/ops/moe.rs` body (max-shifted fixed `exp`, checked total, rounded
 /// division); the wrapper only fixes the slice and result types.
 pub fn word_gate_weights(
     logits: &[i64],
@@ -880,147 +888,9 @@ pub fn word_gate_weights(
     engine::moe::gate_weights(logits, sel, renorm)
 }
 
-/// The real MoE planner format chooser, rooted at the concrete `i64`/`u64` word slices.
-///
-/// This calls the real `src/engine/ops/planner.rs` body (one pass over the table keeping the
-/// least-bytes admissible index); the wrapper only fixes the slice and result types.
-pub fn word_choose_format(
-    err: &[i64],
-    bytes: &[u64],
-    bound: i64,
-) -> Result<usize, engine::planner::PlannerError> {
-    engine::planner::choose_format(err, bytes, bound)
-}
-
-/// The real MoE tier planner, rooted at the concrete `u64` word slices.
-///
-/// This calls the real `src/engine/ops/planner.rs` body (the traffic/bytes expert ranking and the
-/// first-fit fold over tiers); the wrapper only fixes the slice and result types.
-pub fn word_plan_tiers(
-    traffic: &[u64],
-    bytes: &[u64],
-    caps: &[u64],
-) -> Result<Vec<u32>, engine::planner::PlannerError> {
-    engine::planner::plan_tiers(traffic, bytes, caps)
-}
-
-/// The real routed-traffic tally of the MoE planner, rooted at the concrete `u32`/`u64` slices.
-///
-/// This calls the real `src/engine/ops/planner.rs` body (one checked pass over a `route_topk`
-/// window); the wrapper only fixes the slice and result types.
-pub fn word_tally_routes(
-    sel: &[u32],
-    n_experts: usize,
-) -> Result<Vec<u64>, engine::planner::PlannerError> {
-    engine::planner::tally_routes(sel, n_experts)
-}
-
-/// The real Gated `DeltaNet` scalar oracle step, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the deferred decay, the renormalization fold,
-/// the fused read pass and the rank-1 write pass); the wrapper only fixes the slice and result types.
-pub fn word_delta_head_step_ref(
-    s: &mut [i64],
-    c: &mut i64,
-    q: &[i64],
-    k: &[i64],
-    v: &[i64],
-    decay: i64,
-    beta: i64,
-) -> Result<Vec<i64>, StepError> {
-    mixer::delta_head_step_ref(s, c, q, k, v, decay, beta)
-}
-
-/// The real Gated `DeltaNet` chunked (WY/UT) composition, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the per-chunk forward substitution at the fixed
-/// grid precision and the one boundary rounding); the wrapper only fixes the slice and result types.
-pub fn word_delta_head_chunk(
-    s: &mut [i64],
-    c: &mut i64,
-    q: &[i64],
-    k: &[i64],
-    v: &[i64],
-    decay: &[i64],
-    beta: &[i64],
-    dk: usize,
-    dv: usize,
-    chunk: usize,
-) -> Result<Vec<i64>, StepError> {
-    mixer::delta_head_chunk(s, c, q, k, v, decay, beta, dk, dv, chunk)
-}
-
-/// The chunk scan's exit pair, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the zero-entry exit state at the folded
-/// carrier and the probed linear part of the chunk's transition); the wrapper only fixes the
-/// slice and result types.
-pub fn word_delta_chunk_pair(
-    q: &[i64],
-    k: &[i64],
-    v: &[i64],
-    decay: &[i64],
-    beta: &[i64],
-    dk: usize,
-    dv: usize,
-    chunk: usize,
-) -> Result<(Vec<i64>, Vec<i64>), StepError> {
-    mixer::delta_chunk_pair(q, k, v, decay, beta, dk, dv, chunk)
-}
-
-/// The affine composition of two chunk exit pairs, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the checked `i128` products rounded once
-/// with the kernel's `>> 32` epilogue); the wrapper only fixes the slice and result types.
-pub fn word_delta_chunk_compose(
-    a2: &[i64],
-    b2: &[i64],
-    a1: &[i64],
-    b1: &[i64],
-    dk: usize,
-) -> Result<(Vec<i64>, Vec<i64>), StepError> {
-    mixer::delta_chunk_compose(a2, b2, a1, b1, dk)
-}
-
-/// The readout correction term of a row against the chunk's entry state, rooted at the
-/// concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/mixer.rs` body (the transposed operator-vector product and
-/// the state dot, each one exact `i128` reduction and one rounding); the wrapper only fixes
-/// the slice and result types.
-pub fn word_delta_readout_correct(
-    q_t: &[i64],
-    prefix_to_t: &[i64],
-    entry_state: &[i64],
-) -> Result<Vec<i64>, StepError> {
-    mixer::delta_readout_correct(q_t, prefix_to_t, entry_state)
-}
-
-/// The real PQ2_0 chart fold, rooted at the concrete Q32.32 `i64` word.
-///
-/// This calls the real `src/engine/num/dequant_lowbit.rs` body (the 34-byte block reader, the
-/// per-block integer code sum and the one scale multiply); the wrapper only fixes the slice and
-/// result types. It forms no weight value.
-pub fn word_chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
-    dequant::chart_fold_pq2_row(row, x, k)
-}
-
-/// The real PQ2_0 chart layout, rooted at the concrete byte slice and `usize` geometry.
-///
-/// This calls the real `src/engine/num/dequant_lowbit.rs` body (the k-packed code words and the
-/// row-packed `f16` scale words, a permutation of the file bytes through `pq2_0_block`'s order);
-/// the wrapper only fixes the slice and result types.
-pub fn word_pq2_0_chart_layout(
-    raw: &[u8],
-    m: usize,
-    groups: usize,
-) -> Result<(Vec<u32>, Vec<u32>), EngineError> {
-    dequant::pq2_0_chart_layout(raw, m, groups)
-}
-
 /// The real exact-integer Walsh–Hadamard rotation, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/hadamard.rs` body (sign multiply, `k` checked butterfly stages,
+/// This calls the real `nous/src/engine/ops/hadamard.rs` body (sign multiply, `k` checked butterfly stages,
 /// one normalization by the `C[k]` table); the wrapper only fixes the slice and result types.
 pub fn word_fwht_fixed(
     x: &mut [i64],
@@ -1032,7 +902,7 @@ pub fn word_fwht_fixed(
 
 /// The real register stage over `R[x]/(x^2 - sigma)`, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/numeric/register.rs` `stage_mul` body (the span power-of-two check, the
+/// This calls the real `nous/src/numeric/register.rs` `stage_mul` body (the span power-of-two check, the
 /// length check, the block loop and the per-lane `Cell::checked_mul`); the wrapper only fixes the
 /// slice and result types. It does not restate the pair map.
 pub fn word_stage_mul(
@@ -1046,7 +916,7 @@ pub fn word_stage_mul(
 
 /// The real fixed-point projection kernel, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/matvec.rs` body, which dequantizes one weight row at a time with
+/// This calls the real `nous/src/engine/ops/matvec.rs` body, which dequantizes one weight row at a time with
 /// the real `dequant_row_fixed` and reduces it with the real `row_dot_fixed`; the wrapper only
 /// fixes the payload, shape and result types. It does not restate the row stride, the dequantizer
 /// dispatch or the `i128` dot and its `>> 32` epilogue.
@@ -1062,7 +932,7 @@ pub fn word_matvec_fixed(
 
 /// The real row-dot helper of the projection kernel, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/matvec.rs` body; it does not restate the checked `i128`
+/// This calls the real `nous/src/engine/ops/matvec.rs` body; it does not restate the checked `i128`
 /// multiply-add accumulation or the single round-to-nearest `>> 32` epilogue. The wrapper only
 /// fixes the weight-row and activation types.
 pub fn word_row_dot_fixed(w_row: &[i64], x: &[i64]) -> Result<i64, engine::matvec::MatvecError> {
@@ -1071,7 +941,7 @@ pub fn word_row_dot_fixed(w_row: &[i64], x: &[i64]) -> Result<i64, engine::matve
 
 /// The real LM-head application, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/lm_head.rs` `lm_head_fixed` body, which
+/// This calls the real `nous/src/engine/ops/lm_head.rs` `lm_head_fixed` body, which
 /// `crate::engine::Engine::lm_head_fixed` also delegates to after its checked tensor read; it does
 /// not restate the activation-width guard, the quant-family check or the `vocab`-row projection
 /// with its single `>> 32` epilogue. It composes the rooted [`engine::matvec::matvec_fixed`], so
@@ -1087,22 +957,22 @@ pub fn word_lm_head_fixed(
     engine::lm_head::lm_head_fixed(ggml_type, raw, vocab, n_embd, x)
 }
 
-/// The real `KvState::with_carrier` constructor at the Q32 carrier, rooted at the concrete Q32.32
-/// `i64` word.
+/// The real `KvState::with_carrier` constructor at the concrete Q32.32 carrier, rooted at the
+/// concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/attn.rs` body, which computes the load-time
+/// This calls the real `nous/src/engine/attn.rs` body, which computes the load-time
 /// `fixed_rsqrt(head_dim)` score scale and allocates one zeroed plane per layer; it does not restate
-/// the geometry guard, the scale call or the plane sizing. The wrapper fixes the geometry types and
-/// passes [`attn::KvCarrier::Q32`], the exact fixed-point carrier whose `i64` planes the extracted
-/// [`word_kv_append`]/[`word_attn_head`] bodies read; the `F32` and `I8` carriers stay unextracted.
+/// the geometry guard, the scale call or the plane sizing. The wrapper only fixes the geometry
+/// types and the carrier.
 ///
 /// **Coverage consequence.** This wrapper replaced a call to `KvState::new`, which is
-/// `Self::with_carrier(.., kv_carrier_from_env())` — an environment read behind a `OnceLock` that the
-/// pinned Aeneas does not model. `KvState::new` and `attn::kv_carrier_from_env` therefore have zero
-/// extracted coverage: no axiom and no body in the generated corpus covers either, and neither is
-/// checked by `proof/corpus/`. `KvState::new` is not on the production path (production constructs
-/// through `KvState::with_carrier(.., carrier)`), so this states a non-claim rather than an
-/// omission, but it is a non-claim: the environment-driven carrier selection is unverified.
+/// `Self::with_carrier(.., kv_carrier_from_env())` — an environment read behind a `OnceLock` that
+/// the pinned Aeneas does not model. `KvState::new`, `attn::kv_carrier_from_env` and
+/// `mixer::carrier_from_env` therefore have zero extracted coverage: no axiom and no body in the
+/// generated corpus covers any of them, and none is checked by `proof/corpus/`. `KvState::new` is not
+/// on the production path (production constructs through `KvState::with_carrier(.., carrier)`), so
+/// this states a non-claim rather than an omission, but it is a non-claim: the environment-driven
+/// carrier selection is unverified.
 pub fn word_kv_state_new(
     n_layer: usize,
     n_head: usize,
@@ -1121,14 +991,14 @@ pub fn word_kv_state_new(
 }
 
 /// The real `Engine::open`, the serving-path root that loads a GGUF model. `--start-from` does not
-/// support inherent impls, so the root is this wrapper; it calls the real `src/engine/loader.rs`
+/// support inherent impls, so the root is this wrapper; it calls the real `nous/src/engine/loader.rs`
 /// body and restates nothing.
 pub fn word_engine_open(path: &str) -> Result<Engine, EngineError> {
     Engine::open(path)
 }
 
 /// The real `Engine::prefill_state`, the serving-path prompt prefill. Calls the real
-/// `src/engine/step.rs` body.
+/// `nous/src/engine/step.rs` body.
 pub fn word_engine_prefill_state(
     engine: &Engine,
     st: &mut DecodeState,
@@ -1139,7 +1009,7 @@ pub fn word_engine_prefill_state(
 }
 
 /// The real `Engine::next_token_state`, the serving-path decode step. Calls the real
-/// `src/engine/step.rs` body.
+/// `nous/src/engine/step.rs` body.
 pub fn word_engine_next_token_state(
     engine: &Engine,
     st: &mut DecodeState,
@@ -1150,7 +1020,7 @@ pub fn word_engine_next_token_state(
 }
 
 /// The real `Engine::generate_speculative`, the serving-path speculative decode. Calls the real
-/// `src/engine/step/spec.rs` body.
+/// `nous/src/engine/step/spec.rs` body.
 pub fn word_engine_generate_speculative(
     engine: &Engine,
     prompt: &[u32],
@@ -1162,7 +1032,7 @@ pub fn word_engine_generate_speculative(
 
 /// The real `KvState::append`, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/attn.rs` body; it does not restate the width, capacity or
+/// This calls the real `nous/src/engine/attn.rs` body; it does not restate the width, capacity or
 /// position guard, or the position-major row copy. The wrapper only fixes the row types.
 pub fn word_kv_append(
     state: &mut attn::KvState,
@@ -1175,7 +1045,7 @@ pub fn word_kv_append(
 
 /// The real per-query-head causal attention read, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/attn.rs` `KvState::attn_head` body, whose score shift, softmax
+/// This calls the real `nous/src/engine/attn.rs` `KvState::attn_head` body, whose score shift, softmax
 /// normalisation and value accumulation are the production path; it does not restate the
 /// `row_dot_fixed` score, the `fixed_exp` softmax, the round-to-nearest weights or the epilogue.
 pub fn word_attn_head(
@@ -1189,9 +1059,42 @@ pub fn word_attn_head(
     state.attn_head(layer, q_head, q, pos, out)
 }
 
+/// The real `engine::attn::i8::quantise_row_i4`, the int4 K carrier's pack (Orca item 673; one
+/// layout host and device, `engine::attn::i8::i4_nibble_slot`), rooted at the concrete Q32.32
+/// `i64` word and the software binary32 `F32`.
+///
+/// This calls the real `src/engine/attn/i8.rs` body: the per-32-code group scale `max |x| / 7`
+/// (the unit scale where that is not positive and finite), the code `round_ties_even(x / scale)`
+/// clamped to `-8..=7`, two codes per byte at `i4_nibble_slot`. It does not restate the geometry
+/// guard, the scale rule, the rounding or the clamp. The wrapper only fixes the row types.
+pub fn word_i4_quantise_row(
+    row: &[i64],
+    packed: &mut [u8],
+    scales: &mut [fp::F32],
+) -> Result<(), attn::AttnError> {
+    attn::i8::quantise_row_i4(row, packed, scales)
+}
+
+/// The real `engine::attn::i8::dot_codes_i4`, the int4 K carrier's read:
+/// `Σ_g kg_g · Σ_{i∈g} q_i · code_i` in binary32, the codes decoded in place through
+/// [`word_i4_sign4`] at [`word_i4_nibble_slot`]. Calls the real body; restates nothing.
+pub fn word_i4_dot_codes(q: &[fp::F32], packed: &[u8], kgs: &[fp::F32], hd: usize) -> fp::F32 {
+    attn::i8::dot_codes_i4(q, packed, kgs, hd)
+}
+
+/// The real `engine::attn::i8::sign4`: the signed value of a two's-complement nibble.
+pub fn word_i4_sign4(nib: u8) -> i8 {
+    attn::i8::sign4(nib)
+}
+
+/// The one int4 K layout's nibble slot of code `i`: the real `engine::attn::i8::i4_nibble_slot`.
+pub fn word_i4_nibble_slot(i: usize) -> (usize, u8) {
+    attn::i8::i4_nibble_slot(i)
+}
+
 /// The real greedy `argmax_fixed` sampler, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/sampler.rs` body; it does not restate the strict-`>` tie rule or
+/// This calls the real `nous/src/engine/ops/sampler.rs` body; it does not restate the strict-`>` tie rule or
 /// the index-range refusal. The wrapper only fixes the logit type.
 pub fn word_argmax_fixed(logits: &[i64]) -> Result<u32, sampler::SamplerError> {
     sampler::argmax_fixed(logits)
@@ -1199,23 +1102,23 @@ pub fn word_argmax_fixed(logits: &[i64]) -> Result<u32, sampler::SamplerError> {
 
 /// The real integer nucleus filter `top_p_fixed`, rooted at the concrete Q32.32 `i64` word.
 ///
-/// This calls the real `src/engine/ops/sampler.rs` body; it does not restate the maximum shift, the
+/// This calls the real `nous/src/engine/ops/sampler.rs` body; it does not restate the maximum shift, the
 /// `fixed_exp` window, the checked `i128` total, the round-to-nearest probabilities, the descending
 /// order or the cumulative prefix rule. The wrapper only fixes the logit and threshold types.
 pub fn word_top_p_fixed(logits: &[i64], p: i64) -> Result<Vec<u32>, sampler::SamplerError> {
     sampler::top_p_fixed(logits, p)
 }
 
-/// Mirror of `crate::gpu::spirv` for the extraction unit: the real `src/gpu/spirv/mod.rs` declares
+/// Mirror of `crate::gpu::spirv` for the extraction unit: the real `nous/src/gpu/spirv/mod.rs` declares
 /// `pub mod check;`, so the `#[path]`-declared `spirv` module resolves `check` against the real
-/// `src/gpu/spirv/` directory and pulls the real `src/gpu/spirv/check.rs`. The checker body itself imports
+/// `nous/src/gpu/spirv/` directory and pulls the real `nous/src/gpu/spirv/check.rs`. The checker body itself imports
 /// only the standard library, so no other mirror is needed.
-#[path = "../../src/gpu/spirv/mod.rs"]
+#[path = "../../nous/src/gpu/spirv/mod.rs"]
 pub mod spirv;
 
 /// The real SPIR-V DP4A fragment checker, rooted at the concrete `&[u32]` word slice.
 ///
-/// This calls the real `src/gpu/spirv/check.rs` `check_fragment` body; it does not restate the header,
+/// This calls the real `nous/src/gpu/spirv/check.rs` `check_fragment` body; it does not restate the header,
 /// D1-D4, storage, decoration or `OpSUDot` obligations. The wrapper only fixes the slice element
 /// type (the emitted words are `u32`), so Charon translates the production checker rather than a
 /// copy.
@@ -1248,36 +1151,34 @@ pub fn word_policy_decide(
     policy::decide(rules, atoms, facts, known, action, want)
 }
 
-/// Row-chunked projection helpers the real `src/engine/ops/ffn.rs` imports (`super::par`) and their
+/// Row-chunked projection helpers the real `nous/src/engine/ops/ffn.rs` imports (`super::par`) and their
 /// fused block-wise dot (`super::fused`). Neither is an extraction root; they are declared last so
 /// no extracted item's source span moves.
-#[path = "../../src/engine/ops/fused.rs"]
+#[path = "../../nous/src/engine/ops/fused.rs"]
 pub mod fused;
-#[path = "../../src/engine/ops/par.rs"]
+#[path = "../../nous/src/engine/ops/par.rs"]
 pub mod par;
 
-/// Mirrors of the `src/engine/mixer.rs` closure: mixer reads `super::{chart, step, value}`,
+/// Mirrors of the `nous/src/engine/mixer.rs` closure: mixer reads `super::{chart, step, value}`,
 /// `super::{rms_norm_fixed, silu_fixed, AffineGeom, AffineVectors}` and `crate::numeric::fixed_ln`,
 /// and its children `conv_f32`/`f32_carrier` read `crate::engine::step`. Declared last so no earlier
 /// extracted item's source span moves; the crate-root aliases below carry the names mixer's
 /// `super::` imports need, since the crate-root [`mixer`] mirror's parent is the crate root.
-#[path = "../../src/engine/loader.rs"]
+#[path = "../../nous/src/engine/loader.rs"]
 pub mod loader;
-#[path = "../../src/engine/step.rs"]
+#[path = "../../nous/src/engine/step.rs"]
 pub mod step;
-#[path = "../../src/engine/chart/mod.rs"]
+#[path = "../../nous/src/engine/chart/mod.rs"]
 pub mod chart;
-#[path = "../../src/engine/chart_native.rs"]
-pub mod chart_native;
-#[path = "../../src/engine/kern/mod.rs"]
+#[path = "../../nous/src/engine/kern/mod.rs"]
 pub mod kern;
-#[path = "../../src/engine/trace.rs"]
+#[path = "../../nous/src/engine/trace.rs"]
 pub mod trace;
-#[path = "../../src/numeric/fixed_ln.rs"]
+#[path = "../../nous/src/numeric/fixed_ln.rs"]
 pub mod fixed_ln;
 
 /// Engine-root re-exports the crate-root mirror modules read through `super::` (mirrors of
-/// `src/engine/mod.rs:219-234`). The crate-root [`mixer`]/[`step`]/[`loader`] mirrors' parent is the
+/// `nous/src/engine/mod.rs:219-234`). The crate-root [`mixer`]/[`step`]/[`loader`] mirrors' parent is the
 /// crate root, so these names must exist here rather than only under the engine mirror.
 pub use attn::{AttnError, KvState};
 pub use dequant::f16_to_fixed;
@@ -1288,11 +1189,7 @@ pub use lm_head::LmHeadError;
 pub use loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use matvec::{matvec_fixed, row_dot_fixed};
 pub use mixer::AffineState;
-pub use moe::{
-    gate_weights, moe_ffn_fixed, moe_ffn_fixed_counted, route_topk, ExpertWeights, MoeError,
-    MoeStats,
-};
-pub use planner::{choose_format, plan_tiers, tally_routes, PlannerError};
+pub use moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
 pub use norm::{rms_norm_fixed, NormError};
 pub use rope::{rope_rotate_fixed, RopeError, RopeTable};
 pub use sampler::{argmax_fixed, top_p_fixed, SamplerError};
@@ -1446,8 +1343,6 @@ pub fn word_shake256(msg: &[u8], out: &mut [u8]) {
 // item's source span moves.
 #[path = "../../src/map/hashtrinity/mod.rs"]
 pub mod hashtrinity;
-#[path = "links_port.rs"]
-pub mod links_port;
 
 /// Real `hashtrinity::Table::<u64, i64>::new` — the stored-key constructor (`with_bits(3)`).
 pub fn word_hashtrinity_new() -> hashtrinity::Table<u64, i64> {
@@ -1540,88 +1435,10 @@ pub fn word_count_aggregate(routed: &[u64], lo: usize, hi: usize) -> hashtrinity
     hashtrinity::FreqMap::<u64, i64>::count_aggregate(routed, lo, hi)
 }
 
-// The exact-integer Gram fold (`src/learn/syrk_i8.rs`), reached by `#[path]` so the extracted body is
-// the real source. The module is dependency-free; the wrapper fixes nothing and calls the real
-// function.
-#[path = "../../src/learn/syrk_i8.rs"]
-pub mod syrk_i8;
-
-/// Real `learn::syrk_i8::syrk_fold`: the exact checked `i64` fold `g += XᵀX` over a batch of `i8`
-/// rows. The wrapper calls the real body; it does not restate the product or the accumulation.
-pub fn word_syrk_i8_fold(
-    g: Vec<i64>,
-    x: &[i8],
-    rows: usize,
-    d: usize,
-) -> Result<Vec<i64>, syrk_i8::SyrkI8Error> {
-    syrk_i8::syrk_fold(g, x, rows, d)
-}
-
-// The exact-integer sigma-delta block (`src/learn/sigma_delta.rs`), reached by `#[path]` so the
-// extracted body is the real source. The module is dependency-free; the wrapper fixes nothing and
-// calls the real function.
-#[path = "../../src/learn/sigma_delta.rs"]
-pub mod sigma_delta;
-
-/// Real `learn::sigma_delta::sd_binary_block`: the checked `i64` first-order sigma-delta block. It
-/// returns the final error state and the peak `max |e_t|`, or `None` on a shape mismatch or a
-/// checked overflow. The wrapper calls the real body; it does not restate the sign test or the
-/// recurrence.
-pub fn word_sd_binary_block(w: &[i64], a: i64, s: &mut [i8]) -> Option<(i64, i64)> {
-    sigma_delta::sd_binary_block(w, a, s)
-}
-
-// The one-bit arm bit budget (`src/learn/onebit_bits.rs`), reached by `#[path]` so the extracted
-// bodies are the real source. The module depends only on `core`; each wrapper fixes nothing and
-// calls the real function.
-#[path = "../../src/learn/onebit_bits.rs"]
-pub mod onebit_bits;
-
-/// Real `learn::onebit_bits::total_bits`: `nsign + nr + nc + nd + ncorr`, `None` on a checked
-/// overflow or a width that does not divide `group`.
-pub fn word_onebit_total_bits(c: &onebit_bits::Cfg) -> Option<u64> {
-    onebit_bits::total_bits(c)
-}
-
-/// Real `learn::onebit_bits::bits_sign`.
-pub fn word_onebit_bits_sign(c: &onebit_bits::Cfg) -> Option<u64> {
-    onebit_bits::bits_sign(c)
-}
-
-/// Real `learn::onebit_bits::bits_r`.
-pub fn word_onebit_bits_r(c: &onebit_bits::Cfg) -> Option<u64> {
-    onebit_bits::bits_r(c)
-}
-
-/// Real `learn::onebit_bits::bits_c`.
-pub fn word_onebit_bits_c(c: &onebit_bits::Cfg) -> Option<u64> {
-    onebit_bits::bits_c(c)
-}
-
-/// Real `learn::onebit_bits::bits_d`.
-pub fn word_onebit_bits_d(c: &onebit_bits::Cfg) -> Option<u64> {
-    onebit_bits::bits_d(c)
-}
-
-/// Real `learn::onebit_bits::bits_corr`.
-pub fn word_onebit_bits_corr(c: &onebit_bits::Cfg) -> Option<u64> {
-    onebit_bits::bits_corr(c)
-}
-
-/// Real `learn::onebit_bits::params`.
-pub fn word_onebit_params(c: &onebit_bits::Cfg) -> Option<u64> {
-    onebit_bits::params(c)
-}
-
-/// Real `learn::onebit_bits::index_bits`.
-pub fn word_onebit_index_bits(c: &onebit_bits::Cfg) -> Option<u64> {
-    onebit_bits::index_bits(c)
-}
-
-// The one-bit backward passes and the E8 codebook (`src/learn/{grad,code}`).
+// The backward passes (`nous/src/learn/grad`).
 #[path = "learn_port.rs"]
 pub mod learn_port;
-// The Q32.32 linear-algebra primitives (`src/learn/solve/`).
+// The Q32.32 linear-algebra primitives (`nous/src/learn/solve/`).
 #[path = "solve_port.rs"]
 pub mod solve_port;
 // The hashtrinity map body; monomorphic `word_*` roots only.
@@ -1635,30 +1452,48 @@ pub mod fold_port;
 pub mod format_port;
 #[path = "coord_port.rs"]
 pub mod coord_port;
-#[path = "ports/fit_port.rs"]
-pub mod fit_port;
 #[path = "ports/crypto_port.rs"]
 pub mod crypto_port;
 #[path = "ports/fold_finish_port.rs"]
 pub mod fold_finish_port;
-// The per-layer fold transfer (`src/learn/fold/layer/`).
-#[path = "ports/fold_layer_port.rs"]
-pub mod fold_layer_port;
 // The table's scoped-parallel scheduling and reservation seams (`src/map/table/parallel.rs`).
 #[path = "ports/table_port.rs"]
 pub mod table_port;
-// The shared Q32.32 limb product (`src/engine/kern/limb.rs`).
+// The shared Q32.32 limb product (`nous/src/engine/kern/limb.rs`).
 #[path = "ports/limb_port.rs"]
 pub mod limb_port;
-#[path = "../../src/gpu/mod.rs"]
+#[path = "../../nous/src/gpu/mod.rs"]
 pub mod gpu;
 #[path = "ports/gpu_port.rs"]
 pub mod gpu_port;
-// The `Kb` SPIR-V builder in `src/gpu/nn/mod.rs`.
+// The `Kb` SPIR-V builder in `nous/src/gpu/nn/mod.rs`.
 #[path = "ports/gpu_nn_port.rs"]
 pub mod gpu_nn_port;
-// The pure Vulkan handoff arithmetic of `src/gpu/runtime.rs` (`proof/corpus/Gpu/Handoff.lean`).
+// The pure Vulkan handoff arithmetic of `nous/src/gpu/runtime.rs` (`proof/corpus/Gpu/Handoff.lean`).
 #[path = "ports/gpu_runtime_port.rs"]
 pub mod gpu_runtime_port;
 /// Mirror of `crate::learn` for this extraction unit, carried in `fold_port.rs`.
 pub use fold_port::learn;
+
+// ── The parabolic stream: the `A = I` face, four lanes over `cell` ─────────────────────────────
+//
+// `nous/src/stream.rs` imports only `apeiron::cell`, so no engine mirror is needed. Declared last so no
+// earlier extracted item's source span moves.
+#[path = "../../nous/src/stream.rs"]
+pub mod stream;
+
+/// The real `Parabolic::push`, the four-lane checked accumulation of one `(k, v)` token.
+///
+/// This calls the real `nous/src/stream.rs` body; it does not restate the `(k·v, v)` and
+/// `(k, 1)` lane adds or their overflow refusal.
+pub fn word_parabolic_push(st: &mut stream::Parabolic, k: i64, v: i64) -> Option<()> {
+    st.push(k, v)
+}
+
+/// The real `Parabolic::read`, the checked `(numerator, denominator)` readout against `q`.
+///
+/// This calls the real `nous/src/stream.rs` body; it does not restate the `(1, q)` cell
+/// multiply or the second-slot projection. The caller divides; the read does not round.
+pub fn word_parabolic_read(st: &stream::Parabolic, q: i64) -> Option<(i64, i64)> {
+    st.read(q)
+}

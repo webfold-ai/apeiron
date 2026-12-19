@@ -14,7 +14,7 @@ While `Nous.Seq.DeltaCarrier` establishes the contraction error bound
 `‖X t − x t‖ ≤ ε / (1 − α)` under an abstract hypothesis `ε`, this module grounds `ε`
 in concrete representation models:
 1. Fixed-point representation: Q32.32 arithmetic with round-to-nearest (`round_shift_32` in
-   `src/engine/value.rs`, half-ULP `η = 2⁻³³`).
+   `nous/src/engine/value.rs`, half-ULP `η = 2⁻³³`).
 2. Floating-point representation: IEEE 754-2019 binary32 (`u = 2⁻²⁴`) and binary64 (`u = 2⁻⁵³`)
    under the standard relative error model (Higham, *Accuracy and Stability of Numerical Algorithms*,
    2nd ed., 2002, Eq. 2.4).
@@ -31,7 +31,7 @@ in concrete representation models:
    - `relative_carrier_bound_of_le`: on a bounded domain `|x| ≤ B`, a relative carrier satisfies
      `|ρ x − x| ≤ u * B`.
    - `binary64_finer_than_q32`: on the entire DeltaNet state domain `STATE_BOUND = 2¹⁶`
-     (`src/engine/mixer.rs`), binary64 is strictly finer than Q32.32: `2⁻⁵³ * 2¹⁶ = 2⁻³⁷ < 2⁻³³`.
+     (`nous/src/engine/mixer.rs`), binary64 is strictly finer than Q32.32: `2⁻⁵³ * 2¹⁶ = 2⁻³⁷ < 2⁻³³`.
    - `binary32_coarser_than_q32`: on the state domain `2¹⁶`, binary32 is strictly coarser than
      Q32.32: `2⁻²⁴ * 2¹⁶ = 2⁻⁸ > 2⁻³³`.
 
@@ -93,7 +93,7 @@ def IsAbsoluteCarrier (ρ : ℝ → ℝ) (η : ℝ) : Prop :=
   ∀ x, |ρ x - x| ≤ η
 
 /-- Unit of roundoff (half-ULP) for Q32.32 fixed-point representation with round-to-nearest
-ties upward (`round_shift_32` in `src/engine/value.rs`): `η = 2⁻³³`. -/
+ties upward (`round_shift_32` in `nous/src/engine/value.rs`): `η = 2⁻³³`. -/
 noncomputable def q32_eta : ℝ := 1 / 2 ^ 33
 
 /-- A relative (floating-point) rounding carrier on `ℝ` with unit roundoff `u ≥ 0`.
@@ -117,7 +117,7 @@ noncomputable def binary32_u : ℝ := 1 / 2 ^ 24
 /-! ### 2. Dominance on the State Domain -/
 
 /-- The DeltaNet recurrent state bound `STATE_BOUND = 1 << 48` raw in Q32.32,
-corresponding to real value `B = 2¹⁶ = 65536.0` (`src/engine/mixer.rs`). -/
+corresponding to real value `B = 2¹⁶ = 65536.0` (`nous/src/engine/mixer.rs`). -/
 noncomputable def state_bound : ℝ := 2 ^ 16
 
 /-- Dominance lemma: on a bounded domain `|x| ≤ B`, any relative carrier with unit roundoff `u ≥ 0`
@@ -239,7 +239,7 @@ theorem sqrt_128_le : Real.sqrt 128 ≤ 12 := by
   norm_num
 
 /-- Numeric steady-state error bound for the Q32.32 mixer:
-For key dimension `n = 128` (`dk = 128` in `src/engine/mixer.rs`), Q32.32 half-ULP `η = 2⁻³³`,
+For key dimension `n = 128` (`dk = 128` in `nous/src/engine/mixer.rs`), Q32.32 half-ULP `η = 2⁻³³`,
 and decay `α = 99/100`, the steady-state state error is bounded by `1200 / 2³³`. -/
 theorem delta_absolute_carrier_q32_numeric_bound :
     Real.sqrt 128 * q32_eta / (1 - (99 : ℝ) / 100) ≤ 1200 / 2 ^ 33 := by

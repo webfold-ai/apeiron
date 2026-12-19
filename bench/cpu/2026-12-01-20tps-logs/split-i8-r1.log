@@ -1,0 +1,41 @@
+decode split: 16 steps after a 2048 token prefix, 4.083 s wall, 255.22 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.015 | 0.0% | 16 |
+| norm | 4.663 | 1.8% | 1168 |
+| residual | 1.198 | 0.5% | 1152 |
+| attn.proj_in | 37.547 | 14.7% | 576 |
+| attn.core | 46.800 | 18.3% | 576 |
+| attn.proj_out | 14.143 | 5.5% | 576 |
+| ffn | 115.351 | 45.2% | 576 |
+| head | 35.186 | 13.8% | 16 |
+| pass (encloses) | 220.029 | 86.2% | 16 |
+| pool.wait (overlay) | 8.661 | 3.4% | 10400 |
+| untraced | 0.312 | 0.1% | |
+dominant term: ffn at 45.2%, ceiling 1.82x
+pool.wait n=3-4    8064 calls  p50 < 2048 ns  p95 < 32768 ns  max 2118655 ns
+pool.wait n=5-8    1760 calls  p50 < 1024 ns  p95 < 32768 ns  max 3240771 ns
+pool.wait n=17-32   576 calls  p50 < 128 ns  p95 < 16384 ns  max 421934 ns
+	Command being timed: "./target/release/examples/phase_split --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --prefix 2048 --steps 16"
+	User time (seconds): 1991.41
+	System time (seconds): 0.28
+	Percent of CPU this job got: 398%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:19.20
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1545212
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 18
+	Minor (reclaiming a frame) page faults: 67565
+	Voluntary context switches: 640
+	Involuntary context switches: 17121
+	Swaps: 0
+	File system inputs: 4448
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

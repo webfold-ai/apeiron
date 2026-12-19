@@ -1,0 +1,67 @@
+agent-guard: available=30086MiB cap=16384MiB jobs=8
+vocab 151646, fit 1109.0M tokens, val 9.3M tokens, experts 12 (["base", "doc", "decay 64", "decay 512", "doc 0", "doc 0+1", "doc 0+1+2", "doc 0+2", "doc 0+3", "doc 0+1+3", "kn depth 0", "kn depth 1"]), alpha 0.5
+kn gain pairs 231203669 by Count
+pruned fit: first walk 33.7s
+pruned fit: 30650777 contexts at cut 4, 853939772 observations, mean 27.9
+pruned fit: filters 2.2s
+pruned fit: second walk done in 155.2s
+kn compact: freed 573.9 MB
+deep prune: 317682966 pairs in 30650777 contexts by Count, walk 33.6s
+deep prune: kept 231203665 of 317682966 pairs in 9567559 contexts by Count, refold 38.9s
+kn tables: [1819873, 313699996, 2381003603, 2429277531] bytes, [(32336, 24585), (28954812, 431008), (226547534, 384990), (231203665, 148127)] live/head pairs
+kn order 4: 1109029017 tokens, [32336, 28954812, 226547534, 231203665] entries, discounts [Some([0.601, 1.08, 1.502]), Some([0.719, 1.12, 1.419]), Some([0.732, 1.136, 1.426])], local 0, 285.7s
+tune: 1157659 tokens (1/4 stride), uniform 1.4011, em 1.3492 b/B, w [0.0424, 0.0173, 0.0233, 0.0165, 0.2209, 0.2036, 0.1301, 0.0971, 0.0810, 0.1062, 0.0179, 0.0437]
+  position bucket 0: w [0.0424, 0.0173, 0.0233, 0.0165, 0.2209, 0.2036, 0.1301, 0.0971, 0.0810, 0.1062, 0.0179, 0.0437]
+score: 4619935 tokens, 20.0 MB
+  kn base     1.5080
+  convex mix  1.3518
+  base sole 1.5080, coverage 1.000
+  doc sole 2.5465, coverage 0.592
+  decay 64 sole 2.3781, coverage 0.592
+  decay 512 sole 2.4892, coverage 0.592
+  doc 0 sole 1.4488, coverage 0.241
+  doc 0+1 sole 1.4450, coverage 0.125
+  doc 0+1+2 sole 1.4592, coverage 0.069
+  doc 0+2 sole 1.4626, coverage 0.089
+  doc 0+3 sole 1.4743, coverage 0.067
+  doc 0+1+3 sole 1.4693, coverage 0.049
+  kn depth 0 sole 2.8751, coverage 1.000
+  kn depth 1 sole 1.7604, coverage 1.000
+  doc-covered 2736778 tokens: base 5.6053, mix 4.4037
+  novel 1883157 tokens: base 7.8623, mix 7.9510
+mle unigram add-1 2.5168 b/B (10.8909 bits/token); 0.00% of score tokens unseen in fit, 119310 of 151646 ids never seen; oracle val unigram 2.5115 b/B
+surprise >=  1.0 b/t:  86.96% tokens,  98.94% of bits
+surprise >=  2.0 b/t:  75.81% tokens,  96.09% of bits
+surprise >=  4.0 b/t:  55.92% tokens,  86.05% of bits
+surprise >=  8.0 b/t:  29.26% tokens,  59.48% of bits
+surprise >= 16.0 b/t:   3.62% tokens,  11.09% of bits
+expert ceiling 1.1070 b/B (the reference is TinyStories-33M at 0.4782): the mix is +0.2449 above it (+18.1% of bits), the limit of any per-token weighting over the current experts; wins ["base 2193921", "kn depth 1 710548", "doc 0 610029", "decay 64 254406", "kn depth 0 230419", "doc 0+1 186619", "doc 181130", "decay 512 79804", "doc 0+1+2 63044", "doc 0+3 54701", "doc 0+2 45837", "doc 0+1+3 9477"]
+layers (read stopped at each depth; base and mix):
+  cap 0: base 2.8751, mix 2.2906 (+0.9388, +69.5%)
+  cap 1: base 1.7604, mix 1.5716 (+0.2198, +16.3%)
+  cap 2: base 1.5422, mix 1.3938 (+0.0420, +3.1%)
+  cap 3: base 1.5080, mix 1.3518 (+0.0000, +0.0%)
+convex wall 9.7s
+	Command being timed: "./target/release/examples/token_bank convex --fit /home/ubuntu/data/tok/train.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --kn 4 --kn-deep-min-total 4 --kn-gain-pairs 231203669 --kn-deep-rank count --decay 64,512 --patterns 0;0+1;0+1+2;0+2;0+3;0+1+3 --doc-discount 0.5 --depth-experts 2 --alpha 0.5 --sample 4 --threads 8 --mle-unigram --oracle"
+	User time (seconds): 1880.30
+	System time (seconds): 25.14
+	Percent of CPU this job got: 595%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:19.79
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 14128840
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 7796737
+	Voluntary context switches: 1588
+	Involuntary context switches: 13725
+	Swaps: 0
+	File system inputs: 8747392
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

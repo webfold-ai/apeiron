@@ -1,0 +1,43 @@
+agent-guard: available=29867MiB cap=16384MiB jobs=8
+vocab 33024, fit 48.4M tokens in 63319 docs, val 11.9M tokens in 15619 docs, global order 4 min 1, kn alpha 0.1 discount 0.5
+kn compact: freed 166.4 MB
+global fold: [525971, 37718151, 175488519, 337524270] bytes, [(24957, 9714), (3541221, 24135), (16705283, 10428), (32166045, 1965)] live/head pairs, 7.9s
+router: shuffled control, 8 leaves, prefix 128, 0.2s
+  leaf 0: 7911 docs, 6.18M tokens
+  leaf 1: 7846 docs, 5.93M tokens
+  leaf 2: 7850 docs, 6.01M tokens
+  leaf 3: 7806 docs, 5.97M tokens
+  leaf 4: 7942 docs, 6.11M tokens
+  leaf 5: 7951 docs, 6.08M tokens
+  leaf 6: 8046 docs, 6.09M tokens
+  leaf 7: 7967 docs, 6.06M tokens
+kn compact: freed 55.8 MB
+  leaf 0: [356243, 10781368, 34702480, 52936825] bytes, [(21430, 2678), (1022587, 2210), (3306694, 378), (5045537, 60)] live/head pairs, 1.0s
+kn compact: freed 54.6 MB
+  leaf 1: [356243, 10531798, 33530829, 50912464] bytes, [(21503, 2579), (998799, 2098), (3195184, 360), (4852585, 58)] live/head pairs, 0.9s
+kn compact: freed 55.2 MB
+  leaf 2: [356243, 10544200, 33858854, 51578392] bytes, [(21301, 2595), (999981, 2145), (3226367, 371), (4916058, 57)] live/head pairs, 1.0s
+kn compact: freed 54.8 MB
+  leaf 3: [356243, 10524859, 33704232, 51264967] bytes, [(21332, 2608), (998138, 2154), (3211714, 364), (4886183, 55)] live/head pairs, 0.9s
+kn compact: freed 55.6 MB
+  leaf 4: [356243, 10694940, 34312294, 52309435] bytes, [(21457, 2665), (1014013, 2193), (3269503, 373), (4985738, 58)] live/head pairs, 1.0s
+kn compact: freed 55.5 MB
+  leaf 5: [356243, 10630176, 34158367, 52103875] bytes, [(21541, 2628), (1007840, 2176), (3254832, 387), (4966145, 64)] live/head pairs, 1.0s
+kn compact: freed 55.5 MB
+  leaf 6: [356243, 10633219, 34221329, 52205332] bytes, [(21316, 2657), (1008466, 2185), (3260916, 368), (4975815, 51)] live/head pairs, 0.9s
+kn compact: freed 55.2 MB
+  leaf 7: [356243, 10625677, 34137296, 52024738] bytes, [(21534, 2622), (1007746, 2157), (3252907, 368), (4958603, 59)] live/head pairs, 0.9s
+leaf folds: order 4 min 1, 7.6s
+tune: global 1.6417 b/B, routed 83.3% covered 64.6%, routed global 1.6497, leaf-alone 1.7359, best-leaf 1.4281, mean-leaf 1.6542, interp 1.6416 (kappa 128), best-interp 1.6005, oracle 1.5820
+score: global 1.6424 b/B, routed 83.0% covered 64.3%, routed global 1.6510, leaf-alone 1.7358, best-leaf 1.4292, mean-leaf 1.6550, interp 1.6422 (kappa 128), best-interp 1.6012, oracle 1.5831, gain +0.0002 b/B (+0.01% of global bits)
+fixed lambda: 0.25 routed, score 1.6372 b/B, gain +0.0052; 1.00 best-leaf, score 1.4581 b/B, gain +0.1842; routed leaf is the best leaf on 12.5% of routed tokens
+depth on routed tokens: routed leaf [22.5% 4.6% 18.5% 54.4% 0.0% 0.0% 0.0% 0.0%], best leaf [14.6% 4.5% 20.2% 60.6% 0.0% 0.0% 0.0% 0.0%], global [0.0% 4.6% 22.9% 72.5% 0.0% 0.0% 0.0% 0.0%], routed leaf >= global 77.5%
+  leaf 0: 472116 tokens, covered 100.0%, global 1.6399, leaf-alone 1.7486, interp 1.6397, gain +0.0002
+  leaf 1: 468726 tokens, covered 100.0%, global 1.6390, leaf-alone 1.7504, interp 1.6388, gain +0.0002
+  leaf 2: 467032 tokens, covered 100.0%, global 1.6326, leaf-alone 1.7395, interp 1.6322, gain +0.0004
+  leaf 3: 492769 tokens, covered 100.0%, global 1.6262, leaf-alone 1.7360, interp 1.6261, gain +0.0001
+  leaf 4: 466854 tokens, covered 100.0%, global 1.6469, leaf-alone 1.7564, interp 1.6466, gain +0.0003
+  leaf 5: 492041 tokens, covered 100.0%, global 1.6457, leaf-alone 1.7532, interp 1.6454, gain +0.0003
+  leaf 6: 480729 tokens, covered 100.0%, global 1.6345, leaf-alone 1.7421, interp 1.6343, gain +0.0002
+  leaf 7: 478114 tokens, covered 100.0%, global 1.6321, leaf-alone 1.7410, interp 1.6316, gain +0.0005
+leaves total 29.6s

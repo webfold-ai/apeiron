@@ -273,8 +273,8 @@ fn pool_fill_impl(
                 k.loop_step(tid, cblk, cstride, |k, off| {
                     let si = k.iadd(ssb, off);
                     let di = k.iadd(sdb, off);
-                    let v = k.load_f(sk, si);
-                    k.store_f(psk, di, v);
+                    let v = k.load_f(vsc, si);
+                    k.store_f(psv, di, v);
                 });
             }
             k

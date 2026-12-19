@@ -183,6 +183,22 @@ pub fn theta_scan_module(
 /// selector's `ub` it shows whether the bound RANKS by score (`ub_rank_is_not_score_rank` on metal).
 /// Bindings: 0=q 1=kcq(int8) 2=params 3=sk 4=escore(f32 nh·nblocks). Dispatch (nh,1,1) at WG.
 pub fn escore_module(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u32> {
+    escore_impl(nh, nkv, hd, tmax, scale, blk, false)
+}
+
+/// [`escore_module`] over the int4 K plane (Orca item 673): binding 1 is `kcq[(kvh·(hd/8)+w)·tmax+s]`
+/// and binding 3 the group scale plane `sk[(kvh·tmax+s)·G + g]`; the score is
+/// `scale·sq·Σ_g sk_g·⟨q, K_g⟩`, the same [`Kb::dp4a_score_i4`] the flash folds.
+pub fn escore_k4_module(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32) -> Vec<u32> {
+    escore_impl(nh, nkv, hd, tmax, scale, blk, true)
+}
+
+/// One body for both K planes; `k4 = false` emits [`escore_module`]'s module word for word.
+fn escore_impl(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32, k4: bool) -> Vec<u32> {
+    assert!(
+        !k4 || hd % I4_GROUP == 0,
+        "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
+    );
     const WG: u32 = 64;
     let group = nh / nkv.max(1);
     let nblocks = tmax.div_ceil(blk);
@@ -227,11 +243,25 @@ pub fn escore_module(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32
             k.shared_store_u(qq, qqp, w, word);
         });
         k.wg_barrier();
-        let kbase_w = k.imul(kvh, chd4);
+        let chd8 = k4.then(|| k.cu(hd / 8));
+        let kbase_w = match chd8 {
+            Some(c8) => k.imul(kvh, c8),
+            None => k.imul(kvh, chd4),
+        };
+        // The int8 scale plane's 8-dim blocks per row, `NB`: NOT `cnb`, which is the scan's
+        // block count (`nblocks`) and indexes `esc[h·nblocks + b]` below — under the shadowing
+        // name the block maxima landed at `h·NB + b` (measured on lavapipe through Orca item
+        // 673's per-key read of the int4 twin: every read departed the chart by 1.0).
         let nb = if hd % 8 == 0 { hd / 8 } else { 1 };
-        let cnb = k.cu(nb);
-        let nct = k.imul(cnb, ct);
-        let skrow = k.imul(kvh, nct); // (kvh·NB)·tmax: block b at skrow + b·tmax
+        let cnb8 = k.cu(nb);
+        let nct = k.imul(cnb8, ct);
+        // int4 K: the scale row is `kvh·tmax` (G scales per position); int8: `(kvh·NB)·tmax`,
+        // block b at skrow + b·tmax
+        let skrow = if k4 {
+            k.imul(kvh, ct)
+        } else {
+            k.imul(kvh, nct)
+        };
         let blkm1 = k.cu(blk - 1);
         let lp = k.iadd(len, blkm1);
         let nba = k.udiv(lp, cblk);
@@ -244,28 +274,38 @@ pub fn escore_module(nh: u32, nkv: u32, hd: u32, tmax: u32, scale: f32, blk: u32
             let over = k.ult(len, s0e);
             let s1 = k.e(OP_SELECT, k.uint, &[over, len, s0e]);
             k.loop_u(s0, s1, |mut k, s| {
-                let wblk = hd4 / nb;
-                let acc = k.fvar_f();
-                let zf = k.cf(0.0);
-                k.store_var(acc, zf);
-                for b in 0..nb {
-                    let w0b = k.cu(b * wblk);
-                    let wbn = k.cu(wblk);
-                    let part = k.dp4a_score(kcq, qq, qqp, kbase_w, s, ct, w0b, wbn);
-                    let cb = k.cu(b);
-                    let bct = k.imul(cb, ct);
-                    let skt = k.iadd(skrow, bct);
-                    let skidx = k.iadd(skt, s);
-                    let skv = k.load_f(sk, skidx);
-                    let t1 = k.fmul(sq, skv);
-                    let term = k.fmul(t1, part);
-                    let a0 = k.load_var_f(acc);
-                    let a1 = k.fadd(a0, term);
-                    k.store_var(acc, a1);
-                }
-                let csc = k.cf(scale);
-                let raw = k.load_var_f(acc);
-                let sc = k.fmul(csc, raw);
+                let sc = if k4 {
+                    let cg = k.cu(hd / I4_GROUP);
+                    let skidx = k.iadd(skrow, s);
+                    let sb = k.imul(skidx, cg);
+                    let fsum = k.dp4a_score_i4(kcq, qq, qqp, kbase_w, s, ct, hd / 8, sk, sb);
+                    let csc = k.cf(scale);
+                    let t0 = k.fmul(csc, sq);
+                    k.fmul(t0, fsum)
+                } else {
+                    let wblk = hd4 / nb;
+                    let acc = k.fvar_f();
+                    let zf = k.cf(0.0);
+                    k.store_var(acc, zf);
+                    for b in 0..nb {
+                        let w0b = k.cu(b * wblk);
+                        let wbn = k.cu(wblk);
+                        let part = k.dp4a_score(kcq, qq, qqp, kbase_w, s, ct, w0b, wbn);
+                        let cb = k.cu(b);
+                        let bct = k.imul(cb, ct);
+                        let skt = k.iadd(skrow, bct);
+                        let skidx = k.iadd(skt, s);
+                        let skv = k.load_f(sk, skidx);
+                        let t1 = k.fmul(sq, skv);
+                        let term = k.fmul(t1, part);
+                        let a0 = k.load_var_f(acc);
+                        let a1 = k.fadd(a0, term);
+                        k.store_var(acc, a1);
+                    }
+                    let csc = k.cf(scale);
+                    let raw = k.load_var_f(acc);
+                    k.fmul(csc, raw)
+                };
                 let m0 = k.load_var_f(bmax);
                 let m1 = k.ext2(GLSL_FMAX, m0, sc);
                 k.store_var(bmax, m1);
@@ -623,6 +663,56 @@ pub fn flash_partial_module(
     v8: bool,
     nb_list: u32,
 ) -> Vec<u32> {
+    flash_partial_impl(
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, false,
+    )
+}
+
+/// [`flash_partial_module`] over the int4 K plane (Orca item 673, `APEIRON_KV_BITS = 4`): binding
+/// 1 is `kcq[(kvh·(hd/8)+w)·tmax + s]` (8 codes per word, the DP4A phase order) and binding 7 the
+/// group scale plane `sk[(kvh·tmax + s)·G + g]`, `G = hd/32` (the pool's `psk` under `compact`, at
+/// the pool's stride, as the int8 scale was). The score is `scale·sq·Σ_g sk_g·⟨qq, K_g⟩`
+/// ([`Kb::dp4a_score_i4`]); every other fetch, binding and pass is the int8 kernel's.
+#[allow(clippy::too_many_arguments)]
+pub fn flash_partial_k4_module(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    knot: bool,
+    compact: bool,
+    v8: bool,
+    nb_list: u32,
+) -> Vec<u32> {
+    flash_partial_impl(
+        nh, nkv, hd, tmax, scale, nsplit, blk, knot, compact, v8, nb_list, true,
+    )
+}
+
+/// One body for both K planes; `k4 = false` emits [`flash_partial_module`]'s module word for word
+/// (the `tests/gpu_kv_int8v_footprint.rs` fingerprints).
+#[allow(clippy::too_many_arguments)]
+fn flash_partial_impl(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    knot: bool,
+    compact: bool,
+    v8: bool,
+    nb_list: u32,
+    k4: bool,
+) -> Vec<u32> {
+    assert!(
+        !k4 || hd % I4_GROUP == 0,
+        "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
+    );
     const WG: u32 = 64;
     assert!(
         knot || !compact,
@@ -719,11 +809,20 @@ pub fn flash_partial_module(
         let inv127 = k.cf(1.0 / 127.0);
         let sq = k.fmul(qamax, inv127);
         let chd4 = k.cu(hd / 4);
-        let kbase_w = k.imul(kvh, chd4); // K word-row base: (kvh·(hd/4)+w)·tmax + s
+        let chd8 = k4.then(|| k.cu(hd / 8));
+        let kbase_w = match chd8 {
+            Some(c8) => k.imul(kvh, c8), // int4 K: (kvh·(hd/8)+w)·tmax + s
+            None => k.imul(kvh, chd4),   // K word-row base: (kvh·(hd/4)+w)·tmax + s
+        };
         let nb = if hd % 8 == 0 { hd / 8 } else { 1 };
         let cnb = k.cu(nb);
         let nct = k.imul(cnb, ct);
-        let skbase = k.imul(kvh, nct); // (kvh·NB)·tmax: block b at skbase + b·tmax
+        // int4 K: the scale row is `kvh·tmax`; int8: `(kvh·NB)·tmax`, block b at skbase + b·tmax
+        let skbase = if k4 {
+            k.imul(kvh, ct)
+        } else {
+            k.imul(kvh, nct)
+        };
         k.loop_step(lane, chd4, cwg, |k, w| {
             let c4 = k.cu(4);
             let w4 = k.imul(w, c4);
@@ -899,29 +998,42 @@ pub fn flash_partial_module(
             k.loop_step(v0l, v1, cwg, |k, v| {
                 let (s, soff, valid) = key_of(k, v);
                 // the score dot in the DP4A chart: ⟨qq, Kq[·,s]⟩ integer, ×scale·sq·sk[s] (4×
-                // throughput + K one byte not two). `fold_in_the_seed_chart` on the SCORE.
-                let wblk = (hd / 4) / nb;
-                let acc = k.fvar_f();
-                let zf = k.cf(0.0);
-                k.store_var(acc, zf);
-                for b in 0..nb {
-                    let w0b = k.cu(b * wblk);
-                    let wbn = k.cu(wblk);
-                    let part = k.dp4a_score(kcq, qq, qqp, kbase_w, s, ct, w0b, wbn);
-                    let cb = k.cu(b);
-                    let bct = k.imul(cb, ct);
-                    let skt = k.iadd(skbase, bct);
-                    let skidx = k.iadd(skt, s);
-                    let skv = k.load_f(sk, skidx);
-                    let t1 = k.fmul(sq, skv);
-                    let term = k.fmul(t1, part);
-                    let a0 = k.load_var_f(acc);
-                    let a1 = k.fadd(a0, term);
-                    k.store_var(acc, a1);
-                }
-                let csc = k.cf(scale);
-                let raw = k.load_var_f(acc);
-                let sc0 = k.fmul(csc, raw);
+                // throughput + K one byte not two). `fold_in_the_seed_chart` on the SCORE. At int4
+                // the scale is per 32-code group, inside `dp4a_score_i4` (`sk[(kvh·tmax+s)·G+g]`);
+                // at int8 per 8-dim block, block b's words under block b's scale.
+                let sc0 = if k4 {
+                    let skrow = k.imul(kvh, ct);
+                    let skidx = k.iadd(skrow, s);
+                    let cg = k.cu(hd / I4_GROUP);
+                    let sbase = k.imul(skidx, cg);
+                    let fsum = k.dp4a_score_i4(kcq, qq, qqp, kbase_w, s, ct, hd / 8, sk, sbase);
+                    let csc = k.cf(scale);
+                    let t0 = k.fmul(csc, sq);
+                    k.fmul(t0, fsum)
+                } else {
+                    let wblk = (hd / 4) / nb;
+                    let acc = k.fvar_f();
+                    let zf = k.cf(0.0);
+                    k.store_var(acc, zf);
+                    for b in 0..nb {
+                        let w0b = k.cu(b * wblk);
+                        let wbn = k.cu(wblk);
+                        let part = k.dp4a_score(kcq, qq, qqp, kbase_w, s, ct, w0b, wbn);
+                        let cb = k.cu(b);
+                        let bct = k.imul(cb, ct);
+                        let skt = k.iadd(skbase, bct);
+                        let skidx = k.iadd(skt, s);
+                        let skv = k.load_f(sk, skidx);
+                        let t1 = k.fmul(sq, skv);
+                        let term = k.fmul(t1, part);
+                        let a0 = k.load_var_f(acc);
+                        let a1 = k.fadd(a0, term);
+                        k.store_var(acc, a1);
+                    }
+                    let csc = k.cf(scale);
+                    let raw = k.load_var_f(acc);
+                    k.fmul(csc, raw)
+                };
                 let sc = if let Some(vd) = valid {
                     let neg9 = k.cf(-1.0e30);
                     k.e(OP_SELECT, k.float, &[vd, sc0, neg9])
@@ -1376,6 +1488,58 @@ pub fn flash_partial_fold_module(
     bias: bool,
     rope_dims: u32,
 ) -> Vec<u32> {
+    flash_partial_fold_impl(
+        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims, false,
+    )
+}
+
+/// [`flash_partial_fold_module`] with the K plane at int4 (Orca item 673, `APEIRON_KV_BITS = 4`):
+/// the covering workgroup's current K is quantised by the CPU `KvCarrier::Q4` chart
+/// ([`Kb::i4_scales_shared`] / [`Kb::pack_int4_shared`]) into `kqs[0..hd/8]` and the shared group
+/// scales, the designated writer stores them as `kcq[(kvh·(hd/8)+w)·tmax + pos]` and
+/// `sk[(kvh·tmax + pos)·G + g]`, and both the in-shared score ([`Kb::dp4a_score_i4_shared`]) and
+/// the cache reads ([`Kb::dp4a_score_i4`]) take the group scale inside the dot. Bindings as the
+/// int8 kernel's.
+#[allow(clippy::too_many_arguments)]
+pub fn flash_partial_fold_k4_module(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    theta: f32,
+    segs: u32,
+    bias: bool,
+    rope_dims: u32,
+) -> Vec<u32> {
+    flash_partial_fold_impl(
+        nh, nkv, hd, tmax, scale, nsplit, blk, theta, segs, bias, rope_dims, true,
+    )
+}
+
+/// One body for both K planes; `k4 = false` emits [`flash_partial_fold_module`]'s module word for
+/// word.
+#[allow(clippy::too_many_arguments)]
+fn flash_partial_fold_impl(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    tmax: u32,
+    scale: f32,
+    nsplit: u32,
+    blk: u32,
+    theta: f32,
+    segs: u32,
+    bias: bool,
+    rope_dims: u32,
+    k4: bool,
+) -> Vec<u32> {
+    assert!(
+        !k4 || hd % I4_GROUP == 0,
+        "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
+    );
     const WG: u32 = 64;
     assert!(
         !(blk == 0),
@@ -1411,7 +1575,18 @@ pub fn flash_partial_fold_module(
     let (ksh, kshp) = k.shared_f32(hd);
     let (vsh, vshp) = k.shared_f32(hd);
     let (qq, qqp) = k.shared_u32(hd / 4);
-    let (kqs, kqsp) = k.shared_u32(hd / 4);
+    // the current K's packed codes: hd/4 int8 words, or hd/8 int4 words with their G group
+    // scales beside them (k4)
+    let (kqs, kqsp) = if k4 {
+        k.shared_u32(hd / 8)
+    } else {
+        k.shared_u32(hd / 4)
+    };
+    let (skg, skgp) = if k4 {
+        k.shared_f32(hd / I4_GROUP)
+    } else {
+        (0, 0)
+    };
     let (psh, pshp) = k.shared_f32(slice_max);
     let (red, redp) = k.shared_f32(WG);
     // `v2` (`DEC_FLASH_V2`, default 1; 0 builds the previous kernel): the covering WG's K/V
@@ -1453,7 +1628,12 @@ pub fn flash_partial_fold_module(
         let v0e = k.iadd(v0, vlen);
         let vover = k.ult(len, v0e);
         let v1 = k.e(OP_SELECT, k.uint, &[vover, len, v0e]);
-        let kbase_w = k.imul(kvh, chd4);
+        let kbase_w = if k4 {
+            let chd8 = k.cu(hd / 8);
+            k.imul(kvh, chd8)
+        } else {
+            k.imul(kvh, chd4)
+        };
         let vbase0 = k.imul(kvh, ct);
         let nb = if hd % 8 == 0 { hd / 8 } else { 1 };
         let wblk = (hd / 4) / nb;
@@ -1534,6 +1714,44 @@ pub fn flash_partial_fold_module(
                 k
             });
         };
+        // the int4 K chart (k4): the roped K's group scales from shared (the barrier publishes
+        // them), 8 codes/word in the DP4A phase order into `kqs`, and the designated writer's two
+        // planes — `kcq[(kvh·(hd/8)+w)·tmax + pos]` and `sk[(kvh·tmax + pos)·G + g]`.
+        let scales_k4 = |k: &mut Kb| {
+            k.i4_scales_shared(ksh, kshp, skg, skgp, hd / I4_GROUP, lane);
+            k.wg_barrier();
+        };
+        let pack_k4 = |k: &mut Kb| {
+            let chd8 = k.cu(hd / 8);
+            k.loop_step(lane, chd8, cwg, |k, w| {
+                let c8 = k.cu(8);
+                let l8 = k.imul(w, c8);
+                let word = k.pack_int4_shared(ksh, kshp, l8, skg, skgp);
+                k.shared_store_u(kqs, kqsp, w, word);
+                k.iff(designated, |mut k| {
+                    let wrow0 = k.imul(kvh, chd8);
+                    let wrow = k.iadd(wrow0, w);
+                    let w1 = k.imul(wrow, ct);
+                    let kidx = k.iadd(w1, pos);
+                    k.store_u(kcq, kidx, word);
+                    k
+                });
+            });
+        };
+        let store_sk4 = |k: &mut Kb| {
+            let cg = k.cu(hd / I4_GROUP);
+            let isg = k.ult(lane, cg);
+            let st = k.e(OP_LOGICAL_AND, k.bool_t, &[designated, isg]);
+            k.iff(st, |mut k| {
+                let scg = k.shared_load(skg, skgp, lane);
+                let skrow = k.imul(kvh, ct);
+                let skpos = k.iadd(skrow, pos);
+                let skidx = k.imul(skpos, cg);
+                let sidx = k.iadd(skidx, lane);
+                k.store_f(sk, sidx, scg);
+                k
+            });
+        };
         let rope = |k: &mut Kb, src: u32, srcp: u32, dst: u32, dstp: u32| {
             rope_shared(
                 k,
@@ -1573,67 +1791,96 @@ pub fn flash_partial_fold_module(
             });
             k.wg_barrier();
             let lq = absmax_local_shared(&mut k, qsh, qshp, hd, WG, lane);
-            let lkv = k.fvar_f();
-            let tiny = k.cf(1.0e-12);
-            k.store_var(lkv, tiny);
-            k.iff(covering, |mut k| {
-                let l = absmax_local_shared(&mut k, ksh, kshp, hd, WG, lane);
-                k.store_var(lkv, l);
-                k
-            });
-            let lk = k.load_var_f(lkv);
-            let mx = wg_fmax_sg(&mut k, &[(lq, sgr, sgrp), (lk, sgk, sgkp)], lane, WG);
-            let sq = k.fmul(mx[0], inv127);
-            let skpos = k.fmul(mx[1], inv127);
-            k.loop_step(lane, chd4, cwg, |k, w| {
-                let c4 = k.cu(4);
-                let l4 = k.imul(w, c4);
-                let word = pack_int8_shared(k, qsh, qshp, l4, sq);
-                k.shared_store_u(qq, qqp, w, word);
-            });
-            k.iff(covering, |mut k| {
-                if nb > 1 {
-                    k_block_scales_shared(&mut k, ksh, kshp, red, redp, nb, lane);
-                    k.wg_barrier();
-                }
-                store_sk(&mut k, skpos);
-                pack_k(&mut k, skpos);
-                k
-            });
-            k.wg_barrier();
-            k.iff(covering, |mut k| {
-                if nb == 1 {
-                    let cz = k.cu(0);
-                    let wbn = k.cu(wblk);
-                    let fsum_pos = dp4a_score_shared(&mut k, qq, qqp, kqs, kqsp, cz, wbn);
+            let sq = if k4 {
+                // int4 K: no row absmax — the group scales come from the roped K itself
+                let mx = wg_fmax_sg(&mut k, &[(lq, sgr, sgrp)], lane, WG);
+                let sq = k.fmul(mx[0], inv127);
+                k.loop_step(lane, chd4, cwg, |k, w| {
+                    let c4 = k.cu(4);
+                    let l4 = k.imul(w, c4);
+                    let word = pack_int8_shared(k, qsh, qshp, l4, sq);
+                    k.shared_store_u(qq, qqp, w, word);
+                });
+                k.iff(covering, |mut k| {
+                    scales_k4(&mut k);
+                    store_sk4(&mut k);
+                    pack_k4(&mut k);
+                    k
+                });
+                k.wg_barrier();
+                k.iff(covering, |mut k| {
+                    let fsum_pos = k.dp4a_score_i4_shared(qq, qqp, kqs, kqsp, hd / 8, skg, skgp);
                     let csc = k.cf(scale);
                     let t0 = k.fmul(csc, sq);
-                    let t1 = k.fmul(t0, skpos);
-                    let scpv = k.fmul(t1, fsum_pos);
+                    let scpv = k.fmul(t0, fsum_pos);
                     k.store_var(scposv, scpv);
-                } else {
-                    let accp = k.fvar_f();
-                    let zp = k.cf(0.0);
-                    k.store_var(accp, zp);
-                    for b in 0..nb {
-                        let w0b = k.cu(b * wblk);
-                        let wbn = k.cu(wblk);
-                        let part = dp4a_score_shared(&mut k, qq, qqp, kqs, kqsp, w0b, wbn);
-                        let cb2 = k.cu(b);
-                        let scb = k.shared_load(red, redp, cb2);
-                        let t1 = k.fmul(sq, scb);
-                        let term = k.fmul(t1, part);
-                        let a0 = k.load_var_f(accp);
-                        let a1 = k.fadd(a0, term);
-                        k.store_var(accp, a1);
+                    k
+                });
+                sq
+            } else {
+                let lkv = k.fvar_f();
+                let tiny = k.cf(1.0e-12);
+                k.store_var(lkv, tiny);
+                k.iff(covering, |mut k| {
+                    let l = absmax_local_shared(&mut k, ksh, kshp, hd, WG, lane);
+                    k.store_var(lkv, l);
+                    k
+                });
+                let lk = k.load_var_f(lkv);
+                let mx = wg_fmax_sg(&mut k, &[(lq, sgr, sgrp), (lk, sgk, sgkp)], lane, WG);
+                let sq = k.fmul(mx[0], inv127);
+                let skpos = k.fmul(mx[1], inv127);
+                k.loop_step(lane, chd4, cwg, |k, w| {
+                    let c4 = k.cu(4);
+                    let l4 = k.imul(w, c4);
+                    let word = pack_int8_shared(k, qsh, qshp, l4, sq);
+                    k.shared_store_u(qq, qqp, w, word);
+                });
+                k.iff(covering, |mut k| {
+                    if nb > 1 {
+                        k_block_scales_shared(&mut k, ksh, kshp, red, redp, nb, lane);
+                        k.wg_barrier();
                     }
-                    let cscp = k.cf(scale);
-                    let rawp = k.load_var_f(accp);
-                    let scpv = k.fmul(cscp, rawp);
-                    k.store_var(scposv, scpv);
-                }
-                k
-            });
+                    store_sk(&mut k, skpos);
+                    pack_k(&mut k, skpos);
+                    k
+                });
+                k.wg_barrier();
+                k.iff(covering, |mut k| {
+                    if nb == 1 {
+                        let cz = k.cu(0);
+                        let wbn = k.cu(wblk);
+                        let fsum_pos = dp4a_score_shared(&mut k, qq, qqp, kqs, kqsp, cz, wbn);
+                        let csc = k.cf(scale);
+                        let t0 = k.fmul(csc, sq);
+                        let t1 = k.fmul(t0, skpos);
+                        let scpv = k.fmul(t1, fsum_pos);
+                        k.store_var(scposv, scpv);
+                    } else {
+                        let accp = k.fvar_f();
+                        let zp = k.cf(0.0);
+                        k.store_var(accp, zp);
+                        for b in 0..nb {
+                            let w0b = k.cu(b * wblk);
+                            let wbn = k.cu(wblk);
+                            let part = dp4a_score_shared(&mut k, qq, qqp, kqs, kqsp, w0b, wbn);
+                            let cb2 = k.cu(b);
+                            let scb = k.shared_load(red, redp, cb2);
+                            let t1 = k.fmul(sq, scb);
+                            let term = k.fmul(t1, part);
+                            let a0 = k.load_var_f(accp);
+                            let a1 = k.fadd(a0, term);
+                            k.store_var(accp, a1);
+                        }
+                        let cscp = k.cf(scale);
+                        let rawp = k.load_var_f(accp);
+                        let scpv = k.fmul(cscp, rawp);
+                        k.store_var(scposv, scpv);
+                    }
+                    k
+                });
+                sq
+            };
             sq
         } else {
             // the sequential prologue: q, then (covering) K, V, K absmax, pack.
@@ -1666,7 +1913,10 @@ pub fn flash_partial_fold_module(
                 k.wg_barrier();
                 k.loop_step(lane, chd, cwg, fold_v);
                 k.wg_barrier();
-                let skpos = if nb == 1 {
+                let skpos = if k4 {
+                    scales_k4(&mut k);
+                    0
+                } else if nb == 1 {
                     absmax_reduce_shared(&mut k, ksh, kshp, red, redp, hd, WG, lane);
                     let skamax = k.shared_load(red, redp, c0);
                     k.fmul(skamax, inv127)
@@ -1675,10 +1925,21 @@ pub fn flash_partial_fold_module(
                     k.wg_barrier();
                     k.cf(0.0)
                 };
-                store_sk(&mut k, skpos);
-                pack_k(&mut k, skpos);
+                if k4 {
+                    store_sk4(&mut k);
+                    pack_k4(&mut k);
+                } else {
+                    store_sk(&mut k, skpos);
+                    pack_k(&mut k, skpos);
+                }
                 k.wg_barrier();
-                if nb == 1 {
+                if k4 {
+                    let fsum_pos = k.dp4a_score_i4_shared(qq, qqp, kqs, kqsp, hd / 8, skg, skgp);
+                    let csc = k.cf(scale);
+                    let t0 = k.fmul(csc, sq);
+                    let scpv = k.fmul(t0, fsum_pos);
+                    k.store_var(scposv, scpv);
+                } else if nb == 1 {
                     let cz = k.cu(0);
                     let wbn = k.cu(wblk);
                     let fsum_pos = dp4a_score_shared(&mut k, qq, qqp, kqs, kqsp, cz, wbn);
@@ -1746,27 +2007,38 @@ pub fn flash_partial_fold_module(
                 let soff = k.e(OP_ISUB, k.uint, &[v, v0]);
                 let is_pos = k.e(OP_IEQ, k.bool_t, &[v, pos]);
                 let s_addr = k.e(OP_SELECT, k.uint, &[is_pos, dummy, v]);
-                let acc = k.fvar_f();
-                let zf = k.cf(0.0);
-                k.store_var(acc, zf);
-                for b in 0..nb {
-                    let w0b = k.cu(b * wblk);
-                    let wbn = k.cu(wblk);
-                    let part = k.dp4a_score(kcq, qq, qqp, kbase_w, s_addr, ct, w0b, wbn);
-                    let cb = k.cu(b);
-                    let bct = k.imul(cb, ct);
-                    let skt = k.iadd(skbase, bct);
-                    let skidx = k.iadd(skt, s_addr);
-                    let skv = k.load_f(sk, skidx);
-                    let t1 = k.fmul(sq, skv);
-                    let term = k.fmul(t1, part);
-                    let a0 = k.load_var_f(acc);
-                    let a1 = k.fadd(a0, term);
-                    k.store_var(acc, a1);
-                }
-                let csc = k.cf(scale);
-                let raw = k.load_var_f(acc);
-                let sc0 = k.fmul(csc, raw);
+                let sc0 = if k4 {
+                    let skidx = k.iadd(vbase0, s_addr);
+                    let cg = k.cu(hd / I4_GROUP);
+                    let sbase = k.imul(skidx, cg);
+                    let fsum =
+                        k.dp4a_score_i4(kcq, qq, qqp, kbase_w, s_addr, ct, hd / 8, sk, sbase);
+                    let csc = k.cf(scale);
+                    let t0 = k.fmul(csc, sq);
+                    k.fmul(t0, fsum)
+                } else {
+                    let acc = k.fvar_f();
+                    let zf = k.cf(0.0);
+                    k.store_var(acc, zf);
+                    for b in 0..nb {
+                        let w0b = k.cu(b * wblk);
+                        let wbn = k.cu(wblk);
+                        let part = k.dp4a_score(kcq, qq, qqp, kbase_w, s_addr, ct, w0b, wbn);
+                        let cb = k.cu(b);
+                        let bct = k.imul(cb, ct);
+                        let skt = k.iadd(skbase, bct);
+                        let skidx = k.iadd(skt, s_addr);
+                        let skv = k.load_f(sk, skidx);
+                        let t1 = k.fmul(sq, skv);
+                        let term = k.fmul(t1, part);
+                        let a0 = k.load_var_f(acc);
+                        let a1 = k.fadd(a0, term);
+                        k.store_var(acc, a1);
+                    }
+                    let csc = k.cf(scale);
+                    let raw = k.load_var_f(acc);
+                    k.fmul(csc, raw)
+                };
                 let sc = k.e(OP_SELECT, k.float, &[is_pos, scpos, sc0]);
                 k.shared_store(psh, pshp, soff, sc);
                 let m0 = k.load_var_f(lmax);

@@ -646,10 +646,18 @@ struct PhysicalDeviceSubgroupProperties {
 }
 const ST_PHYSICAL_DEVICE_PROPERTIES2: u32 = 1_000_059_000;
 const ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES: u32 = 1_000_094_000;
-/// `vkGetPhysicalDeviceProperties2`: the one query that reaches the subgroup properties. Its first
-/// two members are `sType` and `pNext`; the whole `VkPhysicalDeviceProperties` follows, so the
-/// caller hands it a scratch buffer and reads only the pNext chain it owns.
-type GetDeviceProps2 = unsafe extern "C" fn(PhysicalDevice, *mut c_void);
+/// `VkPhysicalDeviceProperties2`: the head (`sType`, `pNext`) and the properties struct the driver
+/// fills. `repr(C)` gives it the 8-byte alignment the `pNext` pointer needs - a `[u8]` scratch
+/// buffer has alignment 1, and a pointer written into it is a misaligned dereference (the debug
+/// build's check aborts on lavapipe).
+#[repr(C)]
+struct PhysicalDeviceProperties2 {
+    s_type: u32,
+    p_next: *mut c_void,
+    properties: PhysicalDeviceProperties,
+}
+/// `vkGetPhysicalDeviceProperties2`: the one query that reaches the subgroup properties.
+type GetDeviceProps2 = unsafe extern "C" fn(PhysicalDevice, *mut PhysicalDeviceProperties2);
 
 // ── function pointer types (C ABI, linux/x86_64) ────────────────────────────────────────────────
 pub type GetProcAddr = unsafe extern "C" fn(Instance, *const c_char) -> *const c_void;
@@ -1564,12 +1572,12 @@ impl Vk {
             max_compute_workgroup_subgroups: 0,
             required_subgroup_size_stages: 0,
         };
-        // `VkPhysicalDeviceProperties2`: sType at 0, pNext at 8, then the properties struct.
-        let mut props2 = [0u8; 4096];
-        (*(props2.as_mut_ptr() as *mut u32)) = ST_PHYSICAL_DEVICE_PROPERTIES2;
-        (*(props2.as_mut_ptr().add(8) as *mut *mut c_void)) =
-            (&mut sub as *mut PhysicalDeviceSubgroupProperties).cast();
-        get_props2(pd, props2.as_mut_ptr().cast());
+        // The head is typed and aligned; the driver writes `properties` and fills `sub` through
+        // the pNext chain it was handed.
+        let mut props2: PhysicalDeviceProperties2 = std::mem::zeroed();
+        props2.s_type = ST_PHYSICAL_DEVICE_PROPERTIES2;
+        props2.p_next = (&mut sub as *mut PhysicalDeviceSubgroupProperties).cast();
+        get_props2(pd, &mut props2);
         let subgroup_size = sub.subgroup_size;
         if subgroup_size == 0 || !subgroup_size.is_power_of_two() {
             return Err(format!(

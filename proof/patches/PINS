@@ -98,7 +98,7 @@ TRANSLATOR_OPAM_PINS="ocaml-base-compiler ocaml-options-vanilla dune"
 # they are kept so a receipt can be matched to the build that made it, and no build is refused
 # or accepted by comparing against them. The *_SHA256 values above are records of the same kind.
 AENEAS_TRANSLATOR_RECORD="7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df:/tmp/apeiron-opam/default/lib/ocaml:upstream ebd90af5's recorded set
-d5e8a171748c729b5a6290bc4b14f886ee279e01b773c9878b0cf9c0cdad0df1:/home/ctown-admin/.cache/apeiron/opamroot/default/lib/ocaml:the build box install
+d5e8a171748c729b5a6290bc4b14f886ee279e01b773c9878b0cf9c0cdad0df1:/tmp/apeiron-opam/default/lib/ocaml:the build box install
 b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635:/tmp/apeiron-opam/default/lib/ocaml:the CI runner image (ubuntu-24.04)
 93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce:/tmp/apeiron-opam/default/lib/ocaml:the canonical build
 9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53:/tmp/apeiron-opam/default/lib/ocaml:the build box (PR 90's receipt)"

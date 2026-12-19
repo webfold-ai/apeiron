@@ -105,6 +105,9 @@ pub enum MixerKind {
     Softmax,
     /// The fixed-size affine-state mixer.
     Affine,
+    /// The `ParaTTT` memory: a gated delta rule at memory depth one, an MLP fast-weight memory
+    /// evaluated by the parallel iteration at depth two or more.
+    ParaTtt,
 }
 
 /// Geometry of the affine-state mixer (`*.ssm.*` metadata).
@@ -120,6 +123,28 @@ pub struct AffineGeom {
     pub head_k: usize,
     /// `*.ssm.inner_size / time_step_rank`: value width per head.
     pub head_v: usize,
+}
+
+/// Geometry of the `ParaTTT` memory a layer runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ParaTttGeom {
+    /// Memory depth: `1` is the linear memory (the existing gated delta-rule scan), `2` the MLP
+    /// memory evaluated by the parallel iteration.
+    pub depth: usize,
+    /// Hidden width `D` of the MLP memory (`depth >= 2`).
+    pub memory_dim: usize,
+    /// Refinement rounds of the parallel iteration.
+    pub iters: usize,
+    /// `Picard` damping, Q32.32 (`0.8` is the reference).
+    pub damping: i64,
+}
+
+impl ParaTttGeom {
+    /// Whether the layer runs the deep-memory iteration.
+    #[must_use]
+    pub fn is_deep(&self) -> bool {
+        self.depth >= 2
+    }
 }
 
 /// The resolved model configuration: dimensions, the per-layer mixer schedule and the attention
@@ -155,8 +180,11 @@ pub struct EngineConfig {
     pub rot_dims: usize,
     /// Whether `attn_q` also emits a per-head sigmoid output gate: its rows are `2·n_head·head_dim`.
     pub attn_gate: bool,
-    /// The affine mixer's geometry, present iff some layer is [`MixerKind::Affine`].
+    /// The affine mixer's geometry, present iff some layer is [`MixerKind::Affine`] or
+    /// [`MixerKind::ParaTtt`].
     pub affine: Option<AffineGeom>,
+    /// The `ParaTTT` memory geometry, present iff some layer is [`MixerKind::ParaTtt`].
+    pub parattt: Option<ParaTttGeom>,
     /// `*.nextn_predict_layers`: multi-token-prediction blocks after the trunk (`blk.{n_layer}..`),
     /// softmax-attention blocks the speculative decoder drafts with; `0` when absent.
     pub n_nextn: usize,
@@ -260,6 +288,16 @@ pub struct AffineVectors {
     pub a: Vec<i64>,
     /// `ssm_norm.weight`, `head_v` wide: the gated output norm's gain.
     pub norm: Vec<i64>,
+    /// `ParaTTT` deep memory only: `W1`, `n_v_heads x memory_dim x head_k` (head major, row
+    /// `j` of head `h` at `(h·memory_dim + j)·head_k`). Empty on a one-layer memory.
+    pub w1: Vec<i64>,
+    /// `ParaTTT` `b1`, `n_v_heads x memory_dim`.
+    pub b1: Vec<i64>,
+    /// `ParaTTT` `W2`, `n_v_heads x memory_dim x head_v` (head major, row `j` at
+    /// `(h·memory_dim + j)·head_v`).
+    pub w2: Vec<i64>,
+    /// `ParaTTT` gain on the fast hidden pre-activation, one per value head.
+    pub gain: Vec<i64>,
 }
 
 impl DecodeVectors {
@@ -529,6 +567,7 @@ fn resolve_config(h: &GgufHeader) -> Result<EngineConfig, EngineError> {
         rot_dims: meta.rot_dims,
         attn_gate: meta.attn_gate,
         affine: meta.affine,
+        parattt: meta.parattt,
         n_nextn,
     })
 }
@@ -591,8 +630,14 @@ fn resolve_attention_meta(
     let [n_embd, n_head] = dims;
     let (head_dim, rot_dims) = resolve_head_geometry(h, arch, n_embd, n_head)?;
     let mixers = resolve_mixers(h, arch, n_layer)?;
-    let affine = if mixers.contains(&MixerKind::Affine) {
+    let affine = if mixers.contains(&MixerKind::Affine) || mixers.contains(&MixerKind::ParaTtt) {
         Some(resolve_affine(h, arch)?)
+    } else {
+        None
+    };
+    let parattt = if mixers.contains(&MixerKind::ParaTtt) {
+        let head_k = affine.map_or(head_dim, |a| a.head_k);
+        Some(resolve_parattt(h, arch, head_k)?)
     } else {
         None
     };
@@ -602,6 +647,7 @@ fn resolve_attention_meta(
         rot_dims,
         mixers,
         affine,
+        parattt,
         attn_gate,
     })
 }
@@ -657,6 +703,7 @@ struct AttentionMeta {
     rot_dims: usize,
     mixers: Vec<MixerKind>,
     affine: Option<AffineGeom>,
+    parattt: Option<ParaTttGeom>,
     attn_gate: bool,
 }
 
@@ -718,11 +765,18 @@ fn resolve_mixers(
         Some(v) => Some(positive_usize(v, "full_attention_interval")?),
         None => None,
     };
+    let deep = h.meta_i64(&format!("{arch}.parattt.depth")).is_some();
     let mut out = Vec::with_capacity(n_layer);
     let mut l = 0usize;
     while l < n_layer {
         out.push(match interval {
-            Some(f) if !(l + 1).is_multiple_of(f) => MixerKind::Affine,
+            Some(f) if !(l + 1).is_multiple_of(f) => {
+                if deep {
+                    MixerKind::ParaTtt
+                } else {
+                    MixerKind::Affine
+                }
+            }
             _ => MixerKind::Softmax,
         });
         l += 1;
@@ -751,6 +805,34 @@ fn resolve_affine(h: &GgufHeader, arch: &str) -> Result<AffineGeom, EngineError>
         n_v_heads: value_heads,
         head_k,
         head_v: inner / value_heads,
+    })
+}
+
+/// The `ParaTTT` memory geometry from `*.parattt.*`: `depth` (required, at least one),
+/// `memory_dim` (default the key width) and `iters` (default two). A depth of one is the linear
+/// memory, which is the existing gated delta-rule scan.
+fn resolve_parattt(h: &GgufHeader, arch: &str, head_k: usize) -> Result<ParaTttGeom, EngineError> {
+    let get =
+        |k: &str| -> Result<usize, EngineError> { positive_usize(require_i64(h, arch, k)?, k) };
+    let depth = get("parattt.depth")?;
+    let memory_dim = match h.meta_i64(&format!("{arch}.parattt.memory_dim")) {
+        Some(v) => positive_usize(v, "parattt.memory_dim")?,
+        None => head_k,
+    };
+    let iters = match h.meta_i64(&format!("{arch}.parattt.iters")) {
+        Some(v) => positive_usize(v, "parattt.iters")?,
+        None => 2,
+    };
+    if depth < 2 && memory_dim != head_k {
+        return Err(EngineError::ConfigMismatch(format!(
+            "parattt depth {depth} with memory_dim {memory_dim} != key width {head_k}"
+        )));
+    }
+    Ok(ParaTttGeom {
+        depth,
+        memory_dim,
+        iters,
+        damping: 3_435_973_837,
     })
 }
 
@@ -1186,7 +1268,7 @@ impl Engine {
         let mut out = Vec::with_capacity(cfg.n_layer);
         let mut l = 0usize;
         while l < cfg.n_layer {
-            if cfg.mixers[l] != MixerKind::Affine {
+            if !matches!(cfg.mixers[l], MixerKind::Affine | MixerKind::ParaTtt) {
                 out.push(None);
                 l += 1;
                 continue;
@@ -1203,6 +1285,31 @@ impl Engine {
             let dt_name = format!("blk.{l}.ssm_dt.bias");
             let a_name = format!("blk.{l}.ssm_a");
             let norm_name = format!("blk.{l}.ssm_norm.weight");
+            let (w1, b1, w2, gain) = match cfg.parattt {
+                Some(pm) if pm.is_deep() => {
+                    let md = pm.memory_dim;
+                    let nh = g.n_v_heads;
+                    let missing = |name: &str| {
+                        EngineError::ConfigMismatch(format!(
+                            "{name} is required for a ParaTTT deep memory"
+                        ))
+                    };
+                    let w1 = self
+                        .read_f32_matrix(&format!("blk.{l}.parattt_w1.weight"), g.head_k, nh * md)?
+                        .ok_or_else(|| missing("parattt_w1.weight"))?;
+                    let b1 = self
+                        .read_f32_vector(&format!("blk.{l}.parattt_b1.weight"), nh * md)?
+                        .ok_or_else(|| missing("parattt_b1.weight"))?;
+                    let w2 = self
+                        .read_f32_matrix(&format!("blk.{l}.parattt_w2.weight"), g.head_v, nh * md)?
+                        .ok_or_else(|| missing("parattt_w2.weight"))?;
+                    let gain = self
+                        .read_f32_vector(&format!("blk.{l}.parattt_gain.weight"), nh)?
+                        .ok_or_else(|| missing("parattt_gain.weight"))?;
+                    (w1, b1, w2, gain)
+                }
+                _ => (Vec::new(), Vec::new(), Vec::new(), Vec::new()),
+            };
             out.push(Some(AffineVectors {
                 conv: need(PART_SSM_CONV1D, conv)?,
                 dt: need(
@@ -1211,6 +1318,10 @@ impl Engine {
                 )?,
                 a: need(PART_SSM_A, self.read_f32_vector(&a_name, g.n_v_heads)?)?,
                 norm: need(PART_SSM_NORM, self.read_f32_vector(&norm_name, g.head_v)?)?,
+                w1,
+                b1,
+                w2,
+                gain,
             }));
             l += 1;
         }

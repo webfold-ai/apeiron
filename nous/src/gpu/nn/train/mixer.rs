@@ -133,7 +133,12 @@ impl LayerHost {
         let ffn = [w(n - 3), w(n - 2), w(n - 1)];
         let vectors = engine.decode_vectors();
         let (mixer, proj, wo, a) = match lin.mixer {
-            MixerKind::Affine => {
+            MixerKind::Affine | MixerKind::ParaTtt => {
+                if ec.parattt.is_some_and(|p| p.is_deep()) {
+                    return Err(ModelError::Missing(format!(
+                        "blk.{l}: ParaTTT deep-memory training is not wired"
+                    )));
+                }
                 let geo = ec
                     .affine
                     .ok_or_else(|| ModelError::Missing(format!("blk.{l} affine geometry")))?;

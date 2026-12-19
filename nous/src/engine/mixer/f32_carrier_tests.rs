@@ -1338,6 +1338,10 @@ fn bench_delta_heads_cols_f32_k200() {
         dt: vec![0; g.n_v_heads],
         a: vec![-1000; g.n_v_heads],
         norm: vec![1i64 << 32; g.head_v],
+        w1: Vec::new(),
+        b1: Vec::new(),
+        w2: Vec::new(),
+        gain: Vec::new(),
     };
     let mut rng = SimpleRng::new(0x1234_5678_9ABC_DEF0);
     let mut word = || (rng.next_u64() as i64) % (1i64 << 33);

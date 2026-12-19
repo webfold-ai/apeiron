@@ -239,7 +239,12 @@ pub fn layer_from_engine(
                 None,
             )?);
         }
-        MixerKind::Affine => {
+        MixerKind::Affine | MixerKind::ParaTtt => {
+            if ec.parattt.is_some_and(|p| p.is_deep()) {
+                return Err(ModelError::Missing(format!(
+                    "blk.{l}: ParaTTT deep-memory training is not wired"
+                )));
+            }
             let g = ec
                 .affine
                 .ok_or_else(|| ModelError::Missing(format!("blk.{l} affine geometry")))?;

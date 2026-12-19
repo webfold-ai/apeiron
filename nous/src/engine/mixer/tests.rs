@@ -169,6 +169,10 @@ fn sliced_heads_equal_whole_heads() {
             .map(|_| -(word(1 << 34).abs() + (1 << 32)))
             .collect(),
         norm: (0..g.head_v).map(|_| word(1 << 33)).collect(),
+        w1: Vec::new(),
+        b1: Vec::new(),
+        w2: Vec::new(),
+        gain: Vec::new(),
     };
     // `q = k` per column keeps `kᵀq̃ = 1/√head_k` and `β ≥ ½`, so every `o_h` stays inside the
     // gated norm's range `[2⁻²⁰, 2²⁰]` mean square.
@@ -255,6 +259,10 @@ fn shared_decay_table_equals_per_column_gates() {
             .map(|_| -(word(1 << 34).abs() + (1 << 32)))
             .collect(),
         norm: (0..g.head_v).map(|_| word(1 << 33)).collect(),
+        w1: Vec::new(),
+        b1: Vec::new(),
+        w2: Vec::new(),
+        gain: Vec::new(),
     };
     let cols: Vec<[Vec<i64>; 4]> = (0..3)
         .map(|_| {
@@ -954,6 +962,10 @@ fn random_affine_block(g: &AffineGeom, k: usize, seed: u64) -> (AffineVectors, V
         dt: vec![0; g.n_v_heads],
         a: vec![ssm_a; g.n_v_heads],
         norm: vec![1i64 << 32; g.head_v],
+        w1: Vec::new(),
+        b1: Vec::new(),
+        w2: Vec::new(),
+        gain: Vec::new(),
     };
     let mut rng = seed;
     let mut word = |bound: i64| {
@@ -1295,6 +1307,10 @@ fn bench_delta_heads_50_steps() {
         dt: vec![1_000_000_i64; g.n_v_heads],
         a: vec![-10_000_000_i64; g.n_v_heads],
         norm: vec![1i64 << 32; g.head_v],
+        w1: Vec::new(),
+        b1: Vec::new(),
+        w2: Vec::new(),
+        gain: Vec::new(),
     };
 
     let n_steps = 50;
@@ -1912,6 +1928,10 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k1() {
         dt: vec![0i64; g.n_v_heads],
         a: vec![ssm_a; g.n_v_heads],
         norm: vec![1i64 << 32; g.head_v],
+        w1: Vec::new(),
+        b1: Vec::new(),
+        w2: Vec::new(),
+        gain: Vec::new(),
     };
 
     let raw_input: Vec<i64> = (0..ch).map(|_| word(1 << 30)).collect();
@@ -2001,6 +2021,10 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k5() {
         dt: vec![0i64; g.n_v_heads],
         a: vec![ssm_a; g.n_v_heads],
         norm: vec![1i64 << 32; g.head_v],
+        w1: Vec::new(),
+        b1: Vec::new(),
+        w2: Vec::new(),
+        gain: Vec::new(),
     };
 
     let raw_inputs: Vec<Vec<i64>> = (0..k)
@@ -2063,4 +2087,215 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k5() {
     }
     println!("fused conv+deltanet k=5 vs Q32 oracle: max |Δo| = {max_abs_diff:.6e}");
     assert!(max_abs_diff < 1e-3, "max abs diff {max_abs_diff:e} >= 1e-3");
+}
+
+/// The one-layer (linear-memory) `ParaTTT` readout is this engine's Gated `DeltaNet` chunk scan,
+/// bit for bit: same entry state and deferred decay, same readouts, same exit state. The
+/// `ParaTTT` scan is an independent port in `numeric::parattt`, so a mutation of either side is
+/// visible.
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn parattt_one_layer_equals_the_chunk_scan() {
+    use crate::numeric::parattt::{delta_chunk, CHUNK_MAX, ONE};
+    let dk = 8usize;
+    let dv = 6usize;
+    let mut rng = 0x51ed_2701_9e37_79b9_u64;
+    let mut word = |bound: i64| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng as i64) % bound
+    };
+    let entry: Vec<i64> = (0..dk * dv).map(|_| word(1 << 30)).collect();
+    for chunk in [2usize, 8, CHUNK_MAX] {
+        let q: Vec<i64> = (0..chunk * dk).map(|_| word(1 << 30)).collect();
+        let k: Vec<i64> = (0..chunk * dk).map(|_| word(1 << 30)).collect();
+        let v: Vec<i64> = (0..chunk * dv).map(|_| word(1 << 31)).collect();
+        let decay: Vec<i64> = (0..chunk).map(|_| word(1 << 32).abs()).collect();
+        let beta: Vec<i64> = (0..chunk).map(|_| word(1 << 31).abs()).collect();
+        let mut s_eng = entry.clone();
+        let mut c_eng = ONE;
+        let want = delta_head_chunk(
+            &mut s_eng, &mut c_eng, &q, &k, &v, &decay, &beta, dk, dv, chunk,
+        )
+        .expect("engine chunk");
+        let mut s_par = entry.clone();
+        let mut c_par = ONE;
+        let got = delta_chunk(
+            &mut s_par, &mut c_par, &q, &k, &v, &decay, &beta, dk, dv, chunk, false,
+        )
+        .expect("parattt chunk");
+        assert_eq!(got, want, "readouts differ at chunk {chunk}");
+        assert_eq!(s_par, s_eng, "state differs at chunk {chunk}");
+        assert_eq!(c_par, c_eng, "decay differs at chunk {chunk}");
+    }
+}
+
+/// The engine's `ParaTTT` stage is the numeric core: same inputs, same outputs and same fast state.
+/// The stage feeds `picard` for a prefill block (`k > 1`) and the fused step for decode (`k = 1`).
+#[test]
+#[allow(
+    clippy::cast_possible_wrap,
+    clippy::too_many_lines,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs; the body is the \
+              fixture, the two arms and the oracle"
+)]
+fn parattt_stage_is_the_numeric_core() {
+    use crate::numeric::parattt::{
+        fused_recurrent_step, picard, ParaGeom, ParaState, ParaWeights, Readout, CHUNK_MAX, ONE,
+    };
+    let g = AffineGeom {
+        conv_kernel: 1,
+        n_k_heads: 1,
+        n_v_heads: 2,
+        head_k: 4,
+        head_v: 3,
+    };
+    let memory = ParaTttGeom {
+        depth: 2,
+        memory_dim: 2,
+        iters: 4,
+        damping: ONE,
+    };
+    let st = AffineState::with_parattt(&g, 1, memory, Carrier::Q32);
+    let mut rng = 0x243f_6a88_85a3_08d3_u64;
+    let mut word = |bound: i64| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng as i64) % bound
+    };
+    let k = 5usize;
+    let key_dim = g.n_k_heads * g.head_k;
+    let val_dim = g.n_v_heads * g.head_v;
+    let cdim = 2 * key_dim + val_dim;
+    let conv: Vec<i64> = (0..k * cdim).map(|_| word(1 << 28)).collect();
+    let mut qk = vec![0i64; k * 2 * key_dim];
+    for c in 0..k {
+        for i in 0..key_dim {
+            qk[c * 2 * key_dim + i] = word(1 << 28);
+            qk[c * 2 * key_dim + key_dim + i] = word(1 << 28);
+        }
+    }
+    let mut bd = vec![0i64; g.n_v_heads * k * 2];
+    for h in 0..g.n_v_heads {
+        for c in 0..k {
+            bd[h * k * 2 + c * 2] = word(1 << 30).abs() + (1 << 28);
+            bd[h * k * 2 + c * 2 + 1] = word(1 << 31).abs() + (1 << 30);
+        }
+    }
+    let fa = FlatAffine {
+        conv: conv.clone(),
+        z: vec![0; k * val_dim],
+        b: vec![0; k * g.n_v_heads],
+        a: vec![0; k * g.n_v_heads],
+        k,
+        bad: false,
+    };
+    let md = memory.memory_dim;
+    let p = AffineVectors {
+        conv: vec![ONE; g.conv_kernel * cdim],
+        dt: vec![0; g.n_v_heads],
+        a: vec![0; g.n_v_heads],
+        norm: vec![ONE; g.head_v],
+        w1: (0..g.n_v_heads * md * g.head_k)
+            .map(|_| word(1 << 28))
+            .collect(),
+        b1: (0..g.n_v_heads * md).map(|_| word(1 << 27)).collect(),
+        w2: (0..g.n_v_heads * md * g.head_v)
+            .map(|_| word(1 << 28))
+            .collect(),
+        gain: vec![ONE; g.n_v_heads],
+    };
+    let pg = ParaGeom {
+        dk: g.head_k,
+        d: md,
+        dv: g.head_v,
+    };
+    for decode in [false, true] {
+        let kk = if decode { 1 } else { k };
+        // The expected value, from the entry state (the stage updates it in place).
+        let entry = st.layers()[0].clone();
+        let mut want = Vec::new();
+        for h in 0..g.n_v_heads {
+            let kh = h % g.n_k_heads;
+            let mut qv = Vec::new();
+            let mut kv = Vec::new();
+            let mut vv = Vec::new();
+            let mut decay = Vec::new();
+            let mut beta = Vec::new();
+            for c in 0..kk {
+                let at = kh * k * 2 * g.head_k + c * 2 * g.head_k;
+                qv.extend_from_slice(&qk[at..at + g.head_k]);
+                kv.extend_from_slice(&qk[at + g.head_k..at + 2 * g.head_k]);
+                let v_at = c * cdim + 2 * key_dim + h * g.head_v;
+                vv.extend_from_slice(&conv[v_at..v_at + g.head_v]);
+                beta.push(bd[h * k * 2 + c * 2]);
+                decay.push(fixed_ln(bd[h * k * 2 + c * 2 + 1]).expect("gate"));
+            }
+            let w = ParaWeights {
+                w1: &p.w1[h * md * g.head_k..(h + 1) * md * g.head_k],
+                b1: Some(&p.b1[h * md..(h + 1) * md]),
+                w2: Some(&p.w2[h * md * g.head_v..(h + 1) * md * g.head_v]),
+                gain: Some(p.gain[h]),
+                readout: Readout::Centered,
+            };
+            if decode {
+                let head = entry.heads[h].lock();
+                let HeadState::Q32 { s, .. } = &head.state else {
+                    panic!("carrier")
+                };
+                let mut state = ParaState {
+                    s: s.clone(),
+                    m_k: head.m_k.clone(),
+                    m_q: head.m_q.clone(),
+                };
+                want.extend(
+                    fused_recurrent_step(
+                        pg, &w, &mut state, &qv, &kv, &vv, decay[0], beta[0], beta[0],
+                    )
+                    .expect("fused"),
+                );
+            } else {
+                want.extend(
+                    picard(
+                        pg,
+                        &w,
+                        &qv,
+                        &kv,
+                        &vv,
+                        &decay,
+                        &beta,
+                        &beta,
+                        memory.iters,
+                        memory.damping,
+                        CHUNK_MAX,
+                    )
+                    .expect("picard")
+                    .o,
+                );
+            }
+        }
+        let mut raw = vec![0i64; kk * val_dim];
+        let fa_kk = FlatAffine {
+            conv: fa.conv[..kk * cdim].to_vec(),
+            z: fa.z[..kk * val_dim].to_vec(),
+            b: fa.b[..kk * g.n_v_heads].to_vec(),
+            a: fa.a[..kk * g.n_v_heads].to_vec(),
+            k: kk,
+            bad: false,
+        };
+        let qk_kk = &qk[..kk * 2 * key_dim];
+        let mut bd_kk = vec![0i64; g.n_v_heads * kk * 2];
+        for h in 0..g.n_v_heads {
+            bd_kk[h * kk * 2..(h + 1) * kk * 2].copy_from_slice(&bd[h * k * 2..h * k * 2 + kk * 2]);
+        }
+        let layer = &st.layers()[0];
+        parattt_stage1(layer, &g, memory, &p, &fa_kk, qk_kk, &bd_kk, &mut raw, true)
+            .expect("stage");
+        assert_eq!(raw, want, "decode {decode}");
+    }
 }

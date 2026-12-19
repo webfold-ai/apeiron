@@ -212,7 +212,7 @@ pub use self::attn::f32_core::attn_core_f32_strided;
 pub use self::attn::{AttnError, KvState};
 pub use self::error::{EngineError, TensorKey};
 pub use self::kern::nq::NqError;
-pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
+pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, ParaTttGeom, TensorEntry};
 pub use self::mixer::AffineState;
 pub use self::num::dequant::{dequant_row_fixed, f16_to_fixed};
 pub use self::num::f32_convert::{f32_to_fixed, F32Error};

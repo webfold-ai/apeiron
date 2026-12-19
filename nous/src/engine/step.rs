@@ -547,7 +547,7 @@ fn affine_slots(mixers: &[MixerKind]) -> Vec<Option<usize>> {
     let mut out = Vec::with_capacity(mixers.len());
     let mut next = 0usize;
     for m in mixers {
-        if *m == MixerKind::Affine {
+        if matches!(m, MixerKind::Affine | MixerKind::ParaTtt) {
             out.push(Some(next));
             next += 1;
         } else {
@@ -1961,9 +1961,16 @@ impl Engine {
     /// A decode state around a caller-supplied [`KvState`]: the affine state, when the model has
     /// affine mixers, is allocated fresh; the KV planes are the caller's.
     pub fn state_with_kv(&self, kv: KvState) -> DecodeState {
-        let n_affine = count_mixers(&self.config.mixers, MixerKind::Affine);
-        let affine = match self.config.affine {
-            Some(g) if n_affine > 0 => Some(AffineState::new(&g, n_affine)),
+        let n_affine = count_mixers(&self.config.mixers, MixerKind::Affine)
+            + count_mixers(&self.config.mixers, MixerKind::ParaTtt);
+        let affine = match (self.config.affine, self.config.parattt) {
+            (Some(g), Some(pm)) if n_affine > 0 => Some(AffineState::with_parattt(
+                &g,
+                n_affine,
+                pm,
+                crate::engine::mixer::carrier_from_env(),
+            )),
+            (Some(g), None) if n_affine > 0 => Some(AffineState::new(&g, n_affine)),
             _ => None,
         };
         DecodeState { kv, affine }

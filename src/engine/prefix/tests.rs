@@ -765,3 +765,50 @@ fn a_snapshot_short_of_its_prompt_is_refused() {
     assert_eq!(cache.entry_count(), 0);
     assert_eq!(cache.current_bytes(), 0);
 }
+
+/// The pattern's measured saving: a cached prefix removes exactly the prefill it covers.
+/// The value equality is asserted; the times are printed, not asserted, because the box is
+/// shared. `cargo test --release --lib engine::prefix::tests::cached_prefix -- --nocapture`.
+#[test]
+fn cached_prefix_saves_the_prefill_it_reuses() {
+    use std::time::Instant;
+
+    let path = write_synth_gguf("prefix_speed.gguf");
+    let engine = Engine::open(&path).expect("open synth engine");
+    let b = 4;
+    let n = 192usize;
+    let hit = 128usize;
+    let prompt: Vec<u32> = (0..n).map(|i| (i as u32 * 7 + 1) % 15 + 1).collect();
+
+    // Populate the cache with the shared prefix.
+    let mut cache = PrefixCache::with_block_size(10_000_000, b);
+    let t = Instant::now();
+    let _ = prefill_with_cache(&engine, &mut cache, &prompt[..hit], n - hit + 16, true)
+        .expect("populate");
+    let populate = t.elapsed();
+
+    // Warm: the prefix is served from the cache, the tail is solved.
+    let t = Instant::now();
+    let (kv_warm, res_warm) =
+        prefill_with_cache(&engine, &mut cache, &prompt, 16, false).expect("warm");
+    let warm = t.elapsed();
+
+    // Cold: the same prompt with no cache.
+    let mut empty = PrefixCache::with_block_size(10_000_000, b);
+    let t = Instant::now();
+    let (kv_cold, res_cold) =
+        prefill_with_cache(&engine, &mut empty, &prompt, 16, false).expect("cold");
+    let cold = t.elapsed();
+
+    assert_eq!(res_warm.token, res_cold.token, "argmax token");
+    assert_eq!(res_warm.logits_checksum, res_cold.logits_checksum, "logits");
+    assert_kv_states_same_geometry_and_occupancy(&kv_warm, &kv_cold);
+
+    let ratio = cold.as_secs_f64() / warm.as_secs_f64();
+    println!(
+        "prefix {hit}/{n}: populate {:.3} ms, warm {:.3} ms, cold {:.3} ms, cold/warm {ratio:.2}x",
+        populate.as_secs_f64() * 1e3,
+        warm.as_secs_f64() * 1e3,
+        cold.as_secs_f64() * 1e3
+    );
+}

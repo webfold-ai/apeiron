@@ -104,7 +104,9 @@ fn run(carrier: Carrier) {
     let engine = Engine::open(&model).expect("engine open");
     let vocab = gguf_vocab::Vocab::of(&gguf).expect("the model carries its tokens");
     let prompts = gguf_vocab::prompt_ids();
-    assert_eq!(prompts.len(), PROMPTS.len(), "one id line per prompt");
+    // The fixture carries one extra line for `gpu_prefill_match`'s long prompt
+    // (`tests/support/gguf_vocab.rs:49-51`); the zip below reads the first five.
+    assert!(prompts.len() >= PROMPTS.len(), "one id line per prompt");
     for (prompt, ids) in PROMPTS.iter().zip(&prompts) {
         assert_eq!(
             vocab.decode(ids),
@@ -234,4 +236,80 @@ fn run(carrier: Carrier) {
         .iter()
         .fold((f64::MAX, 0f64), |(l, h), &v| (l.min(v), h.max(v)));
     println!("decode tok/s over {BENCH_STEPS} steps, {BENCH_RUNS} runs: mean {mean:.1} min {lo:.1} max {hi:.1} (shared box)");
+}
+
+/// Item 672 serving row: decode and prefill speed only, no CPU reference and no
+/// correctness assertion. Run under the item GPU lease:
+/// `APEIRON_MODELS=<root> <binary> --ignored --nocapture item672_decode_and_prefill_speed`.
+#[test]
+#[ignore = "item 672 serving row: speed only"]
+fn item672_decode_and_prefill_speed() {
+    if unsafe { Vk::load() }.is_err() {
+        println!("SKIP: No Vulkan device present");
+        return;
+    }
+    let Some(model) = model_path(MODEL) else {
+        println!("SKIP: model not found");
+        return;
+    };
+    let gguf = Gguf::open(&model).expect("gguf open");
+    let engine = Engine::open(&model).expect("engine open");
+    let ids = gguf_vocab::prompt_ids();
+    let prompt = &ids[0];
+
+    // tg128: 128 greedy steps after a 16-step warm-up, 3 runs.
+    let mut d = GpuDecode::new(&gguf, &engine.config, 1024, Carrier::Q4).expect("GpuDecode::new");
+    for (pos, &t) in prompt.iter().enumerate() {
+        d.step(pos, t as usize);
+    }
+    let mut next = d.last_argmax();
+    let mut pos = prompt.len();
+    for _ in 0..16 {
+        d.step(pos, next);
+        pos += 1;
+        next = d.last_argmax();
+    }
+    let mut tps = Vec::new();
+    for run in 0..BENCH_RUNS {
+        let t = Instant::now();
+        for _ in 0..BENCH_STEPS {
+            d.step(pos, next);
+            pos += 1;
+            next = d.last_argmax();
+        }
+        let r = BENCH_STEPS as f64 / t.elapsed().as_secs_f64();
+        println!(
+            "tg decode run {run}: {BENCH_STEPS} steps in {:.3} s = {r:.2} tok/s",
+            t.elapsed().as_secs_f64()
+        );
+        tps.push(r);
+    }
+    let mean = tps.iter().sum::<f64>() / tps.len() as f64;
+
+    // pp512: one whole-prompt prefill, 3 runs.
+    let mut p = GpuDecode::new_with_prefill(&gguf, &engine.config, 1024, Carrier::Q4, 512)
+        .expect("GpuDecode::new_with_prefill");
+    let toks: Vec<usize> = prompt.iter().copied().cycle().take(512).map(|x| x as usize).collect();
+    let mut pps = Vec::new();
+    for run in 0..BENCH_RUNS {
+        let t = Instant::now();
+        p.prefill(&toks).expect("prefill");
+        let r = 512.0 / t.elapsed().as_secs_f64();
+        println!(
+            "pp prefill run {run}: 512 tokens in {:.3} s = {r:.2} tok/s",
+            t.elapsed().as_secs_f64()
+        );
+        pps.push(r);
+    }
+    let ppmean = pps.iter().sum::<f64>() / pps.len() as f64;
+
+    // 32k: the bounded state at long context, one whole-prompt prefill.
+    let mut l = GpuDecode::new_with_prefill(&gguf, &engine.config, 33_000, Carrier::Q4, 32_768)
+        .expect("GpuDecode::new_with_prefill 32k");
+    let long: Vec<usize> = prompt.iter().copied().cycle().take(32_768).map(|x| x as usize).collect();
+    let t = Instant::now();
+    l.prefill(&long).expect("prefill 32k");
+    let s = t.elapsed().as_secs_f64();
+    println!("pp 32k prefill: 32768 tokens in {s:.3} s = {:.2} tok/s", 32_768.0 / s);
+    println!("item672 row: tg128 mean {mean:.2} tok/s, pp512 mean {ppmean:.2} tok/s (shared box, Q4 carrier)");
 }

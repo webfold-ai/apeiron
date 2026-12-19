@@ -53,8 +53,34 @@ use std::arch::x86_64::*;
 /// The largest code magnitude. `-128` is never stored so that negation is exact.
 pub(super) const CODE_MAX: i32 = 127;
 
-/// Quantise one Q32.32 row to signed 8-bit codes, returning the binary32 scale the read
-/// multiplies each code by.
+/// Bits per stored KV code: `APEIRON_KV_BITS` = 8 (default), 4 or 2.
+///
+/// The storage is the same signed-code plane and the same per-row scale; only the code
+/// range changes, so the read (`dot_codes`, then the row scale) is unchanged. At `b` bits a
+/// value costs `b/8` of the int8 state, and the read error is at most half a scale unit per
+/// value (`Nous.Model.KvCarrier.dot_error`, `proof/corpus/Nous/Model/KvCarrierRead.lean`).
+pub(super) fn kv_code_bits() -> u32 {
+    match std::env::var("APEIRON_KV_BITS")
+        .ok()
+        .and_then(|v| v.parse::<u32>().ok())
+    {
+        Some(4) => 4,
+        Some(2) => 2,
+        _ => 8,
+    }
+}
+
+/// The largest code magnitude at `bits`: `127` at 8 bits, else `2^(bits-1) - 1`.
+fn code_max(bits: u32) -> i32 {
+    if bits >= 8 {
+        CODE_MAX
+    } else {
+        (1i32 << (bits - 1)) - 1
+    }
+}
+
+/// Quantise one Q32.32 row to signed codes at the process's carrier width, returning the
+/// binary32 scale the read multiplies each code by.
 ///
 /// # Errors
 ///
@@ -70,6 +96,20 @@ pub(super) const CODE_MAX: i32 = 127;
     reason = "the clamp bounds `code` to ±127 before the cast, so the low byte is the value"
 )]
 pub(super) fn quantise_row(row: &[i64], codes: &mut [i8]) -> Result<F32, AttnError> {
+    quantise_row_bits(row, codes, kv_code_bits())
+}
+
+/// [`quantise_row`] at an explicit code width.
+///
+/// # Errors
+///
+/// As [`quantise_row`].
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the clamp bounds `code` to the width's maximum before the cast, so the low byte is the value"
+)]
+pub(super) fn quantise_row_bits(row: &[i64], codes: &mut [i8], bits: u32) -> Result<F32, AttnError> {
+    let cm = code_max(bits);
     let hd = row.len();
     if hd == 0 || codes.len() != hd {
         return Err(AttnError::BadGeometry);
@@ -91,7 +131,7 @@ pub(super) fn quantise_row(row: &[i64], codes: &mut [i8]) -> Result<F32, AttnErr
     }
     // An all-zero row carries no direction; a unit scale keeps every code zero without a division
     // by zero, and the reconstructed row is still zero.
-    let unit = F32::from_i64(i64::from(CODE_MAX));
+    let unit = F32::from_i64(i64::from(cm));
     let mut scale = if max.le(F32::ZERO) {
         F32::ONE
     } else {
@@ -103,7 +143,7 @@ pub(super) fn quantise_row(row: &[i64], codes: &mut [i8]) -> Result<F32, AttnErr
     let mut i = 0usize;
     while i < hd {
         let q = (q32_to_f32(row[i]) / scale).round_ties_even().to_i32_sat();
-        codes[i] = q.clamp(-CODE_MAX, CODE_MAX) as i8;
+        codes[i] = q.clamp(-cm, cm) as i8;
         i += 1;
     }
     Ok(scale)
@@ -1069,5 +1109,35 @@ mod tests {
             "exact value codes give exact values: eps_v {eps_v:e}"
         );
         assert!(worst > 0.0);
+    }
+
+    /// The q4 and q2 code widths keep the proved read contract: every code is inside the
+    /// width's range, and the reconstruction is within half a scale unit of the row value
+    /// (`Nous.Model.KvCarrier.dot_error`'s per-value premise).
+    #[test]
+    fn the_q4_and_q2_widths_hold_the_read_bound() {
+        let mut seed = 0x0BAD_F00D_1234_5678u64;
+        let row: Vec<i64> = (0..64).map(|_| lcg(&mut seed) >> 40).collect();
+        let x: Vec<f32> = row
+            .iter()
+            .map(|&w| f32::from_bits(F32::from_q32(w).to_bits()))
+            .collect();
+        for bits in [4u32, 2] {
+            let mut codes = vec![0i8; row.len()];
+            let scale = quantise_row_bits(&row, &mut codes, bits).expect("quantise");
+            let cm = code_max(bits);
+            let sf = f32::from_bits(scale.to_bits());
+            assert!(sf > 0.0);
+            for (i, &c) in codes.iter().enumerate() {
+                assert!(i32::from(c).abs() <= cm, "{bits} bits: code {c} above {cm}");
+                let rec = f32::from(c) * sf;
+                let err = (rec - x[i]).abs();
+                assert!(
+                    err <= sf * 0.5001,
+                    "{bits} bits: code {c} scale {sf:e} value {:e} error {err:e}",
+                    x[i]
+                );
+            }
+        }
     }
 }

@@ -998,6 +998,34 @@ fn sg_fmax(k: &mut Kb, v: u32) -> u32 {
     k.e(OP_GROUP_NON_UNIFORM_FMAX, f, &[sc, 0, v])
 }
 
+/// The maximum of `v` over a row's `half` lanes, through the row's shared slice `red[rbase..]`:
+/// `log2(half)` halving steps, one barrier each. `fmax` is exactly associative and commutative, so
+/// the tree is the value at any device subgroup width (no subgroup op). Time: `O(log half)` steps
+/// per lane; space: the row slice already allocated.
+fn row_max_tree(k: &mut Kb, red: u32, redp: u32, rbase: u32, lane: u32, half: u32, v: u32) -> u32 {
+    let rl = k.iadd(rbase, lane);
+    k.shared_store(red, redp, rl, v);
+    k.wg_barrier();
+    let mut stride = half / 2;
+    while stride >= 1 {
+        let cs = k.cu(stride);
+        let lt = k.ult(lane, cs);
+        k.iff(lt, |mut k| {
+            let x = k.shared_load(red, redp, rl);
+            let ti = k.iadd(rl, cs);
+            let y = k.shared_load(red, redp, ti);
+            let z = k.ext2(GLSL_FMAX, x, y);
+            k.shared_store(red, redp, rl, z);
+            k
+        });
+        k.wg_barrier();
+        stride /= 2;
+    }
+    let m = k.shared_load(red, redp, rbase);
+    k.wg_barrier(); // the K scale staging below reuses `red`
+    m
+}
+
 /// **Batched QKV epilogue — bias, QK-norm, RoPE and the KV append, one workgroup per (head-slot,
 /// position).** The whole per-position tail of the attention block that used to sit on the host
 /// between the QKV projection and the o-projection.
@@ -1047,9 +1075,10 @@ pub fn qkv_rope_batch_module(
     qknorm: bool,
     nplanes: u32,
     rows: u32,
+    subgroup: u32,
 ) -> Vec<u32> {
     qkv_rope_batch_impl(
-        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, false,
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, false, subgroup,
     )
 }
 
@@ -1071,9 +1100,10 @@ pub fn qkv_rope_batch_k4_module(
     qknorm: bool,
     nplanes: u32,
     rows: u32,
+    subgroup: u32,
 ) -> Vec<u32> {
     qkv_rope_batch_impl(
-        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, true,
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, true, subgroup,
     )
 }
 
@@ -1093,6 +1123,7 @@ fn qkv_rope_batch_impl(
     nplanes: u32,
     rows: u32,
     k4: bool,
+    subgroup: u32,
 ) -> Vec<u32> {
     const SPLITK_BN: u32 = 64; // `coopmat_gemm.comp` BN: the split kernel pads tokens to this
     assert!(
@@ -1103,10 +1134,20 @@ fn qkv_rope_batch_impl(
     assert!(rows >= 1, "at least one row per workgroup");
     assert!(
         hd % 64 == 0,
-        "a lane owns the RoPE pair (d, d + hd/2); hd/2 is a whole number of 32-lane subgroups"
+        "a lane owns the RoPE pair (d, d + hd/2); hd/2 must be a whole number of 8-lane folds"
     );
+    assert!(subgroup >= 1, "a subgroup holds at least one lane");
     let half = hd / 2;
-    let nsg = half / 32; // subgroups per row
+    // The row's absmax spans `half` lanes. On a 32-lane device a row is `half/32` whole
+    // subgroups, and one `subgroupMax` per subgroup plus a fold over them is exact (max is
+    // associative and commutative). On any other width the shared tree is exact instead: the
+    // folded form was measured WRONG on llvmpipe (subgroup 8), and a subgroup wider than the row
+    // would mix rows outright.
+    let sg32 = subgroup == 32 && half % 32 == 0;
+    let nsg = if sg32 { half / 32 } else { 1 };
+    // 8-blocks in the row's low half (`hd/8` blocks per row, half of them each side of `hd/2`);
+    // the K scale planes are indexed by it, and it is a lane count, not a subgroup count.
+    let nblk = half / 8;
     let mut k = Kb::new();
     let qkv = k.ssbo_f(0);
     let bias_b = k.ssbo_f(1);
@@ -1126,8 +1167,10 @@ fn qkv_rope_batch_impl(
     let vdec = k.ssbo_f16(15);
     let planes = (nplanes > 1).then(|| k.ssbo_f(16));
     let (red, redp) = k.shared_f32(hd * rows);
-    let (smax, smaxp) = k.shared_f32(rows * nsg); // per-(row, subgroup) |v| maxima, nsg > 1 only
-                                                  // the int4 decode K's per-(row, group) scales, `rows·G` floats (k4 only)
+    // per-(row, subgroup) |v| maxima, nsg > 1 only (a 32-lane device with hd > 64); sized as the
+    // fold indexes it at every width, so the 32-lane module is the pre-change one word for word
+    let (smax, smaxp) = k.shared_f32(rows * nsg);
+    // the int4 decode K's per-(row, group) scales, `rows·G` floats (k4 only)
     let (sg, sgp) = if k4 {
         k.shared_f32(rows * (hd / I4_GROUP))
     } else {
@@ -1296,15 +1339,18 @@ fn qkv_rope_batch_impl(
         let f = k.float;
         let gl = k.glsl;
         let c0b = k.cu(0);
-        // absmax: |lo|, |hi| in the lane, then `subgroupMax` over the row's 32-lane subgroups.
+        // absmax: |lo|, |hi| in the lane, then either `subgroupMax` over the row's whole 32-lane
+        // subgroups plus a fold (the 32-lane device), or the row's shared tree (any width).
         // `fmax` is exactly associative and commutative, so the value is the shared tree's.
         let al = k.e(OP_EXT_INST, f, &[gl, GLSL_FABS, lo_f]);
         let ah = k.e(OP_EXT_INST, f, &[gl, GLSL_FABS, hi_f]);
         let am = k.ext2(GLSL_FMAX, al, ah);
-        let sgm = sg_fmax(&mut k, am);
-        let amax = if nsg == 1 {
-            sgm
+        let amax = if !sg32 {
+            row_max_tree(&mut k, red, redp, rbase, lane, half, am)
+        } else if nsg == 1 {
+            sg_fmax(&mut k, am)
         } else {
+            let sgm = sg_fmax(&mut k, am);
             let c32 = k.cu(32);
             let sgi = k.udiv(local, c32);
             let sgl = k.umod(local, c32);
@@ -1409,14 +1455,14 @@ fn qkv_rope_batch_impl(
                 k.store_f(kc, kidx_hi, code_hi);
                 k.store_f(kout, ocidx_hi, code_hi);
                 // 8-block leaders publish their two blocks' scales: ks/ksout slot
-                // `((pos·nkv)+kvh)·NB + b`, b = lane/8 (lo) and lane/8 + 4·nsg (hi)
+                // `((pos·nkv)+kvh)·NB + b`, b = lane/8 (lo) and lane/8 + half/8 (hi)
                 let c8k = k.cu(8);
                 let sgik = k.udiv(lane, c8k);
                 let sglk = k.umod(lane, c8k);
                 let isleadk = k.e(OP_IEQ, k.bool_t, &[sglk, c0b]);
                 k.iff(isleadk, |mut k| {
                     let cnb = k.cu(nb);
-                    let cnsg = k.cu(4 * nsg);
+                    let cnsg = k.cu(nblk);
                     let base = k.imul(sidx, cnb);
                     let blo = k.iadd(base, sgik);
                     let bhi = k.iadd(blo, cnsg);
@@ -1538,7 +1584,7 @@ fn qkv_rope_batch_impl(
                     let islead_d = k.e(OP_IEQ, k.bool_t, &[sgld, c0b]);
                     k.iff(islead_d, |mut k| {
                         let cnb = k.cu(nb);
-                        let cnsg = k.cu(4 * nsg);
+                        let cnsg = k.cu(nblk);
                         let base = k.imul(kvt, cnb);
                         let lot0 = k.imul(sgid, ct);
                         let lot = k.iadd(lot0, pos);
@@ -1617,9 +1663,10 @@ pub fn qkv_rope_batch_bytes(
     qknorm: bool,
     ks: u32,
     rows: u32,
+    subgroup: u32,
 ) -> Vec<u8> {
     bytes(qkv_rope_batch_module(
-        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows,
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows, subgroup,
     ))
 }
 
@@ -1637,9 +1684,10 @@ pub fn qkv_rope_batch_k4_bytes(
     qknorm: bool,
     ks: u32,
     rows: u32,
+    subgroup: u32,
 ) -> Vec<u8> {
     bytes(qkv_rope_batch_k4_module(
-        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows,
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows, subgroup,
     ))
 }
 

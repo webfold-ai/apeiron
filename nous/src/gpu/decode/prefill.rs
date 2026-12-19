@@ -391,11 +391,11 @@ impl PrefillStack {
         };
         let dpw = |cr: Carrier| cr.pack() / 4;
         let scale = c.scale();
-        // The one-walk (online) form reduces the slab max with `subgroupMax` over 32 lanes, so it
-        // is selected by default only where a 32-wide subgroup is established. `Vk` carries no
-        // subgroup-size query; the cooperative-matrix int8 shape (NVIDIA Turing+, warp 32) stands
-        // in for it, and `DEC_ATTN_TILE=…:<mode>` pins a mode explicitly.
-        let default_mode = if vk.has_coopmat {
+        // The one-walk (online) form reduces the slab max with `subgroupMax` over one row slot's
+        // key lanes, so it is selected by default only where that count IS the device's subgroup
+        // width (`Vk::subgroup_size`, queried at load). `DEC_ATTN_TILE=…:<mode>` pins a mode
+        // explicitly; the filter below refuses an online tile whose key lanes are not one subgroup.
+        let default_mode = if hd / ATTN_TILE_CT == vk.subgroup_size {
             ATTN_TILE_MODE
         } else {
             ATTN_TILE_MODE & !ATTN_MODE_ONLINE
@@ -415,7 +415,7 @@ impl PrefillStack {
                 && tsz <= 1024
                 // the online form adds `rows` f32 of per-row rescale factors
                 && shared + if mode & ATTN_MODE_ONLINE != 0 { rows * 4 } else { 0 } <= WG_SHARED_MAX
-                && (mode & ATTN_MODE_ONLINE == 0 || hd / ct == 32);
+                && (mode & ATTN_MODE_ONLINE == 0 || hd / ct == vk.subgroup_size);
             if !ok {
                 eprintln!("PrefillStack: attn tile {rows}:{rts}:{ct}:kp{kp} outside this cut at hd={hd}; untiled kernel");
             }
@@ -435,6 +435,17 @@ impl PrefillStack {
             && dpw_uniform
             && std::env::var("DEC_ATTN_COOP").map_or(true, |v| v != "0")
             && std::env::var("DEC_ATTN_TILE").is_err();
+        // The cooperative-matrix kernels (the chart GEMM and the attention) are written for 32-lane
+        // subgroups: a workgroup is a 2×2 or 2×4 grid of them and the int8 MMA is a subgroup-
+        // collective object. A device that exposes the extension at another width is refused BY
+        // NAME rather than run with a layout it does not have; `APEIRON_COOPMAT=0` selects the
+        // DP4A floor instead.
+        if vk.has_coopmat {
+            vk.require_subgroup(
+                "the cooperative-matrix kernels (coopmat_gemm, attn_coopmat)",
+                32,
+            )?;
+        }
         let attn_gy = if attn_coop {
             Gy::Tiles(ATTN_COOP_ROWS)
         } else {
@@ -587,11 +598,33 @@ impl PrefillStack {
                 move || {
                     if kv4() {
                         qkv_rope_batch_k4_bytes(
-                            nh, nkv, hd, qkvm, tmax, c.theta, c.eps, bias, false, rks, rope_rows,
+                            nh,
+                            nkv,
+                            hd,
+                            qkvm,
+                            tmax,
+                            c.theta,
+                            c.eps,
+                            bias,
+                            false,
+                            rks,
+                            rope_rows,
+                            vk.subgroup_size,
                         )
                     } else {
                         qkv_rope_batch_bytes(
-                            nh, nkv, hd, qkvm, tmax, c.theta, c.eps, bias, false, rks, rope_rows,
+                            nh,
+                            nkv,
+                            hd,
+                            qkvm,
+                            tmax,
+                            c.theta,
+                            c.eps,
+                            bias,
+                            false,
+                            rks,
+                            rope_rows,
+                            vk.subgroup_size,
                         )
                     }
                 },
@@ -610,7 +643,19 @@ impl PrefillStack {
                 || match tile {
                     _ if attn_coop => attn_prefill_coopmat_bytes(nh, nkv, qkvm, tmax, scale, dpw_o),
                     Some((rows, rts, ct, kp, fuse, mode)) => attn_prefill_tiled_bytes_m(
-                        nh, nkv, hd, qkvm, tmax, scale, rows, rts, ct, kp, fuse, mode,
+                        nh,
+                        nkv,
+                        hd,
+                        qkvm,
+                        tmax,
+                        scale,
+                        rows,
+                        rts,
+                        ct,
+                        kp,
+                        fuse,
+                        mode,
+                        vk.subgroup_size,
                     ),
                     None => attn_prefill_bytes(nh, nkv, hd, qkvm, tmax, scale),
                 },

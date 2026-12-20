@@ -89,8 +89,8 @@ fn push_prefix(out: &mut Vec<i64>, vals: &[i64; QK_K], take: usize) {
 /// Every supported product is exact integer arithmetic: the `f16` scale decodes exactly to Q32.32
 /// and the integer code multiplies it, with no intermediate shift and no rounding. Supported:
 /// `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q4_K`, `Q6_K`, `Q2_K`, `Q3_K`, `Q1_0`, `Q2_0`, `PQ2_0`,
-/// `TQ2_0`, `TQ1_0`, `PTQ1_0`, `IQ4_XS`, `IQ4_NL` and the four IQ2/IQ1 lattice carriers
-/// (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`).
+/// `TQ2_0`, `TQ1_0`, `PTQ1_0`, `IQ4_XS`, `IQ4_NL` and the seven IQ lattice carriers (`IQ2_XXS`,
+/// `IQ2_XS`, `IQ2_S`, `IQ1_S`, `IQ3_XXS`, `IQ3_S`, `IQ1_M`).
 ///
 /// # Errors
 ///
@@ -112,10 +112,7 @@ pub fn dequant_row_fixed(
         quant::GGML_TYPE_Q6_K => dequant_q6_k_row(raw, n_elems, out),
         quant::GGML_TYPE_IQ4_XS => dequant_iq4_xs_row(raw, n_elems, out),
         quant::GGML_TYPE_IQ4_NL => dequant_iq4_nl_row(raw, n_elems, out),
-        quant::GGML_TYPE_IQ2_XXS
-        | quant::GGML_TYPE_IQ2_XS
-        | quant::GGML_TYPE_IQ2_S
-        | quant::GGML_TYPE_IQ1_S => dequant_iq_row(ggml_type, raw, n_elems, out),
+        t if crate::engine::ops::fused::iq_lattice_type(t) => dequant_iq_row(t, raw, n_elems, out),
         quant::GGML_TYPE_Q2_K => dequant_q2_k_row(raw, n_elems, out),
         quant::GGML_TYPE_Q3_K => dequant_q3_k_row(raw, n_elems, out),
         quant::GGML_TYPE_Q1_0 => lowbit::dequant_q1_0_row(raw, n_elems, out),
@@ -747,10 +744,11 @@ fn dequant_iq4_nl_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<
     Ok(())
 }
 
-/// `IQ2_XXS`/`IQ2_XS`/`IQ2_S`/`IQ1_S` row: `w = d·(2·sub[j/16] + 1)/8 · lattice[j]` over the
-/// carrier view of each 32-lane sub-block (`quant::iq_group`: the int8 lattice value with its
-/// sign, the two scale codes), exactly in Q32.32. The slope `d·(2·sub + 1)/8` is a whole number
-/// for every finite `f16` `d` (`IqGroup::slopes_q32` checks it), so no weight is rounded.
+/// The seven IQ lattice carriers' row: `w = d·(2·sub[j/16] + 1)/2^slope_shift · lattice[j]` over
+/// the carrier view of each 32-lane sub-block (`quant::iq_group`: the int8 lattice value with its
+/// sign, the two scale codes, the slope's shift), exactly in Q32.32. The slope
+/// `d·(2·sub + 1) >> slope_shift` is a whole number for every finite `f16` `d`
+/// (`IqGroup::slopes_q32` checks it), so no weight is rounded.
 ///
 /// The block and lane loops carry a `bool` failure flag and stop on the first refusal, so no `?`
 /// and no early `return` appears inside either loop.
@@ -784,7 +782,7 @@ fn dequant_iq_row(
                     let take = QK_K.min(n_elems - block * QK_K);
                     let mut vals = [0i64; QK_K];
                     let mut ib = 0usize;
-                    while ib < quant::IQ2_GROUPS && ok {
+                    while ib < quant::IQ3_GROUPS && ok {
                         match quant::iq_group(ggml_type, blk, ib)
                             .map_err(EngineError::Quant)
                             .and_then(|g| {

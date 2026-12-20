@@ -57,15 +57,28 @@ data_start = f.tell()
 # pad to alignment
 pad = (align - data_start % align) % align
 print("data start", data_start, "align", align, "padded", data_start + pad)
-names = {0: "F32", 1: "F16", 8: "Q8_0", 16: "IQ2_XXS", 17: "IQ2_XS", 19: "IQ1_S", 22: "IQ2_S", 20: "IQ4_NL", 23: "IQ4_XS",
-         2: "Q4_0", 3: "Q4_1", 6: "Q5_0", 7: "Q5_1", 10: "Q2_K", 11: "Q3_K", 12: "Q4_K", 13: "Q5_K", 14: "Q6_K", 30: "BF16",
-         18: "IQ3_XXS", 21: "IQ3_S", 24: "IQ2_M", 25: "IQ4_XS", 26: "IQ1_M", 27: "BF16", 28: "TQ1_0", 29: "TQ2_0", 34: "TQ1_0", 35: "TQ2_0"}
+# ggml.h at af6528e (sha256 36c1c93e…): the enum, ids 0..41. Item 719's table mislabelled ids 24-29
+# (24: I8, 25: I16, 26: I32, 27: I64, 28: F64, 29: IQ1_M) and listed IQ1_M at 26; corrected here.
+names = {0: "F32", 1: "F16", 2: "Q4_0", 3: "Q4_1", 6: "Q5_0", 7: "Q5_1", 8: "Q8_0", 9: "Q8_1", 10: "Q2_K",
+         11: "Q3_K", 12: "Q4_K", 13: "Q5_K", 14: "Q6_K", 15: "Q8_K", 16: "IQ2_XXS", 17: "IQ2_XS", 18: "IQ3_XXS",
+         19: "IQ1_S", 20: "IQ4_NL", 21: "IQ3_S", 22: "IQ2_S", 23: "IQ4_XS", 24: "I8", 25: "I16", 26: "I32",
+         27: "I64", 28: "F64", 29: "IQ1_M", 30: "BF16", 34: "TQ1_0", 35: "TQ2_0", 39: "MXFP4", 40: "NVFP4", 41: "Q1_0"}
+geom = {0: 4, 1: 2, 2: 18, 3: 20, 6: 22, 7: 24, 8: 34, 10: 84, 11: 110, 12: 144, 13: 176, 14: 210, 16: 66, 17: 74,
+        18: 98, 19: 50, 20: 18, 21: 110, 22: 82, 23: 136, 29: 56, 30: 2, 34: 54, 35: 66}
+qk = {0: 1, 1: 1, 2: 32, 3: 32, 6: 32, 7: 32, 8: 32, 10: 256, 11: 256, 12: 256, 13: 256, 14: 256, 16: 256, 17: 256,
+      18: 256, 19: 256, 20: 32, 21: 256, 22: 256, 23: 256, 29: 256, 30: 1, 34: 256, 35: 256}
 for ty, c in sorted(types.items(), key=lambda kv: -kv[1]):
-    print(f"type {ty:3d} {names.get(ty, '?'):8s} {c}")
-print("--- the four types, all tensors")
-for want in (16, 17, 22, 19):
+    def nb(d):
+        n = d[0] // qk[ty]
+        for x in d[1:]:
+            n *= x
+        return n
+    blocks = sum(nb(d) for (t, d, off, name) in rows if t == ty) if ty in qk else 0
+    print(f"type {ty:3d} {names.get(ty, '?'):8s} {c} tensors" + (f" {blocks} blocks {blocks * geom[ty]} bytes" if ty in geom else ""))
+print("--- the seven IQ lattice types, all tensors")
+for want in (16, 17, 22, 19, 18, 21, 29):
     sel = [r for r in rows if r[0] == want]
-    print(f"== {names[want]} ({want}): {len(sel)} tensors")
+    print(f"== {names.get(want, '?')} ({want}): {len(sel)} tensors")
     for (ty, dims, off, name) in sel[:40]:
         print(f"  {name:48s} {dims} off={off}")
     if len(sel) > 40:

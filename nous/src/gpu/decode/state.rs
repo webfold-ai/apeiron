@@ -15,17 +15,17 @@
 )]
 
 use super::pack::{
-    pack_iq1_s_raw, pack_iq2_s_raw, pack_iq2_xs_raw, pack_iq2_xxs_raw, pack_iq4_nl_raw,
-    pack_iq4_xs_raw, pack_proj_f32, pack_q4_k_raw, pack_q4_k_raw_two_level, pack_q5_0_raw,
-    pack_q6_k_raw, tl_face, Proj,
+    pack_iq1_m_raw, pack_iq1_s_raw, pack_iq2_s_raw, pack_iq2_xs_raw, pack_iq2_xxs_raw,
+    pack_iq3_s_raw, pack_iq3_xxs_raw, pack_iq4_nl_raw, pack_iq4_xs_raw, pack_proj_f32,
+    pack_q4_k_raw, pack_q4_k_raw_two_level, pack_q5_0_raw, pack_q6_k_raw, tl_face, Proj,
 };
 use super::*;
 use crate::engine::dequant_row_fixed;
 use crate::format::gguf::{Gguf, GgufHeader};
 use crate::format::quant::{
-    block_geom, GGML_TYPE_F32, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS,
-    GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0,
-    GGML_TYPE_Q6_K,
+    block_geom, GGML_TYPE_F32, GGML_TYPE_IQ1_M, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS,
+    GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ3_S, GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS,
+    GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K,
 };
 
 /// The `Config` fields a dense attention layer reads.
@@ -266,10 +266,11 @@ pub fn pack_group(
         let p = pack_iq4_nl_raw(&raw, m, k).map_err(|e| format!("{names:?}: {e:?}"))?;
         return Ok((p, Carrier::IQ4_NL));
     }
-    // The four IQ2/IQ1 carriers (the GSQ-RCO build): the same ruling, the same shape — the raw
-    // block IS the carrier plus the kind, through the one packer that re-lays the stored fields
-    // (`pack_iq_raw`), and the row DP4A gemv's lattice arm reads it. A k that is not a whole
-    // 256-weight block falls through to the refusal below (these types have no other form).
+    // The seven IQ carriers (the GSQ-RCO build; the four IQ2/IQ1 of item 719 and the IQ3_XXS,
+    // IQ3_S and IQ1_M of item 724): the same ruling, the same shape — the raw block IS the
+    // carrier plus the kind, through the one packer that re-lays the stored fields (`pack_iq_raw`),
+    // and the row DP4A gemv's lattice arm reads it. A k that is not a whole 256-weight block
+    // falls through to the refusal below (these types have no other form).
     if k % 256 == 0 {
         for (t, carrier, pack) in [
             (
@@ -281,6 +282,9 @@ pub fn pack_group(
             (GGML_TYPE_IQ2_XS, Carrier::IQ2_XS, pack_iq2_xs_raw),
             (GGML_TYPE_IQ2_S, Carrier::IQ2_S, pack_iq2_s_raw),
             (GGML_TYPE_IQ1_S, Carrier::IQ1_S, pack_iq1_s_raw),
+            (GGML_TYPE_IQ3_XXS, Carrier::IQ3_XXS, pack_iq3_xxs_raw),
+            (GGML_TYPE_IQ3_S, Carrier::IQ3_S, pack_iq3_s_raw),
+            (GGML_TYPE_IQ1_M, Carrier::IQ1_M, pack_iq1_m_raw),
         ] {
             if all_type(&gguf.header, names, t) {
                 let (raw, m) = raw_rows(gguf, names)?;
@@ -554,8 +558,9 @@ mod tests {
     use crate::engine::testdata::model_path;
     use crate::format::gguf::{Gguf, GgufHeader, TensorDesc};
     use crate::format::quant::{
-        GGML_TYPE_F32, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS, GGML_TYPE_IQ2_XXS,
-        GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K,
+        GGML_TYPE_F32, GGML_TYPE_IQ1_M, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS,
+        GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ3_S, GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS,
+        GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K,
     };
     use crate::gpu::simt::Carrier;
 
@@ -598,17 +603,20 @@ mod tests {
         assert!(all_iq4_nl(&nl, &["a".to_string()]));
     }
 
-    /// The four IQ2/IQ1 group tests over a synthetic directory: a group is one lattice type only
-    /// when every named tensor is present and of that type; a mixed group (two lattice types, or a
-    /// lattice type beside an affine one) is none of them, so `pack_group` refuses it by name
+    /// The seven IQ carriers' group tests over a synthetic directory: a group is one lattice type
+    /// only when every named tensor is present and of that type; a mixed group (two lattice types,
+    /// or a lattice type beside an affine one) is none of them, so `pack_group` refuses it by name
     /// rather than expanding it.
     #[test]
-    fn iq2_iq1_group_tests_need_every_tensor() {
+    fn iq_group_tests_need_every_tensor() {
         for t in [
             GGML_TYPE_IQ2_XXS,
             GGML_TYPE_IQ2_XS,
             GGML_TYPE_IQ2_S,
             GGML_TYPE_IQ1_S,
+            GGML_TYPE_IQ3_XXS,
+            GGML_TYPE_IQ3_S,
+            GGML_TYPE_IQ1_M,
         ] {
             let both = header(&[("a", t), ("b", t)]);
             let names = ["a".to_string(), "b".to_string()];
@@ -626,6 +634,9 @@ mod tests {
                 GGML_TYPE_IQ2_XS,
                 GGML_TYPE_IQ2_S,
                 GGML_TYPE_IQ1_S,
+                GGML_TYPE_IQ3_XXS,
+                GGML_TYPE_IQ3_S,
+                GGML_TYPE_IQ1_M,
                 GGML_TYPE_IQ4_XS,
                 GGML_TYPE_Q4_K,
             ] {
@@ -639,7 +650,7 @@ mod tests {
                 Carrier::lattice_of_ggml_type(t).map(|c| c.ggml_type()),
                 Some(t)
             );
-            assert!(Carrier::lattice_of_ggml_type(t).is_some_and(|c| c.is_iq2_iq1()));
+            assert!(Carrier::lattice_of_ggml_type(t).is_some_and(|c| c.is_iq_lattice()));
         }
         assert!(Carrier::lattice_of_ggml_type(GGML_TYPE_Q4_K).is_none());
         assert!(Carrier::lattice_of_ggml_type(GGML_TYPE_F32).is_none());

@@ -1,0 +1,15 @@
+head 1b33d95c 2026-12-20T20:50:12Z host: the 3090 Ti host, toolchain 1.100.1, device asserted RTX 3090 Ti (APEIRON_EXPECT_DEVICE), binaries 60b486bfba1e8f1d 36afb6f201145de8 5f74352f353d2743 , real shard d7d93422
+2026-12-20T20:50:12Z lease taken (flock inode 13274072, holder pid 1572294) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB idle before: 0, 30 label: harness binary: /home/user/item724-bin/iq3_iq1m_gemv
+device: NVIDIA GeForce RTX 3090 Ti
+iq3_xxs DP4A vs CPU carrier (Q8Act chart) [real blk.26.ffn_down_exps.weight (512 rows x k=512)]: max abs 4.889443516731262e-9, max rel 8.129737604589074e-6, epilogue bound 6.705971983267389e-8
+iq3_xxs scalar GEMV vs the exact f64 fold: max abs 6.0272213886491954e-9, max rel 3.747646466531461e-5, bound 1.54581386751923e-5
+iq3_xxs decode shape m=512 k=512: DP4A 0.022 us/row, scalar GEMV 0.132 us/row (median of 21)
+iq3_s DP4A vs CPU carrier (Q8Act chart) [real blk.3.ffn_down_exps.weight (512 rows x k=512)]: max abs 3.259629011154175e-9, max rel 2.8130586072497858e-5, epilogue bound 6.709348820965744e-8
+iq3_s scalar GEMV vs the exact f64 fold: max abs 6.020172804710455e-9, max rel 3.140948278995323e-5, bound 1.4750678650810034e-5
+iq3_s decode shape m=512 k=512: DP4A 0.020 us/row, scalar GEMV 0.140 us/row (median of 21)
+iq1_m DP4A vs CPU carrier (Q8Act chart) [real blk.0.ffn_gate_exps.weight (512 rows x k=2048)]: max abs 1.1874362826347351e-8, max rel 2.883866629546016e-5, epilogue bound 4.927708703306166e-7
+iq1_m scalar GEMV vs the exact f64 fold: max abs 1.910689206852112e-8, max rel 2.5671607290120845e-5, bound 1.8307195193223436e-4
+iq1_m decode shape m=512 k=2048: DP4A 0.052 us/row, scalar GEMV 0.508 us/row (median of 21)
+2026-12-20T20:50:12Z rc=0 vram_used_end_mib=30
+2026-12-20T20:50:12Z released
+rc=0

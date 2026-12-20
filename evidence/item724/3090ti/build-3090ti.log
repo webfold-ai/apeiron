@@ -1,0 +1,7 @@
+head 1b33d95c 2026-12-20T20:52:50Z host: the 3090 Ti host, toolchain: cargo 1.100.1 (3acc79c0c 2026-11-05), rustc 1.100.1 (20ddd0171 2026-11-25) (a no-op rebuild: the binaries the holds ran were built from this tree at 20:49Z; the earlier build log was lost to a sync)
+    Finished `release` profile [optimized] target(s) in 0.00s
+    Finished `release` profile [optimized] target(s) in 0.00s
+  Executable tests/gpu_iq3_iq1m_offset.rs (/home/user/item724-target/release/build/nous/8fc9e0f6e6fbf006/out/gpu_iq3_iq1m_offset-8fc9e0f6e6fbf006)
+    Finished `release` profile [optimized] target(s) in 0.00s
+  Executable tests/iq3_iq1m_chain_pin.rs (/home/user/item724-target/release/build/nous/9e663ec10ee8246e/out/iq3_iq1m_chain_pin-9e663ec10ee8246e)
+rc=0

@@ -1,0 +1,20 @@
+unit test 2026-12-20T18:45:08Z binary f4d05fea15940ca9d3db424a0b6c933a1c9fdbe4138f21bf934b04ae60505f19
+fused.rs 1b06d50ed38d27ecd89852a08e50d5a720ee239654dbc94d89492ff414138da2
+running 1 test
+test engine::ops::fused::tests::iq_fields_is_bit_identical_to_the_item719_form_over_the_oracle_rows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 944 filtered out; finished in 0.00s
+
+rc=0
+-- the whole fused test module and the chart IQ2/IQ1 equality rows
+test engine::chart::tests::iq4_nl_carrier_equals_the_dequant_reference ... ok
+test engine::chart::tests::iq4_xs_real_tensor_rows_match_the_contract ... ok
+test engine::chart::tests::iq4_xs_carrier_equals_the_dequant_reference ... ok
+test engine::ops::fused::tests::fused_affine_q4_k_matches_the_hand_value ... ok
+test engine::ops::fused::tests::fused_matches_fixed_on_random_payloads_for_every_supported_type ... ok
+test engine::chart::tests::iq2_iq1_real_tensor_rows_match_the_contract ... ok
+test engine::ops::fused::tests::iq_fields_is_bit_identical_to_the_item719_form_over_the_oracle_rows ... ok
+test engine::ops::fused::tests::fused_agrees_with_fixed_on_every_refusal_class ... ok
+test engine::chart::tests::iq2_iq1_carriers_equal_the_dequant_reference ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 936 filtered out; finished in 0.00s
+rc=0

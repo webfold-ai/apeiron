@@ -1,0 +1,35 @@
+== B-6 pid=3328315 2026-12-20T18:18:04Z
+0 %, 96 MiB
+3328315 bin-main        S wchan=futex_wait_queue
+3328316 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3328317 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3328318 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3328320 gpu::nn::attn:: S wchan=futex_wait_queue
+3328321 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3328322 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3328323 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3328324 gpu::nn::attn:: S wchan=futex_wait_queue
+3328330 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3328331 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3328332 [vkps] Update   Update) wchan=futex_wait_queue
+3328333 gpu::nn::attn:: R wchan=0
+3328334 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3328335 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3328336 [vkps] Update   Update) wchan=futex_wait_queue
+3328337 gpu::nn::attn:: S wchan=futex_wait_queue
+3328338 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3328339 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3328340 [vkps] Update   Update) wchan=futex_wait_queue
+3328341 gpu::nn::attn:: S wchan=futex_wait_queue
+3328342 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3328343 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3328344 [vkps] Update   Update) wchan=futex_wait_queue
+3328345 gpu::nn::attn:: S wchan=futex_wait_queue
+3328346 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3328347 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3328348 [vkps] Update   Update) wchan=futex_wait_queue
+3328349 gpu::nn::attn:: S wchan=futex_wait_queue
+3328350 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3328351 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3328352 [vkps] Update   Update) wchan=futex_wait_queue
+3328353 gpu::nn::attn:: S wchan=futex_wait_queue

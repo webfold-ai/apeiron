@@ -909,7 +909,13 @@ and carries no `Vec` capacity: `proof/lakefile.lean:14-18` lists them (`Vec` cap
 `Option::{as_ref,Try::branch,Try::from_residual}` / `Result::is_err`). Extraction runs against the
 unpatched backend and the model supplies the missing Lean definitions, so step 2 changes the built
 package, not the generated file. `proof/strip-modeled-axioms.py`, run by `regen.sh` after generation,
-removes the axiom stubs the model now supplies.
+removes the axiom stubs the model now supplies. `proof/opaque-tables.py`, run right after it, turns
+the format tables of `LEAN_OPAQUE_TABLES` in `regen.sh` (the IQ2/IQ1 lattice tables, Orca item 719)
+into `axiom`s: Aeneas emits a Rust array constant as `Array.make n [..]`, and the Lean elaborator
+fails a literal of 512 or more entries with "maximum recursion depth has been reached" at any
+`maxRecDepth`, so `lake build ApeironWord` fails on them. The audit admits each by name in
+`boundary-axioms.txt` (the lattice family), and the script exits 1 on a name with no `def`, so a
+renamed table cannot leave the boundary silently.
 
 Run Lean from the package directory, as `cd proof/corpus && lake build`; never `lake -d` from a
 directory without that package's `lean-toolchain` (`AGENTS.md` §10).

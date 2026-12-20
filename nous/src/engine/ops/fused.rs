@@ -358,6 +358,10 @@ pub(crate) fn iq_lattice_type(ggml_type: u32) -> bool {
 /// non-finite block: the sixteen 16-lane slopes `d·(2·sub + 1)/8` (two per 32-lane sub-block,
 /// `IqGroup::slopes_q32`) and the 256 int8 lattice values with their signs, so the row fold
 /// below is sixteen pure 16-weight groups per block — the `Q6_K` shape.
+///
+/// A group that cannot be read stops the loop through `ok`, not through a `?` inside it: the
+/// pinned Aeneas translator refuses early returns inside loops (Orca item 673's `KvState::append`
+/// form, the shape of every `*_row` here). The partial `slopes`/`codes` are discarded either way.
 pub(crate) fn iq_fields(row: &[u8], block: usize, t: u32) -> Option<([i64; 16], [i8; QK_K])> {
     let (_, bb) = quant::block_geom(t)?;
     let off = block.checked_mul(bb)?;
@@ -366,19 +370,30 @@ pub(crate) fn iq_fields(row: &[u8], block: usize, t: u32) -> Option<([i64; 16], 
     let mut slopes = [0i64; 16];
     let mut codes = [0i8; QK_K];
     let mut ib = 0usize;
-    while ib < quant::IQ2_GROUPS {
-        let g = quant::iq_group(t, blk, ib).ok()?;
-        let s = g.slopes_q32(d)?;
-        slopes[2 * ib] = s[0];
-        slopes[2 * ib + 1] = s[1];
-        let mut lane = 0usize;
-        while lane < 32 {
-            codes[32 * ib + lane] = g.lattice[lane];
-            lane += 1;
+    let mut ok = true;
+    while ib < quant::IQ2_GROUPS && ok {
+        match quant::iq_group(t, blk, ib) {
+            Ok(g) => match g.slopes_q32(d) {
+                Some(s) => {
+                    slopes[2 * ib] = s[0];
+                    slopes[2 * ib + 1] = s[1];
+                    let mut lane = 0usize;
+                    while lane < 32 {
+                        codes[32 * ib + lane] = g.lattice[lane];
+                        lane += 1;
+                    }
+                }
+                None => ok = false,
+            },
+            Err(_) => ok = false,
         }
         ib += 1;
     }
-    Some((slopes, codes))
+    if ok {
+        Some((slopes, codes))
+    } else {
+        None
+    }
 }
 
 /// `Q6_K` block fields `(d, scales, codes)`, or `None` on a malformed or non-finite block.
@@ -1138,5 +1153,135 @@ mod tests {
         let fused = matvec_fused(quant::GGML_TYPE_Q4_K, &raw, 1, 256, &x);
         assert_eq!(fused, matvec_fixed(quant::GGML_TYPE_Q4_K, &raw, 1, 256, &x));
         assert_eq!(fused, Ok(vec![8 << 32]));
+    }
+
+    /// One block of the item 719 oracle stream (`format::quant`'s `iq_block`): every code field
+    /// from an LCG, so every lattice index and scale code is reachable, and the `f16` scale set
+    /// to `d_bits`.
+    fn item719_block(t: u32, seed: u64, d_bits: u16) -> Vec<u8> {
+        let (_, bb) = quant::block_geom(t).expect("an IQ2/IQ1 type");
+        let mut s = seed;
+        let mut blk: Vec<u8> = (0..bb)
+            .map(|_| {
+                s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                (s >> 33) as u8
+            })
+            .collect();
+        blk[0..2].copy_from_slice(&d_bits.to_le_bytes());
+        blk
+    }
+
+    /// `iq_fields` as item 719 wrote it: the two `?` inside the group loop, verbatim. The pinned
+    /// Aeneas translator refuses that form ("Early returns inside of loops are not supported
+    /// yet"), so the body now stops through `ok`; this copy is the reference it is checked against.
+    fn iq_fields_item719(row: &[u8], block: usize, t: u32) -> Option<([i64; 16], [i8; QK_K])> {
+        let (_, bb) = quant::block_geom(t)?;
+        let off = block.checked_mul(bb)?;
+        let blk = row.get(off..off.checked_add(bb)?)?;
+        let d = f16_to_fixed(quant::iq_d(t, blk).ok()?).ok()?;
+        let mut slopes = [0i64; 16];
+        let mut codes = [0i8; QK_K];
+        let mut ib = 0usize;
+        while ib < quant::IQ2_GROUPS {
+            let g = quant::iq_group(t, blk, ib).ok()?;
+            let s = g.slopes_q32(d)?;
+            slopes[2 * ib] = s[0];
+            slopes[2 * ib + 1] = s[1];
+            let mut lane = 0usize;
+            while lane < 32 {
+                codes[32 * ib + lane] = g.lattice[lane];
+                lane += 1;
+            }
+            ib += 1;
+        }
+        Some((slopes, codes))
+    }
+
+    /// **`iq_fields` is bit-identical to the item 719 form** over the item 719 oracle rows: the
+    /// four lattice types, the five `d` classes the oracle test reads (normal, subnormal, negative,
+    /// maximal, a power of two) and its 23 seeds, each as a two-block row read at both blocks, and
+    /// the refusals agree (an unknown type, a type with no IQ reader, a block past the row, a
+    /// block index that overflows, a truncated row, an infinite and a `NaN` `d`). The fields are
+    /// the oracle's own as well: the slopes are `slopes_q32(d)` and the codes
+    /// `iq_group(..).lattice`, group by group. The `slopes_q32` refusal is unreachable for a finite
+    /// `f16` `d` (the oracle test's statement), so that arm is covered by the twin's shape, not
+    /// by a row.
+    #[test]
+    fn iq_fields_is_bit_identical_to_the_item719_form_over_the_oracle_rows() {
+        let mut rows = 0usize;
+        for t in [
+            quant::GGML_TYPE_IQ2_XXS,
+            quant::GGML_TYPE_IQ2_XS,
+            quant::GGML_TYPE_IQ2_S,
+            quant::GGML_TYPE_IQ1_S,
+        ] {
+            let (_, bb) = quant::block_geom(t).unwrap();
+            for d_bits in [0x3800u16, 0x0001, 0xbc00, 0x7bff, 0x0400] {
+                for seed in 1..24u64 {
+                    let first = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                    let mut row = item719_block(t, first, d_bits);
+                    row.extend_from_slice(&item719_block(t, first ^ 0x5555_5555, d_bits));
+                    for block in [0usize, 1] {
+                        let got = iq_fields(&row, block, t);
+                        assert_eq!(
+                            got,
+                            iq_fields_item719(&row, block, t),
+                            "type {t} d={d_bits:#x} seed {seed} block {block}"
+                        );
+                        let (slopes, codes) = got.expect("a well-formed block reads");
+                        let blk = &row[block * bb..(block + 1) * bb];
+                        let d = f16_to_fixed(d_bits).expect("a finite d");
+                        let mut ib = 0usize;
+                        while ib < quant::IQ2_GROUPS {
+                            let g = quant::iq_group(t, blk, ib).expect("group");
+                            let s = g.slopes_q32(d).expect("the slopes are exact");
+                            assert_eq!(&slopes[2 * ib..2 * ib + 2], &s[..], "type {t} group {ib}");
+                            assert_eq!(&codes[32 * ib..32 * ib + 32], &g.lattice[..]);
+                            ib += 1;
+                        }
+                        rows += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(rows, 4 * 5 * 23 * 2, "every oracle row was read");
+
+        // The refusals: both forms agree on None, and the well-formed row beside them reads. The
+        // row is two IQ2_S blocks (164 bytes), long enough that the Q4_K refusal is `iq_d`'s
+        // (`UnknownType`), not the row's length.
+        let mut row = item719_block(quant::GGML_TYPE_IQ2_S, 7, 0x3800);
+        row.extend_from_slice(&item719_block(quant::GGML_TYPE_IQ2_S, 8, 0x3800));
+        for (bytes, block, t) in [
+            (&row[..], 0, quant::GGML_TYPE_IQ2_S),
+            (&row[..], 0, 999),                                 // an unknown type
+            (&row[..], 0, quant::GGML_TYPE_Q4_K),               // a type with no IQ reader
+            (&row[..], 2, quant::GGML_TYPE_IQ2_S),              // a block past the row
+            (&row[..], usize::MAX, quant::GGML_TYPE_IQ2_S),     // an index that overflows
+            (&row[..row.len() - 1], 1, quant::GGML_TYPE_IQ2_S), // a truncated row
+        ] {
+            let got = iq_fields(bytes, block, t);
+            assert_eq!(
+                got,
+                iq_fields_item719(bytes, block, t),
+                "type {t} block {block}"
+            );
+            assert_eq!(
+                got.is_some(),
+                (bytes.len(), block, t) == (row.len(), 0, quant::GGML_TYPE_IQ2_S),
+                "type {t} block {block}: the refusal classes"
+            );
+        }
+        for d_bits in [0x7c00u16, 0xfc00, 0x7e00] {
+            let row = item719_block(quant::GGML_TYPE_IQ1_S, 9, d_bits);
+            assert_eq!(
+                iq_fields(&row, 0, quant::GGML_TYPE_IQ1_S),
+                iq_fields_item719(&row, 0, quant::GGML_TYPE_IQ1_S),
+                "d={d_bits:#x}"
+            );
+            assert!(
+                iq_fields(&row, 0, quant::GGML_TYPE_IQ1_S).is_none(),
+                "d={d_bits:#x} is not finite"
+            );
+        }
     }
 }

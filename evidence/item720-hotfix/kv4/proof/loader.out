@@ -1,0 +1,10 @@
+
+running 5 tests
+test gpu::vulkan::loader_tests::open_library_loads_a_present_soname ... ok
+test gpu::vulkan::loader_tests::the_instance_version_is_the_loader_capped_at_1_3 ... ok
+test gpu::vulkan::loader_tests::device_entry_names_take_the_core_khr_and_ext_names ... ok
+test gpu::vulkan::loader_tests::the_loader_name_is_the_soname_and_one_nul ... ok
+test gpu::vulkan::loader_tests::the_subgroup_query_writes_only_its_struct ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 940 filtered out; finished in 0.25s
+

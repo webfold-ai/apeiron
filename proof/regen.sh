@@ -350,6 +350,10 @@ SERVING_OPAQUE=(
     --opaque 'crate::loader::nq::_::nq_proj_pooled' # unsupported: Vec::as_slice function item
     --opaque 'crate::loader::nq::_::nq_qkv_shared' # unsupported: early returns inside loops
     --opaque 'crate::loader::nq::_::nq_ffn_single' # unsupported: early returns inside loops
+    --opaque 'crate::format::quant::iq_grids::IQ2_XXS_GRID' # format table: the IQ2_XXS lattice (the lattice family)
+    --opaque 'crate::format::quant::iq_grids::IQ2_XS_GRID' # format table: the IQ2_XS lattice (the lattice family)
+    --opaque 'crate::format::quant::iq_grids::IQ2_S_GRID' # format table: the IQ2_S lattice (the lattice family)
+    --opaque 'crate::format::quant::iq_grids::IQ1_S_GRID' # format table: the IQ1_S lattice (the lattice family)
     --opaque 'crate::mixer::range_q32' # unsupported: could not match the contexts
     --opaque 'crate::step::_::step_qkv_sched' # unsupported: could not match the contexts
     --opaque 'crate::step::cols::_::proj_cols' # unsupported: loop fixed-point context mismatch
@@ -365,6 +369,20 @@ SERVING_OPAQUE=(
     --opaque 'crate::step::softmax::TILE_SCRATCH' # host: thread-local RefCell buffer
     --opaque 'crate::step::softmax::take_scratch' # host: thread-local RefCell buffer
     --opaque 'crate::step::softmax::put_scratch' # host: thread-local RefCell buffer
+)
+# Format constants the generated Lean cannot elaborate (Orca item 719): the IQ2/IQ1 lattice tables,
+# transcribed by tools/item719-iq-grids.py from ggml-common.h. Aeneas emits each as `Array.make n
+# [..]`, and the Lean elaborator fails a literal of 512+ entries with "maximum recursion depth has
+# been reached" at any `maxRecDepth` (measured on the pinned lean4: 512, 1024 and 2048 fail, 256
+# elaborates), so `lake build ApeironWord` fails on them. Charon's `--opaque` does not reach
+# constants; `opaque-tables.py` turns the four `def`s into `axiom`s after generation, and
+# `boundary-axioms.txt` admits them as one family (the lattice a code indexes). The two short
+# sign/mask tables and the delta stay transparent.
+LEAN_OPAQUE_TABLES=(
+    quant.iq_grids.IQ2_XXS_GRID
+    quant.iq_grids.IQ2_XS_GRID
+    quant.iq_grids.IQ2_S_GRID
+    quant.iq_grids.IQ1_S_GRID
 )
 
 run_extract() {
@@ -864,6 +882,8 @@ run_extract() {
     # The patched model defines the externals in `strip-modeled-axioms.py`; drop their stubs so the
     # generated bodies resolve to the model. Any other axiom stays for `audit` to reject.
     python3 "$PROOF_DIR/strip-modeled-axioms.py" "$dest_dir/$GENERATED"
+    # The format tables Lean cannot elaborate become axioms the audit admits by name.
+    python3 "$PROOF_DIR/opaque-tables.py" "$dest_dir/$GENERATED" "${LEAN_OPAQUE_TABLES[@]}"
 }
 
 # Fail-closed audit. `sorry`/`admit` are never admissible and any `axiom` outside

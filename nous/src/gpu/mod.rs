@@ -75,3 +75,8 @@ pub use crate::format::quant::iq_grids;
 pub use simt::dp4a::{gemv_dp4a_dyn_bytes_sc, gemv_dp4a_moe_bytes};
 pub use simt::gemv_bytes;
 pub use simt::Carrier;
+// The PQ2_0 carrier's cooperative-matrix batch GEMM (Orca item 717) at the root's face too, with its
+// grid: the chain binds it by tag beside `gemv_dp4a_pq2_module` and the batch module.
+pub use nn::{
+    coopmat_gemm_groups, coopmat_gemm_pq2_bytes, coopmat_gemm_pq2_module, TILE_BM, TILE_BN,
+};

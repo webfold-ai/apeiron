@@ -1,0 +1,23 @@
+
+running 1 test
+test pq2_coopmat_shape_probe ... device: NVIDIA GeForce RTX 3060
+ROW PQ2_0 coopmat (synthetic)    probe     m=4096 k=14336 n=64: 0.771 us/row, 2.38 TFLOPS, 4.9 GB/s carrier, spread 0.9% (15597568 bytes)
+ROW PQ2_0 coopmat, 7 submits     probe     m=4096 k=14336 n=64: 0.128 us/row, 14.30 TFLOPS, 29.7 GB/s carrier, spread 3.6% (15597568 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=4096 k=14336 n=64: 0.747 us/row, 2.46 TFLOPS, 12.0 GB/s carrier, spread 4.2% (36700160 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=4096 k=14336 n=64: 0.932 us/row, 1.97 TFLOPS, 9.6 GB/s carrier, spread 0.6% (36700160 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=4096 k=14336 n=512: 3.435 us/row, 4.27 TFLOPS, 1.1 GB/s carrier, spread 0.6% (15597568 bytes)
+ROW PQ2_0 coopmat, 7 submits     probe     m=4096 k=14336 n=512: 0.504 us/row, 29.14 TFLOPS, 7.6 GB/s carrier, spread 1.0% (15597568 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=4096 k=14336 n=512: 3.423 us/row, 4.29 TFLOPS, 2.6 GB/s carrier, spread 0.1% (36700160 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=4096 k=14336 n=512: 4.237 us/row, 3.46 TFLOPS, 2.1 GB/s carrier, spread 2.9% (36700160 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=17408 k=5120 n=64: 0.154 us/row, 4.26 TFLOPS, 8.8 GB/s carrier, spread 0.5% (23674880 bytes)
+ROW PQ2_0 coopmat, 7 submits     probe     m=17408 k=5120 n=64: 0.026 us/row, 25.38 TFLOPS, 52.7 GB/s carrier, spread 8.3% (23674880 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=17408 k=5120 n=64: 0.160 us/row, 4.09 TFLOPS, 20.0 GB/s carrier, spread 1.2% (55705600 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=17408 k=5120 n=64: 0.194 us/row, 3.37 TFLOPS, 16.5 GB/s carrier, spread 3.2% (55705600 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=17408 k=5120 n=512: 1.146 us/row, 4.58 TFLOPS, 1.2 GB/s carrier, spread 0.7% (23674880 bytes)
+ROW PQ2_0 coopmat, 7 submits     probe     m=17408 k=5120 n=512: 0.167 us/row, 31.32 TFLOPS, 8.1 GB/s carrier, spread 0.2% (23674880 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=17408 k=5120 n=512: 1.216 us/row, 4.31 TFLOPS, 2.6 GB/s carrier, spread 1.6% (55705600 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=17408 k=5120 n=512: 1.485 us/row, 3.53 TFLOPS, 2.2 GB/s carrier, spread 0.7% (55705600 bytes)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 3.64s
+

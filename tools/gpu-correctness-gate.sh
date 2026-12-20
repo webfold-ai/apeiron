@@ -58,6 +58,7 @@ TESTS=(
   gpu_splitk             # split-K reduce vs the serial sum
   gpu_pq2_offset         # the PQ2 as-stored family: dynamic offsets vs static, chunk vs copied chunk, batch vs gemv under DM32
   gpu_iq2_iq1_offset     # the IQ2/IQ1 as-stored carriers: dynamic offsets vs static, chunk vs copied chunk, both kernels
+  gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64
 )
 
 # Counting pins: the same device tests with the f32-expansion counter compiled in (feature

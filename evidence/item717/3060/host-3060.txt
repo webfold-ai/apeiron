@@ -1,0 +1,27 @@
+NVIDIA GeForce RTX 3060, 580.196.07
+Model name:                              AMD Ryzen 7 5700X 8-Core Processor
+shaderc v2023.8 v2025.3
+== check 2026-12-20T08:34:53Z
+   rc=0 
+== fmt 2026-12-20T08:35:01Z
+   rc=0 
+== clippy 2026-12-20T08:35:03Z
+   rc=0 
+== loader 2026-12-20T08:35:25Z
+   rc=0 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 926 filtered out; finished in 0.27s
+== kv4 2026-12-20T08:35:54Z
+   rc=124 
+== claims 2026-12-20T08:50:54Z
+   rc=0 
+== bookcheck 2026-12-20T08:50:55Z
+   rc=0 
+== gpulib 2026-12-20T08:50:55Z
+   rc=101 test result: FAILED. 840 passed; 17 failed; 74 ignored; 0 measured; 0 filtered out; finished in 121.62s
+check rc=0
+fmt rc=0
+clippy rc=0
+loader rc=0
+kv4 rc=124
+claims rc=0
+bookcheck rc=0
+gpulib rc=101

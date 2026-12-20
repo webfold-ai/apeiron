@@ -192,8 +192,8 @@ sum's add, the f32 output's product and add) were decorated with SPIR-V `Decorat
 name `NoContraction`; 18 is `Invariant`, and under it the NVIDIA driver contracted the f32 output
 chain into FMAs on both cards (the item 723 lane's probe: 4,096 of 4,096 inputs differing, both
 precisions). The fix is `Decoration` 42 at every site (`attn_read_exact.rs`, `DEC_NO_CONTRACTION`),
-with the pin read off the words: `the_read_pins_contraction_with_decoration_42` (no device, in
-CI) counts the `OpDecorate`s — 6 of 42, 0 of 18 on three geometries — and the device test prints
+with the pin read off the words: `the_read_pins_contraction_with_decoration_42` (no device: it runs wherever the test
+binary is built; CI's `cargo test --workspace` stops at the nous lib suite's base failures before the integration tests (job 156408841512: the log ends at the lib's result), so the hosts and `tools/gpu-correctness-gate.sh` run it today) counts the `OpDecorate`s — 6 of 42, 0 of 18 on three geometries — and the device test prints
 the counts of the module it dispatches. The mutation proof on the 3090 Ti host (`pin-mutation.sh`:
 42 → 18 on the host's copy: 0 of 42 and 6 of 18, the test red; restored: green) [receipt:
 evidence/item720/proof/pin-mutation-3090ti.txt].

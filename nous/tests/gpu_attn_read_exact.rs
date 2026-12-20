@@ -374,7 +374,9 @@ fn decoration_counts(words: &[u32]) -> (usize, usize) {
 /// The read pins its roundings with `Decoration` 42 at every site and carries 18 nowhere: the
 /// six pinned instructions (the f64 dot's product and sum, the scale product, the exp sum's add,
 /// the f32 output's product and add) on the Bonsai geometry and on the capture's. No device: the
-/// module is assembled on the host, so this runs in CI without a Vulkan device.
+/// module is assembled on the host; it runs wherever the test binary is built (CI's
+/// `cargo test --workspace` stops at the nous lib suite's base failures before the
+/// integration tests, so the hosts and `tools/gpu-correctness-gate.sh` run it today).
 #[test]
 fn the_read_pins_contraction_with_decoration_42() {
     for (hd, nh, nkv, wg) in [

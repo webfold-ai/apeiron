@@ -57,6 +57,7 @@ TESTS=(
   gpu_linear_tiled       # tiled linear vs reference
   gpu_splitk             # split-K reduce vs the serial sum
   gpu_pq2_offset         # the PQ2 as-stored family: dynamic offsets vs static, chunk vs copied chunk, batch vs gemv under DM32
+  gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64
 )
 
 fail=0

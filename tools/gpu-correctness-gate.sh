@@ -56,6 +56,7 @@ TESTS=(
   gpu_attn_step          # attention step vs reference
   gpu_linear_tiled       # tiled linear vs reference
   gpu_splitk             # split-K reduce vs the serial sum
+  gpu_pq2_offset         # the PQ2 as-stored family: dynamic offsets vs static, chunk vs copied chunk, batch vs gemv under DM32
 )
 
 fail=0

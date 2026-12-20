@@ -218,6 +218,11 @@ pub const BUFFER_USAGE_SHADER_DEVICE_ADDRESS: u32 = 1 << 17;
 pub const SHARING_EXCLUSIVE: u32 = 0;
 pub const SHADER_STAGE_COMPUTE: u32 = 1 << 5;
 pub const DESCRIPTOR_TYPE_STORAGE_BUFFER: u32 = 7;
+/// `VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC` (vk.xml: 9; 8 is the UNIFORM-buffer dynamic
+/// type) - the same SSBO, whose byte offset is
+/// supplied at bind time (`vkCmdBindDescriptorSets`'s `pDynamicOffsets`) instead of being frozen
+/// into the descriptor. One set then addresses many sub-ranges of the same allocation.
+pub const DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC: u32 = 9;
 pub const PIPELINE_BIND_POINT_COMPUTE: u32 = 1;
 pub const COMMAND_BUFFER_LEVEL_PRIMARY: u32 = 0;
 pub const WHOLE_SIZE: u64 = !0;
@@ -1284,6 +1289,15 @@ pub struct Vk {
     pub device_name: String,
     /// `maxComputeSharedMemorySize` — the ceiling a workgroup may declare. See `max_shared`'s read.
     pub max_shared: u32,
+    /// `minStorageBufferOffsetAlignment` — every storage-buffer byte offset (a descriptor's own
+    /// offset or a dynamic offset bound per dispatch) is a multiple of this. Read from the device:
+    /// it is 32 or 64 on the GPUs here and larger on some CPUs' Vulkan drivers, so an offset a
+    /// caller computes from a row stride is checked against the device's number, never assumed.
+    pub min_storage_buffer_offset_alignment: u64,
+    /// `maxDescriptorSetStorageBuffersDynamic` — how many DYNAMIC storage descriptors one
+    /// descriptor set may hold. The offset-capable layout takes one per binding, so this bounds
+    /// the binding count of a kernel run through it.
+    pub max_dynamic_storage_buffers: u32,
     /// **The device's SUBGROUP WIDTH** (`VkPhysicalDeviceSubgroupProperties::subgroupSize`): the
     /// lane count `OpGroupNonUniform*` reduces over, read from the device and never assumed. A
     /// kernel whose layout pairs lanes into a subgroup takes it as a parameter; one that needs a
@@ -1550,6 +1564,15 @@ impl Vk {
         let max_shared = (*(props.as_ptr() as *const PhysicalDeviceProperties))
             .limits
             .max_compute_shared_memory_size;
+        // The alignment a storage-buffer offset must satisfy, and how many dynamic storage
+        // descriptors one set holds: both device numbers, read from the same properties block.
+        let min_storage_buffer_offset_alignment = (*(props.as_ptr()
+            as *const PhysicalDeviceProperties))
+            .limits
+            .min_storage_buffer_offset_alignment;
+        let max_dynamic_storage_buffers = (*(props.as_ptr() as *const PhysicalDeviceProperties))
+            .limits
+            .max_descriptor_set_storage_buffers_dynamic;
         // **The device's SUBGROUP WIDTH.** Not in `VkPhysicalDeviceProperties`: it rides the pNext
         // chain of `VkPhysicalDeviceProperties2` (Vulkan 1.1 core, or
         // `VK_KHR_get_physical_device_properties2`). A hardcoded 32 is a portability defect: an
@@ -1999,6 +2022,8 @@ impl Vk {
             family,
             device_name,
             max_shared,
+            min_storage_buffer_offset_alignment,
+            max_dynamic_storage_buffers,
             subgroup_size,
             mem,
             create_buffer: vk_fn!(gipa, instance, "vkCreateBuffer", CreateBuffer),

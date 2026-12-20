@@ -185,6 +185,55 @@ and `$CHECKPOINT` into the captured files first) [receipt: evidence/item720/expo
 every commit signed off by its author. The serving crate's identity table and chain pin are owed
 at the item 710 merge result.
 
+## The merged tree (main's IQ2/IQ1 carriers, `ef192fb0`, merged in `88a4e640`)
+
+Main moved under the PR; the one conflict was `tools/gpu-correctness-gate.sh`'s test list (both
+lanes' device tests kept). On the merged tree, on the box, after a `touch` of both crates' `lib.rs`:
+
+| step | reading |
+|---|---|
+| check / fmt / clippy `-D warnings` / claims / book-check | 0 / 0 / 0 / OK / OK |
+| the loader tests | 5 passed |
+| the kv4 suite | 7 passed / 1 failed: the pre-existing name; the harness prints its result in 5.46 s and the process exits 6.5 min later (a thread that does not join, on main's binary too: below) |
+| the gpu lib suite | 863 passed / 16 failed / 74 ignored in 153 s: every failure a name of PR 125's base list (the 17th passes); nothing outside the list |
+
+[receipt: evidence/item720/gates/summary.txt] [receipt: evidence/item720/gates/gpulib.log] [receipt: evidence/item720/gates/kv4.log]
+
+The first run of the gate on the merged tree read clippy red on three of this diff's test crates
+(`unresolved imports` of this diff's own names): the shared target directory names the `nous`
+artifacts of two source trees alike, and the attribution build of `origin/main` below had
+overwritten the rlib the test crates link; the fingerprint said fresh and the linker saw main's
+library. A `touch` of `lib.rs` rebuilt both crates and clippy read 0 [receipt:
+evidence/item720/gates/clippy.log]. A lesson for every lane that builds two trees of one crate
+into `apeiron-shared`: copy the binary out and `touch` before the next build, or use a target
+directory a tree owns.
+
+**The kv4 suite's parallel stall, attributed.** The gate's kv4 hold at 16:32Z never finished (the
+lease's 900 s cap ended it); the same binary ran each of the eight kv4 tests alone in about a
+second (the hunt hold, `kv4/kv4-alone-box.log`); the filter with the default test threads stalled
+1 of 3 runs on the merged tree and 1 of 2 on `origin/main`'s own binary (rc 124 at the 300 s cap),
+0 of 7 runs on the pre-merge tree (`kv4/kv4-parallel-box.log`: both binaries built from the two
+trees, copied aside, sha256 recorded, one lease hold, the gap kept) [receipt:
+evidence/item720/kv4/kv4-parallel-box.log] [receipt: evidence/item720/kv4/kv4-alone-box.log]. The
+ gate's second merged-tree hold (18:15:55Z) showed what the stall is: the harness printed its
+result (7 passed, 1 failed, 5.46 s) and the process exited 6.5 min later - a thread the tests
+leave running does not join (the first hold never exited inside the 900 s cap). The stall is on
+main's binary and in the `simt`/`dp4a`/`decode` code item 719 changed, by the diff; it is
+reported to the coordinator, not fixed here. One gap breach of this lane's is recorded in the
+same file: the hunt hold took the lease 59 s after the previous release (the gap was read from
+the last line of two concatenated lease logs, an older release); the scripts now sort the releases
+by time.
+
+**The extraction on the merged tree.** `proof/regen.sh` exits 1 there: Aeneas refuses
+`apeiron_word::fused::iq_fields` ("Early returns inside of loops are not supported yet",
+`nous/src/engine/ops/fused.rs` lines 361–382, main's item 719 code) and writes a partial file;
+`--check` reads 1 for the same reason. Main's own CI is red at the same step (run 50647501862's
+Proof job, `Extraction is fresh`). The committed `proof/ApeironWord.lean` is therefore the
+regeneration of the pre-merge tree (fresh there: `extraction is fresh`, rc 0; the module builds in
+Lean), and the merged tree's check is re-run when `fused::iq_fields` is rewritten without the
+early return [receipt: evidence/item720/proof/regen-box.log] [receipt:
+evidence/item720/proof/apeironword-lean-build.log].
+
 ## The scripts, as run
 
 `sync.sh` / `sync-3090.sh` (push the worktree to a host and run a command there), `env.sh` /

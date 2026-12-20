@@ -1,73 +1,74 @@
-    Finished `release` profile [optimized] target(s) in 0.03s
+   Compiling nous v0.1.0 ($HOME/factory/item720-perrow/nous)
+    Finished `release` profile [optimized] target(s) in 29.81s
      Running unittests src/lib.rs ($HOME/factory/.target/apeiron-shared/release/deps/nous-83090764991796ae)
 
-running 940 tests
+running 953 tests
 test count_fold::tests::an_out_of_range_cell_refuses ... ok
-test count_fold::tests::order_eight_separates_the_seventh_context_byte ... ok
-test count_fold::tests::every_distribution_normalizes ... ok
-test count_fold::tests::the_cell_partitions_the_longest_level ... ok
 test count_fold::tests::an_out_of_vocabulary_symbol_refuses_unchanged ... ok
+test count_fold::tests::every_distribution_normalizes ... ok
+test count_fold::tests::order_eight_separates_the_seventh_context_byte ... ok
 test count_fold::tests::reset_drops_the_context_and_keeps_the_counts ... ok
 test count_fold::tests::the_cell_changes_the_read ... ok
+test count_fold::tests::the_cell_must_fit_above_the_longest_key ... ok
 test count_fold::tests::the_order_is_bounded ... ok
+test count_fold::tests::the_cell_partitions_the_longest_level ... ok
 test class_read::tests::the_class_read_is_a_distribution ... ok
 test count_fold::tests::the_read_learns_at_test_time ... ok
-test count_fold::tests::the_cell_must_fit_above_the_longest_key ... ok
-test count_fold::tests::the_sampler_refuses_outside_its_domain ... ok
-test count_fold::tests::order_three_matches_the_fixed_stream ... ok
-test count_stream::tests::a_full_lane_refuses_atomically ... ok
 test count_stream::tests::discounts_derive_from_the_count_of_counts ... ok
+test count_fold::tests::order_three_matches_the_fixed_stream ... ok
 test count_stream::tests::empty_stream_is_uniform ... ok
-test count_stream::tests::every_distribution_normalizes ... ok
 test class_read::tests::the_class_read_separates_families ... ok
+test count_stream::tests::every_distribution_normalizes ... ok
 test count_stream::tests::one_observation_splits_the_mass_by_the_discount ... ok
+test count_fold::tests::the_sampler_refuses_outside_its_domain ... ok
+test count_stream::tests::a_full_lane_refuses_atomically ... ok
 test count_stream::tests::out_of_vocabulary_refuses_without_changing_the_state ... ok
 test count_stream::tests::push_matches_the_pairwise_counts ... ok
 test count_stream::tests::read_matches_the_formula ... ok
 test count_stream::tests::unseen_context_reads_the_lower_order ... ok
-test doc_cache::tests::a_renewed_decay_cell_is_the_weight_plus_one ... ok
-test doc_cache::tests::a_reset_drops_the_document ... ok
 test doc_cache::tests::a_three_token_context_counts_its_successors ... ok
+test doc_cache::tests::a_reset_drops_the_document ... ok
 test doc_cache::tests::a_zero_width_window_still_counts ... ok
+test doc_cache::tests::a_renewed_decay_cell_is_the_weight_plus_one ... ok
 test doc_cache::tests::document_orders_count_only_the_context_before_the_read ... ok
-test doc_cache::tests::the_bag_iterates_every_distinct_token_once ... ok
-test doc_cache::tests::the_count_sees_every_occurrence_not_only_the_window ... ok
 test doc_cache::tests::the_decayed_mass_is_the_sum_of_the_decayed_weights ... ok
 test doc_cache::tests::the_window_is_bounded_and_ordered ... ok
-test engine::attn::cert::tests::a_partial_block_has_no_bound ... ok
 test engine::attn::cert::tests::clamp_keeps_bounds_sound_at_the_i64_edges ... ok
+test engine::attn::cert::tests::a_partial_block_has_no_bound ... ok
+test doc_cache::tests::the_bag_iterates_every_distinct_token_once ... ok
+test doc_cache::tests::the_count_sees_every_occurrence_not_only_the_window ... ok
 test engine::attn::cert::tests::truncate_keeps_only_wholly_inside_blocks ... ok
-test engine::attn::cert::tests::every_score_of_a_block_is_inside_its_bound ... ok
 test engine::attn::f32_core::f16_tests::test_attn_core_f16_refuses_bad_geometry_and_non_finite_values ... ok
-test engine::attn::f32_core::f16_tests::test_f16_append_rounds_and_refuses_above_the_largest_half ... ok
+test engine::attn::cert::tests::every_score_of_a_block_is_inside_its_bound ... ok
 test engine::attn::f32_core::f16_tests::test_f16_to_f32_handles_infinity_and_nan_by_payload ... ok
+test engine::attn::f32_core::f16_tests::test_f16_append_rounds_and_refuses_above_the_largest_half ... ok
 test engine::attn::f32_core::tests::attn_f32_vs_q32_timing ... ignored, timing benchmark: run with cargo test --release --lib attn_f32_vs_q32_timing -- --ignored --nocapture
 test engine::attn::f32_core::tests::attn_layer_segments_k200 ... ignored, timing harness: run under the exclusive host lock
 test engine::attn::f32_core::tests::attn_tile_rate ... ignored, timing harness: run under the exclusive host lock
 test engine::attn::f32_core::tests::kv_layout_ab_bench ... ignored, timing harness: run with --release --ignored --nocapture
-test engine::attn::f32_core::tests::test_attn_core_group_refuses_bad_geometry ... ok
-test engine::attn::f32_core::f16_tests::test_f16_to_f32_is_exact_on_every_finite_half ... ok
 test engine::attn::f32_core::tests::test_attn_core_avx2_equals_scalar ... ok
+test engine::attn::f32_core::f16_tests::test_f16_to_f32_is_exact_on_every_finite_half ... ok
+test engine::attn::f32_core::tests::test_attn_core_group_refuses_bad_geometry ... ok
+test engine::attn::f32_core::tests::test_attn_core_refusal_on_non_finite ... ok
 test engine::attn::f32_core::f16_tests::test_attn_core_f16_group_equals_the_f32_group ... ok
 test engine::attn::f32_core::tests::test_attn_core_group_equals_the_per_head_calls ... ok
-test engine::attn::f32_core::tests::test_attn_core_refusal_on_non_finite ... ok
 test engine::attn::f32_core::f16_tests::test_f32_to_f16_bits_equals_the_hardware_rounding ... ok
-test engine::attn::f32_core::tests::test_attn_core_tile_refuses_what_the_scalar_refuses ... ok
 test engine::attn::f32_core::f16_tests::test_attn_core_f16_tile_equals_the_f32_tile ... ok
-test engine::attn::f32_core::tests::test_attn_core_vs_q32_oracle_deviation ... ok
+test engine::attn::f32_core::tests::test_attn_core_tile_refuses_what_the_scalar_refuses ... ok
 test engine::attn::f32_core::tests::test_copy_finite_refuses_from_the_run_and_the_tail ... ok
+test engine::attn::f32_core::tests::test_attn_core_vs_q32_oracle_deviation ... ok
 test engine::attn::i8::tests::the_extreme_words_quantise_to_finite_codes ... ok
 test engine::attn::i8::tests::the_quantiser_bounds_the_row_error ... ok
 test engine::attn::i8::tests::the_vector_source_equals_the_scalar_source ... ok
 test engine::attn::i8::tests::the_zero_row_is_all_zero_codes ... ok
 test engine::attn::kvplane::tests::a_mapped_plane_clone_is_owned_and_independent ... ok
 test engine::attn::f32_core::tests::test_shared_exp_accuracy_in_attention ... ok
+test engine::attn::f32_core::tests::test_f32_to_q32_equals_old_f64_formula ... ok
 test engine::attn::kvplane::tests::a_range_outside_the_mapping_is_refused ... ok
 test engine::attn::kvplane::tests::a_zero_length_mapping_is_refused ... ok
 test engine::attn::kvplane::tests::an_owned_plane_is_its_vector ... ok
-test engine::attn::kvplane::tests::two_planes_of_one_mapping_are_disjoint ... ok
 test engine::attn::pool::tests::conversion_refuses_bad_bookkeeping ... ok
-test engine::attn::f32_core::tests::test_f32_to_q32_equals_old_f64_formula ... ok
+test engine::attn::kvplane::tests::two_planes_of_one_mapping_are_disjoint ... ok
 test engine::attn::pool::tests::pooled_append_refuses_and_frozen_append_is_a_noop ... ok
 test engine::attn::kvplane::tests::a_mapped_plane_reads_and_writes_the_file ... ok
 test engine::attn::tests::attn_head_f32_carrier_matches_oracle ... ok
@@ -77,42 +78,42 @@ test engine::attn::tests::attn_head_key_outer_output_matches_component_oracle ..
 test engine::attn::tests::carrier_explicit_selection ... ok
 test engine::attn::tests::certified_read_after_truncate_and_reappend_equals_full_scan ... ok
 test engine::attn::tests::certified_read_equals_full_scan_and_skips_distant_blocks ... ok
-test engine::attn::pool::tests::identity_router_reproduces_baseline_bit_for_bit ... ok
 test engine::attn::tests::file_backed_f32_state_matches_owned_f32_state ... ok
+test engine::attn::tests::file_backed_state_matches_owned_state ... ok
 test engine::attn::tests::first_refusing_key_matches_weights_vec_shape ... ok
 test engine::attn::tests::hoisted_row_base_matches_plane_index_oracles ... ok
 test engine::attn::tests::i8_group_read_equals_the_per_head_reads ... ok
 test engine::attn::tests::i8_group_read_matches_a_float_oracle ... ok
 test engine::attn::tests::inline_weight_fold_matches_weights_vec_oracle ... ok
 test engine::attn::tests::int4_group_quantiser_bounds_the_row_error ... ok
-test engine::attn::tests::file_backed_state_matches_owned_state ... ok
+test engine::attn::pool::tests::identity_router_reproduces_baseline_bit_for_bit ... ok
 test engine::attn::tests::q4_bytes_per_position_at_the_chain_geometry ... ok
-test engine::attn::tests::mapped_cache_pages_are_file_backed ... ok
 test engine::attn::tests::q4_group_read_matches_a_float_oracle ... ok
+test engine::attn::tests::mapped_cache_pages_are_file_backed ... ok
 test engine::attn::tests::requantising_a_row_clears_the_previous_nibbles ... ok
 test engine::attn::tests::the_carrier_bytes_per_position_at_the_chain_geometry ... ok
 test engine::attn::tests::the_explicit_kv_bits_dial_names_one_chart ... ok
 test engine::attn::tests::the_int4_read_bound_is_tight_and_needs_its_scale ... ok
-test engine::attn::tests::the_i8_tile_group_read_agrees_with_the_per_column_read ... ok
 test engine::attn::f32_core::tests::test_attn_core_tile_exp_group_edges_agrees_with_the_per_query_core ... ok
+test engine::attn::tests::the_i8_tile_group_read_agrees_with_the_per_column_read ... ok
 test engine::attn::tests::truncate_and_rollback_hold_for_both_carriers ... ok
 test engine::attn::tests::weight_at_recip_matches_weight_at_oracle ... ok
-test engine::attn::tests::the_parallel_clone_equals_the_serial_clone ... ok
 test engine::attn::tests::the_tile_group_read_agrees_with_the_per_column_read ... ok
 test engine::attn::f32_core::tests::test_attn_core_tiled_equals_scalar_on_tile_edges ... ok
+test engine::chart::fastrows::tests::q2_k_fast_rows_serve_within_bound ... ok
+test engine::attn::tests::the_parallel_clone_equals_the_serial_clone ... ok
+test engine::chart::fastrows::tests::q5_k_fast_rows_serve_within_bound ... ok
 test engine::chart::fastrows::tests::q6_k_fast_rows_serve_within_bound ... ok
 test engine::chart::fastrows::tests::q8_0_fast_rows_serve_within_bound ... ok
-test engine::chart::fastrows::tests::q5_k_fast_rows_serve_within_bound ... ok
-test engine::chart::fastrows::tests::q2_k_fast_rows_serve_within_bound ... ok
 test engine::chart::ffn::tests::f32_to_q32_checked_equals_the_f64_formula ... ok
 test engine::chart::ffn::tests::q32_from_f32_bits_equals_to_q32 ... ok
 test engine::chart::ffn::tests::q32_from_f32_bits_is_total ... ignored, exhaustive 2^32 sweep; run in release on the box
-test engine::chart::ffn::tests::ffn_q8act_equals_the_dequant_reference ... ok
-test engine::chart::ffn::tests::q8act_chunked_refuses_a_shape_mismatch ... ok
-test engine::chart::ffn::tests::projections_q8act_equals_separate_unchunked_calls ... ok
 test engine::attn::f32_core::tests::test_attn_core_i8_query_tile_agrees_with_the_per_query_core ... ok
-test engine::chart::ffn::tests::quant_act_pooled_equals_the_single_quantization ... ok
+test engine::chart::ffn::tests::q8act_chunked_refuses_a_shape_mismatch ... ok
 test engine::chart::ffn::tests::ffn_fused_matches_unfused_and_preserves_refusal_order ... ok
+test engine::chart::ffn::tests::ffn_q8act_equals_the_dequant_reference ... ok
+test engine::chart::ffn::tests::quant_acts_pooled_equals_the_per_column_quantizations ... ok
+test engine::chart::ffn::tests::quant_acts_pooled_refuses_with_a_refusing_column ... ok
 test engine::chart::ffn::tests::swiglu_f32_avx2_matches_scalar ... ok
 test engine::chart::ffn::tests::swiglu_f32_avx2_refuses_like_scalar ... ok
 test engine::chart::ffn::tests::swiglu_f32_tracks_q32_oracle ... ok
@@ -124,20 +125,20 @@ test engine::chart::kcols_q5::tests::q5_k_matches_llama_arithmetic_on_a_hand_blo
 test engine::chart::kcols_q5::tests::q5_k_real_ffn_down_exps_block_matches_the_python_reference ... ok
 test engine::chart::kcols_q5::tests::q5_k_row_is_linear_in_the_activation_codes ... ok
 test engine::chart::kcols_q5::tests::q5_k_rows_match_the_f64_dequantized_reference ... ok
-test engine::chart::ffn::tests::quant_acts_pooled_refuses_with_a_refusing_column ... ok
+test engine::chart::ffn::tests::projections_q8act_equals_separate_unchunked_calls ... ok
+test engine::chart::ffn::tests::quant_act_pooled_equals_the_single_quantization ... ok
 test engine::chart::ffn::tests::q8act_chunked_equals_the_unchunked_kernel ... ok
-test engine::chart::pool::chunks::tests::for_chunks_two_outputs_disjoint ... ok
+test count_fold::tests::the_sampler_matches_the_read ... ok
 test engine::chart::ffn::tests::swiglu_cols_equals_the_serial_per_column_loop ... ok
-test engine::chart::ffn::tests::quant_acts_pooled_equals_the_per_column_quantizations ... ok
 test engine::chart::pool::place::tests::beside_worker_takes_the_first_workers_sibling ... ok
-test engine::chart::pool::chunks::tests::for_pbands_fills_every_row ... ok
-test engine::chart::pool::tests::a_worker_panic_is_reraised_and_the_pool_survives ... ok
 test engine::chart::pool::tests::a_task_panic_is_reraised_after_the_dispatch ... ok
-test engine::chart::pool::chunks::tests::for_vec_chunks_splits_within_each_vec ... ok
-test engine::chart::pool::chunks::tests::pband_underfill_panics - should panic ... ok
+test engine::chart::pool::tests::a_worker_panic_is_reraised_and_the_pool_survives ... ok
+test engine::chart::pool::chunks::tests::for_chunks_two_outputs_disjoint ... ok
 test engine::chart::pool::tests::ecores_resolution_default_and_overrides ... ok
+test engine::chart::pool::chunks::tests::for_pbands_fills_every_row ... ok
+test engine::chart::pool::chunks::tests::pband_underfill_panics - should panic ... ok
+test engine::chart::pool::chunks::tests::for_vec_chunks_splits_within_each_vec ... ok
 test engine::chart::pool::tests::every_task_runs_exactly_once ... ok
-test engine::chart::pool::tests::generic_entry_points_equal_the_erased_body ... ok
 test engine::chart::pool::tests::zero_workers_is_sequential ... ok
 test engine::chart::pool::weighted_split_tests::bench_pool_dispatch_latency ... ignored, release-only pool microbench: cargo test --release --lib bench_pool_dispatch_latency -- --ignored --nocapture
 test engine::chart::pool::weighted_split_tests::round_robin_count_at_width_24 ... ok
@@ -157,12 +158,14 @@ test engine::chart::tests::chart_matches_fixed_on_zero_activation_blocks ... ok
 test engine::chart::tests::dequantizes_block_fit_matches_the_per_element_loop ... ok
 test engine::chart::tests::fast_f16_decode_matches_reference_for_all_patterns ... ok
 test engine::chart::tests::fast_row_bodies_match_their_portable_twins ... ok
+test engine::attn::f32_core::tests::test_attn_core_query_tile_agrees_with_the_per_query_core ... ok
+test engine::chart::tests::iq2_iq1_real_tensor_rows_match_the_contract ... ok
 test engine::chart::tests::iq4_nl_carrier_equals_the_dequant_reference ... ok
 test engine::chart::tests::iq4_xs_carrier_equals_the_dequant_reference ... ok
 test engine::chart::tests::iq4_xs_real_tensor_rows_match_the_contract ... ok
 test engine::chart::tests::probe_quant_act_rate ... ignored, timing probe: run with --ignored --exact --nocapture
 test engine::chart::tests::q4_k_kcols_matches_single_column_calls ... ok
-test engine::attn::f32_core::tests::test_attn_core_query_tile_agrees_with_the_per_query_core ... ok
+test engine::chart::tests::iq2_iq1_carriers_equal_the_dequant_reference ... ok
 test engine::chart::tests::q4_k_matmat_equals_the_per_column_contract ... ok
 test engine::chart::tests::q4_k_matmat_switches_to_the_i128_fold_past_the_lane_bound ... ok
 test engine::chart::tests::q6_k_kcols_matches_single_column_calls ... ok
@@ -180,13 +183,13 @@ test engine::chart_native::tests::fast_facade_matches_the_kernels_and_refuses_un
 test engine::chart_native::tests::plan_row_dot_equals_row_dot_native ... ok
 test engine::chart_native::tests::refusal_classes_match_the_contract ... ok
 test engine::chart_native::tests::unsupported_types_are_refused ... ok
-test engine::chart::tests::q6_k_matmat_equals_the_per_column_contract ... ok
+test engine::chart::pool::tests::generic_entry_points_equal_the_erased_body ... ok
 test engine::kern::bitplane::tests::bench_qwen35_head_64_steps ... ignored, benchmark
 test engine::kern::bitplane::tests::adversarial_near_ties_and_exact_ties ... ok
 test engine::kern::bitplane::tests::duplicate_rows_resolve_to_the_lower_index ... ok
-test engine::attn::pool::tests::static_mixture_bytes_fall_by_the_channel_count ... ok
-test engine::kern::bitplane::tests::pooled_argmax_matches_the_serial_scan ... ok
+test engine::chart::tests::q6_k_matmat_equals_the_per_column_contract ... ok
 test engine::kern::bitplane::tests::test_dense_head_round_trip ... ok
+test engine::kern::bitplane::tests::test_f16_const_matches_reference ... ok
 test engine::kern::gemm::attrib::gemm_attrib_inengine ... ignored, release-only instrument: see the doc comment
 test engine::kern::gemm::attrib::gemm_attrib_real_inputs ... ignored, release-only instrument: APEIRON_F32_CARRIER=1 cargo test --release --lib --locked gemm_attrib -- --ignored --nocapture
 test engine::kern::gemm::attrib::gemm_attrib_shapes ... ignored, release-only instrument: see the doc comment
@@ -203,28 +206,28 @@ test engine::kern::gemm::tests::gemm_group_equals_the_per_part_gemm ... ok
 test engine::kern::gemm::tests::gemm_runs_on_ordinary_inputs ... ok
 test engine::kern::gemm::tests::row_scales_simd_matches_the_scalar_oracle ... ok
 test engine::kern::gemm::tests::spread_limit_keeps_the_sum_in_i64 ... ok
-test engine::kern::bitplane::tests::test_f16_const_matches_reference ... ok
+test engine::kern::gemm::tests::swiglu_fused_equals_the_separate_path ... ok
 test engine::kern::gemm::tests::swiglu_fused_f32_tracks_q32_oracle ... ok
 test engine::kern::gemm::tests::swiglu_fused_reports_a_refusing_element ... ok
 test engine::kern::gemm::tests::swiglu_fused_runs_on_ordinary_inputs ... ok
 test engine::kern::gemm::tests::swiglu_off_path_microbench ... ignored, microbench: run explicitly with --ignored --nocapture
 test engine::kern::gemm::tests::swiglu_tape_stores_the_consumed_gate_and_up ... ok
 test engine::kern::gemm_probe::gemm_probe_real_inputs ... ignored, release-only instrument: APEIRON_F32_CARRIER=1 cargo test --release --lib --locked gemm_probe -- --ignored --nocapture
-test engine::kern::gemm::tests::swiglu_fused_equals_the_separate_path ... ok
-test engine::kern::limb::tests::f16_qwen05b_layer0_deviation_and_bound ... ignored, measured report: reads models/gguf/qwen05b-f16.gguf
-test engine::kern::limb::tests::f16_tile_is_within_the_limb_bound_and_a_flipped_digit_breaks_it ... ok
-test count_fold::tests::the_sampler_matches_the_read ... ok
 test engine::chart::pool::tests::chunks_equal_sequential_and_back_to_back_dispatches_do_not_mix ... ok
-test engine::chart::pool::chunks::tests::for_chunks_equals_seq ... ok
+test engine::kern::limb::tests::f16_qwen05b_layer0_deviation_and_bound ... ignored, measured report: reads models/gguf/qwen05b-f16.gguf
+test engine::attn::pool::tests::static_mixture_bytes_fall_by_the_channel_count ... ok
+test engine::kern::limb::tests::f16_tile_is_within_the_limb_bound_and_a_flipped_digit_breaks_it ... ok
+test engine::kern::limb::tests::inner_past_512_blocks_products ... ok
+test engine::kern::limb::tests::integer_operands_are_bit_exact ... ok
 test engine::kern::limb::tests::limb_bench ... ignored, measurement: 5 alternating runs at the production shapes
 test engine::kern::limb::tests::limb_phase_profile ... ignored, measurement: the phase table at the production shapes
 test engine::kern::limb::tests::limb_vs_exact_body ... ignored, measurement: 5 alternating runs against the exact solve::gemm body
-test engine::kern::limb::tests::inner_past_512_blocks_products ... ok
+test engine::chart::pool::chunks::tests::for_chunks_equals_seq ... ok
 test engine::kern::limb::tests::range_refusal_on_unplaceable_words ... ok
 test engine::kern::limb::tests::shape_refusals ... ok
-test engine::kern::limb::tests::integer_operands_are_bit_exact ... ok
+test engine::kern::limb::tests::syrk_matches_gemm_bit_for_bit ... ok
 test engine::kern::lut::tests::avx2_and_portable_lut_agree ... ok
-test engine::kern::lut::tests::build_tables_matches_the_plane_sum_oracle ... ok
+test engine::kern::bitplane::tests::pooled_argmax_matches_the_serial_scan ... ok
 test engine::kern::lut::tests::from_pq2_0_refuses_bad_inputs ... ok
 test engine::kern::lut::tests::matvec_lut_falls_back_when_the_bound_is_exceeded ... ok
 test engine::kern::lut::tests::matvec_lut_matches_fixed_on_extreme_codes_and_scales ... ok
@@ -233,20 +236,20 @@ test engine::kern::lut::tests::matvec_lut_matches_fixed_on_zero_activations ... 
 test engine::kern::lut::tests::matvec_lut_row_bound_keeps_i128_on_an_oversized_row ... ok
 test engine::kern::lut::tests::matvec_lut_takes_the_two_i64_row_path_when_the_bound_holds ... ok
 test engine::kern::lut::tests::matvec_lut_wide_path_matches_fixed ... ok
-test engine::kern::limb::tests::syrk_matches_gemm_bit_for_bit ... ok
+test engine::kern::lut::tests::build_tables_matches_the_plane_sum_oracle ... ok
 test engine::kern::lut::tests::n_projection_dispatch_matches_separate_calls_and_refuses ... ok
 test engine::kern::lut::tests::timing_build_tables_serial_vs_pooled ... ignored, timing measurement; run with --ignored --nocapture
 test engine::kern::lut::tests::timing_lut_vs_fixed_2048 ... ignored, timing measurement; run with --ignored --nocapture
 test engine::kern::matmat::tests::avx2_block_kdots_match_the_portable_twin ... ok
-test engine::kern::lut::tests::pooled_row_chunked_lut_equals_the_unchunked_kernel ... ok
+test engine::chart::pool::tests::heterogeneous_stress_100k_dispatches_checksum ... ok
 test engine::kern::matmat::tests::columns_match_on_extreme_codes_and_scales ... ok
 test engine::kern::matmat::tests::columns_match_matvec_fixed_on_dequantized_activations ... ok
 test engine::kern::matmat::tests::columns_match_per_column_matvec_q8act ... ok
 test engine::kern::matmat::tests::fast_family_predicate_equals_the_magnitude_form ... ok
-test engine::kern::limb::tests::gemv_and_rowdot_agree_with_gemm ... ok
-test engine::kern::matmat::tests::pooled_against_gemm_q8_0 ... ignored, measurement: release run, three interleaved passes per arm
 test engine::kern::matmat::tests::columns_past_max_k_match_per_column ... ok
-test engine::kern::matmat::tests::pooled_q6_k_matches_per_column ... ok
+test engine::kern::matmat::tests::pooled_against_gemm_q8_0 ... ignored, measurement: release run, three interleaved passes per arm
+test engine::kern::matmat::tests::kquant_columns_match_per_column_matvec_q8act ... ok
+test engine::kern::matmat::tests::pooled_q4_k_matches_per_column ... ok
 test engine::kern::matmat::tests::pooled_rate_at_fit_shape ... ignored, measurement: release run, three timed passes per arm
 test engine::kern::matmat::tests::q4_k_carrier_rate_at_production_shapes ... ignored, measurement: release run, three passes per shape
 test engine::kern::matmat::tests::refusals_match_per_column ... ok
@@ -263,15 +266,15 @@ test engine::kern::nq::tests::bench::nq_projection_shape_rate ... ignored, micro
 test engine::kern::nq::tests::bench::nq_real_pack_rate ... ignored, microbenchmark: set APEIRON_NQ_PACK and run --ignored --nocapture nq_real_pack_rate
 test engine::kern::nq::tests::bench::nq_token_rate ... ignored, microbenchmark: set APEIRON_NQ_PACK and run --ignored --nocapture nq_token_rate
 test engine::kern::nq::tests::fused_prologue_equals_code_terms_with_lut ... ok
-test engine::kern::matmat::tests::kquant_columns_match_per_column_matvec_q8act ... ok
-test engine::kern::limb::tests::outputs_are_pinned_bit_identical ... ok
-test engine::kern::nq::tests::pooled::an_empty_dispatch_costs_what ... ignored, reports timing; run in release with --ignored --nocapture
-test engine::kern::matmat::tests::pooled_q4_k_matches_per_column ... ok
+test engine::kern::matmat::tests::pooled_q6_k_matches_per_column ... ok
 test engine::kern::nq::tests::pooled::a_residual_sign_flip_moves_the_output ... ok
-test engine::kern::nq::tests::pooled::nq_production_shape_throughput ... ignored, reports timing; run in release with --ignored --nocapture
+test engine::kern::nq::tests::pooled::an_empty_dispatch_costs_what ... ignored, reports timing; run in release with --ignored --nocapture
+test engine::kern::lut::tests::pooled_row_chunked_lut_equals_the_unchunked_kernel ... ok
 test engine::kern::nq::tests::pooled::grow_to_reserves_exactly_the_length ... ok
-test engine::kern::nq::tests::pooled::sign_dot_microbenchmark ... ignored, reports timing; run in release with --ignored --nocapture
+test engine::kern::nq::tests::pooled::nq_production_shape_throughput ... ignored, reports timing; run in release with --ignored --nocapture
 test engine::kern::nq::tests::pooled::a_single_sign_flip_moves_the_output ... ok
+test engine::kern::nq::tests::pooled::sign_dot_microbenchmark ... ignored, reports timing; run in release with --ignored --nocapture
+test engine::kern::nq::tests::pooled::q8_projection_is_within_the_bound_of_exact ... ok
 test engine::kern::nq::tests::pooled::the_block_switch_parses_the_per_row_order_and_the_clamp ... ok
 test engine::kern::nq::tests::pooled::the_code_source_equals_the_scalar_source ... ok
 test engine::kern::nq::tests::pooled::the_column_switch_parses_the_pair_and_the_tile ... ok
@@ -281,22 +284,22 @@ test engine::kern::nq::tests::pooled::the_plane_source_equals_the_scalar_source 
 test engine::kern::limb::tests::entries_are_inside_the_bound ... ok
 test engine::kern::nq::tests::pooled::the_reference_factors_product_exactly ... ignored, reads the reference trace at $APEIRON_NQ_OP_DIR; run with --ignored
 test engine::kern::nq::tests::pooled::the_ternary_block_equals_the_term_sum ... ok
-test engine::kern::nq::tests::pooled::q8_projection_is_within_the_bound_of_exact ... ok
+test engine::kern::limb::tests::outputs_are_pinned_bit_identical ... ok
 test engine::kern::nq::tests::pooled::the_tile_beats_the_pair_kernel_at_a_verify_width ... ignored, reports timing; run in release with --ignored --nocapture
 test engine::kern::nq::tests::pooled::the_vector_source_equals_the_scalar_source ... ok
 test engine::kern::nq::tests::pooled::the_ternary_projection_equals_the_exact_reader_on_trit_exact_words ... ok
 test engine::kern::nq::tests::pooled::wrong_width_and_bad_scale_refuse ... ok
 test engine::kern::nq::tests::pooled::the_wide_accumulator_agrees_when_the_bound_leaves_i64 ... ok
 test engine::kern::nq::tests::the_blocked_code_source_equals_the_per_row_source ... ok
+test engine::kern::limb::tests::gemv_and_rowdot_agree_with_gemm ... ok
 test engine::kern::nq::tests::shared_qkv_equals_three_separate_projections ... ok
-test engine::kern::nq::tests::pooled::the_pooled_reader_skips_the_x_stage_without_a_residual ... ok
 test engine::kern::nq::tests::the_grouped_block_source_equals_the_per_row_source ... ok
 test engine::kern::nq::tests::pooled::fused_single_ffn_equals_separate_path ... ok
-test engine::kern::nq::tests::pooled::the_allocating_arm_matches_the_retained_arm ... ok
 test engine::kern::nq::tests::the_kernel_equals_the_sequential_staged_product ... ok
 test engine::kern::nq::tests::the_lut_32row_repacked_source_equals_the_per_row_source ... ok
+test engine::kern::nq::tests::pooled::the_allocating_arm_matches_the_retained_arm ... ok
 test engine::kern::nq::tests::the_pooled_block_rate_by_block ... ignored, reports timing; run in release with --ignored --nocapture
-test engine::kern::nq::tests::the_fused_gate_up_swiglu_equals_the_separate_path ... ok
+test engine::kern::nq::tests::pooled::the_pooled_reader_skips_the_x_stage_without_a_residual ... ok
 test engine::kern::nq::tests::the_reader_refuses_a_lane_total_that_leaves_i32 ... ok
 test engine::kern::nq::tests::the_two_column_source_equals_two_per_row_sources ... ok
 test engine::kern::nq::tests::the_vector_quantizer_equals_the_scalar_quantizer ... ok
@@ -306,7 +309,7 @@ test engine::kern::nq::tests::the_wide_source_folds_partial_groups ... ok
 test engine::kern::nq::tests::the_wide_source_refuses_a_sign_dot_that_leaves_i64 ... ok
 test engine::kern::pow2::tests::act_scale_is_the_least_covering_power_of_two ... ok
 test engine::kern::pow2::tests::finish_is_round_shift_32_of_the_scaled_sum ... ok
-test engine::kern::tp::tests::ffn_tp_equals_ffn_q8act_on_every_fast_down_family ... ok
+test engine::kern::nq::tests::the_dense_epilogue_rounds_the_scaled_dot ... ok
 test engine::kern::tp::tests::ffn_tp_equals_ffn_q8act_on_the_non_sliced_families ... ok
 test engine::kern::tp::tests::ffn_tp_refuses_exactly_as_ffn_q8act ... ok
 test engine::kern::tp::tests::ffn_tp_timing_qwen_layer0 ... ignored, timing measurement; run with --ignored --nocapture and APEIRON_THREADS=8
@@ -318,16 +321,18 @@ test engine::loader::tests::hadamard_meta_accepts_each_sign_mode ... ok
 test engine::loader::tests::hadamard_meta_refuses_each_fork_rejection ... ok
 test engine::loader::tests::quant_kind_classifies_known_ids ... ok
 test engine::loader::tests::table_records_checked_extent_and_quant_kind ... ok
+test engine::loader::tests::table_records_iq2_iq1_as_stored ... ok
 test engine::loader::tests::table_records_iq4_nl_as_stored ... ok
 test engine::loader::tests::table_records_iq4_xs_as_stored ... ok
 test engine::loader::tests::table_records_q5_0_geometry_and_checks_the_extent ... ok
 test engine::loader::tests::table_refuses_a_tensor_past_eof ... ok
-test engine::mixer::conv_f32::tests::conv_f32_calls_equal_scalar_oracle ... ok
+test engine::kern::tp::tests::ffn_tp_equals_ffn_q8act_on_every_fast_down_family ... ok
 test engine::mixer::conv_f32::tests::conv_f32_refusal_keeps_window ... ok
 test engine::mixer::conv_f32::tests::conv_f32_segments ... ignored, release segment attribution: cargo test --release --lib conv_f32_segments -- --ignored --nocapture
 test engine::mixer::conv_f32::tests::conv_f32_shared_buffer_tags_layer ... ok
-test engine::mixer::conv_f32::tests::readout8_equals_scalar ... ok
+test engine::mixer::conv_f32::tests::conv_f32_calls_equal_scalar_oracle ... ok
 test engine::mixer::f32_carrier::tests::affine_head_f32_state_carrier ... ok
+test engine::mixer::conv_f32::tests::readout8_equals_scalar ... ok
 test engine::mixer::f32_carrier::tests::bench_conv_silu_cols_f32_k200 ... ignored, release microbench of conv_silu_cols_f32 at k=200 with the real shape (6144 channels, 4 taps)
 test engine::mixer::f32_carrier::tests::bench_delta_heads_cols_f32_k200 ... ignored, release microbench of prefill heads call at k=200 with real shape (16 heads, head dim 128), pooled
 test engine::mixer::f32_carrier::tests::bits_equal_original_literals ... ok
@@ -336,16 +341,15 @@ test engine::mixer::f32_carrier::tests::exp_and_silu_avx2_equals_scalar ... ok
 test engine::mixer::f32_carrier::tests::exp_f32_accuracy_over_domain ... ok
 test engine::mixer::f32_carrier::tests::exp_f32_scalar_equals_native_body ... ok
 test engine::mixer::f32_carrier::tests::f32_avx2_equals_scalar ... ok
-test engine::kern::nq::tests::the_dense_epilogue_rounds_the_scaled_dot ... ok
 test engine::mixer::f32_carrier::tests::f32_readout_to_q32_equals_old_f64_body ... ok
 test engine::mixer::f32_carrier::tests::f32_readout_to_q32_overflow_and_nan ... ok
-test engine::mixer::f32_carrier::tests::f32_tracks_q32_oracle ... ok
+test engine::mixer::f32_carrier::tests::f32_readout_equivalence_tests ... ok
 test engine::mixer::f32_carrier::tests::f32_vs_q32_timing ... ignored, timing benchmark: run with cargo test --release --lib f32_vs_q32_timing -- --ignored --nocapture
 test engine::mixer::f32_carrier::tests::l2_norm_avx2_equals_scalar ... ok
-test engine::mixer::f32_carrier::tests::ln_f32_accuracy_vs_libm ... ok
+test engine::mixer::f32_carrier::tests::f32_tracks_q32_oracle ... ok
 test engine::mixer::f32_carrier::tests::softplus_f32_new_vs_libm_form ... ok
 test engine::mixer::f32_carrier::tests::stage2_gated_norm_avx2_equals_scalar ... ok
-test engine::mixer::f32_carrier::tests::f32_readout_equivalence_tests ... ok
+test engine::mixer::f32_carrier::tests::ln_f32_accuracy_vs_libm ... ok
 test engine::mixer::tests::avx2_write_matches_scalar_across_value_widths ... ok
 test engine::mixer::tests::avx2_write_refuses_exact_negative_bound ... ok
 test engine::mixer::tests::bench_affine_heads_f32_decode ... ignored, timing benchmark: cargo test --release --lib bench_affine_heads_f32_decode -- --ignored --nocapture
@@ -356,19 +360,19 @@ test engine::mixer::tests::chunk_c1_equals_step ... ok
 test engine::mixer::tests::chunk_is_deterministic ... ok
 test engine::mixer::tests::chunk_matches_oracle_within_bound ... ok
 test engine::mixer::tests::chunk_refuses_on_width ... ok
-test engine::kern::nq::tests::the_grouped_scale_reaches_the_pooled_reader ... ok
-test engine::mixer::tests::conv_silu_cols_refuses_i128_accumulator_overflow ... ok
-test engine::mixer::tests::conv_silu_cols_refuses_rounding_bias_overflow ... ok
 test engine::mixer::f32_carrier::tests::stage2_heads_cols_f32_equals_old_oracle ... ok
-test engine::mixer::tests::exact_scan_off_is_bit_identical_to_the_per_step_oracle ... ok
+test engine::kern::nq::tests::the_fused_gate_up_swiglu_equals_the_separate_path ... ok
 test engine::mixer::tests::conv_silu_cols_k_columns_equal_k_single_column_calls ... ok
-test engine::mixer::tests::exact_scan_on_agrees_with_per_step_within_bound ... ok
-test engine::mixer::tests::f32_conv_silu_tracks_q32_oracle ... ok
-test engine::mixer::tests::shared_decay_table_equals_per_column_gates ... ok
+test engine::mixer::tests::conv_silu_cols_refuses_rounding_bias_overflow ... ok
+test engine::mixer::tests::conv_silu_cols_refuses_i128_accumulator_overflow ... ok
 test engine::mixer::tests::exact_scan_chunked_is_slice_separable ... ok
-test engine::mixer::tests::test_delta_head_step_8_real_steps_drift ... ok
+test engine::mixer::tests::exact_scan_off_is_bit_identical_to_the_per_step_oracle ... ok
+test engine::mixer::tests::f32_conv_silu_tracks_q32_oracle ... ok
 test engine::mixer::tests::f32_carrier_tracks_q32_per_step_oracle ... ok
+test engine::mixer::tests::exact_scan_on_agrees_with_per_step_within_bound ... ok
+test engine::mixer::tests::test_delta_head_step_8_real_steps_drift ... ok
 test engine::mixer::tests::test_fast_eq_ref_bit_for_bit_random_and_renorm ... ok
+test engine::mixer::tests::shared_decay_table_equals_per_column_gates ... ok
 test engine::mixer::tests::test_fused_conv_deltanet_tracks_oracle_at_k1 ... ok
 test engine::mixer::tests::test_renormalisation_preserves_state_within_bound ... ok
 test engine::num::dequant::lowbit::tests::non_finite_scale_is_refused ... ok
@@ -440,31 +444,31 @@ test engine::prefix::tests::eviction_evicts_lru_entry_under_budget ... ok
 test engine::prefix::tests::hash_collision_refusal_via_full_key_confirmation ... ok
 test engine::prefix::tests::oversized_snapshot_refuses_and_leaves_cache_unchanged ... ok
 test engine::prefix::tests::stale_boundary_key_never_returns_reused_slot_state ... ok
-test engine::chart::pool::tests::heterogeneous_stress_100k_dispatches_checksum ... ok
+test engine::kern::nq::tests::the_grouped_scale_reaches_the_pooled_reader ... ok
 test engine::prefix::tests::the_snapshot_charge_follows_the_carrier_and_the_capacity ... ok
 test engine::prefix::tests::truncate_kv_state_resets_occupied_and_resumes_append ... ok
-test engine::mixer::tests::sliced_heads_equal_whole_heads ... ok
 test engine::ops::ffn::tests::ffn_chunked_equals_sequential_on_random_f16_weights ... ok
+test engine::step::attn_block::tests::recip_est_exact_matches_f64_estimate_over_lanes ... ok
 test engine::step::attn_block::tests::rotate_pair_prefixes_equals_two_rotate_head_prefixes ... ok
 test engine::step::attn_block::tests::rotate_pair_prefixes_keeps_the_geometry_and_range_refusals ... ok
 test engine::step::attn_block::tests::sigmoid_gate_equals_the_oracle_loop_and_keeps_its_width_refusal ... ok
 test engine::step::attn_block::tests::sigmoid_gate_micro ... ignored, timing harness: run under the exclusive host lock
 test engine::step::attn_block::tests::sigmoid_q32_equals_fixed_sigmoid_exhaustive ... ignored, exhaustive equivalence over non-saturating domain [-16*ONE, 16*ONE]: run in release
 test engine::step::attn_block::tests::sigmoid_q32_equals_the_oracle_on_a_dense_sweep ... ignored, dense sweep (about 1.7e9 oracle calls): run in release
-test engine::step::attn_block::tests::recip_est_exact_matches_f64_estimate_over_lanes ... ok
 test engine::step::attn_block::tests::sigmoid_q32_equals_the_oracle_on_edges_and_samples ... ok
 test engine::step::cols::add_cols_order::the_residual_add_is_the_column_order ... ok
+test engine::step::cols::add_cols_order::the_residual_refusal_is_the_lowest_column ... ok
 test engine::step::cols::fold_order::first_error_is_by_key_not_by_task ... ok
 test engine::step::cols::fold_order::fold_col_is_a_balanced_bijection ... ok
-test engine::step::cols::add_cols_order::the_residual_refusal_is_the_lowest_column ... ok
+test engine::mixer::tests::sliced_heads_equal_whole_heads ... ok
 test engine::prefix::tests::warm_prefill_equals_cold_prefill_bit_for_bit ... ok
 test engine::step::softmax::tests::the_attention_tile_task_agrees_with_the_per_column_task ... ok
 test engine::step::tests::hadamard_fold_missing_sign_width_refuses ... ok
 test engine::step::tests::hadamard_fold_projection_matches_the_plain_weight ... ok
 test engine::step::tests::hadamard_fold_version2_tied_output_refuses_at_step ... ok
 test engine::step::tests::payload_borrows_the_same_bytes_as_read_range ... ok
-test engine::kern::bitplane::tests::bitplane_argmax_equals_dense_argmax ... ok
 test engine::step::tests::q8act_parallel_heads_match_the_serial_head_loop ... ok
+test engine::prefix::tests::the_batched_tail_equals_the_per_token_path ... ok
 test engine::step::tests::q8act_step_logits_match_the_greedy_token_of_exact ... ok
 test engine::step::tests::q8act_resident_matches_the_name_resolved_sequential_reference ... ok
 test engine::step::tests::step_logits_is_bit_identical_to_the_sequential_reference ... ok
@@ -482,22 +486,22 @@ test engine::tests::attn_head_is_deterministic_across_calls ... ok
 test engine::tests::attn_refuses_bad_geometry_shapes_positions_and_capacity ... ok
 test engine::tests::attn_saturates_out_of_window_exp_and_refuses_dot_overflow ... ok
 test engine::tests::bench_qwen35_head ... ignored, benchmark
-test engine::prefix::tests::the_batched_tail_equals_the_per_token_path ... ok
 test engine::tests::bf16_row_agrees_with_the_fold_converter_on_every_pattern ... ok
 test engine::tests::checksum_is_order_sensitive_and_stable ... ok
-test engine::tests::engine_step_refuses_bad_token_capacity_and_shapes ... ok
 test engine::tests::engine_step_greedy_decode_is_deterministic ... ok
+test engine::tests::engine_step_refuses_bad_token_capacity_and_shapes ... ok
 test engine::tests::f16_scale_conversion_is_exact_and_total_on_finite_values ... ok
-test engine::tests::ffn_fixed_refuses_geometry_shape_type_and_saturates_window ... ok
 test engine::tests::f32_append_index_loop_pins_plane_values_and_writes_nothing_on_err ... ok
+test engine::tests::ffn_fixed_refuses_geometry_shape_type_and_saturates_window ... ok
 test engine::tests::ffn_fixed_swiglu_matches_hand_computed_values ... ok
 test engine::tests::lm_head_and_argmax_through_the_real_tensor_table ... ok
 test engine::tests::matvec_fixed_hand_computed_two_by_two_with_a_rounding_tie ... ok
 test engine::tests::matvec_fixed_refuses_shape_short_payload_and_bad_type ... ok
-test engine::tests::q3_k_block_applies_signed_scale ... ok
 test engine::tests::q2_k_block_applies_scale_and_min ... ok
+test engine::tests::q3_k_block_applies_signed_scale ... ok
 test engine::tests::q4_k_block_applies_scale_and_min ... ok
 test engine::tests::q5_0_block_is_scale_times_code ... ok
+test engine::tests::q6_k_block_applies_signed_scale ... ok
 test engine::tests::q8_0_block_is_scale_times_code ... ok
 test engine::tests::qwen25_two_columns_equal_two_single_steps ... ok
 test engine::tests::qwen35_bitplane_head_equals_dense_head_in_lockstep ... ok
@@ -513,8 +517,8 @@ test engine::tests::rope_admits_positions_past_the_old_window ... ok
 test engine::tests::rope_quarter_turn_is_hand_computed ... ok
 test engine::tests::rope_refuses_malformed_tables_and_short_vectors ... ok
 test engine::tests::rope_score_depends_on_the_relative_offset_only ... ok
-test engine::tests::q6_k_block_applies_signed_scale ... ok
 test engine::tests::rope_table_matches_the_load_time_boundary ... ok
+test engine::tests::rope_turn_angle_tracks_theta_within_2_to_the_minus_31 ... ok
 test engine::tests::rope_turn_phase_is_additive_mod_2_to_64 ... ok
 test engine::tests::rope_turn_phase_wraps_mod_2_to_64_in_rotate ... ok
 test engine::tests::rope_turn_to_radians_maps_the_named_phases ... ok
@@ -533,62 +537,69 @@ test engine::trace::tests::waits_bucket_by_floor_log2 ... ok
 test format::bpe::tests::byte_alphabet_is_a_bijection_with_space_as_g ... ok
 test format::bpe::tests::decode_bytes_keeps_partial_utf8_and_the_cap_drops_high_merges ... ok
 test format::bpe::tests::fixture_encode_decode_and_refusals ... ok
-test engine::tests::rope_turn_angle_tracks_theta_within_2_to_the_minus_31 ... ok
 test format::bpe::tests::pretokenizer_matches_the_reference_splits ... ok
 test format::bpe::tests::qwen2_5_0_5b_matches_fold_reference ... ok
-test format::gguf::tests::corrupt_length_field_is_refused ... ok
 test format::gguf::tests::array_count_past_buffer_is_refused ... ok
-test format::gguf::tests::float_metadata_keeps_raw_little_endian_bits ... ok
+test format::gguf::tests::corrupt_length_field_is_refused ... ok
 test format::gguf::tests::element_overflow_is_refused ... ok
+test format::gguf::tests::float_metadata_keeps_raw_little_endian_bits ... ok
 test format::gguf::tests::oversized_counts_do_not_allocate ... ok
+test format::gguf::tests::too_many_dims_is_refused ... ok
 test format::gguf::tests::truncated_tensor_directory_is_refused ... ok
 test format::gguf::tests::unknown_tensor_type_has_no_byte_size ... ok
-test format::gguf::tests::too_many_dims_is_refused ... ok
 test format::gguf::tests::unsupported_version_is_refused ... ok
 test format::gguf::tests::valid_header_parses_alignment_and_directory ... ok
 test format::gguf::tests::wrong_magic_is_refused ... ok
-test format::nq::tests::a_group_word_above_one_refuses ... ok
 test format::nq::tests::a_flipped_scale_word_changes_the_pack ... ok
+test format::nq::tests::a_group_word_above_one_refuses ... ok
+test format::nq::tests::a_mapped_pack_equals_the_owned_parse ... ok
 test format::nq::tests::a_member_whose_shared_block_differs_refuses ... ok
 test format::nq::tests::a_member_without_its_head_refuses ... ok
+test engine::kern::bitplane::tests::bitplane_argmax_equals_dense_argmax ... ok
 test format::nq::tests::a_pack_may_omit_kinds ... ok
-test format::nq::tests::a_mapped_pack_equals_the_owned_parse ... ok
-test format::nq::tests::a_repeated_or_out_of_order_section_refuses ... ok
+test format::nq::tests::a_pack_without_a_residual_writes_version_two ... ok
 test format::nq::tests::a_residual_pack_without_sharing_writes_version_three ... ok
+test format::nq::tests::a_repeated_or_out_of_order_section_refuses ... ok
 test format::nq::tests::a_salient_index_outside_the_input_refuses ... ok
 test format::nq::tests::a_short_section_refuses_without_panicking ... ok
 test format::nq::tests::a_stride_that_disagrees_with_the_rank_refuses ... ok
-test format::nq::tests::a_version_four_pack_round_trips_and_stores_the_shared_block_once ... ok
 test format::nq::tests::bad_magic_version_and_trailing_bytes_refuse ... ok
-test format::nq::tests::only_k_or_v_may_share ... ok
+test format::nq::tests::a_version_four_pack_round_trips_and_stores_the_shared_block_once ... ok
 test format::nq::tests::rate_is_the_stored_bits_over_the_replaced_weights ... ok
-test format::nq::tests::round_trip_is_byte_identical_and_keeps_every_bit ... ok
+test format::nq::tests::only_k_or_v_may_share ... ok
 test format::packing::tests::canonical_round_trip_per_width_and_order ... ok
 test format::packing::tests::conversion_matches_the_exact_integer_reference_on_the_real_model ... ok
+test format::nq::tests::round_trip_is_byte_identical_and_keeps_every_bit ... ok
 test format::packing::tests::f16_and_f32_conversion_matches_the_integer_reference ... ok
 test format::packing::tests::f16_and_pow2_scale_decoding_is_exact ... ok
-test format::nq::tests::a_pack_without_a_residual_writes_version_two ... ok
 test format::packing::tests::f16_terminal_decode_is_exact ... ok
 test format::packing::tests::f32_terminal_decode_rounds_toward_positive_infinity ... ok
-test format::packing::tests::from_gguf_kind_covers_the_eight_packed_kinds ... ok
 test format::packing::tests::grammar_refuses_bad_width_block_and_geometry ... ok
+test format::packing::tests::from_gguf_kind_covers_the_eight_packed_kinds ... ok
 test format::packing::tests::q2_k_conversion_matches_the_quant_decoder ... ok
 test format::packing::tests::q3_k_conversion_matches_the_quant_decoder ... ok
 test format::packing::tests::q4_k_conversion_matches_the_quant_decoder ... ok
 test format::packing::tests::q5_0_conversion_matches_the_quant_decoder ... ok
-test format::packing::tests::q6_k_conversion_matches_the_quant_decoder ... ok
 test format::packing::tests::q8_0_conversion_matches_the_quant_decoder ... ok
 test format::packing::tests::short_canonical_payload_is_refused ... ok
 test format::quant::tests::dequant_zero_block_is_constant_min ... ok
 test format::quant::tests::f16_roundtrip_known_values ... ok
 test format::quant::tests::geometry_is_consistent ... ok
+test format::quant::tests::iq2_iq1_blocks_agree_with_llama_cpp ... ok
+test format::packing::tests::q6_k_conversion_matches_the_quant_decoder ... ok
+test format::quant::tests::iq2_iq1_geometry_and_names ... ok
+test format::quant::tests::iq2_iq1_lattice_times_slope_is_the_oracle ... ok
+test format::quant::tests::iq2_iq1_short_payload_is_refused ... ok
 test format::quant::tests::iq4_nl_block_is_18_bytes_and_reads_the_lattice ... ok
 test format::quant::tests::iq4_nl_lattice_is_the_llama_cpp_table ... ok
+test format::quant::tests::iq4_nl_real_blocks_agree_with_llama_cpp ... ok
 test format::quant::tests::iq4_xs_dequant_reads_the_lattice ... ok
 test format::quant::tests::iq4_xs_real_blocks_agree_with_llama_cpp ... ok
 test format::quant::tests::iq4_xs_scales_and_codes_unpack ... ok
 test format::quant::tests::iq4_xs_short_payload_is_refused ... ok
+test format::quant::tests::iq_grids_are_the_llama_cpp_tables ... ok
 test format::quant::tests::k_quant_scale_and_scale_bits_accessors_are_public_and_checked ... ok
+test format::quant::tests::iq2_iq1_every_lattice_index_is_reachable ... ok
 test format::quant::tests::low_bit_geometry_and_names ... ok
 test format::quant::tests::q2_k_codes_are_two_bit_planes ... ok
 test format::quant::tests::q4_k_codes_and_scale_min_unpack ... ok
@@ -597,20 +608,22 @@ test format::quant::tests::q6_k_codes_fold_the_high_plane ... ok
 test format::quant::tests::q8_0_dequant_matches_the_reference ... ok
 test format::quant::tests::required_bytes_checks_overflow ... ok
 test format::quant::tests::short_payload_is_refused_not_truncated ... ok
-test gpu::decode::pack::iq4_pack_tests::iq4_nl_raw_pack_is_the_oracle ... ok
-test format::quant::tests::iq4_nl_real_blocks_agree_with_llama_cpp ... ok
 test gpu::decode::pack::iq4_pack_tests::iq4_raw_packs_refuse_a_short_payload ... ok
+test gpu::decode::pack::iq4_pack_tests::iq4_nl_raw_pack_is_the_oracle ... ok
+test gpu::decode::pack::iq4_pack_tests::iq4_xs_raw_pack_is_the_oracle ... ok
+test gpu::decode::pack::iq_pack_tests::iq_raw_packs_are_the_stored_fields ... ok
+test gpu::decode::pack::iq_pack_tests::iq_raw_packs_refuse_a_short_payload ... ok
 test gpu::decode::pack::tests::q5_0_chart_is_exact ... ok
 test gpu::decode::pack::tests::q6_k_chart_is_exact ... ok
 test gpu::decode::pack::tests::two_level_face_reconstructs_llama_cpp_scales_exactly ... ok
-test gpu::decode::prefill::tests::prefill_tile_chart_bytes_counts_both_planes ... ok
 test gpu::decode::state::tests::all_q5_0_needs_every_tensor ... ok
+test gpu::decode::prefill::tests::prefill_tile_chart_bytes_counts_both_planes ... ok
 test gpu::decode::state::tests::all_q6_k_needs_every_tensor ... ok
 test gpu::decode::state::tests::iq4_group_tests_need_every_tensor ... ok
+test gpu::decode::state::tests::iq2_iq1_group_tests_need_every_tensor ... ok
 test gpu::decode::state::tests::q5_0_selection_on_qwen05b_blk0 ... ok
-test gpu::decode::state::tests::q6_k_selection_on_qwen05b ... ok
 test gpu::decode::state::tests::qwen05b_upload_bytes_match_inventory ... ignored, reads the 397 MB qwen05b checkpoint; run in release with --ignored
-test gpu::decode::pack::iq4_pack_tests::iq4_xs_raw_pack_is_the_oracle ... ok
+test gpu::decode::state::tests::q6_k_selection_on_qwen05b ... ok
 test gpu::limb::tests::admm_map_spirv_is_the_glsl ... FAILED
 test engine::step::tests::q8act_step_logits_match_the_unpooled_quantization ... ok
 test gpu::limb::tests::device_unit_costs ... ignored, microbench
@@ -620,14 +633,14 @@ test gpu::limb::tests::finish_spirv_is_the_glsl ... ok
 test gpu::limb::tests::inv_map_spirv_is_the_glsl ... ok
 test engine::kern::nq::tests::the_pooled_block_is_bit_equal_at_every_block ... ok
 test gpu::limb::tests::limb_spirv_is_the_glsl ... FAILED
-test gpu::limb::tests::place_matches_host_meta ... ok
-test gpu::limb::tests::place_spirv_is_the_glsl ... ok
 test engine::step::prefill_tests::prefill_state_matches_two_phase_computation ... ok
+test gpu::limb::tests::place_spirv_is_the_glsl ... ok
+test gpu::limb::tests::plane_build_matches_cpu ... ok
 test gpu::limb::tests::plane_spirv_is_the_glsl ... FAILED
 test gpu::limb::tests::rank1_map_spirv_is_the_glsl ... FAILED
-test gpu::limb::tests::plane_build_matches_cpu ... ok
-test gpu::nn::attn::kd::kdb_fresh::kdb_shared_fits ... ok
 test gpu::limb::tests::rebind_releases_the_old_capacity ... ok
+test gpu::nn::attn::kd::kdb_fresh::kdb_shared_fits ... ok
+test gpu::limb::tests::place_matches_host_meta ... ok
 test gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl ... FAILED
 test gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh ... FAILED
 test gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64 ... FAILED
@@ -638,8 +651,8 @@ test gpu::nn::attn::kd::tests::attn_kd_negative_controls ... ignored, negative c
 test gpu::nn::attn::kd::tests::kd_operand_magnitudes ... ignored, measurement: reads the KD student's layer 0
 test gpu::nn::attn::kd::tests::kdb_profile ... ignored, timing campaign: run it alone on a quiet host
 test gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl ... FAILED
-test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
 test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
 test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
 test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
 test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
@@ -655,7 +668,7 @@ test gpu::nn::coopmat_gemm::tests::coopmat_bf16_spirv_is_the_glsl ... ok
 test gpu::nn::coopmat_gemm::tests::coopmat_pq2_module_is_the_q2_face_with_the_stored_scale_switch ... ok
 test gpu::nn::coopmat_gemm::tests::coopmat_pq2_module_refuses_a_k_outside_the_group - should panic ... ok
 test gpu::nn::coopmat_gemm::tests::coopmat_properties ... ok
-test gpu::limb::tests::admm_rank1_matches_cpu ... ok
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... ok
 test gpu::nn::coopmat_gemm::tests::coopmat_tail_module_is_the_one_image_with_the_token_constant ... ok
 test gpu::nn::coopmat_gemm::tests::coopmat_tail_refuses_zero_tokens - should panic ... ok
 test gpu::nn::deltanet_rows::tests::rows_modules_walk ... ok
@@ -671,7 +684,7 @@ test gpu::nn::spec::tests::coop_declares_no_row_staging ... ok
 test gpu::nn::spec::tests::coop_refuses_split_k ... ok
 test gpu::nn::spec::tests::direct_carriers_have_no_scale_face ... ok
 test gpu::nn::spec::tests::emit_is_total_wherever_legalize_passes ... ok
-test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... ok
+test gpu::nn::spec::tests::q5_needs_a_fused_fold_that_reads_plane_b ... ok
 test gpu::nn::spec::tests::q6_needs_a_fused_fold_that_reads_plane_b ... ok
 test gpu::nn::spec::tests::reduce_faces_agree_on_segs_and_differ_on_stage2 ... ok
 test gpu::nn::spec::tests::routing_moe_through_the_spec_emits_the_same_module ... ok
@@ -682,8 +695,8 @@ test gpu::nn::spec::tests::spec_bytes_match_the_shipped_formulas ... ok
 test gpu::nn::spec::tests::superblock_and_sbtile_imply_each_other ... ok
 test gpu::nn::spec::tests::superblock_is_q2_only ... ok
 test gpu::nn::tests::modules_walk ... ok
-test gpu::nn::spec::tests::q5_needs_a_fused_fold_that_reads_plane_b ... ok
 test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+test gpu::limb::tests::admm_rank1_matches_cpu ... ok
 test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref ... ok
 test gpu::nn::train::attn_bwd::tests::attn_bwd_gated_dump ... ignored, writes a gradient dump named by APEIRON_ATTN_DUMP for a cross-build cmp
 test gpu::nn::train::attn_bwd::tests::attn_bwd_ref_matches_fd ... ok
@@ -694,12 +707,12 @@ test gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl ... FAILED
 test gpu::nn::train::block::tests::block_dense_matches_host ... ok
 test gpu::nn::train::block::tests::block_tune_matches_host ... ok
 test gpu::nn::train::block::tests::release_tape_then_set_t_matches_a_fresh_tuner ... ok
-test gpu::limb::tests::limb_gemm_matches_cpu ... ok
 test gpu::nn::train::block::tests::set_t_matches_a_fresh_tuner ... ok
-test gpu::nn::train::block_mask::tests::block_importance_loss_matches_host ... FAILED
 test gpu::nn::train::block::tests::zero_residual_seeds_zero_gradient ... ok
+test gpu::nn::train::block_mask::tests::block_importance_loss_matches_host ... FAILED
 test gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl ... ok
 test gpu::nn::train::block_mask::tests::block_train_mask_isolates_slot ... ok
+test gpu::limb::tests::limb_gemm_matches_cpu ... ok
 test gpu::nn::train::front::tests::front_dense_matches_host ... ok
 test gpu::nn::train::front::tests::front_tune_matches_host ... ok
 test gpu::nn::train::front::tests::release_tape_then_set_t_matches_a_fresh_front ... ok
@@ -707,10 +720,12 @@ test gpu::nn::train::front::tests::set_t_matches_a_fresh_front ... ok
 test gpu::nn::train::head::tests::kd_head_full_vocab_wall ... ok
 test gpu::nn::train::head::tests::kd_head_golden_rows ... ok
 test gpu::nn::train::head::tests::kd_head_matches_f64 ... FAILED
+test engine::chart::pool::tests::stress_100k_random_dispatches_checksum has been running for over 60 seconds
+test engine::kern::nq::tests::the_pooled_readers_equal_the_per_column_readers has been running for over 60 seconds
 test engine::kern::nq::tests::the_pooled_readers_equal_the_per_column_readers ... ok
 test gpu::nn::train::mixer::tests::delta_bwd_ref_matches_fd ... ok
 test gpu::nn::train::mixer::tests::delta_bwd_timing ... ignored, needs a Vulkan device; reports the paired walls
-test engine::chart::pool::tests::stress_100k_random_dispatches_checksum has been running for over 60 seconds
+test engine::step::prefill_tests::the_nq_prefill_agrees_with_the_per_column_prefill has been running for over 60 seconds
 test gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl ... FAILED
 test gpu::simt::hadamard::tests::module_declares_int64_and_bound_is_tight ... ok
 test gpu::simt::hadamard::tests::module_walks ... ok
@@ -726,6 +741,7 @@ test gpu::simt::superblock::sb_carrier_tests::q4_and_q8_superblock_modules_emit_
 test gpu::simt::superblock::sb_carrier_tests::the_code_geometry_closes_at_one_byte_per_lane ... ok
 test gpu::simt::superblock::two_level_chart_tests::two_level_gpu_chart_is_a_permutation_of_the_row_chart ... ok
 test gpu::simt::superblock::two_level_chart_tests::two_level_gpu_chart_is_dm_over_two_plus_one_word_per_eight_blocks ... ok
+test gpu::simt::tests::dp4a_iq2_iq1_module_walks ... ok
 test gpu::simt::tests::dp4a_iq4_module_walks ... ok
 test gpu::simt::tests::dp4a_module_walks ... ok
 test gpu::simt::tests::gemv_module_walks ... ok
@@ -788,8 +804,9 @@ test learn::grad::head::tests::tv_gradient_matches_central_difference ... ok
 test learn::grad::head::tests::tv_lies_in_zero_one ... ok
 test learn::grad::head::tests::underflow_flushes_p_and_keeps_log_p ... ok
 test gpu::nn::train::mixer::tests::delta_bwd_device_matches_ref ... ok
+test gpu::limb::tests::admm_x_update_matches_cpu has been running for over 60 seconds
+test gpu::nn::train::chain::tests::chain_dx_matches_fd ... ok
 test learn::grad::model::tests::zero_discrepancy_gives_zero_gradient ... ok
-test learn::grad::model::tests::backward_matches_finite_difference ... ok
 test learn::nanoquant::tests::dense_residual_clears_a_sign_target_and_absorbs_the_salient_column ... ok
 test learn::nanoquant::tests::dense_residual_layers_are_sequential ... ok
 test learn::nanoquant::tests::dense_residual_refuses_a_short_matrix ... ok
@@ -799,11 +816,9 @@ test learn::nanoquant::tests::fro2_carries_a_row_past_the_word_range ... ok
 test learn::nanoquant::tests::limb_refusals_keep_their_reason ... ok
 test learn::nanoquant::tests::normals_match_sequential ... ok
 test learn::nanoquant::tests::spd_inverse_base_wall ... ignored, microbench
-test engine::step::prefill_tests::the_nq_prefill_agrees_with_the_per_column_prefill has been running for over 60 seconds
-test gpu::nn::train::chain::tests::chain_dx_matches_fd ... ok
-test gpu::limb::tests::admm_x_update_matches_cpu has been running for over 60 seconds
-test learn::nanoquant::tests::spd_inverse_inverts ... ok
 test learn::nanoquant::tests::spd_inverse_inline_matches_pooled ... ok
+test learn::nanoquant::tests::spd_inverse_inverts ... ok
+test learn::grad::model::tests::backward_matches_finite_difference ... ok
 test learn::nanoquant::tests::spd_inverse_split_wall ... ignored, microbench
 test learn::nanoquant::tests::the_base_factor_agrees_with_the_recursion ... ok
 test learn::nanoquant::tests::x_step_keeps_a_quiet_rank_across_a_2_pow_16_spread ... ok
@@ -939,10 +954,10 @@ test token_kn::tests::the_reverse_read_is_a_distribution ... ok
 test token_kn::tests::the_view_read_matches_the_context_read ... ok
 test token_kn::tests::three_distinct_discounts_still_sum_to_one ... ok
 test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated has been running for over 60 seconds
-test engine::step::prefill_tests::the_nq_prefill_agrees_with_the_per_column_prefill ... ok
-test learn::nanoquant::tests::spd_inverse_matches_serial ... ok
 test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy has been running for over 60 seconds
 test learn::nanoquant::tests::admm_loss_on_a_sign_factor_matches_the_reference_band ... ok
+test learn::nanoquant::tests::spd_inverse_matches_serial ... ok
+test engine::step::prefill_tests::the_nq_prefill_agrees_with_the_per_column_prefill ... ok
 test gpu::limb::tests::admm_x_update_matches_cpu ... ok
 test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy ... FAILED
 test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated ... FAILED
@@ -952,32 +967,32 @@ failures:
 
 ---- gpu::limb::tests::admm_map_spirv_is_the_glsl stdout ----
 
-thread 'gpu::limb::tests::admm_map_spirv_is_the_glsl' (3043980) panicked at nous/src/gpu/limb/tests.rs:807:5:
+thread 'gpu::limb::tests::admm_map_spirv_is_the_glsl' (3359387) panicked at nous/src/gpu/limb/tests.rs:807:5:
 admm_map.spv is stale: re-run glslc
 
 ---- gpu::limb::tests::limb_spirv_is_the_glsl stdout ----
 
-thread 'gpu::limb::tests::limb_spirv_is_the_glsl' (3045666) panicked at nous/src/gpu/limb/tests.rs:35:5:
+thread 'gpu::limb::tests::limb_spirv_is_the_glsl' (3361466) panicked at nous/src/gpu/limb/tests.rs:35:5:
 limb_gemm.spv is stale: re-run glslc
 
 ---- gpu::limb::tests::plane_spirv_is_the_glsl stdout ----
 
-thread 'gpu::limb::tests::plane_spirv_is_the_glsl' (3046756) panicked at nous/src/gpu/limb/tests.rs:56:5:
+thread 'gpu::limb::tests::plane_spirv_is_the_glsl' (3361699) panicked at nous/src/gpu/limb/tests.rs:56:5:
 limb_plane.spv is stale: re-run glslc
 
 ---- gpu::limb::tests::rank1_map_spirv_is_the_glsl stdout ----
 
-thread 'gpu::limb::tests::rank1_map_spirv_is_the_glsl' (3046758) panicked at nous/src/gpu/limb/tests.rs:931:5:
+thread 'gpu::limb::tests::rank1_map_spirv_is_the_glsl' (3361701) panicked at nous/src/gpu/limb/tests.rs:931:5:
 rank1_map.spv is stale: re-run glslc
 
 ---- gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl stdout ----
 
-thread 'gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl' (3046788) panicked at nous/src/gpu/nn/attn/kd/tests.rs:333:5:
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl' (3361719) panicked at nous/src/gpu/nn/attn/kd/tests.rs:333:5:
 src/gpu/spirv/attn_coopmat_kd.spv is stale: recompile with glslc ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute", "-DKDF=1"]
 
 ---- gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh stdout ----
 
-thread 'gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh' (3046773) panicked at nous/src/gpu/nn/attn/kd.rs:401:9:
+thread 'gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh' (3361717) panicked at nous/src/gpu/nn/attn/kd.rs:401:9:
 src/gpu/spirv/attn_coopmat_kd_bwd.spv is stale: recompile with glslc ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute", "-DKDB=1"]
 
 ---- gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64 stdout ----
@@ -995,7 +1010,7 @@ KDB t 32 nh 2 nkv 1 hd 128 max|dA| 1.0e-4
   dk: err 2.237e32 bound 3.671e-5 ratio 6.094e36 worst-entry 1.154e37 (k 128 and 32) argmax 0 gpu 2.237205e32 ref -9.595135e-7 m 3.299e-4
   dv: err 2.237e32 bound 1.544e-5 ratio 1.449e37 worst-entry 2.748e37 (k 128 and 32) argmax 0 gpu 2.237205e32 ref -5.487945e-5 m 1.534e-4
 
-thread 'gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64' (3046792) panicked at nous/src/gpu/nn/attn/kd/tests.rs:676:13:
+thread 'gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64' (3361723) panicked at nous/src/gpu/nn/attn/kd/tests.rs:676:13:
 dq: error/bound ratio 4.716e3 exceeds 1 (the bound is delta*M)
 
 ---- gpu::nn::attn::kd::tests::attn_kd_face_matches_f64 stdout ----
@@ -1003,55 +1018,55 @@ device: NVIDIA GeForce RTX 3060, 580.196.07 max_shared 49152
 kd T8 nh2 nkv1 hd128 ungated: gate1 vs f64 on f32 operands: max row err 6.992e-3 / bound 1.367e0 (0.005 of it), lse 3.326e-1 / 3.071e0, S 196, lmax 1.92
 kd T8 nh2 nkv1 hd128 ungated: gate2 vs f64 on bf16 operands: max row err 1.561e-2 / bound 1.740e-3 (8.971 of it), lse 3.742e-1, max|v| 0.445
 
-thread 'gpu::nn::attn::kd::tests::attn_kd_face_matches_f64' (3046799) panicked at nous/src/gpu/nn/attn/kd/tests.rs:1009:9:
+thread 'gpu::nn::attn::kd::tests::attn_kd_face_matches_f64' (3361731) panicked at nous/src/gpu/nn/attn/kd/tests.rs:1009:9:
 kd T8 nh2 nkv1 hd128 ungated: the kernel's own arithmetic is 8.971 of the bf16-operand bound (1.561e-2 vs 1.740e-3)
 
 ---- gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl stdout ----
 
-thread 'gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl' (3046790) panicked at nous/src/gpu/nn/attn/kd/tests.rs:355:5:
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl' (3361721) panicked at nous/src/gpu/nn/attn/kd/tests.rs:355:5:
 src/gpu/spirv/attn_coopmat.spv is stale: the KD face changed the inference face
 
 ---- gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack stdout ----
 device: NVIDIA GeForce RTX 3060
 kv_seed_k4: 160 values checked against the CPU KvCarrier::Q4 pack — 3 code words differ, 16 scale words differ
 
-thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (3046871) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (3361743) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
 assertion `left == right` failed: kv_seed_k4: 3 code words differ from the CPU pack
   left: 3
  right: 0
 
 ---- gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl stdout ----
 
-thread 'gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl' (3047153) panicked at nous/src/gpu/nn/train/attn_bwd.rs:427:9:
+thread 'gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl' (3362110) panicked at nous/src/gpu/nn/train/attn_bwd.rs:427:9:
 attn_map_bwd.spv is stale
 
 ---- gpu::nn::train::block_mask::tests::block_importance_loss_matches_host stdout ----
 weighted loss device 80.769251 host 80.799482
 
-thread 'gpu::nn::train::block_mask::tests::block_importance_loss_matches_host' (3047213) panicked at nous/src/gpu/nn/train/block_mask.rs:167:13:
+thread 'gpu::nn::train::block_mask::tests::block_importance_loss_matches_host' (3362167) panicked at nous/src/gpu/nn/train/block_mask.rs:167:13:
 loss 80.76925086975098 vs 80.799481868656
 
 ---- gpu::nn::train::head::tests::kd_head_matches_f64 stdout ----
 loss f64 8.706078283 device rc=16 8.704025129 (rel 2.36e-4) rc=48 8.704025129 (rel 2.36e-4); rc16 vs rc48 rel 0.00e0
 
-thread 'gpu::nn::train::head::tests::kd_head_matches_f64' (3047344) panicked at nous/src/gpu/nn/train/head.rs:705:9:
+thread 'gpu::nn::train::head::tests::kd_head_matches_f64' (3362323) panicked at nous/src/gpu/nn/train/head.rs:705:9:
 rc=16 loss 8.704025129477182 vs f64 8.70607828290212: over 1e-5 relative
 
 ---- gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl stdout ----
 
-thread 'gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl' (3047375) panicked at nous/src/gpu/nn/train/mixer.rs:886:9:
+thread 'gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl' (3362486) panicked at nous/src/gpu/nn/train/mixer.rs:886:9:
 delta_scan.spv is stale
 
 ---- gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy stdout ----
-AU-small T=2048 dev 0.6004 s: out 8.773e-3/4e-3 dqf 5.164e-4/5e-3 dkf 7.264e-4/5e-3 dv 8.625e-4/5e-3
+AU-small T=2048 dev 0.6133 s: out 8.773e-3/4e-3 dqf 5.164e-4/5e-3 dkf 7.264e-4/5e-3 dv 8.625e-4/5e-3
 
-thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy' (3047004) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1466:13:
+thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy' (3361952) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1466:13:
 out: rel 8.773e-3 > 4e-3 at T=2048
 
 ---- gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated stdout ----
-AU T=2048 dev 1.3397 s: out 8.773e-3/4e-3 dqf 5.143e-4/5e-3 dkf 9.189e-4/5e-3 dv 8.352e-4/5e-3
+AU T=2048 dev 0.7293 s: out 8.773e-3/4e-3 dqf 5.143e-4/5e-3 dkf 9.189e-4/5e-3 dv 8.352e-4/5e-3
 
-thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated' (3046993) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1466:13:
+thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated' (3361909) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1466:13:
 out: rel 8.773e-3 > 4e-3 at T=2048
 
 
@@ -1073,6 +1088,6 @@ failures:
     gpu::nn::train::head::tests::kd_head_matches_f64
     gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl
 
-test result: FAILED. 850 passed; 16 failed; 74 ignored; 0 measured; 0 filtered out; finished in 114.00s
+test result: FAILED. 863 passed; 16 failed; 74 ignored; 0 measured; 0 filtered out; finished in 153.28s
 
 error: test failed, to rerun pass `-p nous --lib`

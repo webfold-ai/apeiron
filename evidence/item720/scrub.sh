@@ -12,6 +12,8 @@ for f in $(find $E -name '*.txt' -o -name '*.log' -o -name '*.md' | grep -v "exp
     -e 's#/home/[A-Za-z0-9_.-]+#$HOME#g' \
     -e 's#twn-desktop-liam#$HOST#g' \
     -e 's#nervous-system-twn#$BOX#g' \
+    -e 's#ctown-admin#$BOX_LOGIN#g' \
+    -e 's#\bliam\b#$HOST_LOGIN#g' \
     -e "$ART_RE" \
     -e 's#/mnt/[A-Za-z0-9_./-]+#$MOUNT#g' \
     "$f"

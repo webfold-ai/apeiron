@@ -53,14 +53,6 @@ pub(crate) fn binds_exactly(n: usize, bindings: u32) -> bool {
     n == bindings as usize
 }
 
-/// Is `offset` a legal dynamic storage-buffer offset for a device whose
-/// `minStorageBufferOffsetAlignment` is `align`? Vulkan requires a multiple; `align` 0 (a driver
-/// that reported nothing) admits every offset rather than dividing by zero.
-#[cfg_attr(not(feature = "gpu"), allow(dead_code))]
-pub(crate) fn offset_aligned(offset: u32, align: u64) -> bool {
-    align == 0 || u64::from(offset) % align == 0
-}
-
 /// The next chunk of `write`: `min(bytes - done, cap)`.
 #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
 pub(crate) fn write_chunk(done: usize, bytes: usize, cap: usize) -> usize {
@@ -535,8 +527,10 @@ impl Gpu {
                 d.pipe.bindings
             );
             for &off in d.offsets {
+                // Vulkan requires every dynamic offset to be a multiple of the device's
+                // minStorageBufferOffsetAlignment; 0 (a driver that reported nothing) admits all.
                 assert!(
-                    offset_aligned(off, align),
+                    align == 0 || u64::from(off) % align == 0,
                     "gpu::runtime::run_offsets: dynamic offset {off} is not a multiple of this \
                      device's minStorageBufferOffsetAlignment ({align})"
                 );

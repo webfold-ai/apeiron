@@ -1,160 +1,160 @@
-== gpu_attn_read_exact (gpu,expand-count) on 3060 2026-12-20T20:13:26Z
+== gpu_attn_read_exact (gpu,expand-count) on 3060 2026-12-20T20:54:52Z
 head: no-git
 host: $HOST nproc 8 
-NVIDIA GeForce RTX 3060, 0 %, 98 MiB, 8192 MiB, 580.196.07, 210 MHz, 405 MHz, 2100 MHz
+NVIDIA GeForce RTX 3060, 0 %, 1 MiB, 8192 MiB, 580.196.07, 210 MHz, 405 MHz, 2100 MHz
 capture: 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8  $HOME/item720-data/bonsai-capture-v1.bin
 capture sha256 (recomputed): 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
-binary: $HOME/factory/.target/apeiron-shared/release/deps/gpu_attn_read_exact-3e2ccfa34b5bae05 sha256 13b1a0070f7cbe71c1585626c5008da1f3e3a54283accd2e075169f82d1e4451
-2026-12-20T20:13:45Z foreign holder pid 3448853 on inode 15001906: waiting for its release
-2026-12-20T20:19:35Z foreign holder released after 350s of this wait; gap 900s
-2026-12-20T20:34:40Z lease taken (flock inode 15001906, holder pid 3465770, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: attn-read-3060 binary: env
+binary: $HOME/factory/.target/apeiron-shared/release/deps/gpu_attn_read_exact-3e2ccfa34b5bae05 sha256 bc380a615d7cd1677ce12565c2257397939d53029b5dac8d89377cae3308f2dc
+2026-12-20T20:55:10Z foreign holder pid 3513034 on inode 15001906: waiting for its release
+2026-12-20T21:10:22Z foreign holder released after 912s of this wait; gap 900s
+2026-12-20T21:25:35Z lease taken (flock inode 15001906, holder pid 3522171, verified in /proc/locks: 2 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: attn-read-3060 binary: env
 
 running 5 tests
 test does_the_device_honor_no_contraction ... device: NVIDIA GeForce RTX 3060
 4096 (a, b, c) with rne(rne(a·b) + c) != fma(a, b, c) found in 19575 draws
 0 x with rne(rne(x·LOG2E) + M) != fma(x, LOG2E, M) found in 4000000 draws
 4096 (A, B, C) f64 with rne(rne(A·B) + C) != fma(A, B, C) found in 21030 draws
-CONTRACT f64 A·B + C over 4096 differing rows: device == separate 0, device == fma 4096, neither 0
-CONTRACT f32 a·b + c over 4096 differing rows: device == separate roundings 0, device == fma 4096, neither 0; the range reduction t = rne(x·LOG2E) + M: device == separate 0, == fma 0 (z exact in 0)
+CONTRACT f64 A·B + C over 4096 differing rows: device == separate 4096, device == fma 0, neither 0
+CONTRACT f32 a·b + c over 4096 differing rows under NoContraction (Decoration 42): device == separate roundings 4096, device == fma 0, neither 0; the range reduction t = rne(x·LOG2E) + M: device == separate 0, == fma 0 (z exact in 0); (z + M) − M: the exact round-to-nearest-even in 0, simplified to z in 0, other in 0
 DENORMAL INPUT: the smallest subnormal read and scaled by 2^100 gives 0e0 on the device (flushed on read (DAZ)); 2^-49 if denormal inputs are read, 0 if flushed on read
 ok
 test the_device_accumulation_is_the_host_accumulation ... device: NVIDIA GeForce RTX 3060
 capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
 capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
-ACCUM n=8 (the separately rounded Σa·v with NoContraction, read against the host's FUSED form): 261 of 768 cells are the fused form on the device, 507 are not; first: head 0 i 1: device -5.784624e-2 (0xbd6cf02e) = separate, fused -5.784624e-2 (0xbd6cf02e)
-ACCUM n=128 (the separately rounded Σa·v with NoContraction, read against the host's FUSED form): 228 of 768 cells are the fused form on the device, 540 are not; first: head 0 i 6: device 6.293596e-1 (0x3f211db6) = separate, fused 6.293596e-1 (0x3f211db6)
+ACCUM n=8 (the read's phase C written with separate roundings under NoContraction, read against the host's separate and fused forms): of 261 cells where the two host forms differ the device keeps the separate roundings in 261, contracts to the fused form in 0, neither in 0; 507 cells where the two forms coincide
+ACCUM n=128 (the read's phase C written with separate roundings under NoContraction, read against the host's separate and fused forms): of 228 cells where the two host forms differ the device keeps the separate roundings in 228, contracts to the fused form in 0, neither in 0; 540 cells where the two forms coincide
 ok
 test the_device_attention_read_is_the_host_read ... device: NVIDIA GeForce RTX 3060
 capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
 capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
 ── n = 8 ──
 f32 K/V: n=8 positions, 24 heads: f64 exp values differing 0 of 192, f32 weights differing 0 of 192, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2471 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 2471 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-  VERDICT f32 K/V n=8: BIT-IDENTICAL, the device is the host twin with the pin on every f64 exp, f32 weight and output word; the chain's libm host read is 2 ulp of max |out| away (the item 720 class)
+  against the chain's libm form on the same rows: the device read 1490 of 6144 words differ, max 1 ulp of max |out|; the host twin with the pin 1490 words, max 1 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  VERDICT f32 K/V n=8: BIT-IDENTICAL, the device is the host twin with the pin on every f64 exp, f32 weight and output word; the chain's libm host read is 1 ulp of max |out| away (the item 720 class)
 int8 K plane, f32 V: n=8 positions, 24 heads: f64 exp values differing 0 of 192, f32 weights differing 0 of 192, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2471 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 2471 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 1459 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 1459 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6143 of 6144 words differ, max 5.952835e-3 = 0.001 relative to max |out| 7.218375e0 (12484 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int8 K plane, f32 V n=8: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int8 K plane, f16 V plane: n=8 positions, 24 heads: f64 exp values differing 0 of 192, f32 weights differing 0 of 192, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2470 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 2470 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 5.872011e-3 = 0.001 relative to max |out| 7.218375e0 (12314 ulp) — the quantisation is the carrier's, not the read's
+  against the chain's libm form on the same rows: the device read 1503 of 6144 words differ, max 1 ulp of max |out|; the host twin with the pin 1503 words, max 1 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 5.8717728e-3 = 0.001 relative to max |out| 7.218375e0 (12314 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int8 K plane, f16 V plane n=8: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int8 K plane, int8 V plane: n=8 positions, 24 heads: f64 exp values differing 0 of 192, f32 weights differing 0 of 192, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2482 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 2482 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8076897e-2 = 0.003 relative to max |out| 7.218375e0 (37910 ulp) — the quantisation is the carrier's, not the read's
+  against the chain's libm form on the same rows: the device read 1420 of 6144 words differ, max 1 ulp of max |out|; the host twin with the pin 1420 words, max 1 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8077016e-2 = 0.003 relative to max |out| 7.218375e0 (37910 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int8 K plane, int8 V plane n=8: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, f16 V plane: n=8 positions, 24 heads: f64 exp values differing 0 of 192, f32 weights differing 0 of 192, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2527 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 2527 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8452978e-1 = 0.026 relative to max |out| 7.218375e0 (386987 ulp) — the quantisation is the carrier's, not the read's
+  against the chain's libm form on the same rows: the device read 1611 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 1611 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8452954e-1 = 0.026 relative to max |out| 7.218375e0 (386986 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int4 K plane, f16 V plane n=8: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, int8 V plane: n=8 positions, 24 heads: f64 exp values differing 0 of 192, f32 weights differing 0 of 192, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2526 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 2526 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 1645 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 1645 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8254137e-1 = 0.025 relative to max |out| 7.218375e0 (382817 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int4 K plane, int8 V plane n=8: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, f32 V: n=8 positions, 24 heads: f64 exp values differing 0 of 192, f32 weights differing 0 of 192, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2544 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 2544 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 1570 of 6144 words differ, max 1 ulp of max |out|; the host twin with the pin 1570 words, max 1 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.846633e-1 = 0.026 relative to max |out| 7.218375e0 (387267 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int4 K plane, f32 V n=8: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
   counting pin: 0 f32 expansions through the planes' reads
 ── n = 128 ──
 f32 K/V: n=128 positions, 24 heads: f64 exp values differing 0 of 3072, f32 weights differing 0 of 3072, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 1994 of 6144 words differ, max 4 ulp of max |out|; the host twin with the pin 1994 words, max 4 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-ROW attn read f32 K/V n=128: device 86.8 us wall a dispatch (24 workgroups of 256; spread 0.3%; device-active 50.2 us); host twin 3488.0 us sequential, 1118.9 us heads across threads
-  VERDICT f32 K/V n=128: BIT-IDENTICAL, the device is the host twin with the pin on every f64 exp, f32 weight and output word; the chain's libm host read is 4 ulp of max |out| away (the item 720 class)
+  against the chain's libm form on the same rows: the device read 1073 of 6144 words differ, max 2 ulp of max |out|; the host twin with the pin 1073 words, max 2 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+ROW attn read f32 K/V n=128: device 96.9 us wall a dispatch (24 workgroups of 256; spread 1.1%; device-active 59.8 us); host twin 987.3 us sequential, 846.4 us heads across threads
+  VERDICT f32 K/V n=128: BIT-IDENTICAL, the device is the host twin with the pin on every f64 exp, f32 weight and output word; the chain's libm host read is 2 ulp of max |out| away (the item 720 class)
 int8 K plane, f32 V: n=128 positions, 24 heads: f64 exp values differing 0 of 3072, f32 weights differing 0 of 3072, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2017 of 6144 words differ, max 7 ulp of max |out|; the host twin with the pin 2017 words, max 7 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 974 of 6144 words differ, max 3 ulp of max |out|; the host twin with the pin 974 words, max 3 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 5.953312e-3 = 0.001 relative to max |out| 7.2183723e0 (12485 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int8 K plane, f32 V n=128: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int8 K plane, f16 V plane: n=128 positions, 24 heads: f64 exp values differing 0 of 3072, f32 weights differing 0 of 3072, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2077 of 6144 words differ, max 4 ulp of max |out|; the host twin with the pin 2077 words, max 4 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 5.8734417e-3 = 0.001 relative to max |out| 7.2183723e0 (12318 ulp) — the quantisation is the carrier's, not the read's
+  against the chain's libm form on the same rows: the device read 985 of 6144 words differ, max 4 ulp of max |out|; the host twin with the pin 985 words, max 4 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 5.8732033e-3 = 0.001 relative to max |out| 7.2183723e0 (12317 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int8 K plane, f16 V plane n=128: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int8 K plane, int8 V plane: n=128 positions, 24 heads: f64 exp values differing 0 of 3072, f32 weights differing 0 of 3072, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 1917 of 6144 words differ, max 7 ulp of max |out|; the host twin with the pin 1917 words, max 7 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 922 of 6144 words differ, max 3 ulp of max |out|; the host twin with the pin 922 words, max 3 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8076658e-2 = 0.003 relative to max |out| 7.2183723e0 (37910 ulp) — the quantisation is the carrier's, not the read's
-ROW attn read int8 K plane, int8 V plane n=128: device 83.8 us wall a dispatch (24 workgroups of 256; spread 0.2%; device-active 47.4 us); host twin 3432.3 us sequential, 1007.7 us heads across threads
+ROW attn read int8 K plane, int8 V plane n=128: device 107.5 us wall a dispatch (24 workgroups of 256; spread 4.0%; device-active 57.7 us); host twin 1199.1 us sequential, 2656.8 us heads across threads
   VERDICT int8 K plane, int8 V plane n=128: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, f16 V plane: n=128 positions, 24 heads: f64 exp values differing 0 of 3072, f32 weights differing 0 of 3072, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 1984 of 6144 words differ, max 7 ulp of max |out|; the host twin with the pin 1984 words, max 7 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 1089 of 6144 words differ, max 4 ulp of max |out|; the host twin with the pin 1089 words, max 4 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8453145e-1 = 0.026 relative to max |out| 7.2183723e0 (386990 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int4 K plane, f16 V plane n=128: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, int8 V plane: n=128 positions, 24 heads: f64 exp values differing 0 of 3072, f32 weights differing 0 of 3072, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2185 of 6144 words differ, max 4 ulp of max |out|; the host twin with the pin 2185 words, max 4 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 1149 of 6144 words differ, max 4 ulp of max |out|; the host twin with the pin 1149 words, max 4 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8254495e-1 = 0.025 relative to max |out| 7.2183723e0 (382824 ulp) — the quantisation is the carrier's, not the read's
-ROW attn read int4 K plane, int8 V plane n=128: device 83.6 us wall a dispatch (24 workgroups of 256; spread 3.3%; device-active 47.1 us); host twin 3605.0 us sequential, 971.3 us heads across threads
+ROW attn read int4 K plane, int8 V plane n=128: device 113.3 us wall a dispatch (24 workgroups of 256; spread 1.4%; device-active 57.3 us); host twin 1007.5 us sequential, 778.9 us heads across threads
   VERDICT int4 K plane, int8 V plane n=128: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, f32 V: n=128 positions, 24 heads: f64 exp values differing 0 of 3072, f32 weights differing 0 of 3072, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 2069 of 6144 words differ, max 4 ulp of max |out|; the host twin with the pin 2069 words, max 4 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8466616e-1 = 0.026 relative to max |out| 7.2183723e0 (387273 ulp) — the quantisation is the carrier's, not the read's
+  against the chain's libm form on the same rows: the device read 1118 of 6144 words differ, max 4 ulp of max |out|; the host twin with the pin 1118 words, max 4 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8466592e-1 = 0.026 relative to max |out| 7.2183723e0 (387272 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int4 K plane, f32 V n=128: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
   counting pin: 0 f32 expansions through the planes' reads
 ── n = 2062 ──
 f32 K/V: n=2062 positions, 24 heads: f64 exp values differing 0 of 49488, f32 weights differing 0 of 49488, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 747 of 6144 words differ, max 100 ulp of max |out|; the host twin with the pin 747 words, max 100 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-ROW attn read f32 K/V n=2062: device 863.7 us wall a dispatch (24 workgroups of 256; spread 0.8%; device-active 812.0 us); host twin 54287.5 us sequential, 9268.5 us heads across threads
-  VERDICT f32 K/V n=2062: BIT-IDENTICAL, the device is the host twin with the pin on every f64 exp, f32 weight and output word; the chain's libm host read is 100 ulp of max |out| away (the item 720 class)
+  against the chain's libm form on the same rows: the device read 385 of 6144 words differ, max 27 ulp of max |out|; the host twin with the pin 385 words, max 27 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+ROW attn read f32 K/V n=2062: device 1053.3 us wall a dispatch (24 workgroups of 256; spread 0.2%; device-active 985.1 us); host twin 19193.7 us sequential, 10178.6 us heads across threads
+  VERDICT f32 K/V n=2062: BIT-IDENTICAL, the device is the host twin with the pin on every f64 exp, f32 weight and output word; the chain's libm host read is 27 ulp of max |out| away (the item 720 class)
 int8 K plane, f32 V: n=2062 positions, 24 heads: f64 exp values differing 0 of 49488, f32 weights differing 0 of 49488, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 689 of 6144 words differ, max 28 ulp of max |out|; the host twin with the pin 689 words, max 28 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 358 of 6144 words differ, max 30 ulp of max |out|; the host twin with the pin 358 words, max 30 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6143 of 6144 words differ, max 5.958557e-3 = 0.001 relative to max |out| 7.21758e0 (12496 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int8 K plane, f32 V n=2062: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int8 K plane, f16 V plane: n=2062 positions, 24 heads: f64 exp values differing 0 of 49488, f32 weights differing 0 of 49488, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 721 of 6144 words differ, max 29 ulp of max |out|; the host twin with the pin 721 words, max 29 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
-  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 5.8722496e-3 = 0.001 relative to max |out| 7.21758e0 (12315 ulp) — the quantisation is the carrier's, not the read's
+  against the chain's libm form on the same rows: the device read 373 of 6144 words differ, max 22 ulp of max |out|; the host twin with the pin 373 words, max 22 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 5.872488e-3 = 0.001 relative to max |out| 7.21758e0 (12316 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int8 K plane, f16 V plane n=2062: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int8 K plane, int8 V plane: n=2062 positions, 24 heads: f64 exp values differing 0 of 49488, f32 weights differing 0 of 49488, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 738 of 6144 words differ, max 51 ulp of max |out|; the host twin with the pin 738 words, max 51 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 365 of 6144 words differ, max 39 ulp of max |out|; the host twin with the pin 365 words, max 39 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8070817e-2 = 0.003 relative to max |out| 7.21758e0 (37897 ulp) — the quantisation is the carrier's, not the read's
-ROW attn read int8 K plane, int8 V plane n=2062: device 856.2 us wall a dispatch (24 workgroups of 256; spread 0.3%; device-active 811.0 us); host twin 53977.5 us sequential, 9661.7 us heads across threads
+ROW attn read int8 K plane, int8 V plane n=2062: device 1038.8 us wall a dispatch (24 workgroups of 256; spread 0.2%; device-active 980.0 us); host twin 14383.6 us sequential, 4130.2 us heads across threads
   VERDICT int8 K plane, int8 V plane n=2062: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, f16 V plane: n=2062 positions, 24 heads: f64 exp values differing 0 of 49488, f32 weights differing 0 of 49488, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 761 of 6144 words differ, max 54 ulp of max |out|; the host twin with the pin 761 words, max 54 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 396 of 6144 words differ, max 54 ulp of max |out|; the host twin with the pin 396 words, max 54 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.84757e-1 = 0.026 relative to max |out| 7.21758e0 (387464 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int4 K plane, f16 V plane n=2062: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, int8 V plane: n=2062 positions, 24 heads: f64 exp values differing 0 of 49488, f32 weights differing 0 of 49488, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 876 of 6144 words differ, max 14 ulp of max |out|; the host twin with the pin 876 words, max 14 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 466 of 6144 words differ, max 14 ulp of max |out|; the host twin with the pin 466 words, max 14 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8281937e-1 = 0.025 relative to max |out| 7.21758e0 (383400 ulp) — the quantisation is the carrier's, not the read's
-ROW attn read int4 K plane, int8 V plane n=2062: device 850.8 us wall a dispatch (24 workgroups of 256; spread 0.2%; device-active 799.7 us); host twin 54883.4 us sequential, 10519.7 us heads across threads
+ROW attn read int4 K plane, int8 V plane n=2062: device 1017.1 us wall a dispatch (24 workgroups of 256; spread 0.3%; device-active 966.7 us); host twin 12332.4 us sequential, 2897.0 us heads across threads
   VERDICT int4 K plane, int8 V plane n=2062: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
 int4 K plane, f32 V: n=2062 positions, 24 heads: f64 exp values differing 0 of 49488, f32 weights differing 0 of 49488, output words differing 0 of 6144
-  against the chain's libm form on the same rows: the device read 795 of 6144 words differ, max 30 ulp of max |out|; the host twin with the pin 795 words, max 30 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
+  against the chain's libm form on the same rows: the device read 384 of 6144 words differ, max 28 ulp of max |out|; the host twin with the pin 384 words, max 28 ulp — the two are IDENTICAL (the owner's two-backend acceptance); the libm distance is the pinned exp's binary32 class
   the carrier's own difference against the f32 K read of the same rows: 6144 of 6144 words differ, max 1.8496418e-1 = 0.026 relative to max |out| 7.21758e0 (387898 ulp) — the quantisation is the carrier's, not the read's
   VERDICT int4 K plane, f32 V n=2062: BIT-IDENTICAL to the host read of the SAME decoded rows (0 of 6144 words differ)
   counting pin: 0 f32 expansions through the planes' reads
-PROJECTION [the read's own rows, t = a + b·p over the measured points; the 2K prefill's 16 attention layers × positions 1..=2048]: device f32 K/V a = 35.4 us, b = 0.402 us/position → 14646 ms of reads in a 2K prefill; device int8 K + int8 V planes a = 32.8 us, b = 0.398 → 14436 ms; host twin heads-across-threads a = 579.5 us, b = 4.214 → 160452 ms; host sequential a = 125.9 us, b = 26.267 → 885914 ms
+PROJECTION [the read's own rows, t = a + b·p over the measured points; the 2K prefill's 16 attention layers × positions 1..=2048]: device f32 K/V a = 33.6 us, b = 0.494 us/position → 17703 ms of reads in a 2K prefill; device int8 K + int8 V planes a = 49.7 us, b = 0.474 → 17555 ms; host twin heads-across-threads a = 228.8 us, b = 4.825 → 169486 ms; host sequential a = -217.6 us, b = 9.414 → 308899 ms
 ok
 test the_device_exp_is_the_host_exp_over_every_binary32 ... device: NVIDIA GeForce RTX 3060
 exp chunk 0/256: 16777216 values checked, 0 differing, 0.2s
-exp chunk 16/256: 285212672 values checked, 0 differing, 3.3s
-exp chunk 32/256: 553648128 values checked, 0 differing, 6.3s
-exp chunk 48/256: 822083584 values checked, 0 differing, 9.1s
-exp chunk 64/256: 1090519040 values checked, 0 differing, 12.0s
-exp chunk 80/256: 1358954496 values checked, 0 differing, 14.1s
-exp chunk 96/256: 1627389952 values checked, 0 differing, 16.2s
+exp chunk 16/256: 285212672 values checked, 0 differing, 3.1s
+exp chunk 32/256: 553648128 values checked, 0 differing, 6.1s
+exp chunk 48/256: 822083584 values checked, 0 differing, 8.7s
+exp chunk 64/256: 1090519040 values checked, 0 differing, 11.3s
+exp chunk 80/256: 1358954496 values checked, 0 differing, 13.6s
+exp chunk 96/256: 1627389952 values checked, 0 differing, 15.8s
 exp chunk 112/256: 1895825408 values checked, 0 differing, 18.3s
-exp chunk 128/256: 2164260864 values checked, 0 differing, 20.4s
-exp chunk 144/256: 2432696320 values checked, 0 differing, 23.5s
-exp chunk 160/256: 2701131776 values checked, 0 differing, 26.6s
-exp chunk 176/256: 2969567232 values checked, 0 differing, 29.5s
-exp chunk 192/256: 3238002688 values checked, 0 differing, 32.4s
-exp chunk 208/256: 3506438144 values checked, 0 differing, 34.6s
-exp chunk 224/256: 3774873600 values checked, 0 differing, 36.6s
-exp chunk 240/256: 4043309056 values checked, 0 differing, 38.7s
-exp chunk 241/256: 4060086272 values checked, 0 differing, 38.8s
-exp chunk 242/256: 4076863488 values checked, 0 differing, 38.9s
-exp chunk 243/256: 4093640704 values checked, 0 differing, 39.1s
-exp chunk 244/256: 4110417920 values checked, 0 differing, 39.2s
-exp chunk 245/256: 4127195136 values checked, 0 differing, 39.3s
-exp chunk 246/256: 4143972352 values checked, 0 differing, 39.4s
-exp chunk 247/256: 4160749568 values checked, 0 differing, 39.6s
-exp chunk 248/256: 4177526784 values checked, 0 differing, 39.7s
-exp chunk 249/256: 4194304000 values checked, 0 differing, 39.8s
-exp chunk 250/256: 4211081216 values checked, 0 differing, 40.0s
-exp chunk 251/256: 4227858432 values checked, 0 differing, 40.1s
-exp chunk 252/256: 4244635648 values checked, 0 differing, 40.2s
-exp chunk 253/256: 4261412864 values checked, 0 differing, 40.3s
-exp chunk 254/256: 4278190080 values checked, 0 differing, 40.5s
-exp chunk 255/256: 4294967296 values checked, 0 differing, 40.6s
-VERDICT exp: the device's exp_pinned is the host's bit for bit over 4294967296 binary32 patterns (16777214 NaN inputs; outputs: 1020351409 zero, 0 subnormal, 1020169705 infinite); 40.6s
+exp chunk 128/256: 2164260864 values checked, 0 differing, 20.8s
+exp chunk 144/256: 2432696320 values checked, 0 differing, 24.4s
+exp chunk 160/256: 2701131776 values checked, 0 differing, 28.1s
+exp chunk 176/256: 2969567232 values checked, 0 differing, 30.7s
+exp chunk 192/256: 3238002688 values checked, 0 differing, 33.2s
+exp chunk 208/256: 3506438144 values checked, 0 differing, 35.5s
+exp chunk 224/256: 3774873600 values checked, 0 differing, 37.7s
+exp chunk 240/256: 4043309056 values checked, 0 differing, 39.9s
+exp chunk 241/256: 4060086272 values checked, 0 differing, 40.0s
+exp chunk 242/256: 4076863488 values checked, 0 differing, 40.2s
+exp chunk 243/256: 4093640704 values checked, 0 differing, 40.3s
+exp chunk 244/256: 4110417920 values checked, 0 differing, 40.4s
+exp chunk 245/256: 4127195136 values checked, 0 differing, 40.6s
+exp chunk 246/256: 4143972352 values checked, 0 differing, 40.7s
+exp chunk 247/256: 4160749568 values checked, 0 differing, 40.8s
+exp chunk 248/256: 4177526784 values checked, 0 differing, 41.0s
+exp chunk 249/256: 4194304000 values checked, 0 differing, 41.1s
+exp chunk 250/256: 4211081216 values checked, 0 differing, 41.2s
+exp chunk 251/256: 4227858432 values checked, 0 differing, 41.4s
+exp chunk 252/256: 4244635648 values checked, 0 differing, 41.5s
+exp chunk 253/256: 4261412864 values checked, 0 differing, 41.6s
+exp chunk 254/256: 4278190080 values checked, 0 differing, 41.8s
+exp chunk 255/256: 4294967296 values checked, 0 differing, 41.9s
+VERDICT exp: the device's exp_pinned is the host's bit for bit over 4294967296 binary32 patterns (16777214 NaN inputs; outputs: 1020351409 zero, 0 subnormal, 1020169705 infinite); 41.9s
 ok
 test the_device_exp_taps_are_the_host_taps ... device: NVIDIA GeForce RTX 3060
 x = 5.9604645e-8 (0x33800000): all 14 taps equal
@@ -213,8 +213,8 @@ x = -8.699988e1 (0xc2adfff0): all 14 taps equal
 PROBE: 0 taps differ
 ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 82.12s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.01s
 
-2026-12-20T20:36:02Z rc=0 vram_used_end_mib=1
-2026-12-20T20:36:02Z released
-rc=0 end=2026-12-20T20:36:02Z
+2026-12-20T21:26:59Z rc=0 vram_used_end_mib=1
+2026-12-20T21:26:59Z released
+rc=0 end=2026-12-20T21:26:59Z

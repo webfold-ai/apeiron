@@ -15,7 +15,9 @@
 //!      both kernels return `fl(d·Σ q·xq)` — the same single rounding of the same s32 accumulator —
 //!      and equal the host's; and over a whole row with unit scales both return `Σ_b Σ q·xq` as an
 //!      exact f32 integer, equal to each other and to the host's i64. On real Bonsai PQ2_0 rows
-//!      (`PQ2_BONSAI`, sha256 `ededc9fc0a8a…`) and on a synthetic tensor with non-power-of-two scales.
+//!      (`PQ2_BONSAI`; its sha256 is computed over the file and asserted equal to the chain's
+//!      record `ededc9fc0a8a…` before any row is read) and on a synthetic tensor with
+//!      non-power-of-two scales.
 //! (ii) F32 FACE, bounded: on the chain's quantized activation chart (int8 codes, a per-block
 //!      scale, the block's true f32 sum) both kernels sit within a stated reassociation bound of the
 //!      f64 law, asserted against f64; the pairwise distance is printed in ulp. The arithmetic a
@@ -671,23 +673,50 @@ fn pq2_coopmat_integer_face_is_the_dp4a_gemv() {
     }
 }
 
-/// The Bonsai PQ2_0 artifact behind `PQ2_BONSAI`, its sha256 printed (and asserted when the
-/// `sha256sum` of the sha file beside it is staged as `PQ2_BONSAI_SHA`).
+/// The artifact's sha256 and length, computed once a process (the file is 7.5 GB; every test that
+/// reaches the real rows calls [`bonsai`]).
+static ARTIFACT: std::sync::OnceLock<(String, u64)> = std::sync::OnceLock::new();
+
+/// The Bonsai PQ2_0 artifact behind `PQ2_BONSAI`: its sha256 is COMPUTED over the whole file and
+/// asserted equal to the chain's record [`BONSAI_SHA`] — another file is refused by name, never
+/// silently measured. Returns the opened header.
 fn bonsai() -> Option<Gguf> {
     let Ok(path) = std::env::var("PQ2_BONSAI") else {
         println!("SKIP: PQ2_BONSAI not staged (the synthetic rows ran)");
         return None;
     };
+    let (sha, len) = ARTIFACT.get_or_init(|| {
+        use sha2::{Digest, Sha256};
+        let mut f = std::fs::File::open(&path).unwrap_or_else(|e| panic!("PQ2_BONSAI {path}: {e}"));
+        let mut h = Sha256::new();
+        let mut buf = vec![0u8; 8 << 20];
+        let mut len = 0u64;
+        loop {
+            let n = std::io::Read::read(&mut f, &mut buf).expect("the artifact reads");
+            if n == 0 {
+                break;
+            }
+            h.update(&buf[..n]);
+            len += n as u64;
+        }
+        let hex: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
+        (hex, len)
+    });
+    assert_eq!(
+        sha, BONSAI_SHA,
+        "PQ2_BONSAI is not the chain's artifact (sha256 computed over the file)"
+    );
     let gguf = Gguf::open(&path).expect("gguf open");
+    assert_eq!(
+        gguf.file_len, *len,
+        "the header's file length is the hashed length"
+    );
     let arch = gguf
         .header
         .meta_str("general.architecture")
         .map(|s| String::from_utf8_lossy(s).to_string())
         .unwrap_or_default();
-    println!(
-        "Bonsai artifact {path} ({} B, architecture {arch}); the chain's record: sha256 {BONSAI_SHA}",
-        gguf.file_len
-    );
+    println!("Bonsai artifact {path} ({len} B, architecture {arch}); sha256 computed over the file: {sha} (= the chain's record)");
     Some(gguf)
 }
 
@@ -949,9 +978,11 @@ fn pq2_coopmat_expands_nothing() {
 
 /// One timed kernel, the `gpu_coopmat_gemm.rs` convention (item 704's rows): seven dispatches, each
 /// its own submission and wait, the mean seconds of them; three such runs, the spread (max − min)
-/// over the three means. A warm dispatch precedes each run. NOT seven dispatches in one command
-/// buffer: with the full `step_barrier` between dependent-free dispatches that reads about 7×
-/// slower on the 3060 (`pq2_coopmat_shape_probe` prints both), so it is not the comparable timer.
+/// over the three means. A warm dispatch precedes each run. [`time_step_one_cb`] is printed beside
+/// it by the probe for the record: in one run on the 3060 (the 08:03Z hold) that timer read about 7×
+/// low for every carrier, a reading neither the 09:18Z run nor the independent review reproduced in
+/// five later holds (warm or cold, either timer order) — a device state of that run, not a property
+/// of the recording; the rows use this submission timer throughout.
 unsafe fn time_step(vk: &Vk, step: &Step) -> (f64, f64) {
     let mut runs = Vec::new();
     for _ in 0..3 {
@@ -969,7 +1000,7 @@ unsafe fn time_step(vk: &Vk, step: &Step) -> (f64, f64) {
     )
 }
 
-/// The other timer, kept for the probe's record: seven dispatches of one step recorded in ONE
+/// The other timer, kept for the probe's record only: seven dispatches of one step recorded in ONE
 /// command buffer (`rec_step` per dispatch, `step_barrier` between), one submission.
 unsafe fn time_step_one_cb(vk: &Vk, step: &Step) -> f64 {
     let cb = vk.command_buffer();
@@ -1059,7 +1090,8 @@ fn q4k_chart(path: &str, m: usize, k: usize) -> (Vec<u32>, Vec<u32>) {
 /// the DP4A batch GEMM over the DM32 face (the chain's `bt = 8` form and `prefill_tile`'s) and,
 /// when staged, the IQ4_XS and Q4_K coopmat rows at the same shapes on the same activation chart,
 /// every kernel on the one-dispatch-per-submission timer ([`time_step`], item 704's convention).
-/// Mean of three 7-dispatch runs, the spread printed.
+/// Mean of three 7-dispatch runs, the spread printed. The artifact's sha256 is computed first
+/// ([`bonsai`]), before any timing.
 #[test]
 #[ignore = "needs the Bonsai artifact and a Vulkan device; the gapped lease on the 3060"]
 fn pq2_coopmat_bonsai_rows() {

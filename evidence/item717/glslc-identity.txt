@@ -5,3 +5,5 @@ base.comp (git c705a095:nous/src/gpu/spirv/coopmat_gemm.comp) -> 9cd737d24a0bf56
 head coopmat_gemm.comp -> becd71a2e1b511de27bf10cde323576494f8931c5903885938b84ffcdcb4ef75
   committed coopmat_gemm.spv -> a3982d8a4ca99d6ecaabec590877b9bbc96ed18801095a151026cbba63f7831e
 flags: --target-env=vulkan1.1 --target-spv=spv1.3 -O -fshader-stage=compute (GLSLC_ARGS); the bf16 faces (-DOPF=1) are untouched by the chart face's new constant
+measured with: the 3060 box's glslc (above) and the 3090 Ti host's glslc (the same version), byte-identical from both; GitHub CI's pinned glslc (coopmat_spirv_is_the_glsl green on the PR)
+NOT measured: the PC guest's glslc v2026.4 (AGENTS.md's canonical byte-check host) - this lane has no access to it; its reproduction of the new image is an open check for the merge host

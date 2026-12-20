@@ -8,7 +8,7 @@ synthetic 256x1024 f32 face on the chain's quantized chart (64 tokens x 256 rows
   coopmat vs gemv: max |x-y| 6.103515625e-4 = 2.50 ulp of max|v| 2.2034502e3; cells differing in bits 13083 of 16384
   vs the f64 exact product (weights d·(q-1) x true x): gemv 4.845355972647667e0, coopmat 4.845355972647667e0 (the activation quantization's error, both)
   a sign LUT (q-1) WITHOUT the xs term is a different law: max |lut - law| 2.334591697945143e0 = 0.001 relative to max|ref|; max |lut - exact| 3.304675862294971e0
-Bonsai artifact /mnt/item523-checkpoint/data/verified-item523/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); the chain's record: sha256 ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23
+Bonsai artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); the chain's record: sha256 ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23
 blk.0.attn_qkv.weight: rows 0..256 of 10240, k = 5120: 81920 code words, 5120 scale words (348160 stored bytes)
 Bonsai blk.0.attn_qkv rows 0..256 f32 face on the chain's quantized chart (64 tokens x 256 rows, 160 blocks): max|ref| 2.9327203311754673e0
   gemv    vs f64 law: max abs 1.692090293659021e-6 = 0.004 of its bound (worst cell)
@@ -21,7 +21,7 @@ ok
 test pq2_coopmat_integer_face_is_the_dp4a_gemv ... device: NVIDIA GeForce RTX 3060
 synthetic 256x1024 integer face, per 32-block (one hot scale, zero sums, stored d): 32 blocks x 8 tokens x 256 rows = 65536 cells; gemv/coopmat bit mismatches 0, host mismatches 0; peak |Σ q·xq| per block 3149
 synthetic 256x1024 integer face, whole row (unit d, unit scale, zero sums): 16384 cells, gemv/coopmat bit mismatches 0, host mismatches 0; peak |partial| 17687 (f32-exact below 2^24 = true)
-Bonsai artifact /mnt/item523-checkpoint/data/verified-item523/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); the chain's record: sha256 ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23
+Bonsai artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); the chain's record: sha256 ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23
 blk.0.attn_qkv.weight: rows 0..256 of 10240, k = 5120: 81920 code words, 5120 scale words (348160 stored bytes)
 Bonsai blk.0.attn_qkv rows 0..256 integer face, per 32-block (one hot scale, zero sums, stored d): 160 blocks x 8 tokens x 256 rows = 327680 cells; gemv/coopmat bit mismatches 0, host mismatches 0; peak |Σ q·xq| per block 2761
 Bonsai blk.0.attn_qkv rows 0..256 integer face, whole row (unit d, unit scale, zero sums): 16384 cells, gemv/coopmat bit mismatches 0, host mismatches 0; peak |partial| 32981 (f32-exact below 2^24 = true)

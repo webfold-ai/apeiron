@@ -1,7 +1,7 @@
 
 running 1 test
 test pq2_coopmat_bonsai_rows ... device: NVIDIA GeForce RTX 3060
-Bonsai artifact /mnt/item523-checkpoint/data/verified-item523/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); the chain's record: sha256 ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23
+Bonsai artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); the chain's record: sha256 ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23
 blk.0.attn_qkv.weight: rows 0..10240 of 10240, k = 5120: 3276800 code words, 204800 scale words (13926400 stored bytes)
 Q4_K source blk.0.ffn_gate_exps.weight [512 x 2048] tiled to 10240 x 5120
 ROW PQ2_0 coopmat                attn_qkv  m=10240 k=5120 n=64: 0.030 us/row, 21.68 TFLOPS, 45.0 GB/s carrier, spread 1.5% (13926400 bytes)

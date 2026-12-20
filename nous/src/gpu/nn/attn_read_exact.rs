@@ -8,25 +8,44 @@
 //! gpu_attn_read_exact.rs`, on the real Bonsai rows): f64 is carried on the device for exactly
 //! that reason — the scores, the max, the sum and the f64 → f32 casts are the host's values, and
 //! the output chain is the host's f32 `oh[i] += a·v[i]` with the multiply and the add pinned apart
-//! (`NoContraction`), in key order.
+//! (`NoContraction`, SPIR-V Decoration 42), in key order.
 //!
-//! **The verdict, measured: BOUNDED, NOT BIT-IDENTICAL — refused by name.** The one library
-//! function in the read, the f64 `exp`, is the driver's on the device and libm's on the host, and
-//! the driver's is a binary32-class `exp` (max 1.46e-7 relative against libm's on the capture's
-//! values, not the 2^-52 of a binary64 one): 168 of 192 f64 exponentials differ at 8 positions,
-//! 69 of 192 f32 weights differ where the cast straddles a rounding boundary, and the output
-//! differs by 1 / 4 / 24 ulp of its largest magnitude at 8 / 128 / 2,062 positions (the RTX 3060
-//! at `Decoration` 42) — within the bound the test states per element, `(2·δ + 2^-23 +
-//! 2n·2^-24)·Σ_pp |a_pp·v_pp,i|` (δ the exp's relative error, the f32 cast's half ulp, the f32
-//! accumulation's drift a step). Under the first commit's `Decoration` 18 the output chain was
-//! contracted (FMA) and read 2 / 4 / 100 ulp with 2,500 / 2,031 / 738 output words differing;
-//! the exp and weight counts were the same, so the 18 masked nothing of the exp and added the
-//! contraction's own differences. The owner law
+//! **The verdict, measured: BOUNDED, NOT BIT-IDENTICAL — refused by name; the residual is the
+//! `exp` alone.** The one library function in the read, the f64 `exp`, is the driver's on the
+//! device and libm's on the host, and the driver's is a binary32-class `exp` (its relative error
+//! against libm's over the capture's values, δ, asserted ≤ 2^-20 by the test; not the 2^-52 of a
+//! binary64 one): 168 / 2,688 / 43,302 of 192 / 3,072 / 49,488 f64 exponentials differ at 8 / 128 /
+//! 2,062 positions, 69 / 1,104 / 17,273 of the f32 weights differ where the cast straddles a
+//! rounding boundary, and the output differs in 1,678 / 1,152 / 378 of 6,144 words, by 1 / 3.5 /
+//! 24.5 ulp of its largest magnitude — within the bound the test states per element, `(2·δ +
+//! 2^-23 + 2n·2^-24)·Σ_pp |a_pp·v_pp,i|` (δ the exp's relative error, the f32 cast's half ulp,
+//! the f32 accumulation's drift a step). Under the first commit's `Decoration` 18 the output
+//! chain was contracted (FMA) and read 2,500 / 2,031 / 738 words at 2 / 4 / 100 ulp, the exp and
+//! weight counts the same: the 18 masked nothing of the exp and added the contraction's own
+//! differences. **Every other operation is the
+//! host's, and the test attributes the residual:** fed the device's exp values, the host's
+//! arithmetic reproduces the device's sum, weights and output bit for bit — the `fed` count,
+//! asserted 0 and read 0 of every word on both cards (`evidence/item720/dec42/`) — so what
+//! separates the read from the host's libm read is the exp library and nothing else. The owner law
 //! admits bit-identical or refused by name: this is the second, and the remedy is a pinned
 //! software `exp` the chain's host read and the kernel both compute — which changes the host
-//! oracle and is the chain's decision; with it the read is bit-identical by the construction
-//! here. The QK norms and the rope stay on the host (they are `O(hd)` a row; their f64 `cos`/
-//! `sin` are the same class of library transcendental and are not reproduced here).
+//! oracle and is the chain's decision; under Decoration 42 it makes the read bit-identical by
+//! construction (item 723's PR 132 measures that identity on both cards). The QK norms and the
+//! rope stay on the host (they are `O(hd)` a row; their f64 `cos`/`sin` are the same class of
+//! library transcendental and are not reproduced here).
+//!
+//! **The decoration, and the defect it corrects.** `NoContraction` is SPIR-V Decoration **42**;
+//! Decoration 18 is `Invariant`. This module's first form carried 18 under the name
+//! `DEC_NO_CONTRACTION`, and the NVIDIA driver reads an `Invariant` id as no constraint at all:
+//! under 18 it contracted every product feeding a sum into a fused multiply-add on both cards
+//! (the item 723 probe: 4,096 of 4,096 inputs where the separately rounded and the fused forms
+//! differ, binary32 and binary64 alike; under 42 both cards keep every rounding). So that form's
+//! f64 score sum and its f32 output accumulation were never the host's bit for bit — the `fed`
+//! count is non-zero under 18 (the control: this test against the kernel at 18,
+//! `evidence/item720/dec42/`) — and the refusal above, which named the exp, was hiding a second
+//! mechanism. Under 42 the separate roundings are the host's, and the `fed` count is 0. The module
+//! carries 42 on exactly those six results and 18 on none (`attn_read_exact_module_carries_
+//! no_contraction_as_42`); the control's module differs in those six words and no other.
 //!
 //! **The carrier.** The chain's K/V carrier at PR 113 is f32 (`HostKv { k: Vec<f32>, v:
 //! Vec<f32> }`, position-major `K[(pp·nkv + kvh)·hd + i]`); this kernel reads THAT carrier, with
@@ -475,5 +494,43 @@ mod tests {
     #[should_panic(expected = "power of two")]
     fn attn_read_exact_refuses_a_strange_workgroup() {
         let _ = attn_read_exact_module(128, 48, 16, 100);
+    }
+
+    /// The module carries `NoContraction` as SPIR-V Decoration **42** on exactly the six products
+    /// and sums the law rounds apart (the score dot's multiply and add, the scale, the z sum's add,
+    /// the output's multiply and add), and Decoration 18 — `Invariant`, the value the first form
+    /// shipped under the name `DEC_NO_CONTRACTION`, which the driver reads as no constraint — on
+    /// nothing. The other `OpDecorate`s are the builder's own: Block, ArrayStride, BuiltIn,
+    /// Binding, DescriptorSet.
+    #[test]
+    fn attn_read_exact_module_carries_no_contraction_as_42() {
+        let m = attn_read_exact_module(128, 48, 16, 256);
+        let (mut dec42, mut dec18, mut other) = (0usize, 0usize, Vec::new());
+        let mut i = 5;
+        while i < m.len() {
+            let wc = (m[i] >> 16) as usize;
+            if (m[i] & 0xffff) == OP_DECORATE {
+                match m[i + 2] {
+                    DEC_NO_CONTRACTION => dec42 += 1,
+                    18 => dec18 += 1,
+                    d => other.push(d),
+                }
+            }
+            i += wc;
+        }
+        other.sort_unstable();
+        other.dedup();
+        assert_eq!(dec42, 6, "the six NoContraction sites");
+        assert_eq!(dec18, 0, "Invariant (18) under any name");
+        assert_eq!(
+            other,
+            vec![
+                DEC_BLOCK,
+                DEC_ARRAY_STRIDE,
+                DEC_BUILT_IN,
+                DEC_BINDING,
+                DEC_DESCRIPTOR_SET
+            ]
+        );
     }
 }

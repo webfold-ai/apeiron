@@ -7,12 +7,19 @@
 //! rows), at the capture's own length and at 128 and 2,062 positions (the captured key/value rows
 //! cycled: the values are real, the count is the context's).
 //!
-//! The oracle is stated, not assumed: the cells that differ are counted and localized — the f64
-//! exponentials (`exp(s − mx)`: the host's libm against the device's), the f32 weights, the f32
-//! output — so a residual difference is named by its mechanism (two library `exp`s agree to an
-//! f64 ulp; the f32 cast hides all but the boundary cases) and not hidden. The int8 K carrier's
-//! read (items 646 / 673's chart: per-32-block int8 codes and scales) is computed beside it on the
-//! same rows and its deviation from the host read printed: refused by name, with the number.
+//! The oracle is stated, not assumed, in two counts. The cells that differ are counted and
+//! localized — the f64 exponentials (`exp(s − mx)`: the host's libm against the device's), the f32
+//! weights, the f32 output. And the residual is ATTRIBUTED: fed the device's exp values, the
+//! host's own arithmetic (the key-order f64 sum, the f64 → f32 cast, the key-order f32
+//! accumulation with the multiply and the add apart) must reproduce the device's weights and
+//! output bit for bit — the `fed` count, asserted 0 — so what separates the read from the host's
+//! libm read is the exp library and nothing else. That attribution holds under `NoContraction` =
+//! SPIR-V Decoration 42 (the kernel's six sites); the first form shipped Decoration 18
+//! (`Invariant`) under that name, the driver contracted every product feeding a sum, and the
+//! `fed` count was non-zero (the control this round ran: this test against the kernel at 18). The
+//! int8 K carrier's read (items 646 / 673's chart: per-32-block int8 codes and scales) is computed
+//! beside it on the same rows and its deviation from the host read printed: refused by name, with
+//! the number.
 //!
 //! And the ROW: the device read's time at 2,062 and 256 positions against the host read's
 //! (sequential here; the chain's is rayon over heads).
@@ -140,7 +147,47 @@ fn host_parts(
     (ex, wa)
 }
 
-/// One read: the device against the host at `n` positions, the differences localized.
+/// The host's arithmetic fed the DEVICE's exp values (read back as bits): the key-order f64 sum,
+/// `z = Σ_pp e_pp` from +0.0; the weights `f32(e_pp / z)`; the output `Σ_pp a_pp · V_pp,i` in f32
+/// in key order, each multiply and each add rounded on its own (rustc contracts nothing: it sets
+/// none of LLVM's fast-math flags). The kernel's phases B3, B4 and C are this arithmetic with
+/// `NoContraction` on every product and sum, so with the exps held fixed the two are one
+/// function: the identity the `fed` count asserts.
+fn fed_parts(
+    ex_dev: &[u64],
+    kv_v: &[f32],
+    nh: usize,
+    nkv: usize,
+    hd: usize,
+) -> (Vec<f32>, Vec<f32>) {
+    let n = ex_dev.len() / nh;
+    let group = nh / nkv;
+    let mut wa = vec![0f32; n * nh];
+    let mut out = vec![0f32; nh * hd];
+    for h in 0..nh {
+        let kvh = h / group;
+        let mut z = 0f64;
+        for pp in 0..n {
+            z += f64::from_bits(ex_dev[pp * nh + h]);
+        }
+        for pp in 0..n {
+            wa[pp * nh + h] = (f64::from_bits(ex_dev[pp * nh + h]) / z) as f32;
+        }
+        let oh = &mut out[h * hd..(h + 1) * hd];
+        for pp in 0..n {
+            let a = wa[pp * nh + h];
+            let vp = &kv_v[(pp * nkv + kvh) * hd..(pp * nkv + kvh) * hd + hd];
+            for i in 0..hd {
+                oh[i] += a * vp[i];
+            }
+        }
+    }
+    (wa, out)
+}
+
+/// One read: the device against the host at `n` positions, the differences localized and the
+/// residual attributed; returns the `fed` counts (weights, output words) for the caller to assert
+/// once every length has printed.
 unsafe fn one(
     gpu: &Gpu,
     label: &str,
@@ -151,7 +198,7 @@ unsafe fn one(
     nkv: usize,
     hd: usize,
     time_it: bool,
-) {
+) -> (usize, usize) {
     let n = kv_k.len() / (nkv * hd);
     let want = host_attention(kv_k, kv_v, q, nh, nkv, hd, n - 1);
     let (hex, hwa) = host_parts(kv_k, q, nh, nkv, hd, n - 1);
@@ -200,6 +247,29 @@ unsafe fn one(
         .fold(0f32, f32::max);
     let max_ref = want.iter().fold(0f32, |a, &x| a.max(x.abs()));
     let ulp_ref = f32::from_bits(max_ref.to_bits() + 1) - max_ref;
+    // the attribution: the host's arithmetic over the device's exp values against the device's
+    // weights and output, bit for bit (0 of every word under Decoration 42; non-zero under 18)
+    let (wa_fed, out_fed) = fed_parts(
+        std::slice::from_raw_parts(sp.cast::<u64>(), n * nh),
+        kv_v,
+        nh,
+        nkv,
+        hd,
+    );
+    let wa_fed_diff = wa_dev
+        .iter()
+        .zip(&wa_fed)
+        .filter(|(a, b)| **a != b.to_bits())
+        .count();
+    let out_fed_diff = got
+        .iter()
+        .zip(&out_fed)
+        .filter(|(a, b)| **a != b.to_bits())
+        .count();
+    println!(
+        "  FED the device's exp values, the host's arithmetic against the device's: f32 weights differing {wa_fed_diff} of {}, output words differing {out_fed_diff} of {} (the sum, the cast and the f32 accumulation: the host's bit for bit under NoContraction = Decoration 42)",
+        n * nh, nh * hd
+    );
     println!(
         "{label}: n={n} positions, {nh} heads: f64 exp values differing {ex_ulp} of {}, f32 weights differing {wa_diff} of {}, output words differing {out_diff} of {} (max |dev - host| {max_out:e} = {:.2} ulp of max |out| {max_ref:e})"
     , n * nh, n * nh, nh * hd, if ulp_ref > 0.0 { max_out / ulp_ref } else { 0.0 });
@@ -235,9 +305,11 @@ unsafe fn one(
     // BOUNDED, not bit-identical: the device exp's class. The driver's f64 exp is a binary32-class
     // exp (its relative error against libm's, delta, measured over the capture's values and
     // asserted <= 2^-20); a weight is then off by at most delta + half an f32 ulp, and the f32
-    // accumulation (the host's order, pinned) drifts by at most half an f32 ulp of its partial
-    // sums a step: the stated bound per element is
-    // (2·delta + 2^-23 + 2·n·2^-24)·Σ_pp |a_pp·v_pp,i|, asserted on every cell.
+    // accumulation over weights that differ drifts by at most half an f32 ulp of its partial
+    // sums a step (the host's order on both sides, each rounding its own: the `fed` count above
+    // is 0, so this term is the weights' difference carried, not a different arithmetic): the
+    // stated bound per element is (2·delta + 2^-23 + 2·n·2^-24)·Σ_pp |a_pp·v_pp,i|, asserted on
+    // every cell.
     let delta = ex_dev
         .iter()
         .zip(&hex)
@@ -277,9 +349,11 @@ unsafe fn one(
         worst_ratio
     );
     println!(
-        "  VERDICT {label} n={n}: BOUNDED, not bit-identical (the driver's f64 exp against libm's): {out_diff} of {} output words differ, max |dev - host| {max_out:e} = {:.0} ulp of max |out| {max_ref:e}; refused by name, the remedy a pinned software exp on both sides",
+        "  VERDICT {label} n={n}: BOUNDED, not bit-identical (the driver's f64 exp against libm's): {out_diff} of {} output words differ, max |dev - host| {max_out:e} = {:.0} ulp of max |out| {max_ref:e}; the residual is the exp alone (fed the device's exps, 0 of {} weights and 0 of {} output words differ); refused by name, the remedy a pinned software exp on both sides",
         nh * hd,
-        max_out / ulp_ref
+        max_out / ulp_ref,
+        n * nh,
+        nh * hd
     );
     if time_it {
         // the chain's layout: the scratch and the output in VRAM
@@ -342,6 +416,7 @@ unsafe fn one(
         nh * hd,
         max_i8 / max_ref
     );
+    (wa_fed_diff, out_fed_diff)
 }
 
 /// `OpDecorate` (71): the word the decoration scan reads.
@@ -451,7 +526,7 @@ fn the_device_attention_read_is_the_host_read() {
     for n in [cols, 128usize, 2062] {
         let (kv_k, kv_v) = (cache(n, k), cache(n, v));
         let qrow = q.row(cols - 1).to_vec();
-        unsafe {
+        let fed = unsafe {
             one(
                 &gpu,
                 "attention read",
@@ -464,5 +539,14 @@ fn the_device_attention_read_is_the_host_read() {
                 n >= 128,
             )
         };
+        let (wa_fed_diff, out_fed_diff) = fed;
+        assert_eq!(
+            wa_fed_diff, 0,
+            "n={n}: {wa_fed_diff} f32 weights are not the host's arithmetic over the device's own exps"
+        );
+        assert_eq!(
+            out_fed_diff, 0,
+            "n={n}: {out_fed_diff} output words are not the host's key-order f32 accumulation over the device's own exps: a product feeding a sum is not rounded apart on the device (NoContraction), or the host contracts"
+        );
     }
 }

@@ -9,13 +9,15 @@
 #   ITEM727_LOG    this lane's lease log (default: evidence/item727/3060/lease.log)
 #   ITEM727_LOGS   the lease logs scanned for the latest release (default: every *lease*.log under
 #                  ~/factory and every item lane's 3060 lease log)
+#   ITEM727_GAP    the gap before a hold (default 900 s; the 3090 Ti host runs its own lock with
+#                  ITEM727_GAP=0, the item 719 protocol)
 #   ITEM727_RUN_TIMEOUT  the binary's own timeout inside the hold (default 1800 s; rc 124 = the run
 #                  was cut, the hold still released and logged)
 set -u
 LOCK=${ITEM727_LOCK:-$HOME/.cache/item523-models/item523-bench.lock}
 LOG=${ITEM727_LOG:-$HOME/factory/item727-q8/evidence/item727/3060/lease.log}
 LOGS=${ITEM727_LOGS:-"$HOME/factory/*lease*.log $HOME/factory/item*/evidence/*/3060/lease.log"}
-GAP=900
+GAP=${ITEM727_GAP:-900}
 LABEL=$1; shift
 mkdir -p "$(dirname "$LOG")"
 [ -f "$LOG" ] || : > "$LOG"

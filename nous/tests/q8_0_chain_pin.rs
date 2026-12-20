@@ -57,6 +57,10 @@ use nous::gpu::{Buffer, Dispatch, Gpu};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
+/// ggml's `Q5_K` id: apeiron has no reader, geometry or constant for the type at this head (the
+/// item 726 probe; the DP4A carrier is item 728's), which is what the pin below measures.
+const GGML_TYPE_Q5_K: u32 = 13;
+
 const K: usize = 2048; // the 35B's embedding_length: the shexp rows' width and the head's
 const GROUP_ROWS: usize = 2 * 512; // blk.0 ffn_gate_shexp + ffn_up_shexp
 
@@ -655,6 +659,65 @@ fn q8_0_through_the_chain_loader_expands_nothing() {
         expand_count::take(),
         0,
         "THE PIN: every Q8_0 tensor of the file through the chain loader's pack_group formed no f32 weight"
+    );
+}
+
+/// What `pack_group` does with every `Q5_K` tensor of `$Q8_0_GGUF` — measured, not assumed: the
+/// UD-Q4_K_M shard carries 66 and the GSQ-RCO shard 24. `block_geom(13)` is `None`, so the f32
+/// branch's `dequant_rows` refuses the tensor before reading a byte: the group is refused (and no
+/// `f32` weight is formed), not re-charted; the CPU table (`chart_native`) serves the type.
+#[test]
+#[ignore = "reads a 35B shard: run in release with --ignored and Q8_0_GGUF"]
+fn q5_k_through_pack_group_is_refused_not_expanded() {
+    let Ok(path) = std::env::var("Q8_0_GGUF") else {
+        println!("SKIP: Q8_0_GGUF not set");
+        return;
+    };
+    let gguf = Gguf::open(&path).expect("gguf open");
+    let cfg = layer_cfg();
+    let q5k: Vec<TensorDesc> = gguf
+        .header
+        .tensors
+        .iter()
+        .filter(|t| t.ggml_type == GGML_TYPE_Q5_K)
+        .cloned()
+        .collect();
+    assert!(!q5k.is_empty(), "the file carries no Q5_K tensor");
+    assert!(nous::format::quant::block_geom(GGML_TYPE_Q5_K).is_none());
+    assert_eq!(expand_count::take(), 0);
+    let mut messages: BTreeMap<String, usize> = BTreeMap::new();
+    for t in &q5k {
+        let name = name_of(t);
+        let k = t.dims[0] as usize;
+        match pack_group(&gguf, &[name.clone()], k, &cfg, true, true) {
+            Ok((_, carrier)) => {
+                println!(
+                    "{name}: SERVED at {carrier:?} through pack_group (f32 expansions {})",
+                    expand_count::get()
+                );
+                *messages
+                    .entry(format!("served at {carrier:?}"))
+                    .or_default() += 1;
+            }
+            Err(e) => {
+                println!("{name}: refused: {e}");
+                *messages.entry(e).or_default() += 1;
+            }
+        }
+    }
+    for (m, n) in &messages {
+        println!("{n} tensors: {m}");
+    }
+    println!(
+        "{} Q5_K tensors through pack_group: {} distinct outcomes, f32 expansions {}",
+        q5k.len(),
+        messages.len(),
+        expand_count::get()
+    );
+    assert_eq!(
+        expand_count::take(),
+        0,
+        "no Q5_K tensor was expanded to f32 by pack_group"
     );
 }
 

@@ -96,7 +96,10 @@ fn gemv_module_impl(
     carrier: Carrier,
     moe: Option<(u32, u32)>,
 ) -> Vec<u32> {
-    let pack = carrier.pack();
+    let iq = carrier.is_iq2_iq1();
+    // the IQ2/IQ1 charts are block-level u32 words (two, or one, per 32-block per row): the
+    // row algebra is the dense one (one word per row), the buffer is the packed u32 one
+    let pack = if iq { 1 } else { carrier.pack() };
     assert!(
         moe.is_none() || carrier.is_chart(),
         "the MoE gemv indexes a CHART's words and scales; a direct carrier has no per-expert stride"
@@ -265,7 +268,97 @@ fn gemv_module_impl(
     const C_S16: u32 = 155; //  16: the sub-scale byte's bit offset
     const DMIDX3: u32 = 156; // b·M + r + expert·dm_per_expert (the lattice MoE word index)
     const IQ4_BOUND: u32 = 157;
-    let lattice_carrier = carrier == Carrier::IQ4_XS || carrier == Carrier::IQ4_NL;
+    // IQ2/IQ1-only ids (160..259): the lattice and sign tables in WORKGROUP shared memory, copied
+    // from two bound FORMAT-constant buffers at entry, the per-element index chain and the two
+    // 16-lane slopes. Emitted only for an IQ2/IQ1 carrier.
+    const IQ_BOUND: u32 = 700;
+    const IQ_T0: u32 = 250; //   the per-element SSA temporaries, allocated from here (≤ 70)
+    const IQLUT_TY: u32 = 160; // [2·entries x u32] in Workgroup
+    const IQKS_TY: u32 = 161; //  [32 x u32] in Workgroup
+    const PTR_WG_LUT: u32 = 162;
+    const PTR_WG_KS: u32 = 163;
+    const PTR_WG_U: u32 = 164;
+    const LUT_VAR: u32 = 165;
+    const KS_VAR: u32 = 166;
+    const LUTBUF: u32 = 167; //  binding: the lattice constant
+    const KSBUF: u32 = 168; //   binding: the 128 sign patterns
+    const C_I2N: u32 = 169;
+    const C_IKS: u32 = 170;
+    const C_LOCAL: u32 = 171;
+    const C_WSTRIDE: u32 = 172; // m·words_per_block
+    const C_5I: u32 = 173;
+    const C_31I: u32 = 174;
+    const C_3I: u32 = 175;
+    const C_7I: u32 = 176;
+    const C_4I: u32 = 177;
+    const C_16I: u32 = 178;
+    const C_2I: u32 = 179;
+    const C_8I: u32 = 180;
+    const C_24I: u32 = 181;
+    const C_28I: u32 = 182;
+    const C_9I: u32 = 183;
+    const C_20I: u32 = 184;
+    const C_6I: u32 = 185;
+    const C_14I: u32 = 186;
+    const C_21I: u32 = 187;
+    const C_7F: u32 = 188;
+    const C_FFFF: u32 = 189;
+    const C_511: u32 = 190;
+    const C_300: u32 = 191;
+    const C_HALF: u32 = 192; //  f32 0.5
+    const C_QUART: u32 = 193; // f32 0.25
+    const C_8F: u32 = 194; //   f32 8
+    const C_1F: u32 = 195; //   f32 1
+    const C_2F: u32 = 196; //   f32 2
+    const SGID: u32 = 200;
+    const SLID: u32 = 201;
+    const SI: u32 = 202;
+    const SCOND: u32 = 203;
+    const SPTR: u32 = 204;
+    const SV: u32 = 205;
+    const SI2: u32 = 206;
+    const SIN: u32 = 207;
+    const SL_HDR: u32 = 208;
+    const SL_CHK: u32 = 209;
+    const SL_BODY: u32 = 210;
+    const SL_CONT: u32 = 211;
+    const SL_MERGE: u32 = 212;
+    const SK_HDR: u32 = 213;
+    const SK_CHK: u32 = 214;
+    const SK_BODY: u32 = 215;
+    const SK_CONT: u32 = 216;
+    const SK_MERGE: u32 = 217;
+    const SGIDX: u32 = 231; //  gid.x before the modulo (SSA: SLID is the remainder)
+    const SCOND2: u32 = 232; // the sign-pattern staging loop's own ids (SSA: the lattice loop's are above)
+    const SPTR2: u32 = 233;
+    const SV2: u32 = 234;
+    const SI2B: u32 = 235;
+    const SIN2: u32 = 236;
+    const SPTRW: u32 = 237; // the workgroup-side pointer of the lattice loop
+    const SPTRW2: u32 = 238; // of the sign-pattern loop
+    const SV3: u32 = 239; //  the continue-block's reload of the index (SSA)
+    const SV3B: u32 = 240;
+    const IQSUB0T: u32 = 241; // the shifted dm word before its mask (SSA)
+    const IQSUB1T: u32 = 242;
+    const IQSL0T: u32 = 243; // d·(0.5 + sub) before the ·0.25
+    const IQSL1T: u32 = 244; // the second slope's
+    const IQONET: u32 = 245; // 2·(dm >> 31) before 1 − that (SSA)
+    const C_WGSCOPE: u32 = 246; // the Workgroup scope (2) as an id operand of OpControlBarrier
+    const C_WGSEM: u32 = 247; //  AcquireRelease | WorkgroupMemory (0x108) as an id operand
+    const C_FC: u32 = 248; //    0xf: the two 4-bit scale codes' mask
+    const IQSUB0: u32 = 220; // the two scale codes (u32)
+    const IQSUB1: u32 = 221;
+    const IQSUB0F: u32 = 222; // f32
+    const IQSUB1F: u32 = 223;
+    const IQSC0: u32 = 224; //  0.5 + sub
+    const IQSC1: u32 = 225;
+    const IQSL0: u32 = 226; //  d·(0.5 + sub)·0.25 per half
+    const IQSL1: u32 = 227;
+    const IQCOND: u32 = 228; // dm >> 31 (IQ1_S delta sign)
+    const IQCONDF: u32 = 229;
+    const IQONE: u32 = 230; //  1 − 2·cond: the kernel-unit delta (±1)
+    let iq4 = carrier == Carrier::IQ4_XS || carrier == Carrier::IQ4_NL;
+    let lattice_carrier = iq4 || iq;
     // The id bound is a HEADER word, so widening it unconditionally would change the bytes of
     // every dense module ever emitted. The MoE ids only exist when the MoE arm does, and the
     // dense modules stay byte-identical — which is the whole point of sharing this builder.
@@ -275,7 +368,9 @@ fn gemv_module_impl(
         SPV_MAGIC,
         SPV_VERSION_1_3,
         0,
-        if lattice_carrier {
+        if iq {
+            IQ_BOUND
+        } else if lattice_carrier {
             IQ4_BOUND
         } else if moe.is_some() {
             BOUND
@@ -315,19 +410,25 @@ fn gemv_module_impl(
     w.extend([(4 << 16) | OP_DECORATE, RTA_F, DEC_ARRAY_STRIDE, 4]);
     w.extend([(3 << 16) | OP_DECORATE, BUF_F, DEC_BLOCK]);
     w.extend([(5 << 16) | OP_MEMBER_DECORATE, BUF_F, 0, DEC_OFFSET, 0]);
-    if pack > 1 {
+    if pack > 1 || iq {
         w.extend([(4 << 16) | OP_DECORATE, RTA_U, DEC_ARRAY_STRIDE, 4]);
         w.extend([(3 << 16) | OP_DECORATE, BUF_U, DEC_BLOCK]);
         w.extend([(5 << 16) | OP_MEMBER_DECORATE, BUF_U, 0, DEC_OFFSET, 0]);
     }
-    let bindings: &[(u32, u32)] = if moe.is_some() {
-        &[(W, 0), (X, 1), (OUT, 2), (DM, 3), (XS, 4), (SEL, 5)]
+    let mut bindings: Vec<(u32, u32)> = if moe.is_some() {
+        vec![(W, 0), (X, 1), (OUT, 2), (DM, 3), (XS, 4), (SEL, 5)]
     } else if chart {
-        &[(W, 0), (X, 1), (OUT, 2), (DM, 3), (XS, 4)]
+        vec![(W, 0), (X, 1), (OUT, 2), (DM, 3), (XS, 4)]
     } else {
-        &[(W, 0), (X, 1), (OUT, 2)]
+        vec![(W, 0), (X, 1), (OUT, 2)]
     };
-    for &(var, binding) in bindings {
+    if iq {
+        // the lattice and the sign patterns: bound FORMAT constants, after every chart binding
+        let next = bindings.len() as u32;
+        bindings.push((LUTBUF, next));
+        bindings.push((KSBUF, next + 1));
+    }
+    for &(var, binding) in &bindings {
         w.extend([(4 << 16) | OP_DECORATE, var, DEC_DESCRIPTOR_SET, 0]);
         w.extend([(4 << 16) | OP_DECORATE, var, DEC_BINDING, binding]);
     }
@@ -355,7 +456,7 @@ fn gemv_module_impl(
         SC_STORAGE_BUFFER,
         BUF_F,
     ]);
-    if pack > 1 {
+    if pack > 1 || iq {
         w.extend([(3 << 16) | OP_TYPE_RUNTIME_ARRAY, RTA_U, UINT]);
         w.extend([(3 << 16) | OP_TYPE_STRUCT, BUF_U, RTA_U]);
         w.extend([
@@ -371,7 +472,11 @@ fn gemv_module_impl(
             UINT,
         ]);
     }
-    let w_buf_ptr = if pack > 1 { PTR_SB_BUF_U } else { PTR_SB_BUF_F };
+    let w_buf_ptr = if pack > 1 || iq {
+        PTR_SB_BUF_U
+    } else {
+        PTR_SB_BUF_F
+    };
     w.extend([(4 << 16) | OP_VARIABLE, w_buf_ptr, W, SC_STORAGE_BUFFER]);
     w.extend([(4 << 16) | OP_VARIABLE, PTR_SB_BUF_F, X, SC_STORAGE_BUFFER]);
     w.extend([
@@ -402,6 +507,46 @@ fn gemv_module_impl(
             SC_STORAGE_BUFFER,
         ]);
     }
+    if iq {
+        // the lattice and the sign patterns in WORKGROUP shared memory (lengths are constants of
+        // the module), and the two bound FORMAT-constant buffers they are copied from
+        w.extend([
+            (4 << 16) | OP_CONSTANT,
+            UINT,
+            C_I2N,
+            2 * carrier.lattice_entries(),
+        ]);
+        w.extend([(4 << 16) | OP_TYPE_ARRAY, IQLUT_TY, UINT, C_I2N]);
+        w.extend([(4 << 16) | OP_CONSTANT, UINT, C_IKS, 32]);
+        w.extend([(4 << 16) | OP_TYPE_ARRAY, IQKS_TY, UINT, C_IKS]);
+        w.extend([
+            (4 << 16) | OP_TYPE_POINTER,
+            PTR_WG_LUT,
+            SC_WORKGROUP,
+            IQLUT_TY,
+        ]);
+        w.extend([
+            (4 << 16) | OP_TYPE_POINTER,
+            PTR_WG_KS,
+            SC_WORKGROUP,
+            IQKS_TY,
+        ]);
+        w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_WG_U, SC_WORKGROUP, UINT]);
+        w.extend([(4 << 16) | OP_VARIABLE, PTR_WG_LUT, LUT_VAR, SC_WORKGROUP]);
+        w.extend([(4 << 16) | OP_VARIABLE, PTR_WG_KS, KS_VAR, SC_WORKGROUP]);
+        w.extend([
+            (4 << 16) | OP_VARIABLE,
+            PTR_SB_BUF_U,
+            LUTBUF,
+            SC_STORAGE_BUFFER,
+        ]);
+        w.extend([
+            (4 << 16) | OP_VARIABLE,
+            PTR_SB_BUF_U,
+            KSBUF,
+            SC_STORAGE_BUFFER,
+        ]);
+    }
     w.extend([
         (4 << 16) | OP_TYPE_POINTER,
         PTR_SB_F,
@@ -410,7 +555,7 @@ fn gemv_module_impl(
     ]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_U, SC_FUNCTION, UINT]);
     w.extend([(4 << 16) | OP_TYPE_POINTER, PTR_FN_F, SC_FUNCTION, FLOAT]);
-    if lattice_carrier {
+    if iq4 {
         // The array length is a constant operand of `OpTypeArray`, so it is defined here, in
         // the type section, and not in the later constant run.
         w.extend([(4 << 16) | OP_CONSTANT, UINT, C_16, 16]);
@@ -442,6 +587,34 @@ fn gemv_module_impl(
             (C_S16, 16),
         ]);
     }
+    if iq {
+        consts.extend([
+            (C_WSTRIDE, m * carrier.words_per_block()),
+            (C_LOCAL, local),
+            (C_5I, 5),
+            (C_31I, 31),
+            (C_3I, 3),
+            (C_7I, 7),
+            (C_4I, 4),
+            (C_16I, 16),
+            (C_2I, 2),
+            (C_8I, 8),
+            (C_24I, 24),
+            (C_28I, 28),
+            (C_9I, 9),
+            (C_20I, 20),
+            (C_6I, 6),
+            (C_14I, 14),
+            (C_21I, 21),
+            (C_7F, 0x7f),
+            (C_FFFF, 0xffff),
+            (C_511, 511),
+            (C_300, 0x300),
+            (C_WGSCOPE, SCOPE_WORKGROUP),
+            (C_WGSEM, SEM_WG_ACQREL),
+            (C_FC, 0xf),
+        ]);
+    }
     if segments > 1 {
         consts.push((C_SEG, span.div_ceil(segments)));
     }
@@ -452,7 +625,18 @@ fn gemv_module_impl(
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
     }
     w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0f32.to_bits()]);
-    if lattice_carrier {
+    if iq {
+        for (id, v) in [
+            (C_HALF, 0.5f32),
+            (C_QUART, 0.25f32),
+            (C_8F, 8.0f32),
+            (C_1F, 1.0f32),
+            (C_2F, 2.0f32),
+        ] {
+            w.extend([(4 << 16) | OP_CONSTANT, FLOAT, id, v.to_bits()]);
+        }
+    }
+    if iq4 {
         let mut i = 0u32;
         while i < 16 {
             let v = f32::from(crate::format::quant::KVALUES_IQ4NL[i as usize]);
@@ -475,13 +659,85 @@ fn gemv_module_impl(
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_U, JVAR, SC_FUNCTION]);
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCQVAR, SC_FUNCTION]);
     }
-    if lattice_carrier {
+    if iq4 {
         w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_ARR, ARR, SC_FUNCTION]);
     }
+    if iq {
+        w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_U, SI, SC_FUNCTION]);
+    }
     w.extend([(4 << 16) | OP_VARIABLE, PTR_FN_F, ACCVAR, SC_FUNCTION]);
-    if lattice_carrier {
+    if iq4 {
         // After every OpVariable: SPIR-V requires all function variables to lead the first block.
         w.extend([(3 << 16) | OP_STORE, ARR, LATTICE]);
+    }
+    if iq {
+        // the lattice staging: `gid.x % local`, two strided copies from the bound FORMAT constants
+        // into workgroup shared memory, ONE barrier — before any divergent branch.
+        w.extend([(4 << 16) | OP_LOAD, UVEC3, SGID, GID]);
+        w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, UINT, SGIDX, SGID, 0]);
+        w.extend([(5 << 16) | OP_UMOD, UINT, SLID, SGIDX, C_LOCAL]);
+        w.extend([(3 << 16) | OP_STORE, SI, SLID]);
+        w.extend([(2 << 16) | OP_BRANCH, SL_HDR]);
+        w.extend([(2 << 16) | OP_LABEL, SL_HDR]);
+        w.extend([(4 << 16) | OP_LOOP_MERGE, SL_MERGE, SL_CONT, 0]);
+        w.extend([(2 << 16) | OP_BRANCH, SL_CHK]);
+        w.extend([(2 << 16) | OP_LABEL, SL_CHK]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, SV, SI]);
+        w.extend([(5 << 16) | OP_ULESS_THAN, BOOL, SCOND, SV, C_I2N]);
+        w.extend([(4 << 16) | OP_BRANCH_CONDITIONAL, SCOND, SL_BODY, SL_MERGE]);
+        w.extend([(2 << 16) | OP_LABEL, SL_BODY]);
+        w.extend([
+            (6 << 16) | OP_ACCESS_CHAIN,
+            PTR_SB_U,
+            SPTR,
+            LUTBUF,
+            C_U0,
+            SV,
+        ]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, SI2, SPTR]);
+        w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, SPTRW, LUT_VAR, SV]);
+        w.extend([(3 << 16) | OP_STORE, SPTRW, SI2]);
+        w.extend([(2 << 16) | OP_BRANCH, SL_CONT]);
+        w.extend([(2 << 16) | OP_LABEL, SL_CONT]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, SV3, SI]);
+        w.extend([(5 << 16) | OP_IADD, UINT, SIN, SV3, C_LOCAL]);
+        w.extend([(3 << 16) | OP_STORE, SI, SIN]);
+        w.extend([(2 << 16) | OP_BRANCH, SL_HDR]);
+        w.extend([(2 << 16) | OP_LABEL, SL_MERGE]);
+        w.extend([(3 << 16) | OP_STORE, SI, SLID]);
+        w.extend([(2 << 16) | OP_BRANCH, SK_HDR]);
+        w.extend([(2 << 16) | OP_LABEL, SK_HDR]);
+        w.extend([(4 << 16) | OP_LOOP_MERGE, SK_MERGE, SK_CONT, 0]);
+        w.extend([(2 << 16) | OP_BRANCH, SK_CHK]);
+        w.extend([(2 << 16) | OP_LABEL, SK_CHK]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, SV2, SI]);
+        w.extend([(5 << 16) | OP_ULESS_THAN, BOOL, SCOND2, SV2, C_IKS]);
+        w.extend([(4 << 16) | OP_BRANCH_CONDITIONAL, SCOND2, SK_BODY, SK_MERGE]);
+        w.extend([(2 << 16) | OP_LABEL, SK_BODY]);
+        w.extend([
+            (6 << 16) | OP_ACCESS_CHAIN,
+            PTR_SB_U,
+            SPTR2,
+            KSBUF,
+            C_U0,
+            SV2,
+        ]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, SI2B, SPTR2]);
+        w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, SPTRW2, KS_VAR, SV2]);
+        w.extend([(3 << 16) | OP_STORE, SPTRW2, SI2B]);
+        w.extend([(2 << 16) | OP_BRANCH, SK_CONT]);
+        w.extend([(2 << 16) | OP_LABEL, SK_CONT]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, SV3B, SI]);
+        w.extend([(5 << 16) | OP_IADD, UINT, SIN2, SV3B, C_LOCAL]);
+        w.extend([(3 << 16) | OP_STORE, SI, SIN2]);
+        w.extend([(2 << 16) | OP_BRANCH, SK_HDR]);
+        w.extend([(2 << 16) | OP_LABEL, SK_MERGE]);
+        w.extend([
+            (4 << 16) | OP_CONTROL_BARRIER,
+            C_WGSCOPE,
+            C_WGSCOPE,
+            C_WGSEM,
+        ]);
     }
     w.extend([(4 << 16) | OP_LOAD, UVEC3, GIDV, GID]);
     w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, UINT, R, GIDV, 0]);
@@ -539,7 +795,232 @@ fn gemv_module_impl(
 
     // the element decode fragment: weight at element index `kid` → f32 in WVAL
     let decode = |w: &mut Vec<u32>, kid: u32| {
-        if pack > 1 {
+        if iq {
+            // ── the IQ2/IQ1 element decode: the element's 32-lane block is `kid >> 5`; its stored
+            // words A (and B) sit at `(words_per_block·b)·m + r` in the k-packed chart; the group
+            // is `(kid & 31) >> 3`, the lane `(kid & 31) & 7`, the 16-lane half `(kid & 31) >> 4`.
+            // Ids are SSA: a running allocator from IQ_T0, one definition per value.
+            let mut n = IQ_T0;
+            let mut id = || {
+                let r = n;
+                n += 1;
+                r
+            };
+            let b = id();
+            let wb = id();
+            let wbb = id();
+            let wa = id();
+            let pa = id();
+            let a = id();
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, b, kid, C_5I]);
+            w.extend([(5 << 16) | OP_IMUL, UINT, wb, b, C_WSTRIDE]);
+            if moe.is_some() {
+                w.extend([(5 << 16) | OP_IADD, UINT, wbb, wb, WBASE]);
+            } else {
+                w.extend([(4 << 16) | OP_COPY_OBJECT, UINT, wbb, wb]);
+            }
+            w.extend([(5 << 16) | OP_IADD, UINT, wa, wbb, R]);
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, pa, W, C_U0, wa]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, a, pa]);
+            let bw = if carrier.words_per_block() == 2 {
+                let w2 = id();
+                let p2 = id();
+                let b2 = id();
+                w.extend([(5 << 16) | OP_IADD, UINT, w2, wa, C_M]);
+                w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, p2, W, C_U0, w2]);
+                w.extend([(4 << 16) | OP_LOAD, UINT, b2, p2]);
+                b2
+            } else {
+                0
+            };
+            let j = id();
+            let l = id();
+            let jj = id();
+            let h = id();
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, j, kid, C_31I]);
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, l, j, C_3I]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, jj, j, C_7I]);
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, h, j, C_4I]);
+            // the lattice index and the sign source
+            let (idx, sign) = match carrier {
+                Carrier::IQ2_XXS => {
+                    let l8 = id();
+                    let idx_s = id();
+                    let idx = id();
+                    let l7 = id();
+                    let si_s = id();
+                    let si = id();
+                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, l8, l, C_3I]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, idx_s, a, l8]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, idx_s, C_FF]);
+                    w.extend([(5 << 16) | OP_IMUL, UINT, l7, l, C_7I]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, si_s, bw, l7]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, si, si_s, C_7F]);
+                    (idx, Some(si))
+                }
+                Carrier::IQ2_XS => {
+                    // uint16 lane l: of A for l < 2, of B for l >= 2
+                    let lhi = id();
+                    let low = id();
+                    let src = id();
+                    let sh = id();
+                    let sh4 = id();
+                    let q = id();
+                    let q16 = id();
+                    let idx = id();
+                    let si = id();
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, lhi, l, C_U1]);
+                    w.extend([(5 << 16) | OP_I_EQUAL, BOOL, low, lhi, C_U0]);
+                    w.extend([(6 << 16) | OP_SELECT, UINT, src, low, a, bw]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sh, l, C_U1]);
+                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, sh4, sh, C_4I]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, q, src, sh4]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, q16, q, C_FFFF]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, q16, C_511]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, si, q16, C_9I]);
+                    (idx, Some(si))
+                }
+                Carrier::IQ2_S => {
+                    // 8 index bits of A, 2 of dm's qh byte at (8 − 2l); the sign is B's raw byte l
+                    let l8 = id();
+                    let lo_s = id();
+                    let lo = id();
+                    let qh = id();
+                    let l2 = id();
+                    let sh = id();
+                    let hi_s = id();
+                    let hi = id();
+                    let idx = id();
+                    let sb = id();
+                    let sby = id();
+                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, l8, l, C_3I]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, lo_s, a, l8]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, lo, lo_s, C_FF]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, qh, DMW, C_24I]);
+                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, l2, l, C_U1]);
+                    w.extend([(5 << 16) | OP_ISUB, UINT, sh, C_8I, l2]);
+                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, hi_s, qh, sh]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi, hi_s, C_300]);
+                    w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx, lo, hi]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, sb, bw, l8]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sby, sb, C_FF]);
+                    (idx, Some(sby))
+                }
+                _ => {
+                    // IQ1_S: 8 index bits of A, 3 of dm's qh at 3l
+                    let l8 = id();
+                    let lo_s = id();
+                    let lo = id();
+                    let l3 = id();
+                    let qh = id();
+                    let hi_s = id();
+                    let hi_m = id();
+                    let hi = id();
+                    let idx = id();
+                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, l8, l, C_3I]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, lo_s, a, l8]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, lo, lo_s, C_FF]);
+                    w.extend([(5 << 16) | OP_IMUL, UINT, l3, l, C_3I]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, qh, DMW, C_16I]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, hi_s, qh, l3]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi_m, hi_s, C_7I]);
+                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, hi, hi_m, C_8I]);
+                    w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx, lo, hi]);
+                    (idx, None)
+                }
+            };
+            // the entry's two words in shared memory; lane jj takes word jj>>2, byte jj&3
+            let i2 = id();
+            let pg = id();
+            let gl = id();
+            let i3 = id();
+            let ph = id();
+            let gh = id();
+            let jj2 = id();
+            let low = id();
+            let gw = id();
+            let jj3 = id();
+            let sh = id();
+            let byte_s = id();
+            let byte = id();
+            w.extend([(5 << 16) | OP_IADD, UINT, i2, idx, idx]);
+            w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, pg, LUT_VAR, i2]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, gl, pg]);
+            w.extend([(5 << 16) | OP_IADD, UINT, i3, i2, C_U1]);
+            w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, ph, LUT_VAR, i3]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, gh, ph]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, jj2, jj, C_4I]);
+            w.extend([(5 << 16) | OP_I_EQUAL, BOOL, low, jj2, C_U0]);
+            w.extend([(6 << 16) | OP_SELECT, UINT, gw, low, gl, gh]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, jj3, jj, C_3I]);
+            w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, sh, jj3, C_3I]);
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, byte_s, gw, sh]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, byte, byte_s, C_FF]);
+            let byte = if carrier == Carrier::IQ1_S {
+                byte
+            } else {
+                let sby = if carrier == Carrier::IQ2_S {
+                    sign.expect("IQ2_S carries a raw sign byte")
+                } else {
+                    // the 7-bit sign index selects a byte of the shared pattern table
+                    let si = sign.expect("XXS/XS carry a sign index");
+                    let w4 = id();
+                    let pk = id();
+                    let kw = id();
+                    let lane = id();
+                    let sh = id();
+                    let sb_s = id();
+                    let sb = id();
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, w4, si, C_2I]);
+                    w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, pk, KS_VAR, w4]);
+                    w.extend([(4 << 16) | OP_LOAD, UINT, kw, pk]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, lane, si, C_3I]);
+                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, sh, lane, C_3I]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, sb_s, kw, sh]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sb, sb_s, C_FF]);
+                    sb
+                };
+                // bit jj of the sign byte negates the byte: (b ^ m) + e, exact for b != 0
+                let neg = id();
+                let e = id();
+                let m = id();
+                let x = id();
+                let v = id();
+                w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, neg, sby, jj]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, e, neg, C_U1]);
+                w.extend([(5 << 16) | OP_IMUL, UINT, m, e, C_FF]);
+                w.extend([(5 << 16) | OP_BITWISE_XOR, UINT, x, byte, m]);
+                w.extend([(5 << 16) | OP_IADD, UINT, v, x, e]);
+                v
+            };
+            // the signed byte as f32 (the `(x ^ 0x80) + −0x80` sign extension wraps in u32)
+            let xr = id();
+            let sw = id();
+            let ss = id();
+            w.extend([(5 << 16) | OP_BITWISE_XOR, UINT, xr, byte, C_80]);
+            w.extend([(5 << 16) | OP_IADD, UINT, sw, xr, C_NEG80]);
+            w.extend([(4 << 16) | OP_BITCAST, SINT, ss, sw]);
+            w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, LT, ss]);
+            let lat = if carrier == Carrier::IQ1_S {
+                // 8·g + (1 − 2·cond): the kernel-unit lattice value {−9, −7, −1, 1, 7, 9}
+                let lat8 = id();
+                let lat = id();
+                w.extend([(5 << 16) | OP_FMUL, FLOAT, lat8, LT, C_8F]);
+                w.extend([(5 << 16) | OP_FADD, FLOAT, lat, lat8, IQONE]);
+                lat
+            } else {
+                LT
+            };
+            // the half's slope d·(2·sub + 1)/8 = d·(0.5 + sub)·0.25
+            let hlo = id();
+            w.extend([(5 << 16) | OP_I_EQUAL, BOOL, hlo, h, C_U0]);
+            w.extend([(6 << 16) | OP_SELECT, FLOAT, MV, hlo, IQSL0, IQSL1]);
+            w.extend([(5 << 16) | OP_FMUL, FLOAT, WVAL, lat, MV]);
+            assert!(
+                n <= IQ_BOUND,
+                "the IQ2/IQ1 decode's ids ran past their bound: {n}"
+            );
+        } else if pack > 1 {
             w.extend([(5 << 16) | OP_IMUL, UINT, WIDX1, kid, C_WORDS]);
             if moe.is_some() {
                 w.extend([(5 << 16) | OP_IADD, UINT, WIDX2, WIDX1, WORDCOL]);
@@ -608,6 +1089,9 @@ fn gemv_module_impl(
                 w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q, SHIFTED, C_QMASK]);
                 w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, WVAL, Q]);
             }
+            Carrier::IQ2_XXS | Carrier::IQ2_XS | Carrier::IQ2_S | Carrier::IQ1_S => {
+                // decoded above, from the stored words and the shared lattice
+            }
             Carrier::IQ4_XS | Carrier::IQ4_NL => {
                 // The same nibble plane as Q4; the code is an index into the lattice table. The
                 // 32-block's signed sub-scale is `MV`, derived in the prelude from `dm`'s byte 16
@@ -650,7 +1134,91 @@ fn gemv_module_impl(
                 w.extend([(5 << 16) | OP_IADD, UINT, DMIDX, DM2, DM2]); // 2·(b·M + r)
             }
         }
-        if lattice_carrier {
+        if iq {
+            // The STORED dm word (`f16 d`, the scale / high-index bits) at `b·M + r` (`DM2`; the
+            // expert's stride added for MoE), and the two 16-lane slopes `d·(0.5 + sub)·0.25`
+            // derived in registers from the block's scale code(s) — llama.cpp's `db`. The IQ1_S
+            // delta sign rides bit 31. Nothing is expanded on the host; XS is bound, not read.
+            let dm_idx = if moe.is_some() {
+                w.extend([(5 << 16) | OP_IADD, UINT, DMIDX3, DM2, DMBASE]);
+                DMIDX3
+            } else {
+                DM2
+            };
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, PD, DM, C_U0, dm_idx]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, DMW, PD]);
+            w.extend([
+                (6 << 16) | OP_EXT_INST,
+                VEC2F,
+                DMUNP,
+                GLSL,
+                GLSL_UNPACK_HALF2X16,
+                DMW,
+            ]);
+            w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, FLOAT, DV, DMUNP, 0]);
+            match carrier {
+                Carrier::IQ2_XXS => {
+                    // one 4-bit code for both halves, in B's top nibble: B is read here once
+                    w.extend([(5 << 16) | OP_IMUL, UINT, WIDX1, BB, C_WSTRIDE]);
+                    if moe.is_some() {
+                        w.extend([(5 << 16) | OP_IADD, UINT, WIDX2, WIDX1, WBASE]);
+                    } else {
+                        w.extend([(4 << 16) | OP_COPY_OBJECT, UINT, WIDX2, WIDX1]);
+                    }
+                    w.extend([(5 << 16) | OP_IADD, UINT, WIDX, WIDX2, R]);
+                    w.extend([(5 << 16) | OP_IADD, UINT, PW, WIDX, C_M]);
+                    w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, PARR, W, C_U0, PW]);
+                    w.extend([(4 << 16) | OP_LOAD, UINT, SB, PARR]);
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, IQSUB0, SB, C_28I]);
+                }
+                Carrier::IQ2_XS | Carrier::IQ2_S => {
+                    w.extend([
+                        (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                        UINT,
+                        IQSUB0T,
+                        DMW,
+                        C_S16,
+                    ]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, IQSUB0, IQSUB0T, C_FC]);
+                    w.extend([
+                        (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                        UINT,
+                        IQSUB1T,
+                        DMW,
+                        C_20I,
+                    ]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, IQSUB1, IQSUB1T, C_FC]);
+                }
+                _ => {
+                    w.extend([
+                        (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                        UINT,
+                        IQSUB0T,
+                        DMW,
+                        C_28I,
+                    ]);
+                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, IQSUB0, IQSUB0T, C_7I]);
+                    // the kernel-unit delta ±1 from the sign bit: 1 − 2·(dm >> 31)
+                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, IQCOND, DMW, C_31I]);
+                    w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, IQCONDF, IQCOND]);
+                    w.extend([(5 << 16) | OP_FMUL, FLOAT, IQONET, IQCONDF, C_2F]);
+                    w.extend([(5 << 16) | OP_FSUB, FLOAT, IQONE, C_1F, IQONET]);
+                }
+            }
+            // the two slopes, in f32: d·(0.5 + sub)·0.25, exact (an f16 times at most 16 needs
+            // 16 bits of mantissa). XXS and IQ1_S carry one code: both slopes are the same.
+            if carrier == Carrier::IQ2_XXS || carrier == Carrier::IQ1_S {
+                w.extend([(4 << 16) | OP_COPY_OBJECT, UINT, IQSUB1, IQSUB0]);
+            }
+            let slope = |w: &mut Vec<u32>, sub: u32, sf: u32, sc: u32, slt: u32, sl: u32| {
+                w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, sf, sub]);
+                w.extend([(5 << 16) | OP_FADD, FLOAT, sc, C_HALF, sf]);
+                w.extend([(5 << 16) | OP_FMUL, FLOAT, slt, DV, sc]);
+                w.extend([(5 << 16) | OP_FMUL, FLOAT, sl, slt, C_QUART]);
+            };
+            slope(&mut w, IQSUB0, IQSUB0F, IQSC0, IQSL0T, IQSL0);
+            slope(&mut w, IQSUB1, IQSUB1F, IQSC1, IQSL1T, IQSL1);
+        } else if iq4 {
             // The STORED scale word: `f16(d)` in the low half, the signed sub-scale byte at 16
             // (and 24), ONE u32 per (block, row) at `b·M + r` (`DM2`; the expert's stride added
             // for MoE). `d` is the half's exact f32; the byte is sign-extended by `(x ^ 0x80) +
@@ -713,13 +1281,19 @@ fn gemv_module_impl(
         // block epilogue: acc += d·(Σ q·x) + m·XS_b (`fold_in_the_seed_chart`)
         w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
         w.extend([(4 << 16) | OP_LOAD, FLOAT, ACCQF, ACCQVAR]);
-        w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
-        if lattice_carrier {
-            // The lattice lookup already carries the sub-scale: only the super-block `d` remains.
-            w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, C_F0]);
+        if iq {
+            // the IQ2/IQ1 element decode already carries the full slope `d·(2·sub + 1)/8`: nothing
+            // remains to apply
+            w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, ACCQF, C_F0]);
         } else {
-            w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
-            w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, MXS]);
+            w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);
+            if iq4 {
+                // The lattice lookup already carries the sub-scale: only the super-block `d` remains.
+                w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, C_F0]);
+            } else {
+                w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
+                w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, DQ, MXS]);
+            }
         }
         w.extend([(4 << 16) | OP_LOAD, FLOAT, AB0, ACCVAR]);
         w.extend([(5 << 16) | OP_FADD, FLOAT, AB1, AB0, SUM2]);

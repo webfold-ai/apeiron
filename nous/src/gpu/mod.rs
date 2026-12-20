@@ -65,3 +65,8 @@ pub use nn::{f32_to_q32_bytes, f32_to_q32_module, q32_to_f32_bytes, q32_to_f32_m
 pub use nn::{word_f32_to_q32, word_q32_to_f32};
 pub use simt::dp4a::gemv_dp4a_pq2_module;
 pub use simt::hadamard::fwht_fixed_module;
+// The PQ2_0 carrier's cooperative-matrix batch GEMM (Orca item 717) at the root's face too, with its
+// grid: the chain binds it by tag beside `gemv_dp4a_pq2_module` and the batch module.
+pub use nn::{
+    coopmat_gemm_groups, coopmat_gemm_pq2_bytes, coopmat_gemm_pq2_module, TILE_BM, TILE_BN,
+};

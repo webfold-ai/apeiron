@@ -65,6 +65,7 @@ const SPEC_PLANEB: u32 = 7;
 const SPEC_Q6: u32 = 8;
 const SPEC_IQ4XS: u32 = 9;
 const SPEC_IQ4NL: u32 = 10;
+const SPEC_PQ2: u32 = 11;
 
 /// Rewrite the default value of every 32-bit `OpSpecConstant` whose `SpecId` is a key of `vals`.
 /// Panics when a requested `SpecId` is absent: a constant left at its default is a different kernel.
@@ -113,11 +114,53 @@ pub fn coopmat_gemm_module(m: u32, k: u32, carrier: Carrier) -> Vec<u32> {
     coopmat_gemm_module_from(COOPMAT_GEMM_SPV, m, k, carrier)
 }
 
+/// [`coopmat_gemm_module`] as bytes.
+pub fn coopmat_gemm_bytes(m: u32, k: u32, carrier: Carrier) -> Vec<u8> {
+    to_bytes(&coopmat_gemm_module(m, k, carrier))
+}
+
+/// **The PQ2_0 carrier as stored, through the cooperative-matrix int8 GEMM** (Orca item 717).
+///
+/// The chart is `crate::engine::pq2_0_chart_layout`'s pair, nothing else: binding 0 = the k-packed
+/// code words `W[c·m + r]` (16 two-bit codes, weights `16c..16c+15`, the file's bytes), binding 3 =
+/// the STORED scale face `DM[g·⌈m/2⌉ + r/2]` (the file's `f16 d` of 128-group `g`, the even row in the
+/// low half and the odd row in the high). The kernel widens each 2-bit code to s8 by the phase mask
+/// (the raw code `q ∈ 0..3`, no table, no weight value formed), forms `lo = -d` in the kernel, and
+/// applies the per-32-block epilogue `(d·q)·sx + lo·xs` — `gemv_dp4a_pq2_module`'s law
+/// `d·(Σ_j sx_j·Σ q·xq_j − Σ_j xs_j)`, the `-d·xs` term carrying the `-1` of `w = d·(q-1)` over the
+/// block's true activation sum. The s32 accumulator of each K32 MMA is the DP4A gemv's `Σ q·xq` bit
+/// for bit; the f32 face differs from that gemv's only by the reassociation of `d` (inside the four
+/// sub-block terms instead of outside their sum), the class `gpu_pq2_offset`'s DM32 pin bounds.
+///
+/// No `dm32` scratch is built: the four 32-blocks of a group read the one stored word. The
+/// carrier bytes are the stored bytes (`m·(k/128)·34` for even `m`).
+///
+/// Bindings as every chart GEMM: 0 = W, 1 = XQ (`uvec4`, 16 int8 a token per 16 k), 2 = OUT (f32,
+/// `t·m + r`, rows padded to a multiple of [`TILE_BN`]), 3 = DM (the stored face), 4 = XS, 5 = SX.
+/// Dispatch [`coopmat_gemm_groups`]`(m, tokens)`.
+///
+/// # Panics
+///
+/// Unless `k % 128 == 0` (PQ2_0 groups are 128 weights), `m` is a positive multiple of 16 and `k` a
+/// multiple of `32·TILE_KB`.
+pub fn coopmat_gemm_pq2_module(m: u32, k: u32) -> Vec<u32> {
+    assert!(
+        k % 128 == 0,
+        "PQ2_0 scale groups are 128 weights: k % 128 == 0, k = {k}"
+    );
+    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, Carrier::Q2, 0, 0, 0, 1, true)
+}
+
+/// [`coopmat_gemm_pq2_module`] as bytes.
+pub fn coopmat_gemm_pq2_bytes(m: u32, k: u32) -> Vec<u8> {
+    to_bytes(&coopmat_gemm_pq2_module(m, k))
+}
+
 /// [`coopmat_gemm_module`] over another compile of `nous/src/gpu/spirv/coopmat_gemm.comp` (a tile variant
 /// built with `-DBM= -DBN= -DSGM= -DSGN= -DKB=`; `examples/gemm_bench.rs --variants` sweeps them).
 /// The `k` check here is the committed `TILE_KB`'s; a variant with a larger `KB` needs its own.
 pub fn coopmat_gemm_module_from(spv: &[u8], m: u32, k: u32, carrier: Carrier) -> Vec<u32> {
-    coopmat_gemm_specialized(spv, m, k, carrier, 0, 0, 0, 1)
+    coopmat_gemm_specialized(spv, m, k, carrier, 0, 0, 0, 1, false)
 }
 
 /// The kernel as [`coopmat_gemm_module`] with the chart's sum stream at float offset `smoff` and its
@@ -130,7 +173,7 @@ pub fn coopmat_gemm_chart_module(
     scoff: u32,
     smoff: u32,
 ) -> Vec<u32> {
-    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, carrier, 0, scoff, smoff, 1)
+    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, carrier, 0, scoff, smoff, 1, false)
 }
 
 /// [`coopmat_gemm_chart_module`] as bytes.
@@ -166,7 +209,17 @@ pub fn coopmat_gemm_swiglu_module(
         matches!(dpw_out, 1 | 2 | 4),
         "the down chart's dpw is 1, 2 or 4, not {dpw_out}"
     );
-    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, carrier, dpw_out, scoff, smoff, 1)
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        carrier,
+        dpw_out,
+        scoff,
+        smoff,
+        1,
+        false,
+    )
 }
 
 /// [`coopmat_gemm_swiglu_module`] as bytes.
@@ -192,10 +245,15 @@ fn coopmat_gemm_specialized(
     scoff: u32,
     smoff: u32,
     ksplit: u32,
+    pq2: bool,
 ) -> Vec<u32> {
     assert!(
         ksplit >= 1 && (fuse == 0 || ksplit == 1),
         "ksplit is at least 1 and the SwiGLU epilogue does not split"
+    );
+    assert!(
+        !pq2 || (fuse == 0 && carrier == Carrier::Q2 && ksplit == 1),
+        "the PQ2_0 face is the plain GEMM over Q2's code plane: no fusion, no split, carrier {carrier:?}"
     );
     assert!(
         k % (32 * TILE_KB) == 0 && (k / 32 / TILE_KB) >= ksplit,
@@ -240,6 +298,7 @@ fn coopmat_gemm_specialized(
             (SPEC_Q6, u32::from(carrier == Carrier::Q6)),
             (SPEC_IQ4XS, u32::from(carrier == Carrier::IQ4_XS)),
             (SPEC_IQ4NL, u32::from(carrier == Carrier::IQ4_NL)),
+            (SPEC_PQ2, u32::from(pq2)),
         ],
     )
 }
@@ -260,7 +319,17 @@ pub fn coopmat_gemm_split_module(
     smoff: u32,
     ksplit: u32,
 ) -> Vec<u32> {
-    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, carrier, 0, scoff, smoff, ksplit)
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        carrier,
+        0,
+        scoff,
+        smoff,
+        ksplit,
+        false,
+    )
 }
 
 /// [`coopmat_gemm_split_module`] as bytes.
@@ -309,11 +378,6 @@ pub fn splitk_reduce_bytes(m: u32, ksplit: u32) -> Vec<u8> {
 
 fn to_bytes(module: &[u32]) -> Vec<u8> {
     module.iter().flat_map(|w| w.to_le_bytes()).collect()
-}
-
-/// [`coopmat_gemm_module`] as bytes.
-pub fn coopmat_gemm_bytes(m: u32, k: u32, carrier: Carrier) -> Vec<u8> {
-    to_bytes(&coopmat_gemm_module(m, k, carrier))
 }
 
 /// Workgroup grid `(x, y)` for `m` rows and `tokens` tokens.
@@ -755,6 +819,60 @@ mod tests {
     /// The bf16 face's two committed compiles.
     #[test]
     fn coopmat_bf16_spirv_is_the_glsl() {}
+
+    /// The PQ2_0 face is the one committed image with one constant flipped: at the same shape the
+    /// module equals the Q2 chart GEMM's except at the `PQ2` SpecId's default (0 → 1), a 32-bit
+    /// `OpSpecConstant` decorated with that id; and a `k` outside the 128-weight group is refused.
+    /// CPU-only: it builds SPIR-V words.
+    #[test]
+    fn coopmat_pq2_module_is_the_q2_face_with_the_stored_scale_switch() {
+        use super::{DEC_SPEC_ID, OP_DECORATE, OP_SPEC_CONSTANT};
+        let (m, k) = (256u32, 512u32);
+        let q2 = super::coopmat_gemm_module(m, k, crate::gpu::simt::Carrier::Q2);
+        let pq2 = super::coopmat_gemm_pq2_module(m, k);
+        assert_eq!(q2.len(), pq2.len(), "one image, one constant");
+        let diffs: Vec<usize> = q2
+            .iter()
+            .zip(&pq2)
+            .enumerate()
+            .filter(|(_, (a, b))| a != b)
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(diffs.len(), 1, "exactly the PQ2 SpecId's default differs");
+        let i = diffs[0];
+        assert_eq!(
+            (q2[i - 3] & 0xffff, q2[i], pq2[i]),
+            (OP_SPEC_CONSTANT, 0, 1)
+        );
+        let id = pq2[i - 1];
+        let mut walk = 5;
+        let mut decorated = false;
+        while walk + 4 <= pq2.len() {
+            let (len, op) = ((pq2[walk] >> 16) as usize, pq2[walk] & 0xffff);
+            if op == OP_DECORATE
+                && len == 4
+                && pq2[walk + 1] == id
+                && pq2[walk + 2] == DEC_SPEC_ID
+                && pq2[walk + 3] == super::SPEC_PQ2
+            {
+                decorated = true;
+            }
+            walk += len.max(1);
+        }
+        assert!(
+            decorated,
+            "the flipped constant carries SpecId {}",
+            super::SPEC_PQ2
+        );
+    }
+
+    /// PQ2_0 groups are 128 weights: a `k` that is a multiple of the 64-weight stage but not of the
+    /// group has no stored scale word for its last blocks, and the builder says so.
+    #[test]
+    #[should_panic(expected = "PQ2_0 scale groups are 128 weights")]
+    fn coopmat_pq2_module_refuses_a_k_outside_the_group() {
+        let _ = super::coopmat_gemm_pq2_module(256, 5152);
+    }
 
     #[cfg(feature = "gpu")]
     #[repr(C)]

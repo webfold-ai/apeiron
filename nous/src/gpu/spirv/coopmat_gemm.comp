@@ -31,6 +31,11 @@
 // s = q - 128 (byte XOR 0x80) and the exact correction  sum_k q*x = sum_k s*x + 128*sum_k x  is added
 // in the integer ring before the f32 conversion, so q is the same i32 the DP4A kernel forms.
 //
+// PQ2_0 as stored (`PQ2`, Orca item 717) is Q2's code plane over the file's own scale face: one f16 d
+// per 128-weight group, two rows a word, `lo = -d` in the kernel (the signed fold of
+// `gemv_dp4a_pq2_module`: `d·(Σ sx·Σ q·xq − Σ XS)`), so a k-tile of K32 is one 32-block of activation
+// scale and four MMA steps share one stored d without ever straddling it.
+//
 // Tile: one workgroup owns BM rows x BN tokens; SGM x SGN subgroups, each WM x WN 16x16 fragments.
 // Per stage of KB blocks: stage each BMx32 weight tile (chart words -> s8, k order = the activation
 // byte order) and 32xBN activation tile in shared memory, then MMA + epilogue per fragment, block by
@@ -214,6 +219,15 @@ layout(constant_id = 9) const uint IQ4XS = 0;
 // super-block scale and no sub-scale, so dm carries (d, 1, 1) and the integer-ring combine is the
 // plain 32-lane dot.
 layout(constant_id = 10) const uint IQ4NL = 0;
+// PQ2_0 as stored (Orca item 717): the code plane is Q2's (`PACK == 16`, the 2-bit code widened to
+// s8 by the phase mask, no table), but the scale face is the FILE's, read directly with no dm32
+// expansion: one f16 d per 128-weight group, TWO ROWS per word at `DM[(b/4)·MROW + row/2]` (the even
+// row in the low half, MROW = ⌈M/2⌉), and `lo = -d` formed in the kernel. That is the signed fold of
+// `gemv_dp4a_pq2_module`: the `-d·XS` term carries the -1 of `w = d·(q-1)` over the block's true
+// activation sum, so the MMA takes the stored code q (0..3) and the s32 accumulator is the DP4A
+// gemv's `Σ q·xq` bit for bit; the per-32-block epilogue is the batch kernel's, `(d·q)·sx + lo·xs`.
+layout(constant_id = 11) const uint PQ2 = 0;
+const uint MROW = (M + 1u) / 2u;
 // the fused writer reads its own input chart at offset 0; SCOFF/SMOFF address its output
 const uint RDSC = FUSE == 0u ? SCOFF : 0u;
 const uint RDSM = FUSE == 0u ? SMOFF : 0u;
@@ -311,7 +325,9 @@ void fetch(uint b0, uint lid, uint row0, uint tok0,
             }
         }
         [[unroll]] for (uint it = 0u; it < IR; ++it) {
-            pd[kb][it] = dm[b * M + drow[it]];
+            // PQ2: the four 32-blocks of a 128-group share the group's scale word (re-read per
+            // block; L1 holds it); the row's half is chosen at commit.
+            pd[kb][it] = PQ2 != 0u ? dm[(b / 4u) * MROW + drow[it] / 2u] : dm[b * M + drow[it]];
         }
         [[unroll]] for (uint it = 0u; it < IT; ++it) {
             uint j = lid + it * NT;
@@ -411,8 +427,17 @@ void commit(uint lid, uint ar[IA], uint ah[IA]) {
             uint r = lid + it * NT;
             if (r < BM) {
                 vec2 p = unpackHalf2x16(pd[kb][it]);
-                sD[kb * BM + r] = p.x;
-                sLo[kb * BM + r] = SIGNED ? 0.0 : p.y;
+                if (PQ2 != 0u) {
+                    // the even row's d is the low half, the odd row's the high (the tile row's parity is
+                    // the file row's: BM is even, and a clamped row past M is never stored); -d is the
+                    // sign flip, exact. The tile-local row r is the row pd was fetched for.
+                    float d = ((r & 1u) == 0u) ? p.x : p.y;
+                    sD[kb * BM + r] = d;
+                    sLo[kb * BM + r] = -d;
+                } else {
+                    sD[kb * BM + r] = p.x;
+                    sLo[kb * BM + r] = SIGNED ? 0.0 : p.y;
+                }
                 if (SIGNED) {
                     // dm = f16(d) | sc_a << 16 | sc_b << 24: signed per-16 code scales (lo is not used).
                     // IQ4_XS stores the same sub-scale in both bytes; the 8-bit field is sign-extended.

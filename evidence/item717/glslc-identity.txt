@@ -1,0 +1,7 @@
+# the glslc identity: the pinned compiler turns each source into the committed image
+glslc: shaderc v2023.8 v2025.3
+base.comp (git c705a095:nous/src/gpu/spirv/coopmat_gemm.comp) -> 9cd737d24a0bf566b44e80d7bd42208d8c66be90b6226307741e9e76bd20d58d
+  compiled: fa1e14224901f268fb5d7fac4479cb6e66f30346837e00e7ddc3957ca7c61d7a  (the committed base image)
+head coopmat_gemm.comp -> becd71a2e1b511de27bf10cde323576494f8931c5903885938b84ffcdcb4ef75
+  committed coopmat_gemm.spv -> a3982d8a4ca99d6ecaabec590877b9bbc96ed18801095a151026cbba63f7831e
+flags: --target-env=vulkan1.1 --target-spv=spv1.3 -O -fshader-stage=compute (GLSLC_ARGS); the bf16 faces (-DOPF=1) are untouched by the chart face's new constant

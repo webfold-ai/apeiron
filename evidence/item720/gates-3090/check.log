@@ -1,5 +1,5 @@
-    Checking nous v0.1.0 (/home/liam/item720-apeiron/nous)
-    Checking apeiron-wasm v0.0.0 (/home/liam/item720-apeiron/nous/wasm)
+    Checking nous v0.1.0 ($HOME/item720-apeiron/nous)
+    Checking apeiron-wasm v0.0.0 ($HOME/item720-apeiron/nous/wasm)
 warning: unused dependency `nous`
   --> nous/wasm/Cargo.toml:15:1
    |

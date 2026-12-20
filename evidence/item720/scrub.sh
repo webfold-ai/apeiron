@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # item 720: the evidence files carry no home path, no host name and no box mount path (the item
-# 717 lesson): every home directory reads $HOME, the 3090 Ti host reads $HOST and the artifact's
-# mount reads $CHECKPOINT. Applied to the captured .txt files before they are committed; the
+# 717 lesson): every home directory reads $HOME, the 3090 Ti host reads $HOST, the box reads $BOX
+# and the artifact's mount reads $CHECKPOINT. Applied to the captured .txt files before they are committed; the
 # exposure scan below then finds none. Usage: scrub.sh   (from anywhere)
 set -u
 cd "$(dirname "$0")/../.." || exit 1
@@ -11,6 +11,7 @@ for f in $(find $E -name '*.txt' -o -name '*.log' -o -name '*.md' | grep -v "exp
   sed -i -E \
     -e 's#/home/[A-Za-z0-9_.-]+#$HOME#g' \
     -e 's#twn-desktop-liam#$HOST#g' \
+    -e 's#nervous-system-twn#$BOX#g' \
     -e "$ART_RE" \
     -e 's#/mnt/[A-Za-z0-9_./-]+#$MOUNT#g' \
     "$f"
@@ -21,7 +22,7 @@ done
   for f in $(find $E -type f | sort) $(git diff --name-only HEAD | sort) $(git ls-files --others --exclude-standard | sort); do
     [ -f "$f" ] || continue
     case "$f" in *.spv | *.bin | *.comp | *.spvasm | $E/scrub.sh | $E/exposure.txt | $E/run-test.sh | $E/gates-3060.sh | $E/run-3060-all.sh | $E/capture-box.sh) continue ;; esac
-    grep -nE '([0-9]{1,3}\.){3}[0-9]{1,3}|twn-desktop|liam@|ctown-admin|clay@|/home/[a-z]|/mnt/|/Users/|orca_session_id:|ctx_[0-9a-f]{12}|task_[0-9a-f]{12}' "$f" | sed "s#^#$f:#"
+    grep -nE '([0-9]{1,3}\.){3}[0-9]{1,3}|twn-desktop|nervous-system|liam@|ctown-admin|clay@|/home/[a-z]|/mnt/|/Users/|orca_session_id:|ctx_[0-9a-f]{12}|task_[0-9a-f]{12}' "$f" | sed "s#^#$f:#"
   done
   echo "scan end"
 } | grep -v "^$E/exposure.txt:" > "$E/exposure.txt.tmp"

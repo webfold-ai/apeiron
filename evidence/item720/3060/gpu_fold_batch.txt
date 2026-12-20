@@ -1,6 +1,6 @@
 == gpu_fold_batch (all) (gpu) on 3060 2026-12-20T13:38:07Z
 head: no-git
-host: nervous-system-twn nproc 8 
+host: $BOX nproc 8 
 NVIDIA GeForce RTX 3060, 0 %, 1 MiB, 8192 MiB, 580.196.07, 712 MHz, 810 MHz, 2100 MHz
 capture: 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8  $HOME/item720-data/bonsai-capture-v1.bin
 capture sha256 (recomputed): 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8

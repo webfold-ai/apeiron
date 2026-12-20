@@ -1,6 +1,6 @@
-   Compiling nous v0.1.0 (/home/liam/item720-apeiron/nous)
+   Compiling nous v0.1.0 ($HOME/item720-apeiron/nous)
     Finished `release` profile [optimized] target(s) in 14.09s
-     Running unittests src/lib.rs (/home/liam/item720-target/release/build/nous/8f4872aedd951be8/out/nous-8f4872aedd951be8)
+     Running unittests src/lib.rs ($HOME/item720-target/release/build/nous/8f4872aedd951be8/out/nous-8f4872aedd951be8)
 
 running 5 tests
 test gpu::vulkan::loader_tests::device_entry_names_take_the_core_khr_and_ext_names ... ok

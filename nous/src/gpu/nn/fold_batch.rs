@@ -23,7 +23,7 @@
 //! `i·n·8` (the Q32.32 words). Through `Gpu::pipeline_offset` / `bind_ranges` / `run_offsets` every
 //! offset is 0 and the grid is the whole window; the real-row count of a tail chunk is the grid:
 //! `ceil(rows·n / local)` groups cover exactly the rows present (the conversions), and
-//! `rows·n / block` blocks the rotation. The chains's `CHUNK_ALLOC`-row window is bound once and
+//! `rows·n / block` blocks the rotation. The chain's `CHUNK_ALLOC`-row window is bound once and
 //! the module is built at that width; a narrower chunk dispatches fewer groups.
 //!
 //! What the batch form does not change: the quantizer that follows the fold is one workgroup per

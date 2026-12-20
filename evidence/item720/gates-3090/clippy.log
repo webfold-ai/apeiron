@@ -1,5 +1,5 @@
 warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
-    Checking apeiron v0.4.2 (/home/liam/item720-apeiron)
+    Checking apeiron v0.4.2 ($HOME/item720-apeiron)
 error: using `chunks_exact` with a constant chunk size
    --> src/crt_complex/gpu_spv.rs:101:10
     |

@@ -53,6 +53,14 @@ pub(crate) fn binds_exactly(n: usize, bindings: u32) -> bool {
     n == bindings as usize
 }
 
+/// Is `offset` a legal dynamic storage-buffer offset for a device whose
+/// `minStorageBufferOffsetAlignment` is `align`? Vulkan requires a multiple; `align` 0 (a driver
+/// that reported nothing) admits every offset rather than dividing by zero.
+#[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+pub(crate) fn offset_aligned(offset: u32, align: u64) -> bool {
+    align == 0 || u64::from(offset) % align == 0
+}
+
 /// The next chunk of `write`: `min(bytes - done, cap)`.
 #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
 pub(crate) fn write_chunk(done: usize, bytes: usize, cap: usize) -> usize {
@@ -108,6 +116,10 @@ pub struct Pipeline {
     pub dsl: Handle,
     /// Storage buffer binding count.
     pub bindings: u32,
+    /// Whether the layout's bindings are `STORAGE_BUFFER_DYNAMIC` (built by
+    /// [`Gpu::pipeline_offset`]) rather than plain storage buffers. A dynamic pipeline is run with
+    /// [`Gpu::run_offsets`] and a byte offset per binding; a static one with [`Gpu::run`].
+    pub dynamic: bool,
 }
 
 /// A descriptor set: its `bindings` storage buffers bound at (set 0, binding i).
@@ -128,6 +140,28 @@ pub struct Dispatch {
     pub dset: DescriptorSet,
     /// Workgroup counts (x, y).
     pub groups: (u32, u32),
+}
+
+/// One dispatch on a DYNAMIC layout: [`Dispatch`] plus the byte offset of each dynamic binding,
+/// in binding order (binding 0 first).
+///
+/// An offset is added to that binding's descriptor offset by the driver, so the kernel reads
+/// `buffer[offset ..]` with its indices unchanged: a chunk of rows is the same buffers bound at
+/// the chunk's first row, and the arithmetic on the sub-range is exactly the arithmetic on the
+/// whole buffer. Every offset must be a multiple of the device's
+/// `minStorageBufferOffsetAlignment` ([`Gpu::storage_offset_alignment`]); the runtime refuses an
+/// unaligned one by name at record time rather than letting the driver read the wrong address.
+#[cfg(feature = "gpu")]
+#[derive(Clone, Copy)]
+pub struct DispatchOffset<'a> {
+    /// The pipeline to run; built by [`Gpu::pipeline_offset`].
+    pub pipe: Pipeline,
+    /// The buffers it reads/writes.
+    pub dset: DescriptorSet,
+    /// Workgroup counts (x, y).
+    pub groups: (u32, u32),
+    /// One byte offset per binding, in binding order.
+    pub offsets: &'a [u32],
 }
 
 /// The runtime handle — the loaded Vulkan device plus a persistent mapped staging buffer for
@@ -339,7 +373,7 @@ impl Gpu {
     /// The pipeline and its layouts are created once; `bind` reuses them per buffer set.
     pub fn pipeline(&self, spv: &[u8], n_bindings: u32) -> Pipeline {
         unsafe {
-            let dsl = self.dsl(n_bindings);
+            let dsl = self.dsl(n_bindings, false);
             let layout = self.pipeline_layout(dsl);
             let pipe = self.vk.pipeline(spv, layout);
             Pipeline {
@@ -347,8 +381,45 @@ impl Gpu {
                 layout,
                 dsl,
                 bindings: n_bindings,
+                dynamic: false,
             }
         }
+    }
+
+    /// [`Gpu::pipeline`] over a DYNAMIC descriptor layout: the same SPIR-V, every binding a
+    /// `STORAGE_BUFFER_DYNAMIC` bound with a byte offset per dispatch ([`Gpu::run_offsets`]). The
+    /// kernel's code is unchanged - a dynamic descriptor differs from a static one only in where
+    /// the driver gets the offset.
+    ///
+    /// Refuses (by name) a binding count above the device's
+    /// `maxDescriptorSetStorageBuffersDynamic`: that is the one device limit this mechanism can
+    /// hit, and it is hit at layout creation, not at dispatch.
+    pub fn pipeline_offset(&self, spv: &[u8], n_bindings: u32) -> Pipeline {
+        assert!(
+            n_bindings <= self.vk.max_dynamic_storage_buffers,
+            "gpu::runtime::pipeline_offset: {n_bindings} dynamic storage bindings exceed this \
+             device's maxDescriptorSetStorageBuffersDynamic ({}) - the kernel cannot be bound \
+             through dynamic offsets here",
+            self.vk.max_dynamic_storage_buffers,
+        );
+        unsafe {
+            let dsl = self.dsl(n_bindings, true);
+            let layout = self.pipeline_layout(dsl);
+            let pipe = self.vk.pipeline(spv, layout);
+            Pipeline {
+                pipe,
+                layout,
+                dsl,
+                bindings: n_bindings,
+                dynamic: true,
+            }
+        }
+    }
+
+    /// The device's `minStorageBufferOffsetAlignment`: a dynamic offset (and a descriptor's own
+    /// offset) is a multiple of it.
+    pub fn storage_offset_alignment(&self) -> u64 {
+        self.vk.min_storage_buffer_offset_alignment
     }
 
     /// Is `VK_KHR_buffer_device_address` live? When it is, a kernel may be built in its
@@ -386,25 +457,95 @@ impl Gpu {
         self.bind(pipe, &[&table])
     }
 
-    /// Allocate a descriptor set binding `buffers` (one per binding, in order) against `pipe`.
+    /// Allocate a descriptor set binding `buffers` (one per binding, in order) against a STATIC
+    /// `pipe`.
     pub fn bind(&self, pipe: &Pipeline, buffers: &[&Buffer]) -> DescriptorSet {
+        assert!(
+            !pipe.dynamic,
+            "gpu::runtime::bind: a dynamic pipeline binds a range per buffer - use bind_ranges"
+        );
         assert!(
             binds_exactly(buffers.len(), pipe.bindings),
             "bind count must match pipeline bindings"
         );
         let handles: Vec<Handle> = buffers.iter().map(|b| b.buffer).collect();
         DescriptorSet {
-            set: unsafe { self.descriptor_set(pipe.dsl, &handles) },
+            set: unsafe { self.descriptor_set(pipe.dsl, &handles, false, &[]) },
+        }
+    }
+
+    /// [`Gpu::bind`] for a DYNAMIC pipeline: `buffers` is each buffer with the byte RANGE of the
+    /// descriptor, in binding order.
+    ///
+    /// The range is the window the kernel's indices are checked against; the dynamic offset of
+    /// [`Gpu::run_offsets`] positions that window inside the buffer. Pass the buffer's size (or the
+    /// largest window the kernel may touch) - a range that stops short of an access makes the
+    /// driver return zero for it, which is a wrong answer, not a crash. The range is explicit
+    /// rather than `VK_WHOLE_SIZE` so the caller states the window it intends and every offset is
+    /// checked against a known bound.
+    pub fn bind_ranges(&self, pipe: &Pipeline, buffers: &[(&Buffer, u64)]) -> DescriptorSet {
+        assert!(
+            pipe.dynamic,
+            "gpu::runtime::bind_ranges: the pipeline is static - use bind"
+        );
+        assert!(
+            binds_exactly(buffers.len(), pipe.bindings),
+            "bind_ranges count must match pipeline bindings"
+        );
+        let handles: Vec<Handle> = buffers.iter().map(|(b, _)| b.buffer).collect();
+        let ranges: Vec<u64> = buffers.iter().map(|&(_, r)| r).collect();
+        DescriptorSet {
+            set: unsafe { self.descriptor_set(pipe.dsl, &handles, true, &ranges) },
         }
     }
 
     /// Record `dispatches` into one command buffer (a memory barrier between each, so a write is
     /// visible to the next dispatch's read), submit, and wait. The whole graph, one submit.
     pub fn run(&self, dispatches: &[Dispatch]) {
+        assert!(
+            dispatches.iter().all(|d| !d.pipe.dynamic),
+            "gpu::runtime::run: a dynamic pipeline needs its per-binding offsets - use run_offsets"
+        );
         unsafe {
             let cb = self.cmd();
             self.vk.begin(cb);
             self.record(cb, dispatches);
+            check((self.vk.end_cb)(cb), "vkEndCommandBuffer");
+            self.vk.submit_wait(cb);
+        }
+    }
+
+    /// [`Gpu::run`] for DYNAMIC layouts: the same recording, with each dispatch's byte offsets
+    /// handed to `vkCmdBindDescriptorSets`. One submit for the whole graph, as `run`.
+    ///
+    /// Every dispatch's `offsets` has one entry per binding of its pipeline, each a multiple of
+    /// [`Gpu::storage_offset_alignment`]; a mismatch is refused by name before any command is
+    /// recorded.
+    pub fn run_offsets(&self, dispatches: &[DispatchOffset]) {
+        let align = self.storage_offset_alignment();
+        for d in dispatches {
+            assert!(
+                d.pipe.dynamic,
+                "gpu::runtime::run_offsets: the pipeline is static - use run"
+            );
+            assert!(
+                d.offsets.len() == d.pipe.bindings as usize,
+                "gpu::runtime::run_offsets: {} offsets for {} bindings",
+                d.offsets.len(),
+                d.pipe.bindings
+            );
+            for &off in d.offsets {
+                assert!(
+                    offset_aligned(off, align),
+                    "gpu::runtime::run_offsets: dynamic offset {off} is not a multiple of this \
+                     device's minStorageBufferOffsetAlignment ({align})"
+                );
+            }
+        }
+        unsafe {
+            let cb = self.cmd();
+            self.vk.begin(cb);
+            self.record_offsets(cb, dispatches);
             check((self.vk.end_cb)(cb), "vkEndCommandBuffer");
             self.vk.submit_wait(cb);
         }
@@ -493,6 +634,29 @@ impl Gpu {
         }
     }
 
+    /// [`Gpu::record`] carrying each dispatch's dynamic offsets. The descriptor set is written
+    /// once ([`Gpu::bind`]) and rebound per dispatch with different offsets - the whole point of
+    /// the dynamic form: no per-chunk descriptor set, no copy.
+    unsafe fn record_offsets(&self, cb: CommandBuffer, dispatches: &[DispatchOffset]) {
+        for (i, d) in dispatches.iter().enumerate() {
+            (self.vk.bind_pipe)(cb, PIPELINE_BIND_POINT_COMPUTE, d.pipe.pipe);
+            (self.vk.bind_sets)(
+                cb,
+                PIPELINE_BIND_POINT_COMPUTE,
+                d.pipe.layout,
+                0,
+                1,
+                &d.dset.set,
+                d.offsets.len() as u32,
+                d.offsets.as_ptr(),
+            );
+            (self.vk.dispatch)(cb, d.groups.0, d.groups.1, 1);
+            if i + 1 < dispatches.len() {
+                self.step_barrier(cb);
+            }
+        }
+    }
+
     /// The inter-dispatch sync formulation for the recorded graph, dialled by `PREFILL_BAR` — the
     /// prefill twin of `servefold::gpu::step_barrier`'s `DEC_BAR`. The prefill stack records ONE
     /// command buffer and submits ONCE, so it pays no per-submit cost; what it still pays is a
@@ -557,12 +721,18 @@ impl Gpu {
     // ── descriptor plumbing: the buffer-independent parts of `Vk::ssbo_set`, split so one
     //    pipeline (built from the binding count) serves many descriptor sets ──
 
-    /// A descriptor set layout of `n` compute storage buffers at (set 0, binding 0..n).
-    unsafe fn dsl(&self, n: u32) -> Handle {
+    /// A descriptor set layout of `n` compute storage buffers at (set 0, binding 0..n) - DYNAMIC
+    /// when `dynamic` is set, so each binding's byte offset comes from the bind call.
+    unsafe fn dsl(&self, n: u32, dynamic: bool) -> Handle {
+        let ty = if dynamic {
+            DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC
+        } else {
+            DESCRIPTOR_TYPE_STORAGE_BUFFER
+        };
         let bindings: Vec<DescriptorSetLayoutBinding> = (0..n)
             .map(|i| DescriptorSetLayoutBinding {
                 binding: i,
-                descriptor_type: DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                descriptor_type: ty,
                 descriptor_count: 1,
                 stage_flags: SHADER_STAGE_COMPUTE,
                 p_immutable_samplers: std::ptr::null(),
@@ -602,11 +772,24 @@ impl Gpu {
         layout
     }
 
-    /// A descriptor set (fresh pool) with `buffers` written at bindings 0..n.
-    unsafe fn descriptor_set(&self, dsl: Handle, buffers: &[Handle]) -> Handle {
+    /// A descriptor set (fresh pool) with `buffers` written at bindings 0..n. The written
+    /// descriptor type must match the layout's: a dynamic layout takes dynamic descriptors, and
+    /// then `ranges` gives each descriptor's byte range (the dynamic offset positions it).
+    unsafe fn descriptor_set(
+        &self,
+        dsl: Handle,
+        buffers: &[Handle],
+        dynamic: bool,
+        ranges: &[u64],
+    ) -> Handle {
         let n = buffers.len() as u32;
+        let ty = if dynamic {
+            DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC
+        } else {
+            DESCRIPTOR_TYPE_STORAGE_BUFFER
+        };
         let dps = DescriptorPoolSize {
-            ty: DESCRIPTOR_TYPE_STORAGE_BUFFER,
+            ty,
             descriptor_count: n,
         };
         let dpci = DescriptorPoolCreateInfo {
@@ -636,10 +819,11 @@ impl Gpu {
         );
         let infos: Vec<DescriptorBufferInfo> = buffers
             .iter()
-            .map(|&b| DescriptorBufferInfo {
+            .enumerate()
+            .map(|(i, &b)| DescriptorBufferInfo {
                 buffer: b,
                 offset: 0,
-                range: WHOLE_SIZE,
+                range: if dynamic { ranges[i] } else { WHOLE_SIZE },
             })
             .collect();
         let writes: Vec<WriteDescriptorSet> = (0..n)
@@ -650,7 +834,7 @@ impl Gpu {
                 dst_binding: i,
                 dst_array_element: 0,
                 descriptor_count: 1,
-                descriptor_type: DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                descriptor_type: ty,
                 p_image_info: std::ptr::null(),
                 p_buffer_info: &infos[i as usize],
                 p_texel_buffer_view: std::ptr::null(),

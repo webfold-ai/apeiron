@@ -231,6 +231,16 @@ evidence/item720/3090ti/gpu_attn_read_exact.txt] [receipt: evidence/item720/3060
 evidence/item720/3090ti/gpu_attn_read_exact-decoration18.txt] [receipt:
 evidence/item720/3060/gpu_attn_read_exact-decoration18.txt].
 
+**The gate at the Decoration-42 head, merged with main's IQ3/IQ1_M carriers (`2f3d3065`):** on
+the box, the CPU steps with the device held by another lane — check 0, fmt 0, clippy 0, the pin
+test green, claims and book-check OK [receipt: evidence/item720/gate42-merged-box.log]. The first
+reading of clippy at this head was red on the test crates' imports again (the shared target
+directory, built by another lane's tree of the same crate in between: `gate42-box-first.log`),
+green after the `touch` of both crates' `lib.rs`; the device steps of the gate (the loader, kv4
+and gpu lib suites) are not re-run for this fix — the diff is one constant and one test file in
+a module the lib suite's device tests do not dispatch, and the device is held by the item 727
+lane's two-hour job.
+
 ## The merged tree (main's IQ2/IQ1 carriers, `ef192fb0`, merged in `88a4e640`)
 
 Main moved under the PR; the one conflict was `tools/gpu-correctness-gate.sh`'s test list (both

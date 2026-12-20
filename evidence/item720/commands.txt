@@ -1,0 +1,15 @@
+# item 720: the invocations, as run (home paths are $HOME; the artifact's directory is $CHECKPOINT)
+# the capture (CPU, the 3060 box): the chain's laws in f32 over the real artifact's first five layers
+cargo build --release --locked -p nous --features gpu --example bonsai_capture
+NAME=Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf  # the chain's artifact [real ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23]
+ART=$CHECKPOINT/$NAME
+$CARGO_TARGET_DIR/release/examples/bonsai_capture --model "$ART" --out $HOME/item720-data/bonsai-capture-v1.bin --tokens 8
+# the device suites (one binary per hold): ITEM720_CAPTURE / ITEM720_CAPTURE_SHA256 / PQ2_BONSAI / APEIRON_EXPECT_DEVICE / DEC_PDL=0
+#   through evidence/item720/run-test.sh <card> <test> <filter> [<features>] [<name>], which builds and runs under hold.sh (3060) or hold-3090.sh
+cargo test --release --locked -p nous --features gpu --test gpu_fold_batch -- --include-ignored --nocapture --test-threads=1
+cargo test --release --locked -p nous --features gpu --test gpu_gdn_tail_batch -- --include-ignored --nocapture --test-threads=1
+cargo test --release --locked -p nous --features gpu --test gpu_attn_read_exact -- --include-ignored --nocapture --test-threads=1
+cargo test --release --locked -p nous --features gpu,expand-count --test gpu_pq2_coopmat -- --include-ignored --nocapture --test-threads=1
+# the CPU pins: the module walks, the tail's one-constant identity, the SPIR-V freshness (coopmat_spirv_is_the_glsl with the pinned glslc on PATH)
+cargo test --release --locked -p nous --features gpu --lib -- coopmat fold_batch deltanet_rows attn_read_exact
+# the contributor gate on the 3060 box: evidence/item720/gates-3060.sh

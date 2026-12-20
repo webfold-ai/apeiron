@@ -50,7 +50,7 @@ use nous::gpu::decode::prefill::prefill_tile;
 use nous::gpu::decode::{local_wg, make_step_named, rec_step, GpuCtx, Step};
 use nous::gpu::nn::{
     coopmat_gemm_bytes, coopmat_gemm_groups, coopmat_gemm_pq2_bytes, coopmat_gemm_pq2_module,
-    TILE_BM, TILE_BN,
+    coopmat_gemm_pq2_tail_bytes, TILE_BM, TILE_BN,
 };
 use nous::gpu::simt::{
     gemv_dp4a_batch_bytes, gemv_dp4a_batch_rt_bytes, gemv_dp4a_pq2_bytes, Carrier,
@@ -1527,6 +1527,188 @@ fn a_pq2_coopmat_chunk_through_dynamic_offsets_equals_the_copied_chunk() {
         differ, 0,
         "the chunk through offsets is not the copied chunk"
     );
+}
+
+// ── the tail (Orca item 720) ────────────────────────────────────────────────────────────────
+
+/// **THE TAIL: a 32-row chunk's result equals the 64-token tile's padded result on the real
+/// rows, bit for bit.** `coopmat_gemm_pq2_tail_bytes(m, k, tokens)` is the one image with the
+/// fragments wholly past `tokens` (rounded to 16) doing no work; the untailed kernel over the
+/// same zero-padded chart is the reference. On the real Bonsai tensors, both faces: the integer
+/// face (one hot scale, zero sums) and the f32 face (the chain's quantized chart), every cell of
+/// the real rows compared in bits, at `tokens` 32, 48 (a half fragment column) and 64 (no tail).
+unsafe fn tail_face(vk: &Vk, g: &GpuCtx<'_>, label: &str, ch: &Chart) {
+    let (m, k, blocks) = (ch.m, ch.k, ch.blocks());
+    let b = bind(vk, g, ch);
+    let cells = TILE_BN as usize * m;
+    let (o_full, o_tail) = (out_buf(vk, cells), out_buf(vk, cells));
+    let mut rng = Rng(0x0720_0000_0000_0001 ^ (m as u64) ^ ((k as u64) << 20));
+    for tokens in [32usize, 48, 64] {
+        // the integer face: one hot scale per block, the sums zero, the stored d
+        let act = grid_act(g, &mut rng, k, tokens);
+        let zero = g.up_f32(&vec![0f32; act.rows * blocks]);
+        let mut hot = vec![0f32; act.rows * blocks];
+        let mut bit_mismatch = 0usize;
+        let mut checked = 0usize;
+        let (gx, gy) = coopmat_gemm_groups(m as u32, tokens as u32);
+        let tail = coopmat_gemm_pq2_tail_bytes(m as u32, k as u32, tokens as u32);
+        for blk in 0..blocks {
+            for t in 0..act.rows {
+                hot[t * blocks + blk] = 1.0;
+            }
+            let sx = g.up_f32(&hot);
+            let sf = make_step_named(
+                g,
+                &b.coop,
+                &[b.wb, act.bxq, o_full, b.dmb, zero, sx],
+                gx,
+                gy,
+                "pq2_full",
+            );
+            let st = make_step_named(
+                g,
+                &tail,
+                &[b.wb, act.bxq, o_tail, b.dmb, zero, sx],
+                gx,
+                gy,
+                "pq2_tail",
+            );
+            run(vk, &sf);
+            run(vk, &st);
+            let a = readback(vk, o_full, cells);
+            let c = readback(vk, o_tail, cells);
+            for t in 0..tokens {
+                for r in 0..m {
+                    checked += 1;
+                    if a[t * m + r].to_bits() != c[t * m + r].to_bits() {
+                        bit_mismatch += 1;
+                    }
+                }
+            }
+            for t in 0..act.rows {
+                hot[t * blocks + blk] = 0.0;
+            }
+        }
+        println!(
+            "{label} tail, integer face, tokens={tokens}: {checked} real-row cells, padded tile vs tail {bit_mismatch} differ in bits"
+        );
+        assert_eq!(
+            bit_mismatch, 0,
+            "{label} tokens={tokens}: the tail is not the padded tile"
+        );
+        // the f32 face: the chain's quantized chart (int8 codes, per-block scale and true sum)
+        let act = quant_act(g, &mut rng, k, tokens);
+        let sf = make_step_named(
+            g,
+            &b.coop,
+            &[b.wb, act.bxq, o_full, b.dmb, act.bxs, act.bsx],
+            gx,
+            gy,
+            "pq2_full",
+        );
+        let st = make_step_named(
+            g,
+            &tail,
+            &[b.wb, act.bxq, o_tail, b.dmb, act.bxs, act.bsx],
+            gx,
+            gy,
+            "pq2_tail",
+        );
+        run(vk, &sf);
+        run(vk, &st);
+        let a = readback(vk, o_full, cells);
+        let c = readback(vk, o_tail, cells);
+        let mut bit_mismatch = 0usize;
+        let nonzero = a[..tokens * m].iter().filter(|&&x| x != 0.0).count();
+        for t in 0..tokens {
+            for r in 0..m {
+                if a[t * m + r].to_bits() != c[t * m + r].to_bits() {
+                    bit_mismatch += 1;
+                }
+            }
+        }
+        println!(
+            "{label} tail, f32 face on the quantized chart, tokens={tokens}: {} real-row cells ({} nonzero), padded tile vs tail {bit_mismatch} differ in bits",
+            tokens * m,
+            nonzero
+        );
+        assert_eq!(
+            bit_mismatch, 0,
+            "{label} tokens={tokens}: the tail's f32 face is not the padded tile's"
+        );
+        // the rows at this width: the padded tile against the tail, the 704 timer, clocks up
+        let sf = make_step_named(
+            g,
+            &b.coop,
+            &[b.wb, act.bxq, o_full, b.dmb, act.bxs, act.bsx],
+            gx,
+            gy,
+            "pq2_full",
+        );
+        let st = make_step_named(
+            g,
+            &tail,
+            &[b.wb, act.bxq, o_tail, b.dmb, act.bxs, act.bsx],
+            gx,
+            gy,
+            "pq2_tail",
+        );
+        // three seconds of both back-to-back first: an idle device runs short bursts at idle
+        // clocks (the 717 rows interleaved n = 2048 and never idled)
+        {
+            let t0 = std::time::Instant::now();
+            while t0.elapsed().as_secs_f64() < 3.0 {
+                run(vk, &st);
+                run(vk, &sf);
+            }
+        }
+        let (secs_f, spread_f) = time_step(vk, &sf);
+        let (secs_t, spread_t) = time_step(vk, &st);
+        let pq2_bytes = (ch.words.len() + ch.dm.len()) * 4;
+        row(
+            "PQ2_0 coopmat, padded 64 tile",
+            label,
+            m,
+            k,
+            tokens,
+            secs_f,
+            spread_f,
+            pq2_bytes,
+        );
+        row(
+            "PQ2_0 coopmat, tail",
+            label,
+            m,
+            k,
+            tokens,
+            secs_t,
+            spread_t,
+            pq2_bytes,
+        );
+        println!(
+            "TAIL {label} tokens={tokens}: padded {:.1} us vs tail {:.1} us, ratio {:.2}x",
+            secs_f * 1e6,
+            secs_t * 1e6,
+            secs_f / secs_t
+        );
+    }
+}
+
+#[test]
+#[ignore = "needs the Bonsai artifact and a Vulkan device with cooperative matrices; run through tools/gpu-correctness-gate.sh"]
+fn pq2_coopmat_tail_equals_the_padded_tile_on_the_real_rows() {
+    let Some(vk) = device() else { return };
+    let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");
+    let (_, syn) = synthetic(256, 1024, 0x0720_c0de);
+    unsafe { tail_face(&vk, &g, "synthetic 256x1024", &syn) };
+    if let Some(gguf) = bonsai() {
+        let (_, qkv) = real_rows(&gguf, "blk.0.attn_qkv.weight", usize::MAX);
+        unsafe { tail_face(&vk, &g, "Bonsai attn_qkv", &qkv) };
+        let (_, gate) = real_rows(&gguf, "blk.0.ffn_gate.weight", usize::MAX);
+        unsafe { tail_face(&vk, &g, "Bonsai ffn_gate", &gate) };
+        let (_, down) = real_rows(&gguf, "blk.0.ffn_down.weight", usize::MAX);
+        unsafe { tail_face(&vk, &g, "Bonsai ffn_down", &down) };
+    }
 }
 
 /// The committed SPIR-V carries the PQ2 face: a CPU-only walk of the module and the `PQ2` SpecId.

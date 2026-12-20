@@ -29,6 +29,12 @@
 //! activation chart (XQ, XS, SX) and OUT to a multiple of [`TILE_BN`] rows, as the DP4A path pads to
 //! its `bt`; the kernel carries no token guard. `m % 16 == 0`; rows past `m` in the last row tile are
 //! clamped on load and not stored; `k % (32·TILE_KB) == 0`.
+//!
+//! **The tail (Orca item 720).** [`coopmat_gemm_tail_module`] / [`coopmat_gemm_pq2_tail_module`] take
+//! the dispatch's real token count: fragments whose first token is at or past it (rounded up to a
+//! [`TOK_FRAG`]-token fragment) are padding and do no work, so a 32-row chunk runs one column of
+//! fragments instead of the two the 64-token tile pads it to. Same image, one constant ([`SPEC_TOK`]);
+//! the live fragments' arithmetic is the untailed kernel's, bit for bit.
 
 use crate::gpu::simt::Carrier;
 
@@ -38,6 +44,9 @@ pub const TILE_BM: u32 = 128;
 pub const TILE_BN: u32 = 64;
 /// Chart blocks per shared-memory stage (the shader's `KB`): `k` must be a multiple of `32·TILE_KB`.
 pub const TILE_KB: u32 = 2;
+/// The tail's granularity: a fragment is 16 tokens wide, so a real-token count is rounded up to
+/// this before it reaches the kernel ([`coopmat_gemm_tail_module`]).
+pub const TOK_FRAG: u32 = 16;
 
 /// The `glslc` invocation that produced [`COOPMAT_GEMM_SPV`] from `nous/src/gpu/spirv/coopmat_gemm.comp`
 /// (append `<source> -o <output>`).
@@ -66,6 +75,10 @@ const SPEC_Q6: u32 = 8;
 const SPEC_IQ4XS: u32 = 9;
 const SPEC_IQ4NL: u32 = 10;
 const SPEC_PQ2: u32 = 11;
+/// The tail's real-token count (the shader's `TOK`); [`TOK_NONE`] is the untailed kernel.
+const SPEC_TOK: u32 = 12;
+/// `TOK`'s default: every fragment of every tile is live.
+const TOK_NONE: u32 = u32::MAX;
 
 /// Rewrite the default value of every 32-bit `OpSpecConstant` whose `SpecId` is a key of `vals`.
 /// Panics when a requested `SpecId` is absent: a constant left at its default is a different kernel.
@@ -148,7 +161,18 @@ pub fn coopmat_gemm_pq2_module(m: u32, k: u32) -> Vec<u32> {
         k % 128 == 0,
         "PQ2_0 scale groups are 128 weights: k % 128 == 0, k = {k}"
     );
-    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, Carrier::Q2, 0, 0, 0, 1, true)
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        Carrier::Q2,
+        0,
+        0,
+        0,
+        1,
+        true,
+        TOK_NONE,
+    )
 }
 
 /// [`coopmat_gemm_pq2_module`] as bytes.
@@ -156,11 +180,83 @@ pub fn coopmat_gemm_pq2_bytes(m: u32, k: u32) -> Vec<u8> {
     to_bytes(&coopmat_gemm_pq2_module(m, k))
 }
 
+/// **The PQ2_0 coopmat GEMM with the tail** (Orca item 720): [`coopmat_gemm_pq2_module`] over the
+/// first `tokens` token rows only, `tokens` rounded up to [`TOK_FRAG`]. A 16-token fragment whose
+/// first token is at or past that count is the caller's padding: it runs no MMA, fetches no
+/// activation and stores nothing, while its workgroup still stages the weight tile and reaches
+/// every barrier. The live fragments' arithmetic is the untailed kernel's, bit for bit; OUT's
+/// padding rows are left as the caller wrote them. The dispatch is [`coopmat_gemm_groups`]`(m, tokens)`
+/// — the same grid — and the chart is padded to [`TILE_BN`] rows as before.
+///
+/// # Panics
+///
+/// As [`coopmat_gemm_pq2_module`], and on `tokens == 0`.
+pub fn coopmat_gemm_pq2_tail_module(m: u32, k: u32, tokens: u32) -> Vec<u32> {
+    assert!(
+        k % 128 == 0,
+        "PQ2_0 scale groups are 128 weights: k % 128 == 0, k = {k}"
+    );
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        Carrier::Q2,
+        0,
+        0,
+        0,
+        1,
+        true,
+        tok_constant(tokens),
+    )
+}
+
+/// [`coopmat_gemm_pq2_tail_module`] as bytes.
+pub fn coopmat_gemm_pq2_tail_bytes(m: u32, k: u32, tokens: u32) -> Vec<u8> {
+    to_bytes(&coopmat_gemm_pq2_tail_module(m, k, tokens))
+}
+
+/// [`coopmat_gemm_module`] with the tail: the plain (unfused, unsplit) chart GEMM over the first
+/// `tokens` token rows, `tokens` rounded up to [`TOK_FRAG`] — the shape the chain's narrow chunk
+/// dispatches (item 720). Dispatch [`coopmat_gemm_groups`]`(m, tokens)`.
+///
+/// # Panics
+///
+/// As [`coopmat_gemm_module`], and on `tokens == 0`.
+pub fn coopmat_gemm_tail_module(m: u32, k: u32, carrier: Carrier, tokens: u32) -> Vec<u32> {
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        carrier,
+        0,
+        0,
+        0,
+        1,
+        false,
+        tok_constant(tokens),
+    )
+}
+
+/// [`coopmat_gemm_tail_module`] as bytes.
+pub fn coopmat_gemm_tail_bytes(m: u32, k: u32, carrier: Carrier, tokens: u32) -> Vec<u8> {
+    to_bytes(&coopmat_gemm_tail_module(m, k, carrier, tokens))
+}
+
+/// The `TOK` constant of a tail at `tokens`: the count rounded up to a fragment's 16 tokens.
+///
+/// # Panics
+///
+/// On `tokens == 0` or a count that rounds past `u32::MAX - 15`.
+fn tok_constant(tokens: u32) -> u32 {
+    assert!(tokens > 0, "the tail carries at least one real token row");
+    tokens.div_ceil(TOK_FRAG) * TOK_FRAG
+}
+
 /// [`coopmat_gemm_module`] over another compile of `nous/src/gpu/spirv/coopmat_gemm.comp` (a tile variant
 /// built with `-DBM= -DBN= -DSGM= -DSGN= -DKB=`; `examples/gemm_bench.rs --variants` sweeps them).
 /// The `k` check here is the committed `TILE_KB`'s; a variant with a larger `KB` needs its own.
 pub fn coopmat_gemm_module_from(spv: &[u8], m: u32, k: u32, carrier: Carrier) -> Vec<u32> {
-    coopmat_gemm_specialized(spv, m, k, carrier, 0, 0, 0, 1, false)
+    coopmat_gemm_specialized(spv, m, k, carrier, 0, 0, 0, 1, false, TOK_NONE)
 }
 
 /// The kernel as [`coopmat_gemm_module`] with the chart's sum stream at float offset `smoff` and its
@@ -173,7 +269,18 @@ pub fn coopmat_gemm_chart_module(
     scoff: u32,
     smoff: u32,
 ) -> Vec<u32> {
-    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, carrier, 0, scoff, smoff, 1, false)
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        carrier,
+        0,
+        scoff,
+        smoff,
+        1,
+        false,
+        TOK_NONE,
+    )
 }
 
 /// [`coopmat_gemm_chart_module`] as bytes.
@@ -219,6 +326,7 @@ pub fn coopmat_gemm_swiglu_module(
         smoff,
         1,
         false,
+        TOK_NONE,
     )
 }
 
@@ -246,10 +354,15 @@ fn coopmat_gemm_specialized(
     smoff: u32,
     ksplit: u32,
     pq2: bool,
+    tok: u32,
 ) -> Vec<u32> {
     assert!(
         ksplit >= 1 && (fuse == 0 || ksplit == 1),
         "ksplit is at least 1 and the SwiGLU epilogue does not split"
+    );
+    assert!(
+        tok == TOK_NONE || (fuse == 0 && tok % TOK_FRAG == 0),
+        "the tail is the plain GEMM's (no SwiGLU epilogue) and its token count is a multiple of {TOK_FRAG}: fuse = {fuse}, tok = {tok}"
     );
     assert!(
         !pq2 || (fuse == 0 && carrier == Carrier::Q2 && ksplit == 1),
@@ -299,6 +412,7 @@ fn coopmat_gemm_specialized(
             (SPEC_IQ4XS, u32::from(carrier == Carrier::IQ4_XS)),
             (SPEC_IQ4NL, u32::from(carrier == Carrier::IQ4_NL)),
             (SPEC_PQ2, u32::from(pq2)),
+            (SPEC_TOK, tok),
         ],
     )
 }
@@ -329,6 +443,7 @@ pub fn coopmat_gemm_split_module(
         smoff,
         ksplit,
         false,
+        TOK_NONE,
     )
 }
 
@@ -807,6 +922,68 @@ mod tests {
             got == want,
             "src/gpu/spirv/{committed} is stale: recompile with glslc {args:?}"
         );
+    }
+
+    /// The tail is the one image with the `TOK` constant changed: the PQ2 tail at 32 tokens differs
+    /// from the untailed PQ2 module in exactly one `OpSpecConstant`'s value (0xFFFFFFFF → 32), and
+    /// the count is rounded to a fragment (33 → 48); a zero count and a fused tail are refused.
+    #[test]
+    fn coopmat_tail_module_is_the_one_image_with_the_token_constant() {
+        use super::{DEC_SPEC_ID, OP_DECORATE, OP_SPEC_CONSTANT};
+        let (m, k) = (10240u32, 5120u32);
+        let full = super::coopmat_gemm_pq2_module(m, k);
+        let tail = super::coopmat_gemm_pq2_tail_module(m, k, 32);
+        assert_eq!(full.len(), tail.len(), "one image, one constant");
+        let diffs: Vec<usize> = full
+            .iter()
+            .zip(&tail)
+            .enumerate()
+            .filter(|(_, (a, b))| a != b)
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(diffs.len(), 1, "exactly the TOK SpecId's default differs");
+        let i = diffs[0];
+        assert_eq!(
+            (full[i - 3] & 0xffff, full[i], tail[i]),
+            (OP_SPEC_CONSTANT, super::TOK_NONE, 32)
+        );
+        let id = tail[i - 1];
+        let mut walk = 5;
+        let mut decorated = false;
+        while walk + 4 <= tail.len() {
+            let (len, op) = ((tail[walk] >> 16) as usize, tail[walk] & 0xffff);
+            if op == OP_DECORATE
+                && len == 4
+                && tail[walk + 1] == id
+                && tail[walk + 2] == DEC_SPEC_ID
+                && tail[walk + 3] == super::SPEC_TOK
+            {
+                decorated = true;
+            }
+            walk += len.max(1);
+        }
+        assert!(
+            decorated,
+            "the flipped constant carries SpecId {}",
+            super::SPEC_TOK
+        );
+        // the fragment rounding: 33 real tokens are three fragments
+        let t33 = super::coopmat_gemm_pq2_tail_module(m, k, 33);
+        assert_eq!(t33[i], 48);
+        // every carrier's tail differs from its untailed module in that one constant only
+        let q4 = super::coopmat_gemm_module(256, 512, crate::gpu::simt::Carrier::Q4);
+        let q4t = super::coopmat_gemm_tail_module(256, 512, crate::gpu::simt::Carrier::Q4, 16);
+        assert_eq!(
+            q4.iter().zip(&q4t).filter(|(a, b)| a != b).count(),
+            1,
+            "the tail is carrier-independent"
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "at least one real token")]
+    fn coopmat_tail_refuses_zero_tokens() {
+        let _ = super::coopmat_gemm_pq2_tail_module(256, 512, 0);
     }
 
     /// The chart face — the int8 path prefill runs — is the one committed `coopmat_gemm.spv`: the

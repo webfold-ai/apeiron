@@ -48,7 +48,11 @@ fn random_payload(
             quant::GGML_TYPE_Q8_0
             | quant::GGML_TYPE_Q5_0
             | quant::GGML_TYPE_IQ4_XS
-            | quant::GGML_TYPE_IQ4_NL => {
+            | quant::GGML_TYPE_IQ4_NL
+            | quant::GGML_TYPE_IQ2_XXS
+            | quant::GGML_TYPE_IQ2_XS
+            | quant::GGML_TYPE_IQ2_S
+            | quant::GGML_TYPE_IQ1_S => {
                 raw[o..o + 2].copy_from_slice(&d.to_le_bytes());
             }
             quant::GGML_TYPE_Q2_K => {
@@ -153,7 +157,7 @@ fn avx2_fast_row_cores_match_the_portable_twins() {
 #[cfg(target_arch = "x86_64")]
 #[test]
 fn fast_row_bodies_match_their_portable_twins() {
-    const CASES: [(u32, usize, usize); 12] = [
+    const CASES: [(u32, usize, usize); 16] = [
         (quant::GGML_TYPE_Q8_0, 3, 96),
         (quant::GGML_TYPE_Q5_0, 3, 96),
         (quant::GGML_TYPE_Q8_0, 2, 256),
@@ -167,6 +171,11 @@ fn fast_row_bodies_match_their_portable_twins() {
         (quant::GGML_TYPE_IQ4_XS, 1, 256),
         (quant::GGML_TYPE_IQ4_NL, 2, 256),
         (quant::GGML_TYPE_IQ4_NL, 1, 32),
+        // the IQ2/IQ1 lattice decoders, the same equality (one slope for XXS/IQ1_S, two for XS/S)
+        (quant::GGML_TYPE_IQ2_XXS, 2, 512),
+        (quant::GGML_TYPE_IQ2_XS, 1, 256),
+        (quant::GGML_TYPE_IQ2_S, 2, 256),
+        (quant::GGML_TYPE_IQ1_S, 1, 512),
     ];
     if !x86::avx2() {
         return;
@@ -216,6 +225,22 @@ fn fast_row_bodies_match_their_portable_twins() {
                         q8act_accumulate_row::<Iq4NlDecoder>(row, n_in, &q, &[], false),
                         q8act_accumulate_row::<Iq4NlDecoder>(row, n_in, &q, &[], true),
                     ),
+                    quant::GGML_TYPE_IQ2_XXS => (
+                        q8act_accumulate_row::<Iq2XxsDecoder>(row, n_in, &q, &[], false),
+                        q8act_accumulate_row::<Iq2XxsDecoder>(row, n_in, &q, &[], true),
+                    ),
+                    quant::GGML_TYPE_IQ2_XS => (
+                        q8act_accumulate_row::<Iq2XsDecoder>(row, n_in, &q, &[], false),
+                        q8act_accumulate_row::<Iq2XsDecoder>(row, n_in, &q, &[], true),
+                    ),
+                    quant::GGML_TYPE_IQ2_S => (
+                        q8act_accumulate_row::<Iq2SDecoder>(row, n_in, &q, &[], false),
+                        q8act_accumulate_row::<Iq2SDecoder>(row, n_in, &q, &[], true),
+                    ),
+                    quant::GGML_TYPE_IQ1_S => (
+                        q8act_accumulate_row::<Iq1SDecoder>(row, n_in, &q, &[], false),
+                        q8act_accumulate_row::<Iq1SDecoder>(row, n_in, &q, &[], true),
+                    ),
                     _ => {
                         let b = n_in / QK_K;
                         (
@@ -238,13 +263,17 @@ fn fast_row_bodies_match_their_portable_twins() {
 /// dequantized activation.
 #[test]
 fn chart_matches_fixed_on_random_payloads_for_every_family() {
-    const TYPES: [u32; 6] = [
+    const TYPES: [u32; 10] = [
         quant::GGML_TYPE_Q8_0,
         quant::GGML_TYPE_Q5_0,
         quant::GGML_TYPE_Q2_K,
         quant::GGML_TYPE_Q3_K,
         quant::GGML_TYPE_Q4_K,
         quant::GGML_TYPE_Q6_K,
+        quant::GGML_TYPE_IQ2_XXS,
+        quant::GGML_TYPE_IQ2_XS,
+        quant::GGML_TYPE_IQ2_S,
+        quant::GGML_TYPE_IQ1_S,
     ];
     const SHAPES: [(usize, usize); 9] = [
         (4, 32),
@@ -287,13 +316,17 @@ fn chart_matches_fixed_on_random_payloads_for_every_family() {
 /// holds in both.
 #[test]
 fn chart_matches_fixed_on_extreme_codes_and_scales() {
-    const TYPES: [u32; 6] = [
+    const TYPES: [u32; 10] = [
         quant::GGML_TYPE_Q8_0,
         quant::GGML_TYPE_Q5_0,
         quant::GGML_TYPE_Q2_K,
         quant::GGML_TYPE_Q3_K,
         quant::GGML_TYPE_Q4_K,
         quant::GGML_TYPE_Q6_K,
+        quant::GGML_TYPE_IQ2_XXS,
+        quant::GGML_TYPE_IQ2_XS,
+        quant::GGML_TYPE_IQ2_S,
+        quant::GGML_TYPE_IQ1_S,
     ];
     for (bi, &ggml_type) in TYPES.iter().enumerate() {
         let n_in = 256usize;
@@ -324,13 +357,17 @@ fn chart_matches_fixed_on_extreme_codes_and_scales() {
 /// group are both partial, and the result still matches bit for bit.
 #[test]
 fn chart_matches_fixed_on_ragged_widths() {
-    const TYPES: [u32; 6] = [
+    const TYPES: [u32; 10] = [
         quant::GGML_TYPE_Q8_0,
         quant::GGML_TYPE_Q5_0,
         quant::GGML_TYPE_Q2_K,
         quant::GGML_TYPE_Q3_K,
         quant::GGML_TYPE_Q4_K,
         quant::GGML_TYPE_Q6_K,
+        quant::GGML_TYPE_IQ2_XXS,
+        quant::GGML_TYPE_IQ2_XS,
+        quant::GGML_TYPE_IQ2_S,
+        quant::GGML_TYPE_IQ1_S,
     ];
     const WIDTHS: [usize; 6] = [33, 47, 65, 257, 300, 271];
     for (bi, &ggml_type) in TYPES.iter().enumerate() {
@@ -1805,6 +1842,126 @@ fn iq4_xs_real_tensor_rows_match_the_contract() {
         t += 1;
     }
     assert_eq!(max_diff, 0, "max abs diff over 64 real rows");
+}
+
+/// The four IQ2/IQ1 lattice carriers: `matvec_q8act(T, …)` equals the dequantising reference
+/// `matvec_fixed` on random stored blocks and activations (several `d`, including the subnormal,
+/// negative and maximal `f16` scales), and `matmat_q8act` equals the per-column contract. The
+/// lattice lookup is the only weight decode; the slope fold `d·(2·sub + 1)/8` is the reference's
+/// arithmetic.
+#[test]
+fn iq2_iq1_carriers_equal_the_dequant_reference() {
+    const ROWS: usize = 5;
+    const N_IN: usize = 512;
+    for t in [
+        quant::GGML_TYPE_IQ2_XXS,
+        quant::GGML_TYPE_IQ2_XS,
+        quant::GGML_TYPE_IQ2_S,
+        quant::GGML_TYPE_IQ1_S,
+    ] {
+        for d in [0x3800u16, 0x0001, 0xbc00, 0x7bff] {
+            let mut seed = 0x0719_0bad_5eed_1234u64 ^ (u64::from(t) << 32);
+            let raw = random_payload(t, ROWS, N_IN, d, 0, seed);
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            let x = random_x(N_IN, seed);
+            let q = quant_act(&x).expect("activations quantize");
+            let got =
+                matvec_q8act(t, &raw, ROWS, N_IN, &q).expect("the lattice carrier admits the call");
+            let want = matvec_fixed(
+                t,
+                &raw,
+                ROWS,
+                N_IN,
+                &q.dequant().expect("the activation dequantizes"),
+            )
+            .expect("the reference dequantizes the lattice carrier");
+            assert_eq!(
+                got, want,
+                "type {t} d {d:#x}: the carrier diverged from the dequant reference"
+            );
+
+            let acts = kcols_columns(N_IN, 4, seed).0;
+            let cols = crate::engine::kern::matmat::matmat_q8act(t, &raw, ROWS, N_IN, &acts)
+                .expect("matmat admits the lattice carrier on the contract path");
+            let mut c = 0usize;
+            while c < acts.len() {
+                assert_eq!(
+                    cols[c],
+                    matvec_q8act(t, &raw, ROWS, N_IN, &acts[c])
+                        .expect("the per-column contract computes"),
+                    "type {t} matmat column {c} diverged"
+                );
+                c += 1;
+            }
+        }
+    }
+}
+
+/// The four IQ2/IQ1 lattice carriers against the dequant contract on REAL stored rows of the
+/// GSQ-RCO shard (`GSQ_IQ_GGUF`, see `format::quant::tests::iq2_iq1_blocks_agree_with_llama_cpp`):
+/// per type, 4 rows of 64 blocks from each of up to 6 of its tensors, `matvec_q8act` against
+/// `matvec_fixed` on the dequantized activation, max abs diff asserted 0. A `ffn_down_exps` row
+/// is 512 weights (2 blocks), so its 64-block stretch spans 32 stored rows of the row-
+/// concatenation; a `ffn_{gate,up}_exps` one spans 8. Skipped when the file is not staged.
+#[test]
+fn iq2_iq1_real_tensor_rows_match_the_contract() {
+    use crate::format::gguf::{host_read_at, Gguf};
+    const ROW_BLOCKS: usize = 64;
+    const N_IN: usize = ROW_BLOCKS * 256;
+    let Ok(path) = std::env::var("GSQ_IQ_GGUF") else {
+        return;
+    };
+    let g = Gguf::open(&path).expect("open the GGUF");
+    let x = random_x(N_IN, 0x0719_5eed_1234_5678);
+    let q = quant_act(&x).expect("activations quantize");
+    let xhat = q.dequant().expect("the activation dequantizes");
+    let mut max_diff = 0i64;
+    let mut rows_checked = 0usize;
+    for t in [
+        quant::GGML_TYPE_IQ2_XXS,
+        quant::GGML_TYPE_IQ2_XS,
+        quant::GGML_TYPE_IQ2_S,
+        quant::GGML_TYPE_IQ1_S,
+    ] {
+        let (_, bb) = quant::block_geom(t).unwrap();
+        let mut used = 0usize;
+        for td in &g.header.tensors {
+            if td.ggml_type != t || used >= 6 {
+                continue;
+            }
+            let n_bytes = td.n_bytes().unwrap().unwrap() as usize;
+            let mut r = 0usize;
+            while r < 4 {
+                let start = (r * 4093 * bb) % (n_bytes - ROW_BLOCKS * bb);
+                let raw = host_read_at(
+                    &path,
+                    g.header.data0 + td.offset + start as u64,
+                    ROW_BLOCKS * bb,
+                )
+                .expect("read the rows");
+                let got =
+                    matvec_q8act(t, &raw, 1, N_IN, &q).expect("the carrier admits a real row");
+                let want = matvec_fixed(t, &raw, 1, N_IN, &xhat)
+                    .expect("the contract computes a real row");
+                assert_eq!(got.len(), 1);
+                let diff = (got[0] - want[0]).abs();
+                if diff > max_diff {
+                    max_diff = diff;
+                }
+                assert_eq!(
+                    got[0],
+                    want[0],
+                    "type {t} tensor {} row {r} diverged",
+                    String::from_utf8_lossy(&td.name)
+                );
+                rows_checked += 1;
+                r += 1;
+            }
+            used += 1;
+        }
+        assert!(used > 0, "type {t}: the shard carries no tensor");
+    }
+    assert_eq!(max_diff, 0, "max abs diff over {rows_checked} real rows");
 }
 
 /// `matvec_q8act(IQ4_NL, …)` equals the dequantising reference on random stored 18-byte blocks,

@@ -216,7 +216,7 @@ pub use self::attn::f32_core::attn_core_f32_strided;
 // were `pub` and unnameable outside the crate (Orca item 649).
 pub use self::attn::{AttnError, KvState, PoolError};
 pub use self::error::{EngineError, TensorKey};
-pub use self::iq4_carrier::{iq4_rows, Q8Activation};
+pub use self::iq4_carrier::{iq4_rows, lattice_rows, Q8Activation};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use self::mixer::{delta_head_chunk, delta_head_step_ref, AffineState};

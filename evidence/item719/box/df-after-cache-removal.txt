@@ -1,0 +1,1 @@
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 666856     24774  97% /

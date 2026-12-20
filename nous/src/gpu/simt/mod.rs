@@ -181,6 +181,11 @@ const OP_ACCESS_CHAIN: u32 = 65; //    OpAccessChain (type, result, base, indexe
 const OP_DECORATE: u32 = 71;
 const OP_MEMBER_DECORATE: u32 = 72;
 const OP_IADD: u32 = 128;
+const OP_UMOD: u32 = 137; //         OpUMod (type, result, operand 1, operand 2) — unsigned remainder
+const OP_ISUB: u32 = 130; //         OpISub (type, result, operand 1, operand 2)
+const OP_FSUB: u32 = 131; //         OpFSub (type, result, operand 1, operand 2)
+const OP_I_EQUAL: u32 = 170; //      OpIEqual (type, result, operand 1, operand 2)
+const OP_COPY_OBJECT: u32 = 83; //     OpCopyObject (type, result, operand) — an SSA alias
 const OP_IMUL: u32 = 132;
 const OP_SDIV: u32 = 135;
 const OP_SELECT: u32 = 169; //         OpSelect (type, result, cond, then, else)
@@ -501,11 +506,12 @@ const SC_WORKGROUP: u32 = 4; //        StorageClass.Workgroup
 const SCOPE_WORKGROUP: u32 = 2; //     Scope.Workgroup
 const SEM_WG_ACQREL: u32 = 0x108; //   MemorySemantics.AcquireRelease | WorkgroupMemory
 
-/// The named refusal every emitter WITHOUT a lattice arm gives an `IQ4` carrier. Dotting the
+/// The named refusal every emitter WITHOUT a lattice arm gives a lattice carrier (`IQ4_XS`,
+/// `IQ4_NL`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`). Dotting the
 /// nibble as an affine Q4 code and reading the sub-scale byte as an f16 `lo` yields a plausible
 /// wrong number, not a crash, so the refusal is by name and points at the two forms that carry
 /// the lattice: the row DP4A decode kernel ([`gemv_dp4a_dyn_bytes_sc`], the MoE form) and the
-/// cooperative-matrix batch GEMM. The scalar [`gemv_module`] carries it too.
+/// cooperative-matrix batch GEMM (the `IQ4` pair only). The scalar [`gemv_module`] carries it too.
 ///
 /// # Panics
 ///
@@ -513,9 +519,9 @@ const SEM_WG_ACQREL: u32 = 0x108; //   MemorySemantics.AcquireRelease | Workgrou
 pub fn refuse_lattice(kernel: &str, carrier: Carrier) {
     assert!(
         !carrier.is_lattice(),
-        "{kernel} has no IQ4 lattice arm: {} through it would dot the nibble as an affine Q4 code \
+        "{kernel} has no lattice arm: {} through it would dot the nibble as an affine Q4 code \
 and read the sub-scale byte as an f16 lo (a plausible wrong answer); the row DP4A decode kernel \
-(gemv_dp4a_dyn) and the coopmat batch form carry the lattice",
+(gemv_dp4a_dyn) and the scalar gemv carry the lattice",
         carrier.name()
     );
 }
@@ -633,6 +639,49 @@ pub enum Carrier {
         reason = "`IQ4_NL` is the GGML format name, as in the carrier tables"
     )]
     IQ4_NL,
+    /// **`IQ2_XXS` as stored**: 32-lane sub-blocks of four 8-bit indices into the 256-entry
+    /// `IQ2_XXS` lattice (int8 magnitudes `±{8, 25, 43}`), a 7-bit sign pattern per 8-weight group
+    /// and one 4-bit scale code per sub-block, under one `f16` block scale.
+    ///
+    /// The chart keeps the stored fields as two u32 per (32-block, row) — `A = aux32[0]` (the four
+    /// index bytes), `B = aux32[1]` (the four 7-bit sign indices and the scale code in bits 28..31)
+    /// — at chunk indices `2b`, `2b+1`, and `dm = f16(d)`; `code_words_per_row` is `k/16`. The
+    /// kernel looks the lattice up (a FORMAT constant, `crate::format::quant::iq_grids`), applies
+    /// the sign, dots the int8 values against the int8 activations and scales by `d·(2·sub+1)/8`
+    /// as stored. No `f32` weight or scale pair is formed: the lookup is the value.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ2_XXS` is the GGML format name, as in the carrier tables"
+    )]
+    IQ2_XXS,
+    /// **`IQ2_XS` as stored**: four 9-bit indices into the 512-entry `IQ2_XS` lattice and two 4-bit
+    /// scale codes per 32-lane sub-block (one per 16 weights), each `uint16` holding a 9-bit index
+    /// and a 7-bit sign index. Chart: `A = qs[4b+0] | qs[4b+1]<<16`, `B = qs[4b+2] | qs[4b+3]<<16`,
+    /// `dm = f16(d) | scales[b]<<16`; `code_words_per_row` is `k/16`.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ2_XS` is the GGML format name, as in the carrier tables"
+    )]
+    IQ2_XS,
+    /// **`IQ2_S` as stored**: four 10-bit indices into the 1024-entry `IQ2_S` lattice (8 bits in
+    /// `qs`, 2 in `qh`), raw sign bytes, two 4-bit scale codes per 32-lane sub-block. Chart:
+    /// `A` = the four index bytes, `B` = the four sign bytes, `dm = f16(d) | scales[b]<<16 |
+    /// qh[b]<<24`; `code_words_per_row` is `k/16`.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ2_S` is the GGML format name, as in the carrier tables"
+    )]
+    IQ2_S,
+    /// **`IQ1_S` as stored**: four 11-bit indices into the 2048-entry `IQ1_S` lattice of `{-1, 0,
+    /// 1}` (8 bits in `qs`, 3 in `qh`), the `±1/8` delta sign and a 3-bit scale code per 32-lane
+    /// sub-block. The kernel's int8 value is `8·(g + δ)` (`{-9, -7, -1, 1, 7, 9}`) and the scale
+    /// `d·(2·sc+1)/8`. Chart: ONE u32 per (32-block, row), the four index bytes, and
+    /// `dm = f16(d) | qh[b]<<16`; `code_words_per_row` is `k/32`.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ1_S` is the GGML format name, as in the carrier tables"
+    )]
+    IQ1_S,
 }
 
 impl Carrier {
@@ -653,7 +702,68 @@ impl Carrier {
             // the IQ4_NL lattice is indexed by Q4's nibble
             Carrier::IQ4_XS => 8,
             Carrier::IQ4_NL => 8,
+            // two u32 per 32-block (k/16 a row) for the three IQ2 charts, one (k/32) for IQ1_S
+            Carrier::IQ2_XXS => 16,
+            Carrier::IQ2_XS => 16,
+            Carrier::IQ2_S => 16,
+            Carrier::IQ1_S => 32,
         }
+    }
+
+    /// u32 words of chart codes per 32-lane block per row: the chunk count the row DP4A gemv
+    /// walks (`cpb`). Every affine chart packs its codes into `32/pack()` words; the IQ2 charts
+    /// keep the stored fields as TWO words (indices, then signs / second half) and `IQ1_S` one.
+    pub const fn words_per_block(self) -> u32 {
+        match self {
+            Carrier::IQ2_XXS | Carrier::IQ2_XS | Carrier::IQ2_S => 2,
+            Carrier::IQ1_S => 1,
+            _ => 32 / self.pack(),
+        }
+    }
+
+    /// Entries of the fixed lattice a code indexes (`crate::format::quant::iq_grids`), eight int8
+    /// values each; 0 for a carrier that is not an IQ2/IQ1 lattice.
+    pub const fn lattice_entries(self) -> u32 {
+        match self {
+            Carrier::IQ2_XXS => 256,
+            Carrier::IQ2_XS => 512,
+            Carrier::IQ2_S => 1024,
+            Carrier::IQ1_S => 2048,
+            _ => 0,
+        }
+    }
+
+    /// The 128 IQ2 sign patterns as 32 u32 words (four bytes each): the second FORMAT constant the
+    /// IQ2 kernels stage in workgroup shared memory (binding 9; `IQ1_S` binds it and does not read
+    /// it). The same bytes for every IQ2 carrier.
+    #[must_use]
+    pub fn ksigns_words() -> Vec<u32> {
+        let k = crate::format::quant::KSIGNS_IQ2XS;
+        let mut out = Vec::with_capacity(k.len() / 4);
+        let mut i = 0usize;
+        while i < k.len() {
+            out.push(u32::from_le_bytes([k[i], k[i + 1], k[i + 2], k[i + 3]]));
+            i += 4;
+        }
+        out
+    }
+
+    /// The lattice's bytes as u32 words, little-endian pairs (`2·lattice_entries()` words): the
+    /// FORMAT constant the kernels stage in workgroup shared memory. Empty for any other carrier.
+    pub fn lattice_words(self) -> Vec<u32> {
+        let grid: &[u64] = match self {
+            Carrier::IQ2_XXS => &crate::format::quant::IQ2_XXS_GRID,
+            Carrier::IQ2_XS => &crate::format::quant::IQ2_XS_GRID,
+            Carrier::IQ2_S => &crate::format::quant::IQ2_S_GRID,
+            Carrier::IQ1_S => &crate::format::quant::IQ1_S_GRID,
+            _ => &[],
+        };
+        let mut out = Vec::with_capacity(2 * grid.len());
+        for g in grid {
+            out.push((g & 0xffff_ffff) as u32);
+            out.push((g >> 32) as u32);
+        }
+        out
     }
 
     /// **Code words per ROW** — `k/pack` for a single-plane carrier, and plane A + plane B for
@@ -690,14 +800,67 @@ impl Carrier {
                 | Carrier::Q6
                 | Carrier::IQ4_XS
                 | Carrier::IQ4_NL
+                | Carrier::IQ2_XXS
+                | Carrier::IQ2_XS
+                | Carrier::IQ2_S
+                | Carrier::IQ1_S
         )
     }
-    /// Whether a code is an index into the fixed `IQ4_NL` int8 lattice rather than an affine
-    /// code — the two carriers whose nibble plane must never be dotted as though it were Q4's.
+    /// Whether a code is an index into a fixed int8 lattice rather than an affine code — the
+    /// carriers whose code plane must never be dotted as though it were Q4's: the two `IQ4_NL`
+    /// carriers and the four IQ2/IQ1 carriers. All are served by the row DP4A gemv (`dyn`, `Dm32`)
+    /// and the scalar GEMV, and refused by name everywhere else.
     pub const fn is_lattice(self) -> bool {
-        matches!(self, Carrier::IQ4_XS | Carrier::IQ4_NL)
+        matches!(
+            self,
+            Carrier::IQ4_XS
+                | Carrier::IQ4_NL
+                | Carrier::IQ2_XXS
+                | Carrier::IQ2_XS
+                | Carrier::IQ2_S
+                | Carrier::IQ1_S
+        )
     }
-    /// The code mask for chart carriers.
+    /// The lattice carrier a ggml type id is stored as (`IQ4_XS`, `IQ4_NL`, `IQ2_XXS`, `IQ2_XS`,
+    /// `IQ2_S`, `IQ1_S`), or `None` for any other type. The table the chain's `REFUSED_AS_STORED`
+    /// derivation reads: a ggml type with a carrier here is SERVED as stored, and the refusal list
+    /// is every other type.
+    pub const fn lattice_of_ggml_type(ggml_type: u32) -> Option<Carrier> {
+        match ggml_type {
+            crate::format::quant::GGML_TYPE_IQ4_XS => Some(Carrier::IQ4_XS),
+            crate::format::quant::GGML_TYPE_IQ4_NL => Some(Carrier::IQ4_NL),
+            crate::format::quant::GGML_TYPE_IQ2_XXS => Some(Carrier::IQ2_XXS),
+            crate::format::quant::GGML_TYPE_IQ2_XS => Some(Carrier::IQ2_XS),
+            crate::format::quant::GGML_TYPE_IQ2_S => Some(Carrier::IQ2_S),
+            crate::format::quant::GGML_TYPE_IQ1_S => Some(Carrier::IQ1_S),
+            _ => None,
+        }
+    }
+
+    /// The ggml type id a lattice carrier is stored as; 0 for any other carrier (the affine
+    /// charts are apeiron's own packings, not a stored ggml type).
+    pub const fn ggml_type(self) -> u32 {
+        match self {
+            Carrier::IQ4_XS => crate::format::quant::GGML_TYPE_IQ4_XS,
+            Carrier::IQ4_NL => crate::format::quant::GGML_TYPE_IQ4_NL,
+            Carrier::IQ2_XXS => crate::format::quant::GGML_TYPE_IQ2_XXS,
+            Carrier::IQ2_XS => crate::format::quant::GGML_TYPE_IQ2_XS,
+            Carrier::IQ2_S => crate::format::quant::GGML_TYPE_IQ2_S,
+            Carrier::IQ1_S => crate::format::quant::GGML_TYPE_IQ1_S,
+            _ => 0,
+        }
+    }
+
+    /// Whether the carrier is one of the four IQ2/IQ1 lattice carriers (`IQ2_XXS`, `IQ2_XS`,
+    /// `IQ2_S`, `IQ1_S`): a 256–2048-entry lattice staged in workgroup shared memory, not the
+    /// 16-entry `IQ4_NL` table.
+    pub const fn is_iq2_iq1(self) -> bool {
+        matches!(
+            self,
+            Carrier::IQ2_XXS | Carrier::IQ2_XS | Carrier::IQ2_S | Carrier::IQ1_S
+        )
+    }
+    /// The code mask for chart carriers (an IQ2/IQ1 carrier's is its lattice INDEX mask).
     pub const fn qmask(self) -> u32 {
         match self {
             Carrier::Q8 => 255,
@@ -708,6 +871,10 @@ impl Carrier {
             Carrier::Q6 => 63,
             Carrier::IQ4_XS => 15,
             Carrier::IQ4_NL => 15,
+            Carrier::IQ2_XXS => 255,
+            Carrier::IQ2_XS => 511,
+            Carrier::IQ2_S => 1023,
+            Carrier::IQ1_S => 2047,
             _ => 0,
         }
     }
@@ -724,6 +891,10 @@ impl Carrier {
             Carrier::Q6 => "q6",
             Carrier::IQ4_XS => "iq4_xs",
             Carrier::IQ4_NL => "iq4_nl",
+            Carrier::IQ2_XXS => "iq2_xxs",
+            Carrier::IQ2_XS => "iq2_xs",
+            Carrier::IQ2_S => "iq2_s",
+            Carrier::IQ1_S => "iq1_s",
         }
     }
     /// Weight bytes per element (params excluded).
@@ -746,6 +917,13 @@ impl Carrier {
             // the nibble plane is Q4's; the lattice table and sub-scale are the scale face
             Carrier::IQ4_XS => 2,
             Carrier::IQ4_NL => 2,
+            // two u32 (0.25 B/w) of stored fields per 32 weights; the dm face is not counted here
+            Carrier::IQ2_XXS => 1,
+            Carrier::IQ2_XS => 1,
+            Carrier::IQ2_S => 1,
+            // one u32 (0.125 B/w): not integral in quarter-bytes, so 1 OVERstates; use
+            // `code_words_per_row`
+            Carrier::IQ1_S => 1,
         }
     }
 }
@@ -1117,8 +1295,106 @@ mod tests {
         );
     }
 
+    /// The IQ2/IQ1 lattice arm of the row DP4A kernel walks like the others, bumps the bound only
+    /// for itself (800), stages the lattice and the sign patterns from two bound FORMAT constants
+    /// into workgroup shared memory (two `OpUMod`-strided loops, ONE `OpControlBarrier`), and emits
+    /// eight `OpSDot` per block body (two per 8-lane group) and no `OpSUDot`. The MoE form carries
+    /// the same arm; the premultiplied f32 DM form, the two-level face and the batch tile refuse a
+    /// lattice carrier by name.
+    #[test]
+    fn dp4a_iq2_iq1_module_walks() {
+        for carrier in [
+            Carrier::IQ2_XXS,
+            Carrier::IQ2_XS,
+            Carrier::IQ2_S,
+            Carrier::IQ1_S,
+        ] {
+            let w = gemv_dp4a_dyn_bytes_sc(8192, 8192, 256, 8, carrier, false);
+            assert_eq!(w.len() % 4, 0);
+            let w: Vec<u32> = w
+                .chunks_exact(4)
+                .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                .collect();
+            assert_eq!(w[0], SPV_MAGIC);
+            let mut i = 5;
+            while i < w.len() {
+                let wc = (w[i] >> 16) as usize;
+                assert!(wc >= 1);
+                i += wc;
+            }
+            assert_eq!(i, w.len(), "{carrier:?} misaligned");
+            assert_eq!(w[3], 900, "{carrier:?}: the IQ2/IQ1 bound");
+            assert_eq!(
+                w.iter().filter(|&&x| x & 0xFFFF == OP_SDOT).count(),
+                8,
+                "{carrier:?}: two signed dots per 8-lane group"
+            );
+            assert_eq!(
+                w.iter().filter(|&&x| x & 0xFFFF == OP_SUDOT).count(),
+                0,
+                "{carrier:?}"
+            );
+            assert_eq!(
+                w.iter()
+                    .filter(|&&x| x & 0xFFFF == OP_CONTROL_BARRIER)
+                    .count(),
+                1,
+                "{carrier:?}"
+            );
+            assert_eq!(
+                w.iter().filter(|&&x| x & 0xFFFF == OP_UMOD).count(),
+                1,
+                "{carrier:?}"
+            );
+        }
+        // the served (MoE) form is the same arm through the expert base
+        let w = gemv_dp4a_moe_bytes(512, 2048, 256, Carrier::IQ2_S, 1, 1, false, false);
+        let words: Vec<u32> = w
+            .chunks_exact(4)
+            .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        assert_eq!(words.iter().filter(|&&x| x & 0xFFFF == OP_SDOT).count(), 8);
+        assert_eq!(
+            words
+                .iter()
+                .filter(|&&x| x & 0xFFFF == OP_CONTROL_BARRIER)
+                .count(),
+            1
+        );
+        // the other forms refuse a lattice carrier by name
+        for (label, refused) in [
+            (
+                "premultiplied f32 DM",
+                std::panic::catch_unwind(|| {
+                    let _ = gemv_dp4a_module(64, 64, 64, 1, Carrier::IQ2_XXS);
+                })
+                .is_err(),
+            ),
+            (
+                "two-level face",
+                std::panic::catch_unwind(|| {
+                    let _ = gemv_dp4a_dyn_bytes_sc(64, 64, 64, 1, Carrier::IQ2_XS, true);
+                })
+                .is_err(),
+            ),
+            (
+                "batch tile",
+                std::panic::catch_unwind(|| {
+                    let _ = gemv_dp4a_batch_module(64, 64, 64, Carrier::IQ1_S, 1);
+                })
+                .is_err(),
+            ),
+        ] {
+            assert!(
+                refused,
+                "the {label} form must refuse an IQ2/IQ1 carrier by name"
+            );
+        }
+    }
+
     /// Every carrier's module walks (word counts consistent) at plain and split-K shapes,
-    /// and the reference computes the fold.
+    /// and the reference computes the fold. The IQ2/IQ1 scalar modules stage their lattice
+    /// through workgroup shared memory like the DP4A arm.
     #[test]
     fn gemv_module_walks() {
         for carrier in [
@@ -1128,6 +1404,10 @@ mod tests {
             Carrier::Q4,
             Carrier::IQ4_XS,
             Carrier::IQ4_NL,
+            Carrier::IQ2_XXS,
+            Carrier::IQ2_XS,
+            Carrier::IQ2_S,
+            Carrier::IQ1_S,
         ] {
             for (m, k, l, sg) in [(64u32, 64u32, 64u32, 1u32), (8192, 8192, 256, 8)] {
                 let w = gemv_module(m, k, l, sg, carrier);
@@ -1139,6 +1419,20 @@ mod tests {
                     i += wc;
                 }
                 assert_eq!(i, w.len(), "gemv({m},{k},{l},{sg},{carrier:?}) misaligned");
+                if carrier.is_iq2_iq1() {
+                    assert_eq!(w[3], 700, "{carrier:?}: the IQ2/IQ1 bound");
+                    // one barrier at an instruction head (an operand whose low bits happen to equal
+                    // the opcode is not one: ids are small in this emitter)
+                    let mut heads = 0;
+                    let mut i = 5;
+                    while i < w.len() {
+                        if w[i] & 0xFFFF == OP_CONTROL_BARRIER {
+                            heads += 1;
+                        }
+                        i += (w[i] >> 16) as usize;
+                    }
+                    assert_eq!(heads, 1, "{carrier:?}: one workgroup barrier");
+                }
             }
         }
         // y[r] = Σ_k W[k·M+r]·x[k]: W = [[1,2],[3,4]] column-major = [1,3,2,4], x = [10, 100]

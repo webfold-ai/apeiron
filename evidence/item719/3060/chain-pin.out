@@ -1,0 +1,37 @@
+head 3c92f320  2026-12-20T13:13:01Z  host the-box  binary /home/user/factory/.target/apeiron-shared/release/deps/iq2_iq1_chain_pin-239e030d46ffa6d1 sha256 cb53a7f8eb73660a6b4139ee9f22f441880b35c77f7ee1a077d27fac1cf47bce
+env GSQ_IQ_GGUF=/home/user/.cache/item523-models/qwen-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf sha256=d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11
+NVIDIA GeForce RTX 3060, 580.196.07
+               total        used        free      shared  buff/cache   available
+Mem:           72760        7765         515          15       65283       64994
+2026-12-20T13:13:23Z foreign holder pid 2696059 on inode 15001906: waiting for its release
+2026-12-20T13:17:23Z foreign holder released after 240s of this wait; gap 900s
+2026-12-20T13:37:35Z lease taken (flock inode 15001906, holder pid 2723872, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: chain-pin binary: /home/user/factory/.target/apeiron-shared/release/deps/iq2_iq1_chain_pin-239e030d46ffa6d1
+
+running 1 test
+IQ2_XXS: 33 tensors through pack_group, stored GGUF bytes 2283798528 (0.2578 B/w), carrier 3321888768 B (0.3750 B/w: 2 words + dm per 32-block), f32 expansions 0
+IQ2_XS: 28 tensors through pack_group, stored GGUF bytes 2172649472 (0.2891 B/w), carrier 2818572288 B (0.3750 B/w: 2 words + dm per 32-block), f32 expansions 0
+IQ2_S: 15 tensors through pack_group, stored GGUF bytes 1289748480 (0.3203 B/w), carrier 1509949440 B (0.3750 B/w: 2 words + dm per 32-block), f32 expansions 0
+IQ1_S: 6 tensors through pack_group, stored GGUF bytes 314572800 (0.1953 B/w), carrier 402653184 B (0.2500 B/w: 1 words + dm per 32-block), f32 expansions 0
+device: NVIDIA GeForce RTX 3060
+IQ2_XXS CPU carrier (lattice_rows): 262144 rows x 2048 in 0.58 s; f32 expansions 0
+IQ2_XXS DP4A decode kernel: 262144 rows x 2048 dispatched and read back in 0.00 s
+IQ2_XXS DP4A vs CPU carrier over 262144 rows: max abs 4.0046870708465576e-8, max rel 4.3617021276595745e-2, rows off the exact value 251749, worst epilogue bound 8.510862697930222e-7
+IQ2_XXS scalar GEMV vs the exact f64 fold over expert 0 (512 rows): max abs 1.863355691966717e-8, bound 2.0965481234851147e-4
+IQ2_XS CPU carrier (lattice_rows): 262144 rows x 2048 in 0.80 s; f32 expansions 0
+IQ2_XS DP4A decode kernel: 262144 rows x 2048 dispatched and read back in 0.01 s
+IQ2_XS DP4A vs CPU carrier over 262144 rows: max abs 3.655441105365753e-8, max rel 2e0, rows off the exact value 251819, worst epilogue bound 9.026477826301615e-7
+IQ2_XS scalar GEMV vs the exact f64 fold over expert 0 (512 rows): max abs 1.9195908862457145e-8, bound 2.1745883294174706e-4
+IQ2_S CPU carrier (lattice_rows): 262144 rows x 2048 in 0.92 s; f32 expansions 0
+IQ2_S DP4A decode kernel: 262144 rows x 2048 dispatched and read back in 0.02 s
+IQ2_S DP4A vs CPU carrier over 262144 rows: max abs 3.585591912269592e-8, max rel 4.7774869109947646e-2, rows off the exact value 251701, worst epilogue bound 8.604509398324467e-7
+IQ2_S scalar GEMV vs the exact f64 fold over expert 0 (512 rows): max abs 1.6066195485109347e-8, bound 1.949975291208189e-4
+IQ1_S CPU carrier (lattice_rows): 262144 rows x 2048 in 0.51 s; f32 expansions 0
+IQ1_S DP4A decode kernel: 262144 rows x 2048 dispatched and read back in 0.02 s
+IQ1_S DP4A vs CPU carrier over 262144 rows: max abs 3.608874976634979e-8, max rel 5.356186395286556e-3, rows off the exact value 251518, worst epilogue bound 7.853796040180328e-7
+IQ1_S scalar GEMV vs the exact f64 fold over expert 0 (512 rows): max abs 1.5052364688017406e-8, bound 1.8118893017915472e-4
+test iq2_iq1_tensors_through_the_chain_loader_expand_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.71s
+
+2026-12-20T13:38:06Z rc=0 vram_used_end_mib=1
+2026-12-20T13:38:06Z released

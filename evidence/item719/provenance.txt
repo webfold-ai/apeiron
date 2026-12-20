@@ -1,0 +1,20 @@
+item 719 provenance (the IQ2_XXS / IQ2_XS / IQ2_S / IQ1_S as-stored carriers)
+llama.cpp af6528e6df5d798f7f1363ec1141699be0f638e2 (the pinned comparison commit; ~/llama.cpp on the box)
+  ggml-common.h sha256 33667042e675da25d8ea0c6d5d0999506f1edfce2b7d97c2d78830ac5fb3fa46  (the lattice tables tools/item719-iq-grids.py transcribes; the generator refuses any other header)
+  libggml-base.so sha256 6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c  (tools/item719-llama-oracle.c dlopens it and calls dequantize_row_iq2_xxs / iq2_xs / iq2_s / iq1_s)
+model huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF revision 38e9fe264223145a2c0b52e77d569da0a1161e9f
+  Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf 13386391840 B sha256 d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11 (the main shard; split 1 of 2 is the n-gram Q8_0 tensor the owner kept)
+  tensor directory by type (tools/item719-gguf-dir.py): IQ2_XXS (16) 33, IQ2_XS (17) 28, IQ2_S (22) 15, IQ1_S (19) 6; 912 tensors
+  box download: df before 39689 MB free, after 36748 MB free (root, floor 8000 MB)
+synthetic streams (tools/item719-iq-synth.py <out> 65536: an LCG code stream over every lattice index and scale code, 9 finite f16 d values incl. 0x0001, 0x7bff, negatives; coverage asserted; deterministic - regenerated on the box with the same sha256):
+  IQ2_XXS 65536 blocks 4325376 B sha256 137c5ada6e36f05f3758434a3743031dd1eca87f0a243b707ecb1ad96513a89d
+  IQ2_XS  65536 blocks 4849664 B sha256 11efb891dfe600eb72c01ff444b427ce5992cf51c982ea05aafe7a73d304e39c
+  IQ2_S   65536 blocks 5373952 B sha256 682a78a5abec9302753c518e7d6da943d4b63efdccaa2bda4ac1ae760c64adde
+  IQ1_S   65536 blocks 3276800 B sha256 aaf5951c34b2e70713cffccc3f6b6db3846d109126906803a254efd09685a76b
+tools (sha256 of the committed files at this head):
+64290f898a780f5c7dd87651bd4021108e3dcf765b193055d6c0c70957cd1d45  tools/item719-iq-grids.py
+93a15dc920d7a5333f626f9f545400d5192f545291449c9d8b89ddc66ced3403  tools/item719-iq-synth.py
+0131cebf0998f8ac9648ffe40f4e85ac8a391f8731d5b8fc4a6f2bc78944ceda  tools/item719-llama-oracle.c
+178a057a2d73abc401a229c21826357d31ea6a597fa5021cf5fc74b5664f6b2b  tools/item719-gguf-dir.py
+3f7fd18f367c27348973821e67d961dfaeeb5698a0b8cc30bde3c32129ec5d0e  nous/src/format/iq_grids.rs
+5d83a9ee4ef175f99387a1db493c68e909ede1c3c7a6c407cb8a2d3975ef1e15  tools/item719-lease-run.sh (the 3060 gapped lease: flock -w 1800 on fd 9 of ~/.cache/item523-models/item523-bench.lock, held-fd inode == path inode, device asserted, one binary per hold, >= 900 s between this lane's holds)

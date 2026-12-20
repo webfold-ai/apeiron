@@ -1,0 +1,26 @@
+head d4c4cd10 (the merge of origin/main 16c65413)  2026-12-20T14:22:11Z  host the-3090ti-host  binary /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89 sha256 f300dee56ead4dab5cb107a81cc4b0401ceb4ff00589fb2d8ef43908af595429
+env APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3090 Ti --ignored --nocapture
+2026-12-20T14:22:11Z lease taken (flock inode 13274010, holder pid 1520007, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 6926 MiB label: offsets-merged binary: /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89
+
+running 2 tests
+device: NVIDIA GeForce RTX 3090 Ti
+device: NVIDIA GeForce RTX 3090 Ti
+IQ2_XXS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_XXS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 8.482414598791587e-6, bound 2.2041930562409107e-2
+IQ2_XXS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ2_XS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_XS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ2_XS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 4.739230992106074e-5, bound 1.8069583718897775e-2
+IQ2_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ2_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 3.115252614632361e-5, bound 1.9541411496902583e-2
+IQ1_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+test a_row_chunk_through_offsets_equals_the_copied_chunk ... ok
+IQ1_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ1_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 2.8100571120782362e-5, bound 2.636687087942846e-3
+test zero_offset_matches_static ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+2026-12-20T14:22:12Z rc=0 vram_used_end_mib=6926
+2026-12-20T14:22:12Z released

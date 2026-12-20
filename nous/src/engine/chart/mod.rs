@@ -28,7 +28,8 @@ use super::EngineError;
 use crate::engine::num::value::round_shift_32;
 use crate::engine::ops::fused::{
     abs_i128, finish_row, fold_group, fused_type, group_take, iq4_nl_fields, iq4_xs_fields,
-    max_abs_code, q2_k_fields, q3_k_fields, q4_k_fields, q5_0_fields, q6_k_fields, q8_0_fields,
+    iq_fields, iq_lattice_type, max_abs_code, q2_k_fields, q3_k_fields, q4_k_fields, q5_0_fields,
+    q6_k_fields, q8_0_fields,
 };
 use crate::engine::ops::matvec::{matvec_fixed, MatvecError};
 
@@ -1443,7 +1444,6 @@ impl FastBlockDecoder for Iq4XsDecoder {
 /// Zero-sized block decoder for `IQ4_NL`: one 32-weight group per 18-byte block, the 4-bit codes
 /// indexing the fixed `IQ4_NL` lattice under one `f16` scale.
 pub(crate) struct Iq4NlDecoder;
-
 impl FastBlockDecoder for Iq4NlDecoder {
     #[cfg(target_arch = "x86_64")]
     #[inline]
@@ -1497,6 +1497,130 @@ impl FastBlockDecoder for Iq4NlDecoder {
         Some(1)
     }
 }
+
+/// `Σ_{l<32} lattice[l]·xq[l]` over 32 two's-complement lattice bytes: AVX2 (`x86::dot32_ptr`)
+/// when the host has it and the caller is on the AVX2 step, the portable twin otherwise.
+#[inline]
+fn iq_dot32(lattice: &[u8; 32], xq: &[i8], avx: bool) -> i32 {
+    #[cfg(target_arch = "x86_64")]
+    if avx {
+        // SAFETY: AVX2 is present (the caller resolved it once per call); both slices hold 32
+        // lanes.
+        return unsafe { x86::dot32_ptr(lattice.as_ptr(), xq.as_ptr()) };
+    }
+    let _ = avx;
+    portable_u8_i8_dot(lattice, xq)
+}
+
+/// The IQ2/IQ1 lattice carriers' shared decode step (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`): 32-lane
+/// group `g` is sub-block `ib = g % 8` of block `b = g / 8`. The lattice values are looked up with
+/// their signs as 32 int8 bytes (`quant::iq_group`), and the two 16-lane slopes are
+/// `d·(2·sub + 1)/8`. Where the two scale codes are equal (`IQ2_XXS`, `IQ1_S`) the group is ONE
+/// 32-lane dot under the one slope; else (`IQ2_XS`, `IQ2_S`) two 16-lane dots — the lattice bytes
+/// of the other half zeroed — under their own slopes, both emitted at offset 0 so the same
+/// activation scale `S_b` multiplies each. The lookup is the value: no `f32` is formed.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::many_single_char_names,
+    reason = "the step's inputs are the row, the group, the type, the activation codes, the sink and \
+              the core; the names are the quant math's standard ones (g, t, b, ib), like the IQ4 \
+              decoders"
+)]
+fn iq_decode_step<S: GroupSink>(
+    row: &[u8],
+    g: usize,
+    t: u32,
+    codes: &[i8],
+    emit: &mut S,
+    avx: bool,
+) -> Option<usize> {
+    let b = g / quant::IQ2_GROUPS;
+    let ib = g % quant::IQ2_GROUPS;
+    let (_, bb) = quant::block_geom(t)?;
+    let off = b.checked_mul(bb)?;
+    let blk = row.get(off..off.checked_add(bb)?)?;
+    let d = f16_to_fixed_fast(u16::from_le_bytes([blk[0], blk[1]]))?;
+    let grp = quant::iq_group(t, blk, ib).ok()?;
+    let slopes = grp.slopes_q32(d)?;
+    let mut lut = [0u8; 32];
+    let mut j = 0usize;
+    while j < 32 {
+        lut[j] = grp.lattice[j].cast_unsigned();
+        j += 1;
+    }
+    let xbase = g * ACT_QK;
+    if slopes[0] == slopes[1] {
+        let dot = iq_dot32(&lut, &codes[xbase..xbase + ACT_QK], avx);
+        emit.emit(0, slopes[0], 0, i64::from(dot), 0);
+    } else {
+        let mut lo = [0u8; 32];
+        let mut hi = [0u8; 32];
+        let mut j = 0usize;
+        while j < 16 {
+            lo[j] = lut[j];
+            // the high half keeps its own activation lanes 16..31: zero the low lanes, not these
+            hi[16 + j] = lut[16 + j];
+            j += 1;
+        }
+        let dot0 = iq_dot32(&lo, &codes[xbase..xbase + ACT_QK], avx);
+        let dot1 = iq_dot32(&hi, &codes[xbase..xbase + ACT_QK], avx);
+        emit.emit(0, slopes[0], 0, i64::from(dot0), 0);
+        emit.emit(0, slopes[1], 0, i64::from(dot1), 0);
+    }
+    Some(1)
+}
+
+/// Zero-sized block decoder for `IQ2_XXS`: eight 32-lane groups per 66-byte block, each four 8-bit
+/// lattice indices under a 7-bit sign pattern and one 4-bit scale code for the whole sub-block.
+pub(crate) struct Iq2XxsDecoder;
+
+/// Zero-sized block decoder for `IQ2_XS`: eight groups per 74-byte block, 9-bit lattice indices
+/// and two 4-bit scale codes per sub-block.
+pub(crate) struct Iq2XsDecoder;
+
+/// Zero-sized block decoder for `IQ2_S`: eight groups per 82-byte block, 10-bit lattice indices,
+/// raw sign bytes and two 4-bit scale codes per sub-block.
+pub(crate) struct Iq2SDecoder;
+
+/// Zero-sized block decoder for `IQ1_S`: eight groups per 50-byte block, 11-bit lattice indices
+/// over `{-1, 0, 1} + δ` and one 3-bit scale code per sub-block.
+pub(crate) struct Iq1SDecoder;
+
+macro_rules! iq_lattice_decoder {
+    ($name:ident, $t:ident) => {
+        impl FastBlockDecoder for $name {
+            #[cfg(target_arch = "x86_64")]
+            #[inline]
+            unsafe fn decode_step_avx2<S: GroupSink>(
+                row: &[u8],
+                g: usize,
+                _total_groups: usize,
+                codes: &[i8],
+                _xsums: &[i32],
+                emit: &mut S,
+            ) -> Option<usize> {
+                iq_decode_step(row, g, quant::$t, codes, emit, true)
+            }
+
+            #[inline]
+            fn decode_step_portable<S: GroupSink>(
+                row: &[u8],
+                g: usize,
+                _total_groups: usize,
+                codes: &[i8],
+                _xsums: &[i32],
+                emit: &mut S,
+            ) -> Option<usize> {
+                iq_decode_step(row, g, quant::$t, codes, emit, false)
+            }
+        }
+    };
+}
+
+iq_lattice_decoder!(Iq2XxsDecoder, GGML_TYPE_IQ2_XXS);
+iq_lattice_decoder!(Iq2XsDecoder, GGML_TYPE_IQ2_XS);
+iq_lattice_decoder!(Iq2SDecoder, GGML_TYPE_IQ2_S);
+iq_lattice_decoder!(Iq1SDecoder, GGML_TYPE_IQ1_S);
 
 /// One accumulator kernel that walks 32-lane groups in the existing per-group order and computes
 /// each group's contribution as:
@@ -1681,6 +1805,23 @@ fn q8act_iq4_nl_row_fast(row: &[u8], groups: usize, q: &QuantAct, avx: bool) -> 
     q8act_accumulate_row::<Iq4NlDecoder>(row, groups * ACT_QK, q, &[], avx)
 }
 
+/// The IQ2/IQ1 lattice carriers' fast row dispatching to the unified accumulator; the caller
+/// admits whole 256-weight blocks only.
+fn q8act_iq_row_fast(t: u32, row: &[u8], blocks: usize, q: &QuantAct, avx: bool) -> Option<i128> {
+    match t {
+        quant::GGML_TYPE_IQ2_XXS => {
+            q8act_accumulate_row::<Iq2XxsDecoder>(row, blocks * QK_K, q, &[], avx)
+        }
+        quant::GGML_TYPE_IQ2_XS => {
+            q8act_accumulate_row::<Iq2XsDecoder>(row, blocks * QK_K, q, &[], avx)
+        }
+        quant::GGML_TYPE_IQ2_S => {
+            q8act_accumulate_row::<Iq2SDecoder>(row, blocks * QK_K, q, &[], avx)
+        }
+        _ => q8act_accumulate_row::<Iq1SDecoder>(row, blocks * QK_K, q, &[], avx),
+    }
+}
+
 /// One weight row's exact pre-rounding `i128` accumulator over `cols` columns on the family's
 /// fully-fast path, with the slice-local quantization `q` (`q.len() == cols`). The row begins at a
 /// family block boundary and `cols` is a multiple of the fast alignment (32 for `Q8_0`/`Q5_0`, 64
@@ -1703,6 +1844,9 @@ pub(crate) fn q8act_row_i128_fast(
         }
         quant::GGML_TYPE_IQ4_NL if cols.is_multiple_of(ACT_QK) => {
             q8act_iq4_nl_row_fast(row, cols / ACT_QK, q, plan.fast_avx)
+        }
+        t if iq_lattice_type(t) && cols.is_multiple_of(QK_K) => {
+            q8act_iq_row_fast(t, row, cols / QK_K, q, plan.fast_avx)
         }
         _ => None,
     }
@@ -2299,6 +2443,54 @@ fn q8act_iq4_nl_row(row: &[u8], n_in: usize, q: &QuantAct, xabs: i128) -> Option
     finish_row(ok, total, wmax, xabs)
 }
 
+/// The IQ2/IQ1 lattice carriers' chart row (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`):
+/// `w = d·(2·sub + 1)/8·lattice`, sixteen 16-lane pure groups per block with the lattice value
+/// already looked up, the same fold as `Q6_K`.
+fn q8act_iq_row(t: u32, row: &[u8], n_in: usize, q: &QuantAct, xabs: i128) -> Option<i128> {
+    let blocks = n_in.div_ceil(QK_K);
+    let mut total: i128 = 0;
+    let mut wmax: i128 = 0;
+    let mut ok = true;
+    let mut block = 0usize;
+    while block < blocks && ok {
+        match iq_fields(row, block, t) {
+            Some((slopes, codes)) => {
+                let xblock = block * QK_K;
+                let take = QK_K.min(n_in - xblock);
+                let mut group = 0usize;
+                while group < 16 && ok {
+                    let gbase = 16 * group;
+                    let take_g = group_take(take, gbase, 16);
+                    if take_g > 0 {
+                        match q.scales.get((xblock + gbase) / ACT_QK) {
+                            Some(&s) => fold_group(
+                                &mut total,
+                                &mut wmax,
+                                &mut ok,
+                                q8act_pure(
+                                    s,
+                                    slopes[group],
+                                    &codes,
+                                    gbase,
+                                    &q.codes,
+                                    xblock + gbase,
+                                    take_g,
+                                    16,
+                                ),
+                            ),
+                            None => ok = false,
+                        }
+                    }
+                    group += 1;
+                }
+            }
+            None => ok = false,
+        }
+        block += 1;
+    }
+    finish_row(ok, total, wmax, xabs)
+}
+
 /// The chart row for one weight row of `ggml_type`, or `None` when the fast path cannot prove
 /// equality with [`matvec_fixed`] and the caller must fall back.
 fn q8act_row(ggml_type: u32, row: &[u8], n_in: usize, q: &QuantAct, xabs: i128) -> Option<i128> {
@@ -2311,6 +2503,7 @@ fn q8act_row(ggml_type: u32, row: &[u8], n_in: usize, q: &QuantAct, xabs: i128) 
         quant::GGML_TYPE_Q6_K => q8act_q6_k_row(row, n_in, q, xabs),
         quant::GGML_TYPE_IQ4_XS => q8act_iq4_xs_row(row, n_in, q, xabs),
         quant::GGML_TYPE_IQ4_NL => q8act_iq4_nl_row(row, n_in, q, xabs),
+        t if iq_lattice_type(t) => q8act_iq_row(t, row, n_in, q, xabs),
         _ => None,
     }
 }
@@ -2377,6 +2570,14 @@ pub(crate) fn q8act_plan(ggml_type: u32, n_in: usize, q: &QuantAct) -> Q8ActPlan
         quant::GGML_TYPE_IQ4_NL if n_in.is_multiple_of(ACT_QK) => {
             // |lattice| ≤ 127; the `f16` scale is the block factor.
             q8act_fast_bound_ok(n_in, 127, q, true)
+        }
+        // `|w/d| ≤ (2·15 + 1)/8 · 43 = 166.625` over the three IQ2 grids (ceil to 167) and
+        // `≤ 15/8 · 9 = 16.875` for `IQ1_S` (17).
+        t if t == quant::GGML_TYPE_IQ1_S && n_in.is_multiple_of(QK_K) => {
+            q8act_fast_bound_ok(n_in, 17, q, false)
+        }
+        t if iq_lattice_type(t) && n_in.is_multiple_of(QK_K) => {
+            q8act_fast_bound_ok(n_in, 167, q, false)
         }
         _ => false,
     };
@@ -2544,10 +2745,11 @@ pub(crate) fn q8act_rows(
 
 /// The int8-activation projection: `matvec_fixed(W, x̂)` bit for bit, with `x̂ = quant(x)`.
 ///
-/// For `Q8_0`, `Q5_0`, `Q2_K`, `Q3_K`, `Q4_K` and `Q6_K` the row is reduced per activation block
-/// and weight group as described in the module docs; when any bound cannot prove the reference's
-/// arithmetic stays in range, the whole call falls back to [`matvec_fixed`] on the dequantized
-/// activation and returns that result. Any other type is exactly [`matvec_fixed`] on `x̂`.
+/// For `Q8_0`, `Q5_0`, `Q2_K`, `Q3_K`, `Q4_K`, `Q6_K`, the two `IQ4` lattice carriers and the
+/// four `IQ2`/`IQ1` lattice carriers the row is reduced per activation block and weight group as
+/// described in the module docs; when any bound cannot prove the reference's arithmetic stays in
+/// range, the whole call falls back to [`matvec_fixed`] on the dequantized activation and returns
+/// that result. Any other type is exactly [`matvec_fixed`] on `x̂`.
 ///
 /// # Errors
 ///

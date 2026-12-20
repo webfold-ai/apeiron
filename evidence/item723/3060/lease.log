@@ -1,0 +1,30 @@
+2026-12-20T16:04:47Z lease taken (flock inode 15001906, holder pid 3108384, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: attn-read-3060 binary: env
+2026-12-20T16:05:08Z rc=101 vram_used_end_mib=1
+2026-12-20T16:05:08Z released
+2026-12-20T16:11:32Z gap: sleeping 516s to keep the 900s gap after 2026-12-20T16:05:08Z (the last release on this device, any lane)
+2026-12-20T16:20:08Z lease taken (flock inode 15001906, holder pid 3115110, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: attn-read-3060 binary: env
+2026-12-20T16:20:26Z rc=139 vram_used_end_mib=1
+2026-12-20T16:20:26Z released
+2026-12-20T16:25:32Z gap: sleeping 594s to keep the 900s gap after 2026-12-20T16:20:26Z (the last release on this device, any lane)
+2026-12-20T16:35:26Z foreign holder pid 3162007 on inode 15001906: waiting for its release
+2026-12-20T16:45:27Z foreign holder released after 601s of this wait; gap 900s
+2026-12-20T18:00:22Z foreign holder pid 3311141 on inode 15001906: waiting for its release
+2026-12-20T18:01:02Z foreign holder released after 40s of this wait; gap 900s
+2026-12-20T18:22:33Z lease taken (flock inode 15001906, holder pid 3311231, verified in /proc/locks: 3 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: attn-read-3060 binary: env
+2026-12-20T18:23:20Z rc=101 vram_used_end_mib=1
+2026-12-20T18:23:20Z released
+2026-12-20T18:29:58Z gap: sleeping 502s to keep the 900s gap after 2026-12-20T18:23:20Z (the last release on this device, any lane)
+2026-12-20T18:38:20Z foreign holder pid 3353155 on inode 15001906: waiting for its release
+2026-12-20T18:41:00Z foreign holder released after 160s of this wait; gap 900s
+2026-12-20T19:16:22Z foreign holder pid 3381215 on inode 15001906: waiting for its release
+2026-12-20T19:29:33Z foreign holder released after 791s of this wait; gap 900s
+2026-12-20T19:44:34Z lease taken (flock inode 15001906, holder pid 3400266, verified in /proc/locks: 2 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: attn-read-3060 binary: env
+2026-12-20T19:45:31Z rc=101 vram_used_end_mib=1
+2026-12-20T19:45:31Z released
+2026-12-20T19:51:03Z gap: sleeping 568s to keep the 900s gap after 2026-12-20T19:45:31Z (the last release on this device, any lane)
+2026-12-20T20:00:31Z foreign holder pid 3448853 on inode 15001906: waiting for its release
+2026-12-20T20:13:45Z foreign holder pid 3448853 on inode 15001906: waiting for its release
+2026-12-20T20:19:35Z foreign holder released after 350s of this wait; gap 900s
+2026-12-20T20:34:40Z lease taken (flock inode 15001906, holder pid 3465770, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: attn-read-3060 binary: env
+2026-12-20T20:36:02Z rc=0 vram_used_end_mib=1
+2026-12-20T20:36:02Z released

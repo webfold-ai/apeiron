@@ -291,6 +291,9 @@ fn plan_for(x: &[i64], k: usize) -> ActPlan {
 /// table does not (`block_geom(13)` is `None`, no lattice carrier): the two tables' answers, pinned.
 #[test]
 fn q5_k_is_served_by_both_chart_native_faces_and_by_no_dp4a_pack_form() {
+    // The literal id: every probe below is by type id, so any type outside both tables would
+    // answer as Q5_K does and a mutated constant would stay green.
+    assert_eq!(GGML_TYPE_Q5_K, 13, "ggml Q5_K is type id 13");
     let empty = ActPlan {
         codes: vec![],
         act_scales: vec![],

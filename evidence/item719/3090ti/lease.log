@@ -1,0 +1,44 @@
+2026-12-20T13:14:17Z lease taken (flock inode 13274010, holder pid 1462091, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: harness-real binary: /home/user/item719-target/release/build/nous/eec72cd3f32b6582/out/iq2_iq1_gemv
+2026-12-20T13:14:18Z rc=0 vram_used_end_mib=30
+2026-12-20T13:14:18Z released
+2026-12-20T13:14:18Z lease taken (flock inode 13274010, holder pid 1462131, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: harness-synth binary: /home/user/item719-target/release/build/nous/eec72cd3f32b6582/out/iq2_iq1_gemv
+2026-12-20T13:14:18Z rc=0 vram_used_end_mib=30
+2026-12-20T13:14:18Z released
+2026-12-20T13:14:24Z lease taken (flock inode 13274010, holder pid 1462194, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: chain-pin binary: /home/user/item719-target/release/build/nous/98aabcfb32631d6e/out/iq2_iq1_chain_pin-98aabcfb32631d6e
+2026-12-20T13:14:39Z rc=0 vram_used_end_mib=30
+2026-12-20T13:14:39Z released
+2026-12-20T13:14:39Z lease taken (flock inode 13274010, holder pid 1462353, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: offsets binary: /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89
+2026-12-20T13:14:39Z rc=101 vram_used_end_mib=30
+2026-12-20T13:14:39Z released
+ALL-DONE
+2026-12-20T13:19:11Z lease taken (flock inode 13274010, holder pid 1463638, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: offsets binary: /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89
+2026-12-20T13:19:11Z rc=101 vram_used_end_mib=30
+2026-12-20T13:19:11Z released
+2026-12-20T13:19:29Z lease taken (flock inode 13274010, holder pid 1463897, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: offsets-dbg binary: /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89
+2026-12-20T13:19:29Z rc=101 vram_used_end_mib=30
+2026-12-20T13:19:29Z released
+2026-12-20T13:22:38Z lease taken (flock inode 13274010, holder pid 1465344, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: offsets-dbg binary: /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89
+2026-12-20T13:22:38Z rc=101 vram_used_end_mib=30
+2026-12-20T13:22:38Z released
+2026-12-20T13:23:28Z lease taken (flock inode 13274010, holder pid 1465723, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: offsets binary: /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89
+2026-12-20T13:23:28Z rc=101 vram_used_end_mib=30
+2026-12-20T13:23:28Z released
+2026-12-20T13:23:53Z lease taken (flock inode 13274010, holder pid 1466080, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 71 MiB label: offsets binary: /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89
+2026-12-20T13:23:53Z rc=0 vram_used_end_mib=63
+2026-12-20T13:23:53Z released
+2026-12-20T14:11:38Z lease taken (flock inode 13274010, holder pid 1518645, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: limb-probe binary: 
+2026-12-20T14:11:38Z rc=127 vram_used_end_mib=30
+2026-12-20T14:11:38Z released
+2026-12-20T14:11:47Z lease taken (flock inode 13274010, holder pid 1518700, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: limb-probe binary: /home/user/item719-target/debug/build/nous/5ef5048bda65d433/out/nous-5ef5048bda65d433
+2026-12-20T14:11:50Z rc=101 vram_used_end_mib=30
+2026-12-20T14:11:50Z released
+2026-12-20T14:22:11Z lease taken (flock inode 13274010, holder pid 1519965, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 6934 MiB label: harness-merged binary: /home/user/item719-target/release/build/nous/eec72cd3f32b6582/out/iq2_iq1_gemv
+2026-12-20T14:22:11Z rc=0 vram_used_end_mib=6926
+2026-12-20T14:22:11Z released
+2026-12-20T14:22:11Z lease taken (flock inode 13274010, holder pid 1520007, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 6926 MiB label: offsets-merged binary: /home/user/item719-target/release/build/nous/795c021f71fd9e89/out/gpu_iq2_iq1_offset-795c021f71fd9e89
+2026-12-20T14:22:12Z rc=0 vram_used_end_mib=6926
+2026-12-20T14:22:12Z released
+2026-12-20T14:22:19Z lease taken (flock inode 13274010, holder pid 1520062, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 6926 MiB label: chain-pin-merged binary: /home/user/item719-target/release/build/nous/98aabcfb32631d6e/out/iq2_iq1_chain_pin-98aabcfb32631d6e
+2026-12-20T14:22:37Z rc=0 vram_used_end_mib=6926
+2026-12-20T14:22:37Z released
+MERGED-DONE

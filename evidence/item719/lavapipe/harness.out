@@ -1,0 +1,16 @@
+head 3c92f320  2026-12-20T13:32:14Z  host the-box  binary /home/user/factory/.target/apeiron-shared/release/examples/iq2_iq1_gemv sha256 cf0c2191b35252c3225592c8ce57cb9463b547134291eb1870252ea5c7845712
+env VK_ICD_FILENAMES=lvp_icd.json DEC_PDL=0 IQ_ROWS=512 GSQ_IQ_GGUF=/home/user/.cache/item523-models/qwen-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf sha256=d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+iq2_xxs DP4A vs CPU carrier (Q8Act chart) [real blk.1.ffn_down_exps.weight (512 rows x k=512)]: max abs 3.026798367500305e-9, max rel 1.4391567036786347e-5, epilogue bound 6.171519853492846e-8
+iq2_xxs scalar GEMV vs the exact f64 fold: max abs 4.572598300001118e-9, max rel 1.0379325254807983e-3, bound 1.57434349288485e-5
+iq2_xxs decode shape m=512 k=512: DP4A 0.374 us/row, scalar GEMV 1.397 us/row (median of 21)
+iq2_xs DP4A vs CPU carrier (Q8Act chart) [real blk.0.ffn_down_exps.weight (512 rows x k=512)]: max abs 3.725290298461914e-9, max rel 1.7548949706591386e-5, epilogue bound 6.32643571973901e-8
+iq2_xs scalar GEMV vs the exact f64 fold: max abs 5.697017968486762e-9, max rel 2.1557005572931633e-5, bound 1.709546226447145e-5
+iq2_xs decode shape m=512 k=512: DP4A 0.408 us/row, scalar GEMV 1.462 us/row (median of 21)
+iq2_s DP4A vs CPU carrier (Q8Act chart) [real blk.4.ffn_down_exps.weight (512 rows x k=512)]: max abs 5.587935447692871e-9, max rel 1.587870181649899e-5, epilogue bound 9.788660620957401e-8
+iq2_s scalar GEMV vs the exact f64 fold: max abs 5.322590368450619e-9, max rel 3.658009828783842e-5, bound 2.1551236066598423e-5
+iq2_s decode shape m=512 k=512: DP4A 0.333 us/row, scalar GEMV 1.705 us/row (median of 21)
+iq1_s DP4A vs CPU carrier (Q8Act chart) [real blk.1.ffn_gate_exps.weight (512 rows x k=2048)]: max abs 1.5599653124809265e-8, max rel 1.2461867464425575e-5, epilogue bound 5.701735612539949e-7
+iq1_s scalar GEMV vs the exact f64 fold: max abs 1.6687181414454244e-8, max rel 9.561252163288813e-5, bound 1.8118893017915472e-4
+iq1_s decode shape m=512 k=2048: DP4A 0.737 us/row, scalar GEMV 6.327 us/row (median of 21)
+rc=0

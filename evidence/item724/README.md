@@ -65,14 +65,16 @@ shard, split 1 of 2 [split d7d93422]), 911 tensors, against the served table
 | F32 | 0 | 335 | 92,999,872 | native |
 | Q8_0 | 8 | 280 | 492,994,560 | `dequant_row_fixed` (the chart's Q8 carrier) |
 | BF16 | 30 | 78 | 1,146,159,104 | `dequant_row_fixed` |
-| Q5_K | 13 | 24 | 3,264,512 | **no geometry in `format::quant`** — not a lattice type; outside this item |
+| Q5_K | 13 | 24 | 3,264,512 | `chart_native::row_dot_native` / `row_dot_fast` (`chart::kcols_q5`) on the CPU; no geometry in `format::quant`, so no GPU carrier in `pack_group`'s table — not a lattice type; outside this item |
 
 Every LATTICE type the shard carries is served as stored after this item: the seven IQ carriers
 plus `IQ4_XS`/`IQ4_NL`, nine rows in `lattice_of_ggml_type`. The directory's other types are the
-affine and native ones the chain already handles by its own table; `Q5_K` (24 tensors: the
-`ssm_out`, `attn_qkv_gate`, `attn_q`, `attn_output` and `output` projections) has no form in
-`format::quant` (`block_geom(13)` is `None`) and is named here so the chain's re-derivation at the
-tag reads it as what it is: not a lattice carrier, and not this item's.
+affine and native ones the chain already handles by its own table. `Q5_K` (24 tensors: the
+`ssm_out`, `attn_qkv_gate`, `attn_q`, `attn_output` and `output` projections) is served on the CPU
+by `chart_native::row_dot_native` / `row_dot_fast` (`chart::kcols_q5::q8act_q5_k_row_fast`); it has
+no geometry in `format::quant` (`block_geom(13)` is `None`), so no GPU carrier in `pack_group`'s
+table, and it is not a lattice type: named here so the chain's re-derivation reads both tables
+(the DP4A pack table and the `chart_native` served table) for what each serves.
 
 ## The oracle
 
@@ -184,8 +186,14 @@ hold's device line reads `RTX 3060, 580.196.07`; at most 1 MiB VRAM at the end o
 
 - The serving crate's identity table and its chain pin are owed at the merge result (item 710):
   the three types move from REFUSED to SERVED here, and the serving crate's table reads the served
-  set. `Q5_K` (24 tensors of the shard) has no as-stored form in apeiron at all and is not a
-  lattice type.
+  set. `Q5_K` (24 tensors of the shard) is not a lattice type and has no GPU carrier; its CPU face
+  is `chart_native`'s (item 726's probe), not this item's.
+- The committed extraction (`proof/ApeironWord.lean`) is not regenerated: the pinned
+  Aeneas/Charon/Lean are on the PC, unreachable from this session. The Proof job's extraction step
+  is red on main since `ef192fb0` on item 719's `fused::iq_fields` (Aeneas: early returns inside
+  loops); commit `c0767e3a` removes that at the source (the `bool`-flag loop), so the next
+  regeneration extracts the body. The regeneration, the Lean build and the axiom audit (red on
+  main since `16c65413` at `Map/Selected.lean:446`) are owed at the maintainer gate.
 - The cooperative-matrix batch form for the three carriers is not landed (the item 719 projection
   stands: the per-group fold runs once per k-tile per n-tile in a batch form; `IQ1_M` carries two
   scale codes per block, so an int8 tile wider than 16 lanes folds the slopes after the tile).

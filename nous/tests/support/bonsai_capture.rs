@@ -365,12 +365,12 @@ pub fn f32_tensor(gguf: &nous::format::gguf::Gguf, name: &str) -> Vec<f32> {
 }
 
 /// The chain's attention read (`host_attention`), ADOPTING THE PIN (Orca item 723): scores in
-/// f64 against the cached keys with fused products, a global max, `f64::from(exp_pinned((s −
-/// mx) as f32))`, the global sum in f64, keys ascending, the output accumulated with fused products
-/// in f32 — the CPU forward's reduction order; heads here sequential (the chain's rayon split is
-/// over heads and does not change a head's arithmetic). This is `nous::gpu::nn::attn_read_host`,
-/// the device read's safe twin; the chain's `host_attention` becomes it by the three lines the
-/// module doc names (the fused score, the pinned exp, the fused output).
+/// f64 against the cached keys, a global max, `f64::from(exp_pinned((s − mx) as f32))` in place
+/// of libm's `(s − mx).exp()`, the global sum in f64, keys ascending — the CPU forward's
+/// reduction order, every other operation the chain's; heads here sequential (the chain's rayon
+/// split is over heads and does not change a head's arithmetic). This is
+/// `nous::gpu::nn::attn_read_host`, the device read's safe twin; the chain's `host_attention`
+/// becomes it by that one line.
 pub const NEG_BIG: f64 = -1.0e30;
 
 pub fn host_attention(

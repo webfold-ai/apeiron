@@ -14,9 +14,8 @@
 //! head `h` (`kvh = h / (nh / nkv)`, the chain's grouping):
 //!
 //! ```text
-//! s_pp = (Σ_i fma(q_i, K_pp,i, ·)) · scale          f64, the fused products in i order:
-//!                                                    acc = f64(q_i).mul_add(f64(K_pp,i), acc);
-//!                                                    scale = 1/√hd in f64
+//! s_pp = (Σ_i f64(q_i)·f64(K_pp,i)) · scale          scale = 1/√hd in f64, each product and sum
+//!                                                    rounded on its own (NoContraction), i order
 //! mx   = max_pp s_pp
 //! e_pp = f64(exp_pinned(f32(s_pp − mx)))             THE PIN: the f64 difference narrowed to f32
 //!                                                    (round to nearest even), the pinned exp,
@@ -24,20 +23,18 @@
 //!                                                    libm call replaced by this
 //! z    = Σ_pp e_pp                                   in f64 in key order
 //! a_pp = f32(e_pp / z)
-//! out_i = Σ_pp fma(a_pp, V_pp,i, ·)                  in f32 in key order: oh[i] = a.mul_add(V_pp,i, oh[i])
+//! out_i = Σ_pp a_pp · V_pp,i                         in f32 in key order, the multiply and the add
+//!                                                    rounded apart (NoContraction)
 //! ```
 //!
-//! **The explicit fused multiply-adds are forced by the device** (the pinned exp's module doc
-//! carries the measurement): the NVIDIA shader compiler contracts every product that feeds a sum
-//! into an FMA on this driver despite `NoContraction`, in binary32 and in binary64 alike, so the
-//! separate roundings the chain's host read performs today (`q·k` summed, `a·v` accumulated)
-//! cannot be reproduced on the device — but the fused form can, on both sides, because the fused
-//! multiply-add is one IEEE operation with one defined result. The chain's `host_attention` adopts
-//! the three lines: `acc = q_i.mul_add(k_i, acc)` for the score, `f64::from(exp_pinned((s − mx)
-//! as f32))` for the exp, `oh[i] = a.mul_add(v_i, oh[i])` for the output. The owner's acceptance
-//! (activations may be computed in any exact form) admits the change; the host reference moves by
-//! the rounding class of a fused product a step (stated on the capture's rows in
-//! `the_device_attention_read_is_the_host_read`).
+//! **Every operation is the chain's, and the host read changes one line.** The kernel's every
+//! `OpFMul`/`OpFAdd`/`OpFSub` carries `NoContraction` — Decoration 42, which both drivers honor
+//! (measured: 4,096 of 4,096 `a·b + c` inputs kept apart in binary32 and binary64). The item 720
+//! kernel carried Decoration 18 (`Invariant`) under that name, so the driver contracted its
+//! products into fused multiply-adds: its f64 score sum and its f32 output accumulation were
+//! never the host's bit for bit (hidden by the f32 narrowing and by the exp differences the
+//! refusal named). With the decoration right, the chain's `host_attention` changes exactly one
+//! line, `(s − mx).exp()` → `f64::from(exp_pinned((s − mx) as f32))`, and nothing else.
 //!
 //! **The host twin** is [`attn_read_host`] (the chain's `host_attention` with the pin), the safe
 //! form the kernel is checked against; the chain's change is one line: `(s − mx).exp()` becomes
@@ -297,7 +294,7 @@ pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
     let neg_big = k.cf64(-1.0e30);
     let f64z = k.cf64(0.0);
 
-    // ── phase A: the scores in f64 (fused products in i order), the thread's local max ──────
+    // ── phase A: the scores in f64, the thread's local max ────────────────────────────────────
     let mx_t = k.fvar_f64();
     k.store_var_f64(mx_t, neg_big);
     k.loop_step(tid, n, cwg, |k, pp| {
@@ -310,8 +307,11 @@ pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
             let qf = k.to_f64(qv);
             let kv = k.key_elem(key, pp, kvh, i, tmax, chd, cnkv, kbase);
             let kf = k.to_f64(kv);
+            let pr = k.fmul64(qf, kf);
+            let p = k.no_contract(pr);
             let a0 = k.load_var_f64(acc);
-            let a1 = k.fma64(qf, kf, a0);
+            let a1r = k.fadd64(a0, p);
+            let a1 = k.no_contract(a1r);
             k.store_var_f64(acc, a1);
             k
         });
@@ -392,7 +392,7 @@ pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
     });
     k.wg_barrier_uniform();
 
-    // ── phase C: out_i = Σ_pp fma(a_pp, V_pp,i, ·) in f32, key order ─────────────────────────
+    // ── phase C: out_i = Σ_pp a_pp · V_pp,i in f32, key order, the multiply and the add apart ───
     k.loop_step(tid, chd, cwg, |k, i| {
         let acc = k.fvar_f();
         let fz = k.cf_bits(0x0000_0000);
@@ -404,8 +404,11 @@ pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
             let a = k.load_f(wa, sidx);
             let vbase = k.kbase(pp, kv_stride, kvh_base);
             let v = k.val_elem(val, pp, kvh, vi, tmax, chd, cnkv, vbase);
+            let pr = k.fmul(a, v);
+            let p = k.no_contract(pr);
             let a0 = k.load_var_f(acc);
-            let a1 = k.fma(a, v, a0);
+            let a1r = k.fadd(a0, p);
+            let a1 = k.no_contract(a1r);
             k.store_var(acc, a1);
             k
         });
@@ -764,13 +767,6 @@ impl Kb {
         let g = self.glsl;
         self.e(OP_EXT_INST, d, &[g, GLSL_FMAX, a, b])
     }
-    /// `fma(a, b, c) = a·b + c` on f64 with a single rounding (GLSL.std.450 `Fma`): the form the
-    /// device computes for a product that feeds a sum whether asked or not, made explicit.
-    fn fma64(&mut self, a: u32, b: u32, c: u32) -> u32 {
-        let d = self.double_ty();
-        let g = self.glsl;
-        self.e(OP_EXT_INST, d, &[g, GLSL_FMA, a, b, c])
-    }
     /// f32 → f64, exact.
     fn to_f64(&mut self, a: u32) -> u32 {
         let d = self.double_ty();
@@ -847,9 +843,11 @@ pub fn accum_probe_module() -> Vec<u32> {
 /// multiply and the add each decorated `NoContraction` (the separate roundings), `out[1] =
 /// GLSL.std.450 `Fma`(a, b, c)` (the one rounding), `out[2] = z + M` with `z = x·LOG2E` decorated
 /// (`out[3] = z`). f64 (the read's score dot): `out64[0] = A·B + C` decorated, `out64[1] =
-/// `Fma`(A, B, C)`; `out[4] = x_sub·2^100` (denormal inputs: read, or flushed to zero on read).
-/// Bindings: 0 = `in` (f32: a, b, c, x), 1 = `out` (f32, 5), 2 = `in64` (f64: A, B, C), 3 =
-/// `out64` (f64, 2). One workgroup.
+/// `Fma`(A, B, C)`; `out[4] = x_sub·2^100` (denormal inputs: read, or flushed to zero on read);
+/// `out[5] = (x·LOG2E + M) − M` with every product and sum `NoContraction` (the exact
+/// round-to-nearest-even of the product if the device keeps the roundings, the product if it
+/// simplifies). Bindings: 0 = `in` (f32: a, b, c, x), 1 = `out` (f32, 6), 2 = `in64` (f64: A, B,
+/// C), 3 = `out64` (f64, 2). One workgroup.
 pub fn contract_probe_module() -> Vec<u32> {
     let mut k = Kb::new();
     let src = k.ssbo_f(0);
@@ -899,6 +897,16 @@ pub fn contract_probe_module() -> Vec<u32> {
     let dz = k.fmul(xsub, big);
     let c4 = k.cu(4);
     k.store_f(dst, c4, dz);
+    // out[5] = (z + M) − M with z = x·LOG2E, every product and sum NoContraction: the exact
+    // round-to-nearest-even of z if the device keeps the two roundings, z itself if it simplifies
+    let zr = k.fmul(x, log2e);
+    let zp = k.no_contract(zr);
+    let tr = k.fadd(zp, m);
+    let tp = k.no_contract(tr);
+    let nr = k.fsub(tp, m);
+    let np = k.no_contract(nr);
+    let c5 = k.cu(5);
+    k.store_f(dst, c5, np);
     k.finish(1)
 }
 
@@ -920,8 +928,8 @@ pub fn accum_probe_bytes() -> Vec<u8> {
 /// exp, the global sum in f64 in key order, the weights cast to f32, the output in f32 in key
 /// order, heads sequential (the chain's rayon split is over heads and changes no head's
 /// arithmetic). `kv_k`/`kv_v` are position-major `[(pp·nkv + kvh)·hd + i]`, `pos + 1` rows.
-/// The fused products are the module doc's: the score's `q_i.mul_add(k_i, acc)` and the output's
-/// `a.mul_add(v_i, oh[i])`.
+/// Every operation is the chain's but the exp line: the products and sums of the score and of
+/// the output are rounded on their own, as `host_attention` rounds them.
 ///
 /// # Panics
 ///
@@ -952,11 +960,10 @@ pub fn attn_read_host(
         let mut mx = -1.0e30f64;
         for (pp, sc) in scores.iter_mut().enumerate() {
             let kp = &kv_k[(pp * nkv + kvh) * hd..(pp * nkv + kvh) * hd + hd];
-            let mut dot = 0f64;
-            for i in 0..hd {
-                dot = f64::from(qh[i]).mul_add(f64::from(kp[i]), dot);
-            }
-            let s = dot * scale;
+            let s = (0..hd)
+                .map(|i| f64::from(qh[i]) * f64::from(kp[i]))
+                .sum::<f64>()
+                * scale;
             *sc = s;
             mx = mx.max(s);
         }
@@ -969,7 +976,7 @@ pub fn attn_read_host(
             let vp = &kv_v[(pp * nkv + kvh) * hd..(pp * nkv + kvh) * hd + hd];
             let a = (ee / z) as f32;
             for i in 0..hd {
-                oh[i] = a.mul_add(vp[i], oh[i]);
+                oh[i] += a * vp[i];
             }
         }
     }
@@ -1299,9 +1306,9 @@ mod tests {
         assert_eq!(attn_read_params(8, 2048), [8, 2048]);
     }
 
-    /// THE MODULE HAS NO TRANSCENDENTAL: the `OpExtInst`s are the maxima's `FMax` and the
-    /// explicit `Fma`s (the score dot's f64 one, the output's f32 one and the pinned exp's nine);
-    /// no `Exp`; every float multiply, add and difference in the module is `NoContraction`.
+    /// THE MODULE HAS NO TRANSCENDENTAL: the only `OpExtInst` is the maxima's `FMax` — no `Exp`,
+    /// no `Fma`; every float multiply, add and difference in the module is `NoContraction`
+    /// (Decoration 42, never 18).
     #[test]
     fn the_read_module_calls_no_library_but_fmax() {
         for key in [KeyCarrier::F32, KeyCarrier::K8, KeyCarrier::K4] {
@@ -1310,10 +1317,9 @@ mod tests {
                 let m = attn_read_module(&g);
                 let calls = ext_inst_calls(&m);
                 assert!(
-                    !calls.is_empty() && calls.iter().all(|&c| c == GLSL_FMAX || c == GLSL_FMA),
+                    !calls.is_empty() && calls.iter().all(|&c| c == GLSL_FMAX),
                     "{key:?}/{val:?}: {calls:?}"
                 );
-                assert_eq!(calls.iter().filter(|&&c| c == GLSL_FMA).count(), 9 + 2, "{key:?}/{val:?}: nine fused products in the exp, one in the score, one in the output");
                 let counts = opcode_counts(&m, &[OP_FMUL, OP_FADD, OP_FSUB, OP_EXT_INST]);
                 let (mul, add, sub) = (counts[0].1, counts[1].1, counts[2].1);
                 assert_eq!(counts[3].1, calls.len());
@@ -1330,6 +1336,19 @@ mod tests {
                     no_contract,
                     mul + add + sub,
                     "{key:?}/{val:?}: every float product, sum and difference is NoContraction ({mul} mul, {add} add, {sub} sub)"
+                );
+                let mut inv18 = 0usize;
+                let mut j = 5;
+                while j < m.len() {
+                    let wc = (m[j] >> 16) as usize;
+                    if (m[j] & 0xffff) == OP_DECORATE && m[j + 2] == 18 {
+                        inv18 += 1;
+                    }
+                    j += wc;
+                }
+                assert_eq!(
+                    inv18, 0,
+                    "{key:?}/{val:?}: no Invariant decoration (NoContraction is 42)"
                 );
             }
         }

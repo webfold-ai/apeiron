@@ -1,30 +1,22 @@
 //! **THE PINNED SOFTWARE `exp`** (Orca item 723): one specification, written here, implemented
 //! twice from it — [`exp_pinned`] on the host (Rust) and [`Kb::exp_pinned_f`] in the kernel's
 //! SPIR-V — and bit-identical over the binary32 range by test (`nous/tests/gpu_attn_read_exact.rs`
-//! on a device, the `#[test]`s here on the host). The attention read ([`super::attn_read_exact`])
-//! is the first consumer: the Bonsai chain (item 709) reads its K/V cache on the host with libm's
-//! f64 `exp` and the device read was refused by name at item 720 — bounded, not bit-identical,
-//! because the driver's f64 `exp` is a binary32-class `exp` (2 / 4 / 100 ulp of the row max at 8 /
-//! 128 / 2,062 positions). The owner's acceptance is the same kernel on two backends with
-//! identical outputs; so the transcendental is pinned and BOTH sides compute it: the host read
-//! adopts it (the chain's `host_attention` replaces `(s − mx).exp()` with
-//! `f64::from(nous::gpu::nn::exp_pinned((s − mx) as f32))`), the device computes the same words,
-//! and the read is bit-identical by construction.
+//! on a device, over EVERY binary32 pattern once; the `#[test]`s here on the host, over the
+//! sample). The attention read ([`super::attn_read_exact`]) is the first consumer: the Bonsai
+//! chain (item 709) reads its K/V cache on the host with libm's f64 `exp` and the device read was
+//! refused by name at item 720 — bounded, not bit-identical, because the driver's f64 `exp` is a
+//! binary32-class `exp` (2 / 4 / 100 ulp of the row max at 8 / 128 / 2,062 positions). The
+//! owner's acceptance is the same kernel on two backends with identical outputs; so the
+//! transcendental is pinned and BOTH sides compute it: the host read adopts it (the chain's
+//! `host_attention` replaces `(s − mx).exp()` with `f64::from(nous::gpu::nn::exp_pinned((s − mx)
+//! as f32))`), the device computes the same words, and the read is bit-identical by construction.
 //!
 //! # The specification
 //!
-//! IEEE 754 binary32 in and out, round-to-nearest-even, a denormal result flushed to zero (step
-//! 4, the device's mode, measured), no library call, no hardware `exp`, and **every product that feeds a sum is an explicit IEEE
-//! fused multiply-add** (`f32::mul_add` on the host, GLSL.std.450 `Fma` on the device — one
-//! rounding, the same on both); the products that feed no sum are multiplies. The fused form is
-//! forced by the device: MEASURED on the RTX 3090 Ti (driver 550.163.01) and the RTX 3060 (driver
-//! 580.196.07), the NVIDIA shader compiler contracts `a·b + c` into an FMA **despite
-//! `NoContraction` on the multiply and the add** — `a·b + c` decorated as separately rounded came
-//! back as the FMA on 4,096 of 4,096 inputs where the two forms differ, in binary32 and in
-//! binary64 alike (`nous/tests/gpu_attn_read_exact.rs`, `does_the_device_honor_no_contraction`),
-//! and `(z + M) − M` came back as `z`. So separate rounding cannot be asked of this device; the
-//! explicit FMA can, and it is the task's own clause ("no fma unless both sides use an explicit
-//! fma"). In order:
+//! IEEE 754 binary32 in and out, round-to-nearest-even, **every product and sum rounded on its
+//! own** (no fused multiply-add, no contraction — on the device every `OpFMul`/`OpFAdd`/`OpFSub`
+//! decorated `NoContraction`, Decoration 42), no library call, no hardware `exp`, and one flush:
+//! a denormal RESULT is `+0` (step 4 — the device's mode, measured). In order:
 //!
 //! 1. **Classify** `x` by ordered compares:
 //!    * `x` is NaN → the canonical quiet NaN `0x7fc0_0000` (NaN in, NaN out; the payload is not
@@ -32,16 +24,17 @@
 //!    * `x > 88.72283935546875` (`0x42b1_7218`, Cephes's `MAXLOGF`) → `+inf` (so `exp(+inf)` is
 //!      `+inf`).
 //!    * `x < -88.0` (`0xc2b0_0000`) → `+0` (so `exp(-inf)` is `0`).
-//! 2. **Reduce** `x = n·ln 2 + r`: `t = fma(x, LOG2E, M)` with `LOG2E = 0x3fb8_aa3b` (the
-//!    binary32 nearest 1.44269504088896341) and `M = 0x4b40_0000` (3·2²²): one rounding of the
-//!    exact `x·log2e + M`, and since `[2²³, 2²⁴)` has spacing 1 and `|x·log2e| ≤ 128`, `t = M + n`
-//!    with `n` the integer nearest `x·log2e`, ties to even — `n ∈ [-127, 128]`, formed with no
-//!    rounding of the product first. Then `n = bits(t) − 0x4b40_0000` in two's complement and
-//!    `n_f = f32(n)`, the exact conversion. Then `b = fma(n_f, −C1, x)` and `r = fma(n_f, −C2, b)`
-//!    with `C1 = 0x3f31_8000` (355/512, exact) and `C2 = 0xb95e_8083` (−2.12194440e-4): `r = x −
-//!    n_f·C1 − n_f·C2` to two roundings, `|r| ≤ ln2/2`.
-//! 3. **The polynomial**, degree 7 in `r`: `exp(r) ≈ 1 + r + r²·p(r)` with Horner's fused form
-//!    `p = P0; p = fma(p, r, P1); …; p = fma(p, r, P5)` and `y = fma(r2, p, 1 + r)`, `r2 = r·r`:
+//! 2. **Reduce** `x = n·ln 2 + r`: `z = x·LOG2E` with `LOG2E = 0x3fb8_aa3b` (the binary32 nearest
+//!    1.44269504088896341), one rounding; `n = rne(z)`, the integer nearest `z`, ties to even —
+//!    `|z| ≤ 128`, so `n ∈ [-127, 128]`. The rounding is IEEE arithmetic, not a library call:
+//!    `t = z + M` with `M = 0x4b40_0000` (3·2²², one rounded add; `[2²³, 2²⁴)` has spacing 1, so
+//!    `t = M + n` exactly), `n = bits(t) − 0x4b40_0000` in two's complement, `n_f = f32(n)` the
+//!    exact conversion. Then `a = n_f·C1`, `b = x − a`, `c = n_f·C2`, `r = b − c` with `C1 =
+//!    0x3f31_8000` (355/512, exact) and `C2 = 0xb95e_8083` (−2.12194440e-4), each rounded on
+//!    its own: `|r| ≤ ln2/2` up to the roundings.
+//! 3. **The polynomial**, degree 7 in `r`: `exp(r) ≈ 1 + r + r²·p(r)` with Horner's form
+//!    `p = P0; p = p·r + P1; …; p = p·r + P5` (each product and sum rounded on its own) and
+//!    `r2 = r·r`, `one_r = 1 + r`, `r2p = r2·p`, `y = one_r + r2p`:
 //!
 //!    | coefficient | bits | value | Taylor term of `(e^r − 1 − r)/r²` |
 //!    |---|---|---|---|
@@ -56,47 +49,54 @@
 //!    highest are Taylor's rounded).
 //! 4. **Scale by `2^n` through the exponent bits**: `n1 = n >> 1` (the floor half), `n2 = n − n1`,
 //!    so each of `s1 = bits((n1 + 127) << 23)` and `s2 = bits((n2 + 127) << 23)` is a normal
-//!    power of two (`|n1|, |n2| ≤ 64`); the result is `(y·s1)·s2` — two multiplies, the first
-//!    exact, overflowing to `+inf` above the format, and **flushed to `+0` when the exact product
-//!    is below `2^-126`**: the device's denormal mode, MEASURED (the NVIDIA driver flushes a
-//!    denormal result to zero on both cards; `DenormPreserve` in a 1.4 module returned NaN for
-//!    every input on the RTX 3090 Ti's driver), so the specification states the flush and the host
-//!    applies it on the exact product (`s2` is a power of two, so `ys1·s2` is exact in f64). No
-//!    subnormal is ever an input to a product whose rounding shows.
+//!    power of two (`|n1|, |n2| ≤ 64`); `ys1 = y·s1` (exact), and the result is `ys1·s2` —
+//!    overflowing to `+inf` above the format and **flushed to `+0` when the exact product is
+//!    below `2^-126`**: MEASURED, the NVIDIA driver flushes a denormal result to zero and reads a
+//!    denormal input as zero on both cards (`does_the_device_honor_no_contraction`:
+//!    `DenormPreserve` is not asked — a 1.4 module carrying it returned NaN for every input on
+//!    the RTX 3090 Ti's driver), so the specification states the flush and the host applies it on
+//!    the exact product (`s2` is a power of two, so `ys1·s2` is exact in f64). No other product
+//!    of the specification can produce a subnormal on an input the classifier admits except
+//!    `r2` and `r2p` for `|r| < 2^-63`, whose flush changes no bit of `y` (the term is below half
+//!    an ulp of `1 + r`).
 //!
-//! Nine fused multiply-adds, three multiplies, one add: 13 float operations.
+//! Twelve multiplies, eight sums, two differences: 22 float operations.
 //!
 //! **Provenance.** The constants, the reduction and the polynomial are Cephes's single-precision
 //! `expf` (S. L. Moshier, Cephes Mathematical Library, `expf.c`; transcribed verbatim, literals
 //! and all, in Eigen 3.4.0's `Eigen/src/Core/arch/Default/GenericPacketMathFunctions.h`,
-//! `pexp_float`, the six `cst_cephes_exp_p*` and the two `cst_cephes_exp_C*`), in the form Eigen
-//! evaluates it — every product fused into its sum (`r = fma(n, −C1, x); r = fma(n, C2, r)`) —
-//! with the two choices that are apeiron's: the thresholds `−88.0` / `88.72283935546875` in place
-//! of Eigen's clamp to `±88.723`, and `n` rounded to nearest even (Eigen: `floor(z + 0.5)`, half
-//! up). apeiron's engine carries the same coefficients in `engine::exp_f32_scalar`
-//! (`engine::mixer::f32_carrier::exp_f32_scalar`, the extracted body the f32 attention core and
-//! the SiLU use, at main `16c65413`) in the SEPARATELY ROUNDED form (`exp_f32_scalar` rounds each
-//! product and sum on its own, and rounds `x·log2e` before rounding it to `n`): the two are one
-//! polynomial and differ only in their roundings — on the sample range (`exp_pinned_against_the_
-//! engine_exp`, [measured]) by at most 1 ulp, on the share of inputs the test prints. The engine's
-//! core keeps `exp_f32_scalar` (an extracted body changes through the maintainer gate); the
-//! chain's host read and the device read compute THIS one. Where Cephes differs: `MINLOGF` is
-//! `−88.7228`. The stated accuracy (`accuracy_against_libm`, [measured] on the host): the
-//! maximum relative error against a correctly rounded `exp` over the normal outputs is under
-//! `2^-22` (Cephes's own table: 1.7e-7 peak) — the binary32 class the item 720 refusal named.
+//! `pexp_float`, the six `cst_cephes_exp_p*` and the two `cst_cephes_exp_C*`). apeiron carries
+//! them in `engine::exp_f32_scalar` (`engine::mixer::f32_carrier::exp_f32_scalar`, the extracted
+//! body the f32 attention core and the SiLU use, at main `16c65413`), and THIS MODULE PINS THAT
+//! FUNCTION: the specification above is `exp_f32_scalar`'s arithmetic step for step — the same
+//! separate roundings, the same thresholds (`−88.0` / `88.72283935546875`), `n` by the exact add
+//! where `exp_f32_scalar` calls `f32::round_ties_even` (the same integer on every `z` the step
+//! sees, `the_reduction_rounds_like_round_ties_even`) — plus the one flush the device forces.
+//! `exp_pinned_is_the_engine_exp`: over the sample the two differ on exactly the inputs whose
+//! output `exp_f32_scalar` leaves subnormal and this specification flushes. Where Cephes and
+//! Eigen differ from this pin, so nobody "fixes" it toward them: Eigen rounds `z` by `floor(z +
+//! 0.5)` (half up), fuses every product into its add, and clamps `x` into `[-88.723, 88.723]`
+//! instead of classifying it; Cephes's `MINLOGF` is `−88.7228`, apeiron's flush at `−88.0` is the
+//! one threshold that is apeiron's. The stated accuracy (`accuracy_against_libm`, [measured] on
+//! the host): the maximum relative error against a correctly rounded `exp` over the normal
+//! outputs is under `2^-22` (Cephes's own table: 1.7e-7 peak) — the binary32 class the item 720
+//! refusal named.
 //!
 //! # The two implementations
 //!
-//! * Host: [`exp_pinned`]`(x: f32) -> f32`, the early-return form of the four cases, the nine
-//!   fused products as `f32::mul_add` (an IEEE fused multiply-add: the hardware's where there is
-//!   one, the correctly rounded library one elsewhere — the result is the format's either way).
+//! * Host: [`exp_pinned`]`(x: f32) -> f32`, the early-return form of the four cases; `exp_f32_scalar`'s
+//!   body with the exact-add rounding of `n` and the flush.
 //! * Device: [`Kb::exp_pinned_f`]`(x) -> id`, the straight-line form — the normal path is always
-//!   computed and the three class tests select its result away (`OpSelect`); the nine fused
-//!   products are `GLSL.std.450 Fma` (enumerant 50) and the ONLY `OpExtInst`s the module carries
-//!   (`exp_pinned_module`: no `Exp`, checked word by word by `the_device_exp_is_the_spec_s_
-//!   operations`). [`exp_pinned_bytes`] is that module over a buffer (the oracle test's kernel).
-//!   The two sides agree because the fused multiply-add is one IEEE operation with one defined
-//!   result, not because the compiler was asked nicely.
+//!   computed and the three class tests select its result away (`OpSelect`), every float product
+//!   and sum `NoContraction`, and the module carries no `OpExtInst` at all ([`exp_pinned_module`],
+//!   read word by word by `the_device_exp_is_the_spec_s_operations`; `nous/tests/
+//!   attn_read_spirv_val.rs` validates it). [`exp_pinned_bytes`] is that module over a buffer (the
+//!   oracle test's kernel). The decoration is read back from the words because the first form
+//!   carried Decoration 18 — `Invariant` — under this name (the item 720 kernel's constant):
+//!   a variable-only decoration the driver ignores, under which it contracted every product into
+//!   a fused multiply-add (measured: 4,096 of 4,096 `a·b + c` inputs, binary32 and binary64). With
+//!   42 the same device keeps the roundings (4,096 of 4,096) — `does_the_device_honor_no_
+//!   contraction` is the record.
 
 use super::*;
 
@@ -126,12 +126,12 @@ const RNE_BIAS: u32 = 0x4b40_0000;
 pub const EXP_NAN: u32 = 0x7fc0_0000;
 
 /// **The pinned `exp` on binary32** — the specification in the module doc, in the early-return
-/// form: the nine fused products as `f32::mul_add`. One polynomial with the engine's
-/// `exp_f32_scalar` (Cephes's coefficients), in the fused form the device computes.
+/// form: `engine::exp_f32_scalar`'s arithmetic, `n` formed by the exact add, the denormal result
+/// flushed as the device does.
 ///
 /// # Complexity
 ///
-/// `O(1)`: three compares, nine fused multiply-adds, three multiplies and one add — 13 IEEE
+/// `O(1)`: three compares, twelve multiplies, eight sums and two differences — 22 IEEE
 /// operations — no branch on data but the three class tests.
 #[must_use]
 pub fn exp_pinned(x: f32) -> f32 {
@@ -144,27 +144,32 @@ pub fn exp_pinned(x: f32) -> f32 {
     if x > f32::from_bits(EXP_OVERFLOW) {
         return f32::INFINITY;
     }
-    let t = x.mul_add(f32::from_bits(EXP_LOG2E), f32::from_bits(RNE_BIAS));
+    let z = x * f32::from_bits(EXP_LOG2E);
+    let t = z + f32::from_bits(RNE_BIAS);
     let n = t.to_bits().wrapping_sub(RNE_BIAS);
     let n_f = (n as i32) as f32;
     let n1 = (n >> 1) | (n & 0x8000_0000);
     let n2 = n.wrapping_sub(n1);
-    let b = n_f.mul_add(-f32::from_bits(EXP_LN2_C1), x);
-    let r = n_f.mul_add(-f32::from_bits(EXP_LN2_C2), b);
+    let a = n_f * f32::from_bits(EXP_LN2_C1);
+    let b = x - a;
+    let c = n_f * f32::from_bits(EXP_LN2_C2);
+    let r = b - c;
     let r2 = r * r;
     let mut p = f32::from_bits(EXP_P[0]);
     let mut i = 1;
     while i < EXP_P.len() {
-        p = p.mul_add(r, f32::from_bits(EXP_P[i]));
+        let m = p * r;
+        p = m + f32::from_bits(EXP_P[i]);
         i += 1;
     }
-    let y = r2.mul_add(p, 1.0f32 + r);
+    let one_r = 1.0f32 + r;
+    let r2p = r2 * p;
+    let y = one_r + r2p;
     let s1 = f32::from_bits(n1.wrapping_add(127) << 23);
     let s2 = f32::from_bits(n2.wrapping_add(127) << 23);
     let ys1 = y * s1;
-    // step 4's one flush: the device (NVIDIA's driver, measured on both cards) flushes a denormal
-    // RESULT to zero, by the exact product's magnitude; the host states the same rule on the exact
-    // product (`s2` is a power of two, so `ys1·s2` is exact in f64)
+    // step 4's flush: the device flushes a denormal result by the exact product's magnitude
+    // (measured on both cards); `s2` is a power of two, so `ys1·s2` is exact in f64
     let exact = f64::from(ys1) * f64::from(s2);
     if exact.abs() < f64::from(f32::MIN_POSITIVE) {
         f32::copysign(0.0, ys1)
@@ -208,11 +213,11 @@ pub fn sample_range() -> Vec<f32> {
         EXP_OVERFLOW,
         EXP_OVERFLOW.wrapping_add(1),
         EXP_UNDERFLOW,
-        EXP_UNDERFLOW.wrapping_sub(1),
+        EXP_UNDERFLOW.wrapping_add(1),
         0x3f80_0000,
         0xbf80_0000,
         0x42b1_7217,
-        0x42ae_ac50,
+        0xc2ae_ac4f,
         0xc2ae_ac50,
     ] {
         v.push(f32::from_bits(b));
@@ -221,13 +226,14 @@ pub fn sample_range() -> Vec<f32> {
 }
 
 // ── the device implementation: the same specification as SPIR-V ────────────────────────────────
-// spirv.core.grammar.json: the three instructions the builder's alphabet does not carry yet.
+// spirv.core.grammar.json: the instructions the builder's alphabet does not carry yet.
 const OP_IS_NAN: u32 = 156; //            OpIsNan (bool type, result, operand)
 const OP_SHIFT_RIGHT_LOGICAL_EXP: u32 = 194; // OpShiftRightLogical (type, result, base, shift)
-/// `NoContraction` (decorations): the driver may not fuse this multiply's or add's rounding
-/// into a neighbour's — the SPIR-V form of `precise`, the spec's "every product and sum rounded on
-/// its own".
-pub(super) const DEC_NO_CONTRACTION: u32 = 18;
+/// `NoContraction` (Decoration 42, spirv.core.grammar.json): the driver may not fuse this
+/// multiply's or add's rounding into a neighbour's — the SPIR-V form of `precise`. Decoration 18
+/// is `Invariant`, a variable-only decoration: under it the driver contracted every product
+/// (measured, Orca item 723), and the item 720 kernel carried 18 under this name.
+pub(super) const DEC_NO_CONTRACTION: u32 = 42;
 
 impl Kb {
     /// Decorate a multiply's, an add's or a subtract's result `NoContraction`.
@@ -236,35 +242,35 @@ impl Kb {
         res
     }
     /// `exp_pinned(x)` on the device: the specification's straight-line form, `x` a binary32
-    /// value id. The normal path's every `OpFMul`/`OpFAdd`/`OpFSub` is decorated `NoContraction`;
-    /// nothing here is an `OpExtInst`; the three class tests are ordered compares and `OpIsNan`,
-    /// and the result is chosen by three `OpSelect`s (a classified input's normal-path values are
-    /// computed and discarded, which IEEE permits: no trap, no flag the kernel reads).
+    /// value id. Every `OpFMul`/`OpFAdd`/`OpFSub` is decorated `NoContraction`; nothing here is
+    /// an `OpExtInst`; the three class tests are ordered compares and `OpIsNan`, and the result is
+    /// chosen by three `OpSelect`s (a classified input's normal-path values are computed and
+    /// discarded, which IEEE permits: no trap, no flag the kernel reads).
     ///
     /// # Complexity
     ///
-    /// `O(1)`: the specification's 13 float operations (nine of them `OpExtInst Fma`), 11 integer
-    /// operations, one int-to-float conversion and 4 selects.
+    /// `O(1)`: the specification's 22 float operations, 11 integer operations, one int-to-float
+    /// conversion and 4 selects.
     pub(super) fn exp_pinned_f(&mut self, x: u32) -> u32 {
         self.exp_pinned_f_taps(x, None)
     }
     /// [`Self::exp_pinned_f`] with every intermediate recorded in `taps` when `Some` (a
     /// diagnostic kernel writes them out): `z, t, n_f, r, r2, p, one_r, r2p, y, s1, s2, ys1,
-    /// normal, result` — `z` and `r2p` are not steps of the fused form and are emitted, only
-    /// under `Some`, as the separately rounded products (`z = x·LOG2E`, `r2p = r2·p`) for the
-    /// diagnostic's comparison.
+    /// normal, result` — the specification's own intermediates in order.
     pub(crate) fn exp_pinned_f_taps(&mut self, x: u32, taps: Option<&mut Vec<u32>>) -> u32 {
-        let taps = taps;
         let (f, u, bt) = (self.float, self.uint, self.bool_t);
         let nan = self.e(OP_IS_NAN, bt, &[x]);
         let over_at = self.cf_bits(EXP_OVERFLOW);
         let over = self.e(OP_FORD_GREATER_THAN, bt, &[x, over_at]);
         let under_at = self.cf_bits(EXP_UNDERFLOW);
         let under = self.e(OP_FORD_LESS_THAN, bt, &[x, under_at]);
-        // step 2: t = fma(x, LOG2E, M); n = bits(t) − M; n_f = f32(n)
+        // step 2: z = x·LOG2E; t = z + M; n = bits(t) − M; n_f = f32(n)
         let log2e = self.cf_bits(EXP_LOG2E);
+        let zm = self.fmul(x, log2e);
+        let z = self.no_contract(zm);
         let bias = self.cf_bits(RNE_BIAS);
-        let t = self.fma(x, log2e, bias);
+        let t0 = self.fadd(z, bias);
+        let t = self.no_contract(t0);
         let tb = self.e(OP_BITCAST, u, &[t]);
         let cb = self.cu(RNE_BIAS);
         let n = self.e(OP_ISUB, u, &[tb, cb]);
@@ -278,26 +284,39 @@ impl Kb {
         let nsign = self.e(OP_BITWISE_AND, u, &[n, sign]);
         let n1 = self.e(OP_BITWISE_OR, u, &[nshr, nsign]);
         let n2 = self.e(OP_ISUB, u, &[n, n1]);
-        // step 2: b = fma(n_f, −C1, x); r = fma(n_f, −C2, b)
-        let nc1 = self.cf_bits(EXP_LN2_C1 ^ 0x8000_0000);
-        let b = self.fma(n_f, nc1, x);
-        let nc2 = self.cf_bits(EXP_LN2_C2 ^ 0x8000_0000);
-        let r = self.fma(n_f, nc2, b);
-        // step 3: the polynomial in Horner's fused form
+        // step 2: a = n_f·C1; b = x − a; c = n_f·C2; r = b − c
+        let c1 = self.cf_bits(EXP_LN2_C1);
+        let am = self.fmul(n_f, c1);
+        let a = self.no_contract(am);
+        let b0 = self.fsub(x, a);
+        let b = self.no_contract(b0);
+        let c2 = self.cf_bits(EXP_LN2_C2);
+        let cm = self.fmul(n_f, c2);
+        let c = self.no_contract(cm);
+        let r0 = self.fsub(b, c);
+        let r = self.no_contract(r0);
+        // step 3: the polynomial, Horner, each product and sum on its own
         let r2m = self.fmul(r, r);
         let r2 = self.no_contract(r2m);
         let mut p = self.cf_bits(EXP_P[0]);
         let mut i = 1;
         while i < EXP_P.len() {
+            let m = self.fmul(p, r);
+            let m = self.no_contract(m);
             let pi = self.cf_bits(EXP_P[i]);
-            p = self.fma(p, r, pi);
+            let a = self.fadd(m, pi);
+            p = self.no_contract(a);
             i += 1;
         }
         let one_c = self.cf_bits(0x3f80_0000);
         let one_r0 = self.fadd(one_c, r);
         let one_r = self.no_contract(one_r0);
-        let y = self.fma(r2, p, one_r);
-        // step 4: s1 = bits((n1 + 127) << 23), s2 likewise; (y·s1)·s2
+        let r2pm = self.fmul(r2, p);
+        let r2p = self.no_contract(r2pm);
+        let y0 = self.fadd(one_r, r2p);
+        let y = self.no_contract(y0);
+        // step 4: s1 = bits((n1 + 127) << 23), s2 likewise; ys1 = y·s1; normal = ys1·s2 (the
+        // device flushes a denormal result: the flush is the device's, not an instruction here)
         let c127 = self.cu(127);
         let c23 = self.cu(23);
         let e1 = self.e(OP_IADD, u, &[n1, c127]);
@@ -318,11 +337,7 @@ impl Kb {
         let qnan = self.cf_bits(EXP_NAN);
         let res = self.e(OP_SELECT, f, &[nan, qnan, r1]);
         if let Some(taps) = taps {
-            let zx = self.fmul(x, log2e);
-            let r2p = self.fmul(r2, p);
-            for v in [
-                zx, t, n_f, r, r2, p, one_r, r2p, y, s1, s2, ys1, normal, res,
-            ] {
+            for v in [z, t, n_f, r, r2, p, one_r, r2p, y, s1, s2, ys1, normal, res] {
                 taps.push(v);
             }
         }
@@ -520,16 +535,16 @@ mod tests {
         );
     }
 
-    /// ONE POLYNOMIAL, TWO ROUNDINGS: `exp_pinned` (fused) against the engine's `exp_f32_scalar`
-    /// (separately rounded) over the sample range (2²⁴ + 20 values) — the share of inputs where
-    /// the two roundings land differently and the largest distance, in ulp, printed and bounded
-    /// (1 ulp: the same polynomial evaluated with one fewer rounding a step).
+    /// THE PIN: `exp_pinned` is the engine's `exp_f32_scalar` bit for bit over the sample range
+    /// (2²⁴ + 20 values: every sign, every exponent, the top 15 mantissa bits, the edges) except
+    /// on the inputs whose output the engine leaves SUBNORMAL and the device's flush makes `0`:
+    /// every difference is exactly that, and nothing else differs.
     #[test]
-    fn exp_pinned_against_the_engine_exp() {
+    fn exp_pinned_is_the_engine_exp() {
         let xs = sample_range();
         assert!(xs.len() >= 1 << 24, "{} values", xs.len());
         let mut differing = 0usize;
-        let mut worst_ulp = 0u32;
+        let mut flushed = 0usize;
         for &x in &xs {
             let a = exp_pinned(x);
             let b = f32::from_bits(exp_f32_scalar(F32::from_bits(x.to_bits())).to_bits());
@@ -537,43 +552,40 @@ mod tests {
                 continue;
             }
             differing += 1;
-            if a.is_finite() && b.is_finite() && a != 0.0 && b != 0.0 {
-                let d = (a.to_bits() as i64 - b.to_bits() as i64).abs() as u32;
-                worst_ulp = worst_ulp.max(d);
-            }
+            let is_the_flush = a.to_bits() == 0 && b != 0.0 && b.abs() < f32::MIN_POSITIVE;
+            assert!(
+                is_the_flush,
+                "exp_pinned({x:e}) = {a:e} ({:#x}), engine {b:e} ({:#x}): not the flush",
+                a.to_bits(),
+                b.to_bits()
+            );
+            flushed += 1;
         }
         println!(
-            "exp_pinned (fused) against the engine's exp_f32_scalar (separate) over {} inputs: {differing} differ ({:.3} %), at most {worst_ulp} ulp",
-            xs.len(),
-            100.0 * differing as f64 / xs.len() as f64
+            "exp_pinned against the engine's exp_f32_scalar over {} inputs: {differing} differ, all {flushed} of them the device's flush of a subnormal output",
+            xs.len()
         );
-        assert!(worst_ulp <= 1, "{worst_ulp} ulp apart");
+        assert_eq!(differing, flushed);
     }
 
-    /// The reduction's rounding is round-to-nearest-even of the EXACT `x·log2e`: `n` from
-    /// `fma(x, LOG2E, M)` equals `round_ties_even` of the product except where rounding the
-    /// product first would cross a half-integer — the test counts those on the sample.
+    /// The reduction's rounding is round-to-nearest-even: `n` from the exact add equals
+    /// `f32::round_ties_even` of the rounded product on every `z` the step sees (the engine's
+    /// call), both signs, on the sample.
     #[test]
-    fn the_reduction_rounds_the_exact_product_to_nearest_even() {
+    fn the_reduction_rounds_like_round_ties_even() {
         let mut checked = 0usize;
-        let mut double_rounding = 0usize;
         for &x in &sample_range() {
             if x.is_nan() || x < f32::from_bits(EXP_UNDERFLOW) || x > f32::from_bits(EXP_OVERFLOW) {
                 continue;
             }
-            let t = x.mul_add(f32::from_bits(EXP_LOG2E), f32::from_bits(RNE_BIAS));
+            let z = x * f32::from_bits(EXP_LOG2E);
+            let t = z + f32::from_bits(RNE_BIAS);
             let n = t.to_bits().wrapping_sub(RNE_BIAS) as i32;
             let n_f = n as f32;
-            let z = x * f32::from_bits(EXP_LOG2E);
-            let (a, b) = (n_f, z.round_ties_even());
-            if a != b {
-                double_rounding += 1;
-            }
-            assert_eq!(n, n_f as i32);
+            assert_eq!(n_f, z.round_ties_even(), "z = {z:e}");
             checked += 1;
         }
-        println!("{checked} values; the product's own rounding crosses a half-integer on {double_rounding}");
-        assert!(checked > 1 << 23);
+        assert!(checked > 1 << 23, "{checked} values");
     }
 
     /// The stated accuracy: against a correctly rounded `exp` (libm's f64, here in a test only),
@@ -611,10 +623,10 @@ mod tests {
         );
     }
 
-    /// The device module walks, carries exactly the specification's nine `Fma`s and no other
-    /// `OpExtInst` (no `Exp`; SPIR-V has no core Fma), and its three multiplies and one add are
-    /// `NoContraction` (a multiply that feeds no sum cannot be fused, but the decoration states
-    /// it) — the spec read from the words.
+    /// The device module walks, carries no `OpExtInst` of any kind (no `Exp`, and no `Fma`:
+    /// SPIR-V has no core Fma, GLSL.std.450's 50 is the only one), and decorates EVERY float
+    /// product, sum and difference `NoContraction` — Decoration 42, never 18 — the spec read from
+    /// the words.
     #[test]
     fn the_device_exp_is_the_spec_s_operations() {
         let m = exp_pinned_module(256);
@@ -631,36 +643,47 @@ mod tests {
             end = i;
         }
         assert_eq!(end, m.len(), "instruction stream misaligned");
-        let calls = ext_inst_calls(&m);
-        // the specification's nine fused products: t, b, r, five Horner steps, y — and nothing
-        // else (no Exp; SPIR-V has no core Fma: GLSL.std.450's 50 is the only Fma)
-        assert_eq!(calls, vec![GLSL_FMA; 9], "the module's library calls");
+        assert!(
+            ext_inst_calls(&m).is_empty(),
+            "no library call: {:?}",
+            ext_inst_calls(&m)
+        );
         let counts = opcode_counts(&m, &[OP_FMUL, OP_FADD, OP_FSUB, OP_EXT_INST]);
         let (mul, add, sub) = (counts[0].1, counts[1].1, counts[2].1);
-        assert_eq!(counts[3].1, 9);
-        // three multiplies (r2, y·s1, ·s2) and one add (1 + r), no difference
-        assert_eq!((mul, add, sub), (3, 1, 0));
+        assert_eq!(counts[3].1, 0, "no OpExtInst");
+        // the specification's count: products 1 (z) + 2 (a, c) + 1 (r2) + 5 (Horner) + 1 (r2p) +
+        // 2 (scales) = 12; sums 1 (t) + 5 (Horner) + 1 (1+r) + 1 (y) = 8; differences 2 (b, r)
+        assert_eq!((mul, add, sub), (12, 8, 2));
         let mut no_contract = 0usize;
+        let mut invariant = 0usize;
         let mut j = 5;
         while j < m.len() {
             let wc = (m[j] >> 16) as usize;
-            if (m[j] & 0xffff) == OP_DECORATE && m[j + 2] == DEC_NO_CONTRACTION {
-                no_contract += 1;
+            if (m[j] & 0xffff) == OP_DECORATE {
+                if m[j + 2] == DEC_NO_CONTRACTION {
+                    no_contract += 1;
+                } else if m[j + 2] == 18 {
+                    invariant += 1;
+                }
             }
             j += wc;
         }
         assert_eq!(
+            invariant, 0,
+            "no Invariant decoration: NoContraction is 42, not 18"
+        );
+        assert_eq!(
             no_contract,
             mul + add + sub,
-            "every float product, sum and difference is NoContraction"
+            "every float product, sum and difference is NoContraction (Decoration 42)"
         );
-        println!("{ops} instructions, {mul} products, {add} sums, {sub} differences, {no_contract} NoContraction");
+        println!("{ops} instructions, {mul} products, {add} sums, {sub} differences, {no_contract} NoContraction, no OpExtInst");
     }
 
-    /// The modules' every operand id is a defined id: the fixed header ids (the types, the import,
-    /// the entry, the built-ins — the first ids the builder allocates) are never an operand of a
-    /// body instruction unless as a type; a Rust `u32` handed where an id belongs (the probe's
-    /// first form: `iadd(base, j)` with `j` a count) is the defect this catches.
+    /// The modules' every operand id is a defined id: the fixed header ids (the types, the
+    /// import, the entry, the built-ins — the first ids the builder allocates) are never an
+    /// operand of a body instruction; a Rust `u32` handed where an id belongs (the probe's first
+    /// form: `iadd(base, j)` with `j` a count) is the defect this catches.
     #[test]
     fn the_modules_operand_ids_are_defined() {
         for m in [exp_pinned_module(256), exp_probe_module(256)] {
@@ -686,8 +709,7 @@ mod tests {
         }
     }
 
-    /// Writes the oracle kernel and the attention-read module to `ITEM723_SPV_OUT` when set, for
-    /// `spirv-val` off-tree.
+    /// Writes the oracle kernel to `ITEM723_SPV_OUT` when set, for `spirv-val` off-tree.
     #[test]
     fn exp_pinned_module_dump() {
         if let Ok(dir) = std::env::var("ITEM723_SPV_OUT") {

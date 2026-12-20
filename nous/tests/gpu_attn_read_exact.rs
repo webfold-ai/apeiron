@@ -187,30 +187,30 @@ fn the_device_exp_is_the_host_exp_over_every_binary32() {
     );
 }
 
-/// The host's 14 taps of the specification (the order of [`nous::gpu::nn::exp_probe_module`]):
-/// the fused form's intermediates, with `z` and `r2p` the separately rounded products the probe
-/// kernel emits beside them.
+/// The host's 14 taps of the specification (the order of [`nous::gpu::nn::exp_probe_module`]).
 fn host_taps(x: f32) -> [f32; 14] {
     let log2e = f32::from_bits(nous::gpu::nn::EXP_LOG2E);
     let c1 = f32::from_bits(nous::gpu::nn::EXP_LN2_C1);
     let c2 = f32::from_bits(nous::gpu::nn::EXP_LN2_C2);
     let bias = f32::from_bits(0x4b40_0000);
     let z = x * log2e;
-    let t = x.mul_add(log2e, bias);
+    let t = z + bias;
     let n = t.to_bits().wrapping_sub(0x4b40_0000);
     let n_f = n as i32 as f32;
     let n1 = (n >> 1) | (n & 0x8000_0000);
     let n2 = n.wrapping_sub(n1);
-    let b = n_f.mul_add(-c1, x);
-    let r = n_f.mul_add(-c2, b);
+    let a = n_f * c1;
+    let b = x - a;
+    let c = n_f * c2;
+    let r = b - c;
     let r2 = r * r;
     let mut p = f32::from_bits(nous::gpu::nn::EXP_P[0]);
-    for c in &nous::gpu::nn::EXP_P[1..] {
-        p = p.mul_add(r, f32::from_bits(*c));
+    for pc in &nous::gpu::nn::EXP_P[1..] {
+        p = p * r + f32::from_bits(*pc);
     }
     let one_r = 1.0f32 + r;
     let r2p = r2 * p;
-    let y = r2.mul_add(p, one_r);
+    let y = one_r + r2p;
     let s1 = f32::from_bits(n1.wrapping_add(127) << 23);
     let s2 = f32::from_bits(n2.wrapping_add(127) << 23);
     let ys1 = y * s1;
@@ -373,9 +373,10 @@ fn the_device_exp_taps_are_the_host_taps() {
     println!("PROBE: {differing} taps differ");
 }
 
-/// DIAGNOSTIC: the read's phase C — `Σ a_pp·v_pp,i` in f32 in key order with `NoContraction` on
-/// the multiply and the add — on the device against the host, over the capture's real weights and
-/// value rows at n = 8 and n = 128 (every (head, i) cell compared; the differing cells printed).
+/// DIAGNOSTIC: the read's phase C — `Σ a_pp·v_pp,i` in f32 in key order with `NoContraction`
+/// (Decoration 42) on the multiply and the add — on the device against the host's separate and
+/// fused forms, over the capture's real weights and value rows at n = 8 and n = 128 (every (head,
+/// i) cell classified).
 #[test]
 #[ignore = "needs a Vulkan device and the item 720 capture; a diagnostic, run through the gate"]
 fn the_device_accumulation_is_the_host_accumulation() {
@@ -444,34 +445,31 @@ fn the_device_accumulation_is_the_host_accumulation() {
                     "neither"
                 };
                 *counts.entry(hits).or_insert(0usize) += 1;
-                if hits == "separate" || hits == "neither" {
-                    differing += 1;
-                    if first.is_none() {
-                        first =
-                            Some((h, i, f32::from_bits(got), fused, got, fused.to_bits(), hits));
-                    }
+                if hits != "separate" && hits != "indistinguishable" && first.is_none() {
+                    first = Some((h, i, f32::from_bits(got), fused, got, fused.to_bits(), hits));
                 }
             }
         }
         println!(
-            "ACCUM n={n} (the read's phase C written with separate roundings under NoContraction, read against the host's separate and fused forms): of {} cells where the two host forms differ the device gives the fused form in {}, the separate in {}, neither in {}; {} cells where the two forms coincide{}",
+            "ACCUM n={n} (the read's phase C written with separate roundings under NoContraction, read against the host's separate and fused forms): of {} cells where the two host forms differ the device keeps the separate roundings in {}, contracts to the fused form in {}, neither in {}; {} cells where the two forms coincide{}",
             counts.get("fused").unwrap_or(&0) + counts.get("separate").unwrap_or(&0) + counts.get("neither").unwrap_or(&0),
-            counts.get("fused").unwrap_or(&0),
             counts.get("separate").unwrap_or(&0),
+            counts.get("fused").unwrap_or(&0),
             counts.get("neither").unwrap_or(&0),
             counts.get("indistinguishable").unwrap_or(&0),
             match first {
-                Some((h, i, g, w, gb, wb, hits)) => format!("; first non-fused: head {h} i {i}: device {g:e} ({gb:#x}) = {hits}, fused {w:e} ({wb:#x})"),
+                Some((h, i, g, w, gb, wb, hits)) => format!("; first non-separate: head {h} i {i}: device {g:e} ({gb:#x}) = {hits}, fused {w:e} ({wb:#x})"),
                 None => String::new(),
             }
         );
     }
 }
 
-/// DIAGNOSTIC: does the device honor `NoContraction`? `a·b + c` with the separate roundings
-/// decorated, against the host's separate roundings and the host's explicit `mul_add`; and the
-/// range reduction `t = rne(x·LOG2E) + M` against the host's, on inputs where the two forms
-/// differ (the host picks them: the probe prints which form the device computed).
+/// THE DEVICE FACTS, MEASURED: does the device honor `NoContraction` (Decoration 42)? `a·b + c`
+/// with the separate roundings decorated, against the host's separate roundings and the host's
+/// explicit `mul_add`, in binary32 and binary64; the range reduction `(z + M) − M`; a denormal
+/// input read and scaled (DAZ). The first form of this probe ran with Decoration 18 (`Invariant`,
+/// the item 720 constant) and every product came back fused; with 42 every one comes back apart.
 #[test]
 #[ignore = "needs a Vulkan device; a diagnostic, run through the gate when the oracle fails"]
 fn does_the_device_honor_no_contraction() {
@@ -546,7 +544,7 @@ fn does_the_device_honor_no_contraction() {
     let flat: Vec<f32> = triples.iter().flat_map(|t| t.iter().copied()).collect();
     let pipe = gpu.pipeline(&nous::gpu::nn::contract_probe_bytes(), 4);
     let _ = &flat;
-    let (ob, op) = gpu.host_read_buffer(n * 4 * 4);
+    let (ob, op) = gpu.host_read_buffer(n * 6 * 4);
     // f64 rows: A, B in [1, 2), C in [0.5, 2) with random mantissas — where rne(rne(A·B) + C) and
     // fma(A, B, C) part ways
     let mut f64rows: Vec<[f64; 3]> = Vec::new();
@@ -612,6 +610,9 @@ fn does_the_device_honor_no_contraction() {
     let mut t_sep = 0usize;
     let mut t_fma = 0usize;
     let mut z_ok = 0usize;
+    let mut reduction_ok = 0usize;
+    let mut reduction_simplified = 0usize;
+    let mut reduction_other = 0usize;
     for (i, t) in triples.iter().enumerate() {
         let row: Vec<f32> = t.to_vec();
         let rb = gpu.upload(&row);
@@ -623,7 +624,7 @@ fn does_the_device_honor_no_contraction() {
                 dset,
                 groups: (1, 1),
             }]);
-            let out = std::slice::from_raw_parts(op.cast::<u32>(), 4);
+            let out = std::slice::from_raw_parts(op.cast::<u32>(), 6);
             let [a, b, c, x] = *t;
             let sep = a * b + c;
             let fused = a.mul_add(b, c);
@@ -644,6 +645,16 @@ fn does_the_device_honor_no_contraction() {
                 let z = x * log2e;
                 let ts = z + m;
                 let tf = x.mul_add(log2e, m);
+                // the reduction under NoContraction: the exact n_f (t − M) or the product z
+                let nf_host = ts - m;
+                let g5 = f32::from_bits(out[5]);
+                if g5.to_bits() == nf_host.to_bits() {
+                    reduction_ok += 1;
+                } else if g5.to_bits() == z.to_bits() {
+                    reduction_simplified += 1;
+                } else {
+                    reduction_other += 1;
+                }
                 let gz = f32::from_bits(out[3]);
                 let gt = f32::from_bits(out[2]);
                 if gz.to_bits() == z.to_bits() {
@@ -660,12 +671,12 @@ fn does_the_device_honor_no_contraction() {
         }
     }
     println!(
-        "CONTRACT f32 a·b + c over {n} differing rows: device == separate roundings {sep_matches}, device == fma {fma_matches}, neither {neither}; the range reduction t = rne(x·LOG2E) + M: device == separate {t_sep}, == fma {t_fma} (z exact in {z_ok})"
+        "CONTRACT f32 a·b + c over {n} differing rows under NoContraction (Decoration 42): device == separate roundings {sep_matches}, device == fma {fma_matches}, neither {neither}; the range reduction t = rne(x·LOG2E) + M: device == separate {t_sep}, == fma {t_fma} (z exact in {z_ok}); (z + M) − M: the exact round-to-nearest-even in {reduction_ok}, simplified to z in {reduction_simplified}, other in {reduction_other}"
     );
     // denormal INPUTS: out[4] = 2^-149·2^100 = 2^-49 if read, 0 if flushed on read (DAZ)
     {
         let rb = gpu.upload(&[0f32; 4]);
-        let (ob, op) = gpu.host_read_buffer(20);
+        let (ob, op) = gpu.host_read_buffer(24);
         let (ob64, _) = gpu.host_read_buffer(16);
         let dset = gpu.bind(&pipe, &[&rb, &ob, &rb, &ob64]);
         unsafe {
@@ -834,11 +845,10 @@ fn host_parts(
         let mut scores = vec![0f64; n];
         for (pp, sc) in scores.iter_mut().enumerate() {
             let kp = &kv_k[(pp * nkv + kvh) * hd..(pp * nkv + kvh) * hd + hd];
-            let mut dot = 0f64;
-            for i in 0..hd {
-                dot = f64::from(qh[i]).mul_add(f64::from(kp[i]), dot);
-            }
-            *sc = dot * scale;
+            *sc = (0..hd)
+                .map(|i| f64::from(qh[i]) * f64::from(kp[i]))
+                .sum::<f64>()
+                * scale;
         }
         let mx = scores.iter().cloned().fold(cap::NEG_BIG, f64::max);
         for (pp, &s) in scores.iter().enumerate() {
@@ -877,11 +887,10 @@ fn host_read_heads(
         let mut mx = cap::NEG_BIG;
         for (pp, sc) in scores.iter_mut().enumerate() {
             let kp = &kv_k[(pp * nkv + kvh) * hd..(pp * nkv + kvh) * hd + hd];
-            let mut dot = 0f64;
-            for i in 0..hd {
-                dot = f64::from(qh[i]).mul_add(f64::from(kp[i]), dot);
-            }
-            let s = dot * scale;
+            let s = (0..hd)
+                .map(|i| f64::from(qh[i]) * f64::from(kp[i]))
+                .sum::<f64>()
+                * scale;
             *sc = s;
             mx = mx.max(s);
         }
@@ -894,7 +903,7 @@ fn host_read_heads(
             let vp = &kv_v[(pp * nkv + kvh) * hd..(pp * nkv + kvh) * hd + hd];
             let a = (ee / z) as f32;
             for i in 0..hd {
-                oh[i] = a.mul_add(vp[i], oh[i]);
+                oh[i] += a * vp[i];
             }
         }
     }

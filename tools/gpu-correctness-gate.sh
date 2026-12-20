@@ -57,30 +57,40 @@ TESTS=(
   gpu_linear_tiled       # tiled linear vs reference
   gpu_splitk             # split-K reduce vs the serial sum
   gpu_pq2_offset         # the PQ2 as-stored family: dynamic offsets vs static, chunk vs copied chunk, batch vs gemv under DM32
+  gpu_iq2_iq1_offset     # the IQ2/IQ1 as-stored carriers: dynamic offsets vs static, chunk vs copied chunk, both kernels
   gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64; the tail vs the padded 64-token tile
   gpu_fold_batch         # the fold's batch forms (item 720): one dispatch a kernel over the chunk vs the per-row dispatches, the Q32.32 words and the f32 out bit for bit
   gpu_gdn_tail_batch     # the GDN tail's row-batched kernels vs the per-row kernels, the readout, the state and the conv history bit for bit
   gpu_attn_read_exact    # the device attention read in the chain's f64/f32 arithmetic vs the host read, the differences localized
 )
 
+# Counting pins: the same device tests with the f32-expansion counter compiled in (feature
+# `expand-count`). A pin reads a real shard and SKIPs, counted as a pass, when it is not set.
+PINS=(
+  iq2_iq1_chain_pin      # the IQ2/IQ1 tensors through the chain loader and both kernels expand nothing
+)
+
 fail=0
-for t in "${TESTS[@]}"; do
+run_test() {
+  local t=$1 features=$2
   if [ ! -f "nous/tests/$t.rs" ]; then
     echo "-- $t: no such test file (skipped)"
-    continue
+    return 0
   fi
   echo "== $t"
-  # `--ignored` runs the device tests that are gated out of the default suite; a test that is not
-  # ignored still runs. `SKIP` counts as a pass only when the reason is "no device" or "no model",
-  # and the gate says so rather than hiding it.
-  out=$(cargo test --release --locked -p nous --features gpu --test "$t" -- --include-ignored --nocapture 2>&1)
-  rc=$?
+  # `--include-ignored` runs the device tests that are gated out of the default suite; a test that
+  # is not ignored still runs. `SKIP` counts as a pass only when the reason is "no device" or "no
+  # model", and the gate says so rather than hiding it.
+  out=$(cargo test --release --locked -p nous --features "$features" --test "$t" -- --include-ignored --nocapture 2>&1)
+  local rc=$?
   echo "$out" | grep -E "test result|SKIP|panicked|assertion|MISMATCH|diverges" | sed 's/^/   /'
   if [ $rc -ne 0 ]; then
     echo "   FAIL: $t (exit $rc)"
     fail=1
   fi
-done
+}
+for t in "${TESTS[@]}"; do run_test "$t" gpu; done
+for t in "${PINS[@]}"; do run_test "$t" gpu,expand-count; done
 
 if [ $fail -ne 0 ]; then
   echo

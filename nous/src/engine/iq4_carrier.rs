@@ -7,8 +7,9 @@
 //! the `IQ4_NL` lattice against it, exactly, in Q32.32 — no `f32` weight is ever formed. Both are
 //! `pub(crate)`; this module is the one public door: [`Q8Activation`] holds a chart the caller can
 //! read (codes and scales), and [`iq4_rows`] is `matvec_q8act` over the two lattice carriers. The
-//! Vulkan identity harnesses (`examples/iq4_dp4a_gemv.rs`, `tests/iq4_xs_chain_pin.rs`) build the
-//! activation chart here, hand the same codes and scales to the device, and compare.
+//! Vulkan identity harnesses (`examples/iq4_dp4a_gemv.rs`, `tests/iq4_xs_chain_pin.rs`,
+//! `examples/iq2_iq1_gemv.rs`, `tests/iq2_iq1_chain_pin.rs`) build the activation chart here, hand
+//! the same codes and scales to the device, and compare. [`lattice_rows`] is the six-carrier form.
 
 use super::chart::{matvec_q8act, quant_act, QuantAct};
 use super::ops::matvec::MatvecError;
@@ -71,6 +72,31 @@ pub fn iq4_rows(
     act: &Q8Activation,
 ) -> Result<Vec<i64>, MatvecError> {
     if ggml_type != GGML_TYPE_IQ4_XS && ggml_type != GGML_TYPE_IQ4_NL {
+        return Err(MatvecError::UnsupportedQuant { ggml_type });
+    }
+    matvec_q8act(ggml_type, raw, n_out, n_in, &act.act)
+}
+
+/// The six lattice carriers' rows — `IQ4_XS`, `IQ4_NL` and the four IQ2/IQ1 carriers (`IQ2_XXS`,
+/// `IQ2_XS`, `IQ2_S`, `IQ1_S`) — under [`iq4_rows`]'s contract: `out[r] = Σ_j w[r, j]·x̂[j]` over
+/// the stored blocks, exactly, in Q32.32 (`chart::matvec_q8act`, the `KernelMode::Q8Act` row);
+/// every other type refuses by name.
+///
+/// # Errors
+///
+/// [`MatvecError::UnsupportedQuant`] for any non-lattice `ggml_type`; the chart kernel's own
+/// refusals (`ShortPayload`, `ShapeMismatch`, `Dequant`) otherwise.
+pub fn lattice_rows(
+    ggml_type: u32,
+    raw: &[u8],
+    n_out: usize,
+    n_in: usize,
+    act: &Q8Activation,
+) -> Result<Vec<i64>, MatvecError> {
+    if ggml_type != GGML_TYPE_IQ4_XS
+        && ggml_type != GGML_TYPE_IQ4_NL
+        && !crate::engine::ops::fused::iq_lattice_type(ggml_type)
+    {
         return Err(MatvecError::UnsupportedQuant { ggml_type });
     }
     matvec_q8act(ggml_type, raw, n_out, n_in, &act.act)

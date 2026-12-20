@@ -64,6 +64,18 @@ pub enum QuantKind {
     Iq4Xs,
     /// ggml `IQ4_NL`, a 32-weight block of 4-bit codes indexing the same lattice.
     Iq4Nl,
+    /// ggml `IQ2_XXS`, a 256-weight block of 8-bit indices into the 256-entry IQ2 lattice, one
+    /// 4-bit scale code per 32 weights.
+    Iq2Xxs,
+    /// ggml `IQ2_XS`, a 256-weight block of 9-bit indices into the 512-entry IQ2 lattice, two
+    /// 4-bit scale codes per 32 weights.
+    Iq2Xs,
+    /// ggml `IQ2_S`, a 256-weight block of 10-bit indices into the 1024-entry IQ2 lattice, raw
+    /// sign bytes, two 4-bit scale codes per 32 weights.
+    Iq2S,
+    /// ggml `IQ1_S`, a 256-weight block of 11-bit indices into the 2048-entry IQ1 lattice over
+    /// `{-1, 0, 1} + δ`, one 3-bit scale code per 32 weights.
+    Iq1S,
     /// A ggml type `crate::format::quant` has no geometry for; the raw id is kept.
     Other(u32),
 }
@@ -81,6 +93,10 @@ impl QuantKind {
             quant::GGML_TYPE_Q5_0 => QuantKind::Q5_0,
             quant::GGML_TYPE_IQ4_XS => QuantKind::Iq4Xs,
             quant::GGML_TYPE_IQ4_NL => QuantKind::Iq4Nl,
+            quant::GGML_TYPE_IQ2_XXS => QuantKind::Iq2Xxs,
+            quant::GGML_TYPE_IQ2_XS => QuantKind::Iq2Xs,
+            quant::GGML_TYPE_IQ2_S => QuantKind::Iq2S,
+            quant::GGML_TYPE_IQ1_S => QuantKind::Iq1S,
             other => QuantKind::Other(other),
         }
     }
@@ -97,6 +113,10 @@ impl QuantKind {
             QuantKind::Q5_0 => String::from("Q5_0"),
             QuantKind::Iq4Xs => String::from("IQ4_XS"),
             QuantKind::Iq4Nl => String::from("IQ4_NL"),
+            QuantKind::Iq2Xxs => String::from("IQ2_XXS"),
+            QuantKind::Iq2Xs => String::from("IQ2_XS"),
+            QuantKind::Iq2S => String::from("IQ2_S"),
+            QuantKind::Iq1S => String::from("IQ1_S"),
             QuantKind::Other(_) => String::from("OTHER"),
         }
     }

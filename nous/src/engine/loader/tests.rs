@@ -139,6 +139,35 @@ fn table_records_iq4_nl_as_stored() {
     assert_ne!(e.n_bytes, Some(32 * 4)); // never the f32 expansion
 }
 
+/// The four IQ2/IQ1 lattice carriers' pin, the `IQ4_XS`/`IQ4_NL` counterpart: the loader accounts
+/// the tensor as its STORED block bytes (256 weights = one 66/74/82/50-byte block), never the
+/// 1024-byte `f32` expansion, and classifies the type by name. This is the no-f32-at-load check
+/// for `IQ2_XXS`, `IQ2_XS`, `IQ2_S` and `IQ1_S` — the four types the chain refused by name until
+/// this carrier landed.
+#[test]
+fn table_records_iq2_iq1_as_stored() {
+    for (t, kind, name, bb) in [
+        (
+            quant::GGML_TYPE_IQ2_XXS,
+            QuantKind::Iq2Xxs,
+            "IQ2_XXS",
+            66u64,
+        ),
+        (quant::GGML_TYPE_IQ2_XS, QuantKind::Iq2Xs, "IQ2_XS", 74),
+        (quant::GGML_TYPE_IQ2_S, QuantKind::Iq2S, "IQ2_S", 82),
+        (quant::GGML_TYPE_IQ1_S, QuantKind::Iq1S, "IQ1_S", 50),
+    ] {
+        let h = qwen2_header_typed(t, [16, 16], 0, 1 << 16);
+        let tab = build_table(&h, 1 << 16).expect("table builds");
+        let e = tab.get("token_embd.weight").expect("embedding entry");
+        assert_eq!(e.quant, kind, "{name}");
+        assert_eq!(e.quant.name(), name);
+        assert_eq!(e.n_elements, 256);
+        assert_eq!(e.n_bytes, Some(bb), "{name}: 256 weights = 1 block");
+        assert_ne!(e.n_bytes, Some(256 * 4)); // never the f32 expansion
+    }
+}
+
 #[test]
 fn config_resolves_from_qwen2_metadata() {
     let h = qwen2_header(0, 1 << 16);
@@ -227,6 +256,12 @@ fn quant_kind_classifies_known_ids() {
     assert_eq!(QuantKind::from_ggml(6), QuantKind::Q5_0);
     assert_eq!(QuantKind::from_ggml(23), QuantKind::Iq4Xs);
     assert_eq!(QuantKind::from_ggml(20), QuantKind::Iq4Nl);
+    assert_eq!(QuantKind::from_ggml(16), QuantKind::Iq2Xxs);
+    assert_eq!(QuantKind::from_ggml(17), QuantKind::Iq2Xs);
+    assert_eq!(QuantKind::from_ggml(22), QuantKind::Iq2S);
+    assert_eq!(QuantKind::from_ggml(19), QuantKind::Iq1S);
+    assert_eq!(QuantKind::Iq1S.name(), "IQ1_S");
+    assert_eq!(QuantKind::Iq2S.name(), "IQ2_S");
     assert_eq!(QuantKind::Iq4Nl.name(), "IQ4_NL");
     assert_eq!(QuantKind::Iq4Xs.name(), "IQ4_XS");
     assert_eq!(QuantKind::from_ggml(7), QuantKind::Other(7));

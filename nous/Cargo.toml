@@ -58,6 +58,14 @@ name = "iq4_dp4a_gemv"
 required-features = ["gpu", "engine"]
 
 [[example]]
+name = "iq2_iq1_gemv"
+required-features = ["gpu", "engine"]
+
+[[example]]
+name = "iq_spv_dump"
+required-features = ["gpu"]
+
+[[example]]
 name = "nq_hostmem_probe"
 required-features = ["gpu"]
 

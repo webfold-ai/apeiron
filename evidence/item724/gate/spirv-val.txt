@@ -1,0 +1,25 @@
+spirv-val SPIRV-Tools v2025.3 v2025.3.rc1-0-g33e02568 --target-env vulkan1.1, host: the box, modules from iq_spv_dump at the uncommitted head 2026-12-20T17:36:02Z; the 21 item 719 modules byte-identical to their item 719 dump (sha256 compared), the 9 IQ3/IQ1_M modules new
+ok dp4a_dyn_iq1_m.spv d0e31bfcdd856f04
+ok dp4a_dyn_iq1_s.spv 492e75babb464217
+ok dp4a_dyn_iq2_s.spv 743d00841ab994cf
+ok dp4a_dyn_iq2_xs.spv d3ee6ffd5649fb85
+ok dp4a_dyn_iq2_xxs.spv f1244478f86e0325
+ok dp4a_dyn_iq3_s.spv 61f5bcec1f97b36e
+ok dp4a_dyn_iq3_xxs.spv 896e0183628c9a22
+ok dp4a_moe_iq1_m.spv 3ce00b735af4bbe3
+ok dp4a_moe_iq1_s.spv 0710a19317b53265
+ok dp4a_moe_iq2_s.spv 35130ace9cdfd9cf
+ok dp4a_moe_iq2_xs.spv 42d9d3d5a146b9fc
+ok dp4a_moe_iq2_xxs.spv 6aaed363976a6cc7
+ok dp4a_moe_iq3_s.spv a4881f5907eec4ef
+ok dp4a_moe_iq3_xxs.spv 84d781baaf77f8a6
+ok gemv_iq1_m.spv 1b55a30d394a4579
+ok gemv_iq1_s.spv 779d0c2f6a31f611
+ok gemv_iq2_s.spv 80cd5a615d4939f3
+ok gemv_iq2_xs.spv 7b33d221e235ae0b
+ok gemv_iq2_xxs.spv 95b784d33e01faba
+ok gemv_iq3_s.spv 32f8d7cb70509e25
+ok gemv_iq3_xxs.spv 7f70dd90eea8e101
+ok gemv_iq4_nl.spv 9501aff0eb429a62
+ok gemv_iq4_xs.spv 9501aff0eb429a62
+23 of 23 valid

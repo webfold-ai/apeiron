@@ -58,6 +58,7 @@ TESTS=(
   gpu_splitk             # split-K reduce vs the serial sum
   gpu_pq2_offset         # the PQ2 as-stored family: dynamic offsets vs static, chunk vs copied chunk, batch vs gemv under DM32
   gpu_iq2_iq1_offset     # the IQ2/IQ1 as-stored carriers: dynamic offsets vs static, chunk vs copied chunk, both kernels
+  gpu_iq3_iq1m_offset    # the IQ3_XXS / IQ3_S / IQ1_M as-stored carriers: the same item 714 entry
   gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64; the tail vs the padded 64-token tile
   gpu_fold_batch         # the fold's batch forms (item 720): one dispatch a kernel over the chunk vs the per-row dispatches, the Q32.32 words and the f32 out bit for bit
   gpu_gdn_tail_batch     # the GDN tail's row-batched kernels vs the per-row kernels, the readout, the state and the conv history bit for bit
@@ -68,6 +69,7 @@ TESTS=(
 # `expand-count`). A pin reads a real shard and SKIPs, counted as a pass, when it is not set.
 PINS=(
   iq2_iq1_chain_pin      # the IQ2/IQ1 tensors through the chain loader and both kernels expand nothing
+  iq3_iq1m_chain_pin     # the IQ3_XXS / IQ3_S / IQ1_M tensors through the chain loader and both kernels expand nothing
 )
 
 fail=0

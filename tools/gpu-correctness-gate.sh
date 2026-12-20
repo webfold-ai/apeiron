@@ -65,6 +65,7 @@ TESTS=(
 # `expand-count`). A pin reads a real shard and SKIPs, counted as a pass, when it is not set.
 PINS=(
   iq2_iq1_chain_pin      # the IQ2/IQ1 tensors through the chain loader and both kernels expand nothing
+  q5_k_chart_native_pin  # the Q5_K tensors through both chart_native faces (CPU): bit-identical to llama.cpp's dequantize_row_q5_K, 0 f32 expansions
 )
 
 fail=0

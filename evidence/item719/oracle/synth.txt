@@ -1,0 +1,4 @@
+IQ2_XXS type 16 blocks 65536 bytes 4325376 sha256 137c5ada6e36f05f3758434a3743031dd1eca87f0a243b707ecb1ad96513a89d grid-covered True codes 16
+IQ2_XS type 17 blocks 65536 bytes 4849664 sha256 11efb891dfe600eb72c01ff444b427ce5992cf51c982ea05aafe7a73d304e39c grid-covered True codes 16
+IQ2_S type 22 blocks 65536 bytes 5373952 sha256 682a78a5abec9302753c518e7d6da943d4b63efdccaa2bda4ac1ae760c64adde grid-covered True codes 16
+IQ1_S type 19 blocks 65536 bytes 3276800 sha256 aaf5951c34b2e70713cffccc3f6b6db3846d109126906803a254efd09685a76b grid-covered True codes 10

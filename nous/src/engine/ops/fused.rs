@@ -344,6 +344,43 @@ pub(crate) fn iq4_xs_fields(
     Some((d, scales, codes))
 }
 
+/// Whether `ggml_type` is one of the four IQ2/IQ1 lattice carriers (`IQ2_XXS`, `IQ2_XS`,
+/// `IQ2_S`, `IQ1_S`): a code indexes a table of eight int8 values (`quant::iq_grids`), the weight
+/// is `d·(2·sub + 1)/8 · lattice`, and one field reader serves all four.
+pub(crate) fn iq_lattice_type(ggml_type: u32) -> bool {
+    ggml_type == quant::GGML_TYPE_IQ2_XXS
+        || ggml_type == quant::GGML_TYPE_IQ2_XS
+        || ggml_type == quant::GGML_TYPE_IQ2_S
+        || ggml_type == quant::GGML_TYPE_IQ1_S
+}
+
+/// The IQ2/IQ1 block fields of type `t` `(slopes, lattice)`, or `None` on a malformed or
+/// non-finite block: the sixteen 16-lane slopes `d·(2·sub + 1)/8` (two per 32-lane sub-block,
+/// `IqGroup::slopes_q32`) and the 256 int8 lattice values with their signs, so the row fold
+/// below is sixteen pure 16-weight groups per block — the `Q6_K` shape.
+pub(crate) fn iq_fields(row: &[u8], block: usize, t: u32) -> Option<([i64; 16], [i8; QK_K])> {
+    let (_, bb) = quant::block_geom(t)?;
+    let off = block.checked_mul(bb)?;
+    let blk = row.get(off..off.checked_add(bb)?)?;
+    let d = f16_to_fixed(quant::iq_d(t, blk).ok()?).ok()?;
+    let mut slopes = [0i64; 16];
+    let mut codes = [0i8; QK_K];
+    let mut ib = 0usize;
+    while ib < quant::IQ2_GROUPS {
+        let g = quant::iq_group(t, blk, ib).ok()?;
+        let s = g.slopes_q32(d)?;
+        slopes[2 * ib] = s[0];
+        slopes[2 * ib + 1] = s[1];
+        let mut lane = 0usize;
+        while lane < 32 {
+            codes[32 * ib + lane] = g.lattice[lane];
+            lane += 1;
+        }
+        ib += 1;
+    }
+    Some((slopes, codes))
+}
+
 /// `Q6_K` block fields `(d, scales, codes)`, or `None` on a malformed or non-finite block.
 pub(crate) fn q6_k_fields(row: &[u8], block: usize) -> Option<(i64, [i8; 16], [i8; QK_K])> {
     let off = block * Q6_K_BLOCK_BYTES;
@@ -722,6 +759,46 @@ fn fused_q6_k_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i12
     finish_row(ok, total, wmax, x_abs)
 }
 
+/// The IQ2/IQ1 fused row (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`): `w = slope·lattice`, sixteen
+/// 16-weight pure groups per block, the lattice value already looked up with its sign.
+fn fused_iq_row(t: u32, row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i128> {
+    let blocks = n_in.div_ceil(QK_K);
+    let mut total: i128 = 0;
+    let mut wmax: i128 = 0;
+    let mut block = 0usize;
+    let mut ok = true;
+    while block < blocks && ok {
+        match iq_fields(row, block, t) {
+            Some((slopes, codes)) => {
+                let xblock = block * QK_K;
+                let take = QK_K.min(n_in - xblock);
+                let mut group = 0usize;
+                while group < 16 && ok {
+                    let gbase = 16 * group;
+                    fold_group(
+                        &mut total,
+                        &mut wmax,
+                        &mut ok,
+                        pure_group(
+                            slopes[group],
+                            &codes,
+                            gbase,
+                            x,
+                            xblock + gbase,
+                            group_take(take, gbase, 16),
+                            16,
+                        ),
+                    );
+                    group += 1;
+                }
+            }
+            None => ok = false,
+        }
+        block += 1;
+    }
+    finish_row(ok, total, wmax, x_abs)
+}
+
 /// Whether `ggml_type` has a fused reader. Every other type goes straight to [`matvec_fixed`].
 pub(crate) fn fused_type(ggml_type: u32) -> bool {
     ggml_type == quant::GGML_TYPE_Q8_0
@@ -732,6 +809,7 @@ pub(crate) fn fused_type(ggml_type: u32) -> bool {
         || ggml_type == quant::GGML_TYPE_Q6_K
         || ggml_type == quant::GGML_TYPE_IQ4_XS
         || ggml_type == quant::GGML_TYPE_IQ4_NL
+        || iq_lattice_type(ggml_type)
 }
 
 /// The fused row for `ggml_type`, or `None` when the fast path cannot prove equality with
@@ -746,6 +824,7 @@ fn fused_row(ggml_type: u32, row: &[u8], n_in: usize, x: &[i64], x_abs: i128) ->
         quant::GGML_TYPE_Q6_K => fused_q6_k_row(row, n_in, x, x_abs),
         quant::GGML_TYPE_IQ4_XS => fused_iq4_xs_row(row, n_in, x, x_abs),
         quant::GGML_TYPE_IQ4_NL => fused_iq4_nl_row(row, n_in, x, x_abs),
+        t if iq_lattice_type(t) => fused_iq_row(t, row, n_in, x, x_abs),
         _ => None,
     }
 }

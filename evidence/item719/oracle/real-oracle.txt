@@ -1,0 +1,7 @@
+llama.cpp af6528e6df5d798f7f1363ec1141699be0f638e2
+6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c  /home/user/llama.cpp/build/bin/libggml-base.so
+d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11  /home/user/.cache/item523-models/qwen-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf
+type 16 dequantize_row_iq2_xxs tensors 33 blocks 34603008 elems 8858370048 nan 0 maxabs 1.58368778 sum 0x00dac36920471f7c xor 0x0000000007c12324 mix 0xe8eaed0bb6eda52c
+type 17 dequantize_row_iq2_xs tensors 28 blocks 29360128 elems 7516192768 nan 0 maxabs 1.34194565 sum 0xd9f2537a56185c64 xor 0x00000000033f8d0c mix 0x60251be12da80434
+type 22 dequantize_row_iq2_s tensors 15 blocks 15728640 elems 4026531840 nan 0 maxabs 1.36007118 sum 0x74c4dfc1c4a971c8 xor 0x00000000807ac708 mix 0xd64de01c50d33568
+type 19 dequantize_row_iq1_s tensors 6 blocks 6291456 elems 1610612736 nan 0 maxabs 1.50169373 sum 0x2e9880f3eb472a80 xor 0x00000000059efc80 mix 0xc43741208e6c7c80

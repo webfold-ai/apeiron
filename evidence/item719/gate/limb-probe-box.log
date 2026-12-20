@@ -1,0 +1,13 @@
+2026-12-20T14:29:56Z gap: sleeping 396s to keep the 900s gap after 2026-12-20T14:21:32Z
+2026-12-20T14:36:32Z lease taken (flock inode 15001906, holder pid 2983687, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: limb-probe binary: /home/user
+running 1 test
+thread 'gpu::limb::tests::f64_maps_match_cpu' (2988788) panicked at nous/src/gpu/limb/tests.rs:678:10:
+glslc: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test gpu::limb::tests::f64_maps_match_cpu ... FAILED
+failures:
+failures:
+    gpu::limb::tests::f64_maps_match_cpu
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 941 filtered out; finished in 0.26s
+2026-12-20T14:36:32Z rc=101 vram_used_end_mib=1
+2026-12-20T14:36:32Z released

@@ -1002,6 +1002,167 @@ pub fn pack_iq4_nl_raw(
     })
 }
 
+/// Pack a row-concatenation of ALL-`IQ2_XXS` tensors from raw GGUF bytes, keeping the stored
+/// fields as the carrier: per 32-lane block `A = aux32[0]` (the four 8-bit lattice indices) at
+/// chunk `2b`, `B = aux32[1]` (the four 7-bit sign indices, the 4-bit scale code in bits 28..31)
+/// at chunk `2b+1`, and `dm = f16(d)` — the scale code is read in-kernel from `B`. No `f32`
+/// weight is formed, and no `f32` scale pair: the kernels read these words.
+pub fn pack_iq2_xxs_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_iq_raw(crate::format::quant::GGML_TYPE_IQ2_XXS, raw, m, k)
+}
+
+/// Pack a row-concatenation of ALL-`IQ2_XS` tensors: per block `A = qs[4b+0] | qs[4b+1]<<16`,
+/// `B = qs[4b+2] | qs[4b+3]<<16` (each `uint16` a 9-bit lattice index and a 7-bit sign index),
+/// `dm = f16(d) | scales[b]<<16` (two 4-bit scale codes).
+pub fn pack_iq2_xs_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_iq_raw(crate::format::quant::GGML_TYPE_IQ2_XS, raw, m, k)
+}
+
+/// Pack a row-concatenation of ALL-`IQ2_S` tensors: per block `A` = the four low-8 index bytes,
+/// `B` = the four raw sign bytes, `dm = f16(d) | scales[b]<<16 | qh[b]<<24` (the 2 high index
+/// bits of every group ride `qh`).
+pub fn pack_iq2_s_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_iq_raw(crate::format::quant::GGML_TYPE_IQ2_S, raw, m, k)
+}
+
+/// Pack a row-concatenation of ALL-`IQ1_S` tensors: per block ONE word, the four low-8 index
+/// bytes, and `dm = f16(d) | qh[b]<<16` (three 3-bit high-index fields, the 3-bit scale code in
+/// bits 12..14 and the delta sign in bit 15 of `qh`).
+pub fn pack_iq1_s_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_iq_raw(crate::format::quant::GGML_TYPE_IQ1_S, raw, m, k)
+}
+
+/// The one packer behind the four IQ2/IQ1 raw packers: the stored fields of each 256-weight block
+/// re-laid into `Carrier::words_per_block()` u32 per 32-lane block (`A`, then `B`) in the k-packed
+/// `(chunk·m + r)` order and one `dm` word per (block, row). Byte and 16-bit shuffles only: the
+/// `f16 d` is copied as its bits, no scale is computed, and the lattice is never consulted — the
+/// kernel derives its view in-kernel.
+fn pack_iq_raw(
+    t: u32,
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    use crate::format::quant::{
+        block_geom, iq1_s_qh, iq1_s_qs, iq2_s_qh, iq2_s_qs, iq2_s_scales, iq2_xs_qs, iq2_xs_scales,
+        iq2_xxs_aux, QuantError, IQ2_GROUPS,
+    };
+    let (qk, bb) = block_geom(t).ok_or(QuantError::UnknownType(t))?;
+    if k % qk != 0 {
+        return Err(QuantError::UnknownType(t));
+    }
+    let blocks = k / 32;
+    let super_blocks = k / qk;
+    let wpb = match t {
+        crate::format::quant::GGML_TYPE_IQ1_S => 1usize,
+        _ => 2,
+    };
+    let row_bytes = super_blocks
+        .checked_mul(bb)
+        .ok_or(QuantError::LengthOverflow)?;
+    // A short payload refuses with the crate's own error: `m·row_bytes` stored bytes are read.
+    let need = m.checked_mul(row_bytes).ok_or(QuantError::LengthOverflow)?;
+    if raw.len() < need {
+        return Err(QuantError::Truncated {
+            need,
+            have: raw.len(),
+        });
+    }
+    let mut words = vec![0u32; blocks * wpb * m];
+    let mut dm = vec![0u32; m * blocks];
+    for r in 0..m {
+        let row = &raw[r * row_bytes..(r + 1) * row_bytes];
+        for sb in 0..super_blocks {
+            let blk = &row[sb * bb..(sb + 1) * bb];
+            let d = u32::from(crate::format::quant::iq_d(t, blk)?);
+            for ib in 0..IQ2_GROUPS {
+                let b = sb * IQ2_GROUPS + ib;
+                let (a, bword, dmw) = match t {
+                    crate::format::quant::GGML_TYPE_IQ2_XXS => {
+                        let aux = iq2_xxs_aux(blk)?[ib];
+                        (aux[0], aux[1], d)
+                    }
+                    crate::format::quant::GGML_TYPE_IQ2_XS => {
+                        let qs = iq2_xs_qs(blk)?;
+                        let sc = iq2_xs_scales(blk)?[ib];
+                        (
+                            u32::from(qs[4 * ib]) | (u32::from(qs[4 * ib + 1]) << 16),
+                            u32::from(qs[4 * ib + 2]) | (u32::from(qs[4 * ib + 3]) << 16),
+                            d | (u32::from(sc) << 16),
+                        )
+                    }
+                    crate::format::quant::GGML_TYPE_IQ2_S => {
+                        let qs = iq2_s_qs(blk)?;
+                        let qh = iq2_s_qh(blk)?[ib];
+                        let sc = iq2_s_scales(blk)?[ib];
+                        (
+                            u32::from_le_bytes([
+                                qs[4 * ib],
+                                qs[4 * ib + 1],
+                                qs[4 * ib + 2],
+                                qs[4 * ib + 3],
+                            ]),
+                            u32::from_le_bytes([
+                                qs[32 + 4 * ib],
+                                qs[32 + 4 * ib + 1],
+                                qs[32 + 4 * ib + 2],
+                                qs[32 + 4 * ib + 3],
+                            ]),
+                            d | (u32::from(sc) << 16) | (u32::from(qh) << 24),
+                        )
+                    }
+                    _ => {
+                        let qs = iq1_s_qs(blk)?;
+                        let qh = iq1_s_qh(blk)?[ib];
+                        (
+                            u32::from_le_bytes([
+                                qs[4 * ib],
+                                qs[4 * ib + 1],
+                                qs[4 * ib + 2],
+                                qs[4 * ib + 3],
+                            ]),
+                            0,
+                            d | (u32::from(qh) << 16),
+                        )
+                    }
+                };
+                words[wpb * b * m + r] = a;
+                if wpb == 2 {
+                    words[(wpb * b + 1) * m + r] = bword;
+                }
+                dm[b * m + r] = dmw;
+            }
+        }
+    }
+    Ok(Proj {
+        dmf: Vec::new(),
+        qsub: Vec::new(),
+        qsup: Vec::new(),
+        tldm: Vec::new(),
+        words,
+        dm,
+        cpu: Vec::new(),
+        m,
+        k,
+    })
+}
+
 #[cfg(test)]
 mod iq4_pack_tests {
     use super::*;
@@ -1133,5 +1294,177 @@ mod iq4_pack_tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod iq_pack_tests {
+    use super::*;
+    use crate::format::quant::{
+        iq1_s_qh, iq1_s_qs, iq2_s_qh, iq2_s_qs, iq2_s_scales, iq2_xs_qs, iq2_xs_scales,
+        iq2_xxs_aux, QuantError, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS,
+        GGML_TYPE_IQ2_XXS, IQ1_S_BLOCK_BYTES, IQ2_GROUPS, IQ2_S_BLOCK_BYTES, IQ2_XS_BLOCK_BYTES,
+        IQ2_XXS_BLOCK_BYTES,
+    };
+
+    fn payload(blocks: usize, block_bytes: usize, d_bits: u16, seed: u64) -> Vec<u8> {
+        let mut s = seed;
+        let mut raw: Vec<u8> = (0..blocks * block_bytes)
+            .map(|_| {
+                s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                (s >> 33) as u8
+            })
+            .collect();
+        for b in 0..blocks {
+            raw[b * block_bytes..b * block_bytes + 2].copy_from_slice(&d_bits.to_le_bytes());
+        }
+        raw
+    }
+
+    /// A payload shorter than `m` rows refuses with `Truncated { need, have }` for every type, a
+    /// width that is not a whole 256-weight block refuses with `UnknownType`, and an overflowing
+    /// row count with `LengthOverflow`.
+    #[test]
+    fn iq_raw_packs_refuse_a_short_payload() {
+        for (t, bb) in [
+            (GGML_TYPE_IQ2_XXS, IQ2_XXS_BLOCK_BYTES),
+            (GGML_TYPE_IQ2_XS, IQ2_XS_BLOCK_BYTES),
+            (GGML_TYPE_IQ2_S, IQ2_S_BLOCK_BYTES),
+            (GGML_TYPE_IQ1_S, IQ1_S_BLOCK_BYTES),
+        ] {
+            let raw = payload(8, bb, 0x3800, 0x0719);
+            let need = 2 * 2 * bb; // 2 rows of k = 512 = 2 blocks each
+            assert_eq!(
+                pack_iq_raw(t, &raw[..need - 1], 2, 512).err(),
+                Some(QuantError::Truncated {
+                    need,
+                    have: need - 1
+                }),
+                "type {t}"
+            );
+            let p = pack_iq_raw(t, &raw[..need], 2, 512).expect("whole payload packs");
+            assert_eq!(
+                p.words.len(),
+                2 * (512 / 32) * if t == GGML_TYPE_IQ1_S { 1 } else { 2 }
+            );
+            assert_eq!(p.dm.len(), 2 * (512 / 32));
+            assert_eq!(
+                pack_iq_raw(t, &raw[..need], 2, 256 + 32).err(),
+                Some(QuantError::UnknownType(t))
+            );
+            assert_eq!(
+                pack_iq_raw(t, &raw[..need], usize::MAX, 512).err(),
+                Some(QuantError::LengthOverflow)
+            );
+        }
+    }
+
+    /// THE PACK IS THE STORED BLOCK: for every row, block and sub-block, the chart's words and
+    /// `dm` equal the stored fields re-read from the raw block (`iq2_xxs_aux`, `iq2_xs_qs`, …),
+    /// and the pack forms no `f32` (no `cpu` mirror, no `dmf` pairs, no two-level face). The four
+    /// public packers are the one packer behind them.
+    #[test]
+    fn iq_raw_packs_are_the_stored_fields() {
+        const M: usize = 3;
+        const K: usize = 512;
+        for (t, bb) in [
+            (GGML_TYPE_IQ2_XXS, IQ2_XXS_BLOCK_BYTES),
+            (GGML_TYPE_IQ2_XS, IQ2_XS_BLOCK_BYTES),
+            (GGML_TYPE_IQ2_S, IQ2_S_BLOCK_BYTES),
+            (GGML_TYPE_IQ1_S, IQ1_S_BLOCK_BYTES),
+        ] {
+            let blocks = M * (K / 256);
+            let raw = payload(blocks, bb, 0x3c00, seed_for(t));
+            let p = pack_iq_raw(t, &raw, M, K).expect("pack");
+            let wpb = if t == GGML_TYPE_IQ1_S { 1 } else { 2 };
+            assert!(
+                p.cpu.is_empty() && p.dmf.is_empty() && p.tldm.is_empty(),
+                "type {t}: no f32 face"
+            );
+            for r in 0..M {
+                let row = &raw[r * (K / 256) * bb..(r + 1) * (K / 256) * bb];
+                for sb in 0..K / 256 {
+                    let blk = &row[sb * bb..(sb + 1) * bb];
+                    let d = u32::from(crate::format::quant::iq_d(t, blk).unwrap());
+                    for ib in 0..IQ2_GROUPS {
+                        let b = sb * IQ2_GROUPS + ib;
+                        let (want_a, want_b, want_dm) = match t {
+                            GGML_TYPE_IQ2_XXS => {
+                                let aux = iq2_xxs_aux(blk).unwrap()[ib];
+                                (aux[0], aux[1], d)
+                            }
+                            GGML_TYPE_IQ2_XS => {
+                                let qs = iq2_xs_qs(blk).unwrap();
+                                let sc = iq2_xs_scales(blk).unwrap()[ib];
+                                (
+                                    u32::from(qs[4 * ib]) | (u32::from(qs[4 * ib + 1]) << 16),
+                                    u32::from(qs[4 * ib + 2]) | (u32::from(qs[4 * ib + 3]) << 16),
+                                    d | (u32::from(sc) << 16),
+                                )
+                            }
+                            GGML_TYPE_IQ2_S => {
+                                let qs = iq2_s_qs(blk).unwrap();
+                                (
+                                    u32::from_le_bytes([
+                                        qs[4 * ib],
+                                        qs[4 * ib + 1],
+                                        qs[4 * ib + 2],
+                                        qs[4 * ib + 3],
+                                    ]),
+                                    u32::from_le_bytes([
+                                        qs[32 + 4 * ib],
+                                        qs[32 + 4 * ib + 1],
+                                        qs[32 + 4 * ib + 2],
+                                        qs[32 + 4 * ib + 3],
+                                    ]),
+                                    d | (u32::from(iq2_s_scales(blk).unwrap()[ib]) << 16)
+                                        | (u32::from(iq2_s_qh(blk).unwrap()[ib]) << 24),
+                                )
+                            }
+                            _ => {
+                                let qs = iq1_s_qs(blk).unwrap();
+                                (
+                                    u32::from_le_bytes([
+                                        qs[4 * ib],
+                                        qs[4 * ib + 1],
+                                        qs[4 * ib + 2],
+                                        qs[4 * ib + 3],
+                                    ]),
+                                    0,
+                                    d | (u32::from(iq1_s_qh(blk).unwrap()[ib]) << 16),
+                                )
+                            }
+                        };
+                        assert_eq!(
+                            p.words[wpb * b * M + r],
+                            want_a,
+                            "type {t} A at row {r} block {b}"
+                        );
+                        if wpb == 2 {
+                            assert_eq!(
+                                p.words[(wpb * b + 1) * M + r],
+                                want_b,
+                                "type {t} B at row {r} block {b}"
+                            );
+                        }
+                        assert_eq!(p.dm[b * M + r], want_dm, "type {t} dm at row {r} block {b}");
+                    }
+                }
+            }
+            // the public packers are the same packer
+            let pub_p = match t {
+                GGML_TYPE_IQ2_XXS => pack_iq2_xxs_raw(&raw, M, K),
+                GGML_TYPE_IQ2_XS => pack_iq2_xs_raw(&raw, M, K),
+                GGML_TYPE_IQ2_S => pack_iq2_s_raw(&raw, M, K),
+                _ => pack_iq1_s_raw(&raw, M, K),
+            }
+            .unwrap();
+            assert_eq!(pub_p.words, p.words);
+            assert_eq!(pub_p.dm, p.dm);
+        }
+    }
+
+    fn seed_for(t: u32) -> u64 {
+        0x0719_0000 + u64::from(t)
     }
 }

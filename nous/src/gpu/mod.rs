@@ -65,6 +65,16 @@ pub use nn::{f32_to_q32_bytes, f32_to_q32_module, q32_to_f32_bytes, q32_to_f32_m
 pub use nn::{word_f32_to_q32, word_q32_to_f32};
 pub use simt::dp4a::gemv_dp4a_pq2_module;
 pub use simt::hadamard::fwht_fixed_module;
+// The lattice carriers at the crate root's `gpu` face, for the chain's REFUSED_AS_STORED
+// derivation and its IQ2/IQ1 wiring (item 710): `Carrier::lattice_of_ggml_type` is the served table
+// (a ggml type with a carrier here is served as stored; every other type is refused), the two
+// FORMAT-constant buffers the IQ2/IQ1 kernels bind beside the chart (`Carrier::lattice_words`,
+// `Carrier::ksigns_words`, from `format::quant::iq_grids`), and the two module builders that
+// carry the lattice arm (the row DP4A decode kernel, dense and MoE; the scalar GEMV).
+pub use crate::format::quant::iq_grids;
+pub use simt::dp4a::{gemv_dp4a_dyn_bytes_sc, gemv_dp4a_moe_bytes};
+pub use simt::gemv_bytes;
+pub use simt::Carrier;
 // The PQ2_0 carrier's cooperative-matrix batch GEMM (Orca item 717) at the root's face too, with its
 // grid: the chain binds it by tag beside `gemv_dp4a_pq2_module` and the batch module.
 pub use nn::{

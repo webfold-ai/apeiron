@@ -1,0 +1,16 @@
+head 3c92f320  2026-12-20T13:32:13Z  host the-box  binary /home/user/factory/.target/apeiron-shared/release/examples/iq2_iq1_gemv sha256 cf0c2191b35252c3225592c8ce57cb9463b547134291eb1870252ea5c7845712
+env VK_ICD_FILENAMES=lvp_icd.json DEC_PDL=0 IQ_ROWS=256 (synthetic)
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+iq2_xxs DP4A vs CPU carrier (Q8Act chart) [synthetic (512 rows x k=2048)]: max abs 6.547362338751554e-1, max rel 3.3437444167253495e-6, epilogue bound 2.1582152414399197e1
+iq2_xxs scalar GEMV vs the exact f64 fold: max abs 1.1031845733523369e0, max rel 8.721025929457424e-5, bound 4.053868635673398e3
+iq2_xxs decode shape m=512 k=2048: DP4A 0.868 us/row, scalar GEMV 3.939 us/row (median of 21)
+iq2_xs DP4A vs CPU carrier (Q8Act chart) [synthetic (512 rows x k=2048)]: max abs 1.0060468707233667e0, max rel 3.661511495411799e-6, epilogue bound 2.8126579486061896e1
+iq2_xs scalar GEMV vs the exact f64 fold: max abs 1.0059806685894728e0, max rel 2.0004182856079003e-5, bound 3.9129033413292595e3
+iq2_xs decode shape m=512 k=2048: DP4A 0.533 us/row, scalar GEMV 3.329 us/row (median of 21)
+iq2_s DP4A vs CPU carrier (Q8Act chart) [synthetic (512 rows x k=2048)]: max abs 7.679573949426413e-1, max rel 4.965267124693143e-6, epilogue bound 2.9976029077646935e1
+iq2_s scalar GEMV vs the exact f64 fold: max abs 7.837051600217819e-1, max rel 1.9195082512802975e-5, bound 4.0092561917899966e3
+iq2_s decode shape m=512 k=2048: DP4A 0.516 us/row, scalar GEMV 5.484 us/row (median of 21)
+iq1_s DP4A vs CPU carrier (Q8Act chart) [synthetic (512 rows x k=2048)]: max abs 9.425685950554907e-2, max rel 1.3271048951265393e-5, epilogue bound 4.03068670809075e0
+iq1_s scalar GEMV vs the exact f64 fold: max abs 1.4378104615025222e-1, max rel 8.80677897928685e-6, bound 5.382174157360091e2
+iq1_s decode shape m=512 k=2048: DP4A 0.968 us/row, scalar GEMV 6.853 us/row (median of 21)
+rc=0

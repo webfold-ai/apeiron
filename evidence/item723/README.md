@@ -1,11 +1,15 @@
 # item 723 kernel receipts
 
-Head: `fb5217f1` (branch `yokoszn/item723-pinned-exp`: `3b16ea52` the pinned exp, the host twin and
-the device read over the carriers; `ab69de5d` `NoContraction` as Decoration 42 — the separate
-roundings restored, the one-line adoption; `8c6ddbca`/`fb5217f1` the merge of main `ef192fb0`
-(item 719's carriers), which touches none of this item's sources — the kernel builders and the
-tests are byte-identical between `ab69de5d` and the merged head, so the receipts below stand for
-both). The device receipts were taken at `ab69de5d`'s tree
+Head: `c861fa25` (branch `yokoszn/item723-pinned-exp`: `3b16ea52` the pinned exp, the host twin and
+the device read over the carriers — the fused form, withdrawn; `ab69de5d` `NoContraction` as
+Decoration 42, the separate roundings restored, the one-line adoption; `560e2de0` the receipts
+at that head; `8c6ddbca`/`fb5217f1` the merge of main `ef192fb0` (item 719's carriers), which
+touches none of this item's sources; `c861fa25` the `(z + M) − M` probe both ways and the gates'
+retried hold). The RTX 3060 receipts (`3060/gpu_attn_read_exact.txt`) are `run6` at `c861fa25`'s
+tree; the RTX 3090 Ti's (`3090ti/gpu_attn_read_exact.txt`) are `run4` at `ab69de5d`'s tree, taken
+before that host stopped answering SSH — the kernel builders and the test are byte-identical
+between the two heads but for the probe's extra output, so the 3090 Ti's read and exp verdicts
+stand for this head. The device receipts were taken at `ab69de5d`'s tree
 (`3060/gpu_attn_read_exact.txt`, `3090ti/gpu_attn_read_exact.txt`: their first lines name the host,
 the device, the driver and the capture; the box and the 3090 Ti host hold copies without `.git`, so
 the receipt says `head: no-git` and this README names the head). `$HOME` and `$HOME` are the
@@ -33,8 +37,9 @@ and 2,062 positions — the values real, the count the context's.
 | the counting pin: 0 f32 expansions through every plane's read (`expand-count`) [real ededc9fc0a8a, split ededc9fc0a8a, like-for-like on one split] | the same two files (`counting pin`) |
 | the host reference's change: the twin with the pin against the chain's libm form on the same rows is 2 / 4 / 100 ulp of max |out| at 8 / 128 / 2,062 on the 3090 Ti host and 1 / 2 / 27 on the box (the two hosts' libms differ by an ulp class; the twin is the same words on both) — the item 720 class, now the same on both sides of the read [real ededc9fc0a8a, split ededc9fc0a8a, like-for-like on one split] | the same two files (`against the chain's libm form`) |
 | THE DEVICE FACTS: `NoContraction` (42) is honored — `a·b + c` with the product and the sum decorated comes back apart on 4,096 of 4,096 inputs where the forms differ, in binary32 and binary64, on both cards; the read's phase C written with separate roundings comes back separate on 261 / 261 and 228 / 228 cells at 8 and 128 positions; a denormal input reads as 0 (DAZ) and a denormal result is 0 (the exhaustive oracle's one differing range under a non-flushing host) [synthetic] | the same two files (`CONTRACT`, `ACCUM`, `DENORMAL INPUT`) |
-| the read's rows, the device idle under the lease, the mean of three 7-run sets (the spread printed, ≤ 4.0 %): RTX 3090 Ti device f32 K/V 82.2 / 938.2 µs at 128 / 2,062 positions (device-active 58.4 / 914.4), int8 planes 95.8 / 1,107.2, int4 planes 94.5 / 1,094.6; host twin 390 / 7,304 µs sequential, 612 / 1,342 µs heads across 32 threads. RTX 3060 device f32 K/V 96.9 / 1,053.3 µs (59.8 / 985.1), int8 planes 107.5 / 1,038.8, int4 planes 113.3 / 1,017.1; host twin 987 / 19,194 µs sequential, 846 / 10,179 µs heads across 8 threads — the box's CPU was shared with other lanes' builds during the hold, so the 3060 host rows are upper bounds [real ededc9fc0a8a, split ededc9fc0a8a, like-for-like on one split] | the same two files (`ROW`) |
-| the 2K prefill's reads, projected from the rows (`t = a + b·p` over the three points × 16 attention layers × positions 1..=2048): 3090 Ti device f32 K/V 15.7 s (int8 planes 18.4 s), host twin 31.1 s heads-across-threads, 117.8 s sequential; 3060 device 17.7 s (17.6 s), host twin 169 s heads-across-threads, 309 s sequential [projection] | the same two files (`PROJECTION`) |
+| THE REDUCTION'S `(z + M) − M`, MEASURED BOTH WAYS IN ONE KERNEL on the RTX 3060, over 4,096 `x` from a ladder over both signs of the admitted range (the receipt's "over the 0 x rows" names the empty fma-differing search; the 4,096 rows each carried a ladder `x`): under `NoContraction` (42) the exact round-to-nearest-even in 4,096, simplified to `z` in 0; under `Invariant` (18, the item 720 constant) exact in 0, simplified to `z` in 4,096 — the measurement behind the reduction's integer detour (`n` from the bits of `t`), and the reason the item 720 kernel's products were contracted [synthetic] | `3060/gpu_attn_read_exact.txt` (`CONTRACT f32 … (z + M) − M`) |
+| the read's rows, the device idle under the lease, the mean of three 7-run sets (the spread printed, ≤ 3.5 %): RTX 3090 Ti device f32 K/V 82.2 / 938.2 µs at 128 / 2,062 positions (device-active 58.4 / 914.4), int8 planes 95.8 / 1,107.2, int4 planes 94.5 / 1,094.6; host twin 390 / 7,304 µs sequential, 612 / 1,342 µs heads across 32 threads (the host idle). RTX 3060 (`run6`) device f32 K/V 97.3 / 1,039.9 µs (59.4 / 978.9), int8 planes 106.1 / 1,043.9, int4 planes 95.7 / 1,028.3; host twin 980 / 13,018 µs sequential, 783 / 2,997 µs heads across 8 threads — the box's CPU was shared with other lanes' builds during the hold, so the 3060 host rows are upper bounds [real ededc9fc0a8a, split ededc9fc0a8a, like-for-like on one split] | the same two files (`ROW`) |
+| the 2K prefill's reads, projected from the rows (`t = a + b·p` over the three points × 16 attention layers × positions 1..=2048): 3090 Ti device f32 K/V 15.7 s (int8 planes 18.4 s), host twin 31.1 s heads-across-threads, 117.8 s sequential; 3060 (`run6`) device 17.5 s (17.5 s), host twin 59 s heads-across-threads, 215 s sequential (upper bounds) [projection] | the same two files (`PROJECTION`) |
 | fmt, clippy, check, check-claims, book-check rc 0; the loader tests; the kv4 suite with `kv_seed_k4_writes_the_cpu_pack` the pre-existing failure at head (`kv4.log`: 7 passed, 1 failed); the gpu lib suite under the lease with every failure in the known base list | `gates/*.log`, `gates/summary.txt` |
 
 ## The leases

@@ -49,5 +49,8 @@ timeout 3000 "$HOLD" "attn-read-$CARD" env DEC_PDL=0 ITEM720_CAPTURE="$DATA/bons
   "$BIN" --include-ignored --nocapture --test-threads=1 ${ITEM723_FILTER:-} >> "$LOG" 2>&1
 rc=$?
 echo "rc=$rc end=$(date -u +%FT%TZ)" >> "$LOG"
+case "$rc" in
+  75 | 78) echo "NOT RUN: the lease was not granted (rc=$rc) - the reading is in the lease log; no row was taken" >> "$LOG"; grep -E "NOT RUN|lease" "$HOME/${ITEM723_LEASE_LOG:-item723-lease.log}" 2>/dev/null | tail -2 >> "$LOG" ;;
+esac
 grep -E "^test |test result|SKIP|panicked|ROW|VERDICT|PROJECTION|chunk|differ|exp " "$LOG" | tail -80
 exit $rc

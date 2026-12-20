@@ -1,14 +1,16 @@
 # item 724 kernel receipts
 
-Head: `b6bf669d` (branch `yokoszn/item724-iq3` off apeiron main `ef192fb0`; `head.txt`). The final
-device receipts (`3060/harness-final.out`, `3060/offsets.out`, `3060/chain-pin-final.out`,
-`3090ti/*.out`, `lavapipe/*.out`, `gate/gpu-suite-3060.log`) were produced by binaries built at
-this tree (`3060/binaries.sha256`, `3090ti/binaries.sha256`); the earlier 3060 files (`harness.out`,
-`chain-pin.out`, the `*-aborted`, `*-notrun`, `*-killed` files) are the holds this lane made
-before that, kept because the lease notes below cite them. Every device receipt names the head its
-binary was built at in its first line; `MANIFEST.sha256` carries each file's
-sha256. `/home/user` is the neutral placeholder for the run's home directory (item 663); the box
-and the 3090 Ti host are named by role, not by host name.
+Head: `1b33d95c` (branch `yokoszn/item724-iq3` off apeiron main `ef192fb0`: the carrier commit
+`b6bf669d`, the `iq_fields` extraction fix `c0767e3a`, the evidence commits; `head.txt`). The
+final device receipts were produced by binaries built at this tree (`3060/binaries.sha256`,
+`3090ti/binaries.sha256`): `3060/*-head.out`, `3090ti/*.out`, `lavapipe/*.out` and
+`gate/gpu-suite-3060.log` (the gpu suite's binary predates `c0767e3a`, a CPU-only change to
+`fused::iq_fields` that the gpu suite does not read). The earlier 3060 files (`harness.out`,
+`chain-pin.out`, the `*-b6bf669d`, `*-aborted`, `*-notrun`, `*-killed` files) are the holds this
+lane made before that, kept because the lease notes below cite them. Every device receipt names
+the head its binary was built at in its first line; `MANIFEST.sha256` carries each file's sha256.
+`/home/user` is the neutral placeholder for the run's home directory (item 663); the box and the
+3090 Ti host are named by role, not by host name.
 
 The staged streams are not committed. Their sha256 is in `provenance.txt` and `oracle/synth.txt`
 [receipt: provenance.txt, oracle/synth.txt]:
@@ -109,11 +111,11 @@ read by the CPU row and both kernels.
 | PR-body claim | receipt |
 |---|---|
 | the CPU face is bit-identical to llama.cpp's `dequantize_row_iq3_xxs` / `_iq3_s` / `_iq1_m` on every synthetic block (3 × 65,536) [synthetic] and on the real GSQ-RCO tensors (IQ3_XXS 2 tensors / 2,097,152 blocks, IQ3_S 30 / 31,457,280, IQ1_M 6 / 6,291,456), like-for-like on one split [split d7d93422] | `oracle/*.txt`, `cpu/pin.out` |
-| the row DP4A decode kernel vs the CPU carrier on real rows (512 rows per type: IQ3_XXS `blk.26.ffn_down_exps` k=512, IQ3_S `blk.3.ffn_down_exps` k=512, IQ1_M `blk.0.ffn_gate_exps` k=2048), like-for-like on one split [split d7d93422]: max abs 4.889443516731262e-9 / 3.259629011154175e-9 / 1.1874362826347351e-8 against epilogue bounds 6.705971983267389e-8 / 6.709348820965744e-8 / 4.927708703306166e-7 — the same digits on llvmpipe, the RTX 3060 and the RTX 3090 Ti | `3060/harness-final.out`, `3090ti/harness.out`, `lavapipe/harness.out` |
+| the row DP4A decode kernel vs the CPU carrier on real rows (512 rows per type: IQ3_XXS `blk.26.ffn_down_exps` k=512, IQ3_S `blk.3.ffn_down_exps` k=512, IQ1_M `blk.0.ffn_gate_exps` k=2048), like-for-like on one split [split d7d93422]: max abs 4.889443516731262e-9 / 3.259629011154175e-9 / 1.1874362826347351e-8 against epilogue bounds 6.705971983267389e-8 / 6.709348820965744e-8 / 4.927708703306166e-7 — the same digits on llvmpipe, the RTX 3060 and the RTX 3090 Ti | `3060/harness-b6bf669d.out` (and `harness-head.out`), `3090ti/harness.out`, `lavapipe/harness.out` |
 | the scalar GEMV vs the exact f64 fold on the same real rows within `Σ|w·x|·k·eps32` on every device, like-for-like on one split [split d7d93422] | the same files |
 | the synthetic rows (512 rows × k = 2048): DP4A and scalar within the epilogue bounds on llvmpipe [synthetic] | `lavapipe/harness-synth.out` |
-| the counting pin: the 38 IQ3_XXS / IQ3_S / IQ1_M tensors through the chain loader's `pack_group`, 0 f32 expansions at every stage; stored 0.3828 / 0.4297 / 0.2188 B/w, carrier 0.5000 / 0.5000 / 0.3750 B/w (3 words + dm per 32-block for the IQ3 charts, 2 + dm for `IQ1_M`); the DP4A kernel over 262,144 rows per type within the epilogue bound (max abs 1.0011717677116394e-8 / 4.0279701352119446e-8 / 3.282912075519562e-8 against worst bounds 1.34e-7 / 8.17e-7 / 9.80e-7), the same digits on llvmpipe, the 3060 and the 3090 Ti, like-for-like on one split [split d7d93422] | `3060/chain-pin-final.out`, `3090ti/chain-pin.out`, `lavapipe/chain-pin.out` |
-| the item 714 dynamic-offset entry: zero-offset identity bit for bit on both kernels, a row chunk through offsets equal to the copied chunk, DP4A = the CPU carrier (rel 0) [synthetic] | `*/offsets.out` |
+| the counting pin: the 38 IQ3_XXS / IQ3_S / IQ1_M tensors through the chain loader's `pack_group`, 0 f32 expansions at every stage; the gguf file's own rows store 0.3828 / 0.4297 / 0.2188 B/w (weight format IQ3_XXS / IQ3_S / IQ1_M as stored, gguf rows) and the lattice chart the kernels read carries 0.5000 / 0.5000 / 0.3750 B/w (3 words + dm per 32-block for the IQ3 charts, 2 + dm for `IQ1_M`) [receipt: 3060/chain-pin-b6bf669d.out]; the DP4A kernel over 262,144 rows per type within the epilogue bound (max abs 1.0011717677116394e-8 / 4.0279701352119446e-8 / 3.282912075519562e-8 against worst bounds 1.34e-7 / 8.17e-7 / 9.80e-7), the same digits on llvmpipe, the 3060 and the 3090 Ti, like-for-like on one split [split d7d93422] | `3060/chain-pin-b6bf669d.out` (and `chain-pin-head.out`), `3090ti/chain-pin.out`, `lavapipe/chain-pin.out` |
+| the item 714 dynamic-offset entry: zero-offset identity bit for bit on both kernels, a row chunk through offsets equal to the copied chunk, DP4A = the CPU carrier (rel 0) [synthetic] | `3060/offsets-b6bf669d.out`, `3090ti/offsets.out`, `lavapipe/offsets.out` |
 | fmt, clippy (0.1.96, the box), check, check-claims, book-check; the loader tests including `table_records_iq3_iq1m_as_stored` and the kv4 suite: 22 passed, 0 failed (`kv_seed_k4_writes_the_cpu_pack`, in the item 717 base list, passes at this head); the engine + format suites 522 passed, 0 failed, 58 ignored [receipt: gate/contributor-gate-box.log]; the gpu lib suite on the 3060 under the lease (`--test-threads 1`): 102 passed, 22 failed, 11 ignored — the 22 are item 719's 22 by name (7 in the item 717 base list, 15 glslc-absent byte checks and `f64_maps_match_cpu`, which spawns glslc); no IQ3 / IQ1_M test fails [receipt: gate/gpu-suite-3060.log] | `gate/` |
 | the 22 IQ modules (7 carriers × scalar, DP4A dense, DP4A MoE + the two IQ4 scalar) valid under spirv-val v2025.3 (vulkan1.1) [receipt: gate/spirv-val.txt] | `gate/spirv-val.txt` |
 
@@ -135,7 +137,7 @@ read by the CPU row and both kernels.
 - llvmpipe (`lavapipe/`): CPU-only (`VK_ICD_FILENAMES=VK_DRIVER_FILES=lvp_icd.json`, `DEC_PDL=0`),
   the device asserted `llvmpipe`; not a hold on the 3060's lock (the item 719 form).
 
-**Four lease-rule faults of this lane are on record** (`3060/lease-aborted-1.log`,
+**Five lease-rule faults of this lane are on record** (`3060/lease-aborted-1.log`,
 `3060/lease.log`, `3060/offsets-notrun-1.out`):
 1. The first hold (17:11:31Z, the harness with an empty `VK_DRIVER_FILES`, `vkCreateInstance`
    failed before any kernel ran, rc 101) followed a foreign lane's release (17:06:41Z, the item
@@ -144,11 +146,11 @@ read by the CPU row and both kernels.
 2. That hold was stopped by its recorded pid and the lease log renamed; the relaunched script then
    read no release in the (new) log and took the harness hold at 17:12:04Z, 34 s after this lane's
    own 17:11:31Z release. The digits of that hold are kept (`3060/harness.out`) and the hold was
-   repeated under a clean 900 s gap (`3060/harness-gap.out`), same digits. Every later hold waited
+   repeated under a clean gap (`3060/harness-b6bf669d.out`, fault 4), same digits. Every later hold waited
    the 900 s gap after the previous release in the log, including the chain-pin hold at 17:27:06Z.
 3. The offsets hold of the first script did not run: its `timeout 900` was consumed by the gap
    sleep inside the lease script (`3060/offsets-notrun-1.out`, rc 124, no binary executed); it was
-   re-run with the gap outside the timeout (`3060/offsets.out`).
+   re-run with the gap outside the timeout (`3060/offsets-b6bf669d.out`).
 4. The harness hold of the final script was killed by its own `timeout 2400` while the lease
    script waited, inside the gap, for a foreign holder that then took 8.5 min to release
    (`3060/harness-gap-killed-2.out`, rc 124, the binary started and was terminated); a second
@@ -157,8 +159,14 @@ read by the CPU row and both kernels.
    hold was then taken through the task's own protocol — `exec 9>>`, the held fd's inode verified
    against the lock's current inode, `flock -w 900`, the binary with fd 9 closed, `flock -u`,
    this lane's own last release more than 900 s earlier (`3060/lease.log`, 20:19:31Z) — the
-   reading is in the log; `3060/harness-final.out` is that hold, the same digits as
+   reading is in the log; `3060/harness-b6bf669d.out` is that hold, the same digits as
    `3060/harness.out`.
+5. The launcher of the `1b33d95c` holds slept on a mis-signed gap (2706 s) and was stopped by its
+   recorded pid before any hold; the lease log carries the note. Those holds then ran through the
+   same task protocol with this lane's 900 s gap after each of its own releases (`3060/lease.log`,
+   after 20:52Z): `offsets` NOT RUN (`flock -w 900` timed out at 21:07:36Z under another lane's
+   hold, the reading in the log; the `b6bf669d` offsets hold at the same source stands), `harness`
+   at 21:10:16Z and `chain-pin` at 21:25:17Z, rc 0, the same digits (`3060/*-head.out`).
 
 The 3060 was shared with the item 720 and 723 lanes throughout: the lease log records a foreign
 holder waited out inside the offsets gap (17:57:27Z, released 17:58:48Z, the gap kept), another
@@ -188,12 +196,14 @@ hold's device line reads `RTX 3060, 580.196.07`; at most 1 MiB VRAM at the end o
   the three types move from REFUSED to SERVED here, and the serving crate's table reads the served
   set. `Q5_K` (24 tensors of the shard) is not a lattice type and has no GPU carrier; its CPU face
   is `chart_native`'s (item 726's probe), not this item's.
-- The committed extraction (`proof/ApeironWord.lean`) is not regenerated: the pinned
-  Aeneas/Charon/Lean are on the PC, unreachable from this session. The Proof job's extraction step
-  is red on main since `ef192fb0` on item 719's `fused::iq_fields` (Aeneas: early returns inside
-  loops); commit `c0767e3a` removes that at the source (the `bool`-flag loop), so the next
-  regeneration extracts the body. The regeneration, the Lean build and the axiom audit (red on
-  main since `16c65413` at `Map/Selected.lean:446`) are owed at the maintainer gate.
+- The committed extraction (`proof/ApeironWord.lean`) is not regenerated: the Proof job's
+  extraction step is red on main since `ef192fb0` on item 719's `fused::iq_fields` (Aeneas: early
+  returns inside loops), and the pinned Aeneas/Charon/Lean are not reachable from this session. By
+  the coordinator's deconfliction item 725 owns the `iq_fields` rewrite and the regeneration on
+  main (this lane's rewrite, `c0767e3a`, is reverted in `47ec5110`); the extraction is owed at the
+  maintainer gate via item 725, and this branch rebases on main once 725 merges. The Lean axiom
+  audit the job runs after the comparison is red on main since `16c65413`
+  (`Map/Selected.lean:446`).
 - The cooperative-matrix batch form for the three carriers is not landed (the item 719 projection
   stands: the per-group fold runs once per k-tile per n-tile in a batch form; `IQ1_M` carries two
   scale codes per block, so an int8 tile wider than 16 lanes folds the slopes after the tile).

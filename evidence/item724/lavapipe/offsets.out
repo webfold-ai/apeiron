@@ -1,4 +1,4 @@
-head uncommitted 2026-12-20T17:10:40Z host: the box, lavapipe (VK_ICD_FILENAMES=VK_DRIVER_FILES=lvp_icd.json, DEC_PDL=0), binary a6b5a6e59dd283f4, device asserted llvmpipe
+head 1b33d95c 2026-12-20T20:49:03Z host: the box, lavapipe (VK_ICD_FILENAMES=VK_DRIVER_FILES=lvp_icd.json, DEC_PDL=0), binaries 891bc186e9f4b7f4 255e586618ce9dc2 31c5a8de4200068b , device asserted llvmpipe
 
 running 2 tests
 test a_row_chunk_through_offsets_equals_the_copied_chunk ... device: llvmpipe (LLVM 20.1.2, 256 bits)
@@ -15,6 +15,6 @@ IQ1_M: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
 IQ1_M: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 5.181660792885988e-6, bound 2.412297770206351e-3
 ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
 rc=0

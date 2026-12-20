@@ -28,3 +28,12 @@
 2026-12-20T20:19:31Z lease taken (flock -w 900 on fd 9, inode 15001906 verified on the held fd, holder pid 3461436, /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness-real-final binary: /home/user/factory/item724-bin/iq3_iq1m_gemv
 2026-12-20T20:19:32Z rc=0 vram_used_end_mib=1
 2026-12-20T20:19:32Z released
+2026-12-20T20:49:38Z gap: sleeping 2706s to keep the 900s gap after 2026-12-20T20:19:32Z
+2026-12-20T20:52:36Z note: the previous launcher slept on a mis-signed gap (2706 s) and was stopped before any hold; this lane last release 20:19:32Z, more than 900 s ago
+2026-12-20T21:07:36Z lease: flock -w 900 timed out (NOT RUN) label: offsets
+2026-12-20T21:10:16Z lease taken (flock -w 900 on fd 9, inode 15001906 verified on the held fd, holder pid 3516309, /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness binary: env
+2026-12-20T21:10:17Z rc=0 vram_used_end_mib=1
+2026-12-20T21:10:17Z released
+2026-12-20T21:25:17Z lease taken (flock -w 900 on fd 9, inode 15001906 verified on the held fd, holder pid 3516309, /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: chain-pin binary: env
+2026-12-20T21:25:35Z rc=0 vram_used_end_mib=1
+2026-12-20T21:25:35Z released

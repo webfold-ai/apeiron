@@ -1,5 +1,5 @@
 item 724 provenance
-head: b6bf669d7f4dc7b22dd1db2e5605d172074c14a8 (feat(gpu): the IQ3_S, IQ3_XXS and IQ1_M as-stored carriers - the shard complete )
+head: 47ec5110 (the carrier commit b6bf669d; 47ec5110 reverts c0767e3a; the source of 47ec5110 equals b6bf669d's)
 llama.cpp: af6528e6df5d798f7f1363ec1141699be0f638e2 (the box's clone at ~/llama.cpp, built libggml-base.so sha256 6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c)
 ggml-common.h sha256 33667042e675da25d8ea0c6d5d0999506f1edfce2b7d97c2d78830ac5fb3fa46 (the generator's pin, unchanged)
 ggml.h sha256 36c1c93e440db4efd9f045685e5e15a074ce89ef7a07b7231cddc89b7107e156 (the type ids: IQ3_XXS 18, IQ1_S 19, IQ4_NL 20, IQ3_S 21, IQ2_S 22, IQ4_XS 23, I8 24, I16 25, I32 26, I64 27, F64 28, IQ1_M 29)
@@ -13,4 +13,4 @@ synthetic streams (tools/item719-iq-synth.py 65536 IQ3_XXS IQ3_S IQ1_M, determin
 oracle binary: tools/item719-llama-oracle.c, gcc -O2 on the box, sha256 7aca15c136fded182f66c4d75e669a13509b8616665a16c25538f618ed4f6f9c
 the box: cargo 1.96.0 (30a34c682 2026-05-25), rustc 1.96.0, clippy 0.1.96; the RTX 3060 (8192 MiB, driver 580.196.07); llvmpipe LLVM 20.1.2; spirv-val SPIRV-Tools v2025.3; no glslc
 the 3090 Ti host: cargo 1.100.1 (3acc79c0c 2026-11-05), rustc 1.100.1; the RTX 3090 Ti (24564 MiB, driver 550.163.01); no glslc
-the device binaries (3060/binaries.sha256, 3090ti/binaries.sha256): the release example and the two release test binaries built at the head tree
+the device binaries: 3060/binaries.sha256 = the b6bf669d-tree binaries (the 3060 holds at the head source; also the gpu lib suite's binary), 3060/binaries-head-1b33d95c.sha256 and 3090ti/binaries.sha256 = the 1b33d95c-tree binaries (the llvmpipe / 3090 Ti / 3060 *-head.out re-run; b6bf669d plus the since-reverted iq_fields loop shape, same arithmetic)

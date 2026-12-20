@@ -1,1 +1,2 @@
-b6bf669d7f4dc7b22dd1db2e5605d172074c14a8  branch yokoszn/item724-iq3 off apeiron main ef192fb0 (the code commit; this evidence commit follows it; the device binaries were built at this tree)
+47ec5110  branch yokoszn/item724-iq3 off apeiron main ef192fb0: the carrier commit b6bf669d, the evidence commits 2a5a01d8 and 1b33d95c, 47ec5110 (the revert of c0767e3a, the fused::iq_fields rewrite ceded to item 725), then this receipts commit on top.
+The head's source is byte-identical to b6bf669d's (git diff b6bf669d 47ec5110 -- nous/ tools/ is empty); the device binaries the receipts ran are named per file in README.md.

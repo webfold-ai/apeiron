@@ -1,5 +1,5 @@
-head uncommitted-final 2026-12-20T17:40:06Z host: the 3090 Ti host, toolchain 1.100.1, device asserted RTX 3090 Ti (APEIRON_EXPECT_DEVICE), binaries a7a480c16589536a 8b45ce7365470654 8b876e09208cfea8 , real shard d7d93422
-2026-12-20T17:40:06Z lease taken (flock inode 13274072, holder pid 1544912) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 383 MiB idle before: 45, 383 label: offsets binary: /home/user/item724-bin/gpu_iq3_iq1m_offset
+head 1b33d95c 2026-12-20T20:50:12Z host: the 3090 Ti host, toolchain 1.100.1, device asserted RTX 3090 Ti (APEIRON_EXPECT_DEVICE), binaries 60b486bfba1e8f1d 36afb6f201145de8 5f74352f353d2743 , real shard d7d93422
+2026-12-20T20:50:12Z lease taken (flock inode 13274072, holder pid 1572294) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB idle before: 2, 30 label: offsets binary: /home/user/item724-bin/gpu_iq3_iq1m_offset
 
 running 2 tests
 test a_row_chunk_through_offsets_equals_the_copied_chunk ... device: NVIDIA GeForce RTX 3090 Ti
@@ -16,8 +16,8 @@ IQ1_M: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
 IQ1_M: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 5.181660792885988e-6, bound 2.412297770206351e-3
 ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
-2026-12-20T17:40:07Z rc=0 vram_used_end_mib=383
-2026-12-20T17:40:07Z released
+2026-12-20T20:50:13Z rc=0 vram_used_end_mib=30
+2026-12-20T20:50:13Z released
 rc=0

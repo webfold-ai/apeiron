@@ -1,16 +1,23 @@
 # item 724 kernel receipts
 
-Head: `1b33d95c` (branch `yokoszn/item724-iq3` off apeiron main `ef192fb0`: the carrier commit
-`b6bf669d`, the `iq_fields` extraction fix `c0767e3a`, the evidence commits; `head.txt`). The
-final device receipts were produced by binaries built at this tree (`3060/binaries.sha256`,
-`3090ti/binaries.sha256`): `3060/*-head.out`, `3090ti/*.out`, `lavapipe/*.out` and
-`gate/gpu-suite-3060.log` (the gpu suite's binary predates `c0767e3a`, a CPU-only change to
-`fused::iq_fields` that the gpu suite does not read). The earlier 3060 files (`harness.out`,
-`chain-pin.out`, the `*-b6bf669d`, `*-aborted`, `*-notrun`, `*-killed` files) are the holds this
-lane made before that, kept because the lease notes below cite them. Every device receipt names
-the head its binary was built at in its first line; `MANIFEST.sha256` carries each file's sha256.
-`/home/user` is the neutral placeholder for the run's home directory (item 663); the box and the
-3090 Ti host are named by role, not by host name.
+Head: `47ec5110` plus the receipts commits on it (branch `yokoszn/item724-iq3` off apeiron main
+`ef192fb0`: the carrier commit `b6bf669d`, the evidence commits, and `47ec5110`, which reverts
+`c0767e3a` — the `fused::iq_fields` rewrite ceded to item 725 — so that the head's source is
+byte-identical to `b6bf669d`'s: `git diff b6bf669d 47ec5110 -- nous/ tools/` is empty; `head.txt`).
+Which binaries produced which receipt:
+- the 3060 holds at the head's source are the `3060/*-b6bf669d.out` files (`harness`, `offsets`,
+  `chain-pin`; binaries in `3060/binaries.sha256`), taken under the lease on the shared card;
+- llvmpipe (`lavapipe/*.out`), the 3090 Ti (`3090ti/*.out`) and the 3060's `*-head.out` holds were
+  re-run at `1b33d95c`'s binaries (`b6bf669d` + the since-reverted loop shape of `iq_fields`, same
+  arithmetic; `3090ti/binaries.sha256`, `3060/binaries-head-1b33d95c.sha256`), same digits — on the
+  3060 `harness` and `chain-pin` rc 0, `offsets` NOT RUN (the lease timed out under another lane's
+  hold, the reading in `3060/lease.log`);
+- `gate/gpu-suite-3060.log` ran the lib test binary of the `b6bf669d` tree.
+The earlier 3060 files (`harness.out`, `chain-pin.out`, the `*-aborted`, `*-notrun`, `*-killed`
+files) are the holds this lane made before those, kept because the lease notes below cite them.
+Every device receipt names the head its binary was built at in its first line; `MANIFEST.sha256`
+carries each file's sha256. `/home/user` is the neutral placeholder for the run's home directory
+(item 663); the box and the 3090 Ti host are named by role, not by host name.
 
 The staged streams are not committed. Their sha256 is in `provenance.txt` and `oracle/synth.txt`
 [receipt: provenance.txt, oracle/synth.txt]:
@@ -116,7 +123,7 @@ read by the CPU row and both kernels.
 | the synthetic rows (512 rows × k = 2048): DP4A and scalar within the epilogue bounds on llvmpipe [synthetic] | `lavapipe/harness-synth.out` |
 | the counting pin: the 38 IQ3_XXS / IQ3_S / IQ1_M tensors through the chain loader's `pack_group`, 0 f32 expansions at every stage; the gguf file's own rows store 0.3828 / 0.4297 / 0.2188 B/w (weight format IQ3_XXS / IQ3_S / IQ1_M as stored, gguf rows) and the lattice chart the kernels read carries 0.5000 / 0.5000 / 0.3750 B/w (3 words + dm per 32-block for the IQ3 charts, 2 + dm for `IQ1_M`) [receipt: 3060/chain-pin-b6bf669d.out]; the DP4A kernel over 262,144 rows per type within the epilogue bound (max abs 1.0011717677116394e-8 / 4.0279701352119446e-8 / 3.282912075519562e-8 against worst bounds 1.34e-7 / 8.17e-7 / 9.80e-7), the same digits on llvmpipe, the 3060 and the 3090 Ti, like-for-like on one split [split d7d93422] | `3060/chain-pin-b6bf669d.out` (and `chain-pin-head.out`), `3090ti/chain-pin.out`, `lavapipe/chain-pin.out` |
 | the item 714 dynamic-offset entry: zero-offset identity bit for bit on both kernels, a row chunk through offsets equal to the copied chunk, DP4A = the CPU carrier (rel 0) [synthetic] | `3060/offsets-b6bf669d.out`, `3090ti/offsets.out`, `lavapipe/offsets.out` |
-| fmt, clippy (0.1.96, the box), check, check-claims, book-check; the loader tests including `table_records_iq3_iq1m_as_stored` and the kv4 suite: 22 passed, 0 failed (`kv_seed_k4_writes_the_cpu_pack`, in the item 717 base list, passes at this head); the engine + format suites 522 passed, 0 failed, 58 ignored [receipt: gate/contributor-gate-box.log]; the gpu lib suite on the 3060 under the lease (`--test-threads 1`): 102 passed, 22 failed, 11 ignored — the 22 are item 719's 22 by name (7 in the item 717 base list, 15 glslc-absent byte checks and `f64_maps_match_cpu`, which spawns glslc); no IQ3 / IQ1_M test fails [receipt: gate/gpu-suite-3060.log] | `gate/` |
+| GitHub CI on the PR at the head: clippy, fmt, DCO, claims, tree pass; the Test Suite job 859 passed / 13 failed — the 13 are main's own 13 by name at `ef192fb0` (run 50647501862: 857 passed, the same 13: the glslc-absent `*_spirv_is_the_glsl` byte checks and the train tests that spawn glslc), this PR adding two passes; the Proof job fails as main's does (`iq_fields`, owed via item 725) [receipt: the PR's checks]. On the box: fmt, clippy (0.1.96), check, check-claims, book-check; the loader tests including `table_records_iq3_iq1m_as_stored` and the kv4 suite: 22 passed, 0 failed (`kv_seed_k4_writes_the_cpu_pack`, in the item 717 base list, passes at this head); the engine + format suites 522 passed, 0 failed, 58 ignored [receipt: gate/contributor-gate-box.log]; the gpu lib suite on the 3060 under the lease (`--test-threads 1`): 102 passed, 22 failed, 11 ignored — the 22 are item 719's 22 by name (7 in the item 717 base list, 15 glslc-absent byte checks and `f64_maps_match_cpu`, which spawns glslc); no IQ3 / IQ1_M test fails [receipt: gate/gpu-suite-3060.log] | `gate/` |
 | the 22 IQ modules (7 carriers × scalar, DP4A dense, DP4A MoE + the two IQ4 scalar) valid under spirv-val v2025.3 (vulkan1.1) [receipt: gate/spirv-val.txt] | `gate/spirv-val.txt` |
 
 ## The leases

@@ -175,11 +175,15 @@ contiguous run and `[sub][sup]` per projection has no per-expert stride"
     let grid_y = segments > 1 || moe.is_some();
     assert!(carrier.is_chart(), "DP4A is a chart carrier (Q8/Q4/Q2)");
     let codes_per_word = carrier.pack(); //  Q8 → 4, Q4 → 8, Q2 → 16, IQ2 → 16, IQ1_S → 32
-    let iq = carrier.is_iq2_iq1();
-    let iq1 = carrier == Carrier::IQ1_S;
-    let iq_ksigns = matches!(carrier, Carrier::IQ2_XXS | Carrier::IQ2_XS);
-    let iq_two = matches!(carrier, Carrier::IQ2_XS | Carrier::IQ2_S); // two scale codes per block
-    let dots_per_word = if iq { 1 } else { codes_per_word / 4 }; // (IQ2/IQ1 decode per block, not per phase)
+    let iq = carrier.is_iq_lattice();
+    let iq1 = matches!(carrier, Carrier::IQ1_S | Carrier::IQ1_M); // the 8·(g + δ) lattice
+    let iq_ksigns = matches!(
+        carrier,
+        Carrier::IQ2_XXS | Carrier::IQ2_XS | Carrier::IQ3_XXS
+    );
+    let iq_two = matches!(carrier, Carrier::IQ2_XS | Carrier::IQ2_S | Carrier::IQ1_M); // two scale codes per block
+    let iq3 = matches!(carrier, Carrier::IQ3_XXS | Carrier::IQ3_S); // 4-lane entries: two per group, THREE stored words
+    let dots_per_word = if iq { 1 } else { codes_per_word / 4 }; // (the IQ lattice decode per block, not per phase)
     let cpb = if iq { 1 } else { 32 / codes_per_word }; //                             weight words per 32-block: Q8 → 8, Q4 → 4, Q2 → 2
     let wbits = 32 / codes_per_word; //       bits per code: Q8 → 8, Q4 → 4, Q2 → 2
     let byte_mask = 0x0101_0101u32 * ((1u32 << wbits) - 1); // per-byte code mask: FF / 0F / 03
@@ -394,7 +398,7 @@ it 4.0 and pointless"
     // word's byte 16 is the signed sub-scale (`ls − 32`, `1` for `IQ4_NL`); it multiplies the
     // block's integer sum in the epilogue, in the integer ring (`|Σ lattice·xq·sub| < 2^24`), and
     // `d` and `sx` scale it in f32. There is no min term, so `XS` is bound and unread.
-    let iq4 = carrier.is_lattice() && !carrier.is_iq2_iq1();
+    let iq4 = carrier.is_lattice() && !carrier.is_iq_lattice();
     assert!(
         !iq4 || (dyn_sx && !two_level),
         "the IQ4 lattice carriers read the STORED dm word (f16 d | sub<<16 | sub<<24): the DP4A \
@@ -403,13 +407,14 @@ face, which would read the sub-scale byte as an f16 `lo` and serve a plausible w
     );
     assert!(
         !carrier.is_lattice() || (dyn_sx && !two_level),
-        "the IQ2/IQ1 lattice carriers read the STORED dm word (f16 d | scale and index bits): the \
+        "the IQ lattice carriers read the STORED dm word (f16 d | scale and index bits): the \
 DP4A decode form with dyn_sx on ScaleFace::Dm32, not the premultiplied f32 DM and not the \
 two-level face, which would read the scale byte as an f16 `lo` and serve a plausible wrong dot"
     );
-    // ── The IQ2/IQ1 LATTICE arm, ids 450..599 ───────────────────────────────────────────────────
-    // `IQ2_XXS`/`IQ2_XS`/`IQ2_S`/`IQ1_S`: a code is an index into a 256–2048-entry table of eight
-    // int8 values (`crate::format::quant::iq_grids`, a FORMAT constant). The table — and the 128
+    // ── The IQ LATTICE arm, ids 450..619 ────────────────────────────────────────────────────────
+    // `IQ2_XXS`/`IQ2_XS`/`IQ2_S`/`IQ1_S`/`IQ3_XXS`/`IQ3_S`/`IQ1_M`: a code is an index into a
+    // 256–2048-entry table of four or eight int8 values (`crate::format::quant::iq_grids`, a FORMAT
+    // constant). The table — and the 128
     // sign patterns — is bound once per device as a storage buffer of the crate's own constant
     // (`Carrier::lattice_words()`), copied into WORKGROUP shared memory at kernel entry by a
     // strided loop and one barrier (the PR 105 pattern), and every lookup hits shared memory. Per
@@ -425,7 +430,7 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
     const C_I2N: u32 = 450; //   2·entries: the lattice table's u32 length
     const C_WSTRIDE: u32 = 451; // m·words_per_block: the row stride of the code words
     const C_LOCAL: u32 = 452; //  the workgroup's local size (the staging stride)
-    const C_1_8F: u32 = 453; //   f32 0.125
+    const C_SLOPE: u32 = 453; //  f32 2^-slope_shift: 0.125 (IQ2/IQ1), 0.25 (IQ3_XXS), 1 (IQ3_S)
     const C_SPRD: u32 = 454; //  0x00204081 — scatters the sign byte's bit i to byte i
     const C_ONE8B: u32 = 455; // 0x01010101
     const C_FFB: u32 = 456; //  0xff
@@ -476,6 +481,12 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
     const IQPB: u32 = 503; //  pointer to B
     const IQA: u32 = 504; //   the block's word A
     const IQB: u32 = 505; //   the block's word B
+    const IQIDX2C: u32 = 597; // B's index + C_M: C's index (the IQ3 charts)
+    const IQPC: u32 = 599; //  pointer to C
+    const IQC: u32 = 612; //   the block's word C (the IQ3 sign / sign-scale word)
+    const C_100C: u32 = 525; // 0x100: the IQ3_S ninth index bit's mask
+    const C_19C: u32 = 526; //  19: the IQ1_M second scale code's bit offset
+    const C_12C: u32 = 527; //  12: the IQ1_M group-3 index field's shift
     const IQLS: u32 = 506; //  IQ2_XXS: the 4-bit scale code (B >> 28)
     const IQSUB0: u32 = 507; // (dm >> 16) & 0xf
     const IQSUB1: u32 = 508; // (dm >> 20) & 0xf
@@ -726,7 +737,7 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
             (4 << 16) | OP_CONSTANT,
             UINT,
             C_I2N,
-            2 * carrier.lattice_entries(),
+            carrier.lattice_entries() * carrier.lattice_words_per_entry(),
         ]);
         w.extend([(4 << 16) | OP_TYPE_ARRAY, IQLUT_TY, UINT, C_I2N]);
         w.extend([(4 << 16) | OP_CONSTANT, UINT, C_IKS, 32]);
@@ -862,6 +873,15 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
             (C_8080, 0x8080_8080),
         ]);
     }
+    // the IQ3_S ninth index bit and the IQ1_M second scale code's offset: emitted only for the
+    // carriers that read them, so the IQ2/IQ1 modules keep their bytes
+    if iq3 {
+        consts.push((C_100C, 0x100));
+    }
+    if carrier == Carrier::IQ1_M {
+        consts.push((C_19C, 19));
+        consts.push((C_12C, 12));
+    }
     for (id, v) in consts {
         w.extend([(4 << 16) | OP_CONSTANT, UINT, id, v]);
     }
@@ -875,7 +895,8 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
     w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_F0, 0f32.to_bits()]);
     w.extend([(4 << 16) | OP_CONSTANT, SINT, C_S0, 0]);
     if iq {
-        w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_1_8F, 0.125f32.to_bits()]);
+        let slope = carrier.slope_factor();
+        w.extend([(4 << 16) | OP_CONSTANT, FLOAT, C_SLOPE, slope.to_bits()]);
     }
     // main
     w.extend([(5 << 16) | OP_FUNCTION, VOID, MAIN, 0, FNTY]);
@@ -1125,7 +1146,7 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
         w.extend([(5 << 16) | OP_IADD, UINT, IQIDX2, a_base, R]);
         w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, IQPA, W, C_U0, IQIDX2]);
         w.extend([(4 << 16) | OP_LOAD, UINT, IQA, IQPA]);
-        if iq_two || carrier == Carrier::IQ2_XXS {
+        if carrier.words_per_block() >= 2 {
             // two stored words per block: B follows A in the k-packed chart
             w.extend([(5 << 16) | OP_IADD, UINT, IQIDX2B, IQIDX2, C_M]);
             w.extend([
@@ -1138,13 +1159,35 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
             ]);
             w.extend([(4 << 16) | OP_LOAD, UINT, IQB, IQPB]);
         }
+        if iq3 {
+            // the IQ3 charts' third word: the sign patterns (XXS: with the scale code) or the
+            // raw sign bytes (S), two rows over in the k-packed chart
+            w.extend([(5 << 16) | OP_IADD, UINT, IQIDX2C, IQIDX2B, C_M]);
+            w.extend([
+                (6 << 16) | OP_ACCESS_CHAIN,
+                PTR_SB_U,
+                IQPC,
+                W,
+                C_U0,
+                IQIDX2C,
+            ]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, IQC, IQPC]);
+        }
         match carrier {
-            Carrier::IQ2_XXS => {
-                // one 4-bit scale code for the whole sub-block, in B's top nibble
-                w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, IQLS, IQB, C_28C]);
+            Carrier::IQ2_XXS | Carrier::IQ3_XXS => {
+                // one 4-bit scale code for the whole sub-block, in B's (XXS) or C's (IQ3_XXS)
+                // top nibble
+                w.extend([
+                    (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                    UINT,
+                    IQLS,
+                    if iq3 { IQC } else { IQB },
+                    C_28C,
+                ]);
             }
-            Carrier::IQ2_XS | Carrier::IQ2_S => {
-                // two 4-bit scale codes in dm's byte 16: groups 0-1, then 2-3
+            Carrier::IQ2_XS | Carrier::IQ2_S | Carrier::IQ3_S => {
+                // two 4-bit scale codes in dm's byte 16: groups 0-1, then 2-3 (IQ3_S carries
+                // the one code there; the second is derived and unread)
                 w.extend([
                     (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
                     UINT,
@@ -1161,6 +1204,26 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
                     C_20C,
                 ]);
                 w.extend([(5 << 16) | OP_BITWISE_AND, UINT, IQSUB1, IQSUB1T, C_FC]);
+            }
+            Carrier::IQ1_M => {
+                // the two 3-bit scale codes in B bits 16..18 and 19..21; the delta sign is per
+                // group (B's bit 4l + 3), derived in the loop
+                w.extend([
+                    (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                    UINT,
+                    IQSUB0T,
+                    IQB,
+                    C_S16,
+                ]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, IQSUB0, IQSUB0T, C_7C]);
+                w.extend([
+                    (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                    UINT,
+                    IQSUB1T,
+                    IQB,
+                    C_19C,
+                ]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, IQSUB1, IQSUB1T, C_7C]);
             }
             _ => {
                 // IQ1_S: the 3-bit scale code in dm bits 28..30, the delta sign in bit 31
@@ -1248,7 +1311,8 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
     w.extend([(4 << 16) | OP_BRANCH_CONDITIONAL, ICOND, B_IBODY, B_IMERGE]);
     w.extend([(2 << 16) | OP_LABEL, B_IBODY]);
     if iq {
-        // ── the IQ2/IQ1 block: no W load (A and B are in registers from the prelude); the
+        // ── the IQ lattice block: no W load (A, B and the IQ3 C are in registers from the
+        // prelude); the
         // activation base is 8·BB words (+ the slot's); four 8-lane groups, each two lattice
         // words looked up in shared memory, signed, and dotted against two activation words.
         // Ids are SSA: a running allocator, never a reassigned slot.
@@ -1266,109 +1330,219 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
         }
         for l in 0..4u32 {
             let sh8 = [C_U0, C_8C, C_16C, C_24C][l as usize];
-            // the group's lattice index and sign source from the stored words
-            let (idx, sign) = match carrier {
-                Carrier::IQ2_XXS => {
-                    let a = id();
-                    let idx = id();
-                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, a, C_FFB]);
-                    let b = id();
-                    let sign = id();
-                    w.extend([
-                        (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
-                        UINT,
-                        b,
-                        IQB,
-                        [C_U0, C_7C, C_14C, C_21C][l as usize],
-                    ]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sign, b, C_7FC]);
-                    (idx, Some(sign))
-                }
-                Carrier::IQ2_XS => {
-                    // group l reads uint16 lane l: l < 2 of A, else of B (16 bits each)
-                    let q = id();
-                    let q16 = id();
-                    let idx = id();
-                    let sign = id();
-                    w.extend([
-                        (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
-                        UINT,
-                        q,
-                        if l < 2 { IQA } else { IQB },
-                        [C_U0, C_16C][(l % 2) as usize],
-                    ]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, q16, q, C_FFFF]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, q16, C_511C]);
-                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, sign, q16, C_9C]);
-                    (idx, Some(sign))
-                }
-                Carrier::IQ2_S => {
-                    // 8 index bits of A, 2 of dm's qh byte at (8 − 2l); the sign is B's raw byte l
-                    let a = id();
-                    let idx = id();
-                    let qh = id();
-                    let sh = id();
-                    let hi_s = id();
-                    let hi = id();
-                    let idx2 = id();
-                    let sb = id();
-                    let sign = id();
-                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, a, C_FFB]);
-                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, qh, DMW, C_24C]);
-                    w.extend([
-                        (5 << 16) | OP_SHIFT_LEFT_LOGICAL,
-                        UINT,
-                        sh,
-                        [C_8C, C_6C, C_4C, C_2C][l as usize],
-                        C_U0,
-                    ]);
-                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, hi_s, qh, sh]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi, hi_s, C_300C]);
-                    w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx2, idx, hi]);
-                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, sb, IQB, sh8]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sign, sb, C_FFB]);
-                    (idx2, Some(sign))
-                }
-                _ => {
-                    // IQ1_S: 8 index bits of A, 3 of dm's qh at 3l
-                    let a = id();
-                    let idx = id();
-                    let qh = id();
-                    let hi_s = id();
-                    let hi_m = id();
-                    let hi = id();
-                    let idx2 = id();
-                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, a, C_FFB]);
-                    w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, qh, DMW, C_16C]);
-                    w.extend([
-                        (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
-                        UINT,
-                        hi_s,
-                        qh,
-                        [C_U0, C_3C, C_6C, C_9C][l as usize],
-                    ]);
-                    w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi_m, hi_s, C_7C]);
-                    w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, hi, hi_m, C_8C]);
-                    w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx2, idx, hi]);
-                    (idx2, None)
-                }
+            // The group's lattice index (ies) and sign source from the stored words. The IQ2/IQ1
+            // grids are eight-lane `uint64_t` entries (two words each: ONE index per group); the
+            // IQ3 grids are four-lane `uint32_t` entries (one word each: TWO indices per group,
+            // lanes 0-3 and 4-7). `cond` is the IQ1 delta sign (IQ1_S: the block's bit 31;
+            // IQ1_M: the group's bit 4l + 3 of B).
+            let (idx, idx_b, sign, cond): (u32, Option<u32>, Option<u32>, Option<u32>) =
+                match carrier {
+                    Carrier::IQ2_XXS => {
+                        let a = id();
+                        let idx = id();
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, a, C_FFB]);
+                        let b = id();
+                        let sign = id();
+                        w.extend([
+                            (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                            UINT,
+                            b,
+                            IQB,
+                            [C_U0, C_7C, C_14C, C_21C][l as usize],
+                        ]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sign, b, C_7FC]);
+                        (idx, None, Some(sign), None)
+                    }
+                    Carrier::IQ2_XS => {
+                        // group l reads uint16 lane l: l < 2 of A, else of B (16 bits each)
+                        let q = id();
+                        let q16 = id();
+                        let idx = id();
+                        let sign = id();
+                        w.extend([
+                            (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                            UINT,
+                            q,
+                            if l < 2 { IQA } else { IQB },
+                            [C_U0, C_16C][(l % 2) as usize],
+                        ]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, q16, q, C_FFFF]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, q16, C_511C]);
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, sign, q16, C_9C]);
+                        (idx, None, Some(sign), None)
+                    }
+                    Carrier::IQ2_S => {
+                        // 8 index bits of A, 2 of dm's qh byte at (8 − 2l); the sign is B's raw byte l
+                        let a = id();
+                        let idx = id();
+                        let qh = id();
+                        let sh = id();
+                        let hi_s = id();
+                        let hi = id();
+                        let idx2 = id();
+                        let sb = id();
+                        let sign = id();
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, a, C_FFB]);
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, qh, DMW, C_24C]);
+                        w.extend([
+                            (5 << 16) | OP_SHIFT_LEFT_LOGICAL,
+                            UINT,
+                            sh,
+                            [C_8C, C_6C, C_4C, C_2C][l as usize],
+                            C_U0,
+                        ]);
+                        w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, hi_s, qh, sh]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi, hi_s, C_300C]);
+                        w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx2, idx, hi]);
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, sb, IQB, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sign, sb, C_FFB]);
+                        (idx2, None, Some(sign), None)
+                    }
+                    Carrier::IQ3_XXS => {
+                        // entry 2l is byte l of A, entry 2l + 1 byte l of B; the 7-bit sign
+                        // pattern index is C's bits 7l..7l + 6
+                        let a = id();
+                        let idx = id();
+                        let b = id();
+                        let idx_b = id();
+                        let c = id();
+                        let sign = id();
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, a, C_FFB]);
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, b, IQB, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx_b, b, C_FFB]);
+                        w.extend([
+                            (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                            UINT,
+                            c,
+                            IQC,
+                            [C_U0, C_7C, C_14C, C_21C][l as usize],
+                        ]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sign, c, C_7FC]);
+                        (idx, Some(idx_b), Some(sign), None)
+                    }
+                    Carrier::IQ3_S => {
+                        // entry 2l: byte l of A | qh bit 2l << 8; entry 2l + 1: byte l of B |
+                        // qh bit 2l + 1 << 8 (qh is dm's top byte); the sign is C's raw byte l
+                        let qh = id();
+                        let a = id();
+                        let al = id();
+                        let sh = id();
+                        let hi = id();
+                        let idx = id();
+                        let b = id();
+                        let bl = id();
+                        let sh2 = id();
+                        let hi2 = id();
+                        let idx_b = id();
+                        let sb = id();
+                        let sign = id();
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, qh, DMW, C_24C]);
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, al, a, C_FFB]);
+                        w.extend([
+                            (5 << 16) | OP_SHIFT_LEFT_LOGICAL,
+                            UINT,
+                            sh,
+                            qh,
+                            [C_8C, C_6C, C_4C, C_2C][l as usize],
+                        ]);
+                        // the ninth index bit stays at bit 8 of the entry index
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi, sh, C_100C]);
+                        w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx, al, hi]);
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, b, IQB, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, bl, b, C_FFB]);
+                        w.extend([
+                            (5 << 16) | OP_SHIFT_LEFT_LOGICAL,
+                            UINT,
+                            sh2,
+                            qh,
+                            [C_7C, C_5C, C_3C, C_U1][l as usize],
+                        ]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi2, sh2, C_100C]);
+                        w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx_b, bl, hi2]);
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, sb, IQC, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, sign, sb, C_FFB]);
+                        (idx, Some(idx_b), Some(sign), None)
+                    }
+                    Carrier::IQ1_M => {
+                        // 8 index bits of A, 3 of B at 4l; the delta sign is B's bit 4l + 3
+                        let a = id();
+                        let idx = id();
+                        let f = id();
+                        let hi_s = id();
+                        let hi_m = id();
+                        let idx2 = id();
+                        let cond = id();
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, a, C_FFB]);
+                        w.extend([
+                            (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                            UINT,
+                            f,
+                            IQB,
+                            [C_U0, C_4C, C_8C, C_12C][l as usize],
+                        ]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi_s, f, C_7C]);
+                        w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, hi_m, hi_s, C_8C]);
+                        w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx2, idx, hi_m]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, cond, f, C_8C]);
+                        (idx2, None, None, Some(cond))
+                    }
+                    _ => {
+                        // IQ1_S: 8 index bits of A, 3 of dm's qh at 3l; the delta sign is dm's bit 31
+                        let a = id();
+                        let idx = id();
+                        let qh = id();
+                        let hi_s = id();
+                        let hi_m = id();
+                        let hi = id();
+                        let idx2 = id();
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, a, IQA, sh8]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, idx, a, C_FFB]);
+                        w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, qh, DMW, C_16C]);
+                        w.extend([
+                            (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                            UINT,
+                            hi_s,
+                            qh,
+                            [C_U0, C_3C, C_6C, C_9C][l as usize],
+                        ]);
+                        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi_m, hi_s, C_7C]);
+                        w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, hi, hi_m, C_8C]);
+                        w.extend([(5 << 16) | OP_BITWISE_OR, UINT, idx2, idx, hi]);
+                        (idx2, None, None, Some(IQCOND))
+                    }
+                };
+            // the group's two lattice words in shared memory: the eight-lane grids as the
+            // little-endian pair of entry `idx`, the four-lane IQ3 grids as entries `idx`, `idx_b`
+            let (gl, gh) = if let Some(idx_b) = idx_b {
+                let pa = id();
+                let gl = id();
+                let pb = id();
+                let gh = id();
+                w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, pa, LUT_VAR, idx]);
+                w.extend([(4 << 16) | OP_LOAD, UINT, gl, pa]);
+                w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, pb, LUT_VAR, idx_b]);
+                w.extend([(4 << 16) | OP_LOAD, UINT, gh, pb]);
+                (gl, gh)
+            } else {
+                let idx2 = id();
+                let pa = id();
+                let gl = id();
+                let idx3 = id();
+                let pb = id();
+                let gh = id();
+                w.extend([(5 << 16) | OP_IADD, UINT, idx2, idx, idx]);
+                w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, pa, LUT_VAR, idx2]);
+                w.extend([(4 << 16) | OP_LOAD, UINT, gl, pa]);
+                w.extend([(5 << 16) | OP_IADD, UINT, idx3, idx2, C_U1]);
+                w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, pb, LUT_VAR, idx3]);
+                w.extend([(4 << 16) | OP_LOAD, UINT, gh, pb]);
+                (gl, gh)
             };
-            // the two lattice words of entry `idx` (little-endian halves of the u64)
-            let idx2 = id();
-            let pa = id();
-            let gl = id();
-            let idx3 = id();
-            let pb = id();
-            let gh = id();
-            w.extend([(5 << 16) | OP_IADD, UINT, idx2, idx, idx]);
-            w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, pa, LUT_VAR, idx2]);
-            w.extend([(4 << 16) | OP_LOAD, UINT, gl, pa]);
-            w.extend([(5 << 16) | OP_IADD, UINT, idx3, idx2, C_U1]);
-            w.extend([(5 << 16) | OP_ACCESS_CHAIN, PTR_WG_U, pb, LUT_VAR, idx3]);
-            w.extend([(4 << 16) | OP_LOAD, UINT, gh, pb]);
             // the two signed lattice words
             let (lo, hi_w) = if iq1 {
                 // `8·g + δ` byte-wise: the {-1, 0, 1} bytes (ff, 00, 01) shifted into f8, 00, 08.
@@ -1412,7 +1586,13 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
                 w.extend([(5 << 16) | OP_BITWISE_XOR, UINT, hi_x, hi_m, C_FEFE]);
                 w.extend([(5 << 16) | OP_BITWISE_AND, UINT, hi_d1, hi_x, C_8080]);
                 w.extend([(5 << 16) | OP_BITWISE_XOR, UINT, hi_d, hi_d0, hi_d1]);
-                w.extend([(5 << 16) | OP_I_EQUAL, BOOL, c0, IQCOND, C_U0]);
+                w.extend([
+                    (5 << 16) | OP_I_EQUAL,
+                    BOOL,
+                    c0,
+                    cond.expect("IQ1_S/IQ1_M carry the delta sign"),
+                    C_U0,
+                ]);
                 w.extend([(6 << 16) | OP_SELECT, UINT, lo, c0, lo_i, lo_d]);
                 w.extend([(6 << 16) | OP_SELECT, UINT, hi_w, c0, hi_i, hi_d]);
                 (lo, hi_w)
@@ -1514,7 +1694,7 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
         }
         assert!(
             n <= IQ_BOUND,
-            "the IQ2/IQ1 arm's ids ran past its bound: {n}"
+            "the IQ lattice arm's ids ran past its bound: {n}"
         );
     } else {
         w.extend([(5 << 16) | OP_IMUL, UINT, CBASE, BB, C_CPB]);
@@ -1665,7 +1845,7 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
         // the scale codes join the integer sums in the integer ring first: T = (2·sub + 1)·accq
         // [+ (2·sub' + 1)·accq1], |T| ≤ 31·(32·43·127) < 2^31, so the conversion is exact; then
         // `acc += d·0.125·sx·float(T)` — `d·(2·sub + 1)/8 = d·(0.5 + sub)·0.25`, llama.cpp's db.
-        let sub0 = if carrier == Carrier::IQ2_XXS {
+        let sub0 = if matches!(carrier, Carrier::IQ2_XXS | Carrier::IQ3_XXS) {
             IQLS
         } else {
             IQSUB0
@@ -1690,9 +1870,10 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
         ACCQF_S
     };
     w.extend([(4 << 16) | OP_CONVERT_S_TO_F, FLOAT, ACCQF, accq_src]);
-    // the IQ2/IQ1 slope carries the `/8`: `d·0.125` first (exact), then the float(T) product
+    // the IQ slope carries the `/2^slope_shift`: `d·slope_factor` first (a power of two, exact),
+    // then the float(T) product
     let d_src = if iq {
-        w.extend([(5 << 16) | OP_FMUL, FLOAT, IQDS, DV, C_1_8F]);
+        w.extend([(5 << 16) | OP_FMUL, FLOAT, IQDS, DV, C_SLOPE]);
         IQDS
     } else {
         DV

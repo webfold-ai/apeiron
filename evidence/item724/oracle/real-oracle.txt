@@ -1,0 +1,4 @@
+type 18 dequantize_row_iq3_xxs tensors 2 blocks 2097152 elems 536870912 nan 0 maxabs 1.24020576 sum 0x0f8e8ca4a532af08 xor 0x000000000604a238 mix 0x897073c9aa403ba8
+type 29 dequantize_row_iq1_m tensors 6 blocks 6291456 elems 1610612736 nan 0 maxabs 1.48727417 sum 0x2e9d1b578e474900 xor 0x0000000082b10b00 mix 0x750ae5eb4d34fd00
+type 21 dequantize_row_iq3_s tensors 30 blocks 31457280 elems 8053063680 nan 0 maxabs 2.11572647 sum 0xe962bad13a603b10 xor 0x0000000078e118d0 mix 0xffec871e69209850
+done

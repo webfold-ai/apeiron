@@ -1,0 +1,31 @@
+head 1b33d95c 2026-12-20T20:50:12Z host: the 3090 Ti host, toolchain 1.100.1, device asserted RTX 3090 Ti (APEIRON_EXPECT_DEVICE), binaries 60b486bfba1e8f1d 36afb6f201145de8 5f74352f353d2743 , real shard d7d93422
+2026-12-20T20:50:13Z lease taken (flock inode 13274072, holder pid 1572294) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB idle before: 6, 30 label: chain-pin binary: /home/user/item724-bin/iq3_iq1m_chain_pin
+
+running 1 test
+test iq3_iq1m_tensors_through_the_chain_loader_expand_nothing ... IQ3_XXS: 2 tensors through pack_group, stored GGUF bytes 205520896 (0.3828 B/w), carrier 268435456 B (0.5000 B/w: 3 words + dm per 32-block), f32 expansions 0
+IQ3_S: 30 tensors through pack_group, stored GGUF bytes 3460300800 (0.4297 B/w), carrier 4026531840 B (0.5000 B/w: 3 words + dm per 32-block), f32 expansions 0
+IQ1_M: 6 tensors through pack_group, stored GGUF bytes 352321536 (0.2188 B/w), carrier 603979776 B (0.3750 B/w: 2 words + dm per 32-block), f32 expansions 0
+device: NVIDIA GeForce RTX 3090 Ti
+IQ3_XXS serving ["blk.26.ffn_down_exps.weight"] at k = 512: 262144 rows
+IQ3_XXS CPU carrier (lattice_rows): 262144 rows x 512 in 0.10 s; f32 expansions 0
+IQ3_XXS DP4A decode kernel: 262144 rows x 512 dispatched and read back in 0.00 s
+IQ3_XXS DP4A vs CPU carrier over 262144 rows: max abs 1.0011717677116394e-8, max rel 1.098901098901099e-2, rows off the exact value 227985, worst epilogue bound 1.3355382910695823e-7
+IQ3_XXS scalar GEMV vs the exact f64 fold over expert 0 (512 rows): max abs 6.0272213886491954e-9, bound 1.54581386751923e-5
+IQ3_S serving ["blk.16.ffn_gate_exps.weight", "blk.16.ffn_up_exps.weight"] at k = 2048: 262144 rows
+IQ3_S CPU carrier (lattice_rows): 262144 rows x 2048 in 0.45 s; f32 expansions 0
+IQ3_S DP4A decode kernel: 262144 rows x 2048 dispatched and read back in 0.00 s
+IQ3_S DP4A vs CPU carrier over 262144 rows: max abs 4.0279701352119446e-8, max rel 8.547008547008548e-3, rows off the exact value 251882, worst epilogue bound 8.1661384965237e-7
+IQ3_S scalar GEMV vs the exact f64 fold over expert 0 (512 rows): max abs 1.7900788407132495e-8, bound 1.92320625898329e-4
+IQ1_M serving ["blk.0.ffn_gate_exps.weight", "blk.0.ffn_up_exps.weight"] at k = 2048: 262144 rows
+IQ1_M CPU carrier (lattice_rows): 262144 rows x 2048 in 0.43 s; f32 expansions 0
+IQ1_M DP4A decode kernel: 262144 rows x 2048 dispatched and read back in 0.00 s
+IQ1_M DP4A vs CPU carrier over 262144 rows: max abs 3.282912075519562e-8, max rel 2.8391167192429023e-2, rows off the exact value 251688, worst epilogue bound 9.797219213680819e-7
+IQ1_M scalar GEMV vs the exact f64 fold over expert 0 (512 rows): max abs 1.910689206852112e-8, bound 1.8307195193223436e-4
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.13s
+
+2026-12-20T20:50:22Z rc=0 vram_used_end_mib=30
+2026-12-20T20:50:22Z released
+rc=0
+3090TI-DONE

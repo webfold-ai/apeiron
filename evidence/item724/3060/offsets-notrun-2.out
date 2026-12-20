@@ -1,0 +1,2 @@
+head uncommitted 2026-12-20T17:31:11Z host: the box, device asserted RTX 3060 (APEIRON_EXPECT_DEVICE), binaries 72b37b8d7899d346 a6b5a6e59dd283f4 
+2026-12-20T17:31:11Z gap: sleeping 675s to keep the 900s gap after 2026-12-20T17:27:26Z

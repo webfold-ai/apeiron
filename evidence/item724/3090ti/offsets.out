@@ -1,0 +1,23 @@
+head uncommitted-final 2026-12-20T17:40:06Z host: the 3090 Ti host, toolchain 1.100.1, device asserted RTX 3090 Ti (APEIRON_EXPECT_DEVICE), binaries a7a480c16589536a 8b45ce7365470654 8b876e09208cfea8 , real shard d7d93422
+2026-12-20T17:40:06Z lease taken (flock inode 13274072, holder pid 1544912) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 383 MiB idle before: 45, 383 label: offsets binary: /home/user/item724-bin/gpu_iq3_iq1m_offset
+
+running 2 tests
+test a_row_chunk_through_offsets_equals_the_copied_chunk ... device: NVIDIA GeForce RTX 3090 Ti
+IQ3_XXS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ3_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ1_M: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+ok
+test zero_offset_matches_static ... device: NVIDIA GeForce RTX 3090 Ti
+IQ3_XXS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ3_XXS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 7.331633408417878e-5, bound 5.0927917458466254e-2
+IQ3_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ3_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 1.710419833979584e-5, bound 5.002137628616765e-2
+IQ1_M: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ1_M: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 5.181660792885988e-6, bound 2.412297770206351e-3
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+2026-12-20T17:40:07Z rc=0 vram_used_end_mib=383
+2026-12-20T17:40:07Z released
+rc=0

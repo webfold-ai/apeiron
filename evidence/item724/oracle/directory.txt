@@ -1,0 +1,148 @@
+magic b'GGUF' ver 3 ntensors 911 nkv 68
+kv general.file_type 28
+kv split.no 0
+kv split.count 2
+kv split.tensors.count 912
+data start 11006722 align 32 padded 11006752
+type   0 F32      335 tensors 23299968 blocks 93199872 bytes
+type   8 Q8_0     280 tensors 14499840 blocks 492994560 bytes
+type  30 BF16     78 tensors 573079552 blocks 1146159104 bytes
+type  23 IQ4_XS   36 tensors 2555904 blocks 347602944 bytes
+type  12 Q4_K     36 tensors 4362496 blocks 628199424 bytes
+type  16 IQ2_XXS  33 tensors 34603008 blocks 2283798528 bytes
+type  21 IQ3_S    30 tensors 31457280 blocks 3460300800 bytes
+type  17 IQ2_XS   28 tensors 29360128 blocks 2172649472 bytes
+type  13 Q5_K     24 tensors 3264512 blocks 574554112 bytes
+type  22 IQ2_S    15 tensors 15728640 blocks 1289748480 bytes
+type  29 IQ1_M    6 tensors 6291456 blocks 352321536 bytes
+type  19 IQ1_S    6 tensors 6291456 blocks 314572800 bytes
+type  14 Q6_K     2 tensors 65536 blocks 13762560 bytes
+type  18 IQ3_XXS  2 tensors 2097152 blocks 205520896 bytes
+--- the seven IQ lattice types, all tensors
+== IQ2_XXS (16): 33 tensors
+  blk.1.ffn_down_exps.weight                       [512, 2048, 256] off=1617605376
+  blk.2.ffn_down_exps.weight                       [512, 2048, 256] off=1866491392
+  blk.3.ffn_gate_exps.weight                       [2048, 512, 256] off=2207293696
+  blk.3.ffn_up_exps.weight                         [2048, 512, 256] off=2279719168
+  blk.5.ffn_down_exps.weight                       [512, 2048, 256] off=2599684096
+  blk.7.ffn_gate_exps.weight                       [2048, 512, 256] off=3155654144
+  blk.7.ffn_up_exps.weight                         [2048, 512, 256] off=3228079616
+  blk.8.ffn_gate_exps.weight                       [2048, 512, 256] off=3439897088
+  blk.8.ffn_up_exps.weight                         [2048, 512, 256] off=3512322560
+  blk.9.ffn_gate_exps.weight                       [2048, 512, 256] off=3688619264
+  blk.9.ffn_up_exps.weight                         [2048, 512, 256] off=3761044736
+  blk.11.ffn_gate_exps.weight                      [2048, 512, 256] off=4248193792
+  blk.11.ffn_up_exps.weight                        [2048, 512, 256] off=4320619264
+  blk.12.ffn_gate_exps.weight                      [2048, 512, 256] off=4503863040
+  blk.12.ffn_up_exps.weight                        [2048, 512, 256] off=4576288512
+  blk.13.ffn_gate_exps.weight                      [2048, 512, 256] off=4752585216
+  blk.13.ffn_up_exps.weight                        [2048, 512, 256] off=4825010688
+  blk.14.ffn_gate_exps.weight                      [2048, 512, 256] off=5013628160
+  blk.14.ffn_up_exps.weight                        [2048, 512, 256] off=5086053632
+  blk.22.ffn_gate_exps.weight                      [2048, 512, 256] off=7488245504
+  blk.22.ffn_up_exps.weight                        [2048, 512, 256] off=7560670976
+  blk.23.ffn_gate_exps.weight                      [2048, 512, 256] off=7752174080
+  blk.23.ffn_up_exps.weight                        [2048, 512, 256] off=7824599552
+  blk.24.ffn_gate_exps.weight                      [2048, 512, 256] off=8040349184
+  blk.24.ffn_up_exps.weight                        [2048, 512, 256] off=8112774656
+  blk.29.ffn_gate_exps.weight                      [2048, 512, 256] off=9482536448
+  blk.29.ffn_up_exps.weight                        [2048, 512, 256] off=9554961920
+  blk.30.ffn_gate_exps.weight                      [2048, 512, 256] off=9770318080
+  blk.30.ffn_up_exps.weight                        [2048, 512, 256] off=9842743552
+  blk.31.ffn_gate_exps.weight                      [2048, 512, 256] off=10031625216
+  blk.31.ffn_up_exps.weight                        [2048, 512, 256] off=10104050688
+  blk.34.ffn_gate_exps.weight                      [2048, 512, 256] off=11032727040
+  blk.34.ffn_up_exps.weight                        [2048, 512, 256] off=11105152512
+== IQ2_XS (17): 28 tensors
+  blk.0.ffn_down_exps.weight                       [512, 2048, 256] off=1388544000
+  blk.6.ffn_down_exps.weight                       [512, 2048, 256] off=2806725376
+  blk.6.ffn_gate_exps.weight                       [2048, 512, 256] off=2885434112
+  blk.6.ffn_up_exps.weight                         [2048, 512, 256] off=2966248192
+  blk.7.ffn_down_exps.weight                       [512, 2048, 256] off=3076945408
+  blk.9.ffn_down_exps.weight                       [512, 2048, 256] off=3609910528
+  blk.10.ffn_gate_exps.weight                      [2048, 512, 256] off=3976400896
+  blk.10.ffn_up_exps.weight                        [2048, 512, 256] off=4057214976
+  blk.11.ffn_down_exps.weight                      [512, 2048, 256] off=4169485056
+  blk.13.ffn_down_exps.weight                      [512, 2048, 256] off=4673876480
+  blk.15.ffn_gate_exps.weight                      [2048, 512, 256] off=5310652416
+  blk.15.ffn_up_exps.weight                        [2048, 512, 256] off=5391466496
+  blk.16.ffn_down_exps.weight                      [512, 2048, 256] off=5499147264
+  blk.17.ffn_gate_exps.weight                      [2048, 512, 256] off=5961844480
+  blk.17.ffn_up_exps.weight                        [2048, 512, 256] off=6042658560
+  blk.21.ffn_gate_exps.weight                      [2048, 512, 256] off=7217503232
+  blk.21.ffn_up_exps.weight                        [2048, 512, 256] off=7298317312
+  blk.22.ffn_down_exps.weight                      [512, 2048, 256] off=7409536768
+  blk.25.ffn_gate_exps.weight                      [2048, 512, 256] off=8328917248
+  blk.25.ffn_up_exps.weight                        [2048, 512, 256] off=8409731328
+  blk.26.ffn_gate_exps.weight                      [2048, 512, 256] off=8620893184
+  blk.26.ffn_up_exps.weight                        [2048, 512, 256] off=8701707264
+  blk.27.ffn_down_exps.weight                      [512, 2048, 256] off=8811880192
+  blk.27.ffn_gate_exps.weight                      [2048, 512, 256] off=8890588928
+  blk.27.ffn_up_exps.weight                        [2048, 512, 256] off=8971403008
+  blk.36.ffn_down_exps.weight                      [512, 2048, 256] off=11524996352
+  blk.37.ffn_gate_exps.weight                      [2048, 512, 256] off=11982450688
+  blk.37.ffn_up_exps.weight                        [2048, 512, 256] off=12063264768
+== IQ2_S (22): 15 tensors
+  blk.4.ffn_down_exps.weight                       [512, 2048, 256] off=2375865600
+  blk.12.ffn_down_exps.weight                      [512, 2048, 256] off=4416765696
+  blk.14.ffn_down_exps.weight                      [512, 2048, 256] off=4926530816
+  blk.18.ffn_down_exps.weight                      [512, 2048, 256] off=6152567296
+  blk.19.ffn_gate_exps.weight                      [2048, 512, 256] off=6515717376
+  blk.19.ffn_up_exps.weight                        [2048, 512, 256] off=6604920064
+  blk.23.ffn_down_exps.weight                      [512, 2048, 256] off=7665076736
+  blk.28.ffn_down_exps.weight                      [512, 2048, 256] off=9075151616
+  blk.28.ffn_gate_exps.weight                      [2048, 512, 256] off=9162248960
+  blk.28.ffn_up_exps.weight                        [2048, 512, 256] off=9251451648
+  blk.31.ffn_down_exps.weight                      [512, 2048, 256] off=9944527872
+  blk.34.ffn_down_exps.weight                      [512, 2048, 256] off=10945629696
+  blk.35.ffn_gate_exps.weight                      [2048, 512, 256] off=11323656448
+  blk.35.ffn_up_exps.weight                        [2048, 512, 256] off=11412859136
+  blk.38.ffn_down_exps.weight                      [512, 2048, 256] off=12171338496
+== IQ1_S (19): 6 tensors
+  blk.1.ffn_gate_exps.weight                       [2048, 512, 256] off=1687925504
+  blk.1.ffn_up_exps.weight                         [2048, 512, 256] off=1743573760
+  blk.4.ffn_gate_exps.weight                       [2048, 512, 256] off=2462962944
+  blk.4.ffn_up_exps.weight                         [2048, 512, 256] off=2518611200
+  blk.5.ffn_gate_exps.weight                       [2048, 512, 256] off=2670004224
+  blk.5.ffn_up_exps.weight                         [2048, 512, 256] off=2725652480
+== IQ3_XXS (18): 2 tensors
+  blk.26.ffn_down_exps.weight                      [512, 2048, 256] off=8517018624
+  blk.32.ffn_down_exps.weight                      [512, 2048, 256] off=10199410688
+== IQ3_S (21): 30 tensors
+  blk.3.ffn_down_exps.weight                       [512, 2048, 256] off=2090836224
+  blk.8.ffn_down_exps.weight                       [512, 2048, 256] off=3323439616
+  blk.10.ffn_down_exps.weight                      [512, 2048, 256] off=3859943424
+  blk.15.ffn_down_exps.weight                      [512, 2048, 256] off=5194194944
+  blk.16.ffn_gate_exps.weight                      [2048, 512, 256] off=5577856000
+  blk.16.ffn_up_exps.weight                        [2048, 512, 256] off=5696418816
+  blk.17.ffn_down_exps.weight                      [512, 2048, 256] off=5845387008
+  blk.19.ffn_down_exps.weight                      [512, 2048, 256] off=6399259904
+  blk.20.ffn_down_exps.weight                      [512, 2048, 256] off=6717057280
+  blk.20.ffn_gate_exps.weight                      [2048, 512, 256] off=6833514752
+  blk.20.ffn_up_exps.weight                        [2048, 512, 256] off=6952077568
+  blk.21.ffn_down_exps.weight                      [512, 2048, 256] off=7101045760
+  blk.24.ffn_down_exps.weight                      [512, 2048, 256] off=7923891712
+  blk.25.ffn_down_exps.weight                      [512, 2048, 256] off=8212459776
+  blk.29.ffn_down_exps.weight                      [512, 2048, 256] off=9366078976
+  blk.30.ffn_down_exps.weight                      [512, 2048, 256] off=9653860608
+  blk.32.ffn_gate_exps.weight                      [2048, 512, 256] off=10303285248
+  blk.32.ffn_up_exps.weight                        [2048, 512, 256] off=10421848064
+  blk.33.ffn_down_exps.weight                      [512, 2048, 256] off=10566621952
+  blk.33.ffn_gate_exps.weight                      [2048, 512, 256] off=10683079424
+  blk.33.ffn_up_exps.weight                        [2048, 512, 256] off=10801642240
+  blk.35.ffn_down_exps.weight                      [512, 2048, 256] off=11207198976
+  blk.36.ffn_gate_exps.weight                      [2048, 512, 256] off=11603705088
+  blk.36.ffn_up_exps.weight                        [2048, 512, 256] off=11722267904
+  blk.37.ffn_down_exps.weight                      [512, 2048, 256] off=11865993216
+  blk.38.ffn_gate_exps.weight                      [2048, 512, 256] off=12258435840
+  blk.38.ffn_up_exps.weight                        [2048, 512, 256] off=12376998656
+  blk.39.ffn_down_exps.weight                      [512, 2048, 256] off=12525444608
+  blk.39.ffn_gate_exps.weight                      [2048, 512, 256] off=12641902080
+  blk.39.ffn_up_exps.weight                        [2048, 512, 256] off=12760464896
+== IQ1_M (29): 6 tensors
+  blk.0.ffn_gate_exps.weight                       [2048, 512, 256] off=1467252736
+  blk.0.ffn_up_exps.weight                         [2048, 512, 256] off=1529192448
+  blk.2.ffn_gate_exps.weight                       [2048, 512, 256] off=1936811520
+  blk.2.ffn_up_exps.weight                         [2048, 512, 256] off=1998751232
+  blk.18.ffn_gate_exps.weight                      [2048, 512, 256] off=6239664640
+  blk.18.ffn_up_exps.weight                        [2048, 512, 256] off=6301604352

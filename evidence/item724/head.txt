@@ -1,0 +1,1 @@
+b6bf669d7f4dc7b22dd1db2e5605d172074c14a8  branch yokoszn/item724-iq3 off apeiron main ef192fb0 (the code commit; this evidence commit follows it; the device binaries were built at this tree)

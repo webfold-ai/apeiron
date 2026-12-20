@@ -1,0 +1,30 @@
+2026-12-20T17:12:04Z lease taken (flock inode 15001906, holder pid 3219199, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness-real binary: /home/user/factory/item724-bin/iq3_iq1m_gemv
+2026-12-20T17:12:05Z rc=0 vram_used_end_mib=1
+2026-12-20T17:12:05Z released
+2026-12-20T17:12:05Z gap: sleeping 900s to keep the 900s gap after 2026-12-20T17:12:05Z
+2026-12-20T17:27:06Z lease taken (flock inode 15001906, holder pid 3264527, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: chain-pin binary: /home/user/factory/item724-bin/iq3_iq1m_chain_pin
+2026-12-20T17:27:26Z rc=0 vram_used_end_mib=1
+2026-12-20T17:27:26Z released
+2026-12-20T17:31:11Z gap: sleeping 675s to keep the 900s gap after 2026-12-20T17:27:26Z
+2026-12-20T17:39:04Z gap: sleeping 202s to keep the 900s gap after 2026-12-20T17:27:26Z
+2026-12-20T17:42:26Z lease taken (flock inode 15001906, holder pid 3282003, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: offsets binary: /home/user/factory/item724-bin/gpu_iq3_iq1m_offset
+2026-12-20T17:42:27Z rc=0 vram_used_end_mib=1
+2026-12-20T17:42:27Z released
+2026-12-20T17:42:27Z gap: sleeping 900s to keep the 900s gap after 2026-12-20T17:42:27Z
+2026-12-20T17:57:27Z foreign holder pid 3299700 on inode 15001906: waiting for its release
+2026-12-20T17:58:48Z foreign holder released after 81s of this wait; gap 900s
+2026-12-20T18:22:27Z lease taken (flock inode 15001906, holder pid 3289860, verified in /proc/locks: 5 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness-real-gap binary: /home/user/factory/item724-bin/iq3_iq1m_gemv
+2026-12-20T18:22:27Z foreign holder pid 3326332 on inode 15001906: waiting for its release
+2026-12-20T18:23:28Z foreign holder released after 61s of this wait; gap 900s
+2026-12-20T18:40:39Z lease taken (flock inode 15001906, holder pid 3333805, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: chain-pin binary: /home/user/factory/item724-bin/iq3_iq1m_chain_pin
+2026-12-20T18:40:58Z rc=0 vram_used_end_mib=1
+2026-12-20T18:40:58Z released
+2026-12-20T18:40:59Z gap: sleeping 899s to keep the 900s gap after 2026-12-20T18:40:58Z
+2026-12-20T18:55:58Z lease taken (flock inode 15001906, holder pid 3364573, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpu-suite binary: /home/user/factory/item724-bin/nous-libtests
+2026-12-20T19:29:32Z rc=101 vram_used_end_mib=1
+2026-12-20T19:29:32Z released
+2026-12-20T19:29:35Z gap: sleeping 897s to keep the 900s gap after 2026-12-20T19:29:32Z
+2026-12-20T19:44:32Z foreign holder pid 3416316 on inode 15001906: waiting for its release
+2026-12-20T20:19:31Z lease taken (flock -w 900 on fd 9, inode 15001906 verified on the held fd, holder pid 3461436, /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness-real-final binary: /home/user/factory/item724-bin/iq3_iq1m_gemv
+2026-12-20T20:19:32Z rc=0 vram_used_end_mib=1
+2026-12-20T20:19:32Z released

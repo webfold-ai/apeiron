@@ -364,19 +364,33 @@ pub(crate) fn iq_fields(row: &[u8], block: usize, t: u32) -> Option<([i64; 16], 
     let mut slopes = [0i64; 16];
     let mut codes = [0i8; QK_K];
     let mut ib = 0usize;
-    while ib < quant::IQ3_GROUPS {
-        let g = quant::iq_group(t, blk, ib).ok()?;
-        let s = g.slopes_q32(d)?;
-        slopes[2 * ib] = s[0];
-        slopes[2 * ib + 1] = s[1];
-        let mut lane = 0usize;
-        while lane < 32 {
-            codes[32 * ib + lane] = g.lattice[lane];
-            lane += 1;
+    let mut ok = true;
+    // The sub-block loop carries a `bool` failure flag and stops on the first refusal, so no `?`
+    // and no early return appears inside it (the `dequant_iq_row` pattern): Aeneas refuses early
+    // returns inside loops, and this body is in the extraction.
+    while ib < quant::IQ3_GROUPS && ok {
+        match quant::iq_group(t, blk, ib)
+            .ok()
+            .and_then(|g| g.slopes_q32(d).map(|s| (g, s)))
+        {
+            Some((g, s)) => {
+                slopes[2 * ib] = s[0];
+                slopes[2 * ib + 1] = s[1];
+                let mut lane = 0usize;
+                while lane < 32 {
+                    codes[32 * ib + lane] = g.lattice[lane];
+                    lane += 1;
+                }
+            }
+            None => ok = false,
         }
         ib += 1;
     }
-    Some((slopes, codes))
+    if ok {
+        Some((slopes, codes))
+    } else {
+        None
+    }
 }
 
 /// `Q6_K` block fields `(d, scales, codes)`, or `None` on a malformed or non-finite block.

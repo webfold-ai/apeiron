@@ -485,6 +485,15 @@ pub fn attn_read_groups(g: &AttnRead) -> (u32, u32) {
     (g.nh, 1)
 }
 
+impl Kb {
+    /// Decorate a float result with `decoration` (the diagnostic kernels' A/B: `Invariant`, 18,
+    /// against `NoContraction`, 42, on the same three operations).
+    fn deco_f(&mut self, decoration: u32, res: u32) -> u32 {
+        self.deco(&[OP_DECORATE, res, decoration]);
+        res
+    }
+}
+
 /// The K carrier's buffers as the module reads them.
 #[derive(Clone, Copy)]
 struct KeySrc {
@@ -846,8 +855,9 @@ pub fn accum_probe_module() -> Vec<u32> {
 /// `Fma`(A, B, C)`; `out[4] = x_sub·2^100` (denormal inputs: read, or flushed to zero on read);
 /// `out[5] = (x·LOG2E + M) − M` with every product and sum `NoContraction` (the exact
 /// round-to-nearest-even of the product if the device keeps the roundings, the product if it
-/// simplifies). Bindings: 0 = `in` (f32: a, b, c, x), 1 = `out` (f32, 6), 2 = `in64` (f64: A, B,
-/// C), 3 = `out64` (f64, 2). One workgroup.
+/// simplifies); `out[6]` the same three operations decorated `Invariant` (18), the item 720
+/// constant, for the A/B. Bindings: 0 = `in` (f32: a, b, c, x), 1 = `out` (f32, 7), 2 = `in64`
+/// (f64: A, B, C), 3 = `out64` (f64, 2). One workgroup.
 pub fn contract_probe_module() -> Vec<u32> {
     let mut k = Kb::new();
     let src = k.ssbo_f(0);
@@ -907,6 +917,16 @@ pub fn contract_probe_module() -> Vec<u32> {
     let np = k.no_contract(nr);
     let c5 = k.cu(5);
     k.store_f(dst, c5, np);
+    // out[6] = the same (z + M) − M with the three operations decorated INVARIANT (18) — the
+    // decoration the item 720 kernel carried under the name NoContraction: the A/B in one kernel
+    let zi = k.fmul(x, log2e);
+    let zi = k.deco_f(18, zi);
+    let ti = k.fadd(zi, m);
+    let ti = k.deco_f(18, ti);
+    let ni = k.fsub(ti, m);
+    let ni = k.deco_f(18, ni);
+    let c6 = k.cu(6);
+    k.store_f(dst, c6, ni);
     k.finish(1)
 }
 

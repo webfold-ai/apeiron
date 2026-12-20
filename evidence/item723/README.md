@@ -1,8 +1,11 @@
 # item 723 kernel receipts
 
-Head: `ab69de5d` (branch `yokoszn/item723-pinned-exp`: `3b16ea52` the pinned exp, the host twin and
+Head: `fb5217f1` (branch `yokoszn/item723-pinned-exp`: `3b16ea52` the pinned exp, the host twin and
 the device read over the carriers; `ab69de5d` `NoContraction` as Decoration 42 — the separate
-roundings restored, the one-line adoption). The device receipts were taken at `ab69de5d`'s tree
+roundings restored, the one-line adoption; `8c6ddbca`/`fb5217f1` the merge of main `ef192fb0`
+(item 719's carriers), which touches none of this item's sources — the kernel builders and the
+tests are byte-identical between `ab69de5d` and the merged head, so the receipts below stand for
+both). The device receipts were taken at `ab69de5d`'s tree
 (`3060/gpu_attn_read_exact.txt`, `3090ti/gpu_attn_read_exact.txt`: their first lines name the host,
 the device, the driver and the capture; the box and the 3090 Ti host hold copies without `.git`, so
 the receipt says `head: no-git` and this README names the head). `$HOME` and `$HOME` are the

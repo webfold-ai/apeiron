@@ -540,6 +540,23 @@ fn does_the_device_honor_no_contraction() {
             t[3] = *x;
         }
     }
+    // every row carries an x for the reduction check: a fixed ladder across the admitted range
+    // (the fma-differing x's above are rare — none in 4 M draws — and the ladder is the sample)
+    // bits from 0.001 to MAXLOGF on both signs: a ladder the specification admits
+    let (lo, hi) = (0x3a83_126eu32, 0x42b1_7217u32);
+    let ladder: Vec<f32> = (0..triples.len())
+        .map(|i| {
+            let half = triples.len() / 2;
+            let j = i % half.max(1);
+            let bits = lo + (hi - lo) / half.max(1) as u32 * j as u32;
+            f32::from_bits(if i < half { bits } else { bits | 0x8000_0000 })
+        })
+        .collect();
+    for (i, x) in ladder.iter().enumerate() {
+        if triples[i][3] == 0.0 {
+            triples[i][3] = *x;
+        }
+    }
     let n = triples.len();
     let flat: Vec<f32> = triples.iter().flat_map(|t| t.iter().copied()).collect();
     let pipe = gpu.pipeline(&nous::gpu::nn::contract_probe_bytes(), 4);
@@ -613,6 +630,9 @@ fn does_the_device_honor_no_contraction() {
     let mut reduction_ok = 0usize;
     let mut reduction_simplified = 0usize;
     let mut reduction_other = 0usize;
+    let mut inv_ok = 0usize;
+    let mut inv_simplified = 0usize;
+    let mut inv_other = 0usize;
     for (i, t) in triples.iter().enumerate() {
         let row: Vec<f32> = t.to_vec();
         let rb = gpu.upload(&row);
@@ -624,7 +644,7 @@ fn does_the_device_honor_no_contraction() {
                 dset,
                 groups: (1, 1),
             }]);
-            let out = std::slice::from_raw_parts(op.cast::<u32>(), 6);
+            let out = std::slice::from_raw_parts(op.cast::<u32>(), 7);
             let [a, b, c, x] = *t;
             let sep = a * b + c;
             let fused = a.mul_add(b, c);
@@ -645,7 +665,7 @@ fn does_the_device_honor_no_contraction() {
                 let z = x * log2e;
                 let ts = z + m;
                 let tf = x.mul_add(log2e, m);
-                // the reduction under NoContraction: the exact n_f (t − M) or the product z
+                // the reduction under NoContraction (42): the exact n_f (t − M) or the product z
                 let nf_host = ts - m;
                 let g5 = f32::from_bits(out[5]);
                 if g5.to_bits() == nf_host.to_bits() {
@@ -654,6 +674,15 @@ fn does_the_device_honor_no_contraction() {
                     reduction_simplified += 1;
                 } else {
                     reduction_other += 1;
+                }
+                // the same three operations under Invariant (18), the item 720 constant
+                let g6 = f32::from_bits(out[6]);
+                if g6.to_bits() == nf_host.to_bits() {
+                    inv_ok += 1;
+                } else if g6.to_bits() == z.to_bits() {
+                    inv_simplified += 1;
+                } else {
+                    inv_other += 1;
                 }
                 let gz = f32::from_bits(out[3]);
                 let gt = f32::from_bits(out[2]);
@@ -670,13 +699,14 @@ fn does_the_device_honor_no_contraction() {
             }
         }
     }
+    let xs_len = xs.len();
     println!(
-        "CONTRACT f32 a·b + c over {n} differing rows under NoContraction (Decoration 42): device == separate roundings {sep_matches}, device == fma {fma_matches}, neither {neither}; the range reduction t = rne(x·LOG2E) + M: device == separate {t_sep}, == fma {t_fma} (z exact in {z_ok}); (z + M) − M: the exact round-to-nearest-even in {reduction_ok}, simplified to z in {reduction_simplified}, other in {reduction_other}"
+        "CONTRACT f32 a·b + c over {n} differing rows under NoContraction (Decoration 42): device == separate roundings {sep_matches}, device == fma {fma_matches}, neither {neither}; the range reduction t = rne(x·LOG2E) + M: device == separate {t_sep}, == fma {t_fma} (z exact in {z_ok}); (z + M) − M over the {xs_len} x rows: under NoContraction (42) the exact round-to-nearest-even in {reduction_ok}, simplified to z in {reduction_simplified}, other in {reduction_other}; under Invariant (18, the item 720 constant) exact in {inv_ok}, simplified to z in {inv_simplified}, other in {inv_other}"
     );
     // denormal INPUTS: out[4] = 2^-149·2^100 = 2^-49 if read, 0 if flushed on read (DAZ)
     {
         let rb = gpu.upload(&[0f32; 4]);
-        let (ob, op) = gpu.host_read_buffer(24);
+        let (ob, op) = gpu.host_read_buffer(28);
         let (ob64, _) = gpu.host_read_buffer(16);
         let dset = gpu.bind(&pipe, &[&rb, &ob, &rb, &ob64]);
         unsafe {

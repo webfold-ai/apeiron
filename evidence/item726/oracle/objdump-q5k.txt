@@ -1,0 +1,54 @@
+head 90055a50 2026-12-20T21:16:07Z host: the box, the library the oracle dlopens
+cc: cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_C_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+GGML_AVX:BOOL=OFF
+GGML_F16C:BOOL=OFF
+GGML_FMA:BOOL=OFF
+GGML_NATIVE:BOOL=ON
+cpu: AMD Ryzen 7 5700X 8-Core Processor
+libggml-base.so sha256 6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c
+objdump -d bin/libggml-base.so, the dequantize_row_q5_K body: instruction histogram
+287 /tmp/item726-q5k.asm
+0
+(FMA instructions: the previous count)
+     16 subps
+     16 mulps
+     16 movups
+     16 movdqa
+     16 cvtdq2ps
+     14 movzbl
+     12 movd
+     10 shr
+     10 shl
+     10 punpcklwd
+     10 add
+      9 mov
+      8 pxor
+      8 punpckhwd
+      8 pand
+      8 or
+      8 mulss
+      8 and
+      6 punpcklbw
+      6 movdqu
+      6 cvtsi2ss
+      6 cmp
+      4 shufps
+      4 push
+      4 punpckhbw
+      4 pop
+      4 pcmpeqb
+      4 pandn
+      4 paddb
+      3 lea
+      3 jmp
+      2 xor
+      2 subss
+      2 psrlw
+      2 pshufd
+      2 nopl
+      2 movzwl
+      2 jg
+      2 ja
+      1 test

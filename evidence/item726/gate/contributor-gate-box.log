@@ -1,0 +1,58 @@
+head 90055a50 2026-12-20T21:06:08Z host: the box (8 threads, Ryzen 7 5700X), CPU only (VK_ICD_FILENAMES nonexistent), toolchain cargo 1.96.0 (30a34c682 2026-05-25), rustc 1.96.0 (ac68faa20c 2026-05-25), clippy 0.1.96 (ac68faa20c 2026-05-25); the steps ran 21:06:08Z to 21:13Z
+== fmt
+rc=0
+== clippy
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+rc=0
+== check
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+rc=0
+== nous lib: loader tests
+test engine::loader::tests::config_interprets_float_metadata_at_the_boundary ... ok
+test engine::loader::tests::config_resolves_from_qwen2_metadata ... ok
+test engine::loader::tests::hadamard_meta_absent_version_leaves_config_unchanged ... ok
+test engine::loader::tests::config_refuses_more_layers_than_tensors ... ok
+test engine::loader::tests::quant_kind_classifies_known_ids ... ok
+test engine::loader::tests::table_records_checked_extent_and_quant_kind ... ok
+test engine::loader::tests::hadamard_meta_accepts_each_sign_mode ... ok
+test engine::loader::tests::hadamard_meta_refuses_each_fork_rejection ... ok
+test engine::loader::tests::table_records_iq4_nl_as_stored ... ok
+test engine::loader::tests::table_records_iq4_xs_as_stored ... ok
+test engine::loader::tests::table_refuses_a_tensor_past_eof ... ok
+test engine::loader::tests::table_records_q5_0_geometry_and_checks_the_extent ... ok
+test engine::loader::tests::table_records_iq2_iq1_as_stored ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 931 filtered out; finished in 0.00s
+rc=0
+== nous lib: kv4 per-test (each test alone, --test-threads 1)
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 943 filtered out; finished in 0.00s
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 943 filtered out; finished in 0.00s
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 943 filtered out; finished in 0.00s
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 943 filtered out; finished in 0.00s
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 943 filtered out; finished in 0.00s
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 943 filtered out; finished in 0.00s
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 943 filtered out; finished in 0.00s
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 943 filtered out; finished in 0.00s
+kv4 per-test: 8 passed, 0 failed
+== check-claims / book-check (python3, on the box tree)
+
+OK: every graded claim names a resolvable artifact
+rc=0
+25 glossary entries, 0 findings
+rc=0
+== the new tests (CPU only) once more under the gate
+test q5_k_is_served_by_both_chart_native_faces_and_by_no_dp4a_pack_form ... ok
+test q5_k_blocks_agree_with_llama_cpp_and_every_row_serves_exactly ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.36s
+test the_directory_by_type_against_both_served_tables ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+rc=0
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 649487     42142  94% /
+GATE-DONE

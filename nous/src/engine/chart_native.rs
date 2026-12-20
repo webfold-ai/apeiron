@@ -56,9 +56,17 @@ use crate::engine::chart::{
 };
 use crate::format::quant::{Q4_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, Q8_0_BLOCK_BYTES, QK_K};
 
-/// ggml `Q5_K` (type id 13): the family `chart::kcols_q5` serves. [`crate::format::quant`]'s
-/// id table does not carry it yet — the `q8act` type-id swap adds it there; until then the
-/// facade owns the constant.
+/// ggml `Q5_K` (type id 13): the family `chart::kcols_q5` serves, through BOTH public faces —
+/// [`row_dot_native`]/[`row_dot_plan`] (exact `i128`) and [`row_dot_fast`] (the chain's default on
+/// an AVX2 build) — so a chain that derives its refused set from this facade's type-id probes does
+/// not refuse it (Orca item 726: the GSQ-RCO shard's 24 `Q5_K` tensors are served as stored here;
+/// `tests/q5_k_chart_native_pin.rs` holds both faces to llama.cpp's `dequantize_row_q5_K` on every
+/// block and row of them, the counter at 0). The DP4A pack table does not carry the type —
+/// [`crate::format::quant::block_geom`] returns `None`, no `Carrier` is its lattice form, and
+/// `gpu::decode::state::pack_group` refuses it ("unknown type") rather than expand it — so the GPU
+/// decode chain does not serve `Q5_K` as stored at this head; `tests/q5_k_whole_file_fact.rs` pins
+/// the two tables' answers side by side over the shard's directory. Until the `q8act` type-id swap
+/// lands in `format::quant`, this facade owns the constant.
 pub const GGML_TYPE_Q5_K: u32 = 13;
 
 /// Lanes of one activation quantization block: the block width `chart::quant_act` and the

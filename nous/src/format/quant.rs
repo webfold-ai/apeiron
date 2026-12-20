@@ -961,7 +961,7 @@ pub fn iq1_s_qh(blk: &[u8]) -> Result<[u16; IQ2_GROUPS], QuantError> {
 /// path: the lookup is the value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IqGroup {
-    /// The 32 signed lattice values, sign applied (`IQ1_S`: `8·(g + δ)`).
+    /// The 32 signed lattice values, sign applied (`IQ1_S`: `8·g + δ`, δ = ±1).
     pub lattice: [i8; 32],
     /// The two scale codes: lanes 0..15 take `sub[0]`, lanes 16..31 `sub[1]`.
     pub sub: [u8; 2],
@@ -2139,6 +2139,10 @@ mod tests {
             if let Ok(path) = std::env::var(env) {
                 let raw = std::fs::read(&path).expect("read the staged stream");
                 let got = aggregate_stream(t, &raw);
+                eprintln!(
+                    "type {t} synthetic {stream_note}: blocks {} nan {} sum {:#018x} xor {:#018x} mix {:#018x} maxabs {}",
+                    got.blocks, got.nan, got.sum, got.xor, got.mix, got.maxabs
+                );
                 assert_eq!(got.blocks, synth[0], "{t} {stream_note}");
                 assert_eq!(got.nan, synth[1], "{t} NaN count");
                 assert_eq!(got.sum, synth[2], "{t} Σ bits");
@@ -2148,6 +2152,10 @@ mod tests {
             }
             if let Some(path) = &real {
                 let got = aggregate_gguf_type(t, path);
+                eprintln!(
+                    "type {t} real: blocks {} nan {} sum {:#018x} xor {:#018x} mix {:#018x} maxabs {}",
+                    got.blocks, got.nan, got.sum, got.xor, got.mix, got.maxabs
+                );
                 assert_eq!(got.blocks, want[0], "{t}: real blocks");
                 assert_eq!(got.nan, want[1], "{t}: real NaN count");
                 assert_eq!(got.sum, want[2], "{t}: real Σ bits");

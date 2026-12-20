@@ -34,6 +34,54 @@ use nous::gpu::decode::pack::{
 use nous::gpu::runtime::{Buffer, Dispatch, DispatchOffset, Gpu};
 use nous::gpu::simt::{gemv_bytes, gemv_dp4a_dyn_bytes_sc, Carrier};
 
+/// The row's terms through the carrier view: `w_j = d_b·(2·sub_b + 1)·0.125·lat_j`, folded against
+/// `x` (`abs` sums the magnitudes, for the rounding bound), and the epilogue scale
+/// `Σ_b |sx_b·d_b·(2·sub_b + 1)·0.125·dot_b|·(k/32)·eps32` against the Q8 chart's codes. A row
+/// whose exact value is near zero has no relative tolerance to speak of, so every comparison
+/// against it is `|Δ| ≤ 1e-4·|want| + scale`.
+fn fold(carrier: Carrier, raw: &[u8], k: usize, r: usize, x: &[f32], abs: bool) -> f64 {
+    use nous::format::quant::{
+        block_geom, f16_to_f32, iq1_s_group, iq2_s_group, iq2_xs_group, iq2_xxs_group,
+    };
+    let t = carrier.ggml_type();
+    let (_, bb) = block_geom(t).unwrap();
+    let row = &raw[r * (k / 256) * bb..(r + 1) * (k / 256) * bb];
+    let group = |blk: &[u8], ib: usize| match carrier {
+        Carrier::IQ2_XXS => iq2_xxs_group(blk, ib),
+        Carrier::IQ2_XS => iq2_xs_group(blk, ib),
+        Carrier::IQ2_S => iq2_s_group(blk, ib),
+        Carrier::IQ1_S => iq1_s_group(blk, ib),
+        _ => unreachable!("the IQ2/IQ1 carriers only"),
+    };
+    let mut acc = 0f64;
+    for b in 0..k / 32 {
+        let blk = &row[b / 8 * bb..(b / 8 + 1) * bb];
+        let g = group(blk, b % 8).expect("group");
+        let d = f64::from(f16_to_f32(u16::from_le_bytes([blk[0], blk[1]])));
+        for j in 0..32 {
+            let w = d * (2.0 * f64::from(g.sub[j / 16]) + 1.0) * 0.125 * f64::from(g.lattice[j]);
+            let term = w * f64::from(x[b * 32 + j]);
+            acc += if abs { term.abs() } else { term };
+        }
+    }
+    acc
+}
+
+fn epilogue_floor(
+    carrier: Carrier,
+    raw: &[u8],
+    k: usize,
+    r: usize,
+    act: &nous::engine::Q8Activation,
+) -> f64 {
+    // the chart's face as f32: code·S_b, the quantity the DP4A epilogue folds in f32
+    let (codes, scales) = (act.codes(), act.scales());
+    let xf: Vec<f32> = (0..k)
+        .map(|j| codes[j] as f32 * (scales[j / 32] as f64 / 4294967296.0) as f32)
+        .collect();
+    fold(carrier, raw, k, r, &xf, true) * (k as f64 / 32.0) * f64::from(f32::EPSILON)
+}
+
 // ── the device ───────────────────────────────────────────────────────────────────────────────
 
 /// The device, or a printed SKIP. The device name is asserted against `APEIRON_EXPECT_DEVICE`
@@ -230,11 +278,18 @@ fn zero_offset_matches_static() {
             &nous::engine::Q8Activation::quantize(&x).unwrap(),
         )
         .unwrap();
-        let mut worst = 0f64;
-        for r in 0..m {
-            let w = want[r] as f64 / 4294967296.0;
-            worst = worst.max((f32::from_bits(a[r]) as f64 - w).abs() / w.abs().max(1e-30));
-        }
+        let act = nous::engine::Q8Activation::quantize(&x).unwrap();
+        let rel = |dev: &[u32]| -> f64 {
+            let mut worst = 0f64;
+            for r in 0..m {
+                let w = want[r] as f64 / 4294967296.0;
+                let floor = epilogue_floor(carrier, &raw, k, r, &act);
+                let delta = (f32::from_bits(dev[r]) as f64 - w).abs();
+                worst = worst.max(delta / (w.abs() + floor));
+            }
+            worst
+        };
+        let worst = rel(&a);
         println!(
             "{carrier:?}: DP4A zero-offset identity bit for bit; vs CPU carrier max rel {worst:e}"
         );
@@ -280,19 +335,25 @@ fn zero_offset_matches_static() {
             a2, b2,
             "{carrier:?}: the scalar GEMV at zero offsets differs from the static bind"
         );
-        // the scalar GEMV's row is the DP4A's row within the two epilogues' rounding
+        // The scalar GEMV reads the TRUE f32 activation while the DP4A kernel reads the Q8
+        // chart's codes, so the two kernels are not compared with each other (a cancelling row
+        // separates them by the quantisation, legitimately): the scalar's row is the exact f64
+        // fold of the true activation within `Σ|w·x|·k·eps32`, as in the identity harness.
         let mut worst2 = 0f64;
+        let mut worst_scale = 0f64;
         for r in 0..m {
-            let d = (f32::from_bits(a2[r]) - f32::from_bits(a[r])).abs();
-            let w = (want[r] as f64 / 4294967296.0).abs().max(1e-30);
-            worst2 = worst2.max(d as f64 / w);
+            let w = fold(carrier, &raw, k, r, &xf, false);
+            let bound = fold(carrier, &raw, k, r, &xf, true) * k as f64 * f64::from(f32::EPSILON);
+            let delta = (f64::from(f32::from_bits(a2[r])) - w).abs();
+            worst_scale = worst_scale.max(bound);
+            worst2 = worst2.max(delta / (w.abs() + bound));
         }
         println!(
-            "{carrier:?}: scalar GEMV zero-offset identity bit for bit; vs DP4A max rel {worst2:e}"
+            "{carrier:?}: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel {worst2:e}, bound {worst_scale:e}"
         );
         assert!(
             worst2 < 1e-4,
-            "{carrier:?}: the scalar GEMV diverges from the DP4A kernel (max rel {worst2:e})"
+            "{carrier:?}: the scalar GEMV diverges from the exact fold (max rel {worst2:e})"
         );
     }
 }

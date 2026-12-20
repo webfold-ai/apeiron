@@ -15,9 +15,13 @@
 //! the driver's is a binary32-class `exp` (max 1.46e-7 relative against libm's on the capture's
 //! values, not the 2^-52 of a binary64 one): 168 of 192 f64 exponentials differ at 8 positions,
 //! 69 of 192 f32 weights differ where the cast straddles a rounding boundary, and the output
-//! differs by 2 / 4 / 100 ulp of its largest magnitude at 8 / 128 / 2,062 positions — within the
-//! bound the test states per element, `(2·δ + 2^-23 + 2n·2^-24)·Σ_pp |a_pp·v_pp,i|` (δ the exp's
-//! relative error, the f32 cast's half ulp, the f32 accumulation's drift a step). The owner law
+//! differs by 1 / 4 / 24 ulp of its largest magnitude at 8 / 128 / 2,062 positions (the RTX 3060
+//! at `Decoration` 42) — within the bound the test states per element, `(2·δ + 2^-23 +
+//! 2n·2^-24)·Σ_pp |a_pp·v_pp,i|` (δ the exp's relative error, the f32 cast's half ulp, the f32
+//! accumulation's drift a step). Under the first commit's `Decoration` 18 the output chain was
+//! contracted (FMA) and read 2 / 4 / 100 ulp with 2,500 / 2,031 / 738 output words differing;
+//! the exp and weight counts were the same, so the 18 masked nothing of the exp and added the
+//! contraction's own differences. The owner law
 //! admits bit-identical or refused by name: this is the second, and the remedy is a pinned
 //! software `exp` the chain's host read and the kernel both compute — which changes the host
 //! oracle and is the chain's decision; with it the read is bit-identical by the construction
@@ -33,7 +37,13 @@
 
 use super::*;
 
-const DEC_NO_CONTRACTION: u32 = 18;
+/// `NoContraction`: SPIR-V `Decoration` 42. The first commit of this module wrote 18, which is
+/// `Invariant` — under it the NVIDIA driver contracted every product feeding a sum on both cards
+/// (the item 723 lane's probe: 4,096 of 4,096 inputs differing, both precisions), so the pinned
+/// roundings were not pinned and the measured differences mixed two mechanisms; 42 keeps every
+/// rounding on both cards (`nous/tests/gpu_attn_read_exact.rs`, the decoration scan and the
+/// measured counts).
+const DEC_NO_CONTRACTION: u32 = 42;
 // MemorySemantics: AcquireRelease (0x8) | UniformMemory (0x40: the StorageBuffer class) | WorkgroupMemory (0x100)
 const SEM_WG_ACQREL_UNIFORM: u32 = 0x148;
 
@@ -383,8 +393,10 @@ impl Kb {
         let f = self.float;
         self.e(OP_FCONVERT, f, &[a])
     }
-    /// Decorate a multiply's or an add's result `NoContraction`: the driver may not fuse it into
-    /// an FMA, so the two roundings are the host's.
+    /// Decorate a multiply's or an add's result `NoContraction` (`Decoration` 42): the driver may
+    /// not fuse it into an FMA, so the two roundings are the host's. Not 18 (`Invariant`), which
+    /// names a value the driver may not reassociate across invocations and leaves FMA contraction
+    /// free.
     fn no_contract(&mut self, res: u32) -> u32 {
         self.deco(&[OP_DECORATE, res, DEC_NO_CONTRACTION]);
         res

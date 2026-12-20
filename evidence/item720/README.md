@@ -44,7 +44,7 @@ compare two device forms over the same rows, which is what they need.
 | (d) the tail of the PQ2_0 coopmat GEMM | the real rows of the tail (tokens 32 / 48 / 64) vs the untailed kernel on the same padded chart, both faces, on the synthetic 256×1024 tensor and the Bonsai qkv / gate / down tensors | 0 of 52,428,800 integer-face cells differ (qkv, tokens 32); 0 on the f32 face [receipt: evidence/item720/3090ti/gpu_pq2_coopmat.txt] [synthetic 256x1024] [real ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split] |
 | (d) the counting pin | the control reads the counter non-zero, then chart → tail module → dispatch → readback | 0 f32 expansions, the tail's 32 real rows equal the untailed kernel's [receipt: evidence/item720/3090ti/gpu_pq2_coopmat.txt] [real ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23] |
 | (b) the GDN tail, batch vs per-row | the readout after the gated norm, the recurrent state and the conv history across chunks of 32 / 25 / 7 rows with the state carried | 0 of 786,432 state words differ; 0 readout words; 0 history words [receipt: evidence/item720/3090ti/gpu_gdn_tail_batch.txt] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split] |
-| (c) the attention read | the chain's `host_attention` vs the kernel at 8 / 128 / 2,062 positions | BOUNDED, not bit-identical: 2 / 4 / 100 ulp of max \|out\|, within the stated bound; the driver's f64 exp is binary32-class (max 1.46e-7 relative against libm's) — refused by name [receipt: evidence/item720/3090ti/gpu_attn_read_exact.txt] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split] |
+| (c) the attention read | the chain's `host_attention` vs the kernel at 8 / 128 / 2,062 positions | BOUNDED, not bit-identical: 1 / 4 / 24 ulp of max \|out\| at `Decoration` 42 (2 / 4 / 100 under the first commit's 18), within the stated bound; the driver's f64 exp is binary32-class (max 1.46e-7 relative against libm's) — refused by name [receipt: evidence/item720/3090ti/gpu_attn_read_exact.txt] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split] |
 | (c) the int8 K carrier read | the exact int8 dot scaled, vs the host's f64 read over f32 keys | 0.047 relative deviation — refused by name [receipt: evidence/item720/3090ti/gpu_attn_read_exact.txt] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split] |
 
 ## The rows
@@ -73,7 +73,7 @@ like-for-like on one split [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a
 | PQ2_0 coopmat qkv 10240×5120 | 32 tokens | padded 64 tile, 162 µs | tail, 135 µs | 1.20× |
 | PQ2_0 coopmat gate 17408×5120 | 32 tokens | padded, 1,562 µs | tail, 1,414 µs | 1.10× |
 | PQ2_0 coopmat down 5120×17408 | 32 tokens | padded, 1,550 µs | tail, 1,444 µs | 1.07× |
-| attention read | 128 / 2,062 positions | host (sequential over heads), 386 / 7,240 µs | device, 74 / 778 µs | — |
+| attention read | 128 / 2,062 positions | host (sequential over heads), 386 / 7,240 µs | device, 82 / 933 µs at `Decoration` 42 (74 / 778 under 18) | — |
 
 [receipt: evidence/item720/3090ti/gpu_fold_batch.txt] [receipt: evidence/item720/3090ti/gpu_gdn_tail_batch.txt] [receipt: evidence/item720/3090ti/gpu_pq2_coopmat.txt] [receipt: evidence/item720/3090ti/gpu_attn_read_exact.txt] [real ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23]
 
@@ -101,13 +101,13 @@ is sequential here; the chain's is rayon over 24 heads, about 16 / 300 µs on 24
 | PQ2_0 coopmat qkv 10240×5120 | 32 tokens | padded 64 tile, 329 µs | tail, 327 µs | 1.01× |
 | PQ2_0 coopmat gate 17408×5120 | 32 tokens | padded, 487 µs | tail, 443 µs | 1.10× |
 | PQ2_0 coopmat down 5120×17408 | 32 tokens | padded, 597 µs | tail, 493 µs | 1.21× |
-| attention read | 128 / 2,062 positions | host (sequential over heads), 774 / 12,972 µs | device, 87 / 867 µs | — |
+| attention read | 128 / 2,062 positions | host (sequential over heads), 774 / 12,972 µs | device, 99 / 1,029 µs at `Decoration` 42 (87 / 867 under 18) | — |
 
 [receipt: evidence/item720/3060/gpu_fold_batch.txt] [receipt: evidence/item720/3060/gpu_gdn_tail_batch.txt] [receipt: evidence/item720/3060/gpu_pq2_coopmat.txt] [receipt: evidence/item720/3060/gpu_attn_read_exact.txt] [real ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split]
 
 The attention read's counts on the box are the owner desktop host's digit for digit (168 of 192
-f64 exponentials, 69 of 192 f32 weights, 2,500 of 6,144 output words at n = 8; the device `exp`
-is the same driver library on both cards) and the deviations the same 2 / 4 / 100 ulp at 8 / 128 /
+f64 exponentials, 69 of 192 f32 weights, 1,678 of 6,144 output words at n = 8; the device `exp`
+is the same driver library on both cards) and the deviations the same 1 / 4 / 24 ulp at 8 / 128 /
 2,062 positions [receipt: evidence/item720/3060/gpu_attn_read_exact.txt] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split]. The tail on the box
 gains less than on the owner desktop host because the GEMM at 32 tokens is weight-bandwidth-bound
 there (one read of the carrier a tile either way; the tail halves the MMAs, not the read) [receipt:
@@ -184,6 +184,52 @@ host names, logins, paths and session ids — 0 hits (`scrub.sh` rewrites `$HOME
 and `$CHECKPOINT` into the captured files first) [receipt: evidence/item720/exposure.txt]. DCO:
 every commit signed off by its author. The serving crate's identity table and chain pin are owed
 at the item 710 merge result.
+
+## Decoration 18 is `Invariant`, not `NoContraction` (the item 723 lane's finding)
+
+The attention read's six pinned sites (the f64 dot's product and sum, the scale product, the exp
+sum's add, the f32 output's product and add) were decorated with SPIR-V `Decoration` 18 under the
+name `NoContraction`; 18 is `Invariant`, and under it the NVIDIA driver contracted the f32 output
+chain into FMAs on both cards (the item 723 lane's probe: 4,096 of 4,096 inputs differing, both
+precisions). The fix is `Decoration` 42 at every site (`attn_read_exact.rs`, `DEC_NO_CONTRACTION`),
+with the pin read off the words: `the_read_pins_contraction_with_decoration_42` (no device, in
+CI) counts the `OpDecorate`s — 6 of 42, 0 of 18 on three geometries — and the device test prints
+the counts of the module it dispatches. The mutation proof on the 3090 Ti host (`pin-mutation.sh`:
+42 → 18 on the host's copy: 0 of 42 and 6 of 18, the test red; restored: green) [receipt:
+evidence/item720/proof/pin-mutation-3090ti.txt].
+
+**Which kernels carried the mislabel:** the attention read alone. The fold's batch forms
+(`fold_batch.rs`), the GDN tail's row kernels (`deltanet_rows.rs`) and the PQ2_0 tail
+(`coopmat_gemm.rs`, the `TOK` constant on the glslc `.comp`) assemble no float-precision
+decoration at all — no `OpDecorate` beyond the bindings, built-ins and spec ids — so the
+contraction their oracles might have met was none, and the `.comp`'s `precise` is glslc's own 42
+(9 `OpDecorate … 42` in the committed `coopmat_gemm.spv`, none of 18). Their bit-identity claims
+compare two device forms built by the same instruction sequences, and are unchanged by
+construction; they were re-run at the 42 head on the 3090 Ti for fresh receipts all the same:
+the fold bit-identical again (the test `ok`), the GDN tail 0 of 786,432 state words over chunks
+32 / 25 / 7 again, the tail's re-run is pending on the devices at the time of this commit: the 3090 Ti's was SIGKILLed (rc 137) beside the item 709 lane's load-34 job and the host then stopped answering, and the 3060's is queued behind the item 727 lane's two-hour device job (`run-3060-pq2-42.sh` waits for the lease, the gap kept); its claim needs no re-run to stand — the fix's diff is `attn_read_exact.rs` and its test alone (0 lines in `coopmat_gemm.rs`, the `.comp`, `fold_batch.rs`, `deltanet_rows.rs`, `glue_q32.rs`, `hadamard.rs`), so the tail's assembled SPIR-V is byte-identical to the head the 18 reading was taken at [receipt: evidence/item720/README.md].
+
+**The attention read re-measured with 42** (both cards, the counts digit for digit):
+
+| n | under 18 (the first reading) | under 42 |
+|---:|---|---|
+| 8 | 2,500 of 6,144 output words differ, max 2 ulp | 1,678 differ, max 1 ulp |
+| 128 | 2,031 differ, max 4 ulp | 1,152 differ, max 4 ulp |
+| 2,062 | 738 differ, max 100 ulp | 378 differ, max 24 ulp |
+
+The f64 exponential and f32 weight counts are the same under both (168 of 192, 2,688 of 3,072,
+43,302 of 49,488 exponentials; 69, 1,104, 17,273 weights): 18 masked nothing of the exp and
+added the contraction's own differences to the output; with 42 the output chain is the host's and
+what remains is the exp's. The verdict stands — BOUNDED, not bit-identical, refused by name, the
+driver's f64 `exp` binary32-class at max 1.46e-7 relative, the worst cell 0.171 / 0.053 / 0.030
+of the bound at 8 / 128 / 2,062 positions [receipt: evidence/item720/3060/gpu_attn_read_exact.txt]
+[receipt: evidence/item720/3090ti/gpu_attn_read_exact.txt] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split]. The un-contracted read costs
+the separate multiply and add: 81.7 / 932.8 µs at 128 / 2,062 positions on the 3090 Ti (74.2 /
+778.1 under 18), 98.5 / 1,029.2 µs on the 3060 (86.9 / 867.2 under 18) [receipt:
+evidence/item720/3090ti/gpu_attn_read_exact.txt] [receipt: evidence/item720/3060/gpu_attn_read_exact.txt] [split ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23, like-for-like on one split]. The 18 readings are kept as
+`gpu_attn_read_exact-decoration18.txt` on both cards [receipt:
+evidence/item720/3090ti/gpu_attn_read_exact-decoration18.txt] [receipt:
+evidence/item720/3060/gpu_attn_read_exact-decoration18.txt].
 
 ## The merged tree (main's IQ2/IQ1 carriers, `ef192fb0`, merged in `88a4e640`)
 

@@ -17,6 +17,12 @@
 //! And the ROW: the device read's time at 2,062 and 256 positions against the host read's
 //! (sequential here; the chain's is rayon over heads).
 //!
+//! The pin is read off the words: `the_read_pins_contraction_with_decoration_42` (no device)
+//! counts `NoContraction` (42) and `Invariant` (18) `OpDecorate`s in the module — the first
+//! commit wrote 18 under the name, and the driver contracted the f32 output chain under it (the
+//! 18 reading: 2,500 / 2,031 / 738 output words at 1–100 ulp; the 42 reading below) — and the
+//! device test prints the same counts for the module it dispatches.
+//!
 //! The device tests are `#[ignore]`d and routed through `tools/gpu-correctness-gate.sh`.
 
 #![cfg(feature = "gpu")]
@@ -338,6 +344,60 @@ unsafe fn one(
     );
 }
 
+/// `OpDecorate` (71): the word the decoration scan reads.
+const OP_DECORATE: u32 = 71;
+/// `NoContraction` (42) and `Invariant` (18): the first commit of this module wrote 18 under the
+/// name `NoContraction`, and under 18 the NVIDIA driver contracted every product feeding a sum
+/// on both cards (the item 723 lane's probe), so the pin is read off the words, not the name.
+const DEC_NO_CONTRACTION: u32 = 42;
+const DEC_INVARIANT: u32 = 18;
+
+/// The counts of `NoContraction` (42) and `Invariant` (18) `OpDecorate`s in a module's words.
+fn decoration_counts(words: &[u32]) -> (usize, usize) {
+    let (mut pinned, mut invariant) = (0usize, 0usize);
+    let mut i = 5; // the header: magic, version, generator, bound, schema
+    while i < words.len() {
+        let op = words[i] & 0xffff;
+        let wc = (words[i] >> 16) as usize;
+        if op == OP_DECORATE && wc == 3 {
+            match words[i + 2] {
+                DEC_NO_CONTRACTION => pinned += 1,
+                DEC_INVARIANT => invariant += 1,
+                _ => {}
+            }
+        }
+        i += wc.max(1);
+    }
+    (pinned, invariant)
+}
+
+/// The read pins its roundings with `Decoration` 42 at every site and carries 18 nowhere: the
+/// six pinned instructions (the f64 dot's product and sum, the scale product, the exp sum's add,
+/// the f32 output's product and add) on the Bonsai geometry and on the capture's. No device: the
+/// module is assembled on the host, so this runs in CI without a Vulkan device.
+#[test]
+fn the_read_pins_contraction_with_decoration_42() {
+    for (hd, nh, nkv, wg) in [
+        (128u32, 48u32, 16u32, 256u32),
+        (256, 24, 4, 256),
+        (64, 8, 2, 128),
+    ] {
+        let words = attn_read_exact_module(hd, nh, nkv, wg);
+        let (pinned, invariant) = decoration_counts(&words);
+        println!(
+            "THE PIN: attn_read_exact hd={hd} nh={nh} nkv={nkv} wg={wg}: {pinned} NoContraction (42) sites, {invariant} Invariant (18)"
+        );
+        assert!(
+            pinned >= 6,
+            "hd={hd} nh={nh}: {pinned} NoContraction sites under the six pinned instructions"
+        );
+        assert_eq!(
+            invariant, 0,
+            "hd={hd} nh={nh}: {invariant} Invariant (18) decorations: 18 is not NoContraction"
+        );
+    }
+}
+
 #[test]
 #[ignore = "needs a Vulkan device with Float64 and the item 720 capture; run through tools/gpu-correctness-gate.sh"]
 fn the_device_attention_read_is_the_host_read() {
@@ -349,9 +409,15 @@ fn the_device_attention_read_is_the_host_read() {
         }
     };
     println!("device: {}", gpu.device_name());
+    let module = attn_read_exact_module(128, 48, 16, 256);
+    assert_eq!(module[0], nous::gpu::simt::SPV_MAGIC);
+    let (pinned, invariant) = decoration_counts(&module);
+    println!(
+        "THE PIN: the dispatched module attn_read_exact hd=128 nh=48 nkv=16: {pinned} NoContraction (42) sites, {invariant} Invariant (18)"
+    );
     assert_eq!(
-        attn_read_exact_module(128, 48, 16, 256)[0],
-        nous::gpu::simt::SPV_MAGIC
+        invariant, 0,
+        "18 is Invariant, not NoContraction: the driver contracts under it"
     );
     assert_eq!(attn_read_exact_scratch(8, 48), (8 * 48 * 8, 8 * 48 * 4));
     let Some(c) = Capture::load() else {

@@ -50,7 +50,7 @@ use nous::gpu::decode::prefill::prefill_tile;
 use nous::gpu::decode::{local_wg, make_step_named, rec_step, GpuCtx, Step};
 use nous::gpu::nn::{
     coopmat_gemm_bytes, coopmat_gemm_groups, coopmat_gemm_pq2_bytes, coopmat_gemm_pq2_module,
-    coopmat_gemm_pq2_tail_bytes, TILE_BM, TILE_BN,
+    coopmat_gemm_pq2_tail_bytes, coopmat_gemm_pq2_tail_module, TILE_BM, TILE_BN,
 };
 use nous::gpu::simt::{
     gemv_dp4a_batch_bytes, gemv_dp4a_batch_rt_bytes, gemv_dp4a_pq2_bytes, Carrier,
@@ -963,12 +963,40 @@ fn pq2_coopmat_expands_nothing() {
     let got = unsafe { readback(&vk, out, act.rows * ch.m) };
     assert!(got.iter().any(|&v| v != 0.0), "the kernel ran");
     assert_eq!(expand_count::get(), 0, "the dispatch expanded f32 weights");
+    // the tail of the same image (item 720): the module at 32 tokens, the dispatch, no expansion
+    let tail = coopmat_gemm_pq2_tail_module(ch.m as u32, ch.k as u32, 32);
+    assert_eq!(tail[0], nous::gpu::simt::SPV_MAGIC);
+    assert_eq!(expand_count::get(), 0, "the tail module built f32 weights");
+    let tail_bytes: Vec<u8> = tail.iter().flat_map(|w| w.to_le_bytes()).collect();
+    let (gx, gy) = coopmat_gemm_groups(ch.m as u32, 32);
+    unsafe {
+        let step = make_step_named(
+            &g,
+            &tail_bytes,
+            &[b.wb, act.bxq, out, b.dmb, act.bxs, act.bsx],
+            gx,
+            gy,
+            "pq2_coopmat_tail",
+        );
+        run(&vk, &step);
+    }
+    let got_tail = unsafe { readback(&vk, out, act.rows * ch.m) };
+    assert!(
+        got_tail[..32 * ch.m] == got[..32 * ch.m],
+        "the tail's 32 real rows are the untailed kernel's"
+    );
+    assert_eq!(
+        expand_count::get(),
+        0,
+        "the tail dispatch expanded f32 weights"
+    );
     println!(
-        "THE PIN: Bonsai blk.0.attn_qkv rows 0..256 -> chart ({} code words + {} scale words = {} B = the stored bytes) -> coopmat PQ2 module -> {} cells; f32 expansions {}",
+        "THE PIN: Bonsai blk.0.attn_qkv rows 0..256 -> chart ({} code words + {} scale words = {} B = the stored bytes) -> coopmat PQ2 module -> {} cells, and the 32-token tail over the same chart -> {} cells equal; f32 expansions {}",
         ch.words.len(),
         ch.dm.len(),
         ch.words.len() * 4 + ch.dm.len() * 4,
         got.len(),
+        32 * ch.m,
         expand_count::take()
     );
     assert_eq!(expand_count::take(), 0, "THE PIN: an f32 weight was formed");

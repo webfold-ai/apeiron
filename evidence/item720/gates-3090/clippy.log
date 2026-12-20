@@ -1,0 +1,15 @@
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+    Checking apeiron v0.4.2 (/home/liam/item720-apeiron)
+error: using `chunks_exact` with a constant chunk size
+   --> src/crt_complex/gpu_spv.rs:101:10
+    |
+101 |         .chunks_exact(4)
+    |          ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<4>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+    = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: could not compile `apeiron` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `apeiron` (lib test) due to 1 previous error

@@ -15,10 +15,12 @@
 //! tail today (conv, l2q, l2k, gk, rule, gn per row); on these forms it costs `6`: five over
 //! `(x, C)` grids and the rule once. The rule's sequential part is not removed — a token's state
 //! depends on the previous token's — it is moved into one workgroup's loop over `C` rows with a
-//! barrier a token; the PHOTON-line chunk monoid (the WY form of `engine::mixer`) would make the
-//! rule token-parallel but is a different arithmetic (its rank-`C` correction is not the per-token
-//! rank-1 sequence rounded as this is), so it is not a batch form of the chain's kernel and is not
-//! offered here.
+//! barrier a token; measured, that one dispatch costs about what the `C` per-row dispatches cost
+//! (the rows of `nous/tests/gpu_gdn_tail_batch.rs`: the five token-parallel kernels gain 5–15×
+//! each, the rule breaks even, and the tail as a whole halves). The PHOTON-line chunk monoid (the
+//! WY form of `engine::mixer`) would make the rule token-parallel but is a different arithmetic
+//! (its rank-`C` correction is not the per-token rank-1 sequence rounded as this is), so it is
+//! not a batch form of the chain's kernel and is not offered here.
 //!
 //! **The two state buffers the conv needs.** The per-row conv reads its history from the state and
 //! shifts it in place; over a chunk the history of row `t` is the chunk rows `t − taps .. t − 1`

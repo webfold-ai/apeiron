@@ -4,21 +4,25 @@
 //! against the cached keys, a global max, `exp(s − mx)` in f64, the global sum in f64 in key
 //! order, the weights cast to f32 and the output accumulated in f32 in key order. That read grows
 //! with the context and runs between the device submits; this module is the same read as one
-//! dispatch over the chain's f32 K/V carrier, every operation the host's, so the output is the
-//! host's bit for bit (`nous/tests/gpu_attn_read_exact.rs`, on the real Bonsai rows): f64 is
-//! carried on the device for exactly that reason — the scores, the max, the exponentials and the
-//! sum are the host's f64 values, and the output chain is the host's f32 `oh[i] += a·v[i]` with
-//! the multiply and the add pinned apart (`NoContraction`), in key order.
+//! dispatch over the chain's f32 K/V carrier, every IEEE operation the host's (`nous/tests/
+//! gpu_attn_read_exact.rs`, on the real Bonsai rows): f64 is carried on the device for exactly
+//! that reason — the scores, the max, the sum and the f64 → f32 casts are the host's values, and
+//! the output chain is the host's f32 `oh[i] += a·v[i]` with the multiply and the add pinned apart
+//! (`NoContraction`), in key order.
 //!
-//! **What is bit-identical and what is measured.** IEEE f64 add, multiply, divide, max and the f64
-//! → f32 conversion are deterministic on both sides. `exp` is a library function on each side
-//! (the host's libm, the device's driver): two correctly-rounded-or-near implementations agree on
-//! most arguments and differ by one f64 ulp on some; the f32 cast of `ex / z` hides a last-ulp f64
-//! difference except when it straddles an f32 rounding boundary. The test counts the cells that
-//! differ on the real capture and the oracle is that count, stated — a device read that agrees
-//! everywhere but there is the measured result, and the mechanism of any residual cell is this
-//! one, named. The QK norms and the rope stay on the host (they are `O(hd)` a row; their f64
-//! `cos`/`sin` are the same class of library transcendental and are not reproduced here).
+//! **The verdict, measured: BOUNDED, NOT BIT-IDENTICAL — refused by name.** The one library
+//! function in the read, the f64 `exp`, is the driver's on the device and libm's on the host, and
+//! the driver's is a binary32-class `exp` (max 1.46e-7 relative against libm's on the capture's
+//! values, not the 2^-52 of a binary64 one): 168 of 192 f64 exponentials differ at 8 positions,
+//! 69 of 192 f32 weights differ where the cast straddles a rounding boundary, and the output
+//! differs by 2 / 4 / 100 ulp of its largest magnitude at 8 / 128 / 2,062 positions — within the
+//! bound the test states per element, `(2·δ + 2^-23 + 2n·2^-24)·Σ_pp |a_pp·v_pp,i|` (δ the exp's
+//! relative error, the f32 cast's half ulp, the f32 accumulation's drift a step). The owner law
+//! admits bit-identical or refused by name: this is the second, and the remedy is a pinned
+//! software `exp` the chain's host read and the kernel both compute — which changes the host
+//! oracle and is the chain's decision; with it the read is bit-identical by the construction
+//! here. The QK norms and the rope stay on the host (they are `O(hd)` a row; their f64 `cos`/
+//! `sin` are the same class of library transcendental and are not reproduced here).
 //!
 //! **The carrier.** The chain's K/V carrier at PR 113 is f32 (`HostKv { k: Vec<f32>, v:
 //! Vec<f32> }`, position-major `K[(pp·nkv + kvh)·hd + i]`); this kernel reads THAT carrier, with

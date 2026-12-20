@@ -1,0 +1,32 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running unittests src/lib.rs (/home/liam/item720-target/release/build/nous/8f4872aedd951be8/out/nous-8f4872aedd951be8)
+
+running 8 tests
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+
+failures:
+
+---- gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack stdout ----
+device: NVIDIA GeForce RTX 3090 Ti
+kv_seed_k4: 160 values checked against the CPU KvCarrier::Q4 pack — 3 code words differ, 16 scale words differ
+
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (1500319) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+assertion `left == right` failed: kv_seed_k4: 3 code words differ from the CPU pack
+  left: 3
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 932 filtered out; finished in 2.28s
+
+error: test failed, to rerun pass `-p nous --lib`

@@ -57,11 +57,8 @@ TESTS=(
   gpu_linear_tiled       # tiled linear vs reference
   gpu_splitk             # split-K reduce vs the serial sum
   gpu_pq2_offset         # the PQ2 as-stored family: dynamic offsets vs static, chunk vs copied chunk, batch vs gemv under DM32
-<<<<<<< HEAD
-  gpu_attn_read_exact    # the pinned exp on the device vs the host over every binary32 pattern; the device attention read (the f32 carrier and the int8/int4/f16 device planes) bit-identical to the host twin with the pin on the real Bonsai rows (Orca item 723)
-=======
   gpu_iq2_iq1_offset     # the IQ2/IQ1 as-stored carriers: dynamic offsets vs static, chunk vs copied chunk, both kernels
->>>>>>> origin/main
+  gpu_attn_read_exact    # the pinned exp on the device vs the host over every binary32 pattern; the device attention read (the f32 carrier and the int8/int4/f16 device planes) bit-identical to the host twin with the pin on the real Bonsai rows (Orca item 723)
   gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64
 )
 

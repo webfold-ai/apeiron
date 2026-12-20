@@ -80,6 +80,20 @@ The gates on the fixed tree (box, CPU): `cargo check --workspace --all-features 
 -- -D warnings` rc=0, `python3 tools/check-claims.py` rc=0, `python3 tools/book-check.py` rc=0
 [receipt: evidence/item720-hotfix/gates/summary-cpu.txt].
 
+**The CI Proof job at the head** (PR 130, run 50675472759, job 156368908153): `Extraction is fresh`
+success and `Extraction audit and freshness` success — the two steps that read the extraction, red on
+`main` at `ef192fb0` — and `Lean bridge (Mathlib cache, then build)` failure
+[receipt: evidence/item720-hotfix/extraction/ci-proof-state.txt]. The bridge step's ten errors
+(`Numeric/Engine/Attn.lean:360, 373, 393, 414, 433, 536, 581`, `rewrite` failed, and
+`Numeric/Engine/Sampler.lean:400, 417, 452`) are the same set, file and line, the same step already
+carries on `main` at e8b6b161, c705a095 and 16c65413 with the committed extraction
+[receipt: evidence/item720-hotfix/extraction/ci-proof-head.log]
+[receipt: evidence/item720-hotfix/extraction/ci-bridge-errors-717.log]: theorems last adapted to the
+extraction at dd9bd97e (item 676), before the later regenerations moved `attn`'s bodies. The bridge
+repair is the proof lane's; this change adds and removes no bridge error. **The regenerated
+extraction covers `main` at this head:** a later merge that adds carrier symbols (PR 131, the IQ3 /
+IQ1_M carriers) needs the maintainer gate's regeneration again.
+
 ## 2. The kv4 parallel stall
 
 **The symptom (the item 720 lane).** The kv4 filter with libtest's default threads hangs
@@ -168,4 +182,6 @@ it [receipt: evidence/item720-hotfix/kv4/proof/gpulib.failed.txt]; no stall in t
   create a device on their own libtest thread. The gpu lib suite's runs on this box today ended
   without a stall; the device-thread form is the precedent to copy if one does.
 - The CI `Test Suite` job on `main` fails on the device/glslc classes (13 rows, none an IQ2/IQ1
-  row); this change does not touch them. The CI `Proof` job is the one that reads the extraction.
+  row); this change does not touch them. The CI `Proof` job's `Lean bridge` step fails on the ten
+  `attn` bridge errors `main` has carried since the item 663 round-1 regenerations; this change
+  does not touch them either.

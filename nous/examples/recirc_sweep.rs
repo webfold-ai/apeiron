@@ -3,18 +3,23 @@
 //! Run:
 //! `APEIRON_MODELS=<dir> cargo run --release --locked --example recirc_sweep -- \
 //!  --fixture qwen2.5-0.5b-instruct-q8_0.gguf --tokenizer <json> --data <text> \
-//!  [--ctx 512] [--tune-tokens 8192] [--held-tokens 8192] [--kernel q8act] \
-//!  [--alphas 0.05,0.07,0.09,0.11] [--sources 6,10,14,18,22] [--dests 2,4,6,8]`
+//!  [--ctx 512] [--tune-tokens N --held-tokens M] [--kernel q8act] \
+//!  [--alphas 0.05,0.07,0.09,0.11] [--sources 6,10,14,18] [--dests 2,4,6,8]`
 //!
 //! The GGUF is named, not pathed: `--fixture` resolves it under `APEIRON_MODELS` (or `$HOME`), the
-//! fixtures convention the loader tests use. The text is tokenized once. The tuning split is
-//! `[0, tune_tokens)` and the held-out split is `[tune_tokens, tune_tokens + held_tokens)`, scored
-//! in whole `--ctx` windows, so no window crosses the boundary (the pre-registration, webfold-research
-//! `docs/RESEARCH-RECIRCULATION-2026-12-21.md` §5). Every `(alpha, s, d)` cell with `d < s` is
-//! scored on the tuning split; the best cell (lowest perplexity; ties to the lower alpha, then
-//! source, then dest) is then scored **once** on the held-out split against the dial-off run. The
-//! decision is the pre-registered threshold: a held-out reduction of at least 0.09% (the paper's
-//! smallest reported PT gain, Table 1 p. 8).
+//! fixtures convention the loader tests use. The text is tokenized once and, by default, cut at its
+//! midpoint: `[0, n/2)` is the tuning split and `[n/2, n)` the held-out split, scored in whole
+//! `--ctx` windows so no window crosses the boundary (the pre-registration, webfold-research
+//! `docs/RESEARCH-RECIRCULATION-2026-12-21.md` section 5). `--tune-tokens` and `--held-tokens`
+//! override the midpoint only as an explicit deviation, and the run prints it as one.
+//!
+//! The default grid is the record's: four alphas, four sources in the upper middle of the stack
+//! (`[n/2, 3n/4]`) and four dests in its lower middle (`[n/8, 3n/8]`), the region the paper's
+//! selected pairs sit in. At most [`GRID_CAP`] admissible cells (`d < s`); the full list is printed
+//! before any cell runs. Every cell is scored on the tuning split; the best (lowest perplexity;
+//! ties to the lower alpha, then source, then dest) is then scored **once** on the held-out split
+//! against the dial-off run. The decision is the pre-registered threshold: a held-out reduction of
+//! at least 0.09% (the paper's smallest reported PT gain, Table 1 p. 8).
 //!
 //! The harness also times the tuning split with the dial off and each cell with the dial on, which
 //! is the serial cost the dial adds: with the dial on, prefill is token-at-a-time by construction.
@@ -34,6 +39,14 @@ use nous::format::bpe::Bpe;
 /// The pre-registered threshold in percent, from the record.
 const THRESHOLD_PCT: f64 = 0.09;
 
+/// The record's cap on the number of admissible `(alpha, source, dest)` cells.
+const GRID_CAP: usize = 64;
+
+/// The measured Stage C decode cost of the dial, in the receipt's rows: a dial-on step is
+/// 1.25x to 1.70x a dial-off step, median 1.35x, against the 1.333x layer model. Printed beside
+/// the probe's sample so a short sample is never read as a gain.
+const MEASURED_DECODE_BAND: &str = "1.25x to 1.70x slower (median 1.35x, layer model 1.333x)";
+
 /// Q32.32 one, for printing alpha.
 const ONE: f64 = 4_294_967_296.0;
 
@@ -42,12 +55,12 @@ struct Args {
     tokenizer: String,
     data: String,
     ctx: usize,
-    tune: usize,
-    held: usize,
+    tune: Option<usize>,
+    held: Option<usize>,
     mode: KernelMode,
     alphas: Vec<i64>,
-    sources: Vec<usize>,
-    dests: Vec<usize>,
+    sources: Option<Vec<usize>>,
+    dests: Option<Vec<usize>>,
     decode: usize,
     /// Load the fixture, print its schedule, attempt one dialed step and time a dial-off run;
     /// no tokenizer or text is needed.
@@ -61,6 +74,25 @@ fn fixture_path(name: &str) -> Option<String> {
     candidate
         .exists()
         .then(|| candidate.to_string_lossy().into_owned())
+}
+
+/// `n` values evenly spaced and inclusive from `lo` to `hi`, deduplicated; empty when `hi < lo`.
+fn spaced(lo: usize, hi: usize, n: usize) -> Vec<usize> {
+    if hi < lo || n == 0 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for i in 0..n {
+        let v = if n == 1 {
+            lo
+        } else {
+            lo + (hi - lo) * i / (n - 1)
+        };
+        if out.last() != Some(&v) {
+            out.push(v);
+        }
+    }
+    out
 }
 
 fn parse_list<T: std::str::FromStr>(text: &str) -> Result<Vec<T>, String> {
@@ -81,8 +113,8 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
         tokenizer: String::new(),
         data: String::new(),
         ctx: 512,
-        tune: 8192,
-        held: 8192,
+        tune: None,
+        held: None,
         mode: KernelMode::Q8Act,
         alphas: vec![
             alpha_from_decimal("0.05")?,
@@ -90,8 +122,8 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             alpha_from_decimal("0.09")?,
             alpha_from_decimal("0.11")?,
         ],
-        sources: vec![6, 10, 14, 18, 22],
-        dests: vec![2, 4, 6, 8],
+        sources: None,
+        dests: None,
         decode: 0,
         probe: false,
     };
@@ -103,8 +135,8 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             "--tokenizer" => a.tokenizer = val()?,
             "--data" => a.data = val()?,
             "--ctx" => a.ctx = val()?.parse()?,
-            "--tune-tokens" => a.tune = val()?.parse()?,
-            "--held-tokens" => a.held = val()?.parse()?,
+            "--tune-tokens" => a.tune = Some(val()?.parse()?),
+            "--held-tokens" => a.held = Some(val()?.parse()?),
             "--alphas" => {
                 let raw: Vec<String> = parse_list(&val()?)?;
                 a.alphas = raw
@@ -112,8 +144,8 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
                     .map(|s| alpha_from_decimal(s))
                     .collect::<Result<Vec<_>, _>>()?;
             }
-            "--sources" => a.sources = parse_list(&val()?)?,
-            "--dests" => a.dests = parse_list(&val()?)?,
+            "--sources" => a.sources = Some(parse_list(&val()?)?),
+            "--dests" => a.dests = Some(parse_list(&val()?)?),
             "--decode-tokens" => a.decode = val()?.parse()?,
             "--probe" => a.probe = true,
             "--kernel" => {
@@ -133,6 +165,12 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
     }
     if a.ctx < 2 {
         return Err("--ctx must be at least 2".into());
+    }
+    if a.tune.is_some() != a.held.is_some() {
+        return Err(
+            "--tune-tokens and --held-tokens go together; the default is the record's midpoint split"
+                .into(),
+        );
     }
     Ok(a)
 }
@@ -224,6 +262,10 @@ fn log_softmax(row: &[i64], target: usize) -> Result<f64, String> {
 /// The probe mode: load one fixture, print its mixer schedule, attempt one dialed step and time a
 /// dial-off decode run. No tokenizer or text is read, so a model whose tokenizer is not on the box
 /// still yields its schedule and the dial's verdict.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one linear probe: schedule, decode, prefill widths, then the blockwise divergence"
+)]
 fn probe(a: &Args) -> Result<(), Box<dyn Error>> {
     let fixture = fixture_path(&a.fixture)
         .ok_or_else(|| format!("{} not found under APEIRON_MODELS/$HOME", a.fixture))?;
@@ -263,16 +305,26 @@ fn probe(a: &Args) -> Result<(), Box<dyn Error>> {
     );
     let mode = a.mode;
     let alpha = a.alphas[0];
-    let source = a.sources[0];
-    let dest = a.dests.iter().copied().find(|&d| d < source).unwrap_or(0);
-    let steps = 8u32;
+    let source = a
+        .sources
+        .as_ref()
+        .and_then(|v| v.first())
+        .copied()
+        .unwrap_or(n_layer / 2);
+    let dest = a
+        .dests
+        .as_ref()
+        .and_then(|v| v.iter().copied().find(|&d| d < source))
+        .unwrap_or(source / 2);
+    // Long enough that the sample is not the load noise an 8-step sample read as a gain.
+    let steps = 128u32;
     // The dial first: its precheck runs before any layer, so the refusal is readable even on a
     // file whose weights the kernel cannot read.
     for (source, dest) in [
         (source, dest),
         (n_layer.saturating_sub(1), n_layer.saturating_sub(2)),
     ] {
-        let mut st = engine.state(16)?;
+        let mut st = engine.state(steps as usize + 8)?;
         engine.config.recirculation = Some(Recirculation::new(alpha, source, dest)?);
         match engine.step_state(&mut st, 5, mode) {
             Ok(_) => {
@@ -294,7 +346,7 @@ fn probe(a: &Args) -> Result<(), Box<dyn Error>> {
         engine.config.recirculation = None;
     }
     // The dial-off rate: a fresh state, two warm-up steps, then the timed ones.
-    let mut st = engine.state(16)?;
+    let mut st = engine.state(steps as usize + 8)?;
     engine.step_state(&mut st, 1, mode)?;
     engine.step_state(&mut st, 2, mode)?;
     let t = Instant::now();
@@ -303,6 +355,75 @@ fn probe(a: &Args) -> Result<(), Box<dyn Error>> {
     }
     let off = f64::from(steps) / t.elapsed().as_secs_f64();
     println!("# decode dial off: {off:.3} tok/s over {steps} steps");
+    println!("# measured Stage C decode cost with the dial on: {MEASURED_DECODE_BAND}");
+
+    // The prefill rows: the same token block with the dial off, then on at K = 1, 32, 64, 128.
+    // The dial's blockwise form is the point of these rows: K = 1 is the exact reference and
+    // re-reads the weights for the second pass once per token; K > 1 runs each pass batched.
+    let n = 256usize;
+    let ids: Vec<u32> = (0..n).map(|i| [3u32, 4, 5, 6, 7][i % 5]).collect();
+    let time_prefill = |engine: &mut Engine, dial: Option<Recirculation>| -> Result<f64, String> {
+        // Three fresh runs, the minimum kept: under a shared load the minimum is the least
+        // contended sample and the spread is reported by the caller's repeated whole runs.
+        let mut best = f64::INFINITY;
+        for _ in 0..3 {
+            engine.config.recirculation = dial;
+            let mut st = engine.state(n + 8).map_err(|e| format!("{e:?}"))?;
+            let t = Instant::now();
+            engine
+                .prefill_state(&mut st, &ids, mode)
+                .map_err(|e| format!("{e:?}"))?;
+            best = best.min(t.elapsed().as_secs_f64());
+        }
+        Ok(best)
+    };
+    let base = time_prefill(&mut engine, None)?;
+    println!(
+        "# prefill dial off: {n} tokens in {base:.3} s ({:.1} tok/s)",
+        n as f64 / base
+    );
+    for k in [1usize, 32, 64, 128] {
+        let dial = Recirculation::new(alpha, source, dest)?.with_block(k)?;
+        let on = time_prefill(&mut engine, Some(dial))?;
+        println!(
+            "# prefill dial on K {k:3}: {n} tokens in {on:.3} s ({:.1} tok/s), {:.2}x the dial-off pass",
+            n as f64 / on,
+            on / base
+        );
+    }
+
+    // The blockwise divergence from the exact reference: the same block's output columns at
+    // K = 1 and K = 32, per column as ||K32 - K1|| / ||K1|| in the Q32.32 L2 norm, plus the
+    // largest single-element difference in Q32.32 units.
+    let mut rel_l2 = 0.0f64;
+    let mut max_abs = 0i64;
+    let mut reference: Option<Vec<Vec<i64>>> = None;
+    for k in [1usize, 32] {
+        engine.config.recirculation = Some(Recirculation::new(alpha, source, dest)?.with_block(k)?);
+        let mut st = engine.state(n + 8)?;
+        let (cols, _) = engine.prefill_tap_cols(&mut st, &ids, mode, false)?;
+        match reference.take() {
+            None => reference = Some(cols),
+            Some(base_cols) => {
+                for (a, b) in base_cols.iter().zip(&cols) {
+                    let mut diff_sq: i128 = 0;
+                    let mut ref_sq: i128 = 0;
+                    for (x, y) in a.iter().zip(b) {
+                        let d = i128::from(*x) - i128::from(*y);
+                        diff_sq += d * d;
+                        ref_sq += i128::from(*x) * i128::from(*x);
+                        max_abs = max_abs.max((*x - *y).abs());
+                    }
+                    let r = (diff_sq as f64).sqrt() / (ref_sq as f64).sqrt().max(1.0);
+                    rel_l2 = rel_l2.max(r);
+                }
+            }
+        }
+    }
+    engine.config.recirculation = None;
+    println!(
+        "# blockwise K 32 against the exact K 1 reference over {n} tokens: max column relative L2 {rel_l2:.3e}, max element |diff| {max_abs} (Q32.32)"
+    );
     Ok(())
 }
 
@@ -320,32 +441,82 @@ fn main() -> Result<(), Box<dyn Error>> {
     let text = std::fs::read_to_string(&a.data)?;
     let bpe = Bpe::from_tokenizer_json(&a.tokenizer)?;
     let ids = bpe.encode(&text)?;
-    if ids.len() < a.tune + a.held {
+    let (tune_len, held_len, rule) = match (a.tune, a.held) {
+        (Some(t), Some(h)) => (
+            t,
+            h,
+            "OVERRIDE --tune-tokens/--held-tokens: a DEVIATION from the record's midpoint rule",
+        ),
+        _ => (
+            ids.len() / 2,
+            ids.len() - ids.len() / 2,
+            "the record rule: the corpus cut at its midpoint, the first half tuning, the second half held-out",
+        ),
+    };
+    if ids.len() < tune_len + held_len {
         return Err(format!(
-            "{} tokens is fewer than --tune-tokens {} + --held-tokens {}",
-            ids.len(),
-            a.tune,
-            a.held
+            "{} tokens is fewer than the tuning {tune_len} + held-out {held_len}",
+            ids.len()
         )
         .into());
     }
-    let tune = &ids[..a.tune];
-    let held = &ids[a.tune..a.tune + a.held];
+    let tune = &ids[..tune_len];
+    let held = &ids[tune_len..tune_len + held_len];
     let mut engine = Engine::open(&fixture)?;
+    let n_layer = engine.config.n_layer;
     println!(
-        "# {} layers, tuning {} tokens, held-out {} tokens, ctx {}, kernel {:?}",
-        engine.config.n_layer,
-        tune.len(),
-        held.len(),
-        a.ctx,
-        a.mode
+        "# {n_layer} layers, ctx {}, kernel {:?}, data {}",
+        a.ctx, a.mode, a.data
     );
+    println!(
+        "# split: {rule}; tuning {tune_len} tokens, held-out {held_len} tokens of {}",
+        ids.len()
+    );
+
+    // The record's grid: four alphas, four sources in the upper middle of the stack and four
+    // dests in its lower middle (the region the paper's selected pairs sit in), at most
+    // `GRID_CAP` cells. The full list is printed before any cell runs.
+    let sources = a
+        .sources
+        .clone()
+        .unwrap_or_else(|| spaced(n_layer / 2, 3 * n_layer / 4, 4));
+    let dests = a
+        .dests
+        .clone()
+        .unwrap_or_else(|| spaced(n_layer / 8, 3 * n_layer / 8, 4));
+    let mut cells: Vec<(i64, usize, usize)> = Vec::new();
+    for &alpha in &a.alphas {
+        for &source in &sources {
+            for &dest in &dests {
+                if dest < source && source < n_layer {
+                    cells.push((alpha, source, dest));
+                }
+            }
+        }
+    }
+    if cells.len() > GRID_CAP {
+        return Err(format!(
+            "{} admissible cells exceeds the record's cap of {GRID_CAP}",
+            cells.len()
+        )
+        .into());
+    }
+    println!(
+        "# grid {} cells, sources {sources:?}, dests {dests:?}",
+        cells.len()
+    );
+    for &(alpha, source, dest) in &cells {
+        println!("# cell {:.4} {source} {dest}", alpha as f64 / ONE);
+    }
 
     // Decode-only: time `decode` single-token steps with the dial off and on.
     if a.decode > 0 {
         let alpha = a.alphas[0];
-        let source = a.sources[0];
-        let dest = a.dests.iter().copied().find(|&d| d < source).unwrap_or(0);
+        let source = sources
+            .first()
+            .copied()
+            .unwrap_or(n_layer.saturating_sub(1));
+        let dest = dests.iter().copied().find(|&d| d < source).unwrap_or(0);
         engine.config.recirculation = None;
         let off = decode_rate(&engine, a.decode)?;
         engine.config.recirculation = Some(Recirculation::new(alpha, source, dest)?);
@@ -364,26 +535,19 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("# tuning dial off: ppl {off_tune:.6} in {off_secs:.1} s");
 
     let mut rows: Vec<(i64, usize, usize, f64, f64)> = Vec::new();
-    for &alpha in &a.alphas {
-        for &source in &a.sources {
-            for &dest in &a.dests {
-                if dest >= source || source >= engine.config.n_layer {
-                    continue;
-                }
-                engine.config.recirculation = Some(Recirculation::new(alpha, source, dest)?);
-                let t = Instant::now();
-                let (ppl, _) = perplexity(&engine, tune, a.ctx, a.mode)?;
-                let secs = t.elapsed().as_secs_f64();
-                let delta = (ppl / off_tune - 1.0) * 100.0;
-                println!(
-                    "{:.4} {} {} {ppl:.6} {delta:+.4}% {secs:.1}s",
-                    alpha as f64 / ONE,
-                    source,
-                    dest
-                );
-                rows.push((alpha, source, dest, ppl, secs));
-            }
-        }
+    for &(alpha, source, dest) in &cells {
+        engine.config.recirculation = Some(Recirculation::new(alpha, source, dest)?);
+        let t = Instant::now();
+        let (ppl, _) = perplexity(&engine, tune, a.ctx, a.mode)?;
+        let secs = t.elapsed().as_secs_f64();
+        let delta = (ppl / off_tune - 1.0) * 100.0;
+        println!(
+            "{:.4} {} {} {ppl:.6} {delta:+.4}% {secs:.1}s",
+            alpha as f64 / ONE,
+            source,
+            dest
+        );
+        rows.push((alpha, source, dest, ppl, secs));
     }
     engine.config.recirculation = None;
     if rows.is_empty() {

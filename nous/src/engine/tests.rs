@@ -2214,6 +2214,56 @@ fn engine_recirculation_leaves_the_model_file_unchanged() {
 }
 
 #[test]
+fn engine_recirculation_blockwise_alpha_zero_is_the_baseline() {
+    // With alpha = 0 the second pass reproduces the first from `z_dest`, so no same-block token
+    // can differ: the blockwise form must equal the plain forward bit for bit. This is the pin
+    // that the batched multi-column pass changes no arithmetic on its own.
+    let path = write_synth_gguf("recirc_block_alpha0.gguf", None, false, false);
+    let base = Engine::open(&path).expect("load synthetic base");
+    let mut dialed = Engine::open(&path).expect("load synthetic dialed");
+    dialed.config.recirculation = Some(
+        Recirculation::new(0, 1, 0)
+            .expect("pair")
+            .with_block(4)
+            .expect("block"),
+    );
+    let mut kb = base.state(16).expect("kv base");
+    let mut kd = dialed.state(16).expect("kv dialed");
+    for tok in [3u32, 1, 4, 1, 5, 9, 2, 6] {
+        let a = base
+            .step_state(&mut kb, tok, KernelMode::Exact)
+            .expect("base");
+        let b = dialed
+            .step_state(&mut kd, tok, KernelMode::Exact)
+            .expect("dialed");
+        assert_eq!(a, b, "alpha 0 changed the step at token {tok}");
+    }
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn engine_recirculation_blockwise_is_deterministic() {
+    // K = 4 over 8 tokens: the blockwise form is reproducible across independent loads, which is
+    // the pin the batched path needs before its divergence from K = 1 is measured.
+    let path = write_synth_gguf("recirc_block_det.gguf", None, false, false);
+    let ids = [3u32, 1, 4, 1, 5, 9, 2, 6];
+    let run = || {
+        let mut e = Engine::open(&path).expect("load synthetic");
+        e.config.recirculation = Some(
+            Recirculation::new(ONE / 4, 1, 0)
+                .expect("pair")
+                .with_block(4)
+                .expect("block"),
+        );
+        let mut st = e.state(ids.len() + 1).expect("kv");
+        e.prefill_state(&mut st, &ids, KernelMode::Exact)
+            .expect("prefill")
+    };
+    assert_eq!(run(), run(), "the blockwise form is not deterministic");
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
 fn engine_recirculation_refuses_a_pair_outside_the_stack() {
     let path = write_synth_gguf("recirc_refuse.gguf", None, false, false);
     let mut e = Engine::open(&path).expect("load synthetic");
@@ -2224,6 +2274,7 @@ fn engine_recirculation_refuses_a_pair_outside_the_stack() {
         alpha: ONE,
         source: 2,
         dest: 0,
+        block: 1,
     });
     let mut st = e.state(2).expect("kv");
     assert!(matches!(

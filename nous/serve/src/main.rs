@@ -259,10 +259,11 @@ fn run() -> Result<(), Box<dyn Error>> {
     if let Some(spec) = &args.recirc {
         let r = Recirculation::from_spec(spec)?;
         eprintln!(
-            "recirculation alpha {:.6} source {} dest {} (serial prefill)",
+            "recirculation alpha {:.6} source {} dest {} block {} (blockwise prefill)",
             r.alpha as f64 / 4_294_967_296.0,
             r.source,
-            r.dest
+            r.dest,
+            r.block
         );
         engine.config.recirculation = Some(r);
     }

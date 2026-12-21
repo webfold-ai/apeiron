@@ -31,6 +31,14 @@ pub struct Recirculation {
     /// The destination layer `d`: the residual before this block receives the mixture and the
     /// stack from here is re-run.
     pub dest: usize,
+    /// The blockwise width `K` for prefill/scoring: the number of consecutive tokens whose first
+    /// pass runs in one batched pass before their recirculated second pass runs. `1` is the exact
+    /// reference form (one token per pass, bit-identical to the paper's Eq. 1-2); `K > 1` is the
+    /// paper's blockwise form (limitations, p. 17), which processes a set of `K` tokens in
+    /// parallel and then recirculates them. Within a block a token's first pass reads an earlier
+    /// same-block token's first-pass rows at layers `dest..=source` rather than its final rows, so
+    /// `K > 1` is an approximation and its divergence from `K = 1` is measured, not assumed.
+    pub block: usize,
 }
 
 impl Recirculation {
@@ -54,12 +62,28 @@ impl Recirculation {
             alpha,
             source,
             dest,
+            block: 1,
         })
     }
 
-    /// Parse `alpha,source,dest`, e.g. `0.09,15,8`.
+    /// Set the blockwise width `K` (see [`Recirculation::block`]); `new` starts at `K = 1`, the
+    /// exact reference form.
     ///
-    /// `alpha` is a decimal with at most nine fractional digits, rounded once to Q32.32.
+    /// # Errors
+    ///
+    /// Returns a message when `block` is zero.
+    pub fn with_block(mut self, block: usize) -> Result<Self, String> {
+        if block == 0 {
+            return Err(String::from("recirculation: block 0 is not a width"));
+        }
+        self.block = block;
+        Ok(self)
+    }
+
+    /// Parse `alpha,source,dest[,block]`, e.g. `0.09,15,8` or `0.09,15,8,32`.
+    ///
+    /// `alpha` is a decimal with at most nine fractional digits, rounded once to Q32.32. A missing
+    /// `block` is `1`, the exact reference form.
     ///
     /// # Errors
     ///
@@ -76,8 +100,11 @@ impl Recirculation {
         let d = it
             .next()
             .ok_or_else(|| String::from("recirculation: spec is alpha,source,dest"))?;
+        let block = it.next();
         if it.next().is_some() {
-            return Err(String::from("recirculation: spec is alpha,source,dest"));
+            return Err(String::from(
+                "recirculation: spec is alpha,source,dest[,block]",
+            ));
         }
         let alpha = parse_alpha(a)?;
         let source = s
@@ -88,7 +115,17 @@ impl Recirculation {
             .trim()
             .parse::<usize>()
             .map_err(|_| format!("recirculation: dest {d:?} is not a layer index"))?;
-        Self::new(alpha, source, dest)
+        let dial = Self::new(alpha, source, dest)?;
+        match block {
+            Some(b) => {
+                let b = b
+                    .trim()
+                    .parse::<usize>()
+                    .map_err(|_| format!("recirculation: block {b:?} is not a width"))?;
+                dial.with_block(b)
+            }
+            None => Ok(dial),
+        }
     }
 
     /// The dial is on: a caller asked for it, whatever the coefficient.
@@ -258,12 +295,25 @@ mod tests {
             Ok(Recirculation {
                 alpha: 386_547_057,
                 source: 15,
-                dest: 8
+                dest: 8,
+                block: 1,
             })
         );
         assert!(Recirculation::from_spec("0.09,8,15").is_err());
         assert!(Recirculation::from_spec("0.09,15").is_err());
-        assert!(Recirculation::from_spec("0.09,15,8,1").is_err());
+        // The optional blockwise width: a fourth field, and only a fourth.
+        assert_eq!(
+            Recirculation::from_spec("0.09,15,8,32"),
+            Ok(Recirculation {
+                alpha: 386_547_057,
+                source: 15,
+                dest: 8,
+                block: 32,
+            })
+        );
+        assert!(Recirculation::from_spec("0.09,15,8,0").is_err());
+        assert!(Recirculation::from_spec("0.09,15,8,x").is_err());
+        assert!(Recirculation::from_spec("0.09,15,8,1,1").is_err());
     }
 
     #[test]

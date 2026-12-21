@@ -244,9 +244,9 @@ impl Engine {
             None
         };
 
-        // The Recirculation dial is a second pass over `dest..n_layer` for every token, so it
-        // cannot ride a multi-column block: each token's second pass must finish before the next
-        // token's first pass reads the KV. It is off unless the loader / serve config sets it.
+        // The Recirculation dial runs a second pass over `dest..n_layer` for every token. It is
+        // blockwise (the dial's `block`), so a multi-column call runs one block's first pass
+        // batched and then its second pass; it is off unless the loader / serve config sets it.
         if let Some(r) = cfg.recirculation {
             if tap.is_some() {
                 return Err(StepError::BadConfig(String::from(
@@ -300,13 +300,20 @@ impl Engine {
         Ok((out, tap))
     }
 
-    /// One token's Recirculation pass: layers `0..=source`, the L2-renormalised mixture into
-    /// `dest`, then layers `dest..n_layer` again over a rewound KV.
+    /// The Recirculation pass, blockwise: for each block of `r.block` tokens, layers `0..=source`
+    /// run in one batched pass, the L2-renormalised mixture is applied to every column, and layers
+    /// `dest..n_layer` run again over the rewound KV. `r.block == 1` is the exact reference form
+    /// (one token per pass).
     ///
-    /// The first pass writes KV rows at the token's position for layers `0..=source`; the second
-    /// pass rewinds every softmax layer at or above `dest` to that position and rewrites it, so a
-    /// layer below `dest` keeps its first-pass row and every recomputed layer reads its own second
-    /// row. Tokens are processed one at a time for that reason.
+    /// The first pass writes KV rows at each token's position for layers `0..=source`; the second
+    /// pass rewinds every softmax layer at or above `dest` to the block's base position and rewrites
+    /// it, so a layer below `dest` keeps its first-pass rows and every recomputed layer reads its own
+    /// second-pass rows. With `K > 1` a block's first pass is a normal batched prefill: a token
+    /// attends to an earlier same-block token's first-pass rows at layers `dest..=source`, where the
+    /// reference form would have used that token's second-pass rows. That is the paper's blockwise
+    /// trade-off (limitations, p. 17): `K` buys parallel prefill at the price of that
+    /// within-block difference. Blocks are serial because the next block's first pass must see this
+    /// block's second-pass rows.
     ///
     /// # Errors
     ///
@@ -363,21 +370,28 @@ impl Engine {
             layer += 1;
         }
         let mut out: Vec<Vec<i64>> = Vec::with_capacity(tokens.len());
-        let mut i = 0usize;
-        while i < tokens.len() {
-            let mut hidden: Vec<Vec<i64>> = Vec::with_capacity(1);
-            self.embed_push(tokens[i], sched, &mut hidden)?;
+        let width = r.block.max(1);
+        let mut start = 0usize;
+        while start < tokens.len() {
+            let size = width.min(tokens.len() - start);
+            let block = &tokens[start..start + size];
             let base = if slots.iter().any(Option::is_some) {
                 kv.occupied(0).map_err(StepError::Kv)?
             } else {
                 0
             };
+            let mut hidden: Vec<Vec<i64>> = Vec::with_capacity(size);
+            let mut t = 0usize;
+            while t < size {
+                self.embed_push(block[t], sched, &mut hidden)?;
+                t += 1;
+            }
             let mut no_tap: Option<Tap> = None;
-            let mut z_dest: Option<Vec<i64>> = None;
+            let mut z_dest: Option<Vec<Vec<i64>>> = None;
             let mut at = 0usize;
             while at <= r.source {
                 if at == r.dest {
-                    z_dest = hidden.first().cloned();
+                    z_dest = Some(hidden.clone());
                 }
                 self.layer_cols(
                     kv,
@@ -397,14 +411,20 @@ impl Engine {
                 )?;
                 at += 1;
             }
-            let z_source = hidden
-                .first()
-                .cloned()
-                .ok_or(StepError::BadConfig(String::from("empty column")))?;
+            let z_source = hidden.clone();
             let z_dest = z_dest.ok_or(StepError::BadConfig(String::from(
                 "recirculation: destination not on the first pass",
             )))?;
-            hidden[0] = super::recirc::mix_l2(&z_dest, &z_source, r.alpha)?;
+            if z_source.len() != z_dest.len() || z_source.len() != size {
+                return Err(StepError::BadConfig(String::from(
+                    "recirculation: the block changed width",
+                )));
+            }
+            let mut t = 0usize;
+            while t < size {
+                hidden[t] = super::recirc::mix_l2(&z_dest[t], &z_source[t], r.alpha)?;
+                t += 1;
+            }
             let mut at = r.dest;
             while at < cfg.n_layer {
                 if let Some(slot) = slots[at] {
@@ -432,10 +452,8 @@ impl Engine {
                 )?;
                 at += 1;
             }
-            out.push(hidden.pop().ok_or(StepError::BadConfig(String::from(
-                "recirculation: empty column",
-            )))?);
-            i += 1;
+            out.extend(hidden);
+            start += size;
         }
         Ok(out)
     }

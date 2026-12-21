@@ -227,10 +227,11 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     if let Some(spec) = &a.recirc {
         let r = nous::engine::Recirculation::from_spec(spec)?;
         println!(
-            "recirculation: alpha {:.6} source {} dest {} (one iteration, serial)",
+            "recirculation: alpha {:.6} source {} dest {} block {} (one iteration)",
             r.alpha as f64 / 4_294_967_296.0,
             r.source,
-            r.dest
+            r.dest,
+            r.block
         );
         engine.config.recirculation = Some(r);
     }

@@ -526,6 +526,28 @@ and read the sub-scale byte as an f16 lo (a plausible wrong answer); the row DP4
     );
 }
 
+/// The named refusal every emitter WITHOUT a `Q5_K` arm gives [`Carrier::Q5K`] (Orca item 728).
+/// Its code words are six per 32-block and its `dm` word is the super-block's `(d, dmin)` f16 pair,
+/// so an emitter that walks Q4's four-word stride and reads `dm` as `(d, lo)` would decode four
+/// blocks of nibbles as one and apply the min as an offset: a plausible wrong number, not a crash.
+/// The two forms that carry the carrier are the row DP4A decode kernel
+/// ([`gemv_dp4a_dyn_bytes_sc`], the MoE form) and the scalar [`gemv_module`]; `GemvSpec::legalize`
+/// routes every other spec to `SpecError::Q5KNeedsRowDm32` before an emitter is reached.
+///
+/// # Panics
+///
+/// Always, when `carrier` is `Carrier::Q5K`.
+pub fn refuse_q5_k(kernel: &str, carrier: Carrier) {
+    assert!(
+        carrier != Carrier::Q5K,
+        "{kernel} has no Q5_K arm: the as-stored K-quant chart (six words and an (f16 d, f16 dmin) \
+pair per 32-block) is read by the row DP4A decode kernel (gemv_dp4a_dyn, the MoE form) and the \
+scalar gemv only; {} through this emitter would serve the low nibbles under the wrong scales (a \
+plausible wrong answer)",
+        carrier.name()
+    );
+}
+
 /// The weight carrier — **precision is one dial, not a kernel zoo** (sanguine
 /// `MetalNative` §7b: the bit width is the applicative, ternary/4-bit/8-bit are the SAME
 /// kernel at different α; song `Seed.quantGen`: one mechanism, dialed). Direct carriers
@@ -612,6 +634,38 @@ pub enum Carrier {
     /// The kernel must subtract 32 per byte (codes are signed after the bias is removed) and use a
     /// **SIGNED** dot, not yet wired.
     Q6,
+    /// **`Q5_K` as stored** (Orca item 728): the K-quant super-block `w = (d·sc)·q − dmin·m` over
+    /// UNSIGNED five-bit codes — llama.cpp `block_q5_K` at `af6528e` (`f16 d`, `f16 dmin`, the
+    /// eight 6-bit `(scale, min)` pairs packed in `scales[12]`, `qh[32]`, `qs[128]`), the fields
+    /// re-laid as SIX u32 per (32-lane block, row) in the k-packed `(chunk·m + r)` order the IQ
+    /// charts use (`pack_q5_k_raw`), plus ONE `dm` word per (block, row):
+    ///
+    /// * words `6b + 0 .. 6b + 3`: the low four bits of the block's 32 codes, 8 per word, 4 bits a
+    ///   lane — Q4's nibble plane, so the DP4A phase loop is Q4's (`OpSUDot`, unsigned code ×
+    ///   signed activation);
+    /// * word `6b + 4`: the fifth bit of every code, bit `j` = code `j`'s (the stored `qh` bytes
+    ///   bit-transposed; the nibble phase `l` dots codes `8·cj + 2i + l`, so it keeps bits
+    ///   `8·cj + {2i + l}` with `& 0x55`, compresses them to 0..3 and spreads them to bit 4 of the
+    ///   four lanes by `· 0x0204_0810 & 0x1010_1010`);
+    /// * word `6b + 5`: the block's six-bit `(sc, m)` pair as two bytes (`sc | m << 8`, the
+    ///   `get_scale_min_k4` decode of the stored `scales[12]`);
+    /// * `dm = f16(d) | f16(dmin) << 16`: the super-block's two scales, the K-quant pair.
+    ///
+    /// `(k/32)·(6 + 1)·m` words = **0.875 B/w** against the stored 0.6875 (the IQ charts' own
+    /// overhead: the super-block pair repeats per block). The row DP4A decode kernel folds the
+    /// block's `Σ q·xq` in the integer ring, multiplies it by `sc` there (`|Σ|·63 < 2^23`, exact),
+    /// then by `d·sx` in f32 and adds `−(dmin·m)·xs` — the Q6_K epilogue's slope and Q4_K's
+    /// intercept, both from the STORED fields with no product rounded: `d·sc`, `dmin·m` are exact
+    /// f32 (an `f16` times a six-bit integer), so the CPU face `d_b·q + lo_b` is llama.cpp's
+    /// `dequantize_row_q5_K` bit for bit. The scalar GEMV decodes each weight the same way. No
+    /// other kernel reads the carrier: `GemvSpec::legalize` refuses it by name
+    /// (`SpecError::Q5KNeedsRowDm32`), as the lattice carriers are refused outside their one row
+    /// kernel.
+    #[allow(
+        non_camel_case_types,
+        reason = "`Q5_K` is the GGML format name, as in the carrier tables"
+    )]
+    Q5K,
     /// **`IQ4_XS` as stored**: 4-bit codes over the fixed 16-entry `IQ4_NL` int8 lattice, with one
     /// signed 6-bit sub-block scale per 32 weights and one `f16` super-block scale.
     ///
@@ -737,6 +791,8 @@ impl Carrier {
             Carrier::Q5 => 8,
             // plane A's width — Q6 rides Q4's phase loop and adds the two-bit high plane per phase
             Carrier::Q6 => 8,
+            // the nibble plane's width — Q5_K rides Q4's phase loop and adds the fifth bit per phase
+            Carrier::Q5K => 8,
             // the IQ4_NL lattice is indexed by Q4's nibble
             Carrier::IQ4_XS => 8,
             Carrier::IQ4_NL => 8,
@@ -763,6 +819,8 @@ impl Carrier {
             Carrier::IQ1_S => 1,
             Carrier::IQ3_XXS | Carrier::IQ3_S => 3,
             Carrier::IQ1_M => 2,
+            // Q5_K: four nibble words, the fifth-bit word and the (sc, m) byte pair
+            Carrier::Q5K => 6,
             _ => 32 / self.pack(),
         }
     }
@@ -862,6 +920,8 @@ impl Carrier {
             Carrier::Q6 => k / 8 + k / 16,
             // the three-word IQ3 charts: `pack()` cannot express 32/3
             Carrier::IQ3_XXS | Carrier::IQ3_S => 3 * k / 32,
+            // Q5_K's six words per 32-block: 4.5 of plane-A width plus the fifth-bit and scale words
+            Carrier::Q5K => 6 * k / 32,
             _ => k / self.pack(),
         }
     }
@@ -886,6 +946,7 @@ impl Carrier {
                 | Carrier::Q3
                 | Carrier::Q5
                 | Carrier::Q6
+                | Carrier::Q5K
                 | Carrier::IQ4_XS
                 | Carrier::IQ4_NL
                 | Carrier::IQ2_XXS
@@ -918,7 +979,10 @@ impl Carrier {
     /// The lattice carrier a ggml type id is stored as (`IQ4_XS`, `IQ4_NL`, `IQ2_XXS`, `IQ2_XS`,
     /// `IQ2_S`, `IQ1_S`, `IQ3_XXS`, `IQ3_S`, `IQ1_M`), or `None` for any other type. The table the
     /// chain's `REFUSED_AS_STORED` derivation reads: a ggml type with a carrier here is SERVED as
-    /// stored, and the refusal list is every other type.
+    /// stored, and the refusal list is every other type. The AFFINE K-quants are served by
+    /// `gpu::decode::state::pack_group`'s own branches, not here: `Q4_K` (`Carrier::Q4`), `Q6_K`
+    /// (`Carrier::Q6`), `Q5_K` ([`Self::Q5K`], Orca item 728) and `Q8_0`; [`Self::ggml_type`]
+    /// names the one each `as stored` carrier reads.
     pub const fn lattice_of_ggml_type(ggml_type: u32) -> Option<Carrier> {
         match ggml_type {
             crate::format::quant::GGML_TYPE_IQ4_XS => Some(Carrier::IQ4_XS),
@@ -934,10 +998,11 @@ impl Carrier {
         }
     }
 
-    /// The ggml type id a lattice carrier is stored as; 0 for any other carrier (the affine
-    /// charts are apeiron's own packings, not a stored ggml type).
+    /// The ggml type id a lattice carrier (or `Q5_K`) is stored as; 0 for any other carrier (the
+    /// other affine charts are apeiron's own packings, not a stored ggml type).
     pub const fn ggml_type(self) -> u32 {
         match self {
+            Carrier::Q5K => crate::format::quant::GGML_TYPE_Q5_K,
             Carrier::IQ4_XS => crate::format::quant::GGML_TYPE_IQ4_XS,
             Carrier::IQ4_NL => crate::format::quant::GGML_TYPE_IQ4_NL,
             Carrier::IQ2_XXS => crate::format::quant::GGML_TYPE_IQ2_XXS,
@@ -987,6 +1052,7 @@ impl Carrier {
             Carrier::Q3 => 7,
             Carrier::Q5 => 31,
             Carrier::Q6 => 63,
+            Carrier::Q5K => 31,
             Carrier::IQ4_XS => 15,
             Carrier::IQ4_NL => 15,
             Carrier::IQ2_XXS => 255,
@@ -1010,6 +1076,7 @@ impl Carrier {
             Carrier::Q3 => "q3",
             Carrier::Q5 => "q5",
             Carrier::Q6 => "q6",
+            Carrier::Q5K => "q5_k",
             Carrier::IQ4_XS => "iq4_xs",
             Carrier::IQ4_NL => "iq4_nl",
             Carrier::IQ2_XXS => "iq2_xxs",
@@ -1038,6 +1105,8 @@ impl Carrier {
             Carrier::Q5 => 3,
             // 6 bits = 3 quarter-bytes = 0.75 B/w, exact — no scale face counted here (that is dm).
             Carrier::Q6 => 3,
+            // six u32 per 32 weights = 0.75 B/w of code and scale words, exact (dm not counted)
+            Carrier::Q5K => 3,
             // the nibble plane is Q4's; the lattice table and sub-scale are the scale face
             Carrier::IQ4_XS => 2,
             Carrier::IQ4_NL => 2,

@@ -1,0 +1,35 @@
+== gpu_fold_batch (all) (gpu) on 3090ti 2026-12-20T13:36:00Z
+head: no-git
+host: $HOST nproc 32 
+NVIDIA GeForce RTX 3090 Ti, 0 %, 30 MiB, 24564 MiB, 550.163.01, 210 MHz, 405 MHz, 2115 MHz
+capture: 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8  $HOME/item720-data/bonsai-capture-v1.bin
+capture sha256 (recomputed): 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+binary: $HOME/item720-target/release/build/nous/475abf646feca1d5/out/gpu_fold_batch-475abf646feca1d5 sha256 75447a4fba7e067c75f831125aa9051e2e4e85b2944530294d94bb648bb5087d
+
+running 1 test
+test the_batched_fold_is_the_per_row_fold_bit_for_bit ... device: NVIDIA GeForce RTX 3090 Ti
+capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
+hidden k=5120 n=32: Q32.32 words 0 of 327680 differ, f32 out 0 of 163840 differ (per-row form vs batch form); batch vs host fold 0 differ
+hidden k=5120 n=64: Q32.32 words 0 of 655360 differ, f32 out 0 of 327680 differ (per-row form vs batch form); batch vs host fold 0 differ
+hidden k=5120 n=7: Q32.32 words 0 of 71680 differ, f32 out 0 of 35840 differ (per-row form vs batch form); batch vs host fold 0 differ
+ROW fold hidden    k= 5120 n=32: per-row 96 dispatches 621.9 us (spread 0.2%), batch 3 dispatches 90.7 us (spread 0.3%), ratio 6.86x
+ROW fold hidden    k= 5120 n=64: per-row 192 dispatches 1233.7 us (spread 1.0%), batch 3 dispatches 144.0 us (spread 0.3%), ratio 8.57x
+ROW fold hidden    k= 5120 n= 7: per-row 21 dispatches 147.9 us (spread 0.9%), batch 3 dispatches 70.3 us (spread 87.0%), ratio 2.10x
+value k=6144 n=32: Q32.32 words 0 of 393216 differ, f32 out 0 of 196608 differ (per-row form vs batch form); batch vs host fold 0 differ
+value k=6144 n=64: Q32.32 words 0 of 786432 differ, f32 out 0 of 393216 differ (per-row form vs batch form); batch vs host fold 0 differ
+value k=6144 n=7: Q32.32 words 0 of 86016 differ, f32 out 0 of 43008 differ (per-row form vs batch form); batch vs host fold 0 differ
+ROW fold value     k= 6144 n=32: per-row 96 dispatches 637.0 us (spread 0.4%), batch 3 dispatches 101.6 us (spread 0.5%), ratio 6.27x
+ROW fold value     k= 6144 n=64: per-row 192 dispatches 1257.0 us (spread 0.4%), batch 3 dispatches 170.1 us (spread 0.9%), ratio 7.39x
+ROW fold value     k= 6144 n= 7: per-row 21 dispatches 149.7 us (spread 0.8%), batch 3 dispatches 72.5 us (spread 85.0%), ratio 2.06x
+ffn k=17408 n=32: Q32.32 words 0 of 1114112 differ, f32 out 0 of 557056 differ (per-row form vs batch form); batch vs host fold 0 differ
+ffn k=17408 n=64: Q32.32 words 0 of 2228224 differ, f32 out 0 of 1114112 differ (per-row form vs batch form); batch vs host fold 0 differ
+ffn k=17408 n=7: Q32.32 words 0 of 243712 differ, f32 out 0 of 121856 differ (per-row form vs batch form); batch vs host fold 0 differ
+ROW fold ffn       k=17408 n=32: per-row 96 dispatches 778.2 us (spread 3.3%), batch 3 dispatches 219.4 us (spread 2.7%), ratio 3.55x
+ROW fold ffn       k=17408 n=64: per-row 192 dispatches 1520.9 us (spread 0.8%), batch 3 dispatches 400.5 us (spread 0.1%), ratio 3.80x
+ROW fold ffn       k=17408 n= 7: per-row 21 dispatches 172.9 us (spread 0.5%), batch 3 dispatches 76.8 us (spread 0.6%), ratio 2.25x
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.57s
+
+rc=0 end=2026-12-20T13:36:09Z

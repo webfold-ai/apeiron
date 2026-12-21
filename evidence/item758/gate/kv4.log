@@ -1,0 +1,11 @@
+== kv4: cargo test --release --locked -p nous --features gpu --test gpu_kv_int8v_compact -- --test-threads 1
+   Compiling nous v0.1.0 ($HOME/factory/item758-q5k/nous)
+    Finished `release` profile [optimized] target(s) in 23.58s
+     Running tests/gpu_kv_int8v_compact.rs ($HOME/factory/.target/apeiron-shared/release/deps/gpu_kv_int8v_compact-16ec750185930900)
+
+running 1 test
+test compact_int8_v_flash_is_the_non_compact_form_bit_for_bit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+
+rc=0 kv4

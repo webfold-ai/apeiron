@@ -1,0 +1,978 @@
+== q5k-gsq q5_k_chain_pin 
+
+running 4 tests
+test q5_k_chart_face_agrees_with_llama_cpp ... Q5_K synthetic, chart face (0.1 s): blocks 65536 nan 0 maxabs 1291059688 (1.2793018e8) sum 0x007f71120bebe3c7 xor 0x000000004e8cd0eb mix 0x463c263fcd341353
+  output.weight: blocks 1986560 nan 0 maxabs 1053046244 (3.8322365e-1) sum 0x0ebec15a07458ce4 xor 0x0000000037ce1a34 mix 0x46c5a7ac1edafeb4
+  blk.0.ssm_out.weight: blocks 32768 nan 0 maxabs 1070777960 (1.6466799e0) sum 0x003e160973e3ec0c xor 0x00000000002c759c mix 0xbfd9359117802cfc
+  blk.9.ssm_out.weight: blocks 32768 nan 0 maxabs 1070674272 (1.6343193e0) sum 0x003e20e69d2e46a4 xor 0x00000000b78b531c mix 0xe2bc5bfd166b3b74
+  blk.11.attn_output.weight: blocks 32768 nan 0 maxabs 1067768968 (1.2879801e0) sum 0x003e2c964b14cd54 xor 0x00000000b8725cc4 mix 0xa1849046427187e4
+  blk.14.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1068484608 (1.373291e0) sum 0x00ba55eb869d5e44 xor 0x000000000a4706c4 mix 0xe0a75feb4039ab94
+  blk.14.ssm_out.weight: blocks 32768 nan 0 maxabs 1070426036 (1.6047273e0) sum 0x003e19a18173eca4 xor 0x0000000038db8614 mix 0x0845c95f8889d974
+  blk.15.attn_q.weight: blocks 65536 nan 0 maxabs 1067954688 (1.3101196e0) sum 0x007c51857b19a098 xor 0x0000000083265c10 mix 0x6d6b897f56d3cc78
+  blk.16.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1070135808 (1.5701294e0) sum 0x00ba60a4f7c75350 xor 0x00000000ba979658 mix 0xa8515c4fa4d49590
+  blk.16.ssm_out.weight: blocks 32768 nan 0 maxabs 1067028480 (1.199707e0) sum 0x003e24628067c104 xor 0x000000003feac6f4 mix 0x45f6a8e99128c554
+  blk.17.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1077568608 (2.9123764e0) sum 0x00ba77106ad94bac xor 0x000000004bc0a964 mix 0x467862c03832851c
+  blk.18.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1068676608 (1.3961792e0) sum 0x00ba6f6519ce1170 xor 0x000000008e9fdae8 mix 0xa37f55f288b9ae30
+  blk.18.ssm_out.weight: blocks 32768 nan 0 maxabs 1070153712 (1.5722637e0) sum 0x003e199b5e6b2e80 xor 0x000000003d8e1788 mix 0x762eed079a50d080
+  blk.19.attn_q.weight: blocks 65536 nan 0 maxabs 1065322496 (9.9816895e-1) sum 0x007c5e4b3a375eb4 xor 0x0000000031b4c50c mix 0x89f2fc6f4471f4c4
+  blk.20.ssm_out.weight: blocks 32768 nan 0 maxabs 1066647312 (1.1542683e0) sum 0x003e247e6d2b0274 xor 0x00000000b2595464 mix 0xbaa3b9ba0b3f6384
+  blk.21.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1068844800 (1.4162292e0) sum 0x00ba7a4f505ed8e4 xor 0x00000000867c95ac mix 0x50613d3756be3ab4
+  blk.21.ssm_out.weight: blocks 32768 nan 0 maxabs 1067515808 (1.257801e0) sum 0x003e25640c501700 xor 0x00000000046c4780 mix 0x41fc70bb73b5e300
+  blk.22.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1068230016 (1.3429413e0) sum 0x00ba7d14bd034e84 xor 0x0000000004ebb1bc mix 0x5381b68d497560d4
+  blk.22.ssm_out.weight: blocks 32768 nan 0 maxabs 1069636992 (1.5106659e0) sum 0x003e2a3870fc22f4 xor 0x000000000a83ba3c mix 0x431121e88c250e04
+  blk.23.attn_output.weight: blocks 32768 nan 0 maxabs 1071229824 (1.7005463e0) sum 0x003e3615337a57dc xor 0x0000000005024d54 mix 0xfd2bc19c052fc50c
+  blk.24.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1069593484 (1.5054793e0) sum 0x00ba6f14ff849ff8 xor 0x0000000081f6a2f0 mix 0xa8a9c267790d3f58
+  blk.24.ssm_out.weight: blocks 32768 nan 0 maxabs 1067877984 (1.3009758e0) sum 0x003e1eeb298e7808 xor 0x000000000a105d58 mix 0xce12a7ee1523b8a8
+  blk.25.ssm_out.weight: blocks 32768 nan 0 maxabs 1071633024 (1.7486115e0) sum 0x003e1f9da341e5a4 xor 0x00000000832e02bc mix 0x225d4c7f0d0b4674
+  blk.29.ssm_out.weight: blocks 32768 nan 0 maxabs 1069813248 (1.5316772e0) sum 0x003e321ad89781c8 xor 0x0000000039328888 mix 0x666133d2e31a8568
+  blk.37.ssm_out.weight: blocks 32768 nan 0 maxabs 1068797184 (1.410553e0) sum 0x003e1f00c25f4fcc xor 0x000000003eba4f4c mix 0x032e77c561705bbc
+Q5_K real d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11, chart face over 24 tensors (4.0 s): blocks 3264512 nan 0 maxabs 1077568608 (2.9123764e0) sum 0x183669a40eb001f0 xor 0x00000000f1dab758 mix 0x9d0387d914c068b0
+ok
+test q5_k_dp4a_row_against_the_cpu_carrier ... no Vulkan device (vkCreateInstance failed (no ICD?)): the device leg is NOT RUN here; f32 expansions 0
+ok
+test q5_k_rows_serve_exactly_on_the_cpu ... output [2048, 248320] (output.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ssm_out [4096, 2048] (blk.0.ssm_out.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_output [4096, 2048] (blk.11.attn_output.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_qkv_gate [2048, 12288] (blk.14.attn_qkv_gate.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_q [2048, 8192] (blk.15.attn_q.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+2560 rows over 5 classes in 0.3 s; f32 expansions 0
+ok
+test q5_k_through_the_chain_loader_expands_nothing ... 24 Q5_K tensors as 24 groups (24 tensor-slots) through pack_group (one per tensor and the chain's gate/up, shexp gate/up and attn q/k/v groups): all Carrier::Q5K, stored GGUF bytes 574554112 (0.6875 B/w), carrier 731250688 B (0.875 B/w: 6 words + dm per 32-block), weights 835715072, f32 expansions 0
+  class attn_output: 2 tensors
+  class attn_q: 2 tensors
+  class attn_qkv_gate: 7 tensors
+  class output: 1 tensors
+  class ssm_out: 12 tensors
+mixed group [output.weight, token_embd.weight] -> refused: ["output.weight", "token_embd.weight"]: a Q5_K tensor (output.weight) is served only as stored — whole 256-weight super-blocks of one type per group (k = 2048); pack_group refuses it rather than re-chart it
+ragged k = 2048 + 32 -> refused: ["output.weight"]: a Q5_K tensor (output.weight) is served only as stored — whole 256-weight super-blocks of one type per group (k = 2080); pack_group refuses it rather than re-chart it
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.20s
+
+== q5k-gsq rc=0
+== q5k-ud q5_k_chain_pin 
+
+running 4 tests
+test q5_k_chart_face_agrees_with_llama_cpp ... Q5_K synthetic, chart face (0.1 s): blocks 65536 nan 0 maxabs 1291059688 (1.2793018e8) sum 0x007f71120bebe3c7 xor 0x000000004e8cd0eb mix 0x463c263fcd341353
+  blk.32.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1066329088 (1.116333e0) sum 0x07c70e07d787edfc xor 0x0000000080194a2c mix 0xaa2bc681544495ac
+  blk.32.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1066473440 (1.1335411e0) sum 0x07c6b94f8b2c1bc0 xor 0x0000000008530d98 mix 0xce56a5340d8f46c0
+  blk.33.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1067044608 (1.2016296e0) sum 0x07c6a524a5bad29c xor 0x0000000037814cbc mix 0x5f2ad1805b6ed6cc
+  blk.33.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1072037920 (1.7968788e0) sum 0x07c6a874457067b8 xor 0x00000000bf3f8c90 mix 0x64bbe51667a5a218
+  blk.34.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1073206560 (1.9361916e0) sum 0x07c793d127b2ee70 xor 0x00000000becb22c0 mix 0x6930ec55698bcf30
+  blk.34.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1072036224 (1.7966766e0) sum 0x07c6858b8d188384 xor 0x0000000084f017b4 mix 0xe78aed82f2deb9d4
+  blk.35.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1074198074 (2.1087785e0) sum 0x07c784ff36125526 xor 0x00000000709c57a6 mix 0xd20abf20c7bb641e
+  blk.35.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1070780976 (1.6470394e0) sum 0x07c6b4d9d081a27c xor 0x00000000be8cb974 mix 0x9c6bf38d612e642c
+  blk.36.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1067971840 (1.3121643e0) sum 0x07c7b1a405f6ca54 xor 0x0000000039f58214 mix 0x5ad217c22f8748e4
+  blk.36.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1066657536 (1.1554871e0) sum 0x07c6dbbaea1eb7b8 xor 0x0000000004dffad8 mix 0xf17c35b978b23218
+  blk.37.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1067693568 (1.2789917e0) sum 0x07c87671c7dbfff4 xor 0x000000008410b67c mix 0x6b3d0909fd8e2f04
+  blk.37.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1066516932 (1.1387258e0) sum 0x07c6d40251839fd4 xor 0x0000000088a77174 mix 0xae521436d07ecc64
+  blk.38.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1068165504 (1.3352509e0) sum 0x07c783045047d2e0 xor 0x0000000000e0e690 mix 0xce99f07d74c8cc60
+  blk.38.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1069278336 (1.4679108e0) sum 0x07c6a5d950476bdc xor 0x0000000008646a14 mix 0x55216ed97fb2690c
+  blk.39.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1075441280 (2.405182e0) sum 0x07c77353a3a82ff8 xor 0x00000000bde74958 mix 0x351599c3c9b80f58
+  blk.39.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1073392128 (1.958313e0) sum 0x07c6dfbedf211010 xor 0x00000000bc83f3e0 mix 0x887ae0d2e61e1150
+  blk.0.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066183992 (1.0990362e0) sum 0x07c58b9f3778683c xor 0x00000000821150cc mix 0x178c06cdc4b59cec
+  blk.1.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062989684 (8.591225e-1) sum 0x07c6035f483f7bcc xor 0x0000000031c272e4 mix 0x837ab0ffaa23f7bc
+  blk.2.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1064638672 (9.5740986e-1) sum 0x07c5d1b9deb66580 xor 0x00000000b33dff60 mix 0x404ff2b375205380
+  blk.3.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065942108 (1.0702014e0) sum 0x07c5ebbc7776cbd8 xor 0x0000000087d75c40 mix 0xbbc47ee26beb58b8
+  blk.4.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062797312 (8.4765625e-1) sum 0x07c5e016523195b8 xor 0x0000000039cbb000 mix 0xe521b73851c66818
+  blk.5.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1064495616 (9.4888306e-1) sum 0x07c5f009e8bed864 xor 0x000000000b0c6e6c mix 0x6c831654b1603034
+  blk.6.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065461040 (1.0128536e0) sum 0x07c601a97454885c xor 0x000000000355906c mix 0x310bcdd08b93bf8c
+  blk.7.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065517068 (1.0195327e0) sum 0x07c5f62aac0e1fc0 xor 0x000000008aed8970 mix 0x2fa14c6c62099ac0
+  blk.10.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063521452 (8.9081836e-1) sum 0x07c5d6771c1297fc xor 0x000000000f49600c mix 0xcee1914041fc87ac
+  blk.11.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1061678336 (7.809601e-1) sum 0x07c5e153b3025d58 xor 0x0000000038594ca8 mix 0xfd1bfe2877d84838
+  blk.12.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063457104 (8.869829e-1) sum 0x07c5f733dee26330 xor 0x000000003041ff78 mix 0xb956818c6c7d62f0
+  blk.13.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1064163712 (9.2910004e-1) sum 0x07c5fced7f493758 xor 0x00000000863af1d8 mix 0x43867d598f402a38
+  blk.14.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1067823936 (1.2945328e0) sum 0x07c574841ace6aec xor 0x0000000039437564 mix 0x0f8783142af1155c
+  blk.15.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062265696 (8.1596947e-1) sum 0x07c5ac77a86a54dc xor 0x0000000002526f74 mix 0x941bd935fd6b860c
+  blk.8.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066271744 (1.1094971e0) sum 0x07c5d95037e97ad8 xor 0x0000000087e76f60 mix 0x8c9c8a305817b3b8
+  blk.9.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1061220352 (7.536621e-1) sum 0x07c5e564e05ed7bc xor 0x00000000b9e7d874 mix 0x32b65940f89ec26c
+  blk.16.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063059448 (8.632808e-1) sum 0x07c5d8492ccd8ad4 xor 0x0000000036ab63f4 mix 0x7d12a23189631364
+  blk.17.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062220288 (8.1326294e-1) sum 0x07c650ec6e89a1a8 xor 0x00000000863b6b80 mix 0xbb9b9e52ce27a2c8
+  blk.18.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1070320140 (1.5921035e0) sum 0x07c60340c6c330d8 xor 0x0000000030efdd88 mix 0x53b25256201ba1b8
+  blk.19.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062991360 (8.592224e-1) sum 0x07c5d5063a4f26fc xor 0x000000003e53e9d4 mix 0x95e7e515683842ac
+  blk.20.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1061012152 (7.412524e-1) sum 0x07c5e280f6fb6784 xor 0x00000000be9ee5d4 mix 0xf5b75ba070eb6dd4
+  blk.21.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065737248 (1.0457802e0) sum 0x07c617db6542f7fc xor 0x000000000451333c mix 0xf7350989717467ac
+  blk.22.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066988160 (1.1949005e0) sum 0x07c65c9f496742c8 xor 0x000000003f5cbf80 mix 0x26bffd218fa15a68
+  blk.23.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066588772 (1.1472898e0) sum 0x07c6b2ab293b0c24 xor 0x000000003d21287c mix 0xf8ea901e5a216ef4
+  blk.24.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065615604 (1.0312791e0) sum 0x07c630c29b50d584 xor 0x000000003946b1fc mix 0x0fdff2e0193573d4
+  blk.25.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063582336 (8.944473e-1) sum 0x07c63c9deef3d56c xor 0x000000003785a0e4 mix 0xf81ac91afa98d1dc
+  blk.26.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1067907456 (1.3044891e0) sum 0x07c6a1a7bab356f0 xor 0x00000000bae680b8 mix 0x46f4b499603261b0
+  blk.27.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063779144 (9.06178e-1) sum 0x07c667c9192a2fec xor 0x00000000b8012214 mix 0x95004d336de43e5c
+  blk.28.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062006648 (8.00529e-1) sum 0x07c65b0520fd8740 xor 0x00000000bc18b308 mix 0xcd1940085acf1840
+  blk.29.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1067444976 (1.2493572e0) sum 0x07c698ff1a83d6f4 xor 0x0000000039c98474 mix 0xdd96d9d83776d204
+  blk.30.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1068824960 (1.4138641e0) sum 0x07c67491c60f8178 xor 0x000000008ad8d898 mix 0x1d516552b6abbed8
+  blk.31.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066526280 (1.1398401e0) sum 0x07c69e0a92e80c9c xor 0x00000000b934f92c mix 0x9af284177c3c98cc
+  blk.40.attn_k.weight: blocks 4096 nan 0 maxabs 1057486720 (5.311203e-1) sum 0x0007c25bc728bb60 xor 0x000000000df03060 mix 0x27bbf519dad9dee0
+  blk.40.attn_output.weight: blocks 32768 nan 0 maxabs 1070455680 (1.6082611e0) sum 0x003e379d231e9ff8 xor 0x000000000021e538 mix 0x78e8d754fcaf3f58
+  blk.40.attn_q.weight: blocks 65536 nan 0 maxabs 1071714156 (1.7582831e0) sum 0x007c454480eb3c18 xor 0x000000000cd336e8 mix 0x500e9937cb578df8
+  blk.40.attn_v.weight: blocks 4096 nan 0 maxabs 1073350656 (1.9533691e0) sum 0x0007c65e0a840178 xor 0x0000000081980be8 mix 0x21fe2169c23a3ed8
+  blk.40.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1067520384 (1.2583466e0) sum 0x07c82d7b4812baa0 xor 0x000000003601eb60 mix 0xaff60fa54e2ecf20
+  blk.40.ffn_down_shexp.weight: blocks 4096 nan 0 maxabs 1066980096 (1.1939392e0) sum 0x0007c43874ba9c74 xor 0x00000000baa3b1dc mix 0x41a2a68ebc9f0584
+  blk.40.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1072694784 (1.8751831e0) sum 0x07c84947f6a436b8 xor 0x0000000031e0f228 mix 0xb52623f3df299d18
+  blk.40.ffn_gate_shexp.weight: blocks 4096 nan 0 maxabs 1067772516 (1.288403e0) sum 0x0007c3ef2b3d3900 xor 0x000000000ab59110 mix 0x7b4ffb89ada1ad00
+  blk.40.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1075900928 (2.5147705e0) sum 0x07c8014561417318 xor 0x0000000031b72c60 mix 0x0f2dcf28db0e10f8
+  blk.40.ffn_up_shexp.weight: blocks 4096 nan 0 maxabs 1065155584 (9.882202e-1) sum 0x0007bf83d938ea3c xor 0x000000008336fdfc mix 0xc2023b0bdc7846ec
+  blk.40.hc_attn_down_inject.weight: blocks 8320 nan 0 maxabs 1081319936 (3.8067627e0) sum 0x000fd92357aa4fe0 xor 0x00000000f3878478 mix 0x3e235c17e6690d60
+  blk.40.hc_attn_up.weight: blocks 8192 nan 0 maxabs 1083757312 (4.775757e0) sum 0x001008aebbdcec34 xor 0x0000000080f5263c mix 0xfcb185f27e909044
+  blk.40.hc_ffn_down_inject.weight: blocks 8320 nan 0 maxabs 1073237760 (1.9399109e0) sum 0x000fc7ecea71339c xor 0x000000003cd2d50c mix 0x44a31d0d5f60cbcc
+  blk.40.hc_ffn_up.weight: blocks 8192 nan 0 maxabs 1096275024 (1.3489334e1) sum 0x000fff8104614788 xor 0x0000000076db07d8 mix 0x10ddf3979ff0be28
+  blk.40.nextn.eh_proj.weight: blocks 32768 nan 0 maxabs 1067317276 (1.2341342e0) sum 0x003daa0abfab3e0a xor 0x0000000035ec58f6 mix 0x52d612398ffceed2
+  blk.40.nextn.hc_head_down.weight: blocks 8192 nan 0 maxabs 1081336064 (3.810608e0) sum 0x000f88928f6041d8 xor 0x000000007a76e768 mix 0x4802110d933a06b8
+  blk.40.nextn.hc_head_up.weight: blocks 8192 nan 0 maxabs 1086063616 (5.8754883e0) sum 0x000f70f9f3ba1074 xor 0x000000004aa1109c mix 0x584fd0556bc38984
+  token_embd.weight: blocks 1986560 nan 0 maxabs 1049102744 (2.656982e-1) sum 0x0ead4122bf7c909c xor 0x0000000083bbdf24 mix 0xcbaf8f153c5b6ccc
+Q5_K real d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433, chart face over 66 tensors (64.4 s): blocks 55664896 nan 0 maxabs 1096275024 (1.3489334e1) sum 0x9cb737ce61670210 xor 0x00000000f20ec408 mix 0x82e3da786b12eb50
+ok
+test q5_k_dp4a_row_against_the_cpu_carrier ... no Vulkan device (vkCreateInstance failed (no ICD?)): the device leg is NOT RUN here; f32 expansions 0
+ok
+test q5_k_rows_serve_exactly_on_the_cpu ... ffn_gate_exps [2048, 131072] (blk.32.ffn_gate_exps.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_up_exps [2048, 131072] (blk.32.ffn_up_exps.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_down_exps [512, 524288] (blk.0.ffn_down_exps.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_k [2048, 512] (blk.40.attn_k.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_output [4096, 2048] (blk.40.attn_output.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_q [2048, 8192] (blk.40.attn_q.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_v [2048, 512] (blk.40.attn_v.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_down_shexp [512, 2048] (blk.40.ffn_down_shexp.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_gate_shexp [2048, 512] (blk.40.ffn_gate_shexp.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_up_shexp [2048, 512] (blk.40.ffn_up_shexp.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+hc_attn_down_inject [8192, 260] (blk.40.hc_attn_down_inject.weight): 260 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+hc_attn_up [256, 8192] (blk.40.hc_attn_up.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+hc_ffn_down_inject [8192, 260] (blk.40.hc_ffn_down_inject.weight): 260 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+hc_ffn_up [256, 8192] (blk.40.hc_ffn_up.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+nextn.eh_proj [4096, 2048] (blk.40.nextn.eh_proj.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+nextn.hc_head_down [8192, 256] (blk.40.nextn.hc_head_down.weight): 256 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+nextn.hc_head_up [256, 8192] (blk.40.nextn.hc_head_up.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+token_embd [2048, 248320] (token_embd.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+8456 rows over 18 classes in 0.8 s; f32 expansions 0
+ok
+test q5_k_through_the_chain_loader_expands_nothing ... 66 Q5_K tensors as 77 groups (89 tensor-slots) through pack_group (one per tensor and the chain's gate/up, shexp gate/up and attn q/k/v groups): all Carrier::Q5K, stored GGUF bytes 13133328384 (0.6875 B/w), carrier 16715145216 B (0.875 B/w: 6 words + dm per 32-block), weights 19103023104, f32 expansions 0
+  class attn_k: 2 tensors
+  class attn_output: 1 tensors
+  class attn_q: 2 tensors
+  class attn_v: 2 tensors
+  class ffn_down_exps: 33 tensors
+  class ffn_down_shexp: 1 tensors
+  class ffn_gate_exps: 18 tensors
+  class ffn_gate_shexp: 2 tensors
+  class ffn_up_exps: 18 tensors
+  class ffn_up_shexp: 2 tensors
+  class hc_attn_down_inject: 1 tensors
+  class hc_attn_up: 1 tensors
+  class hc_ffn_down_inject: 1 tensors
+  class hc_ffn_up: 1 tensors
+  class nextn.eh_proj: 1 tensors
+  class nextn.hc_head_down: 1 tensors
+  class nextn.hc_head_up: 1 tensors
+  class token_embd: 1 tensors
+mixed group [blk.32.ffn_gate_exps.weight, blk.0.ffn_gate_inp.weight] -> refused: ["blk.32.ffn_gate_exps.weight", "blk.0.ffn_gate_inp.weight"]: a Q5_K tensor (blk.32.ffn_gate_exps.weight) is served only as stored — whole 256-weight super-blocks of one type per group (k = 2048); pack_group refuses it rather than re-chart it
+ragged k = 2048 + 32 -> refused: ["blk.32.ffn_gate_exps.weight"]: a Q5_K tensor (blk.32.ffn_gate_exps.weight) is served only as stored — whole 256-weight super-blocks of one type per group (k = 2080); pack_group refuses it rather than re-chart it
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 140.20s
+
+== q5k-ud rc=0
+== q8-gsq q8_0_chain_pin 
+
+running 5 tests
+test q5_k_through_pack_group_is_refused_not_expanded ... 
+thread 'q5_k_through_pack_group_is_refused_not_expanded' (533049) panicked at nous/tests/q8_0_chain_pin.rs:686:5:
+assertion failed: nous::format::quant::block_geom(GGML_TYPE_Q5_K).is_none()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test q8_0_blocks_agree_with_llama_cpp ... Q8_0 synthetic: blocks 65536 nan 0 sum 0x001030a40f5f1700 xor 0x0000000035ba1e00 mix 0x4a86b1ccf7f0e300 maxabs 1199562752 (6.5504e4)
+Q8_0 real d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11: blocks 14499840 nan 0 sum 0x0d47b9563eb29a40 xor 0x0000000001d38940 mix 0x8e6a6cd7fddda740 maxabs 1090297856 (7.8945313e0)
+ok
+test q8_0_dp4a_row_against_the_cpu_carrier ... serving CPU row (chart_native fast family) vs the exact fold over 1024 rows: max abs 1.862645149230957e-9
+no Vulkan device (vkCreateInstance failed (no ICD?)): the CPU leg ends here; f32 expansions 0
+ok
+test q8_0_through_the_chain_loader_expands_nothing ... 280 Q8_0 tensors as 320 groups through pack_group (one per tensor and the chain's shexp gate/up and attn q/k/v pairs): all Carrier::Q8, stored GGUF bytes 582123520 (1.0625 B/w), carrier 616366080 B (1.125 B/w: codes + dm), weights 547880960, f32 expansions 0
+  class ffn_down_shexp: 40 tensors
+  class ffn_gate_shexp: 80 tensors
+  class ffn_up_shexp: 80 tensors
+  class hc_attn_down_inject: 40 tensors
+  class hc_attn_up: 40 tensors
+  class hc_ffn_down_inject: 40 tensors
+  class hc_ffn_up: 40 tensors
+mixed group [blk.0.ffn_down_shexp.weight, blk.40.ffn_down_exps.weight] -> refused: ["blk.0.ffn_down_shexp.weight", "blk.40.ffn_down_exps.weight"]: a Q8_0 tensor (blk.0.ffn_down_shexp.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 512); pack_group refuses it rather than re-chart it
+ragged k -> refused: ["blk.0.ffn_down_shexp.weight"]: a Q8_0 tensor (blk.0.ffn_down_shexp.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 528); pack_group refuses it rather than re-chart it
+ok
+test the_previous_f32_chart_was_a_lossy_rechart_the_as_stored_chart_is_the_stored_face ... file /home/user/.cache/item523-models/qwen-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf: sha256 d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11
+blk.0.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 21, d equal 21, lo equal 663, words equal 21; previous chart max abs 2.380e-3 max rel 4.978e-1
+blk.0.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 9, d equal 9, lo equal 972, words equal 9; previous chart max abs 2.022e-3 max rel 4.976e-1
+blk.0.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 26, d equal 26, lo equal 880, words equal 26; previous chart max abs 2.274e-3 max rel 4.973e-1
+blk.0.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 24, d equal 24, lo equal 1098, words equal 24; previous chart max abs 2.930e-3 max rel 4.978e-1
+blk.0.hc_attn_up.weight: [256, 8192] blocks 65536: identical 52, d equal 52, lo equal 3542, words equal 52; previous chart max abs 9.277e-3 max rel 4.967e-1
+blk.0.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 40, d equal 40, lo equal 3312, words equal 40; previous chart max abs 7.263e-3 max rel 4.975e-1
+blk.0.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 45, d equal 45, lo equal 4377, words equal 45; previous chart max abs 1.694e-2 max rel 4.980e-1
+blk.1.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 42, d equal 42, lo equal 2047, words equal 42; previous chart max abs 2.144e-3 max rel 4.962e-1
+blk.1.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 31, d equal 31, lo equal 1678, words equal 31; previous chart max abs 2.335e-3 max rel 4.961e-1
+blk.1.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 21, d equal 21, lo equal 1760, words equal 21; previous chart max abs 1.799e-3 max rel 4.978e-1
+blk.1.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 62, d equal 62, lo equal 3551, words equal 62; previous chart max abs 9.995e-3 max rel 4.973e-1
+blk.1.hc_attn_up.weight: [256, 8192] blocks 65536: identical 41, d equal 41, lo equal 3327, words equal 41; previous chart max abs 7.004e-3 max rel 4.968e-1
+blk.1.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 67, d equal 67, lo equal 3464, words equal 67; previous chart max abs 6.226e-3 max rel 4.977e-1
+blk.1.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 58, d equal 58, lo equal 3681, words equal 58; previous chart max abs 1.044e-2 max rel 4.970e-1
+blk.2.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 27, d equal 27, lo equal 2134, words equal 27; previous chart max abs 2.045e-3 max rel 4.981e-1
+blk.2.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 18, d equal 18, lo equal 2344, words equal 18; previous chart max abs 2.388e-3 max rel 4.968e-1
+blk.2.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 27, d equal 27, lo equal 2418, words equal 27; previous chart max abs 1.987e-3 max rel 4.981e-1
+blk.2.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 71, d equal 71, lo equal 3947, words equal 71; previous chart max abs 4.913e-3 max rel 4.976e-1
+blk.2.hc_attn_up.weight: [256, 8192] blocks 65536: identical 54, d equal 54, lo equal 4146, words equal 54; previous chart max abs 5.585e-3 max rel 4.969e-1
+blk.2.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 56, d equal 56, lo equal 4271, words equal 56; previous chart max abs 4.837e-3 max rel 4.981e-1
+blk.2.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 49, d equal 49, lo equal 3870, words equal 49; previous chart max abs 1.047e-2 max rel 4.980e-1
+blk.3.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 32, d equal 32, lo equal 2290, words equal 32; previous chart max abs 1.543e-3 max rel 4.974e-1
+blk.3.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 34, d equal 34, lo equal 2199, words equal 34; previous chart max abs 1.638e-3 max rel 4.957e-1
+blk.3.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 30, d equal 30, lo equal 2144, words equal 30; previous chart max abs 1.659e-3 max rel 4.980e-1
+blk.3.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 67, d equal 67, lo equal 4000, words equal 67; previous chart max abs 4.089e-3 max rel 4.980e-1
+blk.3.hc_attn_up.weight: [256, 8192] blocks 65536: identical 63, d equal 63, lo equal 4256, words equal 63; previous chart max abs 7.507e-3 max rel 4.977e-1
+blk.3.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 69, d equal 69, lo equal 4186, words equal 69; previous chart max abs 3.998e-3 max rel 4.980e-1
+blk.3.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 52, d equal 52, lo equal 3508, words equal 52; previous chart max abs 1.126e-2 max rel 4.976e-1
+blk.4.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 34, d equal 34, lo equal 2153, words equal 34; previous chart max abs 1.892e-3 max rel 4.964e-1
+blk.4.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 29, d equal 29, lo equal 2091, words equal 29; previous chart max abs 2.411e-3 max rel 4.971e-1
+blk.4.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 29, d equal 29, lo equal 2008, words equal 29; previous chart max abs 1.472e-3 max rel 4.980e-1
+blk.4.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 97, d equal 97, lo equal 4845, words equal 97; previous chart max abs 3.662e-3 max rel 4.978e-1
+blk.4.hc_attn_up.weight: [256, 8192] blocks 65536: identical 73, d equal 73, lo equal 4467, words equal 73; previous chart max abs 7.217e-3 max rel 4.978e-1
+blk.4.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 51, d equal 51, lo equal 3705, words equal 51; previous chart max abs 4.227e-3 max rel 4.978e-1
+blk.4.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 71, d equal 71, lo equal 3725, words equal 71; previous chart max abs 1.027e-2 max rel 4.970e-1
+blk.5.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 30, d equal 30, lo equal 1732, words equal 30; previous chart max abs 1.656e-3 max rel 4.966e-1
+blk.5.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 33, d equal 33, lo equal 2129, words equal 33; previous chart max abs 2.365e-3 max rel 4.981e-1
+blk.5.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 28, d equal 28, lo equal 2244, words equal 28; previous chart max abs 1.818e-3 max rel 4.961e-1
+blk.5.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 59, d equal 59, lo equal 3321, words equal 59; previous chart max abs 5.188e-3 max rel 4.974e-1
+blk.5.hc_attn_up.weight: [256, 8192] blocks 65536: identical 101, d equal 101, lo equal 4803, words equal 101; previous chart max abs 7.751e-3 max rel 4.978e-1
+blk.5.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 66, d equal 66, lo equal 3527, words equal 66; previous chart max abs 3.288e-3 max rel 4.975e-1
+blk.5.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 74, d equal 74, lo equal 4225, words equal 74; previous chart max abs 7.767e-3 max rel 4.977e-1
+blk.6.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 38, d equal 38, lo equal 2325, words equal 38; previous chart max abs 1.345e-3 max rel 4.964e-1
+blk.6.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 26, d equal 26, lo equal 2506, words equal 26; previous chart max abs 1.614e-3 max rel 4.982e-1
+blk.6.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 39, d equal 39, lo equal 2486, words equal 39; previous chart max abs 1.202e-3 max rel 4.981e-1
+blk.6.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 67, d equal 67, lo equal 2972, words equal 67; previous chart max abs 5.493e-3 max rel 4.976e-1
+blk.6.hc_attn_up.weight: [256, 8192] blocks 65536: identical 85, d equal 85, lo equal 4641, words equal 85; previous chart max abs 1.529e-2 max rel 4.978e-1
+blk.6.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 57, d equal 57, lo equal 3764, words equal 57; previous chart max abs 3.494e-3 max rel 4.981e-1
+blk.6.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 95, d equal 95, lo equal 4756, words equal 95; previous chart max abs 9.888e-3 max rel 4.973e-1
+blk.7.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 63, d equal 63, lo equal 2460, words equal 63; previous chart max abs 2.693e-3 max rel 4.957e-1
+blk.7.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 50, d equal 50, lo equal 2576, words equal 50; previous chart max abs 1.591e-3 max rel 4.980e-1
+blk.7.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 49, d equal 49, lo equal 2622, words equal 49; previous chart max abs 1.854e-3 max rel 4.980e-1
+blk.7.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 62, d equal 62, lo equal 3221, words equal 62; previous chart max abs 6.187e-3 max rel 4.981e-1
+blk.7.hc_attn_up.weight: [256, 8192] blocks 65536: identical 81, d equal 81, lo equal 4791, words equal 81; previous chart max abs 1.013e-2 max rel 4.958e-1
+blk.7.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 73, d equal 73, lo equal 4191, words equal 73; previous chart max abs 4.204e-3 max rel 4.977e-1
+blk.7.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 83, d equal 83, lo equal 4925, words equal 83; previous chart max abs 1.346e-2 max rel 4.971e-1
+blk.8.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 42, d equal 42, lo equal 2152, words equal 42; previous chart max abs 1.535e-3 max rel 4.968e-1
+blk.8.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 38, d equal 38, lo equal 2539, words equal 38; previous chart max abs 1.724e-3 max rel 4.966e-1
+blk.8.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 39, d equal 39, lo equal 2621, words equal 39; previous chart max abs 2.048e-3 max rel 4.973e-1
+blk.8.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 78, d equal 78, lo equal 3543, words equal 78; previous chart max abs 3.975e-3 max rel 4.971e-1
+blk.8.hc_attn_up.weight: [256, 8192] blocks 65536: identical 74, d equal 74, lo equal 4262, words equal 74; previous chart max abs 8.316e-3 max rel 4.978e-1
+blk.8.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 61, d equal 61, lo equal 3794, words equal 61; previous chart max abs 3.216e-3 max rel 4.971e-1
+blk.8.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 72, d equal 72, lo equal 4206, words equal 72; previous chart max abs 7.599e-3 max rel 4.967e-1
+blk.9.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 52, d equal 52, lo equal 2575, words equal 52; previous chart max abs 1.324e-3 max rel 4.969e-1
+blk.9.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 43, d equal 43, lo equal 2540, words equal 43; previous chart max abs 1.583e-3 max rel 4.981e-1
+blk.9.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 49, d equal 49, lo equal 2588, words equal 49; previous chart max abs 1.825e-3 max rel 4.978e-1
+blk.9.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 67, d equal 67, lo equal 3495, words equal 67; previous chart max abs 3.662e-3 max rel 4.981e-1
+blk.9.hc_attn_up.weight: [256, 8192] blocks 65536: identical 82, d equal 82, lo equal 4734, words equal 82; previous chart max abs 8.789e-3 max rel 4.976e-1
+blk.9.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 61, d equal 61, lo equal 3586, words equal 61; previous chart max abs 2.884e-3 max rel 4.974e-1
+blk.9.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 63, d equal 63, lo equal 3615, words equal 63; previous chart max abs 1.233e-2 max rel 4.976e-1
+blk.10.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 31, d equal 31, lo equal 1914, words equal 31; previous chart max abs 2.262e-3 max rel 4.978e-1
+blk.10.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 37, d equal 37, lo equal 2693, words equal 37; previous chart max abs 1.839e-3 max rel 4.974e-1
+blk.10.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 47, d equal 47, lo equal 2642, words equal 47; previous chart max abs 2.071e-3 max rel 4.966e-1
+blk.10.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 71, d equal 71, lo equal 4278, words equal 71; previous chart max abs 3.540e-3 max rel 4.977e-1
+blk.10.hc_attn_up.weight: [256, 8192] blocks 65536: identical 66, d equal 66, lo equal 4249, words equal 66; previous chart max abs 7.812e-3 max rel 4.955e-1
+blk.10.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 67, d equal 67, lo equal 3836, words equal 67; previous chart max abs 3.319e-3 max rel 4.977e-1
+blk.10.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 51, d equal 51, lo equal 3853, words equal 51; previous chart max abs 1.361e-2 max rel 4.974e-1
+blk.11.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 40, d equal 40, lo equal 2352, words equal 40; previous chart max abs 1.461e-3 max rel 4.969e-1
+blk.11.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 39, d equal 39, lo equal 2685, words equal 39; previous chart max abs 1.213e-3 max rel 4.973e-1
+blk.11.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 39, d equal 39, lo equal 2770, words equal 39; previous chart max abs 2.281e-3 max rel 4.975e-1
+blk.11.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 74, d equal 74, lo equal 3862, words equal 74; previous chart max abs 3.647e-3 max rel 4.980e-1
+blk.11.hc_attn_up.weight: [256, 8192] blocks 65536: identical 86, d equal 86, lo equal 4411, words equal 86; previous chart max abs 1.357e-2 max rel 4.954e-1
+blk.11.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 66, d equal 66, lo equal 3893, words equal 66; previous chart max abs 3.220e-3 max rel 4.980e-1
+blk.11.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 67, d equal 67, lo equal 3920, words equal 67; previous chart max abs 6.729e-3 max rel 4.975e-1
+blk.12.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 40, d equal 40, lo equal 2592, words equal 40; previous chart max abs 1.633e-3 max rel 4.976e-1
+blk.12.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 39, d equal 39, lo equal 2692, words equal 39; previous chart max abs 2.419e-3 max rel 4.957e-1
+blk.12.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 51, d equal 51, lo equal 2706, words equal 51; previous chart max abs 1.305e-3 max rel 4.966e-1
+blk.12.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 88, d equal 88, lo equal 4586, words equal 88; previous chart max abs 3.525e-3 max rel 4.978e-1
+blk.12.hc_attn_up.weight: [256, 8192] blocks 65536: identical 66, d equal 66, lo equal 4063, words equal 66; previous chart max abs 8.087e-3 max rel 4.981e-1
+blk.12.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 56, d equal 56, lo equal 3745, words equal 56; previous chart max abs 3.315e-3 max rel 4.970e-1
+blk.12.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 62, d equal 62, lo equal 3784, words equal 62; previous chart max abs 7.187e-3 max rel 4.976e-1
+blk.13.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 53, d equal 53, lo equal 2841, words equal 53; previous chart max abs 1.196e-3 max rel 4.969e-1
+blk.13.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 47, d equal 47, lo equal 2767, words equal 47; previous chart max abs 1.678e-3 max rel 4.967e-1
+blk.13.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 54, d equal 54, lo equal 2761, words equal 54; previous chart max abs 1.181e-3 max rel 4.980e-1
+blk.13.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 88, d equal 88, lo equal 4390, words equal 88; previous chart max abs 4.242e-3 max rel 4.977e-1
+blk.13.hc_attn_up.weight: [256, 8192] blocks 65536: identical 68, d equal 68, lo equal 5091, words equal 68; previous chart max abs 8.911e-3 max rel 4.967e-1
+blk.13.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 63, d equal 63, lo equal 4102, words equal 63; previous chart max abs 4.738e-3 max rel 4.974e-1
+blk.13.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 78, d equal 78, lo equal 3733, words equal 78; previous chart max abs 7.057e-3 max rel 4.969e-1
+blk.14.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 22, d equal 22, lo equal 2027, words equal 22; previous chart max abs 2.247e-3 max rel 4.967e-1
+blk.14.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 17, d equal 17, lo equal 2268, words equal 17; previous chart max abs 2.785e-3 max rel 4.978e-1
+blk.14.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 27, d equal 27, lo equal 2158, words equal 27; previous chart max abs 1.558e-3 max rel 4.972e-1
+blk.14.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 81, d equal 81, lo equal 4320, words equal 81; previous chart max abs 3.906e-3 max rel 4.976e-1
+blk.14.hc_attn_up.weight: [256, 8192] blocks 65536: identical 59, d equal 59, lo equal 4795, words equal 59; previous chart max abs 1.089e-2 max rel 4.981e-1
+blk.14.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 60, d equal 60, lo equal 3624, words equal 60; previous chart max abs 2.838e-3 max rel 4.976e-1
+blk.14.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 108, d equal 108, lo equal 4935, words equal 108; previous chart max abs 9.521e-3 max rel 4.974e-1
+blk.15.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 54, d equal 54, lo equal 2369, words equal 54; previous chart max abs 1.514e-3 max rel 4.975e-1
+blk.15.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 44, d equal 44, lo equal 2736, words equal 44; previous chart max abs 1.053e-3 max rel 4.957e-1
+blk.15.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 28, d equal 28, lo equal 2635, words equal 28; previous chart max abs 1.522e-3 max rel 4.971e-1
+blk.15.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 71, d equal 71, lo equal 3954, words equal 71; previous chart max abs 4.211e-3 max rel 4.980e-1
+blk.15.hc_attn_up.weight: [256, 8192] blocks 65536: identical 74, d equal 74, lo equal 4675, words equal 74; previous chart max abs 1.630e-2 max rel 4.978e-1
+blk.15.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 75, d equal 75, lo equal 4303, words equal 75; previous chart max abs 4.028e-3 max rel 4.973e-1
+blk.15.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 88, d equal 88, lo equal 4396, words equal 88; previous chart max abs 8.209e-3 max rel 4.974e-1
+blk.16.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 61, d equal 61, lo equal 2592, words equal 61; previous chart max abs 1.446e-3 max rel 4.978e-1
+blk.16.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 40, d equal 40, lo equal 2836, words equal 40; previous chart max abs 9.727e-4 max rel 4.978e-1
+blk.16.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 44, d equal 44, lo equal 2841, words equal 44; previous chart max abs 1.968e-3 max rel 4.967e-1
+blk.16.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 67, d equal 67, lo equal 4446, words equal 67; previous chart max abs 3.983e-3 max rel 4.978e-1
+blk.16.hc_attn_up.weight: [256, 8192] blocks 65536: identical 72, d equal 72, lo equal 4634, words equal 72; previous chart max abs 7.156e-3 max rel 4.975e-1
+blk.16.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 69, d equal 69, lo equal 4280, words equal 69; previous chart max abs 3.120e-3 max rel 4.971e-1
+blk.16.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 65, d equal 65, lo equal 4004, words equal 65; previous chart max abs 9.384e-3 max rel 4.980e-1
+blk.17.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 53, d equal 53, lo equal 2740, words equal 53; previous chart max abs 1.200e-3 max rel 4.962e-1
+blk.17.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 46, d equal 46, lo equal 2742, words equal 46; previous chart max abs 1.051e-3 max rel 4.975e-1
+blk.17.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 48, d equal 48, lo equal 2872, words equal 48; previous chart max abs 1.179e-3 max rel 4.980e-1
+blk.17.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 62, d equal 62, lo equal 4120, words equal 62; previous chart max abs 4.730e-3 max rel 4.972e-1
+blk.17.hc_attn_up.weight: [256, 8192] blocks 65536: identical 93, d equal 93, lo equal 5836, words equal 93; previous chart max abs 1.025e-2 max rel 4.975e-1
+blk.17.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 71, d equal 71, lo equal 3948, words equal 71; previous chart max abs 4.097e-3 max rel 4.978e-1
+blk.17.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 91, d equal 91, lo equal 4032, words equal 91; previous chart max abs 8.606e-3 max rel 4.961e-1
+blk.18.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 36, d equal 36, lo equal 1971, words equal 36; previous chart max abs 2.201e-3 max rel 4.956e-1
+blk.18.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 29, d equal 29, lo equal 2411, words equal 29; previous chart max abs 2.312e-3 max rel 4.978e-1
+blk.18.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 25, d equal 25, lo equal 2281, words equal 25; previous chart max abs 1.522e-3 max rel 4.980e-1
+blk.18.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 63, d equal 63, lo equal 4300, words equal 63; previous chart max abs 3.639e-3 max rel 4.978e-1
+blk.18.hc_attn_up.weight: [256, 8192] blocks 65536: identical 56, d equal 56, lo equal 4096, words equal 56; previous chart max abs 7.080e-3 max rel 4.976e-1
+blk.18.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 58, d equal 58, lo equal 3337, words equal 58; previous chart max abs 3.876e-3 max rel 4.974e-1
+blk.18.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 78, d equal 78, lo equal 4985, words equal 78; previous chart max abs 7.935e-3 max rel 4.972e-1
+blk.19.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 47, d equal 47, lo equal 2559, words equal 47; previous chart max abs 2.041e-3 max rel 4.980e-1
+blk.19.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 44, d equal 44, lo equal 2704, words equal 44; previous chart max abs 9.689e-4 max rel 4.972e-1
+blk.19.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 41, d equal 41, lo equal 2801, words equal 41; previous chart max abs 1.453e-3 max rel 4.910e-1
+blk.19.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 61, d equal 61, lo equal 4201, words equal 61; previous chart max abs 5.539e-3 max rel 4.978e-1
+blk.19.hc_attn_up.weight: [256, 8192] blocks 65536: identical 75, d equal 75, lo equal 4270, words equal 75; previous chart max abs 7.446e-3 max rel 4.981e-1
+blk.19.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 81, d equal 81, lo equal 4059, words equal 81; previous chart max abs 4.318e-3 max rel 4.978e-1
+blk.19.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 87, d equal 87, lo equal 4325, words equal 87; previous chart max abs 1.265e-2 max rel 4.966e-1
+blk.20.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 50, d equal 50, lo equal 2545, words equal 50; previous chart max abs 1.596e-3 max rel 4.976e-1
+blk.20.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 47, d equal 47, lo equal 2876, words equal 47; previous chart max abs 1.308e-3 max rel 4.971e-1
+blk.20.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 42, d equal 42, lo equal 2826, words equal 42; previous chart max abs 1.547e-3 max rel 4.981e-1
+blk.20.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 44, d equal 44, lo equal 4041, words equal 44; previous chart max abs 4.135e-3 max rel 4.975e-1
+blk.20.hc_attn_up.weight: [256, 8192] blocks 65536: identical 68, d equal 68, lo equal 4275, words equal 68; previous chart max abs 6.104e-3 max rel 4.981e-1
+blk.20.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 63, d equal 63, lo equal 3910, words equal 63; previous chart max abs 2.739e-3 max rel 4.980e-1
+blk.20.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 66, d equal 66, lo equal 3841, words equal 66; previous chart max abs 1.062e-2 max rel 4.977e-1
+blk.21.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 45, d equal 45, lo equal 2708, words equal 45; previous chart max abs 1.101e-3 max rel 4.970e-1
+blk.21.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 46, d equal 46, lo equal 2809, words equal 46; previous chart max abs 9.336e-4 max rel 4.963e-1
+blk.21.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 32, d equal 32, lo equal 2736, words equal 32; previous chart max abs 1.385e-3 max rel 4.966e-1
+blk.21.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 85, d equal 85, lo equal 4291, words equal 85; previous chart max abs 3.006e-3 max rel 4.978e-1
+blk.21.hc_attn_up.weight: [256, 8192] blocks 65536: identical 89, d equal 89, lo equal 5608, words equal 89; previous chart max abs 6.424e-3 max rel 4.977e-1
+blk.21.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 61, d equal 61, lo equal 3857, words equal 61; previous chart max abs 3.124e-3 max rel 4.980e-1
+blk.21.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 102, d equal 102, lo equal 4751, words equal 102; previous chart max abs 8.606e-3 max rel 4.978e-1
+blk.22.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 41, d equal 41, lo equal 2723, words equal 41; previous chart max abs 1.795e-3 max rel 4.969e-1
+blk.22.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 33, d equal 33, lo equal 2824, words equal 33; previous chart max abs 1.396e-3 max rel 4.978e-1
+blk.22.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 44, d equal 44, lo equal 2818, words equal 44; previous chart max abs 2.335e-3 max rel 4.949e-1
+blk.22.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 75, d equal 75, lo equal 4006, words equal 75; previous chart max abs 4.066e-3 max rel 4.973e-1
+blk.22.hc_attn_up.weight: [256, 8192] blocks 65536: identical 65, d equal 65, lo equal 4118, words equal 65; previous chart max abs 6.958e-3 max rel 4.977e-1
+blk.22.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 62, d equal 62, lo equal 3934, words equal 62; previous chart max abs 3.868e-3 max rel 4.981e-1
+blk.22.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 122, d equal 122, lo equal 5234, words equal 122; previous chart max abs 9.766e-3 max rel 4.968e-1
+blk.23.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 49, d equal 49, lo equal 2693, words equal 49; previous chart max abs 1.701e-3 max rel 4.961e-1
+blk.23.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 34, d equal 34, lo equal 2839, words equal 34; previous chart max abs 1.236e-3 max rel 4.977e-1
+blk.23.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 52, d equal 52, lo equal 2874, words equal 52; previous chart max abs 3.311e-3 max rel 4.966e-1
+blk.23.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 78, d equal 78, lo equal 4308, words equal 78; previous chart max abs 4.059e-3 max rel 4.980e-1
+blk.23.hc_attn_up.weight: [256, 8192] blocks 65536: identical 66, d equal 66, lo equal 4827, words equal 66; previous chart max abs 1.102e-2 max rel 4.962e-1
+blk.23.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 65, d equal 65, lo equal 4301, words equal 65; previous chart max abs 2.625e-3 max rel 4.980e-1
+blk.23.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 88, d equal 88, lo equal 4641, words equal 88; previous chart max abs 9.369e-3 max rel 4.982e-1
+blk.24.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 44, d equal 44, lo equal 2356, words equal 44; previous chart max abs 1.799e-3 max rel 4.957e-1
+blk.24.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 37, d equal 37, lo equal 2817, words equal 37; previous chart max abs 1.507e-3 max rel 4.980e-1
+blk.24.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 60, d equal 60, lo equal 2824, words equal 60; previous chart max abs 2.602e-3 max rel 4.948e-1
+blk.24.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 74, d equal 74, lo equal 4734, words equal 74; previous chart max abs 2.857e-3 max rel 4.975e-1
+blk.24.hc_attn_up.weight: [256, 8192] blocks 65536: identical 69, d equal 69, lo equal 4387, words equal 69; previous chart max abs 7.568e-3 max rel 4.981e-1
+blk.24.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 63, d equal 63, lo equal 4351, words equal 63; previous chart max abs 2.762e-3 max rel 4.981e-1
+blk.24.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 95, d equal 95, lo equal 5149, words equal 95; previous chart max abs 7.507e-3 max rel 4.975e-1
+blk.25.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 64, d equal 64, lo equal 2675, words equal 64; previous chart max abs 3.353e-3 max rel 4.968e-1
+blk.25.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 34, d equal 34, lo equal 2798, words equal 34; previous chart max abs 1.709e-3 max rel 4.976e-1
+blk.25.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 45, d equal 45, lo equal 2825, words equal 45; previous chart max abs 1.678e-3 max rel 4.981e-1
+blk.25.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 79, d equal 79, lo equal 4394, words equal 79; previous chart max abs 3.868e-3 max rel 4.980e-1
+blk.25.hc_attn_up.weight: [256, 8192] blocks 65536: identical 39, d equal 39, lo equal 3330, words equal 39; previous chart max abs 4.852e-3 max rel 4.971e-1
+blk.25.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 61, d equal 61, lo equal 4125, words equal 61; previous chart max abs 2.811e-3 max rel 4.972e-1
+blk.25.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 104, d equal 104, lo equal 4848, words equal 104; previous chart max abs 9.888e-3 max rel 4.971e-1
+blk.26.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 44, d equal 44, lo equal 2648, words equal 44; previous chart max abs 2.354e-3 max rel 4.937e-1
+blk.26.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 43, d equal 43, lo equal 2648, words equal 43; previous chart max abs 1.862e-3 max rel 4.975e-1
+blk.26.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 45, d equal 45, lo equal 2595, words equal 45; previous chart max abs 3.166e-3 max rel 4.981e-1
+blk.26.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 82, d equal 82, lo equal 3877, words equal 82; previous chart max abs 3.101e-3 max rel 4.979e-1
+blk.26.hc_attn_up.weight: [256, 8192] blocks 65536: identical 52, d equal 52, lo equal 3404, words equal 52; previous chart max abs 4.852e-3 max rel 4.938e-1
+blk.26.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 76, d equal 76, lo equal 3932, words equal 76; previous chart max abs 2.724e-3 max rel 4.976e-1
+blk.26.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 92, d equal 92, lo equal 5155, words equal 92; previous chart max abs 1.074e-2 max rel 4.975e-1
+blk.27.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 32, d equal 32, lo equal 2511, words equal 32; previous chart max abs 1.745e-3 max rel 4.961e-1
+blk.27.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 36, d equal 36, lo equal 2646, words equal 36; previous chart max abs 1.499e-3 max rel 4.978e-1
+blk.27.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 43, d equal 43, lo equal 2686, words equal 43; previous chart max abs 1.751e-3 max rel 4.978e-1
+blk.27.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 67, d equal 67, lo equal 4404, words equal 67; previous chart max abs 2.991e-3 max rel 4.981e-1
+blk.27.hc_attn_up.weight: [256, 8192] blocks 65536: identical 37, d equal 37, lo equal 3484, words equal 37; previous chart max abs 1.016e-2 max rel 4.980e-1
+blk.27.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 61, d equal 61, lo equal 4099, words equal 61; previous chart max abs 2.785e-3 max rel 4.973e-1
+blk.27.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 78, d equal 78, lo equal 4459, words equal 78; previous chart max abs 6.950e-3 max rel 4.978e-1
+blk.28.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 51, d equal 51, lo equal 2663, words equal 51; previous chart max abs 2.312e-3 max rel 4.962e-1
+blk.28.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 31, d equal 31, lo equal 2781, words equal 31; previous chart max abs 1.507e-3 max rel 4.927e-1
+blk.28.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 37, d equal 37, lo equal 2754, words equal 37; previous chart max abs 1.930e-3 max rel 4.978e-1
+blk.28.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 72, d equal 72, lo equal 3959, words equal 72; previous chart max abs 3.155e-3 max rel 4.976e-1
+blk.28.hc_attn_up.weight: [256, 8192] blocks 65536: identical 47, d equal 47, lo equal 3265, words equal 47; previous chart max abs 3.799e-3 max rel 4.971e-1
+blk.28.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 68, d equal 68, lo equal 4121, words equal 68; previous chart max abs 4.135e-3 max rel 4.980e-1
+blk.28.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 96, d equal 96, lo equal 5456, words equal 96; previous chart max abs 7.538e-3 max rel 4.981e-1
+blk.29.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 36, d equal 36, lo equal 2388, words equal 36; previous chart max abs 1.427e-3 max rel 4.976e-1
+blk.29.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 38, d equal 38, lo equal 2649, words equal 38; previous chart max abs 1.106e-3 max rel 4.951e-1
+blk.29.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 45, d equal 45, lo equal 2630, words equal 45; previous chart max abs 1.335e-3 max rel 4.964e-1
+blk.29.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 60, d equal 60, lo equal 4137, words equal 60; previous chart max abs 5.630e-3 max rel 4.981e-1
+blk.29.hc_attn_up.weight: [256, 8192] blocks 65536: identical 50, d equal 50, lo equal 3654, words equal 50; previous chart max abs 5.180e-3 max rel 4.982e-1
+blk.29.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 64, d equal 64, lo equal 4168, words equal 64; previous chart max abs 3.784e-3 max rel 4.977e-1
+blk.29.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 129, d equal 129, lo equal 5756, words equal 129; previous chart max abs 1.085e-2 max rel 4.973e-1
+blk.30.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 42, d equal 42, lo equal 2667, words equal 42; previous chart max abs 1.907e-3 max rel 4.975e-1
+blk.30.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 43, d equal 43, lo equal 2682, words equal 43; previous chart max abs 1.106e-3 max rel 4.967e-1
+blk.30.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 36, d equal 36, lo equal 2579, words equal 36; previous chart max abs 1.259e-3 max rel 4.974e-1
+blk.30.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 81, d equal 81, lo equal 4402, words equal 81; previous chart max abs 3.754e-3 max rel 4.980e-1
+blk.30.hc_attn_up.weight: [256, 8192] blocks 65536: identical 56, d equal 56, lo equal 3553, words equal 56; previous chart max abs 8.408e-3 max rel 4.964e-1
+blk.30.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 60, d equal 60, lo equal 4040, words equal 60; previous chart max abs 3.479e-3 max rel 4.977e-1
+blk.30.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 105, d equal 105, lo equal 5499, words equal 105; previous chart max abs 8.087e-3 max rel 4.977e-1
+blk.31.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 38, d equal 38, lo equal 2490, words equal 38; previous chart max abs 1.629e-3 max rel 4.980e-1
+blk.31.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 32, d equal 32, lo equal 2678, words equal 32; previous chart max abs 1.236e-3 max rel 4.978e-1
+blk.31.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 40, d equal 40, lo equal 2582, words equal 40; previous chart max abs 1.987e-3 max rel 4.971e-1
+blk.31.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 76, d equal 76, lo equal 4590, words equal 76; previous chart max abs 2.888e-3 max rel 4.981e-1
+blk.31.hc_attn_up.weight: [256, 8192] blocks 65536: identical 81, d equal 81, lo equal 4525, words equal 81; previous chart max abs 9.995e-3 max rel 4.974e-1
+blk.31.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 72, d equal 72, lo equal 4286, words equal 72; previous chart max abs 4.684e-3 max rel 4.980e-1
+blk.31.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 99, d equal 99, lo equal 5365, words equal 99; previous chart max abs 7.050e-3 max rel 4.981e-1
+blk.32.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 47, d equal 47, lo equal 2531, words equal 47; previous chart max abs 1.661e-3 max rel 4.962e-1
+blk.32.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 32, d equal 32, lo equal 2723, words equal 32; previous chart max abs 1.230e-3 max rel 4.974e-1
+blk.32.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 42, d equal 42, lo equal 2554, words equal 42; previous chart max abs 1.904e-3 max rel 4.972e-1
+blk.32.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 62, d equal 62, lo equal 3997, words equal 62; previous chart max abs 3.387e-3 max rel 4.981e-1
+blk.32.hc_attn_up.weight: [256, 8192] blocks 65536: identical 60, d equal 60, lo equal 3969, words equal 60; previous chart max abs 5.302e-3 max rel 4.978e-1
+blk.32.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 77, d equal 77, lo equal 4210, words equal 77; previous chart max abs 3.944e-3 max rel 4.977e-1
+blk.32.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 66, d equal 66, lo equal 5497, words equal 66; previous chart max abs 6.805e-3 max rel 4.980e-1
+blk.33.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 40, d equal 40, lo equal 2437, words equal 40; previous chart max abs 1.869e-3 max rel 4.979e-1
+blk.33.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 43, d equal 43, lo equal 2675, words equal 43; previous chart max abs 1.812e-3 max rel 4.977e-1
+blk.33.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 34, d equal 34, lo equal 2551, words equal 34; previous chart max abs 1.701e-3 max rel 4.977e-1
+blk.33.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 78, d equal 78, lo equal 4424, words equal 78; previous chart max abs 3.868e-3 max rel 4.971e-1
+blk.33.hc_attn_up.weight: [256, 8192] blocks 65536: identical 64, d equal 64, lo equal 3613, words equal 64; previous chart max abs 5.493e-3 max rel 4.973e-1
+blk.33.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 49, d equal 49, lo equal 3651, words equal 49; previous chart max abs 3.670e-3 max rel 4.978e-1
+blk.33.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 78, d equal 78, lo equal 5516, words equal 78; previous chart max abs 7.355e-3 max rel 4.975e-1
+blk.34.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 45, d equal 45, lo equal 2536, words equal 45; previous chart max abs 2.174e-3 max rel 4.977e-1
+blk.34.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 41, d equal 41, lo equal 2582, words equal 41; previous chart max abs 2.426e-3 max rel 4.976e-1
+blk.34.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 44, d equal 44, lo equal 2514, words equal 44; previous chart max abs 2.140e-3 max rel 4.958e-1
+blk.34.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 71, d equal 71, lo equal 4242, words equal 71; previous chart max abs 3.128e-3 max rel 4.966e-1
+blk.34.hc_attn_up.weight: [256, 8192] blocks 65536: identical 61, d equal 61, lo equal 4083, words equal 61; previous chart max abs 7.111e-3 max rel 4.969e-1
+blk.34.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 63, d equal 63, lo equal 3752, words equal 63; previous chart max abs 3.040e-3 max rel 4.981e-1
+blk.34.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 131, d equal 131, lo equal 6995, words equal 131; previous chart max abs 1.059e-2 max rel 4.949e-1
+blk.35.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 59, d equal 59, lo equal 2406, words equal 59; previous chart max abs 2.476e-3 max rel 4.977e-1
+blk.35.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 41, d equal 41, lo equal 2520, words equal 41; previous chart max abs 1.743e-3 max rel 4.969e-1
+blk.35.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 37, d equal 37, lo equal 2426, words equal 37; previous chart max abs 2.548e-3 max rel 4.944e-1
+blk.35.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 88, d equal 88, lo equal 4196, words equal 88; previous chart max abs 3.349e-3 max rel 4.975e-1
+blk.35.hc_attn_up.weight: [256, 8192] blocks 65536: identical 22, d equal 22, lo equal 3000, words equal 22; previous chart max abs 9.827e-3 max rel 4.982e-1
+blk.35.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 47, d equal 47, lo equal 3979, words equal 47; previous chart max abs 3.696e-3 max rel 4.977e-1
+blk.35.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 128, d equal 128, lo equal 6551, words equal 128; previous chart max abs 1.511e-2 max rel 4.971e-1
+blk.36.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 31, d equal 31, lo equal 2016, words equal 31; previous chart max abs 2.647e-3 max rel 4.978e-1
+blk.36.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 35, d equal 35, lo equal 2298, words equal 35; previous chart max abs 2.014e-3 max rel 4.959e-1
+blk.36.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 29, d equal 29, lo equal 2249, words equal 29; previous chart max abs 1.663e-3 max rel 4.981e-1
+blk.36.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 64, d equal 64, lo equal 4207, words equal 64; previous chart max abs 5.310e-3 max rel 4.980e-1
+blk.36.hc_attn_up.weight: [256, 8192] blocks 65536: identical 62, d equal 62, lo equal 3512, words equal 62; previous chart max abs 7.599e-3 max rel 4.981e-1
+blk.36.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 63, d equal 63, lo equal 3427, words equal 63; previous chart max abs 4.715e-3 max rel 4.981e-1
+blk.36.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 95, d equal 95, lo equal 5609, words equal 95; previous chart max abs 1.178e-2 max rel 4.977e-1
+blk.37.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 33, d equal 33, lo equal 2175, words equal 33; previous chart max abs 2.117e-3 max rel 4.965e-1
+blk.37.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 33, d equal 33, lo equal 2156, words equal 33; previous chart max abs 1.503e-3 max rel 4.966e-1
+blk.37.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 32, d equal 32, lo equal 2198, words equal 32; previous chart max abs 1.831e-3 max rel 4.969e-1
+blk.37.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 64, d equal 64, lo equal 3942, words equal 64; previous chart max abs 5.035e-3 max rel 4.972e-1
+blk.37.hc_attn_up.weight: [256, 8192] blocks 65536: identical 58, d equal 58, lo equal 4097, words equal 58; previous chart max abs 8.118e-3 max rel 4.973e-1
+blk.37.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 57, d equal 57, lo equal 3020, words equal 57; previous chart max abs 5.394e-3 max rel 4.973e-1
+blk.37.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 104, d equal 104, lo equal 6523, words equal 104; previous chart max abs 1.042e-2 max rel 4.971e-1
+blk.38.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 44, d equal 44, lo equal 2491, words equal 44; previous chart max abs 1.656e-3 max rel 4.974e-1
+blk.38.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 28, d equal 28, lo equal 2179, words equal 28; previous chart max abs 1.797e-3 max rel 4.971e-1
+blk.38.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 24, d equal 24, lo equal 2167, words equal 24; previous chart max abs 1.629e-3 max rel 4.977e-1
+blk.38.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 52, d equal 52, lo equal 3393, words equal 52; previous chart max abs 5.058e-3 max rel 4.976e-1
+blk.38.hc_attn_up.weight: [256, 8192] blocks 65536: identical 62, d equal 62, lo equal 3997, words equal 62; previous chart max abs 7.111e-3 max rel 4.977e-1
+blk.38.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 47, d equal 47, lo equal 3304, words equal 47; previous chart max abs 2.319e-3 max rel 4.981e-1
+blk.38.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 113, d equal 113, lo equal 6619, words equal 113; previous chart max abs 1.294e-2 max rel 4.977e-1
+blk.39.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 33, d equal 33, lo equal 1659, words equal 33; previous chart max abs 1.698e-3 max rel 4.980e-1
+blk.39.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 27, d equal 27, lo equal 2029, words equal 27; previous chart max abs 1.923e-3 max rel 4.972e-1
+blk.39.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 27, d equal 27, lo equal 2101, words equal 27; previous chart max abs 1.808e-3 max rel 4.976e-1
+blk.39.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 76, d equal 76, lo equal 3908, words equal 76; previous chart max abs 5.127e-3 max rel 4.981e-1
+blk.39.hc_attn_up.weight: [256, 8192] blocks 65536: identical 39, d equal 39, lo equal 3191, words equal 39; previous chart max abs 1.003e-2 max rel 4.981e-1
+blk.39.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 56, d equal 56, lo equal 3592, words equal 56; previous chart max abs 3.777e-3 max rel 4.981e-1
+blk.39.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 94, d equal 94, lo equal 5335, words equal 94; previous chart max abs 1.678e-2 max rel 4.980e-1
+TOTAL sha d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11: blocks 14499840, identical 15944 (0.109960%), d equal 15944, lo equal 967373, words equal 15944; previous chart max abs 1.693726e-2, max rel 4.982079e-1, RMSE per weight 4.172076e-4 (stored face RMSE 0.000e0)
+  class ffn_down_shexp: blocks 1310720, identical 1686, previous chart max abs 3.353e-3 max rel 4.981e-1
+  class ffn_gate_shexp: blocks 1310720, identical 1427, previous chart max abs 2.785e-3 max rel 4.982e-1
+  class ffn_up_shexp: blocks 1310720, identical 1531, previous chart max abs 3.311e-3 max rel 4.981e-1
+  class hc_attn_down_inject: blocks 2662400, identical 2808, previous chart max abs 9.995e-3 max rel 4.981e-1
+  class hc_attn_up: blocks 2621440, identical 2568, previous chart max abs 1.630e-2 max rel 4.982e-1
+  class hc_ffn_down_inject: blocks 2662400, identical 2502, previous chart max abs 7.263e-3 max rel 4.981e-1
+  class hc_ffn_up: blocks 2621440, identical 3422, previous chart max abs 1.694e-2 max rel 4.982e-1
+code range (qmax - qmin) histogram: 79:1 80:1 81:2 83:2 84:1 85:4 86:4 87:6 88:6 89:8 90:7 91:7 92:14 93:15 94:27 95:18 96:36 97:44 98:37 99:51 100:70 101:99 102:100 103:144 104:149 105:166 106:178 107:189 108:234 109:253 110:274 111:310 112:426 113:517 114:577 115:664 116:695 117:757 118:816 119:955 120:1175 121:1401 122:1565 123:1851 124:2257 125:2393 126:2700 127:3143 128:3480 129:4085 130:4653 131:5248 132:5766 133:6687 134:7209 135:7916 136:8652 137:9415 138:10312 139:11429 140:12455 141:13461 142:14890 143:16165 144:17552 145:19230 146:20799 147:22429 148:24442 149:26060 150:27612 151:30010 152:31855 153:34053 154:36583 155:38544 156:40990 157:43640 158:46453 159:48974 160:51983 161:54494 162:57435 163:60345 164:63527 165:66888 166:70029 167:73275 168:76114 169:79589 170:82840 171:86793 172:90696 173:93908 174:98141 175:102245 176:105947 177:109126 178:113084 179:116562 180:119949 181:124771 182:127441 183:131338 184:134733 185:138104 186:141539 187:144504 188:147433 189:149614 190:152942 191:156608 192:158307 193:161769 194:165287 195:168412 196:170604 197:174986 198:177498 199:179464 200:181968 201:184912 202:186936 203:187784 204:190634 205:192316 206:194709 207:194932 208:196833 209:196063 210:197259 211:197131 212:197516 213:198880 214:199225 215:201291 216:201550 217:203905 218:205772 219:206289 220:204172 221:203318 222:202419 223:201831 224:200509 225:198094 226:194609 227:191944 228:190319 229:189012 230:187160 231:182368 232:177319 233:173996 234:172757 235:171754 236:165965 237:157797 238:152873 239:150047 240:148561 241:147367 242:137660 243:126351 244:120504 245:116713 246:115581 247:113253 248:100202 249:86252 250:77154 251:72021 252:68971 253:65018 254:42574 255:23768 
+code range 255 (the chart's assumption): 23768 blocks; mean range 207.118
+ok
+
+failures:
+
+failures:
+    q5_k_through_pack_group_is_refused_not_expanded
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.58s
+
+== q8-gsq rc=101
+== q8-ud q8_0_chain_pin 
+
+running 5 tests
+test q5_k_through_pack_group_is_refused_not_expanded ... 
+thread 'q5_k_through_pack_group_is_refused_not_expanded' (533188) panicked at nous/tests/q8_0_chain_pin.rs:686:5:
+assertion failed: nous::format::quant::block_geom(GGML_TYPE_Q5_K).is_none()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test q8_0_blocks_agree_with_llama_cpp ... Q8_0 synthetic: blocks 65536 nan 0 sum 0x001030a40f5f1700 xor 0x0000000035ba1e00 mix 0x4a86b1ccf7f0e300 maxabs 1199562752 (6.5504e4)
+Q8_0 real d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433: blocks 70623232 nan 0 sum 0x40ce2dc21bb28780 xor 0x00000000c733bb00 mix 0x377cc4aa6a471d80 maxabs 1090322944 (7.906494e0)
+ok
+test q8_0_dp4a_row_against_the_cpu_carrier ... serving CPU row (chart_native fast family) vs the exact fold over 1024 rows: max abs 1.862645149230957e-9
+no Vulkan device (vkCreateInstance failed (no ICD?)): the CPU leg ends here; f32 expansions 0
+ok
+test q8_0_through_the_chain_loader_expands_nothing ... 413 Q8_0 tensors as 463 groups through pack_group (one per tensor and the chain's shexp gate/up and attn q/k/v pairs): all Carrier::Q8, stored GGUF bytes 2690859008 (1.0625 B/w), carrier 2849144832 B (1.125 B/w: codes + dm), weights 2532573184, f32 expansions 0
+  class attn_k: 20 tensors
+  class attn_output: 10 tensors
+  class attn_q: 20 tensors
+  class attn_qkv_gate: 30 tensors
+  class attn_v: 20 tensors
+  class ffn_down_shexp: 40 tensors
+  class ffn_gate_shexp: 80 tensors
+  class ffn_up_shexp: 80 tensors
+  class hc_attn_down_inject: 40 tensors
+  class hc_attn_up: 40 tensors
+  class hc_ffn_down_inject: 40 tensors
+  class hc_ffn_up: 40 tensors
+  class output: 1 tensors
+  class output_hc_down: 1 tensors
+  class output_hc_up: 1 tensors
+  class ssm_beta_alpha: 30 tensors
+  class ssm_out: 30 tensors
+mixed group [blk.0.hc_attn_down_inject.weight, blk.0.hc_attn_norm.weight] -> refused: ["blk.0.hc_attn_down_inject.weight", "blk.0.hc_attn_norm.weight"]: a Q8_0 tensor (blk.0.hc_attn_down_inject.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 8192); pack_group refuses it rather than re-chart it
+ragged k -> refused: ["blk.0.hc_attn_down_inject.weight"]: a Q8_0 tensor (blk.0.hc_attn_down_inject.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 8208); pack_group refuses it rather than re-chart it
+ok
+test the_previous_f32_chart_was_a_lossy_rechart_the_as_stored_chart_is_the_stored_face ... file /home/user/.cache/item578-e3a/gguf/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf: sha256 d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433
+blk.0.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.953e-3 max rel 4.976e-1
+blk.0.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.263e-3 max rel 4.976e-1
+blk.0.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 79, lo equal 0, words equal 0; previous chart max abs 1.221e-3 max rel 9.894e-1
+blk.1.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.995e-3 max rel 4.978e-1
+blk.1.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.210e-3 max rel 4.974e-1
+blk.1.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.377e-3 max rel 4.969e-1
+blk.10.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.529e-3 max rel 4.976e-1
+blk.10.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.178e-3 max rel 4.980e-1
+blk.10.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 6, lo equal 0, words equal 0; previous chart max abs 9.670e-4 max rel 4.921e-1
+blk.11.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.662e-3 max rel 4.978e-1
+blk.11.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.296e-3 max rel 4.976e-1
+blk.12.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.876e-3 max rel 4.978e-1
+blk.12.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.315e-3 max rel 4.974e-1
+blk.12.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.358e-3 max rel 4.930e-1
+blk.13.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.303e-3 max rel 4.978e-1
+blk.13.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.738e-3 max rel 4.980e-1
+blk.13.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.064e-3 max rel 4.980e-1
+blk.14.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.517e-3 max rel 4.978e-1
+blk.14.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.181e-3 max rel 4.980e-1
+blk.14.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.316e-3 max rel 4.961e-1
+blk.15.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.028e-3 max rel 4.976e-1
+blk.15.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.028e-3 max rel 4.974e-1
+blk.16.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.677e-3 max rel 4.980e-1
+blk.16.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.792e-3 max rel 4.980e-1
+blk.16.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.387e-3 max rel 4.921e-1
+blk.17.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.745e-3 max rel 4.978e-1
+blk.17.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.097e-3 max rel 4.974e-1
+blk.17.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.953e-3 max rel 4.913e-1
+blk.18.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.487e-3 max rel 4.978e-1
+blk.18.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.731e-3 max rel 4.976e-1
+blk.18.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.724e-3 max rel 4.962e-1
+blk.19.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.867e-3 max rel 4.974e-1
+blk.19.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.395e-3 max rel 4.978e-1
+blk.2.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.913e-3 max rel 4.978e-1
+blk.2.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.852e-3 max rel 4.978e-1
+blk.2.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.139e-3 max rel 4.922e-1
+blk.20.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.960e-3 max rel 4.976e-1
+blk.20.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.796e-3 max rel 4.978e-1
+blk.20.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.953e-3 max rel 4.914e-1
+blk.21.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.185e-3 max rel 4.976e-1
+blk.21.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.124e-3 max rel 4.974e-1
+blk.21.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.522e-3 max rel 4.948e-1
+blk.22.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.341e-3 max rel 4.976e-1
+blk.22.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.051e-3 max rel 4.974e-1
+blk.22.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.637e-3 max rel 4.944e-1
+blk.23.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.937e-3 max rel 4.980e-1
+blk.23.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.739e-3 max rel 4.976e-1
+blk.24.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.998e-3 max rel 4.976e-1
+blk.24.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.583e-3 max rel 4.978e-1
+blk.24.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.667e-3 max rel 4.974e-1
+blk.25.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.662e-3 max rel 4.978e-1
+blk.25.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.815e-3 max rel 4.976e-1
+blk.25.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.343e-3 max rel 4.906e-1
+blk.26.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.265e-3 max rel 4.976e-1
+blk.26.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.731e-3 max rel 4.978e-1
+blk.26.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.591e-3 max rel 4.941e-1
+blk.27.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.975e-3 max rel 4.976e-1
+blk.27.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.762e-3 max rel 4.978e-1
+blk.28.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.235e-3 max rel 4.976e-1
+blk.28.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.693e-3 max rel 4.974e-1
+blk.28.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.587e-3 max rel 4.923e-1
+blk.29.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.630e-3 max rel 4.978e-1
+blk.29.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.784e-3 max rel 4.974e-1
+blk.29.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.406e-3 max rel 4.972e-1
+blk.3.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.128e-3 max rel 4.980e-1
+blk.3.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.998e-3 max rel 4.980e-1
+blk.30.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.342e-3 max rel 4.976e-1
+blk.30.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.353e-3 max rel 4.972e-1
+blk.30.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.652e-3 max rel 4.930e-1
+blk.31.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.934e-3 max rel 4.974e-1
+blk.31.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.631e-3 max rel 4.980e-1
+blk.32.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.342e-3 max rel 4.976e-1
+blk.32.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.845e-3 max rel 4.978e-1
+blk.32.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.770e-3 max rel 4.910e-1
+blk.33.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.661e-3 max rel 4.976e-1
+blk.33.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.773e-3 max rel 4.980e-1
+blk.33.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.383e-3 max rel 4.961e-1
+blk.34.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.105e-3 max rel 4.978e-1
+blk.34.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.040e-3 max rel 4.974e-1
+blk.34.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.505e-3 max rel 4.932e-1
+blk.35.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.441e-3 max rel 4.978e-1
+blk.35.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.754e-3 max rel 4.966e-1
+blk.36.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.692e-3 max rel 4.976e-1
+blk.36.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.669e-3 max rel 4.962e-1
+blk.36.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.171e-3 max rel 4.903e-1
+blk.37.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.035e-3 max rel 4.976e-1
+blk.37.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.394e-3 max rel 4.974e-1
+blk.37.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.663e-3 max rel 4.961e-1
+blk.38.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.104e-3 max rel 4.980e-1
+blk.38.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.319e-3 max rel 4.980e-1
+blk.38.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.402e-3 max rel 4.939e-1
+blk.39.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.822e-3 max rel 4.980e-1
+blk.39.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.777e-3 max rel 4.980e-1
+blk.4.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.601e-3 max rel 4.980e-1
+blk.4.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.051e-3 max rel 4.976e-1
+blk.4.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.379e-3 max rel 4.969e-1
+blk.5.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.272e-3 max rel 4.974e-1
+blk.5.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.536e-3 max rel 4.974e-1
+blk.5.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.289e-3 max rel 4.966e-1
+blk.6.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.745e-3 max rel 4.978e-1
+blk.6.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.494e-3 max rel 4.976e-1
+blk.6.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.640e-3 max rel 4.969e-1
+blk.7.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.951e-3 max rel 4.976e-1
+blk.7.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.395e-3 max rel 4.978e-1
+blk.8.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.044e-3 max rel 4.980e-1
+blk.8.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.945e-3 max rel 4.978e-1
+blk.8.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.385e-3 max rel 4.961e-1
+blk.9.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.815e-3 max rel 4.974e-1
+blk.9.hc_ffn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.945e-3 max rel 4.972e-1
+blk.9.ssm_beta_alpha.weight: [2048, 64] blocks 4096: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.303e-3 max rel 4.976e-1
+output_hc_down.weight: [8192, 256] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.339e-3 max rel 4.974e-1
+output_hc_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.814e-3 max rel 4.976e-1
+blk.0.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.388e-3 max rel 4.966e-1
+blk.0.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.022e-3 max rel 4.980e-1
+blk.0.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.274e-3 max rel 4.972e-1
+blk.1.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.743e-3 max rel 4.972e-1
+blk.1.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.335e-3 max rel 4.974e-1
+blk.1.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.799e-3 max rel 4.961e-1
+blk.10.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.552e-3 max rel 4.969e-1
+blk.10.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.862e-3 max rel 4.978e-1
+blk.10.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.071e-3 max rel 4.974e-1
+blk.11.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.461e-3 max rel 4.978e-1
+blk.11.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.377e-3 max rel 4.980e-1
+blk.11.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.854e-3 max rel 4.976e-1
+blk.12.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.175e-3 max rel 4.974e-1
+blk.12.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.342e-3 max rel 4.978e-1
+blk.12.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.255e-3 max rel 4.966e-1
+blk.13.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.171e-3 max rel 4.980e-1
+blk.13.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.678e-3 max rel 4.974e-1
+blk.13.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.259e-3 max rel 4.978e-1
+blk.14.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.270e-3 max rel 4.974e-1
+blk.14.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.785e-3 max rel 4.980e-1
+blk.14.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.781e-3 max rel 4.976e-1
+blk.15.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.514e-3 max rel 4.974e-1
+blk.15.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.053e-3 max rel 4.978e-1
+blk.15.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.522e-3 max rel 4.972e-1
+blk.16.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.463e-3 max rel 4.969e-1
+blk.16.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.995e-4 max rel 4.980e-1
+blk.16.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.873e-3 max rel 4.969e-1
+blk.17.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.236e-3 max rel 4.966e-1
+blk.17.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.051e-3 max rel 4.966e-1
+blk.17.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.095e-3 max rel 4.972e-1
+blk.18.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.938e-3 max rel 4.976e-1
+blk.18.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.243e-3 max rel 4.974e-1
+blk.18.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.522e-3 max rel 4.962e-1
+blk.19.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.804e-3 max rel 4.976e-1
+blk.19.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.556e-4 max rel 4.962e-1
+blk.19.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.507e-3 max rel 4.978e-1
+blk.2.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.029e-3 max rel 4.980e-1
+blk.2.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.388e-3 max rel 4.974e-1
+blk.2.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.010e-3 max rel 4.976e-1
+blk.20.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.572e-3 max rel 4.966e-1
+blk.20.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.741e-3 max rel 4.976e-1
+blk.20.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.537e-3 max rel 4.961e-1
+blk.21.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.133e-3 max rel 4.978e-1
+blk.21.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.336e-4 max rel 4.976e-1
+blk.21.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.465e-3 max rel 4.962e-1
+blk.22.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.816e-3 max rel 4.976e-1
+blk.22.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.434e-3 max rel 4.974e-1
+blk.22.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.197e-3 max rel 4.976e-1
+blk.23.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.785e-3 max rel 4.962e-1
+blk.23.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.188e-3 max rel 4.976e-1
+blk.23.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.391e-3 max rel 4.962e-1
+blk.24.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.663e-3 max rel 4.980e-1
+blk.24.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.659e-3 max rel 4.976e-1
+blk.24.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.769e-3 max rel 4.978e-1
+blk.25.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.258e-3 max rel 4.974e-1
+blk.25.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.801e-3 max rel 4.978e-1
+blk.25.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.648e-3 max rel 4.978e-1
+blk.26.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.213e-3 max rel 4.962e-1
+blk.26.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.751e-3 max rel 4.961e-1
+blk.26.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.151e-3 max rel 4.978e-1
+blk.27.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.709e-3 max rel 4.980e-1
+blk.27.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.553e-3 max rel 4.972e-1
+blk.27.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.825e-3 max rel 4.972e-1
+blk.28.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.296e-3 max rel 4.976e-1
+blk.28.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.600e-3 max rel 4.974e-1
+blk.28.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.953e-3 max rel 4.966e-1
+blk.29.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.427e-3 max rel 4.978e-1
+blk.29.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.266e-3 max rel 4.974e-1
+blk.29.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.385e-3 max rel 4.961e-1
+blk.3.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.520e-3 max rel 4.962e-1
+blk.3.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.589e-3 max rel 4.961e-1
+blk.3.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.684e-3 max rel 4.976e-1
+blk.30.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.957e-3 max rel 4.974e-1
+blk.30.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.160e-3 max rel 4.980e-1
+blk.30.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.606e-3 max rel 4.974e-1
+blk.31.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.640e-3 max rel 4.976e-1
+blk.31.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.232e-3 max rel 4.969e-1
+blk.31.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.987e-3 max rel 4.978e-1
+blk.32.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.595e-3 max rel 4.976e-1
+blk.32.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.221e-3 max rel 4.978e-1
+blk.32.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.877e-3 max rel 4.962e-1
+blk.33.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.182e-3 max rel 4.974e-1
+blk.33.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.228e-3 max rel 4.976e-1
+blk.33.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.701e-3 max rel 4.974e-1
+blk.34.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.193e-3 max rel 4.976e-1
+blk.34.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.426e-3 max rel 4.966e-1
+blk.34.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.090e-3 max rel 4.978e-1
+blk.35.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.533e-3 max rel 4.961e-1
+blk.35.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.098e-3 max rel 4.966e-1
+blk.35.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.407e-3 max rel 4.969e-1
+blk.36.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.647e-3 max rel 4.969e-1
+blk.36.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.972e-3 max rel 4.962e-1
+blk.36.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.663e-3 max rel 4.978e-1
+blk.37.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.201e-3 max rel 4.976e-1
+blk.37.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.488e-3 max rel 4.980e-1
+blk.37.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.846e-3 max rel 4.978e-1
+blk.38.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.633e-3 max rel 4.962e-1
+blk.38.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.797e-3 max rel 4.962e-1
+blk.38.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.858e-3 max rel 4.962e-1
+blk.39.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.705e-3 max rel 4.972e-1
+blk.39.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.789e-3 max rel 4.976e-1
+blk.39.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.808e-3 max rel 4.974e-1
+blk.4.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.808e-3 max rel 4.980e-1
+blk.4.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.193e-3 max rel 4.961e-1
+blk.4.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.488e-3 max rel 4.978e-1
+blk.5.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.717e-3 max rel 4.976e-1
+blk.5.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.357e-3 max rel 4.976e-1
+blk.5.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.818e-3 max rel 4.976e-1
+blk.6.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.312e-3 max rel 4.974e-1
+blk.6.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.604e-3 max rel 4.974e-1
+blk.6.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.284e-3 max rel 4.978e-1
+blk.7.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.953e-3 max rel 4.980e-1
+blk.7.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.556e-3 max rel 4.976e-1
+blk.7.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.764e-3 max rel 4.976e-1
+blk.8.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.535e-3 max rel 4.961e-1
+blk.8.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.445e-3 max rel 4.961e-1
+blk.8.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.318e-3 max rel 4.966e-1
+blk.9.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.324e-3 max rel 4.974e-1
+blk.9.ffn_gate_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.606e-3 max rel 4.976e-1
+blk.9.ffn_up_shexp.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.823e-3 max rel 4.969e-1
+blk.0.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.937e-3 max rel 4.980e-1
+blk.1.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.701e-3 max rel 4.980e-1
+blk.10.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.144e-3 max rel 4.980e-1
+blk.12.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.148e-3 max rel 4.980e-1
+blk.13.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.472e-3 max rel 4.980e-1
+blk.14.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.716e-3 max rel 4.980e-1
+blk.16.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.724e-3 max rel 4.980e-1
+blk.17.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.754e-3 max rel 4.980e-1
+blk.18.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.472e-3 max rel 4.980e-1
+blk.2.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.110e-3 max rel 4.980e-1
+blk.20.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.632e-3 max rel 4.980e-1
+blk.21.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.850e-3 max rel 4.980e-1
+blk.22.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.640e-3 max rel 4.980e-1
+blk.24.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.953e-3 max rel 4.980e-1
+blk.25.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.708e-3 max rel 4.980e-1
+blk.26.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.860e-3 max rel 4.980e-1
+blk.28.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.777e-3 max rel 4.980e-1
+blk.29.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.654e-3 max rel 4.980e-1
+blk.30.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.051e-3 max rel 4.980e-1
+blk.32.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.967e-3 max rel 4.980e-1
+blk.33.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.914e-3 max rel 4.980e-1
+blk.34.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.918e-3 max rel 4.980e-1
+blk.36.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.341e-3 max rel 4.980e-1
+blk.37.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.707e-3 max rel 4.980e-1
+blk.38.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.674e-3 max rel 4.980e-1
+blk.4.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.899e-3 max rel 4.980e-1
+blk.5.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.296e-3 max rel 4.980e-1
+blk.6.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.789e-3 max rel 4.980e-1
+blk.8.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.476e-3 max rel 4.980e-1
+blk.9.attn_qkv_gate.weight: [2048, 12288] blocks 786432: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.136e-3 max rel 4.980e-1
+blk.0.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.501e-3 max rel 4.980e-1
+blk.1.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.025e-3 max rel 4.980e-1
+blk.10.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.349e-3 max rel 4.978e-1
+blk.12.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.251e-3 max rel 4.980e-1
+blk.13.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.609e-3 max rel 4.980e-1
+blk.14.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.708e-3 max rel 4.980e-1
+blk.16.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.934e-3 max rel 4.980e-1
+blk.17.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.502e-3 max rel 4.980e-1
+blk.18.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.829e-3 max rel 4.980e-1
+blk.2.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.647e-3 max rel 4.980e-1
+blk.20.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.987e-3 max rel 4.980e-1
+blk.21.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.731e-3 max rel 4.980e-1
+blk.22.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.127e-3 max rel 4.980e-1
+blk.24.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.670e-3 max rel 4.980e-1
+blk.25.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.913e-3 max rel 4.978e-1
+blk.26.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.120e-3 max rel 4.978e-1
+blk.28.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.868e-3 max rel 4.978e-1
+blk.29.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.784e-3 max rel 4.980e-1
+blk.30.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.113e-3 max rel 4.976e-1
+blk.32.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.151e-3 max rel 4.980e-1
+blk.33.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.921e-3 max rel 4.978e-1
+blk.34.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.318e-3 max rel 4.980e-1
+blk.36.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.429e-3 max rel 4.978e-1
+blk.37.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.662e-3 max rel 4.980e-1
+blk.38.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.113e-3 max rel 4.980e-1
+blk.4.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.422e-3 max rel 4.980e-1
+blk.5.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.281e-3 max rel 4.980e-1
+blk.6.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.731e-3 max rel 4.980e-1
+blk.8.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.945e-3 max rel 4.980e-1
+blk.9.ssm_out.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.617e-3 max rel 4.980e-1
+blk.11.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.242e-3 max rel 4.978e-1
+blk.11.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.609e-3 max rel 4.980e-1
+blk.11.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.403e-3 max rel 4.980e-1
+blk.11.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.380e-3 max rel 4.976e-1
+blk.15.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.343e-3 max rel 4.976e-1
+blk.15.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.334e-3 max rel 4.978e-1
+blk.15.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.808e-3 max rel 4.980e-1
+blk.15.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.853e-3 max rel 4.980e-1
+blk.19.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.741e-3 max rel 4.976e-1
+blk.19.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.349e-3 max rel 4.980e-1
+blk.19.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.181e-3 max rel 4.980e-1
+blk.19.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.060e-3 max rel 4.969e-1
+blk.23.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.862e-3 max rel 4.980e-1
+blk.23.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.501e-3 max rel 4.980e-1
+blk.23.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.876e-3 max rel 4.978e-1
+blk.23.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.479e-3 max rel 4.969e-1
+blk.27.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.480e-3 max rel 4.978e-1
+blk.27.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.159e-3 max rel 4.978e-1
+blk.27.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.724e-3 max rel 4.980e-1
+blk.27.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.941e-3 max rel 4.978e-1
+blk.3.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.801e-3 max rel 4.980e-1
+blk.3.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.269e-3 max rel 4.980e-1
+blk.3.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.342e-3 max rel 4.978e-1
+blk.3.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.129e-3 max rel 4.962e-1
+blk.31.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.709e-3 max rel 4.969e-1
+blk.31.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.066e-3 max rel 4.978e-1
+blk.31.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.792e-3 max rel 4.980e-1
+blk.31.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.440e-3 max rel 4.978e-1
+blk.35.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.356e-3 max rel 4.972e-1
+blk.35.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.911e-3 max rel 4.978e-1
+blk.35.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.258e-3 max rel 4.980e-1
+blk.35.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.513e-3 max rel 4.976e-1
+blk.39.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.289e-3 max rel 4.966e-1
+blk.39.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.930e-3 max rel 4.980e-1
+blk.39.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.846e-3 max rel 4.980e-1
+blk.39.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.609e-3 max rel 4.969e-1
+blk.7.attn_k.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.727e-4 max rel 4.980e-1
+blk.7.attn_output.weight: [4096, 2048] blocks 262144: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.975e-3 max rel 4.980e-1
+blk.7.attn_q.weight: [2048, 8192] blocks 524288: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.479e-3 max rel 4.980e-1
+blk.7.attn_v.weight: [2048, 512] blocks 32768: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.789e-3 max rel 4.976e-1
+blk.0.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.293e-3 max rel 4.976e-1
+blk.0.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.797e-2 max rel 4.978e-1
+blk.1.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.744e-3 max rel 4.974e-1
+blk.1.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.031e-2 max rel 4.974e-1
+blk.10.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 8.484e-3 max rel 4.980e-1
+blk.10.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.407e-2 max rel 4.978e-1
+blk.11.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.300e-2 max rel 4.974e-1
+blk.11.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.935e-3 max rel 4.976e-1
+blk.12.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.935e-3 max rel 4.976e-1
+blk.12.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.354e-3 max rel 4.980e-1
+blk.13.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.109e-3 max rel 4.976e-1
+blk.13.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.034e-3 max rel 4.974e-1
+blk.14.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.089e-2 max rel 4.974e-1
+blk.14.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.735e-3 max rel 4.976e-1
+blk.15.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.630e-2 max rel 4.978e-1
+blk.15.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 8.270e-3 max rel 4.980e-1
+blk.16.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.156e-3 max rel 4.980e-1
+blk.16.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.399e-3 max rel 4.962e-1
+blk.17.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.016e-2 max rel 4.980e-1
+blk.17.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.720e-3 max rel 4.974e-1
+blk.18.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.385e-3 max rel 4.978e-1
+blk.18.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.568e-3 max rel 4.978e-1
+blk.19.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.294e-3 max rel 4.978e-1
+blk.19.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.328e-2 max rel 4.976e-1
+blk.2.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.821e-3 max rel 4.976e-1
+blk.2.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.044e-2 max rel 4.980e-1
+blk.20.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.317e-3 max rel 4.978e-1
+blk.20.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.059e-2 max rel 4.962e-1
+blk.21.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.042e-3 max rel 4.980e-1
+blk.21.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 8.392e-3 max rel 4.976e-1
+blk.22.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.492e-3 max rel 4.972e-1
+blk.22.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.521e-3 max rel 4.976e-1
+blk.23.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.105e-2 max rel 4.976e-1
+blk.23.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.842e-3 max rel 4.980e-1
+blk.24.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.675e-3 max rel 4.980e-1
+blk.24.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.347e-3 max rel 4.980e-1
+blk.25.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.753e-3 max rel 4.980e-1
+blk.25.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.613e-3 max rel 4.969e-1
+blk.26.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.005e-3 max rel 4.980e-1
+blk.26.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.080e-2 max rel 4.974e-1
+blk.27.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.736e-3 max rel 4.974e-1
+blk.27.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.889e-3 max rel 4.976e-1
+blk.28.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 3.735e-3 max rel 4.966e-1
+blk.28.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.645e-3 max rel 4.980e-1
+blk.29.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 4.875e-3 max rel 4.980e-1
+blk.29.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.184e-2 max rel 4.976e-1
+blk.3.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.629e-3 max rel 4.974e-1
+blk.3.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.102e-2 max rel 4.976e-1
+blk.30.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 8.408e-3 max rel 4.980e-1
+blk.30.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.629e-3 max rel 4.980e-1
+blk.31.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.552e-3 max rel 4.976e-1
+blk.31.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.569e-3 max rel 4.980e-1
+blk.32.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 5.379e-3 max rel 4.978e-1
+blk.32.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.821e-3 max rel 4.974e-1
+blk.33.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.241e-3 max rel 4.976e-1
+blk.33.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.493e-3 max rel 4.974e-1
+blk.34.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.920e-3 max rel 4.969e-1
+blk.34.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.088e-2 max rel 4.976e-1
+blk.35.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.004e-2 max rel 4.976e-1
+blk.35.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.489e-2 max rel 4.976e-1
+blk.36.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.797e-3 max rel 4.976e-1
+blk.36.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.132e-2 max rel 4.969e-1
+blk.37.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.042e-3 max rel 4.974e-1
+blk.37.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.041e-2 max rel 4.980e-1
+blk.38.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 6.912e-3 max rel 4.976e-1
+blk.38.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.321e-2 max rel 4.976e-1
+blk.39.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.521e-3 max rel 4.974e-1
+blk.39.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.660e-2 max rel 4.976e-1
+blk.4.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.362e-3 max rel 4.974e-1
+blk.4.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.088e-2 max rel 4.976e-1
+blk.5.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.767e-3 max rel 4.980e-1
+blk.5.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.751e-3 max rel 4.976e-1
+blk.6.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.575e-2 max rel 4.969e-1
+blk.6.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.674e-3 max rel 4.980e-1
+blk.7.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 9.506e-3 max rel 4.978e-1
+blk.7.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.379e-2 max rel 4.976e-1
+blk.8.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 8.194e-3 max rel 4.980e-1
+blk.8.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 7.904e-3 max rel 4.978e-1
+blk.9.hc_attn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 8.209e-3 max rel 4.978e-1
+blk.9.hc_ffn_up.weight: [256, 8192] blocks 65536: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 1.233e-2 max rel 4.976e-1
+output.weight: [2048, 248320] blocks 15892480: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 8.297e-4 max rel 4.980e-1
+TOTAL sha d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433: blocks 70623232, identical 0 (0.000000%), d equal 85, lo equal 0, words equal 0; previous chart max abs 1.797485e-2, max rel 9.893617e-1, RMSE per weight 2.236499e-4 (stored face RMSE 0.000e0)
+  class attn_k: blocks 327680, identical 0, previous chart max abs 1.862e-3 max rel 4.980e-1
+  class attn_output: blocks 2621440, identical 0, previous chart max abs 5.066e-3 max rel 4.980e-1
+  class attn_q: blocks 5242880, identical 0, previous chart max abs 3.876e-3 max rel 4.980e-1
+  class attn_qkv_gate: blocks 23592960, identical 0, previous chart max abs 5.707e-3 max rel 4.980e-1
+  class attn_v: blocks 327680, identical 0, previous chart max abs 4.440e-3 max rel 4.980e-1
+  class ffn_down_shexp: blocks 1310720, identical 0, previous chart max abs 3.258e-3 max rel 4.980e-1
+  class ffn_gate_shexp: blocks 1310720, identical 0, previous chart max abs 2.785e-3 max rel 4.980e-1
+  class ffn_up_shexp: blocks 1310720, identical 0, previous chart max abs 3.391e-3 max rel 4.978e-1
+  class hc_attn_down_inject: blocks 2662400, identical 0, previous chart max abs 9.995e-3 max rel 4.980e-1
+  class hc_attn_up: blocks 2621440, identical 0, previous chart max abs 1.630e-2 max rel 4.980e-1
+  class hc_ffn_down_inject: blocks 2662400, identical 0, previous chart max abs 7.263e-3 max rel 4.980e-1
+  class hc_ffn_up: blocks 2621440, identical 0, previous chart max abs 1.797e-2 max rel 4.980e-1
+  class output: blocks 15892480, identical 0, previous chart max abs 8.297e-4 max rel 4.980e-1
+  class output_hc_down: blocks 65536, identical 0, previous chart max abs 7.339e-3 max rel 4.974e-1
+  class output_hc_up: blocks 65536, identical 0, previous chart max abs 5.814e-3 max rel 4.976e-1
+  class ssm_beta_alpha: blocks 122880, identical 0, previous chart max abs 1.953e-3 max rel 9.894e-1
+  class ssm_out: blocks 7864320, identical 0, previous chart max abs 5.318e-3 max rel 4.980e-1
+code range (qmax - qmin) histogram: 93:1 94:1 95:2 96:3 97:5 98:5 99:9 100:6 101:12 102:5 103:12 104:15 105:20 106:19 107:34 108:37 109:44 110:70 111:57 112:61 113:68 114:94 115:101 116:130 117:148 118:144 119:158 120:217 121:195 122:240 123:292 124:306 125:314 126:367 127:384 128:641 129:1143 130:2010 131:2736 132:3686 133:4844 134:5697 135:6641 136:7854 137:9257 138:10603 139:12338 140:13980 141:15802 142:18398 143:20238 144:22496 145:25183 146:28196 147:31403 148:34580 149:38273 150:41620 151:45938 152:49968 153:55046 154:59381 155:65272 156:70727 157:76902 158:81512 159:92607 160:96773 161:104598 162:112724 163:121330 164:130168 165:139830 166:150230 167:159828 168:170391 169:181417 170:195614 171:207988 172:218439 173:234295 174:245342 175:264466 176:278173 177:293027 178:309384 179:326660 180:344751 181:362170 182:378964 183:400139 184:417342 185:434211 186:457426 187:477362 188:491808 189:508360 190:490720 191:623474 192:571207 193:594843 194:618683 195:636824 196:658293 197:679349 198:704602 199:715587 200:740511 201:759387 202:778458 203:793440 204:817724 205:835278 206:859229 207:863463 208:883213 209:900076 210:921967 211:935697 212:941029 213:962299 214:971818 215:989132 216:1002112 217:1002772 218:1021510 219:1032420 220:1035317 221:1046529 222:1084237 223:1051822 224:1062582 225:1075229 226:1085792 227:1079355 228:1110357 229:1079964 230:1097277 231:1105704 232:1094971 233:1119642 234:1087431 235:1109118 236:1103280 237:1099090 238:1110088 239:1093840 240:1092239 241:1097962 242:1077304 243:1108336 244:1072353 245:1076784 246:1061498 247:1051877 248:1063837 249:1067662 250:1055019 251:1049667 252:1059504 253:1104791 254:375899 
+code range 255 (the chart's assumption): 0 blocks; mean range 218.223
+ok
+
+failures:
+
+failures:
+    q5_k_through_pack_group_is_refused_not_expanded
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.16s
+
+== q8-ud rc=101
+ALL-DONE

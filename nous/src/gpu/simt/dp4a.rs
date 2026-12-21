@@ -8,12 +8,23 @@
 //! bytes before ONE `OpSDot` (signed lattice × signed int8 activation), and the block epilogue
 //! multiplies the exact integer sum by the stored sub-scale byte in the integer ring, then by
 //! `d·sx` in f32. One definition for both carriers — `IQ4_NL`'s stored sub-scale byte is 1.
+//!
+//! `Carrier::Q5K` (`Q5_K` as stored, Orca item 728) rides Q4's phase loop: the low nibbles of the
+//! block's 32 codes are four words, the fifth bit of each is one word per block (bit `j` = code
+//! `j`'s), and the block's six-bit `(sc, m)` pair is a sixth word; `dm` is the super-block's
+//! `f16(d) | f16(dmin)<<16`. The phase keeps its four fifth bits from the high word (the byte at
+//! `8·cj`, masked `& 0x55` after shifting by `l`, compressed to 0..3 and spread by
+//! `· 0x0204_0810 & 0x1010_1010`), the dot is `OpSUDot`,
+//! the epilogue multiplies the block's integer sum by `sc` in the integer ring, by `d·sx` in f32
+//! and adds `−(dmin·m)·xs`: the stored fields, nothing rounded.
 
 use super::*;
 use crate::gpu::nn::OP_FSUB;
 
 /// OpConstantComposite (result type, result, constituents…) — the lattice table's initializer.
 const OP_CONSTANT_COMPOSITE: u32 = 44;
+/// OpFNeg (type, result, operand) — the Q5_K intercept `−(dmin·m)`.
+const OP_FNEG: u32 = 127;
 
 /// **The integer-dot GEMV — the chart fold in its native form** (`SealChartFold`, headline).
 /// The float chart path (Q8/Q4 in [`gemv_module`]) dequantizes every code to fp32 and does a
@@ -175,6 +186,7 @@ contiguous run and `[sub][sup]` per projection has no per-expert stride"
     let grid_y = segments > 1 || moe.is_some();
     assert!(carrier.is_chart(), "DP4A is a chart carrier (Q8/Q4/Q2)");
     let codes_per_word = carrier.pack(); //  Q8 → 4, Q4 → 8, Q2 → 16, IQ2 → 16, IQ1_S → 32
+    let q5k = carrier == Carrier::Q5K; // Q5_K as stored: six words + the (d, dmin) dm per block
     let iq = carrier.is_iq_lattice();
     let iq1 = matches!(carrier, Carrier::IQ1_S | Carrier::IQ1_M); // the 8·(g + δ) lattice
     let iq_ksigns = matches!(
@@ -411,6 +423,11 @@ face, which would read the sub-scale byte as an f16 `lo` and serve a plausible w
 DP4A decode form with dyn_sx on ScaleFace::Dm32, not the premultiplied f32 DM and not the \
 two-level face, which would read the scale byte as an f16 `lo` and serve a plausible wrong dot"
     );
+    assert!(
+        !q5k || (dyn_sx && !two_level),
+        "Carrier::Q5K reads the STORED dm word (f16 d | f16 dmin): the DP4A decode form with \
+dyn_sx on ScaleFace::Dm32, not the premultiplied f32 DM and not the two-level face"
+    );
     // ── The IQ LATTICE arm, ids 450..619 ────────────────────────────────────────────────────────
     // `IQ2_XXS`/`IQ2_XS`/`IQ2_S`/`IQ1_S`/`IQ3_XXS`/`IQ3_S`/`IQ1_M`: a code is an index into a
     // 256–2048-entry table of four or eight int8 values (`crate::format::quant::iq_grids`, a FORMAT
@@ -559,7 +576,49 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
     const Q_SUBS: u32 = 445; //   OpBitcast to SINT
     const Q_ACCQS: u32 = 446; //  accq · sub, in the integer ring
     const IQ4_BOUND: u32 = 448;
-    let bound = if q3 {
+    // ── Carrier::Q5K's as-stored decode, ids 700..759 ───────────────────────────────────────────
+    // Emitted only for `Carrier::Q5K`, so every other module keeps its bytes. The block prelude
+    // reads the fifth-bit word and the `(sc, m)` scale word beside `dm`; the phase loop ORs the
+    // four fifth bits in; the epilogue scales the integer sum by `sc` in the integer ring.
+    const C_Q5K_4: u32 = 700;
+    const C_Q5K_5: u32 = 701;
+    const C_Q5K_6: u32 = 702;
+    const C_Q5K_3F: u32 = 703; //      0x3F: the six-bit code mask
+    const C_Q5K_8: u32 = 704;
+    const C_Q5K_F: u32 = 705; //       0xF: a phase's four fifth bits
+    const C_Q5K_SPREAD: u32 = 706; //  0x02040810: nibble bit i → byte-lane i, bit 4
+    const C_Q5K_HIMASK: u32 = 707; // 0x10101010
+    const C_Q5K_55: u32 = 708; //      0x55: the even bits of a byte
+    const C_Q5K_33: u32 = 709; //      0x33: the pair-compression mask
+    const Q5K_WB: u32 = 710; //       6·BB
+    const Q5K_I4: u32 = 711;
+    const Q5K_I5: u32 = 712;
+    const Q5K_WI4: u32 = 713;
+    const Q5K_WI5: u32 = 714;
+    const Q5K_WI4R: u32 = 715;
+    const Q5K_WI5R: u32 = 716;
+    const Q5K_WI4B: u32 = 717;
+    const Q5K_WI5B: u32 = 718;
+    const Q5K_PH: u32 = 719;
+    const Q5K_PS: u32 = 720;
+    const Q5K_HW: u32 = 721; //       the block's fifth-bit word, W[(6b + 4)·M + R]
+    const Q5K_SW: u32 = 722; //       the block's (sc, m) word, W[(6b + 5)·M + R]
+    const Q5K_SC: u32 = 723; //       sw & 0x3F
+    const Q5K_SCS: u32 = 724; //      the same bits as SINT (0..63: the bitcast is the value)
+    const Q5K_MT: u32 = 725;
+    const Q5K_M: u32 = 726; //        (sw >> 8) & 0x3F
+    const Q5K_MF: u32 = 727; //       m as f32
+    const Q5K_CA: u32 = 728; //       4·BB: the activation chunk base (the nibble words are 4 a block)
+    const Q5K_CJ: u32 = 729;
+    const Q5K_ACCS: u32 = 730; //     accq·sc, the integer ring
+    const Q5K_MP: u32 = 731; //       dmin·m (exact f32)
+    const Q5K_MN: u32 = 732; //       −(dmin·m)
+    const Q5K_T0: u32 = 740; //       per-phase temporaries at 740 + l·4 (l ≤ 1) → ≤ 747
+    const Q5K_CMP: u32 = 770; //      the bit compression at 770 + l·8 → ≤ 785
+    const Q5K_BOUND: u32 = 800;
+    let bound = if q5k {
+        Q5K_BOUND
+    } else if q3 {
         Q3_BOUND
     } else if iq4 {
         IQ4_BOUND
@@ -871,6 +930,21 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
             (C_WGSEM, SEM_WG_ACQREL),
             (C_S16, 16),
             (C_8080, 0x8080_8080),
+        ]);
+    }
+    if q5k {
+        consts.extend([
+            (C_Q5K_4, 4),
+            (C_Q5K_5, 5),
+            (C_Q5K_6, 6),
+            (C_Q5K_3F, 0x3f),
+            (C_Q5K_8, 8),
+            (C_Q5K_F, 0xf),
+            (C_Q5K_SPREAD, 0x0204_0810),
+            (C_Q5K_HIMASK, 0x1010_1010),
+            (C_Q5K_55, 0x55),
+            (C_Q5K_33, 0x33),
+            (C_TWO, 2),
         ]);
     }
     // the IQ3_S ninth index bit and the IQ1_M second scale code's offset: emitted only for the
@@ -1271,6 +1345,42 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
         w.extend([(4 << 16) | OP_LOAD, FLOAT, DV, PD]);
         w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_F, PM, DM, C_U0, DMIDX1]);
         w.extend([(4 << 16) | OP_LOAD, FLOAT, MV, PM]);
+    }
+    if q5k {
+        // ── THE Q5_K FACE (Orca item 728) — the block's fifth-bit word at `W[(6·BB + 4)·M + R]`
+        // and its `(sc, m)` scale word at `W[(6·BB + 5)·M + R]` (the expert's stride added for
+        // MoE), read ONCE per block beside `dm`'s `(d, dmin)` f16 pair above. `sc` joins the
+        // integer sum in the integer ring as SINT (0..63 bitcasts to its own value); `m` converts
+        // to f32 for the intercept `−(dmin·m)`, exact (an f16 times a six-bit integer).
+        w.extend([(5 << 16) | OP_IMUL, UINT, Q5K_WB, BB, C_Q5K_6]);
+        w.extend([(5 << 16) | OP_IADD, UINT, Q5K_I4, Q5K_WB, C_Q5K_4]);
+        w.extend([(5 << 16) | OP_IADD, UINT, Q5K_I5, Q5K_WB, C_Q5K_5]);
+        w.extend([(5 << 16) | OP_IMUL, UINT, Q5K_WI4, Q5K_I4, C_M]);
+        w.extend([(5 << 16) | OP_IMUL, UINT, Q5K_WI5, Q5K_I5, C_M]);
+        w.extend([(5 << 16) | OP_IADD, UINT, Q5K_WI4R, Q5K_WI4, R]);
+        w.extend([(5 << 16) | OP_IADD, UINT, Q5K_WI5R, Q5K_WI5, R]);
+        let (i4, i5) = if moe.is_some() {
+            w.extend([(5 << 16) | OP_IADD, UINT, Q5K_WI4B, Q5K_WI4R, WBASE]);
+            w.extend([(5 << 16) | OP_IADD, UINT, Q5K_WI5B, Q5K_WI5R, WBASE]);
+            (Q5K_WI4B, Q5K_WI5B)
+        } else {
+            (Q5K_WI4R, Q5K_WI5R)
+        };
+        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, Q5K_PH, W, C_U0, i4]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, Q5K_HW, Q5K_PH]);
+        w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, Q5K_PS, W, C_U0, i5]);
+        w.extend([(4 << 16) | OP_LOAD, UINT, Q5K_SW, Q5K_PS]);
+        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q5K_SC, Q5K_SW, C_Q5K_3F]);
+        w.extend([(4 << 16) | OP_BITCAST, SINT, Q5K_SCS, Q5K_SC]);
+        w.extend([
+            (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+            UINT,
+            Q5K_MT,
+            Q5K_SW,
+            C_Q5K_8,
+        ]);
+        w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q5K_M, Q5K_MT, C_Q5K_3F]);
+        w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, Q5K_MF, Q5K_M]);
     }
     // BB stays raw for the DM/weight indices (those are per-EXPERT); only the activation faces
     // take the slot base.
@@ -1697,7 +1807,14 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
             "the IQ lattice arm's ids ran past its bound: {n}"
         );
     } else {
-        w.extend([(5 << 16) | OP_IMUL, UINT, CBASE, BB, C_CPB]);
+        if q5k {
+            // the chart's words are SIX a block (four nibble words, the fifth-bit word, the scale
+            // word), so the weight chunk `cj` sits at `(6·BB + JJ)·M + R`; the ACTIVATION keeps
+            // Q4's four-chunk stride below (`CDOTS` from `(4·BB + JJ)·dpw`)
+            w.extend([(5 << 16) | OP_IMUL, UINT, CBASE, BB, C_Q5K_6]);
+        } else {
+            w.extend([(5 << 16) | OP_IMUL, UINT, CBASE, BB, C_CPB]);
+        }
         w.extend([(5 << 16) | OP_IADD, UINT, CC, CBASE, JJ]);
         // weight word W[c·M + r] (coalesced across r) — one load, 4 (Q8) or 8 (Q4) codes
         w.extend([(5 << 16) | OP_IMUL, UINT, WIDX1, CC, C_M]);
@@ -1716,7 +1833,14 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
         // Per-phase temporaries live at ids 200 + l·8 + {0:src,1:shifted,2:xqidx,3:pxw,4:xw,5:dot,6,7}.
         let mut xq_cur = CC;
         if split {
-            w.extend([(5 << 16) | OP_IMUL, UINT, CDOTS, CC, C_DOTS]); // CDOTS = dpw·c
+            let c_act = if q5k {
+                w.extend([(5 << 16) | OP_IMUL, UINT, Q5K_CA, BB, C_CPB]); // 4·BB
+                w.extend([(5 << 16) | OP_IADD, UINT, Q5K_CJ, Q5K_CA, JJ]); // + cj
+                Q5K_CJ
+            } else {
+                CC
+            };
+            w.extend([(5 << 16) | OP_IMUL, UINT, CDOTS, c_act, C_DOTS]); // CDOTS = dpw·c
             xq_cur = CDOTS;
         }
         if x_slot {
@@ -1769,6 +1893,57 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
                 w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, q + 6, q + 5, C_TWO]);
                 w.extend([(5 << 16) | OP_BITWISE_OR, UINT, q + 7, src, q + 6]);
                 q + 7
+            } else if q5k {
+                // Q5_K: the nibble phase l dots codes 8·JJ + 2i + l (the Q4 deinterleave), so
+                // its four fifth bits are bits 8·JJ + {2i + l} of the block's high word, not four
+                // contiguous ones. Take that byte, keep the even bits, compress the four to 0..3,
+                // then `· 0x0204_0810 & 0x1010_1010` puts bit i at bit 4 of byte lane i beside
+                // the phase's low nibbles.
+                let q = Q5K_T0 + l * 4;
+                w.extend([(5 << 16) | OP_IMUL, UINT, q, JJ, C_Q5K_8]); // 8·JJ
+                let sh = if l == 0 {
+                    q
+                } else {
+                    w.extend([(5 << 16) | OP_IADD, UINT, q + 1, q, C_U1]); // + 1: the odd bits
+                    q + 1
+                };
+                let c = Q5K_CMP + l * 8;
+                w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, c, Q5K_HW, sh]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, c + 1, c, C_Q5K_55]);
+                w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, c + 2, c + 1, C_U1]);
+                w.extend([(5 << 16) | OP_BITWISE_OR, UINT, c + 3, c + 1, c + 2]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, c + 4, c + 3, C_Q5K_33]);
+                w.extend([
+                    (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                    UINT,
+                    c + 5,
+                    c + 4,
+                    C_TWO,
+                ]);
+                w.extend([(5 << 16) | OP_BITWISE_OR, UINT, c + 6, c + 4, c + 5]);
+                w.extend([(5 << 16) | OP_BITWISE_AND, UINT, c + 7, c + 6, C_Q5K_F]);
+                w.extend([
+                    (5 << 16) | OP_IMUL,
+                    UINT,
+                    Q5K_T0 + 8 + l * 3,
+                    c + 7,
+                    C_Q5K_SPREAD,
+                ]);
+                w.extend([
+                    (5 << 16) | OP_BITWISE_AND,
+                    UINT,
+                    Q5K_T0 + 9 + l * 3,
+                    Q5K_T0 + 8 + l * 3,
+                    C_Q5K_HIMASK,
+                ]);
+                w.extend([
+                    (5 << 16) | OP_BITWISE_OR,
+                    UINT,
+                    Q5K_T0 + 10 + l * 3,
+                    src,
+                    Q5K_T0 + 9 + l * 3,
+                ]);
+                Q5K_T0 + 10 + l * 3
             } else {
                 src
             };
@@ -1838,7 +2013,13 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
     w.extend([(4 << 16) | OP_LOAD, SINT, ACCQF_S, ACCQVAR]);
     // IQ4: the sub-scale joins the integer sum in the integer ring first — |Σ lattice·xq·sub| ≤
     // 32·127·127·32 < 2^24, so the conversion is exact — and there is no min term: `acc += d·sx·that`.
-    let accq_src = if iq4 {
+    let accq_src = if q5k {
+        // Q5_K: the six-bit scale joins the integer sum in the integer ring first —
+        // |Σ q·xq·sc| ≤ 32·31·127·63 < 2^23, so the conversion is exact — then `acc += d·sx·that
+        // − (dmin·m)·xs`: the Q6_K slope and the Q4_K intercept, both from the stored fields.
+        w.extend([(5 << 16) | OP_IMUL, SINT, Q5K_ACCS, ACCQF_S, Q5K_SCS]);
+        Q5K_ACCS
+    } else if iq4 {
         w.extend([(5 << 16) | OP_IMUL, SINT, Q_ACCQS, ACCQF_S, Q_SUBS]);
         Q_ACCQS
     } else if iq {
@@ -1885,7 +2066,13 @@ two-level face, which would read the scale byte as an f16 `lo` and serve a plaus
     } else {
         DQ
     };
-    let sum2 = if iq4 || iq {
+    let sum2 = if q5k {
+        w.extend([(5 << 16) | OP_FMUL, FLOAT, Q5K_MP, MV, Q5K_MF]); // dmin·m, exact
+        w.extend([(4 << 16) | OP_FNEG, FLOAT, Q5K_MN, Q5K_MP]);
+        w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, Q5K_MN, XSV]);
+        w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, dq_final, MXS]);
+        SUM2
+    } else if iq4 || iq {
         dq_final
     } else {
         w.extend([(5 << 16) | OP_FMUL, FLOAT, MXS, MV, XSV]);
@@ -1996,6 +2183,7 @@ pub fn gemv_dp4a_batch_module(m: u32, k: u32, local: u32, carrier: Carrier, bt: 
 affine Q4 code (a plausible wrong tile); the coopmat batch form carries the lattice",
         carrier.name()
     );
+    crate::gpu::simt::refuse_q5_k("gemv_dp4a_batch (the batch-tiled DP4A GEMM)", carrier);
     assert!(bt >= 1, "batch tile must be >= 1");
     let codes_per_word = carrier.pack(); //   Q8 → 4, Q4 → 8, Q2 → 16
     let dots_per_word = codes_per_word / 4; // Q8 → 1, Q4 → 2, Q2 → 4

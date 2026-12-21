@@ -1,0 +1,76 @@
+head uncommitted-source 2026-12-20T23:54:02Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), binaries: 6471fe239d59589c
+
+running 1 test
+test q5_k_chart_face_agrees_with_llama_cpp ... Q5_K synthetic, chart face (0.1 s): blocks 65536 nan 0 maxabs 1291059688 (1.2793018e8) sum 0x007f71120bebe3c7 xor 0x000000004e8cd0eb mix 0x463c263fcd341353
+  blk.32.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1066329088 (1.116333e0) sum 0x07c70e07d787edfc xor 0x0000000080194a2c mix 0xaa2bc681544495ac
+  blk.32.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1066473440 (1.1335411e0) sum 0x07c6b94f8b2c1bc0 xor 0x0000000008530d98 mix 0xce56a5340d8f46c0
+  blk.33.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1067044608 (1.2016296e0) sum 0x07c6a524a5bad29c xor 0x0000000037814cbc mix 0x5f2ad1805b6ed6cc
+  blk.33.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1072037920 (1.7968788e0) sum 0x07c6a874457067b8 xor 0x00000000bf3f8c90 mix 0x64bbe51667a5a218
+  blk.34.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1073206560 (1.9361916e0) sum 0x07c793d127b2ee70 xor 0x00000000becb22c0 mix 0x6930ec55698bcf30
+  blk.34.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1072036224 (1.7966766e0) sum 0x07c6858b8d188384 xor 0x0000000084f017b4 mix 0xe78aed82f2deb9d4
+  blk.35.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1074198074 (2.1087785e0) sum 0x07c784ff36125526 xor 0x00000000709c57a6 mix 0xd20abf20c7bb641e
+  blk.35.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1070780976 (1.6470394e0) sum 0x07c6b4d9d081a27c xor 0x00000000be8cb974 mix 0x9c6bf38d612e642c
+  blk.36.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1067971840 (1.3121643e0) sum 0x07c7b1a405f6ca54 xor 0x0000000039f58214 mix 0x5ad217c22f8748e4
+  blk.36.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1066657536 (1.1554871e0) sum 0x07c6dbbaea1eb7b8 xor 0x0000000004dffad8 mix 0xf17c35b978b23218
+  blk.37.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1067693568 (1.2789917e0) sum 0x07c87671c7dbfff4 xor 0x000000008410b67c mix 0x6b3d0909fd8e2f04
+  blk.37.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1066516932 (1.1387258e0) sum 0x07c6d40251839fd4 xor 0x0000000088a77174 mix 0xae521436d07ecc64
+  blk.38.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1068165504 (1.3352509e0) sum 0x07c783045047d2e0 xor 0x0000000000e0e690 mix 0xce99f07d74c8cc60
+  blk.38.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1069278336 (1.4679108e0) sum 0x07c6a5d950476bdc xor 0x0000000008646a14 mix 0x55216ed97fb2690c
+  blk.39.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1075441280 (2.405182e0) sum 0x07c77353a3a82ff8 xor 0x00000000bde74958 mix 0x351599c3c9b80f58
+  blk.39.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1073392128 (1.958313e0) sum 0x07c6dfbedf211010 xor 0x00000000bc83f3e0 mix 0x887ae0d2e61e1150
+  blk.0.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066183992 (1.0990362e0) sum 0x07c58b9f3778683c xor 0x00000000821150cc mix 0x178c06cdc4b59cec
+  blk.1.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062989684 (8.591225e-1) sum 0x07c6035f483f7bcc xor 0x0000000031c272e4 mix 0x837ab0ffaa23f7bc
+  blk.2.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1064638672 (9.5740986e-1) sum 0x07c5d1b9deb66580 xor 0x00000000b33dff60 mix 0x404ff2b375205380
+  blk.3.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065942108 (1.0702014e0) sum 0x07c5ebbc7776cbd8 xor 0x0000000087d75c40 mix 0xbbc47ee26beb58b8
+  blk.4.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062797312 (8.4765625e-1) sum 0x07c5e016523195b8 xor 0x0000000039cbb000 mix 0xe521b73851c66818
+  blk.5.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1064495616 (9.4888306e-1) sum 0x07c5f009e8bed864 xor 0x000000000b0c6e6c mix 0x6c831654b1603034
+  blk.6.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065461040 (1.0128536e0) sum 0x07c601a97454885c xor 0x000000000355906c mix 0x310bcdd08b93bf8c
+  blk.7.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065517068 (1.0195327e0) sum 0x07c5f62aac0e1fc0 xor 0x000000008aed8970 mix 0x2fa14c6c62099ac0
+  blk.10.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063521452 (8.9081836e-1) sum 0x07c5d6771c1297fc xor 0x000000000f49600c mix 0xcee1914041fc87ac
+  blk.11.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1061678336 (7.809601e-1) sum 0x07c5e153b3025d58 xor 0x0000000038594ca8 mix 0xfd1bfe2877d84838
+  blk.12.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063457104 (8.869829e-1) sum 0x07c5f733dee26330 xor 0x000000003041ff78 mix 0xb956818c6c7d62f0
+  blk.13.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1064163712 (9.2910004e-1) sum 0x07c5fced7f493758 xor 0x00000000863af1d8 mix 0x43867d598f402a38
+  blk.14.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1067823936 (1.2945328e0) sum 0x07c574841ace6aec xor 0x0000000039437564 mix 0x0f8783142af1155c
+  blk.15.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062265696 (8.1596947e-1) sum 0x07c5ac77a86a54dc xor 0x0000000002526f74 mix 0x941bd935fd6b860c
+  blk.8.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066271744 (1.1094971e0) sum 0x07c5d95037e97ad8 xor 0x0000000087e76f60 mix 0x8c9c8a305817b3b8
+  blk.9.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1061220352 (7.536621e-1) sum 0x07c5e564e05ed7bc xor 0x00000000b9e7d874 mix 0x32b65940f89ec26c
+  blk.16.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063059448 (8.632808e-1) sum 0x07c5d8492ccd8ad4 xor 0x0000000036ab63f4 mix 0x7d12a23189631364
+  blk.17.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062220288 (8.1326294e-1) sum 0x07c650ec6e89a1a8 xor 0x00000000863b6b80 mix 0xbb9b9e52ce27a2c8
+  blk.18.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1070320140 (1.5921035e0) sum 0x07c60340c6c330d8 xor 0x0000000030efdd88 mix 0x53b25256201ba1b8
+  blk.19.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062991360 (8.592224e-1) sum 0x07c5d5063a4f26fc xor 0x000000003e53e9d4 mix 0x95e7e515683842ac
+  blk.20.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1061012152 (7.412524e-1) sum 0x07c5e280f6fb6784 xor 0x00000000be9ee5d4 mix 0xf5b75ba070eb6dd4
+  blk.21.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065737248 (1.0457802e0) sum 0x07c617db6542f7fc xor 0x000000000451333c mix 0xf7350989717467ac
+  blk.22.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066988160 (1.1949005e0) sum 0x07c65c9f496742c8 xor 0x000000003f5cbf80 mix 0x26bffd218fa15a68
+  blk.23.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066588772 (1.1472898e0) sum 0x07c6b2ab293b0c24 xor 0x000000003d21287c mix 0xf8ea901e5a216ef4
+  blk.24.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1065615604 (1.0312791e0) sum 0x07c630c29b50d584 xor 0x000000003946b1fc mix 0x0fdff2e0193573d4
+  blk.25.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063582336 (8.944473e-1) sum 0x07c63c9deef3d56c xor 0x000000003785a0e4 mix 0xf81ac91afa98d1dc
+  blk.26.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1067907456 (1.3044891e0) sum 0x07c6a1a7bab356f0 xor 0x00000000bae680b8 mix 0x46f4b499603261b0
+  blk.27.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1063779144 (9.06178e-1) sum 0x07c667c9192a2fec xor 0x00000000b8012214 mix 0x95004d336de43e5c
+  blk.28.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1062006648 (8.00529e-1) sum 0x07c65b0520fd8740 xor 0x00000000bc18b308 mix 0xcd1940085acf1840
+  blk.29.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1067444976 (1.2493572e0) sum 0x07c698ff1a83d6f4 xor 0x0000000039c98474 mix 0xdd96d9d83776d204
+  blk.30.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1068824960 (1.4138641e0) sum 0x07c67491c60f8178 xor 0x000000008ad8d898 mix 0x1d516552b6abbed8
+  blk.31.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1066526280 (1.1398401e0) sum 0x07c69e0a92e80c9c xor 0x00000000b934f92c mix 0x9af284177c3c98cc
+  blk.40.attn_k.weight: blocks 4096 nan 0 maxabs 1057486720 (5.311203e-1) sum 0x0007c25bc728bb60 xor 0x000000000df03060 mix 0x27bbf519dad9dee0
+  blk.40.attn_output.weight: blocks 32768 nan 0 maxabs 1070455680 (1.6082611e0) sum 0x003e379d231e9ff8 xor 0x000000000021e538 mix 0x78e8d754fcaf3f58
+  blk.40.attn_q.weight: blocks 65536 nan 0 maxabs 1071714156 (1.7582831e0) sum 0x007c454480eb3c18 xor 0x000000000cd336e8 mix 0x500e9937cb578df8
+  blk.40.attn_v.weight: blocks 4096 nan 0 maxabs 1073350656 (1.9533691e0) sum 0x0007c65e0a840178 xor 0x0000000081980be8 mix 0x21fe2169c23a3ed8
+  blk.40.ffn_down_exps.weight: blocks 1048576 nan 0 maxabs 1067520384 (1.2583466e0) sum 0x07c82d7b4812baa0 xor 0x000000003601eb60 mix 0xaff60fa54e2ecf20
+  blk.40.ffn_down_shexp.weight: blocks 4096 nan 0 maxabs 1066980096 (1.1939392e0) sum 0x0007c43874ba9c74 xor 0x00000000baa3b1dc mix 0x41a2a68ebc9f0584
+  blk.40.ffn_gate_exps.weight: blocks 1048576 nan 0 maxabs 1072694784 (1.8751831e0) sum 0x07c84947f6a436b8 xor 0x0000000031e0f228 mix 0xb52623f3df299d18
+  blk.40.ffn_gate_shexp.weight: blocks 4096 nan 0 maxabs 1067772516 (1.288403e0) sum 0x0007c3ef2b3d3900 xor 0x000000000ab59110 mix 0x7b4ffb89ada1ad00
+  blk.40.ffn_up_exps.weight: blocks 1048576 nan 0 maxabs 1075900928 (2.5147705e0) sum 0x07c8014561417318 xor 0x0000000031b72c60 mix 0x0f2dcf28db0e10f8
+  blk.40.ffn_up_shexp.weight: blocks 4096 nan 0 maxabs 1065155584 (9.882202e-1) sum 0x0007bf83d938ea3c xor 0x000000008336fdfc mix 0xc2023b0bdc7846ec
+  blk.40.hc_attn_down_inject.weight: blocks 8320 nan 0 maxabs 1081319936 (3.8067627e0) sum 0x000fd92357aa4fe0 xor 0x00000000f3878478 mix 0x3e235c17e6690d60
+  blk.40.hc_attn_up.weight: blocks 8192 nan 0 maxabs 1083757312 (4.775757e0) sum 0x001008aebbdcec34 xor 0x0000000080f5263c mix 0xfcb185f27e909044
+  blk.40.hc_ffn_down_inject.weight: blocks 8320 nan 0 maxabs 1073237760 (1.9399109e0) sum 0x000fc7ecea71339c xor 0x000000003cd2d50c mix 0x44a31d0d5f60cbcc
+  blk.40.hc_ffn_up.weight: blocks 8192 nan 0 maxabs 1096275024 (1.3489334e1) sum 0x000fff8104614788 xor 0x0000000076db07d8 mix 0x10ddf3979ff0be28
+  blk.40.nextn.eh_proj.weight: blocks 32768 nan 0 maxabs 1067317276 (1.2341342e0) sum 0x003daa0abfab3e0a xor 0x0000000035ec58f6 mix 0x52d612398ffceed2
+  blk.40.nextn.hc_head_down.weight: blocks 8192 nan 0 maxabs 1081336064 (3.810608e0) sum 0x000f88928f6041d8 xor 0x000000007a76e768 mix 0x4802110d933a06b8
+  blk.40.nextn.hc_head_up.weight: blocks 8192 nan 0 maxabs 1086063616 (5.8754883e0) sum 0x000f70f9f3ba1074 xor 0x000000004aa1109c mix 0x584fd0556bc38984
+  token_embd.weight: blocks 1986560 nan 0 maxabs 1049102744 (2.656982e-1) sum 0x0ead4122bf7c909c xor 0x0000000083bbdf24 mix 0xcbaf8f153c5b6ccc
+Q5_K real d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433, chart face over 66 tensors (59.6 s): blocks 55664896 nan 0 maxabs 1096275024 (1.3489334e1) sum 0x9cb737ce61670210 xor 0x00000000f20ec408 mix 0x82e3da786b12eb50
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 82.68s
+
+rc=0

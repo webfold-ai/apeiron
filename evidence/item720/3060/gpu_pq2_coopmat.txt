@@ -1,0 +1,209 @@
+== gpu_pq2_coopmat (all) (gpu,expand-count) on 3060 2026-12-20T14:38:27Z
+head: no-git
+host: $BOX nproc 8 
+NVIDIA GeForce RTX 3060, 0 %, 1 MiB, 8192 MiB, 580.196.07, 210 MHz, 405 MHz, 2100 MHz
+capture: 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8  $HOME/item720-data/bonsai-capture-v1.bin
+capture sha256 (recomputed): 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+binary: $HOME/factory/.target/apeiron-shared/release/deps/gpu_pq2_coopmat-a354e58980aa4c1c sha256 626791bb3117881d5bba257b64d086951509ee212b2765771aeff4792b2c6479
+
+running 8 tests
+test a_pq2_coopmat_chunk_through_dynamic_offsets_equals_the_copied_chunk ... device: NVIDIA GeForce RTX 3060
+chunk rows [128, 256) tokens [64, 128) through dynamic offsets vs the copied chunk: 8192 cells, 0 differ; offsets [512, 65536, 131584, 256, 8192, 8192] (alignment 16)
+ok
+test pq2_coopmat_bonsai_rows ... device: NVIDIA GeForce RTX 3060
+Bonsai artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); sha256 computed over the file: ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+blk.0.attn_qkv.weight: rows 0..10240 of 10240, k = 5120: 3276800 code words, 204800 scale words (13926400 stored bytes)
+ROW PQ2_0 coopmat                attn_qkv  m=10240 k=5120 n=64: 0.248 us/row, 2.64 TFLOPS, 5.5 GB/s carrier, spread 1.9% (13926400 bytes)
+ROW DP4A batch bt=8 (dm32)       attn_qkv  m=10240 k=5120 n=64: 0.833 us/row, 0.79 TFLOPS, 2.3 GB/s carrier, spread 155.1% (19660800 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  attn_qkv  m=10240 k=5120 n=64: 0.073 us/row, 8.98 TFLOPS, 26.3 GB/s carrier, spread 0.6% (19660800 bytes)
+ROW PQ2_0 coopmat                attn_qkv  m=10240 k=5120 n=256: 0.103 us/row, 25.57 TFLOPS, 13.3 GB/s carrier, spread 0.3% (13926400 bytes)
+ROW DP4A batch bt=8 (dm32)       attn_qkv  m=10240 k=5120 n=256: 0.753 us/row, 3.48 TFLOPS, 2.5 GB/s carrier, spread 7.0% (19660800 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  attn_qkv  m=10240 k=5120 n=256: 0.238 us/row, 11.02 TFLOPS, 8.1 GB/s carrier, spread 0.5% (19660800 bytes)
+ROW PQ2_0 coopmat                attn_qkv  m=10240 k=5120 n=512: 0.178 us/row, 29.41 TFLOPS, 7.6 GB/s carrier, spread 1.8% (13926400 bytes)
+ROW DP4A batch bt=8 (dm32)       attn_qkv  m=10240 k=5120 n=512: 1.430 us/row, 3.67 TFLOPS, 1.3 GB/s carrier, spread 0.1% (19660800 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  attn_qkv  m=10240 k=5120 n=512: 0.452 us/row, 11.60 TFLOPS, 4.2 GB/s carrier, spread 1.0% (19660800 bytes)
+ROW PQ2_0 coopmat                attn_qkv  m=10240 k=5120 n=2048: 0.697 us/row, 30.07 TFLOPS, 2.0 GB/s carrier, spread 1.9% (13926400 bytes)
+ROW DP4A batch bt=8 (dm32)       attn_qkv  m=10240 k=5120 n=2048: 5.731 us/row, 3.66 TFLOPS, 0.3 GB/s carrier, spread 1.7% (19660800 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  attn_qkv  m=10240 k=5120 n=2048: 1.813 us/row, 11.57 TFLOPS, 1.1 GB/s carrier, spread 1.5% (19660800 bytes)
+blk.0.ffn_gate.weight: rows 0..17408 of 17408, k = 5120: 5570560 code words, 348160 scale words (23674880 stored bytes)
+ROW PQ2_0 coopmat                ffn_gate  m=17408 k=5120 n=64: 0.026 us/row, 24.87 TFLOPS, 51.6 GB/s carrier, spread 1.3% (23674880 bytes)
+ROW DP4A batch bt=8 (dm32)       ffn_gate  m=17408 k=5120 n=64: 0.185 us/row, 3.55 TFLOPS, 10.4 GB/s carrier, spread 0.4% (33423360 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  ffn_gate  m=17408 k=5120 n=64: 0.064 us/row, 10.23 TFLOPS, 30.0 GB/s carrier, spread 4.8% (33423360 bytes)
+ROW PQ2_0 coopmat                ffn_gate  m=17408 k=5120 n=256: 0.092 us/row, 28.54 TFLOPS, 14.8 GB/s carrier, spread 0.1% (23674880 bytes)
+ROW DP4A batch bt=8 (dm32)       ffn_gate  m=17408 k=5120 n=256: 0.719 us/row, 3.65 TFLOPS, 2.7 GB/s carrier, spread 0.3% (33423360 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  ffn_gate  m=17408 k=5120 n=256: 0.242 us/row, 10.82 TFLOPS, 7.9 GB/s carrier, spread 0.9% (33423360 bytes)
+ROW PQ2_0 coopmat                ffn_gate  m=17408 k=5120 n=512: 0.177 us/row, 29.60 TFLOPS, 7.7 GB/s carrier, spread 0.1% (23674880 bytes)
+ROW DP4A batch bt=8 (dm32)       ffn_gate  m=17408 k=5120 n=512: 1.443 us/row, 3.63 TFLOPS, 1.3 GB/s carrier, spread 1.2% (33423360 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  ffn_gate  m=17408 k=5120 n=512: 0.483 us/row, 10.85 TFLOPS, 4.0 GB/s carrier, spread 0.4% (33423360 bytes)
+ROW PQ2_0 coopmat                ffn_gate  m=17408 k=5120 n=2048: 0.696 us/row, 30.14 TFLOPS, 2.0 GB/s carrier, spread 0.8% (23674880 bytes)
+ROW DP4A batch bt=8 (dm32)       ffn_gate  m=17408 k=5120 n=2048: 5.740 us/row, 3.65 TFLOPS, 0.3 GB/s carrier, spread 0.2% (33423360 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  ffn_gate  m=17408 k=5120 n=2048: 1.992 us/row, 10.53 TFLOPS, 1.0 GB/s carrier, spread 2.1% (33423360 bytes)
+blk.0.ffn_down.weight: rows 0..5120 of 5120, k = 17408: 5570560 code words, 348160 scale words (23674880 stored bytes)
+ROW PQ2_0 coopmat                ffn_down  m=5120 k=17408 n=64: 0.117 us/row, 19.00 TFLOPS, 39.4 GB/s carrier, spread 10.1% (23674880 bytes)
+ROW DP4A batch bt=8 (dm32)       ffn_down  m=5120 k=17408 n=64: 0.697 us/row, 3.19 TFLOPS, 9.4 GB/s carrier, spread 0.1% (33423360 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  ffn_down  m=5120 k=17408 n=64: 0.280 us/row, 7.94 TFLOPS, 23.3 GB/s carrier, spread 0.4% (33423360 bytes)
+ROW PQ2_0 coopmat                ffn_down  m=5120 k=17408 n=256: 0.314 us/row, 28.40 TFLOPS, 14.7 GB/s carrier, spread 0.3% (23674880 bytes)
+ROW DP4A batch bt=8 (dm32)       ffn_down  m=5120 k=17408 n=256: 2.497 us/row, 3.57 TFLOPS, 2.6 GB/s carrier, spread 0.3% (33423360 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  ffn_down  m=5120 k=17408 n=256: 0.811 us/row, 10.99 TFLOPS, 8.0 GB/s carrier, spread 0.7% (33423360 bytes)
+ROW PQ2_0 coopmat                ffn_down  m=5120 k=17408 n=512: 0.616 us/row, 28.94 TFLOPS, 7.5 GB/s carrier, spread 1.0% (23674880 bytes)
+ROW DP4A batch bt=8 (dm32)       ffn_down  m=5120 k=17408 n=512: 4.937 us/row, 3.61 TFLOPS, 1.3 GB/s carrier, spread 0.1% (33423360 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  ffn_down  m=5120 k=17408 n=512: 1.591 us/row, 11.20 TFLOPS, 4.1 GB/s carrier, spread 1.4% (33423360 bytes)
+ROW PQ2_0 coopmat                ffn_down  m=5120 k=17408 n=2048: 2.343 us/row, 30.43 TFLOPS, 2.0 GB/s carrier, spread 0.6% (23674880 bytes)
+ROW DP4A batch bt=8 (dm32)       ffn_down  m=5120 k=17408 n=2048: 19.662 us/row, 3.63 TFLOPS, 0.3 GB/s carrier, spread 0.4% (33423360 bytes)
+ROW DP4A batch bt=8 rt=8 (dm32)  ffn_down  m=5120 k=17408 n=2048: 6.106 us/row, 11.68 TFLOPS, 1.1 GB/s carrier, spread 0.5% (33423360 bytes)
+ok
+test pq2_coopmat_expands_nothing ... Bonsai artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); sha256 computed over the file: ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+blk.0.attn_qkv.weight: rows 0..256 of 10240, k = 5120: 81920 code words, 5120 scale words (348160 stored bytes)
+device: NVIDIA GeForce RTX 3060
+THE PIN: Bonsai blk.0.attn_qkv rows 0..256 -> chart (81920 code words + 5120 scale words = 348160 B = the stored bytes) -> coopmat PQ2 module -> 16384 cells, and the 32-token tail over the same chart -> 8192 cells equal; f32 expansions 0
+ok
+test pq2_coopmat_f32_face_is_bounded_against_f64 ... device: NVIDIA GeForce RTX 3060
+synthetic 256x1024 f32 face on the chain's quantized chart (64 tokens x 256 rows, 32 blocks): max|ref| 2.2034504008879303e3
+  gemv    vs f64 law: max abs 4.16971422964707e-4 = 0.017 of its bound (worst cell)
+  coopmat vs f64 law: max abs 5.739352636737749e-4 = 0.022 of its bound (worst cell)
+  batch8  vs f64 law: max abs 4.7436753811780363e-4 (the chain's kernel today, the same reassociation class)
+  coopmat vs gemv: max |x-y| 6.103515625e-4 = 2.50 ulp of max|v| 2.2034502e3; cells differing in bits 13083 of 16384
+  vs the f64 exact product (weights d·(q-1) x true x): gemv 4.845355972647667e0, coopmat 4.845355972647667e0 (the activation quantization's error, both)
+  a sign LUT (q-1) WITHOUT the xs term is a different law: max |lut - law| 2.334591697945143e0 = 0.001 relative to max|ref|; max |lut - exact| 3.304675862294971e0
+Bonsai artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); sha256 computed over the file: ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+blk.0.attn_qkv.weight: rows 0..256 of 10240, k = 5120: 81920 code words, 5120 scale words (348160 stored bytes)
+Bonsai blk.0.attn_qkv rows 0..256 f32 face on the chain's quantized chart (64 tokens x 256 rows, 160 blocks): max|ref| 2.9327203311754673e0
+  gemv    vs f64 law: max abs 1.692090293659021e-6 = 0.004 of its bound (worst cell)
+  coopmat vs f64 law: max abs 1.0390816385097423e-6 = 0.004 of its bound (worst cell)
+  batch8  vs f64 law: max abs 1.213701022351188e-6 (the chain's kernel today, the same reassociation class)
+  coopmat vs gemv: max |x-y| 1.7881393432617188e-6 = 7.50 ulp of max|v| 2.9327202e0; cells differing in bits 15651 of 16384
+  vs the f64 exact product (weights d·(q-1) x true x): gemv 1.505586588064034e-2, coopmat 1.5055329438837362e-2 (the activation quantization's error, both)
+  a sign LUT (q-1) WITHOUT the xs term is a different law: max |lut - law| 1.125058288368308e-2 = 0.004 relative to max|ref|; max |lut - exact| 1.0502806280385357e-2
+ok
+test pq2_coopmat_integer_face_is_the_dp4a_gemv ... device: NVIDIA GeForce RTX 3060
+synthetic 256x1024 integer face, per 32-block (one hot scale, zero sums, stored d): 32 blocks x 8 tokens x 256 rows = 65536 cells; gemv/coopmat bit mismatches 0, host mismatches 0; peak |Σ q·xq| per block 3149
+synthetic 256x1024 integer face, whole row (unit d, unit scale, zero sums): 16384 cells, gemv/coopmat bit mismatches 0, host mismatches 0; peak |partial| 17687 (f32-exact below 2^24 = true)
+Bonsai artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); sha256 computed over the file: ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+blk.0.attn_qkv.weight: rows 0..256 of 10240, k = 5120: 81920 code words, 5120 scale words (348160 stored bytes)
+Bonsai blk.0.attn_qkv rows 0..256 integer face, per 32-block (one hot scale, zero sums, stored d): 160 blocks x 8 tokens x 256 rows = 327680 cells; gemv/coopmat bit mismatches 0, host mismatches 0; peak |Σ q·xq| per block 2761
+Bonsai blk.0.attn_qkv rows 0..256 integer face, whole row (unit d, unit scale, zero sums): 16384 cells, gemv/coopmat bit mismatches 0, host mismatches 0; peak |partial| 32981 (f32-exact below 2^24 = true)
+blk.0.ffn_down.weight: rows 0..128 of 5120, k = 17408: 139264 code words, 8704 scale words (591872 stored bytes)
+Bonsai blk.0.ffn_down rows 0..128 integer face, per 32-block (one hot scale, zero sums, stored d): 544 blocks x 8 tokens x 128 rows = 557056 cells; gemv/coopmat bit mismatches 0, host mismatches 0; peak |Σ q·xq| per block 2561
+Bonsai blk.0.ffn_down rows 0..128 integer face, whole row (unit d, unit scale, zero sums): 8192 cells, gemv/coopmat bit mismatches 0, host mismatches 0; peak |partial| 48541 (f32-exact below 2^24 = true)
+ok
+test pq2_coopmat_module_walks ... ok
+test pq2_coopmat_shape_probe ... device: NVIDIA GeForce RTX 3060
+ROW PQ2_0 coopmat (synthetic)    probe     m=4096 k=14336 n=64: 0.119 us/row, 15.39 TFLOPS, 31.9 GB/s carrier, spread 0.3% (15597568 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=4096 k=14336 n=64: 0.107 us/row, 17.18 TFLOPS, 35.7 GB/s carrier, spread 0.0% (15597568 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=4096 k=14336 n=64: 0.120 us/row, 15.26 TFLOPS, 74.5 GB/s carrier, spread 2.1% (36700160 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=4096 k=14336 n=64: 0.160 us/row, 11.50 TFLOPS, 56.2 GB/s carrier, spread 1.0% (36700160 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=4096 k=14336 n=512: 0.528 us/row, 27.79 TFLOPS, 7.2 GB/s carrier, spread 0.1% (15597568 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=4096 k=14336 n=512: 0.513 us/row, 28.62 TFLOPS, 7.4 GB/s carrier, spread 0.0% (15597568 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=4096 k=14336 n=512: 0.537 us/row, 27.31 TFLOPS, 16.7 GB/s carrier, spread 3.6% (36700160 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=4096 k=14336 n=512: 0.651 us/row, 22.56 TFLOPS, 13.8 GB/s carrier, spread 0.6% (36700160 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=17408 k=14336 n=64: 0.066 us/row, 27.60 TFLOPS, 57.3 GB/s carrier, spread 0.4% (66289664 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=17408 k=14336 n=64: 0.063 us/row, 29.12 TFLOPS, 60.4 GB/s carrier, spread 0.0% (66289664 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=17408 k=14336 n=64: 0.066 us/row, 27.92 TFLOPS, 136.3 GB/s carrier, spread 0.3% (155975680 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=17408 k=14336 n=64: 0.079 us/row, 23.23 TFLOPS, 113.4 GB/s carrier, spread 0.2% (155975680 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=17408 k=14336 n=512: 0.481 us/row, 30.54 TFLOPS, 7.9 GB/s carrier, spread 0.6% (66289664 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=17408 k=14336 n=512: 0.478 us/row, 30.72 TFLOPS, 8.0 GB/s carrier, spread 0.0% (66289664 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=17408 k=14336 n=512: 0.483 us/row, 30.40 TFLOPS, 18.6 GB/s carrier, spread 0.4% (155975680 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=17408 k=14336 n=512: 0.593 us/row, 24.76 TFLOPS, 15.1 GB/s carrier, spread 1.6% (155975680 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=4096 k=5120 n=64: 0.051 us/row, 12.82 TFLOPS, 26.6 GB/s carrier, spread 3.8% (5570560 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=4096 k=5120 n=64: 0.040 us/row, 16.40 TFLOPS, 34.0 GB/s carrier, spread 0.0% (5570560 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=4096 k=5120 n=64: 0.058 us/row, 11.27 TFLOPS, 55.0 GB/s carrier, spread 21.7% (13107200 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=4096 k=5120 n=64: 0.066 us/row, 9.95 TFLOPS, 48.6 GB/s carrier, spread 4.3% (13107200 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=4096 k=5120 n=512: 0.202 us/row, 25.92 TFLOPS, 6.7 GB/s carrier, spread 0.5% (5570560 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=4096 k=5120 n=512: 0.189 us/row, 27.74 TFLOPS, 7.2 GB/s carrier, spread 0.0% (5570560 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=4096 k=5120 n=512: 0.204 us/row, 25.71 TFLOPS, 15.7 GB/s carrier, spread 0.5% (13107200 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=4096 k=5120 n=512: 0.259 us/row, 20.25 TFLOPS, 12.4 GB/s carrier, spread 0.5% (13107200 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=17408 k=5120 n=64: 0.032 us/row, 20.45 TFLOPS, 42.4 GB/s carrier, spread 36.8% (23674880 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=17408 k=5120 n=64: 0.023 us/row, 27.98 TFLOPS, 58.1 GB/s carrier, spread 0.0% (23674880 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=17408 k=5120 n=64: 0.027 us/row, 23.98 TFLOPS, 117.1 GB/s carrier, spread 1.1% (55705600 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=17408 k=5120 n=64: 0.032 us/row, 20.24 TFLOPS, 98.9 GB/s carrier, spread 0.3% (55705600 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=17408 k=5120 n=512: 0.176 us/row, 29.76 TFLOPS, 7.7 GB/s carrier, spread 2.2% (23674880 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=17408 k=5120 n=512: 0.172 us/row, 30.40 TFLOPS, 7.9 GB/s carrier, spread 0.0% (23674880 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=17408 k=5120 n=512: 0.177 us/row, 29.64 TFLOPS, 18.1 GB/s carrier, spread 1.9% (55705600 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=17408 k=5120 n=512: 0.229 us/row, 22.86 TFLOPS, 13.9 GB/s carrier, spread 0.6% (55705600 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=5120 k=17408 n=64: 0.113 us/row, 19.72 TFLOPS, 40.9 GB/s carrier, spread 0.6% (23674880 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=5120 k=17408 n=64: 0.103 us/row, 21.72 TFLOPS, 45.1 GB/s carrier, spread 0.0% (23674880 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=5120 k=17408 n=64: 0.111 us/row, 20.05 TFLOPS, 97.9 GB/s carrier, spread 0.8% (55705600 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=5120 k=17408 n=64: 0.153 us/row, 14.59 TFLOPS, 71.3 GB/s carrier, spread 1.5% (55705600 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=5120 k=17408 n=512: 0.613 us/row, 29.10 TFLOPS, 7.5 GB/s carrier, spread 0.6% (23674880 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=5120 k=17408 n=512: 0.602 us/row, 29.62 TFLOPS, 7.7 GB/s carrier, spread 0.0% (23674880 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=5120 k=17408 n=512: 0.617 us/row, 28.89 TFLOPS, 17.6 GB/s carrier, spread 3.3% (55705600 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=5120 k=17408 n=512: 0.797 us/row, 22.37 TFLOPS, 13.7 GB/s carrier, spread 0.3% (55705600 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=1024 k=5120 n=64: 0.146 us/row, 4.47 TFLOPS, 9.3 GB/s carrier, spread 5.9% (1392640 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=1024 k=5120 n=64: 0.101 us/row, 6.52 TFLOPS, 13.5 GB/s carrier, spread 0.0% (1392640 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=1024 k=5120 n=64: 0.145 us/row, 4.52 TFLOPS, 22.1 GB/s carrier, spread 3.7% (3276800 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=1024 k=5120 n=64: 0.191 us/row, 3.43 TFLOPS, 16.8 GB/s carrier, spread 2.1% (3276800 bytes)
+ROW PQ2_0 coopmat (synthetic)    probe     m=1024 k=5120 n=512: 0.322 us/row, 16.26 TFLOPS, 4.2 GB/s carrier, spread 26.4% (1392640 bytes)
+ROW PQ2_0 coopmat, one command buffer probe     m=1024 k=5120 n=512: 0.249 us/row, 21.07 TFLOPS, 5.5 GB/s carrier, spread 0.0% (1392640 bytes)
+ROW Q4 coopmat (synthetic)       probe     m=1024 k=5120 n=512: 0.297 us/row, 17.66 TFLOPS, 10.8 GB/s carrier, spread 1.0% (3276800 bytes)
+ROW IQ4_XS coopmat (synthetic)   probe     m=1024 k=5120 n=512: 0.372 us/row, 14.09 TFLOPS, 8.6 GB/s carrier, spread 1.2% (3276800 bytes)
+ok
+test pq2_coopmat_tail_equals_the_padded_tile_on_the_real_rows ... device: NVIDIA GeForce RTX 3060
+synthetic 256x1024 tail, integer face, tokens=32: 262144 real-row cells, padded tile vs tail 0 differ in bits
+synthetic 256x1024 tail, f32 face on the quantized chart, tokens=32: 8192 real-row cells (8192 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile synthetic 256x1024 m=256 k=1024 n=32: 0.383 us/row, 0.17 TFLOPS, 0.7 GB/s carrier, spread 2.3% (69632 bytes)
+ROW PQ2_0 coopmat, tail          synthetic 256x1024 m=256 k=1024 n=32: 0.377 us/row, 0.17 TFLOPS, 0.7 GB/s carrier, spread 12.9% (69632 bytes)
+TAIL synthetic 256x1024 tokens=32: padded 98.2 us vs tail 96.6 us, ratio 1.02x
+synthetic 256x1024 tail, integer face, tokens=48: 393216 real-row cells, padded tile vs tail 0 differ in bits
+synthetic 256x1024 tail, f32 face on the quantized chart, tokens=48: 12288 real-row cells (12288 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile synthetic 256x1024 m=256 k=1024 n=48: 0.418 us/row, 0.23 TFLOPS, 0.6 GB/s carrier, spread 14.5% (69632 bytes)
+ROW PQ2_0 coopmat, tail          synthetic 256x1024 m=256 k=1024 n=48: 0.779 us/row, 0.13 TFLOPS, 0.3 GB/s carrier, spread 135.8% (69632 bytes)
+TAIL synthetic 256x1024 tokens=48: padded 107.1 us vs tail 199.5 us, ratio 0.54x
+synthetic 256x1024 tail, integer face, tokens=64: 524288 real-row cells, padded tile vs tail 0 differ in bits
+synthetic 256x1024 tail, f32 face on the quantized chart, tokens=64: 16384 real-row cells (16384 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile synthetic 256x1024 m=256 k=1024 n=64: 0.372 us/row, 0.35 TFLOPS, 0.7 GB/s carrier, spread 6.5% (69632 bytes)
+ROW PQ2_0 coopmat, tail          synthetic 256x1024 m=256 k=1024 n=64: 0.409 us/row, 0.32 TFLOPS, 0.7 GB/s carrier, spread 16.3% (69632 bytes)
+TAIL synthetic 256x1024 tokens=64: padded 95.3 us vs tail 104.7 us, ratio 0.91x
+Bonsai artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf (7492338944 B, architecture qwen35); sha256 computed over the file: ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+blk.0.attn_qkv.weight: rows 0..10240 of 10240, k = 5120: 3276800 code words, 204800 scale words (13926400 stored bytes)
+Bonsai attn_qkv tail, integer face, tokens=32: 52428800 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai attn_qkv tail, f32 face on the quantized chart, tokens=32: 327680 real-row cells (327680 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai attn_qkv m=10240 k=5120 n=32: 0.032 us/row, 10.19 TFLOPS, 42.3 GB/s carrier, spread 4.4% (13926400 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai attn_qkv m=10240 k=5120 n=32: 0.032 us/row, 10.25 TFLOPS, 42.6 GB/s carrier, spread 7.1% (13926400 bytes)
+TAIL Bonsai attn_qkv tokens=32: padded 329.2 us vs tail 327.2 us, ratio 1.01x
+Bonsai attn_qkv tail, integer face, tokens=48: 78643200 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai attn_qkv tail, f32 face on the quantized chart, tokens=48: 491520 real-row cells (491520 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai attn_qkv m=10240 k=5120 n=48: 0.033 us/row, 14.95 TFLOPS, 41.4 GB/s carrier, spread 2.5% (13926400 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai attn_qkv m=10240 k=5120 n=48: 0.031 us/row, 15.65 TFLOPS, 43.3 GB/s carrier, spread 2.8% (13926400 bytes)
+TAIL Bonsai attn_qkv tokens=48: padded 336.6 us vs tail 321.6 us, ratio 1.05x
+Bonsai attn_qkv tail, integer face, tokens=64: 104857600 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai attn_qkv tail, f32 face on the quantized chart, tokens=64: 655360 real-row cells (655360 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai attn_qkv m=10240 k=5120 n=64: 0.031 us/row, 20.85 TFLOPS, 43.3 GB/s carrier, spread 0.9% (13926400 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai attn_qkv m=10240 k=5120 n=64: 0.032 us/row, 20.52 TFLOPS, 42.6 GB/s carrier, spread 2.0% (13926400 bytes)
+TAIL Bonsai attn_qkv tokens=64: padded 321.9 us vs tail 327.0 us, ratio 0.98x
+blk.0.ffn_gate.weight: rows 0..17408 of 17408, k = 5120: 5570560 code words, 348160 scale words (23674880 stored bytes)
+Bonsai ffn_gate tail, integer face, tokens=32: 89128960 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai ffn_gate tail, f32 face on the quantized chart, tokens=32: 557056 real-row cells (557056 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai ffn_gate m=17408 k=5120 n=32: 0.028 us/row, 11.73 TFLOPS, 48.7 GB/s carrier, spread 3.7% (23674880 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai ffn_gate m=17408 k=5120 n=32: 0.025 us/row, 12.87 TFLOPS, 53.4 GB/s carrier, spread 1.6% (23674880 bytes)
+TAIL Bonsai ffn_gate tokens=32: padded 486.5 us vs tail 443.2 us, ratio 1.10x
+Bonsai ffn_gate tail, integer face, tokens=48: 133693440 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai ffn_gate tail, f32 face on the quantized chart, tokens=48: 835584 real-row cells (835584 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai ffn_gate m=17408 k=5120 n=48: 0.028 us/row, 17.45 TFLOPS, 48.3 GB/s carrier, spread 5.0% (23674880 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai ffn_gate m=17408 k=5120 n=48: 0.026 us/row, 18.60 TFLOPS, 51.5 GB/s carrier, spread 2.9% (23674880 bytes)
+TAIL Bonsai ffn_gate tokens=48: padded 490.3 us vs tail 460.0 us, ratio 1.07x
+Bonsai ffn_gate tail, integer face, tokens=64: 178257920 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai ffn_gate tail, f32 face on the quantized chart, tokens=64: 1114112 real-row cells (1114112 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai ffn_gate m=17408 k=5120 n=64: 0.028 us/row, 23.31 TFLOPS, 48.4 GB/s carrier, spread 4.1% (23674880 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai ffn_gate m=17408 k=5120 n=64: 0.028 us/row, 23.82 TFLOPS, 49.4 GB/s carrier, spread 2.1% (23674880 bytes)
+TAIL Bonsai ffn_gate tokens=64: padded 489.5 us vs tail 479.0 us, ratio 1.02x
+blk.0.ffn_down.weight: rows 0..5120 of 5120, k = 17408: 5570560 code words, 348160 scale words (23674880 stored bytes)
+Bonsai ffn_down tail, integer face, tokens=32: 89128960 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai ffn_down tail, f32 face on the quantized chart, tokens=32: 163840 real-row cells (163840 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai ffn_down m=5120 k=17408 n=32: 0.117 us/row, 9.55 TFLOPS, 39.6 GB/s carrier, spread 0.5% (23674880 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai ffn_down m=5120 k=17408 n=32: 0.096 us/row, 11.56 TFLOPS, 48.0 GB/s carrier, spread 0.4% (23674880 bytes)
+TAIL Bonsai ffn_down tokens=32: padded 597.3 us vs tail 493.4 us, ratio 1.21x
+Bonsai ffn_down tail, integer face, tokens=48: 133693440 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai ffn_down tail, f32 face on the quantized chart, tokens=48: 245760 real-row cells (245760 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai ffn_down m=5120 k=17408 n=48: 0.118 us/row, 14.14 TFLOPS, 39.1 GB/s carrier, spread 1.2% (23674880 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai ffn_down m=5120 k=17408 n=48: 0.111 us/row, 15.12 TFLOPS, 41.8 GB/s carrier, spread 2.4% (23674880 bytes)
+TAIL Bonsai ffn_down tokens=48: padded 605.3 us vs tail 566.0 us, ratio 1.07x
+Bonsai ffn_down tail, integer face, tokens=64: 178257920 real-row cells, padded tile vs tail 0 differ in bits
+Bonsai ffn_down tail, f32 face on the quantized chart, tokens=64: 327680 real-row cells (327680 nonzero), padded tile vs tail 0 differ in bits
+ROW PQ2_0 coopmat, padded 64 tile Bonsai ffn_down m=5120 k=17408 n=64: 0.118 us/row, 18.94 TFLOPS, 39.3 GB/s carrier, spread 1.5% (23674880 bytes)
+ROW PQ2_0 coopmat, tail          Bonsai ffn_down m=5120 k=17408 n=64: 0.115 us/row, 19.38 TFLOPS, 40.2 GB/s carrier, spread 2.7% (23674880 bytes)
+TAIL Bonsai ffn_down tokens=64: padded 602.3 us vs tail 588.7 us, ratio 1.02x
+ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 134.59s
+
+rc=0 end=2026-12-20T14:40:43Z

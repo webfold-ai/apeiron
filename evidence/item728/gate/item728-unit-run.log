@@ -1,0 +1,125 @@
+Checking-nous-lines: 0
+rc=0
+a4080e15641afbc4720a5f083678b9ade3c20ca2d8f592e6456eaf0e7c55919e  /home/user/factory/item728-bin/nous-libtests
+test learn::nanoquant::tests::admm_loss_on_a_sign_factor_matches_the_reference_band ... ok
+test engine::chart::pool::tests::stress_100k_random_dispatches_checksum ... ok
+test engine::step::prefill_tests::the_nq_prefill_agrees_with_the_per_column_prefill ... ok
+test learn::nanoquant::tests::spd_inverse_matches_serial ... ok
+
+failures:
+
+---- gpu::limb::tests::admm_map_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::admm_map_spirv_is_the_glsl' (3876307) panicked at nous/src/gpu/limb/tests.rs:803:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::finish_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::finish_spirv_is_the_glsl' (3876313) panicked at nous/src/gpu/limb/tests.rs:345:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::inv_map_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::inv_map_spirv_is_the_glsl' (3876319) panicked at nous/src/gpu/limb/tests.rs:906:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::limb_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::limb_spirv_is_the_glsl' (3876324) panicked at nous/src/gpu/limb/tests.rs:31:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::place_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::place_spirv_is_the_glsl' (3876333) panicked at nous/src/gpu/limb/tests.rs:158:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::plane_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::plane_spirv_is_the_glsl' (3876336) panicked at nous/src/gpu/limb/tests.rs:52:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::rank1_map_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::rank1_map_spirv_is_the_glsl' (3876338) panicked at nous/src/gpu/limb/tests.rs:927:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh stdout ----
+
+thread 'gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh' (3876342) panicked at nous/src/gpu/nn/attn/kd.rs:398:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl' (3876344) panicked at nous/src/gpu/nn/attn/kd/tests.rs:328:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl' (3876346) panicked at nous/src/gpu/nn/attn/kd/tests.rs:350:10:
+glslc must be on PATH: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl' (3876385) panicked at nous/src/gpu/nn/coopmat_gemm.rs:801:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref stdout ----
+
+thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref' (3876458) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1057:40:
+vulkan: "vkCreateInstance failed (no ICD?)"
+
+---- gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated stdout ----
+
+thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated' (3877292) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1429:40:
+vulkan: "vkCreateInstance failed (no ICD?)"
+
+---- gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl' (3878506) panicked at nous/src/gpu/nn/train/attn_bwd.rs:418:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl' (3878514) panicked at nous/src/gpu/nn/train/block_mask.rs:38:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::train::mixer::tests::delta_bwd_device_matches_ref stdout ----
+
+thread 'gpu::nn::train::mixer::tests::delta_bwd_device_matches_ref' (3878525) panicked at nous/src/gpu/nn/train/mixer.rs:1374:40:
+vulkan: "vkCreateInstance failed (no ICD?)"
+
+---- gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl' (3878545) panicked at nous/src/gpu/nn/train/mixer.rs:877:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy stdout ----
+
+thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy' (3877683) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1429:40:
+vulkan: "vkCreateInstance failed (no ICD?)"
+
+
+failures:
+    gpu::limb::tests::admm_map_spirv_is_the_glsl
+    gpu::limb::tests::finish_spirv_is_the_glsl
+    gpu::limb::tests::inv_map_spirv_is_the_glsl
+    gpu::limb::tests::limb_spirv_is_the_glsl
+    gpu::limb::tests::place_spirv_is_the_glsl
+    gpu::limb::tests::plane_spirv_is_the_glsl
+    gpu::limb::tests::rank1_map_spirv_is_the_glsl
+    gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh
+    gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl
+    gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl
+    gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl
+    gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref
+    gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated
+    gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy
+    gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl
+    gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl
+    gpu::nn::train::mixer::tests::delta_bwd_device_matches_ref
+    gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl
+
+test result: FAILED. 863 passed; 18 failed; 74 ignored; 0 measured; 0 filtered out; finished in 101.36s
+
+unit rc=101
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 650638     40991  95% /

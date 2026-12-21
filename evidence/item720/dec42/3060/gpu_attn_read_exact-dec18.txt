@@ -1,0 +1,35 @@
+== gpu_attn_read_exact-dec18 (all) on 3060 2026-12-20T23:24:16Z
+head: ba2e8c843c4615f3442f4347bebd106668d2e3c1
+host: $BOX nproc 8 
+NVIDIA GeForce RTX 3060, 1 %, 1 MiB, 8192 MiB, 580.196.07, 1935 MHz, 7501 MHz, 2100 MHz
+capture: 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8  $HOME/item720-data/bonsai-capture-v1.bin
+capture sha256 (recomputed): 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+binary: $HOME/factory/item720-dec42-bin/gpu_attn_read_exact-dec18-ba2e8c843c4615f3442f4347bebd106668d2e3c1 sha256 c3f698aef4e087f4a77dae8e05cc3ba9fbbc877e63b839a1d3858f6a5a55aea3
+gap: latest release across the lease logs 2026-12-20T23:24:16Z; now 2026-12-20T23:24:16Z; 900s remain of 900
+gap: a release landed during the wait (2026-12-20T23:39:23Z); holding the lock 900s more
+
+running 2 tests
+test the_device_attention_read_is_the_host_read ... device: NVIDIA GeForce RTX 3060
+THE PIN: the dispatched module attn_read_exact hd=128 nh=48 nkv=16: 0 NoContraction (42) sites, 6 Invariant (18)
+
+thread 'the_device_attention_read_is_the_host_read' (3815817) panicked at nous/tests/gpu_attn_read_exact.rs:495:5:
+assertion `left == right` failed: 18 is Invariant, not NoContraction: the driver contracts under it
+  left: 6
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test the_read_pins_contraction_with_decoration_42 ... THE PIN: attn_read_exact hd=128 nh=48 nkv=16 wg=256: 0 NoContraction (42) sites, 6 Invariant (18)
+
+thread 'the_read_pins_contraction_with_decoration_42' (3815823) panicked at nous/tests/gpu_attn_read_exact.rs:467:9:
+hd=128 nh=48: 0 NoContraction sites under the six pinned instructions
+FAILED
+
+failures:
+
+failures:
+    the_device_attention_read_is_the_host_read
+    the_read_pins_contraction_with_decoration_42
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+rc=101 end=2026-12-20T23:54:23Z

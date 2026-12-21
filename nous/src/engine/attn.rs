@@ -3731,6 +3731,40 @@ impl KvState {
         Ok(())
     }
 
+    /// Rewind one layer's cache to `m` positions, leaving every other layer alone.
+    ///
+    /// The per-layer form of [`KvState::truncate`] for the Recirculation dial: a layer recomputed
+    /// after a mixture rewrites its row at the token's position while the layers below keep the
+    /// first pass's row. Causal attention makes the rows at `0..m` independent of later appends, so
+    /// the rewound layer equals one that stopped at `m`; the next [`KvState::append`] overwrites
+    /// position `m`. An installed exact-on-certificate block index is dropped, because a block
+    /// summary may cover the overwritten row.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AttnError::LayerOutOfRange`] for a layer index at or past the layer count and
+    /// [`AttnError::PositionOutOfRange`] when the layer holds fewer than `m` positions.
+    ///
+    /// # Complexity
+    ///
+    /// `O(1)` time and no allocation: one bound check and one counter store.
+    pub(crate) fn rewind(&mut self, layer: usize, m: usize) -> Result<(), AttnError> {
+        if layer >= self.n_layer {
+            return Err(AttnError::LayerOutOfRange {
+                layer,
+                n_layer: self.n_layer,
+            });
+        }
+        let layer = self.slot(layer);
+        let len = self.occupied[layer];
+        if len < m {
+            return Err(AttnError::PositionOutOfRange { pos: m, len });
+        }
+        self.occupied[layer] = m;
+        self.blocks = None;
+        Ok(())
+    }
+
     /// Clone this state into an owned snapshot, splitting owned planes across worker threads when
     /// there are at least 8 KV planes.
     ///

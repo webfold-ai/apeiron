@@ -40,8 +40,8 @@ mod cap;
 
 use cap::{host_attention_libm, Capture, STAGE_K, STAGE_Q, STAGE_V};
 use nous::gpu::nn::{
-    attn_read_bytes, attn_read_exact_module, attn_read_groups, attn_read_host, attn_read_params,
-    attn_read_scratch, AttnRead, KeyCarrier, ValCarrier,
+    attn_read_exact_module, attn_read_groups, attn_read_host, attn_read_module_decorated,
+    attn_read_params, attn_read_scratch, AttnRead, KeyCarrier, ValCarrier,
 };
 use nous::gpu::nn::{
     exp_pinned, exp_pinned_bytes, k4_plane_row, k8_plane_row, pack_k4_row, pack_k8_row,
@@ -164,7 +164,11 @@ fn the_device_exp_is_the_host_exp_over_every_binary32() {
         if let Some((x, g, w)) = first_diff {
             panic!(
                 "chunk {ci}: the device exp differs from the host's at x = {x:e} (bits {:#010x}): device {g:e} ({:#010x}), host {w:e} ({:#010x}); {} of {} checked so far, {differing} differing",
-                x.to_bits(), g.to_bits(), w.to_bits(), checked, checked
+                x.to_bits(),
+                g.to_bits(),
+                w.to_bits(),
+                checked,
+                checked
             );
         }
         if ci % 16 == 0 || ci + 16 >= chunks.len() {
@@ -452,13 +456,17 @@ fn the_device_accumulation_is_the_host_accumulation() {
         }
         println!(
             "ACCUM n={n} (the read's phase C written with separate roundings under NoContraction, read against the host's separate and fused forms): of {} cells where the two host forms differ the device keeps the separate roundings in {}, contracts to the fused form in {}, neither in {}; {} cells where the two forms coincide{}",
-            counts.get("fused").unwrap_or(&0) + counts.get("separate").unwrap_or(&0) + counts.get("neither").unwrap_or(&0),
+            counts.get("fused").unwrap_or(&0)
+                + counts.get("separate").unwrap_or(&0)
+                + counts.get("neither").unwrap_or(&0),
             counts.get("separate").unwrap_or(&0),
             counts.get("fused").unwrap_or(&0),
             counts.get("neither").unwrap_or(&0),
             counts.get("indistinguishable").unwrap_or(&0),
             match first {
-                Some((h, i, g, w, gb, wb, hits)) => format!("; first non-separate: head {h} i {i}: device {g:e} ({gb:#x}) = {hits}, fused {w:e} ({wb:#x})"),
+                Some((h, i, g, w, gb, wb, hits)) => format!(
+                    "; first non-separate: head {h} i {i}: device {g:e} ({gb:#x}) = {hits}, fused {w:e} ({wb:#x})"
+                ),
                 None => String::new(),
             }
         );
@@ -655,7 +663,10 @@ fn does_the_device_honor_no_contraction() {
                 fma_matches += 1;
             } else {
                 neither += 1;
-                println!("  row {i}: a={a:e} b={b:e} c={c:e}: device {got:e} ({:#x}), separate {sep:e}, fma {fused:e}", got.to_bits());
+                println!(
+                    "  row {i}: a={a:e} b={b:e} c={c:e}: device {got:e} ({:#x}), separate {sep:e}, fma {fused:e}",
+                    got.to_bits()
+                );
             }
             let gf = f32::from_bits(out[1]);
             if gf.to_bits() != fused.to_bits() {
@@ -694,7 +705,10 @@ fn does_the_device_honor_no_contraction() {
                 } else if gt.to_bits() == tf.to_bits() {
                     t_fma += 1;
                 } else {
-                    println!("  row {i}: x={x:e}: device t {gt:e} ({:#x}) is neither separate {ts:e} nor fma {tf:e}", gt.to_bits());
+                    println!(
+                        "  row {i}: x={x:e}: device t {gt:e} ({:#x}) is neither separate {ts:e} nor fma {tf:e}",
+                        gt.to_bits()
+                    );
                 }
             }
         }
@@ -716,7 +730,14 @@ fn does_the_device_honor_no_contraction() {
                 groups: (1, 1),
             }]);
             let got = f32::from_bits(*op.cast::<u32>().add(4));
-            println!("DENORMAL INPUT: the smallest subnormal read and scaled by 2^100 gives {got:e} on the device ({}); 2^-49 if denormal inputs are read, 0 if flushed on read", if got == 0.0 { "flushed on read (DAZ)" } else { "read" });
+            println!(
+                "DENORMAL INPUT: the smallest subnormal read and scaled by 2^100 gives {got:e} on the device ({}); 2^-49 if denormal inputs are read, 0 if flushed on read",
+                if got == 0.0 {
+                    "flushed on read (DAZ)"
+                } else {
+                    "read"
+                }
+            );
         }
     }
 }
@@ -1006,6 +1027,7 @@ unsafe fn run_read<'a>(
     n: usize,
     nh: usize,
     hd: usize,
+    decoration: u32,
 ) -> (Vec<u32>, Vec<u64>, Vec<u32>, Run<'a>) {
     let s = g.slots();
     let mut inputs: Vec<nous::gpu::runtime::Buffer> = vec![gpu.upload(q), k.upload(gpu)];
@@ -1022,7 +1044,9 @@ unsafe fn run_read<'a>(
     let (pb, pp) = gpu.host_buffer(8);
     let params = attn_read_params(n as u32, tmax);
     std::ptr::copy_nonoverlapping(params.as_ptr(), pp.cast::<u32>(), 2);
-    let pipe = gpu.pipeline(&attn_read_bytes(g), g.bindings());
+    let module = attn_read_module_decorated(g, decoration);
+    let spv: Vec<u8> = module.iter().flat_map(|w| w.to_le_bytes()).collect();
+    let pipe = gpu.pipeline(&spv, g.bindings());
     let mut bufs: Vec<&nous::gpu::runtime::Buffer> = inputs.iter().collect();
     bufs.push(&ob);
     bufs.push(&sb);
@@ -1174,7 +1198,20 @@ unsafe fn one<'a>(
 ) -> (usize, f64, Option<(usize, f64, f64, f64)>) {
     let want = attn_read_host(kv_k, kv_v, q, nh, nkv, hd, n - 1);
     let (hex, hwa) = host_parts(kv_k, q, nh, nkv, hd, n);
-    let (got, ex, wa, run) = run_read(gpu, g, tmax, q, k, k_scales, v, v_scales, n, nh, hd);
+    let (got, ex, wa, run) = run_read(
+        gpu,
+        g,
+        tmax,
+        q,
+        k,
+        k_scales,
+        v,
+        v_scales,
+        n,
+        nh,
+        hd,
+        DEC_NO_CONTRACTION,
+    );
     let ex_diff = ex.iter().zip(&hex).filter(|(a, b)| *a != *b).count();
     let wa_diff = wa.iter().zip(&hwa).filter(|(a, b)| *a != *b).count();
     let (out_diff, out_ulp) = compare(&got, &want);
@@ -1194,7 +1231,10 @@ unsafe fn one<'a>(
                 hex[pp * nh],
                 f32::from_bits(wa[pp * nh]),
                 f32::from_bits(hwa[pp * nh]),
-                &got[pp * hd..pp * hd + 3].iter().map(|&b| f32::from_bits(b)).collect::<Vec<_>>(),
+                &got[pp * hd..pp * hd + 3]
+                    .iter()
+                    .map(|&b| f32::from_bits(b))
+                    .collect::<Vec<_>>(),
                 &want[pp * hd..pp * hd + 3]
             );
         }
@@ -1462,5 +1502,245 @@ fn the_device_attention_read_is_the_host_read() {
     println!(
         "PROJECTION [the read's own rows, t = a + b·p over the measured points; the 2K prefill's 16 attention layers × positions 1..=2048]: device f32 K/V a = {da:.1} us, b = {:.3} us/position → {dms:.0} ms of reads in a 2K prefill; device int8 K + int8 V planes a = {pa:.1} us, b = {:.3} → {pms:.0} ms; host twin heads-across-threads a = {ha:.1} us, b = {:.3} → {hms:.0} ms; host sequential a = {sa:.1} us, b = {:.3} → {sms:.0} ms",
         db, pb, hb, sb
+    );
+}
+
+// ── the decoration: the pin read off the words, and the control at 18 ──────────────────────────
+
+/// `OpDecorate` (71): the word the decoration scan reads.
+const OP_DECORATE: u32 = 71;
+/// `NoContraction` (42), the law's pin, and `Invariant` (18): the value the item 720 kernel's first
+/// commit wrote under the name `NoContraction`, and which the NVIDIA driver reads as no
+/// constraint at all.
+const DEC_NO_CONTRACTION: u32 = 42;
+const DEC_INVARIANT: u32 = 18;
+
+/// The attention kernel's own decorated float results in [`attn_read_module_decorated`]'s body:
+/// the score dot's f64 product and sum, the scale product, the exp input's f64 difference, the z
+/// sum's f64 add, and the f32 output's product and sum. Seven `deco_f` calls, one per result.
+const ATTN_READ_DECORATIONS: usize = 7;
+/// The pinned exp's decorated float operations: 12 products, 8 sums and 2 differences
+/// (`exp_pinned`'s specification, pinned by its own `the_device_exp_is_the_spec_s_operations`).
+/// `exp_pinned_f` decorates them with `exp_pinned::Kb::no_contract`, which writes 42 whatever
+/// the attention builder's dial is.
+const EXP_PINNED_DECORATIONS: usize = 22;
+
+/// For each word of a module, the instruction it belongs to: (start, opcode, offset in it).
+fn instruction_owners(words: &[u32]) -> Vec<(usize, u32, usize)> {
+    let mut owner = vec![(0usize, 0u32, 0usize); words.len()];
+    let mut i = 5; // the header: magic, version, generator, bound, schema
+    while i < words.len() {
+        let wc = ((words[i] >> 16) as usize).max(1);
+        for j in i..i + wc {
+            owner[j] = (i, words[i] & 0xffff, j - i);
+        }
+        i += wc;
+    }
+    owner
+}
+
+/// The counts of `NoContraction` (42) and `Invariant` (18) `OpDecorate`s in a module's words.
+fn decoration_counts(words: &[u32]) -> (usize, usize) {
+    let (mut pinned, mut invariant) = (0usize, 0usize);
+    let mut i = 5; // the header: magic, version, generator, bound, schema
+    while i < words.len() {
+        let op = words[i] & 0xffff;
+        let wc = (words[i] >> 16) as usize;
+        if op == OP_DECORATE && wc == 3 {
+            match words[i + 2] {
+                DEC_NO_CONTRACTION => pinned += 1,
+                DEC_INVARIANT => invariant += 1,
+                _ => {}
+            }
+        }
+        i += wc.max(1);
+    }
+    (pinned, invariant)
+}
+
+/// The read pins its roundings with `Decoration` 42 at every site and carries 18 nowhere: the law's
+/// products and sums (the f64 dot's product and sum, the scale product, the exp input's
+/// difference, the z sum's add, the f32 output's product and add) on the Bonsai geometry and on
+/// the capture's. No device: the module is assembled on the host.
+#[test]
+fn the_read_pins_contraction_with_decoration_42() {
+    for (hd, nh, nkv, wg) in [
+        (128u32, 48u32, 16u32, 256u32),
+        (256, 24, 4, 256),
+        (64, 8, 2, 128),
+    ] {
+        let words = attn_read_exact_module(hd, nh, nkv, wg);
+        let (pinned, invariant) = decoration_counts(&words);
+        println!(
+            "THE PIN: attn_read_exact hd={hd} nh={nh} nkv={nkv} wg={wg}: {pinned} NoContraction (42) sites, {invariant} Invariant (18)"
+        );
+        assert!(
+            pinned >= ATTN_READ_DECORATIONS,
+            "hd={hd} nh={nh}: {pinned} NoContraction sites under the law's seven decorated results"
+        );
+        assert_eq!(
+            invariant, 0,
+            "hd={hd} nh={nh}: {invariant} Invariant (18) decorations: 18 is not NoContraction"
+        );
+    }
+}
+
+/// The host's arithmetic fed the DEVICE's exp values (read back as bits): the key-order f64 sum,
+/// `z = Σ_pp e_pp` from +0.0; the weights `f32(e_pp / z)`; the output `Σ_pp a_pp · V_pp,i` in f32
+/// in key order, each multiply and each add rounded on its own (rustc contracts nothing: it sets
+/// none of LLVM's fast-math flags). The kernel's phases B3, B4 and C are this arithmetic with
+/// `NoContraction` on every product and sum, so with the exps held fixed the two are one function:
+/// the identity the `fed` count asserts.
+fn fed_parts(
+    ex_dev: &[u64],
+    kv_v: &[f32],
+    nh: usize,
+    nkv: usize,
+    hd: usize,
+) -> (Vec<f32>, Vec<f32>) {
+    let n = ex_dev.len() / nh;
+    let group = nh / nkv;
+    let mut wa = vec![0f32; n * nh];
+    let mut out = vec![0f32; nh * hd];
+    for h in 0..nh {
+        let kvh = h / group;
+        let mut z = 0f64;
+        for pp in 0..n {
+            z += f64::from_bits(ex_dev[pp * nh + h]);
+        }
+        for pp in 0..n {
+            wa[pp * nh + h] = (f64::from_bits(ex_dev[pp * nh + h]) / z) as f32;
+        }
+        let oh = &mut out[h * hd..(h + 1) * hd];
+        for pp in 0..n {
+            let a = wa[pp * nh + h];
+            let vp = &kv_v[(pp * nkv + kvh) * hd..(pp * nkv + kvh) * hd + hd];
+            for i in 0..hd {
+                oh[i] += a * vp[i];
+            }
+        }
+    }
+    (wa, out)
+}
+
+/// THE CONTROL for the `fed` count, kept runnable: the same rows and the same law through the same
+/// builder with the law's sites decorated 18 (`Invariant`, the first form's value) - a module word
+/// for word the head's except those operands. The pin asserts the RELATIVE truth: the attention
+/// kernel's own seven decoration operands differ, 42 -> 18, and the pinned exp's twenty-two stay
+/// 42 (its `no_contract` writes the constant, not the dial). Under 18 the driver contracts the
+/// output chain's products into its sums, so fed the device's own exp values the host's
+/// arithmetic does not reproduce the device's output: the `fed` output count is asserted
+/// NON-ZERO, while the weights (a sum of exps and a cast: no product) still are the host's,
+/// asserted 0. Without this test the zero at the head is an unfalsifiable reading; with it, the
+/// mutation the oracle exists to catch is a run.
+#[test]
+#[ignore = "needs a Vulkan device with Float64 and the item 720 capture; the control at Decoration 18"]
+fn the_control_at_decoration_18_is_not_the_host_arithmetic() {
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            println!("SKIP: no Vulkan device: {e}");
+            return;
+        }
+    };
+    println!("device: {}", gpu.device_name());
+    let Some(c) = Capture::load() else {
+        println!("SKIP: ITEM720_CAPTURE not staged");
+        return;
+    };
+    let l = c
+        .layers
+        .iter()
+        .find(|l| !l.gdn)
+        .expect("a recorded attention layer");
+    let q = l.stages[STAGE_Q].as_ref().expect("the tapped query rows");
+    let k = l.stages[STAGE_K].as_ref().expect("the tapped key rows");
+    let v = l.stages[STAGE_V].as_ref().expect("the tapped value rows");
+    let (nh, nkv, hd) = (c.nh, c.nkv, c.hd);
+    let cols = q.rows.len() / q.width;
+    let n = cols;
+    let (kv_k, kv_v) = (cycle(k, n, cols), cycle(v, n, cols));
+    let qrow = q.row(cols - 1).to_vec();
+    let g = AttnRead::f32(hd as u32, nh as u32, nkv as u32, WG);
+    let module42 = attn_read_module_decorated(&g, DEC_NO_CONTRACTION);
+    let (pinned, invariant) = decoration_counts(&module42);
+    assert_eq!(
+        (pinned, invariant),
+        (ATTN_READ_DECORATIONS + EXP_PINNED_DECORATIONS, 0),
+        "the law's seven decorated results and the pinned exp's twenty-two, 18 nowhere"
+    );
+    let module = attn_read_module_decorated(&g, DEC_INVARIANT);
+    let (pinned18, invariant18) = decoration_counts(&module);
+    println!(
+        "THE CONTROL: the dispatched module at Decoration 18: {pinned18} NoContraction (42) sites, {invariant18} Invariant (18) (at 42: {pinned} and {invariant})"
+    );
+    // THE RELATIVE TRUTH: the same module word for word except the attention kernel's own seven
+    // decoration operands, 42 -> 18; the pinned exp's twenty-two stay 42 (its `no_contract`
+    // writes the constant, not the dial).
+    assert_eq!(
+        (pinned18, invariant18),
+        (EXP_PINNED_DECORATIONS, ATTN_READ_DECORATIONS),
+        "the control flips the attention kernel's seven and leaves the pinned exp's twenty-two at 42"
+    );
+    assert_eq!(module.len(), module42.len(), "the module's length");
+    let owner42 = instruction_owners(&module42);
+    let owner18 = instruction_owners(&module);
+    assert_eq!(owner42, owner18, "the instruction stream is the head's");
+    let diff: Vec<usize> = (0..module42.len())
+        .filter(|&i| module42[i] != module[i])
+        .collect();
+    assert_eq!(diff.len(), ATTN_READ_DECORATIONS, "the differing words");
+    for &i in &diff {
+        assert_eq!(owner42[i].2, 2, "word {i} is a decoration operand");
+        assert_eq!(
+            module42[owner42[i].0] & 0xffff,
+            OP_DECORATE,
+            "word {i} is under an OpDecorate"
+        );
+        assert_eq!(
+            (module42[i], module[i]),
+            (DEC_NO_CONTRACTION, DEC_INVARIANT),
+            "word {i}: 42 at the head, 18 under the control"
+        );
+    }
+    let (got, ex_dev, wa_dev, _run) = unsafe {
+        run_read(
+            &gpu,
+            &g,
+            n as u32,
+            &qrow,
+            Rows::F32(&kv_k),
+            &[],
+            Rows::F32(&kv_v),
+            &[],
+            n,
+            nh,
+            hd,
+            DEC_INVARIANT,
+        )
+    };
+    let (wa_fed, out_fed) = fed_parts(&ex_dev, &kv_v, nh, nkv, hd);
+    let wa_fed_diff = wa_dev
+        .iter()
+        .zip(&wa_fed)
+        .filter(|(a, b)| **a != b.to_bits())
+        .count();
+    let out_fed_diff = got
+        .iter()
+        .zip(&out_fed)
+        .filter(|(a, b)| **a != b.to_bits())
+        .count();
+    println!(
+        "CONTROL at Decoration 18 (Invariant) n={n}: fed the device's exp values, the host's arithmetic against the device's: f32 weights differing {wa_fed_diff} of {}, output words differing {out_fed_diff} of {} - the output chain is not the host's under 18 (its products contracted into its sums); the weights, with no product, are",
+        n * nh,
+        nh * hd
+    );
+    assert_eq!(
+        wa_fed_diff, 0,
+        "the weights (a sum of exps and a cast: no product) are the host's under 18 too"
+    );
+    assert!(
+        out_fed_diff > 0,
+        "under 18 the output chain read as the host's arithmetic: the contraction is not in these rows, and the fed count would not detect it"
     );
 }

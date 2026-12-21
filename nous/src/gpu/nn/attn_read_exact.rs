@@ -86,6 +86,26 @@ const SEM_WG_ACQREL_UNIFORM: u32 = 0x148;
 ///
 /// On `hd == 0`, `nh == 0`, `nkv == 0`, `nh % nkv != 0`, or a `wg` that is not a power of two.
 pub fn attn_read_exact_module(hd: u32, nh: u32, nkv: u32, wg: u32) -> Vec<u32> {
+    attn_read_exact_module_decorated(DEC_NO_CONTRACTION, hd, nh, nkv, wg)
+}
+
+/// [`attn_read_exact_module`] with the value of the six `NoContraction` decorations given: 42, the
+/// module's, or — for the control test only — 18 (`Invariant`, the first form's value), which gives
+/// the same module word for word except those six operands. Not a dispatch the chain wires: the
+/// entry is [`attn_read_exact_bytes`]; this one exists so the oracle's control
+/// (`nous/tests/gpu_attn_read_exact.rs`, the kernel at 18 on the same rows) is runnable as a test.
+///
+/// # Panics
+///
+/// As [`attn_read_exact_module`].
+#[doc(hidden)]
+pub fn attn_read_exact_module_decorated(
+    decoration: u32,
+    hd: u32,
+    nh: u32,
+    nkv: u32,
+    wg: u32,
+) -> Vec<u32> {
     assert!(hd > 0 && nh > 0 && nkv > 0, "hd, nh and nkv are positive");
     assert!(
         nh % nkv == 0,
@@ -141,16 +161,16 @@ pub fn attn_read_exact_module(hd: u32, nh: u32, nkv: u32, wg: u32) -> Vec<u32> {
             let kv = k.load_f(kk, ki);
             let kf = k.to_f64(kv);
             let pr = k.fmul64(qf, kf);
-            let p = k.no_contract(pr);
+            let p = k.no_contract_as(pr, decoration);
             let a0 = k.load_var_f64(acc);
             let a1r = k.fadd64(a0, p);
-            let a1 = k.no_contract(a1r);
+            let a1 = k.no_contract_as(a1r, decoration);
             k.store_var_f64(acc, a1);
             k
         });
         let dot = k.load_var_f64(acc);
         let sr = k.fmul64(dot, scale);
-        let s = k.no_contract(sr);
+        let s = k.no_contract_as(sr, decoration);
         let sidx = k.sidx(pp, cnh, h);
         k.store_f64(sc, sidx, s);
         let m0 = k.load_var_f64(mx_t);
@@ -201,7 +221,7 @@ pub fn attn_read_exact_module(hd: u32, nh: u32, nkv: u32, wg: u32) -> Vec<u32> {
             let e = k.load_f64(sc, sidx);
             let a0 = k.load_var_f64(zacc);
             let a1r = k.fadd64(a0, e);
-            let a1 = k.no_contract(a1r);
+            let a1 = k.no_contract_as(a1r, decoration);
             k.store_var_f64(zacc, a1);
             k
         });
@@ -236,10 +256,10 @@ pub fn attn_read_exact_module(hd: u32, nh: u32, nkv: u32, wg: u32) -> Vec<u32> {
             let vidx = k.iadd(vbase, vi);
             let v = k.load_f(vv, vidx);
             let pr = k.fmul(a, v);
-            let p = k.no_contract(pr);
+            let p = k.no_contract_as(pr, decoration);
             let a0 = k.load_var_f(acc);
             let a1r = k.fadd(a0, p);
-            let a1 = k.no_contract(a1r);
+            let a1 = k.no_contract_as(a1r, decoration);
             k.store_var(acc, a1);
             k
         });
@@ -254,6 +274,21 @@ pub fn attn_read_exact_module(hd: u32, nh: u32, nkv: u32, wg: u32) -> Vec<u32> {
 /// [`attn_read_exact_module`] as bytes.
 pub fn attn_read_exact_bytes(hd: u32, nh: u32, nkv: u32, wg: u32) -> Vec<u8> {
     attn_read_exact_module(hd, nh, nkv, wg)
+        .iter()
+        .flat_map(|w| w.to_le_bytes())
+        .collect()
+}
+
+/// [`attn_read_exact_module_decorated`] as bytes (the control's build).
+#[doc(hidden)]
+pub fn attn_read_exact_bytes_decorated(
+    decoration: u32,
+    hd: u32,
+    nh: u32,
+    nkv: u32,
+    wg: u32,
+) -> Vec<u8> {
+    attn_read_exact_module_decorated(decoration, hd, nh, nkv, wg)
         .iter()
         .flat_map(|w| w.to_le_bytes())
         .collect()
@@ -412,12 +447,13 @@ impl Kb {
         let f = self.float;
         self.e(OP_FCONVERT, f, &[a])
     }
-    /// Decorate a multiply's or an add's result `NoContraction` (`Decoration` 42): the driver may
-    /// not fuse it into an FMA, so the two roundings are the host's. Not 18 (`Invariant`), which
-    /// names a value the driver may not reassociate across invocations and leaves FMA contraction
-    /// free.
-    fn no_contract(&mut self, res: u32) -> u32 {
-        self.deco(&[OP_DECORATE, res, DEC_NO_CONTRACTION]);
+    /// Decorate a multiply's or an add's result with `decoration`: 42, `NoContraction`, the driver
+    /// may not fuse it into an FMA, so the two roundings are the host's; the value is the caller's
+    /// (42 from [`attn_read_exact_module`], 18 from the control's build) so that the two modules are
+    /// one source. Not 18 (`Invariant`) by default: it names a value the driver may not
+    /// reassociate across invocations and leaves FMA contraction free.
+    fn no_contract_as(&mut self, res: u32, decoration: u32) -> u32 {
+        self.deco(&[OP_DECORATE, res, decoration]);
         res
     }
     /// A Workgroup-scope shared f64 array of `len`: (var id, element pointer type id).
@@ -501,17 +537,21 @@ mod tests {
     /// the output's multiply and add), and Decoration 18 — `Invariant`, the value the first form
     /// shipped under the name `DEC_NO_CONTRACTION`, which the driver reads as no constraint — on
     /// nothing. The other `OpDecorate`s are the builder's own: Block, ArrayStride, BuiltIn,
-    /// Binding, DescriptorSet.
+    /// Binding, DescriptorSet. The control's module (the same builder at 18) differs from this one
+    /// in exactly those six words.
     #[test]
     fn attn_read_exact_module_carries_no_contraction_as_42() {
         let m = attn_read_exact_module(128, 48, 16, 256);
-        let (mut dec42, mut dec18, mut other) = (0usize, 0usize, Vec::new());
+        let (mut dec42, mut dec18, mut other, mut sites) = (0usize, 0usize, Vec::new(), Vec::new());
         let mut i = 5;
         while i < m.len() {
             let wc = (m[i] >> 16) as usize;
             if (m[i] & 0xffff) == OP_DECORATE {
                 match m[i + 2] {
-                    DEC_NO_CONTRACTION => dec42 += 1,
+                    DEC_NO_CONTRACTION => {
+                        dec42 += 1;
+                        sites.push(i + 2);
+                    }
                     18 => dec18 += 1,
                     d => other.push(d),
                 }
@@ -520,6 +560,18 @@ mod tests {
         }
         other.sort_unstable();
         other.dedup();
+        let c18 = attn_read_exact_module_decorated(18, 128, 48, 16, 256);
+        assert_eq!(
+            c18.len(),
+            m.len(),
+            "the control is the same module in the same length"
+        );
+        let differing: Vec<usize> = (0..m.len()).filter(|&j| m[j] != c18[j]).collect();
+        assert_eq!(
+            differing, sites,
+            "the control differs in the six decoration words and no other"
+        );
+        assert!(sites.iter().all(|&j| m[j] == 42 && c18[j] == 18));
         assert_eq!(dec42, 6, "the six NoContraction sites");
         assert_eq!(dec18, 0, "Invariant (18) under any name");
         assert_eq!(

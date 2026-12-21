@@ -16,8 +16,9 @@
 //! libm read is the exp library and nothing else. That attribution holds under `NoContraction` =
 //! SPIR-V Decoration 42 (the kernel's six sites); the first form shipped Decoration 18
 //! (`Invariant`) under that name, the driver contracted every product feeding a sum, and the
-//! `fed` count was non-zero (the control this round ran: this test against the kernel at 18). The
-//! int8 K carrier's read (items 646 / 673's chart: per-32-block int8 codes and scales) is computed
+//! `fed` count is non-zero under 18 — `the_control_at_decoration_18_is_not_the_host_arithmetic`,
+//! the same rows through the same builder with 18 on the six sites, asserts it. The int8 K
+//! carrier's read (items 646 / 673's chart: per-32-block int8 codes and scales) is computed
 //! beside it on the same rows and its deviation from the host read printed: refused by name, with
 //! the number.
 //!
@@ -45,7 +46,10 @@
 mod cap;
 
 use cap::{host_attention, Capture, STAGE_K, STAGE_Q, STAGE_V};
-use nous::gpu::nn::{attn_read_exact_bytes, attn_read_exact_module, attn_read_exact_scratch};
+use nous::gpu::nn::{
+    attn_read_exact_bytes, attn_read_exact_module, attn_read_exact_module_decorated,
+    attn_read_exact_scratch,
+};
 use nous::gpu::runtime::Gpu;
 
 fn ulp_f64(x: f64) -> f64 {
@@ -187,7 +191,7 @@ fn fed_parts(
 
 /// One read: the device against the host at `n` positions, the differences localized and the
 /// residual attributed; returns the `fed` counts (weights, output words) for the caller to assert
-/// once every length has printed.
+/// after that length's counts have printed.
 unsafe fn one(
     gpu: &Gpu,
     label: &str,
@@ -549,4 +553,107 @@ fn the_device_attention_read_is_the_host_read() {
             "n={n}: {out_fed_diff} output words are not the host's key-order f32 accumulation over the device's own exps: a product feeding a sum is not rounded apart on the device (NoContraction), or the host contracts"
         );
     }
+}
+
+/// THE CONTROL for the `fed` count, kept runnable: the same rows and the same law through the same
+/// builder with the six sites decorated 18 (`Invariant`, the first form's value) — a module word for
+/// word the head's except those six operands, which
+/// `attn_read_exact_module_carries_no_contraction_as_42` pins. Under 18 the driver contracts the
+/// output chain's products into its sums, so fed the device's own exp values the host's arithmetic
+/// does not reproduce the device's output: the `fed` output count is asserted NON-ZERO, while the
+/// weights (a sum of exps and a cast: no product) still are the host's, asserted 0. Without this
+/// test the zero at the head is an unfalsifiable reading; with it, the mutation the oracle exists
+/// to catch is a run. The capture's own length (the main test's first length).
+#[test]
+#[ignore = "needs a Vulkan device with Float64 and the item 720 capture; the control at Decoration 18"]
+fn the_control_at_decoration_18_is_not_the_host_arithmetic() {
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            println!("SKIP: no Vulkan device: {e}");
+            return;
+        }
+    };
+    println!("device: {}", gpu.device_name());
+    let Some(c) = Capture::load() else {
+        println!("SKIP: ITEM720_CAPTURE not staged");
+        return;
+    };
+    let l = c
+        .layers
+        .iter()
+        .find(|l| !l.gdn)
+        .expect("a recorded attention layer");
+    let q = l.stages[STAGE_Q].as_ref().expect("the tapped query rows");
+    let k = l.stages[STAGE_K].as_ref().expect("the tapped key rows");
+    let v = l.stages[STAGE_V].as_ref().expect("the tapped value rows");
+    let (nh, nkv, hd) = (c.nh, c.nkv, c.hd);
+    let n = q.rows.len() / q.width;
+    let cache = |s: &cap::StageRows| -> Vec<f32> {
+        let cols = s.rows.len() / s.width;
+        let mut out = Vec::with_capacity(n * s.width);
+        for p in 0..n {
+            out.extend_from_slice(s.row(p % cols));
+        }
+        out
+    };
+    let (kv_k, kv_v) = (cache(k), cache(v));
+    let qrow = q.row(n - 1).to_vec();
+    let module = attn_read_exact_module_decorated(18, hd as u32, nh as u32, nkv as u32, 256);
+    let (pinned, invariant) = decoration_counts(&module);
+    println!(
+        "THE CONTROL: the dispatched module at Decoration 18: {pinned} NoContraction (42) sites, {invariant} Invariant (18)"
+    );
+    assert_eq!(
+        (pinned, invariant),
+        (0, 6),
+        "the control's module carries 18 on the six sites and 42 on none"
+    );
+    let bytes: Vec<u8> = module.iter().flat_map(|w| w.to_le_bytes()).collect();
+    let qb = gpu.upload(&qrow);
+    let kb = gpu.upload(&kv_k);
+    let vb = gpu.upload(&kv_v);
+    let (ob, op) = gpu.host_read_buffer(nh * hd * 4);
+    let (sb, sp) = gpu.host_read_buffer(n * nh * 8);
+    let (wb, wp) = gpu.host_read_buffer(n * nh * 4);
+    let (pb, pp) = gpu.host_buffer(4);
+    unsafe { std::ptr::write(pp.cast::<u32>(), n as u32) };
+    let pipe = gpu.pipeline(&bytes, 7);
+    let dset = gpu.bind(&pipe, &[&qb, &kb, &vb, &ob, &sb, &wb, &pb]);
+    gpu.run(&[nous::gpu::runtime::Dispatch {
+        pipe,
+        dset,
+        groups: (nh as u32, 1),
+    }]);
+    let (got, ex_dev, wa_dev) = unsafe {
+        (
+            std::slice::from_raw_parts(op.cast::<u32>(), nh * hd).to_vec(),
+            std::slice::from_raw_parts(sp.cast::<u64>(), n * nh),
+            std::slice::from_raw_parts(wp.cast::<u32>(), n * nh),
+        )
+    };
+    let (wa_fed, out_fed) = fed_parts(ex_dev, &kv_v, nh, nkv, hd);
+    let wa_fed_diff = wa_dev
+        .iter()
+        .zip(&wa_fed)
+        .filter(|(a, b)| **a != b.to_bits())
+        .count();
+    let out_fed_diff = got
+        .iter()
+        .zip(&out_fed)
+        .filter(|(a, b)| **a != b.to_bits())
+        .count();
+    println!(
+        "CONTROL at Decoration 18 (Invariant) n={n}: fed the device's exp values, the host's arithmetic against the device's: f32 weights differing {wa_fed_diff} of {}, output words differing {out_fed_diff} of {} — the output chain is not the host's under 18 (its products contracted into its sums); the weights, with no product, are",
+        n * nh,
+        nh * hd
+    );
+    assert_eq!(
+        wa_fed_diff, 0,
+        "the weights (a sum of exps and a cast: no product) are the host's under 18 too"
+    );
+    assert!(
+        out_fed_diff > 0,
+        "under 18 the output chain read as the host's arithmetic: the contraction the item 723 probe measured is not in these rows, and the fed count would not detect it"
+    );
 }

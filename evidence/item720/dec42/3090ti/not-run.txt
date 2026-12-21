@@ -1,0 +1,8 @@
+== the 3090 Ti host at ba2e8c84 (this round's head): NOT RUN
+reading 2026-12-20T23:07:01Z (ssh, `free -m` and `ps`): total_mib=14889 used_mib=14827 available_mib=61
+top RSS: 13492772 KiB  $HOME/review-128-target/release/build/nous/7d5d3d76506f7b80/out/gpu_pq2_coopmat-7d5d3d76506f7b80 --include-ignored ...  (another lane's job; not this round's to touch)
+device: NVIDIA GeForce RTX 3090 Ti, 0 %, 501 MiB (the job's allocations)
+the owner's rule (23:0xZ): the host has one shared lease, ~/gpu.lock (no per-item lock files); read free -m before every hold; add no load to a host this low; NOT RUN, the 3060 receipts are the fresh ones.
+hold-3090.sh at this head takes ~/gpu.lock with the memory gate (NOT RUN below 4096 MiB available, the reading recorded); it carried no run this round.
+
+this round's 3090 Ti receipt is the attention read on the first build of this round (the worktree before the commit: the same kernel and the same `fed` test as c57c35c9 and ba2e8c84, before the item 720 lane's pin print was merged in): 3090ti/gpu_attn_read_exact-first-build.txt, the hold granted 22:27:13Z under the item's then-lock `~/item720-gpu.lock`, 900 s after the previous release on the host. The same test code ran again at c57c35c9 under the hold granted 22:42:19Z (3090ti/lease.log), the counts identical; its file was overwritten by the ba2e8c84 attempt's header when that attempt was killed before its hold (23:07Z), so the first build's file is the receipt. The ba2e8c84 build's binaries (the merged tree) are on the host under ~/item720-dec42-bin, unrun.

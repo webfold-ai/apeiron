@@ -290,6 +290,22 @@ Lean), and the merged tree's check is re-run when `fused::iq_fields` is rewritte
 early return [receipt: evidence/item720/proof/regen-box.log] [receipt:
 evidence/item720/proof/apeironword-lean-build.log].
 
+### The residual attributed, the control committed, the re-runs under the lease (`dec42/`)
+
+`dec42/README.md` is the record. The test feeds the device's exp values to the host's own
+arithmetic: the `fed` count is 0 of every weight and output word at 8 / 128 / 2,062 positions on
+both cards, so the exp library alone separates the read from the host's libm read; the control is
+a committed, runnable test (`the_control_at_decoration_18_is_not_the_host_arithmetic`, the same
+builder at 18: the output 2,010 of 6,144 words, the weights 0 of 192 — the contraction in these
+rows). The SPIR-V read of the head's module against the control's: 6 of 1,704 words differ, each a
+decoration operand 18 → 42. At the head the fold (0 of 2,228,224), the GDN tail (0 of 786,432) and
+the PQ2 tail with the counting pin (0 of 52,428,800; 0 expansions) re-ran on the 3060 under the
+lease, and the contributor gate ran with its device steps under the lease (the loader 5 passed;
+kv4 7 of 8 each test alone, the pre-existing name; the gpu lib suite 866 / 16 / 74, every failure in PR 125's base list, nothing outside it); the 3090
+Ti's runs at the head are NOT RUN (the host's memory held by another lane's job). `scrub.sh` names
+no host, login or mount: they come from the environment at run time, and its scan covers every
+file under this directory including itself [receipt: evidence/item720/exposure.txt].
+
 ## The scripts, as run
 
 `sync.sh` / `sync-3090.sh` (push the worktree to a host and run a command there), `env.sh` /
@@ -299,5 +315,5 @@ hold it, capture to `<card>/<test>.txt` with the host, the device, the clocks, t
 recomputed sha256 and the binary's sha256), `run-3060-all.sh` / `run-3060-rest.sh` (the holds in
 sequence with the gap kept; the rest re-runs the refused ones when the shared device frees),
 `gate-after-run.sh` / `gates-3060.sh` / `gates-3090.sh` (the contributor gate), `capture-box.sh`
-(the capture), `scrub.sh` (the placeholders and the exposure scan), `base.comp` (the pre-change
+(the capture), `scrub.sh` (the placeholders and the exposure scan; the names from the environment, every file scanned), `base.comp` (the pre-change
 GLSL), `commands.txt`.

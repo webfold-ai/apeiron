@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# item 720, the Decoration-42 round: the 3090 Ti host lease (the item 720 lock on that host). One hold = one device run.
+# item 720, the Decoration-42 round: the 3090 Ti host lease — the host's ONE shared lease (the
+# owner's rule: no per-item lock files): `~/gpu.lock`, the log `~/gpu-lease.log`. One hold = one
+# device run. Before the hold the host's free memory is read: a device test adds no load to a host
+# whose available memory is under FLOOR_MIB (another lane's job holding it): NOT RUN, the reading
+# recorded. No run under this script is in this round's receipts (the host read 61 MiB available).
 #   exec 9>> the bench lock ONCE; flock -w 900 9 || NOT RUN (recorded, with the reading: the holder
 #   on the lock, the latest release, the device); the granted FLOCK verified on the lease's CURRENT
 #   inode (the fd's inode == the path's inode, a granted FLOCK WRITE entry in /proc/locks, a second
@@ -9,8 +13,9 @@
 #   device asserted idle; the binary run with fd 9 CLOSED; the release logged; flock -u 9.
 # Usage: hold.sh <binary> [args...]
 set -u
-LOCK=$HOME/item720-gpu.lock
-LOG=$HOME/item720-dec42-lease.log
+LOCK=$HOME/gpu.lock
+LOG=$HOME/gpu-lease.log
+FLOOR_MIB=${FLOOR_MIB:-4096}
 LABEL=${LABEL:-item720-dec42}
 latest_release() {  # the latest release timestamp on any lease log's release line
   grep -h -iE "release(d)?\b" "$HOME"/*lease*.log 2>/dev/null | grep -v -iE "lease hold|waiting|NOT RUN|gap:" \
@@ -23,6 +28,11 @@ reading() {  # who holds the lock and what the device does, for a NOT RUN
   for p in $pids; do echo "  holder pid $p: $(ps -o args= -p "$p" 2>/dev/null | cut -c1-120)"; done
   echo "  latest release across the lease logs: $(latest_release); device: $(nvidia-smi --query-gpu=name,utilization.gpu,memory.used --format=csv,noheader | head -1)"
 }
+avail=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)
+if [ "${avail:-0}" -lt "$FLOOR_MIB" ]; then
+  echo "lease: NOT RUN: the host has ${avail} MiB available (< $FLOOR_MIB): another lane's job holds it; a device test adds no load ($(date -u +%FT%TZ)); top RSS: $(ps -eo rss,args --sort=-rss | sed -n 2p | cut -c1-100)" | tee -a "$LOG"
+  exit 1
+fi
 # the gap, once, outside the lock (so the flock is not held idle for a whole gap)
 last=$(latest_release)
 if [ -n "$last" ]; then

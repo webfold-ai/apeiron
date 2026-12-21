@@ -13,3 +13,13 @@ cargo test --release --locked -p nous --features gpu,expand-count --test gpu_pq2
 # the CPU pins: the module walks, the tail's one-constant identity, the SPIR-V freshness (coopmat_spirv_is_the_glsl with the pinned glslc on PATH)
 cargo test --release --locked -p nous --features gpu --lib -- coopmat fold_batch deltanet_rows attn_read_exact
 # the contributor gate on the 3060 box: evidence/item720/gates-3060.sh
+# item 720, the Decoration-42 round (evidence/item720/dec42/README.md): the invocations, as run (home paths are $HOME; the
+# hosts and the logins are not written here; ITEM720_BOX / ITEM720_TI carry them to the sync scripts; the artifact is
+# $CHECKPOINT; the leases are dec42/hold.sh (the 3060 box) and dec42/hold-3090.sh (the 3090 Ti host, the shared ~/gpu.lock))
+ITEM720_BOX=login@host bash evidence/item720/dec42/sync.sh 'bash evidence/item720/dec42/build.sh env.sh'      # the binaries, copied out
+ITEM720_BOX=login@host bash evidence/item720/dec42/sync.sh 'bash evidence/item720/dec42/control.sh'           # the pin control (the kernel at 18)
+ITEM720_BOX=login@host bash evidence/item720/dec42/sync.sh 'bash evidence/item720/dec42/spv-read.sh'         # the SPIR-V read, head against control
+CHECKPOINT=$CHECKPOINT bash evidence/item720/dec42/queue.sh 3060 gpu_attn_read_exact gpu_pq2_coopmat gpu_fold_batch gpu_gdn_tail_batch
+CHECKPOINT=$CHECKPOINT bash evidence/item720/dec42/gates.sh cpu &   # check, fmt, clippy, claims, book-check, the pins (VK_ICD_FILENAMES on a file that does not exist)
+CHECKPOINT=$CHECKPOINT bash evidence/item720/dec42/gates.sh leased # the loader tests, the kv4 suite each test alone, the gpu lib suite: one binary per hold
+EXPOSED_HOSTS='desktop-host=HOST box-host=BOX' EXPOSED_LOGINS='box-login=BOX_LOGIN desktop-login=HOST_LOGIN' EXPOSED_CHECKPOINT=$CHECKPOINT bash evidence/item720/scrub.sh

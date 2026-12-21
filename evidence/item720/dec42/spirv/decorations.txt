@@ -1,0 +1,81 @@
+== the SPIR-V read of the attention module at the head 5b2683f88f80b4e90a42833a93f472c75b224e07 and at the control (Decoration 18) 2026-12-21T06:15:10Z
+host: $BOX; the head's harness $HOME/factory/item720-dec42-bin/nous-5b2683f88f80b4e90a42833a93f472c75b224e07 sha256 61c9f53f0c2b11110e6349da3862a442e45ed427dd2ae6e1d6bbcb981b8cd190
+the control's harness $HOME/factory/item720-dec42-bin/nous-dec18-5b2683f88f80b4e90a42833a93f472c75b224e07 sha256 55f39804b100d6a5bb0d33494b765818a8930a93ad2229c0cb7874302cb45534
+the head's module (Decoration 42): evidence/item720/dec42/spirv/attn_read_exact-dec42.spv sha256 1b550198ad3b4865dbfa39fd9af9c9dc289f143200967190b9b7b98f21501089
+head: 1704 words, version word 0x10300 (SPIR-V 1.1), generator 0x0, id bound 295
+  [    31] OpDecorate       %11         11 BuiltIn        28
+  [    35] OpDecorate       %16          6 ArrayStride    4
+  [    39] OpDecorate       %17          2 Block          
+  [    42] OpMemberDecorate %17.member0 35 Offset         0
+  [    47] OpDecorate       %19          6 ArrayStride    4
+  [    51] OpDecorate       %20          2 Block          
+  [    54] OpMemberDecorate %20.member0 35 Offset         0
+  [    59] OpDecorate       %22         34 DescriptorSet  0
+  [    63] OpDecorate       %22         33 Binding        0
+  [    67] OpDecorate       %23         34 DescriptorSet  0
+  [    71] OpDecorate       %23         33 Binding        1
+  [    75] OpDecorate       %24         34 DescriptorSet  0
+  [    79] OpDecorate       %24         33 Binding        2
+  [    83] OpDecorate       %25         34 DescriptorSet  0
+  [    87] OpDecorate       %25         33 Binding        3
+  [    91] OpDecorate       %27          6 ArrayStride    8
+  [    95] OpDecorate       %28          2 Block          
+  [    98] OpMemberDecorate %28.member0 35 Offset         0
+  [   103] OpDecorate       %31         34 DescriptorSet  0
+  [   107] OpDecorate       %31         33 Binding        4
+  [   111] OpDecorate       %32         34 DescriptorSet  0
+  [   115] OpDecorate       %32         33 Binding        5
+  [   119] OpDecorate       %33         34 DescriptorSet  0
+  [   123] OpDecorate       %33         33 Binding        6
+  [   127] OpDecorate       %44         11 BuiltIn        29
+  [   131] OpDecorate       %92         42 NoContraction  
+  [   134] OpDecorate       %94         42 NoContraction  
+  [   137] OpDecorate       %98         42 NoContraction  
+  [   140] OpDecorate       %233        42 NoContraction  
+  [   143] OpDecorate       %284        42 NoContraction  
+  [   146] OpDecorate       %286        42 NoContraction  
+  Decoration 42 NoContraction: 6; Decoration 18 Invariant: 0; OpDecorate + OpMemberDecorate: 31
+the control's module (Decoration 18): evidence/item720/dec42/spirv/attn_read_exact-dec18.spv sha256 85ed18886df462ccc0cba158abaa52889cdab2b520413cc4ec3b7453d2ea0098
+control: 1704 words, version word 0x10300 (SPIR-V 1.1), generator 0x0, id bound 295
+  [    31] OpDecorate       %11         11 BuiltIn        28
+  [    35] OpDecorate       %16          6 ArrayStride    4
+  [    39] OpDecorate       %17          2 Block          
+  [    42] OpMemberDecorate %17.member0 35 Offset         0
+  [    47] OpDecorate       %19          6 ArrayStride    4
+  [    51] OpDecorate       %20          2 Block          
+  [    54] OpMemberDecorate %20.member0 35 Offset         0
+  [    59] OpDecorate       %22         34 DescriptorSet  0
+  [    63] OpDecorate       %22         33 Binding        0
+  [    67] OpDecorate       %23         34 DescriptorSet  0
+  [    71] OpDecorate       %23         33 Binding        1
+  [    75] OpDecorate       %24         34 DescriptorSet  0
+  [    79] OpDecorate       %24         33 Binding        2
+  [    83] OpDecorate       %25         34 DescriptorSet  0
+  [    87] OpDecorate       %25         33 Binding        3
+  [    91] OpDecorate       %27          6 ArrayStride    8
+  [    95] OpDecorate       %28          2 Block          
+  [    98] OpMemberDecorate %28.member0 35 Offset         0
+  [   103] OpDecorate       %31         34 DescriptorSet  0
+  [   107] OpDecorate       %31         33 Binding        4
+  [   111] OpDecorate       %32         34 DescriptorSet  0
+  [   115] OpDecorate       %32         33 Binding        5
+  [   119] OpDecorate       %33         34 DescriptorSet  0
+  [   123] OpDecorate       %33         33 Binding        6
+  [   127] OpDecorate       %44         11 BuiltIn        29
+  [   131] OpDecorate       %92         18 Invariant      
+  [   134] OpDecorate       %94         18 Invariant      
+  [   137] OpDecorate       %98         18 Invariant      
+  [   140] OpDecorate       %233        18 Invariant      
+  [   143] OpDecorate       %284        18 Invariant      
+  [   146] OpDecorate       %286        18 Invariant      
+  Decoration 42 NoContraction: 0; Decoration 18 Invariant: 6; OpDecorate + OpMemberDecorate: 31
+word for word: 6 of 1704 words differ
+  [   133] control  18 -> head  42: word 2 of the instruction at [131] (opcode 71 OpDecorate)
+  [   136] control  18 -> head  42: word 2 of the instruction at [134] (opcode 71 OpDecorate)
+  [   139] control  18 -> head  42: word 2 of the instruction at [137] (opcode 71 OpDecorate)
+  [   142] control  18 -> head  42: word 2 of the instruction at [140] (opcode 71 OpDecorate)
+  [   145] control  18 -> head  42: word 2 of the instruction at [143] (opcode 71 OpDecorate)
+  [   148] control  18 -> head  42: word 2 of the instruction at [146] (opcode 71 OpDecorate)
+every differing word is the decoration operand of an OpDecorate, 18 -> 42: yes
+VERDICT: the head's module carries NoContraction as Decoration 42 on six results and Invariant (18) on none; the control's carries 18 on the same six and 42 on none; no other word differs
+rc=0 end=2026-12-21T06:15:10Z

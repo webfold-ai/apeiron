@@ -2983,10 +2983,44 @@ struct Pg {
     c_sh6: u32,
     c_f0: u32,
     c_s0: u32,
+    // ── the dials' types and constants (Orca item 749; zero when the default kernel is emitted) ──
+    /// the code word's element type (`uint`, or `uvec2` / `uvec4` spanning the rows)
+    w_elem: u32,
+    /// the activation word's element type (`uint`, or `uvec4`)
+    xq_elem: u32,
+    /// the `uvec4` type (the activation word-vector, also the staged form)
+    uvec4: u32,
+    ptr_sb_w: u32,
+    ptr_sb_x: u32,
+    /// `LocalInvocationIndex` input variable (the segment / staging lane); 0 when unused
+    lid: u32,
+    /// the K-split reduction array `float[local·rows·tokens]` in Workgroup memory; 0 when unused
+    sh_acc: u32,
+    ptr_wg_f: u32,
+    /// the staged activation chart (`shared`): `XQ` words as `uint`/`uvec4`, `XS`, `SX`; 0 when unused
+    sh_xq: u32,
+    sh_xs: u32,
+    sh_sx: u32,
+    ptr_wg_u: u32,
+    ptr_wg_x: u32,
+    c_local: u32,
+    c_rows: u32,
+    c_split: u32,
+    c_tokens: u32,
+    c_blocks: u32,
+    c_kq: u32,
+    c_k16: u32,
+    c_mr: u32,
+    c_per: u32,
 }
 
 impl Pg {
     fn new(m: u32, k: u32) -> Pg {
+        Pg::new_with(m, k, 1, false)
+    }
+
+    /// [`Pg::new`] with the code and activation word types the dials read (Orca item 749).
+    fn new_with(m: u32, k: u32, rows: u32, xq_vec: bool) -> Pg {
         let mut g = Pg {
             deco: Vec::new(),
             tycon: Vec::new(),
@@ -3039,8 +3073,30 @@ impl Pg {
             c_sh6: 0,
             c_f0: 0,
             c_s0: 0,
+            w_elem: 0,
+            xq_elem: 0,
+            uvec4: 0,
+            ptr_sb_w: 0,
+            ptr_sb_x: 0,
+            lid: 0,
+            sh_acc: 0,
+            ptr_wg_f: 0,
+            sh_xq: 0,
+            sh_xs: 0,
+            sh_sx: 0,
+            ptr_wg_u: 0,
+            ptr_wg_x: 0,
+            c_local: 0,
+            c_rows: 0,
+            c_split: 0,
+            c_tokens: 0,
+            c_blocks: 0,
+            c_kq: 0,
+            c_k16: 0,
+            c_mr: 0,
+            c_per: 0,
         };
-        g.declare_types();
+        g.declare_types(rows, xq_vec);
         g.c_u0 = g.const_u32(0);
         g.c_u1 = g.const_u32(1);
         g.c_u2 = g.const_u32(PQ2_WORDS_PER_SUBBLOCK);
@@ -3192,7 +3248,11 @@ impl Pg {
         self.ins(OP_LABEL, &[merge]);
     }
 
-    fn declare_types(&mut self) {
+    /// The module's types, variables and bindings. `rows` is the code word's row span (1: the
+    /// `uint` word of the default kernel; 2 or 4: a `uvec2` / `uvec4` spanning the rows, so a
+    /// thread's code read is one wide load) and `xq_vec` the `uvec4` activation word read; at
+    /// `(1, false)` the words are the default kernel's, unchanged.
+    fn declare_types(&mut self, rows: u32, xq_vec: bool) {
         let (void, fnty, bool_t, uint, sint, float, vec2f, uvec3, ptr_in) = (
             self.id(),
             self.id(),
@@ -3225,6 +3285,27 @@ impl Pg {
         self.put_ty(OP_TYPE_FLOAT, &[float, 32]);
         self.put_ty(OP_TYPE_VECTOR, &[vec2f, float, 2]);
         self.put_ty(OP_TYPE_VECTOR, &[uvec3, uint, 3]);
+        // the code and activation word types the dials read (Orca item 749): a `uvec{rows}` code
+        // word spanning `rows` rows, a `uvec4` of the four activation words of one code word
+        let (w_elem, xq_elem) = (
+            if rows > 1 {
+                let v = self.id();
+                self.put_ty(OP_TYPE_VECTOR, &[v, uint, rows]);
+                v
+            } else {
+                uint
+            },
+            if xq_vec {
+                let v = self.id();
+                self.put_ty(OP_TYPE_VECTOR, &[v, uint, 4]);
+                v
+            } else {
+                uint
+            },
+        );
+        self.w_elem = w_elem;
+        self.xq_elem = xq_elem;
+        self.uvec4 = xq_elem;
         self.put_ty(OP_TYPE_POINTER, &[ptr_in, SC_INPUT, uvec3]);
         self.put_ty(OP_VARIABLE, &[ptr_in, gid, SC_INPUT]);
         self.put_deco(
@@ -3253,6 +3334,21 @@ impl Pg {
         self.put_deco(OP_DECORATE, &[rta_f, DEC_ARRAY_STRIDE, 4]);
         self.put_deco(OP_DECORATE, &[buf_f, DEC_BLOCK]);
         self.put_deco(OP_MEMBER_DECORATE, &[buf_f, 0, DEC_OFFSET, 0]);
+        // The wide-read blocks (Orca item 749): W as `uvec{rows}` words, XQ as `uvec4` words, each
+        // its own block type at the default kernel's binding. At `(1, false)` nothing is emitted and
+        // the variables below take the shared `uint` block, so the default module is unchanged.
+        let (ptr_buf_w, ptr_sb_w) = if rows > 1 {
+            self.wide_block(w_elem, 4 * rows)
+        } else {
+            (ptr_buf_u, 0)
+        };
+        let (ptr_buf_x, ptr_sb_x) = if xq_vec {
+            self.wide_block(xq_elem, 16)
+        } else {
+            (ptr_buf_u, 0)
+        };
+        self.ptr_sb_w = ptr_sb_w;
+        self.ptr_sb_x = ptr_sb_x;
         let (w, xq, out, dm, xs, sx) = (
             self.id(),
             self.id(),
@@ -3261,8 +3357,8 @@ impl Pg {
             self.id(),
             self.id(),
         );
-        self.put_ty(OP_VARIABLE, &[ptr_buf_u, w, SC_STORAGE_BUFFER]);
-        self.put_ty(OP_VARIABLE, &[ptr_buf_u, xq, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_w, w, SC_STORAGE_BUFFER]);
+        self.put_ty(OP_VARIABLE, &[ptr_buf_x, xq, SC_STORAGE_BUFFER]);
         self.put_ty(OP_VARIABLE, &[ptr_buf_f, out, SC_STORAGE_BUFFER]);
         self.put_ty(OP_VARIABLE, &[ptr_buf_u, dm, SC_STORAGE_BUFFER]);
         self.put_ty(OP_VARIABLE, &[ptr_buf_f, xs, SC_STORAGE_BUFFER]);
@@ -3297,6 +3393,20 @@ impl Pg {
         self.put_ty(OP_TYPE_POINTER, &[ptr_fn_u, SC_FUNCTION, uint]);
         self.put_ty(OP_TYPE_POINTER, &[ptr_fn_s, SC_FUNCTION, sint]);
         self.put_ty(OP_TYPE_POINTER, &[ptr_fn_f, SC_FUNCTION, float]);
+    }
+
+    /// A storage-buffer block of `elem` words with the given array stride, with the pointer to one
+    /// element: `(block pointer type, element pointer type)`.
+    fn wide_block(&mut self, elem: u32, stride: u32) -> (u32, u32) {
+        let (rta, buf, ptr, p) = (self.id(), self.id(), self.id(), self.id());
+        self.put_ty(OP_TYPE_RUNTIME_ARRAY, &[rta, elem]);
+        self.put_ty(OP_TYPE_STRUCT, &[buf, rta]);
+        self.put_ty(OP_TYPE_POINTER, &[ptr, SC_STORAGE_BUFFER, buf]);
+        self.put_ty(OP_TYPE_POINTER, &[p, SC_STORAGE_BUFFER, elem]);
+        self.put_deco(OP_DECORATE, &[rta, DEC_ARRAY_STRIDE, stride]);
+        self.put_deco(OP_DECORATE, &[buf, DEC_BLOCK]);
+        self.put_deco(OP_MEMBER_DECORATE, &[buf, 0, DEC_OFFSET, 0]);
+        (ptr, p)
     }
 
     /// The function body: per row, the groups; per group, four sub-blocks of two code words and
@@ -3447,10 +3557,17 @@ impl Pg {
         );
         let name = crate::gpu::simt::hadamard::lit_words("main");
         let main = self.main;
-        w.push(((4 + name.len() as u32) << 16) | OP_ENTRY_POINT);
+        // the interface: every Input variable the entry reads - the lane index only when a dial
+        // declared it (`split` / `shared`), or the entry point does not wire it and it reads 0
+        let iface: Vec<u32> = if self.lid != 0 {
+            vec![self.gid, self.lid]
+        } else {
+            vec![self.gid]
+        };
+        w.push(((3 + name.len() as u32 + iface.len() as u32) << 16) | OP_ENTRY_POINT);
         pg_push_all(&mut w, &[MODEL_GL_COMPUTE, main]);
         pg_push_all(&mut w, &name);
-        pg_push_all(&mut w, &[self.gid]);
+        pg_push_all(&mut w, &iface);
         pg_push_all(
             &mut w,
             &[
@@ -3486,5 +3603,708 @@ fn pg_push_all(dst: &mut Vec<u32>, xs: &[u32]) {
     while i < xs.len() {
         dst.push(xs[i]);
         i += 1;
+    }
+}
+
+// ── THE DIALS (Orca item 749) ──────────────────────────────────────────────────────────────────
+//
+// The default kernel above is one thread per row walking the whole k. The dials below are levers on
+// that one loop, each emitted by the same emitter, each keeping the stored block as the one face
+// (the k-packed code words, the file's `f16 d`, the chain's activation chart) and the integer face
+// `Σ q·xq` exactly the default kernel's. A dial that cannot keep the integer face is refused by
+// name in [`GemvPq2Dial::check`]. The bindings and the OUT layout `OUT[t·m + r]` are the default
+// kernel's (the batch module's for `tokens > 1`).
+
+const OP_UDIV: u32 = 134; //        OpUDiv (type, result, operand 1, operand 2)
+const OP_LOGICAL_AND: u32 = 167; // OpLogicalAnd (bool type, result, a, b)
+const BUILTIN_LOCAL_INVOCATION_INDEX: u32 = 29; // BuiltIn.LocalInvocationIndex
+
+/// The dials of the PQ2_0 as-stored gemv (Orca item 749).
+///
+/// | dial | values | changes |
+/// |---|---|---|
+/// | `local` | `1..=1024` | threads per workgroup (`LocalSize.x`) |
+/// | `rows` | `1, 2, 4` | rows per thread: a `uvec2` / `uvec4` code read spanning the rows |
+/// | `split` | `1, 2, 4, 8` | K-split segments per row, reduced in segment order in workgroup memory |
+/// | `tokens` | `1, 2, 4, 8` | tokens per dispatch (the batch form): `OUT[t·m + r]` |
+/// | `unroll` | | the group's 8 code words and activation word-vectors loaded before the dots |
+/// | `xq_vec` | | the four activation words of a code word as one `uvec4` load |
+/// | `shared` | | the activation chart (XQ, XS, SX) staged in workgroup memory at entry |
+///
+/// **The integer face is every dial's.** `rows`, `tokens`, `unroll`, `xq_vec`, `shared` and `local`
+/// keep the default kernel's per-block arithmetic and its order of f32 accumulation bit for bit;
+/// `split` reassociates only the group sum (each segment sums its groups in order, the partials
+/// sum in segment order), the reassociation the item 717 oracle's f32 bound covers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GemvPq2Dial {
+    pub local: u32,
+    pub rows: u32,
+    pub split: u32,
+    pub tokens: u32,
+    pub unroll: bool,
+    pub xq_vec: bool,
+    pub shared: bool,
+}
+
+impl Default for GemvPq2Dial {
+    fn default() -> Self {
+        Self {
+            local: 128,
+            rows: 1,
+            split: 1,
+            tokens: 1,
+            unroll: false,
+            xq_vec: false,
+            shared: false,
+        }
+    }
+}
+
+impl GemvPq2Dial {
+    /// The rows one workgroup covers: `local / split` row-groups of `rows` rows.
+    pub fn rows_per_wg(&self) -> u32 {
+        self.local / self.split * self.rows
+    }
+
+    /// The dispatch `(groups_x, groups_y)` for `m` rows.
+    pub fn groups(&self, m: u32) -> (u32, u32) {
+        (m.div_ceil(self.rows_per_wg()), 1)
+    }
+
+    /// The dial's name in a row.
+    pub fn label(&self) -> String {
+        format!(
+            "l{} r{} s{} t{}{}{}{}",
+            self.local,
+            self.rows,
+            self.split,
+            self.tokens,
+            if self.unroll { " U" } else { "" },
+            if self.xq_vec { " X" } else { "" },
+            if self.shared { " S" } else { "" }
+        )
+    }
+
+    fn check(&self, m: u32, k: u32) {
+        assert!(
+            k % 128 == 0,
+            "PQ2_0 scale groups are 128 weights: k % 128 == 0"
+        );
+        assert!(m >= 1, "m must be at least 1");
+        assert!(
+            (1..=1024).contains(&self.local),
+            "local is a workgroup size, 1..=1024"
+        );
+        assert!(matches!(self.rows, 1 | 2 | 4), "rows is 1, 2 or 4");
+        assert!(matches!(self.split, 1 | 2 | 4 | 8), "split is 1, 2, 4 or 8");
+        assert!(
+            matches!(self.tokens, 1 | 2 | 4 | 8),
+            "tokens is 1, 2, 4 or 8"
+        );
+        assert!(
+            self.local % self.split == 0,
+            "a workgroup holds whole row-groups: local % split == 0"
+        );
+        assert!(
+            self.rows == 1 || m % self.rows == 0,
+            "a uvec code read spanning `rows` whole rows: m % rows == 0 (refused, not padded), m = {m}, rows = {}",
+            self.rows
+        );
+        assert!(
+            !self.shared || self.tokens == 1,
+            "the staged activation chart is one token's: shared needs tokens == 1"
+        );
+        assert!(
+            self.local * self.rows * self.tokens <= 4096,
+            "the K-split reduction array is local·rows·tokens floats, at most 4096"
+        );
+    }
+}
+
+/// [`gemv_dp4a_pq2_module`] under the dials of [`GemvPq2Dial`]; the default dial's module is the
+/// default kernel's arithmetic with its loops unrolled per row and token (one row, one token: the
+/// same words in the same order).
+pub fn gemv_dp4a_pq2_dial_module(m: u32, k: u32, dial: &GemvPq2Dial) -> Vec<u32> {
+    dial.check(m, k);
+    let mut g = Pg::new_with(m, k, dial.rows, dial.xq_vec);
+    g.declare_dial(dial, m, k);
+    g.emit_dial(dial, k);
+    g.finish(dial.local)
+}
+
+/// [`gemv_dp4a_pq2_dial_module`] as bytes.
+pub fn gemv_dp4a_pq2_dial_bytes(m: u32, k: u32, dial: &GemvPq2Dial) -> Vec<u8> {
+    gemv_dp4a_pq2_dial_module(m, k, dial)
+        .iter()
+        .flat_map(|w| w.to_le_bytes())
+        .collect()
+}
+
+/// The dispatch of [`gemv_dp4a_pq2_dial_module`] for `m` rows: `(ceil(m / rows_per_wg), 1)`.
+pub fn gemv_dp4a_pq2_dial_groups(m: u32, dial: &GemvPq2Dial) -> (u32, u32) {
+    dial.groups(m)
+}
+
+impl Pg {
+    /// The dials' types, variables and constants, after [`Pg::new_with`]: the lane index input, the
+    /// K-split reduction array, the staged chart, and the constants the body indexes with.
+    fn declare_dial(&mut self, dial: &GemvPq2Dial, m: u32, k: u32) {
+        if dial.rows == 1 {
+            self.ptr_sb_w = self.ptr_sb_u;
+        }
+        if !dial.xq_vec {
+            self.ptr_sb_x = self.ptr_sb_u;
+        }
+        if dial.split > 1 || dial.shared {
+            let (ptr_in_u, lid) = (self.id(), self.id());
+            self.put_ty(OP_TYPE_POINTER, &[ptr_in_u, SC_INPUT, self.uint]);
+            self.put_ty(OP_VARIABLE, &[ptr_in_u, lid, SC_INPUT]);
+            self.put_deco(
+                OP_DECORATE,
+                &[lid, DEC_BUILT_IN, BUILTIN_LOCAL_INVOCATION_INDEX],
+            );
+            self.lid = lid;
+            // the Workgroup float pointer: the K-split reduction and the staged XS/SX read it
+            let pw = self.id();
+            self.put_ty(OP_TYPE_POINTER, &[pw, SC_WORKGROUP, self.float]);
+            self.ptr_wg_f = pw;
+        }
+        if dial.split > 1 {
+            let len = self.const_u32(dial.local * dial.rows * dial.tokens);
+            let (arr, ptr_arr, sh) = (self.id(), self.id(), self.id());
+            self.put_ty(OP_TYPE_ARRAY, &[arr, self.float, len]);
+            self.put_ty(OP_TYPE_POINTER, &[ptr_arr, SC_WORKGROUP, arr]);
+            self.put_ty(OP_VARIABLE, &[ptr_arr, sh, SC_WORKGROUP]);
+            self.sh_acc = sh;
+        }
+        if dial.shared {
+            // XQ: `k/4` words as `uint`, or `k/16` as `uvec4`; XS and SX: `k/32` floats each
+            let (elem, len) = if dial.xq_vec {
+                (self.xq_elem, k / 16)
+            } else {
+                (self.uint, k / 4)
+            };
+            let len = self.const_u32(len);
+            let lenb = self.const_u32(k / 32);
+            let (arr_x, ptr_arr_x, sh_x, pw_x) = (self.id(), self.id(), self.id(), self.id());
+            self.put_ty(OP_TYPE_ARRAY, &[arr_x, elem, len]);
+            self.put_ty(OP_TYPE_POINTER, &[ptr_arr_x, SC_WORKGROUP, arr_x]);
+            self.put_ty(OP_VARIABLE, &[ptr_arr_x, sh_x, SC_WORKGROUP]);
+            self.put_ty(OP_TYPE_POINTER, &[pw_x, SC_WORKGROUP, elem]);
+            let (arr_s, ptr_arr_s, sh_xs, sh_sx) = (self.id(), self.id(), self.id(), self.id());
+            self.put_ty(OP_TYPE_ARRAY, &[arr_s, self.float, lenb]);
+            self.put_ty(OP_TYPE_POINTER, &[ptr_arr_s, SC_WORKGROUP, arr_s]);
+            self.put_ty(OP_VARIABLE, &[ptr_arr_s, sh_xs, SC_WORKGROUP]);
+            self.put_ty(OP_VARIABLE, &[ptr_arr_s, sh_sx, SC_WORKGROUP]);
+            self.sh_xq = sh_x;
+            self.sh_xs = sh_xs;
+            self.sh_sx = sh_sx;
+            self.ptr_wg_x = pw_x;
+            if !dial.xq_vec {
+                self.ptr_wg_u = pw_x;
+            } else {
+                let pw_u = self.id();
+                self.put_ty(OP_TYPE_POINTER, &[pw_u, SC_WORKGROUP, self.uint]);
+                self.ptr_wg_u = pw_u;
+            }
+        }
+        self.c_local = self.const_u32(dial.local);
+        self.c_rows = self.const_u32(dial.rows);
+        self.c_split = self.const_u32(dial.split);
+        self.c_tokens = self.const_u32(dial.tokens);
+        self.c_blocks = self.const_u32(k / 32);
+        self.c_kq = self.const_u32(k / 4);
+        self.c_k16 = self.const_u32(k / 16);
+        self.c_mr = self.const_u32(m / dial.rows);
+        self.c_per = self.const_u32((k / 128).div_ceil(dial.split));
+    }
+
+    /// A function-scope variable of the pointer-to-`ty` kind (`ptr_fn_*`), declared at the entry.
+    fn fvar(&mut self, ptr_ty: u32) -> u32 {
+        let v = self.id();
+        self.fvars.push((4 << 16) | OP_VARIABLE);
+        self.fvars.push(ptr_ty);
+        self.fvars.push(v);
+        self.fvars.push(SC_FUNCTION);
+        v
+    }
+
+    /// `for (cvar = lo; cvar < hi; cvar += 1)` with runtime bounds; as [`Pg::loop_open`].
+    fn loop_open_range(&mut self, cvar: u32, lo: u32, hi: u32) -> (u32, (u32, u32, u32)) {
+        self.ins(OP_STORE, &[cvar, lo]);
+        let (hdr, chk, bod, cont, merge) = (self.id(), self.id(), self.id(), self.id(), self.id());
+        self.ins(OP_BRANCH, &[hdr]);
+        self.ins(OP_LABEL, &[hdr]);
+        self.ins(OP_LOOP_MERGE, &[merge, cont, 0]);
+        self.ins(OP_BRANCH, &[chk]);
+        self.ins(OP_LABEL, &[chk]);
+        let c = self.e(OP_LOAD, self.uint, &[cvar]);
+        let cond = self.e(OP_ULESS_THAN, self.bool_t, &[c, hi]);
+        self.ins(OP_BRANCH_CONDITIONAL, &[cond, bod, merge]);
+        self.ins(OP_LABEL, &[bod]);
+        (c, (hdr, cont, merge))
+    }
+
+    /// One barrier: execution and memory scope Workgroup, AcquireRelease | WorkgroupMemory.
+    fn wg_barrier(&mut self) {
+        let (sc, sem) = (
+            self.const_u32(SCOPE_WORKGROUP),
+            self.const_u32(SEM_WG_ACQREL),
+        );
+        self.ins(OP_CONTROL_BARRIER, &[sc, sc, sem]);
+    }
+
+    /// The `l`th 2-bit phase of code word `w`: `(w >> 2l) & 0x03030303`.
+    fn phase(&mut self, w: u32, l: u32) -> u32 {
+        let uint = self.uint;
+        if l == 0 {
+            self.e(OP_BITWISE_AND, uint, &[w, self.c_nibmask])
+        } else {
+            let sh = match l {
+                1 => self.c_sh2,
+                2 => self.c_sh4,
+                _ => self.c_sh6,
+            };
+            let shr = self.e(OP_SHIFT_RIGHT_LOGICAL, uint, &[w, sh]);
+            self.e(OP_BITWISE_AND, uint, &[shr, self.c_nibmask])
+        }
+    }
+
+    /// The function body under the dials.
+    fn emit_dial(&mut self, dial: &GemvPq2Dial, k: u32) {
+        let (uint, sint, float, bool_t, uvec3, uvec4) = (
+            self.uint,
+            self.sint,
+            self.float,
+            self.bool_t,
+            self.uvec3,
+            self.uvec4,
+        );
+        let (gid, c_u0, c_u1, c_u2, c_u4, c_u8, c_m, c_groups, c_mrow, c_f0, c_s0, glsl, vec2f) = (
+            self.gid,
+            self.c_u0,
+            self.c_u1,
+            self.c_u2,
+            self.c_u4,
+            self.c_u8,
+            self.c_m,
+            self.c_groups,
+            self.c_mrow,
+            self.c_f0,
+            self.c_s0,
+            self.glsl,
+            self.vec2f,
+        );
+        let _ = k;
+        let (c_local, c_rows, c_split, c_tokens, c_blocks, c_kq, c_k16, c_mr, c_per) = (
+            self.c_local,
+            self.c_rows,
+            self.c_split,
+            self.c_tokens,
+            self.c_blocks,
+            self.c_kq,
+            self.c_k16,
+            self.c_mr,
+            self.c_per,
+        );
+        let (w, xq, out, dm, xs, sx) = (self.w, self.xq, self.out, self.dm, self.xs, self.sx);
+        let (cvar, jvar, sbvar) = (self.cvar, self.jvar, self.sbvar);
+        let (rows, split, tokens) = (
+            dial.rows as usize,
+            dial.split as usize,
+            dial.tokens as usize,
+        );
+        let nt = rows * tokens;
+        let (ptr_fn_f, ptr_fn_s) = (self.ptr_fn_f, self.ptr_fn_s);
+        // per-(row, token) accumulators, index i·tokens + t
+        let accv: Vec<u32> = (0..nt)
+            .map(|i| {
+                if i == 0 {
+                    self.accv
+                } else {
+                    self.fvar(ptr_fn_f)
+                }
+            })
+            .collect();
+        let dqv: Vec<u32> = (0..nt)
+            .map(|i| {
+                if i == 0 {
+                    self.dqv
+                } else {
+                    self.fvar(ptr_fn_f)
+                }
+            })
+            .collect();
+        let xsv: Vec<u32> = (0..nt)
+            .map(|i| {
+                if i == 0 {
+                    self.xsv
+                } else {
+                    self.fvar(ptr_fn_f)
+                }
+            })
+            .collect();
+        // the block accumulators: one set (rolled) or one set per sub-block (unrolled)
+        let nsets = if dial.unroll { 4 } else { 1 };
+        let accq: Vec<Vec<u32>> = (0..nsets)
+            .map(|s| {
+                (0..nt)
+                    .map(|i| {
+                        if s == 0 && i == 0 {
+                            self.accq
+                        } else {
+                            self.fvar(ptr_fn_s)
+                        }
+                    })
+                    .collect()
+            })
+            .collect();
+        // the small index constants (0..=8) the body indexes with, declared once
+        let cs: Vec<u32> = (0..=8).map(|v| self.const_u32(v)).collect();
+        // the lane's row / token index constants
+        let (cs_ref, ct_ref) = (&cs, &cs);
+        // the dial constants a given dial does not reach (a lane index only under `split`, the
+        // staged length only under `shared`) are read where they are used; none is dead state
+        let _ = (
+            c_local, c_rows, c_split, c_tokens, c_kq, c_k16, c_mr, c_per, uvec4,
+        );
+
+        let gidv = self.e(OP_LOAD, uvec3, &[gid]);
+        let g = self.e(OP_COMPOSITE_EXTRACT, uint, &[gidv, 0]);
+        let (rg, seg) = if split > 1 {
+            let rg = self.e(OP_UDIV, uint, &[g, c_split]);
+            let seg = self.e(OP_UMOD, uint, &[g, c_split]);
+            (rg, seg)
+        } else {
+            (g, c_u0)
+        };
+        let row0 = if rows > 1 {
+            self.e(OP_IMUL, uint, &[rg, c_rows])
+        } else {
+            rg
+        };
+        let mut row = vec![row0];
+        for (i, c) in cs.iter().enumerate().skip(1).take(rows - 1) {
+            let _ = i;
+            row.push(self.e(OP_IADD, uint, &[row0, *c]));
+        }
+        let in_range = self.e(OP_ULESS_THAN, bool_t, &[row0, c_m]);
+
+        // ── the staged chart, copied by the whole workgroup, then one barrier ──────────────────
+        if dial.shared {
+            let l = self.e(OP_LOAD, uint, &[self.lid]);
+            let (sh_xq, n_xq, ptr_x) = if dial.xq_vec {
+                (self.sh_xq, c_k16, self.ptr_wg_x)
+            } else {
+                (self.sh_xq, c_kq, self.ptr_wg_u)
+            };
+            let (i, b) = self.loop_open_range(sbvar, l, n_xq);
+            let dst = self.e(OP_ACCESS_CHAIN, ptr_x, &[sh_xq, i]);
+            let v = if dial.xq_vec {
+                let p = self.e(OP_ACCESS_CHAIN, self.ptr_sb_x, &[xq, c_u0, i]);
+                self.e(OP_LOAD, uvec4, &[p])
+            } else {
+                self.load_u(xq, i)
+            };
+            self.ins(OP_STORE, &[dst, v]);
+            self.loop_close_step(sbvar, b, c_local);
+            for (sh, buf) in [(self.sh_xs, xs), (self.sh_sx, sx)] {
+                let (i, b) = self.loop_open_range(jvar, l, c_blocks);
+                let dst = self.e(OP_ACCESS_CHAIN, self.ptr_wg_f, &[sh, i]);
+                let v = self.load_f(buf, i);
+                self.ins(OP_STORE, &[dst, v]);
+                self.loop_close_step(jvar, b, c_local);
+            }
+            self.wg_barrier();
+        }
+
+        // ── the accumulators, before the range selection: every lane stores a defined value ────
+        for v in &accv {
+            self.ins(OP_STORE, &[*v, c_f0]);
+        }
+        let (then_l, endif_l) = (self.id(), self.id());
+        self.ins(OP_SELECTION_MERGE, &[endif_l, 0]);
+        self.ins(OP_BRANCH_CONDITIONAL, &[in_range, then_l, endif_l]);
+        self.ins(OP_LABEL, &[then_l]);
+
+        // the group range of this lane's segment: [seg·per, min(seg·per + per, groups))
+        let (g0, g1) = if split > 1 {
+            let g0 = self.e(OP_IMUL, uint, &[seg, c_per]);
+            let g1a = self.e(OP_IADD, uint, &[g0, c_per]);
+            // GLSL.std.450 UMin: the last segment takes the tail, never a group past `groups`
+            let g1 = self.e(OP_EXT_INST, uint, &[glsl, GLSL_UMIN, g1a, c_groups]);
+            (g0, g1)
+        } else {
+            (c_u0, c_groups)
+        };
+        let (bb, g_blocks) = self.loop_open_range(cvar, g0, g1);
+        for it in 0..nt {
+            self.ins(OP_STORE, &[dqv[it], c_f0]);
+            self.ins(OP_STORE, &[xsv[it], c_f0]);
+        }
+        // the W word of code word `cc` for row i (the `uvec{rows}` spanning the rows, or the word)
+        let load_w = |g: &mut Pg, cc: u32, i: usize| -> u32 {
+            if rows > 1 {
+                let idx = g.e(OP_IMUL, uint, &[cc, c_mr]);
+                let idx = g.e(OP_IADD, uint, &[idx, rg]);
+                let p = g.e(OP_ACCESS_CHAIN, g.ptr_sb_w, &[w, c_u0, idx]);
+                let v = g.e(OP_LOAD, g.w_elem, &[p]);
+                g.e(OP_COMPOSITE_EXTRACT, uint, &[v, i as u32])
+            } else {
+                let widx1 = g.e(OP_IMUL, uint, &[cc, c_m]);
+                let widx = g.e(OP_IADD, uint, &[widx1, row0]);
+                g.load_u(w, widx)
+            }
+        };
+        // the activation word of token t at code word `cc`, phase l
+        let load_x = |g: &mut Pg, t: usize, cc: u32, l: u32| -> u32 {
+            let c4 = g.const_u32(4);
+            let c_l = g.const_u32(l);
+            if dial.shared {
+                let idx = if dial.xq_vec {
+                    cc
+                } else {
+                    let i4 = g.e(OP_IMUL, uint, &[cc, c4]);
+                    g.e(OP_IADD, uint, &[i4, c_l])
+                };
+                let ptr = if dial.xq_vec { g.ptr_wg_x } else { g.ptr_wg_u };
+                let p = g.e(OP_ACCESS_CHAIN, ptr, &[g.sh_xq, idx]);
+                if dial.xq_vec {
+                    let v = g.e(OP_LOAD, uvec4, &[p]);
+                    g.e(OP_COMPOSITE_EXTRACT, uint, &[v, l])
+                } else {
+                    g.e(OP_LOAD, uint, &[p])
+                }
+            } else if dial.xq_vec {
+                let p = g.e(OP_ACCESS_CHAIN, g.ptr_sb_x, &[xq, c_u0, cc]);
+                let v = g.e(OP_LOAD, uvec4, &[p]);
+                g.e(OP_COMPOSITE_EXTRACT, uint, &[v, l])
+            } else {
+                let tbase = g.e(OP_IMUL, uint, &[c_kq, ct_ref[t]]);
+                let i4 = g.e(OP_IMUL, uint, &[cc, c4]);
+                let mut xqi = g.e(OP_IADD, uint, &[tbase, i4]);
+                if l > 0 {
+                    xqi = g.e(OP_IADD, uint, &[xqi, c_l]);
+                }
+                g.load_u(xq, xqi)
+            }
+        };
+        // the activation word of token t at code word `cc` as a uvec4 (xq_vec, not shared)
+        let load_x4 = |g: &mut Pg, t: usize, cc: u32| -> u32 {
+            let tbase = g.e(OP_IMUL, uint, &[c_k16, ct_ref[t]]);
+            let idx = g.e(OP_IADD, uint, &[tbase, cc]);
+            let p = g.e(OP_ACCESS_CHAIN, g.ptr_sb_x, &[xq, c_u0, idx]);
+            g.e(OP_LOAD, uvec4, &[p])
+        };
+        // the sub-block epilogue for block `gb` of the group: dqv += SX·float(accq), xsv += XS
+        let epilogue = |g: &mut Pg, gb: u32, set: usize| {
+            for t in 0..tokens {
+                let tb = g.e(OP_IMUL, uint, &[c_blocks, ct_ref[t]]);
+                let idx = g.e(OP_IADD, uint, &[tb, gb]);
+                let (sxv, xsv1) = if dial.shared {
+                    let ps = g.e(OP_ACCESS_CHAIN, g.ptr_wg_f, &[g.sh_sx, gb]);
+                    let px = g.e(OP_ACCESS_CHAIN, g.ptr_wg_f, &[g.sh_xs, gb]);
+                    (g.e(OP_LOAD, float, &[ps]), g.e(OP_LOAD, float, &[px]))
+                } else {
+                    (g.load_f(sx, idx), g.load_f(xs, idx))
+                };
+                for i in 0..rows {
+                    let it = i * tokens + t;
+                    let accqs = g.e(OP_LOAD, sint, &[accq[set][it]]);
+                    let accqf = g.e(OP_CONVERT_S_TO_F, float, &[accqs]);
+                    let dq = g.e(OP_FMUL, float, &[sxv, accqf]);
+                    let dq0 = g.e(OP_LOAD, float, &[dqv[it]]);
+                    let dq1 = g.e(OP_FADD, float, &[dq0, dq]);
+                    g.ins(OP_STORE, &[dqv[it], dq1]);
+                    let xs0 = g.e(OP_LOAD, float, &[xsv[it]]);
+                    let xs1 = g.e(OP_FADD, float, &[xs0, xsv1]);
+                    g.ins(OP_STORE, &[xsv[it], xs1]);
+                }
+            }
+        };
+
+        if dial.unroll {
+            // the group's 8 code words per row and 8 activation word-vectors per token, first
+            let t1 = self.e(OP_IMUL, uint, &[bb, c_u8]);
+            let mut wv: Vec<Vec<u32>> = Vec::new();
+            for i in 0..rows {
+                let mut v = Vec::new();
+                for (jp, cjp) in cs_ref.iter().enumerate().take(8) {
+                    let cc = self.e(OP_IADD, uint, &[t1, *cjp]);
+                    v.push(load_w(self, cc, i));
+                    let _ = jp;
+                }
+                wv.push(v);
+            }
+            let mut x4: Vec<Vec<u32>> = Vec::new();
+            if dial.xq_vec && !dial.shared {
+                for t in 0..tokens {
+                    let mut v = Vec::new();
+                    for cjp in cs_ref.iter().take(8) {
+                        let cc = self.e(OP_IADD, uint, &[t1, *cjp]);
+                        v.push(load_x4(self, t, cc));
+                    }
+                    x4.push(v);
+                }
+            }
+            for sb in 0..4usize {
+                for it in 0..nt {
+                    self.ins(OP_STORE, &[accq[sb][it], c_s0]);
+                }
+                for j in 0..2u32 {
+                    let jp = (sb * 2) as u32 + j;
+                    for l in 0..4u32 {
+                        for t in 0..tokens {
+                            let xw = if dial.xq_vec && !dial.shared {
+                                self.e(OP_COMPOSITE_EXTRACT, uint, &[x4[t][jp as usize], l])
+                            } else {
+                                let cc = self.e(OP_IADD, uint, &[t1, cs_ref[jp as usize]]);
+                                load_x(self, t, cc, l)
+                            };
+                            for i in 0..rows {
+                                let src = self.phase(wv[i][jp as usize], l);
+                                let dot = self.e(OP_SUDOT, sint, &[xw, src, PACKED_VEC_4X8]);
+                                let it = i * tokens + t;
+                                let a0 = self.e(OP_LOAD, sint, &[accq[sb][it]]);
+                                let a1 = self.e(OP_IADD, sint, &[a0, dot]);
+                                self.ins(OP_STORE, &[accq[sb][it], a1]);
+                            }
+                        }
+                    }
+                }
+                let gb4 = self.e(OP_IMUL, uint, &[bb, c_u4]);
+                let gb = self.e(OP_IADD, uint, &[gb4, cs_ref[sb]]);
+                epilogue(self, gb, sb);
+            }
+        } else {
+            // the default kernel's loops, per row and token
+            let (sb, s_blocks) = self.loop_open(sbvar, c_u4);
+            for it in 0..nt {
+                self.ins(OP_STORE, &[accq[0][it], c_s0]);
+            }
+            let (jj, j_blocks) = self.loop_open(jvar, c_u2);
+            let t1 = self.e(OP_IMUL, uint, &[bb, c_u8]);
+            let t2 = self.e(OP_IMUL, uint, &[sb, c_u2]);
+            let t3 = self.e(OP_IADD, uint, &[t1, t2]);
+            let cc = self.e(OP_IADD, uint, &[t3, jj]);
+            let wv: Vec<u32> = (0..rows).map(|i| load_w(self, cc, i)).collect();
+            for l in 0..4u32 {
+                for t in 0..tokens {
+                    let xw = load_x(self, t, cc, l);
+                    for i in 0..rows {
+                        let src = self.phase(wv[i], l);
+                        let dot = self.e(OP_SUDOT, sint, &[xw, src, PACKED_VEC_4X8]);
+                        let it = i * tokens + t;
+                        let a0 = self.e(OP_LOAD, sint, &[accq[0][it]]);
+                        let a1 = self.e(OP_IADD, sint, &[a0, dot]);
+                        self.ins(OP_STORE, &[accq[0][it], a1]);
+                    }
+                }
+            }
+            self.loop_close(jvar, j_blocks);
+            let gb4 = self.e(OP_IMUL, uint, &[bb, c_u4]);
+            let gb = self.e(OP_IADD, uint, &[gb4, sb]);
+            epilogue(self, gb, 0);
+            self.loop_close(sbvar, s_blocks);
+        }
+        // the group epilogue: acc += d·(dq − xs), d the file's f16 of this (group, row)
+        for i in 0..rows {
+            let rh = self.e(OP_SHIFT_RIGHT_LOGICAL, uint, &[row[i], c_u1]);
+            let dm1 = self.e(OP_IMUL, uint, &[bb, c_mrow]);
+            let dmidx = self.e(OP_IADD, uint, &[dm1, rh]);
+            let dmw = self.load_u(dm, dmidx);
+            let unp = self.e(OP_EXT_INST, vec2f, &[glsl, GLSL_UNPACK_HALF2X16, dmw]);
+            let dv0 = self.e(OP_COMPOSITE_EXTRACT, float, &[unp, 0]);
+            let dv1 = self.e(OP_COMPOSITE_EXTRACT, float, &[unp, 1]);
+            let par = self.e(OP_BITWISE_AND, uint, &[row[i], c_u1]);
+            let odd = self.e(OP_I_EQUAL, bool_t, &[par, c_u1]);
+            let dv = self.e(OP_SELECT, float, &[odd, dv1, dv0]);
+            for t in 0..tokens {
+                let it = i * tokens + t;
+                let dqg = self.e(OP_LOAD, float, &[dqv[it]]);
+                let xsg = self.e(OP_LOAD, float, &[xsv[it]]);
+                let diff = self.e(OP_FSUB, float, &[dqg, xsg]);
+                let term = self.e(OP_FMUL, float, &[dv, diff]);
+                let acc0 = self.e(OP_LOAD, float, &[accv[it]]);
+                let acc1 = self.e(OP_FADD, float, &[acc0, term]);
+                self.ins(OP_STORE, &[accv[it], acc1]);
+            }
+        }
+        self.loop_close(cvar, g_blocks);
+        if split == 1 {
+            for i in 0..rows {
+                for t in 0..tokens {
+                    let it = i * tokens + t;
+                    let accf = self.e(OP_LOAD, float, &[accv[it]]);
+                    let oidx1 = self.e(OP_IMUL, uint, &[c_m, ct_ref[t]]);
+                    let oidx = self.e(OP_IADD, uint, &[oidx1, row[i]]);
+                    let pout = self.e(OP_ACCESS_CHAIN, self.ptr_sb_f, &[out, c_u0, oidx]);
+                    self.ins(OP_STORE, &[pout, accf]);
+                }
+            }
+        }
+        self.ins(OP_BRANCH, &[endif_l]);
+        self.ins(OP_LABEL, &[endif_l]);
+        if split > 1 {
+            // every lane publishes its partial; the segment-0 lane sums them in segment order
+            let l = self.e(OP_LOAD, uint, &[self.lid]);
+            let lr = self.e(OP_IMUL, uint, &[l, c_rows]);
+            for i in 0..rows {
+                let lri = self.e(OP_IADD, uint, &[lr, cs_ref[i]]);
+                let base = self.e(OP_IMUL, uint, &[lri, c_tokens]);
+                for t in 0..tokens {
+                    let idx = self.e(OP_IADD, uint, &[base, ct_ref[t]]);
+                    let p = self.e(OP_ACCESS_CHAIN, self.ptr_wg_f, &[self.sh_acc, idx]);
+                    let v = self.e(OP_LOAD, float, &[accv[i * tokens + t]]);
+                    self.ins(OP_STORE, &[p, v]);
+                }
+            }
+            self.wg_barrier();
+            let seg0 = self.e(OP_I_EQUAL, bool_t, &[seg, c_u0]);
+            let cond = self.e(OP_LOGICAL_AND, bool_t, &[in_range, seg0]);
+            let (then2, endif2) = (self.id(), self.id());
+            self.ins(OP_SELECTION_MERGE, &[endif2, 0]);
+            self.ins(OP_BRANCH_CONDITIONAL, &[cond, then2, endif2]);
+            self.ins(OP_LABEL, &[then2]);
+            for i in 0..rows {
+                for t in 0..tokens {
+                    let (ct, ci) = (ct_ref[t], cs_ref[i]);
+                    // sh_acc[((lane + s)·rows + i)·tokens + t]
+                    let slot = |g: &mut Pg, lane: u32| -> u32 {
+                        let lr2 = g.e(OP_IMUL, uint, &[lane, c_rows]);
+                        let lri = g.e(OP_IADD, uint, &[lr2, ci]);
+                        let base = g.e(OP_IMUL, uint, &[lri, c_tokens]);
+                        g.e(OP_IADD, uint, &[base, ct])
+                    };
+                    let sl = slot(self, l);
+                    let p = self.e(OP_ACCESS_CHAIN, self.ptr_wg_f, &[self.sh_acc, sl]);
+                    let mut acc = self.e(OP_LOAD, float, &[p]);
+                    for cse in cs_ref.iter().take(split).skip(1) {
+                        let ls = self.e(OP_IADD, uint, &[l, *cse]);
+                        let idx = slot(self, ls);
+                        let p = self.e(OP_ACCESS_CHAIN, self.ptr_wg_f, &[self.sh_acc, idx]);
+                        let v = self.e(OP_LOAD, float, &[p]);
+                        acc = self.e(OP_FADD, float, &[acc, v]);
+                    }
+                    let oidx1 = self.e(OP_IMUL, uint, &[c_m, ct]);
+                    let oidx = self.e(OP_IADD, uint, &[oidx1, row[i]]);
+                    let pout = self.e(OP_ACCESS_CHAIN, self.ptr_sb_f, &[out, c_u0, oidx]);
+                    self.ins(OP_STORE, &[pout, acc]);
+                }
+            }
+            self.ins(OP_BRANCH, &[endif2]);
+            self.ins(OP_LABEL, &[endif2]);
+        }
+    }
+
+    fn loop_close_step(&mut self, cvar: u32, blocks: (u32, u32, u32), step: u32) {
+        let (hdr, cont, merge) = (blocks.0, blocks.1, blocks.2);
+        self.ins(OP_BRANCH, &[cont]);
+        self.ins(OP_LABEL, &[cont]);
+        let c = self.e(OP_LOAD, self.uint, &[cvar]);
+        let cn = self.e(OP_IADD, self.uint, &[c, step]);
+        self.ins(OP_STORE, &[cvar, cn]);
+        self.ins(OP_BRANCH, &[hdr]);
+        self.ins(OP_LABEL, &[merge]);
     }
 }

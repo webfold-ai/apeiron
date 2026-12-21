@@ -19,8 +19,11 @@ All words `i64` Q32.32 unless noted; each module is emitted by a Rust function
    5 `dec` (`chunk` a head; the chain's `exp(g)`); 6 `bet` (`chunk` a head);
    7 `out` (`chunk*dv` a head, written: the readout rows); 8 `u` (`chunk*dv` scratch);
    9 `nr` (`u32`, ONE word: the rows `n` this chunk, `n <= chunk` for a tail);
-   10 `status` (`u32`, ONE word: the host zeroes it, a lane sets 1 where the host form returns
-   `StepError::Overflow`); 11 `s0` (`dk*dv` scratch, the entry decoded at the chunk precision).
+   10 `status` (`u32`, ONE WORD PER HEAD: the host zeroes it; a lane sets 1 where the host form
+   returns `StepError::Overflow`, and `s` is left untouched on a refusal - the exit words go
+   through the `s0` scratch and are copied to `s` only when every lane reports 0; `out` is
+   undefined on a refusal, as the host returns no readout); 11 `s0` (`dk*dv` scratch, the entry
+   decoded at the chunk precision, clobbered with the exit words).
 2. `delta_chunk_compose_module(dk, dv)`: groups `(1, heads)`, `dv` lanes [projection]; 6 bindings
    [projection]: 0 `A2.lin` (`dk^2`), 1 `A2.off` (`dk*dv`), 2 `A1.lin`, 3 `A1.off`, 4 `out.lin`
    (written), 5 `out.off` (written); `out = A2 o A1 = (A2A1, A2B1+B2)`.
@@ -46,9 +49,11 @@ All words `i64` Q32.32 unless noted; each module is emitted by a Rust function
 - **Refusal channel**: read `status` after the dispatch: 0 is the host's `Ok`, 1 its
   `StepError::Overflow` [projection].
 - **Domain**: the module admits a chunk of 2..=1024 rows [projection]; the host form admits
-  1..=64 (`CHUNK_MAX`) and delegates chunk 1 to `delta_head_step_ref` [projection]. A chain chunk
-  width past 64 has no host oracle: at chunk 128 the host returns
-  `BadConfig("affine chunk length")` [measured, this seat, the 3060 rows run].
+  1..=64 (`CHUNK_MAX`) and delegates chunk 1 to `delta_head_step_ref` [projection]. The kernel
+  REFUSES a dispatch with `nr < 2` (`status[h] = 1`, no state write): a 1-row tail is the
+  per-token rule, run by the caller [projection]. A chain chunk width past 64 has no host oracle:
+  at chunk 128 the host returns `BadConfig("affine chunk length")` [measured, this seat, the 3060
+  rows run].
 
 ## Where it slots into the chain
 

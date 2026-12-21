@@ -14,13 +14,14 @@ Host: the RTX 3060 host (the i5 laptop is not the device host). Release build.
 
 | chunk | per-token rule us/token | host chunk us/token | device chunk us/token | device vs rule | device vs host chunk |
 |---:|---:|---:|---:|---:|---:|
-| 32 | 3,858.2 (6.7 %) | 4,564.5 (4.1 %) | **659.0 (0.4 %)** | 5.85x | 6.93x |
-| 64 | 3,731.1 (9.5 %) | 5,085.2 (1.0 %) | **1,115.0 (0.2 %)** | 3.35x | 4.56x |
-| 128 | 3,944.9 (10.5 %) | REFUSED (`CHUNK_MAX` = 64) | **2,088.0 (0.0 %)** | 1.89x | device-only, no host oracle |
+| 32 | 3,850.4 (3.2 %) | 4,464.7 (4.1 %) | **671.7 (0.5 %)** | 5.73x | 6.65x |
+| 64 | 3,968.2 (4.1 %) | 5,448.6 (9.7 %) | **1,135.5 (0.5 %)** | 3.49x | 4.80x |
+| 128 | 3,938.7 (2.2 %) | REFUSED (`CHUNK_MAX` = 64) | **2,105.4 (0.1 %)** | 1.87x | device-only, no host oracle |
 
 Every cell [real 9b4490db3a8a]; every ratio in the table is `[split 9b4490db3a8a, like-for-like on one split]` - the same rows through all three forms.
 
 - The chunk 32 and 64 rows are like-for-like: the same rows through all three forms `[split 9b4490db3a8a, like-for-like on one split]`.
+- These rows are the head after the refusal channel (a per-head status, the workgroup barrier and the gated state copy): about 2 % above the pre-channel head's 659.0 / 1,115.0 / 2,088.0 us/token `[split 9b4490db3a8a, like-for-like on one split]`, the price of matching the host's no-write-on-refusal.
 - The chunk 128 row is DEVICE-ONLY [real 9b4490db3a8a]: the host form refuses `128 > CHUNK_MAX` with `BadConfig("affine chunk length")` [projection: `CHUNK_MAX = 64`], so the device figure has no host oracle and is stated with that bound.
 - Chunk 32 is the best device point; the device's per-token cost rises with the chunk (the WY/UT forward substitution is quadratic in the chunk) [projection] `[split 9b4490db3a8a, like-for-like on one split]`.
 - On this host the HOST chunk form is slower than the per-token rule (0.85x at 32, 0.73x at 64) [real 9b4490db3a8a] `[split 9b4490db3a8a, like-for-like on one split]`: the WY/UT host loop does not amortise at `dk = dv = 128`, which is why the device form, not the host chunk, is the lever.

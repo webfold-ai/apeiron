@@ -1,0 +1,37 @@
+2026-12-21T22:05:13Z gap: sleeping 820s to keep the 900s gap after the latest release 2026-12-21T22:03:53Z
+2026-12-21T22:18:53Z lease taken (flock inode 15001906, holder pid 2795806, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: rows-bonsai-v2 binary: sh (fd 9 closed for it, run timeout 1800s)
+== the_device_chunk_is_the_host_chunk_on_capture_rows
+
+running 1 test
+test the_device_chunk_is_the_host_chunk_on_capture_rows ... capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
+artifact $MOUNT: sha256 computed over the file ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+GDN rows: layer 0, 8 tokens, q/k 2048, v 6144, conv 10240, heads 48/16 x 128
+CAPTURE chunk 8: the device form against the host chunk form: readout 0 of 49152 words differ, exit state 0 of 786432
+CAPTURE chunk 32: the device form against the host chunk form: readout 0 of 49152 words differ, exit state 0 of 786432
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 14.73s
+
+rc=0
+== the_chunk_rows_on_capture_rows
+
+running 1 test
+test the_chunk_rows_on_capture_rows ... capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
+artifact $MOUNT: sha256 computed over the file ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+GDN rows: layer 0, 8 tokens, q/k 2048, v 6144, conv 10240, heads 48/16 x 128
+the capture is 8 tokens; the stream of a dial is its rows cycled to the dial's chunk
+ROWS chunk 32 rows 32 dk 128 dv 128 heads 48: per-token rule 3850.4 us/token (spread 3.2%); host chunk 4464.7 us/token (spread 4.1%), 0.86x the rule; device chunk 671.7 us/token (spread 0.5%) [21.494 ms a chunk]
+  device chunk against the per-token rule: 5.73x; against the host chunk: 6.65x
+ROWS chunk 64 rows 64 dk 128 dv 128 heads 48: per-token rule 3968.2 us/token (spread 4.1%); host chunk 5448.6 us/token (spread 9.7%), 0.73x the rule; device chunk 1135.5 us/token (spread 0.5%) [72.671 ms a chunk]
+  device chunk against the per-token rule: 3.49x; against the host chunk: 4.80x
+ROWS chunk 128 rows 128 dk 128 dv 128 heads 48: per-token rule 3938.7 us/token (spread 2.2%); host chunk REFUSED by the host: BadConfig("affine chunk length") (CHUNK_MAX = 64); device chunk 2105.4 us/token (spread 0.1%) [269.496 ms a chunk]
+  device chunk against the per-token rule: 1.87x; against the host chunk: no host chunk to compare
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 17.01s
+
+rc=0
+2026-12-21T22:19:25Z rc=0 vram_used_end_mib=1
+2026-12-21T22:19:25Z released

@@ -15,10 +15,11 @@
 #![cfg(feature = "gpu")]
 
 use nous::gpu::nn::{
-    accum_probe_bytes, attn_read_bytes, deltanet_conv_silu_rows_bytes,
-    deltanet_gate_norm_rows_bytes, deltanet_gk_rows_bytes, deltanet_l2_heads_rows_bytes,
-    deltanet_rule_rows_bytes, exp_pinned_bytes, exp_probe_bytes, f32_to_q32_batch_bytes,
-    q32_to_f32_batch_bytes, AttnRead, KeyCarrier, ValCarrier,
+    accum_probe_bytes, attn_read_bytes, delta_chunk_apply_bytes, delta_chunk_bytes,
+    delta_chunk_compose_bytes, deltanet_conv_silu_rows_bytes, deltanet_gate_norm_rows_bytes,
+    deltanet_gk_rows_bytes, deltanet_l2_heads_rows_bytes, deltanet_rule_rows_bytes,
+    exp_pinned_bytes, exp_probe_bytes, f32_to_q32_batch_bytes, q32_to_f32_batch_bytes, AttnRead,
+    KeyCarrier, ValCarrier,
 };
 use std::io::Write;
 use std::process::Command;
@@ -92,6 +93,21 @@ fn the_attention_read_modules_validate() {
     labels.push((
         "deltanet_rule".into(),
         deltanet_rule_rows_bytes(128, 8, 8, (0, 0, 0), 512, 512, 512),
+    ));
+    // the chunk affine monoid (item 748): the chunk, the compose and the apply at the Bonsai GDN
+    // shape and at a small one; the status writer is the access chain this test pins
+    labels.push((
+        "delta_chunk_128x128x32".into(),
+        delta_chunk_bytes(128, 128, 32),
+    ));
+    labels.push(("delta_chunk_8x4x7".into(), delta_chunk_bytes(8, 4, 7)));
+    labels.push((
+        "delta_chunk_compose_128".into(),
+        delta_chunk_compose_bytes(128, 128),
+    ));
+    labels.push((
+        "delta_chunk_apply_128".into(),
+        delta_chunk_apply_bytes(128, 128),
     ));
     for (label, bytes) in &labels {
         match spirv_val(bytes, label) {

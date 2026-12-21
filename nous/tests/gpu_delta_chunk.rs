@@ -68,6 +68,7 @@ fn dev_i64(gpu: &Gpu, v: &[i64]) -> Buffer {
 }
 
 /// One chunk-form case: per head the recurrence's inputs, each buffer `chunk` rows a head.
+#[derive(Clone)]
 struct Case {
     dk: usize,
     dv: usize,
@@ -149,8 +150,9 @@ fn host_chunk(case: &Case) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
     (s, c, out)
 }
 
-/// Run the device chunk kernel and read (s, c, out) back, the out with `chunk` rows a head.
-fn device_chunk(gpu: &Gpu, case: &Case) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
+/// Run the device chunk kernel and read (s, c, out, status per head) back, the out with `chunk`
+/// rows a head. `c` is read as the kernel left it (it never writes it).
+fn device_chunk_raw(gpu: &Gpu, case: &Case) -> (Vec<i64>, Vec<i64>, Vec<i64>, Vec<u32>) {
     let (dk, dv, chunk, heads) = (case.dk, case.dv, case.chunk, case.heads);
     let (s_b, s_p) = host_i64(gpu, &case.s);
     let (c_b, c_p) = host_i64(gpu, &case.c);
@@ -163,8 +165,9 @@ fn device_chunk(gpu: &Gpu, case: &Case) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
     let u_b = dev_i64(gpu, &vec![0i64; heads * chunk * dv]);
     let s0_b = dev_i64(gpu, &vec![0i64; heads * dk * dv]);
     let nr_b = gpu.upload(&[case.rows as u32]);
-    let (st_b, st_p) = gpu.host_read_buffer(4);
-    unsafe { std::ptr::write(st_p.cast::<u32>(), 0) };
+    // the status is one word per head, zeroed by the host before the dispatch
+    let (st_b, st_p) = gpu.host_read_buffer(4 * heads as usize);
+    unsafe { std::ptr::write_bytes(st_p, 0, heads) };
     let spv = delta_chunk_bytes(dk as u32, dv as u32, chunk as u32);
     let pipe = gpu.pipeline(&spv, 12);
     let set = gpu.bind(
@@ -179,17 +182,22 @@ fn device_chunk(gpu: &Gpu, case: &Case) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
         dset: set,
         groups: (1, heads as u32),
     }]);
-    let status = unsafe { *st_p.cast::<u32>() };
-    assert_eq!(status, 0, "a state word left STATE_BOUND");
-    // the exit state is real: the kernel leaves `c` to its caller (a write inside the dispatch
-    // would race the entry read of the workgroup's other lanes, which no barrier orders)
-    let c_out = vec![1i64 << 32; heads];
-    unsafe { std::ptr::copy_nonoverlapping(c_out.as_ptr(), c_p.cast::<i64>(), heads) };
+    let status = unsafe { std::slice::from_raw_parts(st_p.cast::<u32>(), heads) }.to_vec();
     (
         read_i64(s_p, case.s.len()),
         read_i64(c_p, heads),
         read_i64(o_p, heads * chunk * dv),
+        status,
     )
+}
+
+/// Run the device chunk kernel and read (s, c, out) back, the out with `chunk` rows a head.
+fn device_chunk(gpu: &Gpu, case: &Case) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
+    let (s_d, _c_d, o_d, status) = device_chunk_raw(gpu, case);
+    assert!(status.iter().all(|&x| x == 0), "a refusal was reported");
+    // the exit state is real: the kernel leaves `c` to its caller (a write inside the dispatch
+    // would race the entry read of the workgroup's other lanes, which no barrier orders)
+    (s_d, vec![1i64 << 32; case.heads], o_d)
 }
 
 /// The device out (chunk rows a head) as the host's dense (rows rows a head).
@@ -446,8 +454,11 @@ fn the_chunk_rows_at_the_bonsai_shape() {
             decay.push(r.range(one / 2, one - 1));
             beta.push(r.range(one / 10, 9 * one / 10));
         }
+        // the per-token rule's own checked arithmetic refuses a long run from a state this
+        // large, and this test times the forms rather than checking them: a smaller entry is
+        // admissible for the rule, the chunk and the kernel alike
         let s0: Vec<i64> = (0..heads * dk * dv)
-            .map(|_| r.word(STATE_BOUND / 64))
+            .map(|_| r.word(STATE_BOUND / 4096))
             .collect();
 
         // the per-token rule, 48 heads, chunk tokens
@@ -572,4 +583,100 @@ fn the_chunk_rows_at_the_bonsai_shape() {
             mean(&ta) / mean(&td)
         );
     }
+}
+
+/// **The refusal channel is the host's** (Orca item 748): `c <= 0`, an entry state word beyond
+/// `STATE_BOUND`, an exit state word beyond it, and a 1-row chunk (the host's per-token
+/// delegation) each refuse on both forms, and neither form writes the state on a refusal.
+#[test]
+#[ignore = "needs a Vulkan device; routed through tools/gpu-correctness-gate.sh"]
+fn the_refusal_channel_is_the_hosts() {
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("SKIP: no Vulkan device ({e})");
+            return;
+        }
+    };
+    let (dk, dv, chunk, rows, heads) = (8usize, 4usize, 4usize, 4usize, 2usize);
+    let base = Case::new(dk, dv, chunk, rows, heads, 0xC0FFEE);
+    // head 0 through the host form
+    let host = |case: &Case| {
+        let n = case.rows;
+        let mut s = case.s[..dk * dv].to_vec();
+        let mut c = case.c[0];
+        let o = delta_head_chunk(
+            &mut s,
+            &mut c,
+            &case.q[..n * dk],
+            &case.k[..n * dk],
+            &case.v[..n * dv],
+            &case.decay[..n],
+            &case.beta[..n],
+            dk,
+            dv,
+            n,
+        );
+        (s, c, o)
+    };
+    // the entry is `dk*dv` head-major words for head 0
+    let check = |label: &str, case: &Case| {
+        let (hs, hc, ho) = host(case);
+        assert!(ho.is_err(), "{label}: the host accepted it");
+        assert_eq!(hs, case.s[..dk * dv], "{label}: the host wrote the state");
+        assert_eq!(hc, case.c[0], "{label}: the host wrote c");
+        let (ds, dc, _do, st) = device_chunk_raw(&gpu, case);
+        println!("{label}: host {:?}; device status {st:?}", ho);
+        assert_eq!(st, vec![1u32; heads], "{label}: the device did not refuse");
+        assert_eq!(ds, case.s, "{label}: the device wrote the state");
+        assert_eq!(dc, case.c, "{label}: the device wrote c");
+    };
+    // (a) the carrier: c <= 0
+    let mut a = base.clone();
+    a.c = vec![0i64; heads];
+    check("c <= 0", &a);
+    // (b) the entry state bound
+    let mut b = base.clone();
+    for h in 0..heads {
+        b.s[h * dk * dv] = STATE_BOUND + 1;
+    }
+    check("entry bound", &b);
+    // (c) the exit state bound: c > 1 doubles the entry at the chunk precision, no decay and
+    // zero keys leave the exit at exactly 2*STATE_BOUND
+    let mut e = base.clone();
+    e.s = vec![STATE_BOUND; heads * dk * dv];
+    e.c = vec![2i64 << 32; heads];
+    e.decay = vec![1i64 << 32; heads * chunk];
+    e.k = vec![0i64; heads * chunk * dk];
+    check("exit bound", &e);
+    // (d) a 1-row chunk: the host delegates it to the per-token rule, the device refuses it
+    let mut d = base.clone();
+    d.rows = 1;
+    let (hs, hc, ho) = host(&d);
+    let ho = ho.expect("the host delegates a 1-row chunk");
+    let mut s_r = d.s[..dk * dv].to_vec();
+    let mut c_r = d.c[0];
+    let o_r = delta_head_step_ref(
+        &mut s_r,
+        &mut c_r,
+        &d.q[..dk],
+        &d.k[..dk],
+        &d.v[..dv],
+        d.decay[0],
+        d.beta[0],
+    )
+    .expect("the rule");
+    assert_eq!(
+        (hs, hc, ho),
+        (s_r, c_r, o_r),
+        "the host's 1-row chunk is the rule"
+    );
+    let (ds, _dc, _do, st) = device_chunk_raw(&gpu, &d);
+    println!("1-row chunk: host is the per-token rule; device status {st:?}");
+    assert_eq!(
+        st,
+        vec![1u32; heads],
+        "the device did not refuse a 1-row chunk"
+    );
+    assert_eq!(ds, d.s, "the device wrote the state on a 1-row chunk");
 }

@@ -200,8 +200,17 @@ impl Kb {
     }
     fn store_u32(&mut self, buf: u32, idx: u32, v: u32) {
         let ptr = self.ptr_sb_u;
-        let p = self.e(OP_ACCESS_CHAIN, ptr, &[buf, idx]);
+        let c0 = self.cu(0);
+        let p = self.e(OP_ACCESS_CHAIN, ptr, &[buf, c0, idx]);
         self.ins(OP_STORE, &[p, v]);
+    }
+    /// `OpControlBarrier` at Workgroup scope, acquire-release over storage-buffer and workgroup
+    /// memory (0x148 = AcquireRelease | UniformMemory | WorkgroupMemory): a lane's status-word
+    /// write in the storage buffer is visible to the workgroup's other lanes after it.
+    fn wg_barrier_refusal(&mut self) {
+        let sc = self.cu(2); // Workgroup
+        let sem = self.cu(0x148);
+        self.ins(OP_CONTROL_BARRIER, &[sc, sc, sem]);
     }
     /// An SSBO of `i64` at (set 0, `binding`).
     fn ssbo_l(&mut self, binding: u32) -> u32 {
@@ -379,12 +388,21 @@ fn local(dv: u32) {
 /// read only: the exit state is real, so the caller sets `c = 1` after the dispatch), 2 = `q` (`chunk × dk`), 3 = `k` (`chunk × dk`), 4 = `v` (`chunk × dv`),
 /// 5 = `decay` (`chunk`), 6 = `beta` (`chunk`), 7 = `out` (`chunk × dv`, written), 8 = `u`
 /// (`chunk × dv` scratch), 9 = `nr` (`u32`, the rows present, `2..=chunk`), 10 = `status`
-/// (`u32`, zeroed by the host, set to 1 on a state word beyond `STATE_BOUND`), 11 = `s0`
+/// (`u32`, ONE WORD PER HEAD, zeroed by the host, set to 1 on a refusal), 11 = `s0`
 /// (`dk × dv` scratch, the entry decode at `CHUNK_PREC`).
+///
+/// **The refusal channel.** The host form returns `Err` before it writes the state when `c <= 0`,
+/// when an entry state word is beyond `STATE_BOUND`, or when an exit state word is. `status[h]`
+/// is set for each of those, and `s` is left untouched on a refusal (the exit words go to the
+/// `s0` scratch and are copied to `s` only when the whole workgroup reports 0; `out` is undefined
+/// on a refusal, as the host returns no readout). The host's checked intermediate widths are
+/// unreachable for an admissible geometry (`CHUNK_MAX`'s derivation), so they have no device
+/// check.
 ///
 /// `chunk == 1` is outside the form: [`crate::engine::delta_head_chunk`] delegates it to
 /// [`crate::engine::delta_head_step_ref`], a different arithmetic with no composition to
-/// amortise.
+/// amortise. A dispatch with `nr < 2` is refused (`status[h] = 1`, no state write); the caller
+/// runs the per-token rule for a 1-row tail.
 ///
 /// # Panics
 ///
@@ -420,11 +438,29 @@ pub fn delta_chunk_module(dk: u32, dv: u32, chunk: u32) -> Vec<u32> {
     let hcv = k.imul_c(h, chunk * dv);
     let hcc = k.imul_c(h, chunk);
     let one = k.lc(1i64 << 40);
+    // the refusal flag: every bound the host checks accumulates here (0 or 1), and one status
+    // write follows the loop; a per-word branch and store in the loops overflowed the driver's
+    // shader compiler on the wide module (vkCreateComputePipelines VK_ERROR_UNKNOWN)
+    let badf = k.fvar_l();
+    let l0 = k.lc(0);
+    k.store_var(badf, l0);
 
     // the entry state decoded to the chunk precision: s0[i][j] = round(s[i][j]·c / 2^32)
     // `c` is one word per head, so its index is the head itself (not the chunk's row stride)
     let chi = k.iadd(h, c0);
     let cv = k.load_l(cbuf, chi);
+    // the host's entry refusals, before any write: `c <= 0` and a 1-row chunk (the host
+    // delegates it to the per-token rule, a different arithmetic) set this head's status, and the
+    // exit-state copy at the end is skipped
+    let c1 = k.lc(1);
+    let cbad = k.l_lt(cv, c1);
+    let n2 = k.cu(2);
+    let nbad = k.u_lt(n, n2);
+    let cn = k.lor_b(cbad, nbad);
+    let prev = k.load_var_l(badf);
+    let l1 = k.lc(1);
+    let next = k.select_i64(cn, l1, prev);
+    k.store_var(badf, next);
     let cdv = k.cu(dv);
     let cdk = k.cu(dk);
     k.loop_u(c0, cdk, |mut k, i| {
@@ -433,6 +469,16 @@ pub fn delta_chunk_module(dk: u32, dv: u32, chunk: u32) -> Vec<u32> {
         let idx = k.iadd(hdd, off);
         let idx = k.iadd(idx, tid);
         let sv = k.load_l(s, idx);
+        // the host checks the entry state against the bound before it decodes a word
+        let bound = k.lc(STATE_BOUND);
+        let nbound = k.lc(-STATE_BOUND);
+        let over = k.l_gt(sv, bound);
+        let under = k.l_lt(sv, nbound);
+        let bad = k.lor_b(over, under);
+        let prev = k.load_var_l(badf);
+        let l1 = k.lc(1);
+        let next = k.select_i64(bad, l1, prev);
+        k.store_var(badf, next);
         let s0 = k.mul_q32_prec(sv, cv);
         k.store_l(s0b, idx, s0);
         k
@@ -628,13 +674,41 @@ pub fn delta_chunk_module(dk: u32, dv: u32, chunk: u32) -> Vec<u32> {
         let over = k.l_gt(v, bound);
         let under = k.l_lt(v, nbound);
         let bad = k.lor_b(over, under);
-        k.iff(bad, |mut k| {
-            let c1 = k.cu(1);
-            let c0 = k.cu(0);
-            k.store_u32(status, c0, c1);
+        let prev = k.load_var_l(badf);
+        let l1 = k.lc(1);
+        let next = k.select_i64(bad, l1, prev);
+        k.store_var(badf, next);
+        // the exit word goes to the scratch, not to `s`: the host leaves `s` untouched on a
+        // refusal, and whether any lane refused is known only after the barrier below
+        k.store_l(s0b, idx, v);
+        k
+    });
+    // the host writes the exit state only when every word fits: the workgroup agrees on the
+    // status first, then each lane copies its column of the scratch into the state
+    let bv = k.load_var_l(badf);
+    let l0 = k.lc(0);
+    let anybad = k.l_gt(bv, l0);
+    k.iff(anybad, |mut k| {
+        let c1 = k.cu(1);
+        k.store_u32(status, h, c1);
+        k
+    });
+    k.wg_barrier_refusal();
+    let st = k.load_u(status, h);
+    let c0 = k.cu(0);
+    let ok = k.u_eq(st, c0);
+    k.iff(ok, |mut k| {
+        let c0 = k.cu(0);
+        let cdk = k.cu(dk);
+        k.loop_u(c0, cdk, |mut k, i| {
+            let cdv = k.cu(dv);
+            let ioff = k.imul(i, cdv);
+            let idx0 = k.iadd(hdd, ioff);
+            let idx = k.iadd(idx0, tid);
+            let x = k.load_l(s0b, idx);
+            k.store_l(s, idx, x);
             k
         });
-        k.store_l(s, idx, v);
         k
     });
     k.finish(dv)

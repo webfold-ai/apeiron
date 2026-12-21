@@ -1,0 +1,37 @@
+2026-12-21T21:34:19Z gap: sleeping 799s to keep the 900s gap after the latest release 2026-12-21T21:32:38Z
+2026-12-21T21:47:38Z lease taken (flock inode 15001906, holder pid 2759124, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: v8-full binary: ./run/bin/v8 (fd 9 closed for it, run timeout 1800s)
+
+running 5 tests
+test the_chunk_kernel_is_the_host_form_bit_for_bit ... chunk 2 rows 2 dk 16 dv 8 heads 3: state 0 of 384 differ, c 0 of 3, readout 0 of 48
+chunk 4 rows 4 dk 16 dv 8 heads 3: state 0 of 384 differ, c 0 of 3, readout 0 of 96
+chunk 7 rows 7 dk 8 dv 4 heads 2: state 0 of 64 differ, c 0 of 2, readout 0 of 56
+chunk 8 rows 5 dk 8 dv 4 heads 2: state 0 of 64 differ, c 0 of 2, readout 0 of 40
+chunk 2 rows 2 dk 2 dv 16 heads 1: state 0 of 32 differ, c 0 of 1, readout 0 of 32
+chunk 4 rows 4 dk 16 dv 16 heads 2: state 0 of 512 differ, c 0 of 2, readout 0 of 128
+chunk 4 rows 4 dk 16 dv 32 heads 2: state 0 of 1024 differ, c 0 of 2, readout 0 of 256
+chunk 4 rows 4 dk 128 dv 8 heads 2: state 0 of 2048 differ, c 0 of 2, readout 0 of 64
+chunk 2 rows 2 dk 128 dv 128 heads 2: state 0 of 32768 differ, c 0 of 2, readout 0 of 512
+chunk 4 rows 4 dk 128 dv 128 heads 2: state 0 of 32768 differ, c 0 of 2, readout 0 of 1024
+chunk 8 rows 8 dk 128 dv 128 heads 2: state 0 of 32768 differ, c 0 of 2, readout 0 of 2048
+ok
+test the_chunk_rows_at_the_bonsai_shape ... ROWS chunk 32 dk 128 dv 128 heads 48: per-token rule 40146.0 us/token (spread 2.9%); host chunk 58485.1 us/token (spread 4.7%), 0.69x the rule; device chunk 641.0 us/token (spread 0.3%) [20.51 ms a chunk]
+  device chunk against the host chunk: 91.24x
+  device chunk against the per-token rule: 62.63x
+ROWS chunk 64 dk 128 dv 128 heads 48: per-token rule 40564.1 us/token (spread 0.4%); host chunk 64691.4 us/token (spread 1.7%), 0.63x the rule; device chunk 1138.7 us/token (spread 0.6%) [72.88 ms a chunk]
+  device chunk against the host chunk: 56.81x
+  device chunk against the per-token rule: 35.62x
+ROWS chunk 128 dk 128 dv 128 heads 48: per-token rule 40889.5 us/token (spread 4.1%); host chunk REFUSED by name (CHUNK_MAX = 64); device chunk 2105.8 us/token (spread 0.1%) [269.54 ms a chunk]
+  device chunk against the per-token rule: 19.42x
+ok
+test the_compose_and_apply_are_the_host_form_bit_for_bit ... ok
+test the_pair_by_basis_runs_is_the_host_pair ... ok
+test the_refusal_channel_is_the_hosts ... c <= 0: host Err(Overflow); device status [1, 1]
+entry bound: host Err(Overflow); device status [1, 1]
+exit bound: host Err(Overflow); device status [1, 1]
+1-row chunk: host is the per-token rule; device status [1, 1]
+ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.40s
+
+2026-12-21T21:48:53Z rc=0 vram_used_end_mib=1
+2026-12-21T21:48:53Z released

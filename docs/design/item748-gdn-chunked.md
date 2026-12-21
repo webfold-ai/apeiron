@@ -85,7 +85,7 @@ The 2K Engine baseline is 15.3 tok/s (host twin, chunk 64) and 13.6 (device read
 - **Go** iff the 2K Engine prefill is at least **1.5×** the same-arm baseline (≥ 20.5 tok/s from 13.6) with the GDN tail's state deviation at most **1e-4 relative**, and no greedy token changes on the item 709 prompts [projection].
 - **No-go** otherwise, or if the chunk's own deviation (2.09e-5 relative) grows past 1e-4 on the model's logits row [real 9b4490db3a8a].
 
-The rows are run: the GDN tail's time per token at the Bonsai shape on the 3060 is in `evidence/item748/rows-receipt.md` [split 9b4490db3a8a, like-for-like on one split] - the device chunk is 5.85x the per-token rule and 6.93x the host chunk at chunk 32; the 3090 Ti leg is NOT RUN (no host answers).
+The rows are run: the GDN tail's time per token at the Bonsai shape on the 3060 is in `evidence/item748/rows-receipt.md` [split 9b4490db3a8a, like-for-like on one split] - the device chunk is 5.73x the per-token rule and 6.65x the host chunk at chunk 32; the 3090 Ti leg is NOT RUN (no host answers).
 
 The host form and the exactness study are this seat's deliverable.
 

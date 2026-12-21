@@ -1,15 +1,19 @@
 //! The attention-read and pinned-exp modules through the Khronos validator (`spirv-val --target-env
-//! vulkan1.1`): every carrier's read module, the exp oracle kernel and the two diagnostic probes.
-//! Honest skip when `spirv-val` is not on `PATH` (the `simt_spirv_val.rs` pattern: a missing
-//! external runner is a skip, never a silent pass); the receipt of a run names whether it ran.
-//! The modules are hand-assembled (`gpu::nn`'s `Kb`), so the validator is the structural check the
-//! driver's acceptance does not replace.
+//! vulkan1.1`): every carrier's read module, the exp oracle kernel and the exp and accumulation
+//! probes. The contract probe is NOT validated: it decorates INSTRUCTION RESULTS with `Invariant`
+//! (18) on purpose, the item 720 pattern, and the validator rightly refuses that (Invariant is a
+//! variable-only decoration). Its invalidity is the measurement - what a driver does with a
+//! decoration the spec forbids on a result - so a legal rewrite would change what it measures and
+//! there is no relaxed validation rule for it. Honest skip when `spirv-val` is not on `PATH` (the
+//! `simt_spirv_val.rs` pattern: a missing external runner is a skip, never a silent pass); the
+//! receipt of a run names whether it ran. The modules are hand-assembled (`gpu::nn`'s `Kb`), so the
+//! validator is the structural check the driver's acceptance does not replace.
 
 #![cfg(feature = "gpu")]
 
 use nous::gpu::nn::{
-    accum_probe_bytes, attn_read_bytes, contract_probe_bytes, exp_pinned_bytes, exp_probe_bytes,
-    AttnRead, KeyCarrier, ValCarrier,
+    accum_probe_bytes, attn_read_bytes, exp_pinned_bytes, exp_probe_bytes, AttnRead, KeyCarrier,
+    ValCarrier,
 };
 use std::io::Write;
 use std::process::Command;
@@ -55,7 +59,6 @@ fn the_attention_read_modules_validate() {
     labels.push(("exp_pinned".into(), exp_pinned_bytes(256)));
     labels.push(("exp_probe".into(), exp_probe_bytes(256)));
     labels.push(("accum_probe".into(), accum_probe_bytes()));
-    labels.push(("contract_probe".into(), contract_probe_bytes()));
     for (label, bytes) in &labels {
         match spirv_val(bytes, label) {
             None => {

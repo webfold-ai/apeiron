@@ -1,2 +1,2 @@
-== gpulib 2026-12-20T23:49:58Z
-   rc=101 test result: FAILED. 870 passed; 16 failed; 74 ignored; 0 measured; 0 filtered out; finished in 184.88s
+== gpulib 2026-12-21T00:56:47Z
+   rc=101 test result: FAILED. 866 passed; 22 failed; 74 ignored; 0 measured; 0 filtered out; finished in 110.06s

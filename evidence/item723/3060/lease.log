@@ -52,3 +52,15 @@
 2026-12-20T23:54:23Z lease taken (flock inode 15001906, holder pid 3806302, verified in /proc/locks: 2 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpulib-try-1 binary: env
 2026-12-20T23:58:10Z rc=101 vram_used_end_mib=1
 2026-12-20T23:58:10Z released
+2026-12-21T00:46:53Z lease: flock timed out
+2026-12-21T01:17:20Z lease taken (flock inode 15001906, holder pid 3978402, verified in /proc/locks: 6 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpulib-try-1 binary: env
+2026-12-21T01:19:13Z rc=101 vram_used_end_mib=1
+2026-12-21T01:19:13Z released
+2026-12-21T01:23:22Z gap: sleeping 651s to keep the 900s gap after 2026-12-21T01:19:13Z (the last release on this device, any lane)
+2026-12-21T01:54:09Z lease taken (flock inode 15001906, holder pid 4020793, verified in /proc/locks: 3 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: attn-read-3060 binary: env
+2026-12-21T01:55:27Z rc=0 vram_used_end_mib=1
+2026-12-21T01:55:27Z released
+2026-12-21T05:21:48Z gap: sleeping 779s to keep the 900s gap after 2026-12-21T05:19:47Z (the last release on this device, any lane)
+2026-12-21T05:38:18Z lease taken (flock inode 15001906, holder pid 63474, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpulib-copied-1 binary: env
+2026-12-21T05:40:47Z rc=101 vram_used_end_mib=1
+2026-12-21T05:40:47Z released

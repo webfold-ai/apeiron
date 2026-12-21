@@ -18,8 +18,7 @@ use super::pack::{
     pack_iq1_m_raw, pack_iq1_s_raw, pack_iq2_s_raw, pack_iq2_xs_raw, pack_iq2_xxs_raw,
     pack_iq3_s_raw, pack_iq3_xxs_raw, pack_iq4_nl_raw, pack_iq4_xs_raw, pack_proj_f32,
     pack_q4_k_raw, pack_q4_k_raw_two_level, pack_q5_0_raw, pack_q5_k_raw, pack_q6_k_raw,
-    pack_q8_0_raw, tl_face,
-    Proj,
+    pack_q8_0_raw, tl_face, Proj,
 };
 use super::*;
 use crate::engine::dequant_row_fixed;

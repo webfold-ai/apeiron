@@ -1452,7 +1452,6 @@ pub fn pack_q8_0_raw(
     })
 }
 
-
 /// The synthetic `Q5_K` stream of `tools/item726-q5k-synth.py` (the item 726 stream, byte for
 /// byte): `blocks` (default 65,536; a multiple of 4,096) `block_q5_K` in which every sub-block
 /// position sees every six-bit `(scale, min)` pair, `d`/`dmin` cycle nine finite `f16` values in
@@ -1742,7 +1741,6 @@ mod q5_k_pack_tests {
         }
     }
 }
-
 
 #[cfg(test)]
 mod iq4_pack_tests {

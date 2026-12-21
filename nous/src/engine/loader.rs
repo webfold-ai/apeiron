@@ -208,6 +208,11 @@ pub struct EngineConfig {
     /// `*.nextn_predict_layers`: multi-token-prediction blocks after the trunk (`blk.{n_layer}..`),
     /// softmax-attention blocks the speculative decoder drafts with; `0` when absent.
     pub n_nextn: usize,
+    /// The opt-in Recirculation dial (arXiv 2608.17981v3): source/destination layers and the
+    /// mixture coefficient, or `None` (the default) for the ordinary feedforward step. It is a
+    /// runtime dial, not GGUF metadata, so the loader always resolves it to `None` and the
+    /// serving config sets it after the load.
+    pub recirculation: Option<super::step::recirc::Recirculation>,
 }
 
 /// One tensor-directory entry with its resolved quant kind and checked file extent.
@@ -578,6 +583,7 @@ fn resolve_config(h: &GgufHeader) -> Result<EngineConfig, EngineError> {
         attn_gate: meta.attn_gate,
         affine: meta.affine,
         n_nextn,
+        recirculation: None,
     })
 }
 

@@ -1,0 +1,5 @@
+2026-12-21T11:58:04Z free -m: MemAvailable 13525 MiB (the 12,000 MiB gate)
+2026-12-21T11:58:04Z gap: no release in any lease log ($HOME/item758-out/3090ti/lease.log); nothing to wait for
+2026-12-21T11:58:04Z lease taken (flock inode 13274056, holder pid 1652474, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: moe-q5k-3090ti binary: env (fd 9 closed for it, run timeout 1800s)
+2026-12-21T11:58:04Z rc=0 vram_used_end_mib=30
+2026-12-21T11:58:04Z released

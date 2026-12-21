@@ -1,0 +1,42 @@
+
+running 1 test
+test q5_k_moe_dp4a_against_the_exact_fold_and_the_dense_kernel ... device: llvmpipe (LLVM 20.1.2, 256 bits)
+blk.0.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xc8ee650e6ea6366c
+blk.1.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xabcedff9a1a0c4f7
+blk.2.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x10f25f18ed0ee23e
+blk.3.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xfbb9164cf5f68a29
+blk.4.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x683c25ee211440fe
+blk.5.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x8929da2e8356dd62
+blk.6.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x23fd91cf8e4725b7
+blk.7.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xdf0a204aad5e682e
+blk.10.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x7a11b2671149973e
+blk.11.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x1a46dc9d0d22b88a
+blk.12.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xd30671bd287ac867
+blk.13.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xb7887c908644cce8
+blk.14.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x5b3c13ec365a501e
+blk.15.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x3138e4e7e7fd4020
+blk.8.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xd655a8cd57cc2581
+blk.9.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xe3e566438d6f3191
+blk.16.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x4fc99dbd64a4dbde
+blk.17.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x4171c06e74a3116f
+blk.18.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x6e04f2e407324521
+blk.19.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x409f00869e8c3aa7
+blk.20.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xf876fdc531dfc3ca
+blk.21.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x051f446ce28f19eb
+blk.22.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x55f730a2bd1d66b1
+blk.23.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xcf8249ee49e8e6fe
+blk.24.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x7f69e4639760dbbe
+blk.25.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x210fcab6fc6b27ed
+blk.26.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x1d8afa632bda9dba
+blk.27.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x8feae6995fe93252
+blk.28.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xc0b6a539e3b4325e
+blk.29.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x84fe456b3ec8fe88
+blk.30.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xd78645212bffc59d
+blk.31.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xce7ad3415120d385
+blk.40.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x5f8199b165f65c79
+33792 routed rows over 33 Q5_K ffn_down_exps tensors in 0.5 s: worst max abs 1.3111275620758533e-8 against worst bound 7.859264537918298e-7; f32 expansions 0
+Q5_K MoE digest 0x5f8199b165f65c79 (device: llvmpipe (LLVM 20.1.2, 256 bits))
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+

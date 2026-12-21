@@ -1,0 +1,13 @@
+# layers 24, softmax 24, affine 0, nextn 0, affine geometry false
+# mixers SSSSSSSSSSSSSSSSSSSSSSSS
+# softmax-only suffix 24 layers: an admissible dest needs 0 or more, and a source above it
+# dial alpha 0.0500 source 12 dest 6: decode 17.002 tok/s
+# dial alpha 0.0500 source 23 dest 22: decode 23.834 tok/s
+# decode dial off: 11.860 tok/s over 128 steps
+# measured Stage C decode cost with the dial on: 1.25x to 1.70x slower (median 1.35x, layer model 1.333x)
+# prefill dial off: 256 tokens in 7.557 s (33.9 tok/s)
+# prefill dial on K   1: 256 tokens in 18.666 s (13.7 tok/s), 2.47x the dial-off pass
+# prefill dial on K  32: 256 tokens in 5.728 s (44.7 tok/s), 0.76x the dial-off pass
+# prefill dial on K  64: 256 tokens in 6.180 s (41.4 tok/s), 0.82x the dial-off pass
+# prefill dial on K 128: 256 tokens in 5.920 s (43.2 tok/s), 0.78x the dial-off pass
+# blockwise K 32 against the exact K 1 reference over 256 tokens: max relative difference 1.999e0

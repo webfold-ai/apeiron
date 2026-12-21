@@ -1,0 +1,16 @@
+command: q5_k_chain_pin --ignored --nocapture --test-threads 1
+rc=0
+
+running 4 tests
+test q5_k_chart_face_agrees_with_llama_cpp ... Q5_K synthetic, chart face (0.0 s): blocks 65536 nan 0 maxabs 1291059688 (1.2793018e8) sum 0x007f71120bebe3c7 xor 0x000000004e8cd0eb mix 0x463c263fcd341353
+SKIP: Q5_K_GGUF not set (the real leg)
+ok
+test q5_k_dp4a_row_against_the_cpu_carrier ... SKIP: Q5_K_GGUF not set
+ok
+test q5_k_rows_serve_exactly_on_the_cpu ... SKIP: Q5_K_GGUF not set
+ok
+test q5_k_through_the_chain_loader_expands_nothing ... SKIP: Q5_K_GGUF not set
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

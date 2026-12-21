@@ -1,0 +1,16 @@
+head uncommitted-source 2026-12-20T23:53:55Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), binaries: 6471fe239d59589c
+
+running 1 test
+test q5_k_through_the_chain_loader_expands_nothing ... 24 Q5_K tensors as 24 groups (24 tensor-slots) through pack_group (one per tensor and the chain's gate/up, shexp gate/up and attn q/k/v groups): all Carrier::Q5K, stored GGUF bytes 574554112 (0.6875 B/w), carrier 731250688 B (0.875 B/w: 6 words + dm per 32-block), weights 835715072, f32 expansions 0
+  class attn_output: 2 tensors
+  class attn_q: 2 tensors
+  class attn_qkv_gate: 7 tensors
+  class output: 1 tensors
+  class ssm_out: 12 tensors
+mixed group [output.weight, token_embd.weight] -> refused: ["output.weight", "token_embd.weight"]: a Q5_K tensor (output.weight) is served only as stored — whole 256-weight super-blocks of one type per group (k = 2048); pack_group refuses it rather than re-chart it
+ragged k = 2048 + 32 -> refused: ["output.weight"]: a Q5_K tensor (output.weight) is served only as stored — whole 256-weight super-blocks of one type per group (k = 2080); pack_group refuses it rather than re-chart it
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.02s
+
+rc=0

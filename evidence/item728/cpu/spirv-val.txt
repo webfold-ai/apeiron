@@ -1,0 +1,61 @@
+/home/user/.cache/apeiron/glslc/spirv-tools/spirv-val SPIRV-Tools v2025.3 v2025.3.rc1-0-g33e02568 --target-env vulkan1.1, host: the box, modules from iq_spv_dump at head uncommitted 2026-12-21T00:53:05Z; the Q5_K modules (gemv_q5_k, dp4a_dyn_q5_k, dp4a_moe_q5_k)
+ok dp4a_dyn_iq1_m d0e31bfcdd856f04
+ok dp4a_dyn_iq1_s 492e75babb464217
+ok dp4a_dyn_iq2_s 743d00841ab994cf
+ok dp4a_dyn_iq2_xs d3ee6ffd5649fb85
+ok dp4a_dyn_iq2_xxs f1244478f86e0325
+ok dp4a_dyn_iq3_s 61f5bcec1f97b36e
+ok dp4a_dyn_iq3_xxs 896e0183628c9a22
+ok dp4a_dyn_q5_k 0488e5a55e354bed
+ok dp4a_moe_iq1_m 3ce00b735af4bbe3
+ok dp4a_moe_iq1_s 0710a19317b53265
+ok dp4a_moe_iq2_s 35130ace9cdfd9cf
+ok dp4a_moe_iq2_xs 42d9d3d5a146b9fc
+ok dp4a_moe_iq2_xxs 6aaed363976a6cc7
+ok dp4a_moe_iq3_s a4881f5907eec4ef
+ok dp4a_moe_iq3_xxs 84d781baaf77f8a6
+ok dp4a_moe_q5_k b495e7049ca6fe6e
+REJECTED gemv_iq1_m.spv
+error: line 81: Id 174 is defined more than once
+REJECTED gemv_iq1_s.spv
+error: line 81: Id 174 is defined more than once
+REJECTED gemv_iq2_s.spv
+error: line 81: Id 174 is defined more than once
+REJECTED gemv_iq2_xs.spv
+error: line 81: Id 174 is defined more than once
+REJECTED gemv_iq2_xxs.spv
+error: line 81: Id 174 is defined more than once
+REJECTED gemv_iq3_s.spv
+error: line 81: Id 174 is defined more than once
+REJECTED gemv_iq3_xxs.spv
+error: line 81: Id 174 is defined more than once
+ok gemv_iq4_nl 9501aff0eb429a62
+ok gemv_iq4_xs 9501aff0eb429a62
+ok gemv_q5_k 85b6864586a3b04c
+26 modules, 19 valid
+d0e31bfcdd856f04f816d55002d360f4f0b81f49e67515ff80e2ef6d9ea0a199  factory/item728-spv/dp4a_dyn_iq1_m.spv
+492e75babb4642175404b2a21338f981e7634a6d7de369e71ed8cfd8c8c6b38a  factory/item728-spv/dp4a_dyn_iq1_s.spv
+743d00841ab994cfd66b47b9b9ef588e2232014cfb063bc2ecae643552204707  factory/item728-spv/dp4a_dyn_iq2_s.spv
+d3ee6ffd5649fb8560b79cd80a0e45361c6aed94fd6bbc507b4685f1da9ef231  factory/item728-spv/dp4a_dyn_iq2_xs.spv
+f1244478f86e03250334defc03f0968c678eb2bbfde985b1069a773c0598843a  factory/item728-spv/dp4a_dyn_iq2_xxs.spv
+61f5bcec1f97b36e31be6fd8526d94d624fe0d63aa1d1faeca8653edb9ca06a4  factory/item728-spv/dp4a_dyn_iq3_s.spv
+896e0183628c9a2200f14597e45232030d957cd85c54aef7e9b68500fdf23722  factory/item728-spv/dp4a_dyn_iq3_xxs.spv
+0488e5a55e354bedba6c3f1371d1e67d14c08ceb2f5775086c1c422f23ace788  factory/item728-spv/dp4a_dyn_q5_k.spv
+3ce00b735af4bbe30827b791befa7e57ada99057348c9c4886c0c02e31614760  factory/item728-spv/dp4a_moe_iq1_m.spv
+0710a19317b532653ac3918430330bcd7540f41ce2876b512c14729721d6e6bf  factory/item728-spv/dp4a_moe_iq1_s.spv
+35130ace9cdfd9cfa263a840824e6f3e924cc4ea28b9d7bb05870ff069b49b01  factory/item728-spv/dp4a_moe_iq2_s.spv
+42d9d3d5a146b9fc7631d666cde22ea5ddb5294351e41b1b0b5547e82da31eb8  factory/item728-spv/dp4a_moe_iq2_xs.spv
+6aaed363976a6cc773a740cf029232b517a861dc0f1e39b4c65cec7ba97a0c4f  factory/item728-spv/dp4a_moe_iq2_xxs.spv
+a4881f5907eec4ef99d20778d07d2c094db94fdb230101839f63afa90a9aac16  factory/item728-spv/dp4a_moe_iq3_s.spv
+84d781baaf77f8a6d582bc5c8a0917878c914c9876678deefa34bad432312dee  factory/item728-spv/dp4a_moe_iq3_xxs.spv
+b495e7049ca6fe6e6452719cb078aedc79496e83b6457b2586d4ac172dbe9094  factory/item728-spv/dp4a_moe_q5_k.spv
+cdd5fb092cf69c52739954e484f7edbf911e171fdd4ff2a4e0b02487cd7ab91b  factory/item728-spv/gemv_iq1_m.spv
+47c17b679fc8c7c49b5a354f4e335729cf956d8cb992f6d9ee8e4ad6f53616e6  factory/item728-spv/gemv_iq1_s.spv
+4e8f0a8a477578dce3ffe3fc276b9421183c5a9cfad5221fca2d14851c3ebdde  factory/item728-spv/gemv_iq2_s.spv
+424e2d703a8bb36e5efd283c1039ae30ef7d08bba16be7fe207e67d9bf89253b  factory/item728-spv/gemv_iq2_xs.spv
+7e011ae97841f03b901e25d95e1f667800e655c8779f91163093962772ef4f31  factory/item728-spv/gemv_iq2_xxs.spv
+dbefbaf634de2c32cbb7b73452b378f075b98c972f34bcdb2bcadd53a3019c39  factory/item728-spv/gemv_iq3_s.spv
+93708d3816be04ea39ffb9f853107fef09fbd1ceeddf70203a5800a5a7c82074  factory/item728-spv/gemv_iq3_xxs.spv
+9501aff0eb429a62cd5a2f44edd9e618a810eded1cf8e172bebbe911d53729c4  factory/item728-spv/gemv_iq4_nl.spv
+9501aff0eb429a62cd5a2f44edd9e618a810eded1cf8e172bebbe911d53729c4  factory/item728-spv/gemv_iq4_xs.spv
+85b6864586a3b04c32a15573160ecfd73e85c281c02af4f37f7e5d0a6db60887  factory/item728-spv/gemv_q5_k.spv

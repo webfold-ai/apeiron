@@ -1,0 +1,34 @@
+head uncommitted-source 2026-12-20T23:53:39Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), binaries: 6471fe239d59589c
+
+running 1 test
+test q5_k_chart_face_agrees_with_llama_cpp ... Q5_K synthetic, chart face (0.1 s): blocks 65536 nan 0 maxabs 1291059688 (1.2793018e8) sum 0x007f71120bebe3c7 xor 0x000000004e8cd0eb mix 0x463c263fcd341353
+  output.weight: blocks 1986560 nan 0 maxabs 1053046244 (3.8322365e-1) sum 0x0ebec15a07458ce4 xor 0x0000000037ce1a34 mix 0x46c5a7ac1edafeb4
+  blk.0.ssm_out.weight: blocks 32768 nan 0 maxabs 1070777960 (1.6466799e0) sum 0x003e160973e3ec0c xor 0x00000000002c759c mix 0xbfd9359117802cfc
+  blk.9.ssm_out.weight: blocks 32768 nan 0 maxabs 1070674272 (1.6343193e0) sum 0x003e20e69d2e46a4 xor 0x00000000b78b531c mix 0xe2bc5bfd166b3b74
+  blk.11.attn_output.weight: blocks 32768 nan 0 maxabs 1067768968 (1.2879801e0) sum 0x003e2c964b14cd54 xor 0x00000000b8725cc4 mix 0xa1849046427187e4
+  blk.14.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1068484608 (1.373291e0) sum 0x00ba55eb869d5e44 xor 0x000000000a4706c4 mix 0xe0a75feb4039ab94
+  blk.14.ssm_out.weight: blocks 32768 nan 0 maxabs 1070426036 (1.6047273e0) sum 0x003e19a18173eca4 xor 0x0000000038db8614 mix 0x0845c95f8889d974
+  blk.15.attn_q.weight: blocks 65536 nan 0 maxabs 1067954688 (1.3101196e0) sum 0x007c51857b19a098 xor 0x0000000083265c10 mix 0x6d6b897f56d3cc78
+  blk.16.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1070135808 (1.5701294e0) sum 0x00ba60a4f7c75350 xor 0x00000000ba979658 mix 0xa8515c4fa4d49590
+  blk.16.ssm_out.weight: blocks 32768 nan 0 maxabs 1067028480 (1.199707e0) sum 0x003e24628067c104 xor 0x000000003feac6f4 mix 0x45f6a8e99128c554
+  blk.17.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1077568608 (2.9123764e0) sum 0x00ba77106ad94bac xor 0x000000004bc0a964 mix 0x467862c03832851c
+  blk.18.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1068676608 (1.3961792e0) sum 0x00ba6f6519ce1170 xor 0x000000008e9fdae8 mix 0xa37f55f288b9ae30
+  blk.18.ssm_out.weight: blocks 32768 nan 0 maxabs 1070153712 (1.5722637e0) sum 0x003e199b5e6b2e80 xor 0x000000003d8e1788 mix 0x762eed079a50d080
+  blk.19.attn_q.weight: blocks 65536 nan 0 maxabs 1065322496 (9.9816895e-1) sum 0x007c5e4b3a375eb4 xor 0x0000000031b4c50c mix 0x89f2fc6f4471f4c4
+  blk.20.ssm_out.weight: blocks 32768 nan 0 maxabs 1066647312 (1.1542683e0) sum 0x003e247e6d2b0274 xor 0x00000000b2595464 mix 0xbaa3b9ba0b3f6384
+  blk.21.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1068844800 (1.4162292e0) sum 0x00ba7a4f505ed8e4 xor 0x00000000867c95ac mix 0x50613d3756be3ab4
+  blk.21.ssm_out.weight: blocks 32768 nan 0 maxabs 1067515808 (1.257801e0) sum 0x003e25640c501700 xor 0x00000000046c4780 mix 0x41fc70bb73b5e300
+  blk.22.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1068230016 (1.3429413e0) sum 0x00ba7d14bd034e84 xor 0x0000000004ebb1bc mix 0x5381b68d497560d4
+  blk.22.ssm_out.weight: blocks 32768 nan 0 maxabs 1069636992 (1.5106659e0) sum 0x003e2a3870fc22f4 xor 0x000000000a83ba3c mix 0x431121e88c250e04
+  blk.23.attn_output.weight: blocks 32768 nan 0 maxabs 1071229824 (1.7005463e0) sum 0x003e3615337a57dc xor 0x0000000005024d54 mix 0xfd2bc19c052fc50c
+  blk.24.attn_qkv_gate.weight: blocks 98304 nan 0 maxabs 1069593484 (1.5054793e0) sum 0x00ba6f14ff849ff8 xor 0x0000000081f6a2f0 mix 0xa8a9c267790d3f58
+  blk.24.ssm_out.weight: blocks 32768 nan 0 maxabs 1067877984 (1.3009758e0) sum 0x003e1eeb298e7808 xor 0x000000000a105d58 mix 0xce12a7ee1523b8a8
+  blk.25.ssm_out.weight: blocks 32768 nan 0 maxabs 1071633024 (1.7486115e0) sum 0x003e1f9da341e5a4 xor 0x00000000832e02bc mix 0x225d4c7f0d0b4674
+  blk.29.ssm_out.weight: blocks 32768 nan 0 maxabs 1069813248 (1.5316772e0) sum 0x003e321ad89781c8 xor 0x0000000039328888 mix 0x666133d2e31a8568
+  blk.37.ssm_out.weight: blocks 32768 nan 0 maxabs 1068797184 (1.410553e0) sum 0x003e1f00c25f4fcc xor 0x000000003eba4f4c mix 0x032e77c561705bbc
+Q5_K real d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11, chart face over 24 tensors (3.6 s): blocks 3264512 nan 0 maxabs 1077568608 (2.9123764e0) sum 0x183669a40eb001f0 xor 0x00000000f1dab758 mix 0x9d0387d914c068b0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 15.71s
+
+rc=0

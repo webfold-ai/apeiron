@@ -254,6 +254,19 @@ pub enum SpecError {
         /// The carrier that was asked for.
         carrier: Carrier,
     },
+    /// **[`Carrier::Q5_K`] (`Q5_K` as stored, Orca item 728) is served by exactly two kernels**: the
+    /// row DP4A decode kernel ([`crate::gpu::simt::gemv_dp4a_dyn_bytes_sc`], the MoE form) on the
+    /// `Dm32` face and the scalar `gemv_module`. Its chart is SIX words per 32-block (four nibble
+    /// words, the fifth-bit word, the `(sc, m)` pair) with `dm = f16(d) | f16(dmin)<<16`, so every
+    /// other emitter — the fused folds, which read `dm` as `(d, lo)` and walk Q4's four-word
+    /// stride, the cooperative and superblock mappings, the two-level face — would serve the low
+    /// nibbles of every other block under the min read as an offset: a plausible wrong answer. The
+    /// fused folds' refusal is the one that names the next lane: the dense decode chain's
+    /// `gemv_norm`/`gemv_actq` get their `Q5_K` arm with the chain wiring (item 728's second half).
+    Q5KNeedsRowDm32 {
+        /// The axis that could not be honoured.
+        axis: &'static str,
+    },
 }
 
 impl std::fmt::Display for SpecError {
@@ -328,6 +341,13 @@ decode kernel maps it, so the `{axis}` axis cannot be honoured — this emitter 
 as an affine Q4 code and read the sub-scale byte as an f16 lo. IQ4_XS/IQ4_NL need \
 Fusion::None, Mapping::Row and ScaleFace::Dm32 (experts allowed).",
                 carrier.name()
+            ),
+            SpecError::Q5KNeedsRowDm32 { axis } => write!(
+                f,
+                "Carrier::Q5K is the Q5_K as-stored chart (six words and an (f16 d, f16 dmin) pair per \
+32-block) and only the row DP4A decode kernel and the scalar gemv read it, so the `{axis}` axis \
+cannot be honoured — this emitter would decode four blocks of nibbles as one and apply the min \
+as an offset. Q5_K needs Fusion::None, Mapping::Row and ScaleFace::Dm32 (experts allowed)."
             ),
         }
     }
@@ -606,6 +626,23 @@ impl GemvSpec {
                 } else {
                     SpecError::Q5NeedsFusedFold { axis }
                 });
+            }
+        }
+        // Q5_K as stored has the lattice carriers' one decode kernel (the row DP4A gemv, Dm32
+        // face) plus the scalar gemv; the MoE arm above already pinned scale/mapping/fusion/reduce,
+        // so this rule is the dense form. The fused folds' arm is the chain-wiring lane's.
+        if self.carrier == Carrier::Q5K && self.experts.is_none() {
+            let axis = if self.scale != ScaleFace::Dm32 {
+                Some("scale")
+            } else if !matches!(self.mapping, Mapping::Row) {
+                Some("mapping")
+            } else if !matches!(self.fusion, Fusion::None) {
+                Some("fusion")
+            } else {
+                None
+            };
+            if let Some(axis) = axis {
+                return Err(SpecError::Q5KNeedsRowDm32 { axis });
             }
         }
         // The lattice carriers have one decode kernel (the row DP4A gemv, Dm32 face); the MoE arm
@@ -997,6 +1034,90 @@ mod tests {
         assert_eq!(
             sb.legalize(896),
             Err(SpecError::Q6NeedsFusedFold { axis: "scale" })
+        );
+    }
+
+    /// **[`Carrier::Q5K`] (`Q5_K` as stored, Orca item 728) is served by exactly two kernels**: the
+    /// bare row DP4A decode kernel on `Dm32` (dense and MoE form) and — through the direct
+    /// `gemv_bytes` call the IQ carriers take — the scalar gemv. Every fused, cooperative,
+    /// two-level or superblock spec is refused by name under its own variant, and the refusal's
+    /// axes are the lattice carriers'.
+    #[test]
+    fn q5_k_is_served_by_the_row_dp4a_kernel_only() {
+        let k = 2048u32;
+        for fold in [false, true] {
+            let row = GemvSpec::decode(Carrier::Q5K, fold);
+            assert!(row.legalize(k).is_ok(), "the bare row is the served decode");
+            assert!(row.emit(512, k, 256).expect("legal ⇒ emits").len() > 1000);
+        }
+        // the MoE form: the same emitter, pinned by the MoE rule
+        let moe = GemvSpec::moe(
+            Carrier::Q5K,
+            Carrier::Q5K.code_words_per_row(k) * 512,
+            (k / 32) * 512,
+            true,
+            true,
+        );
+        assert!(
+            moe.legalize(k).is_ok(),
+            "the routed Q5_K down/gate gemv is served"
+        );
+        // the fused folds have no Q5_K arm yet (the chain-wiring lane's)
+        for fusion in [
+            Fusion::ActQ(ActQ::Copy),
+            Fusion::Norm {
+                eps: 1e-6,
+                residual: None,
+            },
+        ] {
+            assert_eq!(
+                GemvSpec::decode(Carrier::Q5K, true)
+                    .fused(fusion)
+                    .legalize(k),
+                Err(SpecError::Q5KNeedsRowDm32 { axis: "fusion" }),
+                "{fusion:?}"
+            );
+        }
+        let mut tl = GemvSpec::decode(Carrier::Q5K, true).with_two_level(true);
+        assert_eq!(
+            tl.legalize(k),
+            Err(SpecError::Q5KNeedsRowDm32 { axis: "scale" })
+        );
+        tl.scale = ScaleFace::Superblock;
+        assert_eq!(
+            tl.legalize(k),
+            Err(SpecError::Q5KNeedsRowDm32 { axis: "scale" })
+        );
+        let mut coop = GemvSpec::decode(Carrier::Q5K, true);
+        coop.mapping = Mapping::Coop {
+            rows_per_wg: 4,
+            local: 64,
+            subgroup: 32,
+        };
+        assert_eq!(
+            coop.legalize(k),
+            Err(SpecError::Q5KNeedsRowDm32 { axis: "mapping" })
+        );
+        let mut sb = GemvSpec::decode(Carrier::Q5K, true);
+        sb.mapping = Mapping::SbTile {
+            bt: 1,
+            rt: 1,
+            uu: 1,
+        };
+        assert_eq!(
+            sb.legalize(k),
+            Err(SpecError::Q5KNeedsRowDm32 { axis: "mapping" })
+        );
+        // a k that is a whole 32-block but not a whole 256 super-block is the packer's refusal
+        // (`pack_q5_k_raw`), not the spec's: the spec's is the block alignment
+        assert_eq!(
+            GemvSpec::decode(Carrier::Q5K, true).legalize(2048 + 16),
+            Err(SpecError::KNotBlockAligned { k: 2064 })
+        );
+        // the chart bytes: 6 words + dm per 32-block
+        assert_eq!(
+            GemvSpec::decode(Carrier::Q5K, false).chart_bytes(512, k),
+            u64::from(k / 32) * 512 * 7 * 4
         );
     }
 

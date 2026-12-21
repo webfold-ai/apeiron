@@ -62,6 +62,14 @@ name = "iq2_iq1_gemv"
 required-features = ["gpu", "engine"]
 
 [[example]]
+name = "iq3_iq1m_gemv"
+required-features = ["gpu", "engine"]
+
+[[example]]
+name = "q5_k_gemv"
+required-features = ["gpu", "engine"]
+
+[[example]]
 name = "iq_spv_dump"
 required-features = ["gpu"]
 
@@ -71,6 +79,10 @@ required-features = ["gpu"]
 
 [[example]]
 name = "act_dump"
+required-features = ["engine"]
+
+[[example]]
+name = "bonsai_capture"
 required-features = ["engine"]
 
 [[example]]

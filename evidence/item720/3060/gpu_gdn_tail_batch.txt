@@ -1,0 +1,39 @@
+== gpu_gdn_tail_batch (all) (gpu) on 3060 2026-12-20T14:07:52Z
+head: no-git
+host: $BOX nproc 8 
+NVIDIA GeForce RTX 3060, 0 %, 2009 MiB, 8192 MiB, 580.196.07, 210 MHz, 405 MHz, 2100 MHz
+capture: 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8  $HOME/item720-data/bonsai-capture-v1.bin
+capture sha256 (recomputed): 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+binary: $HOME/factory/.target/apeiron-shared/release/deps/gpu_gdn_tail_batch-66d394b714dcbd7e sha256 d1e4c11ee714b0a7baf5a1b9d65077a7ff6e40a40804b7f4b92a323ec25ed9c7
+
+running 1 test
+test the_batched_gdn_tail_is_the_per_row_tail_bit_for_bit ... device: NVIDIA GeForce RTX 3060
+capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
+artifact $CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf: sha256 computed over the file ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+GDN tail inputs: layer 0, 64 rows: qkv 10240 wide (attn_qkv 10240x5120), z 6144 wide, beta/alpha 48 each; from 32 captured normed rows
+chunk 0: 32 rows: readout 0 of 196608 words differ, recurrent state 0 of 786432, conv history 0 of 30720 (per-row form vs batched form)
+chunk 1: 25 rows: readout 0 of 153600 words differ, recurrent state 0 of 786432, conv history 0 of 30720 (per-row form vs batched form)
+chunk 2: 7 rows: readout 0 of 43008 words differ, recurrent state 0 of 786432, conv history 0 of 30720 (per-row form vs batched form)
+ROW gdn tail n=32: per-row 192 dispatches 8147.0 us (spread 2.7%), batched 6 dispatches 6084.6 us (spread 8.2%), ratio 1.34x; hybrid (five batched + the rule per row, 37 dispatches) 6159.5 us (spread 0.7%), ratio 1.32x; the rule's one dispatch walks 32 tokens in order (the sequential boundary)
+ROW gdn tail n=64: per-row 384 dispatches 16137.8 us (spread 1.2%), batched 6 dispatches 11727.5 us (spread 0.3%), ratio 1.38x; hybrid (five batched + the rule per row, 69 dispatches) 12197.3 us (spread 0.6%), ratio 1.32x; the rule's one dispatch walks 64 tokens in order (the sequential boundary)
+  batched kernel conv n=32: 72.8 us a dispatch
+  batched kernel l2q  n=32: 83.7 us a dispatch
+  batched kernel l2k  n=32: 84.4 us a dispatch
+  batched kernel gk   n=32: 58.6 us a dispatch
+  batched kernel rule n=32: 11354.0 us a dispatch
+  batched kernel gn   n=32: 147.0 us a dispatch
+  per-row kernel conv n=32 over UNIFORM rows: 4.9 us each
+  per-row kernel rule n=32 over UNIFORM rows: 188.9 us each
+  the real rows: max |qkv| 4.5168358e1, 0 denormal and 0 NaN of 655360 values
+  per-row kernel conv n=32: 155.5 us for 32 dispatches (4.9 us each)
+  per-row kernel l2q  n=32: 574.2 us for 32 dispatches (17.9 us each)
+  per-row kernel l2k  n=32: 571.2 us for 32 dispatches (17.9 us each)
+  per-row kernel gk   n=32: 129.0 us for 32 dispatches (4.0 us each)
+  per-row kernel rule n=32: 5938.2 us for 32 dispatches (185.6 us each)
+  per-row kernel gn   n=32: 839.8 us for 32 dispatches (26.2 us each)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.68s
+
+rc=0 end=2026-12-20T14:08:20Z

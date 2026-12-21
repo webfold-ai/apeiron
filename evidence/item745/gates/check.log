@@ -1,0 +1,8 @@
+    Blocking waiting for file lock on build directory
+   Compiling apeiron-derive v0.1.0 (/home/user/factory/item745-upload-rows/derive)
+    Checking apeiron v0.4.2 (/home/user/factory/item745-upload-rows)
+    Checking nous v0.1.0 (/home/user/factory/item745-upload-rows/nous)
+    Checking apeiron-fold-abi v0.0.0 (/home/user/factory/item745-upload-rows/fold-abi)
+    Checking apeiron-wasm v0.0.0 (/home/user/factory/item745-upload-rows/nous/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.97s
+check rc=0

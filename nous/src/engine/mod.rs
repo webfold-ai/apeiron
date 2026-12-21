@@ -220,6 +220,10 @@ pub use self::iq4_carrier::{iq4_rows, lattice_rows, Q8Activation};
 pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use self::mixer::{delta_head_chunk, delta_head_step_ref, AffineState};
+// The engine's software binary32 `exp` (the f32 attention core's and the SiLU's), reachable from
+// the GPU side so `gpu::nn::exp_pinned` can pin it bit for bit (Orca item 723).
+#[cfg(test)]
+pub(crate) use self::mixer::f32_carrier::exp_f32_scalar;
 pub use self::num::dequant::lowbit::{chart_fold_pq2_row, pq2_0_chart_layout};
 pub use self::num::dequant::{dequant_row_fixed, f16_to_fixed};
 pub use self::num::f32_convert::{f32_to_fixed, F32Error};
@@ -237,4 +241,7 @@ pub use self::ops::planner::{choose_format, plan_tiers, tally_routes, PlannerErr
 pub use self::ops::rope::{rope_rotate_fixed, RopeError, RopeTable};
 pub use self::ops::sampler::{argmax_fixed, top_p_fixed, SamplerError};
 pub use self::step::cold_store::{ColdStore, ColdStoreError};
-pub use self::step::{DecodeState, KernelMode, MtpState, SpecStats, StepError, StepResult};
+pub use self::step::recirc::{alpha_from_decimal, Recirculation};
+pub use self::step::{
+    DecodeState, KernelMode, MtpState, RecircPending, SpecStats, StepError, StepResult,
+};

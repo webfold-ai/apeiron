@@ -66,9 +66,9 @@ pub use nn::{word_f32_to_q32, word_q32_to_f32};
 pub use simt::dp4a::gemv_dp4a_pq2_module;
 pub use simt::hadamard::fwht_fixed_module;
 // The lattice carriers at the crate root's `gpu` face, for the chain's REFUSED_AS_STORED
-// derivation and its IQ2/IQ1 wiring (item 710): `Carrier::lattice_of_ggml_type` is the served table
-// (a ggml type with a carrier here is served as stored; every other type is refused), the two
-// FORMAT-constant buffers the IQ2/IQ1 kernels bind beside the chart (`Carrier::lattice_words`,
+// derivation and its IQ wiring (items 710, 719, 724): `Carrier::lattice_of_ggml_type` is the
+// served table (a ggml type with a carrier here is served as stored; every other type is refused),
+// the two FORMAT-constant buffers the IQ kernels bind beside the chart (`Carrier::lattice_words`,
 // `Carrier::ksigns_words`, from `format::quant::iq_grids`), and the two module builders that
 // carry the lattice arm (the row DP4A decode kernel, dense and MoE; the scalar GEMV).
 pub use crate::format::quant::iq_grids;
@@ -80,3 +80,6 @@ pub use simt::Carrier;
 pub use nn::{
     coopmat_gemm_groups, coopmat_gemm_pq2_bytes, coopmat_gemm_pq2_module, TILE_BM, TILE_BN,
 };
+// The tail of that GEMM (Orca item 720): the real-token count a narrow chunk dispatches, so a
+// 32-row chunk is not padded to the 64-token tile's work; and the fold's batch geometry.
+pub use nn::{coopmat_gemm_pq2_tail_bytes, coopmat_gemm_pq2_tail_module, FoldBatch, TOK_FRAG};

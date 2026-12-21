@@ -9,14 +9,15 @@
 //! Refusal is explicit: every length is checked against the block geometry and every failure is a
 //! [`QuantError`]. There is no indexing before a bounds check and no panic on the data path.
 //!
-//! Implements the `F32`, `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q2_K`, `Q3_K`, `Q4_K`, `Q6_K` and `IQ4_XS`
-//! formats, and the geometry and type ids of the six low-bit faces `Q1_0`, `Q2_0`, `PQ2_0`, `TQ2_0`,
+//! Implements the `F32`, `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q2_K`, `Q3_K`, `Q4_K`, `Q5_K`, `Q6_K` and
+//! `IQ4_XS` formats, and the geometry and type ids of the six low-bit faces `Q1_0`, `Q2_0`, `PQ2_0`, `TQ2_0`,
 //! `TQ1_0` and `PTQ1_0` (whose fixed-point row dequantizers live in `crate::engine::num::dequant`).
 //! `IQ4_XS` is the first codebook i-quant ported here: its 16-entry `IQ4_NL` lattice is a constant
-//! table, so the block decodes with a lookup and no trained grid. The four as-stored carriers of
-//! the GSQ-RCO build follow the same shape (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`): a code is an
-//! index into a table of eight int8 values (`iq_grids`, a FORMAT constant like `KVALUES_IQ4NL`),
-//! never a weight, and the block decodes with a lookup and a per-16 or per-32 scale code.
+//! table, so the block decodes with a lookup and no trained grid. The seven as-stored carriers of
+//! the GSQ-RCO build follow the same shape (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`, `IQ3_XXS`,
+//! `IQ3_S`, `IQ1_M`): a code is an index into a table of four or eight int8 values (`iq_grids`, a
+//! FORMAT constant like `KVALUES_IQ4NL`), never a weight, and the block decodes with a lookup and
+//! a per-16 or per-32 scale code.
 
 /// Weights per k-quant super-block (ggml `QK_K`).
 pub const QK_K: usize = 256;
@@ -28,7 +29,8 @@ pub const QK_K: usize = 256;
 #[path = "iq_grids.rs"]
 pub mod iq_grids;
 pub use iq_grids::{
-    IQ1S_DELTA, IQ1_S_GRID, IQ2_S_GRID, IQ2_XS_GRID, IQ2_XXS_GRID, KMASK_IQ2XS, KSIGNS_IQ2XS,
+    IQ1M_DELTA, IQ1S_DELTA, IQ1_S_GRID, IQ2_S_GRID, IQ2_XS_GRID, IQ2_XXS_GRID, IQ3_S_GRID,
+    IQ3_XXS_GRID, KMASK_IQ2XS, KSIGNS_IQ2XS,
 };
 
 /// ggml `F32`.
@@ -47,6 +49,10 @@ pub const GGML_TYPE_Q2_K: u32 = 10;
 pub const GGML_TYPE_Q3_K: u32 = 11;
 /// ggml `Q4_K`.
 pub const GGML_TYPE_Q4_K: u32 = 12;
+/// ggml `Q5_K` (`ggml.h` at `af6528e`: `GGML_TYPE_Q5_K = 13`): a 256-weight affine super-block
+/// `w = d·sc·q − dmin·m` over UNSIGNED five-bit codes, the Q4_K scale packing beside a `qh` bit
+/// plane (Orca item 728's as-stored carrier on the DP4A chain).
+pub const GGML_TYPE_Q5_K: u32 = 13;
 /// ggml `Q6_K`.
 pub const GGML_TYPE_Q6_K: u32 = 14;
 /// ggml `IQ4_XS`: 4-bit codes indexing the 16-entry `IQ4_NL` lattice, with a per-32 sub-block
@@ -60,12 +66,23 @@ pub const GGML_TYPE_IQ2_XXS: u32 = 16;
 /// ggml `IQ2_XS`: 32-weight sub-blocks of four 9-bit indices into the 512-entry `IQ2_XS` lattice
 /// with 7-bit sign patterns, two 4-bit scale codes per sub-block (one per 16 weights).
 pub const GGML_TYPE_IQ2_XS: u32 = 17;
+/// ggml `IQ3_XXS`: 32-weight sub-blocks of eight 8-bit indices into the 256-entry `IQ3_XXS`
+/// lattice of four lanes, a 7-bit sign pattern per 8-weight group, one 4-bit scale code per
+/// sub-block (llama.cpp `ggml.h` at `af6528e`: `GGML_TYPE_IQ3_XXS = 18`).
+pub const GGML_TYPE_IQ3_XXS: u32 = 18;
 /// ggml `IQ1_S`: 32-weight sub-blocks of four 11-bit indices into the 2048-entry `IQ1_S` lattice
 /// of `{-1, 0, 1}` values offset by `±1/8`, one 3-bit scale code per sub-block.
 pub const GGML_TYPE_IQ1_S: u32 = 19;
+/// ggml `IQ3_S`: 32-weight sub-blocks of eight 9-bit indices into the 512-entry `IQ3_S` lattice
+/// of four lanes, raw sign bytes, one 4-bit scale code per sub-block (`GGML_TYPE_IQ3_S = 21`).
+pub const GGML_TYPE_IQ3_S: u32 = 21;
 /// ggml `IQ2_S`: 32-weight sub-blocks of four 10-bit indices into the 1024-entry `IQ2_S` lattice
 /// with raw sign bytes, two 4-bit scale codes per sub-block.
 pub const GGML_TYPE_IQ2_S: u32 = 22;
+/// ggml `IQ1_M`: 32-weight sub-blocks of four 11-bit indices into the `IQ1_S` lattice with the
+/// `±1/8` delta, two 3-bit scale codes per sub-block and the `f16` block scale scattered over the
+/// high nibbles of the `scales` bytes (`GGML_TYPE_IQ1_M = 29`).
+pub const GGML_TYPE_IQ1_M: u32 = 29;
 /// ggml `TQ1_0` (ternary base-3 trits, 256 weights per block).
 pub const GGML_TYPE_TQ1_0: u32 = 34;
 /// ggml `TQ2_0` (four-level 2-bit ternary codes, 256 weights per block).
@@ -93,6 +110,15 @@ pub const Q2_K_BLOCK_BYTES: usize = QK_K / 16 + QK_K / 4 + 4;
 pub const Q3_K_BLOCK_BYTES: usize = QK_K / 8 + QK_K / 4 + 12 + 2;
 /// Bytes per Q4_K super-block: `f16 d`, `f16 dmin`, `scales[12]`, `qs[128]`.
 pub const Q4_K_BLOCK_BYTES: usize = 2 + 2 + 12 + QK_K / 2;
+/// Weights per Q5_K super-block (ggml `QK_K`).
+pub const Q5_K_QK: usize = QK_K;
+/// Byte offset of a Q5_K block's 32 `qh` high-bit bytes: `f16 d`, `f16 dmin`, `scales[12]`.
+pub const Q5_K_QH_OFF: usize = 2 + 2 + 12;
+/// Byte offset of a Q5_K block's 128 packed low-nibble bytes (`qs`): `qh` follows `scales`.
+pub const Q5_K_QS_OFF: usize = Q5_K_QH_OFF + QK_K / 8;
+/// Bytes per Q5_K super-block: `f16 d`, `f16 dmin`, `scales[12]`, `qh[32]`, `qs[128]` (ggml
+/// `sizeof(block_q5_K)` at `af6528e`: `2·sizeof(ggml_half) + K_SCALE_SIZE + QK_K/2 + QK_K/8`).
+pub const Q5_K_BLOCK_BYTES: usize = Q5_K_QS_OFF + QK_K / 2;
 /// Bytes per Q6_K super-block: `ql[128]`, `qh[64]`, `scales[16]`, `f16 d`.
 pub const Q6_K_BLOCK_BYTES: usize = QK_K / 2 + QK_K / 4 + QK_K / 16 + 2;
 /// Bytes of the packed 6-bit `scales`/`mins` field of a `Q4_K` block (ggml `K_SCALE_SIZE`).
@@ -136,6 +162,31 @@ pub const IQ1_S_BLOCK_BYTES: usize = 2 + QK_K / 8 + 2 * (QK_K / 32);
 pub const IQ2_LATTICE_MAX: i32 = 43;
 /// The largest `|lattice|` of `IQ1_S` in the kernel's units `8·(g + δ)`: `{9, 7, 1}`.
 pub const IQ1_S_LATTICE_MAX: i32 = 9;
+/// 32-weight sub-blocks in one `IQ3_XXS`/`IQ3_S`/`IQ1_M` block (ggml `QK_K/32`); each holds four
+/// 8-weight lattice groups, an `IQ3` group reading two 4-lane entries.
+pub const IQ3_GROUPS: usize = QK_K / 32;
+/// Weights per `IQ3_XXS` block (ggml `QK_K`).
+pub const IQ3_XXS_QK: usize = QK_K;
+/// Bytes per `IQ3_XXS` block: `f16 d`, `qs[3·QK_K/8]` (64 index bytes, then eight sign/scale
+/// words).
+pub const IQ3_XXS_BLOCK_BYTES: usize = 2 + 3 * (QK_K / 8);
+/// Weights per `IQ3_S` block (ggml `QK_K`).
+pub const IQ3_S_QK: usize = QK_K;
+/// Scale bytes of an `IQ3_S` block (ggml `IQ3S_N_SCALE = QK_K/64`): two 4-bit codes each.
+pub const IQ3_S_N_SCALE: usize = QK_K / 64;
+/// Bytes per `IQ3_S` block: `f16 d`, `qs[QK_K/4]`, `qh[QK_K/32]`, `signs[QK_K/8]`,
+/// `scales[QK_K/64]`.
+pub const IQ3_S_BLOCK_BYTES: usize = 2 + QK_K / 4 + QK_K / 32 + QK_K / 8 + IQ3_S_N_SCALE;
+/// Weights per `IQ1_M` block (ggml `QK_K`).
+pub const IQ1_M_QK: usize = QK_K;
+/// Bytes per `IQ1_M` block: `qs[QK_K/8]`, `qh[QK_K/32]` as `uint16`, `scales[QK_K/32]`; no `d`
+/// field (the `f16` scale rides the `scales` nibbles).
+pub const IQ1_M_BLOCK_BYTES: usize = QK_K / 8 + 2 * (QK_K / 32) + QK_K / 32;
+/// The largest `|lattice|` of `IQ3_XXS`: every byte of `IQ3_XXS_GRID` is one of
+/// `{4, 12, 20, 28, 36, 44, 52, 62}`.
+pub const IQ3_XXS_LATTICE_MAX: i32 = 62;
+/// The largest `|lattice|` of `IQ3_S`: every byte of `IQ3_S_GRID` is one of `{1, 3, …, 15}`.
+pub const IQ3_S_LATTICE_MAX: i32 = 15;
 
 /// Weights per Q1_0 block: one `f16` scale and 16 packed sign bits.
 pub const Q1_0_QK: usize = 128;
@@ -205,6 +256,7 @@ pub fn block_geom(t: u32) -> Option<(usize, usize)> {
         GGML_TYPE_Q2_K => (QK_K, Q2_K_BLOCK_BYTES),
         GGML_TYPE_Q3_K => (QK_K, Q3_K_BLOCK_BYTES),
         GGML_TYPE_Q4_K => (QK_K, Q4_K_BLOCK_BYTES),
+        GGML_TYPE_Q5_K => (Q5_K_QK, Q5_K_BLOCK_BYTES),
         GGML_TYPE_Q6_K => (QK_K, Q6_K_BLOCK_BYTES),
         GGML_TYPE_IQ4_XS => (IQ4_XS_QK, IQ4_XS_BLOCK_BYTES),
         GGML_TYPE_IQ4_NL => (IQ4_NL_QK, IQ4_NL_BLOCK_BYTES),
@@ -212,6 +264,9 @@ pub fn block_geom(t: u32) -> Option<(usize, usize)> {
         GGML_TYPE_IQ2_XS => (IQ2_XS_QK, IQ2_XS_BLOCK_BYTES),
         GGML_TYPE_IQ2_S => (IQ2_S_QK, IQ2_S_BLOCK_BYTES),
         GGML_TYPE_IQ1_S => (IQ1_S_QK, IQ1_S_BLOCK_BYTES),
+        GGML_TYPE_IQ3_XXS => (IQ3_XXS_QK, IQ3_XXS_BLOCK_BYTES),
+        GGML_TYPE_IQ3_S => (IQ3_S_QK, IQ3_S_BLOCK_BYTES),
+        GGML_TYPE_IQ1_M => (IQ1_M_QK, IQ1_M_BLOCK_BYTES),
         GGML_TYPE_Q1_0 => (Q1_0_QK, Q1_0_BLOCK_BYTES),
         GGML_TYPE_Q2_0 => (Q2_0_QK, Q2_0_BLOCK_BYTES),
         GGML_TYPE_PQ2_0 => (PQ2_0_QK, PQ2_0_BLOCK_BYTES),
@@ -233,6 +288,7 @@ pub fn ggml_type_name(t: u32) -> String {
         GGML_TYPE_Q2_K => String::from("Q2_K"),
         GGML_TYPE_Q3_K => String::from("Q3_K"),
         GGML_TYPE_Q4_K => String::from("Q4_K"),
+        GGML_TYPE_Q5_K => String::from("Q5_K"),
         GGML_TYPE_Q6_K => String::from("Q6_K"),
         GGML_TYPE_IQ4_XS => String::from("IQ4_XS"),
         GGML_TYPE_IQ4_NL => String::from("IQ4_NL"),
@@ -240,6 +296,9 @@ pub fn ggml_type_name(t: u32) -> String {
         GGML_TYPE_IQ2_XS => String::from("IQ2_XS"),
         GGML_TYPE_IQ2_S => String::from("IQ2_S"),
         GGML_TYPE_IQ1_S => String::from("IQ1_S"),
+        GGML_TYPE_IQ3_XXS => String::from("IQ3_XXS"),
+        GGML_TYPE_IQ3_S => String::from("IQ3_S"),
+        GGML_TYPE_IQ1_M => String::from("IQ1_M"),
         GGML_TYPE_Q1_0 => String::from("Q1_0"),
         GGML_TYPE_Q2_0 => String::from("Q2_0"),
         GGML_TYPE_PQ2_0 => String::from("PQ2_0"),
@@ -711,6 +770,108 @@ pub fn dequant_q6_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), Quant
     Ok(())
 }
 
+// ── Q5_K ────────────────────────────────────────────────────────────────────────────────────────
+
+// A Q5_K block is `f16 d`, `f16 dmin`, `scales[12]` (the Q4_K family packing of eight 6-bit
+// `(scale, min)` pairs), then `qh[32]` and `qs[128]`: weight `l` of pair `pair` (a 32-byte `qs`
+// window) and parity `h` is the low (`h = 0`) or high (`h = 1`) nibble of `qs[32·pair + l]` with
+// `qh[l]` bit `2·pair + h` as its fifth bit (llama.cpp `dequantize_row_q5_K`, ggml-quants.c at
+// `af6528e`). The codes are UNSIGNED five-bit values; the slope is `d·sc`, the intercept `−dmin·m`.
+
+/// The raw little-endian `f16` bits of the Q5_K super-block scale `d`.
+pub fn q5_k_d(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, 4)?;
+    Ok(u16le(blk, 0))
+}
+
+/// The raw little-endian `f16` bits of the Q5_K super-block min scale `dmin`.
+pub fn q5_k_dmin(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, 4)?;
+    Ok(u16le(blk, 2))
+}
+
+/// The eight `(scale, min)` pairs of a Q5_K block, in output-group order: the K-quant family
+/// packing of `scales[12]` (llama.cpp `get_scale_min_k4`, the one decode [`q4_k_scale_min`]), one
+/// pair per 32-weight group `g` (`sc_g` the slope's six-bit code, `m_g` the intercept's).
+pub fn q5_k_scale_mins(blk: &[u8]) -> Result<[(u8, u8); 8], QuantError> {
+    need(blk, Q5_K_QH_OFF)?;
+    let mut sc = [0u8; Q4_K_SCALE_SIZE];
+    sc.copy_from_slice(&blk[4..Q5_K_QH_OFF]);
+    let mut out = [(0u8, 0u8); 8];
+    let mut j = 0usize;
+    while j < 8 {
+        out[j] = q4_k_scale_min(&sc, j);
+        j += 1;
+    }
+    Ok(out)
+}
+
+/// The 32 `qh` bytes of a Q5_K block, as stored: `qh[l]` bit `2·pair + h` is the fifth bit of
+/// output `64·pair + 32·h + l`.
+pub fn q5_k_qh(blk: &[u8]) -> Result<[u8; QK_K / 8], QuantError> {
+    need(blk, Q5_K_QS_OFF)?;
+    let mut out = [0u8; QK_K / 8];
+    out.copy_from_slice(&blk[Q5_K_QH_OFF..Q5_K_QS_OFF]);
+    Ok(out)
+}
+
+/// The 128 `qs` bytes of a Q5_K block, as stored: byte `32·pair + l` holds output
+/// `64·pair + l`'s low nibble in its low half and output `64·pair + 32 + l`'s in its high half.
+pub fn q5_k_qs(blk: &[u8]) -> Result<[u8; QK_K / 2], QuantError> {
+    need(blk, Q5_K_BLOCK_BYTES)?;
+    let mut out = [0u8; QK_K / 2];
+    out.copy_from_slice(&blk[Q5_K_QS_OFF..Q5_K_BLOCK_BYTES]);
+    Ok(out)
+}
+
+/// The 256 five-bit UNSIGNED `Q5_K` codes, in output order (`0..=31`): weight `l` of pair `pair`,
+/// parity `h` is `((qs[32·pair + l] >> 4·h) & 0xF) | (((qh[l] >> (2·pair + h)) & 1) << 4)`.
+pub fn q5_k_codes(blk: &[u8]) -> Result<[u8; QK_K], QuantError> {
+    need(blk, Q5_K_BLOCK_BYTES)?;
+    let qh = &blk[Q5_K_QH_OFF..Q5_K_QS_OFF];
+    let qs = &blk[Q5_K_QS_OFF..Q5_K_BLOCK_BYTES];
+    let mut out = [0u8; QK_K];
+    let mut pair = 0usize;
+    while pair < 4 {
+        let mut l = 0usize;
+        while l < 32 {
+            let byte = qs[32 * pair + l];
+            out[64 * pair + l] = (byte & 0xF) | (((qh[l] >> (2 * pair)) & 1) << 4);
+            out[64 * pair + 32 + l] = (byte >> 4) | (((qh[l] >> (2 * pair + 1)) & 1) << 4);
+            l += 1;
+        }
+        pair += 1;
+    }
+    Ok(out)
+}
+
+/// Q5_K → `f32` (the test oracle): `w = (d·sc)·q − dmin·m`, llama.cpp `dequantize_row_q5_K`'s
+/// arithmetic and order (`d1 = d·sc`, `m1 = dmin·m`, `y = d1·q − m1`, `f32` throughout; `d1·q`
+/// needs at most 22 significant bits, so no rounding precedes the one subtraction). Never on the
+/// serving path.
+pub fn dequant_q5_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
+    need(blk, Q5_K_BLOCK_BYTES)?;
+    let d = f16le(blk, 0);
+    let dmin = f16le(blk, 2);
+    let pairs = q5_k_scale_mins(blk)?;
+    let codes = q5_k_codes(blk)?;
+    let mut g = 0usize;
+    while g < 8 {
+        let (sc, m) = pairs[g];
+        let d1 = d * f32::from(sc);
+        let m1 = dmin * f32::from(m);
+        let mut l = 0usize;
+        while l < 32 {
+            out[32 * g + l] = d1 * f32::from(codes[32 * g + l]) - m1;
+            l += 1;
+        }
+        g += 1;
+    }
+    Ok(())
+}
+
 // ── IQ4_XS ──────────────────────────────────────────────────────────────────────────────────────
 
 /// The raw little-endian `f16` bits of the IQ4_XS super-block scale `d`.
@@ -808,20 +969,41 @@ pub fn dequant_iq4_nl_block(blk: &[u8], out: &mut [f32; IQ4_NL_QK]) -> Result<()
 
 // ── IQ2_XXS / IQ2_XS / IQ2_S / IQ1_S ─────────────────────────────────────────────────────────
 //
-// The four as-stored carriers of the GSQ-RCO build. Each 256-weight block is eight 32-weight
-// sub-blocks of four 8-weight lattice groups; a code is an INDEX into a table of eight int8
+// The as-stored carriers of the GSQ-RCO build. Each 256-weight block is eight 32-weight
+// sub-blocks of four 8-weight lattice groups; a code is an INDEX into a table of int8
 // values (`iq_grids`), so the weight is `scale · lattice[code][j] · sign` and the kernel looks the
-// value up. The scale factors are small integers over 8: `d·(2·sub + 1)/8` with `sub` a 4-bit
-// code (3-bit for `IQ1_S`), exact in Q32.32 and in f32 (an `f16` times at most 15 needs 16 bits of
-// mantissa; times a lattice value at most 43 needs 22). llama.cpp `dequantize_row_iq2_xxs`,
-// `_iq2_xs`, `_iq2_s`, `_iq1_s` at `af6528e` are the reference; the accessors below factor every
-// field offset and bit unpack out of the arithmetic, and the `f32` rows are the test oracles.
+// value up. The scale factors are small odd integers over a power of two: `d·(2·sub + 1)/2^k`
+// with `sub` a 3- or 4-bit code (`IqGroup::slope_shift` names `k`), exact in Q32.32 and in f32
+// (an `f16` times at most 31 needs 19 bits of mantissa; times a lattice value at most 62 needs
+// 26). llama.cpp `dequantize_row_iq2_xxs`, `_iq2_xs`, `_iq2_s`, `_iq1_s`, `_iq3_xxs`, `_iq3_s`
+// and `_iq1_m` at `af6528e` are the reference; the accessors below factor every field offset and
+// bit unpack out of the arithmetic, and the `f32` rows are the test oracles.
 
 /// Byte `j` (0..8) of an 8-vector lattice entry: the little-endian `uint64` of the IQ2/IQ1 grids,
 /// as the unsigned byte the tables hold.
 #[inline]
 fn lattice_byte(entry: u64, j: usize) -> u8 {
     ((entry >> (8 * j)) & 0xff) as u8
+}
+
+/// Lane `j` (0..4) of a 4-lane lattice entry: the little-endian `uint32` of the IQ3 grids, as the
+/// unsigned byte the tables hold.
+#[inline]
+fn lattice_lane(entry: u32, j: usize) -> u8 {
+    ((entry >> (8 * j)) & 0xff) as u8
+}
+
+/// The power of two the slope `d·(2·sub + 1)` of the IQ carrier `t` is divided by: 3 for the four
+/// IQ2/IQ1 carriers (`/8`), 2 for `IQ3_XXS` (`d·(0.5 + ls)·0.5`), 0 for `IQ3_S` (`d·(1 + 2·sc)`);
+/// `None` for any other type. One table, so the CPU row, the kernels and the oracles cannot drift.
+pub const fn iq_slope_shift(t: u32) -> Option<u8> {
+    match t {
+        GGML_TYPE_IQ2_XXS | GGML_TYPE_IQ2_XS | GGML_TYPE_IQ2_S | GGML_TYPE_IQ1_S
+        | GGML_TYPE_IQ1_M => Some(3),
+        GGML_TYPE_IQ3_XXS => Some(2),
+        GGML_TYPE_IQ3_S => Some(0),
+        _ => None,
+    }
 }
 
 /// The raw little-endian `f16` bits of the IQ2_XXS block scale `d`.
@@ -953,40 +1135,52 @@ pub fn iq1_s_qh(blk: &[u8]) -> Result<[u16; IQ2_GROUPS], QuantError> {
     Ok(out)
 }
 
-/// One 32-lane sub-block of an IQ2/IQ1 carrier as every kernel reads it: the 32 int8 lattice
-/// values with the sign applied (for `IQ1_S`, `8·(g + δ)`, the kernel's units) and the two scale
-/// codes, one per 16-lane half (`IQ2_XXS` and `IQ1_S` repeat their one code). The weight of lane
-/// `j` is `d·(2·sub[j/16] + 1)/8 · lattice[j]` — exactly, in Q32.32 and in `f32` — so this view and
+/// One 32-lane sub-block of an IQ carrier as every kernel reads it: the 32 int8 lattice
+/// values with the sign applied (for `IQ1_S`/`IQ1_M`, `8·(g + δ)`, the kernel's units), the two
+/// scale codes, one per 16-lane half (`IQ2_XXS`, `IQ3_XXS` and `IQ1_S` repeat their one code), and
+/// the slope's denominator as a power of two. The weight of lane `j` is
+/// `d·(2·sub[j/16] + 1)/2^slope_shift · lattice[j]` — exactly, in Q32.32 and in `f32` — so this view and
 /// the `f32` oracles below agree bit for bit, and no `f32` weight is ever formed on the serving
 /// path: the lookup is the value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IqGroup {
-    /// The 32 signed lattice values, sign applied (`IQ1_S`: `8·g + δ`, δ = ±1).
+    /// The 32 signed lattice values, sign applied (`IQ1_S`/`IQ1_M`: `8·g + δ`, δ = ±1).
     pub lattice: [i8; 32],
     /// The two scale codes: lanes 0..15 take `sub[0]`, lanes 16..31 `sub[1]`.
     pub sub: [u8; 2],
+    /// The slope `d·(2·sub[h] + 1)` is divided by `2^slope_shift` ([`iq_slope_shift`]): 3 for the
+    /// IQ2/IQ1 carriers, 2 for `IQ3_XXS`, 0 for `IQ3_S`.
+    pub slope_shift: u8,
 }
 
 impl IqGroup {
-    /// The weight of lane `j` as `f32` from the block scale `d`: `d·(2·sub[j/16] + 1)/8·lattice[j]`,
-    /// the llama.cpp product in its kernel form (exact in `f32`).
+    /// The slope factor `2^-slope_shift` as `f32` (a power of two, exact).
     #[must_use]
-    pub fn weight_f32(&self, d: f32, j: usize) -> f32 {
-        let sub = f32::from(2 * u16::from(self.sub[j / 16]) + 1);
-        (d * sub * 0.125) * f32::from(self.lattice[j])
+    pub fn slope_factor(&self) -> f32 {
+        0.125 * (1i32 << (3 - i32::from(self.slope_shift))) as f32
     }
 
-    /// The two half-slopes in Q32.32: `(d·(2·sub[h] + 1))/8` for half `h`, or `None` when `d` is
-    /// not a multiple of 8 after the code (unreachable for a finite `f16` `d`) or the product
-    /// leaves `i64`.
+    /// The weight of lane `j` as `f32` from the block scale `d`:
+    /// `d·(2·sub[j/16] + 1)·2^-slope_shift·lattice[j]`, the llama.cpp product in its kernel form
+    /// (exact in `f32`: `d·(2·sub + 1)` is `2·d·(sub + 0.5)`, one rounding either way).
+    #[must_use]
+    pub fn weight_f32(&self, d: f32, j: usize) -> f32 {
+        let odd = f32::from(2 * u16::from(self.sub[j / 16]) + 1);
+        (d * odd * self.slope_factor()) * f32::from(self.lattice[j])
+    }
+
+    /// The two half-slopes in Q32.32: `(d·(2·sub[h] + 1)) >> slope_shift` for half `h`, or `None`
+    /// when `d` is not a multiple of `2^slope_shift` after the code (unreachable for a finite
+    /// `f16` `d`) or the product leaves `i64`.
     #[must_use]
     pub fn slopes_q32(&self, d: i64) -> Option<[i64; 2]> {
         let mut out = [0i64; 2];
+        let sh = i32::from(self.slope_shift);
         let mut h = 0usize;
         while h < 2 {
             let scaled = d.checked_mul(i64::from(2 * u32::from(self.sub[h]) + 1))?;
-            out[h] = scaled >> 3;
-            if (out[h] << 3) != scaled {
+            out[h] = scaled >> sh;
+            if (out[h] << sh) != scaled {
                 return None;
             }
             h += 1;
@@ -1023,6 +1217,7 @@ pub fn iq2_xxs_group(blk: &[u8], ib: usize) -> Result<IqGroup, QuantError> {
     Ok(IqGroup {
         lattice,
         sub: [ls, ls],
+        slope_shift: 3,
     })
 }
 
@@ -1055,6 +1250,7 @@ pub fn iq2_xs_group(blk: &[u8], ib: usize) -> Result<IqGroup, QuantError> {
     Ok(IqGroup {
         lattice,
         sub: [scales[ib] & 0xf, scales[ib] >> 4],
+        slope_shift: 3,
     })
 }
 
@@ -1088,6 +1284,7 @@ pub fn iq2_s_group(blk: &[u8], ib: usize) -> Result<IqGroup, QuantError> {
     Ok(IqGroup {
         lattice,
         sub: [scales[ib] & 0xf, scales[ib] >> 4],
+        slope_shift: 3,
     })
 }
 
@@ -1120,28 +1317,320 @@ pub fn iq1_s_group(blk: &[u8], ib: usize) -> Result<IqGroup, QuantError> {
     Ok(IqGroup {
         lattice,
         sub: [sc, sc],
+        slope_shift: 3,
     })
 }
 
-/// The carrier view of sub-block `ib` for the IQ2/IQ1 type `t` (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`,
-/// `IQ1_S`); `UnknownType` for any other.
+// ── IQ3_XXS / IQ3_S / IQ1_M ──────────────────────────────────────────────────────────────────
+//
+// The three remaining as-stored carriers of the GSQ-RCO build (item 724). The IQ3 grids are
+// `uint32_t` tables of FOUR lanes: an 8-weight group reads two entries (lanes 0-3 and 4-7), so a
+// 32-lane sub-block carries eight index bytes. The slopes are `d·(2·sub + 1)/4` (`IQ3_XXS`: one
+// 4-bit code per sub-block, in its sign/scale word's top nibble) and `d·(2·sub + 1)` (`IQ3_S`: one
+// 4-bit code per 16-lane half). `IQ1_M` is `IQ1_S`'s lattice and delta with its `f16` scale
+// scattered over the high nibbles of its `scales` bytes and two 3-bit scale codes per sub-block.
+
+/// The raw little-endian `f16` bits of the IQ3_XXS block scale `d`.
+pub fn iq3_xxs_d(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, IQ3_XXS_BLOCK_BYTES)?;
+    Ok(u16le(blk, 0))
+}
+
+/// The 96 `uint8` of an IQ3_XXS `qs` field: sub-block `ib` reads its eight lattice index bytes at
+/// `8·ib..8·ib+8` (group `l`: entries `qs[8·ib + 2l]` for lanes 0-3 and `qs[8·ib + 2l + 1]` for
+/// lanes 4-7), then its sign/scale word at `64 + 4·ib`.
+pub fn iq3_xxs_qs(blk: &[u8]) -> Result<[u8; 3 * QK_K / 8], QuantError> {
+    need(blk, IQ3_XXS_BLOCK_BYTES)?;
+    let mut out = [0u8; 3 * QK_K / 8];
+    let mut i = 0usize;
+    while i < 3 * QK_K / 8 {
+        out[i] = blk[2 + i];
+        i += 1;
+    }
+    Ok(out)
+}
+
+/// The eight sign/scale words of an IQ3_XXS block, each little-endian (llama.cpp `aux32`):
+/// sub-block `ib`, group `l` takes its 7-bit `KSIGNS_IQ2XS` index from bits `7l..7l+6`, and the
+/// 4-bit scale code of the whole sub-block from bits 28..31.
+pub fn iq3_xxs_aux(blk: &[u8]) -> Result<[u32; IQ3_GROUPS], QuantError> {
+    need(blk, IQ3_XXS_BLOCK_BYTES)?;
+    let mut out = [0u32; IQ3_GROUPS];
+    let mut ib = 0usize;
+    while ib < IQ3_GROUPS {
+        out[ib] = u32le(blk, 2 + QK_K / 4 + 4 * ib);
+        ib += 1;
+    }
+    Ok(out)
+}
+
+/// The raw little-endian `f16` bits of the IQ3_S block scale `d`.
+pub fn iq3_s_d(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, IQ3_S_BLOCK_BYTES)?;
+    Ok(u16le(blk, 0))
+}
+
+/// The 64 low-8 lattice-index bytes of an IQ3_S block: sub-block `ib`, entry `e` (0..8) at
+/// `8·ib + e`; the index's ninth bit is bit `e` of `qh[ib]` ([`iq3_s_qh`]).
+pub fn iq3_s_qs(blk: &[u8]) -> Result<[u8; QK_K / 4], QuantError> {
+    need(blk, IQ3_S_BLOCK_BYTES)?;
+    let mut out = [0u8; QK_K / 4];
+    let mut i = 0usize;
+    while i < QK_K / 4 {
+        out[i] = blk[2 + i];
+        i += 1;
+    }
+    Ok(out)
+}
+
+/// The eight high-index bytes of an IQ3_S block: bit `e` of `qh[ib]` is bit 8 of entry `e`'s
+/// 9-bit index.
+pub fn iq3_s_qh(blk: &[u8]) -> Result<[u8; IQ3_GROUPS], QuantError> {
+    need(blk, IQ3_S_BLOCK_BYTES)?;
+    let mut out = [0u8; IQ3_GROUPS];
+    let mut ib = 0usize;
+    while ib < IQ3_GROUPS {
+        out[ib] = blk[2 + QK_K / 4 + ib];
+        ib += 1;
+    }
+    Ok(out)
+}
+
+/// The 32 raw sign bytes of an IQ3_S block: group `l` of sub-block `ib` at `4·ib + l`, bit `j`
+/// the sign of lane `j`.
+pub fn iq3_s_signs(blk: &[u8]) -> Result<[u8; QK_K / 8], QuantError> {
+    need(blk, IQ3_S_BLOCK_BYTES)?;
+    let mut out = [0u8; QK_K / 8];
+    let mut i = 0usize;
+    while i < QK_K / 8 {
+        out[i] = blk[2 + QK_K / 4 + IQ3_GROUPS + i];
+        i += 1;
+    }
+    Ok(out)
+}
+
+/// The four scale bytes of an IQ3_S block: byte `ib/2`, the low nibble for the even sub-block and
+/// the high nibble for the odd.
+pub fn iq3_s_scales(blk: &[u8]) -> Result<[u8; IQ3_S_N_SCALE], QuantError> {
+    need(blk, IQ3_S_BLOCK_BYTES)?;
+    let mut out = [0u8; IQ3_S_N_SCALE];
+    let mut i = 0usize;
+    while i < IQ3_S_N_SCALE {
+        out[i] = blk[2 + QK_K / 4 + IQ3_GROUPS + QK_K / 8 + i];
+        i += 1;
+    }
+    Ok(out)
+}
+
+/// The `f16` scale bits of an IQ1_M block, assembled as llama.cpp does from the four `uint16` of
+/// its `scales` field: the high nibble of `sc[i]` is nibble `i` of `d` (`(sc[0] >> 12) |
+/// ((sc[1] >> 8) & 0x00f0) | ((sc[2] >> 4) & 0x0f00) | (sc[3] & 0xf000)`), i.e. the high nibbles
+/// of the odd `scales` bytes, low nibble of `d` first.
+pub fn iq1_m_d(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, IQ1_M_BLOCK_BYTES)?;
+    let sc = iq1_m_scale_words(blk)?;
+    Ok((sc[0] >> 12) | ((sc[1] >> 8) & 0x00f0) | ((sc[2] >> 4) & 0x0f00) | (sc[3] & 0xf000))
+}
+
+/// The 32 low-8 lattice-index bytes of an IQ1_M block: sub-block `ib`, group `l` at `4·ib + l`.
+pub fn iq1_m_qs(blk: &[u8]) -> Result<[u8; QK_K / 8], QuantError> {
+    need(blk, IQ1_M_BLOCK_BYTES)?;
+    let mut out = [0u8; QK_K / 8];
+    let mut i = 0usize;
+    while i < QK_K / 8 {
+        out[i] = blk[i];
+        i += 1;
+    }
+    Ok(out)
+}
+
+/// The eight `uint16` of an IQ1_M block, one per sub-block, little-endian: group `l`'s three high
+/// index bits at `4l` (llama.cpp: `qh[0]` bits 0-2 and 4-6 for groups 0-1, `qh[1]` bits 0-2 and
+/// 4-6 for groups 2-3) and the delta sign of group `l` at bit `4l + 3` (`1` → `−IQ1M_DELTA`).
+pub fn iq1_m_qh(blk: &[u8]) -> Result<[u16; IQ3_GROUPS], QuantError> {
+    need(blk, IQ1_M_BLOCK_BYTES)?;
+    let mut out = [0u16; IQ3_GROUPS];
+    let mut ib = 0usize;
+    while ib < IQ3_GROUPS {
+        out[ib] = u16le(blk, QK_K / 8 + 2 * ib);
+        ib += 1;
+    }
+    Ok(out)
+}
+
+/// The eight `scales` bytes of an IQ1_M block.
+pub fn iq1_m_scales(blk: &[u8]) -> Result<[u8; QK_K / 32], QuantError> {
+    need(blk, IQ1_M_BLOCK_BYTES)?;
+    let mut out = [0u8; QK_K / 32];
+    let mut i = 0usize;
+    while i < QK_K / 32 {
+        out[i] = blk[QK_K / 8 + 2 * (QK_K / 32) + i];
+        i += 1;
+    }
+    Ok(out)
+}
+
+/// The four `uint16` of an IQ1_M `scales` field (llama.cpp `sc`), little-endian: each carries four
+/// 3-bit scale codes in bits 0..11 (two per sub-block) and one `f16` nibble in bits 12..15.
+fn iq1_m_scale_words(blk: &[u8]) -> Result<[u16; 4], QuantError> {
+    let s = iq1_m_scales(blk)?;
+    let mut out = [0u16; 4];
+    let mut i = 0usize;
+    while i < 4 {
+        out[i] = u16::from(s[2 * i]) | (u16::from(s[2 * i + 1]) << 8);
+        i += 1;
+    }
+    Ok(out)
+}
+
+/// The two 3-bit scale codes of IQ1_M sub-block `ib` (lanes 0-15, 16-31):
+/// `(sc[ib/2] >> (6·(ib % 2) + {0, 3})) & 7`.
+pub fn iq1_m_scale_codes(blk: &[u8], ib: usize) -> Result<[u8; 2], QuantError> {
+    if ib >= IQ3_GROUPS {
+        return Err(QuantError::Truncated {
+            need: IQ3_GROUPS,
+            have: ib + 1,
+        });
+    }
+    let sc = iq1_m_scale_words(blk)?[ib / 2] >> (6 * (ib % 2) as u32);
+    Ok([(sc & 7) as u8, ((sc >> 3) & 7) as u8])
+}
+
+/// The IQ3_XXS sub-block `ib`: eight 4-lane entries `±IQ3_XXS_GRID[qs[8·ib + e]]` under the sign
+/// pattern `KSIGNS_IQ2XS[(aux32 >> 7l) & 127]` (lane `j` of group `l` is entry `2l + j/4`, lane
+/// `j % 4`), one 4-bit scale code for the whole sub-block; the slope is `d·(2·ls + 1)/4`.
+pub fn iq3_xxs_group(blk: &[u8], ib: usize) -> Result<IqGroup, QuantError> {
+    if ib >= IQ3_GROUPS {
+        return Err(QuantError::Truncated {
+            need: IQ3_GROUPS,
+            have: ib + 1,
+        });
+    }
+    let qs = iq3_xxs_qs(blk)?;
+    let aux = iq3_xxs_aux(blk)?[ib];
+    let mut lattice = [0i8; 32];
+    let mut l = 0usize;
+    while l < 4 {
+        let signs = KSIGNS_IQ2XS[((aux >> (7 * l)) & 127) as usize];
+        let mut j = 0usize;
+        while j < 8 {
+            let grid = IQ3_XXS_GRID[usize::from(qs[8 * ib + 2 * l + (j >> 2)])];
+            let v = i32::from(lattice_lane(grid, j & 3))
+                * if signs & KMASK_IQ2XS[j] != 0 { -1 } else { 1 };
+            lattice[8 * l + j] = v as i8;
+            j += 1;
+        }
+        l += 1;
+    }
+    let ls = (aux >> 28) as u8;
+    Ok(IqGroup {
+        lattice,
+        sub: [ls, ls],
+        slope_shift: 2,
+    })
+}
+
+/// The IQ3_S sub-block `ib`: eight 4-lane entries `±IQ3_S_GRID[qs[8·ib + e] | qh_bit e << 8]`
+/// under the raw sign byte `signs[4·ib + l]`, one 4-bit scale code per sub-block (the nibble of
+/// `scales[ib/2]`); the slope is `d·(2·sc + 1)`.
+pub fn iq3_s_group(blk: &[u8], ib: usize) -> Result<IqGroup, QuantError> {
+    if ib >= IQ3_GROUPS {
+        return Err(QuantError::Truncated {
+            need: IQ3_GROUPS,
+            have: ib + 1,
+        });
+    }
+    let qs = iq3_s_qs(blk)?;
+    let qh = iq3_s_qh(blk)?[ib];
+    let signs = iq3_s_signs(blk)?;
+    let scales = iq3_s_scales(blk)?;
+    let sc = scales[ib / 2];
+    let sc = if ib % 2 == 0 { sc & 0xf } else { sc >> 4 };
+    let mut lattice = [0i8; 32];
+    let mut l = 0usize;
+    while l < 4 {
+        let sign = signs[4 * ib + l];
+        let mut j = 0usize;
+        while j < 8 {
+            let e = 2 * l + (j >> 2);
+            let idx = usize::from(qs[8 * ib + e]) | (usize::from((qh >> e) & 1) << 8);
+            let grid = IQ3_S_GRID[idx];
+            let v = i32::from(lattice_lane(grid, j & 3))
+                * if sign & KMASK_IQ2XS[j] != 0 { -1 } else { 1 };
+            lattice[8 * l + j] = v as i8;
+            j += 1;
+        }
+        l += 1;
+    }
+    Ok(IqGroup {
+        lattice,
+        sub: [sc, sc],
+        slope_shift: 0,
+    })
+}
+
+/// The IQ1_M sub-block `ib`: lattice `8·(g + δ)` over `IQ1_S_GRID[qs[l] | qh bits]` (bytes
+/// `00`, `01`, `ff`), two 3-bit scale codes ([`iq1_m_scale_codes`]) and the per-group delta sign
+/// bit; the slope is `d·(2·sc + 1)/8` like `IQ1_S`.
+pub fn iq1_m_group(blk: &[u8], ib: usize) -> Result<IqGroup, QuantError> {
+    if ib >= IQ3_GROUPS {
+        return Err(QuantError::Truncated {
+            need: IQ3_GROUPS,
+            have: ib + 1,
+        });
+    }
+    let qs = iq1_m_qs(blk)?;
+    let qh = iq1_m_qh(blk)?[ib];
+    let sub = iq1_m_scale_codes(blk, ib)?;
+    let mut lattice = [0i8; 32];
+    let mut l = 0usize;
+    while l < 4 {
+        // group l's field of the uint16: the three high index bits at 4l, the delta sign at 4l + 3
+        let f = qh >> (4 * l);
+        let idx = usize::from(qs[4 * ib + l]) | (usize::from(f & 7) << 8);
+        let delta: i32 = if f & 8 != 0 { -1 } else { 1 };
+        let grid = IQ1_S_GRID[idx];
+        let mut j = 0usize;
+        while j < 8 {
+            let g = i32::from(lattice_byte(grid, j) as i8);
+            lattice[8 * l + j] = (8 * g + delta) as i8;
+            j += 1;
+        }
+        l += 1;
+    }
+    Ok(IqGroup {
+        lattice,
+        sub,
+        slope_shift: 3,
+    })
+}
+
+/// The carrier view of sub-block `ib` for the IQ type `t` (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`,
+/// `IQ3_XXS`, `IQ3_S`, `IQ1_M`); `UnknownType` for any other.
 pub fn iq_group(t: u32, blk: &[u8], ib: usize) -> Result<IqGroup, QuantError> {
     match t {
         GGML_TYPE_IQ2_XXS => iq2_xxs_group(blk, ib),
         GGML_TYPE_IQ2_XS => iq2_xs_group(blk, ib),
         GGML_TYPE_IQ2_S => iq2_s_group(blk, ib),
         GGML_TYPE_IQ1_S => iq1_s_group(blk, ib),
+        GGML_TYPE_IQ3_XXS => iq3_xxs_group(blk, ib),
+        GGML_TYPE_IQ3_S => iq3_s_group(blk, ib),
+        GGML_TYPE_IQ1_M => iq1_m_group(blk, ib),
         other => Err(QuantError::UnknownType(other)),
     }
 }
 
-/// The raw `f16` scale bits of an IQ2/IQ1 block of type `t`.
+/// The raw `f16` scale bits of an IQ block of type `t` (`IQ1_M`: assembled from its `scales`
+/// nibbles, [`iq1_m_d`]).
 pub fn iq_d(t: u32, blk: &[u8]) -> Result<u16, QuantError> {
     match t {
         GGML_TYPE_IQ2_XXS => iq2_xxs_d(blk),
         GGML_TYPE_IQ2_XS => iq2_xs_d(blk),
         GGML_TYPE_IQ2_S => iq2_s_d(blk),
         GGML_TYPE_IQ1_S => iq1_s_d(blk),
+        GGML_TYPE_IQ3_XXS => iq3_xxs_d(blk),
+        GGML_TYPE_IQ3_S => iq3_s_d(blk),
+        GGML_TYPE_IQ1_M => iq1_m_d(blk),
         other => Err(QuantError::UnknownType(other)),
     }
 }
@@ -1287,18 +1776,148 @@ pub fn dequant_iq1_s_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), Quan
     Ok(())
 }
 
+/// IQ3_XXS → `f32` (the test oracle), llama.cpp `dequantize_row_iq3_xxs`'s arithmetic and order:
+/// `db = d·(0.5 + ls)·0.5`, `w = db·grid[j]·±1` over two 4-lane entries per 8-weight group.
+/// Never on the serving path.
+pub fn dequant_iq3_xxs_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
+    need(blk, IQ3_XXS_BLOCK_BYTES)?;
+    let d = f16le(blk, 0);
+    let qs = iq3_xxs_qs(blk)?;
+    let aux = iq3_xxs_aux(blk)?;
+    let mut ib = 0usize;
+    while ib < IQ3_GROUPS {
+        let a = aux[ib];
+        let db = d * (0.5 + f32::from((a >> 28) as u8)) * 0.5;
+        let mut l = 0usize;
+        while l < 4 {
+            let signs = KSIGNS_IQ2XS[((a >> (7 * l)) & 127) as usize];
+            let grid1 = IQ3_XXS_GRID[usize::from(qs[8 * ib + 2 * l])];
+            let grid2 = IQ3_XXS_GRID[usize::from(qs[8 * ib + 2 * l + 1])];
+            let mut j = 0usize;
+            while j < 4 {
+                let s1 = if signs & KMASK_IQ2XS[j] != 0 {
+                    -1.0
+                } else {
+                    1.0
+                };
+                let s2 = if signs & KMASK_IQ2XS[j + 4] != 0 {
+                    -1.0
+                } else {
+                    1.0
+                };
+                out[32 * ib + 8 * l + j] = db * f32::from(lattice_lane(grid1, j)) * s1;
+                out[32 * ib + 8 * l + 4 + j] = db * f32::from(lattice_lane(grid2, j)) * s2;
+                j += 1;
+            }
+            l += 1;
+        }
+        ib += 1;
+    }
+    Ok(())
+}
+
+/// IQ3_S → `f32` (the test oracle), llama.cpp `dequantize_row_iq3_s`'s arithmetic and order:
+/// `db = d·(1 + 2·sc)`, `w = db·grid[j]·±1` under the raw sign bytes, one 4-bit code per
+/// sub-block. Never on the serving path.
+pub fn dequant_iq3_s_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
+    need(blk, IQ3_S_BLOCK_BYTES)?;
+    let d = f16le(blk, 0);
+    let qs = iq3_s_qs(blk)?;
+    let qh = iq3_s_qh(blk)?;
+    let signs = iq3_s_signs(blk)?;
+    let scales = iq3_s_scales(blk)?;
+    let mut ib = 0usize;
+    while ib < IQ3_GROUPS {
+        let code = if ib % 2 == 0 {
+            scales[ib / 2] & 0xf
+        } else {
+            scales[ib / 2] >> 4
+        };
+        let db = d * (1 + 2 * u32::from(code)) as f32;
+        let mut l = 0usize;
+        while l < 4 {
+            let sign = signs[4 * ib + l];
+            let mut e = 0usize;
+            while e < 2 {
+                let idx = usize::from(qs[8 * ib + 2 * l + e])
+                    | ((u32::from(qh[ib]) << (8 - 2 * l - e)) & 256) as usize;
+                let grid = IQ3_S_GRID[idx];
+                let mut j = 0usize;
+                while j < 4 {
+                    let s = if sign & KMASK_IQ2XS[4 * e + j] != 0 {
+                        -1.0
+                    } else {
+                        1.0
+                    };
+                    out[32 * ib + 8 * l + 4 * e + j] = db * f32::from(lattice_lane(grid, j)) * s;
+                    j += 1;
+                }
+                e += 1;
+            }
+            l += 1;
+        }
+        ib += 1;
+    }
+    Ok(())
+}
+
+/// IQ1_M → `f32` (the test oracle), llama.cpp `dequantize_row_iq1_m`'s arithmetic and order: the
+/// `f16` scale from the `scales` nibbles, `dl = d·(2·sc + 1)` per 16 lanes, `w = dl·(grid[j] + δ)`.
+/// Never on the serving path.
+pub fn dequant_iq1_m_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
+    need(blk, IQ1_M_BLOCK_BYTES)?;
+    let sc = iq1_m_scale_words(blk)?;
+    let d = f16_to_f32(iq1_m_d(blk)?);
+    let qs = iq1_m_qs(blk)?;
+    let qh = iq1_m_qh(blk)?;
+    let mut ib = 0usize;
+    while ib < IQ3_GROUPS {
+        let dl1 = d * (2 * u32::from((sc[ib / 2] >> (6 * (ib % 2) as u32)) & 7) + 1) as f32;
+        let dl2 = d * (2 * u32::from((sc[ib / 2] >> (6 * (ib % 2) as u32 + 3)) & 7) + 1) as f32;
+        let mut l = 0usize;
+        while l < 4 {
+            let idx = usize::from(qs[4 * ib + l]) | (usize::from((qh[ib] >> (4 * l)) & 7) << 8);
+            let delta = if qh[ib] & (8 << (4 * l)) != 0 {
+                -IQ1M_DELTA
+            } else {
+                IQ1M_DELTA
+            };
+            let grid = IQ1_S_GRID[idx];
+            let dl = if l < 2 { dl1 } else { dl2 };
+            let mut j = 0usize;
+            while j < 8 {
+                out[32 * ib + 8 * l + j] = dl * (f32::from(lattice_byte(grid, j) as i8) + delta);
+                j += 1;
+            }
+            l += 1;
+        }
+        ib += 1;
+    }
+    Ok(())
+}
+
 /// Dequantize one 256-weight super-block of type `t` from `blk` into `out`.
 pub fn dequant_block(t: u32, blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
     match t {
         GGML_TYPE_Q2_K => dequant_q2_k_block(blk, out),
         GGML_TYPE_Q3_K => dequant_q3_k_block(blk, out),
         GGML_TYPE_Q4_K => dequant_q4_k_block(blk, out),
+        GGML_TYPE_Q5_K => dequant_q5_k_block(blk, out),
         GGML_TYPE_Q6_K => dequant_q6_k_block(blk, out),
         GGML_TYPE_IQ4_XS => dequant_iq4_xs_block(blk, out),
         GGML_TYPE_IQ2_XXS => dequant_iq2_xxs_block(blk, out),
         GGML_TYPE_IQ2_XS => dequant_iq2_xs_block(blk, out),
         GGML_TYPE_IQ2_S => dequant_iq2_s_block(blk, out),
         GGML_TYPE_IQ1_S => dequant_iq1_s_block(blk, out),
+        GGML_TYPE_IQ3_XXS => dequant_iq3_xxs_block(blk, out),
+        GGML_TYPE_IQ3_S => dequant_iq3_s_block(blk, out),
+        GGML_TYPE_IQ1_M => dequant_iq1_m_block(blk, out),
         other => Err(QuantError::UnknownType(other)),
     }
 }
@@ -1372,6 +1991,7 @@ mod tests {
         assert_eq!(block_geom(GGML_TYPE_Q2_K), Some((256, 84)));
         assert_eq!(block_geom(GGML_TYPE_Q3_K), Some((256, 110)));
         assert_eq!(block_geom(GGML_TYPE_Q4_K), Some((256, 144)));
+        assert_eq!(block_geom(GGML_TYPE_Q5_K), Some((256, 176)));
         assert_eq!(block_geom(GGML_TYPE_Q6_K), Some((256, 210)));
         assert_eq!(block_geom(GGML_TYPE_IQ4_XS), Some((256, 136)));
         assert_eq!(block_geom(3), None);
@@ -1530,6 +2150,146 @@ mod tests {
         // d = 0.5 and the raw bits decode to the same value.
         assert_eq!(q5_0_d(&blk).unwrap(), h(0.5));
         assert_eq!(q5_0_scale(&blk, 0).unwrap(), 0.5);
+    }
+
+    /// The Q5_K field readers over a hand-checked fixture: the five-bit code of weight `l` of
+    /// pair `pair`, parity `h` is the low/high nibble of `qs[32·pair + l]` with `qh[l]` bit
+    /// `2·pair + h` as its fifth bit, UNSIGNED; the `(scale, min)` pairs are the Q4_K family
+    /// packing (`get_scale_min_k4`); every reader refuses a short block.
+    #[test]
+    fn q5_k_codes_fold_the_qh_plane_unsigned() {
+        let mut blk = vec![0u8; Q5_K_BLOCK_BYTES];
+        assert_eq!(Q5_K_BLOCK_BYTES, 176, "sizeof(block_q5_K) at af6528e");
+        assert_eq!(Q5_K_QH_OFF, 16);
+        assert_eq!(Q5_K_QS_OFF, 48);
+        blk[0..2].copy_from_slice(&h(0.5).to_le_bytes());
+        blk[2..4].copy_from_slice(&h(0.25).to_le_bytes());
+        // scales[12] at offset 4: first four bytes scale 0..3, next four min 0..3 (6 bits each)
+        blk[4] = 5;
+        blk[8] = 7;
+        // qh[32] at offset 16: qh[0] bit 0 (pair 0, h = 0) and bit 3 (pair 1, h = 1)
+        blk[16] = 0b0000_1001;
+        // qs[128] at offset 48: pair 0's byte 0 = 0xA3 → output 0 low nibble 3 | 16 = 19,
+        // output 32 high nibble 0xA = 10; pair 1's byte 0 (offset 80) = 0x10 → output 64 = 0,
+        // output 96 = 1 | 16 = 17
+        blk[48] = 0xA3;
+        blk[48 + 32] = 0x10;
+        let codes = q5_k_codes(&blk).unwrap();
+        assert_eq!(codes[0], 19);
+        assert_eq!(codes[32], 10);
+        assert_eq!(codes[64], 0);
+        assert_eq!(codes[96], 17);
+        assert_eq!(codes[1], 0);
+        assert_eq!(codes[65], 0);
+        // every code is in 0..=31: unsigned, never offset
+        assert!(codes.iter().all(|&c| c <= 31));
+        assert_eq!(q5_k_d(&blk).unwrap(), h(0.5));
+        assert_eq!(q5_k_dmin(&blk).unwrap(), h(0.25));
+        assert_eq!(q5_k_scale_mins(&blk).unwrap()[0], (5, 7));
+        assert_eq!(q5_k_qh(&blk).unwrap()[0], 0b0000_1001);
+        assert_eq!(q5_k_qs(&blk).unwrap()[0], 0xA3);
+        assert_eq!(q5_k_qs(&blk).unwrap()[32], 0x10);
+        // the oracle's arithmetic and order: d1 = 0.5·5 = 2.5, m1 = 0.25·7 = 1.75
+        let mut out = [0f32; QK_K];
+        dequant_q5_k_block(&blk, &mut out).unwrap();
+        assert_eq!(out[0].to_bits(), (2.5f32 * 19.0 - 1.75).to_bits());
+        assert_eq!(out[1].to_bits(), (-1.75f32).to_bits());
+        // group 1 (outputs 32..63): scale 0, min 0 → y = 0·q − 0 = 0
+        assert_eq!(out[32], 0.0);
+        // short blocks refuse
+        assert_eq!(
+            q5_k_codes(&blk[..Q5_K_BLOCK_BYTES - 1]).err(),
+            Some(QuantError::Truncated {
+                need: Q5_K_BLOCK_BYTES,
+                have: Q5_K_BLOCK_BYTES - 1
+            })
+        );
+        assert_eq!(
+            q5_k_scale_mins(&blk[..Q5_K_QH_OFF - 1]).err(),
+            Some(QuantError::Truncated {
+                need: Q5_K_QH_OFF,
+                have: Q5_K_QH_OFF - 1
+            })
+        );
+        assert!(matches!(
+            q5_k_d(&blk[..3]),
+            Err(QuantError::Truncated { need: 4, have: 3 })
+        ));
+        assert_eq!(ggml_type_name(GGML_TYPE_Q5_K), "Q5_K");
+    }
+
+    /// `dequant_q5_k_block` is llama.cpp's `dequantize_row_q5_K` in its operation order, cast for
+    /// cast: an inline transcription of ggml-quants.c at `af6528e` (`d1 = d·sc`, `m1 = min·m`,
+    /// `y = d1·(lo + qh ? 16 : 0) − m1`) over random blocks whose `d`/`dmin` cycle nine finite
+    /// `f16` values (normal, subnormal, negative, maximal, tiny) is bit-identical to it.
+    #[test]
+    fn q5_k_dequant_is_llama_cpp_order() {
+        fn scale_min(q: &[u8], j: usize) -> (u8, u8) {
+            if j < 4 {
+                (q[j] & 63, q[j + 4] & 63)
+            } else {
+                (
+                    (q[j + 4] & 0xF) | ((q[j - 4] >> 6) << 4),
+                    (q[j + 4] >> 4) | ((q[j] >> 6) << 4),
+                )
+            }
+        }
+        fn llamacpp(blk: &[u8], y: &mut [f32; QK_K]) {
+            let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+            let min = f16_to_f32(u16::from_le_bytes([blk[2], blk[3]]));
+            let (sc, qh, qs) = (&blk[4..16], &blk[16..48], &blk[48..176]);
+            let mut is = 0usize;
+            let (mut u1, mut u2) = (1u8, 2u8);
+            for j in (0..QK_K).step_by(64) {
+                let (s0, m0) = scale_min(sc, is);
+                let d1 = d * f32::from(s0);
+                let m1 = min * f32::from(m0);
+                let (s1, m1b) = scale_min(sc, is + 1);
+                let d2 = d * f32::from(s1);
+                let m2 = min * f32::from(m1b);
+                let ql = &qs[j / 2..j / 2 + 32];
+                for l in 0..32 {
+                    let v = f32::from((ql[l] & 0xF) | if qh[l] & u1 != 0 { 16 } else { 0 });
+                    y[j + l] = d1 * v - m1;
+                }
+                for l in 0..32 {
+                    let v = f32::from((ql[l] >> 4) | if qh[l] & u2 != 0 { 16 } else { 0 });
+                    y[j + 32 + l] = d2 * v - m2;
+                }
+                is += 2;
+                u1 <<= 2;
+                u2 <<= 2;
+            }
+        }
+        const D: [u16; 9] = [
+            0x3800, 0x0001, 0xbc00, 0x7bff, 0x0400, 0x3555, 0xcb00, 0x6800, 0x3c00,
+        ];
+        let mut s = 0x0719_5e1du64;
+        let mut checked = 0usize;
+        for b in 0..512usize {
+            let mut blk = vec![0u8; Q5_K_BLOCK_BYTES];
+            for byte in &mut blk[4..] {
+                s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                *byte = (s >> 33) as u8;
+            }
+            blk[0..2].copy_from_slice(&D[b % 9].to_le_bytes());
+            blk[2..4].copy_from_slice(&D[(b / 9) % 9].to_le_bytes());
+            let mut want = [0f32; QK_K];
+            llamacpp(&blk, &mut want);
+            let mut got = [0f32; QK_K];
+            dequant_q5_k_block(&blk, &mut got).unwrap();
+            for j in 0..QK_K {
+                assert_eq!(
+                    got[j].to_bits(),
+                    want[j].to_bits(),
+                    "block {b} lane {j}: got {:e} want {:e}",
+                    got[j],
+                    want[j]
+                );
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 512 * QK_K);
     }
 
     #[test]
@@ -1748,12 +2508,25 @@ mod tests {
         assert!(out.iter().all(|&v| v == 0.0));
     }
 
-    // ── IQ2_XXS / IQ2_XS / IQ2_S / IQ1_S ──────────────────────────────────────────────────────
+    // ── IQ2_XXS / IQ2_XS / IQ2_S / IQ1_S / IQ3_XXS / IQ3_S / IQ1_M ───────────────────────────
 
-    /// A deterministic IQ2/IQ1 block of type `t` from an LCG stream, with the `f16` scale `d` set
-    /// to `d_bits` (every code field random, so every lattice index and scale code is reachable).
+    /// Every IQ carrier type: the four of item 719 and the three of item 724.
+    const IQ_TYPES: [u32; 7] = [
+        GGML_TYPE_IQ2_XXS,
+        GGML_TYPE_IQ2_XS,
+        GGML_TYPE_IQ2_S,
+        GGML_TYPE_IQ1_S,
+        GGML_TYPE_IQ3_XXS,
+        GGML_TYPE_IQ3_S,
+        GGML_TYPE_IQ1_M,
+    ];
+
+    /// A deterministic IQ block of type `t` from an LCG stream, with the `f16` scale `d` set to
+    /// `d_bits` (every code field random, so every lattice index and scale code is reachable).
+    /// `IQ1_M` has no `d` field: its scale is written into the high nibbles of the odd `scales`
+    /// bytes, as [`iq1_m_d`] assembles it.
     fn iq_block(t: u32, seed: u64, d_bits: u16) -> Vec<u8> {
-        let (_, bb) = block_geom(t).expect("an IQ2/IQ1 type");
+        let (_, bb) = block_geom(t).expect("an IQ type");
         let mut s = seed;
         let mut blk: Vec<u8> = (0..bb)
             .map(|_| {
@@ -1761,8 +2534,32 @@ mod tests {
                 (s >> 33) as u8
             })
             .collect();
-        blk[0..2].copy_from_slice(&d_bits.to_le_bytes());
+        if t == GGML_TYPE_IQ1_M {
+            let base = QK_K / 8 + 2 * (QK_K / 32);
+            for (i, nib) in [(1usize, 0u32), (3, 4), (5, 8), (7, 12)] {
+                blk[base + i] =
+                    (blk[base + i] & 0x0f) | (((u32::from(d_bits) >> nib) & 0xf) as u8) << 4;
+            }
+            assert_eq!(iq1_m_d(&blk).unwrap(), d_bits);
+        } else {
+            blk[0..2].copy_from_slice(&d_bits.to_le_bytes());
+        }
         blk
+    }
+
+    /// The block's 32-lane sub-blocks as the carrier view, with the Q32.32 `d` every finite `f16`
+    /// decodes to exactly (every finite `f16` is a multiple of `2^-24`).
+    fn d_q32(d_bits: u16) -> i64 {
+        let (e, m) = ((d_bits >> 10) & 0x1f, i64::from(d_bits & 0x3ff));
+        let mut v = if e == 0 {
+            m << 8
+        } else {
+            (m + 1024) << (e + 7)
+        };
+        if d_bits >> 15 == 1 {
+            v = -v;
+        }
+        v
     }
 
     /// The lattice tables are llama.cpp's: the value sets, the first and last entries, the sign
@@ -1791,13 +2588,50 @@ mod tests {
         }
         assert_eq!(IQ1_S_GRID[0], 0xffff_ffff_ffff_ffff);
         assert_eq!(IQ1_S_GRID[2047], 0x0101_0101_0101_0101);
+        for v in &IQ3_XXS_GRID {
+            for j in 0..4 {
+                assert!(
+                    matches!(lattice_lane(*v, j), 4 | 12 | 20 | 28 | 36 | 44 | 52 | 62),
+                    "IQ3_XXS lane {} is not one of the eight magnitudes",
+                    lattice_lane(*v, j)
+                );
+            }
+        }
+        assert_eq!(IQ3_XXS_GRID[0], 0x0404_0404);
+        assert_eq!(IQ3_XXS_GRID[255], 0x3e34_1c04);
+        for v in &IQ3_S_GRID {
+            for j in 0..4 {
+                assert!(matches!(
+                    lattice_lane(*v, j),
+                    1 | 3 | 5 | 7 | 9 | 11 | 13 | 15
+                ));
+            }
+        }
+        assert_eq!(IQ3_S_GRID[0], 0x0101_0101);
+        assert_eq!(IQ3_S_GRID[511], 0x0f0f_0101);
         assert_eq!(KSIGNS_IQ2XS[0], 0);
         assert_eq!(KSIGNS_IQ2XS[1], 129);
         assert_eq!(KSIGNS_IQ2XS[127], 255);
         assert_eq!(KMASK_IQ2XS, [1, 2, 4, 8, 16, 32, 64, 128]);
         assert_eq!(IQ1S_DELTA, 0.125);
+        assert_eq!(IQ1M_DELTA, 0.125);
         assert_eq!(IQ2_LATTICE_MAX, 43);
         assert_eq!(IQ1_S_LATTICE_MAX, 9);
+        assert_eq!(IQ3_XXS_LATTICE_MAX, 62);
+        assert_eq!(IQ3_S_LATTICE_MAX, 15);
+        // the slope law, one table: /8 for the IQ2/IQ1 carriers, /4 for IQ3_XXS, whole for IQ3_S
+        for t in [
+            GGML_TYPE_IQ2_XXS,
+            GGML_TYPE_IQ2_XS,
+            GGML_TYPE_IQ2_S,
+            GGML_TYPE_IQ1_S,
+            GGML_TYPE_IQ1_M,
+        ] {
+            assert_eq!(iq_slope_shift(t), Some(3));
+        }
+        assert_eq!(iq_slope_shift(GGML_TYPE_IQ3_XXS), Some(2));
+        assert_eq!(iq_slope_shift(GGML_TYPE_IQ3_S), Some(0));
+        assert_eq!(iq_slope_shift(GGML_TYPE_IQ4_NL), None);
     }
 
     #[test]
@@ -1806,16 +2640,26 @@ mod tests {
         assert_eq!(block_geom(GGML_TYPE_IQ2_XS), Some((256, 74)));
         assert_eq!(block_geom(GGML_TYPE_IQ2_S), Some((256, 82)));
         assert_eq!(block_geom(GGML_TYPE_IQ1_S), Some((256, 50)));
+        // `ggml-common.h` block_iq3_xxs / iq3_s / iq1_m: 2 + 96, 2 + 64 + 8 + 32 + 4, 32 + 16 + 8
+        assert_eq!(block_geom(GGML_TYPE_IQ3_XXS), Some((256, 98)));
+        assert_eq!(block_geom(GGML_TYPE_IQ3_S), Some((256, 110)));
+        assert_eq!(block_geom(GGML_TYPE_IQ1_M), Some((256, 56)));
         assert_eq!(ggml_type_name(GGML_TYPE_IQ2_XXS), "IQ2_XXS");
         assert_eq!(ggml_type_name(GGML_TYPE_IQ2_XS), "IQ2_XS");
         assert_eq!(ggml_type_name(GGML_TYPE_IQ2_S), "IQ2_S");
         assert_eq!(ggml_type_name(GGML_TYPE_IQ1_S), "IQ1_S");
-        for t in [
-            GGML_TYPE_IQ2_XXS,
-            GGML_TYPE_IQ2_XS,
-            GGML_TYPE_IQ2_S,
-            GGML_TYPE_IQ1_S,
-        ] {
+        assert_eq!(ggml_type_name(GGML_TYPE_IQ3_XXS), "IQ3_XXS");
+        assert_eq!(ggml_type_name(GGML_TYPE_IQ3_S), "IQ3_S");
+        assert_eq!(ggml_type_name(GGML_TYPE_IQ1_M), "IQ1_M");
+        // the type ids are `ggml.h`'s at af6528e (sha256 36c1c93e…): IQ3_XXS 18, IQ1_S 19,
+        // IQ4_NL 20, IQ3_S 21, IQ2_S 22, IQ1_M 29
+        assert_eq!(GGML_TYPE_IQ3_XXS, 18);
+        assert_eq!(GGML_TYPE_IQ1_S, 19);
+        assert_eq!(GGML_TYPE_IQ4_NL, 20);
+        assert_eq!(GGML_TYPE_IQ3_S, 21);
+        assert_eq!(GGML_TYPE_IQ2_S, 22);
+        assert_eq!(GGML_TYPE_IQ1_M, 29);
+        for t in IQ_TYPES {
             assert_eq!(
                 required_bytes(t, 256).unwrap(),
                 u64::from(block_geom(t).unwrap().1 as u16)
@@ -1830,13 +2674,9 @@ mod tests {
     /// Every accessor refuses a short payload with the block geometry, never panics, and the
     /// group view refuses a sub-block index past 8.
     #[test]
-    fn iq2_iq1_short_payload_is_refused() {
-        for (t, bb) in [
-            (GGML_TYPE_IQ2_XXS, IQ2_XXS_BLOCK_BYTES),
-            (GGML_TYPE_IQ2_XS, IQ2_XS_BLOCK_BYTES),
-            (GGML_TYPE_IQ2_S, IQ2_S_BLOCK_BYTES),
-            (GGML_TYPE_IQ1_S, IQ1_S_BLOCK_BYTES),
-        ] {
+    fn iq_short_payload_is_refused() {
+        for t in IQ_TYPES {
+            let bb = block_geom(t).unwrap().1;
             let short = vec![0u8; bb - 1];
             assert_eq!(
                 iq_d(t, &short),
@@ -1854,10 +2694,10 @@ mod tests {
             );
             let full = iq_block(t, 7, 0x3800);
             assert_eq!(
-                iq_group(t, &full, IQ2_GROUPS),
+                iq_group(t, &full, IQ3_GROUPS),
                 Err(QuantError::Truncated {
-                    need: IQ2_GROUPS,
-                    have: IQ2_GROUPS + 1
+                    need: IQ3_GROUPS,
+                    have: IQ3_GROUPS + 1
                 })
             );
             let mut out = [0f32; QK_K];
@@ -1873,14 +2713,26 @@ mod tests {
             iq_group(GGML_TYPE_IQ4_NL, &iq_block(GGML_TYPE_IQ1_S, 1, 0x3800), 0),
             Err(QuantError::UnknownType(GGML_TYPE_IQ4_NL))
         );
+        assert_eq!(
+            iq_d(GGML_TYPE_IQ4_NL, &[0u8; 18]),
+            Err(QuantError::UnknownType(GGML_TYPE_IQ4_NL))
+        );
+        // IQ1_M's scale-code reader refuses a sub-block index past 8 too
+        assert_eq!(
+            iq1_m_scale_codes(&iq_block(GGML_TYPE_IQ1_M, 1, 0x3800), IQ3_GROUPS),
+            Err(QuantError::Truncated {
+                need: IQ3_GROUPS,
+                have: IQ3_GROUPS + 1
+            })
+        );
     }
 
     /// THE CARRIER IDENTITY: on random blocks of each type, with `d` normal, subnormal, negative
-    /// and maximal, the kernel form `d·(2·sub + 1)/8·lattice[j]` equals the llama.cpp-order
-    /// oracle lane by lane, bit for bit, and the Q32.32 slopes are exact. The lattice lookup is
-    /// the weight value; nothing is expanded.
+    /// and maximal, the kernel form `d·(2·sub + 1)/2^slope_shift·lattice[j]` equals the
+    /// llama.cpp-order oracle lane by lane, bit for bit, and the Q32.32 slopes are exact. The
+    /// lattice lookup is the weight value; nothing is expanded.
     #[test]
-    fn iq2_iq1_lattice_times_slope_is_the_oracle() {
+    fn iq_lattice_times_slope_is_the_oracle() {
         for (t, oracle) in [
             (
                 GGML_TYPE_IQ2_XXS,
@@ -1889,26 +2741,22 @@ mod tests {
             (GGML_TYPE_IQ2_XS, dequant_iq2_xs_block),
             (GGML_TYPE_IQ2_S, dequant_iq2_s_block),
             (GGML_TYPE_IQ1_S, dequant_iq1_s_block),
+            (GGML_TYPE_IQ3_XXS, dequant_iq3_xxs_block),
+            (GGML_TYPE_IQ3_S, dequant_iq3_s_block),
+            (GGML_TYPE_IQ1_M, dequant_iq1_m_block),
         ] {
             for d_bits in [0x3800u16, 0x0001, 0xbc00, 0x7bff, 0x0400] {
                 for seed in 1..24u64 {
                     let blk = iq_block(t, seed.wrapping_mul(0x9E37_79B9_7F4A_7C15), d_bits);
                     let mut want = [0f32; QK_K];
                     oracle(&blk, &mut want).expect("oracle");
+                    assert_eq!(iq_d(t, &blk).unwrap(), d_bits, "{t}: the block scale");
                     let d = f16_to_f32(d_bits);
-                    // `d` as Q32.32 (`engine::num::dequant::f16_to_fixed`'s formula; that module is
-                    // crate-private here): every finite `f16` is a multiple of `2^-24`.
-                    let (e, m) = ((d_bits >> 10) & 0x1f, i64::from(d_bits & 0x3ff));
-                    let mut d_q32 = if e == 0 {
-                        m << 8
-                    } else {
-                        (m + 1024) << (e + 7)
-                    };
-                    if d_bits >> 15 == 1 {
-                        d_q32 = -d_q32;
-                    }
+                    let d_q32 = d_q32(d_bits);
                     let mut ib = 0usize;
-                    while ib < IQ2_GROUPS {
+                    while ib < IQ3_GROUPS {
+                        let g = iq_group(t, &blk, ib).expect("group");
+                        assert_eq!(g.slope_shift, iq_slope_shift(t).unwrap());
                         let g = iq_group(t, &blk, ib).expect("group");
                         let slopes = g.slopes_q32(d_q32).expect("the slopes are exact");
                         let mut j = 0usize;
@@ -1935,28 +2783,44 @@ mod tests {
     /// the group view exercises all of them (the exhaustive synthetic stream the llama.cpp
     /// oracle harness scores is staged by `IQ2_XXS_RAW` and siblings below).
     #[test]
-    fn iq2_iq1_every_lattice_index_is_reachable() {
+    fn iq_every_lattice_index_is_reachable() {
         let mut seen = [
             vec![false; 256],
             vec![false; 512],
             vec![false; 1024],
             vec![false; 2048],
+            vec![false; 256],
+            vec![false; 512],
+            vec![false; 2048],
         ];
-        for (i, t) in [
-            GGML_TYPE_IQ2_XXS,
-            GGML_TYPE_IQ2_XS,
-            GGML_TYPE_IQ2_S,
-            GGML_TYPE_IQ1_S,
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        for (i, t) in IQ_TYPES.into_iter().enumerate() {
             for seed in 1..4000u64 {
                 let blk = iq_block(t, seed, 0x3800);
                 let mut ib = 0usize;
-                while ib < IQ2_GROUPS {
+                while ib < IQ3_GROUPS {
                     for l in 0..4 {
+                        // the IQ3 types read TWO 4-lane entries per 8-lane group: mark both
+                        if t == GGML_TYPE_IQ3_XXS || t == GGML_TYPE_IQ3_S {
+                            for e in [2 * l, 2 * l + 1] {
+                                let idx = if t == GGML_TYPE_IQ3_XXS {
+                                    usize::from(iq3_xxs_qs(&blk).unwrap()[8 * ib + e])
+                                } else {
+                                    let qs = iq3_s_qs(&blk).unwrap();
+                                    let qh = iq3_s_qh(&blk).unwrap()[ib];
+                                    usize::from(qs[8 * ib + e]) | (usize::from((qh >> e) & 1) << 8)
+                                };
+                                seen[i][idx] = true;
+                            }
+                            iq_group(t, &blk, ib).expect("group");
+                            continue;
+                        }
                         let idx = match t {
+                            GGML_TYPE_IQ1_M => {
+                                let qs = iq1_m_qs(&blk).unwrap();
+                                let qh = iq1_m_qh(&blk).unwrap()[ib];
+                                usize::from(qs[4 * ib + l])
+                                    | (usize::from((qh >> (4 * l)) & 7) << 8)
+                            }
                             GGML_TYPE_IQ2_XXS => {
                                 ((iq2_xxs_aux(&blk).unwrap()[ib][0] >> (8 * l)) & 0xff) as usize
                             }
@@ -2077,72 +2941,35 @@ mod tests {
         agg
     }
 
-    /// llama.cpp's own aggregates over the two fixtures, per type: the synthetic exhaustive stream
-    /// (`IQ2_*_RAW`: 65,536 blocks, every lattice index and scale code, `d` cycling nine finite
-    /// `f16` values; `tools/item719-iq-synth.py` writes it) and the REAL GSQ-RCO shard
-    /// (`GSQ_IQ_GGUF`: `Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf`, sha256
-    /// `d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11`, the main shard of the
-    /// build the item 523 row serves). Both from `dequantize_row_*` of `libggml-base.so` built at
-    /// `af6528e6df5d798f7f1363ec1141699be0f638e2` through `tools/item719-llama-oracle.c`: the
-    /// stream file's sha256 and the library's are in `evidence/item719/`. Each fixture is scored
-    /// when its env is staged and skipped otherwise.
-    #[test]
+    /// The fixtures of one IQ carrier: the env naming its synthetic stream, the stream's note,
+    /// llama.cpp's five aggregates and `max |w|` on it, and the same six on every real tensor of
+    /// the type in the shard.
     #[allow(
         clippy::type_complexity,
         reason = "one row per type: the env names, the two fixtures' five aggregates and maxima"
     )]
-    fn iq2_iq1_blocks_agree_with_llama_cpp() {
-        let cases: [(u32, &str, &str, [u64; 5], f32, [u64; 5], f32); 4] = [
-            // IQ2_XXS: synth 65536 blocks; real 33 tensors, 34,603,008 blocks
-            (
-                GGML_TYPE_IQ2_XXS,
-                "IQ2_XXS_RAW",
-                "IQ2_XXS.synth.bin sha256 137c5ada6e36f05f3758434a3743031dd1eca87f0a243b707ecb1ad96513a89d",
-                [65_536, 0, 0x0081_28e5_5762_f0c0, 0x0000_0000_0848_37a0, 0x5697_83ec_ef3a_bfc0],
-                10_914_604.0,
-                [34_603_008, 0, 0x00da_c369_2047_1f7c, 0x0000_0000_07c1_2324, 0xe8ea_ed0b_b6ed_a52c],
-                1.583_687_8_f32,
-            ),
-            // IQ2_XS: synth 65536; real 28 tensors, 29,360,128 blocks
-            (
-                GGML_TYPE_IQ2_XS,
-                "IQ2_XS_RAW",
-                "IQ2_XS.synth.bin sha256 11efb891dfe600eb72c01ff444b427ce5992cf51c982ea05aafe7a73d304e39c",
-                [65_536, 0, 0x0081_3b11_548a_8700, 0x0000_0000_076d_0b00, 0xe213_f563_0ec1_1300],
-                10_914_604.0,
-                [29_360_128, 0, 0xd9f2_537a_5618_5c64, 0x0000_0000_033f_8d0c, 0x6025_1be1_2da8_0434],
-                1.341_945_6_f32,
-            ),
-            // IQ2_S: synth 65536; real 15 tensors, 15,728,640 blocks
-            (
-                GGML_TYPE_IQ2_S,
-                "IQ2_S_RAW",
-                "IQ2_S.synth.bin sha256 682a78a5abec9302753c518e7d6da943d4b63efdccaa2bda4ac1ae760c64adde",
-                [65_536, 0, 0x0081_341f_0baf_3b88, 0x0000_0000_7075_fad8, 0x169a_ecac_8385_c228],
-                10_914_604.0,
-                [15_728_640, 0, 0x74c4_dfc1_c4a9_71c8, 0x0000_0000_807a_c708, 0xd64d_e01c_50d3_3568],
-                1.360_071_2_f32,
-            ),
-            // IQ1_S: synth 65536; real 6 tensors, 6,291,456 blocks
-            (
-                GGML_TYPE_IQ1_S,
-                "IQ1_S_RAW",
-                "IQ1_S.synth.bin sha256 aaf5951c34b2e70713cffccc3f6b6db3846d109126906803a254efd09685a76b",
-                [65_536, 0, 0x007f_b348_5492_50e0, 0x0000_0000_7b0a_ca20, 0x8044_1830_4fed_2260],
-                1_105_380.0,
-                [6_291_456, 0, 0x2e98_80f3_eb47_2a80, 0x0000_0000_059e_fc80, 0xc437_4120_8e6c_7c80],
-                1.501_693_7_f32,
-            ),
-        ];
+    type Fixtures<const N: usize> = [(
+        u32,
+        &'static str,
+        &'static str,
+        [u64; 5],
+        f32,
+        [u64; 5],
+        f32,
+    ); N];
+
+    /// Assert the crate oracle reproduces llama.cpp's aggregates on every staged fixture of
+    /// `cases`: the synthetic stream when its env is set, the real shard when `GSQ_IQ_GGUF` is.
+    fn assert_llama_cpp_fixtures<const N: usize>(cases: Fixtures<N>) {
         let real = std::env::var("GSQ_IQ_GGUF").ok();
         for (t, env, stream_note, synth, synth_max, want, want_max) in cases {
             if let Ok(path) = std::env::var(env) {
                 let raw = std::fs::read(&path).expect("read the staged stream");
                 let got = aggregate_stream(t, &raw);
                 eprintln!(
-                    "type {t} synthetic {stream_note}: blocks {} nan {} sum {:#018x} xor {:#018x} mix {:#018x} maxabs {}",
-                    got.blocks, got.nan, got.sum, got.xor, got.mix, got.maxabs
-                );
+                "type {t} synthetic {stream_note}: blocks {} nan {} sum {:#018x} xor {:#018x} mix {:#018x} maxabs {}",
+                got.blocks, got.nan, got.sum, got.xor, got.mix, got.maxabs
+            );
                 assert_eq!(got.blocks, synth[0], "{t} {stream_note}");
                 assert_eq!(got.nan, synth[1], "{t} NaN count");
                 assert_eq!(got.sum, synth[2], "{t} Σ bits");
@@ -2153,9 +2980,9 @@ mod tests {
             if let Some(path) = &real {
                 let got = aggregate_gguf_type(t, path);
                 eprintln!(
-                    "type {t} real: blocks {} nan {} sum {:#018x} xor {:#018x} mix {:#018x} maxabs {}",
-                    got.blocks, got.nan, got.sum, got.xor, got.mix, got.maxabs
-                );
+                "type {t} real: blocks {} nan {} sum {:#018x} xor {:#018x} mix {:#018x} maxabs {}",
+                got.blocks, got.nan, got.sum, got.xor, got.mix, got.maxabs
+            );
                 assert_eq!(got.blocks, want[0], "{t}: real blocks");
                 assert_eq!(got.nan, want[1], "{t}: real NaN count");
                 assert_eq!(got.sum, want[2], "{t}: real Σ bits");
@@ -2164,5 +2991,189 @@ mod tests {
                 assert_eq!(got.maxabs, want_max, "{t}: real max |w|");
             }
         }
+    }
+
+    /// `dequantize_row_iq3_xxs` / `_iq3_s` / `_iq1_m` through the extended
+    /// `tools/item719-llama-oracle.c` (`evidence/item724/oracle/`): the synthetic streams
+    /// (`IQ3_XXS_RAW` / `IQ3_S_RAW` / `IQ1_M_RAW`, 65,536 blocks each, every lattice index, sign
+    /// pattern and scale code) and every real tensor of the three types in the same shard
+    /// (`GSQ_IQ_GGUF`). The real block counts are the directory's: 2 / 30 / 6 tensors, 2,097,152 /
+    /// 31,457,280 / 6,291,456 blocks.
+    #[test]
+    fn iq3_iq1m_blocks_agree_with_llama_cpp() {
+        // (type, env, stream note, synth [blocks, nan, Σ, ⊕, mix], synth max, real [...], real max)
+        let cases: Fixtures<3> = [
+            // IQ3_XXS: synth 65536; real 2 tensors, 2,097,152 blocks
+            (
+                GGML_TYPE_IQ3_XXS,
+                "IQ3_XXS_RAW",
+                "IQ3_XXS.synth.bin sha256 22fc4981d3bdf16448cf4e6bee4c224190b6edb21c9536125aedd8ed773461c7",
+                [
+                    65_536,
+                    0,
+                    0x0081_cb4c_3c26_af50,
+                    0x0000_0000_0ca9_3a80,
+                    0x4a00_af5b_0937_2190,
+                ],
+                31_474_672.0,
+                [
+                    2_097_152,
+                    0,
+                    0x0f8e_8ca4_a532_af08,
+                    0x0000_0000_0604_a238,
+                    0x8970_73c9_aa40_3ba8,
+                ],
+                1.240_205_8_f32,
+            ),
+            // IQ3_S: synth 65536; real 30 tensors, 31,457,280 blocks
+            (
+                GGML_TYPE_IQ3_S,
+                "IQ3_S_RAW",
+                "IQ3_S.synth.bin sha256 5e783adc97408e91b110a27c4916f9ba63c7a8135ae6f05bb0acdcb143f0c195",
+                [
+                    65_536,
+                    0,
+                    0x0081_cec8_9a8b_e9f0,
+                    0x0000_0000_887b_67d0,
+                    0x68b5_b540_222a_70b0,
+                ],
+                30_459_360.0,
+                [
+                    31_457_280,
+                    0,
+                    0xe962_bad1_3a60_3b10,
+                    0x0000_0000_78e1_18d0,
+                    0xffec_871e_6920_9850,
+                ],
+                2.115_726_5_f32,
+            ),
+            // IQ1_M: synth 65536; real 6 tensors, 6,291,456 blocks
+            (
+                GGML_TYPE_IQ1_M,
+                "IQ1_M_RAW",
+                "IQ1_M.synth.bin sha256 020741f28197a60ae7ff51724849bb541f4649b88e9e82d6024b789059e6d7fc",
+                [
+                    65_536,
+                    0,
+                    0x007f_abc2_0959_01c0,
+                    0x0000_0000_0e8a_8380,
+                    0x7dca_f2ca_a2a6_24c0,
+                ],
+                1_105_380.0,
+                [
+                    6_291_456,
+                    0,
+                    0x2e9d_1b57_8e47_4900,
+                    0x0000_0000_82b1_0b00,
+                    0x750a_e5eb_4d34_fd00,
+                ],
+                1.487_274_2_f32,
+            ),
+        ];
+        assert_llama_cpp_fixtures(cases);
+    }
+
+    /// llama.cpp's own aggregates over the two fixtures, per type: the synthetic exhaustive stream
+    /// (`IQ2_*_RAW`: 65,536 blocks, every lattice index and scale code, `d` cycling nine finite
+    /// `f16` values; `tools/item719-iq-synth.py` writes it) and the REAL GSQ-RCO shard
+    /// (`GSQ_IQ_GGUF`: `Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf`, sha256
+    /// `d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11`, the main shard of the
+    /// build the item 523 row serves). Both from `dequantize_row_*` of `libggml-base.so` built at
+    /// `af6528e6df5d798f7f1363ec1141699be0f638e2` through `tools/item719-llama-oracle.c`: the
+    /// stream file's sha256 and the library's are in `evidence/item719/`. Each fixture is scored
+    /// when its env is staged and skipped otherwise.
+    #[test]
+    fn iq2_iq1_blocks_agree_with_llama_cpp() {
+        let cases: Fixtures<4> = [
+            // IQ2_XXS: synth 65536 blocks; real 33 tensors, 34,603,008 blocks
+            (
+                GGML_TYPE_IQ2_XXS,
+                "IQ2_XXS_RAW",
+                "IQ2_XXS.synth.bin sha256 137c5ada6e36f05f3758434a3743031dd1eca87f0a243b707ecb1ad96513a89d",
+                [
+                    65_536,
+                    0,
+                    0x0081_28e5_5762_f0c0,
+                    0x0000_0000_0848_37a0,
+                    0x5697_83ec_ef3a_bfc0,
+                ],
+                10_914_604.0,
+                [
+                    34_603_008,
+                    0,
+                    0x00da_c369_2047_1f7c,
+                    0x0000_0000_07c1_2324,
+                    0xe8ea_ed0b_b6ed_a52c,
+                ],
+                1.583_687_8_f32,
+            ),
+            // IQ2_XS: synth 65536; real 28 tensors, 29,360,128 blocks
+            (
+                GGML_TYPE_IQ2_XS,
+                "IQ2_XS_RAW",
+                "IQ2_XS.synth.bin sha256 11efb891dfe600eb72c01ff444b427ce5992cf51c982ea05aafe7a73d304e39c",
+                [
+                    65_536,
+                    0,
+                    0x0081_3b11_548a_8700,
+                    0x0000_0000_076d_0b00,
+                    0xe213_f563_0ec1_1300,
+                ],
+                10_914_604.0,
+                [
+                    29_360_128,
+                    0,
+                    0xd9f2_537a_5618_5c64,
+                    0x0000_0000_033f_8d0c,
+                    0x6025_1be1_2da8_0434,
+                ],
+                1.341_945_6_f32,
+            ),
+            // IQ2_S: synth 65536; real 15 tensors, 15,728,640 blocks
+            (
+                GGML_TYPE_IQ2_S,
+                "IQ2_S_RAW",
+                "IQ2_S.synth.bin sha256 682a78a5abec9302753c518e7d6da943d4b63efdccaa2bda4ac1ae760c64adde",
+                [
+                    65_536,
+                    0,
+                    0x0081_341f_0baf_3b88,
+                    0x0000_0000_7075_fad8,
+                    0x169a_ecac_8385_c228,
+                ],
+                10_914_604.0,
+                [
+                    15_728_640,
+                    0,
+                    0x74c4_dfc1_c4a9_71c8,
+                    0x0000_0000_807a_c708,
+                    0xd64d_e01c_50d3_3568,
+                ],
+                1.360_071_2_f32,
+            ),
+            // IQ1_S: synth 65536; real 6 tensors, 6,291,456 blocks
+            (
+                GGML_TYPE_IQ1_S,
+                "IQ1_S_RAW",
+                "IQ1_S.synth.bin sha256 aaf5951c34b2e70713cffccc3f6b6db3846d109126906803a254efd09685a76b",
+                [
+                    65_536,
+                    0,
+                    0x007f_b348_5492_50e0,
+                    0x0000_0000_7b0a_ca20,
+                    0x8044_1830_4fed_2260,
+                ],
+                1_105_380.0,
+                [
+                    6_291_456,
+                    0,
+                    0x2e98_80f3_eb47_2a80,
+                    0x0000_0000_059e_fc80,
+                    0xc437_4120_8e6c_7c80,
+                ],
+                1.501_693_7_f32,
+            ),
+        ];
+        assert_llama_cpp_fixtures(cases);
     }
 }

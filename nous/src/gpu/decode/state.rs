@@ -15,17 +15,18 @@
 )]
 
 use super::pack::{
-    pack_iq1_s_raw, pack_iq2_s_raw, pack_iq2_xs_raw, pack_iq2_xxs_raw, pack_iq4_nl_raw,
-    pack_iq4_xs_raw, pack_proj_f32, pack_q4_k_raw, pack_q4_k_raw_two_level, pack_q5_0_raw,
-    pack_q6_k_raw, tl_face, Proj,
+    pack_iq1_m_raw, pack_iq1_s_raw, pack_iq2_s_raw, pack_iq2_xs_raw, pack_iq2_xxs_raw,
+    pack_iq3_s_raw, pack_iq3_xxs_raw, pack_iq4_nl_raw, pack_iq4_xs_raw, pack_proj_f32,
+    pack_q4_k_raw, pack_q4_k_raw_two_level, pack_q5_0_raw, pack_q5_k_raw, pack_q6_k_raw,
+    pack_q8_0_raw, tl_face, Proj,
 };
 use super::*;
 use crate::engine::dequant_row_fixed;
 use crate::format::gguf::{Gguf, GgufHeader};
 use crate::format::quant::{
-    block_geom, GGML_TYPE_F32, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS,
-    GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0,
-    GGML_TYPE_Q6_K,
+    block_geom, GGML_TYPE_F32, GGML_TYPE_IQ1_M, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS,
+    GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ3_S, GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS,
+    GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q5_K, GGML_TYPE_Q6_K, GGML_TYPE_Q8_0,
 };
 
 /// The `Config` fields a dense attention layer reads.
@@ -213,6 +214,13 @@ fn raw_rows(gguf: &Gguf, names: &[String]) -> Result<(Vec<u8>, usize), String> {
     Ok((raw, m))
 }
 
+/// Whether every named tensor is stored as [`GGML_TYPE_Q5_K`] — the whole-group type test the
+/// as-stored `Q5_K` branch of [`pack_group`] consults (Orca item 728). Pure over the header, like
+/// [`all_q6_k`].
+fn all_q5_k(h: &GgufHeader, names: &[String]) -> bool {
+    all_type(h, names, GGML_TYPE_Q5_K)
+}
+
 /// Whether every named tensor is stored as [`GGML_TYPE_IQ4_XS`] — the all-IQ4_XS branch of
 /// [`pack_group`]. Pure over the header, like [`all_q6_k`].
 fn all_iq4_xs(h: &GgufHeader, names: &[String]) -> bool {
@@ -233,16 +241,29 @@ fn all_type(h: &GgufHeader, names: &[String], t: u32) -> bool {
         .all(|nm| h.tensor(nm).is_some_and(|td| td.ggml_type == t))
 }
 
+/// Whether every named tensor is stored as [`GGML_TYPE_Q8_0`] — the whole-group type test the
+/// as-stored `Q8_0` branch of [`pack_group`] consults. Pure over the header, like [`all_q6_k`].
+fn all_q8_0(h: &GgufHeader, names: &[String]) -> bool {
+    all_type(h, names, GGML_TYPE_Q8_0)
+}
+
 /// Pack the row-concatenation of `names` (each `[m_i, k]`) as one chart. An all-`IQ4_XS`
 /// (all-`IQ4_NL`) group is the STORED block in every mode: the raw bytes go through
 /// `pack_iq4_xs_raw` (`pack_iq4_nl_raw`) and nothing else is formed — every kernel derives its
-/// scale view from the one `dm` word (`f16(d) | sub<<16 | sub<<24`). Carrier `Q4` mode with every
+/// scale view from the one `dm` word (`f16(d) | sub<<16 | sub<<24`). An all-`Q5_K` group is the
+/// stored block in the `Q5K` chart in every mode (`pack_q5_k_raw`, Orca item 728), and a group
+/// that mixes a `Q5_K` tensor with any other type, or whose `k` is not a whole 256-weight
+/// super-block, is refused by name: it has no one stored chart, and the `f32` branch is never
+/// taken for a `Q5_K` tensor. An all-`Q8_0` group is the stored block in the `Q8` chart in every
+/// mode (`pack_q8_0_raw`), and a group that mixes a `Q8_0` tensor with any other type is refused
+/// by name: it has no one stored chart, and the `f32` branch is never taken for a `Q8_0` tensor.
+/// Carrier `Q4` mode with every
 /// tensor Q4_K: the raw GGUF bytes concatenate row-wise and go through `pack_q4_k_raw` (lossless,
 /// the bytes llama.cpp reads). With every tensor Q5_0 (Q6_K) and `plane_b_ok`: the same row
 /// concatenation goes through `pack_q5_0_raw` (`pack_q6_k_raw`) into the `Carrier::Q5` (`Carrier::Q6`)
 /// two-plane chart. Otherwise the f32 dequantization is packed at Q8 (`Q4` mode) or the mode's own
-/// carrier — the one branch that expands, and the one an `IQ4` tensor never takes. Returns the
-/// chart and the carrier it is at.
+/// carrier — the one branch that expands, and the one an `IQ4`, `Q8_0` or `Q5_K` tensor never
+/// takes. Returns the chart and the carrier it is at.
 pub fn pack_group(
     gguf: &Gguf,
     names: &[String],
@@ -266,10 +287,11 @@ pub fn pack_group(
         let p = pack_iq4_nl_raw(&raw, m, k).map_err(|e| format!("{names:?}: {e:?}"))?;
         return Ok((p, Carrier::IQ4_NL));
     }
-    // The four IQ2/IQ1 carriers (the GSQ-RCO build): the same ruling, the same shape — the raw
-    // block IS the carrier plus the kind, through the one packer that re-lays the stored fields
-    // (`pack_iq_raw`), and the row DP4A gemv's lattice arm reads it. A k that is not a whole
-    // 256-weight block falls through to the refusal below (these types have no other form).
+    // The seven IQ carriers (the GSQ-RCO build; the four IQ2/IQ1 of item 719 and the IQ3_XXS,
+    // IQ3_S and IQ1_M of item 724): the same ruling, the same shape — the raw block IS the
+    // carrier plus the kind, through the one packer that re-lays the stored fields (`pack_iq_raw`),
+    // and the row DP4A gemv's lattice arm reads it. A k that is not a whole 256-weight block
+    // falls through to the refusal below (these types have no other form).
     if k % 256 == 0 {
         for (t, carrier, pack) in [
             (
@@ -281,6 +303,9 @@ pub fn pack_group(
             (GGML_TYPE_IQ2_XS, Carrier::IQ2_XS, pack_iq2_xs_raw),
             (GGML_TYPE_IQ2_S, Carrier::IQ2_S, pack_iq2_s_raw),
             (GGML_TYPE_IQ1_S, Carrier::IQ1_S, pack_iq1_s_raw),
+            (GGML_TYPE_IQ3_XXS, Carrier::IQ3_XXS, pack_iq3_xxs_raw),
+            (GGML_TYPE_IQ3_S, Carrier::IQ3_S, pack_iq3_s_raw),
+            (GGML_TYPE_IQ1_M, Carrier::IQ1_M, pack_iq1_m_raw),
         ] {
             if all_type(&gguf.header, names, t) {
                 let (raw, m) = raw_rows(gguf, names)?;
@@ -288,6 +313,32 @@ pub fn pack_group(
                 return Ok((p, carrier));
             }
         }
+    }
+    // THE RULING, the K-quant face (Orca item 728): a Q5_K group is the stored block in the Q5K
+    // chart. The 176-byte super-block — the f16 (d, dmin) pair, the 12-byte packed six-bit (scale,
+    // min) pairs, the qh high-bit plane and the qs nibbles — IS the carrier's fields: `pack_q5_k_raw`
+    // re-lays them as six words and one `dm` word per 32-lane block with no product formed, so
+    // the kernels apply `sc`, `d` and `dmin` as stored (the Q6_K slope in the integer ring, the
+    // Q4_K intercept from the pair, nothing rounded) and an all-Q5_K group is never expanded.
+    if all_q5_k(&gguf.header, names) {
+        if k % 256 == 0 {
+            let (raw, m) = raw_rows(gguf, names)?;
+            let p = pack_q5_k_raw(&raw, m, k).map_err(|e| format!("{names:?}: {e:?}"))?;
+            return Ok((p, Carrier::Q5K));
+        }
+        // a ragged k falls through to the refusal below: the type has no other form
+    }
+    // THE RULING, the affine face (Orca item 727): a Q8_0 group is the stored block in the Q8
+    // chart. The 34-byte block — an f16 scale, 32 int8 codes — IS `Carrier::Q8`: the int8 byte is
+    // the carrier's unsigned byte with its sign bit inverted, the f16 is the carrier's scale and
+    // `−128·d` the one derived word, so an all-Q8_0 group is never re-charted from f32 (the
+    // re-chart it used to take re-derived `d` and `lo` and re-rounded every code: a second
+    // quantization, measured in `tests/q8_0_chain_pin.rs`). The raw bytes go through
+    // `pack_q8_0_raw` and every kernel reads the one `dm` word.
+    if k % 32 == 0 && all_q8_0(&gguf.header, names) {
+        let (raw, m) = raw_rows(gguf, names)?;
+        let p = pack_q8_0_raw(&raw, m, k).map_err(|e| format!("{names:?}: {e:?}"))?;
+        return Ok((p, Carrier::Q8));
     }
     // THE REFUSAL: a group that carries a lattice carrier but is not served as stored above (a
     // `k` that is not a whole 256-weight block, a group mixing two lattice types, an `IQ4_NL`
@@ -305,6 +356,35 @@ pub fn pack_group(
              256-weight blocks of one type per group (k = {k}); pack_group refuses it rather than \
              expand it",
             crate::format::quant::ggml_type_name(t)
+        ));
+    }
+    // THE REFUSAL, the K-quant face: a group that carries a Q5_K tensor but is not served as
+    // stored above (a `k` that is not a whole 256-weight super-block, a group mixing Q5_K with
+    // another type) has no one stored chart, and it never takes the f32 branch below either: that
+    // branch would re-chart the block at a different carrier.
+    if let Some(nm) = names.iter().find(|nm| {
+        gguf.header
+            .tensor(nm)
+            .is_some_and(|t| t.ggml_type == GGML_TYPE_Q5_K)
+    }) {
+        return Err(format!(
+            "{names:?}: a Q5_K tensor ({nm}) is served only as stored — whole 256-weight \
+             super-blocks of one type per group (k = {k}); pack_group refuses it rather than \
+             re-chart it"
+        ));
+    }
+    // THE REFUSAL, the affine face: a group that carries a Q8_0 tensor but is not served as stored
+    // above (a `k` that is not a whole 32-weight block, a group mixing Q8_0 with another affine
+    // type) has no one stored chart, and it never takes the f32 branch below either: that branch
+    // re-charts a Q8_0 tensor with a different `d`, a different offset and re-rounded codes.
+    if let Some(nm) = names.iter().find(|nm| {
+        gguf.header
+            .tensor(nm)
+            .is_some_and(|t| t.ggml_type == GGML_TYPE_Q8_0)
+    }) {
+        return Err(format!(
+            "{names:?}: a Q8_0 tensor ({nm}) is served only as stored — whole 32-weight blocks of \
+             one type per group (k = {k}); pack_group refuses it rather than re-chart it"
         ));
     }
     if c.carrier == Carrier::Q4 {
@@ -379,7 +459,7 @@ impl LayerW {
     /// chart (`q`,`k`,`v` rows are concatenated into one `qkv` chart, `gate`,`up` into one `gu`
     /// chart, as fold's loader does). An all-`IQ4_XS`/`IQ4_NL` group stays the stored block
     /// (`pack_group`). Each group's carrier is [`pack_group`]'s: Q4_K in `Q4` mode, Q5_0 or Q6_K
-    /// in `Q4` mode on a coopmat device, IQ4_XS/IQ4_NL as stored, else Q8.
+    /// in `Q4` mode on a coopmat device, IQ4_XS/IQ4_NL/Q5_K/Q8_0 as stored, else Q8.
     ///
     /// # Safety
     /// Vulkan buffer creation and upload.
@@ -550,12 +630,13 @@ impl Stream {
 
 #[cfg(test)]
 mod tests {
-    use super::{all_iq4_nl, all_iq4_xs, all_q5_0, all_q6_k, all_type};
+    use super::{all_iq4_nl, all_iq4_xs, all_q5_0, all_q5_k, all_q6_k, all_q8_0, all_type};
     use crate::engine::testdata::model_path;
     use crate::format::gguf::{Gguf, GgufHeader, TensorDesc};
     use crate::format::quant::{
-        GGML_TYPE_F32, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS, GGML_TYPE_IQ2_XXS,
-        GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q6_K,
+        GGML_TYPE_F32, GGML_TYPE_IQ1_M, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS,
+        GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ3_S, GGML_TYPE_IQ3_XXS, GGML_TYPE_IQ4_NL, GGML_TYPE_IQ4_XS,
+        GGML_TYPE_Q4_K, GGML_TYPE_Q5_0, GGML_TYPE_Q5_K, GGML_TYPE_Q6_K, GGML_TYPE_Q8_0,
     };
     use crate::gpu::simt::Carrier;
 
@@ -598,17 +679,20 @@ mod tests {
         assert!(all_iq4_nl(&nl, &["a".to_string()]));
     }
 
-    /// The four IQ2/IQ1 group tests over a synthetic directory: a group is one lattice type only
-    /// when every named tensor is present and of that type; a mixed group (two lattice types, or a
-    /// lattice type beside an affine one) is none of them, so `pack_group` refuses it by name
+    /// The seven IQ carriers' group tests over a synthetic directory: a group is one lattice type
+    /// only when every named tensor is present and of that type; a mixed group (two lattice types,
+    /// or a lattice type beside an affine one) is none of them, so `pack_group` refuses it by name
     /// rather than expanding it.
     #[test]
-    fn iq2_iq1_group_tests_need_every_tensor() {
+    fn iq_group_tests_need_every_tensor() {
         for t in [
             GGML_TYPE_IQ2_XXS,
             GGML_TYPE_IQ2_XS,
             GGML_TYPE_IQ2_S,
             GGML_TYPE_IQ1_S,
+            GGML_TYPE_IQ3_XXS,
+            GGML_TYPE_IQ3_S,
+            GGML_TYPE_IQ1_M,
         ] {
             let both = header(&[("a", t), ("b", t)]);
             let names = ["a".to_string(), "b".to_string()];
@@ -626,6 +710,9 @@ mod tests {
                 GGML_TYPE_IQ2_XS,
                 GGML_TYPE_IQ2_S,
                 GGML_TYPE_IQ1_S,
+                GGML_TYPE_IQ3_XXS,
+                GGML_TYPE_IQ3_S,
+                GGML_TYPE_IQ1_M,
                 GGML_TYPE_IQ4_XS,
                 GGML_TYPE_Q4_K,
             ] {
@@ -639,7 +726,7 @@ mod tests {
                 Carrier::lattice_of_ggml_type(t).map(|c| c.ggml_type()),
                 Some(t)
             );
-            assert!(Carrier::lattice_of_ggml_type(t).is_some_and(|c| c.is_iq2_iq1()));
+            assert!(Carrier::lattice_of_ggml_type(t).is_some_and(|c| c.is_iq_lattice()));
         }
         assert!(Carrier::lattice_of_ggml_type(GGML_TYPE_Q4_K).is_none());
         assert!(Carrier::lattice_of_ggml_type(GGML_TYPE_F32).is_none());
@@ -657,6 +744,34 @@ mod tests {
         assert!(!all_q5_0(&one, &["a".to_string(), "missing".to_string()]));
     }
 
+    /// The whole-group type test over a synthetic directory: `all_q5_k` holds only when every named
+    /// tensor is present and Q5_K; a group mixing Q5_K with another affine or a lattice type is
+    /// not all-Q5_K, so `pack_group` refuses it by name rather than expanding it.
+    #[test]
+    fn all_q5_k_needs_every_tensor() {
+        let both = header(&[("a", GGML_TYPE_Q5_K), ("b", GGML_TYPE_Q5_K)]);
+        let names = ["a".to_string(), "b".to_string()];
+        assert!(all_q5_k(&both, &names));
+        assert!(!all_q5_k(
+            &both,
+            &["a".to_string(), "b".to_string(), "c".to_string()]
+        ));
+        for other in [
+            GGML_TYPE_Q4_K,
+            GGML_TYPE_Q5_0,
+            GGML_TYPE_Q6_K,
+            GGML_TYPE_F32,
+            GGML_TYPE_IQ4_XS,
+            GGML_TYPE_IQ2_XXS,
+        ] {
+            let mixed = header(&[("a", GGML_TYPE_Q5_K), ("b", other)]);
+            assert!(!all_q5_k(&mixed, &names), "Q5_K mixed with {other}");
+        }
+        assert_eq!(GGML_TYPE_Q5_K, 13, "ggml.h at af6528e");
+        assert!(Carrier::lattice_of_ggml_type(GGML_TYPE_Q5_K).is_none());
+        assert_eq!(Carrier::Q5K.ggml_type(), GGML_TYPE_Q5_K);
+    }
+
     /// The whole-group type test over a synthetic directory: `all_q6_k` holds only when every named
     /// tensor is present and Q6_K.
     #[test]
@@ -667,6 +782,32 @@ mod tests {
         assert!(!all_q6_k(&mixed, &["a".to_string(), "b".to_string()]));
         let one = header(&[("a", GGML_TYPE_Q6_K)]);
         assert!(!all_q6_k(&one, &["a".to_string(), "missing".to_string()]));
+    }
+
+    /// The whole-group type test over a synthetic directory: `all_q8_0` holds only when every
+    /// named tensor is present and Q8_0; a group mixing Q8_0 with an affine or a lattice type is
+    /// not all-Q8_0, so `pack_group` refuses it by name rather than re-charting it from f32.
+    #[test]
+    fn all_q8_0_needs_every_tensor() {
+        let both = header(&[("a", GGML_TYPE_Q8_0), ("b", GGML_TYPE_Q8_0)]);
+        let names = ["a".to_string(), "b".to_string()];
+        assert!(all_q8_0(&both, &names));
+        assert!(!all_q8_0(
+            &both,
+            &["a".to_string(), "b".to_string(), "c".to_string()]
+        ));
+        for other in [
+            GGML_TYPE_Q4_K,
+            GGML_TYPE_Q5_0,
+            GGML_TYPE_Q6_K,
+            GGML_TYPE_F32,
+            GGML_TYPE_IQ4_XS,
+            GGML_TYPE_IQ2_XXS,
+        ] {
+            let mixed = header(&[("a", GGML_TYPE_Q8_0), ("b", other)]);
+            assert!(!all_q8_0(&mixed, &names), "Q8_0 mixed with {other}");
+        }
+        assert!(Carrier::lattice_of_ggml_type(GGML_TYPE_Q8_0).is_none());
     }
 
     /// The selection predicate the loader reads, on qwen05b-Q4_K_M blk.0: the all-Q5_0 groups

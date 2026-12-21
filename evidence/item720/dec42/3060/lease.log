@@ -1,0 +1,256 @@
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-20T21:56:59Z)
+reading: 2026-12-20T21:56:59Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 3578041 3584842 3596785 3598626 3609066 3612185 3612188 3621491 3621504 3632527 3632636 3632646 3632670 3632671 3632672 3632674 3632675
+  holder pid 3578041: bash evidence/item723/lease-run.sh attn-read-3060 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-ca
+  holder pid 3584842: bash evidence/item723/lease-run.sh gpulib env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1
+  holder pid 3596785: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3598626: bash $HOME/factory/review-130/bin/hold.sh proof /bin/bash $HOME/factory/review-130/bin/proof.sh 
+  holder pid 3609066: /bin/sh ./tools/item727-lease-run.sh device-leg-gsq $HOME/factory/item727-bin/q8_0_chain_pin --ignored --noc
+  holder pid 3612185: bash $HOME/factory/review-131/hold-wait.sh gpu-suite $HOME/factory/review-131/target/release/dep
+  holder pid 3612188: flock -w 900 9
+  holder pid 3621491: bash ./hold-review.sh timeout 3000 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin IT
+  holder pid 3621504: flock -w 900 9
+  holder pid 3632527: sleep 10
+  holder pid 3632636: sleep 10
+  holder pid 3632646: sleep 10
+  holder pid 3632670: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3632671: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 3632672: 
+  holder pid 3632674: 
+  holder pid 3632675: 
+  latest release across the lease logs: 2026-12-20T21:26:59Z; device: NVIDIA GeForce RTX 3060, 0 %, 74 MiB
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-20T22:13:59Z)
+reading: 2026-12-20T22:13:59Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 3578041 3621491 3635342 3635975 3650723 3652778 3667202 3669354 3669412 3669456 3669457 3669477 3669478 3669479 3669481 3669482
+  holder pid 3578041: bash evidence/item723/lease-run.sh attn-read-3060 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-ca
+  holder pid 3621491: bash ./hold-review.sh timeout 3000 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin IT
+  holder pid 3635342: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3635975: /bin/bash $HOME/item709-runs/measure-box.sh lib
+  holder pid 3650723: sleep 900
+  holder pid 3652778: /bin/sh ./tools/item727-lease-run.sh device-leg-gsq $HOME/factory/item727-bin/q8_0_chain_pin --ignored --noc
+  holder pid 3667202: bash evidence/item723/lease-run.sh attn-read-3060 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-ca
+  holder pid 3669354: sleep 10
+  holder pid 3669412: sleep 15
+  holder pid 3669456: sleep 10
+  holder pid 3669457: sleep 10
+  holder pid 3669477: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3669478: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 3669479: 
+  holder pid 3669481: 
+  holder pid 3669482: 
+  latest release across the lease logs: 2026-12-20T22:02:34Z; device: NVIDIA GeForce RTX 3060, 0 %, 1 MiB
+gap: a release landed during the wait (2026-12-20T22:34:36Z); holding the lock 900s more
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-20T22:49:36Z flock='41: FLOCK  ADVISORY  WRITE 3698275 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-20T22:34:36Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_attn_read_exact-c57c35c998c5157cfe480005fbb316a427564a2f --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-20T22:49:43Z rc=0
+gap: a release landed during the wait (2026-12-20T23:09:09Z); holding the lock 900s more
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-20T23:24:09Z flock='47: FLOCK  ADVISORY  WRITE 3739262 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-20T23:09:09Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_attn_read_exact-ba2e8c843c4615f3442f4347bebd106668d2e3c1 --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-20T23:24:16Z rc=0
+gap: a release landed during the wait (2026-12-20T23:39:23Z); holding the lock 900s more
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-20T23:54:23Z flock='53: FLOCK  ADVISORY  WRITE 3786184 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-20T23:39:23Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_attn_read_exact-dec18-ba2e8c843c4615f3442f4347bebd106668d2e3c1 --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-20T23:54:23Z rc=101
+gap: a release landed during the wait (2026-12-21T00:15:11Z); holding the lock 900s more
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T00:28:10Z)
+reading: 2026-12-21T00:28:10Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 3793092 3815867 3831927 3833796 3848972 3859891 3861291 3862380 3862597 3862731 3862748 3883369 3883380 3883443 3883444 3883445 3883447 3883448
+  holder pid 3793092: /bin/sh ./tools/item727-lease-run.sh device-leg-ud $HOME/factory/item727-bin/q8_0_chain_pin --ignored --noca
+  holder pid 3815867: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3831927: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3833796: 
+  holder pid 3848972: 
+  holder pid 3859891: sleep 900
+  holder pid 3861291: sh tools/item728-lease-run.sh q5k-all bash .item-728/inner-3060.sh
+  holder pid 3862380: /bin/bash $HOME/item709-runs/measure-box.sh all
+  holder pid 3862597: flock -w 3600 9
+  holder pid 3862731: bash evidence/item723/lease-run.sh attn-read-3060 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-ca
+  holder pid 3862748: flock -w 1800 9
+  holder pid 3883369: sleep 10
+  holder pid 3883380: sleep 10
+  holder pid 3883443: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3883444: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 3883445: 
+  holder pid 3883447: 
+  holder pid 3883448: 
+  latest release across the lease logs: 2026-12-21T00:15:11Z; device: NVIDIA GeForce RTX 3060, 0 %, 1 MiB
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-21T00:30:11Z flock='17: FLOCK  ADVISORY  WRITE 3844955 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T00:15:11Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_pq2_coopmat-ba2e8c843c4615f3442f4347bebd106668d2e3c1 --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-21T00:32:27Z rc=0
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T00:45:11Z)
+reading: 2026-12-21T00:45:11Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 3793092 3859902 3862380 3862731 3862748 3884508 3885486 3949461 3952741 3952742 3952743 3952745 3952746
+  holder pid 3793092: /bin/sh ./tools/item727-lease-run.sh device-leg-ud $HOME/factory/item727-bin/q8_0_chain_pin --ignored --noca
+  holder pid 3859902: bash ./hold-review.sh timeout 3000 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin IT
+  holder pid 3862380: /bin/bash $HOME/item709-runs/measure-box.sh all
+  holder pid 3862731: bash evidence/item723/lease-run.sh attn-read-3060 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-ca
+  holder pid 3862748: flock -w 1800 9
+  holder pid 3884508: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3885486: flock -w 900 9
+  holder pid 3949461: sleep 10
+  holder pid 3952741: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3952742: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 3952743: 
+  holder pid 3952745: 
+  holder pid 3952746: 
+  latest release across the lease logs: 2026-12-21T00:32:27Z; device: NVIDIA GeForce RTX 3060, 71 %, 6933 MiB
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T01:02:27Z)
+reading: 2026-12-21T01:02:27Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 3793092 3862380 3887683 3952837 3963337 3965611 3965613 3978402 3978421 3986824 3987017 3987018 3987019 3987021 3987022
+  holder pid 3793092: /bin/sh ./tools/item727-lease-run.sh device-leg-ud $HOME/factory/item727-bin/q8_0_chain_pin --ignored --noca
+  holder pid 3862380: /bin/bash $HOME/item709-runs/measure-box.sh all
+  holder pid 3887683: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3952837: 
+  holder pid 3963337: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3965611: 
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T01:02:27Z)
+  holder pid 3965613: 
+reading: 2026-12-21T01:02:27Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 3793092 3862380 3887683 3963337 3978402 3978421 3986824 3987017 3987018 3987074 3987075 3987076 3987078 3987079
+  holder pid 3978402: bash evidence/item723/lease-run.sh gpulib-try-1 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capt
+  holder pid 3793092: /bin/sh ./tools/item727-lease-run.sh device-leg-ud $HOME/factory/item727-bin/q8_0_chain_pin --ignored --noca
+  holder pid 3978421: flock -w 1800 9
+  holder pid 3862380: /bin/bash $HOME/item709-runs/measure-box.sh all
+  holder pid 3986824: sleep 10
+  holder pid 3887683: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3987017: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3963337: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3987018: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 3987019: 
+  holder pid 3978402: bash evidence/item723/lease-run.sh gpulib-try-1 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capt
+  holder pid 3987021: 
+  holder pid 3978421: flock -w 1800 9
+  holder pid 3986824: 
+  holder pid 3987022: 
+  holder pid 3987017: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  latest release across the lease logs: 2026-12-21T00:32:27Z; device: NVIDIA GeForce RTX 3060, 71 %, 7378 MiB
+  holder pid 3987018: 
+  holder pid 3987074: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3987075: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 3987076: 
+  holder pid 3987078: 
+  holder pid 3987079: 
+  latest release across the lease logs: 2026-12-21T00:32:27Z; device: NVIDIA GeForce RTX 3060, 72 %, 7378 MiB
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T01:18:27Z)
+reading: 2026-12-21T01:18:27Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 3793092 3978402 3988307 3988341 3988351 3992994 3993029 3994814 3994827 4014589 4014859 4015010 4015011 4015012 4015014 4015015
+  holder pid 3793092: /bin/sh ./tools/item727-lease-run.sh device-leg-ud $HOME/factory/item727-bin/q8_0_chain_pin --ignored --noca
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T01:18:28Z)
+  holder pid 3978402: bash evidence/item723/lease-run.sh gpulib-try-1 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capt
+  holder pid 3988307: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+reading: 2026-12-21T01:18:28Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 3793092 3978402 3988307 3988341 3992994 3993029 3994814 3994827 4014589 4014859 4015010 4015011 4015034 4015035 4015036 4015038 4015039
+  holder pid 3988341: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3793092: /bin/sh ./tools/item727-lease-run.sh device-leg-ud $HOME/factory/item727-bin/q8_0_chain_pin --ignored --noca
+  holder pid 3988351: 
+  holder pid 3978402: bash evidence/item723/lease-run.sh gpulib-try-1 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capt
+  holder pid 3992994: /bin/bash ./hold-1800.sh q5k-device-all ./inner-3060.sh
+  holder pid 3988307: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3988341: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 3993029: flock -w 1800 9
+  holder pid 3992994: /bin/bash ./hold-1800.sh q5k-device-all ./inner-3060.sh
+  holder pid 3994814: bash ./hold-review.sh timeout 12000 bash review-128b-onehold.sh
+  holder pid 3993029: flock -w 1800 9
+  holder pid 3994827: flock -w 900 9
+  holder pid 3994814: bash ./hold-review.sh timeout 12000 bash review-128b-onehold.sh
+  holder pid 4014589: sleep 30
+  holder pid 3994827: flock -w 900 9
+  holder pid 4014859: sleep 10
+  holder pid 4014589: sleep 30
+  holder pid 4015010: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4014859: sleep 10
+  holder pid 4015011: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 4015010: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4015012: 
+  holder pid 4015014: 
+  holder pid 4015011: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 4015015: 
+  holder pid 4015034: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4015035: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 4015036: 
+  latest release across the lease logs: 2026-12-21T01:17:20Z; device: NVIDIA GeForce RTX 3060, 0 %, 5313 MiB
+  holder pid 4015038: 
+  holder pid 4015039: 
+  latest release across the lease logs: 2026-12-21T01:17:20Z; device: NVIDIA GeForce RTX 3060, 0 %, 5313 MiB
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T01:49:13Z)
+reading: 2026-12-21T01:49:13Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 4006670 4016779 4016867 4020793 4029725 4029754 4042714 4048425 4050977 4051041 4051042 4051043 4051045 4051046
+  holder pid 4006670: bash ./hold-review.sh timeout 1500 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin IT
+  holder pid 4016779: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4016867: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4020793: bash evidence/item723/lease-run.sh attn-read-3060 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-ca
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T01:49:13Z)
+  holder pid 4029725: flock -w 1800 9
+reading: 2026-12-21T01:49:13Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 4006670 4016779 4016867 4020793 4029725 4042714 4048425 4050977 4051041 4051042 4051067 4051068 4051069 4051071 4051072
+  holder pid 4029754: 
+  holder pid 4006670: bash ./hold-review.sh timeout 1500 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin IT
+  holder pid 4042714: sleep 900
+  holder pid 4016779: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4048425: /bin/sh ./tools/item727-lease-run.sh gpulib $HOME/factory/item727-bin/nous_lib_all gpu:: --test-threads 1
+  holder pid 4016867: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4050977: sleep 10
+  holder pid 4020793: bash evidence/item723/lease-run.sh attn-read-3060 env DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-ca
+  holder pid 4051041: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4029725: flock -w 1800 9
+  holder pid 4051042: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 4042714: sleep 900
+  holder pid 4051043: 
+  holder pid 4048425: /bin/sh ./tools/item727-lease-run.sh gpulib $HOME/factory/item727-bin/nous_lib_all gpu:: --test-threads 1
+  holder pid 4051045: 
+  holder pid 4050977: sleep 10
+  holder pid 4051046: 
+  holder pid 4051041: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4051042: tee -a $HOME/factory/item720-dec42-lease.log
+  latest release across the lease logs: 2026-12-21T01:39:06Z; device: NVIDIA GeForce RTX 3060, 0 %, 1 MiB
+  holder pid 4051067: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4051068: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 4051069: 
+  holder pid 4051071: 
+  holder pid 4051072: 
+  latest release across the lease logs: 2026-12-21T01:39:06Z; device: NVIDIA GeForce RTX 3060, 0 %, 1 MiB
+gap: a release landed during the wait (2026-12-21T01:55:27Z); holding the lock 900s more
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T02:09:06Z)
+reading: 2026-12-21T02:09:07Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 4048425 4052044 4052078 4058597 4069567 4069589 4069590 4069591 4069593 4069594
+  holder pid 4048425: /bin/sh ./tools/item727-lease-run.sh gpulib $HOME/factory/item727-bin/nous_lib_all gpu:: --test-threads 1
+  holder pid 4052044: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4052078: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4058597: sleep 900
+  holder pid 4069567: sleep 10
+  holder pid 4069589: bash evidence/item720/dec42/hold.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bon
+  holder pid 4069590: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 4069591: 
+  holder pid 4069593: 
+  holder pid 4069594: 
+  latest release across the lease logs: 2026-12-21T01:55:27Z; device: NVIDIA GeForce RTX 3060, 0 %, 1 MiB
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-21T02:10:28Z flock='45: FLOCK  ADVISORY  WRITE 4055253 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T01:55:27Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_attn_read_exact-fed18-ba2e8c843c4615f3442f4347bebd106668d2e3c1 --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-21T02:10:28Z rc=101
+gap: a release landed during the wait (2026-12-21T02:10:28Z); holding the lock 900s more
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-21T02:25:28Z flock='45: FLOCK  ADVISORY  WRITE 4070769 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T02:10:28Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_fold_batch-ba2e8c843c4615f3442f4347bebd106668d2e3c1 --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-21T02:25:38Z rc=0
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-21T02:40:38Z flock='53: FLOCK  ADVISORY  WRITE 4097320 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T02:25:38Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_gdn_tail_batch-ba2e8c843c4615f3442f4347bebd106668d2e3c1 --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-21T02:40:58Z rc=0
+lease hold label=item720-dec42-loader-kv4 inode=15001906 granted=2026-12-21T02:55:58Z flock='49: FLOCK  ADVISORY  WRITE 4109407 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T02:40:58Z cmd=timeout 1200 env -u VK_ICD_FILENAMES DEC_PDL=0 bash evidence/item720/dec42/loader-kv4.sh $HOME/factory/item720-dec42-bin/nous-ba2e8c843c4615f3442f4347bebd106668d2e3c1
+lease release inode=15001906 end=2026-12-21T02:56:05Z rc=1
+lease hold label=item720-dec42-gpulib inode=15001906 granted=2026-12-21T03:11:05Z flock='53: FLOCK  ADVISORY  WRITE 4121109 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T02:56:05Z cmd=timeout 2400 env -u VK_ICD_FILENAMES DEC_PDL=0 $HOME/factory/item720-dec42-bin/nous-ba2e8c843c4615f3442f4347bebd106668d2e3c1
+lease release inode=15001906 end=2026-12-21T03:13:00Z rc=101
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-21T05:14:22Z flock='43: FLOCK  ADVISORY  WRITE 34469 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T03:13:00Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_attn_read_exact-fed18-d5897060 --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-21T05:14:23Z rc=101
+lease hold label=item720-dec42 inode=15001906 granted=2026-12-21T05:29:23Z flock='17: FLOCK  ADVISORY  WRITE 102417 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T05:14:23Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$CHECKPOINT/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 $HOME/factory/item720-dec42-bin/gpu_attn_read_exact-5b2683f88f80b4e90a42833a93f472c75b224e07 --include-ignored --nocapture --test-threads=1
+lease release inode=15001906 end=2026-12-21T05:29:31Z rc=0
+gap: a release landed during the wait (2026-12-21T05:40:47Z); holding the lock 676s more
+lease hold label=item720-dec42-loader-kv4 inode=15001906 granted=2026-12-21T05:55:47Z flock='52: FLOCK  ADVISORY  WRITE 162502 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T05:40:47Z cmd=timeout 1200 env -u VK_ICD_FILENAMES DEC_PDL=0 bash evidence/item720/dec42/loader-kv4.sh $HOME/factory/item720-dec42-bin/nous-5b2683f88f80b4e90a42833a93f472c75b224e07
+lease release inode=15001906 end=2026-12-21T05:55:54Z rc=1
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T06:25:54Z)
+reading: 2026-12-21T06:25:54Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 126161 132969 216911 319306 319402 319403 319404 319406 319407
+  holder pid 126161: /bin/sh ./tools/item727-lease-run.sh gpulib $HOME/factory/item727-bin/nous_lib_all gpu:: --test-threads 1
+  holder pid 132969: /bin/bash $HOME/item709-measure2.sh B
+  holder pid 216911: bash evidence/item720/dec42/hold.sh timeout 2400 env -u VK_ICD_FILENAMES DEC_PDL=0 $HOME/factory/item720-dec
+  holder pid 319306: sleep 10
+  holder pid 319402: bash evidence/item720/dec42/hold.sh timeout 2400 env -u VK_ICD_FILENAMES DEC_PDL=0 $HOME/factory/item720-dec
+  holder pid 319403: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 319404: 
+  holder pid 319406: 
+  holder pid 319407: 
+  latest release across the lease logs: 2026-12-21T05:55:54Z; device: NVIDIA GeForce RTX 3060, 40 %, 7378 MiB
+lease: NOT RUN: flock -w 900 timed out on $HOME/.cache/item523-models/item523-bench.lock (2026-12-21T06:41:54Z)
+reading: 2026-12-21T06:41:54Z lock=$HOME/.cache/item523-models/item523-bench.lock inode=15001906 holders: 126161 132969 321331 393467 393735 393736 393737 393739 393740
+  holder pid 126161: /bin/sh ./tools/item727-lease-run.sh gpulib $HOME/factory/item727-bin/nous_lib_all gpu:: --test-threads 1
+  holder pid 132969: /bin/bash $HOME/item709-measure2.sh B
+  holder pid 321331: bash evidence/item720/dec42/hold.sh timeout 2400 env -u VK_ICD_FILENAMES DEC_PDL=0 $HOME/factory/item720-dec
+  holder pid 393467: sleep 10
+  holder pid 393735: bash evidence/item720/dec42/hold.sh timeout 2400 env -u VK_ICD_FILENAMES DEC_PDL=0 $HOME/factory/item720-dec
+  holder pid 393736: tee -a $HOME/factory/item720-dec42-lease.log
+  holder pid 393737: 
+  holder pid 393739: 
+  holder pid 393740: 
+  latest release across the lease logs: 2026-12-21T05:55:54Z; device: NVIDIA GeForce RTX 3060, 54 %, 6847 MiB
+gap: a release landed during the wait (2026-12-21T06:44:16Z); holding the lock 900s more
+lease hold label=item720-dec42-gpulib inode=15001906 granted=2026-12-21T06:59:16Z flock='15: FLOCK  ADVISORY  WRITE 398660 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB gap_from=2026-12-21T06:44:16Z cmd=timeout 2400 env -u VK_ICD_FILENAMES DEC_PDL=0 $HOME/factory/item720-dec42-bin/nous-5b2683f88f80b4e90a42833a93f472c75b224e07
+lease release inode=15001906 end=2026-12-21T07:12:30Z rc=101

@@ -1,0 +1,8 @@
+# host nervous-system-twn, 8 vCPU, load 4.76 9.00 18.23 at 2026-12-21T11:56:46Z
+# layers 24, softmax 24, affine 0, nextn 0, affine geometry false
+# mixers SSSSSSSSSSSSSSSSSSSSSSSS
+# softmax-only suffix 24 layers: an admissible dest needs 0 or more, and a source above it
+# dial alpha 0.0500 source 12 dest 6: decode 29.001 tok/s
+# dial alpha 0.0500 source 23 dest 22: decode 34.164 tok/s
+# decode dial off: 35.048 tok/s over 128 steps
+# measured Stage C decode cost with the dial on: 1.25x to 1.70x slower (median 1.35x, layer model 1.333x)

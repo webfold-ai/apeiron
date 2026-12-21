@@ -1,0 +1,48 @@
+== whole-file-gsq
+
+running 1 test
+the whole-file fact at this head: 911 tensors, 14 types, Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf
+      type   id  tensors  chart_native (CPU)     DP4A table (pack_group)            served as stored by
+       F32    0      335  float row face         float row face: read as f32 as stored, charted at "q8" (2048 words, 256 dm) the chain's float row faces  [lattice: -, geom 1/4]
+      Q8_0    8      280  exact                  served at "q8" (262144 words, 32768 dm)                      both tables  [lattice: -, geom 32/34]
+      Q4_K   12       36  exact                  served at "q4" (1048576 words, 262144 dm)                    both tables  [lattice: -, geom 256/144]
+      Q5_K   13       24  exact                  served at "q5_k" (95354880 words, 15892480 dm)               both tables  [lattice: -, geom 256/176]
+      Q6_K   14        2  exact                  served at "q6" (1572864 words, 262144 dm)                    both tables  [lattice: -, geom 256/210]
+   IQ2_XXS   16       33  refused                served at "iq2_xxs" (16777216 words, 8388608 dm)             the DP4A table (pack_group)  [lattice: lattice iq2_xxs, geom 256/66]
+    IQ2_XS   17       28  refused                served at "iq2_xs" (16777216 words, 8388608 dm)              the DP4A table (pack_group)  [lattice: lattice iq2_xs, geom 256/74]
+   IQ3_XXS   18        2  refused                served at "iq3_xxs" (25165824 words, 8388608 dm)             the DP4A table (pack_group)  [lattice: lattice iq3_xxs, geom 256/98]
+     IQ1_S   19        6  refused                served at "iq1_s" (8388608 words, 8388608 dm)                the DP4A table (pack_group)  [lattice: lattice iq1_s, geom 256/50]
+     IQ3_S   21       30  refused                served at "iq3_s" (25165824 words, 8388608 dm)               the DP4A table (pack_group)  [lattice: lattice iq3_s, geom 256/110]
+     IQ2_S   22       15  refused                served at "iq2_s" (16777216 words, 8388608 dm)               the DP4A table (pack_group)  [lattice: lattice iq2_s, geom 256/82]
+    IQ4_XS   23       36  refused                served at "iq4_xs" (3145728 words, 786432 dm)                the DP4A table (pack_group)  [lattice: lattice iq4_xs, geom 256/136]
+     IQ1_M   29        6  refused                served at "iq1_m" (16777216 words, 8388608 dm)               the DP4A table (pack_group)  [lattice: lattice iq1_m, geom 256/56]
+      BF16   30       78  float row face         float row face: read as f32 as stored, charted at "q8" (524288 words, 65536 dm) the chain's float row faces  [lattice: -, geom 1/2]
+f32 weights formed by the probe's own pack_group calls (a re-chart's, if any): 0
+test every_type_the_chain_file_carries_is_served_as_stored ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.31s
+
+== rc=0
+== whole-file-ud
+
+running 1 test
+the whole-file fact at this head: 911 tensors, 8 types, Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+      type   id  tensors  chart_native (CPU)     DP4A table (pack_group)            served as stored by
+       F32    0      335  float row face         float row face: read as f32 as stored, charted at "q8" (131072 words, 16384 dm) the chain's float row faces  [lattice: -, geom 1/4]
+
+thread 'every_type_the_chain_file_carries_is_served_as_stored' (642434) panicked at nous/src/gpu/decode/pack.rs:120:5:
+chart carriers need k % 32 == 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+       F16    1        1  float row face         refused: pack_group panics: a k that is not a whole 32-weigh… the chain's float row faces  [lattice: -, geom 1/2]
+      Q8_0    8      413  exact                  served at "q8" (532480 words, 66560 dm)                      both tables  [lattice: -, geom 32/34]
+      Q4_K   12       48  exact                  served at "q4" (33554432 words, 8388608 dm)                  both tables  [lattice: -, geom 256/144]
+      Q5_K   13       66  exact                  served at "q5_k" (50331648 words, 8388608 dm)                both tables  [lattice: -, geom 256/176]
+      Q6_K   14        8  exact                  served at "q6" (50331648 words, 8388608 dm)                  both tables  [lattice: -, geom 256/210]
+    IQ4_XS   23       16  refused                served at "iq4_xs" (33554432 words, 8388608 dm)              the DP4A table (pack_group)  [lattice: lattice iq4_xs, geom 256/136]
+      BF16   30       24  float row face         float row face: read as f32 as stored, charted at "q8" (4194304 words, 524288 dm) the chain's float row faces  [lattice: -, geom 1/2]
+f32 weights formed by the probe's own pack_group calls (a re-chart's, if any): 0
+test every_type_the_chain_file_carries_is_served_as_stored ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.23s
+
+== rc=0

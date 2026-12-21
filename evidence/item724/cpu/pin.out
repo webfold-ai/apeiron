@@ -1,0 +1,13 @@
+type 18 synthetic IQ3_XXS.synth.bin sha256 22fc4981d3bdf16448cf4e6bee4c224190b6edb21c9536125aedd8ed773461c7: blocks 65536 nan 0 sum 0x0081cb4c3c26af50 xor 0x000000000ca93a80 mix 0x4a00af5b09372190 maxabs 31474672
+type 18 real: blocks 2097152 nan 0 sum 0x0f8e8ca4a532af08 xor 0x000000000604a238 mix 0x897073c9aa403ba8 maxabs 1.2402058
+type 21 synthetic IQ3_S.synth.bin sha256 5e783adc97408e91b110a27c4916f9ba63c7a8135ae6f05bb0acdcb143f0c195: blocks 65536 nan 0 sum 0x0081cec89a8be9f0 xor 0x00000000887b67d0 mix 0x68b5b540222a70b0 maxabs 30459360
+type 21 real: blocks 31457280 nan 0 sum 0xe962bad13a603b10 xor 0x0000000078e118d0 mix 0xffec871e69209850 maxabs 2.1157265
+type 29 synthetic IQ1_M.synth.bin sha256 020741f28197a60ae7ff51724849bb541f4649b88e9e82d6024b789059e6d7fc: blocks 65536 nan 0 sum 0x007fabc2095901c0 xor 0x000000000e8a8380 mix 0x7dcaf2caa2a624c0 maxabs 1105380
+type 16 real: blocks 34603008 nan 0 sum 0x00dac36920471f7c xor 0x0000000007c12324 mix 0xe8eaed0bb6eda52c maxabs 1.5836878
+type 29 real: blocks 6291456 nan 0 sum 0x2e9d1b578e474900 xor 0x0000000082b10b00 mix 0x750ae5eb4d34fd00 maxabs 1.4872742
+test format::quant::tests::iq3_iq1m_blocks_agree_with_llama_cpp ... ok
+type 17 real: blocks 29360128 nan 0 sum 0xd9f2537a56185c64 xor 0x00000000033f8d0c mix 0x60251be12da80434 maxabs 1.3419456
+type 22 real: blocks 15728640 nan 0 sum 0x74c4dfc1c4a971c8 xor 0x00000000807ac708 mix 0xd64de01c50d33568 maxabs 1.3600712
+type 19 real: blocks 6291456 nan 0 sum 0x2e9880f3eb472a80 xor 0x00000000059efc80 mix 0xc43741208e6c7c80 maxabs 1.5016937
+test format::quant::tests::iq2_iq1_blocks_agree_with_llama_cpp ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 944 filtered out; finished in 28.01s

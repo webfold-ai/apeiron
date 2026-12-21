@@ -1,0 +1,8 @@
+head 02766fb3 2026-12-21T05:14:32Z host: the box (8 threads), toolchain: rustc 1.96.0 (ac68faa20 2026-05-25), no Vulkan device (VK_ICD_FILENAMES nonexistent), binaries 2953d6088e17dad1 864477eaa28f5129 
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_refuses ... ok
+test gpu::decode::state::tests::all_q8_0_needs_every_tensor ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_is_the_stored_block ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_offset_bits_table ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_is_the_stored_block_on_the_synthetic_stream ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 946 filtered out; finished in 0.01s
+rc=0

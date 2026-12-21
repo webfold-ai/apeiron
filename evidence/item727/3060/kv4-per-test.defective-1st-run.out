@@ -1,0 +1,7 @@
+head uncommitted 2026-12-20T23:46:00Z host: the box, device asserted RTX 3060 (APEIRON_EXPECT_DEVICE), binaries af55ee20742cd8cf 10ee9809185454d6 
+2026-12-21T02:43:25Z lease taken (flock inode 15001906, holder pid 4099859, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: kv4-per-test binary: evidence/item727/3060/kv4-per-test.sh (fd 9 closed for it, run timeout 1200s)
+sed: -e expression #1, char 9: unterminated `s' command
+2026-12-21T02:43:25Z rc=0 vram_used_end_mib=1
+2026-12-21T02:43:26Z released
+rc=0
+3060-DONE

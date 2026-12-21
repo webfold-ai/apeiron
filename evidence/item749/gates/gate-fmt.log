@@ -1,0 +1,42 @@
+== cargo fmt --all -- --check
+Diff in /home/ctown-admin/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:225:
+         dm.len(),
+         raw.len()
+     );
+-    Chart { words, dm, m: rows, k }
++    Chart {
++        words,
++        dm,
++        m: rows,
++        k,
++    }
+ }
+ 
+ /// A synthetic PQ2_0 tensor: every code byte random, every 128-group a distinct NON-power-of-two
+Diff in /home/ctown-admin/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:268:
+ fn pack_codes(codes: &[i8]) -> Vec<u32> {
+     codes
+         .chunks(4)
+-        .map(|c| {
+-            (0..4).fold(0u32, |a, b| {
+-                a | (u32::from(c[b] as u8) << (8 * b))
+-            })
+-        })
++        .map(|c| (0..4).fold(0u32, |a, b| a | (u32::from(c[b] as u8) << (8 * b))))
+         .collect()
+ }
+ 
+Diff in /home/ctown-admin/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:385:
+         m: usize,
+         k: usize,
+     ) {
+-        assert_eq!(self.tokens, 1, "a per-token dispatch of a {}-token kernel", self.tokens);
++        assert_eq!(
++            self.tokens, 1,
++            "a per-token dispatch of a {}-token kernel",
++            self.tokens
++        );
+         let blocks = k / 32;
+         let mut ds = Vec::new();
+         for t in 0..n {
+fmt rc=0

@@ -64,6 +64,11 @@ pub use vulkan::*;
 pub use nn::{f32_to_q32_bytes, f32_to_q32_module, q32_to_f32_bytes, q32_to_f32_module};
 pub use nn::{word_f32_to_q32, word_q32_to_f32};
 pub use simt::dp4a::gemv_dp4a_pq2_module;
+// The PQ2_0 gemv's dials and their grid (Orca item 749) at the root's face: the chain binds a
+// dial's module beside the default kernel's and dispatches it by `gemv_dp4a_pq2_dial_groups`.
+pub use simt::dp4a::{
+    gemv_dp4a_pq2_dial_bytes, gemv_dp4a_pq2_dial_groups, gemv_dp4a_pq2_dial_module, GemvPq2Dial,
+};
 pub use simt::hadamard::fwht_fixed_module;
 // The lattice carriers at the crate root's `gpu` face, for the chain's REFUSED_AS_STORED
 // derivation and its IQ wiring (items 710, 719, 724): `Carrier::lattice_of_ggml_type` is the

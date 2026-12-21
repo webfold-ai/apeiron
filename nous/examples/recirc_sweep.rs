@@ -28,7 +28,7 @@ use std::error::Error;
 use std::time::Instant;
 
 use nous::engine::loader::Engine;
-use nous::engine::{alpha_from_decimal, KernelMode, Recirculation};
+use nous::engine::{alpha_from_decimal, KernelMode, MixerKind, Recirculation};
 use nous::format::bpe::Bpe;
 
 /// The pre-registered threshold in percent, from the record.
@@ -49,6 +49,9 @@ struct Args {
     sources: Vec<usize>,
     dests: Vec<usize>,
     decode: usize,
+    /// Load the fixture, print its schedule, attempt one dialed step and time a dial-off run;
+    /// no tokenizer or text is needed.
+    probe: bool,
 }
 
 /// Resolve a named fixture under `APEIRON_MODELS`, else `$HOME`; `None` when absent.
@@ -90,6 +93,7 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
         sources: vec![6, 10, 14, 18, 22],
         dests: vec![2, 4, 6, 8],
         decode: 0,
+        probe: false,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -111,6 +115,7 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             "--sources" => a.sources = parse_list(&val()?)?,
             "--dests" => a.dests = parse_list(&val()?)?,
             "--decode-tokens" => a.decode = val()?.parse()?,
+            "--probe" => a.probe = true,
             "--kernel" => {
                 a.mode = match val()?.as_str() {
                     "exact" => KernelMode::Exact,
@@ -121,8 +126,10 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             other => return Err(format!("unknown argument {other:?}").into()),
         }
     }
-    if a.fixture.is_empty() || a.tokenizer.is_empty() || a.data.is_empty() {
-        return Err("--fixture, --tokenizer and --data are required".into());
+    if a.fixture.is_empty() || (!a.probe && (a.tokenizer.is_empty() || a.data.is_empty())) {
+        return Err(
+            "--fixture, --tokenizer and --data are required (--probe needs --fixture)".into(),
+        );
     }
     if a.ctx < 2 {
         return Err("--ctx must be at least 2".into());
@@ -214,12 +221,100 @@ fn log_softmax(row: &[i64], target: usize) -> Result<f64, String> {
     Ok(t as f64 * scale - max - sum.ln())
 }
 
+/// The probe mode: load one fixture, print its mixer schedule, attempt one dialed step and time a
+/// dial-off decode run. No tokenizer or text is read, so a model whose tokenizer is not on the box
+/// still yields its schedule and the dial's verdict.
+fn probe(a: &Args) -> Result<(), Box<dyn Error>> {
+    let fixture = fixture_path(&a.fixture)
+        .ok_or_else(|| format!("{} not found under APEIRON_MODELS/$HOME", a.fixture))?;
+    let mut engine = Engine::open(&fixture)?;
+    let (n_layer, n_soft, n_nextn) = (
+        engine.config.n_layer,
+        engine
+            .config
+            .mixers
+            .iter()
+            .filter(|m| **m == MixerKind::Softmax)
+            .count(),
+        engine.config.n_nextn,
+    );
+    let pattern: String = engine
+        .config
+        .mixers
+        .iter()
+        .map(|m| if *m == MixerKind::Softmax { 'S' } else { 'A' })
+        .collect();
+    println!(
+        "# layers {n_layer}, softmax {n_soft}, affine {}, nextn {n_nextn}, affine geometry {}",
+        n_layer - n_soft,
+        engine.config.affine.is_some()
+    );
+    println!("# mixers {pattern}");
+    let tail = engine
+        .config
+        .mixers
+        .iter()
+        .rev()
+        .take_while(|m| **m == MixerKind::Softmax)
+        .count();
+    println!(
+        "# softmax-only suffix {tail} layers: an admissible dest needs {} or more, and a source above it",
+        n_layer.saturating_sub(tail)
+    );
+    let mode = a.mode;
+    let alpha = a.alphas[0];
+    let source = a.sources[0];
+    let dest = a.dests.iter().copied().find(|&d| d < source).unwrap_or(0);
+    let steps = 8u32;
+    // The dial first: its precheck runs before any layer, so the refusal is readable even on a
+    // file whose weights the kernel cannot read.
+    for (source, dest) in [
+        (source, dest),
+        (n_layer.saturating_sub(1), n_layer.saturating_sub(2)),
+    ] {
+        let mut st = engine.state(16)?;
+        engine.config.recirculation = Some(Recirculation::new(alpha, source, dest)?);
+        match engine.step_state(&mut st, 5, mode) {
+            Ok(_) => {
+                let t = Instant::now();
+                for i in 0..steps {
+                    engine.step_state(&mut st, i % 5 + 6, mode)?;
+                }
+                let on = f64::from(steps) / t.elapsed().as_secs_f64();
+                println!(
+                    "# dial alpha {:.4} source {source} dest {dest}: decode {on:.3} tok/s",
+                    alpha as f64 / ONE
+                );
+            }
+            Err(e) => println!(
+                "# dial alpha {:.4} source {source} dest {dest}: REFUSED {e:?}",
+                alpha as f64 / ONE
+            ),
+        }
+        engine.config.recirculation = None;
+    }
+    // The dial-off rate: a fresh state, two warm-up steps, then the timed ones.
+    let mut st = engine.state(16)?;
+    engine.step_state(&mut st, 1, mode)?;
+    engine.step_state(&mut st, 2, mode)?;
+    let t = Instant::now();
+    for i in 0..steps {
+        engine.step_state(&mut st, i % 7 + 3, mode)?;
+    }
+    let off = f64::from(steps) / t.elapsed().as_secs_f64();
+    println!("# decode dial off: {off:.3} tok/s over {steps} steps");
+    Ok(())
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "one linear harness: load, sweep, select, score once, print"
 )]
 fn main() -> Result<(), Box<dyn Error>> {
     let a = parse_args()?;
+    if a.probe {
+        return probe(&a);
+    }
     let fixture = fixture_path(&a.fixture)
         .ok_or_else(|| format!("{} not found under APEIRON_MODELS/$HOME", a.fixture))?;
     let text = std::fs::read_to_string(&a.data)?;

@@ -244,34 +244,200 @@ impl Engine {
             None
         };
 
-        let mut layer = 0usize;
-        let mut res: Result<(), StepError> = Ok(());
-        while layer < cfg.n_layer && res.is_ok() {
-            res = self.layer_cols(
+        // The Recirculation dial is a second pass over `dest..n_layer` for every token, so it
+        // cannot ride a multi-column block: each token's second pass must finish before the next
+        // token's first pass reads the KV. It is off unless the loader / serve config sets it.
+        if let Some(r) = cfg.recirculation {
+            if tap.is_some() {
+                return Err(StepError::BadConfig(String::from(
+                    "recirculation with the activation tap",
+                )));
+            }
+            hidden = self.compose_cols_recirculated(
                 kv,
                 &mut *affine,
                 &mut *snapshot,
+                tokens,
                 &layers,
-                layer,
-                slots[layer],
-                aslots[layer],
-                &mut hidden,
+                &slots,
+                &aslots,
                 &mut ffn_scratch,
                 eps,
                 sched,
                 mode,
                 parallel_heads,
-                &mut tap,
-            );
-            layer += 1;
+                r,
+            )?;
+        } else {
+            let mut layer = 0usize;
+            let mut res: Result<(), StepError> = Ok(());
+            while layer < cfg.n_layer && res.is_ok() {
+                res = self.layer_cols(
+                    kv,
+                    &mut *affine,
+                    &mut *snapshot,
+                    &layers,
+                    layer,
+                    slots[layer],
+                    aslots[layer],
+                    &mut hidden,
+                    &mut ffn_scratch,
+                    eps,
+                    sched,
+                    mode,
+                    parallel_heads,
+                    &mut tap,
+                );
+                layer += 1;
+            }
+            res?;
         }
-        res?;
 
         let out_gain = opt_slice(&vectors.output_norm)
             .ok_or_else(|| StepError::MissingTensor(TensorKey::top(PART_OUTPUT_NORM)))?;
         let _norm = trace::span(Phase::Norm, k, 0, 0);
         let out = norm_cols(out_gain, &hidden, eps)?;
         Ok((out, tap))
+    }
+
+    /// One token's Recirculation pass: layers `0..=source`, the L2-renormalised mixture into
+    /// `dest`, then layers `dest..n_layer` again over a rewound KV.
+    ///
+    /// The first pass writes KV rows at the token's position for layers `0..=source`; the second
+    /// pass rewinds every softmax layer at or above `dest` to that position and rewrites it, so a
+    /// layer below `dest` keeps its first-pass row and every recomputed layer reads its own second
+    /// row. Tokens are processed one at a time for that reason.
+    ///
+    /// # Errors
+    ///
+    /// [`StepError::BadConfig`] for a pair outside the stack, a layer at or above `dest` that is
+    /// not softmax (its state would advance twice), a frozen or pooled KV, or an installed block
+    /// index; otherwise the layer's own refusal.
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::too_many_lines,
+        reason = "the caches, layers, column state, schedule, kernel, dispatch and dial are its \
+                  input; the two passes and the rewind read as one sequence"
+    )]
+    fn compose_cols_recirculated(
+        &self,
+        kv: &mut KvState,
+        affine: &mut AffineState,
+        snapshot: &mut [AffineLayer],
+        tokens: &[u32],
+        layers: &[LayerIndex],
+        slots: &[Option<usize>],
+        aslots: &[Option<usize>],
+        ffn_scratch: &mut crate::engine::chart::ffn::FfnScratch,
+        eps: i64,
+        sched: Sched,
+        mode: KernelMode,
+        parallel_heads: bool,
+        r: super::recirc::Recirculation,
+    ) -> Result<Vec<Vec<i64>>, StepError> {
+        let cfg = &self.config;
+        if r.source >= cfg.n_layer || r.dest >= r.source {
+            return Err(StepError::BadConfig(format!(
+                "recirculation: source {} dest {} over {} layers",
+                r.source, r.dest, cfg.n_layer
+            )));
+        }
+        if kv.frozen_position().is_some() {
+            return Err(StepError::BadConfig(String::from(
+                "recirculation: frozen KV position",
+            )));
+        }
+        if kv.has_block_index() {
+            return Err(StepError::BadConfig(String::from(
+                "recirculation: the block index is installed",
+            )));
+        }
+        let mut layer = r.dest;
+        while layer < cfg.n_layer {
+            if cfg.mixers[layer] != MixerKind::Softmax {
+                return Err(StepError::BadConfig(format!(
+                    "recirculation: layer {layer} at or above dest {} is not softmax",
+                    r.dest
+                )));
+            }
+            layer += 1;
+        }
+        let mut out: Vec<Vec<i64>> = Vec::with_capacity(tokens.len());
+        let mut i = 0usize;
+        while i < tokens.len() {
+            let mut hidden: Vec<Vec<i64>> = Vec::with_capacity(1);
+            self.embed_push(tokens[i], sched, &mut hidden)?;
+            let base = if slots.iter().any(Option::is_some) {
+                kv.occupied(0).map_err(StepError::Kv)?
+            } else {
+                0
+            };
+            let mut no_tap: Option<Tap> = None;
+            let mut z_dest: Option<Vec<i64>> = None;
+            let mut at = 0usize;
+            while at <= r.source {
+                if at == r.dest {
+                    z_dest = hidden.first().cloned();
+                }
+                self.layer_cols(
+                    kv,
+                    &mut *affine,
+                    &mut *snapshot,
+                    layers,
+                    at,
+                    slots[at],
+                    aslots[at],
+                    &mut hidden,
+                    ffn_scratch,
+                    eps,
+                    sched,
+                    mode,
+                    parallel_heads,
+                    &mut no_tap,
+                )?;
+                at += 1;
+            }
+            let z_source = hidden
+                .first()
+                .cloned()
+                .ok_or(StepError::BadConfig(String::from("empty column")))?;
+            let z_dest = z_dest.ok_or(StepError::BadConfig(String::from(
+                "recirculation: destination not on the first pass",
+            )))?;
+            hidden[0] = super::recirc::mix_l2(&z_dest, &z_source, r.alpha)?;
+            let mut at = r.dest;
+            while at < cfg.n_layer {
+                if let Some(slot) = slots[at] {
+                    kv.rewind(slot, base).map_err(StepError::Kv)?;
+                }
+                at += 1;
+            }
+            let mut at = r.dest;
+            while at < cfg.n_layer {
+                self.layer_cols(
+                    kv,
+                    &mut *affine,
+                    &mut *snapshot,
+                    layers,
+                    at,
+                    slots[at],
+                    aslots[at],
+                    &mut hidden,
+                    ffn_scratch,
+                    eps,
+                    sched,
+                    mode,
+                    parallel_heads,
+                    &mut no_tap,
+                )?;
+                at += 1;
+            }
+            out.push(hidden.pop().ok_or(StepError::BadConfig(String::from(
+                "recirculation: empty column",
+            )))?);
+            i += 1;
+        }
+        Ok(out)
     }
 
     /// One tapped prefill pass over `tokens` in blocks of [`super::prefill_block`]: the

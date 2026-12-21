@@ -1,0 +1,15 @@
+== check-claims
+  OK   book/src/verification/evidence.md:49 grade=proved kind=structured
+  OK   book/src/verification/evidence.md:52 grade=proved kind=structured
+  OK   book/src/verification/evidence.md:53 grade=proved kind=structured
+  OK   book/src/verification/evidence.md:54 grade=model kind=structured
+  OK   book/src/verification/evidence.md:55 grade=measured kind=structured
+  OK   book/src/verification/extraction.md:7 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:9 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:46 grade=proved kind=structured
+
+OK: every graded claim names a resolvable artifact
+claims rc=0
+== book-check
+25 glossary entries, 0 findings
+book rc=0

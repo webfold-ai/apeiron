@@ -656,6 +656,19 @@ const ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES: u32 = 1_000_094_000;
 /// `sType` at 0, `pNext` at 8, the properties at 16.
 const PHYSICAL_DEVICE_PROPERTIES_BYTES: usize = 824;
 
+/// `VkPhysicalDeviceShaderSMBuiltinsPropertiesNV` (VK_NV_shader_sm_builtins, extension 155): the
+/// pNext of `VkPhysicalDeviceProperties2` that carries the device's SM COUNT and the warps an SM
+/// holds — the two numbers an occupancy is counted against, read from the device (Orca item 749).
+/// `returnedonly`; the sType values are extnumber 155 → base 1000155000 (vk.xml).
+#[repr(C)]
+struct PhysicalDeviceShaderSMBuiltinsPropertiesNV {
+    s_type: u32,
+    p_next: *mut c_void,
+    shader_sm_count: u32,
+    shader_warps_per_sm: u32,
+}
+const ST_PHYSICAL_DEVICE_SHADER_SM_BUILTINS_PROPERTIES_NV: u32 = 1_000_155_001;
+
 /// `VkPhysicalDeviceProperties2`: the head (`sType`, `pNext`) and the properties the driver fills.
 ///
 /// `repr(C)` gives the 8-byte alignment the `pNext` pointer needs - a `[u8]` scratch buffer has
@@ -1303,6 +1316,15 @@ pub struct Vk {
     /// kernel whose layout pairs lanes into a subgroup takes it as a parameter; one that needs a
     /// fixed width refuses by name on a device that does not have it.
     pub subgroup_size: u32,
+    /// **The device's SM count and the warps one SM holds**
+    /// (`VkPhysicalDeviceShaderSMBuiltinsPropertiesNV::{shaderSMCount, shaderWarpsPerSM}`), read
+    /// through `VK_NV_shader_sm_builtins` when the device has it; `None` on a device without the
+    /// extension. A driver that advertises the extension but fills neither field (the RTX 3060's
+    /// 580.196.07 returns `Some(0), Some(0)`) is a zero the consumer treats as not reported, never
+    /// as an SM count. A workgroup count is stated against `sm_count` and a residency against
+    /// `warps_per_sm` only where both are nonzero, never an assumed SKU figure.
+    pub sm_count: Option<u32>,
+    pub warps_per_sm: Option<u32>,
     pub mem: PhysicalDeviceMemoryProperties,
     // entry points
     pub create_buffer: CreateBuffer,
@@ -1646,6 +1668,27 @@ impl Vk {
             }
             println!("EXT_TOTAL: {}", names.len());
         }
+        // The SM count and the warps per SM: a second properties2 query chained through the
+        // device's `VK_NV_shader_sm_builtins` struct when the extension is present (Orca item 749).
+        let has_sm_builtins = exts
+            .iter()
+            .any(|e| cstr(&e.extension_name) == "VK_NV_shader_sm_builtins");
+        let (sm_count, warps_per_sm) = if has_sm_builtins {
+            let mut sm = PhysicalDeviceShaderSMBuiltinsPropertiesNV {
+                s_type: ST_PHYSICAL_DEVICE_SHADER_SM_BUILTINS_PROPERTIES_NV,
+                p_next: std::ptr::null_mut(),
+                shader_sm_count: 0,
+                shader_warps_per_sm: 0,
+            };
+            sub.p_next = (&mut sm as *mut PhysicalDeviceShaderSMBuiltinsPropertiesNV).cast();
+            let mut props2: PhysicalDeviceProperties2 = std::mem::zeroed();
+            props2.s_type = ST_PHYSICAL_DEVICE_PROPERTIES2;
+            props2.p_next = (&mut sub as *mut PhysicalDeviceSubgroupProperties).cast();
+            get_props2(pd, &mut props2);
+            (Some(sm.shader_sm_count), Some(sm.shader_warps_per_sm))
+        } else {
+            (None, None)
+        };
         let has_exec = exts
             .iter()
             .any(|e| cstr(&e.extension_name) == "VK_KHR_pipeline_executable_properties");
@@ -2166,6 +2209,8 @@ impl Vk {
             }),
             has_coopmat,
             has_f64,
+            sm_count,
+            warps_per_sm,
             allocs: Mutex::new(Vec::new()),
             mapped: Mutex::new(Vec::new()),
             alloc_bytes: std::sync::atomic::AtomicU64::new(0),

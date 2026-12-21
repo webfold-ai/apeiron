@@ -1,0 +1,6 @@
+2026-12-21T11:06:20Z gap: latest release 2026-12-21T11:00:04Z (376s ago, across $HOME/factory/*lease*.log $HOME/factory/item*/evidence/*/3060/lease.log); sleeping 524s of the 900s gap
+2026-12-21T11:15:04Z foreign holder pid 1393835 on inode 15001906: waiting for its release
+2026-12-21T11:34:37Z foreign holder released after 1173s of this wait; gap 900s
+2026-12-21T11:49:50Z lease taken (flock inode 15001906, holder pid 1362612, verified in /proc/locks: 3 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: moe-q5k binary: env (fd 9 closed for it, run timeout 1800s)
+2026-12-21T11:49:51Z rc=101 vram_used_end_mib=1
+2026-12-21T11:49:51Z released

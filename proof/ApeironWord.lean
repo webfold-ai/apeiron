@@ -4799,12 +4799,12 @@ def attn.alloc_q4_storage
   ok (attn.KvStorage.Q4 v4 v5 v6 v7)
 
 /-- [apeiron_word::engine::FIXED_FRAC_BITS]
-    Source: 'lib.rs', lines 165:4-165:40
+    Source: 'lib.rs', lines 168:4-168:40
     Visibility: public -/
 @[global_simps, irreducible] def engine.FIXED_FRAC_BITS : Std.U32 := 32#u32
 
 /-- [apeiron_word::engine::ONE]
-    Source: 'lib.rs', lines 167:4-167:46
+    Source: 'lib.rs', lines 170:4-170:46
     Visibility: public -/
 @[global_simps, irreducible]
 def engine.ONE : Result Std.I64 := 1#i64 <<< engine.FIXED_FRAC_BITS
@@ -6300,7 +6300,7 @@ def attn.KvState.append
     | some pos => ok (core.result.Result.Ok pos, self)
 
 /-- [apeiron_word::quant::QuantError]
-    Source: '../../nous/src/format/quant.rs', lines 167:0-179:1
+    Source: '../../nous/src/format/quant.rs', lines 218:0-230:1
     Visibility: public -/
 @[discriminant isize]
 inductive quant.QuantError where
@@ -10004,7 +10004,7 @@ def chart.ffn.Q8ACT_MAX_CHUNKS : Std.Usize := 8#usize
 axiom chart.pool.FirstErr (K : Type) (E : Type) : Type
 
 /-- [apeiron_word::chart::Q8ActFast]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2514:0-2526:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2540:0-2552:1 -/
 structure chart.Q8ActFast where
   fast : Bool
   fast_avx : Bool
@@ -10012,7 +10012,7 @@ structure chart.Q8ActFast where
   xsums : alloc.vec.Vec Std.I32
 
 /-- [apeiron_word::chart::Q8ActPlan]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2530:0-2535:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2556:0-2561:1 -/
 @[discriminant isize]
 inductive chart.Q8ActPlan where
 | Fused : chart.Q8ActFast → chart.Q8ActPlan
@@ -10048,12 +10048,12 @@ def chart.ffn.q8act_chunk_task.closure :=
   chart.QuantAct
 
 /-- [apeiron_word::quant::PTQ1_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 161:0-161:33
+    Source: '../../nous/src/format/quant.rs', lines 212:0-212:33
     Visibility: public -/
 @[global_simps, irreducible] def quant.PTQ1_0_QK : Std.Usize := 128#usize
 
 /-- [apeiron_word::quant::PTQ1_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 163:0-163:96
+    Source: '../../nous/src/format/quant.rs', lines 214:0-214:96
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.PTQ1_0_BLOCK_BYTES : Result Std.Usize := do
@@ -10066,12 +10066,12 @@ def quant.PTQ1_0_BLOCK_BYTES : Result Std.Usize := do
   i5 + 2#usize
 
 /-- [apeiron_word::quant::TQ1_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 157:0-157:32
+    Source: '../../nous/src/format/quant.rs', lines 208:0-208:32
     Visibility: public -/
 @[global_simps, irreducible] def quant.TQ1_0_QK : Std.Usize := 256#usize
 
 /-- [apeiron_word::quant::TQ1_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 159:0-159:92
+    Source: '../../nous/src/format/quant.rs', lines 210:0-210:92
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.TQ1_0_BLOCK_BYTES : Result Std.Usize := do
@@ -10084,12 +10084,12 @@ def quant.TQ1_0_BLOCK_BYTES : Result Std.Usize := do
   i5 + 2#usize
 
 /-- [apeiron_word::quant::TQ2_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 153:0-153:32
+    Source: '../../nous/src/format/quant.rs', lines 204:0-204:32
     Visibility: public -/
 @[global_simps, irreducible] def quant.TQ2_0_QK : Std.Usize := 256#usize
 
 /-- [apeiron_word::quant::TQ2_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 155:0-155:54
+    Source: '../../nous/src/format/quant.rs', lines 206:0-206:54
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.TQ2_0_BLOCK_BYTES : Result Std.Usize := do
@@ -10097,12 +10097,12 @@ def quant.TQ2_0_BLOCK_BYTES : Result Std.Usize := do
   i + 2#usize
 
 /-- [apeiron_word::quant::PQ2_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 149:0-149:32
+    Source: '../../nous/src/format/quant.rs', lines 200:0-200:32
     Visibility: public -/
 @[global_simps, irreducible] def quant.PQ2_0_QK : Std.Usize := 128#usize
 
 /-- [apeiron_word::quant::PQ2_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 151:0-151:54
+    Source: '../../nous/src/format/quant.rs', lines 202:0-202:54
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.PQ2_0_BLOCK_BYTES : Result Std.Usize := do
@@ -10110,12 +10110,12 @@ def quant.PQ2_0_BLOCK_BYTES : Result Std.Usize := do
   2#usize + i
 
 /-- [apeiron_word::quant::Q2_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 145:0-145:30
+    Source: '../../nous/src/format/quant.rs', lines 196:0-196:30
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q2_0_QK : Std.Usize := 64#usize
 
 /-- [apeiron_word::quant::Q2_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 147:0-147:52
+    Source: '../../nous/src/format/quant.rs', lines 198:0-198:52
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q2_0_BLOCK_BYTES : Result Std.Usize := do
@@ -10123,12 +10123,12 @@ def quant.Q2_0_BLOCK_BYTES : Result Std.Usize := do
   2#usize + i
 
 /-- [apeiron_word::quant::Q1_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 141:0-141:31
+    Source: '../../nous/src/format/quant.rs', lines 192:0-192:31
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q1_0_QK : Std.Usize := 128#usize
 
 /-- [apeiron_word::quant::Q1_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 143:0-143:52
+    Source: '../../nous/src/format/quant.rs', lines 194:0-194:52
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q1_0_BLOCK_BYTES : Result Std.Usize := do
@@ -10136,12 +10136,67 @@ def quant.Q1_0_BLOCK_BYTES : Result Std.Usize := do
   2#usize + i
 
 /-- [apeiron_word::quant::QK_K]
-    Source: '../../nous/src/format/quant.rs', lines 22:0-22:28
+    Source: '../../nous/src/format/quant.rs', lines 23:0-23:28
     Visibility: public -/
 @[global_simps, irreducible] def quant.QK_K : Std.Usize := 256#usize
 
+/-- [apeiron_word::quant::IQ1_M_BLOCK_BYTES]
+    Source: '../../nous/src/format/quant.rs', lines 184:0-184:76
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.IQ1_M_BLOCK_BYTES : Result Std.Usize := do
+  let i ← quant.QK_K / 8#usize
+  let i1 ← quant.QK_K / 32#usize
+  let i2 ← 2#usize * i1
+  let i3 ← i + i2
+  i3 + i1
+
+/-- [apeiron_word::quant::IQ1_M_QK]
+    Source: '../../nous/src/format/quant.rs', lines 181:0-181:33
+    Visibility: public -/
+@[global_simps, irreducible] def quant.IQ1_M_QK : Std.Usize := quant.QK_K
+
+/-- [apeiron_word::quant::IQ3_S_N_SCALE]
+    Source: '../../nous/src/format/quant.rs', lines 176:0-176:43
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.IQ3_S_N_SCALE : Result Std.Usize := quant.QK_K / 64#usize
+
+/-- [apeiron_word::quant::IQ3_S_BLOCK_BYTES]
+    Source: '../../nous/src/format/quant.rs', lines 179:0-179:89
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.IQ3_S_BLOCK_BYTES : Result Std.Usize := do
+  let i ← quant.QK_K / 4#usize
+  let i1 ← 2#usize + i
+  let i2 ← quant.QK_K / 32#usize
+  let i3 ← i1 + i2
+  let i4 ← quant.QK_K / 8#usize
+  let i5 ← i3 + i4
+  let i6 ← quant.IQ3_S_N_SCALE
+  i5 + i6
+
+/-- [apeiron_word::quant::IQ3_S_QK]
+    Source: '../../nous/src/format/quant.rs', lines 174:0-174:33
+    Visibility: public -/
+@[global_simps, irreducible] def quant.IQ3_S_QK : Std.Usize := quant.QK_K
+
+/-- [apeiron_word::quant::IQ3_XXS_BLOCK_BYTES]
+    Source: '../../nous/src/format/quant.rs', lines 172:0-172:58
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.IQ3_XXS_BLOCK_BYTES : Result Std.Usize := do
+  let i ← quant.QK_K / 8#usize
+  let i1 ← 3#usize * i
+  2#usize + i1
+
+/-- [apeiron_word::quant::IQ3_XXS_QK]
+    Source: '../../nous/src/format/quant.rs', lines 169:0-169:35
+    Visibility: public -/
+@[global_simps, irreducible] def quant.IQ3_XXS_QK : Std.Usize := quant.QK_K
+
 /-- [apeiron_word::quant::IQ1_S_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 133:0-133:68
+    Source: '../../nous/src/format/quant.rs', lines 159:0-159:68
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.IQ1_S_BLOCK_BYTES : Result Std.Usize := do
@@ -10152,12 +10207,12 @@ def quant.IQ1_S_BLOCK_BYTES : Result Std.Usize := do
   i1 + i3
 
 /-- [apeiron_word::quant::IQ1_S_QK]
-    Source: '../../nous/src/format/quant.rs', lines 131:0-131:33
+    Source: '../../nous/src/format/quant.rs', lines 157:0-157:33
     Visibility: public -/
 @[global_simps, irreducible] def quant.IQ1_S_QK : Std.Usize := quant.QK_K
 
 /-- [apeiron_word::quant::IQ2_S_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 129:0-129:74
+    Source: '../../nous/src/format/quant.rs', lines 155:0-155:74
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.IQ2_S_BLOCK_BYTES : Result Std.Usize := do
@@ -10168,12 +10223,12 @@ def quant.IQ2_S_BLOCK_BYTES : Result Std.Usize := do
   i3 + i2
 
 /-- [apeiron_word::quant::IQ2_S_QK]
-    Source: '../../nous/src/format/quant.rs', lines 126:0-126:33
+    Source: '../../nous/src/format/quant.rs', lines 152:0-152:33
     Visibility: public -/
 @[global_simps, irreducible] def quant.IQ2_S_QK : Std.Usize := quant.QK_K
 
 /-- [apeiron_word::quant::IQ2_XS_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 124:0-124:69
+    Source: '../../nous/src/format/quant.rs', lines 150:0-150:69
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.IQ2_XS_BLOCK_BYTES : Result Std.Usize := do
@@ -10184,12 +10239,12 @@ def quant.IQ2_XS_BLOCK_BYTES : Result Std.Usize := do
   i2 + i3
 
 /-- [apeiron_word::quant::IQ2_XS_QK]
-    Source: '../../nous/src/format/quant.rs', lines 122:0-122:34
+    Source: '../../nous/src/format/quant.rs', lines 148:0-148:34
     Visibility: public -/
 @[global_simps, irreducible] def quant.IQ2_XS_QK : Std.Usize := quant.QK_K
 
 /-- [apeiron_word::quant::IQ2_XXS_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 120:0-120:58
+    Source: '../../nous/src/format/quant.rs', lines 146:0-146:58
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.IQ2_XXS_BLOCK_BYTES : Result Std.Usize := do
@@ -10198,17 +10253,17 @@ def quant.IQ2_XXS_BLOCK_BYTES : Result Std.Usize := do
   2#usize + i1
 
 /-- [apeiron_word::quant::IQ2_XXS_QK]
-    Source: '../../nous/src/format/quant.rs', lines 118:0-118:35
+    Source: '../../nous/src/format/quant.rs', lines 144:0-144:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.IQ2_XXS_QK : Std.Usize := quant.QK_K
 
 /-- [apeiron_word::quant::IQ4_NL_QK]
-    Source: '../../nous/src/format/quant.rs', lines 111:0-111:32
+    Source: '../../nous/src/format/quant.rs', lines 137:0-137:32
     Visibility: public -/
 @[global_simps, irreducible] def quant.IQ4_NL_QK : Std.Usize := 32#usize
 
 /-- [apeiron_word::quant::IQ4_NL_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 113:0-113:56
+    Source: '../../nous/src/format/quant.rs', lines 139:0-139:56
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.IQ4_NL_BLOCK_BYTES : Result Std.Usize := do
@@ -10216,7 +10271,7 @@ def quant.IQ4_NL_BLOCK_BYTES : Result Std.Usize := do
   2#usize + i
 
 /-- [apeiron_word::quant::IQ4_XS_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 105:0-105:67
+    Source: '../../nous/src/format/quant.rs', lines 131:0-131:67
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.IQ4_XS_BLOCK_BYTES : Result Std.Usize := do
@@ -10227,12 +10282,12 @@ def quant.IQ4_XS_BLOCK_BYTES : Result Std.Usize := do
   i2 + i3
 
 /-- [apeiron_word::quant::IQ4_XS_QK]
-    Source: '../../nous/src/format/quant.rs', lines 101:0-101:34
+    Source: '../../nous/src/format/quant.rs', lines 127:0-127:34
     Visibility: public -/
 @[global_simps, irreducible] def quant.IQ4_XS_QK : Std.Usize := quant.QK_K
 
 /-- [apeiron_word::quant::Q6_K_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 97:0-97:72
+    Source: '../../nous/src/format/quant.rs', lines 123:0-123:72
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q6_K_BLOCK_BYTES : Result Std.Usize := do
@@ -10243,8 +10298,39 @@ def quant.Q6_K_BLOCK_BYTES : Result Std.Usize := do
   let i4 ← i2 + i3
   i4 + 2#usize
 
+/-- [apeiron_word::quant::Q5_K_QH_OFF]
+    Source: '../../nous/src/format/quant.rs', lines 116:0-116:42
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.Q5_K_QH_OFF : Result Std.Usize := do
+  let i ← 2#usize + 2#usize
+  i + 12#usize
+
+/-- [apeiron_word::quant::Q5_K_QS_OFF]
+    Source: '../../nous/src/format/quant.rs', lines 118:0-118:54
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.Q5_K_QS_OFF : Result Std.Usize := do
+  let i ← quant.QK_K / 8#usize
+  let i1 ← quant.Q5_K_QH_OFF
+  i1 + i
+
+/-- [apeiron_word::quant::Q5_K_BLOCK_BYTES]
+    Source: '../../nous/src/format/quant.rs', lines 121:0-121:59
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.Q5_K_BLOCK_BYTES : Result Std.Usize := do
+  let i ← quant.QK_K / 2#usize
+  let i1 ← quant.Q5_K_QS_OFF
+  i1 + i
+
+/-- [apeiron_word::quant::Q5_K_QK]
+    Source: '../../nous/src/format/quant.rs', lines 114:0-114:32
+    Visibility: public -/
+@[global_simps, irreducible] def quant.Q5_K_QK : Std.Usize := quant.QK_K
+
 /-- [apeiron_word::quant::Q4_K_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 95:0-95:58
+    Source: '../../nous/src/format/quant.rs', lines 112:0-112:58
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q4_K_BLOCK_BYTES : Result Std.Usize := do
@@ -10254,7 +10340,7 @@ def quant.Q4_K_BLOCK_BYTES : Result Std.Usize := do
   i1 + i2
 
 /-- [apeiron_word::quant::Q3_K_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 93:0-93:65
+    Source: '../../nous/src/format/quant.rs', lines 110:0-110:65
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q3_K_BLOCK_BYTES : Result Std.Usize := do
@@ -10265,7 +10351,7 @@ def quant.Q3_K_BLOCK_BYTES : Result Std.Usize := do
   i3 + 2#usize
 
 /-- [apeiron_word::quant::Q2_K_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 91:0-91:61
+    Source: '../../nous/src/format/quant.rs', lines 108:0-108:61
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q2_K_BLOCK_BYTES : Result Std.Usize := do
@@ -10275,17 +10361,17 @@ def quant.Q2_K_BLOCK_BYTES : Result Std.Usize := do
   i2 + 4#usize
 
 /-- [apeiron_word::quant::Q8_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 83:0-83:30
+    Source: '../../nous/src/format/quant.rs', lines 100:0-100:30
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q8_0_QK : Std.Usize := 32#usize
 
 /-- [apeiron_word::quant::Q5_0_QK]
-    Source: '../../nous/src/format/quant.rs', lines 87:0-87:35
+    Source: '../../nous/src/format/quant.rs', lines 104:0-104:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q5_0_QK : Std.Usize := quant.Q8_0_QK
 
 /-- [apeiron_word::quant::Q5_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 89:0-89:56
+    Source: '../../nous/src/format/quant.rs', lines 106:0-106:56
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q5_0_BLOCK_BYTES : Result Std.Usize := do
@@ -10294,13 +10380,13 @@ def quant.Q5_0_BLOCK_BYTES : Result Std.Usize := do
   i + i1
 
 /-- [apeiron_word::quant::Q8_0_BLOCK_BYTES]
-    Source: '../../nous/src/format/quant.rs', lines 85:0-85:43
+    Source: '../../nous/src/format/quant.rs', lines 102:0-102:43
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.Q8_0_BLOCK_BYTES : Result Std.Usize := 2#usize + 32#usize
 
 /-- [apeiron_word::quant::block_geom]:
-    Source: '../../nous/src/format/quant.rs', lines 199:0-223:1
+    Source: '../../nous/src/format/quant.rs', lines 250:0-278:1
     Visibility: public -/
 def quant.block_geom
   (t : Std.U32) : Result (Option (Std.Usize × Std.Usize)) := do
@@ -10318,6 +10404,8 @@ def quant.block_geom
                   ok (some (quant.QK_K, i))
   | 12#uscalar => let i ← quant.Q4_K_BLOCK_BYTES
                   ok (some (quant.QK_K, i))
+  | 13#uscalar => let i ← quant.Q5_K_BLOCK_BYTES
+                  ok (some (quant.Q5_K_QK, i))
   | 14#uscalar => let i ← quant.Q6_K_BLOCK_BYTES
                   ok (some (quant.QK_K, i))
   | 23#uscalar =>
@@ -10338,6 +10426,15 @@ def quant.block_geom
   | 19#uscalar =>
     let i ← quant.IQ1_S_BLOCK_BYTES
     ok (some (quant.IQ1_S_QK, i))
+  | 18#uscalar =>
+    let i ← quant.IQ3_XXS_BLOCK_BYTES
+    ok (some (quant.IQ3_XXS_QK, i))
+  | 21#uscalar =>
+    let i ← quant.IQ3_S_BLOCK_BYTES
+    ok (some (quant.IQ3_S_QK, i))
+  | 29#uscalar =>
+    let i ← quant.IQ1_M_BLOCK_BYTES
+    ok (some (quant.IQ1_M_QK, i))
   | 41#uscalar => let i ← quant.Q1_0_BLOCK_BYTES
                   ok (some (quant.Q1_0_QK, i))
   | 42#uscalar => let i ← quant.Q2_0_BLOCK_BYTES
@@ -10355,6 +10452,26 @@ def quant.block_geom
     let i ← quant.PTQ1_0_BLOCK_BYTES
     ok (some (quant.PTQ1_0_QK, i))
   | _ => ok none
+
+/-- [apeiron_word::quant::iq_slope_shift]:
+    Source: '../../nous/src/format/quant.rs', lines 999:0-1007:1
+    Visibility: public -/
+def quant.iq_slope_shift (t : Std.U32) : Result (Option Std.U8) := do
+  match t with
+  | 16#uscalar => ok (some 3#u8)
+  | 17#uscalar => ok (some 3#u8)
+  | 22#uscalar => ok (some 3#u8)
+  | 19#uscalar => ok (some 3#u8)
+  | 29#uscalar => ok (some 3#u8)
+  | 18#uscalar => ok (some 2#u8)
+  | 21#uscalar => ok (some 0#u8)
+  | _ => ok none
+
+/-- [apeiron_word::fused::iq_lattice_type]:
+    Source: '../../nous/src/engine/ops/fused.rs', lines 351:0-353:1 -/
+def fused.iq_lattice_type (ggml_type : Std.U32) : Result Bool := do
+  let o ← quant.iq_slope_shift ggml_type
+  ok (core.option.Option.is_some o)
 
 /-- [apeiron_word::dequant::read_u16::{closure}]
     Source: '../../nous/src/engine/num/dequant.rs', lines 47:18-47:49 -/
@@ -10450,7 +10567,7 @@ def dequant.f16_to_fixed
           Std.I64 (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::read_scale]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 132:0-134:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 129:0-131:1 -/
 def dequant.read_scale
   (raw : Slice Std.U8) (i : Std.Usize) :
   Result (core.result.Result Std.I64 error.EngineError)
@@ -12076,7 +12193,7 @@ def dequant.lowbit.dequant_q1_0_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::need]:
-    Source: '../../nous/src/format/quant.rs', lines 310:0-319:1 -/
+    Source: '../../nous/src/format/quant.rs', lines 369:0-378:1 -/
 def quant.need
   (blk : Slice Std.U8) (n : Std.Usize) :
   Result (core.result.Result Unit quant.QuantError)
@@ -12089,7 +12206,7 @@ def quant.need
   else ok (core.result.Result.Ok ())
 
 /-- [apeiron_word::quant::q6_k_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 676:8-687:9
+    Source: '../../nous/src/format/quant.rs', lines 735:8-746:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.q6_k_codes_loop0_loop0.body
@@ -12158,7 +12275,7 @@ def quant.q6_k_codes_loop0_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q6_k_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 676:8-687:9
+    Source: '../../nous/src/format/quant.rs', lines 735:8-746:9
     Visibility: public -/
 @[rust_loop]
 def quant.q6_k_codes_loop0_loop0
@@ -12172,7 +12289,7 @@ def quant.q6_k_codes_loop0_loop0
     (out, l)
 
 /-- [apeiron_word::quant::q6_k_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 672:4-689:5
+    Source: '../../nous/src/format/quant.rs', lines 731:4-748:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q6_k_codes_loop0.body
@@ -12191,7 +12308,7 @@ def quant.q6_k_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q6_k_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 672:4-689:5
+    Source: '../../nous/src/format/quant.rs', lines 731:4-748:5
     Visibility: public -/
 @[rust_loop]
 def quant.q6_k_codes_loop0
@@ -12204,7 +12321,7 @@ def quant.q6_k_codes_loop0
     (out, n)
 
 /-- [apeiron_word::quant::q6_k_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 666:0-691:1
+    Source: '../../nous/src/format/quant.rs', lines 725:0-750:1
     Visibility: public -/
 def quant.q6_k_codes
   (blk : Slice Std.U8) :
@@ -12234,7 +12351,7 @@ def quant.q6_k_codes
       residual
 
 /-- [apeiron_word::quant::u16le]:
-    Source: '../../nous/src/format/quant.rs', lines 297:0-299:1 -/
+    Source: '../../nous/src/format/quant.rs', lines 356:0-358:1 -/
 def quant.u16le (b : Slice Std.U8) (i : Std.Usize) : Result Std.U16 := do
   let i1 ← Slice.index_usize b i
   let i2 ← i + 1#usize
@@ -12242,7 +12359,7 @@ def quant.u16le (b : Slice Std.U8) (i : Std.Usize) : Result Std.U16 := do
   ok (core.num.U16.from_le_bytes (Array.make 2#usize [ i1, i3 ]))
 
 /-- [apeiron_word::quant::q6_k_d]:
-    Source: '../../nous/src/format/quant.rs', lines 660:0-663:1
+    Source: '../../nous/src/format/quant.rs', lines 719:0-722:1
     Visibility: public -/
 def quant.q6_k_d
   (blk : Slice Std.U8) :
@@ -12265,7 +12382,7 @@ def quant.q6_k_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q6_k_scales]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 652:4-655:5
+    Source: '../../nous/src/format/quant.rs', lines 711:4-714:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q6_k_scales_loop.body
@@ -12287,7 +12404,7 @@ def quant.q6_k_scales_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q6_k_scales]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 652:4-655:5
+    Source: '../../nous/src/format/quant.rs', lines 711:4-714:5
     Visibility: public -/
 @[rust_loop]
 def quant.q6_k_scales_loop
@@ -12299,7 +12416,7 @@ def quant.q6_k_scales_loop
     (out, k)
 
 /-- [apeiron_word::quant::q6_k_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 648:0-657:1
+    Source: '../../nous/src/format/quant.rs', lines 707:0-716:1
     Visibility: public -/
 def quant.q6_k_scales
   (blk : Slice Std.U8) :
@@ -12333,7 +12450,7 @@ def error.EngineError.Insts.CoreConvertFromQuantError : core.convert.From
 }
 
 /-- [apeiron_word::dequant::q6_k_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 196:0-202:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 193:0-199:1 -/
 def dequant.q6_k_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I8 16#usize) × (Array
@@ -12422,7 +12539,7 @@ def dequant.push_prefix
   dequant.push_prefix_loop out vals take 0#usize
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 858:20-867:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 856:20-865:21 -/
 @[rust_loop_body]
 def dequant.dequant_q6_k_row_loop0_loop0_loop0.body
   (codes : Array Std.I8 256#usize) (group : Std.Usize) (slope : Std.I64)
@@ -12455,7 +12572,7 @@ def dequant.dequant_q6_k_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 858:20-867:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 856:20-865:21 -/
 @[rust_loop]
 def dequant.dequant_q6_k_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -12470,7 +12587,7 @@ def dequant.dequant_q6_k_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 848:16-869:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 846:16-867:17 -/
 @[rust_loop_body]
 def dequant.dequant_q6_k_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I8 16#usize)
@@ -12501,7 +12618,7 @@ def dequant.dequant_q6_k_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 848:16-869:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 846:16-867:17 -/
 @[rust_loop]
 def dequant.dequant_q6_k_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64)
@@ -12516,7 +12633,7 @@ def dequant.dequant_q6_k_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 842:4-880:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 840:4-878:5 -/
 @[rust_loop_body]
 def dequant.dequant_q6_k_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -12554,7 +12671,7 @@ def dequant.dequant_q6_k_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 842:4-880:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 840:4-878:5 -/
 @[rust_loop]
 def dequant.dequant_q6_k_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -12568,7 +12685,7 @@ def dequant.dequant_q6_k_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q6_k_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 837:0-885:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 835:0-883:1 -/
 def dequant.dequant_q6_k_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -12581,8 +12698,185 @@ def dequant.dequant_q6_k_row
   | none => ok (core.result.Result.Ok (), out1)
   | some e => ok (core.result.Result.Err e, out1)
 
+/-- [apeiron_word::quant::iq1_m_scales]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1466:4-1469:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq1_m_scales_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U8 8#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 8#usize) × Std.Usize) (Array Std.U8
+    8#usize))
+  := do
+  let i1 ← quant.QK_K / 32#usize
+  if i < i1
+  then
+    let i2 ← quant.QK_K / 8#usize
+    let i3 ← 2#usize * i1
+    let i4 ← i2 + i3
+    let i5 ← i4 + i
+    let i6 ← Slice.index_usize blk i5
+    let a ← Array.update out i i6
+    let i7 ← i + 1#usize
+    ok (cont (a, i7))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq1_m_scales]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1466:4-1469:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq1_m_scales_loop
+  (blk : Slice Std.U8) (out : Array Std.U8 8#usize) (i : Std.Usize) :
+  Result (Array Std.U8 8#usize)
+  := do
+  loop
+    (fun (out1, i1) => quant.iq1_m_scales_loop.body blk out1 i1)
+    (out, i)
+
+/-- [apeiron_word::quant::iq1_m_scales]:
+    Source: '../../nous/src/format/quant.rs', lines 1462:0-1471:1
+    Visibility: public -/
+def quant.iq1_m_scales
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U8 8#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ1_M_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 8#usize 0#u8
+    let out1 ← quant.iq1_m_scales_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U8 8#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq1_m_scale_words]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1479:4-1482:5 -/
+@[rust_loop_body]
+def quant.iq1_m_scale_words_loop.body
+  (s : Array Std.U8 8#usize) (out : Array Std.U16 4#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U16 4#usize) × Std.Usize) (Array Std.U16
+    4#usize))
+  := do
+  if i < 4#usize
+  then
+    let i1 ← 2#usize * i
+    let i2 ← Array.index_usize s i1
+    let i3 ← lift (core.convert.num.FromU16U8.from i2)
+    let i4 ← i1 + 1#usize
+    let i5 ← Array.index_usize s i4
+    let i6 ← lift (core.convert.num.FromU16U8.from i5)
+    let i7 ← i6 <<< 8#i32
+    let i8 ← lift (i3 ||| i7)
+    let a ← Array.update out i i8
+    let i9 ← i + 1#usize
+    ok (cont (a, i9))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq1_m_scale_words]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1479:4-1482:5 -/
+@[rust_loop]
+def quant.iq1_m_scale_words_loop
+  (s : Array Std.U8 8#usize) (out : Array Std.U16 4#usize) (i : Std.Usize) :
+  Result (Array Std.U16 4#usize)
+  := do
+  loop
+    (fun (out1, i1) => quant.iq1_m_scale_words_loop.body s out1 i1)
+    (out, i)
+
+/-- [apeiron_word::quant::iq1_m_scale_words]:
+    Source: '../../nous/src/format/quant.rs', lines 1475:0-1484:1 -/
+def quant.iq1_m_scale_words
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U16 4#usize) quant.QuantError)
+  := do
+  let r ← quant.iq1_m_scales blk
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let out := Array.repeat 4#usize 0#u16
+    let out1 ← quant.iq1_m_scale_words_loop val out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U16 4#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq1_m_d]:
+    Source: '../../nous/src/format/quant.rs', lines 1429:0-1433:1
+    Visibility: public -/
+def quant.iq1_m_d
+  (blk : Slice Std.U8) :
+  Result (core.result.Result Std.U16 quant.QuantError)
+  := do
+  let i ← quant.IQ1_M_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let r1 ← quant.iq1_m_scale_words blk
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let i1 ← Array.index_usize val 0#usize
+      let i2 ← i1 >>> 12#i32
+      let i3 ← Array.index_usize val 1#usize
+      let i4 ← i3 >>> 8#i32
+      let i5 ← lift (i4 &&& 240#u16)
+      let i6 ← lift (i2 ||| i5)
+      let i7 ← Array.index_usize val 2#usize
+      let i8 ← i7 >>> 4#i32
+      let i9 ← lift (i8 &&& 3840#u16)
+      let i10 ← lift (i6 ||| i9)
+      let i11 ← Array.index_usize val 3#usize
+      let i12 ← lift (i11 &&& 61440#u16)
+      let i13 ← lift (i10 ||| i12)
+      ok (core.result.Result.Ok i13)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+        Std.U16 (core.convert.FromSame quant.QuantError) residual
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      Std.U16 (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq3_s_d]:
+    Source: '../../nous/src/format/quant.rs', lines 1368:0-1371:1
+    Visibility: public -/
+def quant.iq3_s_d
+  (blk : Slice Std.U8) :
+  Result (core.result.Result Std.U16 quant.QuantError)
+  := do
+  let i ← quant.IQ3_S_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let i1 ← quant.u16le blk 0#usize
+    ok (core.result.Result.Ok i1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      Std.U16 (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq3_xxs_d]:
+    Source: '../../nous/src/format/quant.rs', lines 1334:0-1337:1
+    Visibility: public -/
+def quant.iq3_xxs_d
+  (blk : Slice Std.U8) :
+  Result (core.result.Result Std.U16 quant.QuantError)
+  := do
+  let i ← quant.IQ3_XXS_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let i1 ← quant.u16le blk 0#usize
+    ok (core.result.Result.Ok i1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      Std.U16 (core.convert.FromSame quant.QuantError) residual
+
 /-- [apeiron_word::quant::iq1_s_d]:
-    Source: '../../nous/src/format/quant.rs', lines 925:0-928:1
+    Source: '../../nous/src/format/quant.rs', lines 1107:0-1110:1
     Visibility: public -/
 def quant.iq1_s_d
   (blk : Slice Std.U8) :
@@ -12600,7 +12894,7 @@ def quant.iq1_s_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq2_s_d]:
-    Source: '../../nous/src/format/quant.rs', lines 881:0-884:1
+    Source: '../../nous/src/format/quant.rs', lines 1063:0-1066:1
     Visibility: public -/
 def quant.iq2_s_d
   (blk : Slice Std.U8) :
@@ -12618,7 +12912,7 @@ def quant.iq2_s_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq2_xs_d]:
-    Source: '../../nous/src/format/quant.rs', lines 849:0-852:1
+    Source: '../../nous/src/format/quant.rs', lines 1031:0-1034:1
     Visibility: public -/
 def quant.iq2_xs_d
   (blk : Slice Std.U8) :
@@ -12636,7 +12930,7 @@ def quant.iq2_xs_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq2_xxs_d]:
-    Source: '../../nous/src/format/quant.rs', lines 828:0-831:1
+    Source: '../../nous/src/format/quant.rs', lines 1010:0-1013:1
     Visibility: public -/
 def quant.iq2_xxs_d
   (blk : Slice Std.U8) :
@@ -12654,7 +12948,7 @@ def quant.iq2_xxs_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq_d]:
-    Source: '../../nous/src/format/quant.rs', lines 1139:0-1147:1
+    Source: '../../nous/src/format/quant.rs', lines 1625:0-1636:1
     Visibility: public -/
 def quant.iq_d
   (t : Std.U32) (blk : Slice Std.U8) :
@@ -12665,23 +12959,1017 @@ def quant.iq_d
   | 17#uscalar => quant.iq2_xs_d blk
   | 22#uscalar => quant.iq2_s_d blk
   | 19#uscalar => quant.iq1_s_d blk
+  | 18#uscalar => quant.iq3_xxs_d blk
+  | 21#uscalar => quant.iq3_s_d blk
+  | 29#uscalar => quant.iq1_m_d blk
   | _ => ok (core.result.Result.Err (quant.QuantError.UnknownType t))
 
+/-- [apeiron_word::quant::IQ3_GROUPS]
+    Source: '../../nous/src/format/quant.rs', lines 167:0-167:40
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.IQ3_GROUPS : Result Std.Usize := quant.QK_K / 32#usize
+
+/-- [apeiron_word::quant::iq1_m_scale_codes]:
+    Source: '../../nous/src/format/quant.rs', lines 1488:0-1497:1
+    Visibility: public -/
+def quant.iq1_m_scale_codes
+  (blk : Slice Std.U8) (ib : Std.Usize) :
+  Result (core.result.Result (Array Std.U8 2#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ3_GROUPS
+  if ib >= i
+  then
+    let i1 ← ib + 1#usize
+    ok (core.result.Result.Err (quant.QuantError.Truncated i i1))
+  else
+    let r ← quant.iq1_m_scale_words blk
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let i1 ← ib / 2#usize
+      let i2 ← Array.index_usize val i1
+      let i3 ← ib % 2#usize
+      let i4 ← lift (UScalar.cast .U32 i3)
+      let i5 ← 6#u32 * i4
+      let sc ← i2 >>> i5
+      let i6 ← lift (sc &&& 7#u16)
+      let i7 ← lift (UScalar.cast .U8 i6)
+      let i8 ← sc >>> 3#i32
+      let i9 ← lift (i8 &&& 7#u16)
+      let i10 ← lift (UScalar.cast .U8 i9)
+      ok (core.result.Result.Ok (Array.make 2#usize [ i7, i10 ]))
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+        (Array Std.U8 2#usize) (core.convert.FromSame quant.QuantError)
+        residual
+
+/-- [apeiron_word::quant::iq1_m_qh]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1454:4-1457:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq1_m_qh_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U16 8#usize) (ib : Std.Usize) :
+  Result (ControlFlow ((Array Std.U16 8#usize) × Std.Usize) (Array Std.U16
+    8#usize))
+  := do
+  let i ← quant.IQ3_GROUPS
+  if ib < i
+  then
+    let i1 ← quant.QK_K / 8#usize
+    let i2 ← 2#usize * ib
+    let i3 ← i1 + i2
+    let i4 ← quant.u16le blk i3
+    let a ← Array.update out ib i4
+    let ib1 ← ib + 1#usize
+    ok (cont (a, ib1))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq1_m_qh]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1454:4-1457:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq1_m_qh_loop
+  (blk : Slice Std.U8) (out : Array Std.U16 8#usize) (ib : Std.Usize) :
+  Result (Array Std.U16 8#usize)
+  := do
+  loop
+    (fun (out1, ib1) => quant.iq1_m_qh_loop.body blk out1 ib1)
+    (out, ib)
+
+/-- [apeiron_word::quant::iq1_m_qh]:
+    Source: '../../nous/src/format/quant.rs', lines 1450:0-1459:1
+    Visibility: public -/
+def quant.iq1_m_qh
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U16 8#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ1_M_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 8#usize 0#u16
+    let out1 ← quant.iq1_m_qh_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U16 8#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq1_m_qs]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1440:4-1443:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq1_m_qs_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U8 32#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 32#usize) × Std.Usize) (Array Std.U8
+    32#usize))
+  := do
+  let i1 ← quant.QK_K / 8#usize
+  if i < i1
+  then
+    let i2 ← Slice.index_usize blk i
+    let a ← Array.update out i i2
+    let i3 ← i + 1#usize
+    ok (cont (a, i3))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq1_m_qs]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1440:4-1443:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq1_m_qs_loop
+  (blk : Slice Std.U8) (out : Array Std.U8 32#usize) (i : Std.Usize) :
+  Result (Array Std.U8 32#usize)
+  := do
+  loop
+    (fun (out1, i1) => quant.iq1_m_qs_loop.body blk out1 i1)
+    (out, i)
+
+/-- [apeiron_word::quant::iq1_m_qs]:
+    Source: '../../nous/src/format/quant.rs', lines 1436:0-1445:1
+    Visibility: public -/
+def quant.iq1_m_qs
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U8 32#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ1_M_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 32#usize 0#u8
+    let out1 ← quant.iq1_m_qs_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U8 32#usize) (core.convert.FromSame quant.QuantError) residual
+
 /-- [apeiron_word::quant::IqGroup]
-    Source: '../../nous/src/format/quant.rs', lines 963:0-968:1
+    Source: '../../nous/src/format/quant.rs', lines 1146:0-1154:1
     Visibility: public -/
 structure quant.IqGroup where
   lattice : Array Std.I8 32#usize
   sub : Array Std.U8 2#usize
+  slope_shift : Std.U8
+
+/-- [apeiron_word::quant::lattice_byte]:
+    Source: '../../nous/src/format/quant.rs', lines 985:0-987:1 -/
+def quant.lattice_byte (entry : Std.U64) (j : Std.Usize) : Result Std.U8 := do
+  let i ← 8#usize * j
+  let i1 ← entry >>> i
+  let i2 ← lift (i1 &&& 255#u64)
+  ok (UScalar.cast .U8 i2)
+
+/-- [apeiron_word::quant::iq_grids::IQ1_S_GRID]
+    Source: '../../nous/src/format/iq_grids.rs', lines 1820:0-3869:2
+    Visibility: public -/
+axiom quant.iq_grids.IQ1_S_GRID : Array Std.U64 2048#usize
+
+/-- [apeiron_word::quant::iq1_m_group]: loop body 1:
+    Source: '../../nous/src/format/quant.rs', lines 1594:8-1598:9
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq1_m_group_loop0_loop0.body
+  (l : Std.Usize) (delta : Std.I32) (grid : Std.U64)
+  (lattice : Array Std.I8 32#usize) (j : Std.Usize) :
+  Result (ControlFlow ((Array Std.I8 32#usize) × Std.Usize) (Array Std.I8
+    32#usize))
+  := do
+  if j < 8#usize
+  then
+    let i ← quant.lattice_byte grid j
+    let i1 ← lift (UScalar.hcast .I8 i)
+    let g ← lift (core.convert.num.FromI32I8.from i1)
+    let i2 ← 8#i32 * g
+    let i3 ← i2 + delta
+    let i4 ← 8#usize * l
+    let i5 ← i4 + j
+    let i6 ← lift (IScalar.cast .I8 i3)
+    let a ← Array.update lattice i5 i6
+    let j1 ← j + 1#usize
+    ok (cont (a, j1))
+  else ok (done lattice)
+
+/-- [apeiron_word::quant::iq1_m_group]: loop 1:
+    Source: '../../nous/src/format/quant.rs', lines 1594:8-1598:9
+    Visibility: public -/
+@[rust_loop]
+def quant.iq1_m_group_loop0_loop0
+  (lattice : Array Std.I8 32#usize) (l : Std.Usize) (delta : Std.I32)
+  (grid : Std.U64) (j : Std.Usize) :
+  Result (Array Std.I8 32#usize)
+  := do
+  loop
+    (fun (lattice1, j1) => quant.iq1_m_group_loop0_loop0.body l delta grid
+      lattice1 j1)
+    (lattice, j)
+
+/-- [apeiron_word::quant::iq1_m_group]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1587:4-1600:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq1_m_group_loop0.body
+  (ib : Std.Usize) (qs : Array Std.U8 32#usize) (qh : Std.U16)
+  (lattice : Array Std.I8 32#usize) (l : Std.Usize) :
+  Result (ControlFlow ((Array Std.I8 32#usize) × Std.Usize) (Array Std.I8
+    32#usize))
+  := do
+  if l < 4#usize
+  then
+    let i ← 4#usize * l
+    let f ← qh >>> i
+    let i1 ← 4#usize * ib
+    let i2 ← i1 + l
+    let i3 ← Array.index_usize qs i2
+    let i4 ← lift (core.convert.num.FromUsizeU8.from i3)
+    let i5 ← lift (f &&& 7#u16)
+    let i6 ← lift (core.convert.num.FromUsizeU16.from i5)
+    let i7 ← i6 <<< 8#i32
+    let idx ← lift (i4 ||| i7)
+    let i8 ← lift (f &&& 8#u16)
+    let delta ← if i8 != 0#u16
+                  then ok (-1)#i32
+                  else ok 1#i32
+    let grid ← Array.index_usize quant.iq_grids.IQ1_S_GRID idx
+    let lattice1 ← quant.iq1_m_group_loop0_loop0 lattice l delta grid 0#usize
+    let l1 ← l + 1#usize
+    ok (cont (lattice1, l1))
+  else ok (done lattice)
+
+/-- [apeiron_word::quant::iq1_m_group]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1587:4-1600:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq1_m_group_loop0
+  (ib : Std.Usize) (qs : Array Std.U8 32#usize) (qh : Std.U16)
+  (lattice : Array Std.I8 32#usize) (l : Std.Usize) :
+  Result (Array Std.I8 32#usize)
+  := do
+  loop
+    (fun (lattice1, l1) => quant.iq1_m_group_loop0.body ib qs qh lattice1 l1)
+    (lattice, l)
+
+/-- [apeiron_word::quant::iq1_m_group]:
+    Source: '../../nous/src/format/quant.rs', lines 1575:0-1606:1
+    Visibility: public -/
+def quant.iq1_m_group
+  (blk : Slice Std.U8) (ib : Std.Usize) :
+  Result (core.result.Result quant.IqGroup quant.QuantError)
+  := do
+  let i ← quant.IQ3_GROUPS
+  if ib >= i
+  then
+    let i1 ← ib + 1#usize
+    ok (core.result.Result.Err (quant.QuantError.Truncated i i1))
+  else
+    let r ← quant.iq1_m_qs blk
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let r1 ← quant.iq1_m_qh blk
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let qh ← Array.index_usize val1 ib
+        let r2 ← quant.iq1_m_scale_codes blk ib
+        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          let lattice := Array.repeat 32#usize 0#i8
+          let lattice1 ← quant.iq1_m_group_loop0 ib val qh lattice 0#usize
+          ok (core.result.Result.Ok
+            { lattice := lattice1, sub := val2, slope_shift := 3#u8 })
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+            quant.IqGroup (core.convert.FromSame quant.QuantError) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+          quant.IqGroup (core.convert.FromSame quant.QuantError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+        quant.IqGroup (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq3_s_scales]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1418:4-1421:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_s_scales_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U8 4#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 4#usize) × Std.Usize) (Array Std.U8
+    4#usize))
+  := do
+  let i1 ← quant.IQ3_S_N_SCALE
+  if i < i1
+  then
+    let i2 ← quant.QK_K / 4#usize
+    let i3 ← 2#usize + i2
+    let i4 ← quant.IQ3_GROUPS
+    let i5 ← i3 + i4
+    let i6 ← quant.QK_K / 8#usize
+    let i7 ← i5 + i6
+    let i8 ← i7 + i
+    let i9 ← Slice.index_usize blk i8
+    let a ← Array.update out i i9
+    let i10 ← i + 1#usize
+    ok (cont (a, i10))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq3_s_scales]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1418:4-1421:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_s_scales_loop
+  (blk : Slice Std.U8) (out : Array Std.U8 4#usize) (i : Std.Usize) :
+  Result (Array Std.U8 4#usize)
+  := do
+  loop
+    (fun (out1, i1) => quant.iq3_s_scales_loop.body blk out1 i1)
+    (out, i)
+
+/-- [apeiron_word::quant::iq3_s_scales]:
+    Source: '../../nous/src/format/quant.rs', lines 1414:0-1423:1
+    Visibility: public -/
+def quant.iq3_s_scales
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U8 4#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ3_S_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 4#usize 0#u8
+    let out1 ← quant.iq3_s_scales_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U8 4#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq3_s_signs]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1405:4-1408:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_s_signs_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U8 32#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 32#usize) × Std.Usize) (Array Std.U8
+    32#usize))
+  := do
+  let i1 ← quant.QK_K / 8#usize
+  if i < i1
+  then
+    let i2 ← quant.QK_K / 4#usize
+    let i3 ← 2#usize + i2
+    let i4 ← quant.IQ3_GROUPS
+    let i5 ← i3 + i4
+    let i6 ← i5 + i
+    let i7 ← Slice.index_usize blk i6
+    let a ← Array.update out i i7
+    let i8 ← i + 1#usize
+    ok (cont (a, i8))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq3_s_signs]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1405:4-1408:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_s_signs_loop
+  (blk : Slice Std.U8) (out : Array Std.U8 32#usize) (i : Std.Usize) :
+  Result (Array Std.U8 32#usize)
+  := do
+  loop
+    (fun (out1, i1) => quant.iq3_s_signs_loop.body blk out1 i1)
+    (out, i)
+
+/-- [apeiron_word::quant::iq3_s_signs]:
+    Source: '../../nous/src/format/quant.rs', lines 1401:0-1410:1
+    Visibility: public -/
+def quant.iq3_s_signs
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U8 32#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ3_S_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 32#usize 0#u8
+    let out1 ← quant.iq3_s_signs_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U8 32#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq3_s_qh]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1392:4-1395:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_s_qh_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U8 8#usize) (ib : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 8#usize) × Std.Usize) (Array Std.U8
+    8#usize))
+  := do
+  let i ← quant.IQ3_GROUPS
+  if ib < i
+  then
+    let i1 ← quant.QK_K / 4#usize
+    let i2 ← 2#usize + i1
+    let i3 ← i2 + ib
+    let i4 ← Slice.index_usize blk i3
+    let a ← Array.update out ib i4
+    let ib1 ← ib + 1#usize
+    ok (cont (a, ib1))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq3_s_qh]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1392:4-1395:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_s_qh_loop
+  (blk : Slice Std.U8) (out : Array Std.U8 8#usize) (ib : Std.Usize) :
+  Result (Array Std.U8 8#usize)
+  := do
+  loop
+    (fun (out1, ib1) => quant.iq3_s_qh_loop.body blk out1 ib1)
+    (out, ib)
+
+/-- [apeiron_word::quant::iq3_s_qh]:
+    Source: '../../nous/src/format/quant.rs', lines 1388:0-1397:1
+    Visibility: public -/
+def quant.iq3_s_qh
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U8 8#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ3_S_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 8#usize 0#u8
+    let out1 ← quant.iq3_s_qh_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U8 8#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq3_s_qs]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1379:4-1382:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_s_qs_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 64#usize) × Std.Usize) (Array Std.U8
+    64#usize))
+  := do
+  let i1 ← quant.QK_K / 4#usize
+  if i < i1
+  then
+    let i2 ← 2#usize + i
+    let i3 ← Slice.index_usize blk i2
+    let a ← Array.update out i i3
+    let i4 ← i + 1#usize
+    ok (cont (a, i4))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq3_s_qs]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1379:4-1382:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_s_qs_loop
+  (blk : Slice Std.U8) (out : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  loop
+    (fun (out1, i1) => quant.iq3_s_qs_loop.body blk out1 i1)
+    (out, i)
+
+/-- [apeiron_word::quant::iq3_s_qs]:
+    Source: '../../nous/src/format/quant.rs', lines 1375:0-1384:1
+    Visibility: public -/
+def quant.iq3_s_qs
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U8 64#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ3_S_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 64#usize 0#u8
+    let out1 ← quant.iq3_s_qs_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U8 64#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::lattice_lane]:
+    Source: '../../nous/src/format/quant.rs', lines 992:0-994:1 -/
+def quant.lattice_lane (entry : Std.U32) (j : Std.Usize) : Result Std.U8 := do
+  let i ← 8#usize * j
+  let i1 ← entry >>> i
+  let i2 ← lift (i1 &&& 255#u32)
+  ok (UScalar.cast .U8 i2)
+
+/-- [apeiron_word::quant::iq_grids::IQ3_S_GRID]
+    Source: '../../nous/src/format/iq_grids.rs', lines 3927:0-3992:2
+    Visibility: public -/
+axiom quant.iq_grids.IQ3_S_GRID : Array Std.U32 512#usize
+
+/-- [apeiron_word::quant::iq_grids::KMASK_IQ2XS]
+    Source: '../../nous/src/format/iq_grids.rs', lines 3884:0-3884:63
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.iq_grids.KMASK_IQ2XS : Array Std.U8 8#usize :=
+  Array.make 8#usize [ 1#u8, 2#u8, 4#u8, 8#u8, 16#u8, 32#u8, 64#u8, 128#u8 ]
+
+/-- [apeiron_word::quant::iq3_s_group]: loop body 1:
+    Source: '../../nous/src/format/quant.rs', lines 1554:8-1562:9
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_s_group_loop0_loop0.body
+  (ib : Std.Usize) (qs : Array Std.U8 64#usize) (qh : Std.U8) (l : Std.Usize)
+  (sign : Std.U8) (lattice : Array Std.I8 32#usize) (j : Std.Usize) :
+  Result (ControlFlow ((Array Std.I8 32#usize) × Std.Usize) (Array Std.I8
+    32#usize))
+  := do
+  if j < 8#usize
+  then
+    let i ← 2#usize * l
+    let i1 ← j >>> 2#i32
+    let e ← i + i1
+    let i2 ← 8#usize * ib
+    let i3 ← i2 + e
+    let i4 ← Array.index_usize qs i3
+    let i5 ← lift (core.convert.num.FromUsizeU8.from i4)
+    let i6 ← qh >>> e
+    let i7 ← lift (i6 &&& 1#u8)
+    let i8 ← lift (core.convert.num.FromUsizeU8.from i7)
+    let i9 ← i8 <<< 8#i32
+    let idx ← lift (i5 ||| i9)
+    let grid ← Array.index_usize quant.iq_grids.IQ3_S_GRID idx
+    let i10 ← lift (j &&& 3#usize)
+    let i11 ← quant.lattice_lane grid i10
+    let i12 ← I32.Insts.CoreConvertFromU8.from i11
+    let i13 ← Array.index_usize quant.iq_grids.KMASK_IQ2XS j
+    let i14 ← lift (sign &&& i13)
+    let i15 ← if i14 != 0#u8
+                then ok (-1)#i32
+                else ok 1#i32
+    let v ← i12 * i15
+    let i16 ← 8#usize * l
+    let i17 ← i16 + j
+    let i18 ← lift (IScalar.cast .I8 v)
+    let a ← Array.update lattice i17 i18
+    let j1 ← j + 1#usize
+    ok (cont (a, j1))
+  else ok (done lattice)
+
+/-- [apeiron_word::quant::iq3_s_group]: loop 1:
+    Source: '../../nous/src/format/quant.rs', lines 1554:8-1562:9
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_s_group_loop0_loop0
+  (ib : Std.Usize) (qs : Array Std.U8 64#usize) (qh : Std.U8)
+  (lattice : Array Std.I8 32#usize) (l : Std.Usize) (sign : Std.U8)
+  (j : Std.Usize) :
+  Result (Array Std.I8 32#usize)
+  := do
+  loop
+    (fun (lattice1, j1) => quant.iq3_s_group_loop0_loop0.body ib qs qh l sign
+      lattice1 j1)
+    (lattice, j)
+
+/-- [apeiron_word::quant::iq3_s_group]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1551:4-1564:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_s_group_loop0.body
+  (ib : Std.Usize) (qs : Array Std.U8 64#usize) (qh : Std.U8)
+  (signs : Array Std.U8 32#usize) (lattice : Array Std.I8 32#usize)
+  (l : Std.Usize) :
+  Result (ControlFlow ((Array Std.I8 32#usize) × Std.Usize) (Array Std.I8
+    32#usize))
+  := do
+  if l < 4#usize
+  then
+    let i ← 4#usize * ib
+    let i1 ← i + l
+    let sign ← Array.index_usize signs i1
+    let lattice1 ←
+      quant.iq3_s_group_loop0_loop0 ib qs qh lattice l sign 0#usize
+    let l1 ← l + 1#usize
+    ok (cont (lattice1, l1))
+  else ok (done lattice)
+
+/-- [apeiron_word::quant::iq3_s_group]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1551:4-1564:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_s_group_loop0
+  (ib : Std.Usize) (qs : Array Std.U8 64#usize) (qh : Std.U8)
+  (signs : Array Std.U8 32#usize) (lattice : Array Std.I8 32#usize)
+  (l : Std.Usize) :
+  Result (Array Std.I8 32#usize)
+  := do
+  loop
+    (fun (lattice1, l1) => quant.iq3_s_group_loop0.body ib qs qh signs lattice1
+      l1)
+    (lattice, l)
+
+/-- [apeiron_word::quant::iq3_s_group]:
+    Source: '../../nous/src/format/quant.rs', lines 1536:0-1570:1
+    Visibility: public -/
+def quant.iq3_s_group
+  (blk : Slice Std.U8) (ib : Std.Usize) :
+  Result (core.result.Result quant.IqGroup quant.QuantError)
+  := do
+  let i ← quant.IQ3_GROUPS
+  if ib >= i
+  then
+    let i1 ← ib + 1#usize
+    ok (core.result.Result.Err (quant.QuantError.Truncated i i1))
+  else
+    let r ← quant.iq3_s_qs blk
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let r1 ← quant.iq3_s_qh blk
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let qh ← Array.index_usize val1 ib
+        let r2 ← quant.iq3_s_signs blk
+        let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+        match cf2 with
+        | core.ops.control_flow.ControlFlow.Continue val2 =>
+          let r3 ← quant.iq3_s_scales blk
+          let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r3
+          match cf3 with
+          | core.ops.control_flow.ControlFlow.Continue val3 =>
+            let i1 ← ib / 2#usize
+            let sc ← Array.index_usize val3 i1
+            let i2 ← ib % 2#usize
+            let sc1 ←
+              if i2 = 0#usize
+              then ok (sc &&& 15#u8)
+              else sc >>> 4#i32
+            let lattice := Array.repeat 32#usize 0#i8
+            let lattice1 ←
+              quant.iq3_s_group_loop0 ib val qh val2 lattice 0#usize
+            ok (core.result.Result.Ok
+              {
+                lattice := lattice1,
+                sub := (Array.make 2#usize [ sc1, sc1 ]),
+                slope_shift := 0#u8
+              })
+          | core.ops.control_flow.ControlFlow.Break residual =>
+            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+              quant.IqGroup (core.convert.FromSame quant.QuantError) residual
+        | core.ops.control_flow.ControlFlow.Break residual =>
+          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+            quant.IqGroup (core.convert.FromSame quant.QuantError) residual
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+          quant.IqGroup (core.convert.FromSame quant.QuantError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+        quant.IqGroup (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::u32le]:
+    Source: '../../nous/src/format/quant.rs', lines 360:0-362:1 -/
+def quant.u32le (b : Slice Std.U8) (i : Std.Usize) : Result Std.U32 := do
+  let i1 ← Slice.index_usize b i
+  let i2 ← i + 1#usize
+  let i3 ← Slice.index_usize b i2
+  let i4 ← i + 2#usize
+  let i5 ← Slice.index_usize b i4
+  let i6 ← i + 3#usize
+  let i7 ← Slice.index_usize b i6
+  ok (core.num.U32.from_le_bytes (Array.make 4#usize [ i1, i3, i5, i7 ]))
+
+/-- [apeiron_word::quant::iq3_xxs_aux]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1360:4-1363:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_xxs_aux_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U32 8#usize) (ib : Std.Usize) :
+  Result (ControlFlow ((Array Std.U32 8#usize) × Std.Usize) (Array Std.U32
+    8#usize))
+  := do
+  let i ← quant.IQ3_GROUPS
+  if ib < i
+  then
+    let i1 ← quant.QK_K / 4#usize
+    let i2 ← 2#usize + i1
+    let i3 ← 4#usize * ib
+    let i4 ← i2 + i3
+    let i5 ← quant.u32le blk i4
+    let a ← Array.update out ib i5
+    let ib1 ← ib + 1#usize
+    ok (cont (a, ib1))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq3_xxs_aux]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1360:4-1363:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_xxs_aux_loop
+  (blk : Slice Std.U8) (out : Array Std.U32 8#usize) (ib : Std.Usize) :
+  Result (Array Std.U32 8#usize)
+  := do
+  loop
+    (fun (out1, ib1) => quant.iq3_xxs_aux_loop.body blk out1 ib1)
+    (out, ib)
+
+/-- [apeiron_word::quant::iq3_xxs_aux]:
+    Source: '../../nous/src/format/quant.rs', lines 1356:0-1365:1
+    Visibility: public -/
+def quant.iq3_xxs_aux
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U32 8#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ3_XXS_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 8#usize 0#u32
+    let out1 ← quant.iq3_xxs_aux_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U32 8#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq3_xxs_qs]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1346:4-1349:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_xxs_qs_loop.body
+  (blk : Slice Std.U8) (out : Array Std.U8 96#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 96#usize) × Std.Usize) (Array Std.U8
+    96#usize))
+  := do
+  let i1 ← 3#usize * quant.QK_K
+  let i2 ← i1 / 8#usize
+  if i < i2
+  then
+    let i3 ← 2#usize + i
+    let i4 ← Slice.index_usize blk i3
+    let a ← Array.update out i i4
+    let i5 ← i + 1#usize
+    ok (cont (a, i5))
+  else ok (done out)
+
+/-- [apeiron_word::quant::iq3_xxs_qs]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1346:4-1349:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_xxs_qs_loop
+  (blk : Slice Std.U8) (out : Array Std.U8 96#usize) (i : Std.Usize) :
+  Result (Array Std.U8 96#usize)
+  := do
+  loop
+    (fun (out1, i1) => quant.iq3_xxs_qs_loop.body blk out1 i1)
+    (out, i)
+
+/-- [apeiron_word::quant::iq3_xxs_qs]:
+    Source: '../../nous/src/format/quant.rs', lines 1342:0-1351:1
+    Visibility: public -/
+def quant.iq3_xxs_qs
+  (blk : Slice Std.U8) :
+  Result (core.result.Result (Array Std.U8 96#usize) quant.QuantError)
+  := do
+  let i ← quant.IQ3_XXS_BLOCK_BYTES
+  let r ← quant.need blk i
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let out := Array.repeat 96#usize 0#u8
+    let out1 ← quant.iq3_xxs_qs_loop blk out 0#usize
+    ok (core.result.Result.Ok out1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+      (Array Std.U8 96#usize) (core.convert.FromSame quant.QuantError) residual
+
+/-- [apeiron_word::quant::iq_grids::IQ3_XXS_GRID]
+    Source: '../../nous/src/format/iq_grids.rs', lines 3890:0-3923:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.iq_grids.IQ3_XXS_GRID : Array Std.U32 256#usize :=
+  Array.make 256#usize [
+    67372036#u32, 67372052#u32, 67372068#u32, 67374092#u32, 67374108#u32,
+    67374142#u32, 67376132#u32, 67376148#u32, 67378188#u32, 67380244#u32,
+    67386908#u32, 67386924#u32, 67896332#u32, 67896348#u32, 67898372#u32,
+    67898388#u32, 67900428#u32, 67900460#u32, 67902468#u32, 67902484#u32,
+    67904524#u32, 67906596#u32, 67911172#u32, 68420612#u32, 68420628#u32,
+    68420644#u32, 68422668#u32, 68424708#u32, 68424724#u32, 68426764#u32,
+    68426780#u32, 68426814#u32, 68430860#u32, 68430910#u32, 68435500#u32,
+    68944908#u32, 68944958#u32, 68946948#u32, 68946964#u32, 68949036#u32,
+    68959748#u32, 69471260#u32, 69475390#u32, 69477412#u32, 69479486#u32,
+    69484060#u32, 69484076#u32, 69993484#u32, 69993534#u32, 69999636#u32,
+    70003732#u32, 70523948#u32, 70530084#u32, 71175172#u32, 71175204#u32,
+    71175220#u32, 71181340#u32, 71185420#u32, 201589772#u32, 201589788#u32,
+    201591812#u32, 201591828#u32, 201593868#u32, 201593884#u32, 201595908#u32,
+    201595924#u32, 201595940#u32, 201598014#u32, 201600004#u32, 202114052#u32,
+    202114068#u32, 202116108#u32, 202118148#u32, 202118164#u32, 202638348#u32,
+    202638364#u32, 202640388#u32, 202640404#u32, 202642444#u32, 202644484#u32,
+    202653204#u32, 203162628#u32, 203162644#u32, 203166724#u32, 203168780#u32,
+    203170868#u32, 203174964#u32, 203686924#u32, 203686956#u32, 203697156#u32,
+    204215300#u32, 204215332#u32, 204219444#u32, 204226060#u32, 204735532#u32,
+    205394964#u32, 205399044#u32, 335807492#u32, 335807508#u32, 335809548#u32,
+    335809564#u32, 335811588#u32, 335811604#u32, 335811636#u32, 335813644#u32,
+    335815700#u32, 336331788#u32, 336331804#u32, 336331820#u32, 336333828#u32,
+    336333844#u32, 336335884#u32, 336337924#u32, 336344092#u32, 336344126#u32,
+    336346628#u32, 336856068#u32, 336856084#u32, 336858124#u32, 336858174#u32,
+    336860164#u32, 336860180#u32, 336862270#u32, 336864260#u32, 336866348#u32,
+    337380364#u32, 337382404#u32, 337382436#u32, 337395204#u32, 337395236#u32,
+    337910828#u32, 337914908#u32, 338428956#u32, 338433086#u32, 338437132#u32,
+    338443812#u32, 339608588#u32, 339608604#u32, 339610676#u32, 339616812#u32,
+    470025228#u32, 470027268#u32, 470027284#u32, 470029324#u32, 470029340#u32,
+    470035460#u32, 470037548#u32, 470040084#u32, 470549508#u32, 470549524#u32,
+    470553604#u32, 470555660#u32, 470557732#u32, 470557748#u32, 471073804#u32,
+    471073820#u32, 471075844#u32, 471077932#u32, 471084052#u32, 471088660#u32,
+    471600140#u32, 471604252#u32, 472128516#u32, 472130622#u32, 472137236#u32,
+    472646660#u32, 472646708#u32, 472650772#u32, 472656940#u32, 473173028#u32,
+    473177140#u32, 473183260#u32, 473832476#u32, 473838596#u32, 604242980#u32,
+    604245054#u32, 604249132#u32, 604249150#u32, 604253212#u32, 604253246#u32,
+    604782116#u32, 605295620#u32, 605297726#u32, 605299716#u32, 605303812#u32,
+    605303860#u32, 605815870#u32, 605824044#u32, 606340132#u32, 606350348#u32,
+    606352420#u32, 606868524#u32, 606872604#u32, 606879236#u32, 608044076#u32,
+    608046084#u32, 608046100#u32, 608050180#u32, 738462740#u32, 738468876#u32,
+    738475524#u32, 738984964#u32, 738985012#u32, 738989108#u32, 738995244#u32,
+    739511332#u32, 739515412#u32, 739524116#u32, 740033556#u32, 740043804#u32,
+    740559876#u32, 740561948#u32, 740561982#u32, 740572692#u32, 741082132#u32,
+    741088268#u32, 741616644#u32, 742265892#u32, 742269972#u32, 872682532#u32,
+    872686628#u32, 872686644#u32, 872690724#u32, 873206796#u32, 873214988#u32,
+    873729086#u32, 873739300#u32, 874257412#u32, 874257460#u32, 874783780#u32,
+    875299884#u32, 875310100#u32, 875830300#u32, 876479516#u32, 876483596#u32,
+    1040450588#u32, 1040450604#u32, 1040450622#u32, 1040452612#u32,
+    1040456724#u32, 1040460820#u32, 1040978996#u32, 1040983044#u32,
+    1041501204#u32, 1041507372#u32, 1041509396#u32, 1042023428#u32,
+    1042025516#u32, 1042029596#u32, 1042035716#u32, 1042551820#u32,
+    1042555916#u32, 1043072004#u32, 1043072020#u32, 1043076132#u32,
+    1043602436#u32
+    ]
+
+/-- [apeiron_word::quant::iq_grids::KSIGNS_IQ2XS]
+    Source: '../../nous/src/format/iq_grids.rs', lines 3873:0-3881:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def quant.iq_grids.KSIGNS_IQ2XS : Array Std.U8 128#usize :=
+  Array.make 128#usize [
+    0#u8, 129#u8, 130#u8, 3#u8, 132#u8, 5#u8, 6#u8, 135#u8, 136#u8, 9#u8,
+    10#u8, 139#u8, 12#u8, 141#u8, 142#u8, 15#u8, 144#u8, 17#u8, 18#u8, 147#u8,
+    20#u8, 149#u8, 150#u8, 23#u8, 24#u8, 153#u8, 154#u8, 27#u8, 156#u8, 29#u8,
+    30#u8, 159#u8, 160#u8, 33#u8, 34#u8, 163#u8, 36#u8, 165#u8, 166#u8, 39#u8,
+    40#u8, 169#u8, 170#u8, 43#u8, 172#u8, 45#u8, 46#u8, 175#u8, 48#u8, 177#u8,
+    178#u8, 51#u8, 180#u8, 53#u8, 54#u8, 183#u8, 184#u8, 57#u8, 58#u8, 187#u8,
+    60#u8, 189#u8, 190#u8, 63#u8, 192#u8, 65#u8, 66#u8, 195#u8, 68#u8, 197#u8,
+    198#u8, 71#u8, 72#u8, 201#u8, 202#u8, 75#u8, 204#u8, 77#u8, 78#u8, 207#u8,
+    80#u8, 209#u8, 210#u8, 83#u8, 212#u8, 85#u8, 86#u8, 215#u8, 216#u8, 89#u8,
+    90#u8, 219#u8, 92#u8, 221#u8, 222#u8, 95#u8, 96#u8, 225#u8, 226#u8, 99#u8,
+    228#u8, 101#u8, 102#u8, 231#u8, 232#u8, 105#u8, 106#u8, 235#u8, 108#u8,
+    237#u8, 238#u8, 111#u8, 240#u8, 113#u8, 114#u8, 243#u8, 116#u8, 245#u8,
+    246#u8, 119#u8, 120#u8, 249#u8, 250#u8, 123#u8, 252#u8, 125#u8, 126#u8,
+    255#u8
+    ]
+
+/-- [apeiron_word::quant::iq3_xxs_group]: loop body 1:
+    Source: '../../nous/src/format/quant.rs', lines 1516:8-1522:9
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_xxs_group_loop0_loop0.body
+  (ib : Std.Usize) (qs : Array Std.U8 96#usize) (l : Std.Usize)
+  (signs : Std.U8) (lattice : Array Std.I8 32#usize) (j : Std.Usize) :
+  Result (ControlFlow ((Array Std.I8 32#usize) × Std.Usize) (Array Std.I8
+    32#usize))
+  := do
+  if j < 8#usize
+  then
+    let i ← 8#usize * ib
+    let i1 ← 2#usize * l
+    let i2 ← i + i1
+    let i3 ← j >>> 2#i32
+    let i4 ← i2 + i3
+    let i5 ← Array.index_usize qs i4
+    let i6 ← lift (core.convert.num.FromUsizeU8.from i5)
+    let grid ← Array.index_usize quant.iq_grids.IQ3_XXS_GRID i6
+    let i7 ← lift (j &&& 3#usize)
+    let i8 ← quant.lattice_lane grid i7
+    let i9 ← I32.Insts.CoreConvertFromU8.from i8
+    let i10 ← Array.index_usize quant.iq_grids.KMASK_IQ2XS j
+    let i11 ← lift (signs &&& i10)
+    let i12 ← if i11 != 0#u8
+                then ok (-1)#i32
+                else ok 1#i32
+    let v ← i9 * i12
+    let i13 ← 8#usize * l
+    let i14 ← i13 + j
+    let i15 ← lift (IScalar.cast .I8 v)
+    let a ← Array.update lattice i14 i15
+    let j1 ← j + 1#usize
+    ok (cont (a, j1))
+  else ok (done lattice)
+
+/-- [apeiron_word::quant::iq3_xxs_group]: loop 1:
+    Source: '../../nous/src/format/quant.rs', lines 1516:8-1522:9
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_xxs_group_loop0_loop0
+  (ib : Std.Usize) (qs : Array Std.U8 96#usize)
+  (lattice : Array Std.I8 32#usize) (l : Std.Usize) (signs : Std.U8)
+  (j : Std.Usize) :
+  Result (Array Std.I8 32#usize)
+  := do
+  loop
+    (fun (lattice1, j1) => quant.iq3_xxs_group_loop0_loop0.body ib qs l signs
+      lattice1 j1)
+    (lattice, j)
+
+/-- [apeiron_word::quant::iq3_xxs_group]: loop body 0:
+    Source: '../../nous/src/format/quant.rs', lines 1513:4-1524:5
+    Visibility: public -/
+@[rust_loop_body]
+def quant.iq3_xxs_group_loop0.body
+  (ib : Std.Usize) (qs : Array Std.U8 96#usize) (aux : Std.U32)
+  (lattice : Array Std.I8 32#usize) (l : Std.Usize) :
+  Result (ControlFlow ((Array Std.I8 32#usize) × Std.Usize) (Array Std.I8
+    32#usize))
+  := do
+  if l < 4#usize
+  then
+    let i ← 7#usize * l
+    let i1 ← aux >>> i
+    let i2 ← lift (i1 &&& 127#u32)
+    let i3 ← lift (UScalar.cast .Usize i2)
+    let signs ← Array.index_usize quant.iq_grids.KSIGNS_IQ2XS i3
+    let lattice1 ←
+      quant.iq3_xxs_group_loop0_loop0 ib qs lattice l signs 0#usize
+    let l1 ← l + 1#usize
+    ok (cont (lattice1, l1))
+  else ok (done lattice)
+
+/-- [apeiron_word::quant::iq3_xxs_group]: loop 0:
+    Source: '../../nous/src/format/quant.rs', lines 1513:4-1524:5
+    Visibility: public -/
+@[rust_loop]
+def quant.iq3_xxs_group_loop0
+  (ib : Std.Usize) (qs : Array Std.U8 96#usize) (aux : Std.U32)
+  (lattice : Array Std.I8 32#usize) (l : Std.Usize) :
+  Result (Array Std.I8 32#usize)
+  := do
+  loop
+    (fun (lattice1, l1) => quant.iq3_xxs_group_loop0.body ib qs aux lattice1
+      l1)
+    (lattice, l)
+
+/-- [apeiron_word::quant::iq3_xxs_group]:
+    Source: '../../nous/src/format/quant.rs', lines 1502:0-1531:1
+    Visibility: public -/
+def quant.iq3_xxs_group
+  (blk : Slice Std.U8) (ib : Std.Usize) :
+  Result (core.result.Result quant.IqGroup quant.QuantError)
+  := do
+  let i ← quant.IQ3_GROUPS
+  if ib >= i
+  then
+    let i1 ← ib + 1#usize
+    ok (core.result.Result.Err (quant.QuantError.Truncated i i1))
+  else
+    let r ← quant.iq3_xxs_qs blk
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      let r1 ← quant.iq3_xxs_aux blk
+      let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+      match cf1 with
+      | core.ops.control_flow.ControlFlow.Continue val1 =>
+        let aux ← Array.index_usize val1 ib
+        let lattice := Array.repeat 32#usize 0#i8
+        let lattice1 ← quant.iq3_xxs_group_loop0 ib val aux lattice 0#usize
+        let i1 ← aux >>> 28#i32
+        let ls ← lift (UScalar.cast .U8 i1)
+        ok (core.result.Result.Ok
+          {
+            lattice := lattice1,
+            sub := (Array.make 2#usize [ ls, ls ]),
+            slope_shift := 2#u8
+          })
+      | core.ops.control_flow.ControlFlow.Break residual =>
+        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+          quant.IqGroup (core.convert.FromSame quant.QuantError) residual
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+        quant.IqGroup (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::IQ2_GROUPS]
-    Source: '../../nous/src/format/quant.rs', lines 116:0-116:40
+    Source: '../../nous/src/format/quant.rs', lines 142:0-142:40
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.IQ2_GROUPS : Result Std.Usize := quant.QK_K / 32#usize
 
 /-- [apeiron_word::quant::iq1_s_qh]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 949:4-952:5
+    Source: '../../nous/src/format/quant.rs', lines 1131:4-1134:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq1_s_qh_loop.body
@@ -12703,7 +13991,7 @@ def quant.iq1_s_qh_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq1_s_qh]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 949:4-952:5
+    Source: '../../nous/src/format/quant.rs', lines 1131:4-1134:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq1_s_qh_loop
@@ -12715,7 +14003,7 @@ def quant.iq1_s_qh_loop
     (out, ib)
 
 /-- [apeiron_word::quant::iq1_s_qh]:
-    Source: '../../nous/src/format/quant.rs', lines 945:0-954:1
+    Source: '../../nous/src/format/quant.rs', lines 1127:0-1136:1
     Visibility: public -/
 def quant.iq1_s_qh
   (blk : Slice Std.U8) :
@@ -12734,7 +14022,7 @@ def quant.iq1_s_qh
       (Array Std.U16 8#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq1_s_qs]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 935:4-938:5
+    Source: '../../nous/src/format/quant.rs', lines 1117:4-1120:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq1_s_qs_loop.body
@@ -12753,7 +14041,7 @@ def quant.iq1_s_qs_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq1_s_qs]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 935:4-938:5
+    Source: '../../nous/src/format/quant.rs', lines 1117:4-1120:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq1_s_qs_loop
@@ -12765,7 +14053,7 @@ def quant.iq1_s_qs_loop
     (out, i)
 
 /-- [apeiron_word::quant::iq1_s_qs]:
-    Source: '../../nous/src/format/quant.rs', lines 931:0-940:1
+    Source: '../../nous/src/format/quant.rs', lines 1113:0-1122:1
     Visibility: public -/
 def quant.iq1_s_qs
   (blk : Slice Std.U8) :
@@ -12783,21 +14071,8 @@ def quant.iq1_s_qs
     core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
       (Array Std.U8 32#usize) (core.convert.FromSame quant.QuantError) residual
 
-/-- [apeiron_word::quant::lattice_byte]:
-    Source: '../../nous/src/format/quant.rs', lines 823:0-825:1 -/
-def quant.lattice_byte (entry : Std.U64) (j : Std.Usize) : Result Std.U8 := do
-  let i ← 8#usize * j
-  let i1 ← entry >>> i
-  let i2 ← lift (i1 &&& 255#u64)
-  ok (UScalar.cast .U8 i2)
-
-/-- [apeiron_word::quant::iq_grids::IQ1_S_GRID]
-    Source: '../../nous/src/format/iq_grids.rs', lines 1820:0-3869:2
-    Visibility: public -/
-axiom quant.iq_grids.IQ1_S_GRID : Array Std.U64 2048#usize
-
 /-- [apeiron_word::quant::iq1_s_group]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 1112:8-1116:9
+    Source: '../../nous/src/format/quant.rs', lines 1309:8-1313:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq1_s_group_loop0_loop0.body
@@ -12822,7 +14097,7 @@ def quant.iq1_s_group_loop0_loop0.body
   else ok (done lattice)
 
 /-- [apeiron_word::quant::iq1_s_group]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 1112:8-1116:9
+    Source: '../../nous/src/format/quant.rs', lines 1309:8-1313:9
     Visibility: public -/
 @[rust_loop]
 def quant.iq1_s_group_loop0_loop0
@@ -12836,7 +14111,7 @@ def quant.iq1_s_group_loop0_loop0
     (lattice, j)
 
 /-- [apeiron_word::quant::iq1_s_group]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 1108:4-1118:5
+    Source: '../../nous/src/format/quant.rs', lines 1305:4-1315:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq1_s_group_loop0.body
@@ -12865,7 +14140,7 @@ def quant.iq1_s_group_loop0.body
   else ok (done lattice)
 
 /-- [apeiron_word::quant::iq1_s_group]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 1108:4-1118:5
+    Source: '../../nous/src/format/quant.rs', lines 1305:4-1315:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq1_s_group_loop0
@@ -12879,7 +14154,7 @@ def quant.iq1_s_group_loop0
     (lattice, l)
 
 /-- [apeiron_word::quant::iq1_s_group]:
-    Source: '../../nous/src/format/quant.rs', lines 1096:0-1124:1
+    Source: '../../nous/src/format/quant.rs', lines 1293:0-1322:1
     Visibility: public -/
 def quant.iq1_s_group
   (blk : Slice Std.U8) (ib : Std.Usize) :
@@ -12912,7 +14187,11 @@ def quant.iq1_s_group
         let i5 ← lift (i4 &&& 7#u16)
         let sc ← lift (UScalar.cast .U8 i5)
         ok (core.result.Result.Ok
-          { lattice := lattice1, sub := (Array.make 2#usize [ sc, sc ]) })
+          {
+            lattice := lattice1,
+            sub := (Array.make 2#usize [ sc, sc ]),
+            slope_shift := 3#u8
+          })
       | core.ops.control_flow.ControlFlow.Break residual =>
         core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
           quant.IqGroup (core.convert.FromSame quant.QuantError) residual
@@ -12921,7 +14200,7 @@ def quant.iq1_s_group
         quant.IqGroup (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq2_s_scales]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 917:4-920:5
+    Source: '../../nous/src/format/quant.rs', lines 1099:4-1102:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_s_scales_loop.body
@@ -12944,7 +14223,7 @@ def quant.iq2_s_scales_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq2_s_scales]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 917:4-920:5
+    Source: '../../nous/src/format/quant.rs', lines 1099:4-1102:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_s_scales_loop
@@ -12956,7 +14235,7 @@ def quant.iq2_s_scales_loop
     (out, ib)
 
 /-- [apeiron_word::quant::iq2_s_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 913:0-922:1
+    Source: '../../nous/src/format/quant.rs', lines 1095:0-1104:1
     Visibility: public -/
 def quant.iq2_s_scales
   (blk : Slice Std.U8) :
@@ -12975,7 +14254,7 @@ def quant.iq2_s_scales
       (Array Std.U8 8#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq2_s_qh]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 905:4-908:5
+    Source: '../../nous/src/format/quant.rs', lines 1087:4-1090:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_s_qh_loop.body
@@ -12996,7 +14275,7 @@ def quant.iq2_s_qh_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq2_s_qh]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 905:4-908:5
+    Source: '../../nous/src/format/quant.rs', lines 1087:4-1090:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_s_qh_loop
@@ -13008,7 +14287,7 @@ def quant.iq2_s_qh_loop
     (out, ib)
 
 /-- [apeiron_word::quant::iq2_s_qh]:
-    Source: '../../nous/src/format/quant.rs', lines 901:0-910:1
+    Source: '../../nous/src/format/quant.rs', lines 1083:0-1092:1
     Visibility: public -/
 def quant.iq2_s_qh
   (blk : Slice Std.U8) :
@@ -13027,7 +14306,7 @@ def quant.iq2_s_qh
       (Array Std.U8 8#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq2_s_qs]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 892:4-895:5
+    Source: '../../nous/src/format/quant.rs', lines 1074:4-1077:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_s_qs_loop.body
@@ -13046,7 +14325,7 @@ def quant.iq2_s_qs_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq2_s_qs]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 892:4-895:5
+    Source: '../../nous/src/format/quant.rs', lines 1074:4-1077:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_s_qs_loop
@@ -13058,7 +14337,7 @@ def quant.iq2_s_qs_loop
     (out, i)
 
 /-- [apeiron_word::quant::iq2_s_qs]:
-    Source: '../../nous/src/format/quant.rs', lines 888:0-897:1
+    Source: '../../nous/src/format/quant.rs', lines 1070:0-1079:1
     Visibility: public -/
 def quant.iq2_s_qs
   (blk : Slice Std.U8) :
@@ -13076,20 +14355,13 @@ def quant.iq2_s_qs
     core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
       (Array Std.U8 64#usize) (core.convert.FromSame quant.QuantError) residual
 
-/-- [apeiron_word::quant::iq_grids::KMASK_IQ2XS]
-    Source: '../../nous/src/format/iq_grids.rs', lines 3884:0-3884:63
-    Visibility: public -/
-@[global_simps, irreducible]
-def quant.iq_grids.KMASK_IQ2XS : Array Std.U8 8#usize :=
-  Array.make 8#usize [ 1#u8, 2#u8, 4#u8, 8#u8, 16#u8, 32#u8, 64#u8, 128#u8 ]
-
 /-- [apeiron_word::quant::iq_grids::IQ2_S_GRID]
     Source: '../../nous/src/format/iq_grids.rs', lines 791:0-1816:2
     Visibility: public -/
 axiom quant.iq_grids.IQ2_S_GRID : Array Std.U64 1024#usize
 
 /-- [apeiron_word::quant::iq2_s_group]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 1080:8-1085:9
+    Source: '../../nous/src/format/quant.rs', lines 1276:8-1281:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_s_group_loop0_loop0.body
@@ -13117,7 +14389,7 @@ def quant.iq2_s_group_loop0_loop0.body
   else ok (done lattice)
 
 /-- [apeiron_word::quant::iq2_s_group]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 1080:8-1085:9
+    Source: '../../nous/src/format/quant.rs', lines 1276:8-1281:9
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_s_group_loop0_loop0
@@ -13131,7 +14403,7 @@ def quant.iq2_s_group_loop0_loop0
     (lattice, j)
 
 /-- [apeiron_word::quant::iq2_s_group]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 1075:4-1087:5
+    Source: '../../nous/src/format/quant.rs', lines 1271:4-1283:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_s_group_loop0.body
@@ -13165,7 +14437,7 @@ def quant.iq2_s_group_loop0.body
   else ok (done lattice)
 
 /-- [apeiron_word::quant::iq2_s_group]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 1075:4-1087:5
+    Source: '../../nous/src/format/quant.rs', lines 1271:4-1283:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_s_group_loop0
@@ -13178,7 +14450,7 @@ def quant.iq2_s_group_loop0
     (lattice, l)
 
 /-- [apeiron_word::quant::iq2_s_group]:
-    Source: '../../nous/src/format/quant.rs', lines 1063:0-1092:1
+    Source: '../../nous/src/format/quant.rs', lines 1259:0-1289:1
     Visibility: public -/
 def quant.iq2_s_group
   (blk : Slice Std.U8) (ib : Std.Usize) :
@@ -13208,7 +14480,11 @@ def quant.iq2_s_group
           let i2 ← lift (i1 &&& 15#u8)
           let i3 ← i1 >>> 4#i32
           ok (core.result.Result.Ok
-            { lattice := lattice1, sub := (Array.make 2#usize [ i2, i3 ]) })
+            {
+              lattice := lattice1,
+              sub := (Array.make 2#usize [ i2, i3 ]),
+              slope_shift := 3#u8
+            })
         | core.ops.control_flow.ControlFlow.Break residual =>
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
             quant.IqGroup (core.convert.FromSame quant.QuantError) residual
@@ -13220,7 +14496,7 @@ def quant.iq2_s_group
         quant.IqGroup (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq2_xs_scales]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 873:4-876:5
+    Source: '../../nous/src/format/quant.rs', lines 1055:4-1058:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_xs_scales_loop.body
@@ -13242,7 +14518,7 @@ def quant.iq2_xs_scales_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq2_xs_scales]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 873:4-876:5
+    Source: '../../nous/src/format/quant.rs', lines 1055:4-1058:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_xs_scales_loop
@@ -13254,7 +14530,7 @@ def quant.iq2_xs_scales_loop
     (out, ib)
 
 /-- [apeiron_word::quant::iq2_xs_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 869:0-878:1
+    Source: '../../nous/src/format/quant.rs', lines 1051:0-1060:1
     Visibility: public -/
 def quant.iq2_xs_scales
   (blk : Slice Std.U8) :
@@ -13273,7 +14549,7 @@ def quant.iq2_xs_scales
       (Array Std.U8 8#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq2_xs_qs]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 860:4-863:5
+    Source: '../../nous/src/format/quant.rs', lines 1042:4-1045:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_xs_qs_loop.body
@@ -13293,7 +14569,7 @@ def quant.iq2_xs_qs_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq2_xs_qs]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 860:4-863:5
+    Source: '../../nous/src/format/quant.rs', lines 1042:4-1045:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_xs_qs_loop
@@ -13305,7 +14581,7 @@ def quant.iq2_xs_qs_loop
     (out, i)
 
 /-- [apeiron_word::quant::iq2_xs_qs]:
-    Source: '../../nous/src/format/quant.rs', lines 856:0-865:1
+    Source: '../../nous/src/format/quant.rs', lines 1038:0-1047:1
     Visibility: public -/
 def quant.iq2_xs_qs
   (blk : Slice Std.U8) :
@@ -13324,35 +14600,13 @@ def quant.iq2_xs_qs
       (Array Std.U16 32#usize) (core.convert.FromSame quant.QuantError)
       residual
 
-/-- [apeiron_word::quant::iq_grids::KSIGNS_IQ2XS]
-    Source: '../../nous/src/format/iq_grids.rs', lines 3873:0-3881:2
-    Visibility: public -/
-@[global_simps, irreducible]
-def quant.iq_grids.KSIGNS_IQ2XS : Array Std.U8 128#usize :=
-  Array.make 128#usize [
-    0#u8, 129#u8, 130#u8, 3#u8, 132#u8, 5#u8, 6#u8, 135#u8, 136#u8, 9#u8,
-    10#u8, 139#u8, 12#u8, 141#u8, 142#u8, 15#u8, 144#u8, 17#u8, 18#u8, 147#u8,
-    20#u8, 149#u8, 150#u8, 23#u8, 24#u8, 153#u8, 154#u8, 27#u8, 156#u8, 29#u8,
-    30#u8, 159#u8, 160#u8, 33#u8, 34#u8, 163#u8, 36#u8, 165#u8, 166#u8, 39#u8,
-    40#u8, 169#u8, 170#u8, 43#u8, 172#u8, 45#u8, 46#u8, 175#u8, 48#u8, 177#u8,
-    178#u8, 51#u8, 180#u8, 53#u8, 54#u8, 183#u8, 184#u8, 57#u8, 58#u8, 187#u8,
-    60#u8, 189#u8, 190#u8, 63#u8, 192#u8, 65#u8, 66#u8, 195#u8, 68#u8, 197#u8,
-    198#u8, 71#u8, 72#u8, 201#u8, 202#u8, 75#u8, 204#u8, 77#u8, 78#u8, 207#u8,
-    80#u8, 209#u8, 210#u8, 83#u8, 212#u8, 85#u8, 86#u8, 215#u8, 216#u8, 89#u8,
-    90#u8, 219#u8, 92#u8, 221#u8, 222#u8, 95#u8, 96#u8, 225#u8, 226#u8, 99#u8,
-    228#u8, 101#u8, 102#u8, 231#u8, 232#u8, 105#u8, 106#u8, 235#u8, 108#u8,
-    237#u8, 238#u8, 111#u8, 240#u8, 113#u8, 114#u8, 243#u8, 116#u8, 245#u8,
-    246#u8, 119#u8, 120#u8, 249#u8, 250#u8, 123#u8, 252#u8, 125#u8, 126#u8,
-    255#u8
-    ]
-
 /-- [apeiron_word::quant::iq_grids::IQ2_XS_GRID]
     Source: '../../nous/src/format/iq_grids.rs', lines 275:0-788:2
     Visibility: public -/
 axiom quant.iq_grids.IQ2_XS_GRID : Array Std.U64 512#usize
 
 /-- [apeiron_word::quant::iq2_xs_group]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 1047:8-1052:9
+    Source: '../../nous/src/format/quant.rs', lines 1242:8-1247:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_xs_group_loop0_loop0.body
@@ -13380,7 +14634,7 @@ def quant.iq2_xs_group_loop0_loop0.body
   else ok (done lattice)
 
 /-- [apeiron_word::quant::iq2_xs_group]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 1047:8-1052:9
+    Source: '../../nous/src/format/quant.rs', lines 1242:8-1247:9
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_xs_group_loop0_loop0
@@ -13394,7 +14648,7 @@ def quant.iq2_xs_group_loop0_loop0
     (lattice, j)
 
 /-- [apeiron_word::quant::iq2_xs_group]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 1042:4-1054:5
+    Source: '../../nous/src/format/quant.rs', lines 1237:4-1249:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_xs_group_loop0.body
@@ -13421,7 +14675,7 @@ def quant.iq2_xs_group_loop0.body
   else ok (done lattice)
 
 /-- [apeiron_word::quant::iq2_xs_group]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 1042:4-1054:5
+    Source: '../../nous/src/format/quant.rs', lines 1237:4-1249:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_xs_group_loop0
@@ -13434,7 +14688,7 @@ def quant.iq2_xs_group_loop0
     (lattice, l)
 
 /-- [apeiron_word::quant::iq2_xs_group]:
-    Source: '../../nous/src/format/quant.rs', lines 1031:0-1059:1
+    Source: '../../nous/src/format/quant.rs', lines 1226:0-1255:1
     Visibility: public -/
 def quant.iq2_xs_group
   (blk : Slice Std.U8) (ib : Std.Usize) :
@@ -13460,7 +14714,11 @@ def quant.iq2_xs_group
         let i2 ← lift (i1 &&& 15#u8)
         let i3 ← i1 >>> 4#i32
         ok (core.result.Result.Ok
-          { lattice := lattice1, sub := (Array.make 2#usize [ i2, i3 ]) })
+          {
+            lattice := lattice1,
+            sub := (Array.make 2#usize [ i2, i3 ]),
+            slope_shift := 3#u8
+          })
       | core.ops.control_flow.ControlFlow.Break residual =>
         core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
           quant.IqGroup (core.convert.FromSame quant.QuantError) residual
@@ -13468,20 +14726,8 @@ def quant.iq2_xs_group
       core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
         quant.IqGroup (core.convert.FromSame quant.QuantError) residual
 
-/-- [apeiron_word::quant::u32le]:
-    Source: '../../nous/src/format/quant.rs', lines 301:0-303:1 -/
-def quant.u32le (b : Slice Std.U8) (i : Std.Usize) : Result Std.U32 := do
-  let i1 ← Slice.index_usize b i
-  let i2 ← i + 1#usize
-  let i3 ← Slice.index_usize b i2
-  let i4 ← i + 2#usize
-  let i5 ← Slice.index_usize b i4
-  let i6 ← i + 3#usize
-  let i7 ← Slice.index_usize b i6
-  ok (core.num.U32.from_le_bytes (Array.make 4#usize [ i1, i3, i5, i7 ]))
-
 /-- [apeiron_word::quant::iq2_xxs_aux]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 840:4-844:5
+    Source: '../../nous/src/format/quant.rs', lines 1022:4-1026:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_xxs_aux_loop.body
@@ -13510,7 +14756,7 @@ def quant.iq2_xxs_aux_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq2_xxs_aux]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 840:4-844:5
+    Source: '../../nous/src/format/quant.rs', lines 1022:4-1026:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_xxs_aux_loop
@@ -13523,7 +14769,7 @@ def quant.iq2_xxs_aux_loop
     (out, ib)
 
 /-- [apeiron_word::quant::iq2_xxs_aux]:
-    Source: '../../nous/src/format/quant.rs', lines 836:0-846:1
+    Source: '../../nous/src/format/quant.rs', lines 1018:0-1028:1
     Visibility: public -/
 def quant.iq2_xxs_aux
   (blk : Slice Std.U8) :
@@ -13550,7 +14796,7 @@ def quant.iq2_xxs_aux
 axiom quant.iq_grids.IQ2_XXS_GRID : Array Std.U64 256#usize
 
 /-- [apeiron_word::quant::iq2_xxs_group]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 1014:8-1019:9
+    Source: '../../nous/src/format/quant.rs', lines 1208:8-1213:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_xxs_group_loop0_loop0.body
@@ -13578,7 +14824,7 @@ def quant.iq2_xxs_group_loop0_loop0.body
   else ok (done lattice)
 
 /-- [apeiron_word::quant::iq2_xxs_group]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 1014:8-1019:9
+    Source: '../../nous/src/format/quant.rs', lines 1208:8-1213:9
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_xxs_group_loop0_loop0
@@ -13592,7 +14838,7 @@ def quant.iq2_xxs_group_loop0_loop0
     (lattice, j)
 
 /-- [apeiron_word::quant::iq2_xxs_group]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 1010:4-1021:5
+    Source: '../../nous/src/format/quant.rs', lines 1204:4-1215:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq2_xxs_group_loop0.body
@@ -13623,7 +14869,7 @@ def quant.iq2_xxs_group_loop0.body
   else ok (done lattice)
 
 /-- [apeiron_word::quant::iq2_xxs_group]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 1010:4-1021:5
+    Source: '../../nous/src/format/quant.rs', lines 1204:4-1215:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq2_xxs_group_loop0
@@ -13636,7 +14882,7 @@ def quant.iq2_xxs_group_loop0
     (lattice, l)
 
 /-- [apeiron_word::quant::iq2_xxs_group]:
-    Source: '../../nous/src/format/quant.rs', lines 1000:0-1027:1
+    Source: '../../nous/src/format/quant.rs', lines 1194:0-1222:1
     Visibility: public -/
 def quant.iq2_xxs_group
   (blk : Slice Std.U8) (ib : Std.Usize) :
@@ -13659,13 +14905,17 @@ def quant.iq2_xxs_group
       let i2 ← i1 >>> 28#i32
       let ls ← lift (UScalar.cast .U8 i2)
       ok (core.result.Result.Ok
-        { lattice := lattice1, sub := (Array.make 2#usize [ ls, ls ]) })
+        {
+          lattice := lattice1,
+          sub := (Array.make 2#usize [ ls, ls ]),
+          slope_shift := 3#u8
+        })
     | core.ops.control_flow.ControlFlow.Break residual =>
       core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
         quant.IqGroup (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq_group]:
-    Source: '../../nous/src/format/quant.rs', lines 1128:0-1136:1
+    Source: '../../nous/src/format/quant.rs', lines 1610:0-1621:1
     Visibility: public -/
 def quant.iq_group
   (t : Std.U32) (blk : Slice Std.U8) (ib : Std.Usize) :
@@ -13676,26 +14926,29 @@ def quant.iq_group
   | 17#uscalar => quant.iq2_xs_group blk ib
   | 22#uscalar => quant.iq2_s_group blk ib
   | 19#uscalar => quant.iq1_s_group blk ib
+  | 18#uscalar => quant.iq3_xxs_group blk ib
+  | 21#uscalar => quant.iq3_s_group blk ib
+  | 29#uscalar => quant.iq1_m_group blk ib
   | _ => ok (core.result.Result.Err (quant.QuantError.UnknownType t))
 
 /-- [apeiron_word::dequant::dequant_iq_row::{closure}]
-    Source: '../../nous/src/engine/num/dequant.rs', lines 790:38-794:29 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 788:38-792:29 -/
 @[reducible]
 def dequant.dequant_iq_row.closure := Std.I64
 
 /-- [apeiron_word::quant::{apeiron_word::quant::IqGroup}::slopes_q32]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 986:8-995:5
+    Source: '../../nous/src/format/quant.rs', lines 1180:8-1189:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.IqGroup.slopes_q32_loop.body
-  (self : quant.IqGroup) (d : Std.I64) (out : Array Std.I64 2#usize)
-  (h : Std.Usize) :
+  (a : Array Std.U8 2#usize) (d : Std.I64) (sh : Std.I32)
+  (out : Array Std.I64 2#usize) (h : Std.Usize) :
   Result (ControlFlow ((Array Std.I64 2#usize) × Std.Usize) (Option (Array
     Std.I64 2#usize)))
   := do
   if h < 2#usize
   then
-    let i ← Array.index_usize self.sub h
+    let i ← Array.index_usize a h
     let i1 ← lift (core.convert.num.FromU32U8.from i)
     let i2 ← 2#u32 * i1
     let i3 ← i2 + 1#u32
@@ -13704,10 +14957,10 @@ def quant.IqGroup.slopes_q32_loop.body
     let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
     match cf with
     | core.ops.control_flow.ControlFlow.Continue val =>
-      let i5 ← val >>> 3#i32
+      let i5 ← val >>> sh
       let out1 ← Array.update out h i5
       let i6 ← Array.index_usize out1 h
-      let i7 ← i6 <<< 3#i32
+      let i7 ← i6 <<< sh
       if i7 != val
       then ok (done none)
       else let h1 ← h + 1#usize
@@ -13720,35 +14973,36 @@ def quant.IqGroup.slopes_q32_loop.body
   else ok (done (some out))
 
 /-- [apeiron_word::quant::{apeiron_word::quant::IqGroup}::slopes_q32]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 986:8-995:5
+    Source: '../../nous/src/format/quant.rs', lines 1180:8-1189:5
     Visibility: public -/
 @[rust_loop]
 def quant.IqGroup.slopes_q32_loop
-  (self : quant.IqGroup) (d : Std.I64) (out : Array Std.I64 2#usize)
-  (h : Std.Usize) :
+  (a : Array Std.U8 2#usize) (d : Std.I64) (out : Array Std.I64 2#usize)
+  (sh : Std.I32) (h : Std.Usize) :
   Result (Option (Array Std.I64 2#usize))
   := do
   loop
-    (fun (out1, h1) => quant.IqGroup.slopes_q32_loop.body self d out1 h1)
+    (fun (out1, h1) => quant.IqGroup.slopes_q32_loop.body a d sh out1 h1)
     (out, h)
 
 /-- [apeiron_word::quant::{apeiron_word::quant::IqGroup}::slopes_q32]:
-    Source: '../../nous/src/format/quant.rs', lines 983:4-995:5
+    Source: '../../nous/src/format/quant.rs', lines 1176:4-1189:5
     Visibility: public -/
 def quant.IqGroup.slopes_q32
   (self : quant.IqGroup) (d : Std.I64) :
   Result (Option (Array Std.I64 2#usize))
   := do
   let out := Array.repeat 2#usize 0#i64
-  quant.IqGroup.slopes_q32_loop self d out 0#usize
+  let sh ← I32.Insts.CoreConvertFromU8.from self.slope_shift
+  quant.IqGroup.slopes_q32_loop self.sub d out sh 0#usize
 
 /-- [apeiron_word::dequant::dequant_iq_row::{closure}::{closure}]
-    Source: '../../nous/src/engine/num/dequant.rs', lines 793:41-793:51 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 791:41-791:51 -/
 @[reducible]
 def dequant.dequant_iq_row.closure.closure := quant.IqGroup
 
 /-- [apeiron_word::dequant::dequant_iq_row::{closure}::{impl core::ops::function::FnOnce<([i64; 2usize],), (apeiron_word::quant::IqGroup, [i64; 2usize])> for apeiron_word::dequant::dequant_iq_row::{closure}::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 793:41-793:51 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 791:41-791:51 -/
 def
   dequant.dequant_iq_row.closure.closure.Insts.CoreOpsFunctionFnOnceTupleArrayI642PairIqGroupArrayI642.call_once
   (c : dequant.dequant_iq_row.closure.closure)
@@ -13758,7 +15012,7 @@ def
   ok (c, tupled_args)
 
 /-- Trait implementation: [apeiron_word::dequant::dequant_iq_row::{closure}::{impl core::ops::function::FnOnce<([i64; 2usize],), (apeiron_word::quant::IqGroup, [i64; 2usize])> for apeiron_word::dequant::dequant_iq_row::{closure}::{closure}<'_0>}]
-    Source: '../../nous/src/engine/num/dequant.rs', lines 793:41-793:51 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 791:41-791:51 -/
 @[reducible]
 def
   dequant.dequant_iq_row.closure.closure.Insts.CoreOpsFunctionFnOnceTupleArrayI642PairIqGroupArrayI642
@@ -13769,7 +15023,7 @@ def
 }
 
 /-- [apeiron_word::dequant::dequant_iq_row::{impl core::ops::function::FnOnce<(apeiron_word::quant::IqGroup,), core::result::Result<(apeiron_word::quant::IqGroup, [i64; 2usize]), apeiron_word::error::EngineError>> for apeiron_word::dequant::dequant_iq_row::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 790:38-794:29 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 788:38-792:29 -/
 def
   dequant.dequant_iq_row.closure.Insts.CoreOpsFunctionFnOnceTupleIqGroupResultPairIqGroupArrayI642EngineError.call_once
   (c : dequant.dequant_iq_row.closure) (tupled_args : quant.IqGroup) :
@@ -13783,7 +15037,7 @@ def
     r tupled_args
 
 /-- Trait implementation: [apeiron_word::dequant::dequant_iq_row::{impl core::ops::function::FnOnce<(apeiron_word::quant::IqGroup,), core::result::Result<(apeiron_word::quant::IqGroup, [i64; 2usize]), apeiron_word::error::EngineError>> for apeiron_word::dequant::dequant_iq_row::{closure}<'_0>}]
-    Source: '../../nous/src/engine/num/dequant.rs', lines 790:38-794:29 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 788:38-792:29 -/
 @[reducible]
 def
   dequant.dequant_iq_row.closure.Insts.CoreOpsFunctionFnOnceTupleIqGroupResultPairIqGroupArrayI642EngineError
@@ -13841,7 +15095,7 @@ def P.Insts.CoreOpsFunctionFnOnceTupleQuantErrorEngineError :
 }
 
 /-- [apeiron_word::dequant::dequant_iq_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 797:32-806:33 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 795:32-804:33 -/
 @[rust_loop_body]
 def dequant.dequant_iq_row_loop0_loop0_loop0.body
   (ib : Std.Usize) (slopes : Array Std.I64 2#usize) (g : quant.IqGroup)
@@ -13875,7 +15129,7 @@ def dequant.dequant_iq_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_iq_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 797:32-806:33 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 795:32-804:33 -/
 @[rust_loop]
 def dequant.dequant_iq_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -13890,7 +15144,7 @@ def dequant.dequant_iq_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_iq_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 787:20-814:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 785:20-812:21 -/
 @[rust_loop_body]
 def dequant.dequant_iq_row_loop0_loop0.body
   (ggml_type : Std.U32) (blk : Slice Std.U8) (d : Std.I64) (ok1 : Bool)
@@ -13900,7 +15154,7 @@ def dequant.dequant_iq_row_loop0_loop0.body
     256#usize) × Std.Usize) (Bool × (Option error.EngineError) × (Array
     Std.I64 256#usize)))
   := do
-  let i ← quant.IQ2_GROUPS
+  let i ← quant.IQ3_GROUPS
   if ib < i
   then
     if ok1
@@ -13929,7 +15183,7 @@ def dequant.dequant_iq_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_iq_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 787:20-814:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 785:20-812:21 -/
 @[rust_loop]
 def dequant.dequant_iq_row_loop0_loop0
   (ggml_type : Std.U32) (ok1 : Bool) (err : Option error.EngineError)
@@ -13943,7 +15197,7 @@ def dequant.dequant_iq_row_loop0_loop0
     (ok1, err, vals, ib)
 
 /-- [apeiron_word::dequant::dequant_iq_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 769:4-826:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 767:4-824:5 -/
 @[rust_loop_body]
 def dequant.dequant_iq_row_loop0.body
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_elems : Std.Usize)
@@ -14004,7 +15258,7 @@ def dequant.dequant_iq_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_iq_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 769:4-826:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 767:4-824:5 -/
 @[rust_loop]
 def dequant.dequant_iq_row_loop0
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_elems : Std.Usize)
@@ -14018,7 +15272,7 @@ def dequant.dequant_iq_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_iq_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 757:0-831:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 755:0-829:1 -/
 def dequant.dequant_iq_row
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_elems : Std.Usize)
   (out : alloc.vec.Vec Std.I64) :
@@ -14047,7 +15301,7 @@ def dequant.dequant_iq_row
     ok (r1, out)
 
 /-- [apeiron_word::quant::KVALUES_IQ4NL]
-    Source: '../../nous/src/format/quant.rs', lines 107:0-109:2
+    Source: '../../nous/src/format/quant.rs', lines 133:0-135:2
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.KVALUES_IQ4NL : Array Std.I8 16#usize :=
@@ -14057,7 +15311,7 @@ def quant.KVALUES_IQ4NL : Array Std.I8 16#usize :=
     ]
 
 /-- [apeiron_word::quant::iq4_nl_d]:
-    Source: '../../nous/src/format/quant.rs', lines 789:0-792:1
+    Source: '../../nous/src/format/quant.rs', lines 950:0-953:1
     Visibility: public -/
 def quant.iq4_nl_d
   (blk : Slice Std.U8) :
@@ -14075,7 +15329,7 @@ def quant.iq4_nl_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq4_nl_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 780:4-784:5
+    Source: '../../nous/src/format/quant.rs', lines 941:4-945:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq4_nl_codes_loop.body
@@ -14099,7 +15353,7 @@ def quant.iq4_nl_codes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq4_nl_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 780:4-784:5
+    Source: '../../nous/src/format/quant.rs', lines 941:4-945:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq4_nl_codes_loop
@@ -14111,7 +15365,7 @@ def quant.iq4_nl_codes_loop
     (out, j)
 
 /-- [apeiron_word::quant::iq4_nl_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 776:0-786:1
+    Source: '../../nous/src/format/quant.rs', lines 937:0-947:1
     Visibility: public -/
 def quant.iq4_nl_codes
   (blk : Slice Std.U8) :
@@ -14130,7 +15384,7 @@ def quant.iq4_nl_codes
       (Array Std.U8 32#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::iq4_nl_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 697:0-702:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 694:0-699:1 -/
 def dequant.iq4_nl_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.U8 32#usize))
@@ -14172,7 +15426,7 @@ def dequant.iq4_nl_block
       error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_iq4_nl_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 718:16-728:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 715:16-725:17 -/
 @[rust_loop_body]
 def dequant.dequant_iq4_nl_row_loop0_loop0.body
   (d : Std.I64) (codes : Array Std.U8 32#usize) (ok1 : Bool)
@@ -14204,7 +15458,7 @@ def dequant.dequant_iq4_nl_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_iq4_nl_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 718:16-728:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 715:16-725:17 -/
 @[rust_loop]
 def dequant.dequant_iq4_nl_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64)
@@ -14218,7 +15472,7 @@ def dequant.dequant_iq4_nl_row_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_iq4_nl_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 731:20-734:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 728:20-731:21 -/
 @[rust_loop_body]
 def dequant.dequant_iq4_nl_row_loop0_loop1.body
   (take : Std.Usize) (vals : Array Std.I64 32#usize)
@@ -14235,7 +15489,7 @@ def dequant.dequant_iq4_nl_row_loop0_loop1.body
   else ok (done out)
 
 /-- [apeiron_word::dequant::dequant_iq4_nl_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 731:20-734:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 728:20-731:21 -/
 @[rust_loop]
 def dequant.dequant_iq4_nl_row_loop0_loop1
   (out : alloc.vec.Vec Std.I64) (take : Std.Usize)
@@ -14248,7 +15502,7 @@ def dequant.dequant_iq4_nl_row_loop0_loop1
     (out, l)
 
 /-- [apeiron_word::dequant::dequant_iq4_nl_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 712:4-743:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 709:4-740:5 -/
 @[rust_loop_body]
 def dequant.dequant_iq4_nl_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -14289,7 +15543,7 @@ def dequant.dequant_iq4_nl_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_iq4_nl_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 712:4-743:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 709:4-740:5 -/
 @[rust_loop]
 def dequant.dequant_iq4_nl_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -14303,7 +15557,7 @@ def dequant.dequant_iq4_nl_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_iq4_nl_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 707:0-748:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 704:0-745:1 -/
 def dequant.dequant_iq4_nl_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -14317,13 +15571,13 @@ def dequant.dequant_iq4_nl_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::IQ4_XS_GROUPS]
-    Source: '../../nous/src/format/quant.rs', lines 103:0-103:43
+    Source: '../../nous/src/format/quant.rs', lines 129:0-129:43
     Visibility: public -/
 @[global_simps, irreducible]
 def quant.IQ4_XS_GROUPS : Result Std.Usize := quant.QK_K / 32#usize
 
 /-- [apeiron_word::quant::iq4_xs_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 746:8-751:9
+    Source: '../../nous/src/format/quant.rs', lines 907:8-912:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq4_xs_codes_loop0_loop0.body
@@ -14351,7 +15605,7 @@ def quant.iq4_xs_codes_loop0_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq4_xs_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 746:8-751:9
+    Source: '../../nous/src/format/quant.rs', lines 907:8-912:9
     Visibility: public -/
 @[rust_loop]
 def quant.iq4_xs_codes_loop0_loop0
@@ -14364,7 +15618,7 @@ def quant.iq4_xs_codes_loop0_loop0
     (out, j)
 
 /-- [apeiron_word::quant::iq4_xs_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 744:4-753:5
+    Source: '../../nous/src/format/quant.rs', lines 905:4-914:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq4_xs_codes_loop0.body
@@ -14381,7 +15635,7 @@ def quant.iq4_xs_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq4_xs_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 744:4-753:5
+    Source: '../../nous/src/format/quant.rs', lines 905:4-914:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq4_xs_codes_loop0
@@ -14393,7 +15647,7 @@ def quant.iq4_xs_codes_loop0
     (out, ib)
 
 /-- [apeiron_word::quant::iq4_xs_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 740:0-755:1
+    Source: '../../nous/src/format/quant.rs', lines 901:0-916:1
     Visibility: public -/
 def quant.iq4_xs_codes
   (blk : Slice Std.U8) :
@@ -14413,7 +15667,7 @@ def quant.iq4_xs_codes
       residual
 
 /-- [apeiron_word::quant::iq4_xs_scales]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 729:4-734:5
+    Source: '../../nous/src/format/quant.rs', lines 890:4-895:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.iq4_xs_scales_loop.body
@@ -14446,7 +15700,7 @@ def quant.iq4_xs_scales_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::iq4_xs_scales]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 729:4-734:5
+    Source: '../../nous/src/format/quant.rs', lines 890:4-895:5
     Visibility: public -/
 @[rust_loop]
 def quant.iq4_xs_scales_loop
@@ -14459,7 +15713,7 @@ def quant.iq4_xs_scales_loop
     (out, ib)
 
 /-- [apeiron_word::quant::iq4_xs_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 724:0-736:1
+    Source: '../../nous/src/format/quant.rs', lines 885:0-897:1
     Visibility: public -/
 def quant.iq4_xs_scales
   (blk : Slice Std.U8) :
@@ -14479,7 +15733,7 @@ def quant.iq4_xs_scales
       (Array Std.I32 8#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::iq4_xs_d]:
-    Source: '../../nous/src/format/quant.rs', lines 717:0-720:1
+    Source: '../../nous/src/format/quant.rs', lines 878:0-881:1
     Visibility: public -/
 def quant.iq4_xs_d
   (blk : Slice Std.U8) :
@@ -14497,7 +15751,7 @@ def quant.iq4_xs_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::iq4_xs_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 628:0-637:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 625:0-634:1 -/
 def dequant.iq4_xs_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I32 8#usize) × (Array
@@ -14547,7 +15801,7 @@ def dequant.iq4_xs_block
       (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 665:20-676:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 662:20-673:21 -/
 @[rust_loop_body]
 def dequant.dequant_iq4_xs_row_loop0_loop0_loop0.body
   (codes : Array Std.U8 256#usize) (group : Std.Usize) (slope : Std.I64)
@@ -14582,7 +15836,7 @@ def dequant.dequant_iq4_xs_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 665:20-676:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 662:20-673:21 -/
 @[rust_loop]
 def dequant.dequant_iq4_xs_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -14597,7 +15851,7 @@ def dequant.dequant_iq4_xs_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 655:16-678:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 652:16-675:17 -/
 @[rust_loop_body]
 def dequant.dequant_iq4_xs_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I32 8#usize)
@@ -14629,7 +15883,7 @@ def dequant.dequant_iq4_xs_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 655:16-678:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 652:16-675:17 -/
 @[rust_loop]
 def dequant.dequant_iq4_xs_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64)
@@ -14644,7 +15898,7 @@ def dequant.dequant_iq4_xs_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 649:4-689:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 646:4-686:5 -/
 @[rust_loop_body]
 def dequant.dequant_iq4_xs_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -14682,7 +15936,7 @@ def dequant.dequant_iq4_xs_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_iq4_xs_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 649:4-689:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 646:4-686:5 -/
 @[rust_loop]
 def dequant.dequant_iq4_xs_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -14696,7 +15950,7 @@ def dequant.dequant_iq4_xs_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_iq4_xs_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 644:0-694:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 641:0-691:1 -/
 def dequant.dequant_iq4_xs_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -14710,7 +15964,7 @@ def dequant.dequant_iq4_xs_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q4_k_scale_min]:
-    Source: '../../nous/src/format/quant.rs', lines 572:0-581:1
+    Source: '../../nous/src/format/quant.rs', lines 631:0-640:1
     Visibility: public -/
 def quant.q4_k_scale_min
   (scales : Array Std.U8 12#usize) (j : Std.Usize) :
@@ -14742,12 +15996,12 @@ def quant.q4_k_scale_min
     ok (i7, i13)
 
 /-- [apeiron_word::quant::Q4_K_SCALE_SIZE]
-    Source: '../../nous/src/format/quant.rs', lines 99:0-99:38
+    Source: '../../nous/src/format/quant.rs', lines 125:0-125:38
     Visibility: public -/
 @[global_simps, irreducible] def quant.Q4_K_SCALE_SIZE : Std.Usize := 12#usize
 
 /-- [apeiron_word::quant::q4_k_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 592:8-596:9
+    Source: '../../nous/src/format/quant.rs', lines 651:8-655:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.q4_k_codes_loop0_loop0.body
@@ -14776,7 +16030,7 @@ def quant.q4_k_codes_loop0_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q4_k_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 592:8-596:9
+    Source: '../../nous/src/format/quant.rs', lines 651:8-655:9
     Visibility: public -/
 @[rust_loop]
 def quant.q4_k_codes_loop0_loop0
@@ -14789,7 +16043,7 @@ def quant.q4_k_codes_loop0_loop0
     (out, l)
 
 /-- [apeiron_word::quant::q4_k_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 590:4-598:5
+    Source: '../../nous/src/format/quant.rs', lines 649:4-657:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q4_k_codes_loop0.body
@@ -14805,7 +16059,7 @@ def quant.q4_k_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q4_k_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 590:4-598:5
+    Source: '../../nous/src/format/quant.rs', lines 649:4-657:5
     Visibility: public -/
 @[rust_loop]
 def quant.q4_k_codes_loop0
@@ -14817,7 +16071,7 @@ def quant.q4_k_codes_loop0
     (out, b)
 
 /-- [apeiron_word::quant::q4_k_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 585:0-600:1
+    Source: '../../nous/src/format/quant.rs', lines 644:0-659:1
     Visibility: public -/
 def quant.q4_k_codes
   (blk : Slice Std.U8) :
@@ -14842,7 +16096,7 @@ def quant.q4_k_codes
       residual
 
 /-- [apeiron_word::dequant::q4_k_block]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 187:4-190:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 184:4-187:5 -/
 @[rust_loop_body]
 def dequant.q4_k_block_loop.body
   (blk : Slice Std.U8) (sc : Array Std.U8 12#usize) (k : Std.Usize) :
@@ -14859,7 +16113,7 @@ def dequant.q4_k_block_loop.body
   else ok (done sc)
 
 /-- [apeiron_word::dequant::q4_k_block]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 187:4-190:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 184:4-187:5 -/
 @[rust_loop]
 def dequant.q4_k_block_loop
   (blk : Slice Std.U8) (sc : Array Std.U8 12#usize) (k : Std.Usize) :
@@ -14870,7 +16124,7 @@ def dequant.q4_k_block_loop
     (sc, k)
 
 /-- [apeiron_word::dequant::q4_k_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 178:0-193:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 175:0-190:1 -/
 def dequant.q4_k_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × Std.I64 × (Array Std.U8 12#usize) ×
@@ -14915,7 +16169,7 @@ def dequant.q4_k_block
       256#usize)) (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 578:20-606:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 575:20-603:21 -/
 @[rust_loop_body]
 def dequant.dequant_q4_k_row_loop0_loop0_loop0.body
   (codes : Array Std.U8 256#usize) (group : Std.Usize) (slope_lo : Std.I64)
@@ -14971,7 +16225,7 @@ def dequant.dequant_q4_k_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 578:20-606:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 575:20-603:21 -/
 @[rust_loop]
 def dequant.dequant_q4_k_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -14987,7 +16241,7 @@ def dequant.dequant_q4_k_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 542:16-608:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 539:16-605:17 -/
 @[rust_loop_body]
 def dequant.dequant_q4_k_row_loop0_loop0.body
   (scale : Std.I64) (min_scale : Std.I64) (sc : Array Std.U8 12#usize)
@@ -15039,7 +16293,7 @@ def dequant.dequant_q4_k_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 542:16-608:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 539:16-605:17 -/
 @[rust_loop]
 def dequant.dequant_q4_k_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (scale : Std.I64)
@@ -15055,7 +16309,7 @@ def dequant.dequant_q4_k_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 536:4-619:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 533:4-616:5 -/
 @[rust_loop_body]
 def dequant.dequant_q4_k_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -15093,7 +16347,7 @@ def dequant.dequant_q4_k_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 536:4-619:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 533:4-616:5 -/
 @[rust_loop]
 def dequant.dequant_q4_k_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -15107,7 +16361,7 @@ def dequant.dequant_q4_k_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q4_k_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 531:0-624:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 528:0-621:1 -/
 def dequant.dequant_q4_k_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -15121,7 +16375,7 @@ def dequant.dequant_q4_k_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop body 3:
-    Source: '../../nous/src/format/quant.rs', lines 531:16-536:17
+    Source: '../../nous/src/format/quant.rs', lines 590:16-595:17
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_codes_loop0_loop0_loop0_loop0.body
@@ -15155,7 +16409,7 @@ def quant.q3_k_codes_loop0_loop0_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q3_k_codes]: loop 3:
-    Source: '../../nous/src/format/quant.rs', lines 531:16-536:17
+    Source: '../../nous/src/format/quant.rs', lines 590:16-595:17
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_codes_loop0_loop0_loop0_loop0
@@ -15170,7 +16424,7 @@ def quant.q3_k_codes_loop0_loop0_loop0_loop0
     (out, y, l)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop body 2:
-    Source: '../../nous/src/format/quant.rs', lines 528:12-538:13
+    Source: '../../nous/src/format/quant.rs', lines 587:12-597:13
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_codes_loop0_loop0_loop0.body
@@ -15191,7 +16445,7 @@ def quant.q3_k_codes_loop0_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q3_k_codes]: loop 2:
-    Source: '../../nous/src/format/quant.rs', lines 528:12-538:13
+    Source: '../../nous/src/format/quant.rs', lines 587:12-597:13
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_codes_loop0_loop0_loop0
@@ -15206,7 +16460,7 @@ def quant.q3_k_codes_loop0_loop0_loop0
     (out, y, plane)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 526:8-542:9
+    Source: '../../nous/src/format/quant.rs', lines 585:8-601:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_codes_loop0_loop0.body
@@ -15227,7 +16481,7 @@ def quant.q3_k_codes_loop0_loop0.body
   else ok (done (out, m, y))
 
 /-- [apeiron_word::quant::q3_k_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 526:8-542:9
+    Source: '../../nous/src/format/quant.rs', lines 585:8-601:9
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_codes_loop0_loop0
@@ -15242,7 +16496,7 @@ def quant.q3_k_codes_loop0_loop0
     (out, m, y, shift, round)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 522:4-544:5
+    Source: '../../nous/src/format/quant.rs', lines 581:4-603:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_codes_loop0.body
@@ -15261,7 +16515,7 @@ def quant.q3_k_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q3_k_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 522:4-544:5
+    Source: '../../nous/src/format/quant.rs', lines 581:4-603:5
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_codes_loop0
@@ -15275,7 +16529,7 @@ def quant.q3_k_codes_loop0
     (out, m, y, half)
 
 /-- [apeiron_word::quant::q3_k_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 514:0-546:1
+    Source: '../../nous/src/format/quant.rs', lines 573:0-605:1
     Visibility: public -/
 def quant.q3_k_codes
   (blk : Slice Std.U8) :
@@ -15305,7 +16559,7 @@ def quant.q3_k_codes
       residual
 
 /-- [apeiron_word::quant::q3_k_d]:
-    Source: '../../nous/src/format/quant.rs', lines 508:0-511:1
+    Source: '../../nous/src/format/quant.rs', lines 567:0-570:1
     Visibility: public -/
 def quant.q3_k_d
   (blk : Slice Std.U8) :
@@ -15327,17 +16581,17 @@ def quant.q3_k_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q3_k_scales::KMASK2]
-    Source: '../../nous/src/format/quant.rs', lines 481:4-481:36 -/
+    Source: '../../nous/src/format/quant.rs', lines 540:4-540:36 -/
 @[global_simps, irreducible]
 def quant.q3_k_scales.KMASK2 : Std.U32 := 252645135#u32
 
 /-- [apeiron_word::quant::q3_k_scales::KMASK1]
-    Source: '../../nous/src/format/quant.rs', lines 480:4-480:36 -/
+    Source: '../../nous/src/format/quant.rs', lines 539:4-539:36 -/
 @[global_simps, irreducible]
 def quant.q3_k_scales.KMASK1 : Std.U32 := 50529027#u32
 
 /-- [apeiron_word::quant::q3_k_scales]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 486:4-490:5
+    Source: '../../nous/src/format/quant.rs', lines 545:4-549:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_scales_loop0.body
@@ -15363,7 +16617,7 @@ def quant.q3_k_scales_loop0.body
   else ok (done aux)
 
 /-- [apeiron_word::quant::q3_k_scales]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 486:4-490:5
+    Source: '../../nous/src/format/quant.rs', lines 545:4-549:5
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_scales_loop0
@@ -15375,7 +16629,7 @@ def quant.q3_k_scales_loop0
     (aux, k)
 
 /-- [apeiron_word::quant::q3_k_scales]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 500:4-503:5
+    Source: '../../nous/src/format/quant.rs', lines 559:4-562:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q3_k_scales_loop1.body
@@ -15399,7 +16653,7 @@ def quant.q3_k_scales_loop1.body
   else ok (done scales)
 
 /-- [apeiron_word::quant::q3_k_scales]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 500:4-503:5
+    Source: '../../nous/src/format/quant.rs', lines 559:4-562:5
     Visibility: public -/
 @[rust_loop]
 def quant.q3_k_scales_loop1
@@ -15412,7 +16666,7 @@ def quant.q3_k_scales_loop1
     (scales, j)
 
 /-- [apeiron_word::quant::q3_k_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 479:0-505:1
+    Source: '../../nous/src/format/quant.rs', lines 538:0-564:1
     Visibility: public -/
 def quant.q3_k_scales
   (blk : Slice Std.U8) :
@@ -15467,7 +16721,7 @@ def quant.q3_k_scales
       (Array Std.I8 16#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::q3_k_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 162:0-168:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 159:0-165:1 -/
 def dequant.q3_k_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I8 16#usize) × (Array
@@ -15517,7 +16771,7 @@ def dequant.q3_k_block
       (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 492:20-501:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 489:20-498:21 -/
 @[rust_loop_body]
 def dequant.dequant_q3_k_row_loop0_loop0_loop0.body
   (codes : Array Std.I8 256#usize) (group : Std.Usize) (slope : Std.I64)
@@ -15550,7 +16804,7 @@ def dequant.dequant_q3_k_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 492:20-501:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 489:20-498:21 -/
 @[rust_loop]
 def dequant.dequant_q3_k_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -15565,7 +16819,7 @@ def dequant.dequant_q3_k_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 482:16-503:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 479:16-500:17 -/
 @[rust_loop_body]
 def dequant.dequant_q3_k_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I8 16#usize)
@@ -15597,7 +16851,7 @@ def dequant.dequant_q3_k_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 482:16-503:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 479:16-500:17 -/
 @[rust_loop]
 def dequant.dequant_q3_k_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64)
@@ -15612,7 +16866,7 @@ def dequant.dequant_q3_k_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 476:4-514:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 473:4-511:5 -/
 @[rust_loop_body]
 def dequant.dequant_q3_k_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -15650,7 +16904,7 @@ def dequant.dequant_q3_k_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 476:4-514:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 473:4-511:5 -/
 @[rust_loop]
 def dequant.dequant_q3_k_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -15664,7 +16918,7 @@ def dequant.dequant_q3_k_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q3_k_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 471:0-519:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 468:0-516:1 -/
 def dequant.dequant_q3_k_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -15678,7 +16932,7 @@ def dequant.dequant_q3_k_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q2_k_scale_min]:
-    Source: '../../nous/src/format/quant.rs', lines 405:0-407:1
+    Source: '../../nous/src/format/quant.rs', lines 464:0-466:1
     Visibility: public -/
 def quant.q2_k_scale_min (sc : Std.U8) : Result (Std.U8 × Std.U8) := do
   let i ← lift (sc &&& 15#u8)
@@ -15686,7 +16940,7 @@ def quant.q2_k_scale_min (sc : Std.U8) : Result (Std.U8 × Std.U8) := do
   ok (i, i1)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop body 3:
-    Source: '../../nous/src/format/quant.rs', lines 437:16-441:17
+    Source: '../../nous/src/format/quant.rs', lines 496:16-500:17
     Visibility: public -/
 @[rust_loop_body]
 def quant.q2_k_codes_loop0_loop0_loop0_loop0.body
@@ -15709,7 +16963,7 @@ def quant.q2_k_codes_loop0_loop0_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q2_k_codes]: loop 3:
-    Source: '../../nous/src/format/quant.rs', lines 437:16-441:17
+    Source: '../../nous/src/format/quant.rs', lines 496:16-500:17
     Visibility: public -/
 @[rust_loop]
 def quant.q2_k_codes_loop0_loop0_loop0_loop0
@@ -15723,7 +16977,7 @@ def quant.q2_k_codes_loop0_loop0_loop0_loop0
     (out, y, l)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop body 2:
-    Source: '../../nous/src/format/quant.rs', lines 434:12-443:13
+    Source: '../../nous/src/format/quant.rs', lines 493:12-502:13
     Visibility: public -/
 @[rust_loop_body]
 def quant.q2_k_codes_loop0_loop0_loop0.body
@@ -15742,7 +16996,7 @@ def quant.q2_k_codes_loop0_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q2_k_codes]: loop 2:
-    Source: '../../nous/src/format/quant.rs', lines 434:12-443:13
+    Source: '../../nous/src/format/quant.rs', lines 493:12-502:13
     Visibility: public -/
 @[rust_loop]
 def quant.q2_k_codes_loop0_loop0_loop0
@@ -15756,7 +17010,7 @@ def quant.q2_k_codes_loop0_loop0_loop0
     (out, y, plane)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop body 1:
-    Source: '../../nous/src/format/quant.rs', lines 432:8-446:9
+    Source: '../../nous/src/format/quant.rs', lines 491:8-505:9
     Visibility: public -/
 @[rust_loop_body]
 def quant.q2_k_codes_loop0_loop0.body
@@ -15775,7 +17029,7 @@ def quant.q2_k_codes_loop0_loop0.body
   else ok (done (out, y))
 
 /-- [apeiron_word::quant::q2_k_codes]: loop 1:
-    Source: '../../nous/src/format/quant.rs', lines 432:8-446:9
+    Source: '../../nous/src/format/quant.rs', lines 491:8-505:9
     Visibility: public -/
 @[rust_loop]
 def quant.q2_k_codes_loop0_loop0
@@ -15789,7 +17043,7 @@ def quant.q2_k_codes_loop0_loop0
     (out, y, shift, round)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 428:4-448:5
+    Source: '../../nous/src/format/quant.rs', lines 487:4-507:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q2_k_codes_loop0.body
@@ -15807,7 +17061,7 @@ def quant.q2_k_codes_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q2_k_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 428:4-448:5
+    Source: '../../nous/src/format/quant.rs', lines 487:4-507:5
     Visibility: public -/
 @[rust_loop]
 def quant.q2_k_codes_loop0
@@ -15820,7 +17074,7 @@ def quant.q2_k_codes_loop0
     (out, y, half)
 
 /-- [apeiron_word::quant::q2_k_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 422:0-450:1
+    Source: '../../nous/src/format/quant.rs', lines 481:0-509:1
     Visibility: public -/
 def quant.q2_k_codes
   (blk : Slice Std.U8) :
@@ -15846,7 +17100,7 @@ def quant.q2_k_codes
       residual
 
 /-- [apeiron_word::quant::q2_k_dmin]:
-    Source: '../../nous/src/format/quant.rs', lines 416:0-419:1
+    Source: '../../nous/src/format/quant.rs', lines 475:0-478:1
     Visibility: public -/
 def quant.q2_k_dmin
   (blk : Slice Std.U8) :
@@ -15868,7 +17122,7 @@ def quant.q2_k_dmin
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q2_k_d]:
-    Source: '../../nous/src/format/quant.rs', lines 410:0-413:1
+    Source: '../../nous/src/format/quant.rs', lines 469:0-472:1
     Visibility: public -/
 def quant.q2_k_d
   (blk : Slice Std.U8) :
@@ -15889,7 +17143,7 @@ def quant.q2_k_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q2_k_scales]:
-    Source: '../../nous/src/format/quant.rs', lines 397:0-402:1
+    Source: '../../nous/src/format/quant.rs', lines 456:0-461:1
     Visibility: public -/
 def quant.q2_k_scales
   (blk : Slice Std.U8) :
@@ -15914,7 +17168,7 @@ def quant.q2_k_scales
       (Array Std.U8 16#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::q2_k_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 152:0-159:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 149:0-156:1 -/
 def dequant.q2_k_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × Std.I64 × (Array Std.U8 16#usize) ×
@@ -15983,7 +17237,7 @@ def dequant.q2_k_block
       256#usize)) (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop body 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 432:20-447:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 429:20-444:21 -/
 @[rust_loop_body]
 def dequant.dequant_q2_k_row_loop0_loop0_loop0.body
   (codes : Array Std.U8 256#usize) (group : Std.Usize) (slope : Std.I64)
@@ -16020,7 +17274,7 @@ def dequant.dequant_q2_k_row_loop0_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop 2:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 432:20-447:21 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 429:20-444:21 -/
 @[rust_loop]
 def dequant.dequant_q2_k_row_loop0_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError)
@@ -16036,7 +17290,7 @@ def dequant.dequant_q2_k_row_loop0_loop0_loop0
     (ok1, err, vals, lane)
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 413:16-449:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 410:16-446:17 -/
 @[rust_loop_body]
 def dequant.dequant_q2_k_row_loop0_loop0.body
   (d : Std.I64) (dmin : Std.I64) (scales : Array Std.U8 16#usize)
@@ -16074,7 +17328,7 @@ def dequant.dequant_q2_k_row_loop0_loop0.body
   else ok (done (ok1, err, vals))
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 413:16-449:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 410:16-446:17 -/
 @[rust_loop]
 def dequant.dequant_q2_k_row_loop0_loop0
   (ok1 : Bool) (err : Option error.EngineError) (d : Std.I64) (dmin : Std.I64)
@@ -16089,7 +17343,7 @@ def dequant.dequant_q2_k_row_loop0_loop0
     (ok1, err, vals, group)
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 407:4-460:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 404:4-457:5 -/
 @[rust_loop_body]
 def dequant.dequant_q2_k_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -16127,7 +17381,7 @@ def dequant.dequant_q2_k_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 407:4-460:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 404:4-457:5 -/
 @[rust_loop]
 def dequant.dequant_q2_k_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -16141,7 +17395,7 @@ def dequant.dequant_q2_k_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q2_k_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 402:0-465:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 399:0-462:1 -/
 def dequant.dequant_q2_k_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -16155,7 +17409,7 @@ def dequant.dequant_q2_k_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q5_0_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 372:4-381:5
+    Source: '../../nous/src/format/quant.rs', lines 431:4-440:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q5_0_codes_loop.body
@@ -16196,7 +17450,7 @@ def quant.q5_0_codes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q5_0_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 372:4-381:5
+    Source: '../../nous/src/format/quant.rs', lines 431:4-440:5
     Visibility: public -/
 @[rust_loop]
 def quant.q5_0_codes_loop
@@ -16209,7 +17463,7 @@ def quant.q5_0_codes_loop
     (out, j)
 
 /-- [apeiron_word::quant::q5_0_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 366:0-383:1
+    Source: '../../nous/src/format/quant.rs', lines 425:0-442:1
     Visibility: public -/
 def quant.q5_0_codes
   (blk : Slice Std.U8) :
@@ -16236,7 +17490,7 @@ def quant.q5_0_codes
       (Array Std.I8 32#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::q5_0_d]:
-    Source: '../../nous/src/format/quant.rs', lines 357:0-360:1
+    Source: '../../nous/src/format/quant.rs', lines 416:0-419:1
     Visibility: public -/
 def quant.q5_0_d
   (blk : Slice Std.U8) :
@@ -16254,7 +17508,7 @@ def quant.q5_0_d
       Std.U16 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::q5_0_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 144:0-149:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 141:0-146:1 -/
 def dequant.q5_0_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I8 32#usize))
@@ -16296,7 +17550,7 @@ def dequant.q5_0_block
       error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 374:16-383:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 371:16-380:17 -/
 @[rust_loop_body]
 def dequant.dequant_q5_0_row_loop0_loop0.body
   (scale : Std.I64) (codes : Array Std.I8 32#usize) (take : Std.Usize)
@@ -16326,7 +17580,7 @@ def dequant.dequant_q5_0_row_loop0_loop0.body
   else ok (done (out, ok1, err))
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 374:16-383:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 371:16-380:17 -/
 @[rust_loop]
 def dequant.dequant_q5_0_row_loop0_loop0
   (out : alloc.vec.Vec Std.I64) (ok1 : Bool) (err : Option error.EngineError)
@@ -16340,7 +17594,7 @@ def dequant.dequant_q5_0_row_loop0_loop0
     (out, ok1, err, lane)
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 369:4-391:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 366:4-388:5 -/
 @[rust_loop_body]
 def dequant.dequant_q5_0_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -16374,7 +17628,7 @@ def dequant.dequant_q5_0_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 369:4-391:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 366:4-388:5 -/
 @[rust_loop]
 def dequant.dequant_q5_0_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -16388,7 +17642,7 @@ def dequant.dequant_q5_0_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q5_0_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 364:0-396:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 361:0-393:1 -/
 def dequant.dequant_q5_0_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -16402,7 +17656,7 @@ def dequant.dequant_q5_0_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::quant::q8_0_codes]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 331:4-334:5
+    Source: '../../nous/src/format/quant.rs', lines 390:4-393:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q8_0_codes_loop.body
@@ -16423,7 +17677,7 @@ def quant.q8_0_codes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q8_0_codes]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 331:4-334:5
+    Source: '../../nous/src/format/quant.rs', lines 390:4-393:5
     Visibility: public -/
 @[rust_loop]
 def quant.q8_0_codes_loop
@@ -16436,7 +17690,7 @@ def quant.q8_0_codes_loop
     (out, j)
 
 /-- [apeiron_word::quant::q8_0_codes]:
-    Source: '../../nous/src/format/quant.rs', lines 324:0-336:1
+    Source: '../../nous/src/format/quant.rs', lines 383:0-395:1
     Visibility: public -/
 def quant.q8_0_codes
   (raw : Slice Std.U8) (b : Std.Usize) :
@@ -16465,7 +17719,7 @@ def quant.q8_0_codes
       (Array Std.I8 32#usize) (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::dequant::q8_0_block]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 137:0-141:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 134:0-138:1 -/
 def dequant.q8_0_block
   (raw : Slice Std.U8) (block : Std.Usize) :
   Result (core.result.Result (Std.I64 × (Array Std.I8 32#usize))
@@ -16492,7 +17746,7 @@ def dequant.q8_0_block
       error.EngineError) residual
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]: loop body 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 336:16-345:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 333:16-342:17 -/
 @[rust_loop_body]
 def dequant.dequant_q8_0_row_loop0_loop0.body
   (scale : Std.I64) (codes : Array Std.I8 32#usize) (take : Std.Usize)
@@ -16522,7 +17776,7 @@ def dequant.dequant_q8_0_row_loop0_loop0.body
   else ok (done (out, ok1, err))
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]: loop 1:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 336:16-345:17 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 333:16-342:17 -/
 @[rust_loop]
 def dequant.dequant_q8_0_row_loop0_loop0
   (out : alloc.vec.Vec Std.I64) (ok1 : Bool) (err : Option error.EngineError)
@@ -16536,7 +17790,7 @@ def dequant.dequant_q8_0_row_loop0_loop0
     (out, ok1, err, lane)
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 331:4-353:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 328:4-350:5 -/
 @[rust_loop_body]
 def dequant.dequant_q8_0_row_loop0.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (blocks : Std.Usize)
@@ -16570,7 +17824,7 @@ def dequant.dequant_q8_0_row_loop0.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 331:4-353:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 328:4-350:5 -/
 @[rust_loop]
 def dequant.dequant_q8_0_row_loop0
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -16584,7 +17838,7 @@ def dequant.dequant_q8_0_row_loop0
     (out, block, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_q8_0_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 326:0-358:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 323:0-355:1 -/
 def dequant.dequant_q8_0_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -16598,7 +17852,7 @@ def dequant.dequant_q8_0_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::dequant::bf16_to_fixed]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 287:0-320:1
+    Source: '../../nous/src/engine/num/dequant.rs', lines 284:0-317:1
     Visibility: public -/
 def dequant.bf16_to_fixed
   (b : Std.U16) : Result (core.result.Result Std.I64 error.EngineError) := do
@@ -16656,7 +17910,7 @@ def dequant.bf16_to_fixed
         else ok (core.result.Result.Ok val)
 
 /-- [apeiron_word::dequant::dequant_bf16_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 243:4-258:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 240:4-255:5 -/
 @[rust_loop_body]
 def dequant.dequant_bf16_row_loop.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -16688,7 +17942,7 @@ def dequant.dequant_bf16_row_loop.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_bf16_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 243:4-258:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 240:4-255:5 -/
 @[rust_loop]
 def dequant.dequant_bf16_row_loop
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -16701,7 +17955,7 @@ def dequant.dequant_bf16_row_loop
     (out, idx, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_bf16_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 239:0-263:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 236:0-260:1 -/
 def dequant.dequant_bf16_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -16714,7 +17968,7 @@ def dequant.dequant_bf16_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::dequant::dequant_f16_row]: loop body 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 212:4-227:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 209:4-224:5 -/
 @[rust_loop_body]
 def dequant.dequant_f16_row_loop.body
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -16746,7 +18000,7 @@ def dequant.dequant_f16_row_loop.body
   else ok (done (out, err))
 
 /-- [apeiron_word::dequant::dequant_f16_row]: loop 0:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 212:4-227:5 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 209:4-224:5 -/
 @[rust_loop]
 def dequant.dequant_f16_row_loop
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64)
@@ -16759,7 +18013,7 @@ def dequant.dequant_f16_row_loop
     (out, idx, ok1, err)
 
 /-- [apeiron_word::dequant::dequant_f16_row]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 208:0-232:1 -/
+    Source: '../../nous/src/engine/num/dequant.rs', lines 205:0-229:1 -/
 def dequant.dequant_f16_row
   (raw : Slice Std.U8) (n_elems : Std.Usize) (out : alloc.vec.Vec Std.I64) :
   Result ((core.result.Result Unit error.EngineError) × (alloc.vec.Vec
@@ -16772,7 +18026,7 @@ def dequant.dequant_f16_row
   | some e => ok (core.result.Result.Err e, out1)
 
 /-- [apeiron_word::dequant::dequant_row_fixed]:
-    Source: '../../nous/src/engine/num/dequant.rs', lines 100:0-129:1
+    Source: '../../nous/src/engine/num/dequant.rs', lines 100:0-126:1
     Visibility: public -/
 def dequant.dequant_row_fixed
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_elems : Std.Usize)
@@ -16789,21 +18043,23 @@ def dequant.dequant_row_fixed
   | 14#uscalar => dequant.dequant_q6_k_row raw n_elems out
   | 23#uscalar => dequant.dequant_iq4_xs_row raw n_elems out
   | 20#uscalar => dequant.dequant_iq4_nl_row raw n_elems out
-  | 16#uscalar => dequant.dequant_iq_row 16#u32 raw n_elems out
-  | 17#uscalar => dequant.dequant_iq_row 17#u32 raw n_elems out
-  | 22#uscalar => dequant.dequant_iq_row 22#u32 raw n_elems out
-  | 19#uscalar => dequant.dequant_iq_row 19#u32 raw n_elems out
-  | 10#uscalar => dequant.dequant_q2_k_row raw n_elems out
-  | 11#uscalar => dequant.dequant_q3_k_row raw n_elems out
-  | 41#uscalar => dequant.lowbit.dequant_q1_0_row raw n_elems out
-  | 42#uscalar => dequant.lowbit.dequant_q2_0_row raw n_elems out
-  | 142#uscalar => dequant.lowbit.dequant_pq2_0_row raw n_elems out
-  | 35#uscalar => dequant.lowbit.dequant_tq2_0_row raw n_elems out
-  | 34#uscalar => dequant.lowbit.dequant_tq1_0_row raw n_elems out
-  | 143#uscalar => dequant.lowbit.dequant_ptq1_0_row raw n_elems out
   | _ =>
-    ok (core.result.Result.Err (error.EngineError.UnsupportedEmbeddingQuant
-      ggml_type), out)
+    let b ← fused.iq_lattice_type ggml_type
+    if b
+    then dequant.dequant_iq_row ggml_type raw n_elems out
+    else
+      match ggml_type with
+      | 10#uscalar => dequant.dequant_q2_k_row raw n_elems out
+      | 11#uscalar => dequant.dequant_q3_k_row raw n_elems out
+      | 41#uscalar => dequant.lowbit.dequant_q1_0_row raw n_elems out
+      | 42#uscalar => dequant.lowbit.dequant_q2_0_row raw n_elems out
+      | 142#uscalar => dequant.lowbit.dequant_pq2_0_row raw n_elems out
+      | 35#uscalar => dequant.lowbit.dequant_tq2_0_row raw n_elems out
+      | 34#uscalar => dequant.lowbit.dequant_tq1_0_row raw n_elems out
+      | 143#uscalar => dequant.lowbit.dequant_ptq1_0_row raw n_elems out
+      | _ =>
+        ok (core.result.Result.Err (error.EngineError.UnsupportedEmbeddingQuant
+          ggml_type), out)
 
 /-- [apeiron_word::matvec::matvec_fixed]: loop body 0:
     Source: '../../nous/src/engine/ops/matvec.rs', lines 177:4-217:5
@@ -16948,7 +18204,7 @@ def matvec.matvec_fixed
       residual
 
 /-- [apeiron_word::chart::Tiled2]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2617:0-2622:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2652:0-2657:1 -/
 @[discriminant isize]
 inductive chart.Tiled2 where
 | Accs : Array Std.I128 2#usize → chart.Tiled2
@@ -16962,7 +18218,7 @@ axiom chart.x86.tiled2
     Slice Std.I64 → Slice Std.I32 → Result (Option chart.Tiled2)
 
 /-- [apeiron_word::chart::round_to_i64]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2631:0-2638:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2666:0-2673:1 -/
 def chart.round_to_i64 (acc : Std.I128) : Result (Option Std.I64) := do
   let rounded ← value.round_shift_32 acc
   let i ← lift (core.convert.num.FromI128I64.from core.num.I64.MAX)
@@ -16975,41 +18231,8 @@ def chart.round_to_i64 (acc : Std.I128) : Result (Option Std.I64) := do
     else let i2 ← lift (IScalar.cast .I64 rounded)
          ok (some i2)
 
-/-- [apeiron_word::quant::GGML_TYPE_IQ2_S]
-    Source: '../../nous/src/format/quant.rs', lines 68:0-68:36
-    Visibility: public -/
-@[global_simps, irreducible] def quant.GGML_TYPE_IQ2_S : Std.U32 := 22#u32
-
-/-- [apeiron_word::quant::GGML_TYPE_IQ1_S]
-    Source: '../../nous/src/format/quant.rs', lines 65:0-65:36
-    Visibility: public -/
-@[global_simps, irreducible] def quant.GGML_TYPE_IQ1_S : Std.U32 := 19#u32
-
-/-- [apeiron_word::quant::GGML_TYPE_IQ2_XS]
-    Source: '../../nous/src/format/quant.rs', lines 62:0-62:37
-    Visibility: public -/
-@[global_simps, irreducible] def quant.GGML_TYPE_IQ2_XS : Std.U32 := 17#u32
-
-/-- [apeiron_word::quant::GGML_TYPE_IQ2_XXS]
-    Source: '../../nous/src/format/quant.rs', lines 59:0-59:38
-    Visibility: public -/
-@[global_simps, irreducible] def quant.GGML_TYPE_IQ2_XXS : Std.U32 := 16#u32
-
-/-- [apeiron_word::fused::iq_lattice_type]:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 350:0-355:1 -/
-def fused.iq_lattice_type (ggml_type : Std.U32) : Result Bool := do
-  if ggml_type = quant.GGML_TYPE_IQ2_XXS
-  then ok true
-  else
-    if ggml_type = quant.GGML_TYPE_IQ2_XS
-    then ok true
-    else
-      if ggml_type = quant.GGML_TYPE_IQ2_S
-      then ok true
-      else ok (ggml_type = quant.GGML_TYPE_IQ1_S)
-
 /-- [apeiron_word::fused::group_take]:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 410:0-416:1 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 408:0-414:1 -/
 def fused.group_take
   (take : Std.Usize) (gbase : Std.Usize) (span : Std.Usize) :
   Result Std.Usize
@@ -17021,7 +18244,7 @@ def fused.group_take
     core.cmp.Ord.min.trait_default core.cmp.OrdUsize i span
 
 /-- [apeiron_word::fused::iq_fields]: loop body 1:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 381:20-384:21 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 379:20-382:21 -/
 @[rust_loop_body]
 def fused.iq_fields_loop0_loop0.body
   (ib : Std.Usize) (g : quant.IqGroup) (codes : Array Std.I8 256#usize)
@@ -17040,7 +18263,7 @@ def fused.iq_fields_loop0_loop0.body
   else ok (done codes)
 
 /-- [apeiron_word::fused::iq_fields]: loop 1:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 381:20-384:21 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 379:20-382:21 -/
 @[rust_loop]
 def fused.iq_fields_loop0_loop0
   (codes : Array Std.I8 256#usize) (ib : Std.Usize) (g : quant.IqGroup)
@@ -17052,7 +18275,7 @@ def fused.iq_fields_loop0_loop0
     (codes, lane)
 
 /-- [apeiron_word::fused::iq_fields]: loop body 0:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 374:4-391:5 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 372:4-389:5 -/
 @[rust_loop_body]
 def fused.iq_fields_loop0.body
   (t : Std.U32) (blk : Slice Std.U8) (d : Std.I64)
@@ -17062,7 +18285,7 @@ def fused.iq_fields_loop0.body
     Std.Usize × Bool) ((Array Std.I64 16#usize) × (Array Std.I8 256#usize) ×
     Bool))
   := do
-  let i ← quant.IQ2_GROUPS
+  let i ← quant.IQ3_GROUPS
   if ib < i
   then
     if ok1
@@ -17092,7 +18315,7 @@ def fused.iq_fields_loop0.body
   else ok (done (slopes, codes, ok1))
 
 /-- [apeiron_word::fused::iq_fields]: loop 0:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 374:4-391:5 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 372:4-389:5 -/
 @[rust_loop]
 def fused.iq_fields_loop0
   (t : Std.U32) (blk : Slice Std.U8) (d : Std.I64)
@@ -17106,7 +18329,7 @@ def fused.iq_fields_loop0
     (slopes, codes, ib, ok1)
 
 /-- [apeiron_word::fused::iq_fields]:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 365:0-397:1 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 363:0-395:1 -/
 def fused.iq_fields
   (row : Slice Std.U8) (block : Std.Usize) (t : Std.U32) :
   Result (Option ((Array Std.I64 16#usize) × (Array Std.I8 256#usize)))
@@ -17309,7 +18532,7 @@ def chart.portable.portable_i8_dot
 axiom chart.x86.avx2 : Result Bool
 
 /-- [apeiron_word::chart::avx2]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1857:0-1866:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1883:0-1892:1 -/
 def chart.avx2 : Result Bool := do
   chart.x86.avx2
 
@@ -17361,7 +18584,7 @@ def chart.portable.group_dot
       else chart.portable.portable_i8_dot code_window x_window
 
 /-- [apeiron_word::chart::q8act_pure]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1879:0-1894:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1905:0-1920:1 -/
 def chart.q8act_pure
   (s : Std.I64) (slope : Std.I64) (codes : Slice Std.I8) (cbase : Std.Usize)
   (xq : Slice Std.I8) (xbase : Std.Usize) (take : Std.Usize)
@@ -17399,7 +18622,7 @@ def chart.q8act_pure
       (Std.I128 × Std.I128) residual
 
 /-- [apeiron_word::chart::q8act_iq_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2461:16-2485:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2487:16-2511:17 -/
 @[rust_loop_body]
 def chart.q8act_iq_row_loop0_loop0.body
   (slopes : Array Std.I64 16#usize) (codes : Array Std.I8 256#usize)
@@ -17442,7 +18665,7 @@ def chart.q8act_iq_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_iq_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2461:16-2485:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2487:16-2511:17 -/
 @[rust_loop]
 def chart.q8act_iq_row_loop0_loop0
   (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
@@ -17457,7 +18680,7 @@ def chart.q8act_iq_row_loop0_loop0
     (q, total, wmax, ok1, group)
 
 /-- [apeiron_word::chart::q8act_iq_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2455:4-2490:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2481:4-2516:5 -/
 @[rust_loop_body]
 def chart.q8act_iq_row_loop0.body
   (t : Std.U32) (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -17490,7 +18713,7 @@ def chart.q8act_iq_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_iq_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2455:4-2490:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2481:4-2516:5 -/
 @[rust_loop]
 def chart.q8act_iq_row_loop0
   (t : Std.U32) (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -17504,7 +18727,7 @@ def chart.q8act_iq_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_iq_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2449:0-2492:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2475:0-2518:1 -/
 def chart.q8act_iq_row
   (t : Std.U32) (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -17593,7 +18816,7 @@ def fused.iq4_nl_fields
       (Std.I64 × (Array Std.I8 32#usize)) residual
 
 /-- [apeiron_word::chart::q8act_iq4_nl_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2422:4-2442:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2448:4-2468:5 -/
 @[rust_loop_body]
 def chart.q8act_iq4_nl_row_loop.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -17641,7 +18864,7 @@ def chart.q8act_iq4_nl_row_loop.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_iq4_nl_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2422:4-2442:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2448:4-2468:5 -/
 @[rust_loop]
 def chart.q8act_iq4_nl_row_loop
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -17655,7 +18878,7 @@ def chart.q8act_iq4_nl_row_loop
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_iq4_nl_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2416:0-2444:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2442:0-2470:1 -/
 def chart.q8act_iq4_nl_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -17757,7 +18980,7 @@ def fused.iq4_xs_fields
       (Std.I64 × (Array Std.I32 8#usize) × (Array Std.I8 256#usize)) residual
 
 /-- [apeiron_word::chart::q8act_iq4_xs_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2374:16-2406:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2400:16-2432:17 -/
 @[rust_loop_body]
 def chart.q8act_iq4_xs_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I32 8#usize)
@@ -17812,7 +19035,7 @@ def chart.q8act_iq4_xs_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_iq4_xs_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2374:16-2406:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2400:16-2432:17 -/
 @[rust_loop]
 def chart.q8act_iq4_xs_row_loop0_loop0
   (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
@@ -17828,7 +19051,7 @@ def chart.q8act_iq4_xs_row_loop0_loop0
     (q, total, wmax, ok1, group)
 
 /-- [apeiron_word::chart::q8act_iq4_xs_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2368:4-2411:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2394:4-2437:5 -/
 @[rust_loop_body]
 def chart.q8act_iq4_xs_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -17861,7 +19084,7 @@ def chart.q8act_iq4_xs_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_iq4_xs_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2368:4-2411:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2394:4-2437:5 -/
 @[rust_loop]
 def chart.q8act_iq4_xs_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -17875,7 +19098,7 @@ def chart.q8act_iq4_xs_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_iq4_xs_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2362:0-2413:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2388:0-2439:1 -/
 def chart.q8act_iq4_xs_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -17887,7 +19110,7 @@ def chart.q8act_iq4_xs_row
   fused.finish_row ok1 total wmax xabs
 
 /-- [apeiron_word::fused::q6_k_fields]:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 400:0-407:1 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 398:0-405:1 -/
 def fused.q6_k_fields
   (row : Slice Std.U8) (block : Std.Usize) :
   Result (Option (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8
@@ -17944,7 +19167,7 @@ def fused.q6_k_fields
       (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize)) residual
 
 /-- [apeiron_word::chart::q8act_q6_k_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2319:16-2351:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2345:16-2377:17 -/
 @[rust_loop_body]
 def chart.q8act_q6_k_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I8 16#usize)
@@ -17998,7 +19221,7 @@ def chart.q8act_q6_k_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q6_k_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2319:16-2351:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2345:16-2377:17 -/
 @[rust_loop]
 def chart.q8act_q6_k_row_loop0_loop0
   (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
@@ -18014,7 +19237,7 @@ def chart.q8act_q6_k_row_loop0_loop0
     (q, total, wmax, ok1, group)
 
 /-- [apeiron_word::chart::q8act_q6_k_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2313:4-2356:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2339:4-2382:5 -/
 @[rust_loop_body]
 def chart.q8act_q6_k_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -18047,7 +19270,7 @@ def chart.q8act_q6_k_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q6_k_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2313:4-2356:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2339:4-2382:5 -/
 @[rust_loop]
 def chart.q8act_q6_k_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -18061,7 +19284,7 @@ def chart.q8act_q6_k_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q6_k_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2307:0-2358:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2333:0-2384:1 -/
 def chart.q8act_q6_k_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -18256,7 +19479,7 @@ axiom chart.x86.q4_k_window_dot
     Std.I32)
 
 /-- [apeiron_word::chart::q4_k_pair_dots]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2152:0-2185:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2178:0-2211:1 -/
 def chart.q4_k_pair_dots
   (row : Slice Std.U8) (blk_off : Std.Usize) (pair : Std.Usize)
   (codes : Slice Std.I8) (xq : Slice Std.I8) (xblock : Std.Usize)
@@ -18367,7 +19590,7 @@ def chart.portable.group_xsum
   chart.portable.group_xsum_loop xq xbase take 0#i32 0#usize
 
 /-- [apeiron_word::chart::q8act_affine_with_dot]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1935:0-1956:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1961:0-1982:1 -/
 def chart.q8act_affine_with_dot
   (s : Std.I64) (slope : Std.I64) (intercept : Std.I64) (dot : Std.I32)
   (codes : Slice Std.I8) (cbase : Std.Usize) (count : Std.Usize)
@@ -18429,7 +19652,7 @@ def chart.q8act_affine_with_dot
       (Std.I128 × Std.I128) residual
 
 /-- [apeiron_word::chart::q8act_q4_k_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2206:16-2297:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2232:16-2323:17 -/
 @[rust_loop_body]
 def chart.q8act_q4_k_row_loop0_loop0.body
   (row : Slice Std.U8) (scale : Std.I64) (min_scale : Std.I64)
@@ -18551,7 +19774,7 @@ def chart.q8act_q4_k_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q4_k_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2206:16-2297:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2232:16-2323:17 -/
 @[rust_loop]
 def chart.q8act_q4_k_row_loop0_loop0
   (row : Slice Std.U8) (q : chart.QuantAct) (total : Std.I128)
@@ -18568,7 +19791,7 @@ def chart.q8act_q4_k_row_loop0_loop0
     (q, total, wmax, ok1, pair)
 
 /-- [apeiron_word::chart::q8act_q4_k_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2199:4-2302:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2225:4-2328:5 -/
 @[rust_loop_body]
 def chart.q8act_q4_k_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -18603,7 +19826,7 @@ def chart.q8act_q4_k_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q4_k_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2199:4-2302:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2225:4-2328:5 -/
 @[rust_loop]
 def chart.q8act_q4_k_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -18617,7 +19840,7 @@ def chart.q8act_q4_k_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q4_k_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2193:0-2304:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2219:0-2330:1 -/
 def chart.q8act_q4_k_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -18686,7 +19909,7 @@ def fused.q3_k_fields
       (Std.I64 × (Array Std.I8 16#usize) × (Array Std.I8 256#usize)) residual
 
 /-- [apeiron_word::chart::q8act_q3_k_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2099:16-2131:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2125:16-2157:17 -/
 @[rust_loop_body]
 def chart.q8act_q3_k_row_loop0_loop0.body
   (d : Std.I64) (scales : Array Std.I8 16#usize)
@@ -18741,7 +19964,7 @@ def chart.q8act_q3_k_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q3_k_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2099:16-2131:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2125:16-2157:17 -/
 @[rust_loop]
 def chart.q8act_q3_k_row_loop0_loop0
   (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
@@ -18757,7 +19980,7 @@ def chart.q8act_q3_k_row_loop0_loop0
     (q, total, wmax, ok1, group)
 
 /-- [apeiron_word::chart::q8act_q3_k_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2093:4-2136:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2119:4-2162:5 -/
 @[rust_loop_body]
 def chart.q8act_q3_k_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -18790,7 +20013,7 @@ def chart.q8act_q3_k_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q3_k_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2093:4-2136:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2119:4-2162:5 -/
 @[rust_loop]
 def chart.q8act_q3_k_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -18804,7 +20027,7 @@ def chart.q8act_q3_k_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q3_k_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2087:0-2138:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2113:0-2164:1 -/
 def chart.q8act_q3_k_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -18925,7 +20148,7 @@ def fused.q2_k_fields
       256#usize)) residual
 
 /-- [apeiron_word::chart::q8act_affine]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1907:0-1922:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1933:0-1948:1 -/
 def chart.q8act_affine
   (s : Std.I64) (slope : Std.I64) (intercept : Std.I64) (codes : Slice Std.I8)
   (cbase : Std.Usize) (xq : Slice Std.I8) (xbase : Std.Usize)
@@ -18937,7 +20160,7 @@ def chart.q8act_affine
     take
 
 /-- [apeiron_word::chart::q8act_q2_k_row]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2037:16-2077:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2063:16-2103:17 -/
 @[rust_loop_body]
 def chart.q8act_q2_k_row_loop0_loop0.body
   (d : Std.I64) (dmin : Std.I64) (scales : Array Std.U8 16#usize)
@@ -18999,7 +20222,7 @@ def chart.q8act_q2_k_row_loop0_loop0.body
   else ok (done (q, total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q2_k_row]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2037:16-2077:17 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2063:16-2103:17 -/
 @[rust_loop]
 def chart.q8act_q2_k_row_loop0_loop0
   (q : chart.QuantAct) (total : Std.I128) (wmax : Std.I128) (ok1 : Bool)
@@ -19015,7 +20238,7 @@ def chart.q8act_q2_k_row_loop0_loop0
     (q, total, wmax, ok1, group)
 
 /-- [apeiron_word::chart::q8act_q2_k_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2031:4-2082:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2057:4-2108:5 -/
 @[rust_loop_body]
 def chart.q8act_q2_k_row_loop0.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -19048,7 +20271,7 @@ def chart.q8act_q2_k_row_loop0.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q2_k_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2031:4-2082:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2057:4-2108:5 -/
 @[rust_loop]
 def chart.q8act_q2_k_row_loop0
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -19062,7 +20285,7 @@ def chart.q8act_q2_k_row_loop0
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q2_k_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2025:0-2084:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2051:0-2110:1 -/
 def chart.q8act_q2_k_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -19118,7 +20341,7 @@ def fused.q5_0_fields
       (Std.I64 × (Array Std.I8 32#usize)) residual
 
 /-- [apeiron_word::chart::q8act_q5_0_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1998:4-2020:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2024:4-2046:5 -/
 @[rust_loop_body]
 def chart.q8act_q5_0_row_loop.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -19168,7 +20391,7 @@ def chart.q8act_q5_0_row_loop.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q5_0_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1998:4-2020:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2024:4-2046:5 -/
 @[rust_loop]
 def chart.q8act_q5_0_row_loop
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -19182,7 +20405,7 @@ def chart.q8act_q5_0_row_loop
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q5_0_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1992:0-2022:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2018:0-2048:1 -/
 def chart.q8act_q5_0_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -19227,7 +20450,7 @@ def fused.q8_0_fields
       (Std.I64 × (Array Std.I8 32#usize)) residual
 
 /-- [apeiron_word::chart::q8act_q8_0_row]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1965:4-1987:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1991:4-2013:5 -/
 @[rust_loop_body]
 def chart.q8act_q8_0_row_loop.body
   (row : Slice Std.U8) (n_in : Std.Usize) (blocks : Std.Usize)
@@ -19277,7 +20500,7 @@ def chart.q8act_q8_0_row_loop.body
   else ok (done (total, wmax, ok1))
 
 /-- [apeiron_word::chart::q8act_q8_0_row]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1965:4-1987:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1991:4-2013:5 -/
 @[rust_loop]
 def chart.q8act_q8_0_row_loop
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
@@ -19291,7 +20514,7 @@ def chart.q8act_q8_0_row_loop
     (q, total, wmax, ok1, block)
 
 /-- [apeiron_word::chart::q8act_q8_0_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1959:0-1989:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1985:0-2015:1 -/
 def chart.q8act_q8_0_row
   (row : Slice Std.U8) (n_in : Std.Usize) (q : chart.QuantAct)
   (xabs : Std.I128) :
@@ -19303,7 +20526,7 @@ def chart.q8act_q8_0_row
   fused.finish_row ok1 total wmax xabs
 
 /-- [apeiron_word::chart::q8act_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2496:0-2509:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2522:0-2535:1 -/
 def chart.q8act_row
   (ggml_type : Std.U32) (row : Slice Std.U8) (n_in : Std.Usize)
   (q : chart.QuantAct) (xabs : Std.I128) :
@@ -19377,7 +20600,7 @@ def chart.RowAcc.Insts.Apeiron_wordChartGroupSink : chart.GroupSink
 }
 
 /-- [apeiron_word::chart::q8act_accumulate_row_portable]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1692:4-1698:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1709:4-1715:1 -/
 @[rust_loop_body]
 def chart.q8act_accumulate_row_portable_loop.body
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
@@ -19404,7 +20627,7 @@ def chart.q8act_accumulate_row_portable_loop.body
   else ok (done (some sink.acc))
 
 /-- [apeiron_word::chart::q8act_accumulate_row_portable]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1692:4-1698:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1709:4-1715:1 -/
 @[rust_loop]
 def chart.q8act_accumulate_row_portable_loop
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
@@ -19418,7 +20641,7 @@ def chart.q8act_accumulate_row_portable_loop
     (sink, g)
 
 /-- [apeiron_word::chart::q8act_accumulate_row_portable]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1678:0-1698:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1695:0-1715:1 -/
 def chart.q8act_accumulate_row_portable
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
   (row : Slice Std.U8) (cols : Std.Usize) (codes : Slice Std.I8)
@@ -19430,7 +20653,7 @@ def chart.q8act_accumulate_row_portable
     total_groups { act_scales, base := 0#usize, acc := 0#i128 } 0#usize
 
 /-- [apeiron_word::chart::q8act_accumulate_row_avx2]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1669:4-1675:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1686:4-1692:1 -/
 @[rust_loop_body]
 def chart.q8act_accumulate_row_avx2_loop.body
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
@@ -19457,7 +20680,7 @@ def chart.q8act_accumulate_row_avx2_loop.body
   else ok (done (some sink.acc))
 
 /-- [apeiron_word::chart::q8act_accumulate_row_avx2]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1669:4-1675:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1686:4-1692:1 -/
 @[rust_loop]
 def chart.q8act_accumulate_row_avx2_loop
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
@@ -19471,7 +20694,7 @@ def chart.q8act_accumulate_row_avx2_loop
     (sink, g)
 
 /-- [apeiron_word::chart::q8act_accumulate_row_avx2]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1655:0-1675:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1672:0-1692:1 -/
 def chart.q8act_accumulate_row_avx2
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
   (row : Slice Std.U8) (cols : Std.Usize) (codes : Slice Std.I8)
@@ -19483,7 +20706,7 @@ def chart.q8act_accumulate_row_avx2
     total_groups { act_scales, base := 0#usize, acc := 0#i128 } 0#usize
 
 /-- [apeiron_word::chart::q8act_accumulate_row]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1632:0-1646:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1649:0-1663:1 -/
 def chart.q8act_accumulate_row
   {D : Type} (FastBlockDecoderInst : chart.FastBlockDecoder D)
   (row : Slice Std.U8) (cols : Std.Usize) (q : chart.QuantAct)
@@ -19500,6 +20723,11 @@ def chart.q8act_accumulate_row
     let s1 := alloc.vec.Vec.deref q.scales
     chart.q8act_accumulate_row_portable FastBlockDecoderInst row cols s s1
       xsums
+
+/-- [apeiron_word::quant::GGML_TYPE_IQ3_S]
+    Source: '../../nous/src/format/quant.rs', lines 78:0-78:36
+    Visibility: public -/
+@[global_simps, irreducible] def quant.GGML_TYPE_IQ3_S : Std.U32 := 21#u32
 
 /-- [apeiron_word::chart::portable::F16_NONFINITE]
     Source: '../../nous/src/engine/chart/portable.rs', lines 14:0-14:29 -/
@@ -19646,7 +20874,7 @@ def chart.iq_dot32
     chart.portable.portable_u8_i8_dot s xq
 
 /-- [apeiron_word::chart::iq_decode_step]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1547:4-1550:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1549:4-1552:5 -/
 @[rust_loop_body]
 def chart.iq_decode_step_loop0.body
   (grp : quant.IqGroup) (lut : Array Std.U8 32#usize) (j : Std.Usize) :
@@ -19663,7 +20891,7 @@ def chart.iq_decode_step_loop0.body
   else ok (done lut)
 
 /-- [apeiron_word::chart::iq_decode_step]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1547:4-1550:5 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1549:4-1552:5 -/
 @[rust_loop]
 def chart.iq_decode_step_loop0
   (grp : quant.IqGroup) (lut : Array Std.U8 32#usize) (j : Std.Usize) :
@@ -19674,7 +20902,7 @@ def chart.iq_decode_step_loop0
     (lut, j)
 
 /-- [apeiron_word::chart::iq_decode_step]: loop body 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1559:8-1564:9 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1561:8-1566:9 -/
 @[rust_loop_body]
 def chart.iq_decode_step_loop1.body
   (lut : Array Std.U8 32#usize) (lo : Array Std.U8 32#usize)
@@ -19694,7 +20922,7 @@ def chart.iq_decode_step_loop1.body
   else ok (done (lo, hi))
 
 /-- [apeiron_word::chart::iq_decode_step]: loop 1:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1559:8-1564:9 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1561:8-1566:9 -/
 @[rust_loop]
 def chart.iq_decode_step_loop1
   (lut : Array Std.U8 32#usize) (lo : Array Std.U8 32#usize)
@@ -19706,14 +20934,14 @@ def chart.iq_decode_step_loop1
     (lo, hi, j)
 
 /-- [apeiron_word::chart::iq_decode_step]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1529:0-1571:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1530:0-1573:1 -/
 def chart.iq_decode_step
   {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
   (g : Std.Usize) (t : Std.U32) (codes : Slice Std.I8) (emit : S) (avx : Bool)
   :
   Result ((Option Std.Usize) × S)
   := do
-  let i ← quant.IQ2_GROUPS
+  let i ← quant.IQ3_GROUPS
   let b ← g / i
   let ib ← g % i
   let o ← quant.block_geom t
@@ -19735,66 +20963,73 @@ def chart.iq_decode_step
         let cf3 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o3
         match cf3 with
         | core.ops.control_flow.ControlFlow.Continue val3 =>
-          let i1 ← Slice.index_usize val3 0#usize
-          let i2 ← Slice.index_usize val3 1#usize
-          let i3 ←
-            lift (core.num.U16.from_le_bytes (Array.make 2#usize [ i1, i2 ]))
-          let o4 ← chart.portable.f16_to_fixed_fast i3
+          let r ← quant.iq_d t val3
+          let o4 ← core.result.Result.ok r
           let cf4 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o4
           match cf4 with
           | core.ops.control_flow.ControlFlow.Continue val4 =>
-            let r ← quant.iq_group t val3 ib
-            let o5 ← core.result.Result.ok r
+            let o5 ← chart.portable.f16_to_fixed_fast val4
             let cf5 ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o5
             match cf5 with
             | core.ops.control_flow.ControlFlow.Continue val5 =>
-              let o6 ← quant.IqGroup.slopes_q32 val5 val4
+              let r1 ← quant.iq_group t val3 ib
+              let o6 ← core.result.Result.ok r1
               let cf6 ←
                 core.option.Option.Insts.CoreOpsTry_traitTry.branch o6
               match cf6 with
               | core.ops.control_flow.ControlFlow.Continue val6 =>
-                let lut := Array.repeat 32#usize 0#u8
-                let lut1 ← chart.iq_decode_step_loop0 val5 lut 0#usize
-                let xbase ← g * chart.ACT_QK
-                let i4 ← Array.index_usize val6 0#usize
-                let i5 ← Array.index_usize val6 1#usize
-                if i4 = i5
-                then
-                  let i6 ← xbase + chart.ACT_QK
-                  let s ←
-                    core.slice.index.Slice.index
-                      (core.slice.index.SliceIndexRangeUsizeSlice Std.I8) codes
-                      { start := xbase, «end» := i6 }
-                  let dot ← chart.iq_dot32 lut1 s avx
-                  let i7 ← lift (core.convert.num.FromI64I32.from dot)
-                  let emit1 ←
-                    GroupSinkInst.emit emit 0#usize i4 0#i64 i7 0#i32
-                  ok (some 1#usize, emit1)
-                else
-                  let lo := Array.repeat 32#usize 0#u8
-                  let hi := Array.repeat 32#usize 0#u8
-                  let (lo1, hi1) ←
-                    chart.iq_decode_step_loop1 lut1 lo hi 0#usize
-                  let i6 ← xbase + chart.ACT_QK
-                  let s ←
-                    core.slice.index.Slice.index
-                      (core.slice.index.SliceIndexRangeUsizeSlice Std.I8) codes
-                      { start := xbase, «end» := i6 }
-                  let dot0 ← chart.iq_dot32 lo1 s avx
-                  let s1 ←
-                    core.slice.index.Slice.index
-                      (core.slice.index.SliceIndexRangeUsizeSlice Std.I8) codes
-                      { start := xbase, «end» := i6 }
-                  let dot1 ← chart.iq_dot32 hi1 s1 avx
-                  let i7 ← Array.index_usize val6 0#usize
-                  let i8 ← lift (core.convert.num.FromI64I32.from dot0)
-                  let emit1 ←
-                    GroupSinkInst.emit emit 0#usize i7 0#i64 i8 0#i32
-                  let i9 ← Array.index_usize val6 1#usize
-                  let i10 ← lift (core.convert.num.FromI64I32.from dot1)
-                  let emit2 ←
-                    GroupSinkInst.emit emit1 0#usize i9 0#i64 i10 0#i32
-                  ok (some 1#usize, emit2)
+                let o7 ← quant.IqGroup.slopes_q32 val6 val5
+                let cf7 ←
+                  core.option.Option.Insts.CoreOpsTry_traitTry.branch o7
+                match cf7 with
+                | core.ops.control_flow.ControlFlow.Continue val7 =>
+                  let lut := Array.repeat 32#usize 0#u8
+                  let lut1 ← chart.iq_decode_step_loop0 val6 lut 0#usize
+                  let xbase ← g * chart.ACT_QK
+                  let i1 ← Array.index_usize val7 0#usize
+                  let i2 ← Array.index_usize val7 1#usize
+                  if i1 = i2
+                  then
+                    let i3 ← xbase + chart.ACT_QK
+                    let s ←
+                      core.slice.index.Slice.index
+                        (core.slice.index.SliceIndexRangeUsizeSlice Std.I8)
+                        codes { start := xbase, «end» := i3 }
+                    let dot ← chart.iq_dot32 lut1 s avx
+                    let i4 ← lift (core.convert.num.FromI64I32.from dot)
+                    let emit1 ←
+                      GroupSinkInst.emit emit 0#usize i1 0#i64 i4 0#i32
+                    ok (some 1#usize, emit1)
+                  else
+                    let lo := Array.repeat 32#usize 0#u8
+                    let hi := Array.repeat 32#usize 0#u8
+                    let (lo1, hi1) ←
+                      chart.iq_decode_step_loop1 lut1 lo hi 0#usize
+                    let i3 ← xbase + chart.ACT_QK
+                    let s ←
+                      core.slice.index.Slice.index
+                        (core.slice.index.SliceIndexRangeUsizeSlice Std.I8)
+                        codes { start := xbase, «end» := i3 }
+                    let dot0 ← chart.iq_dot32 lo1 s avx
+                    let s1 ←
+                      core.slice.index.Slice.index
+                        (core.slice.index.SliceIndexRangeUsizeSlice Std.I8)
+                        codes { start := xbase, «end» := i3 }
+                    let dot1 ← chart.iq_dot32 hi1 s1 avx
+                    let i4 ← Array.index_usize val7 0#usize
+                    let i5 ← lift (core.convert.num.FromI64I32.from dot0)
+                    let emit1 ←
+                      GroupSinkInst.emit emit 0#usize i4 0#i64 i5 0#i32
+                    let i6 ← Array.index_usize val7 1#usize
+                    let i7 ← lift (core.convert.num.FromI64I32.from dot1)
+                    let emit2 ←
+                      GroupSinkInst.emit emit1 0#usize i6 0#i64 i7 0#i32
+                    ok (some 1#usize, emit2)
+                | core.ops.control_flow.ControlFlow.Break residual =>
+                  let o8 ←
+                    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
+                      Std.Usize residual
+                  ok (o8, emit)
               | core.ops.control_flow.ControlFlow.Break residual =>
                 let o7 ←
                   core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
@@ -19831,122 +21066,94 @@ def chart.iq_decode_step
         Std.Usize residual
     ok (o1, emit)
 
-/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2SDecoder}::decode_step_portable]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1606:12-1615:13 -/
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq3SDecoder}::decode_step_portable]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1620:12-1629:13 -/
 def
-  chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+  chart.Iq3SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
   {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
   (g : Std.Usize) (_total_groups : Std.Usize) (codes : Slice Std.I8)
   (_xsums : Slice Std.I32) (emit : S) :
   Result ((Option Std.Usize) × S)
   := do
-  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ2_S codes emit
+  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ3_S codes emit
     false
 
-/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2SDecoder}::decode_step_avx2]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1594:12-1603:13 -/
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq3SDecoder}::decode_step_avx2]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1608:12-1617:13 -/
 axiom
-  chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+  chart.Iq3SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
   {S : Type} (GroupSinkInst : chart.GroupSink S) :
   Slice Std.U8 → Std.Usize → Std.Usize → Slice Std.I8 → Slice Std.I32
     → S → Result ((Option Std.Usize) × S)
 
-/-- [apeiron_word::chart::Iq2SDecoder]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1583:0-1583:30 -/
+/-- [apeiron_word::chart::Iq3SDecoder]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1597:0-1597:30 -/
 @[reducible]
-def chart.Iq2SDecoder := Unit
+def chart.Iq3SDecoder := Unit
 
-/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2SDecoder}]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1591:8-1616:9 -/
+/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq3SDecoder}]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1605:8-1630:9 -/
 @[reducible]
-def chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
-  chart.FastBlockDecoder chart.Iq2SDecoder := {
+def chart.Iq3SDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
+  chart.FastBlockDecoder chart.Iq3SDecoder := {
   decode_step_avx2 := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
-    chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+    chart.Iq3SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
     GroupSinkInst
   decode_step_portable := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
-    chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+    chart.Iq3SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
     GroupSinkInst
 }
 
-/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XsDecoder}::decode_step_portable]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1606:12-1615:13 -/
+/-- [apeiron_word::quant::GGML_TYPE_IQ3_XXS]
+    Source: '../../nous/src/format/quant.rs', lines 72:0-72:38
+    Visibility: public -/
+@[global_simps, irreducible] def quant.GGML_TYPE_IQ3_XXS : Std.U32 := 18#u32
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq3XxsDecoder}::decode_step_portable]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1620:12-1629:13 -/
 def
-  chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+  chart.Iq3XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
   {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
   (g : Std.Usize) (_total_groups : Std.Usize) (codes : Slice Std.I8)
   (_xsums : Slice Std.I32) (emit : S) :
   Result ((Option Std.Usize) × S)
   := do
-  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ2_XS codes emit
+  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ3_XXS codes emit
     false
 
-/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XsDecoder}::decode_step_avx2]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1594:12-1603:13 -/
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq3XxsDecoder}::decode_step_avx2]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1608:12-1617:13 -/
 axiom
-  chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+  chart.Iq3XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
   {S : Type} (GroupSinkInst : chart.GroupSink S) :
   Slice Std.U8 → Std.Usize → Std.Usize → Slice Std.I8 → Slice Std.I32
     → S → Result ((Option Std.Usize) × S)
 
-/-- [apeiron_word::chart::Iq2XsDecoder]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1579:0-1579:31 -/
+/-- [apeiron_word::chart::Iq3XxsDecoder]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1593:0-1593:32 -/
 @[reducible]
-def chart.Iq2XsDecoder := Unit
+def chart.Iq3XxsDecoder := Unit
 
-/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XsDecoder}]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1591:8-1616:9 -/
+/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq3XxsDecoder}]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1605:8-1630:9 -/
 @[reducible]
-def chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
-  chart.FastBlockDecoder chart.Iq2XsDecoder := {
+def chart.Iq3XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
+  chart.FastBlockDecoder chart.Iq3XxsDecoder := {
   decode_step_avx2 := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
-    chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+    chart.Iq3XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
     GroupSinkInst
   decode_step_portable := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
-    chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+    chart.Iq3XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
     GroupSinkInst
 }
 
-/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XxsDecoder}::decode_step_portable]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1606:12-1615:13 -/
-def
-  chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
-  {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
-  (g : Std.Usize) (_total_groups : Std.Usize) (codes : Slice Std.I8)
-  (_xsums : Slice Std.I32) (emit : S) :
-  Result ((Option Std.Usize) × S)
-  := do
-  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ2_XXS codes emit
-    false
-
-/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XxsDecoder}::decode_step_avx2]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1594:12-1603:13 -/
-axiom
-  chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
-  {S : Type} (GroupSinkInst : chart.GroupSink S) :
-  Slice Std.U8 → Std.Usize → Std.Usize → Slice Std.I8 → Slice Std.I32
-    → S → Result ((Option Std.Usize) × S)
-
-/-- [apeiron_word::chart::Iq2XxsDecoder]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1575:0-1575:32 -/
-@[reducible]
-def chart.Iq2XxsDecoder := Unit
-
-/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XxsDecoder}]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1591:8-1616:9 -/
-@[reducible]
-def chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
-  chart.FastBlockDecoder chart.Iq2XxsDecoder := {
-  decode_step_avx2 := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
-    chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
-    GroupSinkInst
-  decode_step_portable := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
-    chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
-    GroupSinkInst
-}
+/-- [apeiron_word::quant::GGML_TYPE_IQ1_S]
+    Source: '../../nous/src/format/quant.rs', lines 75:0-75:36
+    Visibility: public -/
+@[global_simps, irreducible] def quant.GGML_TYPE_IQ1_S : Std.U32 := 19#u32
 
 /-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq1SDecoder}::decode_step_portable]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1606:12-1615:13 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1620:12-1629:13 -/
 def
   chart.Iq1SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
   {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
@@ -19958,7 +21165,7 @@ def
     false
 
 /-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq1SDecoder}::decode_step_avx2]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1594:12-1603:13 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1608:12-1617:13 -/
 axiom
   chart.Iq1SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
   {S : Type} (GroupSinkInst : chart.GroupSink S) :
@@ -19966,12 +21173,12 @@ axiom
     → S → Result ((Option Std.Usize) × S)
 
 /-- [apeiron_word::chart::Iq1SDecoder]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1587:0-1587:30 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1589:0-1589:30 -/
 @[reducible]
 def chart.Iq1SDecoder := Unit
 
 /-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq1SDecoder}]
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1591:8-1616:9 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1605:8-1630:9 -/
 @[reducible]
 def chart.Iq1SDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
   chart.FastBlockDecoder chart.Iq1SDecoder := {
@@ -19983,8 +21190,180 @@ def chart.Iq1SDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
     GroupSinkInst
 }
 
+/-- [apeiron_word::quant::GGML_TYPE_IQ2_S]
+    Source: '../../nous/src/format/quant.rs', lines 81:0-81:36
+    Visibility: public -/
+@[global_simps, irreducible] def quant.GGML_TYPE_IQ2_S : Std.U32 := 22#u32
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2SDecoder}::decode_step_portable]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1620:12-1629:13 -/
+def
+  chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+  {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
+  (g : Std.Usize) (_total_groups : Std.Usize) (codes : Slice Std.I8)
+  (_xsums : Slice Std.I32) (emit : S) :
+  Result ((Option Std.Usize) × S)
+  := do
+  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ2_S codes emit
+    false
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2SDecoder}::decode_step_avx2]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1608:12-1617:13 -/
+axiom
+  chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+  {S : Type} (GroupSinkInst : chart.GroupSink S) :
+  Slice Std.U8 → Std.Usize → Std.Usize → Slice Std.I8 → Slice Std.I32
+    → S → Result ((Option Std.Usize) × S)
+
+/-- [apeiron_word::chart::Iq2SDecoder]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1585:0-1585:30 -/
+@[reducible]
+def chart.Iq2SDecoder := Unit
+
+/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2SDecoder}]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1605:8-1630:9 -/
+@[reducible]
+def chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
+  chart.FastBlockDecoder chart.Iq2SDecoder := {
+  decode_step_avx2 := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+    GroupSinkInst
+  decode_step_portable := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+    GroupSinkInst
+}
+
+/-- [apeiron_word::quant::GGML_TYPE_IQ2_XS]
+    Source: '../../nous/src/format/quant.rs', lines 68:0-68:37
+    Visibility: public -/
+@[global_simps, irreducible] def quant.GGML_TYPE_IQ2_XS : Std.U32 := 17#u32
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XsDecoder}::decode_step_portable]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1620:12-1629:13 -/
+def
+  chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+  {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
+  (g : Std.Usize) (_total_groups : Std.Usize) (codes : Slice Std.I8)
+  (_xsums : Slice Std.I32) (emit : S) :
+  Result ((Option Std.Usize) × S)
+  := do
+  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ2_XS codes emit
+    false
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XsDecoder}::decode_step_avx2]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1608:12-1617:13 -/
+axiom
+  chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+  {S : Type} (GroupSinkInst : chart.GroupSink S) :
+  Slice Std.U8 → Std.Usize → Std.Usize → Slice Std.I8 → Slice Std.I32
+    → S → Result ((Option Std.Usize) × S)
+
+/-- [apeiron_word::chart::Iq2XsDecoder]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1581:0-1581:31 -/
+@[reducible]
+def chart.Iq2XsDecoder := Unit
+
+/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XsDecoder}]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1605:8-1630:9 -/
+@[reducible]
+def chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
+  chart.FastBlockDecoder chart.Iq2XsDecoder := {
+  decode_step_avx2 := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+    GroupSinkInst
+  decode_step_portable := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+    GroupSinkInst
+}
+
+/-- [apeiron_word::quant::GGML_TYPE_IQ2_XXS]
+    Source: '../../nous/src/format/quant.rs', lines 65:0-65:38
+    Visibility: public -/
+@[global_simps, irreducible] def quant.GGML_TYPE_IQ2_XXS : Std.U32 := 16#u32
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XxsDecoder}::decode_step_portable]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1620:12-1629:13 -/
+def
+  chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+  {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
+  (g : Std.Usize) (_total_groups : Std.Usize) (codes : Slice Std.I8)
+  (_xsums : Slice Std.I32) (emit : S) :
+  Result ((Option Std.Usize) × S)
+  := do
+  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ2_XXS codes emit
+    false
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XxsDecoder}::decode_step_avx2]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1608:12-1617:13 -/
+axiom
+  chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+  {S : Type} (GroupSinkInst : chart.GroupSink S) :
+  Slice Std.U8 → Std.Usize → Std.Usize → Slice Std.I8 → Slice Std.I32
+    → S → Result ((Option Std.Usize) × S)
+
+/-- [apeiron_word::chart::Iq2XxsDecoder]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1577:0-1577:32 -/
+@[reducible]
+def chart.Iq2XxsDecoder := Unit
+
+/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq2XxsDecoder}]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1605:8-1630:9 -/
+@[reducible]
+def chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
+  chart.FastBlockDecoder chart.Iq2XxsDecoder := {
+  decode_step_avx2 := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+    GroupSinkInst
+  decode_step_portable := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+    GroupSinkInst
+}
+
+/-- [apeiron_word::quant::GGML_TYPE_IQ1_M]
+    Source: '../../nous/src/format/quant.rs', lines 85:0-85:36
+    Visibility: public -/
+@[global_simps, irreducible] def quant.GGML_TYPE_IQ1_M : Std.U32 := 29#u32
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq1MDecoder}::decode_step_portable]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1620:12-1629:13 -/
+def
+  chart.Iq1MDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+  {S : Type} (GroupSinkInst : chart.GroupSink S) (row : Slice Std.U8)
+  (g : Std.Usize) (_total_groups : Std.Usize) (codes : Slice Std.I8)
+  (_xsums : Slice Std.I32) (emit : S) :
+  Result ((Option Std.Usize) × S)
+  := do
+  chart.iq_decode_step GroupSinkInst row g quant.GGML_TYPE_IQ1_M codes emit
+    false
+
+/-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq1MDecoder}::decode_step_avx2]:
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1608:12-1617:13 -/
+axiom
+  chart.Iq1MDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+  {S : Type} (GroupSinkInst : chart.GroupSink S) :
+  Slice Std.U8 → Std.Usize → Std.Usize → Slice Std.I8 → Slice Std.I32
+    → S → Result ((Option Std.Usize) × S)
+
+/-- [apeiron_word::chart::Iq1MDecoder]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1601:0-1601:30 -/
+@[reducible]
+def chart.Iq1MDecoder := Unit
+
+/-- Trait implementation: [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq1MDecoder}]
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1605:8-1630:9 -/
+@[reducible]
+def chart.Iq1MDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
+  chart.FastBlockDecoder chart.Iq1MDecoder := {
+  decode_step_avx2 := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq1MDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2
+    GroupSinkInst
+  decode_step_portable := fun {S : Type} (GroupSinkInst : chart.GroupSink S) =>
+    chart.Iq1MDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_portable
+    GroupSinkInst
+}
+
 /-- [apeiron_word::chart::q8act_iq_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1810:0-1823:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1827:0-1849:1 -/
 def chart.q8act_iq_row_fast
   (t : Std.U32) (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct)
   (avx : Bool) :
@@ -20006,11 +21385,26 @@ def chart.q8act_iq_row_fast
     let s ← lift (Array.to_slice (Std.Array.empty Std.I32))
     chart.q8act_accumulate_row
       chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
-  | _ =>
+  | 19#uscalar =>
     let i ← blocks * quant.QK_K
     let s ← lift (Array.to_slice (Std.Array.empty Std.I32))
     chart.q8act_accumulate_row
       chart.Iq1SDecoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
+  | 18#uscalar =>
+    let i ← blocks * quant.QK_K
+    let s ← lift (Array.to_slice (Std.Array.empty Std.I32))
+    chart.q8act_accumulate_row
+      chart.Iq3XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
+  | 21#uscalar =>
+    let i ← blocks * quant.QK_K
+    let s ← lift (Array.to_slice (Std.Array.empty Std.I32))
+    chart.q8act_accumulate_row
+      chart.Iq3SDecoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
+  | _ =>
+    let i ← blocks * quant.QK_K
+    let s ← lift (Array.to_slice (Std.Array.empty Std.I32))
+    chart.q8act_accumulate_row
+      chart.Iq1MDecoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
 
 /-- [apeiron_word::chart::{impl apeiron_word::chart::FastBlockDecoder for apeiron_word::chart::Iq4NlDecoder}::decode_step_portable]: loop body 0:
     Source: '../../nous/src/engine/chart/mod.rs', lines 1489:8-1493:9 -/
@@ -20125,7 +21519,7 @@ def chart.Iq4NlDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_iq4_nl_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1804:0-1806:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1821:0-1823:1 -/
 def chart.q8act_iq4_nl_row_fast
   (row : Slice Std.U8) (groups : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
   Result (Option Std.I128)
@@ -20286,7 +21680,7 @@ def chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_iq4_xs_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1799:0-1801:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1816:0-1818:1 -/
 def chart.q8act_iq4_xs_row_fast
   (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
   Result (Option Std.I128)
@@ -20506,7 +21900,7 @@ def chart.Q6_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_q6_k_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1788:0-1795:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1805:0-1812:1 -/
 def chart.q8act_q6_k_row_fast
   (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
   Result (Option Std.I128)
@@ -20691,7 +22085,7 @@ def chart.Q4_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_q4_k_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1777:0-1785:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1794:0-1802:1 -/
 def chart.q8act_q4_k_row_fast
   (row : Slice Std.U8) (pairs : Std.Usize) (q : chart.QuantAct)
   (xsums : Slice Std.I32) (avx : Bool) :
@@ -20840,7 +22234,7 @@ def chart.Q5_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_q5_0_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1772:0-1774:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1789:0-1791:1 -/
 def chart.q8act_q5_0_row_fast
   (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
   Result (Option Std.I128)
@@ -20917,7 +22311,7 @@ def chart.Q8_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder :
 }
 
 /-- [apeiron_word::chart::q8act_q8_0_row_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1762:0-1769:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1779:0-1786:1 -/
 def chart.q8act_q8_0_row_fast
   (row : Slice Std.U8) (blocks : Std.Usize) (q : chart.QuantAct) (avx : Bool) :
   Result (Option Std.I128)
@@ -20928,7 +22322,7 @@ def chart.q8act_q8_0_row_fast
     chart.Q8_0Decoder.Insts.Apeiron_wordChartFastBlockDecoder row i q s avx
 
 /-- [apeiron_word::chart::q8act_row_i128_fast]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 1830:0-1853:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 1856:0-1879:1 -/
 def chart.q8act_row_i128_fast
   (ggml_type : Std.U32) (row : Slice Std.U8) (cols : Std.Usize)
   (q : chart.QuantAct) (plan : chart.Q8ActFast) :
@@ -21060,7 +22454,7 @@ def chart.QuantAct.dequant
   else ok none
 
 /-- [apeiron_word::chart::q8act_rows]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2676:4-2744:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2711:4-2779:1 -/
 @[rust_loop_body]
 def chart.q8act_rows_loop.body
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
@@ -21388,7 +22782,7 @@ def chart.q8act_rows_loop.body
       else ok (done (core.result.Result.Err matvec.MatvecError.OutputOverflow))
 
 /-- [apeiron_word::chart::q8act_rows]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2676:4-2744:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2711:4-2779:1 -/
 @[rust_loop]
 def chart.q8act_rows_loop
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
@@ -21403,7 +22797,7 @@ def chart.q8act_rows_loop
     (out, o, ok1, fallback)
 
 /-- [apeiron_word::chart::q8act_rows]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2662:0-2744:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2697:0-2779:1 -/
 def chart.q8act_rows
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
   (n_in : Std.Usize) (row_bytes : Std.Usize) (need : Std.Usize)
@@ -21415,47 +22809,47 @@ def chart.q8act_rows
     0#usize true false
 
 /-- [apeiron_word::quant::GGML_TYPE_Q4_K]
-    Source: '../../nous/src/format/quant.rs', lines 49:0-49:35
+    Source: '../../nous/src/format/quant.rs', lines 51:0-51:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q4_K : Std.U32 := 12#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q5_0]
-    Source: '../../nous/src/format/quant.rs', lines 43:0-43:34
+    Source: '../../nous/src/format/quant.rs', lines 45:0-45:34
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q5_0 : Std.U32 := 6#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_IQ4_NL]
-    Source: '../../nous/src/format/quant.rs', lines 56:0-56:37
+    Source: '../../nous/src/format/quant.rs', lines 62:0-62:37
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_IQ4_NL : Std.U32 := 20#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_IQ4_XS]
-    Source: '../../nous/src/format/quant.rs', lines 54:0-54:37
+    Source: '../../nous/src/format/quant.rs', lines 60:0-60:37
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_IQ4_XS : Std.U32 := 23#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q6_K]
-    Source: '../../nous/src/format/quant.rs', lines 51:0-51:35
+    Source: '../../nous/src/format/quant.rs', lines 57:0-57:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q6_K : Std.U32 := 14#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q3_K]
-    Source: '../../nous/src/format/quant.rs', lines 47:0-47:35
+    Source: '../../nous/src/format/quant.rs', lines 49:0-49:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q3_K : Std.U32 := 11#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q2_K]
-    Source: '../../nous/src/format/quant.rs', lines 45:0-45:35
+    Source: '../../nous/src/format/quant.rs', lines 47:0-47:35
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q2_K : Std.U32 := 10#u32
 
 /-- [apeiron_word::quant::GGML_TYPE_Q8_0]
-    Source: '../../nous/src/format/quant.rs', lines 41:0-41:34
+    Source: '../../nous/src/format/quant.rs', lines 43:0-43:34
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_Q8_0 : Std.U32 := 8#u32
 
 /-- [apeiron_word::fused::fused_type]:
-    Source: '../../nous/src/engine/ops/fused.rs', lines 818:0-828:1 -/
+    Source: '../../nous/src/engine/ops/fused.rs', lines 817:0-827:1 -/
 def fused.fused_type (ggml_type : Std.U32) : Result Bool := do
   if ggml_type = quant.GGML_TYPE_Q8_0
   then ok true
@@ -21681,7 +23075,7 @@ def chart.QuantAct.magnitude
   chart.QuantAct.magnitude_loop self 0#i128 0#usize
 
 /-- [apeiron_word::chart::q8act_plan]: loop body 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2596:8-2601:9 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2631:8-2636:9 -/
 @[rust_loop_body]
 def chart.q8act_plan_loop.body
   (sums : alloc.vec.Vec Std.I32) (out : alloc.vec.Vec Std.I32) (j : Std.Usize)
@@ -21710,7 +23104,7 @@ def chart.q8act_plan_loop.body
   else ok (done out)
 
 /-- [apeiron_word::chart::q8act_plan]: loop 0:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2596:8-2601:9 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2631:8-2636:9 -/
 @[rust_loop]
 def chart.q8act_plan_loop
   (sums : alloc.vec.Vec Std.I32) (out : alloc.vec.Vec Std.I32) (j : Std.Usize)
@@ -21722,7 +23116,7 @@ def chart.q8act_plan_loop
     (out, j)
 
 /-- [apeiron_word::chart::q8act_plan]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2545:0-2612:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2571:0-2647:1 -/
 def chart.q8act_plan
   (ggml_type : Std.U32) (n_in : Std.Usize) (q : chart.QuantAct) :
   Result chart.Q8ActPlan
@@ -21748,22 +23142,156 @@ def chart.q8act_plan
               if b2
               then chart.q8act_fast_bound_ok n_in 17#i128 q false
               else
-                let b3 ← fused.iq_lattice_type 8#u32
-                if b3
+                if 8#u32 = quant.GGML_TYPE_IQ3_XXS
                 then
                   if b2
-                  then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                  else ok false
-                else ok false
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 8#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 8#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 8#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 8#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b3 ← fused.iq_lattice_type 8#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b3 ← fused.iq_lattice_type 8#u32
+                    if b3
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
             else
-              let b2 ← fused.iq_lattice_type 8#u32
-              if b2
+              if 8#u32 = quant.GGML_TYPE_IQ1_M
               then
-                let b3 ← core.num.Usize.is_multiple_of n_in quant.QK_K
-                if b3
-                then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                else ok false
-              else ok false
+                let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                if b2
+                then chart.q8act_fast_bound_ok n_in 17#i128 q false
+                else
+                  if 8#u32 = quant.GGML_TYPE_IQ3_XXS
+                  then
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                    else
+                      if 8#u32 = quant.GGML_TYPE_IQ3_S
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                        else
+                          let b3 ← fused.iq_lattice_type 8#u32
+                          if b3
+                          then
+                            if b2
+                            then
+                              chart.q8act_fast_bound_ok n_in 167#i128 q false
+                            else ok false
+                          else ok false
+                      else
+                        let b3 ← fused.iq_lattice_type 8#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                  else
+                    if 8#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 8#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 8#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+              else
+                if 8#u32 = quant.GGML_TYPE_IQ3_XXS
+                then
+                  let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                  if b2
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 8#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 8#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 8#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 8#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b3 ← fused.iq_lattice_type 8#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type 8#u32
+                    if b2
+                    then
+                      let b3 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                      if b3
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
         | 6#uscalar =>
           do
           let b1 ← core.num.Usize.is_multiple_of n_in chart.ACT_QK
@@ -21776,22 +23304,156 @@ def chart.q8act_plan
               if b2
               then chart.q8act_fast_bound_ok n_in 17#i128 q false
               else
-                let b3 ← fused.iq_lattice_type 6#u32
-                if b3
+                if 6#u32 = quant.GGML_TYPE_IQ3_XXS
                 then
                   if b2
-                  then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                  else ok false
-                else ok false
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 6#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 6#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 6#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 6#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b3 ← fused.iq_lattice_type 6#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b3 ← fused.iq_lattice_type 6#u32
+                    if b3
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
             else
-              let b2 ← fused.iq_lattice_type 6#u32
-              if b2
+              if 6#u32 = quant.GGML_TYPE_IQ1_M
               then
-                let b3 ← core.num.Usize.is_multiple_of n_in quant.QK_K
-                if b3
-                then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                else ok false
-              else ok false
+                let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                if b2
+                then chart.q8act_fast_bound_ok n_in 17#i128 q false
+                else
+                  if 6#u32 = quant.GGML_TYPE_IQ3_XXS
+                  then
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                    else
+                      if 6#u32 = quant.GGML_TYPE_IQ3_S
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                        else
+                          let b3 ← fused.iq_lattice_type 6#u32
+                          if b3
+                          then
+                            if b2
+                            then
+                              chart.q8act_fast_bound_ok n_in 167#i128 q false
+                            else ok false
+                          else ok false
+                      else
+                        let b3 ← fused.iq_lattice_type 6#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                  else
+                    if 6#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 6#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 6#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+              else
+                if 6#u32 = quant.GGML_TYPE_IQ3_XXS
+                then
+                  let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                  if b2
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 6#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 6#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 6#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 6#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b3 ← fused.iq_lattice_type 6#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type 6#u32
+                    if b2
+                    then
+                      let b3 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                      if b3
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
         | 12#uscalar =>
           do
           let b1 ← core.num.Usize.is_multiple_of n_in 64#usize
@@ -21804,22 +23466,156 @@ def chart.q8act_plan
               if b2
               then chart.q8act_fast_bound_ok n_in 17#i128 q false
               else
-                let b3 ← fused.iq_lattice_type 12#u32
-                if b3
+                if 12#u32 = quant.GGML_TYPE_IQ3_XXS
                 then
                   if b2
-                  then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                  else ok false
-                else ok false
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 12#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 12#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 12#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 12#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b3 ← fused.iq_lattice_type 12#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b3 ← fused.iq_lattice_type 12#u32
+                    if b3
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
             else
-              let b2 ← fused.iq_lattice_type 12#u32
-              if b2
+              if 12#u32 = quant.GGML_TYPE_IQ1_M
               then
-                let b3 ← core.num.Usize.is_multiple_of n_in quant.QK_K
-                if b3
-                then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                else ok false
-              else ok false
+                let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                if b2
+                then chart.q8act_fast_bound_ok n_in 17#i128 q false
+                else
+                  if 12#u32 = quant.GGML_TYPE_IQ3_XXS
+                  then
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                    else
+                      if 12#u32 = quant.GGML_TYPE_IQ3_S
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                        else
+                          let b3 ← fused.iq_lattice_type 12#u32
+                          if b3
+                          then
+                            if b2
+                            then
+                              chart.q8act_fast_bound_ok n_in 167#i128 q false
+                            else ok false
+                          else ok false
+                      else
+                        let b3 ← fused.iq_lattice_type 12#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                  else
+                    if 12#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 12#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 12#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+              else
+                if 12#u32 = quant.GGML_TYPE_IQ3_XXS
+                then
+                  let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                  if b2
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 12#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 12#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 12#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 12#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b3 ← fused.iq_lattice_type 12#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type 12#u32
+                    if b2
+                    then
+                      let b3 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                      if b3
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
         | 14#uscalar =>
           do
           let b1 ← core.num.Usize.is_multiple_of n_in quant.QK_K
@@ -21831,21 +23627,152 @@ def chart.q8act_plan
               if b1
               then chart.q8act_fast_bound_ok n_in 17#i128 q false
               else
-                let b2 ← fused.iq_lattice_type 14#u32
-                if b2
+                if 14#u32 = quant.GGML_TYPE_IQ3_XXS
                 then
                   if b1
-                  then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                  else ok false
-                else ok false
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 14#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b2 ← fused.iq_lattice_type 14#u32
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b2 ← fused.iq_lattice_type 14#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 14#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b2 ← fused.iq_lattice_type 14#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type 14#u32
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
             else
-              let b2 ← fused.iq_lattice_type 14#u32
-              if b2
+              if 14#u32 = quant.GGML_TYPE_IQ1_M
               then
                 if b1
-                then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                else ok false
-              else ok false
+                then chart.q8act_fast_bound_ok n_in 17#i128 q false
+                else
+                  if 14#u32 = quant.GGML_TYPE_IQ3_XXS
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                    else
+                      if 14#u32 = quant.GGML_TYPE_IQ3_S
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                        else
+                          let b2 ← fused.iq_lattice_type 14#u32
+                          if b2
+                          then
+                            if b1
+                            then
+                              chart.q8act_fast_bound_ok n_in 167#i128 q false
+                            else ok false
+                          else ok false
+                      else
+                        let b2 ← fused.iq_lattice_type 14#u32
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                  else
+                    if 14#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b2 ← fused.iq_lattice_type 14#u32
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b2 ← fused.iq_lattice_type 14#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+              else
+                if 14#u32 = quant.GGML_TYPE_IQ3_XXS
+                then
+                  if b1
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 14#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b2 ← fused.iq_lattice_type 14#u32
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b2 ← fused.iq_lattice_type 14#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 14#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b2 ← fused.iq_lattice_type 14#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type 14#u32
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
         | 23#uscalar =>
           do
           let b1 ← core.num.Usize.is_multiple_of n_in quant.QK_K
@@ -21859,21 +23786,152 @@ def chart.q8act_plan
               if b1
               then chart.q8act_fast_bound_ok n_in 17#i128 q false
               else
-                let b2 ← fused.iq_lattice_type 23#u32
-                if b2
+                if 23#u32 = quant.GGML_TYPE_IQ3_XXS
                 then
                   if b1
-                  then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                  else ok false
-                else ok false
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 23#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b2 ← fused.iq_lattice_type 23#u32
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b2 ← fused.iq_lattice_type 23#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 23#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b2 ← fused.iq_lattice_type 23#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type 23#u32
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
             else
-              let b2 ← fused.iq_lattice_type 23#u32
-              if b2
+              if 23#u32 = quant.GGML_TYPE_IQ1_M
               then
                 if b1
-                then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                else ok false
-              else ok false
+                then chart.q8act_fast_bound_ok n_in 17#i128 q false
+                else
+                  if 23#u32 = quant.GGML_TYPE_IQ3_XXS
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                    else
+                      if 23#u32 = quant.GGML_TYPE_IQ3_S
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                        else
+                          let b2 ← fused.iq_lattice_type 23#u32
+                          if b2
+                          then
+                            if b1
+                            then
+                              chart.q8act_fast_bound_ok n_in 167#i128 q false
+                            else ok false
+                          else ok false
+                      else
+                        let b2 ← fused.iq_lattice_type 23#u32
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                  else
+                    if 23#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b2 ← fused.iq_lattice_type 23#u32
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b2 ← fused.iq_lattice_type 23#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+              else
+                if 23#u32 = quant.GGML_TYPE_IQ3_XXS
+                then
+                  if b1
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 23#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b2 ← fused.iq_lattice_type 23#u32
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b2 ← fused.iq_lattice_type 23#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 23#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b2 ← fused.iq_lattice_type 23#u32
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type 23#u32
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
         | 20#uscalar =>
           do
           let b1 ← core.num.Usize.is_multiple_of n_in chart.ACT_QK
@@ -21886,22 +23944,156 @@ def chart.q8act_plan
               if b2
               then chart.q8act_fast_bound_ok n_in 17#i128 q false
               else
-                let b3 ← fused.iq_lattice_type 20#u32
-                if b3
+                if 20#u32 = quant.GGML_TYPE_IQ3_XXS
                 then
                   if b2
-                  then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                  else ok false
-                else ok false
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 20#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 20#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 20#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 20#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b3 ← fused.iq_lattice_type 20#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b3 ← fused.iq_lattice_type 20#u32
+                    if b3
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
             else
-              let b2 ← fused.iq_lattice_type 20#u32
-              if b2
+              if 20#u32 = quant.GGML_TYPE_IQ1_M
               then
-                let b3 ← core.num.Usize.is_multiple_of n_in quant.QK_K
-                if b3
-                then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                else ok false
-              else ok false
+                let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                if b2
+                then chart.q8act_fast_bound_ok n_in 17#i128 q false
+                else
+                  if 20#u32 = quant.GGML_TYPE_IQ3_XXS
+                  then
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                    else
+                      if 20#u32 = quant.GGML_TYPE_IQ3_S
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                        else
+                          let b3 ← fused.iq_lattice_type 20#u32
+                          if b3
+                          then
+                            if b2
+                            then
+                              chart.q8act_fast_bound_ok n_in 167#i128 q false
+                            else ok false
+                          else ok false
+                      else
+                        let b3 ← fused.iq_lattice_type 20#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                  else
+                    if 20#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 20#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 20#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+              else
+                if 20#u32 = quant.GGML_TYPE_IQ3_XXS
+                then
+                  let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                  if b2
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if 20#u32 = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b2
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b3 ← fused.iq_lattice_type 20#u32
+                        if b3
+                        then
+                          if b2
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b3 ← fused.iq_lattice_type 20#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if 20#u32 = quant.GGML_TYPE_IQ3_S
+                  then
+                    let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b3 ← fused.iq_lattice_type 20#u32
+                      if b3
+                      then
+                        if b2
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type 20#u32
+                    if b2
+                    then
+                      let b3 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                      if b3
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
         | _ =>
           if ggml_type = quant.GGML_TYPE_IQ1_S
           then
@@ -21910,23 +24102,159 @@ def chart.q8act_plan
             if b1
             then chart.q8act_fast_bound_ok n_in 17#i128 q false
             else
-              let b2 ← fused.iq_lattice_type ggml_type
-              if b2
+              if ggml_type = quant.GGML_TYPE_IQ3_XXS
               then
                 if b1
-                then chart.q8act_fast_bound_ok n_in 167#i128 q false
-                else ok false
-              else ok false
+                then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                else
+                  if ggml_type = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b2 ← fused.iq_lattice_type ggml_type
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type ggml_type
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
+              else
+                if ggml_type = quant.GGML_TYPE_IQ3_S
+                then
+                  if b1
+                  then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                  else
+                    let b2 ← fused.iq_lattice_type ggml_type
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
+                else
+                  let b2 ← fused.iq_lattice_type ggml_type
+                  if b2
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                    else ok false
+                  else ok false
           else
-            do
-            let b1 ← fused.iq_lattice_type ggml_type
-            if b1
+            if ggml_type = quant.GGML_TYPE_IQ1_M
             then
-              let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
-              if b2
-              then chart.q8act_fast_bound_ok n_in 167#i128 q false
-              else ok false
-            else ok false
+              do
+              let b1 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+              if b1
+              then chart.q8act_fast_bound_ok n_in 17#i128 q false
+              else
+                if ggml_type = quant.GGML_TYPE_IQ3_XXS
+                then
+                  if b1
+                  then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                  else
+                    if ggml_type = quant.GGML_TYPE_IQ3_S
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                      else
+                        let b2 ← fused.iq_lattice_type ggml_type
+                        if b2
+                        then
+                          if b1
+                          then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                          else ok false
+                        else ok false
+                    else
+                      let b2 ← fused.iq_lattice_type ggml_type
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                else
+                  if ggml_type = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b2 ← fused.iq_lattice_type ggml_type
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type ggml_type
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
+            else
+              if ggml_type = quant.GGML_TYPE_IQ3_XXS
+              then
+                do
+                let b1 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                if b1
+                then chart.q8act_fast_bound_ok n_in 481#i128 q false
+                else
+                  if ggml_type = quant.GGML_TYPE_IQ3_S
+                  then
+                    if b1
+                    then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                    else
+                      let b2 ← fused.iq_lattice_type ggml_type
+                      if b2
+                      then
+                        if b1
+                        then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                        else ok false
+                      else ok false
+                  else
+                    let b2 ← fused.iq_lattice_type ggml_type
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
+              else
+                if ggml_type = quant.GGML_TYPE_IQ3_S
+                then
+                  do
+                  let b1 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                  if b1
+                  then chart.q8act_fast_bound_ok n_in 465#i128 q false
+                  else
+                    let b2 ← fused.iq_lattice_type ggml_type
+                    if b2
+                    then
+                      if b1
+                      then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                      else ok false
+                    else ok false
+                else
+                  do
+                  let b1 ← fused.iq_lattice_type ggml_type
+                  if b1
+                  then
+                    let b2 ← core.num.Usize.is_multiple_of n_in quant.QK_K
+                    if b2
+                    then chart.q8act_fast_bound_ok n_in 167#i128 q false
+                    else ok false
+                  else ok false
       if fast
       then
         if ggml_type = quant.GGML_TYPE_Q4_K
@@ -21972,7 +24300,7 @@ def chart.QuantAct.len (self : chart.QuantAct) : Result Std.Usize := do
   ok (alloc.vec.Vec.len self.codes)
 
 /-- [apeiron_word::chart::matvec_q8act]:
-    Source: '../../nous/src/engine/chart/mod.rs', lines 2773:0-2811:1 -/
+    Source: '../../nous/src/engine/chart/mod.rs', lines 2808:0-2846:1 -/
 def chart.matvec_q8act
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
   (n_in : Std.Usize) (q : chart.QuantAct) :
@@ -22284,12 +24612,12 @@ def chart.ffn.proj_prep
           matvec.MatvecError) residual
 
 /-- [apeiron_word::quant::GGML_TYPE_PQ2_0]
-    Source: '../../nous/src/format/quant.rs', lines 78:0-78:37
+    Source: '../../nous/src/format/quant.rs', lines 95:0-95:37
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_PQ2_0 : Std.U32 := 142#u32
 
 /-- [apeiron_word::quant::{impl core::clone::Clone for apeiron_word::quant::QuantError}::clone]:
-    Source: '../../nous/src/format/quant.rs', lines 166:16-166:21
+    Source: '../../nous/src/format/quant.rs', lines 217:16-217:21
     Visibility: public -/
 def quant.QuantError.Insts.CoreCloneClone.clone
   (self : quant.QuantError) : Result quant.QuantError := do
@@ -22488,7 +24816,7 @@ def chart.ffn.lut_at
         ok (core.result.Result.Err me)
 
 /-- [apeiron_word::loader::PayloadRef]
-    Source: '../../nous/src/engine/loader.rs', lines 478:0-483:1
+    Source: '../../nous/src/engine/loader.rs', lines 503:0-508:1
     Visibility: public -/
 structure loader.PayloadRef where
   off : Std.Usize
@@ -23087,7 +25415,7 @@ def chart.ffn.prepare_luts
   chart.ffn.prepare_luts_loop luts projs q prepared 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::PayloadRef}::bytes]:
-    Source: '../../nous/src/engine/loader.rs', lines 488:4-490:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 513:4-515:5 -/
 def loader.PayloadRef.bytes
   (self : loader.PayloadRef) (file : Slice Std.U8) :
   Result (Slice Std.U8)
@@ -35899,14 +38227,14 @@ def loader.nq.NqTable.Insts.CoreDefaultDefault.default
 @[global_simps, irreducible] def nq.NQ_KINDS : Std.Usize := 7#usize
 
 /-- [apeiron_word::loader::Image]
-    Source: '../../nous/src/engine/loader.rs', lines 428:0-434:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 453:0-459:1 -/
 @[discriminant isize]
 inductive loader.Image where
 | Owned : Slice Std.U8 → loader.Image
 | Mapped : nq.MappedFile → loader.Image
 
 /-- [apeiron_word::loader::AffineVectors]
-    Source: '../../nous/src/engine/loader.rs', lines 282:0-291:1
+    Source: '../../nous/src/engine/loader.rs', lines 307:0-316:1
     Visibility: public -/
 structure loader.AffineVectors where
   conv : alloc.vec.Vec Std.I64
@@ -35915,7 +38243,7 @@ structure loader.AffineVectors where
   norm : alloc.vec.Vec Std.I64
 
 /-- [apeiron_word::loader::DecodeVectors]
-    Source: '../../nous/src/engine/loader.rs', lines 263:0-278:1
+    Source: '../../nous/src/engine/loader.rs', lines 288:0-303:1
     Visibility: public -/
 structure loader.DecodeVectors where
   norms : alloc.vec.Vec (Array (Option (alloc.vec.Vec Std.I64)) 2#usize)
@@ -35926,13 +38254,14 @@ structure loader.DecodeVectors where
   nextn : alloc.vec.Vec (Array (Option (alloc.vec.Vec Std.I64)) 3#usize)
 
 /-- [apeiron_word::loader::QuantKind]
-    Source: '../../nous/src/engine/loader.rs', lines 50:0-81:1
+    Source: '../../nous/src/engine/loader.rs', lines 50:0-93:1
     Visibility: public -/
 @[discriminant isize]
 inductive loader.QuantKind where
 | F32 : loader.QuantKind
 | F16 : loader.QuantKind
 | Q4K : loader.QuantKind
+| Q5K : loader.QuantKind
 | Q6K : loader.QuantKind
 | Q8_0 : loader.QuantKind
 | Q5_0 : loader.QuantKind
@@ -35942,10 +38271,13 @@ inductive loader.QuantKind where
 | Iq2Xs : loader.QuantKind
 | Iq2S : loader.QuantKind
 | Iq1S : loader.QuantKind
+| Iq3Xxs : loader.QuantKind
+| Iq3S : loader.QuantKind
+| Iq1M : loader.QuantKind
 | Other : Std.U32 → loader.QuantKind
 
 /-- [apeiron_word::loader::TensorEntry]
-    Source: '../../nous/src/engine/loader.rs', lines 195:0-211:1
+    Source: '../../nous/src/engine/loader.rs', lines 220:0-236:1
     Visibility: public -/
 structure loader.TensorEntry where
   «name» : String
@@ -35957,10 +38289,19 @@ structure loader.TensorEntry where
   byte_range : core.ops.range.Range Std.U64
 
 /-- [apeiron_word::loader::TensorTable]
-    Source: '../../nous/src/engine/loader.rs', lines 215:0-217:1
+    Source: '../../nous/src/engine/loader.rs', lines 240:0-242:1
     Visibility: public -/
 structure loader.TensorTable where
   entries : alloc.vec.Vec loader.TensorEntry
+
+/-- [apeiron_word::step::recirc::Recirculation]
+    Source: '../../nous/src/engine/step/recirc.rs', lines 25:0-42:1
+    Visibility: public -/
+structure step.recirc.Recirculation where
+  alpha : Std.I64
+  source : Std.Usize
+  dest : Std.Usize
+  block : Std.Usize
 
 /-- [apeiron_word::fp::F64]
     Source: '../../nous/src/engine/num/fp.rs', lines 40:0-40:24
@@ -35969,7 +38310,7 @@ structure loader.TensorTable where
 def fp.F64 := Std.U64
 
 /-- [apeiron_word::loader::AffineGeom]
-    Source: '../../nous/src/engine/loader.rs', lines 140:0-151:1
+    Source: '../../nous/src/engine/loader.rs', lines 160:0-171:1
     Visibility: public -/
 structure loader.AffineGeom where
   conv_kernel : Std.Usize
@@ -35979,7 +38320,7 @@ structure loader.AffineGeom where
   head_v : Std.Usize
 
 /-- [apeiron_word::loader::MixerKind]
-    Source: '../../nous/src/engine/loader.rs', lines 131:0-136:1
+    Source: '../../nous/src/engine/loader.rs', lines 151:0-156:1
     Visibility: public -/
 @[discriminant isize]
 inductive loader.MixerKind where
@@ -35987,7 +38328,7 @@ inductive loader.MixerKind where
 | Affine : loader.MixerKind
 
 /-- [apeiron_word::loader::EngineConfig]
-    Source: '../../nous/src/engine/loader.rs', lines 156:0-191:1
+    Source: '../../nous/src/engine/loader.rs', lines 176:0-216:1
     Visibility: public -/
 structure loader.EngineConfig where
   architecture : String
@@ -36006,9 +38347,10 @@ structure loader.EngineConfig where
   attn_gate : Bool
   affine : Option loader.AffineGeom
   n_nextn : Std.Usize
+  recirculation : Option step.recirc.Recirculation
 
 /-- [apeiron_word::loader::Engine]
-    Source: '../../nous/src/engine/loader.rs', lines 448:0-473:1
+    Source: '../../nous/src/engine/loader.rs', lines 473:0-498:1
     Visibility: public -/
 structure loader.Engine where
   path : String
@@ -36198,13 +38540,14 @@ def loader.DEFAULT_ROPE_THETA_BITS : Std.U64 := 4666723172467343360#u64
 def loader.DEFAULT_RMS_EPS_BITS : Std.U64 := 4517329193108106637#u64
 
 /-- [apeiron_word::loader::{apeiron_word::loader::QuantKind}::from_ggml]:
-    Source: '../../nous/src/engine/loader.rs', lines 86:4-102:5
+    Source: '../../nous/src/engine/loader.rs', lines 98:4-118:5
     Visibility: public -/
 def loader.QuantKind.from_ggml (t : Std.U32) : Result loader.QuantKind := do
   match t with
   | 0#uscalar => ok loader.QuantKind.F32
   | 1#uscalar => ok loader.QuantKind.F16
   | 12#uscalar => ok loader.QuantKind.Q4K
+  | 13#uscalar => ok loader.QuantKind.Q5K
   | 14#uscalar => ok loader.QuantKind.Q6K
   | 8#uscalar => ok loader.QuantKind.Q8_0
   | 6#uscalar => ok loader.QuantKind.Q5_0
@@ -36214,10 +38557,13 @@ def loader.QuantKind.from_ggml (t : Std.U32) : Result loader.QuantKind := do
   | 17#uscalar => ok loader.QuantKind.Iq2Xs
   | 22#uscalar => ok loader.QuantKind.Iq2S
   | 19#uscalar => ok loader.QuantKind.Iq1S
+  | 18#uscalar => ok loader.QuantKind.Iq3Xxs
+  | 21#uscalar => ok loader.QuantKind.Iq3S
+  | 29#uscalar => ok loader.QuantKind.Iq1M
   | _ => ok (loader.QuantKind.Other t)
 
 /-- [apeiron_word::loader::{impl core::cmp::PartialEq<apeiron_word::loader::MixerKind> for apeiron_word::loader::MixerKind}::eq]:
-    Source: '../../nous/src/engine/loader.rs', lines 130:29-130:38
+    Source: '../../nous/src/engine/loader.rs', lines 150:29-150:38
     Visibility: public -/
 def loader.MixerKind.Insts.CoreCmpPartialEqMixerKind.eq
   (self : loader.MixerKind) (other : loader.MixerKind) : Result Bool := do
@@ -36226,7 +38572,7 @@ def loader.MixerKind.Insts.CoreCmpPartialEqMixerKind.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [apeiron_word::loader::{impl core::cmp::PartialEq<apeiron_word::loader::MixerKind> for apeiron_word::loader::MixerKind}]
-    Source: '../../nous/src/engine/loader.rs', lines 130:29-130:38 -/
+    Source: '../../nous/src/engine/loader.rs', lines 150:29-150:38 -/
 @[reducible]
 impl_def loader.MixerKind.Insts.CoreCmpPartialEqMixerKind : core.cmp.PartialEq
   loader.MixerKind loader.MixerKind := {
@@ -36236,7 +38582,7 @@ impl_def loader.MixerKind.Insts.CoreCmpPartialEqMixerKind : core.cmp.PartialEq
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::TensorTable}::get]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 225:8-230:9
+    Source: '../../nous/src/engine/loader.rs', lines 250:8-255:9
     Visibility: public -/
 @[rust_loop_body]
 def loader.TensorTable.get_loop.body
@@ -36266,7 +38612,7 @@ def loader.TensorTable.get_loop.body
   else ok (done found)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::TensorTable}::get]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 225:8-230:9
+    Source: '../../nous/src/engine/loader.rs', lines 250:8-255:9
     Visibility: public -/
 @[rust_loop]
 def loader.TensorTable.get_loop
@@ -36280,7 +38626,7 @@ def loader.TensorTable.get_loop
     (found, i)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::TensorTable}::get]:
-    Source: '../../nous/src/engine/loader.rs', lines 222:4-232:5
+    Source: '../../nous/src/engine/loader.rs', lines 247:4-257:5
     Visibility: public -/
 @[reducible]
 def loader.TensorTable.get
@@ -36290,14 +38636,14 @@ def loader.TensorTable.get
   loader.TensorTable.get_loop self «name» none 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::TensorTable}::entries]:
-    Source: '../../nous/src/engine/loader.rs', lines 236:4-238:5
+    Source: '../../nous/src/engine/loader.rs', lines 261:4-263:5
     Visibility: public -/
 def loader.TensorTable.impl.entries
   (self : loader.TensorTable) : Result (Slice loader.TensorEntry) := do
   ok (alloc.vec.Vec.deref self.entries)
 
 /-- [apeiron_word::loader::{impl core::default::Default for apeiron_word::loader::DecodeVectors}::default]:
-    Source: '../../nous/src/engine/loader.rs', lines 262:23-262:30
+    Source: '../../nous/src/engine/loader.rs', lines 287:23-287:30
     Visibility: public -/
 def loader.DecodeVectors.Insts.CoreDefaultDefault.default
   : Result loader.DecodeVectors := do
@@ -36323,7 +38669,7 @@ def loader.DecodeVectors.Insts.CoreDefaultDefault.default
     }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::DecodeVectors}::norms_of]:
-    Source: '../../nous/src/engine/loader.rs', lines 296:4-298:5
+    Source: '../../nous/src/engine/loader.rs', lines 321:4-323:5
     Visibility: public -/
 def loader.DecodeVectors.norms_of
   (self : loader.DecodeVectors) (layer : Std.Usize) :
@@ -36334,7 +38680,7 @@ def loader.DecodeVectors.norms_of
     (alloc.vec.Vec Std.I64)) 2#usize)) s layer
 
 /-- [apeiron_word::loader::{apeiron_word::loader::DecodeVectors}::biases_of]:
-    Source: '../../nous/src/engine/loader.rs', lines 302:4-304:5
+    Source: '../../nous/src/engine/loader.rs', lines 327:4-329:5
     Visibility: public -/
 def loader.DecodeVectors.biases_of
   (self : loader.DecodeVectors) (layer : Std.Usize) :
@@ -36345,7 +38691,7 @@ def loader.DecodeVectors.biases_of
     (alloc.vec.Vec Std.I64)) 3#usize)) s layer
 
 /-- [apeiron_word::loader::{apeiron_word::loader::DecodeVectors}::qk_norms_of]:
-    Source: '../../nous/src/engine/loader.rs', lines 308:4-310:5
+    Source: '../../nous/src/engine/loader.rs', lines 333:4-335:5
     Visibility: public -/
 def loader.DecodeVectors.qk_norms_of
   (self : loader.DecodeVectors) (layer : Std.Usize) :
@@ -36510,7 +38856,7 @@ def norm.rms_norm_fixed
     else ok (core.result.Result.Err norm.NormError.OutOfRange)
 
 /-- [apeiron_word::loader::qk_norm_heads]: loop body 1:
-    Source: '../../nous/src/engine/loader.rs', lines 394:16-409:17 -/
+    Source: '../../nous/src/engine/loader.rs', lines 419:16-434:17 -/
 @[rust_loop_body]
 def loader.qk_norm_heads_loop0_loop0.body
   (gain : Slice Std.I64) (hd : Std.Usize) (base : Std.Usize)
@@ -36557,7 +38903,7 @@ def loader.qk_norm_heads_loop0_loop0.body
   else ok (done (x, err))
 
 /-- [apeiron_word::loader::qk_norm_heads]: loop 1:
-    Source: '../../nous/src/engine/loader.rs', lines 394:16-409:17 -/
+    Source: '../../nous/src/engine/loader.rs', lines 419:16-434:17 -/
 @[rust_loop]
 def loader.qk_norm_heads_loop0_loop0
   (gain : Slice Std.I64) (x : Slice Std.I64) (hd : Std.Usize)
@@ -36571,7 +38917,7 @@ def loader.qk_norm_heads_loop0_loop0
     (x, err, i)
 
 /-- [apeiron_word::loader::qk_norm_heads]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 388:4-413:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 413:4-438:5 -/
 @[rust_loop_body]
 def loader.qk_norm_heads_loop0.body
   (gain : Slice Std.I64) (hd : Std.Usize) (eps : Std.I64) (heads : Std.Usize)
@@ -36605,7 +38951,7 @@ def loader.qk_norm_heads_loop0.body
   else ok (done (x, err))
 
 /-- [apeiron_word::loader::qk_norm_heads]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 388:4-413:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 413:4-438:5 -/
 @[rust_loop]
 def loader.qk_norm_heads_loop0
   (gain : Slice Std.I64) (x : Slice Std.I64) (hd : Std.Usize) (eps : Std.I64)
@@ -36618,7 +38964,7 @@ def loader.qk_norm_heads_loop0
     (x, h, err)
 
 /-- [apeiron_word::loader::qk_norm_heads]:
-    Source: '../../nous/src/engine/loader.rs', lines 371:0-418:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 396:0-443:1 -/
 def loader.qk_norm_heads
   (gain : Option (Slice Std.I64)) (x : Slice Std.I64) (hd : Std.Usize)
   (eps : Std.I64) :
@@ -36660,7 +39006,7 @@ def loader.qk_norm_heads
           ok (core.result.Result.Err (step.StepError.BadConfig s), x)
 
 /-- [apeiron_word::loader::opt_slice]:
-    Source: '../../nous/src/engine/loader.rs', lines 350:0-355:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 375:0-380:1 -/
 def loader.opt_slice
   {T : Type} (o : Option (alloc.vec.Vec T)) : Result (Option (Slice T)) := do
   match o with
@@ -36669,7 +39015,7 @@ def loader.opt_slice
               ok (some s)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::DecodeVectors}::apply_qk_norms]:
-    Source: '../../nous/src/engine/loader.rs', lines 320:4-341:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 345:4-366:5 -/
 def loader.DecodeVectors.apply_qk_norms
   (self : loader.DecodeVectors) (layer : Std.Usize) (query : Slice Std.I64)
   (key : Slice Std.I64) (hd : Std.Usize) (eps : Std.I64) :
@@ -36727,7 +39073,7 @@ def nq.MappedFile.bytes (self : nq.MappedFile) : Result (Slice Std.U8) := do
   core.slice.raw.from_raw_parts p1 self.len
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Image}::bytes]:
-    Source: '../../nous/src/engine/loader.rs', lines 437:4-443:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 462:4-468:5 -/
 def loader.Image.bytes (self : loader.Image) : Result (Slice Std.U8) := do
   match self with
   | loader.Image.Owned b => ok b
@@ -36744,7 +39090,7 @@ def gguf.GgufHeader.meta_i64
   | some v => gguf.GVal.as_i64 v
 
 /-- [apeiron_word::loader::require_i64]:
-    Source: '../../nous/src/engine/loader.rs', lines 494:0-497:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 519:0-522:1 -/
 def loader.require_i64
   (h : gguf.GgufHeader) (arch : Str) (suffix : Str) :
   Result (core.result.Result Std.I64 error.EngineError)
@@ -36766,17 +39112,17 @@ def loader.require_i64
   core.option.Option.ok_or o (error.EngineError.MissingMetadata key)
 
 /-- [apeiron_word::loader::optional_f64]:
-    Source: '../../nous/src/engine/loader.rs', lines 510:0-522:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 535:0-547:1 -/
 axiom loader.optional_f64
   : gguf.GgufHeader → Str → Str → Std.U64 → Result fp.F64
 
 /-- [apeiron_word::loader::positive_usize::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 529:31-529:76 -/
+    Source: '../../nous/src/engine/loader.rs', lines 554:31-554:76 -/
 @[reducible]
 def loader.positive_usize.closure := Str
 
 /-- [apeiron_word::loader::positive_usize::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::positive_usize::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 529:31-529:76 -/
+    Source: '../../nous/src/engine/loader.rs', lines 554:31-554:76 -/
 def
   loader.positive_usize.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.positive_usize.closure)
@@ -36787,7 +39133,7 @@ def
   ok (error.EngineError.BadMetadata s)
 
 /-- Trait implementation: [apeiron_word::loader::positive_usize::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::positive_usize::{closure}<'_0>}]
-    Source: '../../nous/src/engine/loader.rs', lines 529:31-529:76 -/
+    Source: '../../nous/src/engine/loader.rs', lines 554:31-554:76 -/
 @[reducible]
 def
   loader.positive_usize.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -36798,7 +39144,7 @@ def
 }
 
 /-- [apeiron_word::loader::positive_usize]:
-    Source: '../../nous/src/engine/loader.rs', lines 525:0-530:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 550:0-555:1 -/
 def loader.positive_usize
   (v : Std.I64) (key : Str) :
   Result (core.result.Result Std.Usize error.EngineError)
@@ -36850,7 +39196,7 @@ def gguf.GgufHeader.arch (self : gguf.GgufHeader) : Result String := do
     alloc.borrow.Cow.into_owned Str.Insts.AllocBorrowToOwnedString c
 
 /-- [apeiron_word::loader::AttentionMeta]
-    Source: '../../nous/src/engine/loader.rs', lines 683:0-689:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 709:0-715:1 -/
 structure loader.AttentionMeta where
   head_dim : Std.Usize
   rot_dims : Std.Usize
@@ -36913,12 +39259,12 @@ def gguf.GgufHeader.tensor
   gguf.GgufHeader.tensor_loop self «name» none 0#usize
 
 /-- [apeiron_word::loader::resolve_vocab::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 670:56-670:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 696:56-696:87 -/
 @[reducible]
 def loader.resolve_vocab.closure_1 := Unit
 
 /-- [apeiron_word::loader::resolve_vocab::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_vocab::{closure#1}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 670:56-670:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 696:56-696:87 -/
 def
   loader.resolve_vocab.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.resolve_vocab.closure_1)
@@ -36928,7 +39274,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::resolve_vocab::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_vocab::{closure#1}}]
-    Source: '../../nous/src/engine/loader.rs', lines 670:56-670:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 696:56-696:87 -/
 @[reducible]
 def
   loader.resolve_vocab.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -36939,12 +39285,12 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_vocab::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 657:20-657:82 -/
+    Source: '../../nous/src/engine/loader.rs', lines 683:20-683:82 -/
 @[reducible]
 def loader.resolve_vocab.closure := Unit
 
 /-- [apeiron_word::loader::resolve_vocab::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_vocab::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 657:20-657:82 -/
+    Source: '../../nous/src/engine/loader.rs', lines 683:20-683:82 -/
 def
   loader.resolve_vocab.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError.call_once
   (c : loader.resolve_vocab.closure) (_ : Unit) :
@@ -36954,7 +39300,7 @@ def
   ok (error.EngineError.MissingTensor tk)
 
 /-- Trait implementation: [apeiron_word::loader::resolve_vocab::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_vocab::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 657:20-657:82 -/
+    Source: '../../nous/src/engine/loader.rs', lines 683:20-683:82 -/
 @[reducible]
 def loader.resolve_vocab.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError :
   core.ops.function.FnOnce loader.resolve_vocab.closure Unit error.EngineError
@@ -36964,7 +39310,7 @@ def loader.resolve_vocab.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError :
 }
 
 /-- [apeiron_word::loader::resolve_vocab]:
-    Source: '../../nous/src/engine/loader.rs', lines 654:0-680:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 680:0-706:1 -/
 def loader.resolve_vocab
   (h : gguf.GgufHeader) (n_embd : Std.Usize) :
   Result (core.result.Result Std.Usize error.EngineError)
@@ -37076,12 +39422,12 @@ def loader.resolve_vocab
       Std.Usize (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_numeric_meta::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 640:55-640:86 -/
+    Source: '../../nous/src/engine/loader.rs', lines 666:55-666:86 -/
 @[reducible]
 def loader.resolve_numeric_meta.closure := Unit
 
 /-- [apeiron_word::loader::resolve_numeric_meta::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_numeric_meta::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 640:55-640:86 -/
+    Source: '../../nous/src/engine/loader.rs', lines 666:55-666:86 -/
 def
   loader.resolve_numeric_meta.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.resolve_numeric_meta.closure)
@@ -37091,7 +39437,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::resolve_numeric_meta::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_numeric_meta::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 640:55-640:86 -/
+    Source: '../../nous/src/engine/loader.rs', lines 666:55-666:86 -/
 @[reducible]
 def
   loader.resolve_numeric_meta.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -37102,7 +39448,7 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_numeric_meta]:
-    Source: '../../nous/src/engine/loader.rs', lines 638:0-651:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 664:0-677:1 -/
 def loader.resolve_numeric_meta
   (h : gguf.GgufHeader) (arch : Str) :
   Result (core.result.Result (Std.Usize × fp.F64 × fp.F64) error.EngineError)
@@ -37161,7 +39507,7 @@ def loader.resolve_numeric_meta
       ok (core.result.Result.Ok (0#usize, rope_theta, rms_eps))
 
 /-- [apeiron_word::loader::resolve_attn_gate]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 794:4-796:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 820:4-822:5 -/
 @[rust_loop_body]
 def loader.resolve_attn_gate_loop.body
   (mixers : Slice loader.MixerKind) (first : Std.Usize) :
@@ -37182,7 +39528,7 @@ def loader.resolve_attn_gate_loop.body
   else ok (done first)
 
 /-- [apeiron_word::loader::resolve_attn_gate]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 794:4-796:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 820:4-822:5 -/
 @[rust_loop]
 def loader.resolve_attn_gate_loop
   (mixers : Slice loader.MixerKind) (first : Std.Usize) :
@@ -37193,7 +39539,7 @@ def loader.resolve_attn_gate_loop
     first
 
 /-- [apeiron_word::loader::resolve_attn_gate]:
-    Source: '../../nous/src/engine/loader.rs', lines 787:0-817:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 813:0-843:1 -/
 def loader.resolve_attn_gate
   (h : gguf.GgufHeader) (mixers : Slice loader.MixerKind) (n_head : Std.Usize)
   (head_dim : Std.Usize) :
@@ -37257,11 +39603,11 @@ def loader.resolve_attn_gate
           ok (core.result.Result.Err (error.EngineError.ConfigMismatch s4))
 
 /-- [apeiron_word::loader::resolve_affine::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 765:8-765:95 -/
+    Source: '../../nous/src/engine/loader.rs', lines 791:8-791:95 -/
 def loader.resolve_affine.closure := gguf.GgufHeader × Str
 
 /-- [apeiron_word::loader::resolve_affine::{impl core::ops::function::Fn<(&'_ str,), core::result::Result<usize, apeiron_word::error::EngineError>> for apeiron_word::loader::resolve_affine::{closure}<'_0, '_1>}::call]:
-    Source: '../../nous/src/engine/loader.rs', lines 765:8-765:95 -/
+    Source: '../../nous/src/engine/loader.rs', lines 791:8-791:95 -/
 def
   loader.resolve_affine.closure.Insts.CoreOpsFunctionFnTupleSharedStrResultUsizeEngineError.call
   (c : loader.resolve_affine.closure) (tupled_args : Str) :
@@ -37278,7 +39624,7 @@ def
       Std.Usize (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_affine]:
-    Source: '../../nous/src/engine/loader.rs', lines 763:0-783:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 789:0-809:1 -/
 def loader.resolve_affine
   (h : gguf.GgufHeader) (arch : Str) :
   Result (core.result.Result loader.AffineGeom error.EngineError)
@@ -37398,7 +39744,7 @@ def loader.resolve_affine
       loader.AffineGeom (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_mixers]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 751:4-757:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 777:4-783:5 -/
 @[rust_loop_body]
 def loader.resolve_mixers_loop0.body
   (n_layer : Std.Usize) (out : alloc.vec.Vec loader.MixerKind) (l : Std.Usize)
@@ -37414,7 +39760,7 @@ def loader.resolve_mixers_loop0.body
   else ok (done out)
 
 /-- [apeiron_word::loader::resolve_mixers]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 751:4-757:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 777:4-783:5 -/
 @[rust_loop]
 def loader.resolve_mixers_loop0
   (n_layer : Std.Usize) (out : alloc.vec.Vec loader.MixerKind) (l : Std.Usize)
@@ -37426,7 +39772,7 @@ def loader.resolve_mixers_loop0
     (out, l)
 
 /-- [apeiron_word::loader::resolve_mixers]: loop body 1:
-    Source: '../../nous/src/engine/loader.rs', lines 751:4-757:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 777:4-783:5 -/
 @[rust_loop_body]
 def loader.resolve_mixers_loop1.body
   (n_layer : Std.Usize) (val : Std.Usize)
@@ -37448,7 +39794,7 @@ def loader.resolve_mixers_loop1.body
   else ok (done out)
 
 /-- [apeiron_word::loader::resolve_mixers]: loop 1:
-    Source: '../../nous/src/engine/loader.rs', lines 751:4-757:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 777:4-783:5 -/
 @[rust_loop]
 def loader.resolve_mixers_loop1
   (n_layer : Std.Usize) (val : Std.Usize)
@@ -37460,7 +39806,7 @@ def loader.resolve_mixers_loop1
     (out, l)
 
 /-- [apeiron_word::loader::resolve_mixers]:
-    Source: '../../nous/src/engine/loader.rs', lines 740:0-759:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 766:0-785:1 -/
 def loader.resolve_mixers
   (h : gguf.GgufHeader) (arch : Str) (n_layer : Std.Usize) :
   Result (core.result.Result (alloc.vec.Vec loader.MixerKind)
@@ -37499,7 +39845,7 @@ def loader.resolve_mixers
         error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_head_geometry]:
-    Source: '../../nous/src/engine/loader.rs', lines 693:0-732:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 719:0-758:1 -/
 def loader.resolve_head_geometry
   (h : gguf.GgufHeader) (arch : Str) (n_embd : Std.Usize) (n_head : Std.Usize)
   :
@@ -37812,7 +40158,7 @@ def loader.resolve_head_geometry
         residual
 
 /-- [apeiron_word::loader::resolve_attention_meta]:
-    Source: '../../nous/src/engine/loader.rs', lines 613:0-635:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 639:0-661:1 -/
 def loader.resolve_attention_meta
   (h : gguf.GgufHeader) (arch : Str) (dims : Array Std.Usize 2#usize)
   (n_layer : Std.Usize) :
@@ -37887,7 +40233,7 @@ def loader.resolve_attention_meta
       loader.AttentionMeta (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::resolve_core_dims]:
-    Source: '../../nous/src/engine/loader.rs', lines 591:0-609:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 617:0-635:1 -/
 def loader.resolve_core_dims
   (h : gguf.GgufHeader) (arch : Str) :
   Result (core.result.Result (Array Std.Usize 4#usize) error.EngineError)
@@ -37962,12 +40308,12 @@ def loader.resolve_core_dims
       residual
 
 /-- [apeiron_word::loader::resolve_layer_count::{closure#2}]
-    Source: '../../nous/src/engine/loader.rs', lines 580:20-580:74 -/
+    Source: '../../nous/src/engine/loader.rs', lines 606:20-606:74 -/
 @[reducible]
 def loader.resolve_layer_count.closure_2 := Unit
 
 /-- [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_layer_count::{closure#2}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 580:20-580:74 -/
+    Source: '../../nous/src/engine/loader.rs', lines 606:20-606:74 -/
 def
   loader.resolve_layer_count.closure_2.Insts.CoreOpsFunctionFnOnceTupleEngineError.call_once
   (c : loader.resolve_layer_count.closure_2) (_ : Unit) :
@@ -37979,7 +40325,7 @@ def
   ok (error.EngineError.BadMetadata s)
 
 /-- Trait implementation: [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_layer_count::{closure#2}}]
-    Source: '../../nous/src/engine/loader.rs', lines 580:20-580:74 -/
+    Source: '../../nous/src/engine/loader.rs', lines 606:20-606:74 -/
 @[reducible]
 def
   loader.resolve_layer_count.closure_2.Insts.CoreOpsFunctionFnOnceTupleEngineError
@@ -37990,12 +40336,12 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_layer_count::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 579:16-579:26 -/
+    Source: '../../nous/src/engine/loader.rs', lines 605:16-605:26 -/
 @[reducible]
 def loader.resolve_layer_count.closure_1 := Unit
 
 /-- [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(&'_ usize,), bool> for apeiron_word::loader::resolve_layer_count::{closure#1}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 579:16-579:26 -/
+    Source: '../../nous/src/engine/loader.rs', lines 605:16-605:26 -/
 def
   loader.resolve_layer_count.closure_1.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeBool.call_once
   (c : loader.resolve_layer_count.closure_1) (tupled_args : Std.Usize) :
@@ -38004,7 +40350,7 @@ def
   ok (tupled_args > 0#usize)
 
 /-- Trait implementation: [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(&'_ usize,), bool> for apeiron_word::loader::resolve_layer_count::{closure#1}}]
-    Source: '../../nous/src/engine/loader.rs', lines 579:16-579:26 -/
+    Source: '../../nous/src/engine/loader.rs', lines 605:16-605:26 -/
 @[reducible]
 def
   loader.resolve_layer_count.closure_1.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeBool
@@ -38015,12 +40361,12 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_layer_count::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 573:56-573:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 599:56-599:87 -/
 @[reducible]
 def loader.resolve_layer_count.closure := Unit
 
 /-- [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_layer_count::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 573:56-573:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 599:56-599:87 -/
 def
   loader.resolve_layer_count.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.resolve_layer_count.closure)
@@ -38030,7 +40376,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::resolve_layer_count::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::resolve_layer_count::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 573:56-573:87 -/
+    Source: '../../nous/src/engine/loader.rs', lines 599:56-599:87 -/
 @[reducible]
 def
   loader.resolve_layer_count.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -38041,7 +40387,7 @@ def
 }
 
 /-- [apeiron_word::loader::resolve_layer_count]:
-    Source: '../../nous/src/engine/loader.rs', lines 569:0-588:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 595:0-614:1 -/
 def loader.resolve_layer_count
   (h : gguf.GgufHeader) (arch : Str) :
   Result (core.result.Result (Std.Usize × Std.Usize) error.EngineError)
@@ -38178,7 +40524,7 @@ def loader.resolve_layer_count
       residual
 
 /-- [apeiron_word::loader::resolve_config]:
-    Source: '../../nous/src/engine/loader.rs', lines 536:0-562:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 561:0-588:1 -/
 def loader.resolve_config
   (h : gguf.GgufHeader) :
   Result (core.result.Result loader.EngineConfig error.EngineError)
@@ -38230,7 +40576,8 @@ def loader.resolve_config
                 rot_dims := val2.rot_dims,
                 attn_gate := val2.attn_gate,
                 affine := val2.affine,
-                n_nextn
+                n_nextn,
+                recirculation := none
               })
           | core.ops.control_flow.ControlFlow.Break residual =>
             core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -38252,7 +40599,7 @@ def loader.resolve_config
       loader.EngineConfig (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::quant::block_count]:
-    Source: '../../nous/src/format/quant.rs', lines 254:0-260:1
+    Source: '../../nous/src/format/quant.rs', lines 313:0-319:1
     Visibility: public -/
 def quant.block_count
   (t : Std.U32) (n_elements : Std.U64) :
@@ -38275,7 +40622,7 @@ def quant.block_count
       Std.U64 (core.convert.FromSame quant.QuantError) residual
 
 /-- [apeiron_word::quant::required_bytes]:
-    Source: '../../nous/src/format/quant.rs', lines 266:0-271:1
+    Source: '../../nous/src/format/quant.rs', lines 325:0-330:1
     Visibility: public -/
 def quant.required_bytes
   (t : Std.U32) (n_elements : Std.U64) :
@@ -38394,7 +40741,7 @@ def gguf.TensorDesc.n_bytes
         (Option Std.U64) (core.convert.FromSame gguf.GgufError) residual
 
 /-- [apeiron_word::loader::tensor_entry]:
-    Source: '../../nous/src/engine/loader.rs', lines 827:0-868:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 853:0-894:1 -/
 def loader.tensor_entry
   (desc : gguf.TensorDesc) (start : Std.U64) («end» : Std.U64)
   (file_len : Std.U64) :
@@ -38508,12 +40855,12 @@ def loader.tensor_entry
       residual
 
 /-- [apeiron_word::loader::build_table::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 909:22-909:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 935:22-935:40 -/
 @[reducible]
 def loader.build_table.closure := alloc.vec.Vec Std.U64
 
 /-- [apeiron_word::loader::build_table::{impl core::ops::function::FnMut<(&'_ usize,), u64> for apeiron_word::loader::build_table::{closure}<'_0>}::call_mut]:
-    Source: '../../nous/src/engine/loader.rs', lines 909:22-909:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 935:22-935:40 -/
 def
   loader.build_table.closure.Insts.CoreOpsFunctionFnMutTupleSharedUsizeU64.call_mut
   (c : loader.build_table.closure) (tupled_args : Std.Usize) :
@@ -38525,7 +40872,7 @@ def
   ok (i, c)
 
 /-- [apeiron_word::loader::build_table::{impl core::ops::function::FnOnce<(&'_ usize,), u64> for apeiron_word::loader::build_table::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 909:22-909:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 935:22-935:40 -/
 def
   loader.build_table.closure.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeU64.call_once
   (c : loader.build_table.closure) (i : Std.Usize) : Result Std.U64 := do
@@ -38535,7 +40882,7 @@ def
   ok i1
 
 /-- Trait implementation: [apeiron_word::loader::build_table::{impl core::ops::function::FnOnce<(&'_ usize,), u64> for apeiron_word::loader::build_table::{closure}<'_0>}]
-    Source: '../../nous/src/engine/loader.rs', lines 909:22-909:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 935:22-935:40 -/
 @[reducible]
 def loader.build_table.closure.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeU64 :
   core.ops.function.FnOnce loader.build_table.closure Std.Usize Std.U64 := {
@@ -38544,7 +40891,7 @@ def loader.build_table.closure.Insts.CoreOpsFunctionFnOnceTupleSharedUsizeU64 :
 }
 
 /-- Trait implementation: [apeiron_word::loader::build_table::{impl core::ops::function::FnMut<(&'_ usize,), u64> for apeiron_word::loader::build_table::{closure}<'_0>}]
-    Source: '../../nous/src/engine/loader.rs', lines 909:22-909:40 -/
+    Source: '../../nous/src/engine/loader.rs', lines 935:22-935:40 -/
 @[reducible]
 def loader.build_table.closure.Insts.CoreOpsFunctionFnMutTupleSharedUsizeU64 :
   core.ops.function.FnMut loader.build_table.closure Std.Usize Std.U64 := {
@@ -38555,7 +40902,7 @@ def loader.build_table.closure.Insts.CoreOpsFunctionFnMutTupleSharedUsizeU64 :
 }
 
 /-- [apeiron_word::loader::build_table]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 881:4-899:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 907:4-925:5 -/
 @[rust_loop_body]
 def loader.build_table_loop0.body
   (v : alloc.vec.Vec gguf.TensorDesc) (i : Std.U64) (file_len : Std.U64)
@@ -38597,7 +40944,7 @@ def loader.build_table_loop0.body
   else ok (done (starts, err))
 
 /-- [apeiron_word::loader::build_table]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 881:4-899:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 907:4-925:5 -/
 @[rust_loop]
 def loader.build_table_loop0
   (v : alloc.vec.Vec gguf.TensorDesc) (i : Std.U64) (file_len : Std.U64)
@@ -38611,7 +40958,7 @@ def loader.build_table_loop0
     (starts, idx, err)
 
 /-- [apeiron_word::loader::build_table]: loop body 1:
-    Source: '../../nous/src/engine/loader.rs', lines 905:4-908:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 931:4-934:5 -/
 @[rust_loop_body]
 def loader.build_table_loop1.body
   (count : Std.Usize) (order : alloc.vec.Vec Std.Usize) (ord_fill : Std.Usize)
@@ -38627,7 +40974,7 @@ def loader.build_table_loop1.body
   else ok (done order)
 
 /-- [apeiron_word::loader::build_table]: loop 1:
-    Source: '../../nous/src/engine/loader.rs', lines 905:4-908:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 931:4-934:5 -/
 @[rust_loop]
 def loader.build_table_loop1
   (count : Std.Usize) (order : alloc.vec.Vec Std.Usize) (ord_fill : Std.Usize)
@@ -38640,7 +40987,7 @@ def loader.build_table_loop1
     (order, ord_fill)
 
 /-- [apeiron_word::loader::build_table]: loop body 2:
-    Source: '../../nous/src/engine/loader.rs', lines 912:4-915:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 938:4-941:5 -/
 @[rust_loop_body]
 def loader.build_table_loop2.body
   (count : Std.Usize) (starts : alloc.vec.Vec Std.U64)
@@ -38669,7 +41016,7 @@ def loader.build_table_loop2.body
   else ok (done ends)
 
 /-- [apeiron_word::loader::build_table]: loop 2:
-    Source: '../../nous/src/engine/loader.rs', lines 912:4-915:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 938:4-941:5 -/
 @[rust_loop]
 def loader.build_table_loop2
   (count : Std.Usize) (starts : alloc.vec.Vec Std.U64)
@@ -38683,7 +41030,7 @@ def loader.build_table_loop2
     (ends, rank)
 
 /-- [apeiron_word::loader::build_table]: loop body 3:
-    Source: '../../nous/src/engine/loader.rs', lines 919:4-927:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 945:4-953:5 -/
 @[rust_loop_body]
 def loader.build_table_loop3.body
   (v : alloc.vec.Vec gguf.TensorDesc) (file_len : Std.U64) (count : Std.Usize)
@@ -38722,7 +41069,7 @@ def loader.build_table_loop3.body
   else ok (done (err, entries))
 
 /-- [apeiron_word::loader::build_table]: loop 3:
-    Source: '../../nous/src/engine/loader.rs', lines 919:4-927:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 945:4-953:5 -/
 @[rust_loop]
 def loader.build_table_loop3
   (v : alloc.vec.Vec gguf.TensorDesc) (file_len : Std.U64) (count : Std.Usize)
@@ -38737,7 +41084,7 @@ def loader.build_table_loop3
     (err, entries, entry_idx)
 
 /-- [apeiron_word::loader::build_table]:
-    Source: '../../nous/src/engine/loader.rs', lines 876:0-932:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 902:0-958:1 -/
 def loader.build_table
   (header : gguf.GgufHeader) (file_len : Std.U64) :
   Result (core.result.Result loader.TensorTable error.EngineError)
@@ -38769,7 +41116,7 @@ def loader.build_table
   | some e => ok (core.result.Result.Err e)
 
 /-- [apeiron_word::loader::hold_heap]:
-    Source: '../../nous/src/engine/loader.rs', lines 944:0-957:1 -/
+    Source: '../../nous/src/engine/loader.rs', lines 970:0-983:1 -/
 def loader.hold_heap : Result Unit := do
   ok ()
 
@@ -40312,12 +42659,12 @@ def step.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
   else ok false
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 1503:48-1503:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1529:48-1529:79 -/
 @[reducible]
 def loader.Engine.payload.closure_1 := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure#1}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1503:48-1503:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1529:48-1529:79 -/
 def
   loader.Engine.payload.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.payload.closure_1)
@@ -40327,7 +42674,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure#1}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1503:48-1503:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1529:48-1529:79 -/
 @[reducible]
 def
   loader.Engine.payload.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -40338,12 +42685,12 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1502:48-1502:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1528:48-1528:79 -/
 @[reducible]
 def loader.Engine.payload.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1502:48-1502:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1528:48-1528:79 -/
 def
   loader.Engine.payload.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.payload.closure)
@@ -40353,7 +42700,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1502:48-1502:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1528:48-1528:79 -/
 @[reducible]
 def
   loader.Engine.payload.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -40364,7 +42711,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload]:
-    Source: '../../nous/src/engine/loader.rs', lines 1493:4-1508:5
+    Source: '../../nous/src/engine/loader.rs', lines 1519:4-1534:5
     Visibility: public -/
 def loader.Engine.payload
   (self : loader.Engine) («at» : Std.U64) (n : Std.U64) :
@@ -40414,7 +42761,7 @@ def loader.Engine.payload
       (Slice Std.U8) (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::build_pq2_luts]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1421:8-1435:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1447:8-1461:9 -/
 @[rust_loop_body]
 def loader.Engine.build_pq2_luts_loop.body
   (s : String) (i : Std.U64) (ec : loader.EngineConfig)
@@ -40494,7 +42841,7 @@ def loader.Engine.build_pq2_luts_loop.body
     ok (cont (iter2, out1))
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::build_pq2_luts]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1421:8-1435:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1447:8-1461:9 -/
 @[rust_loop]
 def loader.Engine.build_pq2_luts_loop
   (iter : core.slice.iter.Iter loader.TensorEntry) (s : String) (i : Std.U64)
@@ -40519,7 +42866,7 @@ def loader.Engine.build_pq2_luts_loop
     (iter, out)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::build_pq2_luts]:
-    Source: '../../nous/src/engine/loader.rs', lines 1418:4-1437:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1444:4-1463:5 -/
 def loader.Engine.build_pq2_luts
   (self : loader.Engine) :
   Result (alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
@@ -40538,7 +42885,7 @@ def loader.Engine.build_pq2_luts
     self.pq2_luts self.bitplane self.f16_tiles self.nq out
 
 /-- [apeiron_word::quant::GGML_TYPE_F32]
-    Source: '../../nous/src/format/quant.rs', lines 35:0-35:33
+    Source: '../../nous/src/format/quant.rs', lines 37:0-37:33
     Visibility: public -/
 @[global_simps, irreducible] def quant.GGML_TYPE_F32 : Std.U32 := 0#u32
 
@@ -40664,12 +43011,12 @@ def f32_convert.dequant_f32_row
   f32_convert.dequant_f32_row_loop raw n_elems out 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1160:50-1160:81 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1186:50-1186:81 -/
 @[reducible]
 def loader.Engine.read_f32_vector.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1160:50-1160:81 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1186:50-1186:81 -/
 def
   loader.Engine.read_f32_vector.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.read_f32_vector.closure)
@@ -40679,7 +43026,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1160:50-1160:81 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1186:50-1186:81 -/
 @[reducible]
 def
   loader.Engine.read_f32_vector.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -40690,7 +43037,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_vector]:
-    Source: '../../nous/src/engine/loader.rs', lines 1156:4-1184:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1182:4-1210:5 -/
 def loader.Engine.read_f32_vector
   (self : loader.Engine) («name» : Str) (len : Std.Usize) :
   Result (core.result.Result (Option (alloc.vec.Vec Std.I64))
@@ -40782,7 +43129,7 @@ def loader.Engine.read_f32_vector
         error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::layer_decode_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1287:4-1316:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1313:4-1342:5 -/
 def loader.Engine.layer_decode_vectors
   (self : loader.Engine) (layer : Std.Usize) (q_out : Std.Usize)
   (kv_out : Std.Usize) :
@@ -41078,7 +43425,7 @@ def loader.Engine.layer_decode_vectors
       Std.I64)) 2#usize)) (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::read_f32_matrix]:
-    Source: '../../nous/src/engine/loader.rs', lines 1251:4-1284:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1277:4-1310:5 -/
 def loader.Engine.read_f32_matrix
   (self : loader.Engine) («name» : Str) (d0 : Std.Usize) (d1 : Std.Usize) :
   Result (core.result.Result (Option (alloc.vec.Vec Std.I64))
@@ -41182,12 +43529,12 @@ def loader.Engine.read_f32_matrix
                 error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 1226:23-1228:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1252:23-1254:13 -/
 @[reducible]
 def loader.Engine.load_affine_vectors.closure_1 := Std.Usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{impl core::ops::function::Fn<(u8, core::option::Option<alloc::vec::Vec<i64>>), core::result::Result<alloc::vec::Vec<i64>, apeiron_word::error::EngineError>> for apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure#1}<'_0>}::call]:
-    Source: '../../nous/src/engine/loader.rs', lines 1226:23-1228:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1252:23-1254:13 -/
 def
   loader.Engine.load_affine_vectors.closure_1.Insts.CoreOpsFunctionFnPairU8OptionVecI64ResultVecI64EngineError.call
   (c : loader.Engine.load_affine_vectors.closure_1)
@@ -41199,12 +43546,12 @@ def
   core.option.Option.ok_or v (error.EngineError.MissingTensor tk)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1224:28-1224:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1250:28-1250:89 -/
 @[reducible]
 def loader.Engine.load_affine_vectors.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1224:28-1224:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1250:28-1250:89 -/
 def
   loader.Engine.load_affine_vectors.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError.call_once
   (c : loader.Engine.load_affine_vectors.closure) (_ : Unit) :
@@ -41216,7 +43563,7 @@ def
   ok (error.EngineError.ConfigMismatch s)
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{impl core::ops::function::FnOnce<(), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1224:28-1224:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1250:28-1250:89 -/
 @[reducible]
 def
   loader.Engine.load_affine_vectors.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError
@@ -41227,7 +43574,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1216:8-1246:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1242:8-1272:5 -/
 @[rust_loop_body]
 def loader.Engine.load_affine_vectors_loop.body
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -41235,7 +43582,8 @@ def loader.Engine.load_affine_vectors_loop.body
   (i7 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i8 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i9 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i10 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
   (tt : loader.TensorTable) (i12 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -41244,7 +43592,7 @@ def loader.Engine.load_affine_vectors_loop.body
   (m : std.sync.poison.mutex.Mutex (std.collections.hash.map.HashMap Std.Usize
   (alloc.sync.Arc kern.limb.F16Tile) std.hash.random.RandomState Global))
   (nt : loader.nq.NqTable) (i13 : Std.Usize)
-  (v2 : alloc.vec.Vec loader.MixerKind) (o2 : Option loader.AffineGeom)
+  (v2 : alloc.vec.Vec loader.MixerKind) (o3 : Option loader.AffineGeom)
   (out : alloc.vec.Vec (Option loader.AffineVectors)) (l : Std.Usize) :
   Result (ControlFlow ((alloc.vec.Vec (Option loader.AffineVectors)) ×
     Std.Usize) (core.result.Result (alloc.vec.Vec (Option
@@ -41268,7 +43616,7 @@ def loader.Engine.load_affine_vectors_loop.body
       let r ←
         core.option.Option.ok_or_else
           loader.Engine.load_affine_vectors.closure.Insts.CoreOpsFunctionFnOnceTupleEngineError
-          o2 ()
+          o3 ()
       let cf ← core.result.Result.Insts.CoreOpsTry.branch r
       match cf with
       | core.ops.control_flow.ControlFlow.Continue val =>
@@ -41311,9 +43659,10 @@ def loader.Engine.load_affine_vectors_loop.body
                   rot_dims := i9,
                   attn_gate := b,
                   affine := o,
-                  n_nextn := i10
+                  n_nextn := i10,
+                  recirculation := o1
                 },
-              hadamard := o1,
+              hadamard := o2,
               data := i11,
               table := tt,
               token_embd := i12,
@@ -41382,9 +43731,10 @@ def loader.Engine.load_affine_vectors_loop.body
                       rot_dims := i9,
                       attn_gate := b,
                       affine := o,
-                      n_nextn := i10
+                      n_nextn := i10,
+                      recirculation := o1
                     },
-                  hadamard := o1,
+                  hadamard := o2,
                   data := i11,
                   table := tt,
                   token_embd := i12,
@@ -41427,9 +43777,10 @@ def loader.Engine.load_affine_vectors_loop.body
                           rot_dims := i9,
                           attn_gate := b,
                           affine := o,
-                          n_nextn := i10
+                          n_nextn := i10,
+                          recirculation := o1
                         },
-                      hadamard := o1,
+                      hadamard := o2,
                       data := i11,
                       table := tt,
                       token_embd := i12,
@@ -41473,9 +43824,10 @@ def loader.Engine.load_affine_vectors_loop.body
                               rot_dims := i9,
                               attn_gate := b,
                               affine := o,
-                              n_nextn := i10
+                              n_nextn := i10,
+                              recirculation := o1
                             },
-                          hadamard := o1,
+                          hadamard := o2,
                           data := i11,
                           table := tt,
                           token_embd := i12,
@@ -41561,7 +43913,7 @@ def loader.Engine.load_affine_vectors_loop.body
   else ok (done (core.result.Result.Ok out))
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1216:8-1246:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1242:8-1272:5 -/
 @[rust_loop]
 def loader.Engine.load_affine_vectors_loop
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -41569,7 +43921,8 @@ def loader.Engine.load_affine_vectors_loop
   (i7 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i8 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i9 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i10 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
   (tt : loader.TensorTable) (i12 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -41578,19 +43931,19 @@ def loader.Engine.load_affine_vectors_loop
   (m : std.sync.poison.mutex.Mutex (std.collections.hash.map.HashMap Std.Usize
   (alloc.sync.Arc kern.limb.F16Tile) std.hash.random.RandomState Global))
   (nt : loader.nq.NqTable) (i13 : Std.Usize)
-  (v2 : alloc.vec.Vec loader.MixerKind) (o2 : Option loader.AffineGeom)
+  (v2 : alloc.vec.Vec loader.MixerKind) (o3 : Option loader.AffineGeom)
   (out : alloc.vec.Vec (Option loader.AffineVectors)) (l : Std.Usize) :
   Result (core.result.Result (alloc.vec.Vec (Option loader.AffineVectors))
     error.EngineError)
   := do
   loop
     (fun (out1, l1) => loader.Engine.load_affine_vectors_loop.body s i s1 i1 i2
-      i3 i4 i5 i6 i7 f f1 i8 v i9 b o i10 o1 i11 tt i12 dv v1 ol m nt i13 v2 o2
-      out1 l1)
+      i3 i4 i5 i6 i7 f f1 i8 v i9 b o i10 o1 o2 i11 tt i12 dv v1 ol m nt i13 v2
+      o3 out1 l1)
     (out, l)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_affine_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1212:4-1246:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1238:4-1272:5 -/
 def loader.Engine.load_affine_vectors
   (self : loader.Engine) :
   Result (core.result.Result (alloc.vec.Vec (Option loader.AffineVectors))
@@ -41605,12 +43958,13 @@ def loader.Engine.load_affine_vectors
     self.config.vocab_size self.config.context_length self.config.rope_theta
     self.config.rms_eps self.config.head_dim self.config.mixers
     self.config.rot_dims self.config.attn_gate self.config.affine
-    self.config.n_nextn self.hadamard self.data self.table self.token_embd
-    self.vectors self.pq2_luts self.bitplane self.f16_tiles self.nq
-    self.config.n_layer self.config.mixers self.config.affine out 0#usize
+    self.config.n_nextn self.config.recirculation self.hadamard self.data
+    self.table self.token_embd self.vectors self.pq2_luts self.bitplane
+    self.f16_tiles self.nq self.config.n_layer self.config.mixers
+    self.config.affine out 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_nextn_vectors]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1191:8-1204:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1217:8-1230:5 -/
 @[rust_loop_body]
 def loader.Engine.load_nextn_vectors_loop.body
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -41618,7 +43972,8 @@ def loader.Engine.load_nextn_vectors_loop.body
   (i7 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i8 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i9 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i10 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
   (tt : loader.TensorTable) (i12 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -41671,9 +44026,10 @@ def loader.Engine.load_nextn_vectors_loop.body
               rot_dims := i9,
               attn_gate := b,
               affine := o,
-              n_nextn := i10
+              n_nextn := i10,
+              recirculation := o1
             },
-          hadamard := o1,
+          hadamard := o2,
           data := i11,
           table := tt,
           token_embd := i12,
@@ -41719,9 +44075,10 @@ def loader.Engine.load_nextn_vectors_loop.body
                 rot_dims := i9,
                 attn_gate := b,
                 affine := o,
-                n_nextn := i10
+                n_nextn := i10,
+                recirculation := o1
               },
-            hadamard := o1,
+            hadamard := o2,
             data := i11,
             table := tt,
             token_embd := i12,
@@ -41768,9 +44125,10 @@ def loader.Engine.load_nextn_vectors_loop.body
                   rot_dims := i9,
                   attn_gate := b,
                   affine := o,
-                  n_nextn := i10
+                  n_nextn := i10,
+                  recirculation := o1
                 },
-              hadamard := o1,
+              hadamard := o2,
               data := i11,
               table := tt,
               token_embd := i12,
@@ -41809,7 +44167,7 @@ def loader.Engine.load_nextn_vectors_loop.body
   else ok (done (core.result.Result.Ok out))
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_nextn_vectors]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1191:8-1204:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1217:8-1230:5 -/
 @[rust_loop]
 def loader.Engine.load_nextn_vectors_loop
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -41817,7 +44175,8 @@ def loader.Engine.load_nextn_vectors_loop
   (i7 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i8 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i9 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i10 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
   (tt : loader.TensorTable) (i12 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -41834,12 +44193,12 @@ def loader.Engine.load_nextn_vectors_loop
   := do
   loop
     (fun (out1, i17) => loader.Engine.load_nextn_vectors_loop.body s i s1 i1 i2
-      i3 i4 i5 i6 i7 f f1 i8 v i9 b o i10 o1 i11 tt i12 dv v1 ol m nt i13 i14
-      i15 out1 i17)
+      i3 i4 i5 i6 i7 f f1 i8 v i9 b o i10 o1 o2 i11 tt i12 dv v1 ol m nt i13
+      i14 i15 out1 i17)
     (out, i16)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_nextn_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1187:4-1204:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1213:4-1230:5 -/
 def loader.Engine.load_nextn_vectors
   (self : loader.Engine) :
   Result (core.result.Result (alloc.vec.Vec (Array (Option (alloc.vec.Vec
@@ -41854,12 +44213,13 @@ def loader.Engine.load_nextn_vectors
     self.config.vocab_size self.config.context_length self.config.rope_theta
     self.config.rms_eps self.config.head_dim self.config.mixers
     self.config.rot_dims self.config.attn_gate self.config.affine
-    self.config.n_nextn self.hadamard self.data self.table self.token_embd
-    self.vectors self.pq2_luts self.bitplane self.f16_tiles self.nq
-    self.config.n_layer self.config.n_embd self.config.n_nextn out 0#usize
+    self.config.n_nextn self.config.recirculation self.hadamard self.data
+    self.table self.token_embd self.vectors self.pq2_luts self.bitplane
+    self.f16_tiles self.nq self.config.n_layer self.config.n_embd
+    self.config.n_nextn out 0#usize
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_decode_vectors]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1338:8-1348:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1364:8-1374:9 -/
 @[rust_loop_body]
 def loader.Engine.load_decode_vectors_loop.body
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -41867,7 +44227,8 @@ def loader.Engine.load_decode_vectors_loop.body
   (i7 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i8 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i9 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i10 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
   (tt : loader.TensorTable) (i12 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -41917,9 +44278,10 @@ def loader.Engine.load_decode_vectors_loop.body
                 rot_dims := i9,
                 attn_gate := b,
                 affine := o,
-                n_nextn := i10
+                n_nextn := i10,
+                recirculation := o1
               },
-            hadamard := o1,
+            hadamard := o2,
             data := i11,
             table := tt,
             token_embd := i12,
@@ -41945,7 +44307,7 @@ def loader.Engine.load_decode_vectors_loop.body
   else ok (done (norms, biases, qk_norms, err))
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_decode_vectors]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1338:8-1348:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1364:8-1374:9 -/
 @[rust_loop]
 def loader.Engine.load_decode_vectors_loop
   (s : String) (i : Std.U64) (s1 : String) (i1 : Std.Usize) (i2 : Std.Usize)
@@ -41953,7 +44315,8 @@ def loader.Engine.load_decode_vectors_loop
   (i7 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i8 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i9 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i10 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i11 : loader.Image)
   (tt : loader.TensorTable) (i12 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -41975,12 +44338,12 @@ def loader.Engine.load_decode_vectors_loop
   loop
     (fun (norms1, biases1, qk_norms1, layer1, err1) =>
       loader.Engine.load_decode_vectors_loop.body s i s1 i1 i2 i3 i4 i5 i6 i7 f
-      f1 i8 v i9 b o i10 o1 i11 tt i12 dv v1 ol m nt i13 i14 q_out kv_out
+      f1 i8 v i9 b o i10 o1 o2 i11 tt i12 dv v1 ol m nt i13 i14 q_out kv_out
       norms1 biases1 qk_norms1 layer1 err1)
     (norms, biases, qk_norms, layer, err)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::load_decode_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1323:4-1363:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1349:4-1389:5 -/
 def loader.Engine.load_decode_vectors
   (self : loader.Engine) :
   Result (core.result.Result loader.DecodeVectors error.EngineError)
@@ -42012,10 +44375,11 @@ def loader.Engine.load_decode_vectors
           self.config.vocab_size self.config.context_length
           self.config.rope_theta self.config.rms_eps self.config.head_dim
           self.config.mixers self.config.rot_dims self.config.attn_gate
-          self.config.affine self.config.n_nextn self.hadamard self.data
-          self.table self.token_embd self.vectors self.pq2_luts self.bitplane
-          self.f16_tiles self.nq self.config.n_layer self.config.n_nextn val
-          val1 norms biases qk_norms 0#usize none
+          self.config.affine self.config.n_nextn self.config.recirculation
+          self.hadamard self.data self.table self.token_embd self.vectors
+          self.pq2_luts self.bitplane self.f16_tiles self.nq
+          self.config.n_layer self.config.n_nextn val val1 norms biases
+          qk_norms 0#usize none
       match err with
       | none =>
         let r2 ←
@@ -42062,12 +44426,12 @@ def loader.Engine.load_decode_vectors
       loader.DecodeVectors (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1036:58-1036:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1062:58-1062:89 -/
 @[reducible]
 def loader.Engine.from_image.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1036:58-1036:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1062:58-1062:89 -/
 def
   loader.Engine.from_image.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.from_image.closure)
@@ -42077,7 +44441,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::from_image::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1036:58-1036:89 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1062:58-1062:89 -/
 @[reducible]
 def
   loader.Engine.from_image.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -42088,7 +44452,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image]: loop body 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1043:8-1047:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1069:8-1073:9 -/
 @[rust_loop_body]
 def loader.Engine.from_image_loop.body
   (entries : Slice loader.TensorEntry) (token_embd : Std.Usize) :
@@ -42113,7 +44477,7 @@ def loader.Engine.from_image_loop.body
   else ok (done token_embd)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image]: loop 0:
-    Source: '../../nous/src/engine/loader.rs', lines 1043:8-1047:9 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1069:8-1073:9 -/
 @[rust_loop]
 def loader.Engine.from_image_loop
   (entries : Slice loader.TensorEntry) (token_embd : Std.Usize) :
@@ -42124,7 +44488,7 @@ def loader.Engine.from_image_loop
     token_embd
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::from_image]:
-    Source: '../../nous/src/engine/loader.rs', lines 1033:4-1069:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1059:4-1095:5 -/
 def loader.Engine.from_image
   (label : Str) (data : loader.Image) :
   Result (core.result.Result loader.Engine error.EngineError)
@@ -42257,12 +44621,12 @@ def loader.Engine.from_image
       loader.Engine (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::open::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 994:25-994:59 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1020:25-1020:59 -/
 @[reducible]
 def loader.Engine.open.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::open::{impl core::ops::function::FnOnce<(core::io::error::Error,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::open::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 994:25-994:59 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1020:25-1020:59 -/
 def
   loader.Engine.open.closure.Insts.CoreOpsFunctionFnOnceTupleErrorEngineError.call_once
   (c : loader.Engine.open.closure) (tupled_args : core.io.error.Error) :
@@ -42274,7 +44638,7 @@ def
   ok (error.EngineError.Io s)
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::open::{impl core::ops::function::FnOnce<(core::io::error::Error,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::open::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 994:25-994:59 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1020:25-1020:59 -/
 @[reducible]
 def loader.Engine.open.closure.Insts.CoreOpsFunctionFnOnceTupleErrorEngineError
   : core.ops.function.FnOnce loader.Engine.open.closure core.io.error.Error
@@ -42284,7 +44648,7 @@ def loader.Engine.open.closure.Insts.CoreOpsFunctionFnOnceTupleErrorEngineError
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::open]:
-    Source: '../../nous/src/engine/loader.rs', lines 990:4-1002:5
+    Source: '../../nous/src/engine/loader.rs', lines 1016:4-1028:5
     Visibility: public -/
 def loader.Engine.open
   (path : Str) :
@@ -42304,14 +44668,14 @@ def loader.Engine.open
       loader.Engine (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::decode_vectors]:
-    Source: '../../nous/src/engine/loader.rs', lines 1141:4-1143:5
+    Source: '../../nous/src/engine/loader.rs', lines 1167:4-1169:5
     Visibility: public -/
 def loader.Engine.decode_vectors
   (self : loader.Engine) : Result loader.DecodeVectors := do
   ok self.vectors
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::hadamard]:
-    Source: '../../nous/src/engine/loader.rs', lines 1147:4-1149:5
+    Source: '../../nous/src/engine/loader.rs', lines 1173:4-1175:5
     Visibility: public -/
 def loader.Engine.impl.hadamard
   (self : loader.Engine) : Result (Option loader.hadamard.HadamardMeta) := do
@@ -42323,7 +44687,7 @@ def loader.Engine.impl.hadamard
 def step.Engine.lm_head.closure := loader.Engine
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::token_embd]:
-    Source: '../../nous/src/engine/loader.rs', lines 1447:4-1449:5
+    Source: '../../nous/src/engine/loader.rs', lines 1473:4-1475:5
     Visibility: public -/
 def loader.Engine.impl.token_embd
   (self : loader.Engine) : Result loader.TensorEntry := do
@@ -42351,7 +44715,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::table]:
-    Source: '../../nous/src/engine/loader.rs', lines 1441:4-1443:5
+    Source: '../../nous/src/engine/loader.rs', lines 1467:4-1469:5
     Visibility: public -/
 def loader.Engine.impl.table
   (self : loader.Engine) : Result loader.TensorTable := do
@@ -42369,12 +44733,12 @@ def step.Engine.lm_head
     o self
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1369:25-1381:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1395:25-1407:13 -/
 @[reducible]
 def loader.Engine.bitplane_head.closure := loader.Engine
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{impl core::ops::function::FnOnce<(), core::option::Option<alloc::sync::Arc<apeiron_word::kern::bitplane::BitplaneHead>>> for apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{closure}<'_0>}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1369:25-1381:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1395:25-1407:13 -/
 def
   loader.Engine.bitplane_head.closure.Insts.CoreOpsFunctionFnOnceTupleOptionArcBitplaneHead.call_once
   (c : loader.Engine.bitplane_head.closure) (_ : Unit) :
@@ -42403,7 +44767,7 @@ def
         (alloc.sync.Arc kern.bitplane.BitplaneHead) residual
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{impl core::ops::function::FnOnce<(), core::option::Option<alloc::sync::Arc<apeiron_word::kern::bitplane::BitplaneHead>>> for apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head::{closure}<'_0>}]
-    Source: '../../nous/src/engine/loader.rs', lines 1369:25-1381:13 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1395:25-1407:13 -/
 @[reducible]
 def
   loader.Engine.bitplane_head.closure.Insts.CoreOpsFunctionFnOnceTupleOptionArcBitplaneHead
@@ -42414,7 +44778,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::bitplane_head]:
-    Source: '../../nous/src/engine/loader.rs', lines 1367:4-1383:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1393:4-1409:5 -/
 def loader.Engine.bitplane_head
   (self : loader.Engine) :
   Result (Option (alloc.sync.Arc kern.bitplane.BitplaneHead))
@@ -42428,7 +44792,7 @@ def loader.Engine.bitplane_head
     alloc.alloc.Global.Insts.CoreAllocAllocatorClone) o
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::pq2_lut]:
-    Source: '../../nous/src/engine/loader.rs', lines 1396:4-1404:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1422:4-1430:5 -/
 def loader.Engine.pq2_lut
   (self : loader.Engine) (idx : Std.Usize) :
   Result (core.result.Result kern.lut.Pq2Lut matvec.MatvecError)
@@ -42454,7 +44818,7 @@ def loader.Engine.pq2_lut
         ok (core.result.Result.Err me)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::pq2_luts]:
-    Source: '../../nous/src/engine/loader.rs', lines 1407:4-1409:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1433:4-1435:5 -/
 def loader.Engine.impl.pq2_luts
   (self : loader.Engine) :
   Result (Slice (Option (core.result.Result kern.lut.Pq2Lut
@@ -42463,18 +44827,18 @@ def loader.Engine.impl.pq2_luts
   ok (alloc.vec.Vec.deref self.pq2_luts)
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::token_embd_index]:
-    Source: '../../nous/src/engine/loader.rs', lines 1452:4-1454:5 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1478:4-1480:5 -/
 def loader.Engine.token_embd_index
   (self : loader.Engine) : Result Std.Usize := do
   ok self.token_embd
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure#1}]
-    Source: '../../nous/src/engine/loader.rs', lines 1526:48-1526:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1552:48-1552:79 -/
 @[reducible]
 def loader.Engine.payload_ref.closure_1 := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure#1}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1526:48-1526:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1552:48-1552:79 -/
 def
   loader.Engine.payload_ref.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.payload_ref.closure_1)
@@ -42484,7 +44848,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure#1}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1526:48-1526:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1552:48-1552:79 -/
 @[reducible]
 def
   loader.Engine.payload_ref.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -42495,12 +44859,12 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure}]
-    Source: '../../nous/src/engine/loader.rs', lines 1525:48-1525:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1551:48-1551:79 -/
 @[reducible]
 def loader.Engine.payload_ref.closure := Unit
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure}}::call_once]:
-    Source: '../../nous/src/engine/loader.rs', lines 1525:48-1525:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1551:48-1551:79 -/
 def
   loader.Engine.payload_ref.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError.call_once
   (c : loader.Engine.payload_ref.closure)
@@ -42510,7 +44874,7 @@ def
   ok error.EngineError.LengthOverflow
 
 /-- Trait implementation: [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), apeiron_word::error::EngineError> for apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref::{closure}}]
-    Source: '../../nous/src/engine/loader.rs', lines 1525:48-1525:79 -/
+    Source: '../../nous/src/engine/loader.rs', lines 1551:48-1551:79 -/
 @[reducible]
 def
   loader.Engine.payload_ref.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorEngineError
@@ -42521,7 +44885,7 @@ def
 }
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::payload_ref]:
-    Source: '../../nous/src/engine/loader.rs', lines 1516:4-1534:5
+    Source: '../../nous/src/engine/loader.rs', lines 1542:4-1560:5
     Visibility: public -/
 def loader.Engine.payload_ref
   (self : loader.Engine) («at» : Std.U64) (n : Std.U64) :
@@ -42577,7 +44941,7 @@ def loader.Engine.payload_ref
       loader.PayloadRef (core.convert.FromSame error.EngineError) residual
 
 /-- [apeiron_word::loader::{apeiron_word::loader::Engine}::resident]:
-    Source: '../../nous/src/engine/loader.rs', lines 1538:4-1540:5
+    Source: '../../nous/src/engine/loader.rs', lines 1564:4-1566:5
     Visibility: public -/
 def loader.Engine.resident (self : loader.Engine) : Result (Slice Std.U8) := do
   loader.Image.bytes self.data
@@ -57746,7 +60110,7 @@ def step.rms_with_gain_slice
         (alloc.vec.Vec Std.I64) (core.convert.FromSame step.StepError) residual
 
 /-- [apeiron_word::step::cols::NormColsCtx]
-    Source: '../../nous/src/engine/step/cols.rs', lines 1293:0-1298:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1808:0-1813:1 -/
 structure step.cols.NormColsCtx where
   gain : Slice Std.I64
   xs : Slice (alloc.vec.Vec Std.I64)
@@ -57754,14 +60118,14 @@ structure step.cols.NormColsCtx where
   first : chart.pool.FirstErr Std.Usize step.StepError
 
 /-- [apeiron_word::step::cols::{impl apeiron_word::chart::task::ChunkTask<alloc::vec::Vec<i64>> for apeiron_word::step::cols::NormColsCtx<'_0>}::run]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1301:4-1316:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1816:4-1831:5 -/
 axiom step.cols.NormColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64.run
   :
   step.cols.NormColsCtx → Std.Usize → Std.Usize → Slice (alloc.vec.Vec
     Std.I64) → Result (Slice (alloc.vec.Vec Std.I64))
 
 /-- Trait implementation: [apeiron_word::step::cols::{impl apeiron_word::chart::task::ChunkTask<alloc::vec::Vec<i64>> for apeiron_word::step::cols::NormColsCtx<'_0>}]
-    Source: '../../nous/src/engine/step/cols.rs', lines 1300:0-1317:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1815:0-1832:1 -/
 @[reducible]
 def step.cols.NormColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64 :
   chart.task.ChunkTask step.cols.NormColsCtx (alloc.vec.Vec Std.I64) := {
@@ -57769,7 +60133,7 @@ def step.cols.NormColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64 :
 }
 
 /-- [apeiron_word::step::cols::norm_cols]: loop body 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1539:4-1544:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2054:4-2059:5 -/
 @[rust_loop_body]
 def step.cols.norm_cols_loop0.body
   (xs : Slice (alloc.vec.Vec Std.I64)) (k : Std.Usize) (n : Std.Usize)
@@ -57788,7 +60152,7 @@ def step.cols.norm_cols_loop0.body
   else ok (done ragged)
 
 /-- [apeiron_word::step::cols::norm_cols]: loop 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1539:4-1544:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2054:4-2059:5 -/
 @[rust_loop]
 def step.cols.norm_cols_loop0
   (xs : Slice (alloc.vec.Vec Std.I64)) (k : Std.Usize) (n : Std.Usize)
@@ -57800,7 +60164,7 @@ def step.cols.norm_cols_loop0
     (ragged, c)
 
 /-- [apeiron_word::step::cols::norm_cols]: loop body 1:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1550:8-1556:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2065:8-2071:9 -/
 @[rust_loop_body]
 def step.cols.norm_cols_loop1.body
   (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64)) (eps : Std.I64)
@@ -57831,7 +60195,7 @@ def step.cols.norm_cols_loop1.body
   else ok (done (rows, err))
 
 /-- [apeiron_word::step::cols::norm_cols]: loop 1:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1550:8-1556:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2065:8-2071:9 -/
 @[rust_loop]
 def step.cols.norm_cols_loop1
   (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64)) (eps : Std.I64)
@@ -57845,7 +60209,7 @@ def step.cols.norm_cols_loop1
     (rows, err, c)
 
 /-- [apeiron_word::step::cols::norm_cols]: loop body 2:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1550:8-1556:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2065:8-2071:9 -/
 @[rust_loop_body]
 def step.cols.norm_cols_loop2.body
   (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64)) (eps : Std.I64)
@@ -57876,7 +60240,7 @@ def step.cols.norm_cols_loop2.body
   else ok (done (rows, err))
 
 /-- [apeiron_word::step::cols::norm_cols]: loop 2:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1550:8-1556:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2065:8-2071:9 -/
 @[rust_loop]
 def step.cols.norm_cols_loop2
   (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64)) (eps : Std.I64)
@@ -57890,7 +60254,7 @@ def step.cols.norm_cols_loop2
     (rows, err, c)
 
 /-- [apeiron_word::step::cols::norm_cols]: loop body 3:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1550:8-1556:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2065:8-2071:9 -/
 @[rust_loop_body]
 def step.cols.norm_cols_loop3.body
   (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64)) (eps : Std.I64)
@@ -57921,7 +60285,7 @@ def step.cols.norm_cols_loop3.body
   else ok (done (rows, err))
 
 /-- [apeiron_word::step::cols::norm_cols]: loop 3:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1550:8-1556:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2065:8-2071:9 -/
 @[rust_loop]
 def step.cols.norm_cols_loop3
   (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64)) (eps : Std.I64)
@@ -57935,7 +60299,7 @@ def step.cols.norm_cols_loop3
     (rows, err, c)
 
 /-- [apeiron_word::step::cols::norm_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1534:0-1577:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2049:0-2092:1 -/
 def step.cols.norm_cols
   (gain : Slice Std.I64) (xs : Slice (alloc.vec.Vec Std.I64)) (eps : Std.I64) :
   Result (core.result.Result (alloc.vec.Vec (alloc.vec.Vec Std.I64))
@@ -58042,20 +60406,20 @@ def step.cols.tap.STAGE_LN1_OUT : Std.Usize := 1#usize
 def step.cols.tap.STAGE_HIDDEN_IN : Std.Usize := 0#usize
 
 /-- [apeiron_word::step::cols::AddColsCtx]
-    Source: '../../nous/src/engine/step/cols.rs', lines 1500:0-1503:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2015:0-2018:1 -/
 structure step.cols.AddColsCtx where
   delta : Slice (alloc.vec.Vec Std.I64)
   first : chart.pool.FirstErr Std.Usize step.StepError
 
 /-- [apeiron_word::step::cols::{impl apeiron_word::chart::task::ChunkTask<alloc::vec::Vec<i64>> for apeiron_word::step::cols::AddColsCtx<'_0>}::run]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1506:4-1522:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2021:4-2037:5 -/
 axiom step.cols.AddColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64.run
   :
   step.cols.AddColsCtx → Std.Usize → Std.Usize → Slice (alloc.vec.Vec
     Std.I64) → Result (Slice (alloc.vec.Vec Std.I64))
 
 /-- Trait implementation: [apeiron_word::step::cols::{impl apeiron_word::chart::task::ChunkTask<alloc::vec::Vec<i64>> for apeiron_word::step::cols::AddColsCtx<'_0>}]
-    Source: '../../nous/src/engine/step/cols.rs', lines 1505:0-1523:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2020:0-2038:1 -/
 @[reducible]
 def step.cols.AddColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64 :
   chart.task.ChunkTask step.cols.AddColsCtx (alloc.vec.Vec Std.I64) := {
@@ -58118,7 +60482,7 @@ def step.add_assign_fixed
   else step.add_assign_fixed_loop x y 0#usize
 
 /-- [apeiron_word::step::cols::add_cols_serial]: loop body 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1486:4-1491:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2001:4-2006:5 -/
 @[rust_loop_body]
 def step.cols.add_cols_serial_loop.body
   (delta : Slice (alloc.vec.Vec Std.I64))
@@ -58155,7 +60519,7 @@ def step.cols.add_cols_serial_loop.body
   else ok (done (hidden, err))
 
 /-- [apeiron_word::step::cols::add_cols_serial]: loop 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1486:4-1491:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2001:4-2006:5 -/
 @[rust_loop]
 def step.cols.add_cols_serial_loop
   (hidden : Slice (alloc.vec.Vec Std.I64))
@@ -58169,7 +60533,7 @@ def step.cols.add_cols_serial_loop
     (hidden, err, i)
 
 /-- [apeiron_word::step::cols::add_cols_serial]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1482:0-1496:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1997:0-2011:1 -/
 def step.cols.add_cols_serial
   (hidden : Slice (alloc.vec.Vec Std.I64))
   (delta : Slice (alloc.vec.Vec Std.I64)) :
@@ -58183,7 +60547,7 @@ def step.cols.add_cols_serial
   | some e => ok (core.result.Result.Err e, hidden1)
 
 /-- [apeiron_word::step::cols::add_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1456:0-1475:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1971:0-1990:1 -/
 def step.cols.add_cols
   (hidden : Slice (alloc.vec.Vec Std.I64))
   (delta : Slice (alloc.vec.Vec Std.I64)) :
@@ -58249,7 +60613,7 @@ def step.cols.add_cols
         ok (core.result.Result.Err e, hidden1)
 
 /-- [apeiron_word::step::cols::norm_gain]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1425:0-1438:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1940:0-1953:1 -/
 def step.cols.norm_gain
   (vectors : loader.DecodeVectors) (layer : Std.Usize) (which : Std.Usize)
   (part : Std.U8) :
@@ -58271,7 +60635,7 @@ def step.cols.norm_gain
       ok (core.result.Result.Ok s)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::ffn_cols_tap]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1003:4-1130:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1518:4-1645:5 -/
 axiom step.cols.Engine.ffn_cols_tap
   :
   loader.Engine → Option step.LayerIndex → Std.Usize → Slice
@@ -58296,7 +60660,7 @@ axiom trace.q8_bytes : Std.Usize → Std.Usize → Result Std.U64
 def step.cols.tap.STAGE_ATTN_OUT : Std.Usize := 2#usize
 
 /-- [apeiron_word::step::cols::conv_snapshot]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1406:0-1421:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1921:0-1936:1 -/
 def step.cols.conv_snapshot
   (snapshot : Option mixer.AffineLayer) (k : Std.Usize)
   (st : mixer.AffineLayer) (x0 : Slice Std.I64) :
@@ -58312,7 +60676,7 @@ def step.cols.conv_snapshot
     else ok (snapshot, snapshot)
 
 /-- [apeiron_word::step::cols::record_tap]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1371:0-1375:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1886:0-1890:1 -/
 def step.cols.record_tap
   (tap : Option step.cols.tap.Tap) (layer : Std.Usize) (stage : Std.Usize)
   (rows : Slice (alloc.vec.Vec Std.I64)) :
@@ -59235,7 +61599,7 @@ def step.Engine.group_q8act_at
     | some e => ok (core.result.Result.Err e)
 
 /-- [apeiron_word::step::cols::quant_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1585:0-1589:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 2100:0-2104:1 -/
 def step.cols.quant_cols
   (xs : Slice (alloc.vec.Vec Std.I64)) :
   Result (core.result.Result (alloc.vec.Vec chart.QuantAct) step.StepError)
@@ -59245,7 +61609,7 @@ def step.cols.quant_cols
     error.EngineError.FixedOverflow))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::proj_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 489:4-574:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1004:4-1089:5 -/
 axiom step.cols.Engine.proj_cols
   :
   loader.Engine → Option step.LayerIndex → Std.Usize → Std.Usize →
@@ -59254,7 +61618,7 @@ axiom step.cols.Engine.proj_cols
     (core.result.Result (alloc.vec.Vec (alloc.vec.Vec Std.I64)) step.StepError)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_each]: loop body 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 775:8-781:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1290:8-1296:9 -/
 @[rust_loop_body]
 def step.cols.Engine.group_each_loop.body
   (self : loader.Engine) (li : Option step.LayerIndex) (layer : Std.Usize)
@@ -59290,7 +61654,7 @@ def step.cols.Engine.group_each_loop.body
   else ok (done (out, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_each]: loop 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 775:8-781:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1290:8-1296:9 -/
 @[rust_loop]
 def step.cols.Engine.group_each_loop
   (self : loader.Engine) (li : Option step.LayerIndex) (layer : Std.Usize)
@@ -59308,7 +61672,7 @@ def step.cols.Engine.group_each_loop
     (out, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_each]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 760:4-786:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1275:4-1301:5 -/
 def step.cols.Engine.group_each
   (self : loader.Engine) (li : Option step.LayerIndex) (layer : Std.Usize)
   (parts : Slice Std.Usize) (outs : Slice Std.Usize) (n_in : Std.Usize)
@@ -59328,7 +61692,7 @@ def step.cols.Engine.group_each
   | some e => ok (core.result.Result.Err e)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 656:8-661:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1171:8-1176:9 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop0.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59350,7 +61714,7 @@ def step.cols.Engine.group_cols_loop0.body
   else ok (done nq)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 656:8-661:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1171:8-1176:9 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop0
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59363,7 +61727,7 @@ def step.cols.Engine.group_cols_loop0
     (nq, pi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 1:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop1.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59403,7 +61767,7 @@ def step.cols.Engine.group_cols_loop1.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 1:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop1
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59419,7 +61783,7 @@ def step.cols.Engine.group_cols_loop1
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 2:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop2.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59441,7 +61805,7 @@ def step.cols.Engine.group_cols_loop2.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 2:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop2
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59454,7 +61818,7 @@ def step.cols.Engine.group_cols_loop2
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 3:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop3.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59494,7 +61858,7 @@ def step.cols.Engine.group_cols_loop3.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 3:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop3
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59510,7 +61874,7 @@ def step.cols.Engine.group_cols_loop3
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 4:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop4.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59532,7 +61896,7 @@ def step.cols.Engine.group_cols_loop4.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 4:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop4
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59545,7 +61909,7 @@ def step.cols.Engine.group_cols_loop4
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 5:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop5.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59585,7 +61949,7 @@ def step.cols.Engine.group_cols_loop5.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 5:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop5
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59601,7 +61965,7 @@ def step.cols.Engine.group_cols_loop5
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 6:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop6.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59623,7 +61987,7 @@ def step.cols.Engine.group_cols_loop6.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 6:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop6
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59636,7 +62000,7 @@ def step.cols.Engine.group_cols_loop6
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 7:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop7.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59676,7 +62040,7 @@ def step.cols.Engine.group_cols_loop7.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 7:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop7
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59692,7 +62056,7 @@ def step.cols.Engine.group_cols_loop7
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 8:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop8.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59714,7 +62078,7 @@ def step.cols.Engine.group_cols_loop8.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 8:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop8
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59727,7 +62091,7 @@ def step.cols.Engine.group_cols_loop8
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 9:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop9.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59767,7 +62131,7 @@ def step.cols.Engine.group_cols_loop9.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 9:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop9
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59783,7 +62147,7 @@ def step.cols.Engine.group_cols_loop9
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 10:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop10.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59805,7 +62169,7 @@ def step.cols.Engine.group_cols_loop10.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 10:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop10
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59818,7 +62182,7 @@ def step.cols.Engine.group_cols_loop10
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 11:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop11.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59858,7 +62222,7 @@ def step.cols.Engine.group_cols_loop11.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 11:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop11
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59874,7 +62238,7 @@ def step.cols.Engine.group_cols_loop11
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 12:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop12.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59896,7 +62260,7 @@ def step.cols.Engine.group_cols_loop12.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 12:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop12
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59909,7 +62273,7 @@ def step.cols.Engine.group_cols_loop12
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 13:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop13.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59949,7 +62313,7 @@ def step.cols.Engine.group_cols_loop13.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 13:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop13
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -59965,7 +62329,7 @@ def step.cols.Engine.group_cols_loop13
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 14:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop14.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -59987,7 +62351,7 @@ def step.cols.Engine.group_cols_loop14.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 14:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop14
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60000,7 +62364,7 @@ def step.cols.Engine.group_cols_loop14
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 15:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop15.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60040,7 +62404,7 @@ def step.cols.Engine.group_cols_loop15.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 15:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop15
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60056,7 +62420,7 @@ def step.cols.Engine.group_cols_loop15
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 16:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop16.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60078,7 +62442,7 @@ def step.cols.Engine.group_cols_loop16.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 16:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop16
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60091,7 +62455,7 @@ def step.cols.Engine.group_cols_loop16
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 17:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop17.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60131,7 +62495,7 @@ def step.cols.Engine.group_cols_loop17.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 17:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop17
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60147,7 +62511,7 @@ def step.cols.Engine.group_cols_loop17
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 18:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop18.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60169,7 +62533,7 @@ def step.cols.Engine.group_cols_loop18.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 18:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop18
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60182,7 +62546,7 @@ def step.cols.Engine.group_cols_loop18
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 19:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop19.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60222,7 +62586,7 @@ def step.cols.Engine.group_cols_loop19.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 19:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop19
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60238,7 +62602,7 @@ def step.cols.Engine.group_cols_loop19
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 20:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop20.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60260,7 +62624,7 @@ def step.cols.Engine.group_cols_loop20.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 20:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop20
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60273,7 +62637,7 @@ def step.cols.Engine.group_cols_loop20
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 21:
-    Source: '../../nous/src/engine/step/cols.rs', lines 691:22-692:63 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1206:22-1207:63 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop21.body
   (got : alloc.vec.Vec (alloc.vec.Vec Std.I64))
@@ -60302,7 +62666,7 @@ def step.cols.Engine.group_cols_loop21.body
   else ok (done out)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 21:
-    Source: '../../nous/src/engine/step/cols.rs', lines 691:22-692:63 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1206:22-1207:63 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop21
   (got : alloc.vec.Vec (alloc.vec.Vec Std.I64))
@@ -60316,7 +62680,7 @@ def step.cols.Engine.group_cols_loop21
     (got, out, j)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 22:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop22.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60356,7 +62720,7 @@ def step.cols.Engine.group_cols_loop22.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 22:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop22
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60372,7 +62736,7 @@ def step.cols.Engine.group_cols_loop22
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 23:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop23.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60394,7 +62758,7 @@ def step.cols.Engine.group_cols_loop23.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 23:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop23
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60407,7 +62771,7 @@ def step.cols.Engine.group_cols_loop23
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 24:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop24.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60447,7 +62811,7 @@ def step.cols.Engine.group_cols_loop24.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 24:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop24
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60463,7 +62827,7 @@ def step.cols.Engine.group_cols_loop24
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 25:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop25.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60485,7 +62849,7 @@ def step.cols.Engine.group_cols_loop25.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 25:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop25
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60498,7 +62862,7 @@ def step.cols.Engine.group_cols_loop25
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 26:
-    Source: '../../nous/src/engine/step/cols.rs', lines 691:22-692:63 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1206:22-1207:63 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop26.body
   (got : alloc.vec.Vec (alloc.vec.Vec Std.I64))
@@ -60527,7 +62891,7 @@ def step.cols.Engine.group_cols_loop26.body
   else ok (done out)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 26:
-    Source: '../../nous/src/engine/step/cols.rs', lines 691:22-692:63 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1206:22-1207:63 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop26
   (got : alloc.vec.Vec (alloc.vec.Vec Std.I64))
@@ -60541,7 +62905,7 @@ def step.cols.Engine.group_cols_loop26
     (got, out, j)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 27:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop27.body
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60581,7 +62945,7 @@ def step.cols.Engine.group_cols_loop27.body
   else ok (done (payloads, err))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 27:
-    Source: '../../nous/src/engine/step/cols.rs', lines 717:16-727:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1232:16-1242:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop27
   (self : loader.Engine) (layer : Std.Usize) (parts : Slice Std.Usize)
@@ -60597,7 +62961,7 @@ def step.cols.Engine.group_cols_loop27
     (payloads, err, i)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop body 28:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop_body]
 def step.cols.Engine.group_cols_loop28.body
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60619,7 +62983,7 @@ def step.cols.Engine.group_cols_loop28.body
   else ok (done group)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]: loop 28:
-    Source: '../../nous/src/engine/step/cols.rs', lines 733:16-741:17 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1248:16-1256:17 -/
 @[rust_loop]
 def step.cols.Engine.group_cols_loop28
   (payloads : alloc.vec.Vec (Std.U32 × loader.PayloadRef × Std.Usize))
@@ -60632,7 +62996,7 @@ def step.cols.Engine.group_cols_loop28
     (group, gi)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::group_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 638:4-748:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1153:4-1263:5 -/
 def step.cols.Engine.group_cols
   (self : loader.Engine) (li : Option step.LayerIndex) (layer : Std.Usize)
   (parts : Slice Std.Usize) (outs : Slice Std.Usize) (n_in : Std.Usize)
@@ -61749,7 +64113,7 @@ def step.cols.Engine.group_cols
             mode none
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::affine_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 909:4-973:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1424:4-1488:5 -/
 def step.cols.Engine.affine_cols
   (self : loader.Engine) (li : Option step.LayerIndex) (layer : Std.Usize)
   (st : mixer.AffineLayer) (xs : Slice (alloc.vec.Vec Std.I64))
@@ -63055,7 +65419,7 @@ def step.softmax.Engine.softmax_qkv
     step.cols.Engine.group_cols self li layer s s1 n_embd xs sched mode
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::softmax_cols_tap]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 839:4-890:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1354:4-1405:5 -/
 def step.cols.Engine.softmax_cols_tap
   (self : loader.Engine) (li : Option step.LayerIndex) (layer : Std.Usize)
   (slot : Std.Usize) (kv : attn.KvState) (xs : Slice (alloc.vec.Vec Std.I64))
@@ -63393,7 +65757,7 @@ def step.cols.Engine.softmax_cols_tap
     ok (r1, kv, tap)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::layer_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 388:4-473:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 903:4-988:5 -/
 def step.cols.Engine.layer_cols
   (self : loader.Engine) (kv : attn.KvState) (affine : mixer.AffineState)
   (snapshot : Slice mixer.AffineLayer) (layers : Slice step.LayerIndex)
@@ -63588,13 +65952,25 @@ def step.cols.Engine.layer_cols
         Unit (core.convert.FromSame step.StepError) residual
     ok (r1, kv, affine, snapshot, hidden, ffn_scratch, tap1)
 
+/-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_recirculated]:
+    Source: '../../nous/src/engine/step/cols.rs', lines 331:4-461:5 -/
+axiom step.cols.Engine.compose_cols_recirculated
+  :
+  loader.Engine → attn.KvState → mixer.AffineState → Slice
+    mixer.AffineLayer → Slice Std.U32 → Slice step.LayerIndex → Slice
+    (Option Std.Usize) → Slice (Option Std.Usize) → chart.ffn.FfnScratch
+    → Std.I64 → step.Sched → step.KernelMode → Bool →
+    step.recirc.Recirculation → Result ((core.result.Result (alloc.vec.Vec
+    (alloc.vec.Vec Std.I64)) step.StepError) × attn.KvState ×
+    mixer.AffineState × (Slice mixer.AffineLayer) × chart.ffn.FfnScratch)
+
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in::{closure}]
-    Source: '../../nous/src/engine/step/cols.rs', lines 271:24-271:85 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 299:24-299:85 -/
 @[reducible]
 def step.cols.Engine.compose_cols_in.closure := Unit
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in::{impl core::ops::function::FnOnce<(), apeiron_word::step::StepError> for apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in::{closure}}::call_once]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 271:24-271:85 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 299:24-299:85 -/
 def
   step.cols.Engine.compose_cols_in.closure.Insts.CoreOpsFunctionFnOnceTupleStepError.call_once
   (c : step.cols.Engine.compose_cols_in.closure) (_ : Unit) :
@@ -63604,7 +65980,7 @@ def
   ok (step.StepError.MissingTensor tk)
 
 /-- Trait implementation: [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in::{impl core::ops::function::FnOnce<(), apeiron_word::step::StepError> for apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in::{closure}}]
-    Source: '../../nous/src/engine/step/cols.rs', lines 271:24-271:85 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 299:24-299:85 -/
 @[reducible]
 def
   step.cols.Engine.compose_cols_in.closure.Insts.CoreOpsFunctionFnOnceTupleStepError
@@ -63615,7 +65991,7 @@ def
 }
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]: loop body 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 223:8-226:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 225:8-228:9 -/
 @[rust_loop_body]
 def step.cols.Engine.compose_cols_in_loop0.body
   (s : String) (i : Std.U64) (cfg : loader.EngineConfig)
@@ -63663,7 +66039,7 @@ def step.cols.Engine.compose_cols_in_loop0.body
   else ok (done (hidden, res))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]: loop 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 223:8-226:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 225:8-228:9 -/
 @[rust_loop]
 def step.cols.Engine.compose_cols_in_loop0
   (s : String) (i : Std.U64) (cfg : loader.EngineConfig)
@@ -63687,7 +66063,7 @@ def step.cols.Engine.compose_cols_in_loop0
     (hidden, res, i3)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]: loop body 1:
-    Source: '../../nous/src/engine/step/cols.rs', lines 249:8-267:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 276:12-294:13 -/
 @[rust_loop_body]
 def step.cols.Engine.compose_cols_in_loop1.body
   (s : String) (i : Std.U64) (ec : loader.EngineConfig)
@@ -63754,7 +66130,7 @@ def step.cols.Engine.compose_cols_in_loop1.body
   else ok (done (kv, affine, snapshot, hidden, tap, res))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]: loop 1:
-    Source: '../../nous/src/engine/step/cols.rs', lines 249:8-267:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 276:12-294:13 -/
 @[rust_loop]
 def step.cols.Engine.compose_cols_in_loop1
   (s : String) (i : Std.U64) (ec : loader.EngineConfig)
@@ -63787,7 +66163,7 @@ def step.cols.Engine.compose_cols_in_loop1
     (kv, affine, snapshot, hidden, ffn_scratch, tap, layer, res)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]: loop body 2:
-    Source: '../../nous/src/engine/step/cols.rs', lines 223:8-226:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 225:8-228:9 -/
 @[rust_loop_body]
 def step.cols.Engine.compose_cols_in_loop2.body
   (s : String) (i : Std.U64) (cfg : loader.EngineConfig)
@@ -63835,7 +66211,7 @@ def step.cols.Engine.compose_cols_in_loop2.body
   else ok (done (hidden, res))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]: loop 2:
-    Source: '../../nous/src/engine/step/cols.rs', lines 223:8-226:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 225:8-228:9 -/
 @[rust_loop]
 def step.cols.Engine.compose_cols_in_loop2
   (s : String) (i : Std.U64) (cfg : loader.EngineConfig)
@@ -63859,7 +66235,7 @@ def step.cols.Engine.compose_cols_in_loop2
     (hidden, res, i3)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]: loop body 3:
-    Source: '../../nous/src/engine/step/cols.rs', lines 249:8-267:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 276:12-294:13 -/
 @[rust_loop_body]
 def step.cols.Engine.compose_cols_in_loop3.body
   (s : String) (i : Std.U64) (ec : loader.EngineConfig)
@@ -63926,7 +66302,7 @@ def step.cols.Engine.compose_cols_in_loop3.body
   else ok (done (kv, affine, snapshot, hidden, tap, res))
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]: loop 3:
-    Source: '../../nous/src/engine/step/cols.rs', lines 249:8-267:9 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 276:12-294:13 -/
 @[rust_loop]
 def step.cols.Engine.compose_cols_in_loop3
   (s : String) (i : Std.U64) (ec : loader.EngineConfig)
@@ -63959,7 +66335,7 @@ def step.cols.Engine.compose_cols_in_loop3
     (kv, affine, snapshot, hidden, ffn_scratch, tap, layer, res)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_in]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 178:4-275:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 180:4-303:5 -/
 def step.cols.Engine.compose_cols_in
   (self : loader.Engine) (kv : attn.KvState) (affine : mixer.AffineState)
   (tokens : Slice Std.U32) (sched : step.Sched) (mode : step.KernelMode)
@@ -64055,33 +66431,109 @@ def step.cols.Engine.compose_cols_in
                       let t ← step.cols.tap.Tap.new self.config.n_layer
                       ok (some t)
                     else ok none
-                  let (kv1, affine1, snapshot1, hidden2, tap1, res1) ←
-                    step.cols.Engine.compose_cols_in_loop1 self.path
-                      self.file_len self.config self.hadamard self.data
-                      self.table self.token_embd self.vectors self.pq2_luts
-                      self.bitplane self.f16_tiles self.nq kv affine sched mode
-                      parallel_heads snapshot self.config.n_layer slots aslots
-                      val hidden1 layers ffn_scratch tap 0#usize
-                      (core.result.Result.Ok ())
-                  let cf2 ← core.result.Result.Insts.CoreOpsTry.branch res1
-                  match cf2 with
-                  | core.ops.control_flow.ControlFlow.Continue _ =>
-                    let o1 ← loader.opt_slice vectors.output_norm
-                    let r1 ←
-                      core.option.Option.ok_or_else
-                        step.cols.Engine.compose_cols_in.closure.Insts.CoreOpsFunctionFnOnceTupleStepError
-                        o1 ()
-                    let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r1
-                    match cf3 with
-                    | core.ops.control_flow.ControlFlow.Continue val1 =>
-                      let _ ← trace.span error.Phase.Norm k 0#u64 0#u64
-                      let s3 := alloc.vec.Vec.deref hidden2
-                      let r2 ← step.cols.norm_cols val1 s3 val
-                      let cf4 ← core.result.Result.Insts.CoreOpsTry.branch r2
-                      match cf4 with
-                      | core.ops.control_flow.ControlFlow.Continue val2 =>
-                        ok (core.result.Result.Ok (val2, tap1), kv1, affine1,
-                          snapshot1)
+                  match self.config.recirculation with
+                  | none =>
+                    let (kv1, affine1, snapshot1, hidden2, tap1, res1) ←
+                      step.cols.Engine.compose_cols_in_loop1 self.path
+                        self.file_len self.config self.hadamard self.data
+                        self.table self.token_embd self.vectors self.pq2_luts
+                        self.bitplane self.f16_tiles self.nq kv affine sched
+                        mode parallel_heads snapshot self.config.n_layer slots
+                        aslots val hidden1 layers ffn_scratch tap 0#usize
+                        (core.result.Result.Ok ())
+                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch res1
+                    match cf2 with
+                    | core.ops.control_flow.ControlFlow.Continue _ =>
+                      let o1 ← loader.opt_slice vectors.output_norm
+                      let r1 ←
+                        core.option.Option.ok_or_else
+                          step.cols.Engine.compose_cols_in.closure.Insts.CoreOpsFunctionFnOnceTupleStepError
+                          o1 ()
+                      let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                      match cf3 with
+                      | core.ops.control_flow.ControlFlow.Continue val1 =>
+                        let _ ← trace.span error.Phase.Norm k 0#u64 0#u64
+                        let s3 := alloc.vec.Vec.deref hidden2
+                        let r2 ← step.cols.norm_cols val1 s3 val
+                        let cf4 ←
+                          core.result.Result.Insts.CoreOpsTry.branch r2
+                        match cf4 with
+                        | core.ops.control_flow.ControlFlow.Continue val2 =>
+                          ok (core.result.Result.Ok (val2, tap1), kv1, affine1,
+                            snapshot1)
+                        | core.ops.control_flow.ControlFlow.Break residual =>
+                          let r3 ←
+                            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                              ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) ×
+                              (Option step.cols.tap.Tap))
+                              (core.convert.FromSame step.StepError) residual
+                          ok (r3, kv1, affine1, snapshot1)
+                      | core.ops.control_flow.ControlFlow.Break residual =>
+                        let r2 ←
+                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                            ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) × (Option
+                            step.cols.tap.Tap)) (core.convert.FromSame
+                            step.StepError) residual
+                        ok (r2, kv1, affine1, snapshot1)
+                    | core.ops.control_flow.ControlFlow.Break residual =>
+                      let r1 ←
+                        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                          ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) × (Option
+                          step.cols.tap.Tap)) (core.convert.FromSame
+                          step.StepError) residual
+                      ok (r1, kv1, affine1, snapshot1)
+                  | some r1 =>
+                    let b2 := core.option.Option.is_some tap
+                    if b2
+                    then
+                      let s3 ←
+                        alloc.string.String.Insts.CoreConvertFromShared0Str.from
+                          (toStr "recirculation with the activation tap")
+                      ok (core.result.Result.Err (step.StepError.BadConfig s3),
+                        kv, affine, snapshot)
+                    else
+                      let s3 := alloc.vec.Vec.deref layers
+                      let s4 := alloc.vec.Vec.deref slots
+                      let s5 := alloc.vec.Vec.deref aslots
+                      let (r2, kv1, affine1, snapshot1, _) ←
+                        step.cols.Engine.compose_cols_recirculated self kv
+                          affine snapshot tokens s3 s4 s5 ffn_scratch val sched
+                          mode parallel_heads r1
+                      let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                      match cf2 with
+                      | core.ops.control_flow.ControlFlow.Continue val1 =>
+                        let o1 ← loader.opt_slice vectors.output_norm
+                        let r3 ←
+                          core.option.Option.ok_or_else
+                            step.cols.Engine.compose_cols_in.closure.Insts.CoreOpsFunctionFnOnceTupleStepError
+                            o1 ()
+                        let cf3 ←
+                          core.result.Result.Insts.CoreOpsTry.branch r3
+                        match cf3 with
+                        | core.ops.control_flow.ControlFlow.Continue val2 =>
+                          let _ ← trace.span error.Phase.Norm k 0#u64 0#u64
+                          let s6 := alloc.vec.Vec.deref val1
+                          let r4 ← step.cols.norm_cols val2 s6 val
+                          let cf4 ←
+                            core.result.Result.Insts.CoreOpsTry.branch r4
+                          match cf4 with
+                          | core.ops.control_flow.ControlFlow.Continue val3 =>
+                            ok (core.result.Result.Ok (val3, tap), kv1,
+                              affine1, snapshot1)
+                          | core.ops.control_flow.ControlFlow.Break residual =>
+                            let r5 ←
+                              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) ×
+                                (Option step.cols.tap.Tap))
+                                (core.convert.FromSame step.StepError) residual
+                            ok (r5, kv1, affine1, snapshot1)
+                        | core.ops.control_flow.ControlFlow.Break residual =>
+                          let r4 ←
+                            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                              ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) ×
+                              (Option step.cols.tap.Tap))
+                              (core.convert.FromSame step.StepError) residual
+                          ok (r4, kv1, affine1, snapshot1)
                       | core.ops.control_flow.ControlFlow.Break residual =>
                         let r3 ←
                           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -64089,20 +66541,6 @@ def step.cols.Engine.compose_cols_in
                             step.cols.tap.Tap)) (core.convert.FromSame
                             step.StepError) residual
                         ok (r3, kv1, affine1, snapshot1)
-                    | core.ops.control_flow.ControlFlow.Break residual =>
-                      let r2 ←
-                        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                          ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) × (Option
-                          step.cols.tap.Tap)) (core.convert.FromSame
-                          step.StepError) residual
-                      ok (r2, kv1, affine1, snapshot1)
-                  | core.ops.control_flow.ControlFlow.Break residual =>
-                    let r1 ←
-                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                        ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) × (Option
-                        step.cols.tap.Tap)) (core.convert.FromSame
-                        step.StepError) residual
-                    ok (r1, kv1, affine1, snapshot1)
                 | core.ops.control_flow.ControlFlow.Break residual =>
                   let r1 ←
                     core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -64159,34 +66597,115 @@ def step.cols.Engine.compose_cols_in
                         let t ← step.cols.tap.Tap.new self.config.n_layer
                         ok (some t)
                       else ok none
-                    let (kv1, affine1, snapshot1, hidden2, tap1, res1) ←
-                      step.cols.Engine.compose_cols_in_loop3 self.path
-                        self.file_len self.config self.hadamard self.data
-                        self.table self.token_embd self.vectors self.pq2_luts
-                        self.bitplane self.f16_tiles self.nq kv affine sched
-                        mode parallel_heads snapshot self.config.n_layer slots
-                        aslots val hidden1 layers ffn_scratch tap 0#usize
-                        (core.result.Result.Ok ())
-                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch res1
-                    match cf2 with
-                    | core.ops.control_flow.ControlFlow.Continue _ =>
-                      let o1 ← loader.opt_slice vectors.output_norm
-                      let r1 ←
-                        core.option.Option.ok_or_else
-                          step.cols.Engine.compose_cols_in.closure.Insts.CoreOpsFunctionFnOnceTupleStepError
-                          o1 ()
-                      let cf3 ← core.result.Result.Insts.CoreOpsTry.branch r1
-                      match cf3 with
-                      | core.ops.control_flow.ControlFlow.Continue val1 =>
-                        let _ ← trace.span error.Phase.Norm k 0#u64 0#u64
-                        let s3 := alloc.vec.Vec.deref hidden2
-                        let r2 ← step.cols.norm_cols val1 s3 val
-                        let cf4 ←
+                    match self.config.recirculation with
+                    | none =>
+                      let (kv1, affine1, snapshot1, hidden2, tap1, res1) ←
+                        step.cols.Engine.compose_cols_in_loop3 self.path
+                          self.file_len self.config self.hadamard self.data
+                          self.table self.token_embd self.vectors self.pq2_luts
+                          self.bitplane self.f16_tiles self.nq kv affine sched
+                          mode parallel_heads snapshot self.config.n_layer
+                          slots aslots val hidden1 layers ffn_scratch tap
+                          0#usize (core.result.Result.Ok ())
+                      let cf2 ←
+                        core.result.Result.Insts.CoreOpsTry.branch res1
+                      match cf2 with
+                      | core.ops.control_flow.ControlFlow.Continue _ =>
+                        let o1 ← loader.opt_slice vectors.output_norm
+                        let r1 ←
+                          core.option.Option.ok_or_else
+                            step.cols.Engine.compose_cols_in.closure.Insts.CoreOpsFunctionFnOnceTupleStepError
+                            o1 ()
+                        let cf3 ←
+                          core.result.Result.Insts.CoreOpsTry.branch r1
+                        match cf3 with
+                        | core.ops.control_flow.ControlFlow.Continue val1 =>
+                          let _ ← trace.span error.Phase.Norm k 0#u64 0#u64
+                          let s3 := alloc.vec.Vec.deref hidden2
+                          let r2 ← step.cols.norm_cols val1 s3 val
+                          let cf4 ←
+                            core.result.Result.Insts.CoreOpsTry.branch r2
+                          match cf4 with
+                          | core.ops.control_flow.ControlFlow.Continue val2 =>
+                            ok (core.result.Result.Ok (val2, tap1), kv1,
+                              affine1, snapshot1)
+                          | core.ops.control_flow.ControlFlow.Break residual =>
+                            let r3 ←
+                              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) ×
+                                (Option step.cols.tap.Tap))
+                                (core.convert.FromSame step.StepError) residual
+                            ok (r3, kv1, affine1, snapshot1)
+                        | core.ops.control_flow.ControlFlow.Break residual =>
+                          let r2 ←
+                            core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                              ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) ×
+                              (Option step.cols.tap.Tap))
+                              (core.convert.FromSame step.StepError) residual
+                          ok (r2, kv1, affine1, snapshot1)
+                      | core.ops.control_flow.ControlFlow.Break residual =>
+                        let r1 ←
+                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                            ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) × (Option
+                            step.cols.tap.Tap)) (core.convert.FromSame
+                            step.StepError) residual
+                        ok (r1, kv1, affine1, snapshot1)
+                    | some r1 =>
+                      let b2 := core.option.Option.is_some tap
+                      if b2
+                      then
+                        let s3 ←
+                          alloc.string.String.Insts.CoreConvertFromShared0Str.from
+                            (toStr "recirculation with the activation tap")
+                        ok (core.result.Result.Err (step.StepError.BadConfig
+                          s3), kv, affine, snapshot)
+                      else
+                        let s3 := alloc.vec.Vec.deref layers
+                        let s4 := alloc.vec.Vec.deref slots
+                        let s5 := alloc.vec.Vec.deref aslots
+                        let (r2, kv1, affine1, snapshot1, _) ←
+                          step.cols.Engine.compose_cols_recirculated self kv
+                            affine snapshot tokens s3 s4 s5 ffn_scratch val
+                            sched mode parallel_heads r1
+                        let cf2 ←
                           core.result.Result.Insts.CoreOpsTry.branch r2
-                        match cf4 with
-                        | core.ops.control_flow.ControlFlow.Continue val2 =>
-                          ok (core.result.Result.Ok (val2, tap1), kv1, affine1,
-                            snapshot1)
+                        match cf2 with
+                        | core.ops.control_flow.ControlFlow.Continue val1 =>
+                          let o1 ← loader.opt_slice vectors.output_norm
+                          let r3 ←
+                            core.option.Option.ok_or_else
+                              step.cols.Engine.compose_cols_in.closure.Insts.CoreOpsFunctionFnOnceTupleStepError
+                              o1 ()
+                          let cf3 ←
+                            core.result.Result.Insts.CoreOpsTry.branch r3
+                          match cf3 with
+                          | core.ops.control_flow.ControlFlow.Continue val2 =>
+                            let _ ← trace.span error.Phase.Norm k 0#u64 0#u64
+                            let s6 := alloc.vec.Vec.deref val1
+                            let r4 ← step.cols.norm_cols val2 s6 val
+                            let cf4 ←
+                              core.result.Result.Insts.CoreOpsTry.branch r4
+                            match cf4 with
+                            | core.ops.control_flow.ControlFlow.Continue val3
+                              =>
+                              ok (core.result.Result.Ok (val3, tap), kv1,
+                                affine1, snapshot1)
+                            | core.ops.control_flow.ControlFlow.Break residual
+                              =>
+                              let r5 ←
+                                core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                  ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) ×
+                                  (Option step.cols.tap.Tap))
+                                  (core.convert.FromSame step.StepError)
+                                  residual
+                              ok (r5, kv1, affine1, snapshot1)
+                          | core.ops.control_flow.ControlFlow.Break residual =>
+                            let r4 ←
+                              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) ×
+                                (Option step.cols.tap.Tap))
+                                (core.convert.FromSame step.StepError) residual
+                            ok (r4, kv1, affine1, snapshot1)
                         | core.ops.control_flow.ControlFlow.Break residual =>
                           let r3 ←
                             core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -64194,20 +66713,6 @@ def step.cols.Engine.compose_cols_in
                               (Option step.cols.tap.Tap))
                               (core.convert.FromSame step.StepError) residual
                           ok (r3, kv1, affine1, snapshot1)
-                      | core.ops.control_flow.ControlFlow.Break residual =>
-                        let r2 ←
-                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                            ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) × (Option
-                            step.cols.tap.Tap)) (core.convert.FromSame
-                            step.StepError) residual
-                        ok (r2, kv1, affine1, snapshot1)
-                    | core.ops.control_flow.ControlFlow.Break residual =>
-                      let r1 ←
-                        core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
-                          ((alloc.vec.Vec (alloc.vec.Vec Std.I64)) × (Option
-                          step.cols.tap.Tap)) (core.convert.FromSame
-                          step.StepError) residual
-                      ok (r1, kv1, affine1, snapshot1)
                   | core.ops.control_flow.ControlFlow.Break residual =>
                     let r1 ←
                       core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -64224,7 +66729,7 @@ def step.cols.Engine.compose_cols_in
                   ok (r1, kv, affine, snapshot)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols_tap]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 108:4-156:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 110:4-158:5 -/
 def step.cols.Engine.compose_cols_tap
   (self : loader.Engine) (kv : attn.KvState)
   (affine : Option mixer.AffineState) (tokens : Slice Std.U32)
@@ -64266,7 +66771,7 @@ def step.cols.Engine.compose_cols_tap
       ok (r, kv1, some a1, some s1)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::compose_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 70:4-91:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 72:4-93:5 -/
 def step.cols.Engine.compose_cols
   (self : loader.Engine) (kv : attn.KvState)
   (affine : Option mixer.AffineState) (tokens : Slice Std.U32)
@@ -64292,7 +66797,7 @@ def step.cols.Engine.compose_cols
     ok (r1, kv1, affine1, snapshot1)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::softmax_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 800:4-823:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1315:4-1338:5 -/
 def step.cols.Engine.softmax_cols
   (self : loader.Engine) (li : Option step.LayerIndex) (layer : Std.Usize)
   (slot : Std.Usize) (kv : attn.KvState) (xs : Slice (alloc.vec.Vec Std.I64))
@@ -64306,7 +66811,7 @@ def step.cols.Engine.softmax_cols
   ok (r, kv1)
 
 /-- [apeiron_word::step::cols::{apeiron_word::loader::Engine}::ffn_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 978:4-989:5 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1493:4-1504:5 -/
 def step.cols.Engine.ffn_cols
   (self : loader.Engine) (li : Option step.LayerIndex) (layer : Std.Usize)
   (xs : Slice (alloc.vec.Vec Std.I64)) (sched : step.Sched)
@@ -64319,7 +66824,7 @@ def step.cols.Engine.ffn_cols
   ok (r, scratch1)
 
 /-- [apeiron_word::step::cols::zero_cols]: loop body 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1386:10-1387:30 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1901:10-1902:30 -/
 @[rust_loop_body]
 def step.cols.zero_cols_loop.body
   (n : Std.Usize) (k : Std.Usize) (hs : alloc.vec.Vec (alloc.vec.Vec Std.I64))
@@ -64336,7 +66841,7 @@ def step.cols.zero_cols_loop.body
   else ok (done hs)
 
 /-- [apeiron_word::step::cols::zero_cols]: loop 0:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1386:10-1387:30 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1901:10-1902:30 -/
 @[rust_loop]
 def step.cols.zero_cols_loop
   (n : Std.Usize) (k : Std.Usize) (hs : alloc.vec.Vec (alloc.vec.Vec Std.I64))
@@ -64348,7 +66853,7 @@ def step.cols.zero_cols_loop
     (hs, c)
 
 /-- [apeiron_word::step::cols::zero_cols]:
-    Source: '../../nous/src/engine/step/cols.rs', lines 1383:0-1391:1 -/
+    Source: '../../nous/src/engine/step/cols.rs', lines 1898:0-1906:1 -/
 def step.cols.zero_cols
   (n : Std.Usize) (k : Std.Usize) :
   Result (alloc.vec.Vec (alloc.vec.Vec Std.I64))
@@ -64663,7 +67168,8 @@ def step.spec.Engine.mtp_cols_loop0.body
   (i5 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i6 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i7 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i8 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i9 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i9 : loader.Image)
   (tt : loader.TensorTable) (i10 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -64713,9 +67219,10 @@ def step.spec.Engine.mtp_cols_loop0.body
                   rot_dims := i7,
                   attn_gate := b,
                   affine := o,
-                  n_nextn := i8
+                  n_nextn := i8,
+                  recirculation := o1
                 },
-              hadamard := o1,
+              hadamard := o2,
               data := i9,
               table := tt,
               token_embd := i10,
@@ -64740,7 +67247,8 @@ def step.spec.Engine.mtp_cols_loop0
   (i5 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i6 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i7 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i8 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i9 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i9 : loader.Image)
   (tt : loader.TensorTable) (i10 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -64757,8 +67265,8 @@ def step.spec.Engine.mtp_cols_loop0
   := do
   loop
     (fun (cats1, res1, i12) => step.spec.Engine.mtp_cols_loop0.body s i s1 l i1
-      i2 n_embd i3 i4 i5 f f1 i6 v i7 b o i8 o1 i9 tt i10 dv v1 ol m nt tokens
-      hs eps enorm hnorm cats1 res1 i12)
+      i2 n_embd i3 i4 i5 f f1 i6 v i7 b o i8 o1 o2 i9 tt i10 dv v1 ol m nt
+      tokens hs eps enorm hnorm cats1 res1 i12)
     (cats, res, i11)
 
 /-- [apeiron_word::step::spec::{apeiron_word::loader::Engine}::mtp_cols]: loop body 1:
@@ -65108,10 +67616,10 @@ def step.spec.Engine.mtp_cols
               self.config.vocab_size self.config.context_length
               self.config.rope_theta self.config.rms_eps self.config.head_dim
               self.config.mixers self.config.rot_dims self.config.attn_gate
-              self.config.affine self.config.n_nextn self.hadamard self.data
-              self.table self.token_embd self.vectors self.pq2_luts
-              self.bitplane self.f16_tiles self.nq tokens hs val val2 val3 cats
-              (core.result.Result.Ok ()) 0#usize
+              self.config.affine self.config.n_nextn self.config.recirculation
+              self.hadamard self.data self.table self.token_embd self.vectors
+              self.pq2_luts self.bitplane self.f16_tiles self.nq tokens hs val
+              val2 val3 cats (core.result.Result.Ok ()) 0#usize
           let cf4 ← core.result.Result.Insts.CoreOpsTry.branch res
           match cf4 with
           | core.ops.control_flow.ControlFlow.Continue _ =>
@@ -65570,12 +68078,20 @@ def step.spec.Engine.head_argmax_cols
     core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
       (alloc.vec.Vec Std.U32) (core.convert.FromSame step.StepError) residual
 
+/-- [apeiron_word::step::RecircPending]
+    Source: '../../nous/src/engine/step.rs', lines 2218:0-2223:1
+    Visibility: public -/
+structure step.RecircPending where
+  zd : alloc.vec.Vec Std.I64
+  zs : alloc.vec.Vec Std.I64
+
 /-- [apeiron_word::step::DecodeState]
-    Source: '../../nous/src/engine/step.rs', lines 2199:0-2204:1
+    Source: '../../nous/src/engine/step.rs', lines 2203:0-2212:1
     Visibility: public -/
 structure step.DecodeState where
   kv : attn.KvState
   affine : Option mixer.AffineState
+  recirc_pending : Option step.RecircPending
 
 /-- [apeiron_word::step::spec::{apeiron_word::loader::Engine}::verify_round]: loop body 0:
     Source: '../../nous/src/engine/step/spec.rs', lines 392:8-395:9 -/
@@ -65823,7 +68339,7 @@ def step.spec.Engine.verify_round
             let o3 := as_mut_back o1
             ok (core.result.Result.Ok
               { emitted := emitted2, accepted := true, states := val1 },
-              { kv := ks, affine := o3 }, snap1)
+              { st with kv := ks, affine := o3 }, snap1)
           else
             let o3 ←
               std.env.var_os (Shared0T.Insts.CoreConvertAsRef
@@ -65878,19 +68394,19 @@ def step.spec.Engine.verify_round
                   let o6 := as_mut_back1 none
                   ok (core.result.Result.Ok
                     { emitted := ret, accepted := false, states := val1 },
-                    { kv := ks1, affine := o6 }, snap1)
+                    { st with kv := ks1, affine := o6 }, snap1)
                 | some aff =>
                   let (r6, o6) ←
                     step.spec.Engine.verify_round_loop2 as_mut_back1 snap1 val1
                       val2 aff 0#usize
-                  ok (r6, { kv := ks1, affine := o6 }, snap1)
+                  ok (r6, { st with kv := ks1, affine := o6 }, snap1)
               | core.ops.control_flow.ControlFlow.Break residual =>
                 let r6 ←
                   core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
                     step.spec.VerifyRound (core.convert.FromSame
                     step.StepError) residual
                 let o4 := as_mut_back o1
-                ok (r6, { kv := ks1, affine := o4 }, snap1)
+                ok (r6, { st with kv := ks1, affine := o4 }, snap1)
             else
               let _ ← trace.span error.Phase.Restore 1#usize 0#u64 0#u64
               let i5 ← val + 1#usize
@@ -65916,19 +68432,19 @@ def step.spec.Engine.verify_round
                   let o6 := as_mut_back1 none
                   ok (core.result.Result.Ok
                     { emitted := ret, accepted := false, states := val1 },
-                    { kv := ks1, affine := o6 }, snap1)
+                    { st with kv := ks1, affine := o6 }, snap1)
                 | some aff =>
                   let (r6, o6) ←
                     step.spec.Engine.verify_round_loop3 as_mut_back1 snap1 val1
                       val2 aff 0#usize
-                  ok (r6, { kv := ks1, affine := o6 }, snap1)
+                  ok (r6, { st with kv := ks1, affine := o6 }, snap1)
               | core.ops.control_flow.ControlFlow.Break residual =>
                 let r6 ←
                   core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
                     step.spec.VerifyRound (core.convert.FromSame
                     step.StepError) residual
                 let o4 := as_mut_back o1
-                ok (r6, { kv := ks1, affine := o4 }, snap1)
+                ok (r6, { st with kv := ks1, affine := o4 }, snap1)
         | core.ops.control_flow.ControlFlow.Break residual =>
           let r4 ←
             core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -65938,7 +68454,7 @@ def step.spec.Engine.verify_round
           let snap1 := match o2 with
                        | some s2 => s2
                        | _ => snap
-          ok (r4, { kv := ks, affine := o3 }, snap1)
+          ok (r4, { st with kv := ks, affine := o3 }, snap1)
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r3 ←
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -65948,7 +68464,7 @@ def step.spec.Engine.verify_round
         let snap1 := match o2 with
                      | some s1 => s1
                      | _ => snap
-        ok (r3, { kv := ks, affine := o3 }, snap1)
+        ok (r3, { st with kv := ks, affine := o3 }, snap1)
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r2 ←
         core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
@@ -65956,7 +68472,7 @@ def step.spec.Engine.verify_round
       ok (r2, st, snap)
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::prefill_cols_width]: loop body 0:
-    Source: '../../nous/src/engine/step.rs', lines 2045:8-2060:5 -/
+    Source: '../../nous/src/engine/step.rs', lines 2049:8-2064:5 -/
 @[rust_loop_body]
 def step.Engine.prefill_cols_width_loop.body
   (self : loader.Engine) (tokens : Slice Std.U32) (base : Std.Usize)
@@ -65994,15 +68510,15 @@ def step.Engine.prefill_cols_width_loop.body
             (core.iter.traits.collect.IntoIteratorVec (alloc.vec.Vec Std.I64))
             out val
         let o3 := as_mut_back o2
-        ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Exact,
-          out1, i1))
+        ok (cont (iter1, { st with kv := ks, affine := o3 },
+          step.KernelMode.Exact, out1, i1))
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r1 ←
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
             (alloc.vec.Vec (alloc.vec.Vec Std.I64)) (core.convert.FromSame
             step.StepError) residual
         let o3 := as_mut_back o2
-        ok (done (r1, { kv := ks, affine := o3 }))
+        ok (done (r1, { st with kv := ks, affine := o3 }))
     | step.KernelMode.Q8Act =>
       let (r, ks, o2, _) ←
         step.cols.Engine.compose_cols self st.kv o1 block step.Sched.Resident
@@ -66015,15 +68531,15 @@ def step.Engine.prefill_cols_width_loop.body
             (core.iter.traits.collect.IntoIteratorVec (alloc.vec.Vec Std.I64))
             out val
         let o3 := as_mut_back o2
-        ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Q8Act,
-          out1, i1))
+        ok (cont (iter1, { st with kv := ks, affine := o3 },
+          step.KernelMode.Q8Act, out1, i1))
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r1 ←
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
             (alloc.vec.Vec (alloc.vec.Vec Std.I64)) (core.convert.FromSame
             step.StepError) residual
         let o3 := as_mut_back o2
-        ok (done (r1, { kv := ks, affine := o3 }))
+        ok (done (r1, { st with kv := ks, affine := o3 }))
     | step.KernelMode.Ternary =>
       let (r, ks, o2, _) ←
         step.cols.Engine.compose_cols self st.kv o1 block step.Sched.Resident
@@ -66036,18 +68552,18 @@ def step.Engine.prefill_cols_width_loop.body
             (core.iter.traits.collect.IntoIteratorVec (alloc.vec.Vec Std.I64))
             out val
         let o3 := as_mut_back o2
-        ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Ternary,
-          out1, i1))
+        ok (cont (iter1, { st with kv := ks, affine := o3 },
+          step.KernelMode.Ternary, out1, i1))
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r1 ←
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
             (alloc.vec.Vec (alloc.vec.Vec Std.I64)) (core.convert.FromSame
             step.StepError) residual
         let o3 := as_mut_back o2
-        ok (done (r1, { kv := ks, affine := o3 }))
+        ok (done (r1, { st with kv := ks, affine := o3 }))
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::prefill_cols_width]: loop 0:
-    Source: '../../nous/src/engine/step.rs', lines 2045:8-2060:5 -/
+    Source: '../../nous/src/engine/step.rs', lines 2049:8-2064:5 -/
 @[rust_loop]
 def step.Engine.prefill_cols_width_loop
   (iter : core.ops.range.Range Std.Usize) (self : loader.Engine)
@@ -66064,7 +68580,7 @@ def step.Engine.prefill_cols_width_loop
     (iter, st, mode, out, start)
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::prefill_cols_width]:
-    Source: '../../nous/src/engine/step.rs', lines 2033:4-2060:5 -/
+    Source: '../../nous/src/engine/step.rs', lines 2037:4-2064:5 -/
 def step.Engine.prefill_cols_width
   (self : loader.Engine) (st : step.DecodeState) (tokens : Slice Std.U32)
   (mode : step.KernelMode) (w : Std.Usize) :
@@ -66091,7 +68607,7 @@ def step.Engine.prefill_cols_width
 axiom step.prefill_block : Result Std.Usize
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::prefill_cols]:
-    Source: '../../nous/src/engine/step.rs', lines 2024:4-2031:5 -/
+    Source: '../../nous/src/engine/step.rs', lines 2028:4-2035:5 -/
 def step.Engine.prefill_cols
   (self : loader.Engine) (st : step.DecodeState) (tokens : Slice Std.U32)
   (mode : step.KernelMode) :
@@ -66102,20 +68618,20 @@ def step.Engine.prefill_cols
   step.Engine.prefill_cols_width self st tokens mode i
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::state_with_kv]:
-    Source: '../../nous/src/engine/step.rs', lines 1963:4-1970:5
+    Source: '../../nous/src/engine/step.rs', lines 1963:4-1974:5
     Visibility: public -/
 def step.Engine.state_with_kv
   (self : loader.Engine) (kv : attn.KvState) : Result step.DecodeState := do
   let s := alloc.vec.Vec.deref self.config.mixers
   let n_affine ← step.count_mixers s loader.MixerKind.Affine
   match self.config.affine with
-  | none => ok { kv, affine := none }
+  | none => ok { kv, affine := none, recirc_pending := none }
   | some g =>
     if n_affine > 0#usize
     then
       let «as» ← mixer.AffineState.new g n_affine
-      ok { kv, affine := (some «as») }
-    else ok { kv, affine := none }
+      ok { kv, affine := (some «as»), recirc_pending := none }
+    else ok { kv, affine := none, recirc_pending := none }
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::decode_state]:
     Source: '../../nous/src/engine/step.rs', lines 1893:4-1911:5
@@ -66257,7 +68773,8 @@ def step.spec.Engine.generate_speculative_loop0.body
   (i6 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i7 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i8 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i9 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i10 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i10 : loader.Image)
   (tt : loader.TensorTable) (i11 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -66314,9 +68831,10 @@ def step.spec.Engine.generate_speculative_loop0.body
                 rot_dims := i8,
                 attn_gate := b,
                 affine := o,
-                n_nextn := i9
+                n_nextn := i9,
+                recirculation := o1
               },
-            hadamard := o1,
+            hadamard := o2,
             data := i10,
             table := tt,
             token_embd := i11,
@@ -66342,7 +68860,8 @@ def step.spec.Engine.generate_speculative_loop0
   (i6 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i7 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i8 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i9 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i10 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i10 : loader.Image)
   (tt : loader.TensorTable) (i11 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -66358,8 +68877,8 @@ def step.spec.Engine.generate_speculative_loop0
   := do
   loop
     (fun (mtp1, p1, err1) => step.spec.Engine.generate_speculative_loop0.body s
-      i s1 i1 i2 i3 i4 i5 vocab i6 f f1 i7 v i8 b o i9 o1 i10 tt i11 dv v1 ol m
-      nt prompt li hs zero mtp1 p1 err1)
+      i s1 i1 i2 i3 i4 i5 vocab i6 f f1 i7 v i8 b o i9 o1 o2 i10 tt i11 dv v1
+      ol m nt prompt li hs zero mtp1 p1 err1)
     (mtp, p, err)
 
 /-- [apeiron_word::step::spec::{apeiron_word::loader::Engine}::generate_speculative]: loop body 2:
@@ -66372,7 +68891,8 @@ def step.spec.Engine.generate_speculative_loop1.body
   (i6 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i7 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i8 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i9 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i10 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i10 : loader.Image)
   (tt : loader.TensorTable) (i11 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -66396,9 +68916,9 @@ def step.spec.Engine.generate_speculative_loop1.body
   if i12 < n
   then
     let i13 ← stats.rounds + 1#usize
-    let (o2, fill1) := core.option.Option.take fill
+    let (o3, fill1) := core.option.Option.take fill
     let (tokens, hidden) ←
-      match o2 with
+      match o3 with
       | none =>
         do
         let y ←
@@ -66448,9 +68968,10 @@ def step.spec.Engine.generate_speculative_loop1.body
               rot_dims := i8,
               attn_gate := b,
               affine := o,
-              n_nextn := i9
+              n_nextn := i9,
+              recirculation := o1
             },
-          hadamard := o1,
+          hadamard := o2,
           data := i10,
           table := tt,
           token_embd := i11,
@@ -66489,9 +69010,10 @@ def step.spec.Engine.generate_speculative_loop1.body
                 rot_dims := i8,
                 attn_gate := b,
                 affine := o,
-                n_nextn := i9
+                n_nextn := i9,
+                recirculation := o1
               },
-            hadamard := o1,
+            hadamard := o2,
             data := i10,
             table := tt,
             token_embd := i11,
@@ -66530,9 +69052,10 @@ def step.spec.Engine.generate_speculative_loop1.body
                   rot_dims := i8,
                   attn_gate := b,
                   affine := o,
-                  n_nextn := i9
+                  n_nextn := i9,
+                  recirculation := o1
                 },
-              hadamard := o1,
+              hadamard := o2,
               data := i10,
               table := tt,
               token_embd := i11,
@@ -66546,9 +69069,9 @@ def step.spec.Engine.generate_speculative_loop1.body
         | core.result.Result.Ok r3 =>
           let i16 ← stats.drafted + 1#usize
           let col_states ← alloc.vec.IntoIteratorVec.into_iter r3.states
-          let (o3, col_states1) ←
+          let (o4, col_states1) ←
             alloc.vec.into_iter.IteratorIntoIter.next col_states
-          match o3 with
+          match o4 with
           | none =>
             let s8 ←
               alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr
@@ -66573,9 +69096,9 @@ def step.spec.Engine.generate_speculative_loop1.body
                   ok (out3, snap2)
                 else let snap2 := deref_mut_back s7
                      ok (out1, snap2)
-              let (o4, _) ←
+              let (o5, _) ←
                 alloc.vec.into_iter.IteratorIntoIter.next col_states1
-              match o4 with
+              match o5 with
               | none =>
                 let s9 ←
                   alloc.string.String.Insts.CoreConvertFromShared0Str.from
@@ -66615,7 +69138,8 @@ def step.spec.Engine.generate_speculative_loop1
   (i6 : Std.Usize) (f : fp.F64) (f1 : fp.F64) (i7 : Std.Usize)
   (v : alloc.vec.Vec loader.MixerKind) (i8 : Std.Usize) (b : Bool)
   (o : Option loader.AffineGeom) (i9 : Std.Usize)
-  (o1 : Option loader.hadamard.HadamardMeta) (i10 : loader.Image)
+  (o1 : Option step.recirc.Recirculation)
+  (o2 : Option loader.hadamard.HadamardMeta) (i10 : loader.Image)
   (tt : loader.TensorTable) (i11 : Std.Usize) (dv : loader.DecodeVectors)
   (v1 : alloc.vec.Vec (Option (core.result.Result kern.lut.Pq2Lut
   matvec.MatvecError)))
@@ -66635,8 +69159,8 @@ def step.spec.Engine.generate_speculative_loop1
   loop
     (fun (st1, mtp1, x1, h_prev1, out1, fill1, stats1, snap1) =>
       step.spec.Engine.generate_speculative_loop1.body s i s1 i1 i2 i3 i4 i5
-      vocab i6 f f1 i7 v i8 b o i9 o1 i10 tt i11 dv v1 ol m nt n draft_rows li
-      st1 mtp1 x1 h_prev1 out1 fill1 stats1 snap1)
+      vocab i6 f f1 i7 v i8 b o i9 o1 o2 i10 tt i11 dv v1 ol m nt n draft_rows
+      li st1 mtp1 x1 h_prev1 out1 fill1 stats1 snap1)
     (st, mtp, x, h_prev, out, fill, stats, snap)
 
 /-- [apeiron_word::step::spec::{apeiron_word::loader::Engine}::generate_speculative]:
@@ -66686,10 +69210,10 @@ def step.spec.Engine.generate_speculative
               self.config.vocab_size self.config.context_length
               self.config.rope_theta self.config.rms_eps self.config.head_dim
               self.config.mixers self.config.rot_dims self.config.attn_gate
-              self.config.affine self.config.n_nextn self.hadamard self.data
-              self.table self.token_embd self.vectors self.pq2_luts
-              self.bitplane self.f16_tiles self.nq prompt val1 li val3 zero
-              0#usize none
+              self.config.affine self.config.n_nextn self.config.recirculation
+              self.hadamard self.data self.table self.token_embd self.vectors
+              self.pq2_luts self.bitplane self.f16_tiles self.nq prompt val1 li
+              val3 zero 0#usize none
           match err with
           | none =>
             let (o, _) ← alloc.vec.Vec.pop Global val3
@@ -66733,10 +69257,11 @@ def step.spec.Engine.generate_speculative
                     self.config.context_length self.config.rope_theta
                     self.config.rms_eps self.config.head_dim self.config.mixers
                     self.config.rot_dims self.config.attn_gate
-                    self.config.affine self.config.n_nextn self.hadamard
-                    self.data self.table self.token_embd self.vectors
-                    self.pq2_luts self.bitplane self.f16_tiles self.nq n
-                    draft_rows val2 mtp li x val4 ret none stats snap
+                    self.config.affine self.config.n_nextn
+                    self.config.recirculation self.hadamard self.data
+                    self.table self.token_embd self.vectors self.pq2_luts
+                    self.bitplane self.f16_tiles self.nq n draft_rows val2 mtp
+                    li x val4 ret none stats snap
                 match err1 with
                 | none =>
                   let out1 ← alloc.vec.Vec.truncate Global out n
@@ -66976,7 +69501,7 @@ def step.Engine.compose_final
     ok (r1, kv1, affine1)
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::head_greedy_state]:
-    Source: '../../nous/src/engine/step.rs', lines 2139:4-2162:5 -/
+    Source: '../../nous/src/engine/step.rs', lines 2143:4-2166:5 -/
 def step.Engine.head_greedy_state
   (self : loader.Engine) (xf : Slice Std.I64) (mode : step.KernelMode) :
   Result (core.result.Result Std.U32 step.StepError)
@@ -67119,7 +69644,7 @@ def step.Engine.head_greedy_state
         Std.U32 (core.convert.FromSame step.StepError) residual
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::prefill_state_with_width]: loop body 0:
-    Source: '../../nous/src/engine/step.rs', lines 2117:8-2136:5 -/
+    Source: '../../nous/src/engine/step.rs', lines 2121:8-2140:5 -/
 @[rust_loop_body]
 def step.Engine.prefill_state_with_width_loop.body
   (self : loader.Engine) (tokens : Slice Std.U32) (num_blocks : Std.Usize)
@@ -67171,18 +69696,18 @@ def step.Engine.prefill_state_with_width_loop.body
         then
           let (last_col1, _) ← alloc.vec.Vec.pop Global val
           let o3 := as_mut_back o2
-          ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Exact,
-            i1, last_col1))
+          ok (cont (iter1, { st with kv := ks, affine := o3 },
+            step.KernelMode.Exact, i1, last_col1))
         else
           let o3 := as_mut_back o2
-          ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Exact,
-            i1, last_col))
+          ok (cont (iter1, { st with kv := ks, affine := o3 },
+            step.KernelMode.Exact, i1, last_col))
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r1 ←
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
             Std.U32 (core.convert.FromSame step.StepError) residual
         let o3 := as_mut_back o2
-        ok (done (r1, { kv := ks, affine := o3 }))
+        ok (done (r1, { st with kv := ks, affine := o3 }))
     | step.KernelMode.Q8Act =>
       let (r, ks, o2, _) ←
         step.cols.Engine.compose_cols self st.kv o1 block step.Sched.Resident
@@ -67195,18 +69720,18 @@ def step.Engine.prefill_state_with_width_loop.body
         then
           let (last_col1, _) ← alloc.vec.Vec.pop Global val
           let o3 := as_mut_back o2
-          ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Q8Act,
-            i1, last_col1))
+          ok (cont (iter1, { st with kv := ks, affine := o3 },
+            step.KernelMode.Q8Act, i1, last_col1))
         else
           let o3 := as_mut_back o2
-          ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Q8Act,
-            i1, last_col))
+          ok (cont (iter1, { st with kv := ks, affine := o3 },
+            step.KernelMode.Q8Act, i1, last_col))
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r1 ←
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
             Std.U32 (core.convert.FromSame step.StepError) residual
         let o3 := as_mut_back o2
-        ok (done (r1, { kv := ks, affine := o3 }))
+        ok (done (r1, { st with kv := ks, affine := o3 }))
     | step.KernelMode.Ternary =>
       let (r, ks, o2, _) ←
         step.cols.Engine.compose_cols self st.kv o1 block step.Sched.Resident
@@ -67219,21 +69744,21 @@ def step.Engine.prefill_state_with_width_loop.body
         then
           let (last_col1, _) ← alloc.vec.Vec.pop Global val
           let o3 := as_mut_back o2
-          ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Ternary,
-            i1, last_col1))
+          ok (cont (iter1, { st with kv := ks, affine := o3 },
+            step.KernelMode.Ternary, i1, last_col1))
         else
           let o3 := as_mut_back o2
-          ok (cont (iter1, { kv := ks, affine := o3 }, step.KernelMode.Ternary,
-            i1, last_col))
+          ok (cont (iter1, { st with kv := ks, affine := o3 },
+            step.KernelMode.Ternary, i1, last_col))
       | core.ops.control_flow.ControlFlow.Break residual =>
         let r1 ←
           core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
             Std.U32 (core.convert.FromSame step.StepError) residual
         let o3 := as_mut_back o2
-        ok (done (r1, { kv := ks, affine := o3 }))
+        ok (done (r1, { st with kv := ks, affine := o3 }))
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::prefill_state_with_width]: loop 0:
-    Source: '../../nous/src/engine/step.rs', lines 2117:8-2136:5 -/
+    Source: '../../nous/src/engine/step.rs', lines 2121:8-2140:5 -/
 @[rust_loop]
 def step.Engine.prefill_state_with_width_loop
   (iter : core.ops.range.Range Std.Usize) (self : loader.Engine)
@@ -67249,7 +69774,7 @@ def step.Engine.prefill_state_with_width_loop
     (iter, st, mode, start, last_col)
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::prefill_state_with_width]:
-    Source: '../../nous/src/engine/step.rs', lines 2102:4-2136:5 -/
+    Source: '../../nous/src/engine/step.rs', lines 2106:4-2140:5 -/
 def step.Engine.prefill_state_with_width
   (self : loader.Engine) (st : step.DecodeState) (tokens : Slice Std.U32)
   (mode : step.KernelMode) (w : Std.Usize) :
@@ -67275,7 +69800,7 @@ def step.Engine.prefill_state_with_width
       num_blocks base rem 0#usize none
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::prefill_state]:
-    Source: '../../nous/src/engine/step.rs', lines 2067:4-2074:5
+    Source: '../../nous/src/engine/step.rs', lines 2071:4-2078:5
     Visibility: public -/
 def step.Engine.prefill_state
   (self : loader.Engine) (st : step.DecodeState) (tokens : Slice Std.U32)
@@ -67286,7 +69811,7 @@ def step.Engine.prefill_state
   step.Engine.prefill_state_with_width self st tokens mode i
 
 /-- [apeiron_word::step::{apeiron_word::loader::Engine}::next_token_state]:
-    Source: '../../nous/src/engine/step.rs', lines 2178:4-2193:5
+    Source: '../../nous/src/engine/step.rs', lines 2182:4-2197:5
     Visibility: public -/
 def step.Engine.next_token_state
   (self : loader.Engine) (st : step.DecodeState) (token_id : Std.U32)
@@ -67305,13 +69830,13 @@ def step.Engine.next_token_state
       let s := alloc.vec.Vec.deref val
       let r1 ← step.Engine.head_greedy_state self s step.KernelMode.Exact
       let o2 := as_mut_back o1
-      ok (r1, { kv := ks, affine := o2 })
+      ok (r1, { st with kv := ks, affine := o2 })
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r1 ←
         core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
           Std.U32 (core.convert.FromSame step.StepError) residual
       let o2 := as_mut_back o1
-      ok (r1, { kv := ks, affine := o2 })
+      ok (r1, { st with kv := ks, affine := o2 })
   | step.KernelMode.Q8Act =>
     let (r, ks, o1) ←
       step.Engine.compose_final self st.kv o token_id step.Sched.Resident
@@ -67322,13 +69847,13 @@ def step.Engine.next_token_state
       let s := alloc.vec.Vec.deref val
       let r1 ← step.Engine.head_greedy_state self s step.KernelMode.Q8Act
       let o2 := as_mut_back o1
-      ok (r1, { kv := ks, affine := o2 })
+      ok (r1, { st with kv := ks, affine := o2 })
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r1 ←
         core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
           Std.U32 (core.convert.FromSame step.StepError) residual
       let o2 := as_mut_back o1
-      ok (r1, { kv := ks, affine := o2 })
+      ok (r1, { st with kv := ks, affine := o2 })
   | step.KernelMode.Ternary =>
     let (r, ks, o1) ←
       step.Engine.compose_final self st.kv o token_id step.Sched.Resident
@@ -67339,13 +69864,13 @@ def step.Engine.next_token_state
       let s := alloc.vec.Vec.deref val
       let r1 ← step.Engine.head_greedy_state self s step.KernelMode.Ternary
       let o2 := as_mut_back o1
-      ok (r1, { kv := ks, affine := o2 })
+      ok (r1, { st with kv := ks, affine := o2 })
     | core.ops.control_flow.ControlFlow.Break residual =>
       let r1 ←
         core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
           Std.U32 (core.convert.FromSame step.StepError) residual
       let o2 := as_mut_back o1
-      ok (r1, { kv := ks, affine := o2 })
+      ok (r1, { st with kv := ks, affine := o2 })
 
 /-- [apeiron_word::packing::ONE]
     Source: '../../nous/src/format/packing.rs', lines 30:0-30:29
@@ -69887,7 +72412,7 @@ def packing.import_q6_k
       residual
 
 /-- [apeiron_word::quant::q4_k_scale_mins]: loop body 0:
-    Source: '../../nous/src/format/quant.rs', lines 609:4-612:5
+    Source: '../../nous/src/format/quant.rs', lines 668:4-671:5
     Visibility: public -/
 @[rust_loop_body]
 def quant.q4_k_scale_mins_loop.body
@@ -69905,7 +72430,7 @@ def quant.q4_k_scale_mins_loop.body
   else ok (done out)
 
 /-- [apeiron_word::quant::q4_k_scale_mins]: loop 0:
-    Source: '../../nous/src/format/quant.rs', lines 609:4-612:5
+    Source: '../../nous/src/format/quant.rs', lines 668:4-671:5
     Visibility: public -/
 @[rust_loop]
 def quant.q4_k_scale_mins_loop
@@ -69918,7 +72443,7 @@ def quant.q4_k_scale_mins_loop
     (out, j)
 
 /-- [apeiron_word::quant::q4_k_scale_mins]:
-    Source: '../../nous/src/format/quant.rs', lines 603:0-614:1
+    Source: '../../nous/src/format/quant.rs', lines 662:0-673:1
     Visibility: public -/
 def quant.q4_k_scale_mins
   (blk : Slice Std.U8) :
@@ -70610,7 +73135,7 @@ def packing.convert_row
       residual
 
 /-- [apeiron_word::quant::ggml_type_name]:
-    Source: '../../nous/src/format/quant.rs', lines 226:0-251:1
+    Source: '../../nous/src/format/quant.rs', lines 281:0-310:1
     Visibility: public -/
 def quant.ggml_type_name (t : Std.U32) : Result String := do
   match t with
@@ -70630,6 +73155,8 @@ def quant.ggml_type_name (t : Std.U32) : Result String := do
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "Q3_K")
   | 12#uscalar =>
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "Q4_K")
+  | 13#uscalar =>
+    alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "Q5_K")
   | 14#uscalar =>
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "Q6_K")
   | 23#uscalar =>
@@ -70644,6 +73171,12 @@ def quant.ggml_type_name (t : Std.U32) : Result String := do
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "IQ2_S")
   | 19#uscalar =>
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "IQ1_S")
+  | 18#uscalar =>
+    alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "IQ3_XXS")
+  | 21#uscalar =>
+    alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "IQ3_S")
+  | 29#uscalar =>
+    alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "IQ1_M")
   | 41#uscalar =>
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "Q1_0")
   | 42#uscalar =>
@@ -70660,7 +73193,7 @@ def quant.ggml_type_name (t : Std.U32) : Result String := do
     alloc.string.String.Insts.CoreConvertFromShared0Str.from (toStr "UNKNOWN")
 
 /-- [apeiron_word::gpu::nn::push_all]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 870:4-873:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 872:4-875:5 -/
 @[rust_loop_body]
 def gpu.nn.push_all_loop.body
   (xs : Slice Std.U32) (dst : alloc.vec.Vec Std.U32) (i : Std.Usize) :
@@ -70677,7 +73210,7 @@ def gpu.nn.push_all_loop.body
   else ok (done dst)
 
 /-- [apeiron_word::gpu::nn::push_all]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 870:4-873:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 872:4-875:5 -/
 @[rust_loop]
 def gpu.nn.push_all_loop
   (dst : alloc.vec.Vec Std.U32) (xs : Slice Std.U32) (i : Std.Usize) :
@@ -70688,7 +73221,7 @@ def gpu.nn.push_all_loop
     (dst, i)
 
 /-- [apeiron_word::gpu::nn::push_all]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 868:0-874:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 870:0-876:1 -/
 @[reducible]
 def gpu.nn.push_all
   (dst : alloc.vec.Vec Std.U32) (xs : Slice Std.U32) :
@@ -70697,7 +73230,7 @@ def gpu.nn.push_all
   gpu.nn.push_all_loop dst xs 0#usize
 
 /-- [apeiron_word::gpu::nn::Kb]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 212:0-251:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 214:0-253:1 -/
 structure gpu.nn.Kb where
   deco : alloc.vec.Vec Std.U32
   tycon : alloc.vec.Vec Std.U32
@@ -70738,7 +73271,7 @@ structure gpu.nn.Kb where
   double : Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ty]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 406:4-410:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 408:4-412:5 -/
 def gpu.nn.Kb.ty
   (self : gpu.nn.Kb) (opcode : Std.U32) (operands : Slice Std.U32) :
   Result gpu.nn.Kb
@@ -70753,17 +73286,17 @@ def gpu.nn.Kb.ty
   ok { self with tycon := v1 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::id]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 396:4-400:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 398:4-402:5 -/
 def gpu.nn.Kb.id (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let i ← self.next + 1#u32
   ok (self.next, { self with next := i })
 
 /-- [apeiron_word::gpu::nn::OP_CONSTANT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 111:0-111:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 113:0-113:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONSTANT : Std.U32 := 43#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 426:8-432:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 428:8-434:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.cu_loop.body
   (self : gpu.nn.Kb) (v : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -70798,7 +73331,7 @@ def gpu.nn.Kb.cu_loop.body
       self.ulong, self.int64, self.double, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 426:8-432:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 428:8-434:9 -/
 @[rust_loop]
 def gpu.nn.Kb.cu_loop
   (self : gpu.nn.Kb) (v : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -70816,7 +73349,7 @@ def gpu.nn.Kb.cu_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cu]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 423:4-443:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 425:4-445:5 -/
 def gpu.nn.Kb.cu
   (self : gpu.nn.Kb) (v : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v1, v2, v3, v4, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
@@ -70913,7 +73446,7 @@ def gpu.nn.Kb.cu
       })
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ins]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 411:4-414:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 413:4-416:5 -/
 def gpu.nn.Kb.ins
   (self : gpu.nn.Kb) (opcode : Std.U32) (operands : Slice Std.U32) :
   Result gpu.nn.Kb
@@ -70928,7 +73461,7 @@ def gpu.nn.Kb.ins
   ok { self with body := v1 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::e]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 416:4-422:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 418:4-424:5 -/
 def gpu.nn.Kb.e
   (self : gpu.nn.Kb) (opcode : Std.U32) (ty : Std.U32) (args : Slice Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -70944,11 +73477,11 @@ def gpu.nn.Kb.e
   ok (res, self2)
 
 /-- [apeiron_word::gpu::nn::OP_ACCESS_CHAIN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 117:0-117:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 119:0-119:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_ACCESS_CHAIN : Std.U32 := 65#u32
 
 /-- [apeiron_word::gpu::nn::OP_STORE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 116:0-116:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 118:0-118:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_STORE : Std.U32 := 62#u32
 
 /-- [apeiron_word::gpu::nn::attn::attn_dp4a::{apeiron_word::gpu::nn::Kb}::store_u]:
@@ -70975,30 +73508,30 @@ def gpu.simt.SPV_VERSION_1_3 : Std.U32 := 66304#u32
 @[global_simps, irreducible] def gpu.simt.SPV_MAGIC : Std.U32 := 119734787#u32
 
 /-- [apeiron_word::gpu::nn::CAP_DOT_INPUT_4X8_PACKED]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1471:0-1471:43 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1473:0-1473:43 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_DOT_INPUT_4X8_PACKED : Std.U32 := 6018#u32
 
 /-- [apeiron_word::gpu::nn::CAP_GROUP_NON_UNIFORM_ARITHMETIC]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1470:0-1470:49 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1472:0-1472:49 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_GROUP_NON_UNIFORM_ARITHMETIC : Std.U32 := 63#u32
 
 /-- [apeiron_word::gpu::nn::CAP_GROUP_NON_UNIFORM]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1469:0-1469:38 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1471:0-1471:38 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_GROUP_NON_UNIFORM : Std.U32 := 61#u32
 
 /-- [apeiron_word::gpu::nn::CAP_DOT_PRODUCT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1468:0-1468:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1470:0-1470:34 -/
 @[global_simps, irreducible] def gpu.nn.CAP_DOT_PRODUCT : Std.U32 := 6019#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXTENSION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1462:0-1462:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1464:0-1464:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXTENSION : Std.U32 := 10#u32
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 187:4-190:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 189:4-192:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop0.body
   (sb : Slice Std.U8) (bytes : alloc.vec.Vec Std.U8) (j : Std.Usize) :
@@ -71015,7 +73548,7 @@ def gpu.nn.lit_string_loop0.body
   else ok (done bytes)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 187:4-190:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 189:4-192:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop0
   (sb : Slice Std.U8) (bytes : alloc.vec.Vec Std.U8) (j : Std.Usize) :
@@ -71026,7 +73559,7 @@ def gpu.nn.lit_string_loop0
     (bytes, j)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 1:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 192:4-194:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 194:4-196:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop1.body
   (bytes : alloc.vec.Vec Std.U8) :
@@ -71040,7 +73573,7 @@ def gpu.nn.lit_string_loop1.body
   else ok (done bytes)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 1:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 192:4-194:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 194:4-196:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop1
   (bytes : alloc.vec.Vec Std.U8) : Result (alloc.vec.Vec Std.U8) := do
@@ -71049,7 +73582,7 @@ def gpu.nn.lit_string_loop1
     bytes
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop body 2:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 197:4-204:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 199:4-206:5 -/
 @[rust_loop_body]
 def gpu.nn.lit_string_loop2.body
   (bytes : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -71091,7 +73624,7 @@ def gpu.nn.lit_string_loop2.body
   else ok (done out)
 
 /-- [apeiron_word::gpu::nn::lit_string]: loop 2:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 197:4-204:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 199:4-206:5 -/
 @[rust_loop]
 def gpu.nn.lit_string_loop2
   (bytes : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U32) (i : Std.Usize)
@@ -71103,7 +73636,7 @@ def gpu.nn.lit_string_loop2
     (out, i)
 
 /-- [apeiron_word::gpu::nn::lit_string]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 183:0-206:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 185:0-208:1 -/
 def gpu.nn.lit_string (s : Str) : Result (alloc.vec.Vec Std.U32) := do
   let sb ← core.str.Str.as_bytes s
   let bytes ← gpu.nn.lit_string_loop0 sb (alloc.vec.Vec.new Std.U8) 0#usize
@@ -71112,72 +73645,72 @@ def gpu.nn.lit_string (s : Str) : Result (alloc.vec.Vec Std.U32) := do
   gpu.nn.lit_string_loop2 bytes2 (alloc.vec.Vec.new Std.U32) 0#usize
 
 /-- [apeiron_word::gpu::nn::MODE_LOCAL_SIZE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 156:0-156:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 158:0-158:32 -/
 @[global_simps, irreducible] def gpu.nn.MODE_LOCAL_SIZE : Std.U32 := 17#u32
 
 /-- [apeiron_word::gpu::nn::MEM_GLSL450]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 155:0-155:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 157:0-157:27 -/
 @[global_simps, irreducible] def gpu.nn.MEM_GLSL450 : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::ADDR_LOGICAL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 154:0-154:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 156:0-156:28 -/
 @[global_simps, irreducible] def gpu.nn.ADDR_LOGICAL : Std.U32 := 0#u32
 
 /-- [apeiron_word::gpu::nn::MODEL_GL_COMPUTE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 153:0-153:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 155:0-155:32 -/
 @[global_simps, irreducible] def gpu.nn.MODEL_GL_COMPUTE : Std.U32 := 5#u32
 
 /-- [apeiron_word::gpu::nn::CAP_SHADER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 152:0-152:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 154:0-154:26 -/
 @[global_simps, irreducible] def gpu.nn.CAP_SHADER : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::CAP_FLOAT64]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 149:0-149:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 151:0-151:28 -/
 @[global_simps, irreducible] def gpu.nn.CAP_FLOAT64 : Std.U32 := 10#u32
 
 /-- [apeiron_word::gpu::nn::CAP_STORAGE_BUFFER_16BIT_ACCESS]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 148:0-148:50 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 150:0-150:50 -/
 @[global_simps, irreducible]
 def gpu.nn.CAP_STORAGE_BUFFER_16BIT_ACCESS : Std.U32 := 4433#u32
 
 /-- [apeiron_word::gpu::nn::OP_RETURN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 146:0-146:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 148:0-148:27 -/
 @[global_simps, irreducible] def gpu.nn.OP_RETURN : Std.U32 := 253#u32
 
 /-- [apeiron_word::gpu::nn::OP_LABEL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 143:0-143:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 145:0-145:26 -/
 @[global_simps, irreducible] def gpu.nn.OP_LABEL : Std.U32 := 248#u32
 
 /-- [apeiron_word::gpu::nn::OP_FUNCTION_END]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 113:0-113:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 115:0-115:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_FUNCTION_END : Std.U32 := 56#u32
 
 /-- [apeiron_word::gpu::nn::OP_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 112:0-112:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 114:0-114:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_FUNCTION : Std.U32 := 54#u32
 
 /-- [apeiron_word::gpu::nn::OP_CAPABILITY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 101:0-101:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 103:0-103:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_CAPABILITY : Std.U32 := 17#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXECUTION_MODE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 100:0-100:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 102:0-102:34 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXECUTION_MODE : Std.U32 := 16#u32
 
 /-- [apeiron_word::gpu::nn::OP_ENTRY_POINT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 99:0-99:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 101:0-101:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_ENTRY_POINT : Std.U32 := 15#u32
 
 /-- [apeiron_word::gpu::nn::OP_MEMORY_MODEL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 98:0-98:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 100:0-100:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_MEMORY_MODEL : Std.U32 := 14#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXT_INST_IMPORT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 96:0-96:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 98:0-98:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXT_INST_IMPORT : Std.U32 := 11#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::finish]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 777:4-862:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 779:4-864:5 -/
 def gpu.nn.Kb.finish
   (self : gpu.nn.Kb) («local» : Std.U32) :
   Result (alloc.vec.Vec Std.U32)
@@ -71340,7 +73873,7 @@ def gpu.nn.Kb.finish
   gpu.nn.push_all w20 s14
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::deco]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 401:4-405:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 403:4-407:5 -/
 def gpu.nn.Kb.impl.deco
   (self : gpu.nn.Kb) (words : Slice Std.U32) : Result gpu.nn.Kb := do
   let i := Slice.len words
@@ -71357,89 +73890,89 @@ def gpu.nn.Kb.impl.deco
   ok { self with deco := v1 }
 
 /-- [apeiron_word::gpu::nn::BUILTIN_GLOBAL_INVOCATION_ID]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 166:0-166:45 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 168:0-168:45 -/
 @[global_simps, irreducible]
 def gpu.nn.BUILTIN_GLOBAL_INVOCATION_ID : Std.U32 := 28#u32
 
 /-- [apeiron_word::gpu::nn::DEC_OFFSET]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 165:0-165:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 167:0-167:27 -/
 @[global_simps, irreducible] def gpu.nn.DEC_OFFSET : Std.U32 := 35#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BUILT_IN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 162:0-162:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 164:0-164:29 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BUILT_IN : Std.U32 := 11#u32
 
 /-- [apeiron_word::gpu::nn::DEC_ARRAY_STRIDE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 161:0-161:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 163:0-163:32 -/
 @[global_simps, irreducible] def gpu.nn.DEC_ARRAY_STRIDE : Std.U32 := 6#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BLOCK]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 160:0-160:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 162:0-162:25 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BLOCK : Std.U32 := 2#u32
 
 /-- [apeiron_word::gpu::nn::SC_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 159:0-159:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 161:0-161:27 -/
 @[global_simps, irreducible] def gpu.nn.SC_FUNCTION : Std.U32 := 7#u32
 
 /-- [apeiron_word::gpu::nn::SC_INPUT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 158:0-158:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 160:0-160:24 -/
 @[global_simps, irreducible] def gpu.nn.SC_INPUT : Std.U32 := 1#u32
 
 /-- [apeiron_word::gpu::nn::SC_STORAGE_BUFFER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 157:0-157:34 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 159:0-159:34 -/
 @[global_simps, irreducible] def gpu.nn.SC_STORAGE_BUFFER : Std.U32 := 12#u32
 
 /-- [apeiron_word::gpu::nn::OP_MEMBER_DECORATE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 119:0-119:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 121:0-121:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_MEMBER_DECORATE : Std.U32 := 72#u32
 
 /-- [apeiron_word::gpu::nn::OP_DECORATE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 118:0-118:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 120:0-120:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_DECORATE : Std.U32 := 71#u32
 
 /-- [apeiron_word::gpu::nn::OP_VARIABLE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 114:0-114:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 116:0-116:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_VARIABLE : Std.U32 := 59#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_FUNCTION]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 110:0-110:33 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 112:0-112:33 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_FUNCTION : Std.U32 := 33#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_POINTER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 109:0-109:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 111:0-111:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_POINTER : Std.U32 := 32#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_STRUCT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 108:0-108:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 110:0-110:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_STRUCT : Std.U32 := 30#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_RUNTIME_ARRAY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 107:0-107:38 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 109:0-109:38 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_TYPE_RUNTIME_ARRAY : Std.U32 := 29#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_VECTOR]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 106:0-106:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 108:0-108:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_VECTOR : Std.U32 := 23#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_FLOAT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 105:0-105:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 107:0-107:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_FLOAT : Std.U32 := 22#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_INT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 104:0-104:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 106:0-106:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_INT : Std.U32 := 21#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_BOOL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 103:0-103:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 105:0-105:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_BOOL : Std.U32 := 20#u32
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_VOID]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 102:0-102:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 104:0-104:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_VOID : Std.U32 := 19#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::new]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 254:4-346:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 256:4-348:5 -/
 def gpu.nn.Kb.new : Result gpu.nn.Kb := do
   let (i, k) ←
     gpu.nn.Kb.id
@@ -71602,20 +74135,20 @@ def gpu.nn.Kb.new : Result gpu.nn.Kb := do
   ok { k46 with ptr_sb_buf_f := pbf, ptr_sb_buf_u := pbu }
 
 /-- [apeiron_word::gpu::nn::OP_BRANCH_CONDITIONAL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 145:0-145:39 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 147:0-147:39 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_BRANCH_CONDITIONAL : Std.U32 := 250#u32
 
 /-- [apeiron_word::gpu::nn::OP_BRANCH]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 144:0-144:27 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 146:0-146:27 -/
 @[global_simps, irreducible] def gpu.nn.OP_BRANCH : Std.U32 := 249#u32
 
 /-- [apeiron_word::gpu::nn::OP_SELECTION_MERGE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 142:0-142:36 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 144:0-144:36 -/
 @[global_simps, irreducible] def gpu.nn.OP_SELECTION_MERGE : Std.U32 := 247#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::iff]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 620:4-629:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 622:4-631:5 -/
 def gpu.nn.Kb.iff
   {T0 : Type} (coreopsfunctionFnOnceT0TupleKbKbInst : core.ops.function.FnOnce
   T0 gpu.nn.Kb gpu.nn.Kb) (self : gpu.nn.Kb) (cond : Std.U32) («then» : T0) :
@@ -71638,11 +74171,11 @@ def gpu.nn.Kb.iff
   gpu.nn.Kb.ins self7 gpu.nn.OP_LABEL s4
 
 /-- [apeiron_word::gpu::nn::OP_ULESS_THAN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 133:0-133:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 135:0-135:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_ULESS_THAN : Std.U32 := 176#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ult]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 591:4-594:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 593:4-596:5 -/
 def gpu.nn.Kb.ult
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71651,16 +74184,16 @@ def gpu.nn.Kb.ult
   gpu.nn.Kb.e self gpu.nn.OP_ULESS_THAN self.bool_t s
 
 /-- [apeiron_word::gpu::nn::OP_COMPOSITE_EXTRACT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 121:0-121:37 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 123:0-123:37 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_COMPOSITE_EXTRACT : Std.U32 := 81#u32
 
 /-- [apeiron_word::gpu::nn::OP_LOAD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 115:0-115:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 117:0-117:24 -/
 @[global_simps, irreducible] def gpu.nn.OP_LOAD : Std.U32 := 61#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::gid_comp]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 535:4-539:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 537:4-541:5 -/
 def gpu.nn.Kb.gid_comp
   (self : gpu.nn.Kb) (comp : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ self.gid ]))
@@ -71669,15 +74202,15 @@ def gpu.nn.Kb.gid_comp
   gpu.nn.Kb.e self1 gpu.nn.OP_COMPOSITE_EXTRACT self.uint s1
 
 /-- [apeiron_word::gpu::nn::DEC_DESCRIPTOR_SET]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 164:0-164:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 166:0-166:35 -/
 @[global_simps, irreducible] def gpu.nn.DEC_DESCRIPTOR_SET : Std.U32 := 34#u32
 
 /-- [apeiron_word::gpu::nn::DEC_BINDING]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 163:0-163:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 165:0-165:28 -/
 @[global_simps, irreducible] def gpu.nn.DEC_BINDING : Std.U32 := 33#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 482:4-489:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 484:4-491:5 -/
 def gpu.nn.Kb.ssbo_u
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (var, self1) ← gpu.nn.Kb.id self
@@ -71702,7 +74235,7 @@ def gpu.nn.Kb.ssbo_u
   ok (var, self4)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 473:4-480:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 475:4-482:5 -/
 def gpu.nn.Kb.ssbo_f
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (var, self1) ← gpu.nn.Kb.id self
@@ -71727,11 +74260,11 @@ def gpu.nn.Kb.ssbo_f
   ok (var, self4)
 
 /-- [apeiron_word::gpu::nn::OP_UMOD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 131:0-131:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 133:0-133:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_UMOD : Std.U32 := 137#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umod]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 553:4-556:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 555:4-558:5 -/
 def gpu.nn.Kb.umod
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71740,11 +74273,11 @@ def gpu.nn.Kb.umod
   gpu.nn.Kb.e self gpu.nn.OP_UMOD self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_UDIV]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 129:0-129:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 131:0-131:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_UDIV : Std.U32 := 134#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::udiv]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 549:4-552:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 551:4-554:5 -/
 def gpu.nn.Kb.udiv
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71753,11 +74286,11 @@ def gpu.nn.Kb.udiv
   gpu.nn.Kb.e self gpu.nn.OP_UDIV self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_IMUL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 127:0-127:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 129:0-129:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_IMUL : Std.U32 := 132#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::imul]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 545:4-548:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 547:4-550:5 -/
 def gpu.nn.Kb.imul
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71766,11 +74299,11 @@ def gpu.nn.Kb.imul
   gpu.nn.Kb.e self gpu.nn.OP_IMUL self.uint s
 
 /-- [apeiron_word::gpu::nn::OP_IADD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 123:0-123:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 125:0-125:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_IADD : Std.U32 := 128#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::iadd]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 541:4-544:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 543:4-546:5 -/
 def gpu.nn.Kb.iadd
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71779,7 +74312,7 @@ def gpu.nn.Kb.iadd
   gpu.nn.Kb.e self gpu.nn.OP_IADD self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 528:4-533:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 530:4-535:5 -/
 def gpu.nn.Kb.load_u
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71791,7 +74324,7 @@ def gpu.nn.Kb.load_u
   gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.uint s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 522:4-527:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 524:4-529:5 -/
 def gpu.nn.Kb.store_f
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
   Result gpu.nn.Kb
@@ -71803,17 +74336,17 @@ def gpu.nn.Kb.store_f
   gpu.nn.Kb.ins self2 gpu.nn.OP_STORE s1
 
 /-- [apeiron_word::gpu::nn::GLSL_UNPACK_HALF2X16]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 180:0-180:37 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 182:0-182:37 -/
 @[global_simps, irreducible]
 def gpu.nn.GLSL_UNPACK_HALF2X16 : Std.U32 := 62#u32
 
 /-- [apeiron_word::gpu::nn::OP_VECTOR_EXTRACT_DYNAMIC]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 120:0-120:42 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 122:0-122:42 -/
 @[global_simps, irreducible]
 def gpu.nn.OP_VECTOR_EXTRACT_DYNAMIC : Std.U32 := 77#u32
 
 /-- [apeiron_word::gpu::nn::OP_EXT_INST]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 97:0-97:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 99:0-99:28 -/
 @[global_simps, irreducible] def gpu.nn.OP_EXT_INST : Std.U32 := 12#u32
 
 /-- [apeiron_word::gpu::nn::glue::embed_f16_module::{closure}]
@@ -71882,11 +74415,11 @@ def gpu.nn.glue.embed_f16_module
   gpu.nn.Kb.finish k7 «local»
 
 /-- [apeiron_word::gpu::nn::OP_FNEG]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 890:0-890:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 892:0-892:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FNEG : Std.U32 := 127#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext1]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 600:4-603:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 602:4-605:5 -/
 def gpu.nn.Kb.ext1
   (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71895,11 +74428,11 @@ def gpu.nn.Kb.ext1
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FDIV]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 130:0-130:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 132:0-132:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FDIV : Std.U32 := 136#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fdiv]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 587:4-590:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 589:4-592:5 -/
 def gpu.nn.Kb.fdiv
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71908,11 +74441,11 @@ def gpu.nn.Kb.fdiv
   gpu.nn.Kb.e self gpu.nn.OP_FDIV self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FMUL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 128:0-128:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 130:0-130:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FMUL : Std.U32 := 133#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fmul]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 576:4-579:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 578:4-581:5 -/
 def gpu.nn.Kb.fmul
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71921,11 +74454,11 @@ def gpu.nn.Kb.fmul
   gpu.nn.Kb.e self gpu.nn.OP_FMUL self.float s
 
 /-- [apeiron_word::gpu::nn::OP_FADD]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 124:0-124:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 126:0-126:25 -/
 @[global_simps, irreducible] def gpu.nn.OP_FADD : Std.U32 := 129#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fadd]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 568:4-571:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 570:4-573:5 -/
 def gpu.nn.Kb.fadd
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71934,7 +74467,7 @@ def gpu.nn.Kb.fadd
   gpu.nn.Kb.e self gpu.nn.OP_FADD self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 516:4-521:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 518:4-523:5 -/
 def gpu.nn.Kb.load_f
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -71946,7 +74479,7 @@ def gpu.nn.Kb.load_f
   gpu.nn.Kb.e self2 gpu.nn.OP_LOAD self.float s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 454:8-460:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 456:8-462:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.cf_bits_loop.body
   (self : gpu.nn.Kb) (bits : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -71981,7 +74514,7 @@ def gpu.nn.Kb.cf_bits_loop.body
       self.ulong, self.int64, self.double, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 454:8-460:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 456:8-462:9 -/
 @[rust_loop]
 def gpu.nn.Kb.cf_bits_loop
   (self : gpu.nn.Kb) (bits : Std.U32) (i : Std.Usize) (hit : Option Std.U32) :
@@ -71999,7 +74532,7 @@ def gpu.nn.Kb.cf_bits_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::cf_bits]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 451:4-471:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 453:4-473:5 -/
 def gpu.nn.Kb.cf_bits
   (self : gpu.nn.Kb) (bits : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
@@ -72097,7 +74630,7 @@ def gpu.nn.Kb.cf_bits
       })
 
 /-- [apeiron_word::gpu::nn::GLSL_EXP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 172:0-172:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 174:0-174:25 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_EXP : Std.U32 := 27#u32
 
 /-- [apeiron_word::gpu::nn::glue::silu_mul_module::{closure}]
@@ -72201,7 +74734,7 @@ def gpu.nn.glue.add_inplace_module
   gpu.nn.Kb.finish k6 «local»
 
 /-- [apeiron_word::gpu::nn::OP_IEQ]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 889:0-889:24 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 891:0-891:24 -/
 @[global_simps, irreducible] def gpu.nn.OP_IEQ : Std.U32 := 170#u32
 
 /-- [apeiron_word::gpu::nn::glue::commit_advance_module::{closure}]
@@ -72307,31 +74840,31 @@ def gpu.nn.glue.copy_vec_module
   gpu.nn.Kb.finish k6 gpu.nn.glue.copy_vec_module.LOCAL
 
 /-- [apeiron_word::gpu::nn::OP_CONVERT_U_TO_F]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 122:0-122:35 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 124:0-124:35 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONVERT_U_TO_F : Std.U32 := 112#u32
 
 /-- [apeiron_word::gpu::nn::OP_FSUB]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 126:0-126:36 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 128:0-128:36 -/
 @[global_simps, irreducible] def gpu.nn.OP_FSUB : Std.U32 := 131#u32
 
 /-- [apeiron_word::gpu::nn::OP_BITWISE_AND]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 140:0-140:32 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 142:0-142:32 -/
 @[global_simps, irreducible] def gpu.nn.OP_BITWISE_AND : Std.U32 := 199#u32
 
 /-- [apeiron_word::gpu::nn::OP_LOOP_MERGE]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 141:0-141:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 143:0-143:31 -/
 @[global_simps, irreducible] def gpu.nn.OP_LOOP_MERGE : Std.U32 := 246#u32
 
 /-- [apeiron_word::gpu::nn::OP_FCONVERT]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 147:0-147:29 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 149:0-149:29 -/
 @[global_simps, irreducible] def gpu.nn.OP_FCONVERT : Std.U32 := 115#u32
 
 /-- [apeiron_word::gpu::nn::GLSL_FMA]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 179:0-179:25 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 181:0-181:25 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_FMA : Std.U32 := 50#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ensure_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 349:4-368:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 351:4-370:5 -/
 def gpu.nn.Kb.ensure_f16 (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   if self.f16_storage
   then ok self
@@ -72376,7 +74909,7 @@ def gpu.nn.Kb.ensure_f16 (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
     ok { self13 with ptr_sb_buf_f16 := pbf16 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ssbo_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 370:4-378:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 372:4-380:5 -/
 def gpu.nn.Kb.ssbo_f16
   (self : gpu.nn.Kb) (binding : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let self1 ← gpu.nn.Kb.ensure_f16 self
@@ -72402,7 +74935,7 @@ def gpu.nn.Kb.ssbo_f16
   ok (id, self5)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 380:4-386:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 382:4-388:5 -/
 def gpu.nn.Kb.load_f16
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -72416,7 +74949,7 @@ def gpu.nn.Kb.load_f16
   gpu.nn.Kb.e self3 gpu.nn.OP_FCONVERT self.float s2
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_f16]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 388:4-394:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 390:4-396:5 -/
 def gpu.nn.Kb.store_f16
   (self : gpu.nn.Kb) (buf : Std.U32) (idx : Std.U32) (val : Std.U32) :
   Result gpu.nn.Kb
@@ -72430,7 +74963,7 @@ def gpu.nn.Kb.store_f16
   gpu.nn.Kb.ins self3 gpu.nn.OP_STORE s2
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 490:4-495:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 492:4-497:5 -/
 def gpu.nn.Kb.fvar
   (self : gpu.nn.Kb) (ptr_ty : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, self1) ← gpu.nn.Kb.id self
@@ -72444,38 +74977,38 @@ def gpu.nn.Kb.fvar
   ok (v, { self1 with fvars := v2 })
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 496:4-499:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 498:4-501:5 -/
 def gpu.nn.Kb.fvar_f (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   gpu.nn.Kb.fvar self self.ptr_fn_f
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fvar_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 500:4-503:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 502:4-505:5 -/
 def gpu.nn.Kb.fvar_u (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   gpu.nn.Kb.fvar self self.ptr_fn_u
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_f]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 504:4-507:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 506:4-509:5 -/
 def gpu.nn.Kb.load_var_f
   (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
   gpu.nn.Kb.e self gpu.nn.OP_LOAD self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::load_var_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 508:4-511:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 510:4-513:5 -/
 def gpu.nn.Kb.load_var_u
   (self : gpu.nn.Kb) (var : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ var ]))
   gpu.nn.Kb.e self gpu.nn.OP_LOAD self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::store_var]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 512:4-514:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 514:4-516:5 -/
 def gpu.nn.Kb.store_var
   (self : gpu.nn.Kb) (var : Std.U32) (val : Std.U32) : Result gpu.nn.Kb := do
   let s ← lift (Array.to_slice (Array.make 2#usize [ var, val ]))
   gpu.nn.Kb.ins self gpu.nn.OP_STORE s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::mandala]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 563:4-567:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 565:4-569:5 -/
 def gpu.nn.Kb.mandala
   (self : gpu.nn.Kb) (idx : Std.U32) (mask : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -72485,7 +75018,7 @@ def gpu.nn.Kb.mandala
   gpu.nn.Kb.e self1 gpu.nn.OP_BITWISE_AND self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fsub]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 572:4-575:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 574:4-577:5 -/
 def gpu.nn.Kb.fsub
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -72494,7 +75027,7 @@ def gpu.nn.Kb.fsub
   gpu.nn.Kb.e self gpu.nn.OP_FSUB self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fma]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 583:4-586:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 585:4-588:5 -/
 def gpu.nn.Kb.fma
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) (c : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -72505,14 +75038,14 @@ def gpu.nn.Kb.fma
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::utof]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 595:4-598:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 597:4-600:5 -/
 def gpu.nn.Kb.utof
   (self : gpu.nn.Kb) (a : Std.U32) : Result (Std.U32 × gpu.nn.Kb) := do
   let s ← lift (Array.to_slice (Array.make 1#usize [ a ]))
   gpu.nn.Kb.e self gpu.nn.OP_CONVERT_U_TO_F self.float s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::ext2]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 604:4-607:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 606:4-609:5 -/
 def gpu.nn.Kb.ext2
   (self : gpu.nn.Kb) (inst : Std.U32) (x : Std.U32) (y : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -72522,11 +75055,11 @@ def gpu.nn.Kb.ext2
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.float s
 
 /-- [apeiron_word::gpu::nn::GLSL_UMIN]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1560:0-1560:26 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1562:0-1562:26 -/
 @[global_simps, irreducible] def gpu.nn.GLSL_UMIN : Std.U32 := 38#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::umin]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 610:4-613:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 612:4-615:5 -/
 def gpu.nn.Kb.umin
   (self : gpu.nn.Kb) (a : Std.U32) (b : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -72537,7 +75070,7 @@ def gpu.nn.Kb.umin
   gpu.nn.Kb.e self gpu.nn.OP_EXT_INST self.uint s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::loop_u]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 686:4-709:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 688:4-711:5 -/
 def gpu.nn.Kb.loop_u
   {T0 : Type} (coreopsfunctionFnOnceT0PairKbU32KbInst :
   core.ops.function.FnOnce T0 (gpu.nn.Kb × Std.U32) gpu.nn.Kb)
@@ -72584,12 +75117,12 @@ def gpu.nn.Kb.loop_u
   gpu.nn.Kb.ins self24 gpu.nn.OP_LABEL s10
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 731:34-740:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 733:34-742:13 -/
 def gpu.nn.Kb.fold_bias_store.closure :=
   Std.U32 × Std.U32 × Std.U32 × Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 731:34-740:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 733:34-742:13 -/
 def
   gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb.call_once
   (c : gpu.nn.Kb.fold_bias_store.closure)
@@ -72607,7 +75140,7 @@ def
   gpu.nn.Kb.store_var k6 i3 a1
 
 /-- Trait implementation: [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{impl core::ops::function::FnOnce<(apeiron_word::gpu::nn::Kb, u32), apeiron_word::gpu::nn::Kb> for apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 731:34-740:13 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 733:34-742:13 -/
 @[reducible]
 def gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb :
   core.ops.function.FnOnce gpu.nn.Kb.fold_bias_store.closure (gpu.nn.Kb ×
@@ -72617,7 +75150,7 @@ def gpu.nn.Kb.fold_bias_store.closure.Insts.CoreOpsFunctionFnOncePairKbU32Kb :
 }
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::fold_bias_store]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 714:4-751:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 716:4-753:5 -/
 def gpu.nn.Kb.fold_bias_store
   (self : gpu.nn.Kb) (src : Std.U32) (bias : Option Std.U32) (dst : Std.U32)
   (i : Std.U32) (n : Std.U32) (segs : Std.U32) :
@@ -72652,7 +75185,7 @@ def gpu.nn.Kb.fold_bias_store
   gpu.nn.Kb.store_f self2 dst i out1
 
 /-- [apeiron_word::gpu::nn::bytes]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 879:4-886:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 881:4-888:5 -/
 @[rust_loop_body]
 def gpu.nn.bytes_loop.body
   (words : alloc.vec.Vec Std.U32) (out : alloc.vec.Vec Std.U8) (i : Std.Usize)
@@ -72680,7 +75213,7 @@ def gpu.nn.bytes_loop.body
   else ok (done out)
 
 /-- [apeiron_word::gpu::nn::bytes]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 879:4-886:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 881:4-888:5 -/
 @[rust_loop]
 def gpu.nn.bytes_loop
   (words : alloc.vec.Vec Std.U32) (out : alloc.vec.Vec Std.U8) (i : Std.Usize)
@@ -72692,14 +75225,14 @@ def gpu.nn.bytes_loop
     (out, i)
 
 /-- [apeiron_word::gpu::nn::bytes]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 876:0-888:1 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 878:0-890:1 -/
 @[reducible]
 def gpu.nn.bytes
   (words : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U8) := do
   gpu.nn.bytes_loop words (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop body 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 911:8-917:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 913:8-919:9 -/
 @[rust_loop_body]
 def gpu.nn.Kb.sint_ty_loop.body
   (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
@@ -72734,7 +75267,7 @@ def gpu.nn.Kb.sint_ty_loop.body
       self.ulong, self.int64, self.double, hit))
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]: loop 0:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 911:8-917:9 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 913:8-919:9 -/
 @[rust_loop]
 def gpu.nn.Kb.sint_ty_loop
   (self : gpu.nn.Kb) (i : Std.Usize) (hit : Option Std.U32) :
@@ -72752,7 +75285,7 @@ def gpu.nn.Kb.sint_ty_loop
     (i, hit)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::sint_ty]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 908:4-927:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 910:4-929:5 -/
 def gpu.nn.Kb.sint_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let (v, v1, v2, v3, i, i1, i2, i3, i4, i5, i6, i7, i8, b, b1, i9, i10, i11,
     i12, i13, i14, i15, i16, i17, i18, i19, i20, i21, v4, v5, i22, i23, b2,
@@ -72848,27 +75381,27 @@ def gpu.nn.Kb.sint_ty (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
       })
 
 /-- [apeiron_word::gpu::nn::OP_TYPE_ARRAY]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 930:0-930:30 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 932:0-932:30 -/
 @[global_simps, irreducible] def gpu.nn.OP_TYPE_ARRAY : Std.U32 := 28#u32
 
 /-- [apeiron_word::gpu::nn::OP_CONTROL_BARRIER]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 931:0-931:36 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 933:0-933:36 -/
 @[global_simps, irreducible] def gpu.nn.OP_CONTROL_BARRIER : Std.U32 := 224#u32
 
 /-- [apeiron_word::gpu::nn::SC_WORKGROUP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 932:0-932:28 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 934:0-934:28 -/
 @[global_simps, irreducible] def gpu.nn.SC_WORKGROUP : Std.U32 := 4#u32
 
 /-- [apeiron_word::gpu::nn::SCOPE_WORKGROUP]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 933:0-933:31 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 935:0-935:31 -/
 @[global_simps, irreducible] def gpu.nn.SCOPE_WORKGROUP : Std.U32 := 2#u32
 
 /-- [apeiron_word::gpu::nn::SEM_WG_ACQREL]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 935:0-935:33 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 937:0-937:33 -/
 @[global_simps, irreducible] def gpu.nn.SEM_WG_ACQREL : Std.U32 := 264#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_f32]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 947:4-956:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 949:4-958:5 -/
 def gpu.nn.Kb.shared_f32
   (self : gpu.nn.Kb) (len : Std.U32) :
   Result ((Std.U32 × Std.U32) × gpu.nn.Kb)
@@ -72896,7 +75429,7 @@ def gpu.nn.Kb.shared_f32
   ok ((var, ptr_el), self9)
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_load]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 957:4-961:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 959:4-963:5 -/
 def gpu.nn.Kb.shared_load
   (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -72907,7 +75440,7 @@ def gpu.nn.Kb.shared_load
   gpu.nn.Kb.e self1 gpu.nn.OP_LOAD self.float s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::shared_store]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 962:4-965:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 964:4-967:5 -/
 def gpu.nn.Kb.shared_store
   (self : gpu.nn.Kb) (var : Std.U32) (ptr_el : Std.U32) (idx : Std.U32)
   (val : Std.U32) :
@@ -72919,7 +75452,7 @@ def gpu.nn.Kb.shared_store
   gpu.nn.Kb.ins self1 gpu.nn.OP_STORE s1
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::wg_barrier]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 967:4-971:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 969:4-973:5 -/
 def gpu.nn.Kb.wg_barrier (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   let (sc, self1) ← gpu.nn.Kb.cu self gpu.nn.SCOPE_WORKGROUP
   let (sem, self2) ← gpu.nn.Kb.cu self1 gpu.nn.SEM_WG_ACQREL
@@ -72927,7 +75460,7 @@ def gpu.nn.Kb.wg_barrier (self : gpu.nn.Kb) : Result gpu.nn.Kb := do
   gpu.nn.Kb.ins self2 gpu.nn.OP_CONTROL_BARRIER s
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::strided_idx]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 973:4-979:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 975:4-981:5 -/
 def gpu.nn.Kb.strided_idx
   (self : gpu.nn.Kb) (tid : Std.U32) (t : Std.U32) (wg : Std.U32) :
   Result (Std.U32 × gpu.nn.Kb)
@@ -72940,7 +75473,7 @@ def gpu.nn.Kb.strided_idx
     gpu.nn.Kb.iadd self1 tid off
 
 /-- [apeiron_word::gpu::nn::ChartScale]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1492:0-1502:1
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1494:0-1504:1
     Visibility: public -/
 structure gpu.nn.ChartScale where
   dm : Std.U32
@@ -72948,13 +75481,13 @@ structure gpu.nn.ChartScale where
   mrow : Std.U32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::ChartScale}::dm]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1506:4-1512:5
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1508:4-1514:5
     Visibility: public -/
 def gpu.nn.ChartScale.impl.dm (dm : Std.U32) : Result gpu.nn.ChartScale := do
   ok { dm, sup_off := 0#u32, mrow := 0#u32 }
 
 /-- [apeiron_word::gpu::nn::two_level_chart_buffer]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1532:0-1537:1
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1534:0-1539:1
     Visibility: public -/
 def gpu.nn.two_level_chart_buffer
   (sub : Slice Std.U32) (sup : Slice Std.U32) :
@@ -72968,12 +75501,12 @@ def gpu.nn.two_level_chart_buffer
   alloc.vec.Vec.extend_from_slice core.clone.CloneU32 v1 sup
 
 /-- [apeiron_word::gpu::nn::BUILTIN_LOCAL_INVOCATION_INDEX]
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1542:0-1542:47 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1544:0-1544:47 -/
 @[global_simps, irreducible]
 def gpu.nn.BUILTIN_LOCAL_INVOCATION_INDEX : Std.U32 := 29#u32
 
 /-- [apeiron_word::gpu::nn::{apeiron_word::gpu::nn::Kb}::local_index]:
-    Source: '../../nous/src/gpu/nn/mod.rs', lines 1546:4-1558:5 -/
+    Source: '../../nous/src/gpu/nn/mod.rs', lines 1548:4-1560:5 -/
 def gpu.nn.Kb.local_index
   (self : gpu.nn.Kb) : Result (Std.U32 × gpu.nn.Kb) := do
   let self1 ←
@@ -128873,7 +131406,7 @@ def learn_port.word_head_head_chunked
   learn_port.head.head_chunked hidden w_head z_t dims chunk objective
 
 /-- [apeiron_word::word_mul]:
-    Source: 'lib.rs', lines 202:0-204:1
+    Source: 'lib.rs', lines 205:0-207:1
     Visibility: public -/
 def word_mul
   (a : cell.Cell Std.I64) (sigma : cell.Sigma) (b : cell.Cell Std.I64) :
@@ -128882,14 +131415,14 @@ def word_mul
   cell.Cell.mul I64.Insts.Apeiron_wordScalarRing a sigma b
 
 /-- [apeiron_word::word_norm]:
-    Source: 'lib.rs', lines 207:0-209:1
+    Source: 'lib.rs', lines 210:0-212:1
     Visibility: public -/
 def word_norm
   (a : cell.Cell Std.I64) (sigma : cell.Sigma) : Result Std.I64 := do
   cell.Cell.norm_form I64.Insts.Apeiron_wordScalarRing a sigma
 
 /-- [apeiron_word::word_point_density]:
-    Source: 'lib.rs', lines 216:0-218:1
+    Source: 'lib.rs', lines 219:0-221:1
     Visibility: public -/
 def word_point_density
   (sigma : cell.Sigma) (amplitude : Std.I64) (direction : cell.Cell Std.I64) :
@@ -128899,7 +131432,7 @@ def word_point_density
     direction
 
 /-- [apeiron_word::word_point_flux]:
-    Source: 'lib.rs', lines 221:0-229:1
+    Source: 'lib.rs', lines 224:0-232:1
     Visibility: public -/
 def word_point_flux
   (sigma : cell.Sigma) (amplitude : Std.I64) (direction : cell.Cell Std.I64)
@@ -128910,7 +131443,7 @@ def word_point_flux
     previous next
 
 /-- [apeiron_word::word_conservative_density_step]:
-    Source: 'lib.rs', lines 233:0-240:1
+    Source: 'lib.rs', lines 236:0-243:1
     Visibility: public -/
 def word_conservative_density_step
   (density : Std.I64) (incoming : Std.I64) (outgoing : Std.I64)
@@ -128920,14 +131453,14 @@ def word_conservative_density_step
   carrier.conservative_density_step density incoming outgoing source
 
 /-- [apeiron_word::word_diffusive_flux_half]:
-    Source: 'lib.rs', lines 243:0-245:1
+    Source: 'lib.rs', lines 246:0-248:1
     Visibility: public -/
 def word_diffusive_flux_half
   (left : Std.I64) (right : Std.I64) : Result (Option Std.I64) := do
   carrier.diffusive_flux_half left right
 
 /-- [apeiron_word::word_diffusive_line3_step]:
-    Source: 'lib.rs', lines 249:0-254:1
+    Source: 'lib.rs', lines 252:0-257:1
     Visibility: public -/
 def word_diffusive_line3_step
   (old : carrier.DensityLine3) (source : carrier.DensityLine3) :
@@ -128936,7 +131469,7 @@ def word_diffusive_line3_step
   carrier.diffusive_line3_step old source
 
 /-- [apeiron_word::word_exchange_impulse]:
-    Source: 'lib.rs', lines 257:0-259:1
+    Source: 'lib.rs', lines 260:0-262:1
     Visibility: public -/
 def word_exchange_impulse
   (p : cell.Cell Std.I64) (q : cell.Cell Std.I64) :
@@ -128945,7 +131478,7 @@ def word_exchange_impulse
   exchange.exchange_impulse I64.Insts.Apeiron_wordScalarRing p q
 
 /-- [apeiron_word::word_elastic_exchange]:
-    Source: 'lib.rs', lines 262:0-264:1
+    Source: 'lib.rs', lines 265:0-267:1
     Visibility: public -/
 def word_elastic_exchange
   (p : cell.Cell Std.I64) (q : cell.Cell Std.I64) :
@@ -128954,7 +131487,7 @@ def word_elastic_exchange
   exchange.elastic_exchange I64.Insts.Apeiron_wordScalarRing p q
 
 /-- [apeiron_word::word_accept_derived_impulse]:
-    Source: 'lib.rs', lines 271:0-277:1
+    Source: 'lib.rs', lines 274:0-280:1
     Visibility: public -/
 def word_accept_derived_impulse
   (p : cell.Cell Std.I64) (q : cell.Cell Std.I64) (claimed : cell.Cell Std.I64)
@@ -128964,7 +131497,7 @@ def word_accept_derived_impulse
   exchange.accept_derived_impulse I64.Insts.Apeiron_wordScalarRing p q claimed
 
 /-- [apeiron_word::word_i64_codec_encode]:
-    Source: 'lib.rs', lines 318:0-324:1
+    Source: 'lib.rs', lines 321:0-327:1
     Visibility: public -/
 def word_i64_codec_encode
   (sigma : cell.Sigma) (key : Std.I64) : Result Std.U64 := do
@@ -128974,7 +131507,7 @@ def word_i64_codec_encode
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma sigma key address
 
 /-- [apeiron_word::word_i64_codec_decode]:
-    Source: 'lib.rs', lines 327:0-331:1
+    Source: 'lib.rs', lines 330:0-334:1
     Visibility: public -/
 def word_i64_codec_decode
   (sigma : cell.Sigma) (identity : Std.U64) : Result Std.I64 := do
@@ -128982,7 +131515,7 @@ def word_i64_codec_decode
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma sigma identity
 
 /-- [apeiron_word::word_regen_hold]:
-    Source: 'lib.rs', lines 334:0-344:1
+    Source: 'lib.rs', lines 337:0-347:1
     Visibility: public -/
 def word_regen_hold
   (sigma : cell.Sigma) (key : Std.I64) :
@@ -128997,7 +131530,7 @@ def word_regen_hold
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma) sigma key address
 
 /-- [apeiron_word::word_regen_matches]:
-    Source: 'lib.rs', lines 347:0-358:1
+    Source: 'lib.rs', lines 350:0-361:1
     Visibility: public -/
 def word_regen_matches
   (sigma : cell.Sigma) (held : table.keyrep.Regen table.keyrep.I64WordCodec)
@@ -129013,7 +131546,7 @@ def word_regen_matches
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma) sigma held key address
 
 /-- [apeiron_word::word_regen_key_owned]:
-    Source: 'lib.rs', lines 361:0-369:1
+    Source: 'lib.rs', lines 364:0-372:1
     Visibility: public -/
 def word_regen_key_owned
   (sigma : cell.Sigma) (held : table.keyrep.Regen table.keyrep.I64WordCodec) :
@@ -129026,7 +131559,7 @@ def word_regen_key_owned
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma) sigma held
 
 /-- [apeiron_word::word_regen_address_held]:
-    Source: 'lib.rs', lines 372:0-381:1
+    Source: 'lib.rs', lines 375:0-384:1
     Visibility: public -/
 def word_regen_address_held
   (sigma : cell.Sigma) (held : table.keyrep.Regen table.keyrep.I64WordCodec) :
@@ -129039,7 +131572,7 @@ def word_regen_address_held
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma) () sigma held
 
 /-- [apeiron_word::word_stored_table_get_at]:
-    Source: 'lib.rs', lines 394:0-396:1
+    Source: 'lib.rs', lines 397:0-399:1
     Visibility: public -/
 def word_stored_table_get_at
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -129053,7 +131586,7 @@ def word_stored_table_get_at
     state sigma key
 
 /-- [apeiron_word::word_stored_table_build_at]:
-    Source: 'lib.rs', lines 410:0-415:1
+    Source: 'lib.rs', lines 413:0-418:1
     Visibility: public -/
 def word_stored_table_build_at
   (default : Std.I64) (kvs : Slice ((cell.Sigma × Std.I64) × Std.I64)) :
@@ -129068,7 +131601,7 @@ def word_stored_table_build_at
     table.WordMerge.Insts.Apeiron_wordTableMergeI64 () default kvs ()
 
 /-- [apeiron_word::word_regen_table_get_at]:
-    Source: 'lib.rs', lines 427:0-429:1
+    Source: 'lib.rs', lines 430:0-432:1
     Visibility: public -/
 def word_regen_table_get_at
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -129083,7 +131616,7 @@ def word_regen_table_get_at
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma)) state sigma key
 
 /-- [apeiron_word::word_regen_table_build_at]:
-    Source: 'lib.rs', lines 444:0-449:1
+    Source: 'lib.rs', lines 447:0-452:1
     Visibility: public -/
 def word_regen_table_build_at
   (default : Std.I64) (kvs : Slice ((cell.Sigma × Std.I64) × Std.I64)) :
@@ -129101,7 +131634,7 @@ def word_regen_table_build_at
     table.WordMerge.Insts.Apeiron_wordTableMergeI64 () default kvs ()
 
 /-- [apeiron_word::word_stored_prepared_shard_get]:
-    Source: 'lib.rs', lines 452:0-458:1
+    Source: 'lib.rs', lines 455:0-461:1
     Visibility: public -/
 def word_stored_prepared_shard_get
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -129116,7 +131649,7 @@ def word_stored_prepared_shard_get
     state sigma key
 
 /-- [apeiron_word::word_stored_prepared_shard_apply]:
-    Source: 'lib.rs', lines 462:0-470:1
+    Source: 'lib.rs', lines 465:0-473:1
     Visibility: public -/
 def word_stored_prepared_shard_apply
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -129134,7 +131667,7 @@ def word_stored_prepared_shard_apply
   ok (state1, result)
 
 /-- [apeiron_word::word_regen_prepared_shard_get]:
-    Source: 'lib.rs', lines 473:0-475:1
+    Source: 'lib.rs', lines 476:0-478:1
     Visibility: public -/
 def word_regen_prepared_shard_get
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -129150,7 +131683,7 @@ def word_regen_prepared_shard_get
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma)) state sigma key
 
 /-- [apeiron_word::word_regen_prepared_shard_apply]:
-    Source: 'lib.rs', lines 479:0-487:1
+    Source: 'lib.rs', lines 482:0-490:1
     Visibility: public -/
 def word_regen_prepared_shard_apply
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -129172,7 +131705,7 @@ def word_regen_prepared_shard_apply
   ok (state1, result)
 
 /-- [apeiron_word::word_stored_apply_get]:
-    Source: 'lib.rs', lines 495:0-497:1
+    Source: 'lib.rs', lines 498:0-500:1
     Visibility: public -/
 def word_stored_apply_get
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -129186,7 +131719,7 @@ def word_stored_apply_get
     state decision
 
 /-- [apeiron_word::word_stored_apply_insert]:
-    Source: 'lib.rs', lines 504:0-516:1
+    Source: 'lib.rs', lines 507:0-519:1
     Visibility: public -/
 def word_stored_apply_insert
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -129209,7 +131742,7 @@ def word_stored_apply_insert
     ok (state1, some (key1, value1))
 
 /-- [apeiron_word::word_regen_apply_get]:
-    Source: 'lib.rs', lines 519:0-521:1
+    Source: 'lib.rs', lines 522:0-524:1
     Visibility: public -/
 def word_regen_apply_get
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -129224,7 +131757,7 @@ def word_regen_apply_get
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma)) state decision
 
 /-- [apeiron_word::word_regen_apply_insert]:
-    Source: 'lib.rs', lines 524:0-536:1
+    Source: 'lib.rs', lines 527:0-539:1
     Visibility: public -/
 def word_regen_apply_insert
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -129250,7 +131783,7 @@ def word_regen_apply_insert
     ok (state1, some (key1, value1))
 
 /-- [apeiron_word::word_schedule_is_complete]:
-    Source: 'lib.rs', lines 539:0-544:1
+    Source: 'lib.rs', lines 542:0-547:1
     Visibility: public -/
 def word_schedule_is_complete
   (loads : Array Std.Usize 256#usize) (workers : Std.Usize) : Result Bool := do
@@ -129258,37 +131791,37 @@ def word_schedule_is_complete
   table.partition.Schedule.is_complete s
 
 /-- [apeiron_word::word_coord_finish]:
-    Source: 'lib.rs', lines 549:0-551:1
+    Source: 'lib.rs', lines 552:0-554:1
     Visibility: public -/
 def word_coord_finish (h : Std.U64) : Result Std.U64 := do
   coord.finish h
 
 /-- [apeiron_word::word_coord_spread]:
-    Source: 'lib.rs', lines 557:0-559:1
+    Source: 'lib.rs', lines 560:0-562:1
     Visibility: public -/
 def word_coord_spread (x : Std.U64) : Result coord.Addr := do
   coord.spread x
 
 /-- [apeiron_word::word_coord_unspread]:
-    Source: 'lib.rs', lines 562:0-564:1
+    Source: 'lib.rs', lines 565:0-567:1
     Visibility: public -/
 def word_coord_unspread (id : Std.U64) : Result Std.U64 := do
   coord.unspread id
 
 /-- [apeiron_word::word_coord_id]:
-    Source: 'lib.rs', lines 570:0-572:1
+    Source: 'lib.rs', lines 573:0-575:1
     Visibility: public -/
 def word_coord_id (address : coord.Addr) : Result Std.U64 := do
   ok address.id
 
 /-- [apeiron_word::word_coord_place]:
-    Source: 'lib.rs', lines 578:0-580:1
+    Source: 'lib.rs', lines 581:0-583:1
     Visibility: public -/
 def word_coord_place (address : coord.Addr) : Result Std.U64 := do
   ok address.place
 
 /-- [apeiron_word::word_stored_relocate_entry]:
-    Source: 'lib.rs', lines 588:0-599:1
+    Source: 'lib.rs', lines 591:0-602:1
     Visibility: public -/
 def word_stored_relocate_entry
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -129307,7 +131840,7 @@ def word_stored_relocate_entry
     state plan reserved entry_at
 
 /-- [apeiron_word::word_regen_relocate_entry]:
-    Source: 'lib.rs', lines 605:0-616:1
+    Source: 'lib.rs', lines 608:0-619:1
     Visibility: public -/
 def word_regen_relocate_entry
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -129328,7 +131861,7 @@ def word_regen_relocate_entry
     entry_at
 
 /-- [apeiron_word::word_stored_relocate_all]:
-    Source: 'lib.rs', lines 624:0-634:1
+    Source: 'lib.rs', lines 627:0-637:1
     Visibility: public -/
 def word_stored_relocate_all
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -129346,7 +131879,7 @@ def word_stored_relocate_all
     state plan reserved
 
 /-- [apeiron_word::word_regen_relocate_all]:
-    Source: 'lib.rs', lines 639:0-649:1
+    Source: 'lib.rs', lines 642:0-652:1
     Visibility: public -/
 def word_regen_relocate_all
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -129366,7 +131899,7 @@ def word_regen_relocate_all
     table.WordHome.Insts.Apeiron_wordTableHomeI64Sigma)) state plan reserved
 
 /-- [apeiron_word::word_stored_apply_pending_and_commit]:
-    Source: 'lib.rs', lines 658:0-677:1
+    Source: 'lib.rs', lines 661:0-680:1
     Visibility: public -/
 def word_stored_apply_pending_and_commit
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Stored
@@ -129386,7 +131919,7 @@ def word_stored_apply_pending_and_commit
     sigma value held address
 
 /-- [apeiron_word::word_regen_apply_pending_and_commit]:
-    Source: 'lib.rs', lines 683:0-702:1
+    Source: 'lib.rs', lines 686:0-705:1
     Visibility: public -/
 def word_regen_apply_pending_and_commit
   (state : table.Table Std.I64 Std.I64 table.WordHome (table.keyrep.Regen
@@ -129410,7 +131943,7 @@ def word_regen_apply_pending_and_commit
     sigma value held address
 
 /-- [apeiron_word::word_stored_publish_prepared]:
-    Source: 'lib.rs', lines 710:0-717:1
+    Source: 'lib.rs', lines 713:0-720:1
     Visibility: public -/
 def word_stored_publish_prepared
   (result : core.result.Result (table.RebuildPlan × (table.RebuildReserved
@@ -129421,7 +131954,7 @@ def word_stored_publish_prepared
   table.resources.publish_prepared result
 
 /-- [apeiron_word::word_regen_publish_prepared]:
-    Source: 'lib.rs', lines 723:0-730:1
+    Source: 'lib.rs', lines 726:0-733:1
     Visibility: public -/
 def word_regen_publish_prepared
   (result : core.result.Result (table.RebuildPlan × (table.RebuildReserved
@@ -129434,7 +131967,7 @@ def word_regen_publish_prepared
   table.resources.publish_prepared result
 
 /-- [apeiron_word::word_capacity_bound_holds]:
-    Source: 'lib.rs', lines 735:0-737:1
+    Source: 'lib.rs', lines 738:0-740:1
     Visibility: public -/
 def word_capacity_bound_holds
   (required_len : Std.Usize) (observed_capacity : Std.Usize) :
@@ -129443,40 +131976,40 @@ def word_capacity_bound_holds
   table.resources.capacity_bound_holds required_len observed_capacity
 
 /-- [apeiron_word::word_fixed_exp]:
-    Source: 'lib.rs', lines 744:0-746:1
+    Source: 'lib.rs', lines 747:0-749:1
     Visibility: public -/
 def word_fixed_exp
   (x : Std.I64) : Result (core.result.Result Std.I64 fixed_exp.ExpError) := do
   fixed_exp.fixed_exp x
 
 /-- [apeiron_word::word_act_scale]:
-    Source: 'lib.rs', lines 751:0-753:1
+    Source: 'lib.rs', lines 754:0-756:1
     Visibility: public -/
 def word_act_scale (absmax : Std.U64) : Result (Option Std.U64) := do
   pow2.act_scale absmax
 
 /-- [apeiron_word::word_f16_split]:
-    Source: 'lib.rs', lines 758:0-760:1
+    Source: 'lib.rs', lines 761:0-763:1
     Visibility: public -/
 def word_f16_split (h : Std.U16) : Result (Option (Std.I32 × Std.U32)) := do
   pow2.f16_split h
 
 /-- [apeiron_word::word_pow2_finish]:
-    Source: 'lib.rs', lines 765:0-767:1
+    Source: 'lib.rs', lines 768:0-770:1
     Visibility: public -/
 def word_pow2_finish
   (acc : Std.I64) (s : Std.U32) : Result (Option Std.I64) := do
   pow2.finish acc s
 
 /-- [apeiron_word::word_silu_fixed]:
-    Source: 'lib.rs', lines 774:0-776:1
+    Source: 'lib.rs', lines 777:0-779:1
     Visibility: public -/
 def word_silu_fixed
   (v : Std.I64) : Result (core.result.Result Std.I64 silu.SiluError) := do
   silu.silu_fixed v
 
 /-- [apeiron_word::word_rms_norm_fixed]:
-    Source: 'lib.rs', lines 784:0-789:1
+    Source: 'lib.rs', lines 787:0-792:1
     Visibility: public -/
 def word_rms_norm_fixed
   (row : Slice Std.I64) (eps_fixed : Std.I64) :
@@ -129485,7 +132018,7 @@ def word_rms_norm_fixed
   norm.rms_norm_fixed row eps_fixed
 
 /-- [apeiron_word::word_rope_rotate_fixed]:
-    Source: 'lib.rs', lines 796:0-803:1
+    Source: 'lib.rs', lines 799:0-806:1
     Visibility: public -/
 def word_rope_rotate_fixed
   (q : Slice Std.I64) (k : Slice Std.I64) (pos : Std.U32)
@@ -129496,7 +132029,7 @@ def word_rope_rotate_fixed
   rope.rope_rotate_fixed q k pos table
 
 /-- [apeiron_word::word_fixed_rsqrt]:
-    Source: 'lib.rs', lines 807:0-809:1
+    Source: 'lib.rs', lines 810:0-812:1
     Visibility: public -/
 def word_fixed_rsqrt
   (x : Std.I64) :
@@ -129505,7 +132038,7 @@ def word_fixed_rsqrt
   fixed_rsqrt.fixed_rsqrt x
 
 /-- [apeiron_word::word_fixed_sin_cos]:
-    Source: 'lib.rs', lines 813:0-815:1
+    Source: 'lib.rs', lines 816:0-818:1
     Visibility: public -/
 def word_fixed_sin_cos
   (x : Std.I64) :
@@ -129514,7 +132047,7 @@ def word_fixed_sin_cos
   fixed_trig.fixed_sin_cos x
 
 /-- [apeiron_word::word_gguf_parse_header]:
-    Source: 'lib.rs', lines 821:0-823:1
+    Source: 'lib.rs', lines 824:0-826:1
     Visibility: public -/
 def word_gguf_parse_header
   (buf : Slice Std.U8) :
@@ -129525,7 +132058,7 @@ def word_gguf_parse_header
   gguf.parse_header buf i1
 
 /-- [apeiron_word::word_q4_k_codes]:
-    Source: 'lib.rs', lines 829:0-831:1
+    Source: 'lib.rs', lines 832:0-834:1
     Visibility: public -/
 def word_q4_k_codes
   (blk : Slice Std.U8) :
@@ -129534,7 +132067,7 @@ def word_q4_k_codes
   quant.q4_k_codes blk
 
 /-- [apeiron_word::word_q6_k_codes]:
-    Source: 'lib.rs', lines 847:0-849:1
+    Source: 'lib.rs', lines 850:0-852:1
     Visibility: public -/
 def word_q6_k_codes
   (blk : Slice Std.U8) :
@@ -129543,7 +132076,7 @@ def word_q6_k_codes
   quant.q6_k_codes blk
 
 /-- [apeiron_word::word_packing_decode_block]:
-    Source: 'lib.rs', lines 866:0-871:1
+    Source: 'lib.rs', lines 869:0-874:1
     Visibility: public -/
 def word_packing_decode_block
   (p : packing.Packing) (raw : Slice Std.U8) :
@@ -129552,7 +132085,7 @@ def word_packing_decode_block
   packing.Packing.decode_block p raw
 
 /-- [apeiron_word::word_route_topk]:
-    Source: 'lib.rs', lines 877:0-879:1
+    Source: 'lib.rs', lines 880:0-882:1
     Visibility: public -/
 def word_route_topk
   (logits : Slice Std.I64) (k : Std.Usize) :
@@ -129561,7 +132094,7 @@ def word_route_topk
   moe.route_topk logits k
 
 /-- [apeiron_word::word_gate_weights]:
-    Source: 'lib.rs', lines 885:0-891:1
+    Source: 'lib.rs', lines 888:0-894:1
     Visibility: public -/
 def word_gate_weights
   (logits : Slice Std.I64) (sel : Slice Std.U32) (renorm : Bool) :
@@ -129570,7 +132103,7 @@ def word_gate_weights
   moe.gate_weights logits sel renorm
 
 /-- [apeiron_word::word_fwht_fixed]:
-    Source: 'lib.rs', lines 897:0-903:1
+    Source: 'lib.rs', lines 900:0-906:1
     Visibility: public -/
 def word_fwht_fixed
   (x : Slice Std.I64) (signs : Option (Slice Std.I8)) (block : Std.Usize) :
@@ -129579,7 +132112,7 @@ def word_fwht_fixed
   hadamard.fwht_fixed x signs block
 
 /-- [apeiron_word::word_stage_mul]:
-    Source: 'lib.rs', lines 910:0-917:1
+    Source: 'lib.rs', lines 913:0-920:1
     Visibility: public -/
 def word_stage_mul
   (x : Slice Std.I64) (span : Std.Usize) (w : cell.Cell Std.I64)
@@ -129589,7 +132122,7 @@ def word_stage_mul
   register.stage_mul x span w sigma
 
 /-- [apeiron_word::word_matvec_fixed]:
-    Source: 'lib.rs', lines 925:0-933:1
+    Source: 'lib.rs', lines 928:0-936:1
     Visibility: public -/
 def word_matvec_fixed
   (ggml_type : Std.U32) (raw : Slice Std.U8) (n_out : Std.Usize)
@@ -129599,7 +132132,7 @@ def word_matvec_fixed
   matvec.matvec_fixed ggml_type raw n_out n_in x
 
 /-- [apeiron_word::word_row_dot_fixed]:
-    Source: 'lib.rs', lines 940:0-942:1
+    Source: 'lib.rs', lines 943:0-945:1
     Visibility: public -/
 def word_row_dot_fixed
   (w_row : Slice Std.I64) (x : Slice Std.I64) :
@@ -129608,7 +132141,7 @@ def word_row_dot_fixed
   matvec.row_dot_fixed w_row x
 
 /-- [apeiron_word::word_lm_head_fixed]:
-    Source: 'lib.rs', lines 952:0-960:1
+    Source: 'lib.rs', lines 955:0-963:1
     Visibility: public -/
 def word_lm_head_fixed
   (ggml_type : Std.U32) (raw : Slice Std.U8) (vocab : Std.Usize)
@@ -129618,7 +132151,7 @@ def word_lm_head_fixed
   lm_head.lm_head_fixed ggml_type raw vocab n_embd x
 
 /-- [apeiron_word::word_kv_state_new]:
-    Source: 'lib.rs', lines 978:0-993:1
+    Source: 'lib.rs', lines 981:0-996:1
     Visibility: public -/
 def word_kv_state_new
   (n_layer : Std.Usize) (n_head : Std.Usize) (n_head_kv : Std.Usize)
@@ -129629,7 +132162,7 @@ def word_kv_state_new
     attn.KvCarrier.Q32
 
 /-- [apeiron_word::word_engine_open]:
-    Source: 'lib.rs', lines 998:0-1000:1
+    Source: 'lib.rs', lines 1001:0-1003:1
     Visibility: public -/
 def word_engine_open
   (path : Str) :
@@ -129638,7 +132171,7 @@ def word_engine_open
   loader.Engine.open path
 
 /-- [apeiron_word::word_engine_prefill_state]:
-    Source: 'lib.rs', lines 1004:0-1011:1
+    Source: 'lib.rs', lines 1007:0-1014:1
     Visibility: public -/
 def word_engine_prefill_state
   (engine : loader.Engine) (st : step.DecodeState) (tokens : Slice Std.U32)
@@ -129648,7 +132181,7 @@ def word_engine_prefill_state
   step.Engine.prefill_state engine st tokens mode
 
 /-- [apeiron_word::word_engine_next_token_state]:
-    Source: 'lib.rs', lines 1015:0-1022:1
+    Source: 'lib.rs', lines 1018:0-1025:1
     Visibility: public -/
 def word_engine_next_token_state
   (engine : loader.Engine) (st : step.DecodeState) (token_id : Std.U32)
@@ -129658,7 +132191,7 @@ def word_engine_next_token_state
   step.Engine.next_token_state engine st token_id mode
 
 /-- [apeiron_word::word_engine_generate_speculative]:
-    Source: 'lib.rs', lines 1026:0-1033:1
+    Source: 'lib.rs', lines 1029:0-1036:1
     Visibility: public -/
 def word_engine_generate_speculative
   (engine : loader.Engine) (prompt : Slice Std.U32) (n : Std.Usize)
@@ -129669,7 +132202,7 @@ def word_engine_generate_speculative
   step.spec.Engine.generate_speculative engine prompt n draft_rows
 
 /-- [apeiron_word::word_kv_append]:
-    Source: 'lib.rs', lines 1039:0-1046:1
+    Source: 'lib.rs', lines 1042:0-1049:1
     Visibility: public -/
 def word_kv_append
   (state : attn.KvState) (layer : Std.Usize) (k_rows : Slice Std.I64)
@@ -129679,7 +132212,7 @@ def word_kv_append
   attn.KvState.append state layer k_rows v_rows
 
 /-- [apeiron_word::word_attn_head]:
-    Source: 'lib.rs', lines 1053:0-1062:1
+    Source: 'lib.rs', lines 1056:0-1065:1
     Visibility: public -/
 def word_attn_head
   (state : attn.KvState) (layer : Std.Usize) (q_head : Std.Usize)
@@ -129689,7 +132222,7 @@ def word_attn_head
   attn.KvState.attn_head state layer q_head q pos out
 
 /-- [apeiron_word::word_i4_quantise_row]:
-    Source: 'lib.rs', lines 1072:0-1078:1
+    Source: 'lib.rs', lines 1075:0-1081:1
     Visibility: public -/
 def word_i4_quantise_row
   (row : Slice Std.I64) (packed : Slice Std.U8) (scales : Slice fp.F32) :
@@ -129699,7 +132232,7 @@ def word_i4_quantise_row
   attn.i8.quantise_row_i4 row packed scales
 
 /-- [apeiron_word::word_i4_dot_codes]:
-    Source: 'lib.rs', lines 1083:0-1085:1
+    Source: 'lib.rs', lines 1086:0-1088:1
     Visibility: public -/
 def word_i4_dot_codes
   (q : Slice fp.F32) (packed : Slice Std.U8) (kgs : Slice fp.F32)
@@ -129709,19 +132242,19 @@ def word_i4_dot_codes
   attn.i8.dot_codes_i4 q packed kgs hd
 
 /-- [apeiron_word::word_i4_sign4]:
-    Source: 'lib.rs', lines 1088:0-1090:1
+    Source: 'lib.rs', lines 1091:0-1093:1
     Visibility: public -/
 def word_i4_sign4 (nib : Std.U8) : Result Std.I8 := do
   attn.i8.sign4 nib
 
 /-- [apeiron_word::word_i4_nibble_slot]:
-    Source: 'lib.rs', lines 1093:0-1095:1
+    Source: 'lib.rs', lines 1096:0-1098:1
     Visibility: public -/
 def word_i4_nibble_slot (i : Std.Usize) : Result (Std.Usize × Std.U8) := do
   attn.i8.i4_nibble_slot i
 
 /-- [apeiron_word::word_argmax_fixed]:
-    Source: 'lib.rs', lines 1101:0-1103:1
+    Source: 'lib.rs', lines 1104:0-1106:1
     Visibility: public -/
 def word_argmax_fixed
   (logits : Slice Std.I64) :
@@ -129730,7 +132263,7 @@ def word_argmax_fixed
   sampler.argmax_fixed logits
 
 /-- [apeiron_word::word_check_fragment]:
-    Source: 'lib.rs', lines 1127:0-1129:1
+    Source: 'lib.rs', lines 1130:0-1132:1
     Visibility: public -/
 def word_check_fragment
   (words : Slice Std.U32) :
@@ -129739,7 +132272,7 @@ def word_check_fragment
   spirv.check.check_fragment words
 
 /-- [apeiron_word::word_policy_decide]:
-    Source: 'lib.rs', lines 1145:0-1154:1
+    Source: 'lib.rs', lines 1148:0-1157:1
     Visibility: public -/
 def word_policy_decide
   (rules : Slice policy.decide.Rule) (atoms : Slice policy.decide.Atom)
@@ -129750,38 +132283,38 @@ def word_policy_decide
   policy.decide.decide rules atoms facts known action want
 
 /-- [apeiron_word::word_keccakf]:
-    Source: 'lib.rs', lines 1216:0-1218:1
+    Source: 'lib.rs', lines 1219:0-1221:1
     Visibility: public -/
 def word_keccakf
   (state : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
   crypto.keccak_f1600 state
 
 /-- [apeiron_word::word_sha3_256]:
-    Source: 'lib.rs', lines 1223:0-1225:1
+    Source: 'lib.rs', lines 1226:0-1228:1
     Visibility: public -/
 def word_sha3_256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   crypto.sha3_256 msg
 
 /-- [apeiron_word::word_sha3_512]:
-    Source: 'lib.rs', lines 1228:0-1230:1
+    Source: 'lib.rs', lines 1231:0-1233:1
     Visibility: public -/
 def word_sha3_512 (msg : Slice Std.U8) : Result (Array Std.U8 64#usize) := do
   crypto.sha3_512 msg
 
 /-- [apeiron_word::word_sha256]:
-    Source: 'lib.rs', lines 1236:0-1238:1
+    Source: 'lib.rs', lines 1239:0-1241:1
     Visibility: public -/
 def word_sha256 (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   sha256.sha256 msg
 
 /-- [apeiron_word::word_sha256d]:
-    Source: 'lib.rs', lines 1244:0-1246:1
+    Source: 'lib.rs', lines 1247:0-1249:1
     Visibility: public -/
 def word_sha256d (msg : Slice Std.U8) : Result (Array Std.U8 32#usize) := do
   sha256.sha256d msg
 
 /-- [apeiron_word::word_chacha20poly1305_encrypt]:
-    Source: 'lib.rs', lines 1259:0-1266:1
+    Source: 'lib.rs', lines 1262:0-1269:1
     Visibility: public -/
 def word_chacha20poly1305_encrypt
   (key : Array Std.U8 32#usize) (nonce : Array Std.U8 12#usize)
@@ -129791,7 +132324,7 @@ def word_chacha20poly1305_encrypt
   chacha.chacha20poly1305_encrypt key nonce aad plaintext
 
 /-- [apeiron_word::word_chacha20poly1305_decrypt]:
-    Source: 'lib.rs', lines 1274:0-1281:1
+    Source: 'lib.rs', lines 1277:0-1284:1
     Visibility: public -/
 def word_chacha20poly1305_decrypt
   (key : Array Std.U8 32#usize) (nonce : Array Std.U8 12#usize)
@@ -129801,7 +132334,7 @@ def word_chacha20poly1305_decrypt
   chacha.chacha20poly1305_decrypt key nonce aad ciphertext_and_tag
 
 /-- [apeiron_word::word_aes128_encrypt_block]:
-    Source: 'lib.rs', lines 1294:0-1299:1
+    Source: 'lib.rs', lines 1297:0-1302:1
     Visibility: public -/
 def word_aes128_encrypt_block
   (key : Array Std.U8 16#usize) (block : Array Std.U8 16#usize) :
@@ -129810,7 +132343,7 @@ def word_aes128_encrypt_block
   aes.aes128_encrypt_block key block
 
 /-- [apeiron_word::word_aes128_decrypt_block]:
-    Source: 'lib.rs', lines 1307:0-1312:1
+    Source: 'lib.rs', lines 1310:0-1315:1
     Visibility: public -/
 def word_aes128_decrypt_block
   (key : Array Std.U8 16#usize) (block : Array Std.U8 16#usize) :
@@ -129819,7 +132352,7 @@ def word_aes128_decrypt_block
   aes.aes128_decrypt_block key block
 
 /-- [apeiron_word::word_hashtrinity_new]:
-    Source: 'lib.rs', lines 1352:0-1354:1
+    Source: 'lib.rs', lines 1355:0-1357:1
     Visibility: public -/
 def word_hashtrinity_new
   :
@@ -129830,7 +132363,7 @@ def word_hashtrinity_new
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord
 
 /-- [apeiron_word::word_hashtrinity_with_capacity]:
-    Source: 'lib.rs', lines 1357:0-1359:1
+    Source: 'lib.rs', lines 1360:0-1362:1
     Visibility: public -/
 def word_hashtrinity_with_capacity
   (cap : Std.Usize) :
@@ -129841,7 +132374,7 @@ def word_hashtrinity_with_capacity
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord cap
 
 /-- [apeiron_word::word_hashtrinity_get]:
-    Source: 'lib.rs', lines 1362:0-1367:1
+    Source: 'lib.rs', lines 1365:0-1370:1
     Visibility: public -/
 def word_hashtrinity_get
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Stored
@@ -129858,7 +132391,7 @@ def word_hashtrinity_get
   | some _ => ok o
 
 /-- [apeiron_word::word_hashtrinity_insert]:
-    Source: 'lib.rs', lines 1371:0-1378:1
+    Source: 'lib.rs', lines 1374:0-1381:1
     Visibility: public -/
 def word_hashtrinity_insert
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Stored
@@ -129873,7 +132406,7 @@ def word_hashtrinity_insert
     value
 
 /-- [apeiron_word::word_coordmap_coordinate_with_capacity]:
-    Source: 'lib.rs', lines 1381:0-1383:1
+    Source: 'lib.rs', lines 1384:0-1386:1
     Visibility: public -/
 def word_coordmap_coordinate_with_capacity
   (cap : Std.Usize) :
@@ -129884,7 +132417,7 @@ def word_coordmap_coordinate_with_capacity
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoordInv core.cmp.EqU64 cap
 
 /-- [apeiron_word::word_coordmap_get]:
-    Source: 'lib.rs', lines 1386:0-1391:1
+    Source: 'lib.rs', lines 1389:0-1394:1
     Visibility: public -/
 def word_coordmap_get
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Regen
@@ -129902,7 +132435,7 @@ def word_coordmap_get
   | some _ => ok o
 
 /-- [apeiron_word::word_coordmap_insert]:
-    Source: 'lib.rs', lines 1394:0-1401:1
+    Source: 'lib.rs', lines 1397:0-1404:1
     Visibility: public -/
 def word_coordmap_insert
   (state : hashtrinity.Table Std.U64 Std.I64 (hashtrinity.algebra.Regen
@@ -129917,21 +132450,21 @@ def word_coordmap_insert
     value
 
 /-- [apeiron_word::word_count_home]:
-    Source: 'lib.rs', lines 1407:0-1409:1
+    Source: 'lib.rs', lines 1410:0-1412:1
     Visibility: public -/
 def word_count_home (c : Std.U64) : Result Std.Usize := do
   hashtrinity.freq.FreqMapKI64.count_home
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord c
 
 /-- [apeiron_word::word_count_admit]:
-    Source: 'lib.rs', lines 1412:0-1414:1
+    Source: 'lib.rs', lines 1415:0-1417:1
     Visibility: public -/
 def word_count_admit (n : Std.Usize) (count_max : Std.U64) : Result Bool := do
   hashtrinity.freq.FreqMapKI64.count_admit
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord n count_max
 
 /-- [apeiron_word::word_count_histogram]:
-    Source: 'lib.rs', lines 1417:0-1419:1
+    Source: 'lib.rs', lines 1420:0-1422:1
     Visibility: public -/
 def word_count_histogram
   (keys : Slice Std.U64) (homes : Slice Std.U8) (hist : Slice Std.U32) :
@@ -129941,7 +132474,7 @@ def word_count_histogram
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord keys homes hist
 
 /-- [apeiron_word::word_count_offsets]:
-    Source: 'lib.rs', lines 1422:0-1430:1
+    Source: 'lib.rs', lines 1425:0-1433:1
     Visibility: public -/
 def word_count_offsets
   (counts : Slice Std.U32) (w : Std.Usize) (n : Std.Usize)
@@ -129952,7 +132485,7 @@ def word_count_offsets
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord counts w n bstart woff
 
 /-- [apeiron_word::word_count_slot]:
-    Source: 'lib.rs', lines 1433:0-1435:1
+    Source: 'lib.rs', lines 1436:0-1438:1
     Visibility: public -/
 def word_count_slot
   (off : Slice Std.Usize) (h : Std.U8) :
@@ -129962,7 +132495,7 @@ def word_count_slot
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord off h
 
 /-- [apeiron_word::word_count_aggregate]:
-    Source: 'lib.rs', lines 1438:0-1440:1
+    Source: 'lib.rs', lines 1441:0-1443:1
     Visibility: public -/
 def word_count_aggregate
   (routed : Slice Std.U64) (lo : Std.Usize) (hi : Std.Usize) :
@@ -129972,7 +132505,7 @@ def word_count_aggregate
     U64.Insts.Apeiron_wordHashtrinityAlgebraCoord routed lo hi
 
 /-- [apeiron_word::word_parabolic_push]:
-    Source: 'lib.rs', lines 1493:0-1495:1
+    Source: 'lib.rs', lines 1496:0-1498:1
     Visibility: public -/
 def word_parabolic_push
   (st : stream.Parabolic) (k : Std.I64) (v : Std.I64) :
@@ -129981,7 +132514,7 @@ def word_parabolic_push
   stream.Parabolic.push st k v
 
 /-- [apeiron_word::word_parabolic_read]:
-    Source: 'lib.rs', lines 1501:0-1503:1
+    Source: 'lib.rs', lines 1504:0-1506:1
     Visibility: public -/
 def word_parabolic_read
   (st : stream.Parabolic) (q : Std.I64) :

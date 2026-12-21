@@ -125,6 +125,9 @@ pub mod engine {
     pub use super::dequant::dequant_row_fixed;
     /// `nous/src/gpu/nn/glue_q32.rs` names `crate::engine::F32Error`, the real crate's re-export.
     pub use super::f32_convert::F32Error;
+    /// `nous/src/gpu/nn/attn_read_exact.rs` names `crate::engine::F32`, the real crate's re-export
+    /// of `num::fp::F32` (`nous/src/engine/mod.rs:230`).
+    pub use super::fp::{F32, F64};
 
     /// The real `nous/src/engine/num/` and `nous/src/engine/ops/` parents, mirrored over the crate-root
     /// modules so the absolute `crate::engine::{num,ops}::*` paths in the mirrored files resolve.

@@ -910,12 +910,21 @@ and carries no `Vec` capacity: `proof/lakefile.lean:14-18` lists them (`Vec` cap
 unpatched backend and the model supplies the missing Lean definitions, so step 2 changes the built
 package, not the generated file. `proof/strip-modeled-axioms.py`, run by `regen.sh` after generation,
 removes the axiom stubs the model now supplies. `proof/opaque-tables.py`, run right after it, turns
-the format tables of `LEAN_OPAQUE_TABLES` in `regen.sh` (the IQ2/IQ1 lattice tables, Orca item 719)
-into `axiom`s: Aeneas emits a Rust array constant as `Array.make n [..]`, and the Lean elaborator
-fails a literal of 512 or more entries with "maximum recursion depth has been reached" at any
-`maxRecDepth`, so `lake build ApeironWord` fails on them. The audit admits each by name in
-`boundary-axioms.txt` (the lattice family), and the script exits 1 on a name with no `def`, so a
-renamed table cannot leave the boundary silently.
+the format tables of `LEAN_OPAQUE_TABLES` in `regen.sh` (the IQ lattice tables, Orca items 719
+and 725) into `axiom`s: Aeneas emits a Rust array constant as `Array.make n [..]`, and the Lean
+elaborator fails a literal of 512 or more entries with "maximum recursion depth has been
+reached" at any `maxRecDepth`, so `lake build ApeironWord` fails on them. The audit admits each
+by name in `boundary-axioms.txt` (the lattice family), and the script exits 1 on a name with no
+`def`, so a renamed table cannot leave the boundary silently.
+
+The item 725 regen at the merged pre-tag head added five axioms and removed none. Three are the
+`IQ3_XXS`, `IQ3_S` and `IQ1_M` `FastBlockDecoder::decode_step_avx2` twins (the `## SIMD twins`
+family; each has its `decode_step_portable` twin and the
+`avx2_fast_row_cores_match_the_portable_twins` row equality). `quant.iq_grids.IQ3_S_GRID` is the
+lattice family above (512 entries). `step.cols.Engine.compose_cols_recirculated` is the
+Recirculation dial's two-pass driver, named opaque in `regen.sh` because the pinned translator
+rejects returns inside nested loops; its callee `mix_l2` is named opaque with it but is outside
+the extracted closure, so it declares no axiom.
 
 Run Lean from the package directory, as `cd proof/corpus && lake build`; never `lake -d` from a
 directory without that package's `lean-toolchain` (`AGENTS.md` §10).

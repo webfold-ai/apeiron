@@ -80,6 +80,9 @@ chart.Iq1SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/
 chart.Iq2SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Iq2XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Iq2XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.Iq1MDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin decode_step_portable plus the avx2_fast_row_cores_match_the_portable_twins test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.Iq3SDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin decode_step_portable plus the avx2_fast_row_cores_match_the_portable_twins test, MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.Iq3XxsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin decode_step_portable plus the avx2_fast_row_cores_match_the_portable_twins test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Iq4XsDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Iq4NlDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.Q4_KDecoder.Insts.Apeiron_wordChartFastBlockDecoder.decode_step_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
@@ -90,7 +93,7 @@ chart.q8_0_row_kcols_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals
 chart.x86.avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.x86.dot16_i8	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.x86.dot32_i8	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
-chart.x86.dot32_ptr	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test (dot32_u8_i8 in the chart tests), MXCSR and LLVM codegen outside the claim. Grade tested.
+chart.x86.dot32_ptr	AVX2/stdarch SIMD operation; scalar twin portable_u8_i8_dot plus the chart tests' avx2-vs-portable dot equality (dot32_u8_i8), MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.x86.q4_k_window_dot	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.x86.tiled2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 core.core_arch.x86.avx._mm256_loadu_ps	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
@@ -118,12 +121,13 @@ chart.kcols.q4_k_row_lanes_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_
 chart.kcols.q6_k_row_lanes_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 chart.q5_0_row_kcols_avx2	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
 std_detect.detect.arch.x86.__is_feature_detected.f16c	AVX2/stdarch SIMD operation; scalar twin plus *_equals_scalar test, MXCSR and LLVM codegen outside the claim. Grade tested.
-## format tables (the IQ2/IQ1 lattice, Orca item 719)
-# FORMAT constants a lattice code indexes: transcribed by tools/item719-iq-grids.py from llama.cpp ggml-common.h at af6528e6 (the generator refuses any other header) and checked value for value by the crate test iq_grids_are_the_llama_cpp_tables. Aeneas emits each as `Array.make n [..]` whose length side condition `by simp` the Lean elaborator discharges only within maxRecDepth: the 512-, 1024- and 2048-entry lattices fail `lake build ApeironWord` at the default depth (the 256-entry IQ2_XXS lattice elaborates, as aes.SBOX does); the four are made one boundary family (`regen.sh` makes them opaque), so the lattice a code indexes is one thing. The two short sign/mask tables and the delta stay transparent. Grade tested.
+## format tables (the IQ lattice, Orca items 719 and 725)
+# FORMAT constants a lattice code indexes: transcribed by tools/item719-iq-grids.py from llama.cpp ggml-common.h at af6528e6 (the generator refuses any other header) and checked by the crate test iq_grids_are_the_llama_cpp_tables (the value sets, the first and last entries, the sign table's first rows and the delta - not every value against the header). Aeneas emits each as `Array.make n [..]` whose length side condition `by simp` the Lean elaborator discharges only within maxRecDepth: the 512-, 1024- and 2048-entry lattices fail `lake build ApeironWord` at the default depth (the 256-entry IQ2_XXS and IQ3_XXS lattices elaborate, as aes.SBOX does); the five are made one boundary family (`regen.sh` makes them opaque), so the lattice a code indexes is one thing. The short sign/mask tables and the delta stay transparent. Grade tested.
 quant.iq_grids.IQ1_S_GRID	format table: the IQ1_S lattice (the lattice family), tools/item719-iq-grids.py and the iq_grids_are_the_llama_cpp_tables test. Grade tested.
 quant.iq_grids.IQ2_S_GRID	format table: the IQ2_S lattice (the lattice family), tools/item719-iq-grids.py and the iq_grids_are_the_llama_cpp_tables test. Grade tested.
 quant.iq_grids.IQ2_XS_GRID	format table: the IQ2_XS lattice (the lattice family), tools/item719-iq-grids.py and the iq_grids_are_the_llama_cpp_tables test. Grade tested.
 quant.iq_grids.IQ2_XXS_GRID	format table: the IQ2_XXS lattice (the lattice family), tools/item719-iq-grids.py and the iq_grids_are_the_llama_cpp_tables test. Grade tested.
+quant.iq_grids.IQ3_S_GRID	format table: the IQ3_S lattice (the lattice family), tools/item719-iq-grids.py and the iq_grids_are_the_llama_cpp_tables test. Grade tested.
 ## host environment
 # Process flags, filesystem, threads, allocator tuning, CPU detection, tracing. Not computation on the model; named trust boundary, grade tested.
 alloc.fmt.format	host boundary: process flag, file, thread, allocator, CPU feature, tracing or formatting; no value of the extracted computation depends on its internals. Grade tested.
@@ -256,6 +260,7 @@ mixer.range_q32	source body the pinned translator rejects (could not match the c
 step.Engine.step_qkv_sched	source body the pinned translator rejects (could not match the contexts); the scheduled QKV driver is outside the corpus.
 step.cols.Engine.ffn_cols_tap	source body the pinned translator rejects (the tap tape holds two mutable buffers); the fused kernel and `swiglu_cols` are separate roots.
 step.cols.Engine.proj_cols	source body the pinned translator rejects (loop fixed-point context mismatch); the projection dispatch is outside the corpus.
+step.cols.Engine.compose_cols_recirculated	source body the pinned translator rejects (returns inside nested loops); the recirculated two-pass driver is outside the corpus, named opaque in regen.sh.
 step.cols.AddColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64.run	source body the pinned translator rejects (pool task match contexts); the pool dispatch is the named boundary and the serial body is proved.
 step.cols.NormColsCtx.Insts.Apeiron_wordChartTaskChunkTaskVecI64.run	source body the pinned translator rejects (pool task match contexts); the pool dispatch is the named boundary and the serial body is proved.
 step.rms_root	source body the pinned translator rejects (early returns inside loops); the callers carry the refusal chain.

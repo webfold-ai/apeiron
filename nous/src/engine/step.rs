@@ -1966,7 +1966,11 @@ impl Engine {
             Some(g) if n_affine > 0 => Some(AffineState::new(&g, n_affine)),
             _ => None,
         };
-        DecodeState { kv, affine }
+        DecodeState {
+            kv,
+            affine,
+            recirc_pending: None,
+        }
     }
 
     /// One greedy decode step over any schedule; `mode` selects the projection kernel.
@@ -2201,6 +2205,21 @@ pub struct DecodeState {
     pub kv: KvState,
     /// The affine layers' fixed-size states.
     pub affine: Option<AffineState>,
+    /// The two-stack decode's pending top pass: the source and destination residuals of the
+    /// token whose recirculated copy has not run yet. `None` unless
+    /// [`Engine::step_state_pipelined`] is used.
+    pub recirc_pending: Option<RecircPending>,
+}
+
+/// The saved residuals of the token whose recirculated top pass is pending in the two-stack
+/// decode. `zd` is the residual before layer `dest`, `zs` the residual after layer `source`;
+/// together they are the Eq. 1-2 mixture the pending top pass starts from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecircPending {
+    /// The destination residual, before layer `dest`, of the pending token.
+    pub zd: Vec<i64>,
+    /// The source residual, after layer `source`, of the pending token.
+    pub zs: Vec<i64>,
 }
 
 #[path = "step/attn_block.rs"]

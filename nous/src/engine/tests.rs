@@ -2214,6 +2214,45 @@ fn engine_recirculation_leaves_the_model_file_unchanged() {
 }
 
 #[test]
+fn engine_recirculation_pipelined_decode_equals_the_reference() {
+    // The two-stack wavefront batches the pending top pass with the current bottom pass in one
+    // layer loop. Its per-token logits, lagged by one call and drained at the end, must be the
+    // reference form's logits bit for bit: the batched columns are the same arithmetic.
+    let path = write_synth_gguf("recirc_pipe.gguf", None, false, false);
+    let mut e = Engine::open(&path).expect("load synthetic");
+    e.config.recirculation =
+        Some(Recirculation::new(ONE / 4, 1, 0).expect("the two-layer pair is admissible"));
+    let ids = [3u32, 1, 4, 1, 5, 9, 2];
+    let mut rk = e.state(ids.len() + 2).expect("kv ref");
+    let mut reference = Vec::new();
+    for &id in &ids {
+        reference.push(
+            e.step_logits_state(&mut rk, id, KernelMode::Exact)
+                .expect("reference step"),
+        );
+    }
+    let mut pk = e.state(ids.len() + 2).expect("kv pipe");
+    let mut pipelined = Vec::new();
+    for &id in &ids {
+        if let Some(l) = e
+            .step_logits_pipelined(&mut pk, id, KernelMode::Exact)
+            .expect("pipelined step")
+        {
+            pipelined.push(l);
+        }
+    }
+    if let Some(l) = e
+        .drain_logits_pipelined(&mut pk, KernelMode::Exact)
+        .expect("drain")
+    {
+        pipelined.push(l);
+    }
+    assert_eq!(pipelined.len(), reference.len());
+    assert_eq!(pipelined, reference, "the wavefront is not the reference");
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
 fn engine_recirculation_blockwise_alpha_zero_is_the_baseline() {
     // With alpha = 0 the second pass reproduces the first from `z_dest`, so no same-block token
     // can differ: the blockwise form must equal the plain forward bit for bit. This is the pin

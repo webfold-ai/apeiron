@@ -15,7 +15,7 @@
 
 use super::{
     add_assign_fixed, affine_slots, count_mixers, rms_with_gain_slice, softmax_slots, LayerIndex,
-    Sched, StepError,
+    RecircPending, Sched, StepError, StepResult,
 };
 use crate::engine::chart::ffn::{quant_acts_pooled, swiglu_cols};
 use crate::engine::chart::pool::{chunks_mut_global, width_global, FirstErr};
@@ -29,6 +29,8 @@ use crate::engine::kern::limb::{f16_project, f16_tile};
 use crate::engine::kern::matmat::matmat_q8act;
 use crate::engine::loader::{opt_slice, DecodeVectors, PayloadRef};
 use crate::engine::mixer::{AffineLayer, AffineState};
+use crate::engine::num::value::fixed_vector_checksum;
+use crate::engine::ops::sampler::argmax_fixed;
 use crate::engine::trace::{self, Phase};
 use crate::engine::{
     ffn_fixed, ffn_fixed_tapped, DecodeState, Engine, FfnStages, KernelMode, KvState, MatvecError,
@@ -456,6 +458,335 @@ impl Engine {
             start += size;
         }
         Ok(out)
+    }
+
+    /// One two-stack wavefront step: the current token's bottom pass (`0..=source`) and the
+    /// previous token's recirculated top pass (`dest..n_layer`) in ONE layer loop, so a layer in
+    /// `dest..=source` is read once for both columns.
+    ///
+    /// `top_mix` is the previous token's Eq. 1-2 mixture, or `None` on the warm-up step. The top
+    /// column runs at the previous position (`base - 1`) and the bottom at `base`; the layers
+    /// `dest..=source` rewind one position so the two appends land at `base - 1` and `base`, and the
+    /// bottom column's attention sees the top column's rewritten row before it (the wavefront's
+    /// order). The top column is placed first so the block's consecutive-position append assigns
+    /// it `base - 1` and the bottom `base`. Returns the top column's final residual (the previous
+    /// token's output) and the current token's `zd`/`zs` for the next step's mixture.
+    ///
+    /// # Errors
+    ///
+    /// [`StepError::BadConfig`] for a pair outside the stack, a layer at or above `dest` that is
+    /// not softmax, a frozen or pooled KV, an installed block index, or a wavefront step with no
+    /// warm-up position; otherwise the layer's own refusal.
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::too_many_lines,
+        clippy::type_complexity,
+        reason = "the caches, token, pending mixture, dial, schedule and kernel are its input; one \
+                  layer loop carries both stacks, and the result is the top residual plus the two \
+                  saved residuals"
+    )]
+    pub(super) fn compose_cols_wavefront(
+        &self,
+        kv: &mut KvState,
+        affine: &mut AffineState,
+        snapshot: &mut [AffineLayer],
+        token: u32,
+        top_mix: Option<Vec<i64>>,
+        r: super::recirc::Recirculation,
+        sched: Sched,
+        mode: KernelMode,
+    ) -> Result<(Option<Vec<i64>>, Vec<i64>, Vec<i64>), StepError> {
+        let cfg = &self.config;
+        if r.source >= cfg.n_layer || r.dest >= r.source {
+            return Err(StepError::BadConfig(format!(
+                "recirculation: source {} dest {} over {} layers",
+                r.source, r.dest, cfg.n_layer
+            )));
+        }
+        if kv.frozen_position().is_some() {
+            return Err(StepError::BadConfig(String::from(
+                "recirculation: frozen KV position",
+            )));
+        }
+        if kv.has_block_index() {
+            return Err(StepError::BadConfig(String::from(
+                "recirculation: the block index is installed",
+            )));
+        }
+        let mut layer = r.dest;
+        while layer < cfg.n_layer {
+            if cfg.mixers[layer] != MixerKind::Softmax {
+                return Err(StepError::BadConfig(format!(
+                    "recirculation: layer {layer} at or above dest {} is not softmax",
+                    r.dest
+                )));
+            }
+            layer += 1;
+        }
+        let slots = softmax_slots(&cfg.mixers);
+        let aslots = affine_slots(&cfg.mixers);
+        let layers = if matches!(sched, Sched::Resident)
+            && matches!(mode, KernelMode::Q8Act | KernelMode::Ternary)
+        {
+            self.resolve_layers()
+        } else {
+            Vec::new()
+        };
+        let eps = self.eps_fixed()?;
+        let mut ffn_scratch = crate::engine::chart::ffn::FfnScratch::default();
+        let base = if slots.iter().any(Option::is_some) {
+            kv.occupied(0).map_err(StepError::Kv)?
+        } else {
+            0
+        };
+        if top_mix.is_some() {
+            if base == 0 {
+                return Err(StepError::BadConfig(String::from(
+                    "recirculation: no warm-up position for the top stack",
+                )));
+            }
+            let mut at = r.dest;
+            while at <= r.source {
+                if let Some(slot) = slots[at] {
+                    kv.rewind(slot, base - 1).map_err(StepError::Kv)?;
+                }
+                at += 1;
+            }
+        }
+        let mut bottom: Vec<Vec<i64>> = Vec::with_capacity(1);
+        self.embed_push(token, sched, &mut bottom)?;
+        let mut top = top_mix;
+        let mut zd: Option<Vec<i64>> = None;
+        let mut zs: Option<Vec<i64>> = None;
+        let mut at = 0usize;
+        while at < cfg.n_layer {
+            if at == r.dest {
+                zd = bottom.first().cloned();
+            }
+            let bottom_active = at <= r.source;
+            let top_active = top.is_some() && at >= r.dest;
+            let mut active: Vec<Vec<i64>> = Vec::with_capacity(2);
+            if top_active {
+                if let Some(h) = top.take() {
+                    active.push(h);
+                }
+            }
+            if bottom_active {
+                if let Some(h) = bottom.pop() {
+                    active.push(h);
+                }
+            }
+            let mut no_tap: Option<Tap> = None;
+            // The pooled head dispatch is the single-column path's; the two-column overlap
+            // keeps the per-column loop, which is the bit-identical one (the pooled block read
+            // was measured to differ on this fixture).
+            let pooled =
+                matches!(mode, KernelMode::Q8Act | KernelMode::Ternary) && active.len() == 1;
+            self.layer_cols(
+                kv,
+                &mut *affine,
+                &mut *snapshot,
+                &layers,
+                at,
+                slots[at],
+                aslots[at],
+                &mut active,
+                &mut ffn_scratch,
+                eps,
+                sched,
+                mode,
+                pooled,
+                &mut no_tap,
+            )?;
+            if bottom_active {
+                bottom.push(active.pop().ok_or_else(|| {
+                    StepError::BadConfig(String::from("recirculation: empty bottom column"))
+                })?);
+            }
+            if top_active {
+                top = active.pop();
+            }
+            if at == r.source {
+                zs = bottom.first().cloned();
+            }
+            at += 1;
+        }
+        let zd = zd.ok_or(StepError::BadConfig(String::from(
+            "recirculation: destination not on the first pass",
+        )))?;
+        let zs = zs.ok_or(StepError::BadConfig(String::from(
+            "recirculation: source not on the first pass",
+        )))?;
+        Ok((top, zd, zs))
+    }
+
+    /// The output norm and the head on one final residual: the tail of [`Engine::compose_cols_in`].
+    ///
+    /// # Errors
+    ///
+    /// As the output norm and the head.
+    fn top_logits(
+        &self,
+        hidden: Vec<i64>,
+        sched: Sched,
+        mode: KernelMode,
+    ) -> Result<Vec<i64>, StepError> {
+        let vectors = self.decode_vectors();
+        let eps = self.eps_fixed()?;
+        let out_gain = opt_slice(&vectors.output_norm)
+            .ok_or_else(|| StepError::MissingTensor(TensorKey::top(PART_OUTPUT_NORM)))?;
+        let mut normed = norm_cols(out_gain, &[hidden], eps)?;
+        let xf = normed
+            .pop()
+            .ok_or_else(|| StepError::BadConfig(String::from("recirculation: empty top column")))?;
+        self.lm_head_fixed_sched(&xf, sched, mode)
+            .map_err(StepError::LmHead)
+    }
+
+    /// One two-stack decode step. The first call is the warm-up: it runs the bottom pass only and
+    /// returns `None`. Every later call batches the previous token's recirculated top pass with the
+    /// current token's bottom pass in one layer loop (weight bytes read once per layer) and returns
+    /// the previous token's logits: the pipeline's one-token lag. The dial-off path is
+    /// [`Engine::step_logits_state`], unchanged.
+    ///
+    /// # Errors
+    ///
+    /// [`StepError::BadConfig`] when the dial is off, or as
+    /// [`Engine::compose_cols_wavefront`].
+    pub fn step_logits_pipelined(
+        &self,
+        st: &mut DecodeState,
+        token_id: u32,
+        mode: KernelMode,
+    ) -> Result<Option<Vec<i64>>, StepError> {
+        let r = self
+            .config
+            .recirculation
+            .ok_or_else(|| StepError::BadConfig(String::from("recirculation: the dial is off")))?;
+        let top_mix = match &st.recirc_pending {
+            Some(p) => Some(super::recirc::mix_l2(&p.zd, &p.zs, r.alpha)?),
+            None => None,
+        };
+        let mut none_snap: [AffineLayer; 0] = [];
+        let mut empty = AffineState::empty();
+        let affine = match st.affine.as_mut() {
+            Some(a) => a,
+            None => &mut empty,
+        };
+        let (top, zd, zs) = self.compose_cols_wavefront(
+            &mut st.kv,
+            affine,
+            &mut none_snap,
+            token_id,
+            top_mix,
+            r,
+            Sched::Resident,
+            mode,
+        )?;
+        st.recirc_pending = Some(RecircPending { zd, zs });
+        match top {
+            None => Ok(None),
+            Some(h) => self.top_logits(h, Sched::Resident, mode).map(Some),
+        }
+    }
+
+    /// [`Engine::step_logits_pipelined`] as a [`StepResult`], `None` on the warm-up call.
+    ///
+    /// # Errors
+    ///
+    /// As [`Engine::step_logits_pipelined`].
+    pub fn step_state_pipelined(
+        &self,
+        st: &mut DecodeState,
+        token_id: u32,
+        mode: KernelMode,
+    ) -> Result<Option<StepResult>, StepError> {
+        match self.step_logits_pipelined(st, token_id, mode)? {
+            None => Ok(None),
+            Some(logits) => {
+                let token = argmax_fixed(&logits).map_err(StepError::Sampler)?;
+                Ok(Some(StepResult {
+                    token,
+                    logits_checksum: fixed_vector_checksum(&logits),
+                }))
+            }
+        }
+    }
+
+    /// Drain the last pending top pass of the two-stack decode: it runs alone over
+    /// `dest..n_layer` at the pending token's position, and its logits are returned.
+    ///
+    /// # Errors
+    ///
+    /// [`StepError::BadConfig`] when the dial is off or nothing is pending, or the layer's own
+    /// refusal.
+    pub fn drain_logits_pipelined(
+        &self,
+        st: &mut DecodeState,
+        mode: KernelMode,
+    ) -> Result<Option<Vec<i64>>, StepError> {
+        let r = self
+            .config
+            .recirculation
+            .ok_or_else(|| StepError::BadConfig(String::from("recirculation: the dial is off")))?;
+        let Some(pending) = st.recirc_pending.take() else {
+            return Ok(None);
+        };
+        let mix = super::recirc::mix_l2(&pending.zd, &pending.zs, r.alpha)?;
+        let slots = softmax_slots(&self.config.mixers);
+        let aslots = affine_slots(&self.config.mixers);
+        let layers = if matches!(mode, KernelMode::Q8Act | KernelMode::Ternary) {
+            self.resolve_layers()
+        } else {
+            Vec::new()
+        };
+        let eps = self.eps_fixed()?;
+        let mut ffn_scratch = crate::engine::chart::ffn::FfnScratch::default();
+        let mut none_snap: [AffineLayer; 0] = [];
+        let mut empty = AffineState::empty();
+        let affine = match st.affine.as_mut() {
+            Some(a) => a,
+            None => &mut empty,
+        };
+        let base = st.kv.occupied(0).map_err(StepError::Kv)?;
+        if base == 0 {
+            return Err(StepError::BadConfig(String::from(
+                "recirculation: nothing to drain",
+            )));
+        }
+        let mut at = r.dest;
+        while at <= r.source {
+            if let Some(slot) = slots[at] {
+                st.kv.rewind(slot, base - 1).map_err(StepError::Kv)?;
+            }
+            at += 1;
+        }
+        let mut active: Vec<Vec<i64>> = vec![mix];
+        let mut at = r.dest;
+        while at < self.config.n_layer {
+            let mut no_tap: Option<Tap> = None;
+            self.layer_cols(
+                &mut st.kv,
+                affine,
+                &mut none_snap,
+                &layers,
+                at,
+                slots[at],
+                aslots[at],
+                &mut active,
+                &mut ffn_scratch,
+                eps,
+                Sched::Resident,
+                mode,
+                matches!(mode, KernelMode::Q8Act | KernelMode::Ternary),
+                &mut no_tap,
+            )?;
+            at += 1;
+        }
+        let top = active.pop().ok_or_else(|| {
+            StepError::BadConfig(String::from("recirculation: empty drained column"))
+        })?;
+        self.top_logits(top, Sched::Resident, mode).map(Some)
     }
 
     /// One tapped prefill pass over `tokens` in blocks of [`super::prefill_block`]: the

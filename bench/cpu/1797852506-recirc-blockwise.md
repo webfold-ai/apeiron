@@ -51,6 +51,26 @@ Decode is unchanged from the reference form, because a single-token call is one 
 
 Same fixture, same tokens, outputs of `prefill_tap_cols` at block one and block thirty-two: max column relative L2 `3.755e-2`, max element difference `1.509e10` Q32.32 units, about `3.51` real units [real ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e]. That is the blockwise approximation's measured size on this model and pair, not a bound derived from alpha. It is why the wider-block rows are a cost result and not a quality result: the pre-registered perplexity experiment runs at block one, where the form is exact.
 
+## The two-stack decode
+
+The wavefront batches the pending top pass of the previous token with the current token's bottom pass in one layer loop. Layers below the destination run once (bottom only); layers from the destination to the source run once for two columns (top first, then bottom, so the bottom's attention sees the rewritten row); layers above the source run once (top only). The pin compares the lagged logit rows with the reference's on the fixture and asserts equality, so the batched columns are the same arithmetic [real ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e].
+
+Decode, the same token stream and step count, one probe run at load average in the low single digits [real evidence/item743/probe13.log]:
+
+| form | tok/s | ratio to dial off |
+| --- | ---: | ---: |
+| dial off | 42.754 | 1.00x |
+| sequential on | 35.472 | 1.21x slower |
+| two-stack on | 37.351 | 1.14x slower |
+
+The two-stack form runs at about 1.05x the sequential form's rate: it saves the repeated read of the layers in the overlap, not those layers' compute [real evidence/item743/probe13.log].
+
+The sequential form's layer floor is `32/24 = 1.333x` [projection: this pair on the fixture's layers].
+
+The two-stack form applies 31 column-layers over 24 layer reads, so its compute floor is `31/24 = 1.29x` with the overlap's weight bytes read once [projection: the same pair].
+
+It does not reach the paper's "nearly as efficient as one stack" on this serial CPU; that claim is about hardware running the two stacks concurrently [claim paper 2608.17981v3].
+
 ## What this does not cover
 
 - The device rows: the GPU dial is not implemented (`GpuDecode` is a recorded command buffer of fixed nodes), so nothing was measured on the 3060 under the item 523 lease or the 3090 Ti; the identity pin is host-only.

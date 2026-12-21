@@ -345,6 +345,57 @@ fn probe(a: &Args) -> Result<(), Box<dyn Error>> {
         }
         engine.config.recirculation = None;
     }
+    // The two-stack decode: the same cell, the pending top pass batched with the next token's
+    // bottom pass in one layer loop. The warm-up call returns nothing; the timed calls each return
+    // the previous token's result, and the drain finishes the last.
+    {
+        let dial = Recirculation::new(alpha, source, dest)?;
+        engine.config.recirculation = Some(dial);
+        // The pin first, on a short run: the wavefront's lagged logits, drained, equal the
+        // reference step's logits token for token. It is asserted, not eyeballed.
+        let pin = 8u32;
+        let mut rk = engine.state(pin as usize + 4)?;
+        let mut reference = Vec::new();
+        for i in 0..pin {
+            reference.push(engine.step_logits_state(&mut rk, i % 5 + 6, mode)?);
+        }
+        let mut pk = engine.state(pin as usize + 4)?;
+        let mut pipelined = Vec::new();
+        for i in 0..pin {
+            if let Some(l) = engine.step_logits_pipelined(&mut pk, i % 5 + 6, mode)? {
+                pipelined.push(l);
+            }
+        }
+        if let Some(l) = engine.drain_logits_pipelined(&mut pk, mode)? {
+            pipelined.push(l);
+        }
+        if pipelined != reference {
+            return Err(format!(
+                "two-stack pin failed: {} lagged logit rows against {} reference rows",
+                pipelined.len(),
+                reference.len()
+            )
+            .into());
+        }
+        println!(
+            "# two-stack pin source {source} dest {dest}: {} rows bit-identical to the reference",
+            reference.len()
+        );
+        // Then the timed run.
+        let mut st = engine.state(steps as usize + 8)?;
+        engine.step_state_pipelined(&mut st, 5, mode)?;
+        let t = Instant::now();
+        for i in 0..steps {
+            engine.step_state_pipelined(&mut st, i % 5 + 6, mode)?;
+        }
+        engine.drain_logits_pipelined(&mut st, mode)?;
+        let on = f64::from(steps) / t.elapsed().as_secs_f64();
+        println!(
+            "# two-stack alpha {:.4} source {source} dest {dest}: decode {on:.3} tok/s",
+            alpha as f64 / ONE
+        );
+        engine.config.recirculation = None;
+    }
     // The dial-off rate: a fresh state, two warm-up steps, then the timed ones.
     let mut st = engine.state(steps as usize + 8)?;
     engine.step_state(&mut st, 1, mode)?;

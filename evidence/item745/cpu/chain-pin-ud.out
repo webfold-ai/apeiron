@@ -1,138 +1,73 @@
 
 running 5 tests
-test q5_k_through_pack_group_is_refused_not_expanded ... blk.32.ffn_gate_exps.weight: refused: blk.32.ffn_gate_exps.weight: unknown type
-blk.32.ffn_up_exps.weight: refused: blk.32.ffn_up_exps.weight: unknown type
-blk.33.ffn_gate_exps.weight: refused: blk.33.ffn_gate_exps.weight: unknown type
-blk.33.ffn_up_exps.weight: refused: blk.33.ffn_up_exps.weight: unknown type
-blk.34.ffn_gate_exps.weight: refused: blk.34.ffn_gate_exps.weight: unknown type
-blk.34.ffn_up_exps.weight: refused: blk.34.ffn_up_exps.weight: unknown type
-blk.35.ffn_gate_exps.weight: refused: blk.35.ffn_gate_exps.weight: unknown type
-blk.35.ffn_up_exps.weight: refused: blk.35.ffn_up_exps.weight: unknown type
-blk.36.ffn_gate_exps.weight: refused: blk.36.ffn_gate_exps.weight: unknown type
-blk.36.ffn_up_exps.weight: refused: blk.36.ffn_up_exps.weight: unknown type
-blk.37.ffn_gate_exps.weight: refused: blk.37.ffn_gate_exps.weight: unknown type
-blk.37.ffn_up_exps.weight: refused: blk.37.ffn_up_exps.weight: unknown type
-blk.38.ffn_gate_exps.weight: refused: blk.38.ffn_gate_exps.weight: unknown type
-blk.38.ffn_up_exps.weight: refused: blk.38.ffn_up_exps.weight: unknown type
-blk.39.ffn_gate_exps.weight: refused: blk.39.ffn_gate_exps.weight: unknown type
-blk.39.ffn_up_exps.weight: refused: blk.39.ffn_up_exps.weight: unknown type
-blk.0.ffn_down_exps.weight: refused: blk.0.ffn_down_exps.weight: unknown type
-blk.1.ffn_down_exps.weight: refused: blk.1.ffn_down_exps.weight: unknown type
-blk.2.ffn_down_exps.weight: refused: blk.2.ffn_down_exps.weight: unknown type
-blk.3.ffn_down_exps.weight: refused: blk.3.ffn_down_exps.weight: unknown type
-blk.4.ffn_down_exps.weight: refused: blk.4.ffn_down_exps.weight: unknown type
-blk.5.ffn_down_exps.weight: refused: blk.5.ffn_down_exps.weight: unknown type
-blk.6.ffn_down_exps.weight: refused: blk.6.ffn_down_exps.weight: unknown type
-blk.7.ffn_down_exps.weight: refused: blk.7.ffn_down_exps.weight: unknown type
-blk.10.ffn_down_exps.weight: refused: blk.10.ffn_down_exps.weight: unknown type
-blk.11.ffn_down_exps.weight: refused: blk.11.ffn_down_exps.weight: unknown type
-blk.12.ffn_down_exps.weight: refused: blk.12.ffn_down_exps.weight: unknown type
-blk.13.ffn_down_exps.weight: refused: blk.13.ffn_down_exps.weight: unknown type
-blk.14.ffn_down_exps.weight: refused: blk.14.ffn_down_exps.weight: unknown type
-blk.15.ffn_down_exps.weight: refused: blk.15.ffn_down_exps.weight: unknown type
-blk.8.ffn_down_exps.weight: refused: blk.8.ffn_down_exps.weight: unknown type
-blk.9.ffn_down_exps.weight: refused: blk.9.ffn_down_exps.weight: unknown type
-blk.16.ffn_down_exps.weight: refused: blk.16.ffn_down_exps.weight: unknown type
-blk.17.ffn_down_exps.weight: refused: blk.17.ffn_down_exps.weight: unknown type
-blk.18.ffn_down_exps.weight: refused: blk.18.ffn_down_exps.weight: unknown type
-blk.19.ffn_down_exps.weight: refused: blk.19.ffn_down_exps.weight: unknown type
-blk.20.ffn_down_exps.weight: refused: blk.20.ffn_down_exps.weight: unknown type
-blk.21.ffn_down_exps.weight: refused: blk.21.ffn_down_exps.weight: unknown type
-blk.22.ffn_down_exps.weight: refused: blk.22.ffn_down_exps.weight: unknown type
-blk.23.ffn_down_exps.weight: refused: blk.23.ffn_down_exps.weight: unknown type
-blk.24.ffn_down_exps.weight: refused: blk.24.ffn_down_exps.weight: unknown type
-blk.25.ffn_down_exps.weight: refused: blk.25.ffn_down_exps.weight: unknown type
-blk.26.ffn_down_exps.weight: refused: blk.26.ffn_down_exps.weight: unknown type
-blk.27.ffn_down_exps.weight: refused: blk.27.ffn_down_exps.weight: unknown type
-blk.28.ffn_down_exps.weight: refused: blk.28.ffn_down_exps.weight: unknown type
-blk.29.ffn_down_exps.weight: refused: blk.29.ffn_down_exps.weight: unknown type
-blk.30.ffn_down_exps.weight: refused: blk.30.ffn_down_exps.weight: unknown type
-blk.31.ffn_down_exps.weight: refused: blk.31.ffn_down_exps.weight: unknown type
-blk.40.attn_k.weight: refused: blk.40.attn_k.weight: unknown type
-blk.40.attn_output.weight: refused: blk.40.attn_output.weight: unknown type
-blk.40.attn_q.weight: refused: blk.40.attn_q.weight: unknown type
-blk.40.attn_v.weight: refused: blk.40.attn_v.weight: unknown type
-blk.40.ffn_down_exps.weight: refused: blk.40.ffn_down_exps.weight: unknown type
-blk.40.ffn_down_shexp.weight: refused: blk.40.ffn_down_shexp.weight: unknown type
-blk.40.ffn_gate_exps.weight: refused: blk.40.ffn_gate_exps.weight: unknown type
-blk.40.ffn_gate_shexp.weight: refused: blk.40.ffn_gate_shexp.weight: unknown type
-blk.40.ffn_up_exps.weight: refused: blk.40.ffn_up_exps.weight: unknown type
-blk.40.ffn_up_shexp.weight: refused: blk.40.ffn_up_shexp.weight: unknown type
-blk.40.hc_attn_down_inject.weight: refused: blk.40.hc_attn_down_inject.weight: unknown type
-blk.40.hc_attn_up.weight: refused: blk.40.hc_attn_up.weight: unknown type
-blk.40.hc_ffn_down_inject.weight: refused: blk.40.hc_ffn_down_inject.weight: unknown type
-blk.40.hc_ffn_up.weight: refused: blk.40.hc_ffn_up.weight: unknown type
-blk.40.nextn.eh_proj.weight: refused: blk.40.nextn.eh_proj.weight: unknown type
-blk.40.nextn.hc_head_down.weight: refused: blk.40.nextn.hc_head_down.weight: unknown type
-blk.40.nextn.hc_head_up.weight: refused: blk.40.nextn.hc_head_up.weight: unknown type
-token_embd.weight: refused: token_embd.weight: unknown type
-1 tensors: blk.0.ffn_down_exps.weight: unknown type
-1 tensors: blk.1.ffn_down_exps.weight: unknown type
-1 tensors: blk.10.ffn_down_exps.weight: unknown type
-1 tensors: blk.11.ffn_down_exps.weight: unknown type
-1 tensors: blk.12.ffn_down_exps.weight: unknown type
-1 tensors: blk.13.ffn_down_exps.weight: unknown type
-1 tensors: blk.14.ffn_down_exps.weight: unknown type
-1 tensors: blk.15.ffn_down_exps.weight: unknown type
-1 tensors: blk.16.ffn_down_exps.weight: unknown type
-1 tensors: blk.17.ffn_down_exps.weight: unknown type
-1 tensors: blk.18.ffn_down_exps.weight: unknown type
-1 tensors: blk.19.ffn_down_exps.weight: unknown type
-1 tensors: blk.2.ffn_down_exps.weight: unknown type
-1 tensors: blk.20.ffn_down_exps.weight: unknown type
-1 tensors: blk.21.ffn_down_exps.weight: unknown type
-1 tensors: blk.22.ffn_down_exps.weight: unknown type
-1 tensors: blk.23.ffn_down_exps.weight: unknown type
-1 tensors: blk.24.ffn_down_exps.weight: unknown type
-1 tensors: blk.25.ffn_down_exps.weight: unknown type
-1 tensors: blk.26.ffn_down_exps.weight: unknown type
-1 tensors: blk.27.ffn_down_exps.weight: unknown type
-1 tensors: blk.28.ffn_down_exps.weight: unknown type
-1 tensors: blk.29.ffn_down_exps.weight: unknown type
-1 tensors: blk.3.ffn_down_exps.weight: unknown type
-1 tensors: blk.30.ffn_down_exps.weight: unknown type
-1 tensors: blk.31.ffn_down_exps.weight: unknown type
-1 tensors: blk.32.ffn_gate_exps.weight: unknown type
-1 tensors: blk.32.ffn_up_exps.weight: unknown type
-1 tensors: blk.33.ffn_gate_exps.weight: unknown type
-1 tensors: blk.33.ffn_up_exps.weight: unknown type
-1 tensors: blk.34.ffn_gate_exps.weight: unknown type
-1 tensors: blk.34.ffn_up_exps.weight: unknown type
-1 tensors: blk.35.ffn_gate_exps.weight: unknown type
-1 tensors: blk.35.ffn_up_exps.weight: unknown type
-1 tensors: blk.36.ffn_gate_exps.weight: unknown type
-1 tensors: blk.36.ffn_up_exps.weight: unknown type
-1 tensors: blk.37.ffn_gate_exps.weight: unknown type
-1 tensors: blk.37.ffn_up_exps.weight: unknown type
-1 tensors: blk.38.ffn_gate_exps.weight: unknown type
-1 tensors: blk.38.ffn_up_exps.weight: unknown type
-1 tensors: blk.39.ffn_gate_exps.weight: unknown type
-1 tensors: blk.39.ffn_up_exps.weight: unknown type
-1 tensors: blk.4.ffn_down_exps.weight: unknown type
-1 tensors: blk.40.attn_k.weight: unknown type
-1 tensors: blk.40.attn_output.weight: unknown type
-1 tensors: blk.40.attn_q.weight: unknown type
-1 tensors: blk.40.attn_v.weight: unknown type
-1 tensors: blk.40.ffn_down_exps.weight: unknown type
-1 tensors: blk.40.ffn_down_shexp.weight: unknown type
-1 tensors: blk.40.ffn_gate_exps.weight: unknown type
-1 tensors: blk.40.ffn_gate_shexp.weight: unknown type
-1 tensors: blk.40.ffn_up_exps.weight: unknown type
-1 tensors: blk.40.ffn_up_shexp.weight: unknown type
-1 tensors: blk.40.hc_attn_down_inject.weight: unknown type
-1 tensors: blk.40.hc_attn_up.weight: unknown type
-1 tensors: blk.40.hc_ffn_down_inject.weight: unknown type
-1 tensors: blk.40.hc_ffn_up.weight: unknown type
-1 tensors: blk.40.nextn.eh_proj.weight: unknown type
-1 tensors: blk.40.nextn.hc_head_down.weight: unknown type
-1 tensors: blk.40.nextn.hc_head_up.weight: unknown type
-1 tensors: blk.5.ffn_down_exps.weight: unknown type
-1 tensors: blk.6.ffn_down_exps.weight: unknown type
-1 tensors: blk.7.ffn_down_exps.weight: unknown type
-1 tensors: blk.8.ffn_down_exps.weight: unknown type
-1 tensors: blk.9.ffn_down_exps.weight: unknown type
-1 tensors: token_embd.weight: unknown type
-66 Q5_K tensors through pack_group: 66 distinct outcomes, f32 expansions 0
+test q5_k_through_pack_group_is_served_as_stored_not_expanded ... blk.32.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.32.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.33.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.33.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.34.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.34.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.35.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.35.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.36.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.36.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.37.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.37.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.38.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.38.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.39.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.39.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.0.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.1.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.2.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.3.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.4.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.5.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.6.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.7.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.10.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.11.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.12.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.13.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.14.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.15.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.8.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.9.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.16.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.17.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.18.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.19.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.20.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.21.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.22.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.23.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.24.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.25.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.26.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.27.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.28.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.29.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.30.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.31.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.attn_k.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.attn_output.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.attn_q.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.attn_v.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.ffn_down_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.ffn_down_shexp.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.ffn_gate_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.ffn_gate_shexp.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.ffn_up_exps.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.ffn_up_shexp.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.hc_attn_down_inject.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.hc_attn_up.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.hc_ffn_down_inject.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.hc_ffn_up.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.nextn.eh_proj.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.nextn.hc_head_down.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.40.nextn.hc_head_up.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+token_embd.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+66 tensors: served at Q5K
+66 Q5_K tensors through pack_group: 1 distinct outcomes, f32 expansions 0
 ok
 test q8_0_blocks_agree_with_llama_cpp ... Q8_0 synthetic: blocks 65536 nan 0 sum 0x001030a40f5f1700 xor 0x0000000035ba1e00 mix 0x4a86b1ccf7f0e300 maxabs 1199562752 (6.5504e4)
 Q8_0 real d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433: blocks 70623232 nan 0 sum 0x40ce2dc21bb28780 xor 0x00000000c733bb00 mix 0x377cc4aa6a471d80 maxabs 1090322944 (7.906494e0)
@@ -159,10 +94,10 @@ mixed group [blk.0.hc_attn_down_inject.weight, blk.0.hc_attn_norm.weight] -> ref
 ragged k -> refused: ["blk.0.hc_attn_down_inject.weight"]: a Q8_0 tensor (blk.0.hc_attn_down_inject.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 8208); pack_group refuses it rather than re-chart it
 ok
 test the_head_and_embedding_through_upload_rows_are_as_stored_or_refused_by_name ... file /home/user/.cache/item578-e3a/gguf/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf: sha256 d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433; the head carrier Q8, the LM head carrier Q8
-token_embd.weight: ggml type 13 dims [2048, 248320] carrier Q8 -> REFUSED: token_embd.weight: unknown type (f32 expansions 0)
+token_embd.weight: ggml type 13 dims [2048, 248320] carrier Q8 -> REFUSED: token_embd.weight: Q5_K is served only as stored at Carrier::Q5K (the DP4A chain loader); the dense chain's head has no Q5K arm (it is Q8) (f32 expansions 0)
 output.weight: ggml type 8 dims [2048, 248320] carrier Q8 -> the chart, 127139840 words + 15892480 dm (f32 expansions 0)
 output.weight: blocks 15892480 nan 0 maxabs 1053029632 (3.8272858e-1) sum 0x0ea2262ff72e6780 xor 0x000000003dffef00 mix 0x5f3e21ec2bf07d80; zero-sign differences 0
-head: 1 Q8_0 served as stored (0 f32 expansions), 1 refused by name (0 f32 expansions); the file's other head types are the float faces above
+head: 1 Q8_0 tensor(s) served as stored (0 f32 expansions), 1 refused by name; the file's other head types are the float faces above
 ok
 test the_previous_f32_chart_was_a_lossy_rechart_the_as_stored_chart_is_the_stored_face ... file /home/user/.cache/item578-e3a/gguf/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf: sha256 d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433
 blk.0.hc_attn_down_inject.weight: [8192, 260] blocks 66560: identical 0, d equal 0, lo equal 0, words equal 0; previous chart max abs 2.953e-3 max rel 4.976e-1
@@ -600,5 +535,5 @@ code range (qmax - qmin) histogram: 93:1 94:1 95:2 96:3 97:5 98:5 99:9 100:6 101
 code range 255 (the chart's assumption): 0 blocks; mean range 218.223
 ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 119.39s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 296.57s
 

@@ -18,7 +18,7 @@ use super::state::{dequant_rows, LayerCfg};
 use super::*;
 use crate::engine::loader::{EngineConfig, MixerKind};
 use crate::format::gguf::Gguf;
-use crate::format::quant::{GGML_TYPE_Q6_K, GGML_TYPE_Q8_0};
+use crate::format::quant::{GGML_TYPE_Q5_K, GGML_TYPE_Q6_K, GGML_TYPE_Q8_0};
 
 /// The layer configuration of `ec`, or the first restriction of fold's generality it violates.
 ///
@@ -195,6 +195,15 @@ k % 256 == 0"
         }
         let raw = gguf.tensor_bytes(t).map_err(|e| format!("{name}: {e:?}"))?;
         return pack_q8_0_raw(&raw, vocab, k).map_err(|e| format!("{name}: {e:?}"));
+    }
+    // The Q5_K block is served as stored by the DP4A chain loader (`pack_group` at
+    // `Carrier::Q5K`, item 728). The head has no Q5K arm, and a quantized weight is never
+    // expanded, so it is refused by name rather than re-charted through f32.
+    if t.ggml_type == GGML_TYPE_Q5_K {
+        return Err(format!(
+            "{name}: Q5_K is served only as stored at Carrier::Q5K (the DP4A chain loader); the \
+dense chain's head has no Q5K arm (it is {carrier:?})"
+        ));
     }
     let rows = dequant_rows(gguf, name, 0, vocab)?;
     Ok(pack_proj_f32(carrier, &[&rows], k, false))

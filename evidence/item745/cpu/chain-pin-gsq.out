@@ -1,54 +1,31 @@
 
 running 5 tests
-test q5_k_through_pack_group_is_refused_not_expanded ... output.weight: refused: output.weight: unknown type
-blk.0.ssm_out.weight: refused: blk.0.ssm_out.weight: unknown type
-blk.9.ssm_out.weight: refused: blk.9.ssm_out.weight: unknown type
-blk.11.attn_output.weight: refused: blk.11.attn_output.weight: unknown type
-blk.14.attn_qkv_gate.weight: refused: blk.14.attn_qkv_gate.weight: unknown type
-blk.14.ssm_out.weight: refused: blk.14.ssm_out.weight: unknown type
-blk.15.attn_q.weight: refused: blk.15.attn_q.weight: unknown type
-blk.16.attn_qkv_gate.weight: refused: blk.16.attn_qkv_gate.weight: unknown type
-blk.16.ssm_out.weight: refused: blk.16.ssm_out.weight: unknown type
-blk.17.attn_qkv_gate.weight: refused: blk.17.attn_qkv_gate.weight: unknown type
-blk.18.attn_qkv_gate.weight: refused: blk.18.attn_qkv_gate.weight: unknown type
-blk.18.ssm_out.weight: refused: blk.18.ssm_out.weight: unknown type
-blk.19.attn_q.weight: refused: blk.19.attn_q.weight: unknown type
-blk.20.ssm_out.weight: refused: blk.20.ssm_out.weight: unknown type
-blk.21.attn_qkv_gate.weight: refused: blk.21.attn_qkv_gate.weight: unknown type
-blk.21.ssm_out.weight: refused: blk.21.ssm_out.weight: unknown type
-blk.22.attn_qkv_gate.weight: refused: blk.22.attn_qkv_gate.weight: unknown type
-blk.22.ssm_out.weight: refused: blk.22.ssm_out.weight: unknown type
-blk.23.attn_output.weight: refused: blk.23.attn_output.weight: unknown type
-blk.24.attn_qkv_gate.weight: refused: blk.24.attn_qkv_gate.weight: unknown type
-blk.24.ssm_out.weight: refused: blk.24.ssm_out.weight: unknown type
-blk.25.ssm_out.weight: refused: blk.25.ssm_out.weight: unknown type
-blk.29.ssm_out.weight: refused: blk.29.ssm_out.weight: unknown type
-blk.37.ssm_out.weight: refused: blk.37.ssm_out.weight: unknown type
-1 tensors: blk.0.ssm_out.weight: unknown type
-1 tensors: blk.11.attn_output.weight: unknown type
-1 tensors: blk.14.attn_qkv_gate.weight: unknown type
-1 tensors: blk.14.ssm_out.weight: unknown type
-1 tensors: blk.15.attn_q.weight: unknown type
-1 tensors: blk.16.attn_qkv_gate.weight: unknown type
-1 tensors: blk.16.ssm_out.weight: unknown type
-1 tensors: blk.17.attn_qkv_gate.weight: unknown type
-1 tensors: blk.18.attn_qkv_gate.weight: unknown type
-1 tensors: blk.18.ssm_out.weight: unknown type
-1 tensors: blk.19.attn_q.weight: unknown type
-1 tensors: blk.20.ssm_out.weight: unknown type
-1 tensors: blk.21.attn_qkv_gate.weight: unknown type
-1 tensors: blk.21.ssm_out.weight: unknown type
-1 tensors: blk.22.attn_qkv_gate.weight: unknown type
-1 tensors: blk.22.ssm_out.weight: unknown type
-1 tensors: blk.23.attn_output.weight: unknown type
-1 tensors: blk.24.attn_qkv_gate.weight: unknown type
-1 tensors: blk.24.ssm_out.weight: unknown type
-1 tensors: blk.25.ssm_out.weight: unknown type
-1 tensors: blk.29.ssm_out.weight: unknown type
-1 tensors: blk.37.ssm_out.weight: unknown type
-1 tensors: blk.9.ssm_out.weight: unknown type
-1 tensors: output.weight: unknown type
-24 Q5_K tensors through pack_group: 24 distinct outcomes, f32 expansions 0
+test q5_k_through_pack_group_is_served_as_stored_not_expanded ... output.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.0.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.9.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.11.attn_output.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.14.attn_qkv_gate.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.14.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.15.attn_q.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.16.attn_qkv_gate.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.16.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.17.attn_qkv_gate.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.18.attn_qkv_gate.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.18.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.19.attn_q.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.20.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.21.attn_qkv_gate.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.21.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.22.attn_qkv_gate.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.22.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.23.attn_output.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.24.attn_qkv_gate.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.24.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.25.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.29.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+blk.37.ssm_out.weight: SERVED at Q5K through pack_group (f32 expansions 0)
+24 tensors: served at Q5K
+24 Q5_K tensors through pack_group: 1 distinct outcomes, f32 expansions 0
 ok
 test q8_0_blocks_agree_with_llama_cpp ... Q8_0 synthetic: blocks 65536 nan 0 sum 0x001030a40f5f1700 xor 0x0000000035ba1e00 mix 0x4a86b1ccf7f0e300 maxabs 1199562752 (6.5504e4)
 Q8_0 real d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11: blocks 14499840 nan 0 sum 0x0d47b9563eb29a40 xor 0x0000000001d38940 mix 0x8e6a6cd7fddda740 maxabs 1090297856 (7.8945313e0)
@@ -67,8 +44,9 @@ ok
 test the_head_and_embedding_through_upload_rows_are_as_stored_or_refused_by_name ... file /home/user/.cache/item523-models/qwen-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf: sha256 d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11; the head carrier Q8, the LM head carrier Q8
 token_embd.weight: ggml type 30 dims [2048, 248320] carrier Q8 -> the chart, 127139840 words + 15892480 dm (f32 expansions 1017118720)
 token_embd.weight: the float row face - the loader counted 1017118720 f32 weights widened (exact, not a quantized re-chart; the row dequantizer and dequant_rows each count) and packed at Q8
-output.weight: ggml type 13 dims [2048, 248320] carrier Q8 -> REFUSED: output.weight: unknown type (f32 expansions 0)
-head: 0 Q8_0 served as stored (0 f32 expansions), 1 refused by name (0 f32 expansions); the file's other head types are the float faces above
+output.weight: ggml type 13 dims [2048, 248320] carrier Q8 -> REFUSED: output.weight: Q5_K is served only as stored at Carrier::Q5K (the DP4A chain loader); the dense chain's head has no Q5K arm (it is Q8) (f32 expansions 0)
+no Q8_0 head tensor in this file: the Q8_0 head pin is NOT APPLICABLE; the as-stored path on blk.0.ffn_down_shexp.weight reads 0 f32 expansions over 32768 blocks, every weight equal to the stored face (686 differ only in a zero's sign: +0 on the affine face where d·q is −0)
+head: 0 Q8_0 tensor(s) served as stored (0 f32 expansions), 1 refused by name; the file's other head types are the float faces above
 ok
 test the_previous_f32_chart_was_a_lossy_rechart_the_as_stored_chart_is_the_stored_face ... file /home/user/.cache/item523-models/qwen-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf: sha256 d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11
 blk.0.ffn_down_shexp.weight: [512, 2048] blocks 32768: identical 21, d equal 21, lo equal 663, words equal 21; previous chart max abs 2.380e-3 max rel 4.978e-1
@@ -363,5 +341,5 @@ code range (qmax - qmin) histogram: 79:1 80:1 81:2 83:2 84:1 85:4 86:4 87:6 88:6
 code range 255 (the chart's assumption): 23768 blocks; mean range 207.118
 ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 47.32s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 96.26s
 

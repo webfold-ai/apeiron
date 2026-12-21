@@ -39,9 +39,10 @@ busy() {
 gap_from_last
 exec 9>>"$LOCK"
 cur=$(stat -c %i "$LOCK")
-# (/proc/locks lists a waiter as "-> FLOCK"; only the holders count)
-while holders=$(grep ":$cur " /proc/locks | grep -v -- "->"); [ -n "$holders" ]; do
-  holder=$(echo "$holders" | head -1 | awk '{print $5}')
+# (/proc/locks lists a waiter as "-> FLOCK"; only the holders that are LIVE processes count — a
+# FUSE lock entry can outlive its holder on this box, and a dead pid is not a lane)
+while holders=$(grep ":$cur " /proc/locks | grep -v -- "->" | awk '{print $5}' | while read -r p; do [ -d "/proc/$p" ] && echo "$p"; done); [ -n "$holders" ]; do
+  holder=$(echo "$holders" | head -1)
   [ -z "${foreign_since:-}" ] && foreign_since=$(date -u +%s) && echo "$(date -u +%FT%TZ) foreign holder pid $holder on inode $cur: waiting for its release" | tee -a "$LOG"
   sleep 10
 done

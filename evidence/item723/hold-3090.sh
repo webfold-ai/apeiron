@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # item 723: the 3090 Ti host lease — THE ONE SHARED LEASE of that host (the owner's rule after two
-# overlapping model loads overlap-killed a lane): /home/liam/gpu.lock, flock -w 900 || NOT RUN (rc
+# overlapping model loads overlap-killed a lane): the login's ~/gpu.lock, flock -w 900 || NOT RUN (rc
 # 75, the reading recorded), the granted FLOCK verified on the lock's CURRENT inode, the binary run
 # with fd 9 CLOSED (9>&-), flock -u 9, the gap after every release (this lane's and any lane's that
 # writes the shared log), never forced; no per-item lock files. The device is asserted and idle
@@ -10,7 +10,7 @@
 # Usage: hold-3090.sh <label> <binary> [args...]
 set -u
 export PATH=$HOME/.cargo/bin:$PATH
-LOCK=/home/liam/gpu.lock
+LOCK=$HOME/gpu.lock
 LOG=$HOME/item723-lease.log
 SHARED_LOG=$HOME/gpu-lease.log
 GAP=${ITEM723_GAP:-900}

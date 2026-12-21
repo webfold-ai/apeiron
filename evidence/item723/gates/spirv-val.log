@@ -1,0 +1,10 @@
+   Compiling nous v0.1.0 ($HOME/factory/item723-exp/nous)
+    Finished `release` profile [optimized] target(s) in 16.36s
+     Running tests/attn_read_spirv_val.rs ($HOME/factory/.target/apeiron-shared/release/deps/attn_read_spirv_val-82cf4bd0163b7e4c)
+
+running 1 test
+spirv-val: 14 modules accepted
+test the_attention_read_modules_validate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

@@ -36,7 +36,7 @@ mod cap;
 use cap::{bonsai, f32_tensor, fold_chart, small_projection, Capture, Pq2Tensor, STAGE_LN1_OUT};
 use nous::engine::{
     delta_chunk_apply, delta_chunk_compose, delta_chunk_decays, delta_chunk_pair, delta_head_chunk,
-    delta_head_step_ref, f32_to_fixed, ChunkAffine, F32,
+    delta_head_step_ref, f32_to_fixed, ChunkAffine, CHUNK_MAX, F32,
 };
 use nous::format::gguf::Gguf;
 use nous::gpu::nn::delta_chunk_bytes;
@@ -512,6 +512,218 @@ fn the_device_chunk_is_the_host_chunk_on_capture_rows() {
         assert_eq!(
             state_diff, 0,
             "the device exit states differ from the host chunk's"
+        );
+    }
+}
+
+// ── the rows: the tail's time per token at the Bonsai shape ───────────────────────────────────
+
+/// **The GDN tail's time per token on the capture's real rows** (Orca item 748): one chunk of
+/// `chunk` tokens through the per-token rule, the host chunk form and the device chunk form,
+/// like for like on the same words. The capture is `base` tokens long, so a `chunk`-token stream
+/// is its rows cycled (`t` reads row `t % base`): every word is the capture's own, and each dial
+/// runs one full chunk rather than a short tail.
+///
+/// The device form is timed with the DEVICE's timestamps ([`Gpu::time`], the Vulkan timestamp
+/// queries around the recorded dispatch), not the wall; the host forms with `Instant`, so a host
+/// figure is that host's and not the laptop's.
+#[test]
+#[ignore = "needs the Bonsai artifact, the capture and a Vulkan device"]
+fn the_chunk_rows_on_capture_rows() {
+    let Some(c) = Capture::load() else {
+        panic!("ITEM720_CAPTURE not staged")
+    };
+    let Some(gguf) = bonsai() else {
+        panic!("PQ2_BONSAI not staged")
+    };
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("SKIP: no Vulkan device ({e})");
+            return;
+        }
+    };
+    let host_i64 = |v: &[i64]| -> (Buffer, *mut u8) {
+        let (b, p) = gpu.host_read_buffer(std::mem::size_of_val(v));
+        unsafe { std::ptr::copy_nonoverlapping(v.as_ptr(), p.cast::<i64>(), v.len()) };
+        (b, p)
+    };
+    let base = c.ids.len();
+    let (dk, dv, heads) = (c.gdn_hd, c.gdn_hd, c.n_v_heads);
+    let (nk, hd) = (c.n_k_heads, c.gdn_hd);
+    let layer = c
+        .layers
+        .iter()
+        .find(|l| l.gdn)
+        .map(|l| l.index)
+        .expect("a GDN layer is recorded");
+    let r = tail_rows(&gguf, &c, layer, base);
+    println!(
+        "the capture is {base} tokens; the stream of a dial is its rows cycled to the dial's chunk"
+    );
+    let one = 1i64 << 32;
+    let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+    let spread = |v: &[f64]| {
+        v.iter().fold(f64::MIN, |a, &x| a.max(x)) - v.iter().fold(f64::MAX, |a, &x| a.min(x))
+    };
+    for chunk in [32usize, 64, 128] {
+        // the capture's rows cycled to `chunk` tokens: real words, one full chunk a dial
+        let mut tiled = Rows {
+            q: Vec::new(),
+            k: Vec::new(),
+            v: Vec::new(),
+            decay: Vec::new(),
+            beta: Vec::new(),
+        };
+        for t in 0..chunk {
+            let s = t % base;
+            tiled
+                .q
+                .extend_from_slice(&r.q[s * nk * hd..(s + 1) * nk * hd]);
+            tiled
+                .k
+                .extend_from_slice(&r.k[s * nk * hd..(s + 1) * nk * hd]);
+            tiled
+                .v
+                .extend_from_slice(&r.v[s * heads * hd..(s + 1) * heads * hd]);
+            tiled
+                .decay
+                .extend_from_slice(&r.decay[s * heads..(s + 1) * heads]);
+            tiled
+                .beta
+                .extend_from_slice(&r.beta[s * heads..(s + 1) * heads]);
+        }
+        let per: Vec<_> = (0..heads)
+            .map(|h| head_rows(&tiled, h, &c, chunk))
+            .collect();
+
+        // the per-token rule, every head, the state and c carried
+        let mut ta = Vec::new();
+        for _ in 0..3 {
+            let t0 = std::time::Instant::now();
+            for (q, k, v, dec, bet) in &per {
+                let mut s = vec![0i64; dk * dv];
+                let mut cc = one;
+                for t in 0..chunk {
+                    delta_head_step_ref(
+                        &mut s,
+                        &mut cc,
+                        &q[t * dk..(t + 1) * dk],
+                        &k[t * dk..(t + 1) * dk],
+                        &v[t * dv..(t + 1) * dv],
+                        dec[t],
+                        bet[t],
+                    )
+                    .expect("the rule");
+                }
+            }
+            ta.push(t0.elapsed().as_secs_f64());
+        }
+
+        // the host chunk form, every head
+        let mut tb = Vec::new();
+        if chunk <= CHUNK_MAX {
+            for _ in 0..3 {
+                let t0 = std::time::Instant::now();
+                for (q, k, v, dec, bet) in &per {
+                    let mut s = vec![0i64; dk * dv];
+                    let mut cc = one;
+                    delta_head_chunk(&mut s, &mut cc, q, k, v, dec, bet, dk, dv, chunk)
+                        .expect("the host chunk");
+                }
+                tb.push(t0.elapsed().as_secs_f64());
+            }
+        }
+        let host_refusal = if chunk <= CHUNK_MAX {
+            String::new()
+        } else {
+            let (q, k, v, dec, bet) = &per[0];
+            let mut s = vec![0i64; dk * dv];
+            let mut cc = one;
+            let e = delta_head_chunk(&mut s, &mut cc, q, k, v, dec, bet, dk, dv, chunk)
+                .expect_err("the host chunk refuses past CHUNK_MAX");
+            format!("REFUSED by the host: {e:?} (CHUNK_MAX = {CHUNK_MAX})")
+        };
+
+        // the device chunk form: one dispatch of `heads` workgroups, the device's timestamps
+        let (s_b, _s_p) = host_i64(&vec![0i64; heads * dk * dv]);
+        let (c_b, _c_p) = host_i64(&vec![one; heads]);
+        let (o_b, _o_p) = host_i64(&vec![0i64; heads * chunk * dv]);
+        let mut qf = Vec::new();
+        let mut kf = Vec::new();
+        let mut vf = Vec::new();
+        let mut decf = Vec::new();
+        let mut betf = Vec::new();
+        for (q, k, v, dec, bet) in &per {
+            qf.extend_from_slice(q);
+            kf.extend_from_slice(k);
+            vf.extend_from_slice(v);
+            decf.extend_from_slice(dec);
+            betf.extend_from_slice(bet);
+        }
+        let q_b = gpu.upload(&qf);
+        let k_b = gpu.upload(&kf);
+        let v_b = gpu.upload(&vf);
+        let dec_b = gpu.upload(&decf);
+        let bet_b = gpu.upload(&betf);
+        let u_b = gpu.upload(&vec![0i64; heads * chunk * dv]);
+        let s0_b = gpu.upload(&vec![0i64; heads * dk * dv]);
+        let nr_b = gpu.upload(&[chunk as u32]);
+        let (st_b, st_p) = gpu.host_read_buffer(4);
+        unsafe { std::ptr::write(st_p.cast::<u32>(), 0) };
+        let spv = delta_chunk_bytes(dk as u32, dv as u32, chunk as u32);
+        let pipe = gpu.pipeline(&spv, 12);
+        let set = gpu.bind(
+            &pipe,
+            &[
+                &s_b, &c_b, &q_b, &k_b, &v_b, &dec_b, &bet_b, &o_b, &u_b, &nr_b, &st_b, &s0_b,
+            ],
+        );
+        let d = Dispatch {
+            pipe,
+            dset: set,
+            groups: (1, heads as u32),
+        };
+        // an idle device runs its first dispatch at idle clocks
+        for _ in 0..3 {
+            gpu.run(&[d]);
+        }
+        let mut td = Vec::new();
+        for _ in 0..3 {
+            td.push(1e-6 * gpu.time(&[d]));
+        }
+        assert_eq!(
+            unsafe { *st_p.cast::<u32>() },
+            0,
+            "the device kernel left STATE_BOUND"
+        );
+        let us = |x: f64| 1e6 * x / chunk as f64;
+        println!(
+            "ROWS chunk {chunk} rows {chunk} dk {dk} dv {dv} heads {heads}: per-token rule {:.1} us/token (spread {:.1}%); host chunk {}; device chunk {:.1} us/token (spread {:.1}%) [{:.3} ms a chunk]",
+            us(mean(&ta)),
+            100.0 * spread(&ta) / mean(&ta),
+            if tb.is_empty() {
+                host_refusal
+            } else {
+                format!(
+                    "{:.1} us/token (spread {:.1}%), {:.2}x the rule",
+                    us(mean(&tb)),
+                    100.0 * spread(&tb) / mean(&tb),
+                    mean(&ta) / mean(&tb)
+                )
+            },
+            us(mean(&td)),
+            100.0 * spread(&td) / mean(&td),
+            1e3 * mean(&td)
+        );
+        println!(
+            "  device chunk against the per-token rule: {:.2}x; against the host chunk: {}",
+            mean(&ta) / mean(&td),
+            if tb.is_empty() {
+                String::from("no host chunk to compare")
+            } else {
+                format!("{:.2}x", mean(&tb) / mean(&td))
+            }
         );
     }
 }

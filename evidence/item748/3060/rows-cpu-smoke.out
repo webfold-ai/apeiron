@@ -1,0 +1,17 @@
+
+running 1 test
+test the_chunk_rows_on_capture_rows ... capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
+artifact $MOUNT: sha256 computed over the file ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+GDN rows: layer 0, 8 tokens, q/k 2048, v 6144, conv 10240, heads 48/16 x 128
+the capture is 8 tokens; the stream of a dial is its rows cycled to the dial's chunk
+ROWS chunk 32 rows 32 dk 128 dv 128 heads 48: per-token rule 3866.1 us/token (spread 9.6%); host chunk 4923.4 us/token (spread 3.1%), 0.79x the rule; device chunk 12915.0 us/token (spread 4.7%) [413.281 ms a chunk]
+  device chunk against the per-token rule: 0.30x; against the host chunk: 0.38x
+ROWS chunk 64 rows 64 dk 128 dv 128 heads 48: per-token rule 4133.4 us/token (spread 8.1%); host chunk 5439.3 us/token (spread 11.4%), 0.76x the rule; device chunk 21450.9 us/token (spread 12.6%) [1372.855 ms a chunk]
+  device chunk against the per-token rule: 0.19x; against the host chunk: 0.25x
+ROWS chunk 128 rows 128 dk 128 dv 128 heads 48: per-token rule 4216.5 us/token (spread 10.8%); host chunk REFUSED by the host: BadConfig("affine chunk length") (CHUNK_MAX = 64); device chunk 37025.8 us/token (spread 5.5%) [4739.303 ms a chunk]
+  device chunk against the per-token rule: 0.11x; against the host chunk: no host chunk to compare
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 85.95s
+

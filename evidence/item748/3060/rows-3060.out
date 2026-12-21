@@ -1,0 +1,22 @@
+2026-12-21T15:34:44Z foreign holder pid 2078944 on inode 15001906: waiting for its release
+2026-12-21T16:11:58Z foreign holder released after 2234s of this wait; gap 900s
+2026-12-21T16:32:42Z lease taken (flock inode 15001906, holder pid 2149119, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: rows-bonsai-3060-chunk32-64-128 binary: sh (fd 9 closed for it, run timeout 2400s)
+
+running 1 test
+test the_chunk_rows_on_capture_rows ... capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
+artifact $MOUNT: sha256 computed over the file ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+GDN rows: layer 0, 8 tokens, q/k 2048, v 6144, conv 10240, heads 48/16 x 128
+the capture is 8 tokens; the stream of a dial is its rows cycled to the dial's chunk
+ROWS chunk 32 rows 32 dk 128 dv 128 heads 48: per-token rule 3858.2 us/token (spread 6.7%); host chunk 4564.5 us/token (spread 4.1%), 0.85x the rule; device chunk 659.0 us/token (spread 0.4%) [21.088 ms a chunk]
+  device chunk against the per-token rule: 5.85x; against the host chunk: 6.93x
+ROWS chunk 64 rows 64 dk 128 dv 128 heads 48: per-token rule 3731.1 us/token (spread 9.5%); host chunk 5085.2 us/token (spread 1.0%), 0.73x the rule; device chunk 1115.0 us/token (spread 0.2%) [71.362 ms a chunk]
+  device chunk against the per-token rule: 3.35x; against the host chunk: 4.56x
+ROWS chunk 128 rows 128 dk 128 dv 128 heads 48: per-token rule 3944.9 us/token (spread 10.5%); host chunk REFUSED by the host: BadConfig("affine chunk length") (CHUNK_MAX = 64); device chunk 2088.0 us/token (spread 0.0%) [267.263 ms a chunk]
+  device chunk against the per-token rule: 1.89x; against the host chunk: no host chunk to compare
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 20.42s
+
+2026-12-21T16:33:02Z rc=0 vram_used_end_mib=1
+2026-12-21T16:33:03Z released

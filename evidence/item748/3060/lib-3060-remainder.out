@@ -1,0 +1,248 @@
+2026-12-21T17:51:22Z gap: sleeping 705s to keep the 900s gap after the latest release 2026-12-21T17:48:07Z
+2026-12-21T18:03:08Z lease taken (flock inode 15001906, holder pid 2429891, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpu-lib-suite-3060-remainder binary: sh (fd 9 closed for it, run timeout 7200s)
+
+running 227 tests
+test gpu::nn::train::mixer::tests::delta_bwd_timing ... ignored, needs a Vulkan device; reports the paired walls
+test gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl ... FAILED
+test gpu::simt::hadamard::tests::module_declares_int64_and_bound_is_tight ... ok
+test gpu::simt::hadamard::tests::module_walks ... ok
+test gpu::simt::hadamard::tests::pack_signs_layout ... ok
+test gpu::simt::hadamard::tests::refuses_bad_local - should panic ... ok
+test gpu::simt::hadamard::tests::refuses_block_over_max_k - should panic ... ok
+test gpu::simt::hadamard::tests::refuses_non_power_of_two_block - should panic ... ok
+test gpu::simt::superblock::batch_rt_plane_tests::q4_batch_rt_module_still_emits ... ok
+test gpu::simt::superblock::batch_rt_plane_tests::q5_batch_rt_module_is_refused - should panic ... ok
+test gpu::simt::superblock::q3_plane_tests::q3_chart_is_three_bits_per_weight ... ok
+test gpu::simt::superblock::q3_plane_tests::q3_planes_round_trip ... ok
+test gpu::simt::superblock::sb_carrier_tests::q4_and_q8_superblock_modules_emit_and_are_distinct ... ok
+test gpu::simt::superblock::sb_carrier_tests::the_code_geometry_closes_at_one_byte_per_lane ... ok
+test gpu::simt::superblock::two_level_chart_tests::two_level_gpu_chart_is_a_permutation_of_the_row_chart ... ok
+test gpu::simt::superblock::two_level_chart_tests::two_level_gpu_chart_is_dm_over_two_plus_one_word_per_eight_blocks ... ok
+test gpu::simt::tests::dp4a_iq4_module_walks ... ok
+test gpu::simt::tests::dp4a_iq_lattice_module_walks ... ok
+test gpu::simt::tests::dp4a_module_walks ... ok
+test gpu::simt::tests::gemv_module_walks ... ok
+test gpu::simt::tests::isa_is_twelve ... ok
+test gpu::simt::tests::known_encodings ... ok
+test gpu::simt::tests::module_walks ... ok
+test gpu::simt::tests::reference_points ... ok
+test gpu::vulkan::loader_tests::device_entry_names_take_the_core_khr_and_ext_names ... ok
+test gpu::vulkan::loader_tests::open_library_loads_a_present_soname ... ok
+test gpu::vulkan::loader_tests::the_instance_version_is_the_loader_capped_at_1_3 ... ok
+test gpu::vulkan::loader_tests::the_loader_name_is_the_soname_and_one_nul ... ok
+test gpu::vulkan::loader_tests::the_subgroup_query_writes_only_its_struct ... ok
+test learn::code::lloyd::tests::learn_code_lloyd_centroid_rounds_half_to_even ... ok
+test learn::code::lloyd::tests::learn_code_lloyd_fit_code_counts_initial_codebook_and_iteration ... ok
+test learn::code::lloyd::tests::learn_code_lloyd_l2_l3_l4_hold_on_pseudo_random_data ... ok
+test learn::code::lloyd::tests::learn_code_lloyd_nearest_index_matches_oracle_and_l1 ... ok
+test learn::code::lloyd::tests::learn_code_lloyd_refusals ... ok
+test learn::code::lloyd::tests::learn_code_lloyd_refusals_overflow ... ok
+test learn::code::lloyd::tests::learn_code_lloyd_second_step_on_a_converged_codebook_changes_nothing ... ok
+test learn::code::lloyd::tests::learn_code_lloyd_ternary_scale_and_codes_on_ternary_data ... ok
+test learn::fold::stats::parts::k5::k5_paired ... ignored, measurement: release run, five alternating arms
+test learn::grad::adam::tests::first_step_moves_by_lr_times_sign ... ok
+test learn::grad::adam::tests::width_disagreement_is_refused ... ok
+test learn::grad::attn::tests::attn_refusals_reached ... ok
+test learn::grad::attn::tests::bwd_output_words_pinned ... ok
+test learn::grad::attn::tests::causal_mask_later_keys_do_not_leak ... ok
+test learn::grad::attn::tests::exp_saturation_far_entry_is_exact_zero ... ok
+test learn::grad::attn::tests::fd_fixture_mha_t2_hd2 ... ok
+test learn::grad::attn::tests::fd_fixture_two_heads_gqa_t3_hd4 ... ok
+test learn::grad::attn::tests::fd_fixture_two_heads_gqa_t4_hd8 ... ok
+test learn::grad::attn::tests::kern_bench ... ignored, measurement: 5 alternating runs at the production shape
+test learn::grad::attn::tests::kern_fd_fixture_gqa_and_mha ... ok
+test learn::grad::attn::tests::kern_one_token_row_is_exact ... ok
+test learn::grad::attn::tests::kern_refusals_map_to_attn_errors ... ok
+test learn::grad::attn::tests::kern_route_error_against_exact_body ... ok
+test learn::grad::attn::tests::one_token_row_is_exact ... ok
+test learn::grad::attn::tests::rope_adjoint_exact_and_rounded_bound ... ok
+test learn::grad::attn::tests::rope_refusals_reached ... ok
+test learn::grad::attn::tests::zero_row_is_uniform ... ok
+test learn::grad::dense::tests::div_round_is_nearest_ties_away_from_zero_for_both_signs ... ok
+test learn::grad::dense::tests::linear_adjoint_identity_exact_in_i128 ... ok
+test learn::grad::dense::tests::linear_public_outputs_are_rounded_raw ... ok
+test learn::grad::dense::tests::linear_refusals_reach_every_arm ... ok
+test learn::grad::dense::tests::rmsnorm_bwd_boundary_rows ... ok
+test learn::grad::dense::tests::rmsnorm_bwd_central_difference_fixtures ... ok
+test learn::grad::dense::tests::rmsnorm_refusals_reach_every_arm ... ok
+test learn::grad::dense::tests::swiglu_bwd_boundary_values ... ok
+test learn::grad::dense::tests::swiglu_bwd_central_difference_fixtures ... ok
+test learn::grad::dense::tests::swiglu_refusals_reach_every_arm ... ok
+test learn::grad::head::tests::head_chunked_is_independent_of_chunk ... ok
+test learn::grad::head::tests::head_chunked_refusals_are_reached ... ok
+test learn::grad::head::tests::head_gradients_are_the_exact_chain_rule ... ok
+test learn::grad::head::tests::head_gradients_match_central_difference ... ok
+test learn::grad::head::tests::kl_and_tv_vanish_at_equal_logits_and_one_element_rows ... ok
+test learn::grad::head::tests::kl_gradient_matches_central_difference ... ok
+test learn::grad::head::tests::kl_is_nonnegative_within_derived_bound ... ok
+test learn::grad::head::tests::row_refusals_are_reached ... ok
+test learn::grad::head::tests::softmax_sums_to_one_within_derived_bound ... ok
+test learn::grad::head::tests::tv_gradient_matches_central_difference ... ok
+test learn::grad::head::tests::tv_lies_in_zero_one ... ok
+test learn::grad::head::tests::underflow_flushes_p_and_keeps_log_p ... ok
+test learn::grad::model::tests::backward_matches_finite_difference ... ok
+test learn::grad::model::tests::zero_discrepancy_gives_zero_gradient ... ok
+test learn::nanoquant::tests::admm_loss_on_a_sign_factor_matches_the_reference_band ... ok
+test learn::nanoquant::tests::dense_residual_clears_a_sign_target_and_absorbs_the_salient_column ... ok
+test learn::nanoquant::tests::dense_residual_layers_are_sequential ... ok
+test learn::nanoquant::tests::dense_residual_refuses_a_short_matrix ... ok
+test learn::nanoquant::tests::dense_residual_serves_through_the_engine ... ok
+test learn::nanoquant::tests::export_serves_the_b_step_product_not_its_column_rescaling ... ok
+test learn::nanoquant::tests::fro2_carries_a_row_past_the_word_range ... ok
+test learn::nanoquant::tests::limb_refusals_keep_their_reason ... ok
+test learn::nanoquant::tests::normals_match_sequential ... ok
+test learn::nanoquant::tests::spd_inverse_base_wall ... ignored, microbench
+test learn::nanoquant::tests::spd_inverse_inline_matches_pooled ... ok
+test learn::nanoquant::tests::spd_inverse_inverts ... ok
+test learn::nanoquant::tests::spd_inverse_matches_serial ... ok
+test learn::nanoquant::tests::spd_inverse_split_wall ... ignored, microbench
+test learn::nanoquant::tests::the_base_factor_agrees_with_the_recursion ... ok
+test learn::nanoquant::tests::x_step_keeps_a_quiet_rank_across_a_2_pow_16_spread ... ok
+test learn::nanoquant::tests::x_update_phases ... ignored, measurement: release run, three timed passes per side
+test learn::syrk_i8::shard_tests::merge_is_order_free_and_unfold_is_exact ... ok
+test learn::syrk_i8::shard_tests::the_read_solves_the_normal_equations ... ok
+test match_head::tests::a_collision_is_rejected_by_the_stored_context ... ok
+test match_head::tests::a_context_seen_once_is_a_hit_only_where_it_has_a_successor ... ok
+test match_head::tests::the_domain_is_enforced ... ok
+test match_head::tests::the_last_occurrence_predicts_its_continuation ... ok
+test match_head::tests::the_run_extends_beyond_the_key ... ok
+test match_head::tests::the_shortest_context_has_no_prediction ... ok
+test numeric::fixed_exp::tests::accuracy_against_f64_exp ... ok
+test numeric::fixed_exp::tests::monotone_on_a_sample ... ok
+test numeric::fixed_exp::tests::zero_and_boundaries ... ok
+test numeric::fixed_ln::tests::ln_accuracy_dense_sweep ... ok
+test numeric::fixed_ln::tests::ln_exact_and_powers_of_two ... ok
+test numeric::fixed_ln::tests::ln_refusals ... ok
+test numeric::fixed_ln::tests::sigmoid_accuracy_monotonicity_and_symmetry ... ok
+test numeric::fixed_ln::tests::softplus_accuracy_and_monotonicity ... ok
+test numeric::fixed_rsqrt::tests::accuracy_on_a_dense_grid ... ok
+test numeric::fixed_rsqrt::tests::exact_identities_and_boundaries ... ok
+test numeric::fixed_rsqrt::tests::monotone_decreasing_on_a_sample ... ok
+test numeric::fixed_trig::tests::accuracy_against_f64_sin_cos ... ok
+test numeric::fixed_trig::tests::atan2_matches_f64_within_the_derived_bound ... ok
+test numeric::fixed_trig::tests::atan2_refuses_only_unrepresentable_magnitudes ... ok
+test numeric::fixed_trig::tests::exact_and_near_values ... ok
+test numeric::fixed_trig::tests::monotone_across_the_base_interval ... ok
+test numeric::fixed_trig::tests::refuses_outside_the_window ... ok
+test numeric::register::tests::checked_mul_agrees_with_cell_mul_without_overflow ... ok
+test numeric::register::tests::checked_mul_refuses_overflow_and_agrees_where_it_fits ... ok
+test numeric::register::tests::elliptic_stage_at_one_one_subtracts_adds ... ok
+test numeric::register::tests::elliptic_stage_scales_the_sum_of_squares_by_the_norm_form ... ok
+test numeric::register::tests::refuses_bad_domain_and_overflow ... ok
+test numeric::register::tests::stage_by_w_then_conj_w_is_the_norm_form ... ok
+test phase::tests::a_document_reset_drops_the_history ... ok
+test phase::tests::an_empty_history_reads_the_origin_cell ... ok
+test phase::tests::the_cell_is_a_function_of_the_ordered_history ... ok
+test phase::tests::the_table_totals_are_the_tokens_it_folded ... ok
+test session::tests::a_declaration_is_read_after_a_restart ... ok
+test session::tests::a_new_value_on_a_known_key_needs_two_observations ... ok
+test session::tests::a_partial_key_needs_two_observations ... ok
+test session::tests::a_saved_store_round_trips_through_the_filesystem ... ok
+test session::tests::a_whole_question_is_a_one_shot_pointer ... ok
+test session::tests::an_invalid_snapshot_leaves_the_store_unchanged ... ok
+test session::tests::corrupt_serialized_stores_are_rejected ... ok
+test session::tests::normalize_keeps_content_words ... ok
+test session::tests::one_hundred_thousand_cells_load_under_one_second ... ok
+test session::tests::rollback_deletes_a_slot_created_after_the_snapshot ... ok
+test session::tests::rollback_deletes_a_total_created_after_the_snapshot ... ok
+test session::tests::rollback_drops_a_pending_observation ... ok
+test session::tests::rollback_restores_the_earlier_declaration ... ok
+test session::tests::rollback_truncates_the_arena ... ok
+test session::tests::rollback_write_100_50_replay_50_is_byte_identical ... ok
+test stream::tests::channel_agrees_with_the_cell_accessors ... ok
+test stream::tests::channel_product_is_the_norm_form ... ok
+test stream::tests::channel_reads_match_the_pairwise_channel_sums ... ok
+test stream::tests::channel_refuses_each_overflowing_lane ... ok
+test stream::tests::channel_roots_square_to_the_hyperbolic_sigma ... ok
+test stream::tests::empty_state_reads_zero ... ok
+test stream::tests::empty_state_reads_zero_on_both_channels ... ok
+test stream::tests::gram_accumulates_the_pairwise_sums ... ok
+test stream::tests::gram_boundary_products_fit ... ok
+test stream::tests::gram_empty_refuses_the_read ... ok
+test stream::tests::gram_i64_twin_agrees_on_the_shared_domain ... ok
+test stream::tests::gram_push_refuses_each_overflowing_lane ... ok
+test stream::tests::gram_read_is_exact_on_a_known_line ... ok
+test stream::tests::gram_read_is_permutation_invariant ... ok
+test stream::tests::gram_read_refuses_when_the_determinant_leaves_i128 ... ok
+test stream::tests::gram_read_satisfies_the_normal_equations ... ok
+test stream::tests::gram_singular_design_refuses ... ok
+test stream::tests::gram_wide_refuses_a_product_that_leaves_i128 ... ok
+test stream::tests::overflowing_push_refuses_and_leaves_the_state_unchanged ... ok
+test stream::tests::overflowing_read_refuses ... ok
+test stream::tests::permutation_leaves_the_read_bit_identical ... ok
+test stream::tests::push_refuses_each_overflowing_lane ... ok
+test stream::tests::read_does_not_divide_by_a_zero_normalizer ... ok
+test stream::tests::read_matches_the_pairwise_sums ... ok
+test stream::tests::read_refuses_each_overflowing_cell ... ok
+test streams::tests::a_refused_decode_step_creates_no_slot_and_commits_the_push ... ok
+test streams::tests::a_refused_push_leaves_the_container_unchanged ... ok
+test streams::tests::absent_keys_read_the_empty_state ... ok
+test streams::tests::growth_preserves_every_key ... ok
+test streams::tests::keys_accumulate_independently ... ok
+test streams::tests::one_key_matches_the_single_stream ... ok
+test streams::tests::the_decode_step_matches_push_then_read ... ok
+test token_bank::tests::a_saturated_slot_counts_no_further ... ok
+test token_bank::tests::an_observed_successor_is_returned_by_its_head ... ok
+test token_bank::tests::an_out_of_vocabulary_token_refuses_unchanged ... ok
+test token_bank::tests::reset_drops_the_context_and_keeps_the_counts ... ok
+test token_bank::tests::the_context_tag_separates_a_shared_bucket ... ok
+test token_bank::tests::the_frequent_successor_survives_eviction ... ok
+test token_bank::tests::the_parallel_fit_equals_the_sequential_fit ... ok
+test token_bank::tests::the_shape_head_separates_tokens_with_the_same_length ... ok
+test token_bank::tests::the_table_bytes_are_fixed_at_construction ... ok
+test token_kn::tests::a_count_past_the_byte_saturation_stays_exact ... ok
+test token_kn::tests::a_count_table_compact_keeps_every_count ... ok
+test token_kn::tests::a_count_table_keeps_every_key_across_growth ... ok
+test token_kn::tests::a_count_table_keeps_keys_that_share_the_low_word ... ok
+test token_kn::tests::a_count_table_keeps_the_load_below_seven_eighths ... ok
+test token_kn::tests::a_document_reset_keeps_the_unigram_and_drops_the_long_context ... ok
+test token_kn::tests::a_gain_pruned_fit_keeps_the_context_the_backoff_cannot_predict ... ok
+test token_kn::tests::a_hashed_order_separates_contexts_and_stays_normalised ... ok
+test token_kn::tests::a_local_discount_changes_the_read_and_keeps_it_normalised ... ok
+test token_kn::tests::a_mid_level_cut_drops_singleton_contexts ... ok
+test token_kn::tests::a_min_total_skips_singleton_contexts_and_level_stats_count_them ... ok
+test token_kn::tests::a_pruned_fit_drops_the_singleton_deepest_context ... ok
+test token_kn::tests::a_pruned_fit_matches_the_exact_fit_when_every_context_survives ... ok
+test token_kn::tests::a_second_observation_moves_a_successor_from_n1_to_n2 ... ok
+test token_kn::tests::a_seen_context_moves_mass_to_its_successor ... ok
+test token_kn::tests::a_sharded_pruned_fit_matches_the_sequential_one ... ok
+test token_kn::tests::a_stopped_recursion_repeats_the_deepest_level ... ok
+test token_kn::tests::a_stride_one_cut_fit_matches_the_deepest_pruned_fit ... ok
+test token_kn::tests::a_strided_deepest_cut_is_a_distribution ... ok
+test token_kn::tests::a_token_outside_the_alphabet_is_refused_and_leaves_the_state ... ok
+test token_kn::tests::advance_moves_the_context_without_changing_counts ... ok
+test token_kn::tests::an_eighteen_bit_alphabet_packs_three_symbols ... ok
+test token_kn::tests::compacting_the_tables_preserves_every_read ... ok
+test token_kn::tests::derive_discounts_uses_the_chen_goodman_ranges ... ok
+test token_kn::tests::discounts_match_chen_goodman ... ok
+test token_kn::tests::local_discounts_stay_inside_the_theorem_bounds ... ok
+test token_kn::tests::order_four_packs_a_three_token_context ... ok
+test token_kn::tests::read_at_a_copied_context_matches_the_fold_read ... ok
+test token_kn::tests::the_base_level_is_the_continuation_unigram ... ok
+test token_kn::tests::the_deepest_context_cuts_count_observations ... ok
+test token_kn::tests::the_domain_is_enforced ... ok
+test token_kn::tests::the_exact_read_backs_off_an_unseen_context_and_reads_the_unigram ... ok
+test token_kn::tests::the_exact_read_is_the_deepest_context_row ... ok
+test token_kn::tests::the_histogram_buckets_counts_exactly_to_four ... ok
+test token_kn::tests::the_order_one_read_equals_the_add_one_unigram ... ok
+test token_kn::tests::the_read_sums_to_one_over_the_alphabet ... ok
+test token_kn::tests::the_reverse_read_is_a_distribution ... ok
+test token_kn::tests::the_view_read_matches_the_context_read ... ok
+test token_kn::tests::three_distinct_discounts_still_sum_to_one ... ok
+
+failures:
+
+---- gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl' (2449150) panicked at nous/src/gpu/nn/train/mixer.rs:877:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl
+
+test result: FAILED. 220 passed; 1 failed; 6 ignored; 0 measured; 751 filtered out; finished in 56.66s
+
+2026-12-21T18:04:04Z rc=101 vram_used_end_mib=1
+2026-12-21T18:04:04Z released

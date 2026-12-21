@@ -1,0 +1,37 @@
+2026-12-21T18:06:37Z gap: sleeping 883s to keep the 900s gap after the latest release 2026-12-21T18:06:20Z
+2026-12-21T18:21:20Z foreign holder pid 2475422 on inode 15001906: waiting for its release
+2026-12-21T18:21:30Z foreign holder released after 10s of this wait; gap 900s
+2026-12-21T18:36:30Z lease taken (flock inode 15001906, holder pid 2455832, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpu-lib-retry-3060 binary: sh (fd 9 closed for it, run timeout 2000s)
+== f64_maps_match_cpu
+
+running 1 test
+test gpu::limb::tests::f64_maps_match_cpu ... 
+thread 'gpu::limb::tests::f64_maps_match_cpu' (2493123) panicked at nous/src/gpu/limb/tests.rs:678:10:
+glslc: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    gpu::limb::tests::f64_maps_match_cpu
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 977 filtered out; finished in 0.27s
+
+rc=101
+== delta_bwd_ref_matches_fd
+
+running 1 test
+test gpu::nn::train::mixer::tests::delta_bwd_ref_matches_fd ... FD qkv: rel 1.526e-8 over 13 of 32768 coordinates
+FD zba: rel 3.304e-8 over 13 of 16640 coordinates
+FD conv: rel 1.768e-8 over 13 of 2048 coordinates
+FD ssm_a: rel 1.153e-9 over 2 of 2 coordinates
+FD dt: rel 5.326e-9 over 2 of 2 coordinates
+FD gain: rel 3.537e-9 over 13 of 128 coordinates
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 977 filtered out; finished in 11.66s
+
+rc=0
+2026-12-21T18:36:42Z rc=0 vram_used_end_mib=1
+2026-12-21T18:36:42Z released

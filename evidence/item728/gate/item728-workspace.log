@@ -1,5 +1,5 @@
 warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
-   Compiling nous v0.1.0 (/home/ctown-admin/factory/item728-q5k/nous)
+   Compiling nous v0.1.0 (/home/user/factory/item728-q5k/nous)
 warning: struct `Inline` is never constructed
    --> nous/src/engine/chart/pool.rs:831:19
     |
@@ -27,7 +27,7 @@ warning: function `beside_worker` is never used
    |    ^^^^^^^^^^^^^
 
 warning: `nous` (lib) generated 4 warnings
-   Compiling apeiron-wasm v0.0.0 (/home/ctown-admin/factory/item728-q5k/nous/wasm)
+   Compiling apeiron-wasm v0.0.0 (/home/user/factory/item728-q5k/nous/wasm)
 warning: function `pin_beside_worker` is never used
   --> nous/src/engine/chart/pool/place.rs:23:15
    |
@@ -38,7 +38,7 @@ warning: function `pin_beside_worker` is never used
 
 warning: `nous` (lib test) generated 1 warning
     Finished `test` profile [unoptimized + debuginfo] target(s) in 9.12s
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/apeiron-4fe06a0986407d27)
+     Running unittests src/lib.rs (/home/user/factory/.target/apeiron-shared/debug/deps/apeiron-4fe06a0986407d27)
 
 running 223 tests
 test attn_cut::tests::certified_read_matches_inline_rebased_formula ... ok
@@ -267,7 +267,7 @@ test map::hashtrinity::crypto::rsa::keygen_tests::keygen_sign_verify_round_trips
 
 test result: ok. 221 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 29.05s
 
-     Running tests/attn_cut.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/attn_cut-5a8737fe4a799632)
+     Running tests/attn_cut.rs (/home/user/factory/.target/apeiron-shared/debug/deps/attn_cut-5a8737fe4a799632)
 
 running 11 tests
 test delta_zero_ties_are_certified ... ok
@@ -284,7 +284,7 @@ test max_shift_invariance ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 
-     Running tests/chacha.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/chacha-bd4be2c1693b04a4)
+     Running tests/chacha.rs (/home/user/factory/.target/apeiron-shared/debug/deps/chacha-bd4be2c1693b04a4)
 
 running 6 tests
 test rfc8439_2_4_2_chacha20_ciphertext ... ok
@@ -296,7 +296,7 @@ test rfc8439_2_8_2_aead_seal ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/coord_is_injective.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/coord_is_injective-d1dfb94e2b6b273a)
+     Running tests/coord_is_injective.rs (/home/user/factory/.target/apeiron-shared/debug/deps/coord_is_injective-d1dfb94e2b6b273a)
 
 running 5 tests
 test mixed_width_keys_do_not_collide ... ok
@@ -307,7 +307,7 @@ test a_wide_signed_pair_grid_is_spread_without_collision ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
 
-     Running tests/count_seq.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/count_seq-dc5527fa1c7c7533)
+     Running tests/count_seq.rs (/home/user/factory/.target/apeiron-shared/debug/deps/count_seq-dc5527fa1c7c7533)
 
 running 8 tests
 test admission_refuses_at_the_boundary ... ok
@@ -321,7 +321,7 @@ test count_par_equals_hashmap_oracle ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.40s
 
-     Running tests/each_face_gets_the_fold_it_needs.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/each_face_gets_the_fold_it_needs-65942bc4ef9ac7f4)
+     Running tests/each_face_gets_the_fold_it_needs.rs (/home/user/factory/.target/apeiron-shared/debug/deps/each_face_gets_the_fold_it_needs-65942bc4ef9ac7f4)
 
 running 5 tests
 test a_packed_key_round_trips_exactly ... ok
@@ -332,7 +332,7 @@ test the_discard_spreads_evenly_on_the_grids_that_use_it ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
 
-     Running tests/ed25519_rfc8032.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/ed25519_rfc8032-f0d9ea7ce29fd107)
+     Running tests/ed25519_rfc8032.rs (/home/user/factory/.target/apeiron-shared/debug/deps/ed25519_rfc8032-f0d9ea7ce29fd107)
 
 running 5 tests
 test rejects_s_equal_to_l ... ok
@@ -343,7 +343,7 @@ test rfc8032_test_vectors ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
-     Running tests/hashdos.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/hashdos-ca7bcbab4b88982c)
+     Running tests/hashdos.rs (/home/user/factory/.target/apeiron-shared/debug/deps/hashdos-ca7bcbab4b88982c)
 
 running 7 tests
 test crafted_keys_block_a_victims_whole_capped_prefix ... ok
@@ -356,7 +356,7 @@ test fold_flood_stays_capped ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
 
-     Running tests/hashdos_count.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/hashdos_count-492868d3e8d2682a)
+     Running tests/hashdos_count.rs (/home/user/factory/.target/apeiron-shared/debug/deps/hashdos_count-492868d3e8d2682a)
 
 running 3 tests
 test reserved_frequencies_count_exactly ... ok
@@ -365,7 +365,7 @@ test count_par_matches_oracle_on_the_group_flood ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/ht_identity.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/ht_identity-701dcaa8b12aa391)
+     Running tests/ht_identity.rs (/home/user/factory/.target/apeiron-shared/debug/deps/ht_identity-701dcaa8b12aa391)
 
 running 8 tests
 test fuse_sums_reserved_coordinate_counts ... ok
@@ -379,7 +379,7 @@ test reserved_coordinate_counts_are_exact ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/ht_panic.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/ht_panic-e17b943c33545c41)
+     Running tests/ht_panic.rs (/home/user/factory/.target/apeiron-shared/debug/deps/ht_panic-e17b943c33545c41)
 
 running 16 tests
 test f1_side_merge_panic_removes_key_no_double_drop ... ok
@@ -401,7 +401,7 @@ test f4_churn_at_threshold_rebuilds_o1_times ... ok
 
 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests/ht_seeded.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/ht_seeded-28d8df520c9da6a9)
+     Running tests/ht_seeded.rs (/home/user/factory/.target/apeiron-shared/debug/deps/ht_seeded-28d8df520c9da6a9)
 
 running 5 tests
 test default_table_is_unseeded ... ok
@@ -412,7 +412,7 @@ test seed_survives_growth_clone_and_drain ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/idempotents_over_a_ring_with_halves.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/idempotents_over_a_ring_with_halves-cd4d9faae4d4a2b6)
+     Running tests/idempotents_over_a_ring_with_halves.rs (/home/user/factory/.target/apeiron-shared/debug/deps/idempotents_over_a_ring_with_halves-cd4d9faae4d4a2b6)
 
 running 7 tests
 test in_the_null_basis_the_idempotents_are_the_unit_vectors ... ok
@@ -425,7 +425,7 @@ test the_same_cell_is_idempotent_only_above_zero ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/keccak.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/keccak-6b988b094563570c)
+     Running tests/keccak.rs (/home/user/factory/.target/apeiron-shared/debug/deps/keccak-6b988b094563570c)
 
 running 5 tests
 test sha3_256_abc ... ok
@@ -436,7 +436,7 @@ test shake256_empty_32 ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/kepler.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/kepler-cb85d21948797a5c)
+     Running tests/kepler.rs (/home/user/factory/.target/apeiron-shared/debug/deps/kepler-cb85d21948797a5c)
 
 running 11 tests
 test accepted_refused_boundary_matrix ... ok
@@ -453,7 +453,7 @@ test certificate_invariant_on_the_sampled_grid ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests/native_address/main.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/native_address-9ac6983d31f595e9)
+     Running tests/native_address/main.rs (/home/user/factory/.target/apeiron-shared/debug/deps/native_address-9ac6983d31f595e9)
 
 running 16 tests
 test elliptic_full_word_is_not_reduced ... ok
@@ -475,7 +475,7 @@ test signed_words_keep_bits_and_collisions_keep_identity ... ok
 
 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/native_locator/main.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/native_locator-78a09d20afa28435)
+     Running tests/native_locator/main.rs (/home/user/factory/.target/apeiron-shared/debug/deps/native_locator-78a09d20afa28435)
 
 running 19 tests
 test absent_requires_the_coverage_invariant ... ok
@@ -500,7 +500,7 @@ test identity_node_fanout_is_bounded_by_256 ... ok
 
 test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/parallel/main.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/parallel-0176616ea1f92c0d)
+     Running tests/parallel/main.rs (/home/user/factory/.target/apeiron-shared/debug/deps/parallel-0176616ea1f92c0d)
 
 running 11 tests
 test counted_key_identity_is_the_value_not_the_hold_counter ... ok
@@ -517,7 +517,7 @@ test parallel_build_covers_the_assembled_table_on_both_carriers ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.07s
 
-     Running tests/sha256.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/sha256-8101668a90645ea4)
+     Running tests/sha256.rs (/home/user/factory/.target/apeiron-shared/debug/deps/sha256-8101668a90645ea4)
 
 running 6 tests
 test sha256_empty ... ok
@@ -529,7 +529,7 @@ test sha256_million_a ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-     Running tests/table.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/table-cb1065078d801e09)
+     Running tests/table.rs (/home/user/factory/.target/apeiron-shared/debug/deps/table-cb1065078d801e09)
 
 running 59 tests
 test a_direct_candidate_holding_another_key_falls_through ... ok
@@ -594,7 +594,7 @@ test skewed_parallel_build_is_independent_of_worker_count ... ok
 
 test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
 
-     Running tests/the_address_is_the_pair.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/the_address_is_the_pair-84b2ee814f05341e)
+     Running tests/the_address_is_the_pair.rs (/home/user/factory/.target/apeiron-shared/debug/deps/the_address_is_the_pair-84b2ee814f05341e)
 
 running 4 tests
 test the_low_half_is_additive ... ok
@@ -604,7 +604,7 @@ test every_bit_of_place_is_one_lo_bit_and_one_hi_bit ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-     Running tests/the_carrier_readout_is_generic.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/the_carrier_readout_is_generic-61600324e1757eff)
+     Running tests/the_carrier_readout_is_generic.rs (/home/user/factory/.target/apeiron-shared/debug/deps/the_carrier_readout_is_generic-61600324e1757eff)
 
 running 4 tests
 test density_is_the_norm_form_of_the_stretched_cell ... ok
@@ -614,7 +614,7 @@ test flux_is_the_density_times_the_forward_difference ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/the_carrier_step_is_conservative.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/the_carrier_step_is_conservative-2dd94a2b2d61d36a)
+     Running tests/the_carrier_step_is_conservative.rs (/home/user/factory/.target/apeiron-shared/debug/deps/the_carrier_step_is_conservative-2dd94a2b2d61d36a)
 
 running 11 tests
 test a_diffusive_step_moves_a_spike_toward_level ... ok
@@ -631,7 +631,7 @@ test the_source_is_the_only_net_addition ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/the_dial_is_real.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/the_dial_is_real-153a7e90686e1335)
+     Running tests/the_dial_is_real.rs (/home/user/factory/.target/apeiron-shared/debug/deps/the_dial_is_real-153a7e90686e1335)
 
 running 8 tests
 test folding_is_order_free_on_every_face ... ok
@@ -645,7 +645,7 @@ test multiplication_is_commutative_associative_and_unital_on_every_face ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/the_diffusive_line3_step_is_exact.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/the_diffusive_line3_step_is_exact-a51f26ad96548bd2)
+     Running tests/the_diffusive_line3_step_is_exact.rs (/home/user/factory/.target/apeiron-shared/debug/deps/the_diffusive_line3_step_is_exact-a51f26ad96548bd2)
 
 running 9 tests
 test a_closed_line_with_no_source_conserves_the_total ... ok
@@ -660,7 +660,7 @@ test the_source_is_the_only_net_addition ... ok
 
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/the_exchange_is_a_swap.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/the_exchange_is_a_swap-69df6040dc6c9146)
+     Running tests/the_exchange_is_a_swap.rs (/home/user/factory/.target/apeiron-shared/debug/deps/the_exchange_is_a_swap-69df6040dc6c9146)
 
 running 6 tests
 test the_derived_impulse_is_the_difference ... ok
@@ -672,7 +672,7 @@ test total_momentum_is_conserved ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/the_ring_laws.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/the_ring_laws-119f9d65f8278bb1)
+     Running tests/the_ring_laws.rs (/home/user/factory/.target/apeiron-shared/debug/deps/the_ring_laws-119f9d65f8278bb1)
 
 running 2 tests
 test distributivity_holds_across_the_whole_ring ... ok
@@ -680,7 +680,7 @@ test the_cell_laws_hold_across_a_window ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
 
-     Running tests/three_and_one.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/three_and_one-9735f8af63daa39f)
+     Running tests/three_and_one.rs (/home/user/factory/.target/apeiron-shared/debug/deps/three_and_one-9735f8af63daa39f)
 
 running 7 tests
 test only_the_non_being_face_destroys_information ... ok
@@ -693,26 +693,26 @@ test three_keystores_vary_with_the_dial_and_the_one_merge_does_not ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/apeiron_derive-0b2fa5245556b096)
+     Running unittests src/lib.rs (/home/user/factory/.target/apeiron-shared/debug/deps/apeiron_derive-0b2fa5245556b096)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/apeiron_fold_abi-913e1d4144054ff5)
+     Running unittests src/lib.rs (/home/user/factory/.target/apeiron-shared/debug/deps/apeiron_fold_abi-913e1d4144054ff5)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/apeiron_wasm-5674c05b247f762c)
+     Running unittests src/lib.rs (/home/user/factory/.target/apeiron-shared/debug/deps/apeiron_wasm-5674c05b247f762c)
 
 running 1 test
 test tests::session_matches_the_engine_bodies_and_round_trips ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running unittests src/lib.rs (/home/ctown-admin/factory/.target/apeiron-shared/debug/deps/nous-bf0977780124cce0)
+     Running unittests src/lib.rs (/home/user/factory/.target/apeiron-shared/debug/deps/nous-bf0977780124cce0)
 
 running 864 tests
 test count_fold::tests::an_out_of_vocabulary_symbol_refuses_unchanged ... ok

@@ -1,4 +1,4 @@
-/home/ctown-admin/.cache/apeiron/glslc/spirv-tools/spirv-val SPIRV-Tools v2025.3 v2025.3.rc1-0-g33e02568 --target-env vulkan1.1, host: the box, modules from iq_spv_dump at head uncommitted 2026-12-21T00:53:05Z; the Q5_K modules (gemv_q5_k, dp4a_dyn_q5_k, dp4a_moe_q5_k)
+/home/user/.cache/apeiron/glslc/spirv-tools/spirv-val SPIRV-Tools v2025.3 v2025.3.rc1-0-g33e02568 --target-env vulkan1.1, host: the box, modules from iq_spv_dump at head uncommitted 2026-12-21T00:53:05Z; the Q5_K modules (gemv_q5_k, dp4a_dyn_q5_k, dp4a_moe_q5_k)
 ok dp4a_dyn_iq1_m d0e31bfcdd856f04
 ok dp4a_dyn_iq1_s 492e75babb464217
 ok dp4a_dyn_iq2_s 743d00841ab994cf

@@ -1,6 +1,6 @@
 # item 728 kernel receipts
 
-Head `fe8421c1` on `yokoszn/item728-q5k-dp4a`: the carrier `d7a59c7f`, merged with origin/main `a4754ab8` (item 726's chart_native pin and its evidence) [receipt: gate/item728-workspace-merged.log]. `/home/user` is the neutral placeholder for the run's home directory (item 663); the box is `ctown-admin@10.0.63.10`.
+Head `fe8421c1` on `yokoszn/item728-q5k-dp4a`: the carrier `d7a59c7f`, merged with origin/main `a4754ab8` (item 726's chart_native pin and its evidence) [receipt: gate/item728-workspace-merged.log]. `/home/user` is the neutral placeholder for the run's home directory (item 663); the box and the owner desktop are named by role.
 
 The Q5_K as-stored carrier: `Carrier::Q5K` is six code words and one `dm` word per 32-lane block (four nibble words, the fifth-bit word, the `(sc, m)` pair; `dm = f16(d) | f16(dmin)<<16`). The CPU face (`chart_native`, item 726) and the DP4A chain (`pack_q5_k_raw`, this item) read the same stored block, ggml type 13.
 
@@ -41,12 +41,22 @@ The order-independent aggregates of the f32 bit patterns: the u64 sum, xor, a mi
 | the in-tree Q5_K unit tests (16: format readers, the packer, the state table, the spec, the loader, the chart faces) pass | `gate/item728-workspace-merged.log` |
 | `cargo check -p nous --all-features`, clippy `-D warnings` and `cargo fmt --check` are clean on the box (fmt rc 0) | `gate/item728-check.log`, `gate/item728-clippy.log` |
 | the workspace suite: 800 passed, 1 failed, 63 ignored; the failure is the documented box one, `gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl`, which needs the pinned `glslc` the box does not have | `gate/item728-workspace-merged.log` |
+| the 3060 device legs: offsets 2/2, the chain pin 4/4 on GSQ and UD, both harnesses rc 0, every row within bound, the counting pin 0 through the 90 tensors | `3060/legs/*.out`, `3060/lease-3060.log` |
+| the 3090 Ti GSQ legs: offsets, the synthetic oracle, the GSQ chain pin, the GSQ harness; every DP4A and scalar row digit for digit the 3060's on all 10 classes | `3090ti/legs/*.out`, `3090ti/lease-3090ti.log` |
+| the gpu lib suite on the 3060 under the lease: 153 passed, 22 failed, 12 ignored; every failure a missing-`glslc` byte comparison or the item 723 device base list | `3060/gpu-suite.out` |
 
 The all-features lib suite on the box is 863 passed, 18 failed, 74 ignored; the 18 are the box's missing `glslc` (14 byte comparisons) and missing ICD (4 device tests), in `gpu::limb`, `gpu::nn::attn::kd`, `gpu::nn::coopmat_gemm`, `gpu::nn::train` [receipt: `gate/item728-unit-run.log`].
 
 ## The device runs
 
-- **RTX 3060: NOT RUN.** The item 523 bench lock (inode 15001906) was held by another lane for the whole hold, past the 900 s bound; the GPU was 7,378 MiB / 60 % in use at the last reading, and no hold was forced [receipt: `3060/NOT-RUN.txt`, `3060/lease-wait.log`].
-- **RTX 3090 Ti: NOT RUN.** The brief names the shared lease and the 12,000 MiB gate but no host, and no 3090 Ti is reachable from this seat; the lease was not touched [receipt: `3090ti/NOT-RUN.txt`].
+**RTX 3060 (the box), under the item 523 bench lock: RUN.** One hold, 2026-12-21T01:19:37Z to 01:22:24Z, granted after the foreign holder (pid 3862597) released with four lanes queued ahead; the granted FLOCK was verified on the lock's current inode (15001906), the binaries ran with fd 9 closed, and the lock was released [receipt: `3060/lease-3060.log`, `3060/gpu-suite.out`, `3060/legs/*.out`].
 
-The kernels are within bound on llvmpipe. The 3060 and the 3090 Ti columns stay open, and no timed claim is made here.
+- the Q5_K legs: the offsets 2/2 on the device (zero-offset identity and the dynamic chunk bit for bit); the chain pin on the GSQ shard (24 tensors) and on UD-Q4_K_M (66 tensors) 4/4 each; the GEMV harness rc 0 on both. Every DP4A and scalar row is within its epilogue bound (GSQ DP4A worst max abs 4.67e-8 against 2.39e-5, scalar 3.88e-8 against 8.93e-4; UD DP4A 3.80e-7 against 4.28e-4, scalar 1.25e-7 against 1.93e-2), the counting pin reads 0 f32 expansions through the 90 tensors, and the offsets are bit for bit.
+- the gpu lib suite under the lease: 153 passed, 22 failed, 12 ignored (767 filtered out) in 142.21 s. 15 failures are the box's missing `glslc` byte comparisons and the 7 device failures are exactly the item 723 base list's (`attn_kd*`, `kv_seed_k4`, `block_importance_loss`, `kd_head`, `attn_bwd` x2); none is in this item's modules.
+
+**RTX 3090 Ti (the owner desktop), under the shared GPU lease: RUN on the GSQ shard.** One hold, 2026-12-21T05:13:34Z; the 12,000 MiB gate read 13,492 MiB available, the lock was granted on its current inode (13274056), the binaries ran with fd 9 closed, and the lock was released [receipt: `3090ti/lease-3090ti.log`, `3090ti/legs/*.out`].
+
+- the offsets 2/2, the synthetic-stream oracle, the chain pin on GSQ (24 tensors, the staged file at the pinned sha256 d7d93422) 4/4, and the GEMV harness rc 0. Every DP4A and scalar GEMV row agrees **digit for digit** with the 3060 on all 10 GSQ classes (identical max abs, max rel and bound to the last digit): the two NVIDIA cards agree with each other, while llvmpipe's epilogue differs as expected (the driver contracts the multiply-add).
+- **UD-Q4_K_M: NOT RUN on the 3090 Ti.** The shard is not staged on that host and the measured relay from the box is 3.4 MB/s (64 MiB in 19.8 s), so 23.6 GB is about 2 h; the GSQ shard was already staged there.
+
+The kernels are within bound on llvmpipe, the 3060 and (GSQ) the 3090 Ti. No timed claim is made here.

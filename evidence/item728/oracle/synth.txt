@@ -1,2 +1,2 @@
-/home/ctown-admin/factory/item728-oracle/synth/Q5_K.synth.bin blocks 65536 bytes 11534336 sha256 6aa7f6a6f60b6b29406cf150783114d70051db2f81074b4bc7453f3d53b5bab1
+/home/user/factory/item728-oracle/synth/Q5_K.synth.bin blocks 65536 bytes 11534336 sha256 6aa7f6a6f60b6b29406cf150783114d70051db2f81074b4bc7453f3d53b5bab1
 tools/item726-q5k-synth.py b7c869f850854189323c9379649c0e282b2a986d2681352a6bceb94e3be7c06d

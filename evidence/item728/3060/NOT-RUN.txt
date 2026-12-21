@@ -1,6 +1,7 @@
+SUPERSEDED: the 3060 legs ran at 2026-12-21T01:19:37Z in this seat's hold [receipt: lease-3060.log, legs/*.out]; the record below is the earlier attempt's wait.
 RTX 3060: NOT RUN
-host: the box (10.0.63.10), RTX 3060 12 GB
-lock: /home/ctown-admin/.cache/item523-models/item523-bench.lock, inode 15001906
+host: the box, RTX 3060 12 GB
+lock: /home/user/.cache/item523-models/item523-bench.lock, inode 15001906
 start: 2026-12-21T00:16:02Z the hold opened fd 9 and found a foreign holder
 reading at 2026-12-21T00:38:20Z (22 min 18 s, past the 900 s bound):
   /proc/locks: FLOCK ADVISORY WRITE 3862597 fc:00:15001906 0 EOF

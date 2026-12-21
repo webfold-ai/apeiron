@@ -1,5 +1,5 @@
-RTX 3090 Ti: NOT RUN
-The brief names the shared lease (/home/liam/gpu.lock) and the 12,000 MiB gate but no host
-address, and no RTX 3090 Ti is reachable from this seat: the box lists one RTX 3060, and the
-agent PC's device is an RTX 5080 (Windows/WSL). The host was silent, so the holds were not
-attempted and the lease was not touched.
+RTX 3090 Ti, UD-Q4_K_M: NOT RUN
+The owner desktop answered and the GSQ legs ran under the shared GPU lease [receipt: lease-3090ti.log,
+legs/*.out]. The UD-Q4_K_M shard is not staged on that host, and the measured relay from the box is
+3.4 MB/s (64 MiB in 19.8 s): 23.6 GB would take about 2 h. Not transferred in this seat; the UD legs
+on the 3090 Ti stay open.

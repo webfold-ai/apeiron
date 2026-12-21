@@ -1,6 +1,6 @@
 Checking-nous-lines: 0
 rc=0
-a4080e15641afbc4720a5f083678b9ade3c20ca2d8f592e6456eaf0e7c55919e  /home/ctown-admin/factory/item728-bin/nous-libtests
+a4080e15641afbc4720a5f083678b9ade3c20ca2d8f592e6456eaf0e7c55919e  /home/user/factory/item728-bin/nous-libtests
 test learn::nanoquant::tests::admm_loss_on_a_sign_factor_matches_the_reference_band ... ok
 test engine::chart::pool::tests::stress_100k_random_dispatches_checksum ... ok
 test engine::step::prefill_tests::the_nq_prefill_agrees_with_the_per_column_prefill ... ok

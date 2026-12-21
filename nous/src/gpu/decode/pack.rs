@@ -1276,6 +1276,85 @@ fn pack_iq_raw(
     })
 }
 
+/// The `f16` bits of `−128·d` for a stored `Q8_0` scale `d` (its `f16` bits), or `None` when that
+/// offset is not an `f16`. `−128·d` is a power-of-two multiple of `d`, so it is exact whenever it
+/// stays in range: a normal `d`, a zero, or a subnormal `d` (the product lands on the subnormal
+/// grid below `m < 8` and on a normal above). A `|d| > 511` overflows and a non-finite `d` is no
+/// scale; each is `None`, and [`pack_q8_0_raw`] refuses the block rather than serving a rounded
+/// offset.
+fn q8_0_offset_bits(d_bits: u16) -> Option<u16> {
+    let d = f16_to_f32(d_bits);
+    let lo = -128.0f32 * d;
+    let lo_bits = f32_to_f16(lo);
+    (d.is_finite() && f16_to_f32(lo_bits) == lo).then_some(lo_bits)
+}
+
+/// Pack a row-concatenation of ALL-`Q8_0` tensors from raw GGUF bytes into the [`Carrier::Q8`]
+/// chart, keeping the stored block as the carrier. The 32 signed int8 codes ARE the carrier's
+/// unsigned bytes: `u = q + 128` is the stored byte with its sign bit inverted (two's complement
+/// plus a bias of 128 is one XOR, `0x80`), four per word in the k-packed `(chunk·m + r)` order
+/// [`pack_proj_f32`] emits for `Carrier::Q8`; `dm = f16(d) | f16(−128·d)<<16` with `d` the stored
+/// `f16` scale copied as its bits. The chart reconstructs
+/// `d·u + (−128·d) = d·q` — llama.cpp `af6528e`'s `dequantize_row_q8_0` (`w = q·d`) — exactly, so
+/// the served face is the stored face. A block whose `−128·d` is not an `f16`
+/// ([`q8_0_offset_bits`]) is refused with [`crate::format::quant::QuantError::UnknownType`] over
+/// `GGML_TYPE_Q8_0`, as the ragged `Q6_K` row is; nothing is rounded. No `f32` weight is formed and
+/// no `f32` scale pair: every kernel reads the one `dm` word.
+///
+/// Temporal cost: O(m·k) — one byte write per code, one `dm` word per block. Spatial footprint:
+/// `(k/4)·m` code words plus `(k/32)·m` `dm` words (1 B/w of codes and 0.125 B/w of scale, against
+/// the stored 34 B per 32 weights).
+pub fn pack_q8_0_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    use crate::format::quant::{q8_0_codes, QuantError, GGML_TYPE_Q8_0, Q8_0_BLOCK_BYTES, Q8_0_QK};
+    if k % Q8_0_QK != 0 {
+        return Err(QuantError::UnknownType(GGML_TYPE_Q8_0));
+    }
+    let blocks = k / 32;
+    let row_bytes = blocks
+        .checked_mul(Q8_0_BLOCK_BYTES)
+        .ok_or(QuantError::LengthOverflow)?;
+    // A short payload refuses with the crate's own error: `m·row_bytes` stored bytes are read.
+    let need = m.checked_mul(row_bytes).ok_or(QuantError::LengthOverflow)?;
+    if raw.len() < need {
+        return Err(QuantError::Truncated {
+            need,
+            have: raw.len(),
+        });
+    }
+    let mut words = vec![0u32; (k / 4) * m];
+    let mut dm = vec![0u32; m * blocks];
+    for r in 0..m {
+        let row = &raw[r * row_bytes..(r + 1) * row_bytes];
+        for b in 0..blocks {
+            let blk = &row[b * Q8_0_BLOCK_BYTES..(b + 1) * Q8_0_BLOCK_BYTES];
+            let d_bits = u16::from_le_bytes([blk[0], blk[1]]);
+            let lo_bits =
+                q8_0_offset_bits(d_bits).ok_or(QuantError::UnknownType(GGML_TYPE_Q8_0))?;
+            let codes = q8_0_codes(row, b)?;
+            dm[b * m + r] = u32::from(d_bits) | (u32::from(lo_bits) << 16);
+            for (j, &q) in codes.iter().enumerate() {
+                let kk = b * 32 + j;
+                words[(kk / 4) * m + r] |= u32::from((q as u8) ^ 0x80) << ((kk % 4) as u32 * 8);
+            }
+        }
+    }
+    Ok(Proj {
+        dmf: Vec::new(),
+        qsub: Vec::new(),
+        qsup: Vec::new(),
+        tldm: Vec::new(),
+        words,
+        dm,
+        cpu: Vec::new(),
+        m,
+        k,
+    })
+}
+
 #[cfg(test)]
 mod iq4_pack_tests {
     use super::*;
@@ -1718,4 +1797,231 @@ mod iq_pack_tests {
             assert_eq!(pub_p.dm, p.dm);
         }
     }
+}
+
+#[cfg(test)]
+mod q8_0_pack_tests {
+    use super::*;
+    use crate::format::quant::{
+        f16_to_f32, q8_0_codes, QuantError, GGML_TYPE_Q8_0, Q8_0_BLOCK_BYTES, Q8_0_QK,
+    };
+
+    fn payload(blocks: usize, d_bits: u16, seed: u64) -> Vec<u8> {
+        let mut s = seed;
+        let mut raw: Vec<u8> = (0..blocks * Q8_0_BLOCK_BYTES)
+            .map(|_| {
+                s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                (s >> 33) as u8
+            })
+            .collect();
+        for b in 0..blocks {
+            raw[b * Q8_0_BLOCK_BYTES..b * Q8_0_BLOCK_BYTES + 2]
+                .copy_from_slice(&d_bits.to_le_bytes());
+        }
+        raw
+    }
+
+    /// The chart's f32 face, read as the DP4A epilogue reads it: `d·u + lo`, both halves of the
+    /// `dm` word, the code the byte lane.
+    fn face(proj: &Proj, m: usize, r: usize, kk: usize, b: usize) -> f32 {
+        let dmw = proj.dm[b * m + r];
+        let u = (proj.words[(kk / 4) * m + r] >> ((kk % 4) as u32 * 8)) & 0xff;
+        f16_to_f32(dmw as u16) * u as f32 + f16_to_f32((dmw >> 16) as u16)
+    }
+
+    /// THE PACK IS THE STORED BLOCK: every `dm` word is the stored `f16 d` beside the exact
+    /// `f16(−128·d)`, every code byte is the stored int8 with its sign bit inverted, and the chart's
+    /// face `d·u + lo` IS the stored face `d·q` bit for bit — over normal, zero, negative, subnormal
+    /// and large scales. The pack forms no `f32`: no mirror, no scale pair, no two-level face.
+    #[test]
+    fn q8_0_raw_pack_is_the_stored_block() {
+        const M: usize = 3;
+        const K: usize = 512;
+        for d_bits in [
+            0x3c00u16, 0x0de4, 0x8001, 0x0000, 0x8000, 0x0001, 0x0007, 0x0008, 0x03ff, 0x5fff,
+            0xdfff, 0x5f00,
+        ] {
+            let blocks = M * K / 32;
+            let raw = payload(blocks, d_bits, 0x0727);
+            let p = pack_q8_0_raw(&raw, M, K).unwrap_or_else(|e| panic!("d {d_bits:#06x}: {e}"));
+            assert_eq!(
+                p.words.len(),
+                M * K / 4,
+                "d {d_bits:#06x}: four codes a word"
+            );
+            assert_eq!(p.dm.len(), M * K / 32);
+            assert!(
+                p.dmf.is_empty()
+                    && p.cpu.is_empty()
+                    && p.qsub.is_empty()
+                    && p.qsup.is_empty()
+                    && p.tldm.is_empty(),
+                "d {d_bits:#06x}: the stored block plus the kind, nothing else"
+            );
+            let d = f16_to_f32(d_bits);
+            let lo_bits = q8_0_offset_bits(d_bits).expect("the offset is an f16");
+            assert_eq!(
+                f16_to_f32(lo_bits),
+                -128.0 * d,
+                "d {d_bits:#06x}: exact offset"
+            );
+            for r in 0..M {
+                let row =
+                    &raw[r * (K / 32) * Q8_0_BLOCK_BYTES..(r + 1) * (K / 32) * Q8_0_BLOCK_BYTES];
+                for b in 0..K / 32 {
+                    assert_eq!(
+                        p.dm[b * M + r],
+                        u32::from(d_bits) | (u32::from(lo_bits) << 16),
+                        "d {d_bits:#06x} dm at row {r} block {b}"
+                    );
+                    let codes = q8_0_codes(row, b).expect("codes");
+                    for (j, &q) in codes.iter().enumerate() {
+                        let kk = b * 32 + j;
+                        let u = (p.words[(kk / 4) * M + r] >> ((kk % 4) as u32 * 8)) & 0xff;
+                        assert_eq!(u, u32::from((q as u8) ^ 0x80), "code at row {r} lane {kk}");
+                        // a zero weight (a zero code, or a zero scale) is zero on both faces: the
+                        // affine face's zero is +0 where `q·d` carries the sign of `d`; the sign of
+                        // zero is not a value, so those compare numerically and the rest by bits
+                        if d * f32::from(q) == 0.0 {
+                            assert_eq!(
+                                face(&p, M, r, kk, b),
+                                d * f32::from(q),
+                                "zero scale {r} {kk}"
+                            );
+                        } else {
+                            assert_eq!(
+                                face(&p, M, r, kk, b).to_bits(),
+                                (d * f32::from(q)).to_bits(),
+                                "d {d_bits:#06x}: the face at row {r} lane {kk} is the stored weight"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The offset table: `−128·d` is an `f16` for every finite `d` up to the largest exact one
+    /// (511.75, the largest finite `f16` over 128) and is refused from 512 up, for the infinities
+    /// and for every NaN; a subnormal `d` keeps its exact subnormal offset below 2^-14 / 128 and a
+    /// normal one above.
+    #[test]
+    fn q8_0_offset_bits_table() {
+        assert_eq!(q8_0_offset_bits(0x0001), Some(0x8080)); // 2^-24 -> -128·2^-24 = -2^-17
+        assert_eq!(q8_0_offset_bits(0x0007), Some(0x8380));
+        assert_eq!(q8_0_offset_bits(0x0008), Some(0x8400)); // 2^-14: the smallest normal d
+        assert_eq!(q8_0_offset_bits(0x3c00), Some(0xd800)); // 1 -> -128
+        assert_eq!(q8_0_offset_bits(0x0400), Some(0xa000)); // 2^-14 -> -2^-7
+        assert_eq!(q8_0_offset_bits(0x5f00), Some(0xfb00)); // 448 -> -57344
+        assert_eq!(q8_0_offset_bits(0x5fff), Some(0xfbff)); // 511.75 -> -65504: the largest finite
+        assert_eq!(q8_0_offset_bits(0x6000), None); // 512 -> -65536: overflows f16
+        assert_eq!(q8_0_offset_bits(0x0000), Some(0x8000)); // +0 -> -0
+        assert_eq!(q8_0_offset_bits(0x7c00), None); // +inf
+        assert_eq!(q8_0_offset_bits(0xfc00), None); // -inf
+        assert_eq!(q8_0_offset_bits(0x7e00), None); // NaN
+        for h in 0u16..=0xffff {
+            let d = f16_to_f32(h);
+            let got = q8_0_offset_bits(h);
+            let exact = d.is_finite() && (-128.0f32 * d).abs() <= 65504.0;
+            assert_eq!(got.is_some(), exact, "d {h:#06x}");
+            if let Some(l) = got {
+                assert_eq!(f16_to_f32(l), -128.0 * d, "d {h:#06x}");
+            }
+        }
+    }
+
+    /// A payload shorter than `m` rows refuses with `Truncated { need, have }`, a width that is
+    /// not a whole 32-weight block with `UnknownType` over `GGML_TYPE_Q8_0`, an overflowing row
+    /// count with `LengthOverflow`, and a block whose scale is not finite likewise with
+    /// `UnknownType` — never a rounded offset.
+    #[test]
+    fn q8_0_raw_pack_refuses() {
+        let raw = payload(4, 0x3c00, 0x0727);
+        let need = 2 * 2 * Q8_0_BLOCK_BYTES; // 2 rows of k = 64 = 2 blocks each
+        assert_eq!(
+            pack_q8_0_raw(&raw[..need - 1], 2, 64).err(),
+            Some(QuantError::Truncated {
+                need,
+                have: need - 1
+            })
+        );
+        assert!(pack_q8_0_raw(&raw[..need], 2, 64).is_ok());
+        assert_eq!(
+            pack_q8_0_raw(&raw[..need], 2, 64 + 16).err(),
+            Some(QuantError::UnknownType(GGML_TYPE_Q8_0))
+        );
+        assert_eq!(
+            pack_q8_0_raw(&raw[..need], usize::MAX, 64).err(),
+            Some(QuantError::LengthOverflow)
+        );
+        for bad in [0x7c00u16, 0x7e00, 0x6000] {
+            let raw = payload(2, bad, 0x0727);
+            assert_eq!(
+                pack_q8_0_raw(&raw, 1, 64).err(),
+                Some(QuantError::UnknownType(GGML_TYPE_Q8_0)),
+                "d {bad:#06x}"
+            );
+        }
+    }
+
+    /// The synthetic stream `tools/item727-q8-synth.py` writes and `tools/item719-llama-oracle.c
+    /// --stream` scores: 65,536 blocks, one per `f16` bit pattern with the scales above 511.75
+    /// moved down by 8 exponent steps, the 32 codes sweeping so every `(lane, code)` pair is
+    /// covered. The chart's face is the stored face bit for bit on every weight of the stream.
+    #[test]
+    fn q8_0_raw_pack_is_the_stored_block_on_the_synthetic_stream() {
+        let (raw, blocks) = q8_0_synthetic_stream();
+        let p = pack_q8_0_raw(&raw, 1, blocks * Q8_0_QK).expect("pack");
+        for b in 0..blocks {
+            let blk = &raw[b * Q8_0_BLOCK_BYTES..(b + 1) * Q8_0_BLOCK_BYTES];
+            let d_bits = u16::from_le_bytes([blk[0], blk[1]]);
+            let d = f16_to_f32(d_bits);
+            let lo_bits = q8_0_offset_bits(d_bits).expect("finite d");
+            assert_eq!(p.dm[b], u32::from(d_bits) | (u32::from(lo_bits) << 16));
+            let codes = q8_0_codes(&raw, b).expect("codes");
+            for (j, &q) in codes.iter().enumerate() {
+                let kk = b * 32 + j;
+                if d * f32::from(q) == 0.0 {
+                    assert_eq!(
+                        face(&p, 1, 0, kk, b),
+                        d * f32::from(q),
+                        "block {b} lane {j}"
+                    );
+                } else {
+                    assert_eq!(
+                        face(&p, 1, 0, kk, b).to_bits(),
+                        (d * f32::from(q)).to_bits(),
+                        "block {b} lane {j}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// The synthetic Q8_0 stream of `tools/item727-q8-synth.py`: 65,536 blocks, block `i` carrying
+/// the `f16` scale bits `i` with every exponent field from 24 up (the scales above 511.75, whose
+/// `−128·d` is no `f16`, and the non-finite patterns) moved down by 8, and code `j` of lane `j` the
+/// int8 of `(7·i + 17·j + (i >> 8)) mod 256`, so every finite `f16` scale the pack admits and
+/// every `(lane, code)` pair appears. Deterministic; the python tool writes the same bytes
+/// (`evidence/item727/provenance.txt` carries the sha256).
+pub fn q8_0_synthetic_stream() -> (Vec<u8>, usize) {
+    use crate::format::quant::{Q8_0_BLOCK_BYTES, Q8_0_QK};
+    const BLOCKS: usize = 65_536;
+    let mut raw = vec![0u8; BLOCKS * Q8_0_BLOCK_BYTES];
+    for i in 0..BLOCKS {
+        let h = i as u16;
+        let e = (h >> 10) & 0x1f;
+        let d_bits = if e >= 24 {
+            (h & 0x83ff) | ((e - 8) << 10)
+        } else {
+            h
+        };
+        let o = i * Q8_0_BLOCK_BYTES;
+        raw[o..o + 2].copy_from_slice(&d_bits.to_le_bytes());
+        for j in 0..Q8_0_QK {
+            raw[o + 2 + j] = (7 * i + 17 * j + (i >> 8)) as u8;
+        }
+    }
+    (raw, BLOCKS)
 }

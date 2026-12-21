@@ -80,3 +80,6 @@ pub use simt::Carrier;
 pub use nn::{
     coopmat_gemm_groups, coopmat_gemm_pq2_bytes, coopmat_gemm_pq2_module, TILE_BM, TILE_BN,
 };
+// The tail of that GEMM (Orca item 720): the real-token count a narrow chunk dispatches, so a
+// 32-row chunk is not padded to the 64-token tile's work; and the fold's batch geometry.
+pub use nn::{coopmat_gemm_pq2_tail_bytes, coopmat_gemm_pq2_tail_module, FoldBatch, TOK_FRAG};

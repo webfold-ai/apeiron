@@ -1,0 +1,13 @@
+head 02766fb3 2026-12-21T05:20:51Z host: the box, lavapipe (VK_ICD_FILENAMES=lvp_icd.json, a software ICD: no GPU, not a device run, no lease), binary 2953d6088e17dad1
+
+running 1 test
+test q8_0_dp4a_row_against_the_cpu_carrier ... serving CPU row (chart_native fast family) vs the exact fold over 1024 rows: max abs 1.862645149230957e-9
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+DP4A Q8 decode kernel: 1024 rows x 2048 dispatched and read back in 0.00 s
+DP4A Q8_0 as stored vs the exact fold over 1024 rows: max abs 2.1420419216156006e-8, max rel 3.2231032037645846e-4, rows off the exact value 974, worst epilogue bound 6.2236428218093165e-6
+scalar GEMV Q8 (dmf pair of the same dm words) vs the exact f64 fold over 1024 rows: max abs 2.272918209200725e-8, bound 3.3040142066109723e-4
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.24s
+
+rc=0

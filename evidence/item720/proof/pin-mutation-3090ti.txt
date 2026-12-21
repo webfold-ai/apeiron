@@ -1,0 +1,27 @@
+               total        used        free      shared  buff/cache   available
+Mem:           14889       14704         271           0         162         184
+20 %, 133 MiB
+host: $HOST 2026-12-20T21:34:24Z
+== as synced 2026-12-20T21:34:24Z: 46:const DEC_NO_CONTRACTION: u32 = 42;
+THE PIN: attn_read_exact hd=128 nh=48 nkv=16 wg=256: 6 NoContraction (42) sites, 0 Invariant (18)
+THE PIN: attn_read_exact hd=256 nh=24 nkv=4 wg=256: 6 NoContraction (42) sites, 0 Invariant (18)
+THE PIN: attn_read_exact hd=64 nh=8 nkv=2 wg=128: 6 NoContraction (42) sites, 0 Invariant (18)
+test the_read_pins_contraction_with_decoration_42 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+rc=0
+== the mutation: 42 -> 18 (Invariant) 2026-12-20T21:34:35Z
+46:const DEC_NO_CONTRACTION: u32 = 18;
+THE PIN: attn_read_exact hd=128 nh=48 nkv=16 wg=256: 0 NoContraction (42) sites, 6 Invariant (18)
+thread 'the_read_pins_contraction_with_decoration_42' (1605284) panicked at nous/tests/gpu_attn_read_exact.rs:386:9:
+test the_read_pins_contraction_with_decoration_42 ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+rc=101
+== restored: 18 -> 42 2026-12-20T21:34:47Z
+46:const DEC_NO_CONTRACTION: u32 = 42;
+THE PIN: attn_read_exact hd=128 nh=48 nkv=16 wg=256: 6 NoContraction (42) sites, 0 Invariant (18)
+THE PIN: attn_read_exact hd=256 nh=24 nkv=4 wg=256: 6 NoContraction (42) sites, 0 Invariant (18)
+THE PIN: attn_read_exact hd=64 nh=8 nkv=2 wg=128: 6 NoContraction (42) sites, 0 Invariant (18)
+test the_read_pins_contraction_with_decoration_42 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+rc=0
+end 2026-12-20T21:34:58Z

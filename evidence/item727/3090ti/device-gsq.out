@@ -1,0 +1,20 @@
+head uncommitted 2026-12-20T22:43:45Z host: the 3090 Ti host, device asserted RTX 3090 Ti (APEIRON_EXPECT_DEVICE), binary 86ac02b015995915
+               total        used        free      shared  buff/cache   available
+Mem:           14889        1339       12390           0        1607       13549
+NVIDIA GeForce RTX 3090 Ti, 30 MiB
+2026-12-20T22:43:45Z lease taken (flock inode 13274123, holder pid 1617844, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: device-leg-gsq binary: /home/user/item727-bin/q8_0_chain_pin (fd 9 closed for it, run timeout 1800s)
+
+running 1 test
+test q8_0_dp4a_row_against_the_cpu_carrier ... serving CPU row (chart_native fast family) vs the exact fold over 1024 rows: max abs 1.862645149230957e-9
+device: NVIDIA GeForce RTX 3090 Ti
+DP4A Q8 decode kernel: 1024 rows x 2048 dispatched and read back in 0.00 s
+DP4A Q8_0 as stored vs the exact fold over 1024 rows: max abs 1.4435499906539917e-8, max rel 1.322226629644321e-4, rows off the exact value 970, worst epilogue bound 6.340262867512991e-6
+scalar GEMV Q8 (dmf pair of the same dm words) vs the exact f64 fold over 1024 rows: max abs 2.671595211722888e-8, bound 3.302750191643833e-4
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.22s
+
+2026-12-20T22:43:46Z rc=0 vram_used_end_mib=30
+2026-12-20T22:43:46Z released
+rc=0
+3090TI-DONE

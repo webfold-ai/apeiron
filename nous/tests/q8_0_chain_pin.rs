@@ -50,8 +50,9 @@ use nous::engine::Q8Activation;
 use nous::format::expand_count;
 use nous::format::gguf::{Gguf, TensorDesc};
 use nous::format::quant::{f16_to_f32, q8_0_codes, GGML_TYPE_Q8_0, Q8_0_BLOCK_BYTES, Q8_0_QK};
-use nous::gpu::decode::pack::{dmf_of, pack_proj_f32, pack_q8_0_raw};
+use nous::gpu::decode::pack::{dmf_of, pack_proj_f32, pack_q8_0_raw, Proj};
 use nous::gpu::decode::state::{dequant_rows, pack_group, LayerCfg};
+use nous::gpu::decode::upload::head_chart;
 use nous::gpu::simt::{gemv_bytes, gemv_dp4a_dyn_bytes_sc, Carrier};
 use nous::gpu::{Buffer, Dispatch, Gpu};
 use sha2::{Digest, Sha256};
@@ -721,7 +722,201 @@ fn q5_k_through_pack_group_is_refused_not_expanded() {
     );
 }
 
-// ── 4. the device leg ──────────────────────────────────────────────────────────────────────
+// ── 4. the dense chain's head and embedding: upload_rows ─────────────────────────────────────
+
+/// The face of one `Q8_0` block read from the chart (`d·u + lo`), folded into `a` and checked
+/// against the stored face (`d·q`, what `dequantize_row_q8_0` forms) bit for bit. Returns the
+/// number of weights whose zero differs in sign (+0 on the affine face where `d·q` is −0: `q = 0`
+/// with `d < 0`), the only way the two faces differ as f32 bit patterns.
+fn fold_chart_block(a: &mut Agg, p: &Proj, raw: &[u8], m: usize, r: usize, b: usize) -> u64 {
+    let row_bytes = (p.k / 32) * Q8_0_BLOCK_BYTES;
+    let blk =
+        &raw[r * row_bytes + b * Q8_0_BLOCK_BYTES..r * row_bytes + (b + 1) * Q8_0_BLOCK_BYTES];
+    let ds = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+    let dmw = p.dm[b * m + r];
+    let (d, lo) = (f16_to_f32(dmw as u16), f16_to_f32((dmw >> 16) as u16));
+    assert_eq!(
+        d.to_bits(),
+        ds.to_bits(),
+        "the stored f16 scale is the chart's d"
+    );
+    let mut sign_zero = 0u64;
+    for j in 0..Q8_0_QK {
+        let q = i32::from(blk[2 + j] as i8);
+        let want = ds * q as f32; // dequantize_row_q8_0: y = q·d
+        let kk = b * 32 + j;
+        let u = (p.words[(kk / 4) * m + r] >> ((kk % 4) as u32 * 8)) & 0xff;
+        let got = d * u as f32 + lo;
+        assert!(
+            got == want,
+            "block {b} row {r} lane {j}: chart {got:?} != stored {want:?}"
+        );
+        if got.to_bits() != want.to_bits() {
+            assert!(got == 0.0 && want == 0.0, "only a zero's sign may differ");
+            sign_zero += 1;
+        }
+        fold(a, want);
+    }
+    a.blocks += 1;
+    sign_zero
+}
+
+/// `head_chart` on the two tensors the dense chain uploads as its embedding and LM head
+/// (`token_embd.weight` at `head_carrier`, `output.weight` at `lm`): the STORED `Q8_0` block with
+/// ZERO f32 expansions, its face the stored face on every weight, its aggregate equal to
+/// `dequantize_row_q8_0` of the box's `libggml-base.so` at llama.cpp `af6528e`; a tensor that is
+/// not `Q8_0` is refused by name with no expansion (the geometry named). This is the counting pin
+/// of item 727 extended to the head: before item 745 both tensors took `dequant_rows` and
+/// `pack_proj_f32`, a second quantization of the stored block.
+#[test]
+#[ignore = "reads a 35B shard: run in release with --ignored and Q8_0_GGUF"]
+fn the_head_and_embedding_through_upload_rows_are_as_stored_or_refused_by_name() {
+    let Ok(path) = std::env::var("Q8_0_GGUF") else {
+        println!("SKIP: Q8_0_GGUF not set");
+        return;
+    };
+    let gguf = Gguf::open(&path).expect("gguf open");
+    let sha = file_sha256(&path);
+    let cfg = layer_cfg();
+    println!(
+        "file {path}: sha256 {sha}; the head carrier {:?}, the LM head carrier {:?}",
+        cfg.head_carrier(),
+        cfg.lm
+    );
+    assert_eq!(expand_count::take(), 0);
+    let mut served = 0u64;
+    let mut refused = 0u64;
+    let mut q8_expansions = 0u64;
+    for name in ["token_embd.weight", "output.weight"] {
+        let t = gguf
+            .header
+            .tensor(name)
+            .unwrap_or_else(|| panic!("{name} absent"))
+            .clone();
+        let k = t.dims[0] as usize;
+        let m = rows_of(&t);
+        assert_eq!(k, K, "{name}: the chain's hidden width");
+        let carrier = if name == "token_embd.weight" {
+            cfg.head_carrier()
+        } else {
+            cfg.lm
+        };
+        let before = expand_count::take();
+        let chart = head_chart(&gguf, name, &cfg, m, carrier);
+        let expanded = expand_count::take();
+        assert_eq!(before, 0, "nothing expanded before {name}");
+        println!(
+            "{name}: ggml type {} dims {:?} carrier {carrier:?} -> {} (f32 expansions {expanded})",
+            t.ggml_type,
+            t.dims,
+            match &chart {
+                Ok(p) => format!("the chart, {} words + {} dm", p.words.len(), p.dm.len()),
+                Err(e) => format!("REFUSED: {e}"),
+            }
+        );
+        if t.ggml_type != GGML_TYPE_Q8_0 && chart.is_ok() {
+            // A float face (F32 / F16 / BF16): the exact widening to f32 and then the Q8 chart,
+            // which the chain has always served and which is not a quantized block re-charted.
+            assert!(
+                matches!(t.ggml_type, 0 | 1 | 30),
+                "{name}: served at ggml type {} - a float face is the only non-Q8_0 head served",
+                t.ggml_type
+            );
+            println!(
+                "{name}: the float row face - the loader counted {expanded} f32 weights widened (exact, not a quantized re-chart; the row dequantizer and dequant_rows each count) and packed at {carrier:?}"
+            );
+            continue;
+        }
+        match chart {
+            Ok(p) => {
+                assert_eq!(
+                    t.ggml_type, GGML_TYPE_Q8_0,
+                    "only a Q8_0 head is served here"
+                );
+                assert_eq!(
+                    carrier,
+                    Carrier::Q8,
+                    "the stored Q8_0 chart is the Q8 carrier"
+                );
+                assert_eq!(expanded, 0, "{name}: upload_rows expanded f32 weights");
+                q8_expansions += expanded;
+                let raw = gguf.tensor_bytes(&t).expect("tensor bytes");
+                assert_eq!(p.m, m, "{name}: one chart row per vocabulary row");
+                assert_eq!(p.k, k, "{name}: the hidden width");
+                assert!(
+                    p.dmf.is_empty()
+                        && p.cpu.is_empty()
+                        && p.qsub.is_empty()
+                        && p.qsup.is_empty()
+                        && p.tldm.is_empty(),
+                    "{name}: the stored block plus the kind, nothing else"
+                );
+                let mut agg = Agg::default();
+                let mut sign_zero = 0u64;
+                for r in 0..m {
+                    for b in 0..k / 32 {
+                        sign_zero += fold_chart_block(&mut agg, &p, &raw, m, r, b);
+                    }
+                }
+                println!(
+                    "{name}: blocks {} nan {} maxabs {} ({:e}) sum {:#018x} xor {:#018x} mix {:#018x}; zero-sign differences {sign_zero}",
+                    agg.blocks,
+                    agg.nan,
+                    agg.maxabs,
+                    f32::from_bits(agg.maxabs),
+                    agg.sum,
+                    agg.xor,
+                    agg.mix
+                );
+                assert_eq!(
+                    sign_zero, 0,
+                    "{name}: every weight's f32 bits match the stored face"
+                );
+                // dequantize_row_q8_0 of libggml-base.so at af6528e, `--only <name>`
+                // (evidence/item745/oracle/): the same order-independent aggregates.
+                let want = match (sha.as_str(), name) {
+                    (
+                        "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433",
+                        "output.weight",
+                    ) => Agg {
+                        blocks: 15_892_480,
+                        nan: 0,
+                        maxabs: 0.382_728_577_f32.to_bits(),
+                        sum: 0x0ea2_262f_f72e_6780,
+                        xor: 0x0000_0000_3dff_ef00,
+                        mix: 0x5f3e_21ec_2bf0_7d80,
+                    },
+                    _ => panic!(
+                        "no oracle row for {name} in sha {sha}: the Q8_0 head aggregates are pinned only where the tensor is Q8_0"
+                    ),
+                };
+                assert_eq!(agg, want, "{name}: the llama.cpp Q8_0 oracle");
+                served += 1;
+            }
+            Err(e) => {
+                assert_ne!(
+                    t.ggml_type, GGML_TYPE_Q8_0,
+                    "a Q8_0 head must never be refused at Q8"
+                );
+                assert_eq!(expanded, 0, "{name}: the refusal formed no f32 weight: {e}");
+                assert!(
+                    nous::format::quant::block_geom(t.ggml_type).is_none(),
+                    "{name}: refused although its geometry is known: {e}"
+                );
+                refused += 1;
+            }
+        }
+    }
+    assert_eq!(
+        q8_expansions, 0,
+        "THE PIN: a Q8_0 head formed no f32 weight"
+    );
+    println!(
+        "head: {served} Q8_0 served as stored (0 f32 expansions), {refused} refused by name (0 f32 expansions); the file's other head types are the float faces above"
+    );
+}
+
+// ── 5. the device leg ──────────────────────────────────────────────────────────────────────
 
 /// A deterministic Q32.32 activation in [−8, 8): `x[j] = (splitmix(j) mod 2^16 − 2^15)·2^12`.
 fn activation(k: usize) -> Vec<i64> {

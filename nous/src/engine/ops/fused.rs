@@ -344,20 +344,18 @@ pub(crate) fn iq4_xs_fields(
     Some((d, scales, codes))
 }
 
-/// Whether `ggml_type` is one of the four IQ2/IQ1 lattice carriers (`IQ2_XXS`, `IQ2_XS`,
-/// `IQ2_S`, `IQ1_S`): a code indexes a table of eight int8 values (`quant::iq_grids`), the weight
-/// is `d·(2·sub + 1)/8 · lattice`, and one field reader serves all four.
+/// Whether `ggml_type` is one of the seven IQ lattice carriers (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`,
+/// `IQ1_S`, `IQ3_XXS`, `IQ3_S`, `IQ1_M`): a code indexes a table of four or eight int8 values
+/// (`quant::iq_grids`), the weight is `d·(2·sub + 1)/2^slope_shift · lattice`, and one field
+/// reader serves all seven.
 pub(crate) fn iq_lattice_type(ggml_type: u32) -> bool {
-    ggml_type == quant::GGML_TYPE_IQ2_XXS
-        || ggml_type == quant::GGML_TYPE_IQ2_XS
-        || ggml_type == quant::GGML_TYPE_IQ2_S
-        || ggml_type == quant::GGML_TYPE_IQ1_S
+    quant::iq_slope_shift(ggml_type).is_some()
 }
 
-/// The IQ2/IQ1 block fields of type `t` `(slopes, lattice)`, or `None` on a malformed or
-/// non-finite block: the sixteen 16-lane slopes `d·(2·sub + 1)/8` (two per 32-lane sub-block,
-/// `IqGroup::slopes_q32`) and the 256 int8 lattice values with their signs, so the row fold
-/// below is sixteen pure 16-weight groups per block — the `Q6_K` shape.
+/// The IQ lattice carriers' block fields of type `t` `(slopes, lattice)`, or `None` on a malformed
+/// or non-finite block: the sixteen 16-lane slopes `d·(2·sub + 1)/2^slope_shift` (two per 32-lane
+/// sub-block, `IqGroup::slopes_q32`) and the 256 int8 lattice values with their signs, so the row
+/// fold below is sixteen pure 16-weight groups per block — the `Q6_K` shape.
 pub(crate) fn iq_fields(row: &[u8], block: usize, t: u32) -> Option<([i64; 16], [i8; QK_K])> {
     let (_, bb) = quant::block_geom(t)?;
     let off = block.checked_mul(bb)?;
@@ -366,7 +364,7 @@ pub(crate) fn iq_fields(row: &[u8], block: usize, t: u32) -> Option<([i64; 16], 
     let mut slopes = [0i64; 16];
     let mut codes = [0i8; QK_K];
     let mut ib = 0usize;
-    while ib < quant::IQ2_GROUPS {
+    while ib < quant::IQ3_GROUPS {
         let g = quant::iq_group(t, blk, ib).ok()?;
         let s = g.slopes_q32(d)?;
         slopes[2 * ib] = s[0];
@@ -759,7 +757,8 @@ fn fused_q6_k_row(row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i12
     finish_row(ok, total, wmax, x_abs)
 }
 
-/// The IQ2/IQ1 fused row (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`): `w = slope·lattice`, sixteen
+/// The IQ lattice carriers' fused row (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ1_S`, `IQ3_XXS`,
+/// `IQ3_S`, `IQ1_M`): `w = slope·lattice`, sixteen
 /// 16-weight pure groups per block, the lattice value already looked up with its sign.
 fn fused_iq_row(t: u32, row: &[u8], n_in: usize, x: &[i64], x_abs: i128) -> Option<i128> {
     let blocks = n_in.div_ceil(QK_K);

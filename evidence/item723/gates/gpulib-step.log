@@ -1,2 +1,3 @@
-== gpulib 2026-12-21T00:56:47Z
-   rc=101 test result: FAILED. 866 passed; 22 failed; 74 ignored; 0 measured; 0 filtered out; finished in 110.06s
+== gpulib, the COPIED binary run (the log: gates/gpulib.log) 2026-12-21T05:21:48Z
+   rc=101 test result: FAILED. 872 passed; 16 failed; 74 ignored; 0 measured; 0 filtered out; finished in 145.83s
+   the earlier shared-target run (866 passed, 22 failed), kept as gates/gpulib-stale-binary.log, is the hazard record

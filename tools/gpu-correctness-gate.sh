@@ -70,6 +70,7 @@ PINS=(
   iq3_iq1m_chain_pin     # the IQ3_XXS / IQ3_S / IQ1_M tensors through the chain loader and both kernels expand nothing
   q5_k_chain_pin         # the Q5_K tensors of both chain files through the DP4A chain loader and both kernels expand nothing (item 728)
   q5_k_whole_file_dp4a   # the whole-file fact on the DP4A table: every type of a chain file served as stored (item 728)
+  q5_k_chart_native_pin  # the Q5_K tensors through both chart_native faces (CPU): bit-identical to llama.cpp's dequantize_row_q5_K, 0 f32 expansions (item 726)
 )
 
 fail=0

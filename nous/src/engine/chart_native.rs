@@ -56,11 +56,15 @@ use crate::engine::chart::{
 };
 use crate::format::quant::{Q4_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, Q8_0_BLOCK_BYTES, QK_K};
 
-/// ggml `Q5_K` (type id 13): the family `chart::kcols_q5` serves on the CPU. The id, the
+/// ggml `Q5_K` (type id 13): the family `chart::kcols_q5` serves through BOTH public faces —
+/// [`row_dot_native`]/[`row_dot_plan`] (exact `i128`) and [`row_dot_fast`] (the chain's default on
+/// an AVX2 build) (`tests/q5_k_chart_native_pin.rs`, Orca item 726) — and the type the DP4A
+/// decode chain serves as stored (`gpu::decode::pack::pack_q5_k_raw`, Orca item 728). The id, the
 /// 176-byte block geometry and the checked field readers are
-/// [`crate::format::quant::GGML_TYPE_Q5_K`]'s (the DP4A chain's as-stored carrier reads them,
-/// Orca item 728: `gpu::decode::pack::pack_q5_k_raw`); the facade keeps its own constant because
+/// [`crate::format::quant::GGML_TYPE_Q5_K`]'s; the facade keeps its own constant because
 /// omnigenous pins it by name, and `q5_k_faces_agree_with_the_id_table` pins the two equal.
+/// `tests/q5_k_whole_file_fact.rs` pins the two tables' answers side by side over the shard's
+/// directory.
 pub const GGML_TYPE_Q5_K: u32 = 13;
 
 /// Lanes of one activation quantization block: the block width `chart::quant_act` and the

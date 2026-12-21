@@ -57,8 +57,9 @@ use nous::gpu::{Buffer, Dispatch, Gpu};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
-/// ggml's `Q5_K` id: apeiron has no reader, geometry or constant for the type at this head (the
-/// item 726 probe; the DP4A carrier is item 728's), which is what the pin below measures.
+/// ggml's `Q5_K` id. At the item 727 head apeiron had no reader, geometry or constant for the
+/// type (the item 726 probe); item 728's carrier adds them, so the pin below measures the group
+/// served as stored.
 const GGML_TYPE_Q5_K: u32 = 13;
 
 const K: usize = 2048; // the 35B's embedding_length: the shexp rows' width and the head's
@@ -663,12 +664,12 @@ fn q8_0_through_the_chain_loader_expands_nothing() {
 }
 
 /// What `pack_group` does with every `Q5_K` tensor of `$Q8_0_GGUF` — measured, not assumed: the
-/// UD-Q4_K_M shard carries 66 and the GSQ-RCO shard 24. `block_geom(13)` is `None`, so the f32
-/// branch's `dequant_rows` refuses the tensor before reading a byte: the group is refused (and no
-/// `f32` weight is formed), not re-charted; the CPU table (`chart_native`) serves the type.
+/// UD-Q4_K_M shard carries 66 and the GSQ-RCO shard 24. At this head `block_geom(13)` is the
+/// Q5_K super-block (256, 176) and item 728's carrier serves the group as stored: every tensor is
+/// served at `Carrier::Q5K` and no `f32` weight is formed.
 #[test]
 #[ignore = "reads a 35B shard: run in release with --ignored and Q8_0_GGUF"]
-fn q5_k_through_pack_group_is_refused_not_expanded() {
+fn q5_k_through_pack_group_is_served_as_stored_not_expanded() {
     let Ok(path) = std::env::var("Q8_0_GGUF") else {
         println!("SKIP: Q8_0_GGUF not set");
         return;
@@ -683,7 +684,7 @@ fn q5_k_through_pack_group_is_refused_not_expanded() {
         .cloned()
         .collect();
     assert!(!q5k.is_empty(), "the file carries no Q5_K tensor");
-    assert!(nous::format::quant::block_geom(GGML_TYPE_Q5_K).is_none());
+    assert!(nous::format::quant::block_geom(GGML_TYPE_Q5_K).is_some());
     assert_eq!(expand_count::take(), 0);
     let mut messages: BTreeMap<String, usize> = BTreeMap::new();
     for t in &q5k {
@@ -708,6 +709,10 @@ fn q5_k_through_pack_group_is_refused_not_expanded() {
     for (m, n) in &messages {
         println!("{n} tensors: {m}");
     }
+    assert!(
+        messages.keys().all(|m| m.starts_with("served at")),
+        "a Q5_K tensor was refused at this head: {messages:?}"
+    );
     println!(
         "{} Q5_K tensors through pack_group: {} distinct outcomes, f32 expansions {}",
         q5k.len(),

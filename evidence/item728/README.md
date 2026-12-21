@@ -1,6 +1,6 @@
 # item 728 kernel receipts
 
-Head `a9ba1e68` on `yokoszn/item728-q5k-dp4a`: the carrier `d7a59c7f`, merged with origin/main `a4754ab8` (item 726's chart_native pin and its evidence) `fe8421c1`, the receipts `201ea2db`, the device legs `a9ba1e68` [receipt: gate/item728-workspace-merged.log]. `/home/user` is the neutral placeholder for the run's home directory (item 663); the box and the owner desktop are named by role.
+Head: the merge of `origin/main` `d4c5b884` at `60244235` (the fmt fix `b29b0232`; the merge-gate receipts follow in the next commit) on `yokoszn/item728-q5k-dp4a`: the carrier `d7a59c7f`, main `a4754ab8` merged `fe8421c1`, the receipts `201ea2db`, the device legs `a9ba1e68` [receipt: gate/item728-workspace-merged.log]. `/home/user` is the neutral placeholder for the run's home directory (item 663); the box and the owner desktop are named by role.
 
 The Q5_K as-stored carrier: `Carrier::Q5K` is six code words and one `dm` word per 32-lane block (four nibble words, the fifth-bit word, the `(sc, m)` pair; `dm = f16(d) | f16(dmin)<<16`). The CPU face (`chart_native`, item 726) and the DP4A chain (`pack_q5_k_raw`, this item) read the same stored block, ggml type 13.
 
@@ -25,6 +25,41 @@ The order-independent aggregates of the f32 bit patterns: the u64 sum, xor, a mi
 | UD-Q4_K_M, 66 tensors [real d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433] | 55,664,896 | 14,250,213,376 | 13.4893341 | `0x9cb737ce61670210` | `0x00000000f20ec408` | `0x82e3da786b12eb50` |
 
 [receipt: oracle/synth-oracle.txt, oracle/real-gsq.txt, oracle/real-ud.txt]
+
+## The merge of main d4c5b884 (Orca item 727: Q8_0 as stored)
+
+The merge commit `60244235` merges `origin/main` `d4c5b884` into `4e716f39` with no rewrite. Three
+files conflicted: `nous/src/gpu/decode/pack.rs`, `nous/src/gpu/decode/state.rs` and
+`tools/gpu-correctness-gate.sh`. The resolution is the union: `pack_q5_k_raw` beside
+`q8_0_offset_bits`/`pack_q8_0_raw`; `GGML_TYPE_Q5_K` beside `GGML_TYPE_Q8_0` in the imports and in
+the test module; `pack_group` keeps BOTH the Q5_K and the Q8_0 stored branches and both named
+refusals; the gate keeps `gpu_q5_k_offset` beside `gpu_attn_read_exact` and every pin (IQ2/IQ1,
+IQ3/IQ1_M, Q5_K chain, Q5_K whole-file, Q5_K chart_native); the oracle TYPES table keeps the Q5_K,
+IQ3_XXS, IQ3_S, IQ1_M and Q8_0 rows. One semantic conflict git did not flag: `q8_0_chain_pin.rs`'s
+`q5_k_through_pack_group_is_refused_not_expanded` asserted `block_geom(13).is_none()`, true before
+this carrier; at this head the type has geometry and is served, so the pin is renamed
+`q5_k_through_pack_group_is_served_as_stored_not_expanded` and asserts every Q5_K tensor is served
+as stored with 0 f32 expansions.
+
+The gates at the merged head `b29b0232` (the box, CPU only, rustc 1.96.0):
+
+| gate | result |
+|---|---|
+| fmt | rc 0 |
+| clippy `--workspace --all-features --all-targets --locked -D warnings` | rc 0; the only warning is the pre-existing manifest one (`gpu_decode_bench` required-features) |
+| check `-p nous --all-features` | rc 0, the `Checking nous` line |
+| the loader tests | 15 passed, 0 failed |
+| kv4 per-test (`--test-threads 1`) | 8 passed, 0 failed |
+| the unit tests (lib, all features, CPU only) | 884 passed, 18 failed, 74 ignored (the full run; the `--skip stress_100k` rerun that names them: 882 passed, 18 failed, 2 filtered). 13 are the box's missing `glslc` byte comparisons and 5 are device tests with no ICD (`attn_bwd` x3, `delta_bwd`); none in this item's modules |
+| chain pin Q5_K, GSQ and UD | 4/4 each; the oracle aggregates equal (see the table above), the counting pin 0 |
+| chain pin Q8_0, GSQ and UD | 5/5 each; the oracle aggregates against the pinned values, the counting pin 0 |
+| check-claims | rc 0 |
+| book-check | rc 0, 0 findings |
+| exposure | 0 over the diff, the commits and the evidence |
+
+The whole-file fact at this head, 911 tensors per file: GSQ 14 types, UD 8 types, and every type
+each file carries is served as stored by at least one table; `Q8_0` (280 GSQ / 413 UD tensors) and
+`Q5_K` (24 / 66) by BOTH tables now [receipt: `merge/whole-file.out`].
 
 ## The claim → file map
 

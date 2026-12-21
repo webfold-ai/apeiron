@@ -31,13 +31,13 @@ Prefill of 256 tokens, one probe run, the internally consistent one [real ca59ca
 | dial on, K 64 | 8.911 s | 28.7 | 1.53x |
 | dial on, K 128 | 7.508 s | 34.1 | 1.29x |
 
-A second run under heavier load gave the block-of-one pass at 2.47x and a contended dial-off baseline, so the ratios are quoted with their load [real /dev/shm/recirc-w648dfb99/probe.log].
+A second run under heavier load gave the block-of-one pass at 2.47x and a contended dial-off baseline, so the ratios are quoted with their load [real evidence/item743/probe.log].
 
 The layer floor is the applied layers over the stack's layers, `((s+1) + (L-d)) / L = 31/24 = 1.29x` [projection: this pair on this fixture's layers]. The widest block is at it within the run's noise; the middle widths are a fifth above it [real ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e].
 
 The earlier prefill reading in the tens of times is superseded [real the reviewer's Stage C receipt]. It is the sequential form's cost, whose second pass re-reads every weight once per token, so it grows with the weight bytes per token, not with the layer count.
 
-Decode is unchanged from the reference form, because a single-token call is one block of one and the block width cannot reach it [projection: the block loop]. The previously measured decode band stands at 1.25x-1.70x slower, median 1.35x, against the 1.333x layer model [real the Stage C receipt]. This run's decode samples were contention-dominated, spanning several times across runs of the same work, and are not a rate [real /dev/shm/recirc-w648dfb99/probe2.log, probe4.log].
+Decode is unchanged from the reference form, because a single-token call is one block of one and the block width cannot reach it [projection: the block loop]. The previously measured decode band stands at 1.25x-1.70x slower, median 1.35x, against the 1.333x layer model [real the Stage C receipt]. This run's decode samples were contention-dominated, spanning several times across runs of the same work, and are not a rate [real evidence/item743/probe2.log, evidence/item743/probe4.log].
 
 ## The pins
 

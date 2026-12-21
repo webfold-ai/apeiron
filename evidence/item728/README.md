@@ -1,6 +1,6 @@
 # item 728 kernel receipts
 
-Head `fe8421c1` on `yokoszn/item728-q5k-dp4a`: the carrier `d7a59c7f`, merged with origin/main `a4754ab8` (item 726's chart_native pin and its evidence) [receipt: gate/item728-workspace-merged.log]. `/home/user` is the neutral placeholder for the run's home directory (item 663); the box and the owner desktop are named by role.
+Head `a9ba1e68` on `yokoszn/item728-q5k-dp4a`: the carrier `d7a59c7f`, merged with origin/main `a4754ab8` (item 726's chart_native pin and its evidence) `fe8421c1`, the receipts `201ea2db`, the device legs `a9ba1e68` [receipt: gate/item728-workspace-merged.log]. `/home/user` is the neutral placeholder for the run's home directory (item 663); the box and the owner desktop are named by role.
 
 The Q5_K as-stored carrier: `Carrier::Q5K` is six code words and one `dm` word per 32-lane block (four nibble words, the fifth-bit word, the `(sc, m)` pair; `dm = f16(d) | f16(dmin)<<16`). The CPU face (`chart_native`, item 726) and the DP4A chain (`pack_q5_k_raw`, this item) read the same stored block, ggml type 13.
 

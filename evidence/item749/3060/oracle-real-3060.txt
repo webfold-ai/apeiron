@@ -1,0 +1,208 @@
+
+running 1 test
+device: NVIDIA GeForce RTX 3060
+sm_count Some(0), warps_per_sm Some(0), subgroup 32, max_shared 49152 B, timestamp_period 1 ns
+synthetic 128x1024 integer face, whole row (unit d, unit scale, zero sums): 8 tokens x 128 rows, peak |Σ| 14830; the default kernel vs the host i64: 0 mismatches
+  l128 r1 s1 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l256 r1 s1 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s1 t1     integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l32 r1 s1 t1     integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 X  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r2 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r4 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s2 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s8 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s2 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s8 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s4 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l32 r1 s8 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t2 U X integer face: 2 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t8 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 S  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U X S integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s4 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1    f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l256 r1 s1 t1    f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l64 r1 s1 t1     f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l32 r1 s1 t1     f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s1 t1 U  f32 face: 8 cells, vs the default kernel 335 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s1 t1 X  f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s1 t1 U X f32 face: 8 cells, vs the default kernel 335 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r2 s1 t1 U X f32 face: 8 cells, vs the default kernel 335 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r4 s1 t1 U X f32 face: 8 cells, vs the default kernel 335 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s2 t1    f32 face: 8 cells, vs the default kernel 493 differ (worst 1.8310546875e-4 = 1.50 ulp of 1.7241624e3); vs the f64 law 0.014 of the bound
+  l128 r1 s4 t1    f32 face: 8 cells, vs the default kernel 529 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.014 of the bound
+  l128 r1 s8 t1    f32 face: 8 cells, vs the default kernel 339 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s2 t1 U X f32 face: 8 cells, vs the default kernel 593 differ (worst 2.6702880859375e-4 = 2.19 ulp of 1.7241624e3); vs the f64 law 0.013 of the bound
+  l128 r1 s4 t1 U X f32 face: 8 cells, vs the default kernel 624 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.014 of the bound
+  l128 r1 s8 t1 U X f32 face: 8 cells, vs the default kernel 518 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l64 r1 s4 t1 U X f32 face: 8 cells, vs the default kernel 624 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.014 of the bound
+  l32 r1 s8 t1 U X f32 face: 8 cells, vs the default kernel 518 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s1 t2 U X f32 face: 2 cells, vs the default kernel 75 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.010 of the bound
+  l128 r1 s1 t4 U X f32 face: 4 cells, vs the default kernel 171 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.012 of the bound
+  l128 r1 s1 t8 U X f32 face: 8 cells, vs the default kernel 335 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s1 t1 S  f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s1 t1 U X S f32 face: 8 cells, vs the default kernel 335 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.015 of the bound
+  l128 r1 s4 t4 U X f32 face: 4 cells, vs the default kernel 311 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.012 of the bound
+  l64 r1 s4 t4 U X f32 face: 4 cells, vs the default kernel 311 differ (worst 2.44140625e-4 = 2.00 ulp of 1.7241624e3); vs the f64 law 0.012 of the bound
+Bonsai artifact (7492338944 B); sha256 computed over the file: ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+blk.0.attn_qkv.weight: rows 0..128 of 10240, k = 5120: 40960 code words, 2560 scale words (174080 stored bytes)
+Bonsai blk.0.attn_qkv rows 0..128 (k 5120) integer face, whole row (unit d, unit scale, zero sums): 8 tokens x 128 rows, peak |Σ| 27478; the default kernel vs the host i64: 0 mismatches
+  l128 r1 s1 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l256 r1 s1 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s1 t1     integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l32 r1 s1 t1     integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 X  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r2 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r4 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s2 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s8 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s2 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s8 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s4 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l32 r1 s8 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t2 U X integer face: 2 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t8 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 S  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U X S integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s4 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1    f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l256 r1 s1 t1    f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l64 r1 s1 t1     f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l32 r1 s1 t1     f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 U  f32 face: 8 cells, vs the default kernel 922 differ (worst 8.940696716308594e-7 = 3.75 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 X  f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 U X f32 face: 8 cells, vs the default kernel 922 differ (worst 8.940696716308594e-7 = 3.75 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r2 s1 t1 U X f32 face: 8 cells, vs the default kernel 922 differ (worst 8.940696716308594e-7 = 3.75 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r4 s1 t1 U X f32 face: 8 cells, vs the default kernel 922 differ (worst 8.940696716308594e-7 = 3.75 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s2 t1    f32 face: 8 cells, vs the default kernel 748 differ (worst 3.5762786865234375e-7 = 1.50 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s4 t1    f32 face: 8 cells, vs the default kernel 787 differ (worst 4.76837158203125e-7 = 2.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s8 t1    f32 face: 8 cells, vs the default kernel 788 differ (worst 4.76837158203125e-7 = 2.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s2 t1 U X f32 face: 8 cells, vs the default kernel 955 differ (worst 8.940696716308594e-7 = 3.75 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s4 t1 U X f32 face: 8 cells, vs the default kernel 946 differ (worst 9.5367431640625e-7 = 4.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s8 t1 U X f32 face: 8 cells, vs the default kernel 946 differ (worst 9.5367431640625e-7 = 4.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l64 r1 s4 t1 U X f32 face: 8 cells, vs the default kernel 946 differ (worst 9.5367431640625e-7 = 4.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l32 r1 s8 t1 U X f32 face: 8 cells, vs the default kernel 946 differ (worst 9.5367431640625e-7 = 4.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t2 U X f32 face: 2 cells, vs the default kernel 237 differ (worst 8.344650268554688e-7 = 3.50 ulp of 2.6662216e0); vs the f64 law 0.002 of the bound
+  l128 r1 s1 t4 U X f32 face: 4 cells, vs the default kernel 476 differ (worst 8.344650268554688e-7 = 3.50 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t8 U X f32 face: 8 cells, vs the default kernel 922 differ (worst 8.940696716308594e-7 = 3.75 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 S  f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 U X S f32 face: 8 cells, vs the default kernel 922 differ (worst 8.940696716308594e-7 = 3.75 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l128 r1 s4 t4 U X f32 face: 4 cells, vs the default kernel 476 differ (worst 7.152557373046875e-7 = 3.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+  l64 r1 s4 t4 U X f32 face: 4 cells, vs the default kernel 476 differ (worst 7.152557373046875e-7 = 3.00 ulp of 2.6662216e0); vs the f64 law 0.003 of the bound
+blk.0.ssm_out.weight: rows 0..128 of 5120, k = 6144: 49152 code words, 3072 scale words (208896 stored bytes)
+Bonsai blk.0.ssm_out rows 0..128 (k 6144) integer face, whole row (unit d, unit scale, zero sums): 8 tokens x 128 rows, peak |Σ| 27372; the default kernel vs the host i64: 0 mismatches
+  l128 r1 s1 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l256 r1 s1 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s1 t1     integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l32 r1 s1 t1     integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 X  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r2 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r4 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s2 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s8 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s2 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s8 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s4 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l32 r1 s8 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t2 U X integer face: 2 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t8 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 S  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U X S integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s4 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1    f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l256 r1 s1 t1    f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l64 r1 s1 t1     f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l32 r1 s1 t1     f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 U  f32 face: 8 cells, vs the default kernel 923 differ (worst 7.152557373046875e-7 = 6.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 X  f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 U X f32 face: 8 cells, vs the default kernel 923 differ (worst 7.152557373046875e-7 = 6.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r2 s1 t1 U X f32 face: 8 cells, vs the default kernel 923 differ (worst 7.152557373046875e-7 = 6.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r4 s1 t1 U X f32 face: 8 cells, vs the default kernel 923 differ (worst 7.152557373046875e-7 = 6.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s2 t1    f32 face: 8 cells, vs the default kernel 780 differ (worst 4.76837158203125e-7 = 4.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s4 t1    f32 face: 8 cells, vs the default kernel 805 differ (worst 4.76837158203125e-7 = 4.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s8 t1    f32 face: 8 cells, vs the default kernel 809 differ (worst 3.5762786865234375e-7 = 3.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s2 t1 U X f32 face: 8 cells, vs the default kernel 952 differ (worst 9.5367431640625e-7 = 8.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s4 t1 U X f32 face: 8 cells, vs the default kernel 959 differ (worst 8.344650268554688e-7 = 7.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s8 t1 U X f32 face: 8 cells, vs the default kernel 942 differ (worst 8.344650268554688e-7 = 7.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l64 r1 s4 t1 U X f32 face: 8 cells, vs the default kernel 959 differ (worst 8.344650268554688e-7 = 7.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l32 r1 s8 t1 U X f32 face: 8 cells, vs the default kernel 942 differ (worst 8.344650268554688e-7 = 7.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t2 U X f32 face: 2 cells, vs the default kernel 230 differ (worst 5.960464477539063e-7 = 5.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t4 U X f32 face: 4 cells, vs the default kernel 456 differ (worst 7.152557373046875e-7 = 6.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t8 U X f32 face: 8 cells, vs the default kernel 923 differ (worst 7.152557373046875e-7 = 6.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 S  f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s1 t1 U X S f32 face: 8 cells, vs the default kernel 923 differ (worst 7.152557373046875e-7 = 6.00 ulp of 1.9282136e0); vs the f64 law 0.003 of the bound
+  l128 r1 s4 t4 U X f32 face: 4 cells, vs the default kernel 482 differ (worst 8.344650268554688e-7 = 7.00 ulp of 1.9282136e0); vs the f64 law 0.002 of the bound
+  l64 r1 s4 t4 U X f32 face: 4 cells, vs the default kernel 482 differ (worst 8.344650268554688e-7 = 7.00 ulp of 1.9282136e0); vs the f64 law 0.002 of the bound
+blk.0.ffn_down.weight: rows 0..128 of 5120, k = 17408: 139264 code words, 8704 scale words (591872 stored bytes)
+Bonsai blk.0.ffn_down rows 0..128 (k 17408) integer face, whole row (unit d, unit scale, zero sums): 8 tokens x 128 rows, peak |Σ| 50836; the default kernel vs the host i64: 0 mismatches
+  l128 r1 s1 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l256 r1 s1 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s1 t1     integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l32 r1 s1 t1     integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 X  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r2 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r4 s1 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s2 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s8 t1    integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s2 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s8 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s4 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l32 r1 s8 t1 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t2 U X integer face: 2 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t8 U X integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 S  integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1 U X S integer face: 8 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s4 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l64 r1 s4 t4 U X integer face: 4 cells, vs the default kernel 0 bit mismatches, vs the host 0
+  l128 r1 s1 t1    f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l256 r1 s1 t1    f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l64 r1 s1 t1     f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l32 r1 s1 t1     f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s1 t1 U  f32 face: 8 cells, vs the default kernel 924 differ (worst 1.1920928955078125e-6 = 5.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s1 t1 X  f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s1 t1 U X f32 face: 8 cells, vs the default kernel 924 differ (worst 1.1920928955078125e-6 = 5.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r2 s1 t1 U X f32 face: 8 cells, vs the default kernel 924 differ (worst 1.1920928955078125e-6 = 5.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r4 s1 t1 U X f32 face: 8 cells, vs the default kernel 924 differ (worst 1.1920928955078125e-6 = 5.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s2 t1    f32 face: 8 cells, vs the default kernel 863 differ (worst 8.344650268554688e-7 = 3.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s4 t1    f32 face: 8 cells, vs the default kernel 888 differ (worst 8.344650268554688e-7 = 3.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s8 t1    f32 face: 8 cells, vs the default kernel 877 differ (worst 1.0728836059570313e-6 = 4.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s2 t1 U X f32 face: 8 cells, vs the default kernel 955 differ (worst 1.0058283805847168e-6 = 4.22 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s4 t1 U X f32 face: 8 cells, vs the default kernel 968 differ (worst 1.3113021850585938e-6 = 5.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s8 t1 U X f32 face: 8 cells, vs the default kernel 950 differ (worst 1.3113021850585938e-6 = 5.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l64 r1 s4 t1 U X f32 face: 8 cells, vs the default kernel 968 differ (worst 1.3113021850585938e-6 = 5.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l32 r1 s8 t1 U X f32 face: 8 cells, vs the default kernel 950 differ (worst 1.3113021850585938e-6 = 5.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s1 t2 U X f32 face: 2 cells, vs the default kernel 230 differ (worst 9.834766387939453e-7 = 4.12 ulp of 2.524765e0); vs the f64 law 0.001 of the bound
+  l128 r1 s1 t4 U X f32 face: 4 cells, vs the default kernel 456 differ (worst 1.1920928955078125e-6 = 5.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s1 t8 U X f32 face: 8 cells, vs the default kernel 924 differ (worst 1.1920928955078125e-6 = 5.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s1 t1 S  f32 face: 8 cells, vs the default kernel 0 differ (worst 0e0 = 0.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s1 t1 U X S f32 face: 8 cells, vs the default kernel 924 differ (worst 1.1920928955078125e-6 = 5.00 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l128 r1 s4 t4 U X f32 face: 4 cells, vs the default kernel 484 differ (worst 1.0728836059570313e-6 = 4.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+  l64 r1 s4 t4 U X f32 face: 4 cells, vs the default kernel 484 differ (worst 1.0728836059570313e-6 = 4.50 ulp of 2.524765e0); vs the f64 law 0.002 of the bound
+test pq2_gemv_dials_are_the_gemv ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 17.23s
+

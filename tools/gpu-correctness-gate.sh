@@ -65,6 +65,7 @@ TESTS=(
   gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64; the tail vs the padded 64-token tile
   gpu_fold_batch         # the fold's batch forms (item 720): one dispatch a kernel over the chunk vs the per-row dispatches, the Q32.32 words and the f32 out bit for bit
   gpu_gdn_tail_batch     # the GDN tail's row-batched kernels vs the per-row kernels, the readout, the state and the conv history bit for bit
+  gpu_pq2_gemv           # the PQ2_0 gemv's dials (Orca item 749): integer face bit for bit vs the default kernel on the real Bonsai rows, f32 face bit-identical or bounded; the occupancy measured
   gpu_delta_chunk        # the chunk affine monoid on the device (Orca item 748): the WY/UT chunk, the pair by basis runs, the compose and the apply, every word equal to the host form's, the refusal channel per bound
 )
 
@@ -77,6 +78,7 @@ PINS=(
   q5_k_moe_gemv          # the Q5_K MoE DP4A kernel and the dense kernel on real expert rows expand nothing (item 758)
   q5_k_whole_file_dp4a   # the whole-file fact on the DP4A table: every type of a chain file served as stored (item 728)
   q5_k_chart_native_pin  # the Q5_K tensors through both chart_native faces (CPU): bit-identical to llama.cpp's dequantize_row_q5_K, 0 f32 expansions (item 726)
+  gpu_pq2_gemv           # the PQ2_0 gemv's dial modules and dispatches expand nothing (Orca item 749)
 )
 
 fail=0

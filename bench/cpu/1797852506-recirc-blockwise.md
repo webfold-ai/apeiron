@@ -71,6 +71,24 @@ The two-stack form applies 31 column-layers over 24 layer reads, so its compute 
 
 It does not reach the paper's "nearly as efficient as one stack" on this serial CPU; that claim is about hardware running the two stacks concurrently [claim paper 2608.17981v3].
 
+## The counting pin
+
+The pin is the as-stored law, not a read count. With the dial on, no stored block is expanded to `f32`: `engine_recirculation_forms_no_f32_weights` (cargo feature `expand-count`) asserts the f32-expansion counter reads zero with the dial on, equal to the dial-off run [real ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e]. The second pass's extra reads are the cost in the tables above, not an expansion [projection: the layer loop].
+
+## The quieter re-measurement
+
+The review timed the cost rows at load average 4.9-17.5 and did not reproduce them [real REVIEW-140]. The rows here were taken at load average in the teens; a later run at load average 3.31 re-read the same fixture [real evidence/item743/probe13.log]:
+
+| pass | wall | ratio to dial off |
+| --- | ---: | ---: |
+| prefill dial off | 2.863 s | 1.00x |
+| prefill per-step K 1 | 5.616 s | 1.96x |
+| prefill blockwise K 32 | 2.940 s | 1.03x |
+| prefill blockwise K 64 | 3.341 s | 1.17x |
+| prefill blockwise K 128 | 3.498 s | 1.22x |
+
+The blockwise rows sit at or below the layer floor within this run's noise, and the per-step row is the one the serial re-read explains [projection: `((s+1) + (L-d))/L = 1.29x`]; the wall times still move with the shared load, so the ratios are the paired values and not a quiet-window cert. A fully quiet-window re-measurement is owed.
+
 ## What this does not cover
 
 - The device rows: the GPU dial is not implemented (`GpuDecode` is a recorded command buffer of fixed nodes), so nothing was measured on the 3060 under the item 523 lease or the 3090 Ti; the identity pin is host-only.

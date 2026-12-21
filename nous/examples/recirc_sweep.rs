@@ -57,6 +57,9 @@ struct Args {
     ctx: usize,
     tune: Option<usize>,
     held: Option<usize>,
+    /// Whole `ctx` windows scored on each side of the midpoint under the record rule; the
+    /// `--tune-tokens`/`--held-tokens` override ignores it.
+    windows: usize,
     mode: KernelMode,
     alphas: Vec<i64>,
     sources: Option<Vec<usize>>,
@@ -115,6 +118,7 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
         ctx: 512,
         tune: None,
         held: None,
+        windows: 2,
         mode: KernelMode::Q8Act,
         alphas: vec![
             alpha_from_decimal("0.05")?,
@@ -137,6 +141,7 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             "--ctx" => a.ctx = val()?.parse()?,
             "--tune-tokens" => a.tune = Some(val()?.parse()?),
             "--held-tokens" => a.held = Some(val()?.parse()?),
+            "--windows" => a.windows = val()?.parse()?,
             "--alphas" => {
                 let raw: Vec<String> = parse_list(&val()?)?;
                 a.alphas = raw
@@ -175,7 +180,7 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
     Ok(a)
 }
 
-/// `exp(mean nll)` over whole `ctx` windows of `ids`, with each window's mean nll returned so two
+/// `exp(mean nll)` over whole `ctx` windows of `ids`, with each window's perplexity returned so two
 /// runs can be compared window by window.
 fn perplexity(
     engine: &Engine,
@@ -214,7 +219,7 @@ fn perplexity(
         per_window.push(if predict == 0 {
             0.0
         } else {
-            w_nll / predict as f64
+            (w_nll / predict as f64).exp()
         });
         start = end;
     }
@@ -492,27 +497,45 @@ fn main() -> Result<(), Box<dyn Error>> {
     let text = std::fs::read_to_string(&a.data)?;
     let bpe = Bpe::from_tokenizer_json(&a.tokenizer)?;
     let ids = bpe.encode(&text)?;
-    let (tune_len, held_len, rule) = match (a.tune, a.held) {
-        (Some(t), Some(h)) => (
-            t,
-            h,
+    let (tune, held, rule) = if let (Some(t), Some(h)) = (a.tune, a.held) {
+        if ids.len() < t + h {
+            return Err(format!(
+                "{} tokens is fewer than the tuning {t} + held-out {h}",
+                ids.len()
+            )
+            .into());
+        }
+        (
+            &ids[..t],
+            &ids[t..t + h],
             "OVERRIDE --tune-tokens/--held-tokens: a DEVIATION from the record's midpoint rule",
-        ),
-        _ => (
-            ids.len() / 2,
-            ids.len() - ids.len() / 2,
-            "the record rule: the corpus cut at its midpoint, the first half tuning, the second half held-out",
-        ),
-    };
-    if ids.len() < tune_len + held_len {
-        return Err(format!(
-            "{} tokens is fewer than the tuning {tune_len} + held-out {held_len}",
-            ids.len()
         )
-        .into());
-    }
-    let tune = &ids[..tune_len];
-    let held = &ids[tune_len..tune_len + held_len];
+    } else {
+        // The record rule: the corpus cut at its midpoint, whole `ctx` windows scored on
+        // each side, adjacent to the cut. The requested window count is capped by each
+        // half's length, and a half shorter than one window is an error, not a silent
+        // smaller split.
+        let mid = ids.len() / 2;
+        let want = a.windows.saturating_mul(a.ctx);
+        let left = mid.min(want);
+        let right = (ids.len() - mid).min(want);
+        if left < a.ctx || right < a.ctx {
+            return Err(format!(
+                "{} tokens: the midpoint halves ({} and {}) cannot hold one ctx {}-token window",
+                ids.len(),
+                mid,
+                ids.len() - mid,
+                a.ctx
+            )
+            .into());
+        }
+        (
+                &ids[mid - left..mid],
+                &ids[mid..mid + right],
+                "the record rule: the corpus cut at its midpoint, whole ctx windows on each side adjacent to the cut",
+            )
+    };
+    let (tune_len, held_len) = (tune.len(), held.len());
     let mut engine = Engine::open(&fixture)?;
     let n_layer = engine.config.n_layer;
     println!(
@@ -520,7 +543,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         a.ctx, a.mode, a.data
     );
     println!(
-        "# split: {rule}; tuning {tune_len} tokens, held-out {held_len} tokens of {}",
+        "# split: {rule}; tuning {tune_len} tokens ({} windows), held-out {held_len} tokens ({} windows) of {}",
+        tune_len / a.ctx,
+        held_len / a.ctx,
         ids.len()
     );
 

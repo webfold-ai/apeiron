@@ -1,8 +1,8 @@
 # host nervous-system-twn, 8 vCPU, load 16.68 24.59 25.44 at 2026-12-21T10:56:48Z
-81300b79e8a8d65ac530a97578417d06137e3bbc90622a10a65e5036183d2500  /home/ctown-admin/recirc-corpora/gutenberg-1342.txt
-ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e  /home/ctown-admin/models/q05b-q8_0.gguf
-c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct/tokenizer.json
-# 24 layers, ctx 64, kernel Q8Act, data /home/ctown-admin/recirc-corpora/gutenberg-1342.txt
+81300b79e8a8d65ac530a97578417d06137e3bbc90622a10a65e5036183d2500  /home/user/recirc-corpora/gutenberg-1342.txt
+ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e  /home/user/models/q05b-q8_0.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /home/user/models/roundtrip/qwen2.5-0.5b-instruct/tokenizer.json
+# 24 layers, ctx 64, kernel Q8Act, data /home/user/recirc-corpora/gutenberg-1342.txt
 # split: OVERRIDE --tune-tokens/--held-tokens: a DEVIATION from the record's midpoint rule; tuning 128 tokens, held-out 128 tokens of 171787
 # grid 64 cells, sources [12, 14, 16, 18], dests [3, 5, 7, 9]
 # cell 0.0500 12 3

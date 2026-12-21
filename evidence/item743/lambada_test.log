@@ -1,6 +1,6 @@
 # host nervous-system-twn, 8 vCPU, load 44.67 40.28 29.88 at 2026-12-21T11:37:59Z
-4aa8d02cd17c719165fc8a7887fddd641f43fcafa4b1c806ca8abc31fabdb226  /home/ctown-admin/recirc-corpora/lambada_test.jsonl
-# 24 layers, ctx 64, kernel Q8Act, data /home/ctown-admin/recirc-corpora/lambada_test.jsonl
+4aa8d02cd17c719165fc8a7887fddd641f43fcafa4b1c806ca8abc31fabdb226  /home/user/recirc-corpora/lambada_test.jsonl
+# 24 layers, ctx 64, kernel Q8Act, data /home/user/recirc-corpora/lambada_test.jsonl
 # split: OVERRIDE --tune-tokens/--held-tokens: a DEVIATION from the record's midpoint rule; tuning 128 tokens, held-out 128 tokens of 497324
 # grid 64 cells, sources [12, 14, 16, 18], dests [3, 5, 7, 9]
 # cell 0.0500 12 3

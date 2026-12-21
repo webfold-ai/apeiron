@@ -2252,6 +2252,33 @@ fn engine_recirculation_pipelined_decode_equals_the_reference() {
     let _ = std::fs::remove_file(&path);
 }
 
+#[cfg(feature = "expand-count")]
+#[test]
+fn engine_recirculation_forms_no_f32_weights() {
+    // The as-stored law: with the dial on the weights are read exactly as stored, so the
+    // f32-expansion counter (feature `expand-count`) must read what the dial-off run reads. The
+    // second pass's extra reads are the cost, not an expansion.
+    let path = write_synth_gguf("recirc_expand.gguf", None, false, false);
+    let mut e = Engine::open(&path).expect("load synthetic");
+    let run = |e: &mut Engine, dial: Option<Recirculation>| {
+        e.config.recirculation = dial;
+        let mut st = e.state(8).expect("kv");
+        let _ = crate::format::expand_count::take();
+        for tok in [3u32, 1, 4, 1, 5] {
+            e.step_state(&mut st, tok, KernelMode::Q8Act).expect("step");
+        }
+        crate::format::expand_count::take()
+    };
+    let off = run(&mut e, None);
+    let on = run(
+        &mut e,
+        Some(Recirculation::new(ONE / 4, 1, 0).expect("pair")),
+    );
+    assert_eq!(on, off, "the dial formed f32 weights: {on} against {off}");
+    assert_eq!(on, 0, "the Q8Act path formed f32 weights: {on}");
+    let _ = std::fs::remove_file(&path);
+}
+
 #[test]
 fn engine_recirculation_blockwise_alpha_zero_is_the_baseline() {
     // With alpha = 0 the second pass reproduces the first from `z_dest`, so no same-block token

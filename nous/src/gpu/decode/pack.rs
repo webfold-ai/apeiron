@@ -1048,11 +1048,47 @@ pub fn pack_iq1_s_raw(
     pack_iq_raw(crate::format::quant::GGML_TYPE_IQ1_S, raw, m, k)
 }
 
-/// The one packer behind the four IQ2/IQ1 raw packers: the stored fields of each 256-weight block
-/// re-laid into `Carrier::words_per_block()` u32 per 32-lane block (`A`, then `B`) in the k-packed
-/// `(chunk·m + r)` order and one `dm` word per (block, row). Byte and 16-bit shuffles only: the
-/// `f16 d` is copied as its bits, no scale is computed, and the lattice is never consulted — the
-/// kernel derives its view in-kernel.
+/// Pack a row-concatenation of ALL-`IQ3_XXS` tensors: per block `A` = the four 8-lane groups'
+/// FIRST 4-lane lattice entries (`qs[8b + 2l]`, byte `l`), `B` = their second entries
+/// (`qs[8b + 2l + 1]`), `C` = the sign/scale word (four 7-bit sign indices, the 4-bit scale code in
+/// bits 28..31), `dm = f16(d)`.
+pub fn pack_iq3_xxs_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_iq_raw(crate::format::quant::GGML_TYPE_IQ3_XXS, raw, m, k)
+}
+
+/// Pack a row-concatenation of ALL-`IQ3_S` tensors: per block `A` = the groups' first lattice
+/// entries (`qs[8b + 2l]`), `B` = their second entries (`qs[8b + 2l + 1]`), `C` = the four raw
+/// sign bytes, `dm = f16(d) | scale nibble<<16 | qh[b]<<24` (the ninth index bit of entry `e`
+/// rides bit `e` of `qh`).
+pub fn pack_iq3_s_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_iq_raw(crate::format::quant::GGML_TYPE_IQ3_S, raw, m, k)
+}
+
+/// Pack a row-concatenation of ALL-`IQ1_M` tensors: per block `A` = the four low-8 index bytes,
+/// `B = qh[b] | sc0<<16 | sc1<<19` (the two 3-bit scale codes of the sub-block beside its `qh`
+/// word: three high-index fields and the two delta signs), `dm = f16(d)` as the format reader
+/// assembles it from the `scales` nibbles (copied as bits).
+pub fn pack_iq1_m_raw(
+    raw: &[u8],
+    m: usize,
+    k: usize,
+) -> Result<Proj, crate::format::quant::QuantError> {
+    pack_iq_raw(crate::format::quant::GGML_TYPE_IQ1_M, raw, m, k)
+}
+
+/// The one packer behind the seven IQ raw packers: the stored fields of each 256-weight block
+/// re-laid into `Carrier::words_per_block()` u32 per 32-lane block (`A`, then `B`, then `C`) in the
+/// k-packed `(chunk·m + r)` order and one `dm` word per (block, row). Byte, 16-bit and nibble
+/// shuffles only: the `f16 d` is copied as its bits, no scale is computed, and the lattice is
+/// never consulted — the kernel derives its view in-kernel.
 fn pack_iq_raw(
     t: u32,
     raw: &[u8],
@@ -1060,8 +1096,9 @@ fn pack_iq_raw(
     k: usize,
 ) -> Result<Proj, crate::format::quant::QuantError> {
     use crate::format::quant::{
-        block_geom, iq1_s_qh, iq1_s_qs, iq2_s_qh, iq2_s_qs, iq2_s_scales, iq2_xs_qs, iq2_xs_scales,
-        iq2_xxs_aux, QuantError, IQ2_GROUPS,
+        block_geom, iq1_m_qh, iq1_m_qs, iq1_m_scale_codes, iq1_s_qh, iq1_s_qs, iq2_s_qh, iq2_s_qs,
+        iq2_s_scales, iq2_xs_qs, iq2_xs_scales, iq2_xxs_aux, iq3_s_qh, iq3_s_qs, iq3_s_scales,
+        iq3_s_signs, iq3_xxs_aux, iq3_xxs_qs, QuantError, IQ3_GROUPS,
     };
     let (qk, bb) = block_geom(t).ok_or(QuantError::UnknownType(t))?;
     if k % qk != 0 {
@@ -1071,6 +1108,7 @@ fn pack_iq_raw(
     let super_blocks = k / qk;
     let wpb = match t {
         crate::format::quant::GGML_TYPE_IQ1_S => 1usize,
+        crate::format::quant::GGML_TYPE_IQ3_XXS | crate::format::quant::GGML_TYPE_IQ3_S => 3,
         _ => 2,
     };
     let row_bytes = super_blocks
@@ -1091,12 +1129,12 @@ fn pack_iq_raw(
         for sb in 0..super_blocks {
             let blk = &row[sb * bb..(sb + 1) * bb];
             let d = u32::from(crate::format::quant::iq_d(t, blk)?);
-            for ib in 0..IQ2_GROUPS {
-                let b = sb * IQ2_GROUPS + ib;
-                let (a, bword, dmw) = match t {
+            for ib in 0..IQ3_GROUPS {
+                let b = sb * IQ3_GROUPS + ib;
+                let (a, bword, cword, dmw) = match t {
                     crate::format::quant::GGML_TYPE_IQ2_XXS => {
                         let aux = iq2_xxs_aux(blk)?[ib];
-                        (aux[0], aux[1], d)
+                        (aux[0], aux[1], 0, d)
                     }
                     crate::format::quant::GGML_TYPE_IQ2_XS => {
                         let qs = iq2_xs_qs(blk)?;
@@ -1104,6 +1142,7 @@ fn pack_iq_raw(
                         (
                             u32::from(qs[4 * ib]) | (u32::from(qs[4 * ib + 1]) << 16),
                             u32::from(qs[4 * ib + 2]) | (u32::from(qs[4 * ib + 3]) << 16),
+                            0,
                             d | (u32::from(sc) << 16),
                         )
                     }
@@ -1124,10 +1163,11 @@ fn pack_iq_raw(
                                 qs[32 + 4 * ib + 2],
                                 qs[32 + 4 * ib + 3],
                             ]),
+                            0,
                             d | (u32::from(sc) << 16) | (u32::from(qh) << 24),
                         )
                     }
-                    _ => {
+                    crate::format::quant::GGML_TYPE_IQ1_S => {
                         let qs = iq1_s_qs(blk)?;
                         let qh = iq1_s_qh(blk)?[ib];
                         (
@@ -1138,13 +1178,86 @@ fn pack_iq_raw(
                                 qs[4 * ib + 3],
                             ]),
                             0,
+                            0,
                             d | (u32::from(qh) << 16),
+                        )
+                    }
+                    crate::format::quant::GGML_TYPE_IQ3_XXS => {
+                        // group l's two 4-lane entries: the first (lanes 8l..8l+3) is byte l of
+                        // A, the second (lanes 8l+4..8l+7) byte l of B; the sign/scale word in C
+                        let qs = iq3_xxs_qs(blk)?;
+                        let aux = iq3_xxs_aux(blk)?[ib];
+                        (
+                            u32::from_le_bytes([
+                                qs[8 * ib],
+                                qs[8 * ib + 2],
+                                qs[8 * ib + 4],
+                                qs[8 * ib + 6],
+                            ]),
+                            u32::from_le_bytes([
+                                qs[8 * ib + 1],
+                                qs[8 * ib + 3],
+                                qs[8 * ib + 5],
+                                qs[8 * ib + 7],
+                            ]),
+                            aux,
+                            d,
+                        )
+                    }
+                    crate::format::quant::GGML_TYPE_IQ3_S => {
+                        // the groups' first entries in A, second in B, the four sign bytes in C,
+                        // the scale nibble and the ninth index bits in dm
+                        let qs = iq3_s_qs(blk)?;
+                        let signs = iq3_s_signs(blk)?;
+                        let qh = iq3_s_qh(blk)?[ib];
+                        let sc = iq3_s_scales(blk)?[ib / 2];
+                        let sc = if ib % 2 == 0 { sc & 0xf } else { sc >> 4 };
+                        (
+                            u32::from_le_bytes([
+                                qs[8 * ib],
+                                qs[8 * ib + 2],
+                                qs[8 * ib + 4],
+                                qs[8 * ib + 6],
+                            ]),
+                            u32::from_le_bytes([
+                                qs[8 * ib + 1],
+                                qs[8 * ib + 3],
+                                qs[8 * ib + 5],
+                                qs[8 * ib + 7],
+                            ]),
+                            u32::from_le_bytes([
+                                signs[4 * ib],
+                                signs[4 * ib + 1],
+                                signs[4 * ib + 2],
+                                signs[4 * ib + 3],
+                            ]),
+                            d | (u32::from(sc) << 16) | (u32::from(qh) << 24),
+                        )
+                    }
+                    _ => {
+                        // IQ1_M: the four index bytes in A; qh and the two scale codes in B
+                        let qs = iq1_m_qs(blk)?;
+                        let qh = iq1_m_qh(blk)?[ib];
+                        let sc = iq1_m_scale_codes(blk, ib)?;
+                        (
+                            u32::from_le_bytes([
+                                qs[4 * ib],
+                                qs[4 * ib + 1],
+                                qs[4 * ib + 2],
+                                qs[4 * ib + 3],
+                            ]),
+                            u32::from(qh) | (u32::from(sc[0]) << 16) | (u32::from(sc[1]) << 19),
+                            0,
+                            d,
                         )
                     }
                 };
                 words[wpb * b * m + r] = a;
-                if wpb == 2 {
+                if wpb >= 2 {
                     words[(wpb * b + 1) * m + r] = bword;
+                }
+                if wpb == 3 {
+                    words[(wpb * b + 2) * m + r] = cword;
                 }
                 dm[b * m + r] = dmw;
             }
@@ -1301,11 +1414,65 @@ mod iq4_pack_tests {
 mod iq_pack_tests {
     use super::*;
     use crate::format::quant::{
-        iq1_s_qh, iq1_s_qs, iq2_s_qh, iq2_s_qs, iq2_s_scales, iq2_xs_qs, iq2_xs_scales,
-        iq2_xxs_aux, QuantError, GGML_TYPE_IQ1_S, GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS,
-        GGML_TYPE_IQ2_XXS, IQ1_S_BLOCK_BYTES, IQ2_GROUPS, IQ2_S_BLOCK_BYTES, IQ2_XS_BLOCK_BYTES,
-        IQ2_XXS_BLOCK_BYTES,
+        iq1_m_qh, iq1_m_qs, iq1_m_scale_codes, iq1_s_qh, iq1_s_qs, iq2_s_qh, iq2_s_qs,
+        iq2_s_scales, iq2_xs_qs, iq2_xs_scales, iq2_xxs_aux, iq3_s_qh, iq3_s_qs, iq3_s_scales,
+        iq3_s_signs, iq3_xxs_aux, iq3_xxs_qs, QuantError, GGML_TYPE_IQ1_M, GGML_TYPE_IQ1_S,
+        GGML_TYPE_IQ2_S, GGML_TYPE_IQ2_XS, GGML_TYPE_IQ2_XXS, GGML_TYPE_IQ3_S, GGML_TYPE_IQ3_XXS,
+        IQ1_M_BLOCK_BYTES, IQ1_S_BLOCK_BYTES, IQ2_S_BLOCK_BYTES, IQ2_XS_BLOCK_BYTES,
+        IQ2_XXS_BLOCK_BYTES, IQ3_GROUPS, IQ3_S_BLOCK_BYTES, IQ3_XXS_BLOCK_BYTES,
     };
+    use crate::gpu::simt::Carrier;
+
+    /// `(type, block bytes, carrier, the public packer)` for the seven IQ carriers.
+    const TYPES: [(
+        u32,
+        usize,
+        Carrier,
+        fn(&[u8], usize, usize) -> Result<Proj, QuantError>,
+    ); 7] = [
+        (
+            GGML_TYPE_IQ2_XXS,
+            IQ2_XXS_BLOCK_BYTES,
+            Carrier::IQ2_XXS,
+            pack_iq2_xxs_raw,
+        ),
+        (
+            GGML_TYPE_IQ2_XS,
+            IQ2_XS_BLOCK_BYTES,
+            Carrier::IQ2_XS,
+            pack_iq2_xs_raw,
+        ),
+        (
+            GGML_TYPE_IQ2_S,
+            IQ2_S_BLOCK_BYTES,
+            Carrier::IQ2_S,
+            pack_iq2_s_raw,
+        ),
+        (
+            GGML_TYPE_IQ1_S,
+            IQ1_S_BLOCK_BYTES,
+            Carrier::IQ1_S,
+            pack_iq1_s_raw,
+        ),
+        (
+            GGML_TYPE_IQ3_XXS,
+            IQ3_XXS_BLOCK_BYTES,
+            Carrier::IQ3_XXS,
+            pack_iq3_xxs_raw,
+        ),
+        (
+            GGML_TYPE_IQ3_S,
+            IQ3_S_BLOCK_BYTES,
+            Carrier::IQ3_S,
+            pack_iq3_s_raw,
+        ),
+        (
+            GGML_TYPE_IQ1_M,
+            IQ1_M_BLOCK_BYTES,
+            Carrier::IQ1_M,
+            pack_iq1_m_raw,
+        ),
+    ];
 
     fn payload(blocks: usize, block_bytes: usize, d_bits: u16, seed: u64) -> Vec<u8> {
         let mut s = seed;
@@ -1316,7 +1483,18 @@ mod iq_pack_tests {
             })
             .collect();
         for b in 0..blocks {
-            raw[b * block_bytes..b * block_bytes + 2].copy_from_slice(&d_bits.to_le_bytes());
+            let o = b * block_bytes;
+            if block_bytes == IQ1_M_BLOCK_BYTES {
+                // no `d` field: the f16 scale rides the high nibbles of the odd `scales` bytes
+                // (`qs[32]`, `qh[16]`, then `scales[8]`)
+                let base = 32 + 16;
+                for (i, nib) in [(1usize, 0u32), (3, 4), (5, 8), (7, 12)] {
+                    raw[o + base + i] = (raw[o + base + i] & 0x0f)
+                        | ((((u32::from(d_bits) >> nib) & 0xf) as u8) << 4);
+                }
+            } else {
+                raw[o..o + 2].copy_from_slice(&d_bits.to_le_bytes());
+            }
         }
         raw
     }
@@ -1326,12 +1504,7 @@ mod iq_pack_tests {
     /// row count with `LengthOverflow`.
     #[test]
     fn iq_raw_packs_refuse_a_short_payload() {
-        for (t, bb) in [
-            (GGML_TYPE_IQ2_XXS, IQ2_XXS_BLOCK_BYTES),
-            (GGML_TYPE_IQ2_XS, IQ2_XS_BLOCK_BYTES),
-            (GGML_TYPE_IQ2_S, IQ2_S_BLOCK_BYTES),
-            (GGML_TYPE_IQ1_S, IQ1_S_BLOCK_BYTES),
-        ] {
+        for (t, bb, carrier, _) in TYPES {
             let raw = payload(8, bb, 0x3800, 0x0719);
             let need = 2 * 2 * bb; // 2 rows of k = 512 = 2 blocks each
             assert_eq!(
@@ -1343,9 +1516,12 @@ mod iq_pack_tests {
                 "type {t}"
             );
             let p = pack_iq_raw(t, &raw[..need], 2, 512).expect("whole payload packs");
+            let wpb = carrier.words_per_block() as usize;
+            assert_eq!(p.words.len(), 2 * (512 / 32) * wpb, "type {t}");
             assert_eq!(
-                p.words.len(),
-                2 * (512 / 32) * if t == GGML_TYPE_IQ1_S { 1 } else { 2 }
+                (p.words.len() / 2) as u32,
+                carrier.code_words_per_row(512),
+                "type {t}: the chart is code_words_per_row wide"
             );
             assert_eq!(p.dm.len(), 2 * (512 / 32));
             assert_eq!(
@@ -1359,24 +1535,141 @@ mod iq_pack_tests {
         }
     }
 
+    /// The stored fields of sub-block `ib` of block `blk` of type `t` as `(A, B, C, dm)`, re-read
+    /// from the raw block through the format accessors — the independent twin of the packer's
+    /// shuffles.
+    fn want_words(t: u32, blk: &[u8], ib: usize) -> (u32, u32, u32, u32) {
+        let d = u32::from(crate::format::quant::iq_d(t, blk).unwrap());
+        match t {
+            GGML_TYPE_IQ2_XXS => {
+                let aux = iq2_xxs_aux(blk).unwrap()[ib];
+                (aux[0], aux[1], 0, d)
+            }
+            GGML_TYPE_IQ2_XS => {
+                let qs = iq2_xs_qs(blk).unwrap();
+                let sc = iq2_xs_scales(blk).unwrap()[ib];
+                (
+                    u32::from(qs[4 * ib]) | (u32::from(qs[4 * ib + 1]) << 16),
+                    u32::from(qs[4 * ib + 2]) | (u32::from(qs[4 * ib + 3]) << 16),
+                    0,
+                    d | (u32::from(sc) << 16),
+                )
+            }
+            GGML_TYPE_IQ2_S => {
+                let qs = iq2_s_qs(blk).unwrap();
+                (
+                    u32::from_le_bytes([
+                        qs[4 * ib],
+                        qs[4 * ib + 1],
+                        qs[4 * ib + 2],
+                        qs[4 * ib + 3],
+                    ]),
+                    u32::from_le_bytes([
+                        qs[32 + 4 * ib],
+                        qs[32 + 4 * ib + 1],
+                        qs[32 + 4 * ib + 2],
+                        qs[32 + 4 * ib + 3],
+                    ]),
+                    0,
+                    d | (u32::from(iq2_s_scales(blk).unwrap()[ib]) << 16)
+                        | (u32::from(iq2_s_qh(blk).unwrap()[ib]) << 24),
+                )
+            }
+            GGML_TYPE_IQ1_S => {
+                let qs = iq1_s_qs(blk).unwrap();
+                (
+                    u32::from_le_bytes([
+                        qs[4 * ib],
+                        qs[4 * ib + 1],
+                        qs[4 * ib + 2],
+                        qs[4 * ib + 3],
+                    ]),
+                    0,
+                    0,
+                    d | (u32::from(iq1_s_qh(blk).unwrap()[ib]) << 16),
+                )
+            }
+            GGML_TYPE_IQ3_XXS => {
+                let qs = iq3_xxs_qs(blk).unwrap();
+                let first = [qs[8 * ib], qs[8 * ib + 2], qs[8 * ib + 4], qs[8 * ib + 6]];
+                let second = [
+                    qs[8 * ib + 1],
+                    qs[8 * ib + 3],
+                    qs[8 * ib + 5],
+                    qs[8 * ib + 7],
+                ];
+                (
+                    u32::from_le_bytes(first),
+                    u32::from_le_bytes(second),
+                    iq3_xxs_aux(blk).unwrap()[ib],
+                    d,
+                )
+            }
+            GGML_TYPE_IQ3_S => {
+                let qs = iq3_s_qs(blk).unwrap();
+                let signs = iq3_s_signs(blk).unwrap();
+                let sc = iq3_s_scales(blk).unwrap()[ib / 2];
+                let sc = if ib % 2 == 0 { sc & 0xf } else { sc >> 4 };
+                (
+                    u32::from_le_bytes([
+                        qs[8 * ib],
+                        qs[8 * ib + 2],
+                        qs[8 * ib + 4],
+                        qs[8 * ib + 6],
+                    ]),
+                    u32::from_le_bytes([
+                        qs[8 * ib + 1],
+                        qs[8 * ib + 3],
+                        qs[8 * ib + 5],
+                        qs[8 * ib + 7],
+                    ]),
+                    u32::from_le_bytes([
+                        signs[4 * ib],
+                        signs[4 * ib + 1],
+                        signs[4 * ib + 2],
+                        signs[4 * ib + 3],
+                    ]),
+                    d | (u32::from(sc) << 16) | (u32::from(iq3_s_qh(blk).unwrap()[ib]) << 24),
+                )
+            }
+            _ => {
+                let qs = iq1_m_qs(blk).unwrap();
+                let sc = iq1_m_scale_codes(blk, ib).unwrap();
+                (
+                    u32::from_le_bytes([
+                        qs[4 * ib],
+                        qs[4 * ib + 1],
+                        qs[4 * ib + 2],
+                        qs[4 * ib + 3],
+                    ]),
+                    u32::from(iq1_m_qh(blk).unwrap()[ib])
+                        | (u32::from(sc[0]) << 16)
+                        | (u32::from(sc[1]) << 19),
+                    0,
+                    d,
+                )
+            }
+        }
+    }
+
     /// THE PACK IS THE STORED BLOCK: for every row, block and sub-block, the chart's words and
-    /// `dm` equal the stored fields re-read from the raw block (`iq2_xxs_aux`, `iq2_xs_qs`, …),
-    /// and the pack forms no `f32` (no `cpu` mirror, no `dmf` pairs, no two-level face). The four
-    /// public packers are the one packer behind them.
+    /// `dm` equal the stored fields re-read from the raw block (the format accessors), and the pack
+    /// forms no `f32` (no `cpu` mirror, no `dmf` pairs, no two-level face). The seven public
+    /// packers are the one packer behind them.
     #[test]
     fn iq_raw_packs_are_the_stored_fields() {
         const M: usize = 3;
         const K: usize = 512;
-        for (t, bb) in [
-            (GGML_TYPE_IQ2_XXS, IQ2_XXS_BLOCK_BYTES),
-            (GGML_TYPE_IQ2_XS, IQ2_XS_BLOCK_BYTES),
-            (GGML_TYPE_IQ2_S, IQ2_S_BLOCK_BYTES),
-            (GGML_TYPE_IQ1_S, IQ1_S_BLOCK_BYTES),
-        ] {
+        for (t, bb, carrier, public) in TYPES {
             let blocks = M * (K / 256);
-            let raw = payload(blocks, bb, 0x3c00, seed_for(t));
+            let raw = payload(blocks, bb, 0x3c00, 0x0719_0000 + u64::from(t));
             let p = pack_iq_raw(t, &raw, M, K).expect("pack");
-            let wpb = if t == GGML_TYPE_IQ1_S { 1 } else { 2 };
+            let wpb = carrier.words_per_block() as usize;
+            assert_eq!(
+                p.words.len(),
+                M * (K / 32) * wpb,
+                "type {t}: words_per_block"
+            );
             assert!(
                 p.cpu.is_empty() && p.dmf.is_empty() && p.tldm.is_empty(),
                 "type {t}: no f32 face"
@@ -1385,86 +1678,44 @@ mod iq_pack_tests {
                 let row = &raw[r * (K / 256) * bb..(r + 1) * (K / 256) * bb];
                 for sb in 0..K / 256 {
                     let blk = &row[sb * bb..(sb + 1) * bb];
-                    let d = u32::from(crate::format::quant::iq_d(t, blk).unwrap());
-                    for ib in 0..IQ2_GROUPS {
-                        let b = sb * IQ2_GROUPS + ib;
-                        let (want_a, want_b, want_dm) = match t {
-                            GGML_TYPE_IQ2_XXS => {
-                                let aux = iq2_xxs_aux(blk).unwrap()[ib];
-                                (aux[0], aux[1], d)
-                            }
-                            GGML_TYPE_IQ2_XS => {
-                                let qs = iq2_xs_qs(blk).unwrap();
-                                let sc = iq2_xs_scales(blk).unwrap()[ib];
-                                (
-                                    u32::from(qs[4 * ib]) | (u32::from(qs[4 * ib + 1]) << 16),
-                                    u32::from(qs[4 * ib + 2]) | (u32::from(qs[4 * ib + 3]) << 16),
-                                    d | (u32::from(sc) << 16),
-                                )
-                            }
-                            GGML_TYPE_IQ2_S => {
-                                let qs = iq2_s_qs(blk).unwrap();
-                                (
-                                    u32::from_le_bytes([
-                                        qs[4 * ib],
-                                        qs[4 * ib + 1],
-                                        qs[4 * ib + 2],
-                                        qs[4 * ib + 3],
-                                    ]),
-                                    u32::from_le_bytes([
-                                        qs[32 + 4 * ib],
-                                        qs[32 + 4 * ib + 1],
-                                        qs[32 + 4 * ib + 2],
-                                        qs[32 + 4 * ib + 3],
-                                    ]),
-                                    d | (u32::from(iq2_s_scales(blk).unwrap()[ib]) << 16)
-                                        | (u32::from(iq2_s_qh(blk).unwrap()[ib]) << 24),
-                                )
-                            }
-                            _ => {
-                                let qs = iq1_s_qs(blk).unwrap();
-                                (
-                                    u32::from_le_bytes([
-                                        qs[4 * ib],
-                                        qs[4 * ib + 1],
-                                        qs[4 * ib + 2],
-                                        qs[4 * ib + 3],
-                                    ]),
-                                    0,
-                                    d | (u32::from(iq1_s_qh(blk).unwrap()[ib]) << 16),
-                                )
-                            }
-                        };
+                    for ib in 0..IQ3_GROUPS {
+                        let b = sb * IQ3_GROUPS + ib;
+                        let (wa, wb, wc, wdm) = want_words(t, blk, ib);
                         assert_eq!(
                             p.words[wpb * b * M + r],
-                            want_a,
+                            wa,
                             "type {t} A at row {r} block {b}"
                         );
-                        if wpb == 2 {
+                        if wpb >= 2 {
                             assert_eq!(
                                 p.words[(wpb * b + 1) * M + r],
-                                want_b,
+                                wb,
                                 "type {t} B at row {r} block {b}"
                             );
                         }
-                        assert_eq!(p.dm[b * M + r], want_dm, "type {t} dm at row {r} block {b}");
+                        if wpb == 3 {
+                            assert_eq!(
+                                p.words[(wpb * b + 2) * M + r],
+                                wc,
+                                "type {t} C at row {r} block {b}"
+                            );
+                        }
+                        assert_eq!(p.dm[b * M + r], wdm, "type {t} dm at row {r} block {b}");
                     }
                 }
             }
-            // the public packers are the same packer
-            let pub_p = match t {
-                GGML_TYPE_IQ2_XXS => pack_iq2_xxs_raw(&raw, M, K),
-                GGML_TYPE_IQ2_XS => pack_iq2_xs_raw(&raw, M, K),
-                GGML_TYPE_IQ2_S => pack_iq2_s_raw(&raw, M, K),
-                _ => pack_iq1_s_raw(&raw, M, K),
+            // every dm word's low half is a finite f16 (the block scale, copied as bits)
+            for w in &p.dm {
+                let h = *w as u16;
+                assert!(
+                    h & 0x7c00 != 0x7c00,
+                    "type {t}: dm carries a non-finite f16"
+                );
             }
-            .unwrap();
+            // the public packer is the same packer
+            let pub_p = public(&raw, M, K).unwrap();
             assert_eq!(pub_p.words, p.words);
             assert_eq!(pub_p.dm, p.dm);
         }
-    }
-
-    fn seed_for(t: u32) -> u64 {
-        0x0719_0000 + u64::from(t)
     }
 }

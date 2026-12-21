@@ -1,6 +1,7 @@
-// item 719: the llama.cpp-side oracle for the IQ2/IQ1 as-stored carriers.
+// item 719 (+ item 724): the llama.cpp-side oracle for the IQ as-stored carriers.
 //
-// Scores llama.cpp's OWN dequantize_row_iq2_xxs / iq2_xs / iq2_s / iq1_s (dlopen'd from the
+// Scores llama.cpp's OWN dequantize_row_iq2_xxs / iq2_xs / iq2_s / iq1_s / iq3_xxs / iq3_s /
+// iq1_m (dlopen'd from the
 // libggml-base.so built at af6528e6df5d798f7f1363ec1141699be0f638e2) over every block of one ggml
 // type in a GGUF file, and prints the order-independent aggregates the Rust tests pin
 // (`format::quant::tests::iq2_xxs_real_blocks_agree_with_llama_cpp` and siblings):
@@ -8,7 +9,9 @@
 //   blocks, nan count, max |w|, Σ bits, ⊕ bits, Σ bits·0x9E3779B97F4A7C15   (wrapping u64 over the
 //   f32 bit patterns)
 //
-// so the two implementations compare EXACTLY across compilers and machines. The file is mmap'd and
+// so the two implementations compare EXACTLY across compilers and machines (the Rust tests
+// `format::quant::tests::iq2_iq1_blocks_agree_with_llama_cpp` and
+// `iq3_iq1m_blocks_agree_with_llama_cpp`). The file is mmap'd and
 // the tensors are read at their directory offsets; nothing is copied. The GGUF directory is parsed
 // here (v3 only, little-endian), far enough to reach the tensor table.
 //
@@ -35,10 +38,17 @@ static uint32_t rd32(const unsigned char *p) { uint32_t v; memcpy(&v, p, 4); ret
 typedef void (*dequant_fn)(const void *, float *, int64_t);
 
 static const struct { uint32_t id; const char *name; const char *sym; int qk; int bb; } TYPES[] = {
+    // item 726: block_q5_K at af6528e (ggml-common.h) = f16 d, f16 dmin, scales[12], qh[32], qs[128] = 176 B
+    {13, "Q5_K", "dequantize_row_q5_K", 256, 176},
     {16, "IQ2_XXS", "dequantize_row_iq2_xxs", 256, 66},
     {17, "IQ2_XS", "dequantize_row_iq2_xs", 256, 74},
     {22, "IQ2_S", "dequantize_row_iq2_s", 256, 82},
     {19, "IQ1_S", "dequantize_row_iq1_s", 256, 50},
+    // item 724: ggml.h at af6528e — IQ3_XXS 18, IQ3_S 21, IQ1_M 29 (24..28 are I8..F64);
+    // block bytes from ggml-common.h: 2 + 96, 2 + 64 + 8 + 32 + 4, 32 + 16 + 8
+    {18, "IQ3_XXS", "dequantize_row_iq3_xxs", 256, 98},
+    {21, "IQ3_S", "dequantize_row_iq3_s", 256, 110},
+    {29, "IQ1_M", "dequantize_row_iq1_m", 256, 56},
     {20, "IQ4_NL", "dequantize_row_iq4_nl", 32, 18},
     {23, "IQ4_XS", "dequantize_row_iq4_xs", 256, 136},
 };

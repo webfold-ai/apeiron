@@ -682,6 +682,44 @@ pub enum Carrier {
         reason = "`IQ1_S` is the GGML format name, as in the carrier tables"
     )]
     IQ1_S,
+    /// **`IQ3_XXS` as stored**: 32-lane sub-blocks of EIGHT 8-bit indices into the 256-entry
+    /// `IQ3_XXS` lattice (a `uint32_t` table of four lanes, so an 8-weight group reads two entries;
+    /// magnitudes `±{4, 12, …, 62}`), a 7-bit sign pattern per 8-weight group and one 4-bit scale
+    /// code per sub-block, under one `f16` block scale.
+    ///
+    /// The chart keeps the stored fields as THREE u32 per (32-block, row) — `A` = the four
+    /// groups' first 4-lane entries (`qs[8b + 2l]`, byte `l`), `B` = their second entries
+    /// (`qs[8b + 2l + 1]`), `C` = the sign/scale word (four 7-bit sign indices, the scale code in
+    /// bits 28..31) — at chunk indices `3b`, `3b+1`, `3b+2`, and `dm = f16(d)`;
+    /// `code_words_per_row` is `3k/32`. The kernel looks the lattice up (a FORMAT constant,
+    /// `crate::format::quant::iq_grids`), applies the sign, dots the int8 values against the int8
+    /// activations and scales by `d·(2·ls+1)/4` as stored. No `f32` weight or scale pair is formed.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ3_XXS` is the GGML format name, as in the carrier tables"
+    )]
+    IQ3_XXS,
+    /// **`IQ3_S` as stored**: eight 9-bit indices into the 512-entry `IQ3_S` lattice (a 4-lane
+    /// `uint32_t` table like `IQ3_XXS`'s; 8 index bits in `qs`, the ninth in `qh`), raw sign bytes
+    /// and one 4-bit scale code per sub-block. Chart: `A` = the groups' first entries, `B` = their
+    /// second entries, `C` = the four sign bytes, `dm = f16(d) | scale nibble<<16 | qh[b]<<24`;
+    /// `code_words_per_row` is `3k/32`.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ3_S` is the GGML format name, as in the carrier tables"
+    )]
+    IQ3_S,
+    /// **`IQ1_M` as stored**: four 11-bit indices into the `IQ1_S` lattice of `{-1, 0, 1}` (8 bits
+    /// in `qs`, 3 in `qh`), the `±1/8` delta sign per group and two 3-bit scale codes per 32-lane
+    /// sub-block; the block's `f16` scale is scattered over the high nibbles of its `scales` bytes.
+    /// The kernel's int8 value is `8·(g + δ)` and the scale `d·(2·sc+1)/8`, like `IQ1_S`. Chart:
+    /// `A` = the four index bytes, `B = qh[b] | sc0<<16 | sc1<<19`, `dm = f16(d)` (assembled by the
+    /// format reader, copied as bits); `code_words_per_row` is `k/16`.
+    #[allow(
+        non_camel_case_types,
+        reason = "`IQ1_M` is the GGML format name, as in the carrier tables"
+    )]
+    IQ1_M,
 }
 
 impl Carrier {
@@ -707,29 +745,65 @@ impl Carrier {
             Carrier::IQ2_XS => 16,
             Carrier::IQ2_S => 16,
             Carrier::IQ1_S => 32,
+            // three u32 per 32-block (3k/32 a row) for the two IQ3 charts: 32/3 is not integral,
+            // 10 UNDERstates the density and `code_words_per_row` is exact
+            Carrier::IQ3_XXS => 10,
+            Carrier::IQ3_S => 10,
+            Carrier::IQ1_M => 16,
         }
     }
 
     /// u32 words of chart codes per 32-lane block per row: the chunk count the row DP4A gemv
     /// walks (`cpb`). Every affine chart packs its codes into `32/pack()` words; the IQ2 charts
-    /// keep the stored fields as TWO words (indices, then signs / second half) and `IQ1_S` one.
+    /// keep the stored fields as TWO words (indices, then signs / second half), `IQ1_S` one, the
+    /// IQ3 charts THREE (two index words, then signs) and `IQ1_M` two.
     pub const fn words_per_block(self) -> u32 {
         match self {
             Carrier::IQ2_XXS | Carrier::IQ2_XS | Carrier::IQ2_S => 2,
             Carrier::IQ1_S => 1,
+            Carrier::IQ3_XXS | Carrier::IQ3_S => 3,
+            Carrier::IQ1_M => 2,
             _ => 32 / self.pack(),
         }
     }
 
-    /// Entries of the fixed lattice a code indexes (`crate::format::quant::iq_grids`), eight int8
-    /// values each; 0 for a carrier that is not an IQ2/IQ1 lattice.
+    /// u32 words per lattice entry ([`Self::lattice_words`]): 2 for the eight-lane `uint64_t`
+    /// grids (IQ2, IQ1), 1 for the four-lane `uint32_t` IQ3 grids, 0 for no lattice.
+    pub const fn lattice_words_per_entry(self) -> u32 {
+        match self {
+            Carrier::IQ2_XXS
+            | Carrier::IQ2_XS
+            | Carrier::IQ2_S
+            | Carrier::IQ1_S
+            | Carrier::IQ1_M => 2,
+            Carrier::IQ3_XXS | Carrier::IQ3_S => 1,
+            _ => 0,
+        }
+    }
+
+    /// Entries of the fixed lattice a code indexes (`crate::format::quant::iq_grids`), four or
+    /// eight int8 values each; 0 for a carrier that is not an IQ lattice.
     pub const fn lattice_entries(self) -> u32 {
         match self {
             Carrier::IQ2_XXS => 256,
             Carrier::IQ2_XS => 512,
             Carrier::IQ2_S => 1024,
             Carrier::IQ1_S => 2048,
+            Carrier::IQ3_XXS => 256,
+            Carrier::IQ3_S => 512,
+            Carrier::IQ1_M => 2048,
             _ => 0,
+        }
+    }
+
+    /// The slope factor the kernels apply to `d·(2·sub + 1)`: `2^-slope_shift` of the carrier's
+    /// ggml type (`format::quant::iq_slope_shift`, one table with the CPU row): `0.125` for the
+    /// IQ2/IQ1 carriers, `0.25` for `IQ3_XXS`, `1` for `IQ3_S`.
+    #[must_use]
+    pub fn slope_factor(self) -> f32 {
+        match crate::format::quant::iq_slope_shift(self.ggml_type()) {
+            Some(sh) => 0.125 * (1u32 << (3 - u32::from(sh))) as f32,
+            None => 1.0,
         }
     }
 
@@ -748,22 +822,34 @@ impl Carrier {
         out
     }
 
-    /// The lattice's bytes as u32 words, little-endian pairs (`2·lattice_entries()` words): the
-    /// FORMAT constant the kernels stage in workgroup shared memory. Empty for any other carrier.
+    /// The lattice's bytes as u32 words — the eight-lane `uint64_t` grids as little-endian pairs,
+    /// the four-lane `uint32_t` IQ3 grids as themselves (`lattice_entries()·
+    /// lattice_words_per_entry()` words): the FORMAT constant the kernels stage in workgroup
+    /// shared memory. Empty for any other carrier.
     pub fn lattice_words(self) -> Vec<u32> {
-        let grid: &[u64] = match self {
-            Carrier::IQ2_XXS => &crate::format::quant::IQ2_XXS_GRID,
-            Carrier::IQ2_XS => &crate::format::quant::IQ2_XS_GRID,
-            Carrier::IQ2_S => &crate::format::quant::IQ2_S_GRID,
-            Carrier::IQ1_S => &crate::format::quant::IQ1_S_GRID,
-            _ => &[],
-        };
-        let mut out = Vec::with_capacity(2 * grid.len());
-        for g in grid {
-            out.push((g & 0xffff_ffff) as u32);
-            out.push((g >> 32) as u32);
+        match self {
+            Carrier::IQ3_XXS => crate::format::quant::IQ3_XXS_GRID.to_vec(),
+            Carrier::IQ3_S => crate::format::quant::IQ3_S_GRID.to_vec(),
+            Carrier::IQ2_XXS
+            | Carrier::IQ2_XS
+            | Carrier::IQ2_S
+            | Carrier::IQ1_S
+            | Carrier::IQ1_M => {
+                let grid: &[u64] = match self {
+                    Carrier::IQ2_XXS => &crate::format::quant::IQ2_XXS_GRID,
+                    Carrier::IQ2_XS => &crate::format::quant::IQ2_XS_GRID,
+                    Carrier::IQ2_S => &crate::format::quant::IQ2_S_GRID,
+                    _ => &crate::format::quant::IQ1_S_GRID,
+                };
+                let mut out = Vec::with_capacity(2 * grid.len());
+                for g in grid {
+                    out.push((g & 0xffff_ffff) as u32);
+                    out.push((g >> 32) as u32);
+                }
+                out
+            }
+            _ => Vec::new(),
         }
-        out
     }
 
     /// **Code words per ROW** — `k/pack` for a single-plane carrier, and plane A + plane B for
@@ -774,6 +860,8 @@ impl Carrier {
             Carrier::Q3 => k / 16 + k / 32,
             Carrier::Q5 => k / 8 + k / 32,
             Carrier::Q6 => k / 8 + k / 16,
+            // the three-word IQ3 charts: `pack()` cannot express 32/3
+            Carrier::IQ3_XXS | Carrier::IQ3_S => 3 * k / 32,
             _ => k / self.pack(),
         }
     }
@@ -804,11 +892,14 @@ impl Carrier {
                 | Carrier::IQ2_XS
                 | Carrier::IQ2_S
                 | Carrier::IQ1_S
+                | Carrier::IQ3_XXS
+                | Carrier::IQ3_S
+                | Carrier::IQ1_M
         )
     }
     /// Whether a code is an index into a fixed int8 lattice rather than an affine code — the
     /// carriers whose code plane must never be dotted as though it were Q4's: the two `IQ4_NL`
-    /// carriers and the four IQ2/IQ1 carriers. All are served by the row DP4A gemv (`dyn`, `Dm32`)
+    /// carriers and the seven IQ carriers. All are served by the row DP4A gemv (`dyn`, `Dm32`)
     /// and the scalar GEMV, and refused by name everywhere else.
     pub const fn is_lattice(self) -> bool {
         matches!(
@@ -819,12 +910,15 @@ impl Carrier {
                 | Carrier::IQ2_XS
                 | Carrier::IQ2_S
                 | Carrier::IQ1_S
+                | Carrier::IQ3_XXS
+                | Carrier::IQ3_S
+                | Carrier::IQ1_M
         )
     }
     /// The lattice carrier a ggml type id is stored as (`IQ4_XS`, `IQ4_NL`, `IQ2_XXS`, `IQ2_XS`,
-    /// `IQ2_S`, `IQ1_S`), or `None` for any other type. The table the chain's `REFUSED_AS_STORED`
-    /// derivation reads: a ggml type with a carrier here is SERVED as stored, and the refusal list
-    /// is every other type.
+    /// `IQ2_S`, `IQ1_S`, `IQ3_XXS`, `IQ3_S`, `IQ1_M`), or `None` for any other type. The table the
+    /// chain's `REFUSED_AS_STORED` derivation reads: a ggml type with a carrier here is SERVED as
+    /// stored, and the refusal list is every other type.
     pub const fn lattice_of_ggml_type(ggml_type: u32) -> Option<Carrier> {
         match ggml_type {
             crate::format::quant::GGML_TYPE_IQ4_XS => Some(Carrier::IQ4_XS),
@@ -833,6 +927,9 @@ impl Carrier {
             crate::format::quant::GGML_TYPE_IQ2_XS => Some(Carrier::IQ2_XS),
             crate::format::quant::GGML_TYPE_IQ2_S => Some(Carrier::IQ2_S),
             crate::format::quant::GGML_TYPE_IQ1_S => Some(Carrier::IQ1_S),
+            crate::format::quant::GGML_TYPE_IQ3_XXS => Some(Carrier::IQ3_XXS),
+            crate::format::quant::GGML_TYPE_IQ3_S => Some(Carrier::IQ3_S),
+            crate::format::quant::GGML_TYPE_IQ1_M => Some(Carrier::IQ1_M),
             _ => None,
         }
     }
@@ -847,20 +944,41 @@ impl Carrier {
             Carrier::IQ2_XS => crate::format::quant::GGML_TYPE_IQ2_XS,
             Carrier::IQ2_S => crate::format::quant::GGML_TYPE_IQ2_S,
             Carrier::IQ1_S => crate::format::quant::GGML_TYPE_IQ1_S,
+            Carrier::IQ3_XXS => crate::format::quant::GGML_TYPE_IQ3_XXS,
+            Carrier::IQ3_S => crate::format::quant::GGML_TYPE_IQ3_S,
+            Carrier::IQ1_M => crate::format::quant::GGML_TYPE_IQ1_M,
             _ => 0,
         }
     }
 
     /// Whether the carrier is one of the four IQ2/IQ1 lattice carriers (`IQ2_XXS`, `IQ2_XS`,
-    /// `IQ2_S`, `IQ1_S`): a 256–2048-entry lattice staged in workgroup shared memory, not the
-    /// 16-entry `IQ4_NL` table.
+    /// `IQ2_S`, `IQ1_S`): a 256–2048-entry eight-lane lattice staged in workgroup shared memory,
+    /// not the 16-entry `IQ4_NL` table (the item 719 set; [`Self::is_iq_lattice`] adds `IQ1_M`,
+    /// which reads the same `IQ1_S` grid).
     pub const fn is_iq2_iq1(self) -> bool {
         matches!(
             self,
             Carrier::IQ2_XXS | Carrier::IQ2_XS | Carrier::IQ2_S | Carrier::IQ1_S
         )
     }
-    /// The code mask for chart carriers (an IQ2/IQ1 carrier's is its lattice INDEX mask).
+
+    /// Whether the carrier is one of the seven IQ lattice carriers (`IQ2_XXS`, `IQ2_XS`, `IQ2_S`,
+    /// `IQ1_S`, `IQ3_XXS`, `IQ3_S`, `IQ1_M`): a 256–2048-entry lattice staged in workgroup shared
+    /// memory by the lattice arm of the row DP4A decode kernel and the scalar GEMV, not the
+    /// 16-entry `IQ4_NL` table. The lattice is read as `lattice_words_per_entry()` u32 per entry.
+    pub const fn is_iq_lattice(self) -> bool {
+        matches!(
+            self,
+            Carrier::IQ2_XXS
+                | Carrier::IQ2_XS
+                | Carrier::IQ2_S
+                | Carrier::IQ1_S
+                | Carrier::IQ3_XXS
+                | Carrier::IQ3_S
+                | Carrier::IQ1_M
+        )
+    }
+    /// The code mask for chart carriers (an IQ carrier's is its lattice INDEX mask).
     pub const fn qmask(self) -> u32 {
         match self {
             Carrier::Q8 => 255,
@@ -875,6 +993,9 @@ impl Carrier {
             Carrier::IQ2_XS => 511,
             Carrier::IQ2_S => 1023,
             Carrier::IQ1_S => 2047,
+            Carrier::IQ3_XXS => 255,
+            Carrier::IQ3_S => 511,
+            Carrier::IQ1_M => 2047,
             _ => 0,
         }
     }
@@ -895,6 +1016,9 @@ impl Carrier {
             Carrier::IQ2_XS => "iq2_xs",
             Carrier::IQ2_S => "iq2_s",
             Carrier::IQ1_S => "iq1_s",
+            Carrier::IQ3_XXS => "iq3_xxs",
+            Carrier::IQ3_S => "iq3_s",
+            Carrier::IQ1_M => "iq1_m",
         }
     }
     /// Weight bytes per element (params excluded).
@@ -924,6 +1048,12 @@ impl Carrier {
             // one u32 (0.125 B/w): not integral in quarter-bytes, so 1 OVERstates; use
             // `code_words_per_row`
             Carrier::IQ1_S => 1,
+            // three u32 (0.375 B/w = 1.5 quarter-bytes): not integral, so 2 OVERstates; use
+            // `code_words_per_row`
+            Carrier::IQ3_XXS => 2,
+            Carrier::IQ3_S => 2,
+            // two u32 (0.25 B/w)
+            Carrier::IQ1_M => 1,
         }
     }
 }
@@ -1302,12 +1432,15 @@ mod tests {
     /// the same arm; the premultiplied f32 DM form, the two-level face and the batch tile refuse a
     /// lattice carrier by name.
     #[test]
-    fn dp4a_iq2_iq1_module_walks() {
+    fn dp4a_iq_lattice_module_walks() {
         for carrier in [
             Carrier::IQ2_XXS,
             Carrier::IQ2_XS,
             Carrier::IQ2_S,
             Carrier::IQ1_S,
+            Carrier::IQ3_XXS,
+            Carrier::IQ3_S,
+            Carrier::IQ1_M,
         ] {
             let w = gemv_dp4a_dyn_bytes_sc(8192, 8192, 256, 8, carrier, false);
             assert_eq!(w.len() % 4, 0);
@@ -1323,7 +1456,7 @@ mod tests {
                 i += wc;
             }
             assert_eq!(i, w.len(), "{carrier:?} misaligned");
-            assert_eq!(w[3], 900, "{carrier:?}: the IQ2/IQ1 bound");
+            assert_eq!(w[3], 900, "{carrier:?}: the IQ lattice bound");
             assert_eq!(
                 w.iter().filter(|&&x| x & 0xFFFF == OP_SDOT).count(),
                 8,
@@ -1384,10 +1517,24 @@ mod tests {
                 })
                 .is_err(),
             ),
+            (
+                "premultiplied f32 DM (IQ3_S)",
+                std::panic::catch_unwind(|| {
+                    let _ = gemv_dp4a_module(64, 64, 64, 1, Carrier::IQ3_S);
+                })
+                .is_err(),
+            ),
+            (
+                "batch tile (IQ1_M)",
+                std::panic::catch_unwind(|| {
+                    let _ = gemv_dp4a_batch_module(64, 64, 64, Carrier::IQ1_M, 1);
+                })
+                .is_err(),
+            ),
         ] {
             assert!(
                 refused,
-                "the {label} form must refuse an IQ2/IQ1 carrier by name"
+                "the {label} form must refuse an IQ lattice carrier by name"
             );
         }
     }
@@ -1408,6 +1555,9 @@ mod tests {
             Carrier::IQ2_XS,
             Carrier::IQ2_S,
             Carrier::IQ1_S,
+            Carrier::IQ3_XXS,
+            Carrier::IQ3_S,
+            Carrier::IQ1_M,
         ] {
             for (m, k, l, sg) in [(64u32, 64u32, 64u32, 1u32), (8192, 8192, 256, 8)] {
                 let w = gemv_module(m, k, l, sg, carrier);
@@ -1419,8 +1569,8 @@ mod tests {
                     i += wc;
                 }
                 assert_eq!(i, w.len(), "gemv({m},{k},{l},{sg},{carrier:?}) misaligned");
-                if carrier.is_iq2_iq1() {
-                    assert_eq!(w[3], 700, "{carrier:?}: the IQ2/IQ1 bound");
+                if carrier.is_iq_lattice() {
+                    assert_eq!(w[3], 700, "{carrier:?}: the IQ lattice bound");
                     // one barrier at an instruction head (an operand whose low bits happen to equal
                     // the opcode is not one: ids are small in this emitter)
                     let mut heads = 0;

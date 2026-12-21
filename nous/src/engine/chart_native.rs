@@ -56,9 +56,11 @@ use crate::engine::chart::{
 };
 use crate::format::quant::{Q4_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, Q8_0_BLOCK_BYTES, QK_K};
 
-/// ggml `Q5_K` (type id 13): the family `chart::kcols_q5` serves. [`crate::format::quant`]'s
-/// id table does not carry it yet — the `q8act` type-id swap adds it there; until then the
-/// facade owns the constant.
+/// ggml `Q5_K` (type id 13): the family `chart::kcols_q5` serves on the CPU. The id, the
+/// 176-byte block geometry and the checked field readers are
+/// [`crate::format::quant::GGML_TYPE_Q5_K`]'s (the DP4A chain's as-stored carrier reads them,
+/// Orca item 728: `gpu::decode::pack::pack_q5_k_raw`); the facade keeps its own constant because
+/// omnigenous pins it by name, and `q5_k_faces_agree_with_the_id_table` pins the two equal.
 pub const GGML_TYPE_Q5_K: u32 = 13;
 
 /// Lanes of one activation quantization block: the block width `chart::quant_act` and the
@@ -617,6 +619,17 @@ mod tests {
             .expect("admitted well-formed call");
         let want = q8act_q5_k_row_fast(&blk, 1, &q, &xsums, false).expect("finite scales");
         assert_eq!(got, want, "facade diverged from the q5_k kernel");
+    }
+
+    /// The facade's `Q5_K` id is the format table's: one constant for the CPU face and the DP4A
+    /// chain's as-stored carrier (Orca item 728), with the 176-byte super-block geometry.
+    #[test]
+    fn q5_k_faces_agree_with_the_id_table() {
+        assert_eq!(GGML_TYPE_Q5_K, crate::format::quant::GGML_TYPE_Q5_K);
+        assert_eq!(
+            crate::format::quant::block_geom(GGML_TYPE_Q5_K),
+            Some((QK_K, Q5_K_BLOCK_BYTES))
+        );
     }
 
     /// An unsupported ggml type is refused with [`ChartNativeError::UnsupportedType`], never

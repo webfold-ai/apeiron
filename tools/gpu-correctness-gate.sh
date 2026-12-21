@@ -59,6 +59,7 @@ TESTS=(
   gpu_pq2_offset         # the PQ2 as-stored family: dynamic offsets vs static, chunk vs copied chunk, batch vs gemv under DM32
   gpu_iq2_iq1_offset     # the IQ2/IQ1 as-stored carriers: dynamic offsets vs static, chunk vs copied chunk, both kernels
   gpu_iq3_iq1m_offset    # the IQ3_XXS / IQ3_S / IQ1_M as-stored carriers: the same item 714 entry
+  gpu_q5_k_offset        # the Q5_K as-stored carrier: the same item 714 entry (item 728)
   gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64
 )
 
@@ -67,6 +68,8 @@ TESTS=(
 PINS=(
   iq2_iq1_chain_pin      # the IQ2/IQ1 tensors through the chain loader and both kernels expand nothing
   iq3_iq1m_chain_pin     # the IQ3_XXS / IQ3_S / IQ1_M tensors through the chain loader and both kernels expand nothing
+  q5_k_chain_pin         # the Q5_K tensors of both chain files through the DP4A chain loader and both kernels expand nothing (item 728)
+  q5_k_whole_file_dp4a   # the whole-file fact on the DP4A table: every type of a chain file served as stored (item 728)
 )
 
 fail=0

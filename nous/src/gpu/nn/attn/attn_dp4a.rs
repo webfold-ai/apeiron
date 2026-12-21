@@ -241,6 +241,7 @@ impl Kb {
         let q3 = carrier == crate::gpu::simt::Carrier::Q3;
         let q5 = carrier == crate::gpu::simt::Carrier::Q5;
         let q6 = carrier == crate::gpu::simt::Carrier::Q6;
+        crate::gpu::simt::refuse_q5_k("attn_dp4a (the attention chart fold)", carrier);
         assert!(
             (!q3 && !q5 && !q6) || plane_b_off != 0,
             "a two-plane chart (Carrier::Q3/Q5/Q6) without a plane-B offset would decode only the low \

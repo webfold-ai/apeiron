@@ -50,11 +50,13 @@
 
 pub mod act;
 mod attn;
+mod attn_read_exact;
 mod batch;
 mod bwd;
 mod coop;
 mod coopmat_gemm;
 mod deltanet;
+pub mod exp_pinned;
 pub mod fwd;
 mod glue;
 mod glue_q32;
@@ -70,11 +72,13 @@ mod tests;
 pub mod train;
 
 pub use attn::*;
+pub use attn_read_exact::*;
 pub use batch::*;
 pub use bwd::*;
 pub use coop::*;
 pub use coopmat_gemm::*;
 pub use deltanet::*;
+pub use exp_pinned::*;
 pub use glue::*;
 pub use glue_q32::*;
 pub use gridsync::*;
@@ -140,6 +144,7 @@ const OP_BRANCH_CONDITIONAL: u32 = 250;
 const OP_RETURN: u32 = 253;
 const OP_FCONVERT: u32 = 115;
 const CAP_STORAGE_BUFFER_16BIT_ACCESS: u32 = 4433;
+const CAP_FLOAT64: u32 = 10;
 
 // enums (spirv.core.grammar.json operand_kinds)
 const CAP_SHADER: u32 = 1;
@@ -240,6 +245,7 @@ pub(crate) struct Kb {
     slong: u32,     // signed 64-bit type, lazily made (0 = unused)
     ulong: u32,     // unsigned 64-bit type, lazily made (0 = unused)
     int64: bool,    // uses a 64-bit integer type -> emit the int64 capability
+    double: u32,    // the f64 type, lazily made (0 = unused; emits the Float64 capability)
 }
 
 impl Kb {
@@ -281,6 +287,7 @@ impl Kb {
             slong: 0,
             ulong: 0,
             int64: false,
+            double: 0,
         };
         k.glsl = k.id();
         k.main_id = k.id();
@@ -663,6 +670,15 @@ impl Kb {
         self.ty(OP_CONSTANT, &[t, id, lo, hi]);
         id
     }
+    /// The f64 type, created on first use; the module then carries the `Float64` capability.
+    pub(crate) fn double_ty(&mut self) -> u32 {
+        if self.double == 0 {
+            let id = self.id();
+            self.ty(OP_TYPE_FLOAT, &[id, 64]);
+            self.double = id;
+        }
+        self.double
+    }
     /// `for c in start..bound { body(self, c) }` — a structured loop; `c` is the loaded counter.
     /// Closure and receiver threaded as in [`Kb::iff`].
     pub(crate) fn loop_u(&mut self, start: u32, bound: u32, body: impl FnOnce(Kb, u32) -> Kb) {
@@ -780,6 +796,9 @@ impl Kb {
                 &mut w,
                 &[(2 << 16) | OP_CAPABILITY, CAP_DOT_INPUT_4X8_PACKED],
             );
+        }
+        if self.double != 0 {
+            push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_FLOAT64]);
         }
         // OpExtension follows ALL capabilities, precedes ext-inst imports (logical layout).
         if self.dp4a {

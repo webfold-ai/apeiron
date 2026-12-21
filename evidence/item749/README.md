@@ -65,10 +65,9 @@ the K-split's reassociation (measured 1.50-2.19 ulp), both far inside the stated
 | one | MEASURE: the occupancy at the Bonsai shapes on the RTX 3060, the bound named; the RTX 3090 Ti NOT RUN | `3060/occupancy-3060.txt`, `bound.md` [receipt: evidence/item749/3060] |
 | two | THE LEVERS one at a time, the oracle on the real Bonsai rows, the counting pin | `3060/oracle-real-3060.txt`, `3060/pin-3060.txt`, `levers.md` [receipt: evidence/item749/3060] |
 | three | THE PR: the dials, the pins, the gates, the API shape | `gates/`, `api-shape.md`, the PR body [receipt: evidence/item749/gates] |
+| four | ROUND 2: origin/main `dff97093` merged as a merge commit (`ff93a5cb`), the gates at the merged head, the RTX 3090 Ti leg | `gates-merged/`, `3060/merged-*.log`, `3090ti/`, `round2.md` [receipt: evidence/item749/round2.md] |
 
-The RTX 3090 Ti is **NOT RUN**: its host is not named in this worktree's state and `ITEM749_TI` is
-unset, so `lease-run-3090.sh` (the shared `/home/liam/gpu.lock`, the 12,000 MiB gate) was never
-reached and no reading exists. The RTX 3060 rows stand on their own card.
+The RTX 3090 Ti ran in round 2: the shared lease on its host, the host-available gate, the merged binary copied there, the same dials and shapes [receipt: evidence/item749/3090ti/lease.log]. Its rows and the 3060's at the merged head are in `round2.md`; the SM count is not reported on either card.
 
 The device's SM count is **not reported**: `VK_NV_shader_sm_builtins` is advertised by the driver
 but `VkPhysicalDeviceShaderSMBuiltinsPropertiesNV` comes back zero, chained either way

@@ -1,5 +1,5 @@
 == cargo fmt --all -- --check
-Diff in /home/ctown-admin/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:225:
+Diff in $HOME/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:225:
          dm.len(),
          raw.len()
      );
@@ -13,7 +13,7 @@ Diff in /home/ctown-admin/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:225:
  }
  
  /// A synthetic PQ2_0 tensor: every code byte random, every 128-group a distinct NON-power-of-two
-Diff in /home/ctown-admin/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:268:
+Diff in $HOME/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:268:
  fn pack_codes(codes: &[i8]) -> Vec<u32> {
      codes
          .chunks(4)
@@ -26,7 +26,7 @@ Diff in /home/ctown-admin/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:268:
          .collect()
  }
  
-Diff in /home/ctown-admin/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:385:
+Diff in $HOME/item749-apeiron/nous/tests/gpu_pq2_gemv.rs:385:
          m: usize,
          k: usize,
      ) {

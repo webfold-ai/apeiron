@@ -106,7 +106,7 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
                 a.alphas = raw
                     .iter()
                     .map(|s| alpha_from_decimal(s))
-                    .collect::<Result<Vec<_>, _>>()?
+                    .collect::<Result<Vec<_>, _>>()?;
             }
             "--sources" => a.sources = parse_list(&val()?)?,
             "--dests" => a.dests = parse_list(&val()?)?,
@@ -214,6 +214,10 @@ fn log_softmax(row: &[i64], target: usize) -> Result<f64, String> {
     Ok(t as f64 * scale - max - sum.ln())
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one linear harness: load, sweep, select, score once, print"
+)]
 fn main() -> Result<(), Box<dyn Error>> {
     let a = parse_args()?;
     let fixture = fixture_path(&a.fixture)

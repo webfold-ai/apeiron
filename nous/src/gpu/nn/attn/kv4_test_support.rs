@@ -69,7 +69,16 @@ where
         .expect("the kv4 device thread is alive");
     match rx.recv() {
         Ok(Ok(())) => {}
-        Ok(Err(payload)) => std::panic::resume_unwind(payload),
+        Ok(Err(payload)) => {
+            // The panic hook ran on the device thread, whose output libtest does not capture;
+            // print the message here so the resumed panic keeps its text.
+            if let Some(s) = payload.downcast_ref::<&str>() {
+                eprintln!("{s}");
+            } else if let Some(s) = payload.downcast_ref::<String>() {
+                eprintln!("{s}");
+            }
+            std::panic::resume_unwind(payload)
+        }
         Err(_) => std::panic::resume_unwind(Box::new(
             "the kv4 device thread ended before the body returned",
         )),

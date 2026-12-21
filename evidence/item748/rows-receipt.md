@@ -4,6 +4,8 @@ Operately task: `orca-item-748-the-bonsai-HqIQYLrMAckowEof07XYG9`.
 Criterion advanced: `GOAL.md` T1/T2 through the Bonsai GDN tail (the tail's parallel form).
 Grade: `measured` for the rows on the named host, `tested` for the suite, `projection` for the API shape's constants.
 
+The head is `bb7d48cc` (the merge of `origin/main` at `b02aecfa` into the branch), pushed. The rows were measured at `179074a4`; the merge does not touch the kernel, the host chunk or the capture path.
+
 Where-measured: `[real 9b4490db3a8a]` is the capture `bonsai-capture-v1.bin`; `[real ededc9fc0a8a]` the official `Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf`; `[projection]` an arithmetic consequence or a source constant.
 
 ## The rows
@@ -34,16 +36,18 @@ Command: `evidence/item748/lease-run.sh` under the item 523 bench lease (flock -
 
 ## The GPU lib suite at the head
 
-The copied debug binary (`nous_lib_748`, sha256 `621c1051...`) under the lease, on the 3060, one thread. Logs: `evidence/item748/3060/lib-3060.out` (leg 1), the remainder, and the retry.
+The copied debug binaries under the lease, on the 3060, one thread, at the merged head `bb7d48cc`:
 
-| leg | result |
+| run | result |
 |---|---|
-| leg 1 (the first 751 tests, 3,600 s cap) | 661 ok, 21 FAILED, cut at `delta_bwd_ref_matches_fd` (rc 124) |
-| the remainder (the 227 tests leg 1 did not reach) | 220 ok, 1 FAILED (`mixer_spirv_is_the_glsl`), 6 ignored |
-| `delta_bwd_ref_matches_fd` alone | **ok**, 11.66 s: the leg-1 cut was the run's whole cap, not this test |
+| the lib suite (`nous_lib_748_merged`, complete) | 907 passed, 22 failed, 74 ignored, 2,087 s |
+| `gpu_delta_chunk` (the integration device suite) | 5 passed, 75 s |
+| the loader tests (`gpu::vulkan::loader_tests`) | 5 passed |
+| `attn_read_spirv_val` (spirv-val v2025.1, the 24 modules, the chunk's 4 among them) | accepted |
+| `delta_bwd_ref_matches_fd` alone (before the merge) | ok, 11.66 s: an earlier leg cut at a 3,600 s cap was the run's cap, not this test |
 | `f64_maps_match_cpu` alone | FAILED: `glslc: Os { code: 2, kind: NotFound }` - the missing GLSL compiler, not a numeric failure |
 
-- Every failure is in the known base classes: the GLSL byte comparisons (no `glslc` on the host, or a different `glslc`), the cooperative-matrix tests on a device without the feature, and the item 720 base list's failures. Against the item 720 base list the only differences are GLSL byte checks (`gpu::limb::tests::{f64_maps_match_cpu, finish_spirv_is_the_glsl, inv_map_spirv_is_the_glsl, place_spirv_is_the_glsl}`, `gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl`, `gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl`), each the missing or differing `glslc` `[split 9b4490db3a8a, like-for-like on one split]`.
+- The 22 failures are the item 720 base list exactly (no entry missing) plus six GLSL byte-check tests (`gpu::limb::tests::{f64_maps_match_cpu, finish_spirv_is_the_glsl, inv_map_spirv_is_the_glsl, place_spirv_is_the_glsl}`, `gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl`, `gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl`), each the missing or differing `glslc` `[split 9b4490db3a8a, like-for-like on one split]`.
 - **The coopmat SIGSEGV the previous seat saw** is `gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64`, on the CPU (llvmpipe) Vulkan device: the driver's SPIR-V compiler prints `Unsupported intrinsic: @cmat_*` and then segfaults. It is **not new**: the test is in the known base lists (item 720's `evidence/item720/gates/gpulib.log` records it FAILED on a device without cooperative matrices); the SIGSEGV is llvmpipe's crash instead of a clean failure. Log: `evidence/item748/3060/lib-cpu.out`.
 
 ### kv4 per test
@@ -65,17 +69,21 @@ The copied debug binary (`nous_lib_748`, sha256 `621c1051...`) under the lease, 
 
 ## Gates
 
+At the merged head `bb7d48cc` (origin/main's `b02aecfa` merged into the branch; pushed, no force).
+
 | gate | result |
 |---|---|
 | `cargo fmt --all -- --check` | pass |
 | `cargo clippy --workspace --all-features --all-targets --locked -- -D warnings` (rustc 1.96.0) | pass (one cargo manifest warning at base: `gpu_decode_bench`'s `required-features`) |
 | `cargo check --workspace --all-features --locked` | pass |
 | the loader tests (`gpu::vulkan::loader_tests`) | 5 passed |
+| the workspace suite (`cargo test --workspace --locked --no-fail-fast`) | `nous` lib 843 passed / 1 failed (the coopmat GLSL byte check, no `glslc`); `q5_k_chart_native_pin` 1 failed (`q5_k_is_served_by_both_chart_native_faces_and_by_no_dp4a_pack_form`: `block_geom` carries Q5_K at `origin/main` while the test asserts `None` - a base failure in main's own tree, untouched by this diff); `spirv_storage_race` 2 failed (both GLSL byte checks, no `glslc`) |
 | `python3 tools/check-claims.py` | pass (63 graded claims) |
 | `python3 tools/book-check.py` | pass (25 glossary entries, 0 findings) |
-| exposure over the diff and evidence | 0: `evidence/item748/exposure.txt` (10 text files, 0 binaries) |
-| DCO | the author identity `Clay` with the `Signed-off-by` trailer on the commit (`git log`) |
-| the Operately id | `orca-item-748-the-bonsai-HqIQYLrMAckowEof07XYG9` in the commit message |
+| exposure over the diff and evidence | 0: `evidence/item748/exposure.txt` (15 text files, 0 binaries) |
+| the SPIR-V validator, mutated | the reverted `store_u32` access chain is rejected by spirv-val through the test (`0 passed; 1 failed`), the restored source accepts all 24 modules: the test cannot silently pass |
+| DCO | the author identity `Clay` with the `Signed-off-by` trailer on both authored commits (`git log`) |
+| the Operately id | `orca-item-748-the-bonsai-HqIQYLrMAckowEof07XYG9` in both authored commits |
 
 ## Not done
 

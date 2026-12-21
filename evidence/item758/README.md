@@ -32,8 +32,10 @@ cards); llvmpipe prints its own, not asserted.
 | llvmpipe (LLVM 20.1.2) | 1.3111e-8 | 7.8593e-7 | `0x5f8199b165f65c79` (not pinned) | `llvmpipe/llvmpipe-expand.out` |
 
 The 3060 row is the run that measured the digest, taken just before the constant was set (every
-row assertion passed; the digest assertion read `right: 0`); a second 3060 hold at the pinned
-source was queued behind the item 523 lease's other lanes. The 3090 Ti row is the pinned source.
+row assertion passed; the digest assertion read `right: 0`). A second 3060 hold at the pinned
+source was queued behind the item 523 lease's other lanes and ended NOT RUN: the gap was kept,
+then `flock -w 900` timed out on another lane's holder (`3060/lease-second-attempt.log`,
+`3060/run-second-attempt.out`, rc 75). The 3090 Ti row is the pinned source.
 The 3060 hold is the item 523 lease (`tools/item728-lease-run.sh`); the 3090 Ti is the shared
 `$HOME/gpu.lock` with the 12,000 MiB gate (13,525 MiB available at the hold), `GAP=0`.
 

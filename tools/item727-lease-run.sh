@@ -23,7 +23,7 @@ mkdir -p "$(dirname "$LOG")"
 [ -f "$LOG" ] || : > "$LOG"
 now() { date -u +%s; }
 # the latest release by time across every lease log
-latest=$(cat $LOGS 2>/dev/null | grep -oE "^[0-9]{8}T[0-9:]{8}Z released" | cut -c1-20 | sort | tail -1)
+latest=$(cat $LOGS 2>/dev/null | grep -oE "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z released" | cut -c1-20 | sort | tail -1)
 if [ -n "$latest" ]; then
   wait=$((GAP - ($(now) - $(date -u -d "$latest" +%s))))
   if [ "$wait" -gt 0 ]; then

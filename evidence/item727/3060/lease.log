@@ -1,2 +1,24 @@
 2026-12-20T21:44:47Z foreign holder pid 3577035 on inode 15001906: waiting for its release
 2026-12-20T22:03:27Z foreign holder pid 3621504 on inode 15001906: waiting for its release
+2026-12-20T22:17:58Z foreign holder released after 871s of this wait; gap 900s
+2026-12-20T22:33:17Z lease taken (flock inode 15001906, holder pid 3652778, verified in /proc/locks: 3 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: device-leg-gsq binary: /home/user/factory/item727-bin/q8_0_chain_pin (fd 9 closed for it, run timeout 1800s)
+2026-12-20T22:33:18Z rc=0 vram_used_end_mib=1
+2026-12-20T22:33:18Z released
+2026-12-20T23:46:00Z foreign holder pid 3786184 on inode 15001906: waiting for its release
+2026-12-21T01:46:00Z foreign holder pid 4028231 on inode 15001906: waiting for its release
+2026-12-21T02:25:44Z foreign holder released after 2384s of this wait; gap 900s
+2026-12-21T02:40:58Z lease taken (flock inode 15001906, holder pid 4048425, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpulib binary: /home/user/factory/item727-bin/nous_lib_all (fd 9 closed for it, run timeout 3000s)
+2026-12-21T02:43:25Z rc=101 vram_used_end_mib=1
+2026-12-21T02:43:25Z released
+2026-12-21T02:43:25Z lease taken (flock inode 15001906, holder pid 4099859, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: kv4-per-test binary: evidence/item727/3060/kv4-per-test.sh (fd 9 closed for it, run timeout 1200s)
+2026-12-21T02:43:25Z rc=0 vram_used_end_mib=1
+2026-12-21T02:43:26Z released
+2026-12-21T05:19:46Z lease taken (flock inode 15001906, holder pid 48030, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: device-leg-ud binary: /home/user/factory/item727-bin/q8_0_chain_pin (fd 9 closed for it, run timeout 1800s)
+2026-12-21T05:19:47Z rc=0 vram_used_end_mib=1
+2026-12-21T05:19:47Z released
+2026-12-21T05:19:47Z gap: sleeping 900s to keep the 900s gap after the latest release 2026-12-21T05:19:47Z (across /home/user/factory/*lease*.log /home/user/factory/item*/evidence/*/3060/lease.log)
+2026-12-21T05:34:47Z lease taken (flock inode 15001906, holder pid 48077, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: kv4-per-test binary: evidence/item727/3060/kv4-per-test.sh (fd 9 closed for it, run timeout 1200s)
+2026-12-21T05:34:55Z rc=101 vram_used_end_mib=1
+2026-12-21T05:34:55Z released
+2026-12-21T05:35:21Z gap: sleeping 874s to keep the 900s gap after the latest release 2026-12-21T05:34:55Z (across /home/user/factory/*lease*.log /home/user/factory/item*/evidence/*/3060/lease.log)
+2026-12-21T05:49:55Z foreign holder pid 162502 on inode 15001906: waiting for its release

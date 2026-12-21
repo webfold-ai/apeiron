@@ -1,13 +1,13 @@
-head uncommitted 2026-12-20T21:51:20Z host: the box, lavapipe (VK_ICD_FILENAMES=lvp_icd.json, a software ICD: no GPU, not a device run, no lease), binary af55ee20742cd8cf
+head 02766fb3 2026-12-21T05:20:51Z host: the box, lavapipe (VK_ICD_FILENAMES=lvp_icd.json, a software ICD: no GPU, not a device run, no lease), binary 2953d6088e17dad1
 
 running 1 test
 test q8_0_dp4a_row_against_the_cpu_carrier ... serving CPU row (chart_native fast family) vs the exact fold over 1024 rows: max abs 1.862645149230957e-9
 device: llvmpipe (LLVM 20.1.2, 256 bits)
-DP4A Q8 decode kernel: 1024 rows x 2048 dispatched and read back in 0.09 s
+DP4A Q8 decode kernel: 1024 rows x 2048 dispatched and read back in 0.00 s
 DP4A Q8_0 as stored vs the exact fold over 1024 rows: max abs 2.1886080503463745e-8, max rel 1.7000056666855557e-4, rows off the exact value 977, worst epilogue bound 6.340262867512991e-6
 scalar GEMV Q8 (dmf pair of the same dm words) vs the exact f64 fold over 1024 rows: max abs 2.7891815079783555e-8, bound 3.302750191643833e-4
 ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.41s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.30s
 
 rc=0

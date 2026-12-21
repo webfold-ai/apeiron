@@ -1,10 +1,10 @@
-head uncommitted 2026-12-20T21:35:09Z host: the box (8 threads), toolchain: rustc 1.96.0 (ac68faa20 2026-05-25), no Vulkan device (VK_ICD_FILENAMES nonexistent)
+head 02766fb3 2026-12-21T05:14:32Z host: the box (8 threads), toolchain: rustc 1.96.0 (ac68faa20 2026-05-25), no Vulkan device (VK_ICD_FILENAMES nonexistent), binaries 2953d6088e17dad1 864477eaa28f5129 
 
 running 1 test
 serving CPU row (chart_native fast family) vs the exact fold over 1024 rows: max abs 1.862645149230957e-9
 no Vulkan device (vkCreateInstance failed (no ICD?)): the CPU leg ends here; f32 expansions 0
 test q8_0_dp4a_row_against_the_cpu_carrier ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.15s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.14s
 
 rc=0

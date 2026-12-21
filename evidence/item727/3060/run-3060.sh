@@ -30,7 +30,7 @@ cat > $E/kv4-per-test.sh <<'K'
 # the kv4 tests one process each, serially, inside one hold (the parallel run's stall is
 # environmental: item 725); rc 0 only if every test passed
 B=${BIN:-$HOME/factory/item727-bin}; E=evidence/item727/3060
-names=$($B/nous_lib_all kv4 --list 2>/dev/null | grep -E ": test$" | sed "s/: test$")
+names=$($B/nous_lib_all kv4 --list 2>/dev/null | grep -E ': test$' | sed 's/: test$//')
 rc=0
 for n in $names; do
   f=$(echo "$n" | tr ': ' '__')

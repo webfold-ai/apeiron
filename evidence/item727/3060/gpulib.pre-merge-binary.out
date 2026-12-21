@@ -1,0 +1,314 @@
+head uncommitted 2026-12-20T23:46:00Z host: the box, device asserted RTX 3060 (APEIRON_EXPECT_DEVICE), binaries af55ee20742cd8cf 10ee9809185454d6 
+2026-12-21T01:46:00Z foreign holder pid 4028231 on inode 15001906: waiting for its release
+2026-12-21T02:25:44Z foreign holder released after 2384s of this wait; gap 900s
+2026-12-21T02:40:58Z lease taken (flock inode 15001906, holder pid 4048425, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpulib binary: /home/user/factory/item727-bin/nous_lib_all (fd 9 closed for it, run timeout 3000s)
+
+running 140 tests
+test gpu::decode::pack::iq4_pack_tests::iq4_nl_raw_pack_is_the_oracle ... ok
+test gpu::decode::pack::iq4_pack_tests::iq4_raw_packs_refuse_a_short_payload ... ok
+test gpu::decode::pack::iq4_pack_tests::iq4_xs_raw_pack_is_the_oracle ... ok
+test gpu::decode::pack::iq_pack_tests::iq_raw_packs_are_the_stored_fields ... ok
+test gpu::decode::pack::iq_pack_tests::iq_raw_packs_refuse_a_short_payload ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_offset_bits_table ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_is_the_stored_block ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_is_the_stored_block_on_the_synthetic_stream ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_refuses ... ok
+test gpu::decode::pack::tests::q5_0_chart_is_exact ... ok
+test gpu::decode::pack::tests::q6_k_chart_is_exact ... ok
+test gpu::decode::pack::tests::two_level_face_reconstructs_llama_cpp_scales_exactly ... ok
+test gpu::decode::prefill::tests::prefill_tile_chart_bytes_counts_both_planes ... ok
+test gpu::decode::state::tests::all_q5_0_needs_every_tensor ... ok
+test gpu::decode::state::tests::all_q6_k_needs_every_tensor ... ok
+test gpu::decode::state::tests::all_q8_0_needs_every_tensor ... ok
+test gpu::decode::state::tests::iq2_iq1_group_tests_need_every_tensor ... ok
+test gpu::decode::state::tests::iq4_group_tests_need_every_tensor ... ok
+test gpu::decode::state::tests::q5_0_selection_on_qwen05b_blk0 ... ok
+test gpu::decode::state::tests::q6_k_selection_on_qwen05b ... ok
+test gpu::decode::state::tests::qwen05b_upload_bytes_match_inventory ... ignored, reads the 397 MB qwen05b checkpoint; run in release with --ignored
+test gpu::limb::tests::admm_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::admm_rank1_matches_cpu ... ok
+test gpu::limb::tests::admm_x_update_matches_cpu ... ok
+test gpu::limb::tests::device_unit_costs ... ignored, microbench
+test gpu::limb::tests::f64_maps_match_cpu ... FAILED
+test gpu::limb::tests::finish_matches_gemm_and_host ... ok
+test gpu::limb::tests::finish_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::inv_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::limb_gemm_matches_cpu ... ok
+test gpu::limb::tests::limb_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::place_matches_host_meta ... ok
+test gpu::limb::tests::place_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::plane_build_matches_cpu ... ok
+test gpu::limb::tests::plane_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::rank1_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::rebind_releases_the_old_capacity ... ok
+test gpu::nn::attn::kd::kdb_fresh::kdb_shared_fits ... ok
+test gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh ... FAILED
+test gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64 ... FAILED
+test gpu::nn::attn::kd::tests::attn_kd_face_matches_f64 ... FAILED
+test gpu::nn::attn::kd::tests::attn_kd_face_sass ... ignored, instrument: dumps the pipeline-cache blob
+test gpu::nn::attn::kd::tests::attn_kd_face_speed ... ignored, timed campaign: opens the device and holds the GPU lock
+test gpu::nn::attn::kd::tests::attn_kd_negative_controls ... ignored, negative control: opens the device and runs the f64 oracle
+test gpu::nn::attn::kd::tests::kd_operand_magnitudes ... ignored, measurement: reads the KD student's layer 0
+test gpu::nn::attn::kd::tests::kdb_profile ... ignored, timing campaign: run it alone on a quiet host
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::prefill::tests::attn_coopmat_dpw2_word_layout_matches_quantize_batch_module ... ok
+test gpu::nn::attn::prefill::tests::attn_coopmat_specialization_dpw ... ok
+test gpu::nn::bwd::opt::tests::adam_optimi_schedule_matches_host ... ok
+test gpu::nn::coopmat_gemm::tests::coopmat_bf16_spirv_is_the_glsl ... ok
+test gpu::nn::coopmat_gemm::tests::coopmat_pq2_module_is_the_q2_face_with_the_stored_scale_switch ... ok
+test gpu::nn::coopmat_gemm::tests::coopmat_pq2_module_refuses_a_k_outside_the_group - should panic ... ok
+test gpu::nn::coopmat_gemm::tests::coopmat_properties ... ok
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... FAILED
+test gpu::nn::glue_q32::tests::cpu_twins_are_the_engine_conversions ... ok
+test gpu::nn::glue_q32::tests::modules_walk ... ok
+test gpu::nn::glue_q32::tests::residual_reference_reconstructs ... ok
+test gpu::nn::spec::tests::a_fused_spec_cannot_silently_swallow_its_mapping ... ok
+test gpu::nn::spec::tests::a_moe_spec_names_the_axis_it_cannot_honour ... ok
+test gpu::nn::spec::tests::coop_declares_no_row_staging ... ok
+test gpu::nn::spec::tests::coop_refuses_split_k ... ok
+test gpu::nn::spec::tests::direct_carriers_have_no_scale_face ... ok
+test gpu::nn::spec::tests::emit_is_total_wherever_legalize_passes ... ok
+test gpu::nn::spec::tests::q5_needs_a_fused_fold_that_reads_plane_b ... ok
+test gpu::nn::spec::tests::q6_needs_a_fused_fold_that_reads_plane_b ... ok
+test gpu::nn::spec::tests::reduce_faces_agree_on_segs_and_differ_on_stage2 ... ok
+test gpu::nn::spec::tests::routing_moe_through_the_spec_emits_the_same_module ... ok
+test gpu::nn::spec::tests::row_shared_reproduces_the_measured_table ... ok
+test gpu::nn::spec::tests::sbtile_batch_conflicts_with_split_k ... ok
+test gpu::nn::spec::tests::scale_faces_are_mutually_exclusive_by_construction ... ok
+test gpu::nn::spec::tests::spec_bytes_match_the_shipped_formulas ... ok
+test gpu::nn::spec::tests::superblock_and_sbtile_imply_each_other ... ok
+test gpu::nn::spec::tests::superblock_is_q2_only ... ok
+test gpu::nn::tests::modules_walk ... ok
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref ... ok
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_bwd_gated_dump ... ignored, writes a gradient dump named by APEIRON_ATTN_DUMP for a cross-build cmp
+test gpu::nn::train::attn_bwd::tests::attn_bwd_ref_matches_fd ... ok
+test gpu::nn::train::attn_bwd::tests::attn_bwd_ref_matches_fd_ungated ... ok
+test gpu::nn::train::attn_bwd::tests::attn_bwd_timing ... ignored, needs a Vulkan device; reports the paired walls
+test gpu::nn::train::attn_bwd::tests::attn_bwd_timing_querypool ... ignored, needs a Vulkan device; reports the bwd dispatch wall
+test gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::block::tests::block_dense_matches_host ... ok
+test gpu::nn::train::block::tests::block_tune_matches_host ... ok
+test gpu::nn::train::block::tests::release_tape_then_set_t_matches_a_fresh_tuner ... ok
+test gpu::nn::train::block::tests::set_t_matches_a_fresh_tuner ... ok
+test gpu::nn::train::block::tests::zero_residual_seeds_zero_gradient ... ok
+test gpu::nn::train::block_mask::tests::block_importance_loss_matches_host ... FAILED
+test gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::block_mask::tests::block_train_mask_isolates_slot ... ok
+test gpu::nn::train::chain::tests::chain_dx_matches_fd ... ok
+test gpu::nn::train::front::tests::front_dense_matches_host ... ok
+test gpu::nn::train::front::tests::front_tune_matches_host ... ok
+test gpu::nn::train::front::tests::release_tape_then_set_t_matches_a_fresh_front ... ok
+test gpu::nn::train::front::tests::set_t_matches_a_fresh_front ... ok
+test gpu::nn::train::head::tests::kd_head_full_vocab_wall ... ok
+test gpu::nn::train::head::tests::kd_head_golden_rows ... ok
+test gpu::nn::train::head::tests::kd_head_matches_f64 ... FAILED
+test gpu::nn::train::mixer::tests::delta_bwd_device_matches_ref ... ok
+test gpu::nn::train::mixer::tests::delta_bwd_ref_matches_fd ... ok
+test gpu::nn::train::mixer::tests::delta_bwd_timing ... ignored, needs a Vulkan device; reports the paired walls
+test gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl ... FAILED
+test gpu::simt::hadamard::tests::module_declares_int64_and_bound_is_tight ... ok
+test gpu::simt::hadamard::tests::module_walks ... ok
+test gpu::simt::hadamard::tests::pack_signs_layout ... ok
+test gpu::simt::hadamard::tests::refuses_bad_local - should panic ... ok
+test gpu::simt::hadamard::tests::refuses_block_over_max_k - should panic ... ok
+test gpu::simt::hadamard::tests::refuses_non_power_of_two_block - should panic ... ok
+test gpu::simt::superblock::batch_rt_plane_tests::q4_batch_rt_module_still_emits ... ok
+test gpu::simt::superblock::batch_rt_plane_tests::q5_batch_rt_module_is_refused - should panic ... ok
+test gpu::simt::superblock::q3_plane_tests::q3_chart_is_three_bits_per_weight ... ok
+test gpu::simt::superblock::q3_plane_tests::q3_planes_round_trip ... ok
+test gpu::simt::superblock::sb_carrier_tests::q4_and_q8_superblock_modules_emit_and_are_distinct ... ok
+test gpu::simt::superblock::sb_carrier_tests::the_code_geometry_closes_at_one_byte_per_lane ... ok
+test gpu::simt::superblock::two_level_chart_tests::two_level_gpu_chart_is_a_permutation_of_the_row_chart ... ok
+test gpu::simt::superblock::two_level_chart_tests::two_level_gpu_chart_is_dm_over_two_plus_one_word_per_eight_blocks ... ok
+test gpu::simt::tests::dp4a_iq2_iq1_module_walks ... ok
+test gpu::simt::tests::dp4a_iq4_module_walks ... ok
+test gpu::simt::tests::dp4a_module_walks ... ok
+test gpu::simt::tests::gemv_module_walks ... ok
+test gpu::simt::tests::isa_is_twelve ... ok
+test gpu::simt::tests::known_encodings ... ok
+test gpu::simt::tests::module_walks ... ok
+test gpu::simt::tests::reference_points ... ok
+test gpu::vulkan::loader_tests::device_entry_names_take_the_core_khr_and_ext_names ... ok
+test gpu::vulkan::loader_tests::open_library_loads_a_present_soname ... ok
+test gpu::vulkan::loader_tests::the_instance_version_is_the_loader_capped_at_1_3 ... ok
+test gpu::vulkan::loader_tests::the_loader_name_is_the_soname_and_one_nul ... ok
+test gpu::vulkan::loader_tests::the_subgroup_query_writes_only_its_struct ... ok
+
+failures:
+
+---- gpu::limb::tests::admm_map_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::admm_map_spirv_is_the_glsl' (4097643) panicked at nous/src/gpu/limb/tests.rs:803:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- gpu::limb::tests::f64_maps_match_cpu stdout ----
+
+thread 'gpu::limb::tests::f64_maps_match_cpu' (4097778) panicked at nous/src/gpu/limb/tests.rs:678:10:
+glslc: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::finish_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::finish_spirv_is_the_glsl' (4097789) panicked at nous/src/gpu/limb/tests.rs:345:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::inv_map_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::inv_map_spirv_is_the_glsl' (4097791) panicked at nous/src/gpu/limb/tests.rs:906:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::limb_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::limb_spirv_is_the_glsl' (4097819) panicked at nous/src/gpu/limb/tests.rs:31:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::place_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::place_spirv_is_the_glsl' (4097826) panicked at nous/src/gpu/limb/tests.rs:158:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::plane_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::plane_spirv_is_the_glsl' (4097833) panicked at nous/src/gpu/limb/tests.rs:52:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::limb::tests::rank1_map_spirv_is_the_glsl stdout ----
+
+thread 'gpu::limb::tests::rank1_map_spirv_is_the_glsl' (4097835) panicked at nous/src/gpu/limb/tests.rs:927:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh stdout ----
+
+thread 'gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh' (4097843) panicked at nous/src/gpu/nn/attn/kd.rs:398:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl' (4097845) panicked at nous/src/gpu/nn/attn/kd/tests.rs:328:10:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl' (4097847) panicked at nous/src/gpu/nn/attn/kd/tests.rs:350:10:
+glslc must be on PATH: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64 stdout ----
+device: NVIDIA GeForce RTX 3060, 580.196.07 max_shared 49152
+  delta = Σ_j p dP: max relative gap 5.65e-15
+  delta = Σ_j p dP: max relative gap 1.12e-14
+  delta = Σ_j p dP: max relative gap 4.46e-15
+  delta = Σ_j p dP: max relative gap 6.51e-15
+KDB t 32 nh 2 nkv 1 hd 128 max|dA| 1.0e-4
+  dq: err 2.291e-1 bound 4.857e-5 ratio 4.716e3 worst-entry 1.334e6 (k 128 and 32) argmax 1350 gpu 2.290649e-1 ref -1.969512e-12 m 4.502e-5
+  dk: err 2.237e32 bound 3.658e-5 ratio 6.116e36 worst-entry 1.152e37 (k 128 and 32) argmax 0 gpu 2.237205e32 ref -9.628700e-7 m 3.300e-4
+  dv: err 2.237e32 bound 1.542e-5 ratio 1.451e37 worst-entry 2.739e37 (k 128 and 32) argmax 0 gpu 2.237205e32 ref -5.510586e-5 m 1.537e-4
+  vs the bf16-ROUNDED-operand oracle (the face's own arithmetic):
+  dq: err 2.291e-1 bound 4.862e-5 ratio 4.712e3 worst-entry 1.336e6 (k 128 and 32) argmax 1350 gpu 2.290649e-1 ref -1.957759e-12 m 4.496e-5
+  dk: err 2.237e32 bound 3.671e-5 ratio 6.094e36 worst-entry 1.154e37 (k 128 and 32) argmax 0 gpu 2.237205e32 ref -9.595135e-7 m 3.299e-4
+  dv: err 2.237e32 bound 1.544e-5 ratio 1.449e37 worst-entry 2.748e37 (k 128 and 32) argmax 0 gpu 2.237205e32 ref -5.487945e-5 m 1.534e-4
+
+thread 'gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64' (4097849) panicked at nous/src/gpu/nn/attn/kd/tests.rs:676:13:
+dq: error/bound ratio 4.716e3 exceeds 1 (the bound is delta*M)
+
+---- gpu::nn::attn::kd::tests::attn_kd_face_matches_f64 stdout ----
+device: NVIDIA GeForce RTX 3060, 580.196.07 max_shared 49152
+kd T8 nh2 nkv1 hd128 ungated: gate1 vs f64 on f32 operands: max row err 6.992e-3 / bound 1.367e0 (0.005 of it), lse 3.326e-1 / 3.071e0, S 196, lmax 1.92
+kd T8 nh2 nkv1 hd128 ungated: gate2 vs f64 on bf16 operands: max row err 1.561e-2 / bound 1.740e-3 (8.971 of it), lse 3.742e-1, max|v| 0.445
+
+thread 'gpu::nn::attn::kd::tests::attn_kd_face_matches_f64' (4097856) panicked at nous/src/gpu/nn/attn/kd/tests.rs:1009:9:
+kd T8 nh2 nkv1 hd128 ungated: the kernel's own arithmetic is 8.971 of the bf16-operand bound (1.561e-2 vs 1.740e-3)
+
+---- gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack stdout ----
+device: NVIDIA GeForce RTX 3060
+kv_seed_k4: 160 values checked against the CPU KvCarrier::Q4 pack — 3 code words differ, 16 scale words differ
+
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (4097868) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+assertion `left == right` failed: kv_seed_k4: 3 code words differ from the CPU pack
+  left: 3
+ right: 0
+
+---- gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl' (4097993) panicked at nous/src/gpu/nn/coopmat_gemm.rs:801:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated stdout ----
+AU T=2048 dev 0.4810 s: out 8.773e-3/4e-3 dqf 5.143e-4/5e-3 dkf 9.189e-4/5e-3 dv 8.352e-4/5e-3
+
+thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated' (4098062) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1466:13:
+out: rel 8.773e-3 > 4e-3 at T=2048
+
+---- gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy stdout ----
+AU-small T=2048 dev 0.3007 s: out 8.773e-3/4e-3 dqf 5.164e-4/5e-3 dkf 7.264e-4/5e-3 dv 8.625e-4/5e-3
+
+thread 'gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy' (4098614) panicked at nous/src/gpu/nn/train/attn_bwd.rs:1466:13:
+out: rel 8.773e-3 > 4e-3 at T=2048
+
+---- gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl' (4099112) panicked at nous/src/gpu/nn/train/attn_bwd.rs:418:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::train::block_mask::tests::block_importance_loss_matches_host stdout ----
+weighted loss device 80.769251 host 80.799482
+
+thread 'gpu::nn::train::block_mask::tests::block_importance_loss_matches_host' (4099238) panicked at nous/src/gpu/nn/train/block_mask.rs:167:13:
+loss 80.76925086975098 vs 80.799481868656
+
+---- gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl' (4099261) panicked at nous/src/gpu/nn/train/block_mask.rs:38:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- gpu::nn::train::head::tests::kd_head_matches_f64 stdout ----
+loss f64 8.706078283 device rc=16 8.704025129 (rel 2.36e-4) rc=48 8.704025129 (rel 2.36e-4); rc16 vs rc48 rel 0.00e0
+
+thread 'gpu::nn::train::head::tests::kd_head_matches_f64' (4099639) panicked at nous/src/gpu/nn/train/head.rs:705:9:
+rc=16 loss 8.704025129477182 vs f64 8.70607828290212: over 1e-5 relative
+
+---- gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl' (4099773) panicked at nous/src/gpu/nn/train/mixer.rs:877:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    gpu::limb::tests::admm_map_spirv_is_the_glsl
+    gpu::limb::tests::f64_maps_match_cpu
+    gpu::limb::tests::finish_spirv_is_the_glsl
+    gpu::limb::tests::inv_map_spirv_is_the_glsl
+    gpu::limb::tests::limb_spirv_is_the_glsl
+    gpu::limb::tests::place_spirv_is_the_glsl
+    gpu::limb::tests::plane_spirv_is_the_glsl
+    gpu::limb::tests::rank1_map_spirv_is_the_glsl
+    gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh
+    gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl
+    gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl
+    gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64
+    gpu::nn::attn::kd::tests::attn_kd_face_matches_f64
+    gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack
+    gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl
+    gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated
+    gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy
+    gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl
+    gpu::nn::train::block_mask::tests::block_importance_loss_matches_host
+    gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl
+    gpu::nn::train::head::tests::kd_head_matches_f64
+    gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl
+
+test result: FAILED. 107 passed; 22 failed; 11 ignored; 0 measured; 809 filtered out; finished in 144.63s
+
+2026-12-21T02:43:25Z rc=101 vram_used_end_mib=1
+2026-12-21T02:43:25Z released
+rc=101

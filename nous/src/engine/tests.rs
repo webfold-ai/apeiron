@@ -2116,3 +2116,119 @@ fn f32_append_index_loop_pins_plane_values_and_writes_nothing_on_err() {
         .expect("attend pos 0");
     assert_eq!(out, [0, ONE]);
 }
+
+// ── the Recirculation dial ──────────────────────────────────────────────────────────────────
+
+/// The synthetic two-layer fixture with the dial set: `s = 1`, `d = 0`, so the second pass is
+/// both layers and the first pass is both layers too.
+fn recirc_engine(name: &str, alpha: i64) -> (String, Engine) {
+    let path = write_synth_gguf(name, None, false, false);
+    let mut e = Engine::open(&path).expect("load synthetic recirc");
+    e.config.recirculation =
+        Some(Recirculation::new(alpha, 1, 0).expect("the two-layer pair is admissible"));
+    (path, e)
+}
+
+#[test]
+fn engine_recirculation_alpha_zero_is_the_baseline() {
+    let path = write_synth_gguf("recirc_alpha0.gguf", None, false, false);
+    let base = Engine::open(&path).expect("load synthetic base");
+    let mut dialed = Engine::open(&path).expect("load synthetic dialed");
+    dialed.config.recirculation = Some(Recirculation::new(0, 1, 0).expect("pair"));
+    let mut kb = base.state(8).expect("kv base");
+    let mut kd = dialed.state(8).expect("kv dialed");
+    for tok in [3u32, 1, 4, 1, 5] {
+        let a = base
+            .step_state(&mut kb, tok, KernelMode::Exact)
+            .expect("base");
+        let b = dialed
+            .step_state(&mut kd, tok, KernelMode::Exact)
+            .expect("dialed");
+        assert_eq!(a, b, "alpha 0 changed the step at token {tok}");
+    }
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn engine_recirculation_changes_the_step_at_a_real_alpha() {
+    let path = write_synth_gguf("recirc_alpha_half.gguf", None, false, false);
+    let base = Engine::open(&path).expect("load synthetic base");
+    let mut dialed = Engine::open(&path).expect("load synthetic dialed");
+    dialed.config.recirculation = Some(Recirculation::new(ONE / 2, 1, 0).expect("pair"));
+    let mut kb = base.state(8).expect("kv base");
+    let mut kd = dialed.state(8).expect("kv dialed");
+    let a = base
+        .step_state(&mut kb, 3, KernelMode::Exact)
+        .expect("base");
+    let b = dialed
+        .step_state(&mut kd, 3, KernelMode::Exact)
+        .expect("dialed");
+    assert_ne!(a, b, "the dial did not reach the forward");
+    // The dial is deterministic across independent loads.
+    let mut again = Engine::open(&path).expect("load synthetic again");
+    again.config.recirculation = Some(Recirculation::new(ONE / 2, 1, 0).expect("pair"));
+    let mut ka = again.state(8).expect("kv again");
+    let c = again
+        .step_state(&mut ka, 3, KernelMode::Exact)
+        .expect("again");
+    assert_eq!(b, c, "independent loads disagree with the dial on");
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn engine_recirculation_prefill_equals_stepwise() {
+    let path = write_synth_gguf("recirc_prefill.gguf", None, false, false);
+    let mut e = Engine::open(&path).expect("load synthetic recirc");
+    e.config.recirculation = Some(Recirculation::new(ONE / 4, 1, 0).expect("pair"));
+    let ids = [3u32, 1, 4, 1];
+    let mut st = e.state(ids.len() + 1).expect("kv prefill");
+    let last = e
+        .prefill_state(&mut st, &ids, KernelMode::Exact)
+        .expect("prefill");
+    let mut st2 = e.state(ids.len() + 1).expect("kv stepwise");
+    let mut token = 0u32;
+    for &id in &ids {
+        token = e
+            .step_state(&mut st2, id, KernelMode::Exact)
+            .expect("step")
+            .token;
+    }
+    assert_eq!(
+        last, token,
+        "prefill and stepwise disagree with the dial on"
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn engine_recirculation_leaves_the_model_file_unchanged() {
+    let (path, e) = recirc_engine("recirc_weights.gguf", ONE / 8);
+    let before = std::fs::read(&path).expect("read the fixture");
+    let mut kv = e.state(4).expect("kv");
+    for tok in [3u32, 1, 4] {
+        e.step_state(&mut kv, tok, KernelMode::Exact).expect("step");
+    }
+    let after = std::fs::read(&path).expect("read the fixture again");
+    assert_eq!(before, after, "the dial wrote to the model file");
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn engine_recirculation_refuses_a_pair_outside_the_stack() {
+    let path = write_synth_gguf("recirc_refuse.gguf", None, false, false);
+    let mut e = Engine::open(&path).expect("load synthetic");
+    // Construction refuses dest >= source.
+    assert!(Recirculation::new(ONE, 0, 1).is_err());
+    // A hand-built pair past the stack is refused by the forward.
+    e.config.recirculation = Some(Recirculation {
+        alpha: ONE,
+        source: 2,
+        dest: 0,
+    });
+    let mut st = e.state(2).expect("kv");
+    assert!(matches!(
+        e.step_state(&mut st, 3, KernelMode::Exact),
+        Err(StepError::BadConfig(_))
+    ));
+    let _ = std::fs::remove_file(&path);
+}

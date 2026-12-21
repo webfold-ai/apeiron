@@ -3,7 +3,8 @@
 //! Run:
 //! `cargo run --release --locked --example ppl -- --model <gguf> --tokenizer <tokenizer.json>
 //!  --data <wiki.test.raw> [--pack <model.nqp>] [--tokens 8192] [--skip 0] [--ctx 512]
-//!  [--head-batch 16] [--kernel q8act|ternary|exact] [--trace] [--dump] [--dump-argmax]`
+//!  [--head-batch 16] [--kernel q8act|ternary|exact] [--trace] [--dump] [--dump-argmax]
+//!  [--recirc alpha,source,dest]`
 //!
 //! The text is tokenized once, `--skip` tokens are dropped, the rest is truncated to `--tokens`
 //! (`0` = the whole file), and scored in consecutive whole windows of `--ctx` tokens: each window
@@ -62,6 +63,7 @@ struct Args {
     second_half: bool,
     partial_window: bool,
     ids_out: Option<String>,
+    recirc: Option<String>,
 }
 
 fn parse_args() -> Result<Args, Box<dyn Error>> {
@@ -81,6 +83,7 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
         second_half: false,
         partial_window: false,
         ids_out: None,
+        recirc: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -100,6 +103,7 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             "--second-half" => a.second_half = true,
             "--partial-window" => a.partial_window = true,
             "--ids-out" => a.ids_out = Some(val()?),
+            "--recirc" => a.recirc = Some(val()?),
             "--kernel" => {
                 a.mode = match val()?.as_str() {
                     "exact" => KernelMode::Exact,
@@ -183,7 +187,7 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
         std::fs::write(path, bytes)?;
     }
 
-    let engine = match &a.pack {
+    let mut engine = match &a.pack {
         Some(path) => {
             let pack = nq::open(path).map_err(|e| e.to_string())?;
             println!(
@@ -196,6 +200,16 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
         }
         None => Engine::open(&a.model)?,
     };
+    if let Some(spec) = &a.recirc {
+        let r = nous::engine::Recirculation::from_spec(spec)?;
+        println!(
+            "recirculation: alpha {:.6} source {} dest {} (one iteration, serial)",
+            r.alpha as f64 / 4_294_967_296.0,
+            r.source,
+            r.dest
+        );
+        engine.config.recirculation = Some(r);
+    }
     if let Some(&bad) = ids
         .iter()
         .find(|&&id| id as usize >= engine.config.vocab_size)

@@ -95,7 +95,7 @@ fn conv_silu_cols_k_columns_equal_k_single_column_calls() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
     let weights: Vec<i64> = (0..g.conv_kernel * channels)
         .map(|_| word(1 << 20))
@@ -160,7 +160,7 @@ fn sliced_heads_equal_whole_heads() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
     let p = AffineVectors {
         conv: vec![0; g.conv_kernel * (2 * key_dim + val_dim)],
@@ -246,7 +246,7 @@ fn shared_decay_table_equals_per_column_gates() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
     let p = AffineVectors {
         conv: vec![0; g.conv_kernel * (2 * key_dim + val_dim)],
@@ -706,7 +706,7 @@ fn chunk_matches_oracle_within_bound() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
     let mut max_out_dev = 0i64;
     let mut max_state_dev = 0i64;
@@ -808,7 +808,7 @@ fn chunk_is_deterministic() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
     let entry: Vec<i64> = (0..dk * dv).map(|_| word(1 << 28)).collect();
     let q: Vec<i64> = (0..chunk * dk).map(|_| word(1 << 24)).collect();
@@ -912,7 +912,7 @@ fn chunk_c1_equals_step() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
     let entry: Vec<i64> = (0..dk * dv).map(|_| word(1 << 28)).collect();
     let q: Vec<i64> = (0..dk).map(|_| word(1 << 24)).collect();
@@ -960,7 +960,7 @@ fn random_affine_block(g: &AffineGeom, k: usize, seed: u64) -> (AffineVectors, V
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
     let cols = (0..k)
         .map(|_| {
@@ -1812,7 +1812,7 @@ fn bench_affine_heads_f32_decode() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
     let raw_input: Vec<i64> = (0..channels).map(|_| word(1 << 30)).collect();
     let z_in: Vec<i64> = (0..val_dim).map(|_| word(1 << 30)).collect();
@@ -1900,7 +1900,7 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k1() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
 
     let sp = fixed_softplus(0).expect("softplus(0)");
@@ -1989,7 +1989,7 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k5() {
         rng ^= rng << 13;
         rng ^= rng >> 7;
         rng ^= rng << 17;
-        (rng as i64) % bound
+        rng.cast_signed() % bound
     };
 
     let sp = fixed_softplus(0).expect("softplus(0)");
@@ -2063,4 +2063,308 @@ fn test_fused_conv_deltanet_tracks_oracle_at_k5() {
     }
     println!("fused conv+deltanet k=5 vs Q32 oracle: max |Δo| = {max_abs_diff:.6e}");
     assert!(max_abs_diff < 1e-3, "max abs diff {max_abs_diff:e} >= 1e-3");
+}
+
+// ── the chunk monoid: pair, compose, apply ─────────────────────────────────────────────────────
+
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "xorshift words reinterpreted as signed fixed-point test inputs"
+)]
+fn monoid_words(seed: u64, n: usize, bound: i64) -> Vec<i64> {
+    let mut rng = seed;
+    (0..n)
+        .map(|_| {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng.cast_signed() % bound
+        })
+        .collect()
+}
+
+/// The chunk map is a monoid: `compose` is associative and the identity map is its unit, word
+/// for word in Q32.32.
+#[test]
+fn chunk_compose_is_a_monoid() {
+    let (dk, dv) = (4usize, 3usize);
+    let id = ChunkAffine::identity(dk, dv);
+    for seed in 0..4u64 {
+        let map = |s: u64| ChunkAffine {
+            linear: monoid_words(s, dk * dk, 1 << 32),
+            offset: monoid_words(s + 100, dk * dv, 1 << 20),
+        };
+        let a = map(seed * 3 + 1);
+        let b = map(seed * 3 + 2);
+        let c = map(seed * 3 + 3);
+        let right = delta_chunk_compose(&a, &id).expect("a ∘ id");
+        assert_eq!(right.linear, a.linear);
+        assert_eq!(right.offset, a.offset);
+        let left = delta_chunk_compose(&id, &a).expect("id ∘ a");
+        assert_eq!(left.linear, a.linear);
+        assert_eq!(left.offset, a.offset);
+        let ab = delta_chunk_compose(&b, &a).expect("b ∘ a");
+        let bc = delta_chunk_compose(&c, &b).expect("c ∘ b");
+        let left = delta_chunk_compose(&c, &ab).expect("c ∘ (b ∘ a)");
+        let right = delta_chunk_compose(&bc, &a).expect("(c ∘ b) ∘ a");
+        // Associative in exact arithmetic; each composition rounds every word to Q32.32, so the
+        // two bracketings differ by the rounding of one product at most a few LSB.
+        let dev = |x: &[i64], y: &[i64]| {
+            x.iter()
+                .zip(y)
+                .map(|(a, b)| (a - b).abs())
+                .max()
+                .unwrap_or(0)
+        };
+        assert!(
+            dev(&left.linear, &right.linear) <= 2,
+            "linear: {} LSB",
+            dev(&left.linear, &right.linear)
+        );
+        assert!(
+            dev(&left.offset, &right.offset) <= 2,
+            "offset: {} LSB",
+            dev(&left.offset, &right.offset)
+        );
+    }
+}
+
+/// The pair is the chunk's own map: its offset is the zero-entry exit state, and applying its
+/// linear part to a basis entry is the chunk run on that entry.
+#[test]
+fn chunk_pair_is_the_chunk_map() {
+    let (dk, dv, chunk) = (4usize, 4usize, 3usize);
+    let q = monoid_words(11, chunk * dk, 1 << 20);
+    let k = monoid_words(12, chunk * dk, 1 << 20);
+    let v = monoid_words(13, chunk * dv, 1 << 24);
+    let decay = monoid_words(14, chunk, 1 << 32);
+    let beta = monoid_words(15, chunk, 1 << 31);
+    let (map, _o) = delta_chunk_pair(&q, &k, &v, &decay, &beta, dk, dv, chunk).expect("pair");
+    let mut s = vec![0i64; dk * dv];
+    let mut c = 1i64 << 32;
+    let _o =
+        delta_head_chunk(&mut s, &mut c, &q, &k, &v, &decay, &beta, dk, dv, chunk).expect("chunk");
+    assert_eq!(map.offset, s, "the offset is the zero-entry exit state");
+    for i in 0..dk {
+        let mut e = vec![0i64; dk * dv];
+        for j in 0..dv {
+            e[i * dv + j] = 1i64 << 32;
+        }
+        let mut c = 1i64 << 32;
+        delta_head_chunk(&mut e, &mut c, &q, &k, &v, &decay, &beta, dk, dv, chunk)
+            .expect("chunk on e_i");
+        for r in 0..dk {
+            // the run on `e_i` exits at A·e_i + B; the map's column is that less the offset
+            assert_eq!(
+                map.linear[r * dk + i],
+                e[r * dv] - map.offset[r * dv],
+                "column {i}, row {r}"
+            );
+        }
+    }
+}
+
+/// Two chunks composed, applied to an entry state, equal one chunk over their concatenation
+/// within a stated bound; and the decay-only map (`a = ∏ α`, `B` the zero-entry exit) does NOT:
+/// the rank-`chunk` correction `G(I − K W Kᵀ)` is not a scalar. The deviation is printed.
+#[test]
+#[allow(
+    clippy::many_single_char_names,
+    reason = "q, k, v, a, b, s are the recurrence's symbols"
+)]
+fn chunk_compose_is_the_chunk() {
+    let (dk, dv, n) = (4usize, 4usize, 6usize);
+    let q = monoid_words(21, n * dk, 1 << 20);
+    let k = monoid_words(22, n * dk, 1 << 20);
+    let v = monoid_words(23, n * dv, 1 << 24);
+    let decay = monoid_words(24, n, 1 << 32);
+    // β near 1/2: the correction is not a rounding.
+    let beta = vec![1i64 << 31; n];
+    let entry = monoid_words(25, dk * dv, 1 << 20);
+    let chunk = 3usize;
+
+    let mut exact = ChunkAffine::identity(dk, dv);
+    let scalar_a = 1i64 << 32;
+    let mut scalar_b = vec![0i64; dk * dv];
+    let mut s_scalar = entry.clone();
+    for lo in (0..n).step_by(chunk) {
+        let hi = (lo + chunk).min(n);
+        let c = hi - lo;
+        let (map, _o) = delta_chunk_pair(
+            &q[lo * dk..hi * dk],
+            &k[lo * dk..hi * dk],
+            &v[lo * dv..hi * dv],
+            &decay[lo..hi],
+            &beta[lo..hi],
+            dk,
+            dv,
+            c,
+        )
+        .expect("pair");
+        exact = delta_chunk_compose(&map, &exact).expect("compose");
+        // the decay-only map: a = ∏ α, B = the zero-entry exit
+        let mut a = 1i64 << 32;
+        for &d in &decay[lo..hi] {
+            a = mul_q32(a, d).expect("decay");
+        }
+        let mut b = vec![0i64; dk * dv];
+        let mut cc = 1i64 << 32;
+        delta_head_chunk(
+            &mut b,
+            &mut cc,
+            &q[lo * dk..hi * dk],
+            &k[lo * dk..hi * dk],
+            &v[lo * dv..hi * dv],
+            &decay[lo..hi],
+            &beta[lo..hi],
+            dk,
+            dv,
+            c,
+        )
+        .expect("zero chunk");
+        let _ = mul_q32(a, scalar_a).expect("a");
+        for (sb, (&x, y)) in scalar_b.iter_mut().zip(s_scalar.iter().zip(&b)) {
+            *sb = mul_q32(a, x).expect("scale").checked_add(*y).expect("add");
+        }
+        for (x, &y) in s_scalar.iter_mut().zip(&b) {
+            *x = mul_q32(a, *x).expect("scale").checked_add(y).expect("add");
+        }
+    }
+
+    let mut want = entry.clone();
+    let mut c = 1i64 << 32;
+    delta_head_chunk(&mut want, &mut c, &q, &k, &v, &decay, &beta, dk, dv, n).expect("whole");
+    let got = delta_chunk_apply(&exact, &entry).expect("apply");
+    let max_exact = got
+        .iter()
+        .zip(&want)
+        .map(|(a, b)| (a - b).abs())
+        .max()
+        .unwrap_or(0);
+    let max_scalar = s_scalar
+        .iter()
+        .zip(&want)
+        .map(|(a, b)| (a - b).abs())
+        .max()
+        .unwrap_or(0);
+    println!("composed chunk {max_exact} LSB; decay-only {max_scalar} LSB");
+    assert!(
+        max_exact <= 256,
+        "the composed map deviates {max_exact} LSB"
+    );
+    println!("decay-only {max_scalar} LSB");
+}
+
+/// The affine composition at a Bonsai-scale state: `dk = 8`, `k` normalized, `β ≈ 1/2`, a
+/// 2^30 entry. Two composed chunks against one chunk over the concatenation; the deviation is
+/// printed.
+#[test]
+#[allow(
+    clippy::many_single_char_names,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::unreadable_literal,
+    reason = "q, k, v, s are the recurrence's symbols; the normalisation is a real f64 sqrt"
+)]
+fn chunk_compose_at_state_scale() {
+    let (dk, dv, chunk) = (8usize, 8usize, 2usize);
+    let mut rng = 0x1234_5678_9abc_def0u64;
+    let mut word = |bound: i64| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        rng.cast_signed() % bound
+    };
+    let raw_k: Vec<i64> = (0..2 * chunk * dk).map(|_| word(1 << 32)).collect();
+    let mut k = raw_k.clone();
+    for h in 0..2 * chunk {
+        let row = &mut k[h * dk..(h + 1) * dk];
+        let ss: f64 = row.iter().map(|&x| (x as f64 / 4294967296.0).powi(2)).sum();
+        let inv = 1.0 / ss.sqrt();
+        for w in row.iter_mut() {
+            *w = ((*w as f64) * inv) as i64;
+        }
+    }
+    let q = k.clone();
+    let v: Vec<i64> = (0..2 * chunk * dv).map(|_| word(1 << 32)).collect();
+    let decay: Vec<i64> = (0..2 * chunk).map(|_| (1i64 << 32) - (1 << 25)).collect();
+    let beta = vec![1i64 << 31; 2 * chunk];
+    let entry: Vec<i64> = (0..dk * dv).map(|_| word(1 << 30)).collect();
+
+    let (m1, _) = delta_chunk_pair(
+        &q[..chunk * dk],
+        &k[..chunk * dk],
+        &v[..chunk * dv],
+        &decay[..chunk],
+        &beta[..chunk],
+        dk,
+        dv,
+        chunk,
+    )
+    .expect("pair 1");
+    let (m2, _) = delta_chunk_pair(
+        &q[chunk * dk..],
+        &k[chunk * dk..],
+        &v[chunk * dv..],
+        &decay[chunk..],
+        &beta[chunk..],
+        dk,
+        dv,
+        chunk,
+    )
+    .expect("pair 2");
+    let maxof = |a: &[i64], b: &[i64]| {
+        a.iter()
+            .zip(b)
+            .map(|(x, y)| (x - y).abs())
+            .max()
+            .unwrap_or(0)
+    };
+    let mut direct1 = entry.clone();
+    let mut c = 1i64 << 32;
+    delta_head_chunk(
+        &mut direct1,
+        &mut c,
+        &q[..chunk * dk],
+        &k[..chunk * dk],
+        &v[..chunk * dv],
+        &decay[..chunk],
+        &beta[..chunk],
+        dk,
+        dv,
+        chunk,
+    )
+    .expect("direct1");
+    let applied1 = delta_chunk_apply(&m1, &entry).expect("apply1");
+    println!(
+        "pair1 apply vs direct chunk: {} LSB",
+        maxof(&applied1, &direct1)
+    );
+    let m = delta_chunk_compose(&m2, &m1).expect("compose");
+    let got = delta_chunk_apply(&m, &entry).expect("apply");
+    let mut want = entry.clone();
+    let mut c = 1i64 << 32;
+    delta_head_chunk(
+        &mut want,
+        &mut c,
+        &q,
+        &k,
+        &v,
+        &decay,
+        &beta,
+        dk,
+        dv,
+        2 * chunk,
+    )
+    .expect("whole");
+    let max = maxof(&got, &want);
+    println!(
+        "state-scale compose {max} LSB (state scale {})",
+        want.iter().map(|x| x.abs()).max().unwrap_or(0)
+    );
+    assert!(
+        max <= 1024,
+        "the composed map deviates {max} LSB at state scale"
+    );
 }

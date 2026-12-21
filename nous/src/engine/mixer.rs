@@ -1735,6 +1735,209 @@ pub fn delta_head_chunk(
     Ok(next_o)
 }
 
+/// The chunk monoid's identity: the affine map `S ↦ S` with no offset.
+///
+/// The map is `S ↦ A·S + B` with `A` a `dk × dk` matrix and `B` a `dk × dv` matrix, both Q32.32:
+/// the exact transition of a chunk of Gated `DeltaNet`, not a scalar multiple of the identity.
+/// The scalar form `a·S + B` is the decay-only part and is **not** the chunk's map: the product
+/// of the per-token factors `α_t (I − β_t k_t k_tᵀ)` is `G·(I − K W Kᵀ)`, a rank-`chunk`
+/// correction to the scalar decay, and the correction is `O(β‖k‖²)` per token, not a rounding.
+pub struct ChunkAffine {
+    /// `A`, `dk × dk` row major, Q32.32.
+    pub linear: Vec<i64>,
+    /// `B`, `dk × dv` row major, Q32.32.
+    pub offset: Vec<i64>,
+}
+
+impl ChunkAffine {
+    /// The identity map on a `dk × dv` state.
+    ///
+    /// # Complexity
+    ///
+    /// `O(dk² + dk·dv)` words.
+    #[must_use]
+    pub fn identity(dk: usize, dv: usize) -> ChunkAffine {
+        let mut linear = vec![0i64; dk * dk];
+        for i in 0..dk {
+            linear[i * dk + i] = 1i64 << 32;
+        }
+        ChunkAffine {
+            linear,
+            offset: vec![0i64; dk * dv],
+        }
+    }
+
+    /// `(dk, dv)` of the map, or a geometry refusal.
+    fn geometry(&self) -> Result<(usize, usize), StepError> {
+        let dk = usize::try_from(isqrt(self.linear.len() as i128))
+            .map_err(|_| StepError::BadConfig(String::from("chunk affine geometry")))?;
+        if dk == 0 || dk * dk != self.linear.len() || !self.offset.len().is_multiple_of(dk) {
+            return Err(StepError::BadConfig(String::from("chunk affine geometry")));
+        }
+        Ok((dk, self.offset.len() / dk))
+    }
+}
+
+/// The cumulative decay `G_t = ∏_{l≤t} α_l` of a chunk, in Q32.32, one [`mul_q32`] rounding per
+/// step: `G_0 = α_0`, `G_t = mul_q32(G_{t−1}, α_t)`. It is the decay part only; the chunk's read
+/// also carries the rank-`chunk` correction (see [`ChunkAffine`]).
+///
+/// # Errors
+///
+/// [`StepError::Overflow`] when a product leaves the Q32.32 carrier.
+///
+/// # Complexity
+///
+/// `O(chunk)` checked multiplies, `O(chunk)` words.
+pub fn delta_chunk_decays(decay: &[i64]) -> Result<Vec<i64>, StepError> {
+    let mut g = Vec::with_capacity(decay.len());
+    let mut prev = 1i64 << 32;
+    for &d in decay {
+        prev = mul_q32(prev, d).ok_or(StepError::Overflow)?;
+        g.push(prev);
+    }
+    Ok(g)
+}
+
+/// One chunk's exact affine map on the entry state, `S_out = A·S_in + B`, and its zero-entry
+/// readouts.
+///
+/// `B` is [`delta_head_chunk`]'s exit state at `S_in = 0`. `A` is read column by column: the
+/// chunk run on the entry state whose column is `e_i` exits at `A·e_i`, so `dk` chunk runs give
+/// `A` exactly as the chunk computes it (the same WY/UT composition, the same roundings). The
+/// map is exact for the chunk's own arithmetic; it is **not** the per-token rule's map, and a
+/// scalar decay is not its `A` (see [`ChunkAffine`]).
+///
+/// # Errors
+///
+/// [`StepError`] as [`delta_head_chunk`] (geometry, width).
+///
+/// # Complexity
+///
+/// `dk + 1` runs of [`delta_head_chunk`], `O(dk·(chunk·dk·dv + chunk²·(dk + dv)))` checked
+/// multiply-adds; `O(dk² + dk·dv)` words plus the chunk's scratch.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the chunk's inputs are the recurrence's: q, k, v, the two gates and the geometry"
+)]
+pub fn delta_chunk_pair(
+    q: &[i64],
+    k: &[i64],
+    v: &[i64],
+    decay: &[i64],
+    beta: &[i64],
+    dk: usize,
+    dv: usize,
+    chunk: usize,
+) -> Result<(ChunkAffine, Vec<i64>), StepError> {
+    let mut b = vec![0i64; dk * dv];
+    let mut c = 1i64 << 32;
+    let readouts = delta_head_chunk(&mut b, &mut c, q, k, v, decay, beta, dk, dv, chunk)?;
+    let mut linear = vec![0i64; dk * dk];
+    for i in 0..dk {
+        let mut s = vec![0i64; dk * dv];
+        for j in 0..dv {
+            s[i * dv + j] = 1i64 << 32;
+        }
+        let mut c = 1i64 << 32;
+        delta_head_chunk(&mut s, &mut c, q, k, v, decay, beta, dk, dv, chunk)?;
+        for r in 0..dk {
+            // the chunk run on `e_i` exits at `A·e_i + B`; the map's column is the offset removed
+            linear[r * dk + i] = s[r * dv]
+                .checked_sub(b[r * dv])
+                .ok_or(StepError::Overflow)?;
+        }
+    }
+    Ok((ChunkAffine { linear, offset: b }, readouts))
+}
+
+/// The chunk monoid's product: `(A₂, B₂) ∘ (A₁, B₁) = (A₂·A₁, A₂·B₁ + B₂)`, every word Q32.32
+/// and every product one [`mul_q32`]. The second chunk runs after the first.
+///
+/// # Errors
+///
+/// [`StepError::BadConfig`] when the two maps differ in geometry;
+/// [`StepError::Overflow`] on a checked product or sum that leaves its carrier.
+///
+/// # Complexity
+///
+/// `O(dk³ + dk²·dv)` checked multiplies and adds, `O(dk² + dk·dv)` words.
+pub fn delta_chunk_compose(a2: &ChunkAffine, a1: &ChunkAffine) -> Result<ChunkAffine, StepError> {
+    let (dk, dv) = a2.geometry()?;
+    if a1.geometry()? != (dk, dv) {
+        return Err(StepError::BadConfig(String::from("chunk affine geometry")));
+    }
+    // A = A₂·A₁
+    let mut linear = vec![0i64; dk * dk];
+    for r in 0..dk {
+        for cidx in 0..dk {
+            let mut acc: i128 = 0;
+            for m in 0..dk {
+                acc = acc
+                    .checked_add(
+                        i128::from(a2.linear[r * dk + m]) * i128::from(a1.linear[m * dk + cidx]),
+                    )
+                    .ok_or(StepError::Overflow)?;
+            }
+            linear[r * dk + cidx] =
+                i64::try_from(round_shift_32(acc)).map_err(|_| StepError::Overflow)?;
+        }
+    }
+    // B = A₂·B₁ + B₂
+    let mut offset = vec![0i64; dk * dv];
+    for r in 0..dk {
+        for j in 0..dv {
+            let mut acc: i128 = 0;
+            for m in 0..dk {
+                acc = acc
+                    .checked_add(
+                        i128::from(a2.linear[r * dk + m]) * i128::from(a1.offset[m * dv + j]),
+                    )
+                    .ok_or(StepError::Overflow)?;
+            }
+            let scaled = i64::try_from(round_shift_32(acc)).map_err(|_| StepError::Overflow)?;
+            offset[r * dv + j] = scaled
+                .checked_add(a2.offset[r * dv + j])
+                .ok_or(StepError::Overflow)?;
+        }
+    }
+    Ok(ChunkAffine { linear, offset })
+}
+
+/// Apply a chunk's affine map: `S_out = A·S_in + B`, one [`mul_q32`] and one checked add per
+/// output word.
+///
+/// # Errors
+///
+/// [`StepError::BadConfig`] on a geometry mismatch; [`StepError::Overflow`] on a checked product
+/// or sum that leaves its carrier.
+///
+/// # Complexity
+///
+/// `O(dk²·dv)` checked multiply-adds, `O(dk·dv)` words.
+pub fn delta_chunk_apply(a: &ChunkAffine, s_in: &[i64]) -> Result<Vec<i64>, StepError> {
+    let (dk, dv) = a.geometry()?;
+    if s_in.len() != dk * dv {
+        return Err(StepError::BadConfig(String::from("chunk affine geometry")));
+    }
+    let mut out = vec![0i64; dk * dv];
+    for r in 0..dk {
+        for j in 0..dv {
+            let mut acc: i128 = 0;
+            for m in 0..dk {
+                acc = acc
+                    .checked_add(i128::from(a.linear[r * dk + m]) * i128::from(s_in[m * dv + j]))
+                    .ok_or(StepError::Overflow)?;
+            }
+            let scaled = i64::try_from(round_shift_32(acc)).map_err(|_| StepError::Overflow)?;
+            out[r * dv + j] = scaled
+                .checked_add(a.offset[r * dv + j])
+                .ok_or(StepError::Overflow)?;
+        }
+    }
+    Ok(out)
+}
+
 /// Step `t` of [`delta_head_chunk`]'s forward substitution and readout: writes `u[t]` and
 /// `out[t]` from the entry state `s0` and the cumulative decays `g`.
 ///

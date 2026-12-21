@@ -51,6 +51,8 @@ static const struct { uint32_t id; const char *name; const char *sym; int qk; in
     {29, "IQ1_M", "dequantize_row_iq1_m", 256, 56},
     {20, "IQ4_NL", "dequantize_row_iq4_nl", 32, 18},
     {23, "IQ4_XS", "dequantize_row_iq4_xs", 256, 136},
+    // item 727: the as-stored Q8_0 carrier's oracle (the f16 scale times the 32 int8 codes)
+    {8, "Q8_0", "dequantize_row_q8_0", 32, 34},
 };
 
 int main(int argc, char **argv) {

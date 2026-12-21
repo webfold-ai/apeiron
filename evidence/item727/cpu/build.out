@@ -1,0 +1,6 @@
+head uncommitted 2026-12-20T21:35:09Z host: the box (8 threads), toolchain: rustc 1.96.0 (ac68faa20 2026-05-25), no Vulkan device (VK_ICD_FILENAMES nonexistent)
+build try 1 failed rc=101: error[E0432]: unresolved import `nous::gpu::decode::pack::pack_q8_0_raw` error[E0425]: cannot find function `q8_0_synthetic_stream` in module `nous::gpu::decode::pack` error: could not compile `nous` (test "q8_0_chain_pin") due to 2 previous errors 
+sha256sum: /home/user/factory/item727-bin/: Is a directory
+built q8_0_chain_pin <- /home/user/factory/.target/apeiron-shared/release/deps/q8_0_chain_pin-913ad70b10954bc4 (try 2) sha256 
+sha256sum: /home/user/factory/item727-bin/: Is a directory
+built nous_lib <- /home/user/factory/.target/apeiron-shared/release/deps/nous-5bdb7bdb2b9c06ce (try 1) sha256 

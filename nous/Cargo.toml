@@ -82,6 +82,10 @@ name = "act_dump"
 required-features = ["engine"]
 
 [[example]]
+name = "bonsai_capture"
+required-features = ["engine"]
+
+[[example]]
 name = "bench_bpb"
 required-features = ["engine", "count"]
 

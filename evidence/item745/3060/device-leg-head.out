@@ -1,0 +1,17 @@
+head uncommitted 2026-12-21T08:09:36Z binary bc913de02c950d9331b87e150edb43cfc650ab5fe57a01f1c17a586100949223  run/bin/q8_0_chain_pin
+2026-12-21T08:09:36Z gap: sleeping 373s to keep the 900s gap after the latest release 2026-12-21T08:00:49Z (across /home/user/factory/*lease*.log /home/user/factory/item*/evidence/*/3060/lease.log evidence/item745/3060/lease.log)
+2026-12-21T08:15:49Z lease taken (flock inode 15001906, holder pid 659509, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: device-leg-head binary: ./run/bin/q8_0_chain_pin (fd 9 closed for it, run timeout 1800s)
+
+running 1 test
+test q8_0_dp4a_row_against_the_cpu_carrier ... serving CPU row (chart_native fast family) vs the exact fold over 1024 rows: max abs 1.862645149230957e-9
+device: NVIDIA GeForce RTX 3060
+DP4A Q8 decode kernel: 1024 rows x 2048 dispatched and read back in 0.00 s
+DP4A Q8_0 as stored vs the exact fold over 1024 rows: max abs 1.3969838619232178e-8, max rel 2.7933561099293064e-4, rows off the exact value 959, worst epilogue bound 6.2236428218093165e-6
+scalar GEMV Q8 (dmf pair of the same dm words) vs the exact f64 fold over 1024 rows: max abs 1.4204601939127315e-8, bound 3.3040142066109723e-4
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.61s
+
+2026-12-21T08:15:49Z rc=0 vram_used_end_mib=1
+2026-12-21T08:15:49Z released
+rc=0

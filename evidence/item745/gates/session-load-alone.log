@@ -1,0 +1,19 @@
+   Compiling nous v0.1.0 (/home/user/factory/item745-upload-rows/nous)
+warning: function `pin_beside_worker` is never used
+  --> nous/src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nous` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.78s
+     Running unittests src/lib.rs (/home/user/factory/.target/apeiron-shared/debug/deps/nous-003584935e581787)
+
+running 1 test
+test session::tests::one_hundred_thousand_cells_load_under_one_second ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 874 filtered out; finished in 0.99s
+
+session-alone rc=0

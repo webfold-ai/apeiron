@@ -13,12 +13,12 @@
     reason = "faithful port of fold's bedrock/src/serve/gpu.rs; lint profile is fold's, not apeiron's"
 )]
 
-use super::pack::{pack_proj_f32, pack_q6_k_raw};
+use super::pack::{pack_proj_f32, pack_q6_k_raw, pack_q8_0_raw};
 use super::state::{dequant_rows, LayerCfg};
 use super::*;
 use crate::engine::loader::{EngineConfig, MixerKind};
 use crate::format::gguf::Gguf;
-use crate::format::quant::GGML_TYPE_Q6_K;
+use crate::format::quant::{GGML_TYPE_Q6_K, GGML_TYPE_Q8_0};
 
 /// The layer configuration of `ec`, or the first restriction of fold's generality it violates.
 ///
@@ -138,12 +138,38 @@ unsafe fn upload_rows(
     vocab: usize,
     carrier: Carrier,
 ) -> Result<(Handle, Handle, Option<Handle>), String> {
+    let p = head_chart(gguf, name, c, vocab, carrier)?;
+    let tl = super::pack::tl_face(&p).then(|| g.up_u32(&p.tldm));
+    Ok((g.up_u32(&p.words), g.up_u32(&p.dm), tl))
+}
+
+/// The chart `upload_rows` uploads for the embedding / LM head: the STORED block when the tensor
+/// is one the chain serves as stored (`Q8_0` at [`Carrier::Q8`] through [`pack_q8_0_raw`], `Q6_K`
+/// at [`Carrier::Q6`] through [`pack_q6_k_raw`]), else the f32 dequantization packed at `carrier`.
+///
+/// A `Q8_0` tensor is served ONLY as stored, in the `Q8` chart (the same ruling `pack_group`
+/// makes): a head carrier that is not `Q8` refuses it by name instead of re-charting the stored
+/// block through f32, and a `k` that is not a whole 32-weight block refuses it too. The geometry
+/// is `k = hidden` weights a row, `vocab` rows, `block_q8_0` = 32 weights / 34 B (f16 `d`, 32
+/// int8 codes) at `af6528e`.
+///
+/// # Errors
+/// A missing tensor; a `Q6_K`-only carrier on a non-`Q6_K` tensor or a non-256-multiple `k`; a
+/// `Q8_0` tensor at a non-`Q8` carrier or a non-32-multiple `k`; a type the f32 dequantizer does
+/// not read.
+pub fn head_chart(
+    gguf: &Gguf,
+    name: &str,
+    c: &LayerCfg,
+    vocab: usize,
+    carrier: Carrier,
+) -> Result<Proj, String> {
     let k = c.hidden as usize;
+    let t = gguf
+        .header
+        .tensor(name)
+        .ok_or_else(|| format!("missing tensor {name}"))?;
     if carrier == Carrier::Q6 {
-        let t = gguf
-            .header
-            .tensor(name)
-            .ok_or_else(|| format!("missing tensor {name}"))?;
         if t.ggml_type != GGML_TYPE_Q6_K || k % 256 != 0 {
             return Err(format!(
                 "{name}: Carrier::Q6 is the native two-plane chart and needs a Q6_K tensor with \
@@ -151,13 +177,27 @@ k % 256 == 0"
             ));
         }
         let raw = gguf.tensor_bytes(t).map_err(|e| format!("{name}: {e:?}"))?;
-        let p = pack_q6_k_raw(&raw, vocab, k).map_err(|e| format!("{name}: {e:?}"))?;
-        let tl = super::pack::tl_face(&p).then(|| g.up_u32(&p.tldm));
-        return Ok((g.up_u32(&p.words), g.up_u32(&p.dm), tl));
+        return pack_q6_k_raw(&raw, vocab, k).map_err(|e| format!("{name}: {e:?}"));
+    }
+    // THE RULING: a Q8_0 tensor is never expanded to f32. Its stored block is the Q8 chart, and a
+    // head recorded at another carrier cannot read it, so it is refused by name.
+    if t.ggml_type == GGML_TYPE_Q8_0 {
+        if carrier != Carrier::Q8 {
+            return Err(format!(
+                "{name}: a Q8_0 tensor is served only as stored in the Q8 chart; this head is at \
+{carrier:?}"
+            ));
+        }
+        if k % 32 != 0 {
+            return Err(format!(
+                "{name}: a Q8_0 tensor is 32 weights a block; k = {k} is not a multiple of 32"
+            ));
+        }
+        let raw = gguf.tensor_bytes(t).map_err(|e| format!("{name}: {e:?}"))?;
+        return pack_q8_0_raw(&raw, vocab, k).map_err(|e| format!("{name}: {e:?}"));
     }
     let rows = dequant_rows(gguf, name, 0, vocab)?;
-    let p = pack_proj_f32(carrier, &[&rows], k, false);
-    Ok((g.up_u32(&p.words), g.up_u32(&p.dm), None))
+    Ok(pack_proj_f32(carrier, &[&rows], k, false))
 }
 
 /// The output RMSNorm gain as f32.

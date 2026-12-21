@@ -1,0 +1,10 @@
+RTX 3060: NOT RUN
+host: the box (10.0.63.10), RTX 3060 12 GB
+lock: /home/ctown-admin/.cache/item523-models/item523-bench.lock, inode 15001906
+start: 2026-12-21T00:16:02Z the hold opened fd 9 and found a foreign holder
+reading at 2026-12-21T00:38:20Z (22 min 18 s, past the 900 s bound):
+  /proc/locks: FLOCK ADVISORY WRITE 3862597 fc:00:15001906 0 EOF
+  nvidia-smi: NVIDIA GeForce RTX 3060, 7378 MiB, 60 % utilisation
+The lock was held by another lane continuously (holders 3815814, 3844955, 3862597 observed);
+no hold was forced. The device runs (gpu_q5_k_offset, q5_k_chain_pin on both shards,
+q5_k_gemv on both shards) are NOT RUN on this device in this seat.

@@ -1,0 +1,14 @@
+head uncommitted-source 2026-12-20T23:53:58Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), binaries: 6471fe239d59589c
+
+running 1 test
+test q5_k_rows_serve_exactly_on_the_cpu ... output [2048, 248320] (output.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ssm_out [4096, 2048] (blk.0.ssm_out.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_output [4096, 2048] (blk.11.attn_output.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_qkv_gate [2048, 12288] (blk.14.attn_qkv_gate.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_q [2048, 8192] (blk.15.attn_q.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+2560 rows over 5 classes in 0.3 s; f32 expansions 0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.46s
+
+rc=0

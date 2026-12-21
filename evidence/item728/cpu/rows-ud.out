@@ -1,0 +1,27 @@
+head uncommitted-source 2026-12-20T23:56:44Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), binaries: 6471fe239d59589c
+
+running 1 test
+test q5_k_rows_serve_exactly_on_the_cpu ... ffn_gate_exps [2048, 131072] (blk.32.ffn_gate_exps.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_up_exps [2048, 131072] (blk.32.ffn_up_exps.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_down_exps [512, 524288] (blk.0.ffn_down_exps.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_k [2048, 512] (blk.40.attn_k.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_output [4096, 2048] (blk.40.attn_output.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_q [2048, 8192] (blk.40.attn_q.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+attn_v [2048, 512] (blk.40.attn_v.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_down_shexp [512, 2048] (blk.40.ffn_down_shexp.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_gate_shexp [2048, 512] (blk.40.ffn_gate_shexp.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+ffn_up_shexp [2048, 512] (blk.40.ffn_up_shexp.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+hc_attn_down_inject [8192, 260] (blk.40.hc_attn_down_inject.weight): 260 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+hc_attn_up [256, 8192] (blk.40.hc_attn_up.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+hc_ffn_down_inject [8192, 260] (blk.40.hc_ffn_down_inject.weight): 260 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+hc_ffn_up [256, 8192] (blk.40.hc_ffn_up.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+nextn.eh_proj [4096, 2048] (blk.40.nextn.eh_proj.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+nextn.hc_head_down [8192, 256] (blk.40.nextn.hc_head_down.weight): 256 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+nextn.hc_head_up [256, 8192] (blk.40.nextn.hc_head_up.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+token_embd [2048, 248320] (token_embd.weight): 512 rows, chart fold == stored fold == chart_native exact face, f32 expansions 0
+8456 rows over 18 classes in 0.8 s; f32 expansions 0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.98s
+
+rc=0

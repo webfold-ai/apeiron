@@ -1,0 +1,17 @@
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 650428     41202  95% /
+/home/ctown-admin/.cache/apeiron/glslc/spirv-tools/spirv-val head uncommitted-source 2026-12-20T23:53:39Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), binaries:  --target-env vulkan1.1, host: the box, modules from iq_spv_dump at the uncommitted source 2026-12-20T23:53:39Z; the Q5_K modules new (gemv_q5_k, dp4a_dyn_q5_k, dp4a_moe_q5_k)
+ok dp4a_dyn_q5_k cfd0a36a6c83c8b1
+ok dp4a_moe_q5_k cba09c9a703cc4fe
+REJECTED gemv_iq1_m.spv
+REJECTED gemv_iq1_s.spv
+REJECTED gemv_iq2_s.spv
+REJECTED gemv_iq2_xs.spv
+REJECTED gemv_iq2_xxs.spv
+REJECTED gemv_iq3_s.spv
+REJECTED gemv_iq3_xxs.spv
+ok gemv_q5_k 85b6864586a3b04c
+26 modules, 19 valid
+cfd0a36a6c83c8b16b704dc284e391049b08a8e177a70d194a8c4f65f2ef9692  factory/item728-spv/dp4a_dyn_q5_k.spv
+cba09c9a703cc4fe60765dc8abacbc63a898dfbbad22dac88f013ed1a83af8d1  factory/item728-spv/dp4a_moe_q5_k.spv
+85b6864586a3b04c32a15573160ecfd73e85c281c02af4f37f7e5d0a6db60887  factory/item728-spv/gemv_q5_k.spv
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 650464     41165  95% /

@@ -1,0 +1,52 @@
+# item 728 kernel receipts
+
+Head `fe8421c1` on `yokoszn/item728-q5k-dp4a`: the carrier `d7a59c7f`, merged with origin/main `a4754ab8` (item 726's chart_native pin and its evidence) [receipt: gate/item728-workspace-merged.log]. `/home/user` is the neutral placeholder for the run's home directory (item 663); the box is `ctown-admin@10.0.63.10`.
+
+The Q5_K as-stored carrier: `Carrier::Q5K` is six code words and one `dm` word per 32-lane block (four nibble words, the fifth-bit word, the `(sc, m)` pair; `dm = f16(d) | f16(dmin)<<16`). The CPU face (`chart_native`, item 726) and the DP4A chain (`pack_q5_k_raw`, this item) read the same stored block, ggml type 13.
+
+## Provenance
+
+- host: the box, 8 threads, 72 GiB, Ubuntu; `cargo 1.96.0`, `rustc 1.96.0` [receipt: oracle/provenance.txt].
+- CPU-only runs set `VK_ICD_FILENAMES=/nonexistent`; the llvmpipe runs use `lvp_icd.json` with `DEC_PDL=0` [receipt: lavapipe/chain-pin-gsq.out].
+- llama.cpp `af6528e6df5d798f7f1363ec1141699be0f638e2`; `libggml-base.so` `6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c`; `ggml-common.h` `33667042e675da25d8ea0c6d5d0999506f1edfce2b7d97c2d78830ac5fb3fa46` [receipt: oracle/provenance.txt].
+- shard GSQ-RCO `Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf` `d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11` [real d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11].
+- shard UD-Q4_K_M `Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf` `d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433` [real d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433].
+- the synthetic stream (`tools/item726-q5k-synth.py`, 65,536 blocks, 11,534,336 B) `6aa7f6a6f60b6b29406cf150783114d70051db2f81074b4bc7453f3d53b5bab1`; not committed [synthetic].
+- the oracle is `tools/item719-llama-oracle.c` at `1b14c7bc…` compiled `-O2` against the box's `libggml-base.so` [receipt: oracle/provenance.txt].
+
+## The oracle (llama.cpp's `dequantize_row_q5_K`)
+
+The order-independent aggregates of the f32 bit patterns: the u64 sum, xor, a mixed hash, the NaN count and max |w|.
+
+| input | blocks | elements | max abs | sum | xor | mix |
+|---|---:|---:|---:|---|---|---|
+| synthetic [synthetic] | 65,536 | 16,777,216 | 1.27930176e8 | `0x007f71120bebe3c7` | `0x000000004e8cd0eb` | `0x463c263fcd341353` |
+| GSQ-RCO, 24 tensors [real d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11] | 3,264,512 | 835,715,072 | 2.9123764 | `0x183669a40eb001f0` | `0x00000000f1dab758` | `0x9d0387d914c068b0` |
+| UD-Q4_K_M, 66 tensors [real d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433] | 55,664,896 | 14,250,213,376 | 13.4893341 | `0x9cb737ce61670210` | `0x00000000f20ec408` | `0x82e3da786b12eb50` |
+
+[receipt: oracle/synth-oracle.txt, oracle/real-gsq.txt, oracle/real-ud.txt]
+
+## The claim → file map
+
+| claim | receipt |
+|---|---|
+| the CHART's face (`d_b·q + lo_b` from the packed words and `dm`) reproduces every oracle aggregate above, on the synthetic stream and on every Q5_K tensor of both shards | `lavapipe/chain-pin-gsq.out`, `lavapipe/chain-pin-ud.out` |
+| the counting pin: GSQ 24 tensors / 24 groups (24 slots), stored 574,554,112 B (0.6875 B/w), carrier 731,250,688 B (0.875 B/w), 0 f32 expansions; UD 66 tensors / 77 groups (89 slots), stored 13,133,328,384 B, carrier 16,715,145,216 B, 0 f32 expansions; the mixed group and the ragged `k` refused by name | `cpu/pin-gsq.out`, `cpu/pin-ud.out` |
+| every served row's chart fold is the stored block's exact `i128` fold and `chart_native::row_dot_native`'s value: 2,560 rows over 5 classes (GSQ), 8,456 rows over 18 classes (UD), 0 f32 expansions | `lavapipe/chain-pin-gsq.out`, `lavapipe/chain-pin-ud.out` |
+| the row DP4A decode kernel against the exact fold over 512 rows per class: GSQ worst max abs 6.41e-8 (rel 9.35e-5) against worst bound 2.39e-5; UD worst 3.21e-7 (rel 2.71e-4) against 4.28e-4 | the same two files |
+| the scalar GEMV against the exact f64 fold: GSQ worst 3.01e-8 against 8.93e-4; UD worst 1.36e-7 against 1.93e-2 | the same two files |
+| the item 714 offset dispatch: zero offset bit-identical to the static path for both kernels; a row chunk `[4, 36)` through DYNAMIC offsets equals the copied chunk bit for bit | `lavapipe/offsets.out` |
+| the Q5_K SPIR-V images (`gemv_q5_k`, `dp4a_dyn_q5_k`, `dp4a_moe_q5_k`) pass the box's `spirv-val` v2025.3 at `--target-env vulkan1.1`; sha256 `85b6864586a3b04c…`, `0488e5a55e354bed…`, `b495e7049ca6fe6e…` | `cpu/spirv-val.txt` |
+| the whole-file fact for both shards: every type each file carries is served as stored by at least one table; Q5_K (66 and 24 tensors) by BOTH (`chart_native` exact and `pack_group` at `q5_k`) | `cpu/whole-file-gsq.out`, `cpu/whole-file-ud.out` |
+| the in-tree Q5_K unit tests (16: format readers, the packer, the state table, the spec, the loader, the chart faces) pass | `gate/item728-workspace-merged.log` |
+| `cargo check -p nous --all-features`, clippy `-D warnings` and `cargo fmt --check` are clean on the box (fmt rc 0) | `gate/item728-check.log`, `gate/item728-clippy.log` |
+| the workspace suite: 800 passed, 1 failed, 63 ignored; the failure is the documented box one, `gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl`, which needs the pinned `glslc` the box does not have | `gate/item728-workspace-merged.log` |
+
+The all-features lib suite on the box is 863 passed, 18 failed, 74 ignored; the 18 are the box's missing `glslc` (14 byte comparisons) and missing ICD (4 device tests), in `gpu::limb`, `gpu::nn::attn::kd`, `gpu::nn::coopmat_gemm`, `gpu::nn::train` [receipt: `gate/item728-unit-run.log`].
+
+## The device runs
+
+- **RTX 3060: NOT RUN.** The item 523 bench lock (inode 15001906) was held by another lane for the whole hold, past the 900 s bound; the GPU was 7,378 MiB / 60 % in use at the last reading, and no hold was forced [receipt: `3060/NOT-RUN.txt`, `3060/lease-wait.log`].
+- **RTX 3090 Ti: NOT RUN.** The brief names the shared lease and the 12,000 MiB gate but no host, and no 3090 Ti is reachable from this seat; the lease was not touched [receipt: `3090ti/NOT-RUN.txt`].
+
+The kernels are within bound on llvmpipe. The 3060 and the 3090 Ti columns stay open, and no timed claim is made here.

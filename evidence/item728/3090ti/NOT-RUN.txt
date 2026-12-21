@@ -1,0 +1,5 @@
+RTX 3090 Ti: NOT RUN
+The brief names the shared lease (/home/liam/gpu.lock) and the 12,000 MiB gate but no host
+address, and no RTX 3090 Ti is reachable from this seat: the box lists one RTX 3060, and the
+agent PC's device is an RTX 5080 (Windows/WSL). The host was silent, so the holds were not
+attempted and the lease was not touched.

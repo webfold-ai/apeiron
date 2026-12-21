@@ -125,7 +125,8 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
         }
     }
     if let Some(name) = &a.fixture {
-        a.model = fixture_path(name).ok_or_else(|| format!("{name} not found under APEIRON_MODELS/$HOME"))?;
+        a.model = fixture_path(name)
+            .ok_or_else(|| format!("{name} not found under APEIRON_MODELS/$HOME"))?;
     }
     if a.model.is_empty() || a.tokenizer.is_empty() || a.data.is_empty() {
         return Err("--model, --tokenizer and --data are required".into());

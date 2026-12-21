@@ -221,7 +221,7 @@ pub use self::kern::nq::NqError;
 pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
 pub use self::mixer::{
     delta_chunk_apply, delta_chunk_compose, delta_chunk_decays, delta_chunk_pair, delta_head_chunk,
-    delta_head_step_ref, AffineState, ChunkAffine,
+    delta_head_step_ref, AffineState, ChunkAffine, STATE_BOUND,
 };
 // The engine's software binary32 `exp` (the f32 attention core's and the SiLU's), reachable from
 // the GPU side so `gpu::nn::exp_pinned` can pin it bit for bit (Orca item 723).

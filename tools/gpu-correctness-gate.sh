@@ -63,6 +63,7 @@ TESTS=(
   gpu_fold_batch         # the fold's batch forms (item 720): one dispatch a kernel over the chunk vs the per-row dispatches, the Q32.32 words and the f32 out bit for bit
   gpu_gdn_tail_batch     # the GDN tail's row-batched kernels vs the per-row kernels, the readout, the state and the conv history bit for bit
   gpu_attn_read_exact    # the pinned exp on the device vs the host over every binary32 pattern; the device attention read (the f32 carrier and the int8/int4/f16 device planes) bit-identical to the host twin with the pin on the real Bonsai rows, the differences localized (Orca item 720 / item 723)
+  gpu_delta_chunk        # the chunk affine monoid on the device (Orca item 748): the WY/UT chunk, the pair by basis runs, the compose and the apply, every word equal to the host form's
 )
 
 # Counting pins: the same device tests with the f32-expansion counter compiled in (feature

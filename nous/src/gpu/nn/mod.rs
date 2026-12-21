@@ -55,6 +55,7 @@ mod batch;
 mod bwd;
 mod coop;
 mod coopmat_gemm;
+mod delta_chunk;
 mod deltanet;
 mod deltanet_rows;
 pub mod exp_pinned;
@@ -79,6 +80,7 @@ pub use batch::*;
 pub use bwd::*;
 pub use coop::*;
 pub use coopmat_gemm::*;
+pub use delta_chunk::*;
 pub use deltanet::*;
 pub use deltanet_rows::*;
 pub use exp_pinned::*;
@@ -149,6 +151,7 @@ const OP_RETURN: u32 = 253;
 const OP_FCONVERT: u32 = 115;
 const CAP_STORAGE_BUFFER_16BIT_ACCESS: u32 = 4433;
 const CAP_FLOAT64: u32 = 10;
+const CAP_INT64: u32 = 11;
 
 // enums (spirv.core.grammar.json operand_kinds)
 const CAP_SHADER: u32 = 1;
@@ -243,13 +246,17 @@ pub(crate) struct Kb {
     main_id: u32,
     ucache: Vec<(u32, u32)>,
     fcache: Vec<(u32, u32)>,
-    lii: u32,       // LocalInvocationIndex builtin var, lazily made (0 = unused)
-    wgid: u32,      // WorkgroupId builtin var, lazily made (0 = unused)
-    sg_arith: bool, // uses OpGroupNonUniformFAdd -> emit the subgroup-arithmetic capabilities
-    slong: u32,     // signed 64-bit type, lazily made (0 = unused)
-    ulong: u32,     // unsigned 64-bit type, lazily made (0 = unused)
-    int64: bool,    // uses a 64-bit integer type -> emit the int64 capability
-    double: u32,    // the f64 type, lazily made (0 = unused; emits the Float64 capability)
+    lii: u32,          // LocalInvocationIndex builtin var, lazily made (0 = unused)
+    wgid: u32,         // WorkgroupId builtin var, lazily made (0 = unused)
+    sg_arith: bool,    // uses OpGroupNonUniformFAdd -> emit the subgroup-arithmetic capabilities
+    slong: u32,        // signed 64-bit type, lazily made (0 = unused)
+    ulong: u32,        // unsigned 64-bit type, lazily made (0 = unused)
+    ptr_sb_l: u32,     // StorageBuffer pointer to the signed 64-bit type, lazily made
+    ptr_sb_buf_l: u32, // the { i64[] } block's pointer type, lazily made
+    ptr_fn_l: u32,     // Function pointer to the signed 64-bit type, lazily made
+    ptr_fn_ul: u32,    // Function pointer to the unsigned 64-bit type, lazily made
+    int64: bool,       // uses a 64-bit integer type -> emit the int64 capability
+    double: u32,       // the f64 type, lazily made (0 = unused; emits the Float64 capability)
 }
 
 impl Kb {
@@ -290,6 +297,10 @@ impl Kb {
             sg_arith: false,
             slong: 0,
             ulong: 0,
+            ptr_sb_l: 0,
+            ptr_sb_buf_l: 0,
+            ptr_fn_l: 0,
+            ptr_fn_ul: 0,
             int64: false,
             double: 0,
         };
@@ -803,6 +814,9 @@ impl Kb {
         }
         if self.double != 0 {
             push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_FLOAT64]);
+        }
+        if self.int64 {
+            push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_INT64]);
         }
         // OpExtension follows ALL capabilities, precedes ext-inst imports (logical layout).
         if self.dp4a {

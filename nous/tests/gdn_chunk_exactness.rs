@@ -39,6 +39,8 @@ use nous::engine::{
     delta_head_step_ref, f32_to_fixed, ChunkAffine, F32,
 };
 use nous::format::gguf::Gguf;
+use nous::gpu::nn::delta_chunk_bytes;
+use nous::gpu::runtime::{Buffer, Dispatch, Gpu};
 
 /// The chain's `silu` in f32.
 fn silu(x: f32) -> f32 {
@@ -358,4 +360,158 @@ fn the_chunked_form_against_the_per_token_rule_on_real_bonsai_rows() {
         rows_out.iter().any(|x| x.read.0 > 0 || x.state.0 > 0),
         "the chunked form was bit-identical on every word: report it, do not assume it"
     );
+}
+
+// ── the DEVICE form against the host chunk form on the same rows ──────────────────────────────
+
+/// The head's rows as the recurrence takes them: q (normalised, scaled), k (normalised), v, the
+/// two gates - the same slices [`one_head`] walks.
+fn head_rows(
+    r: &Rows,
+    h: usize,
+    c: &Capture,
+    rows: usize,
+) -> (Vec<i64>, Vec<i64>, Vec<i64>, Vec<i64>, Vec<i64>) {
+    let (hd, nv, nk) = (c.gdn_hd, c.n_v_heads, c.n_k_heads);
+    let kh = h % nk;
+    let q: Vec<i64> = (0..rows)
+        .flat_map(|t| r.q[t * nk * hd + kh * hd..t * nk * hd + (kh + 1) * hd].to_vec())
+        .collect();
+    let k: Vec<i64> = (0..rows)
+        .flat_map(|t| r.k[t * nk * hd + kh * hd..t * nk * hd + (kh + 1) * hd].to_vec())
+        .collect();
+    let v: Vec<i64> = (0..rows)
+        .flat_map(|t| r.v[t * nv * hd + h * hd..t * nv * hd + (h + 1) * hd].to_vec())
+        .collect();
+    let decay: Vec<i64> = (0..rows).map(|t| r.decay[t * nv + h]).collect();
+    let beta: Vec<i64> = (0..rows).map(|t| r.beta[t * nv + h]).collect();
+    (q, k, v, decay, beta)
+}
+
+/// The DEVICE chunk form against the HOST chunk form on the capture's real Bonsai rows, word for
+/// word (Orca item 748): the same chunk sequence on both, over every head, at chunk 8 and 32.
+///
+/// The comparison is the host CHUNK form (the device's reference), not the per-token rule.
+#[test]
+#[ignore = "needs the Bonsai artifact, the capture and a Vulkan device"]
+fn the_device_chunk_is_the_host_chunk_on_capture_rows() {
+    let Some(c) = Capture::load() else {
+        panic!("ITEM720_CAPTURE not staged")
+    };
+    let Some(gguf) = bonsai() else {
+        panic!("PQ2_BONSAI not staged")
+    };
+    let gpu = match Gpu::new() {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("SKIP: no Vulkan device ({e})");
+            return;
+        }
+    };
+    let rows = c.ids.len();
+    let (dk, dv) = (c.gdn_hd, c.gdn_hd);
+    let layer = c
+        .layers
+        .iter()
+        .find(|l| l.gdn)
+        .map(|l| l.index)
+        .expect("a GDN layer is recorded");
+    let r = tail_rows(&gguf, &c, layer, rows);
+    let one = 1i64 << 32;
+    let host_i64 = |v: &[i64]| -> (Buffer, *mut u8) {
+        let (b, p) = gpu.host_read_buffer(std::mem::size_of_val(v));
+        unsafe { std::ptr::copy_nonoverlapping(v.as_ptr(), p.cast::<i64>(), v.len()) };
+        (b, p)
+    };
+    let read_i64 = |p: *mut u8, n: usize| -> Vec<i64> {
+        unsafe { std::slice::from_raw_parts(p.cast::<i64>(), n) }.to_vec()
+    };
+    for chunk in [8usize, 32] {
+        let spv = delta_chunk_bytes(dk as u32, dv as u32, chunk as u32);
+        let pipe = gpu.pipeline(&spv, 12);
+        let mut read_diff = 0usize;
+        let mut read_total = 0usize;
+        let mut state_diff = 0usize;
+        let mut state_total = 0usize;
+        for h in 0..c.n_v_heads {
+            let (q, k, v, decay, beta) = head_rows(&r, h, &c, rows);
+            // the host: the chunk sequence, the state carried
+            let mut s_h = vec![0i64; dk * dv];
+            let mut cc = one;
+            let mut out_h = Vec::new();
+            let mut lo = 0;
+            while lo < rows {
+                let n = (rows - lo).min(chunk);
+                let o = delta_head_chunk(
+                    &mut s_h,
+                    &mut cc,
+                    &q[lo * dk..(lo + n) * dk],
+                    &k[lo * dk..(lo + n) * dk],
+                    &v[lo * dv..(lo + n) * dv],
+                    &decay[lo..lo + n],
+                    &beta[lo..lo + n],
+                    dk,
+                    dv,
+                    n,
+                )
+                .expect("the host chunk");
+                out_h.extend_from_slice(&o);
+                lo += n;
+            }
+            // the device: the same sequence, the state carried in the bound words
+            let (s_b, s_p) = host_i64(&vec![0i64; dk * dv]);
+            let (c_b, _c_p) = host_i64(&vec![one]);
+            let (o_b, o_p) = host_i64(&vec![0i64; chunk * dv]);
+            let (u_b, _u_p) = host_i64(&vec![0i64; chunk * dv]);
+            let s0_b = gpu.upload(&vec![0i64; dk * dv]);
+            let q_b = gpu.upload(&q);
+            let k_b = gpu.upload(&k);
+            let v_b = gpu.upload(&v);
+            let dec_b = gpu.upload(&decay);
+            let bet_b = gpu.upload(&beta);
+            let (st_b, st_p) = gpu.host_read_buffer(4);
+            unsafe { std::ptr::write(st_p.cast::<u32>(), 0) };
+            let mut out_d = Vec::new();
+            let mut lo = 0;
+            while lo < rows {
+                let n = (rows - lo).min(chunk);
+                let nr_b = gpu.upload(&[n as u32]);
+                let set = gpu.bind(
+                    &pipe,
+                    &[
+                        &s_b, &c_b, &q_b, &k_b, &v_b, &dec_b, &bet_b, &o_b, &u_b, &nr_b, &st_b,
+                        &s0_b,
+                    ],
+                );
+                gpu.run(&[Dispatch {
+                    pipe,
+                    dset: set,
+                    groups: (1, 1),
+                }]);
+                out_d.extend_from_slice(&read_i64(o_p, n * dv));
+                lo += n;
+            }
+            assert_eq!(
+                unsafe { *st_p.cast::<u32>() },
+                0,
+                "the device kernel left STATE_BOUND"
+            );
+            let ds = read_i64(s_p, dk * dv);
+            read_diff += out_h.iter().zip(&out_d).filter(|(a, b)| a != b).count();
+            read_total += out_h.len();
+            state_diff += s_h.iter().zip(&ds).filter(|(a, b)| a != b).count();
+            state_total += s_h.len();
+        }
+        println!(
+            "CAPTURE chunk {chunk}: the device form against the host chunk form: readout {read_diff} of {read_total} words differ, exit state {state_diff} of {state_total}"
+        );
+        assert_eq!(
+            read_diff, 0,
+            "the device readouts differ from the host chunk's"
+        );
+        assert_eq!(
+            state_diff, 0,
+            "the device exit states differ from the host chunk's"
+        );
+    }
 }

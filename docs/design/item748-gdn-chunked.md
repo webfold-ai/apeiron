@@ -94,3 +94,40 @@ The host form and the exactness study are this seat's deliverable.
 - Established, measured: the chunked form deviates from the per-token rule by the table above; the deviation is a reassociation, not a failure of the WY algebra (the exact `(A, B)` scan reproduces the direct chunk within 1 LSB) [real 9b4490db3a8a].
 - Established, arithmetic: bit-identity is impossible; the scalar monoid is not the chunk map [projection].
 - Not established: the model-behaviour row (perplexity/logits), the device form, the 2K rows, the API shape on item 709.
+
+## The device form
+
+The chunk affine monoid on the device (`nous/src/gpu/nn/delta_chunk.rs`) is the SAME arithmetic, not
+a float approximation of it: the host form's checked `i128` accumulator is reproduced from two
+64-bit limbs (`mul64` = `mulhs`/`mulhu` over 32-bit halves, `add128` with the carry, `round128` =
+`(v + 2^{shift-1}) >> shift`), so every rounded word is the host's word. Three kernels:
+
+| kernel | host form | shape |
+|---|---|---|
+| `delta_chunk_module` | `delta_head_chunk` | one workgroup a head, `dv` lanes, column `j` of the state and of `u` |
+| `delta_chunk_compose_module` | `delta_chunk_compose` | `(A₂A₁, A₂B₁ + B₂)`, a lane a column |
+| `delta_chunk_apply_module` | `delta_chunk_apply` | `A·S + B`, a lane a column |
+
+The pair `(A, B)` is the host's own definition - `dk + 1` chunk runs on the basis entries - so the
+driver runs the chunk kernel `dk + 1` times; there is no second formula to disagree with.
+
+**The result: bit-identical, NOT bounded.** On the capture rows (`bonsai-capture-v1.bin`, sha
+`9b4490db…`, 48 value heads, `dk = dv = 128`, 8 tokens) the device form against the host chunk form
+is **0 of 49,152 readout words and 0 of 786,432 exit-state words** differing, at chunk 8 and at
+chunk 32 [real 9b4490db3a8a]. The synthetic suite (`nous/tests/gpu_delta_chunk.rs`) holds the same
+zero at eleven shapes, from `dk 2 × dv 16` through the Bonsai `128 × 128`, for chunk 2, 4, 7, 8 and
+a short tail chunk of 5 rows in a chunk of 8, and the pair, the compose and the apply word for
+word. No bound is asserted because none is needed: the form is exact.
+
+Two facts the device form had to respect, both found by the test:
+
+- **A cross-lane write inside one dispatch is a race.** The host form ends with `c = 1`. A lane
+  writing that word while the other lanes of the workgroup still read the entry `c` is unordered
+  (no barrier orders storage-buffer writes across the workgroup's lanes), and it was observed: the
+  lanes past the first subgroup decoded the entry with the exit `c`. The kernel therefore leaves
+  `c` to its caller, which sets it after the dispatch - the one-word epilogue of the host form's
+  last line.
+- **A loop-carried `i64` accumulator in a nested loop did not create a pipeline** on either the
+  Intel or the Mesa driver (`vkCreateComputePipelines` `VK_ERROR_UNKNOWN`). The dots are unrolled
+  in the module instead: `dk` is a module constant, so the SSA chain is the same bracketing with
+  no loop and no function variable.

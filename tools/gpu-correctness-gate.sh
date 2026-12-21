@@ -61,8 +61,10 @@ TESTS=(
   gpu_iq3_iq1m_offset    # the IQ3_XXS / IQ3_S / IQ1_M as-stored carriers: the same item 714 entry
   gpu_q5_k_offset        # the Q5_K as-stored carrier: the same item 714 entry (item 728)
   gpu_q5_k_moe_gemv      # the Q5_K MoE DP4A kernel on real expert rows: the exact fold, the CPU carrier, the dense kernel bit for bit (item 758)
-  gpu_attn_read_exact    # the pinned exp on the device vs the host over every binary32 pattern; the device attention read (the f32 carrier and the int8/int4/f16 device planes) bit-identical to the host twin with the pin on the real Bonsai rows (Orca item 723)
-  gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64
+  gpu_attn_read_exact    # the pinned exp on the device vs the host over every binary32 pattern; the device attention read (the f32 carrier and the int8/int4/f16 device planes) bit-identical to the host twin with the pin on the real Bonsai rows, the differences localized (Orca item 720 / item 723)
+  gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64; the tail vs the padded 64-token tile
+  gpu_fold_batch         # the fold's batch forms (item 720): one dispatch a kernel over the chunk vs the per-row dispatches, the Q32.32 words and the f32 out bit for bit
+  gpu_gdn_tail_batch     # the GDN tail's row-batched kernels vs the per-row kernels, the readout, the state and the conv history bit for bit
 )
 
 # Counting pins: the same device tests with the f32-expansion counter compiled in (feature

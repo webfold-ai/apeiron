@@ -1,0 +1,75 @@
+== gate at the Decoration-42 head 2026-12-20T21:47:16Z (CPU steps; the lib suite is unchanged by this diff: the pin test lives in the integration test)
+-- fmt
+Diff in $HOME/factory/item720-perrow/nous/tests/gpu_attn_read_exact.rs:377:
+ /// module is assembled on the host, so this runs in CI without a Vulkan device.
+ #[test]
+ fn the_read_pins_contraction_with_decoration_42() {
+-    for (hd, nh, nkv, wg) in [(128u32, 48u32, 16u32, 256u32), (256, 24, 4, 256), (64, 8, 2, 128)] {
++    for (hd, nh, nkv, wg) in [
++        (128u32, 48u32, 16u32, 256u32),
++        (256, 24, 4, 256),
++        (64, 8, 2, 128),
++    ] {
+         let words = attn_read_exact_module(hd, nh, nkv, wg);
+         let (pinned, invariant) = decoration_counts(&words);
+         println!(
+Diff in $HOME/factory/item720-perrow/nous/tests/gpu_attn_read_exact.rs:411:
+     println!(
+         "THE PIN: the dispatched module attn_read_exact hd=128 nh=48 nkv=16: {pinned} NoContraction (42) sites, {invariant} Invariant (18)"
+     );
+-    assert_eq!(invariant, 0, "18 is Invariant, not NoContraction: the driver contracts under it");
++    assert_eq!(
++        invariant, 0,
++        "18 is Invariant, not NoContraction: the driver contracts under it"
++    );
+     assert_eq!(attn_read_exact_scratch(8, 48), (8 * 48 * 8, 8 * 48 * 4));
+     let Some(c) = Capture::load() else {
+         println!("SKIP: ITEM720_CAPTURE not staged");
+fmt rc=1
+-- clippy
+error[E0432]: unresolved imports `nous::gpu::nn::attn_read_exact_bytes`, `nous::gpu::nn::attn_read_exact_module`, `nous::gpu::nn::attn_read_exact_scratch`
+error[E0432]: unresolved imports `nous::gpu::nn::f32_to_q32_batch_bytes`, `nous::gpu::nn::pack_signs_rows`, `nous::gpu::nn::q32_to_f32_batch_bytes`, `nous::gpu::nn::FoldBatch`
+error[E0432]: unresolved imports `nous::gpu::nn::deltanet_conv_silu_rows_bytes`, `nous::gpu::nn::deltanet_gate_norm_rows_bytes`, `nous::gpu::nn::deltanet_gk_rows_bytes`, `nous::gpu::nn::deltanet_l2_heads_rows_bytes`, `nous::gpu::nn::deltanet_rule_rows_bytes`
+error: could not compile `nous` (test "gpu_attn_read_exact") due to 1 previous error
+error: could not compile `nous` (test "gpu_fold_batch") due to 1 previous error
+clippy rc=101
+-- the pin test (no device)
+THE PIN: attn_read_exact hd=128 nh=48 nkv=16 wg=256: 6 NoContraction (42) sites, 0 Invariant (18)
+THE PIN: attn_read_exact hd=256 nh=24 nkv=4 wg=256: 6 NoContraction (42) sites, 0 Invariant (18)
+THE PIN: attn_read_exact hd=64 nh=8 nkv=2 wg=128: 6 NoContraction (42) sites, 0 Invariant (18)
+test the_read_pins_contraction_with_decoration_42 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+pin rc=0
+-- claims/book-check
+claims rc=0
+bookcheck rc=0
+end 2026-12-20T21:47:42Z
+== clippy after the touch 2026-12-20T21:52:21Z
+clippy rc=0
+Diff in $HOME/factory/item720-perrow/nous/tests/gpu_attn_read_exact.rs:377:
+ /// module is assembled on the host, so this runs in CI without a Vulkan device.
+ #[test]
+ fn the_read_pins_contraction_with_decoration_42() {
+-    for (hd, nh, nkv, wg) in [(128u32, 48u32, 16u32, 256u32), (256, 24, 4, 256), (64, 8, 2, 128)] {
++    for (hd, nh, nkv, wg) in [
++        (128u32, 48u32, 16u32, 256u32),
++        (256, 24, 4, 256),
++        (64, 8, 2, 128),
++    ] {
+         let words = attn_read_exact_module(hd, nh, nkv, wg);
+         let (pinned, invariant) = decoration_counts(&words);
+         println!(
+Diff in $HOME/factory/item720-perrow/nous/tests/gpu_attn_read_exact.rs:411:
+     println!(
+         "THE PIN: the dispatched module attn_read_exact hd=128 nh=48 nkv=16: {pinned} NoContraction (42) sites, {invariant} Invariant (18)"
+     );
+-    assert_eq!(invariant, 0, "18 is Invariant, not NoContraction: the driver contracts under it");
++    assert_eq!(
++        invariant, 0,
++        "18 is Invariant, not NoContraction: the driver contracts under it"
++    );
+     assert_eq!(attn_read_exact_scratch(8, 48), (8 * 48 * 8, 8 * 48 * 4));
+     let Some(c) = Capture::load() else {
+         println!("SKIP: ITEM720_CAPTURE not staged");
+fmt rc=1
+end 2026-12-20T21:52:47Z

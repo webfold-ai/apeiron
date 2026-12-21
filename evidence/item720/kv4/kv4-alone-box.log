@@ -1,0 +1,37 @@
+start 2026-12-20T16:46:19Z
+admin $BOX_LOGIN 12087824 Dec 20 16:32 $HOME/factory/.target/apeiron-shared/release/deps
+b8e79ca10671448b51ec1e05e7da47bc5b78a7845eba77a7a9e7fc8cf336d240  $HOME/factory/.target/apeiron-shared/release/deps/nous-83090764991796ae
+== gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack 2026-12-20T16:46:19Z
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... device: NVIDIA GeForce RTX 3060
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 952 filtered out; finished in 1.18s
+   rc=0 2026-12-20T16:46:20Z
+== gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack 2026-12-20T16:46:20Z
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... device: NVIDIA GeForce RTX 3060
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (3182742) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 952 filtered out; finished in 0.42s
+   rc=101 2026-12-20T16:46:20Z
+== gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy 2026-12-20T16:46:20Z
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... device: NVIDIA GeForce RTX 3060
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 952 filtered out; finished in 0.54s
+   rc=0 2026-12-20T16:46:21Z
+== gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width 2026-12-20T16:46:21Z
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 952 filtered out; finished in 0.00s
+   rc=0 2026-12-20T16:46:21Z
+== gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack 2026-12-20T16:46:21Z
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... device: NVIDIA GeForce RTX 3060
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 952 filtered out; finished in 0.49s
+   rc=0 2026-12-20T16:46:21Z
+== gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width 2026-12-20T16:46:21Z
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... device: NVIDIA GeForce RTX 3060 subgroup 32
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 952 filtered out; finished in 0.40s
+   rc=0 2026-12-20T16:46:22Z
+== gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier 2026-12-20T16:46:22Z
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... device: NVIDIA GeForce RTX 3060
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 952 filtered out; finished in 0.60s
+   rc=0 2026-12-20T16:46:22Z
+== gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier 2026-12-20T16:46:22Z
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... device: NVIDIA GeForce RTX 3060
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 952 filtered out; finished in 3.14s
+   rc=0 2026-12-20T16:46:26Z
+end 2026-12-20T16:46:26Z

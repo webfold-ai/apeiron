@@ -213,6 +213,19 @@ pub struct AttnReadSlots {
 /// int8 K plane at an `hd` not a multiple of 8, an int4 K plane at an `hd` not a multiple of 32,
 /// or an int8 V plane at an `hd` not a multiple of 4.
 pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
+    attn_read_module_decorated(g, DEC_NO_CONTRACTION)
+}
+
+/// [`attn_read_module`] with the value of the `NoContraction` decorations given: 42, the module's,
+/// or - for the control test only - 18 (`Invariant`, the item 720 kernel's first value), which gives
+/// the same module word for word except those operands (`nous/tests/gpu_attn_read_exact.rs`, the
+/// control on the same rows). Not a dispatch the chain wires; it exists so the control is runnable.
+///
+/// # Panics
+///
+/// As [`attn_read_module`].
+#[doc(hidden)]
+pub fn attn_read_module_decorated(g: &AttnRead, decoration: u32) -> Vec<u32> {
     let (hd, nh, nkv, wg) = (g.hd, g.nh, g.nkv, g.wg);
     assert!(hd > 0 && nh > 0 && nkv > 0, "hd, nh and nkv are positive");
     assert!(
@@ -305,19 +318,19 @@ pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
             let qi = k.iadd(qb, i);
             let qv = k.load_f(q, qi);
             let qf = k.to_f64(qv);
-            let kv = k.key_elem(key, pp, kvh, i, tmax, chd, cnkv, kbase);
+            let kv = k.key_elem(key, pp, kvh, i, tmax, chd, cnkv, kbase, decoration);
             let kf = k.to_f64(kv);
             let pr = k.fmul64(qf, kf);
-            let p = k.no_contract(pr);
+            let p = k.deco_f(decoration, pr);
             let a0 = k.load_var_f64(acc);
             let a1r = k.fadd64(a0, p);
-            let a1 = k.no_contract(a1r);
+            let a1 = k.deco_f(decoration, a1r);
             k.store_var_f64(acc, a1);
             k
         });
         let dot = k.load_var_f64(acc);
         let sr = k.fmul64(dot, scale);
-        let s = k.no_contract(sr);
+        let s = k.deco_f(decoration, sr);
         let sidx = k.sidx(pp, cnh, h);
         k.store_f64(sc, sidx, s);
         let m0 = k.load_var_f64(mx_t);
@@ -352,7 +365,7 @@ pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
         let sidx = k.sidx(pp, cnh, h);
         let s = k.load_f64(sc, sidx);
         let dr = k.fsub64(s, mx);
-        let d = k.no_contract(dr);
+        let d = k.deco_f(decoration, dr);
         let d32 = k.to_f32(d);
         let e32 = k.exp_pinned_f(d32);
         let e = k.to_f64(e32);
@@ -371,7 +384,7 @@ pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
             let e = k.load_f64(sc, sidx);
             let a0 = k.load_var_f64(zacc);
             let a1r = k.fadd64(a0, e);
-            let a1 = k.no_contract(a1r);
+            let a1 = k.deco_f(decoration, a1r);
             k.store_var_f64(zacc, a1);
             k
         });
@@ -403,12 +416,12 @@ pub fn attn_read_module(g: &AttnRead) -> Vec<u32> {
             let sidx = k.sidx(pp, cnh, h);
             let a = k.load_f(wa, sidx);
             let vbase = k.kbase(pp, kv_stride, kvh_base);
-            let v = k.val_elem(val, pp, kvh, vi, tmax, chd, cnkv, vbase);
+            let v = k.val_elem(val, pp, kvh, vi, tmax, chd, cnkv, vbase, decoration);
             let pr = k.fmul(a, v);
-            let p = k.no_contract(pr);
+            let p = k.deco_f(decoration, pr);
             let a0 = k.load_var_f(acc);
             let a1r = k.fadd(a0, p);
-            let a1 = k.no_contract(a1r);
+            let a1 = k.deco_f(decoration, a1r);
             k.store_var(acc, a1);
             k
         });
@@ -445,6 +458,42 @@ pub fn attn_read_exact_module(hd: u32, nh: u32, nkv: u32, wg: u32) -> Vec<u32> {
 /// As [`attn_read_module`].
 pub fn attn_read_exact_bytes(hd: u32, nh: u32, nkv: u32, wg: u32) -> Vec<u8> {
     bytes(attn_read_exact_module(hd, nh, nkv, wg))
+}
+
+/// [`attn_read_exact_module`] at another decoration: 18 (`Invariant`) for the control test, which
+/// shows that fed the device's own exp values the host's arithmetic does not reproduce the
+/// device's output under it. Not a dispatch the chain wires.
+///
+/// # Panics
+///
+/// As [`attn_read_module`].
+#[doc(hidden)]
+pub fn attn_read_exact_module_decorated(
+    decoration: u32,
+    hd: u32,
+    nh: u32,
+    nkv: u32,
+    wg: u32,
+) -> Vec<u32> {
+    attn_read_module_decorated(&AttnRead::f32(hd, nh, nkv, wg), decoration)
+}
+
+/// [`attn_read_exact_module_decorated`] as bytes.
+///
+/// # Panics
+///
+/// As [`attn_read_module`].
+#[doc(hidden)]
+pub fn attn_read_exact_bytes_decorated(
+    decoration: u32,
+    hd: u32,
+    nh: u32,
+    nkv: u32,
+    wg: u32,
+) -> Vec<u8> {
+    bytes(attn_read_exact_module_decorated(
+        decoration, hd, nh, nkv, wg,
+    ))
 }
 
 /// The scratch the module writes beside its output: `scores` is `n·nh` f64 and `weights` `n·nh`
@@ -529,6 +578,10 @@ impl Kb {
     /// The K element `(pp, kvh, i)` as f32, by the carrier: the f32 row at `base + i`, or the
     /// plane's code decoded by ONE rounded multiply with its stored scale. `kbase` is the f32
     /// row's base (unused by a plane).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the carrier's geometry is the call"
+    )]
     fn key_elem(
         &mut self,
         src: KeySrc,
@@ -539,6 +592,7 @@ impl Kb {
         chd: u32,
         _cnkv: u32,
         kbase: u32,
+        decoration: u32,
     ) -> u32 {
         match src.carrier {
             KeyCarrier::F32 => {
@@ -567,7 +621,7 @@ impl Kb {
                 let sidx = self.iadd(st, pp);
                 let sc = self.load_f(src.scales, sidx);
                 let p = self.fmul(code, sc);
-                self.no_contract(p)
+                self.deco_f(decoration, p)
             }
             KeyCarrier::K4 => {
                 let c8 = self.cu(8);
@@ -589,7 +643,7 @@ impl Kb {
                 let sidx = self.iadd(sg, g);
                 let sc = self.load_f(src.scales, sidx);
                 let p = self.fmul(code, sc);
-                self.no_contract(p)
+                self.deco_f(decoration, p)
             }
         }
     }
@@ -632,6 +686,7 @@ impl Kb {
         chd: u32,
         _cnkv: u32,
         vbase: u32,
+        decoration: u32,
     ) -> u32 {
         match src.carrier {
             ValCarrier::F32 => {
@@ -659,7 +714,7 @@ impl Kb {
                 let sidx = row;
                 let sc = self.load_f(src.scales, sidx);
                 let p = self.fmul(code, sc);
-                self.no_contract(p)
+                self.deco_f(decoration, p)
             }
         }
     }
@@ -1374,7 +1429,9 @@ mod tests {
         }
     }
 
-    /// Writes the capture-shape modules to `ITEM723_SPV_OUT` when set, for `spirv-val` off-tree.
+    /// Writes the capture-shape modules to `ITEM723_SPV_OUT` when set, for `spirv-val` off-tree;
+    /// and the f32 carrier's at Decoration 42 and 18 to `ITEM720_SPV_OUT` when set, for the
+    /// decoration read of `evidence/item720/dec42/spv_decorations.py`.
     #[test]
     fn attn_read_module_dump() {
         if let Ok(dir) = std::env::var("ITEM723_SPV_OUT") {
@@ -1390,6 +1447,18 @@ mod tests {
                     attn_read_bytes(&AttnRead::with_carriers(256, 24, 4, 256, key, val)),
                 )
                 .expect("write the module");
+                println!("wrote {name}");
+            }
+        }
+        if let Ok(dir) = std::env::var("ITEM720_SPV_OUT") {
+            std::fs::create_dir_all(&dir).expect("the dump directory");
+            let g = AttnRead::f32(256, 24, 4, 256);
+            // 42, the law's pin; 18, `Invariant`, the control's dial (the item 720 kernel's first
+            // value under the name `NoContraction`).
+            for dec in [DEC_NO_CONTRACTION, 18] {
+                let name = format!("{dir}/attn_read_exact-dec{dec}.spv");
+                std::fs::write(&name, bytes(attn_read_module_decorated(&g, dec)))
+                    .expect("write the module");
                 println!("wrote {name}");
             }
         }

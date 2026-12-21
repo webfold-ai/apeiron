@@ -36,6 +36,11 @@
 // `gemv_dp4a_pq2_module`: `d·(Σ sx·Σ q·xq − Σ XS)`), so a k-tile of K32 is one 32-block of activation
 // scale and four MMA steps share one stored d without ever straddling it.
 //
+// The tail (`TOK`, Orca item 720): the real token count of the dispatch, rounded up to a 16-token
+// fragment. A fragment whose first token is at or past TOK is the caller's padding: it does no MMA,
+// fetches no activation and stores nothing, so a 32-row chunk costs one column of fragments, not
+// the two a 64-token tile pads it to. The default 0xFFFFFFFF is the untailed kernel.
+//
 // Tile: one workgroup owns BM rows x BN tokens; SGM x SGN subgroups, each WM x WN 16x16 fragments.
 // Per stage of KB blocks: stage each BMx32 weight tile (chart words -> s8, k order = the activation
 // byte order) and 32xBN activation tile in shared memory, then MMA + epilogue per fragment, block by
@@ -227,6 +232,12 @@ layout(constant_id = 10) const uint IQ4NL = 0;
 // activation sum, so the MMA takes the stored code q (0..3) and the s32 accumulator is the DP4A
 // gemv's `Σ q·xq` bit for bit; the per-32-block epilogue is the batch kernel's, `(d·q)·sx + lo·xs`.
 layout(constant_id = 11) const uint PQ2 = 0;
+// The tail (Orca item 720): the count of REAL token rows the dispatch carries, rounded up to a
+// 16-token fragment. A fragment whose first token is at or past TOK is padding (the caller pads the
+// chart to BN): it does no MMA, fetches no activation and stores nothing; its workgroup still
+// stages the weight tile and reaches every barrier, so the live fragments are unchanged. The default
+// (0xFFFFFFFF) is the untailed kernel: every fragment of every tile is live, as before.
+layout(constant_id = 12) const uint TOK = 0xFFFFFFFFu;
 const uint MROW = (M + 1u) / 2u;
 // the fused writer reads its own input chart at offset 0; SCOFF/SMOFF address its output
 const uint RDSC = FUSE == 0u ? SCOFF : 0u;
@@ -320,7 +331,8 @@ void fetch(uint b0, uint lid, uint row0, uint tok0,
         }
         [[unroll]] for (uint it = 0u; it < IB; ++it) {
             uint idx = lid + it * NT;
-            if (idx < BN * 2u) {
+            // the tail: a padding token's activation words are never fetched
+            if (idx < BN * 2u && tok0 + (idx >> 1) < TOK) {
                 pb[kb][it] = xq[(tok0 + (idx >> 1)) * XW4 + b * 2u + (idx & 1u)];
             }
         }
@@ -331,7 +343,7 @@ void fetch(uint b0, uint lid, uint row0, uint tok0,
         }
         [[unroll]] for (uint it = 0u; it < IT; ++it) {
             uint j = lid + it * NT;
-            if (j < BN) {
+            if (j < BN && tok0 + j < TOK) {
                 uint t = (tok0 + j) * BLOCKS + b;
                 pxs[kb][it] = xs[RDSM + t];
                 psx[kb][it] = sx[RDSC + t];
@@ -359,8 +371,10 @@ uint iq4Map4(uint v) {
 #endif
 }
 
-// Registers -> shared: chart words to s8 k-words, activation sums, scales.
-void commit(uint lid, uint ar[IA], uint ah[IA]) {
+// Registers -> shared: chart words to s8 k-words, activation sums, scales. `tok0` is the tile's
+// first token: under the tail a padding token's sB, sBias, sXs and sSx slots are not written (no
+// live fragment reads them).
+void commit(uint lid, uint ar[IA], uint ah[IA], uint tok0) {
     [[unroll]] for (uint kb = 0u; kb < KB; ++kb) {
         [[unroll]] for (uint it = 0u; it < IA; ++it) {
             uint r = ar[it];
@@ -409,7 +423,7 @@ void commit(uint lid, uint ar[IA], uint ah[IA]) {
         [[unroll]] for (uint it = 0u; it < IB; ++it) {
             uint idx = lid + it * NT;
             // BN * 2 is a multiple of 32: a subgroup is all-in or all-out, the shuffle is uniform
-            if (idx < BN * 2u) {
+            if (idx < BN * 2u && tok0 + (idx >> 1) < TOK) {
                 uint j = idx >> 1;
                 uvec4 v = pb[kb][it];
                 sB[(kb * BN + j) * AS4 + (idx & 1u)] = v;
@@ -455,7 +469,7 @@ void commit(uint lid, uint ar[IA], uint ah[IA]) {
         }
         [[unroll]] for (uint it = 0u; it < IT; ++it) {
             uint j = lid + it * NT;
-            if (j < BN) {
+            if (j < BN && tok0 + j < TOK) {
                 sXs[kb * BN + j] = pxs[kb][it];
                 sSx[kb * BN + j] = psx[kb][it];
             }
@@ -821,17 +835,21 @@ void main() {
     fetch(bbeg, lid, row0, tok0, ah, arow, drow);
 #if NOSTAGE
     // ablation: stage once, then run every stage's MMA on the same tile (staging off the loop)
-    commit(lid, ar, ah);
+    commit(lid, ar, ah, tok0);
     barrier();
 #endif
+    // the tail: a subgroup whose first fragment column is wholly padding runs no MMA this tile; it
+    // still stages the shared tiles and reaches every barrier (the guard is per subgroup, uniform)
+    const bool live = tok0 + tbase < TOK;
     for (uint b0 = bbeg; b0 < bend; b0 += KB) {
 #if !NOSTAGE
-        commit(lid, ar, ah);
+        commit(lid, ar, ah, tok0);
         barrier();
         if (b0 + KB < bend) {
             fetch(b0 + KB, lid, row0, tok0, ah, arow, drow);
         }
 #endif
+      if (live) {
         [[unroll]] for (uint kb = 0u; kb < KB; ++kb) {
             coopmat<int8_t, gl_ScopeSubgroup, 32, 16, gl_MatrixUseB> bm[WN];
             FRAG_F fsx[WN];
@@ -924,6 +942,7 @@ void main() {
                 }
             }
         }
+      }
 #if !NOSTAGE
         barrier();
 #endif
@@ -940,8 +959,12 @@ void main() {
         uint r = row0 + rbase + 16u * i;
         if (r < M) {
             [[unroll]] for (uint j = 0u; j < WN; ++j) {
-                uint t = poff + tok0 + tbase + 16u * j;
-                coopMatStore(acc[i * WN + j], o, t * M + r, M, gl_CooperativeMatrixLayoutColumnMajor);
+                // the tail: a fragment at or past TOK computed nothing and stores nothing (a caller
+                // that reads OUT's padding rows reads what it wrote there, as with the untailed kernel)
+                if (live && tok0 + tbase + 16u * j < TOK) {
+                    uint t = poff + tok0 + tbase + 16u * j;
+                    coopMatStore(acc[i * WN + j], o, t * M + r, M, gl_CooperativeMatrixLayoutColumnMajor);
+                }
             }
         }
     }

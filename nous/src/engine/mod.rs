@@ -237,5 +237,5 @@ pub use self::ops::planner::{choose_format, plan_tiers, tally_routes, PlannerErr
 pub use self::ops::rope::{rope_rotate_fixed, RopeError, RopeTable};
 pub use self::ops::sampler::{argmax_fixed, top_p_fixed, SamplerError};
 pub use self::step::cold_store::{ColdStore, ColdStoreError};
-pub use self::step::recirc::Recirculation;
+pub use self::step::recirc::{alpha_from_decimal, Recirculation};
 pub use self::step::{DecodeState, KernelMode, MtpState, SpecStats, StepError, StepResult};

@@ -64,6 +64,9 @@ struct Args {
     partial_window: bool,
     ids_out: Option<String>,
     recirc: Option<String>,
+    count_only: bool,
+    /// A GGUF name resolved under `APEIRON_MODELS` (else `$HOME`) instead of a path.
+    fixture: Option<String>,
 }
 
 fn parse_args() -> Result<Args, Box<dyn Error>> {
@@ -84,6 +87,8 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
         partial_window: false,
         ids_out: None,
         recirc: None,
+        count_only: false,
+        fixture: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -104,6 +109,8 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             "--partial-window" => a.partial_window = true,
             "--ids-out" => a.ids_out = Some(val()?),
             "--recirc" => a.recirc = Some(val()?),
+            "--count-only" => a.count_only = true,
+            "--fixture" => a.fixture = Some(val()?),
             "--kernel" => {
                 a.mode = match val()?.as_str() {
                     "exact" => KernelMode::Exact,
@@ -116,6 +123,9 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             }
             other => return Err(format!("unknown argument {other:?}").into()),
         }
+    }
+    if let Some(name) = &a.fixture {
+        a.model = fixture_path(name).ok_or_else(|| format!("{name} not found under APEIRON_MODELS/$HOME"))?;
     }
     if a.model.is_empty() || a.tokenizer.is_empty() || a.data.is_empty() {
         return Err("--model, --tokenizer and --data are required".into());
@@ -161,6 +171,15 @@ fn peak_rss_kib() -> Option<u64> {
     })
 }
 
+/// Resolve a named fixture under `APEIRON_MODELS`, else `$HOME`; `None` when absent.
+fn fixture_path(name: &str) -> Option<String> {
+    let root = std::env::var_os("APEIRON_MODELS").or_else(|| std::env::var_os("HOME"))?;
+    let candidate = std::path::PathBuf::from(root).join(name);
+    candidate
+        .exists()
+        .then(|| candidate.to_string_lossy().into_owned())
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "the window loop, the dump modes and the report read as one scoring pass"
@@ -169,6 +188,10 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     let text = std::fs::read_to_string(&a.data)?;
     let bpe = Bpe::from_tokenizer_json(&a.tokenizer)?;
     let ids = bpe.encode(&text)?;
+    if a.count_only {
+        println!("tokens {}", ids.len());
+        return Ok(());
+    }
     if a.skip >= ids.len().saturating_sub(1) {
         return Err(format!("--skip {} leaves fewer than two tokens", a.skip).into());
     }

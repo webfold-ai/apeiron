@@ -57,7 +57,7 @@ The decay-only row is the scalar `(∏α, B)` monoid: one chunk is exact by cons
 
 That is the measured refutation of the scalar monoid, not a rounding [real 9b4490db3a8a].
 
-Command (the box, the RTX 3060 host, the artifact at `/mnt/item523-checkpoint/...`):
+Command (the 3060 host, the artifact at `<the item 523 checkpoint>`):
 
 ```sh
 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin \

@@ -1,0 +1,130 @@
+trace $HOME/item-hotfix/diag-main-20261220T175152Z/trace-6.log kill=17:55:14.968360 lines=111120
+tid 3301778 parent=? wrote=[\nrunning 8 tests\n|test gpu::nn::attn::kv4_pack_tes|ok|] reports=[]
+    last: 17:53:48.261262 futex(0x7f080cbfd990, FUTEX_WAIT_BITSET|FUTEX_CLOCK_REALTIME, 3301781, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301779 parent=? wrote=[: |] reports=[fused_rope_kv_fold_k4 hd 64 v8 f|]
+    last: 17:53:48.261938 futex(0x7f0804151610, FUTEX_LOCK_PI_PRIVATE, NULL <unfinished ...>
+tid 3301780 parent=? wrote=[: |\nthread 'gpu::nn::attn::kv4_pack|note: run with `RUST_BACKTRACE=1|] reports=[kv_seed_k4|]
+    last: 17:53:48.262060 futex(0x7f06ea48e990, FUTEX_WAIT_BITSET|FUTEX_CLOCK_REALTIME, 3301891, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301781 parent=? wrote=[pool_fill_v8_k4: |pool_fill_v8_k4: |] reports=[pool_fill_v8_k4: |pool_fill_v8_k4: |]
+    last: 17:53:48.261508 futex(0x7f0804151610, FUTEX_LOCK_PI_PRIVATE, NULL <unfinished ...>
+tid 3301786 parent=? wrote=[(|, |, |] reports=[escore_k4 |flash_partial_k4 (16, 2, 256, 10|]
+    last: 17:53:48.261860 futex(0x7f0804151610, FUTEX_LOCK_PI_PRIVATE, NULL <unfinished ...>
+tid 3301788 parent=? wrote=[] reports=[]
+    last: 17:55:13.713356 futex(0x7f07c4000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789315, tv_nsec=713342000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301789 parent=? wrote=[] reports=[]
+    last: 17:53:45.705617 futex(0x7f07bc000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301790 parent=? wrote=[] reports=[]
+    last: 17:55:14.901697 futex(0x7f07c0000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789315, tv_nsec=1665000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301791 parent=? wrote=[] reports=[]
+    last: 17:55:14.889355 futex(0x7f07b4000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789315, tv_nsec=139338000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301792 parent=? wrote=[] reports=[]
+    last: 17:55:14.957958 futex(0x7f07b8000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789314, tv_nsec=967943000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301864 parent=? wrote=[] reports=[]
+    last: 17:53:47.633339 futex(0x7f07fc002ca8, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301865 parent=? wrote=[] reports=[]
+    last: 17:55:14.901632 futex(0x7f0708000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789315, tv_nsec=1618000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301866 parent=? wrote=[] reports=[]
+    last: 17:55:14.888903 futex(0x7f0704000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789315, tv_nsec=138872000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301867 parent=? wrote=[] reports=[]
+    last: 17:55:14.957911 futex(0x7f06fc000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789314, tv_nsec=967898000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301868 parent=? wrote=[] reports=[]
+    last: 17:53:47.822129 futex(0x7f0700000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301887 parent=? wrote=[] reports=[]
+    last: 17:55:14.901586 futex(0x7f07f8003a78, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789315, tv_nsec=1573000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301888 parent=? wrote=[] reports=[]
+    last: 17:55:14.888074 futex(0x7f0764000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789315, tv_nsec=138066000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3301891 parent=? wrote=[] reports=[]
+    last: 17:53:48.252052 futex(0x7f076c000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789228, tv_nsec=262040000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+-- FUTEX_LOCK_PI waiters and the PI mutex address(es):
+     96 3301779 futex(0x7f0804151610,
+     89 3301780 futex(0x7f0804151610,
+    208 3301781 futex(0x7f0804151610,
+    108 3301783 futex(0x7f0804151610,
+     81 3301784 futex(0x7f0804151610,
+    249 3301785 futex(0x7f0804151610,
+    265 3301786 futex(0x7f0804151610,
+-- the last FUTEX_LOCK_PI acquire that RETURNED (= 0) per address, with tid and time:
+3301785 17:53:47.250410 futex(0x7f0804151610, FUTEX_LOCK_PI_PRIVATE, NULL) = 0 <0.000011>
+-- FUTEX_UNLOCK_PI per address (last 6):
+3301779 17:53:48.260435 futex(0x7f0804151610, FUTEX_UNLOCK_PI_PRIVATE) = 0 <0.000019>
+3301786 17:53:48.260490 futex(0x7f0804151610, FUTEX_UNLOCK_PI_PRIVATE) = 0 <0.000028>
+3301781 17:53:48.260568 futex(0x7f0804151610, FUTEX_UNLOCK_PI_PRIVATE <unfinished ...>
+3301786 17:53:48.260645 futex(0x7f0804151610, FUTEX_UNLOCK_PI_PRIVATE) = 0 <0.000041>
+3301779 17:53:48.261733 futex(0x7f0804151610, FUTEX_UNLOCK_PI_PRIVATE) = 0 <0.000026>
+3301786 17:53:48.261813 futex(0x7f0804151610, FUTEX_UNLOCK_PI_PRIVATE) = 0 <0.000022>
+
+######## run 8
+trace $HOME/item-hotfix/diag-main-20261220T175152Z/trace-8.log kill=17:56:50.435897 lines=182338
+tid 3303445 parent=? wrote=[\nrunning 8 tests\n|test gpu::nn::attn::kv4_pack_tes|ok|] reports=[]
+    last: 17:55:23.622891 futex(0x72a05c3fd990, FUTEX_WAIT_BITSET|FUTEX_CLOCK_REALTIME, 3303448, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303446 parent=? wrote=[: |] reports=[fused_rope_kv_fold_k4 hd 64 v8 f|]
+    last: 17:55:23.684228 futex(0x72a04c151610, FUTEX_LOCK_PI_PRIVATE, NULL <unfinished ...>
+tid 3303447 parent=? wrote=[: |\nthread 'gpu::nn::attn::kv4_pack|note: run with `RUST_BACKTRACE=1|] reports=[kv_seed_k4|]
+    last: 17:55:23.684555 futex(0x729f123e9990, FUTEX_WAIT_BITSET|FUTEX_CLOCK_REALTIME, 3303478, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303448 parent=? wrote=[pool_fill_v8_k4: |pool_fill_v8_k4: |] reports=[pool_fill_v8_k4: |pool_fill_v8_k4: |]
+    last: 17:55:23.623044 futex(0x72a04c151610, FUTEX_LOCK_PI_PRIVATE, NULL <unfinished ...>
+tid 3303451 parent=? wrote=[] reports=[]
+    last: 17:55:23.684568 futex(0x72a04c151610, FUTEX_LOCK_PI_PRIVATE, NULL <unfinished ...>
+tid 3303452 parent=? wrote=[: |e0|, |] reports=[flash_partial_fold_k4 pos 0: |flash_partial_fold_k4 pos 0: |]
+    last: 17:55:23.684126 futex(0x72a02737e8e8, FUTEX_WAIT_PRIVATE, 2, NULL <unfinished ...>
+tid 3303453 parent=? wrote=[(|, |, |] reports=[escore_k4 |flash_partial_k4 (16, 2, 256, 10|]
+    last: 17:55:23.683947 futex(0x72a04c151610, FUTEX_LOCK_PI_PRIVATE, NULL <unfinished ...>
+tid 3303454 parent=? wrote=[] reports=[]
+    last: 17:56:49.196981 futex(0x72a014000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789411, tv_nsec=196968000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303455 parent=? wrote=[] reports=[]
+    last: 17:55:21.189170 futex(0x72a00c000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303456 parent=? wrote=[] reports=[]
+    last: 17:56:50.371024 futex(0x72a010000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=471010000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303457 parent=? wrote=[] reports=[]
+    last: 17:56:50.310990 futex(0x72a004000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=560974000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303458 parent=? wrote=[] reports=[]
+    last: 17:56:50.426258 futex(0x72a008000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=436244000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303467 parent=? wrote=[] reports=[]
+    last: 17:55:22.348876 futex(0x729fb4000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303468 parent=? wrote=[] reports=[]
+    last: 17:56:50.335375 futex(0x729fbc000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=435364000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303469 parent=? wrote=[] reports=[]
+    last: 17:56:50.310522 futex(0x729fb8000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=560507000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303470 parent=? wrote=[] reports=[]
+    last: 17:56:50.426241 futex(0x729fac000d88, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=436235000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303471 parent=? wrote=[] reports=[]
+    last: 17:55:22.788113 futex(0x72a048002ca8, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303472 parent=? wrote=[] reports=[]
+    last: 17:56:50.362230 futex(0x729f14000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=462215000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303473 parent=? wrote=[] reports=[]
+    last: 17:56:50.308678 futex(0x729f18000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=558655000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303474 parent=? wrote=[] reports=[]
+    last: 17:56:50.426160 futex(0x729f0c000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=436136000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303475 parent=? wrote=[] reports=[]
+    last: 17:55:22.989159 futex(0x729ef8000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303476 parent=? wrote=[] reports=[]
+    last: 17:56:50.362210 futex(0x729ef0000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=462204000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303477 parent=? wrote=[] reports=[]
+    last: 17:56:50.308655 futex(0x729ef4000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=558649000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303478 parent=? wrote=[] reports=[]
+    last: 17:55:23.684539 futex(0x72a050181f50, FUTEX_WAKE_PRIVATE, 1 <unfinished ...>
+tid 3303479 parent=? wrote=[] reports=[]
+    last: 17:55:23.188328 futex(0x729eec000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303480 parent=? wrote=[] reports=[]
+    last: 17:56:50.362116 futex(0x729ed0000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=462100000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303481 parent=? wrote=[] reports=[]
+    last: 17:56:50.308610 futex(0x729ed4000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=558595000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+tid 3303482 parent=? wrote=[] reports=[]
+    last: 17:56:50.426143 futex(0x729ec8000d48, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, {tv_sec=1797789410, tv_nsec=436121000}, FUTEX_BITSET_MATCH_ANY <unfinished ...>
+-- FUTEX_LOCK_PI waiters and the PI mutex address(es):
+    101 3303446 futex(0x72a04c151610,
+     89 3303447 futex(0x72a04c151610,
+    200 3303448 futex(0x72a04c151610,
+     29 3303450 futex(0x72a04c151610,
+     99 3303451 futex(0x72a04c151610,
+    179 3303452 futex(0x72a04c151610,
+    211 3303453 futex(0x72a04c151610,
+-- the last FUTEX_LOCK_PI acquire that RETURNED (= 0) per address, with tid and time:
+3303452 17:55:22.502790 futex(0x72a04c151610, FUTEX_LOCK_PI_PRIVATE, NULL) = 0 <0.000016>
+-- FUTEX_UNLOCK_PI per address (last 6):
+3303446 17:55:23.622232 futex(0x72a04c151610, FUTEX_UNLOCK_PI_PRIVATE <unfinished ...>
+3303448 17:55:23.622325 futex(0x72a04c151610, FUTEX_UNLOCK_PI_PRIVATE <unfinished ...>
+3303453 17:55:23.683885 futex(0x72a04c151610, FUTEX_UNLOCK_PI_PRIVATE) = 0 <0.000027>
+3303452 17:55:23.683964 futex(0x72a04c151610, FUTEX_UNLOCK_PI_PRIVATE) = 0 <0.000040>
+3303451 17:55:23.684064 futex(0x72a04c151610, FUTEX_UNLOCK_PI_PRIVATE) = 0 <0.000028>
+3303446 17:55:23.684145 futex(0x72a04c151610, FUTEX_UNLOCK_PI_PRIVATE <unfinished ...>

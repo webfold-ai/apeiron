@@ -1,0 +1,31 @@
+ApeironWord.lean:31:6: warning: The declaration 'core.core_arch.x86.__m256' contains '__', which does not follow the mathlib naming conventions. Consider using single underscores instead.
+
+Note: This linter can be disabled with `set_option linter.style.nameCheck false`
+ApeironWord.lean:1391:6: warning: The declaration 'std_detect.detect.arch.x86.__is_feature_detected.avxvnni' contains '__', which does not follow the mathlib naming conventions. Consider using single underscores instead.
+
+Note: This linter can be disabled with `set_option linter.style.nameCheck false`
+ApeironWord.lean:1398:6: warning: The declaration 'std_detect.detect.arch.x86.__is_feature_detected.f16c' contains '__', which does not follow the mathlib naming conventions. Consider using single underscores instead.
+
+Note: This linter can be disabled with `set_option linter.style.nameCheck false`
+ApeironWord.lean:1405:6: warning: The declaration 'std_detect.detect.arch.x86.__is_feature_detected.fma' contains '__', which does not follow the mathlib naming conventions. Consider using single underscores instead.
+
+Note: This linter can be disabled with `set_option linter.style.nameCheck false`
+ApeironWord.lean:12799:2: error: could not synthesize default value for parameter 'hl' using tactics
+ApeironWord.lean:12799:2: error: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+ApeironWord.lean:12798:0: error: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+ApeironWord.lean:13857:2: error: could not synthesize default value for parameter 'hl' using tactics
+ApeironWord.lean:13857:2: error: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+ApeironWord.lean:13856:0: error: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+ApeironWord.lean:14464:0: error: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information

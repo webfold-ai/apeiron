@@ -1,0 +1,38 @@
+
+running 8 tests
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+device: NVIDIA GeForce RTX 3060
+fused_rope_kv_fold_k4 hd 64 v8 false bias false: 20 values checked against the CPU KvCarrier::Q4 pack — 0 code words differ, 0 scale words differ
+fused_rope_kv_fold_k4 hd 128 v8 false bias false: 40 values checked against the CPU KvCarrier::Q4 pack — 0 code words differ, 0 scale words differ
+fused_rope_kv_fold_k4 hd 256 v8 false bias false: 80 values checked against the CPU KvCarrier::Q4 pack — 0 code words differ, 0 scale words differ
+device: NVIDIA GeForce RTX 3060
+device: NVIDIA GeForce RTX 3060 subgroup 32
+device: NVIDIA GeForce RTX 3060
+device: NVIDIA GeForce RTX 3060
+device: NVIDIA GeForce RTX 3060
+device: NVIDIA GeForce RTX 3060
+fused_rope_kv_fold_k4 hd 64 v8 true bias false: 20 values checked against the CPU KvCarrier::Q4 pack — 0 code words differ, 0 scale words differ
+qkv_rope_batch_k4: 20 values checked against the CPU KvCarrier::Q4 pack — 0 code words differ, 0 scale words differ
+escore_k4 (16, 2, 256, 1024, 4, 8) pos 9: 160 per-key reads vs the chart on the CPU: max abs 9.530e-9, max rel 0.000e0 over the keys above the binary32 rounding of their own sum (160 keys are within it); half-scale bound: 0 violations, min slack 1.304e3 at (head, key) (7, 3)
+qkv_rope_batch_k4 V at subgroup 32: 0 code words and 0 scale words differ from the CPU map
+fused_rope_kv_fold_k4 hd 64 v8 false bias true: 20 values checked against the CPU KvCarrier::Q4 pack — 0 code words differ, 0 scale words differ
+kv_seed_k4: 160 values checked against the CPU KvCarrier::Q4 pack — 3 code words differ, 16 scale words differ
+
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (3300044) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+assertion `left == right` failed: kv_seed_k4: 3 code words differ from the CPU pack
+  left: 3
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+pool_fill_v8_k4: 1080 pool words checked, 0 differ from the source
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+flash_partial_fold_k4 pos 0: 20 plane values checked against the CPU pack — 0 code words, 0 scales differ
+flash_partial_fold_k4 pos 0: 20 plane values checked against the CPU pack — 0 code words, 0 scales differ
+flash_partial_k4 (16, 2, 256, 1024, 4, 8) v8 true pos 9: vs the chart on the CPU: max abs 7.357e-6, row-rel 1.332e-7; vs the CPU carrier attn_core_i4k_group: max abs 1.548e-2, row-rel 2.842e-4
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+escore_k4 on the post-fold cache pos 0: 14 per-key reads vs the fastrow (roped query): worst rel 0.000e0 at (head, key) (0, 0); 14 keys within the binary32 rounding of their own sum
+flash_partial_fold_k4 pos 0: vs the chart on the CPU over 1 keys (roped query): max abs 0.000e0, row-rel 0.000e0
+fused_rope_kv_fold_k4 hd 64 v8 true bias true: 20 values checked against the CPU KvCarrier::Q4 pack — 0 code words differ, 0 scale words differ
+fused_rope_kv_fold_k4 hd 256 v8 true bias true: 80 values checked against the CPU KvCarrier::Q4 pack — 0 code words differ, 0 scale words differ
+pool_fill_v8_k4: 4200 pool words checked, 0 differ from the source
+escore_k4 (16, 2, 256, 1024, 4, 8) pos 1023: 16384 per-key reads vs the chart on the CPU: max abs 1.928e-8, max rel 0.000e0 over the keys above the binary32 rounding of their own sum (16384 keys are within it); half-scale bound: 0 violations, min slack 1.038e3 at (head, key) (11, 676)

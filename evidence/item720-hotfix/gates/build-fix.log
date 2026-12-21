@@ -1,0 +1,20 @@
+start 2026-12-20T18:43:55Z
+fmt rc=0
+clippy rc=0
+   Compiling nous v0.1.0 ($HOME/factory/item-hotfix-extraction-kv4/nous)
+    Finished `release` profile [optimized] target(s) in 40.70s
+  Executable unittests src/lib.rs ($HOME/factory/.target/apeiron-shared/release/deps/nous-83090764991796ae)
+cargo rc=0
+f4d05fea15940ca9d3db424a0b6c933a1c9fdbe4138f21bf934b04ae60505f19  $HOME/item-hotfix/bin-fix
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 937 filtered out; finished in 0.00s
+kv4-cpu-only rc=0 (the device tests SKIP without an ICD; the layout test runs)
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 654119     37511  95% /
+end 2026-12-20T18:44:53Z

@@ -17,6 +17,10 @@
 //!   the CPU pack of the uploaded K (RoPE is the identity there) and the one-key output is V; at
 //!   `pos = P` the read over the cache and the current key is the fastrow over the same codes.
 //!
+//! Every device test's body runs on the one device thread of
+//! [`super::kv4_test_support::on_device_thread`] (the kv4 parallel stall, Orca item 720): the
+//! libtest thread owns no driver workers, and the device tests serialize on the device.
+//!
 //! ```text
 //! VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 //!   cargo test --release --features gpu --lib kv4_read -- --nocapture
@@ -771,6 +775,10 @@ fn run_dense(vk: &Vk, sh: &Shape, pos: usize, v8: bool, seed: u64) {
 /// positions each.
 #[test]
 fn flash_partial_k4_reads_the_cpu_carrier() {
+    on_device_thread(flash_partial_k4_reads_the_cpu_carrier_body);
+}
+
+fn flash_partial_k4_reads_the_cpu_carrier_body() {
     let vk = match unsafe { Vk::load() } {
         Ok(vk) => vk,
         Err(e) => {
@@ -831,6 +839,10 @@ fn flash_partial_k4_reads_the_cpu_carrier() {
 /// read (`escore_k4`) of the post-fold cache is the fastrow's per-key score.
 #[test]
 fn flash_partial_fold_k4_writes_and_reads_the_cpu_carrier() {
+    on_device_thread(flash_partial_fold_k4_writes_and_reads_the_cpu_carrier_body);
+}
+
+fn flash_partial_fold_k4_writes_and_reads_the_cpu_carrier_body() {
     let vk = match unsafe { Vk::load() } {
         Ok(vk) => vk,
         Err(e) => {

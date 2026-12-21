@@ -1,0 +1,57 @@
+== run3-30s pid=3300042 age=30s 2026-12-20T17:52:33Z
+0 %, 74 MiB, 50, 15.63 W, 210 MHz
+3300042 bin-main        S wchan=futex_wait_queue
+3300043 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3300045 gpu::nn::attn:: S wchan=futex_wait_queue
+3300049 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3300050 gpu::nn::attn:: S wchan=rt_mutex_schedule
+3300051 gpu::nn::attn:: S wchan=futex_wait_queue
+3300067 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3300068 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3300069 [vkps] Update   Update) wchan=futex_wait_queue
+3300070 gpu::nn::attn:: S wchan=futex_wait_queue
+3300071 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3300072 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3300073 [vkps] Update   Update) wchan=futex_wait_queue
+3300074 gpu::nn::attn:: S wchan=futex_wait_queue
+3300075 [vkcf] Analysis Analysis) wchan=futex_wait_queue
+3300076 [vkrt] Analysis Analysis) wchan=futex_wait_queue
+3300077 [vkps] Update   Update) wchan=futex_wait_queue
+3300078 gpu::nn::attn:: R wchan=0
+-- kernel stacks (if readable)
+[3300042]
+cat: /proc/3300042/task/3300042/stack: Permission denied
+[3300043]
+cat: /proc/3300042/task/3300043/stack: Permission denied
+[3300045]
+cat: /proc/3300042/task/3300045/stack: Permission denied
+[3300049]
+cat: /proc/3300042/task/3300049/stack: Permission denied
+[3300050]
+cat: /proc/3300042/task/3300050/stack: Permission denied
+[3300051]
+cat: /proc/3300042/task/3300051/stack: Permission denied
+[3300067]
+cat: /proc/3300042/task/3300067/stack: Permission denied
+[3300068]
+cat: /proc/3300042/task/3300068/stack: Permission denied
+[3300069]
+cat: /proc/3300042/task/3300069/stack: Permission denied
+[3300070]
+cat: /proc/3300042/task/3300070/stack: Permission denied
+[3300071]
+cat: /proc/3300042/task/3300071/stack: Permission denied
+[3300072]
+cat: /proc/3300042/task/3300072/stack: Permission denied
+[3300073]
+cat: /proc/3300042/task/3300073/stack: Permission denied
+[3300074]
+cat: /proc/3300042/task/3300074/stack: Permission denied
+[3300075]
+cat: /proc/3300042/task/3300075/stack: Permission denied
+[3300076]
+cat: /proc/3300042/task/3300076/stack: Permission denied
+[3300077]
+cat: /proc/3300042/task/3300077/stack: Permission denied
+[3300078]
+cat: /proc/3300042/task/3300078/stack: Permission denied

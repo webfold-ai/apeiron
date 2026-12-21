@@ -1,0 +1,10 @@
+== loop on the fixed binary 2026-12-20T20:00:31Z
+end 2026-12-20T20:02:26Z runs=20 clean=20 stalls=0 other=0 out=$HOME/item-hotfix/loop-fix-20261220T200031Z
+== loop on the pre-merge binary 2026-12-20T20:02:26Z
+end 2026-12-20T20:17:36Z runs=20 clean=13 stalls=7 other=0 out=$HOME/item-hotfix/loop-pre-20261220T200226Z
+== loader (gpu::vulkan) 2026-12-20T20:17:36Z
+   rc=0 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 940 filtered out; finished in 0.25s
+== gpu lib suite 2026-12-20T20:17:36Z
+   rc=101 test result: FAILED. 855 passed; 16 failed; 74 ignored; 0 measured; 0 filtered out; finished in 111.58s
+   failures: 16; in the base list: 16; outside the base list: 0
+end 2026-12-20T20:19:31Z out=$HOME/item-hotfix/proof-20261220T200031Z

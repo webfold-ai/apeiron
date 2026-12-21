@@ -3,3 +3,8 @@ free -m: total 14889 used 1396 available 13492 MiB (the 12,000 MiB gate)
 2026-12-21T05:13:34Z lease taken: flock inode 13274056 verified in /proc/locks (1 entries, 1637215 ), holder pid 1637184, device [NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB] label q5k-device-all, binary ./inner-3090ti.sh (fd 9 closed for it)
 2026-12-21T05:13:38Z rc=0 vram_used_end_mib=30
 2026-12-21T05:13:38Z released
+free -m: total 14889 used 1282 available 13606 MiB (the 12,000 MiB gate)
+2026-12-21T07:03:15Z hold-open: inode 13274056, /proc/locks entries 0, granted holders [] device [NVIDIA GeForce RTX 3090 Ti, 30 MiB, 0 %]
+2026-12-21T07:03:15Z lease taken: flock inode 13274056 verified in /proc/locks (1 entries, 1645904 ), holder pid 1645873, device [NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB] label q5k-ud, binary ./inner-3090ti-ud.sh (fd 9 closed for it)
+2026-12-21T07:04:30Z rc=0 vram_used_end_mib=30
+2026-12-21T07:04:30Z released

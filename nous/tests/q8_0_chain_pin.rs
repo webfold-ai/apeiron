@@ -891,6 +891,15 @@ fn the_head_and_embedding_through_upload_rows_are_as_stored_or_refused_by_name()
                     ),
                 };
                 assert_eq!(agg, want, "{name}: the llama.cpp Q8_0 oracle");
+                // THE CONTROL: the path this head took before item 745 is counted when run
+                expand_count::take();
+                let rows = dequant_rows(&gguf, name, 0, 4).expect("the control dequant");
+                assert_eq!(rows.len(), 4 * k);
+                assert_eq!(
+                    expand_count::take(),
+                    (4 * k) as u64,
+                    "{name}: the old upload path's dequantization is what the counter counts"
+                );
                 served += 1;
             }
             Err(e) => {

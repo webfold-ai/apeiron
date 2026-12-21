@@ -1,0 +1,7 @@
+2026-12-21T07:22:24Z lease taken (flock inode 15001906, holder pid 533774, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: all-device-runs binary: sh (fd 9 closed for it, run timeout 3600s)
+2026-12-21T08:00:49Z rc=0 vram_used_end_mib=1
+2026-12-21T08:00:49Z released
+2026-12-21T08:09:36Z gap: sleeping 373s to keep the 900s gap after the latest release 2026-12-21T08:00:49Z (across /home/user/factory/*lease*.log /home/user/factory/item*/evidence/*/3060/lease.log evidence/item745/3060/lease.log)
+2026-12-21T08:15:49Z lease taken (flock inode 15001906, holder pid 659509, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: device-leg-head binary: ./run/bin/q8_0_chain_pin (fd 9 closed for it, run timeout 1800s)
+2026-12-21T08:15:49Z rc=0 vram_used_end_mib=1
+2026-12-21T08:15:49Z released

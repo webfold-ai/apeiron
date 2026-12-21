@@ -1,0 +1,19 @@
+command: q5_k_gemv
+rc=0
+device: NVIDIA GeForce RTX 3060
+q5_k DP4A vs the exact fold [real output.weight (output, 512 rows x k=2048)]: max abs 1.5366822481155396e-8, max rel 2.1965767196661202e-4, epilogue bound 7.1769260407243685e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.3617125205200864e-8, bound 2.226872320455764e-4
+q5_k decode shape m=512 k=2048: DP4A 0.048 us/row, scalar GEMV 0.331 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.0.ssm_out.weight (ssm_out, 512 rows x k=4096)]: max abs 2.491287887096405e-8, max rel 1.766687973994353e-5, epilogue bound 2.230113478638579e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 3.8796656554040965e-8, bound 7.024893854092606e-4
+q5_k decode shape m=512 k=4096: DP4A 0.126 us/row, scalar GEMV 0.852 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.11.attn_output.weight (attn_output, 512 rows x k=4096)]: max abs 4.6798959374427795e-8, max rel 2.510641387448286e-5, epilogue bound 2.8331322415673516e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 3.008210569532821e-8, bound 8.926657537596805e-4
+q5_k decode shape m=512 k=4096: DP4A 0.126 us/row, scalar GEMV 0.853 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.14.attn_qkv_gate.weight (attn_qkv_gate, 512 rows x k=2048)]: max abs 1.885928213596344e-8, max rel 5.6076100366024e-5, epilogue bound 1.0234572123249408e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 2.2880840333527885e-8, bound 3.174275440460117e-4
+q5_k decode shape m=512 k=2048: DP4A 0.048 us/row, scalar GEMV 0.330 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.15.attn_q.weight (attn_q, 512 rows x k=2048)]: max abs 1.6996636986732483e-8, max rel 1.3852653937616882e-5, epilogue bound 1.3118923502905555e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.3734450021729572e-8, bound 4.069467942875715e-4
+q5_k decode shape m=512 k=2048: DP4A 0.048 us/row, scalar GEMV 0.331 us/row (median of 21)
+q5_k all classes: DP4A worst max abs 4.6798959374427795e-8 (rel 2.1965767196661202e-4), scalar worst max abs 3.8796656554040965e-8 (bound 8.926657537596805e-4); the chart face == dequantize_row_q5_K on every probed block

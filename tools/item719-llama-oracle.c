@@ -38,7 +38,7 @@ static uint32_t rd32(const unsigned char *p) { uint32_t v; memcpy(&v, p, 4); ret
 typedef void (*dequant_fn)(const void *, float *, int64_t);
 
 static const struct { uint32_t id; const char *name; const char *sym; int qk; int bb; } TYPES[] = {
-    // item 726: block_q5_K at af6528e (ggml-common.h) = f16 d, f16 dmin, scales[12], qh[32], qs[128] = 176 B
+    // item 726 / item 728: block_q5_K at af6528e (ggml-common.h) = f16 d, f16 dmin, scales[12], qh[32], qs[128] = 176 B
     {13, "Q5_K", "dequantize_row_q5_K", 256, 176},
     {16, "IQ2_XXS", "dequantize_row_iq2_xxs", 256, 66},
     {17, "IQ2_XS", "dequantize_row_iq2_xs", 256, 74},

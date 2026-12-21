@@ -22,8 +22,11 @@ use super::*;
 /// bind DM as u32 words, one per (block, row): `f16(d) | sub<<16 | sub<<24`, the stored
 /// block's own scale bits (`pack_iq4_xs_raw`). The kernel unpacks `d` and sign-extends the
 /// sub-scale byte itself (`dl = d·(ls − 32)`, llama.cpp `dequantize_row_iq4_xs`); the host
-/// prepares no f32 pair. XS stays bound and unread: a lattice block has no min term. Chart
-/// carriers require `k % 32 == 0`, packed carriers `m % pack == 0`.
+/// prepares no f32 pair. XS stays bound and unread: a lattice block has no min term. `Q5_K` as
+/// stored (`Carrier::Q5K`, Orca item 728) binds the same u32 words: six per 32-block (the four
+/// nibble words, the fifth-bit word, the `(sc, m)` pair) and `dm = f16(d) | f16(dmin)<<16`, and
+/// decodes every weight as `d·sc·q − dmin·m` from those fields — llama.cpp's order, nothing
+/// rounded. Chart carriers require `k % 32 == 0`, packed carriers `m % pack == 0`.
 ///
 /// Split-K (`segments > 1`): 2D grid, windows in elements (direct) or blocks (chart, so
 /// every block lives in one window); partials at `y[s·M + r]`; stage 2 is THIS module at
@@ -96,12 +99,14 @@ fn gemv_module_impl(
     carrier: Carrier,
     moe: Option<(u32, u32)>,
 ) -> Vec<u32> {
+    let q5k = carrier == Carrier::Q5K; // Q5_K as stored: six words + the (d, dmin) dm per block
     let iq = carrier.is_iq_lattice();
     let iq3 = matches!(carrier, Carrier::IQ3_XXS | Carrier::IQ3_S); // 4-lane entries, a third word
     let iq1m = carrier == Carrier::IQ1_M; // two scale codes, a per-group delta sign
-                                          // the IQ charts are block-level u32 words (one, two or three per 32-block per row): the
-                                          // row algebra is the dense one (one word per row), the buffer is the packed u32 one
-    let pack = if iq { 1 } else { carrier.pack() };
+                                          // the IQ charts (and Q5_K) are block-level u32 words (one to six per 32-block per
+                                          // row): the row algebra is the dense one (one word per row), the buffer is the packed
+                                          // u32 one
+    let pack = if iq || q5k { 1 } else { carrier.pack() };
     assert!(
         moe.is_none() || carrier.is_chart(),
         "the MoE gemv indexes a CHART's words and scales; a direct carrier has no per-expert stride"
@@ -371,6 +376,37 @@ fn gemv_module_impl(
     const IQPW2B: u32 = 159; //   index (the prelude, SSA)
     let iq4 = carrier == Carrier::IQ4_XS || carrier == Carrier::IQ4_NL;
     let lattice_carrier = iq4 || iq;
+    // ── Q5_K-only ids (260..299): the block's fifth-bit and (sc, m) words, the two slopes
+    // `d·sc` and `dmin·m` formed per block (both exact: an f16 times a six-bit integer), the word
+    // index chain and the per-element SSA temporaries. Emitted only for `Carrier::Q5K`.
+    const Q5K_WB: u32 = 260; //      6·BB
+    const Q5K_WI4: u32 = 261;
+    const Q5K_WI5: u32 = 262;
+    const Q5K_WI4R: u32 = 263;
+    const Q5K_WI5R: u32 = 264;
+    const Q5K_WI4B: u32 = 265;
+    const Q5K_WI5B: u32 = 266;
+    const Q5K_PH: u32 = 267;
+    const Q5K_PS: u32 = 268;
+    const Q5K_HW: u32 = 269; //      the block's fifth-bit word
+    const Q5K_SW: u32 = 270; //      the block's (sc, m) word
+    const Q5K_SC: u32 = 271;
+    const Q5K_SCF: u32 = 272;
+    const Q5K_MT: u32 = 273;
+    const Q5K_M: u32 = 274;
+    const Q5K_MF: u32 = 275;
+    const Q5K_D1: u32 = 276; //      d·sc, the group's slope
+    const Q5K_M1: u32 = 277; //      dmin·m, the group's intercept
+    const Q5K_DMIDX: u32 = 278; //   b·M + r + expert·dm_per_expert
+    const C_Q5K_4I: u32 = 279; //   4: the fifth-bit word's slot
+    const C_Q5K_5I: u32 = 281; //   5: the (sc, m) word's slot
+    const C_Q5K_6I: u32 = 282; //   6: words per block
+    const C_Q5K_3F: u32 = 283; //   0x3f: the six-bit code mask
+    const C_Q5K_8I: u32 = 284; //   8: the min code's bit offset
+    const Q5K_I4: u32 = 285; //     6·BB + 4
+    const Q5K_I5: u32 = 286; //     6·BB + 5
+    const Q5K_T0: u32 = 290; //     the per-element SSA temporaries, from here (< 320)
+    const Q5K_BOUND: u32 = 320;
     // The id bound is a HEADER word, so widening it unconditionally would change the bytes of
     // every dense module ever emitted. The MoE ids only exist when the MoE arm does, and the
     // dense modules stay byte-identical — which is the whole point of sharing this builder.
@@ -382,6 +418,8 @@ fn gemv_module_impl(
         0,
         if iq {
             IQ_BOUND
+        } else if q5k {
+            Q5K_BOUND
         } else if lattice_carrier {
             IQ4_BOUND
         } else if moe.is_some() {
@@ -392,7 +430,7 @@ fn gemv_module_impl(
         0,
     ];
     w.extend([(2 << 16) | OP_CAPABILITY, CAP_SHADER]);
-    if carrier == Carrier::F16 || lattice_carrier {
+    if carrier == Carrier::F16 || lattice_carrier || q5k {
         let glsl = lit_string("GLSL.std.450");
         w.push(((2 + glsl.len() as u32) << 16) | OP_EXT_INST_IMPORT);
         w.push(GLSL);
@@ -422,7 +460,7 @@ fn gemv_module_impl(
     w.extend([(4 << 16) | OP_DECORATE, RTA_F, DEC_ARRAY_STRIDE, 4]);
     w.extend([(3 << 16) | OP_DECORATE, BUF_F, DEC_BLOCK]);
     w.extend([(5 << 16) | OP_MEMBER_DECORATE, BUF_F, 0, DEC_OFFSET, 0]);
-    if pack > 1 || iq {
+    if pack > 1 || iq || q5k {
         w.extend([(4 << 16) | OP_DECORATE, RTA_U, DEC_ARRAY_STRIDE, 4]);
         w.extend([(3 << 16) | OP_DECORATE, BUF_U, DEC_BLOCK]);
         w.extend([(5 << 16) | OP_MEMBER_DECORATE, BUF_U, 0, DEC_OFFSET, 0]);
@@ -451,7 +489,7 @@ fn gemv_module_impl(
     w.extend([(3 << 16) | OP_TYPE_FLOAT, FLOAT, 32]);
     w.extend([(2 << 16) | OP_TYPE_BOOL, BOOL]);
     w.extend([(4 << 16) | OP_TYPE_VECTOR, UVEC3, UINT, 3]);
-    if carrier == Carrier::F16 || lattice_carrier {
+    if carrier == Carrier::F16 || lattice_carrier || q5k {
         w.extend([(4 << 16) | OP_TYPE_VECTOR, VEC2F, FLOAT, 2]);
     }
     if lattice_carrier {
@@ -468,7 +506,7 @@ fn gemv_module_impl(
         SC_STORAGE_BUFFER,
         BUF_F,
     ]);
-    if pack > 1 || iq {
+    if pack > 1 || iq || q5k {
         w.extend([(3 << 16) | OP_TYPE_RUNTIME_ARRAY, RTA_U, UINT]);
         w.extend([(3 << 16) | OP_TYPE_STRUCT, BUF_U, RTA_U]);
         w.extend([
@@ -484,7 +522,7 @@ fn gemv_module_impl(
             UINT,
         ]);
     }
-    let w_buf_ptr = if pack > 1 || iq {
+    let w_buf_ptr = if pack > 1 || iq || q5k {
         PTR_SB_BUF_U
     } else {
         PTR_SB_BUF_F
@@ -500,8 +538,9 @@ fn gemv_module_impl(
     if chart {
         w.extend([
             (4 << 16) | OP_VARIABLE,
-            // the lattice carriers read the stored scale word; every other chart reads f32 pairs
-            if lattice_carrier {
+            // the lattice carriers (and Q5_K) read the stored scale word; every other chart
+            // reads f32 pairs
+            if lattice_carrier || q5k {
                 PTR_SB_BUF_U
             } else {
                 PTR_SB_BUF_F
@@ -599,11 +638,33 @@ fn gemv_module_impl(
             (C_S16, 16),
         ]);
     }
+    if q5k {
+        consts.extend([
+            (C_Q5K_4I, 4),
+            (C_Q5K_5I, 5),
+            (C_Q5K_6I, 6),
+            (C_Q5K_3F, 0x3f),
+            (C_Q5K_8I, 8),
+        ]);
+    }
+    if iq || q5k {
+        // the element index algebra (block, lane, chunk, nibble shift) is the IQ arm's
+        consts.extend([
+            (C_5I, 5),
+            (C_31I, 31),
+            (C_3I, 3),
+            (C_7I, 7),
+            (C_4I, 4),
+            (C_2I, 2),
+        ]);
+    }
+    if q5k {
+        consts.push((C_FC, 0xf));
+    }
     if iq {
         consts.extend([
             (C_WSTRIDE, m * carrier.words_per_block()),
             (C_LOCAL, local),
-            (C_5I, 5),
             (C_31I, 31),
             (C_3I, 3),
             (C_7I, 7),
@@ -1162,6 +1223,71 @@ fn gemv_module_impl(
                 n <= IQ_BOUND,
                 "the IQ lattice decode's ids ran past their bound: {n}"
             );
+        } else if q5k {
+            // ── THE Q5_K ELEMENT DECODE (Orca item 728): the element's 32-lane block is
+            // `kid >> 5`; its chunk `cj = (kid & 31) >> 3` of the four nibble words sits at
+            // `(6·b + cj)·m + r` in the k-packed chart (the expert's stride added for MoE); the
+            // lane `l = kid & 31` takes nibble `l & 7` of that word and bit `l` of the block's
+            // fifth-bit word (read once in the prelude): `q = nib | bit << 4`, UNSIGNED. The weight
+            // is `d1·q − m1` with the prelude's exact `d1 = d·sc`, `m1 = dmin·m` — `d1·q` is exact
+            // (at most 22 significant bits), so the one rounding is llama.cpp's
+            // `dequantize_row_q5_K`, and the fold below is the plain f32 dot. Ids are SSA: a
+            // running allocator from Q5K_T0.
+            let mut n = Q5K_T0;
+            let mut id = || {
+                let r = n;
+                n += 1;
+                r
+            };
+            let b = id();
+            let wb = id();
+            let wbb = id();
+            let j = id();
+            let cj = id();
+            let wci = id();
+            let wa = id();
+            let war = id();
+            let pa = id();
+            let a = id();
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, b, kid, C_5I]);
+            w.extend([(5 << 16) | OP_IMUL, UINT, wb, b, C_Q5K_6I]);
+            if moe.is_some() {
+                w.extend([(5 << 16) | OP_IADD, UINT, wbb, wb, WBASE]);
+            } else {
+                w.extend([(4 << 16) | OP_COPY_OBJECT, UINT, wbb, wb]);
+            }
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, j, kid, C_31I]);
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, cj, j, C_3I]);
+            w.extend([(5 << 16) | OP_IADD, UINT, wci, wbb, cj]);
+            w.extend([(5 << 16) | OP_IMUL, UINT, wa, wci, C_M]);
+            w.extend([(5 << 16) | OP_IADD, UINT, war, wa, R]);
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, pa, W, C_U0, war]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, a, pa]);
+            let l7 = id();
+            let sh = id();
+            let shifted = id();
+            let nib = id();
+            let bit = id();
+            let bit1 = id();
+            let bit2 = id();
+            let q = id();
+            let qf = id();
+            let prod = id();
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, l7, j, C_7I]);
+            w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, sh, l7, C_2I]);
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, shifted, a, sh]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, nib, shifted, C_FC]);
+            w.extend([(5 << 16) | OP_SHIFT_RIGHT_LOGICAL, UINT, bit, Q5K_HW, j]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, bit1, bit, C_U1]);
+            w.extend([(5 << 16) | OP_SHIFT_LEFT_LOGICAL, UINT, bit2, bit1, C_4I]);
+            w.extend([(5 << 16) | OP_BITWISE_OR, UINT, q, nib, bit2]);
+            w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, qf, q]);
+            w.extend([(5 << 16) | OP_FMUL, FLOAT, prod, Q5K_D1, qf]);
+            w.extend([(5 << 16) | OP_FSUB, FLOAT, WVAL, prod, Q5K_M1]);
+            assert!(
+                n <= Q5K_BOUND,
+                "the Q5_K decode's ids ran past their bound: {n}"
+            );
         } else if pack > 1 {
             w.extend([(5 << 16) | OP_IMUL, UINT, WIDX1, kid, C_WORDS]);
             if moe.is_some() {
@@ -1240,6 +1366,9 @@ fn gemv_module_impl(
             | Carrier::IQ1_M => {
                 // decoded above, from the stored words and the shared lattice
             }
+            Carrier::Q5K => {
+                // decoded above: the full weight `d·sc·q − dmin·m`, llama.cpp's order
+            }
             Carrier::IQ4_XS | Carrier::IQ4_NL => {
                 // The same nibble plane as Q4; the code is an index into the lattice table. The
                 // 32-block's signed sub-scale is `MV`, derived in the prelude from `dm`'s byte 16
@@ -1274,7 +1403,7 @@ fn gemv_module_impl(
         // (`GroupProbe.fused_payload_from_one_cell`) — and the block's Σx
         w.extend([(5 << 16) | OP_IMUL, UINT, DM1, BB, C_M]);
         w.extend([(5 << 16) | OP_IADD, UINT, DM2, DM1, R]);
-        if !lattice_carrier {
+        if !lattice_carrier && !q5k {
             if moe.is_some() {
                 w.extend([(5 << 16) | OP_IADD, UINT, DMIDX2, DM2, DM2]); // 2·(b·M + r)
                 w.extend([(5 << 16) | OP_IADD, UINT, DMIDX, DMIDX2, DMBASE]);
@@ -1420,6 +1549,62 @@ fn gemv_module_impl(
                 };
             slope(&mut w, IQSUB0, IQSUB0F, IQSF0, IQSC0, IQSL0T, IQSL0);
             slope(&mut w, IQSUB1, IQSUB1F, IQSF1, IQSC1, IQSL1T, IQSL1);
+        } else if q5k {
+            // THE Q5_K FACE (Orca item 728): `dm` is the super-block's `f16(d) | f16(dmin)<<16`
+            // at `b·M + r` (the expert's stride added for MoE), unpacked to `(d, dmin)`; the
+            // block's fifth-bit word `W[(6·BB + 4)·M + r]` and its `(sc, m)` word
+            // `W[(6·BB + 5)·M + r]` are read once here. The two group slopes are formed in f32,
+            // both exact: `d1 = d·sc`, `m1 = dmin·m` (an f16 times a six-bit integer needs at most
+            // 17 significant bits). Nothing is expanded on the host; XS is bound, not read.
+            let dm_idx = if moe.is_some() {
+                w.extend([(5 << 16) | OP_IADD, UINT, Q5K_DMIDX, DM2, DMBASE]);
+                Q5K_DMIDX
+            } else {
+                DM2
+            };
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, PD, DM, C_U0, dm_idx]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, DMW, PD]);
+            w.extend([
+                (6 << 16) | OP_EXT_INST,
+                VEC2F,
+                DMUNP,
+                GLSL,
+                GLSL_UNPACK_HALF2X16,
+                DMW,
+            ]);
+            w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, FLOAT, DV, DMUNP, 0]);
+            w.extend([(5 << 16) | OP_COMPOSITE_EXTRACT, FLOAT, MV, DMUNP, 1]);
+            w.extend([(5 << 16) | OP_IMUL, UINT, Q5K_WB, BB, C_Q5K_6I]);
+            w.extend([(5 << 16) | OP_IADD, UINT, Q5K_I4, Q5K_WB, C_Q5K_4I]);
+            w.extend([(5 << 16) | OP_IMUL, UINT, Q5K_WI4, Q5K_I4, C_M]);
+            w.extend([(5 << 16) | OP_IADD, UINT, Q5K_I5, Q5K_WB, C_Q5K_5I]);
+            w.extend([(5 << 16) | OP_IMUL, UINT, Q5K_WI5, Q5K_I5, C_M]);
+            w.extend([(5 << 16) | OP_IADD, UINT, Q5K_WI4R, Q5K_WI4, R]);
+            w.extend([(5 << 16) | OP_IADD, UINT, Q5K_WI5R, Q5K_WI5, R]);
+            let (i4, i5) = if moe.is_some() {
+                w.extend([(5 << 16) | OP_IADD, UINT, Q5K_WI4B, Q5K_WI4R, WBASE]);
+                w.extend([(5 << 16) | OP_IADD, UINT, Q5K_WI5B, Q5K_WI5R, WBASE]);
+                (Q5K_WI4B, Q5K_WI5B)
+            } else {
+                (Q5K_WI4R, Q5K_WI5R)
+            };
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, Q5K_PH, W, C_U0, i4]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, Q5K_HW, Q5K_PH]);
+            w.extend([(6 << 16) | OP_ACCESS_CHAIN, PTR_SB_U, Q5K_PS, W, C_U0, i5]);
+            w.extend([(4 << 16) | OP_LOAD, UINT, Q5K_SW, Q5K_PS]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q5K_SC, Q5K_SW, C_Q5K_3F]);
+            w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, Q5K_SCF, Q5K_SC]);
+            w.extend([
+                (5 << 16) | OP_SHIFT_RIGHT_LOGICAL,
+                UINT,
+                Q5K_MT,
+                Q5K_SW,
+                C_Q5K_8I,
+            ]);
+            w.extend([(5 << 16) | OP_BITWISE_AND, UINT, Q5K_M, Q5K_MT, C_Q5K_3F]);
+            w.extend([(4 << 16) | OP_CONVERT_U_TO_F, FLOAT, Q5K_MF, Q5K_M]);
+            w.extend([(5 << 16) | OP_FMUL, FLOAT, Q5K_D1, DV, Q5K_SCF]);
+            w.extend([(5 << 16) | OP_FMUL, FLOAT, Q5K_M1, MV, Q5K_MF]);
         } else if iq4 {
             // The STORED scale word: `f16(d)` in the low half, the signed sub-scale byte at 16
             // (and 24), ONE u32 per (block, row) at `b·M + r` (`DM2`; the expert's stride added
@@ -1483,9 +1668,9 @@ fn gemv_module_impl(
         // block epilogue: acc += d·(Σ q·x) + m·XS_b (`fold_in_the_seed_chart`)
         w.extend([(2 << 16) | OP_LABEL, B_IMERGE]);
         w.extend([(4 << 16) | OP_LOAD, FLOAT, ACCQF, ACCQVAR]);
-        if iq {
-            // the IQ element decode already carries the full slope `d·(2·sub + 1)/2^slope_shift`:
-            // nothing remains to apply
+        if iq || q5k {
+            // the IQ element decode already carries the full slope `d·(2·sub + 1)/2^slope_shift`
+            // (and Q5_K's the full weight `d·sc·q − dmin·m`): nothing remains to apply
             w.extend([(5 << 16) | OP_FADD, FLOAT, SUM2, ACCQF, C_F0]);
         } else {
             w.extend([(5 << 16) | OP_FMUL, FLOAT, DQ, DV, ACCQF]);

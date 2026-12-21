@@ -1,0 +1,36 @@
+CI Proof (extraction + Lean) job 156368908153 at this change's head eb2a5707 (PR 130, run 50675472759), read 2026-12-20T21:06:27Z:
+  Set up job: success
+  Checkout repository: success
+  Runner headroom (disk, memory, swap for the extraction peak): success
+  System packages: success
+  Cache opam root and Aeneas build: success
+  OCaml closure (pinned switch export): success
+  Install elan (pinned digest): success
+  Translator identity controls: success
+  Aeneas and Charon (pinned, stripped digests): success
+  Extraction is fresh: success
+  Tool identity tests: success
+  Aeneas and Charon (pinned source, recorded receipt): success
+  Extraction audit and freshness: success
+  Lean bridge (Mathlib cache, then build): failure
+  Post Cache opam root and Aeneas build: skipped
+  Post Checkout repository: success
+  Complete job: success
+
+main at 16c65413 (item 717, run 50621228089, job 156199123518):
+  Extraction is fresh: success
+  Extraction audit and freshness: success
+  Lean bridge (Mathlib cache, then build): failure
+main at c705a095 (item 714, run 50580433085):
+  Extraction is fresh: success
+  Extraction audit and freshness: success
+  Lean bridge (Mathlib cache, then build): failure
+main at e8b6b161 (item 712, run 50556591957):
+  Extraction is fresh: success
+  Extraction audit and freshness: success
+  Lean bridge (Mathlib cache, then build): failure
+main at 070e17c2 (item 673, run 50504682988):
+  Extraction is fresh: failure
+  Extraction audit and freshness: skipped
+  Lean bridge (Mathlib cache, then build): skipped
+main at ef192fb0 (item 719, run 50647501862, job 156281319328): Extraction is fresh: failure (the iq_fields refusal; ci-proof-before.log)

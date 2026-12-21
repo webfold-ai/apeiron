@@ -56,17 +56,15 @@ use crate::engine::chart::{
 };
 use crate::format::quant::{Q4_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, Q8_0_BLOCK_BYTES, QK_K};
 
-/// ggml `Q5_K` (type id 13): the family `chart::kcols_q5` serves, through BOTH public faces —
+/// ggml `Q5_K` (type id 13): the family `chart::kcols_q5` serves through BOTH public faces —
 /// [`row_dot_native`]/[`row_dot_plan`] (exact `i128`) and [`row_dot_fast`] (the chain's default on
-/// an AVX2 build) — so a chain that derives its refused set from this facade's type-id probes does
-/// not refuse it (Orca item 726: the GSQ-RCO shard's 24 `Q5_K` tensors are served as stored here;
-/// `tests/q5_k_chart_native_pin.rs` holds both faces to llama.cpp's `dequantize_row_q5_K` on every
-/// block and row of them, the counter at 0). The DP4A pack table does not carry the type —
-/// [`crate::format::quant::block_geom`] returns `None`, no `Carrier` is its lattice form, and
-/// `gpu::decode::state::pack_group` refuses it ("unknown type") rather than expand it — so the GPU
-/// decode chain does not serve `Q5_K` as stored at this head; `tests/q5_k_whole_file_fact.rs` pins
-/// the two tables' answers side by side over the shard's directory. Until the `q8act` type-id swap
-/// lands in `format::quant`, this facade owns the constant.
+/// an AVX2 build) (`tests/q5_k_chart_native_pin.rs`, Orca item 726) — and the type the DP4A
+/// decode chain serves as stored (`gpu::decode::pack::pack_q5_k_raw`, Orca item 728). The id, the
+/// 176-byte block geometry and the checked field readers are
+/// [`crate::format::quant::GGML_TYPE_Q5_K`]'s; the facade keeps its own constant because
+/// omnigenous pins it by name, and `q5_k_faces_agree_with_the_id_table` pins the two equal.
+/// `tests/q5_k_whole_file_fact.rs` pins the two tables' answers side by side over the shard's
+/// directory.
 pub const GGML_TYPE_Q5_K: u32 = 13;
 
 /// Lanes of one activation quantization block: the block width `chart::quant_act` and the
@@ -625,6 +623,17 @@ mod tests {
             .expect("admitted well-formed call");
         let want = q8act_q5_k_row_fast(&blk, 1, &q, &xsums, false).expect("finite scales");
         assert_eq!(got, want, "facade diverged from the q5_k kernel");
+    }
+
+    /// The facade's `Q5_K` id is the format table's: one constant for the CPU face and the DP4A
+    /// chain's as-stored carrier (Orca item 728), with the 176-byte super-block geometry.
+    #[test]
+    fn q5_k_faces_agree_with_the_id_table() {
+        assert_eq!(GGML_TYPE_Q5_K, crate::format::quant::GGML_TYPE_Q5_K);
+        assert_eq!(
+            crate::format::quant::block_geom(GGML_TYPE_Q5_K),
+            Some((QK_K, Q5_K_BLOCK_BYTES))
+        );
     }
 
     /// An unsupported ggml type is refused with [`ChartNativeError::UnsupportedType`], never

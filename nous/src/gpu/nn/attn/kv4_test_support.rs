@@ -12,6 +12,78 @@
 use crate::engine::attn::i8::{quantise_row_i4, I4_GROUP};
 use crate::gpu::decode::rec_step;
 use crate::gpu::vulkan::*;
+use std::sync::mpsc::{channel, Sender};
+use std::sync::OnceLock;
+
+/// One device test's body, as the device thread takes it.
+type DeviceJob = Box<dyn FnOnce() + Send + 'static>;
+
+/// The process's ONE device thread of the int4 K plane's device tests: [`on_device_thread`] runs
+/// every body here, one at a time in call order.
+///
+/// Why the bodies leave their libtest threads (Orca item 720, the kv4 parallel stall). libtest
+/// gives each test a thread of its own, and that thread exits when the test returns or panics.
+/// The NVIDIA driver spawns its per-thread workers (`[vkcf]`, `[vkrt]`, `[vkps]`) under the
+/// thread that creates the device, and at that thread's exit joins them under the driver's
+/// process-wide lock. With the kv4 filter's seven device threads alive at once, that join
+/// intermittently never completes: the device sits idle (0 %, 210 MHz) while one exiting thread
+/// holds the lock and waits for its worker, and every other test thread then blocks on
+/// `FUTEX_LOCK_PI` for the same lock until the run is killed. It is not the panicking
+/// `kv_seed_k4` row's early exit alone (the filter without that test stalls too), and nothing of
+/// it is in the kernels: each test alone passes in about a second, the pre-merge binary stalls
+/// the same way, and `--test-threads=1`, which runs every test on the one main thread, never
+/// stalled. So the tests serialize on the device: one long-lived thread owns every `Vk` these
+/// tests create, and no libtest thread owns driver workers to be joined at its exit. The device
+/// is one device; the parallel run gained nothing it keeps.
+fn device_thread() -> &'static Sender<DeviceJob> {
+    static TX: OnceLock<Sender<DeviceJob>> = OnceLock::new();
+    TX.get_or_init(|| {
+        let (tx, rx) = channel::<DeviceJob>();
+        std::thread::Builder::new()
+            .name("kv4-device".into())
+            .spawn(move || {
+                while let Ok(job) = rx.recv() {
+                    // a job that panics is caught here; its test thread resumes the panic
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+                }
+            })
+            .expect("spawn the kv4 device thread");
+        tx
+    })
+}
+
+/// Run one device test's body on the device thread and wait for it. A panic in the body is
+/// resumed on the caller's thread once the device thread is idle again, so the failure is the
+/// test's own: libtest reports it under the test's name, and the panic message's thread is
+/// `kv4-device`, the one thread every body ran on.
+pub fn on_device_thread<F>(body: F)
+where
+    F: FnOnce() + Send + 'static,
+{
+    let (tx, rx) = channel::<Result<(), Box<dyn std::any::Any + Send>>>();
+    let job: DeviceJob = Box::new(move || {
+        let _ = tx.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)));
+    });
+    device_thread()
+        .send(job)
+        .expect("the kv4 device thread is alive");
+    match rx.recv() {
+        Ok(Ok(())) => {}
+        Ok(Err(payload)) => {
+            // The panic hook ran on the device thread, whose output libtest does not capture;
+            // print the message here so the resumed panic keeps its text.
+            if let Some(s) = payload.downcast_ref::<&str>() {
+                eprintln!("{s}");
+            } else if let Some(s) = payload.downcast_ref::<String>() {
+                eprintln!("{s}");
+            }
+            std::panic::resume_unwind(payload)
+        }
+        Err(_) => std::panic::resume_unwind(Box::new(
+            "the kv4 device thread ended before the body returned",
+        )),
+    }
+}
 
 pub struct Lcg(pub u64);
 

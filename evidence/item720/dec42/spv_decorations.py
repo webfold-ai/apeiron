@@ -73,7 +73,17 @@ for d in diff:
 ok = all(owner[d][1] == OP_DECORATE and owner[d][2] == 2 and b[d] == 18 and a[d] == 42 for d in diff)
 print("every differing word is the decoration operand of an OpDecorate, 18 -> 42: "
       + ("yes" if ok else "NO"))
-assert ok and len(diff) == 6 and n42a == 6 and n18a == 0 and n42b == 0 and n18b == 6
-print("VERDICT: the head's module carries NoContraction as Decoration 42 on six results and "
-      "Invariant (18) on none; the control's carries 18 on the same six and 42 on none; no other "
-      "word differs")
+# ATTN_SITES: the attention kernel's own decorated float results (the score dot's f64 product and
+# sum, the scale product, the exp input's f64 difference, the z sum's add, the f32 output's
+# product and sum) - the words the builder's decoration dial writes. EXP_SITES: the pinned exp's
+# 22 decorated operations (12 products, 8 sums, 2 differences), written by `no_contract` with the
+# constant 42 whatever the dial is. So the 42 module carries 29 and the 18 module 22 of 42 and 7
+# of 18: the relative truth, the exp's sites unchanged.
+ATTN_SITES, EXP_SITES = 7, 22
+assert ok and len(diff) == ATTN_SITES
+assert (n42a, n18a) == (ATTN_SITES + EXP_SITES, 0), (n42a, n18a)
+assert (n42b, n18b) == (EXP_SITES, ATTN_SITES), (n42b, n18b)
+print(f"VERDICT: the head's module carries NoContraction as Decoration 42 on {n42a} results "
+      f"({ATTN_SITES} of the attention kernel, {EXP_SITES} of the pinned exp) and Invariant (18) "
+      f"on none; the control's carries 18 on the attention kernel's {n18b} and 42 on the pinned "
+      f"exp's {n42b}; no other word differs")

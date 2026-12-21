@@ -490,6 +490,9 @@ pub fn gemv_norm_module_ks(
     ks: u32,
 ) -> Vec<u32> {
     crate::gpu::simt::refuse_lattice("gemv_norm (the fused-norm DP4A gemv)", carrier);
+    // Q5_K as stored (Orca item 728) has no fused arm yet: `GemvSpec::legalize` refuses the spec
+    // by name before this emitter, and the refusal here is the second door
+    crate::gpu::simt::refuse_q5_k("gemv_norm (the fused-norm DP4A gemv)", carrier);
     assert!(
         (rows == 256 && ks == 1)
             || (segments == 1
@@ -1241,6 +1244,10 @@ pub fn gemv_actq_module_sc(
     two_level: bool,
 ) -> Vec<u32> {
     crate::gpu::simt::refuse_lattice(
+        "gemv_actq (the fused activation-quantize DP4A gemv)",
+        carrier,
+    );
+    crate::gpu::simt::refuse_q5_k(
         "gemv_actq (the fused activation-quantize DP4A gemv)",
         carrier,
     );

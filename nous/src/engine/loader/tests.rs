@@ -196,6 +196,28 @@ fn table_records_iq3_iq1m_as_stored() {
     }
 }
 
+/// The `Q5_K` pin (Orca item 728), the `IQ3`/`IQ1_M` counterpart: the loader accounts a `Q5_K`
+/// tensor as its STORED block bytes (256 weights = one 176-byte `block_q5_K`: `f16 d`, `f16 dmin`,
+/// `scales[12]`, `qh[32]`, `qs[128]`), never the 1024-byte `f32` expansion, and classifies the type
+/// by name. This is the no-f32-at-load check for the type the DP4A chain refused by name until its
+/// as-stored carrier landed.
+#[test]
+fn table_records_q5_k_as_stored() {
+    let h = qwen2_header_typed(quant::GGML_TYPE_Q5_K, [16, 16], 0, 1 << 16);
+    let tab = build_table(&h, 1 << 16).expect("table builds");
+    let e = tab.get("token_embd.weight").expect("embedding entry");
+    assert_eq!(e.quant, QuantKind::Q5K);
+    assert_eq!(e.quant.name(), "Q5_K");
+    assert_eq!(e.n_elements, 256);
+    assert_eq!(e.n_bytes, Some(176), "Q5_K: 256 weights = 1 block");
+    assert_ne!(e.n_bytes, Some(256 * 4)); // never the f32 expansion
+    assert_eq!(
+        quant::block_geom(quant::GGML_TYPE_Q5_K),
+        Some((256, 176)),
+        "the geometry the packer reads"
+    );
+}
+
 #[test]
 fn config_resolves_from_qwen2_metadata() {
     let h = qwen2_header(0, 1 << 16);
@@ -279,6 +301,9 @@ fn quant_kind_classifies_known_ids() {
     assert_eq!(QuantKind::from_ggml(0), QuantKind::F32);
     assert_eq!(QuantKind::from_ggml(1), QuantKind::F16);
     assert_eq!(QuantKind::from_ggml(12), QuantKind::Q4K);
+    // `ggml.h` at af6528e: Q5_K = 13 (the DP4A as-stored carrier, item 728)
+    assert_eq!(QuantKind::from_ggml(13), QuantKind::Q5K);
+    assert_eq!(QuantKind::Q5K.name(), "Q5_K");
     assert_eq!(QuantKind::from_ggml(14), QuantKind::Q6K);
     assert_eq!(QuantKind::from_ggml(8), QuantKind::Q8_0);
     assert_eq!(QuantKind::from_ggml(6), QuantKind::Q5_0);

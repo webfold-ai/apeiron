@@ -1,0 +1,39 @@
+⚠ [1595/1659] Replayed Aeneas.Std.Num2
+warning: Aeneas/Std/Num2.lean:141:29: Variable name `cmpPartialOrdInst` is not explicitly referenced.
+
+The binding can be removed (if unused) or named `_` (if used implicitly).
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [1601/1659] Replayed Aeneas.Std.Vec
+warning: Aeneas/Std/Vec.lean:360:19: This simp argument is unused:
+  Vec.from
+
+Hint: Omit it from the simp argument list.
+  simp [Vec.set, V̵e̵c̵.̵f̵r̵o̵m̵,̵ ̵Slice.set, Slice.setAtNat]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✖ [1709/1712] Building ApeironWord (240s)
+trace: .> LEAN_PATH=$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/Cli/.lake/build/lib/lean:$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/batteries/.lake/build/lib/lean:$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/Qq/.lake/build/lib/lean:$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/aesop/.lake/build/lib/lean:$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/proofwidgets/.lake/build/lib/lean:$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/importGraph/.lake/build/lib/lean:$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/LeanSearchClient/.lake/build/lib/lean:$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/plausible/.lake/build/lib/lean:$HOME/factory/apeiron-toolchain/proof/corpus/.lake/packages/mathlib/.lake/build/lib/lean:$HOME/factory/item-hotfix-extraction-kv4/target/aeneas-model/lean/.lake/build/lib/lean:$HOME/factory/item-hotfix-extraction-kv4/proof/.lake/build/lib/lean $HOME/.elan/toolchains/leanprover--lean4---v4.31.0/bin/lean $HOME/factory/item-hotfix-extraction-kv4/proof/ApeironWord.lean -o $HOME/factory/item-hotfix-extraction-kv4/proof/.lake/build/lib/lean/ApeironWord.olean -i $HOME/factory/item-hotfix-extraction-kv4/proof/.lake/build/lib/lean/ApeironWord.ilean -c $HOME/factory/item-hotfix-extraction-kv4/proof/.lake/build/ir/ApeironWord.c --setup $HOME/factory/item-hotfix-extraction-kv4/proof/.lake/build/ir/ApeironWord.setup.json --json
+error: ApeironWord.lean:12799:2: could not synthesize default value for parameter 'hl' using tactics
+error: ApeironWord.lean:12799:2: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+error: ApeironWord.lean:12798:0: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+error: ApeironWord.lean:13857:2: could not synthesize default value for parameter 'hl' using tactics
+error: ApeironWord.lean:13857:2: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+error: ApeironWord.lean:13856:0: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+error: ApeironWord.lean:14464:0: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+error: Lean exited with code 1
+Some required targets logged failures:
+- ApeironWord
+error: build failed

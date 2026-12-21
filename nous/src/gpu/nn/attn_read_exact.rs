@@ -1429,7 +1429,9 @@ mod tests {
         }
     }
 
-    /// Writes the capture-shape modules to `ITEM723_SPV_OUT` when set, for `spirv-val` off-tree.
+    /// Writes the capture-shape modules to `ITEM723_SPV_OUT` when set, for `spirv-val` off-tree;
+    /// and the f32 carrier's at Decoration 42 and 18 to `ITEM720_SPV_OUT` when set, for the
+    /// decoration read of `evidence/item720/dec42/spv_decorations.py`.
     #[test]
     fn attn_read_module_dump() {
         if let Ok(dir) = std::env::var("ITEM723_SPV_OUT") {
@@ -1445,6 +1447,18 @@ mod tests {
                     attn_read_bytes(&AttnRead::with_carriers(256, 24, 4, 256, key, val)),
                 )
                 .expect("write the module");
+                println!("wrote {name}");
+            }
+        }
+        if let Ok(dir) = std::env::var("ITEM720_SPV_OUT") {
+            std::fs::create_dir_all(&dir).expect("the dump directory");
+            let g = AttnRead::f32(256, 24, 4, 256);
+            // 42, the law's pin; 18, `Invariant`, the control's dial (the item 720 kernel's first
+            // value under the name `NoContraction`).
+            for dec in [DEC_NO_CONTRACTION, 18] {
+                let name = format!("{dir}/attn_read_exact-dec{dec}.spv");
+                std::fs::write(&name, bytes(attn_read_module_decorated(&g, dec)))
+                    .expect("write the module");
                 println!("wrote {name}");
             }
         }

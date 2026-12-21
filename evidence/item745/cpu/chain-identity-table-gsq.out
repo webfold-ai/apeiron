@@ -1,0 +1,24 @@
+
+running 1 test
+test the_directory_by_type_against_both_served_tables ... type     tensors      blocks         bytes  native    fast       lattice    block_geom     pack_group(first tensor, k = dims[0], Q4 head)
+F32          335           0      93199872  -         -                     1/4            float row faces
+Q8_0         280    14499840     492994560  exact     fast                  32/34          as stored: q8
+Q4_K          36     4362496     628199424  exact     -                     256/144        as stored: q4
+Q5_K          24     3264512     574554112  exact     fast                  256/176        as stored: q5_k
+Q6_K           2       65536      13762560  exact     fast                  256/210        as stored: q6
+IQ2_XXS       33    34603008    2283798528  -         -          iq2_xxs    256/66         as stored: iq2_xxs
+IQ2_XS        28    29360128    2172649472  -         -          iq2_xs     256/74         as stored: iq2_xs
+IQ3_XXS        2     2097152     205520896  -         -          iq3_xxs    256/98         as stored: iq3_xxs
+IQ1_S          6     6291456     314572800  -         -          iq1_s      256/50         as stored: iq1_s
+IQ3_S         30    31457280    3460300800  -         -          iq3_s      256/110        as stored: iq3_s
+IQ2_S         15    15728640    1289748480  -         -          iq2_s      256/82         as stored: iq2_s
+IQ4_XS        36     2555904     347602944  -         -          iq4_xs     256/136        as stored: iq4_xs
+IQ1_M          6     6291456     352321536  -         -          iq1_m      256/56         as stored: iq1_m
+BF16          78           0    1146159104  -         -                     1/2            float row faces
+block_geom with a * is ggml-common.h's: format::quant::block_geom does not carry the type at this head
+served as stored by neither table at this head: none
+re-charted through f32 by the DP4A loader (the expansion path, not as stored): none
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.16s
+

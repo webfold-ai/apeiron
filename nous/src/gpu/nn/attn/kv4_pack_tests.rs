@@ -16,6 +16,10 @@
 //! writers that rope their K before packing it are run at `pos = 0`, where the packed row is the
 //! pack of the uploaded values.
 //!
+//! Every device test's body runs on the one device thread of
+//! [`super::kv4_test_support::on_device_thread`] (the kv4 parallel stall, Orca item 720): the
+//! libtest thread owns no driver workers, and the device tests serialize on the device.
+//!
 //! ```text
 //! VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 //!   cargo test --release --features gpu --lib kv4_pack -- --nocapture
@@ -45,6 +49,10 @@ fn report(label: &str, n: usize, bad: usize, skbad: usize) {
 /// forms, with and without the qkv bias.
 #[test]
 fn fused_rope_kv_fold_k4_writes_the_cpu_pack() {
+    on_device_thread(fused_rope_kv_fold_k4_writes_the_cpu_pack_body);
+}
+
+fn fused_rope_kv_fold_k4_writes_the_cpu_pack_body() {
     let vk = match unsafe { Vk::load() } {
         Ok(vk) => vk,
         Err(e) => {
@@ -159,6 +167,10 @@ fn fused_rope_kv_fold_k4_writes_the_cpu_pack() {
 /// of the batch.
 #[test]
 fn kv_seed_k4_writes_the_cpu_pack() {
+    on_device_thread(kv_seed_k4_writes_the_cpu_pack_body);
+}
+
+fn kv_seed_k4_writes_the_cpu_pack_body() {
     let vk = match unsafe { Vk::load() } {
         Ok(vk) => vk,
         Err(e) => {
@@ -246,6 +258,10 @@ fn kv_seed_k4_writes_the_cpu_pack() {
 /// the inactive one.
 #[test]
 fn qkv_rope_batch_k4_seeds_the_cpu_pack() {
+    on_device_thread(qkv_rope_batch_k4_seeds_the_cpu_pack_body);
+}
+
+fn qkv_rope_batch_k4_seeds_the_cpu_pack_body() {
     let vk = match unsafe { Vk::load() } {
         Ok(vk) => vk,
         Err(e) => {
@@ -359,6 +375,10 @@ fn cpu_code(v: f32, scale: f32) -> f32 {
 /// value the attention reads, not the shape.
 #[test]
 fn qkv_rope_batch_v_absmax_is_the_row_at_the_device_width() {
+    on_device_thread(qkv_rope_batch_v_absmax_is_the_row_at_the_device_width_body);
+}
+
+fn qkv_rope_batch_v_absmax_is_the_row_at_the_device_width_body() {
     let vk = match unsafe { Vk::load() } {
         Ok(vk) => vk,
         Err(e) => {
@@ -524,6 +544,10 @@ fn qkv_rope_absmax_layout_follows_the_subgroup_width() {
 /// the K words at `hd/8` per row, the `G` scales per position, the int8 V and its scale.
 #[test]
 fn pool_fill_v8_k4_is_a_copy() {
+    on_device_thread(pool_fill_v8_k4_is_a_copy_body);
+}
+
+fn pool_fill_v8_k4_is_a_copy_body() {
     let vk = match unsafe { Vk::load() } {
         Ok(vk) => vk,
         Err(e) => {

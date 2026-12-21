@@ -15,10 +15,13 @@
 // the tensors are read at their directory offsets; nothing is copied. The GGUF directory is parsed
 // here (v3 only, little-endian), far enough to reach the tensor table.
 //
-//   item719-llama-oracle <libggml-base.so> <file.gguf> <type-id> [--stream]
+//   item719-llama-oracle <libggml-base.so> <file.gguf> <type-id> [--stream] [--only <name>]
 //
 // With `--stream`, the input is a raw concatenation of blocks of that type instead of a GGUF (the
-// synthetic exhaustive fixture), and every block is scored.
+// synthetic exhaustive fixture), and every block is scored. With `--only <name>` (a GGUF input),
+// only the tensors whose directory name is exactly <name> are scored, so one tensor's aggregates
+// can be pinned against this oracle (item 745: the dense chain's embedding / LM head). Without
+// it every tensor of the type is scored, exactly as before.
 //
 // Provenance: the library is the box's own build of the pinned commit; `git -C ~/llama.cpp log -1`
 // is read by the caller and recorded beside the output.
@@ -38,7 +41,7 @@ static uint32_t rd32(const unsigned char *p) { uint32_t v; memcpy(&v, p, 4); ret
 typedef void (*dequant_fn)(const void *, float *, int64_t);
 
 static const struct { uint32_t id; const char *name; const char *sym; int qk; int bb; } TYPES[] = {
-    // item 726: block_q5_K at af6528e (ggml-common.h) = f16 d, f16 dmin, scales[12], qh[32], qs[128] = 176 B
+    // item 726 / item 728: block_q5_K at af6528e (ggml-common.h) = f16 d, f16 dmin, scales[12], qh[32], qs[128] = 176 B
     {13, "Q5_K", "dequantize_row_q5_K", 256, 176},
     {16, "IQ2_XXS", "dequantize_row_iq2_xxs", 256, 66},
     {17, "IQ2_XS", "dequantize_row_iq2_xs", 256, 74},
@@ -56,8 +59,15 @@ static const struct { uint32_t id; const char *name; const char *sym; int qk; in
 };
 
 int main(int argc, char **argv) {
-    if (argc < 4) { fprintf(stderr, "usage: %s <libggml-base.so> <file> <type-id> [--stream]\n", argv[0]); return 2; }
-    const int stream = argc > 4 && strcmp(argv[4], "--stream") == 0;
+    if (argc < 4) { fprintf(stderr, "usage: %s <libggml-base.so> <file> <type-id> [--stream] [--only <name>]\n", argv[0]); return 2; }
+    int stream = 0;
+    const char *only = NULL;
+    for (int i = 4; i < argc; i++) {
+        if (strcmp(argv[i], "--stream") == 0) stream = 1;
+        else if (strcmp(argv[i], "--only") == 0 && i + 1 < argc) only = argv[++i];
+        else { fprintf(stderr, "bad argument %s\n", argv[i]); return 2; }
+    }
+    if (only && stream) { fprintf(stderr, "--only reads a GGUF directory; it cannot combine with --stream\n"); return 2; }
     uint32_t want = (uint32_t)strtoul(argv[3], NULL, 10);
     const char *sym = NULL; int qk = 0, bb = 0;
     for (size_t i = 0; i < sizeof(TYPES) / sizeof(TYPES[0]); i++)
@@ -120,20 +130,22 @@ int main(int argc, char **argv) {
         // known only after the LAST info, so the table is read twice: once to collect, once (after
         // the padding) to score.
         const uint64_t align = 32; // the file's general.alignment (its directory says 32)
-        typedef struct { uint32_t ty; uint64_t nel; uint64_t off; } tinfo;
+        typedef struct { uint32_t ty; uint64_t nel; uint64_t off; const char *name; uint64_t nlen; } tinfo;
         tinfo *infos = calloc((size_t)nt + 1, sizeof(tinfo));
         for (uint64_t i = 0; i < nt; i++) {
-            uint64_t nl = rd64(base + o); o += 8 + nl;
+            uint64_t nl = rd64(base + o); const char *nm = (const char *)(base + o + 8); o += 8 + nl;
             uint32_t nd = rd32(base + o); o += 4;
             uint64_t nel = 1; for (uint32_t d = 0; d < nd; d++) { nel *= rd64(base + o); o += 8; }
             uint32_t ty = rd32(base + o); o += 4;
             uint64_t off = rd64(base + o); o += 8;
             infos[i].ty = ty; infos[i].nel = nel; infos[i].off = off;
+            infos[i].name = nm; infos[i].nlen = nl;
         }
         size_t pad = ((size_t)align - o % (size_t)align) % (size_t)align;
         size_t data_start = o + pad;
         for (uint64_t i = 0; i < nt; i++) {
             uint32_t ty = infos[i].ty; uint64_t nel = infos[i].nel, off = infos[i].off;
+            if (only && (strlen(only) != infos[i].nlen || memcmp(infos[i].name, only, infos[i].nlen))) continue;
             if (ty == want) {
                 uint64_t nb = nel / (uint64_t)qk;
                 if (nb * (uint64_t)qk != nel) { fprintf(stderr, "tensor %llu not whole blocks\n", (unsigned long long)i); return 2; }
@@ -156,5 +168,6 @@ int main(int argc, char **argv) {
            want, sym, (unsigned long long)tensors, (unsigned long long)blocks, (unsigned long long)elems,
            (unsigned long long)nan, (double)maxabs,
            (unsigned long long)sum, (unsigned long long)xors, (unsigned long long)mix);
+    if (only) printf("filter: only tensor %s\n", only);
     return 0;
 }

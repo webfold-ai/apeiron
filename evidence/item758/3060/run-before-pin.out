@@ -1,0 +1,59 @@
+2026-12-21T11:06:20Z gap: latest release 2026-12-21T11:00:04Z (376s ago, across $HOME/factory/*lease*.log $HOME/factory/item*/evidence/*/3060/lease.log); sleeping 524s of the 900s gap
+2026-12-21T11:15:04Z foreign holder pid 1393835 on inode 15001906: waiting for its release
+2026-12-21T11:34:37Z foreign holder released after 1173s of this wait; gap 900s
+2026-12-21T11:49:50Z lease taken (flock inode 15001906, holder pid 1362612, verified in /proc/locks: 3 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: moe-q5k binary: env (fd 9 closed for it, run timeout 1800s)
+
+running 1 test
+test q5_k_moe_dp4a_against_the_exact_fold_and_the_dense_kernel ... device: NVIDIA GeForce RTX 3060
+blk.0.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x929acad1fdbc763d
+blk.1.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x7c6f1c181b8d6aaf
+blk.2.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x0fa9e1a0111465e5
+blk.3.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x2a0693f52fbabe54
+blk.4.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xdabd922cdfe3bbd9
+blk.5.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x8cd23cedd6f80ebc
+blk.6.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xf217149788cd20d0
+blk.7.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xa77539c3bc5a8736
+blk.10.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x4381b78d4487caad
+blk.11.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x649c2f1acc167810
+blk.12.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x77ad57e449f5f20c
+blk.13.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xd961b93e1924a161
+blk.14.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x3745e88c89cea719
+blk.15.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x2f5dc544da830b78
+blk.8.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x8866cd9957157dfe
+blk.9.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x3fcc4c68ed53cdf0
+blk.16.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x026f742ce6b330dd
+blk.17.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x2c2d0c9d07c7c6a5
+blk.18.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x472f1c086814efde
+blk.19.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x3e0e7f6a17ab6d7f
+blk.20.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x9b9d5b8091265bb1
+blk.21.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x6f87daab2d9a62e6
+blk.22.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x0d56f0b389461ca3
+blk.23.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x7544a4f3ef1d7a0c
+blk.24.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x07a5aa1bb4294abf
+blk.25.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xa6118dbe9340840c
+blk.26.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x96beeafc29410541
+blk.27.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x449c2664d3e04722
+blk.28.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x62022ad5880f76c3
+blk.29.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0x7e2d158c5b8983cd
+blk.30.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xa1ed1bb5a91f0d2a
+blk.31.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xb93ee7face82c286
+blk.40.ffn_down_exps.weight [512, 2048*256 rows, 2048/expert]: 2 x 512 rows, MoE == dense bit for bit on both slots, within the epilogue bound; digest so far 0xafda241ae4a7fec7
+33792 routed rows over 33 Q5_K ffn_down_exps tensors in 0.6 s: worst max abs 1.1423253454267979e-8 against worst bound 7.859264537918298e-7; f32 expansions 0
+Q5_K MoE digest 0xafda241ae4a7fec7 (device: NVIDIA GeForce RTX 3060)
+
+thread 'q5_k_moe_dp4a_against_the_exact_fold_and_the_dense_kernel' (1531406) panicked at nous/tests/q5_k_moe_gemv.rs:505:9:
+assertion `left == right` failed: the RTX 3060 / RTX 3090 Ti MoE digits moved
+  left: 12671480199484276423
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    q5_k_moe_dp4a_against_the_exact_fold_and_the_dense_kernel
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+
+2026-12-21T11:49:51Z rc=101 vram_used_end_mib=1
+2026-12-21T11:49:51Z released

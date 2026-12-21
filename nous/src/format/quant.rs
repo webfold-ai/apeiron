@@ -9,8 +9,8 @@
 //! Refusal is explicit: every length is checked against the block geometry and every failure is a
 //! [`QuantError`]. There is no indexing before a bounds check and no panic on the data path.
 //!
-//! Implements the `F32`, `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q2_K`, `Q3_K`, `Q4_K`, `Q6_K` and `IQ4_XS`
-//! formats, and the geometry and type ids of the six low-bit faces `Q1_0`, `Q2_0`, `PQ2_0`, `TQ2_0`,
+//! Implements the `F32`, `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q2_K`, `Q3_K`, `Q4_K`, `Q5_K`, `Q6_K` and
+//! `IQ4_XS` formats, and the geometry and type ids of the six low-bit faces `Q1_0`, `Q2_0`, `PQ2_0`, `TQ2_0`,
 //! `TQ1_0` and `PTQ1_0` (whose fixed-point row dequantizers live in `crate::engine::num::dequant`).
 //! `IQ4_XS` is the first codebook i-quant ported here: its 16-entry `IQ4_NL` lattice is a constant
 //! table, so the block decodes with a lookup and no trained grid. The seven as-stored carriers of
@@ -49,6 +49,10 @@ pub const GGML_TYPE_Q2_K: u32 = 10;
 pub const GGML_TYPE_Q3_K: u32 = 11;
 /// ggml `Q4_K`.
 pub const GGML_TYPE_Q4_K: u32 = 12;
+/// ggml `Q5_K` (`ggml.h` at `af6528e`: `GGML_TYPE_Q5_K = 13`): a 256-weight affine super-block
+/// `w = d·sc·q − dmin·m` over UNSIGNED five-bit codes, the Q4_K scale packing beside a `qh` bit
+/// plane (Orca item 728's as-stored carrier on the DP4A chain).
+pub const GGML_TYPE_Q5_K: u32 = 13;
 /// ggml `Q6_K`.
 pub const GGML_TYPE_Q6_K: u32 = 14;
 /// ggml `IQ4_XS`: 4-bit codes indexing the 16-entry `IQ4_NL` lattice, with a per-32 sub-block
@@ -106,6 +110,15 @@ pub const Q2_K_BLOCK_BYTES: usize = QK_K / 16 + QK_K / 4 + 4;
 pub const Q3_K_BLOCK_BYTES: usize = QK_K / 8 + QK_K / 4 + 12 + 2;
 /// Bytes per Q4_K super-block: `f16 d`, `f16 dmin`, `scales[12]`, `qs[128]`.
 pub const Q4_K_BLOCK_BYTES: usize = 2 + 2 + 12 + QK_K / 2;
+/// Weights per Q5_K super-block (ggml `QK_K`).
+pub const Q5_K_QK: usize = QK_K;
+/// Byte offset of a Q5_K block's 32 `qh` high-bit bytes: `f16 d`, `f16 dmin`, `scales[12]`.
+pub const Q5_K_QH_OFF: usize = 2 + 2 + 12;
+/// Byte offset of a Q5_K block's 128 packed low-nibble bytes (`qs`): `qh` follows `scales`.
+pub const Q5_K_QS_OFF: usize = Q5_K_QH_OFF + QK_K / 8;
+/// Bytes per Q5_K super-block: `f16 d`, `f16 dmin`, `scales[12]`, `qh[32]`, `qs[128]` (ggml
+/// `sizeof(block_q5_K)` at `af6528e`: `2·sizeof(ggml_half) + K_SCALE_SIZE + QK_K/2 + QK_K/8`).
+pub const Q5_K_BLOCK_BYTES: usize = Q5_K_QS_OFF + QK_K / 2;
 /// Bytes per Q6_K super-block: `ql[128]`, `qh[64]`, `scales[16]`, `f16 d`.
 pub const Q6_K_BLOCK_BYTES: usize = QK_K / 2 + QK_K / 4 + QK_K / 16 + 2;
 /// Bytes of the packed 6-bit `scales`/`mins` field of a `Q4_K` block (ggml `K_SCALE_SIZE`).
@@ -243,6 +256,7 @@ pub fn block_geom(t: u32) -> Option<(usize, usize)> {
         GGML_TYPE_Q2_K => (QK_K, Q2_K_BLOCK_BYTES),
         GGML_TYPE_Q3_K => (QK_K, Q3_K_BLOCK_BYTES),
         GGML_TYPE_Q4_K => (QK_K, Q4_K_BLOCK_BYTES),
+        GGML_TYPE_Q5_K => (Q5_K_QK, Q5_K_BLOCK_BYTES),
         GGML_TYPE_Q6_K => (QK_K, Q6_K_BLOCK_BYTES),
         GGML_TYPE_IQ4_XS => (IQ4_XS_QK, IQ4_XS_BLOCK_BYTES),
         GGML_TYPE_IQ4_NL => (IQ4_NL_QK, IQ4_NL_BLOCK_BYTES),
@@ -274,6 +288,7 @@ pub fn ggml_type_name(t: u32) -> String {
         GGML_TYPE_Q2_K => String::from("Q2_K"),
         GGML_TYPE_Q3_K => String::from("Q3_K"),
         GGML_TYPE_Q4_K => String::from("Q4_K"),
+        GGML_TYPE_Q5_K => String::from("Q5_K"),
         GGML_TYPE_Q6_K => String::from("Q6_K"),
         GGML_TYPE_IQ4_XS => String::from("IQ4_XS"),
         GGML_TYPE_IQ4_NL => String::from("IQ4_NL"),
@@ -748,6 +763,108 @@ pub fn dequant_q6_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), Quant
         let mut l = 0usize;
         while l < 16 {
             out[g * 16 + l] = dl * f32::from(codes[g * 16 + l]);
+            l += 1;
+        }
+        g += 1;
+    }
+    Ok(())
+}
+
+// ── Q5_K ────────────────────────────────────────────────────────────────────────────────────────
+
+// A Q5_K block is `f16 d`, `f16 dmin`, `scales[12]` (the Q4_K family packing of eight 6-bit
+// `(scale, min)` pairs), then `qh[32]` and `qs[128]`: weight `l` of pair `pair` (a 32-byte `qs`
+// window) and parity `h` is the low (`h = 0`) or high (`h = 1`) nibble of `qs[32·pair + l]` with
+// `qh[l]` bit `2·pair + h` as its fifth bit (llama.cpp `dequantize_row_q5_K`, ggml-quants.c at
+// `af6528e`). The codes are UNSIGNED five-bit values; the slope is `d·sc`, the intercept `−dmin·m`.
+
+/// The raw little-endian `f16` bits of the Q5_K super-block scale `d`.
+pub fn q5_k_d(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, 4)?;
+    Ok(u16le(blk, 0))
+}
+
+/// The raw little-endian `f16` bits of the Q5_K super-block min scale `dmin`.
+pub fn q5_k_dmin(blk: &[u8]) -> Result<u16, QuantError> {
+    need(blk, 4)?;
+    Ok(u16le(blk, 2))
+}
+
+/// The eight `(scale, min)` pairs of a Q5_K block, in output-group order: the K-quant family
+/// packing of `scales[12]` (llama.cpp `get_scale_min_k4`, the one decode [`q4_k_scale_min`]), one
+/// pair per 32-weight group `g` (`sc_g` the slope's six-bit code, `m_g` the intercept's).
+pub fn q5_k_scale_mins(blk: &[u8]) -> Result<[(u8, u8); 8], QuantError> {
+    need(blk, Q5_K_QH_OFF)?;
+    let mut sc = [0u8; Q4_K_SCALE_SIZE];
+    sc.copy_from_slice(&blk[4..Q5_K_QH_OFF]);
+    let mut out = [(0u8, 0u8); 8];
+    let mut j = 0usize;
+    while j < 8 {
+        out[j] = q4_k_scale_min(&sc, j);
+        j += 1;
+    }
+    Ok(out)
+}
+
+/// The 32 `qh` bytes of a Q5_K block, as stored: `qh[l]` bit `2·pair + h` is the fifth bit of
+/// output `64·pair + 32·h + l`.
+pub fn q5_k_qh(blk: &[u8]) -> Result<[u8; QK_K / 8], QuantError> {
+    need(blk, Q5_K_QS_OFF)?;
+    let mut out = [0u8; QK_K / 8];
+    out.copy_from_slice(&blk[Q5_K_QH_OFF..Q5_K_QS_OFF]);
+    Ok(out)
+}
+
+/// The 128 `qs` bytes of a Q5_K block, as stored: byte `32·pair + l` holds output
+/// `64·pair + l`'s low nibble in its low half and output `64·pair + 32 + l`'s in its high half.
+pub fn q5_k_qs(blk: &[u8]) -> Result<[u8; QK_K / 2], QuantError> {
+    need(blk, Q5_K_BLOCK_BYTES)?;
+    let mut out = [0u8; QK_K / 2];
+    out.copy_from_slice(&blk[Q5_K_QS_OFF..Q5_K_BLOCK_BYTES]);
+    Ok(out)
+}
+
+/// The 256 five-bit UNSIGNED `Q5_K` codes, in output order (`0..=31`): weight `l` of pair `pair`,
+/// parity `h` is `((qs[32·pair + l] >> 4·h) & 0xF) | (((qh[l] >> (2·pair + h)) & 1) << 4)`.
+pub fn q5_k_codes(blk: &[u8]) -> Result<[u8; QK_K], QuantError> {
+    need(blk, Q5_K_BLOCK_BYTES)?;
+    let qh = &blk[Q5_K_QH_OFF..Q5_K_QS_OFF];
+    let qs = &blk[Q5_K_QS_OFF..Q5_K_BLOCK_BYTES];
+    let mut out = [0u8; QK_K];
+    let mut pair = 0usize;
+    while pair < 4 {
+        let mut l = 0usize;
+        while l < 32 {
+            let byte = qs[32 * pair + l];
+            out[64 * pair + l] = (byte & 0xF) | (((qh[l] >> (2 * pair)) & 1) << 4);
+            out[64 * pair + 32 + l] = (byte >> 4) | (((qh[l] >> (2 * pair + 1)) & 1) << 4);
+            l += 1;
+        }
+        pair += 1;
+    }
+    Ok(out)
+}
+
+/// Q5_K → `f32` (the test oracle): `w = (d·sc)·q − dmin·m`, llama.cpp `dequantize_row_q5_K`'s
+/// arithmetic and order (`d1 = d·sc`, `m1 = dmin·m`, `y = d1·q − m1`, `f32` throughout; `d1·q`
+/// needs at most 22 significant bits, so no rounding precedes the one subtraction). Never on the
+/// serving path.
+pub fn dequant_q5_k_block(blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), QuantError> {
+    #[cfg(feature = "expand-count")]
+    crate::format::expand_count::note(out.len() as u64);
+    need(blk, Q5_K_BLOCK_BYTES)?;
+    let d = f16le(blk, 0);
+    let dmin = f16le(blk, 2);
+    let pairs = q5_k_scale_mins(blk)?;
+    let codes = q5_k_codes(blk)?;
+    let mut g = 0usize;
+    while g < 8 {
+        let (sc, m) = pairs[g];
+        let d1 = d * f32::from(sc);
+        let m1 = dmin * f32::from(m);
+        let mut l = 0usize;
+        while l < 32 {
+            out[32 * g + l] = d1 * f32::from(codes[32 * g + l]) - m1;
             l += 1;
         }
         g += 1;
@@ -1791,6 +1908,7 @@ pub fn dequant_block(t: u32, blk: &[u8], out: &mut [f32; QK_K]) -> Result<(), Qu
         GGML_TYPE_Q2_K => dequant_q2_k_block(blk, out),
         GGML_TYPE_Q3_K => dequant_q3_k_block(blk, out),
         GGML_TYPE_Q4_K => dequant_q4_k_block(blk, out),
+        GGML_TYPE_Q5_K => dequant_q5_k_block(blk, out),
         GGML_TYPE_Q6_K => dequant_q6_k_block(blk, out),
         GGML_TYPE_IQ4_XS => dequant_iq4_xs_block(blk, out),
         GGML_TYPE_IQ2_XXS => dequant_iq2_xxs_block(blk, out),
@@ -1873,6 +1991,7 @@ mod tests {
         assert_eq!(block_geom(GGML_TYPE_Q2_K), Some((256, 84)));
         assert_eq!(block_geom(GGML_TYPE_Q3_K), Some((256, 110)));
         assert_eq!(block_geom(GGML_TYPE_Q4_K), Some((256, 144)));
+        assert_eq!(block_geom(GGML_TYPE_Q5_K), Some((256, 176)));
         assert_eq!(block_geom(GGML_TYPE_Q6_K), Some((256, 210)));
         assert_eq!(block_geom(GGML_TYPE_IQ4_XS), Some((256, 136)));
         assert_eq!(block_geom(3), None);
@@ -2031,6 +2150,146 @@ mod tests {
         // d = 0.5 and the raw bits decode to the same value.
         assert_eq!(q5_0_d(&blk).unwrap(), h(0.5));
         assert_eq!(q5_0_scale(&blk, 0).unwrap(), 0.5);
+    }
+
+    /// The Q5_K field readers over a hand-checked fixture: the five-bit code of weight `l` of
+    /// pair `pair`, parity `h` is the low/high nibble of `qs[32·pair + l]` with `qh[l]` bit
+    /// `2·pair + h` as its fifth bit, UNSIGNED; the `(scale, min)` pairs are the Q4_K family
+    /// packing (`get_scale_min_k4`); every reader refuses a short block.
+    #[test]
+    fn q5_k_codes_fold_the_qh_plane_unsigned() {
+        let mut blk = vec![0u8; Q5_K_BLOCK_BYTES];
+        assert_eq!(Q5_K_BLOCK_BYTES, 176, "sizeof(block_q5_K) at af6528e");
+        assert_eq!(Q5_K_QH_OFF, 16);
+        assert_eq!(Q5_K_QS_OFF, 48);
+        blk[0..2].copy_from_slice(&h(0.5).to_le_bytes());
+        blk[2..4].copy_from_slice(&h(0.25).to_le_bytes());
+        // scales[12] at offset 4: first four bytes scale 0..3, next four min 0..3 (6 bits each)
+        blk[4] = 5;
+        blk[8] = 7;
+        // qh[32] at offset 16: qh[0] bit 0 (pair 0, h = 0) and bit 3 (pair 1, h = 1)
+        blk[16] = 0b0000_1001;
+        // qs[128] at offset 48: pair 0's byte 0 = 0xA3 → output 0 low nibble 3 | 16 = 19,
+        // output 32 high nibble 0xA = 10; pair 1's byte 0 (offset 80) = 0x10 → output 64 = 0,
+        // output 96 = 1 | 16 = 17
+        blk[48] = 0xA3;
+        blk[48 + 32] = 0x10;
+        let codes = q5_k_codes(&blk).unwrap();
+        assert_eq!(codes[0], 19);
+        assert_eq!(codes[32], 10);
+        assert_eq!(codes[64], 0);
+        assert_eq!(codes[96], 17);
+        assert_eq!(codes[1], 0);
+        assert_eq!(codes[65], 0);
+        // every code is in 0..=31: unsigned, never offset
+        assert!(codes.iter().all(|&c| c <= 31));
+        assert_eq!(q5_k_d(&blk).unwrap(), h(0.5));
+        assert_eq!(q5_k_dmin(&blk).unwrap(), h(0.25));
+        assert_eq!(q5_k_scale_mins(&blk).unwrap()[0], (5, 7));
+        assert_eq!(q5_k_qh(&blk).unwrap()[0], 0b0000_1001);
+        assert_eq!(q5_k_qs(&blk).unwrap()[0], 0xA3);
+        assert_eq!(q5_k_qs(&blk).unwrap()[32], 0x10);
+        // the oracle's arithmetic and order: d1 = 0.5·5 = 2.5, m1 = 0.25·7 = 1.75
+        let mut out = [0f32; QK_K];
+        dequant_q5_k_block(&blk, &mut out).unwrap();
+        assert_eq!(out[0].to_bits(), (2.5f32 * 19.0 - 1.75).to_bits());
+        assert_eq!(out[1].to_bits(), (-1.75f32).to_bits());
+        // group 1 (outputs 32..63): scale 0, min 0 → y = 0·q − 0 = 0
+        assert_eq!(out[32], 0.0);
+        // short blocks refuse
+        assert_eq!(
+            q5_k_codes(&blk[..Q5_K_BLOCK_BYTES - 1]).err(),
+            Some(QuantError::Truncated {
+                need: Q5_K_BLOCK_BYTES,
+                have: Q5_K_BLOCK_BYTES - 1
+            })
+        );
+        assert_eq!(
+            q5_k_scale_mins(&blk[..Q5_K_QH_OFF - 1]).err(),
+            Some(QuantError::Truncated {
+                need: Q5_K_QH_OFF,
+                have: Q5_K_QH_OFF - 1
+            })
+        );
+        assert!(matches!(
+            q5_k_d(&blk[..3]),
+            Err(QuantError::Truncated { need: 4, have: 3 })
+        ));
+        assert_eq!(ggml_type_name(GGML_TYPE_Q5_K), "Q5_K");
+    }
+
+    /// `dequant_q5_k_block` is llama.cpp's `dequantize_row_q5_K` in its operation order, cast for
+    /// cast: an inline transcription of ggml-quants.c at `af6528e` (`d1 = d·sc`, `m1 = min·m`,
+    /// `y = d1·(lo + qh ? 16 : 0) − m1`) over random blocks whose `d`/`dmin` cycle nine finite
+    /// `f16` values (normal, subnormal, negative, maximal, tiny) is bit-identical to it.
+    #[test]
+    fn q5_k_dequant_is_llama_cpp_order() {
+        fn scale_min(q: &[u8], j: usize) -> (u8, u8) {
+            if j < 4 {
+                (q[j] & 63, q[j + 4] & 63)
+            } else {
+                (
+                    (q[j + 4] & 0xF) | ((q[j - 4] >> 6) << 4),
+                    (q[j + 4] >> 4) | ((q[j] >> 6) << 4),
+                )
+            }
+        }
+        fn llamacpp(blk: &[u8], y: &mut [f32; QK_K]) {
+            let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+            let min = f16_to_f32(u16::from_le_bytes([blk[2], blk[3]]));
+            let (sc, qh, qs) = (&blk[4..16], &blk[16..48], &blk[48..176]);
+            let mut is = 0usize;
+            let (mut u1, mut u2) = (1u8, 2u8);
+            for j in (0..QK_K).step_by(64) {
+                let (s0, m0) = scale_min(sc, is);
+                let d1 = d * f32::from(s0);
+                let m1 = min * f32::from(m0);
+                let (s1, m1b) = scale_min(sc, is + 1);
+                let d2 = d * f32::from(s1);
+                let m2 = min * f32::from(m1b);
+                let ql = &qs[j / 2..j / 2 + 32];
+                for l in 0..32 {
+                    let v = f32::from((ql[l] & 0xF) | if qh[l] & u1 != 0 { 16 } else { 0 });
+                    y[j + l] = d1 * v - m1;
+                }
+                for l in 0..32 {
+                    let v = f32::from((ql[l] >> 4) | if qh[l] & u2 != 0 { 16 } else { 0 });
+                    y[j + 32 + l] = d2 * v - m2;
+                }
+                is += 2;
+                u1 <<= 2;
+                u2 <<= 2;
+            }
+        }
+        const D: [u16; 9] = [
+            0x3800, 0x0001, 0xbc00, 0x7bff, 0x0400, 0x3555, 0xcb00, 0x6800, 0x3c00,
+        ];
+        let mut s = 0x0719_5e1du64;
+        let mut checked = 0usize;
+        for b in 0..512usize {
+            let mut blk = vec![0u8; Q5_K_BLOCK_BYTES];
+            for byte in &mut blk[4..] {
+                s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                *byte = (s >> 33) as u8;
+            }
+            blk[0..2].copy_from_slice(&D[b % 9].to_le_bytes());
+            blk[2..4].copy_from_slice(&D[(b / 9) % 9].to_le_bytes());
+            let mut want = [0f32; QK_K];
+            llamacpp(&blk, &mut want);
+            let mut got = [0f32; QK_K];
+            dequant_q5_k_block(&blk, &mut got).unwrap();
+            for j in 0..QK_K {
+                assert_eq!(
+                    got[j].to_bits(),
+                    want[j].to_bits(),
+                    "block {b} lane {j}: got {:e} want {:e}",
+                    got[j],
+                    want[j]
+                );
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 512 * QK_K);
     }
 
     #[test]

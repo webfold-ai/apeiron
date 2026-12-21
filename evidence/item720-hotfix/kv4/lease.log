@@ -1,0 +1,15 @@
+2026-12-20T17:32:18Z gap: waiting 274s from the latest release 2026-12-20T17:21:52Z
+2026-12-20T17:36:52Z lease hold label=diag-main inode=15001906 granted=2026-12-20T17:36:52Z flock='45: FLOCK  ADVISORY  WRITE 3277027 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB
+2026-12-20T17:36:52Z lease release label=diag-main inode=15001906 end=2026-12-20T17:36:52Z rc=0
+2026-12-20T17:39:12Z gap: waiting 760s from the latest release 2026-12-20T17:36:52Z
+2026-12-20T17:51:52Z lease hold label=diag-main inode=15001906 granted=2026-12-20T17:51:52Z flock='49: FLOCK  ADVISORY  WRITE 3299700 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB
+2026-12-20T17:58:38Z lease release label=diag-main inode=15001906 end=2026-12-20T17:58:38Z rc=0
+2026-12-20T18:00:42Z gap: waiting 776s from the latest release 2026-12-20T17:58:38Z
+2026-12-20T18:13:38Z lease hold label=attr inode=15001906 granted=2026-12-20T18:13:38Z flock='15: FLOCK  ADVISORY  WRITE 3323657 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB
+2026-12-20T18:22:27Z lease release label=attr inode=15001906 end=2026-12-20T18:22:27Z rc=0
+2026-12-20T19:31:51Z gap: the latest release is 2026-12-20T18:40:39Z, 3072s ago
+2026-12-20T19:44:34Z lease hold label=proof inode=15001906 granted=2026-12-20T19:44:34Z flock='15: FLOCK  ADVISORY  WRITE 3416822 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB
+2026-12-20T19:44:34Z lease release label=proof inode=15001906 end=2026-12-20T19:44:34Z rc=127
+2026-12-20T19:47:00Z gap: waiting 754s from the latest release 2026-12-20T19:44:34Z
+2026-12-20T20:00:31Z lease hold label=proof inode=15001906 granted=2026-12-20T20:00:31Z flock='1: FLOCK  ADVISORY  WRITE 3448853 fc:00:15001906 0 EOF' device=NVIDIA GeForce RTX 3060 util=0% mem=1MiB
+2026-12-20T20:19:31Z lease release label=proof inode=15001906 end=2026-12-20T20:19:31Z rc=0

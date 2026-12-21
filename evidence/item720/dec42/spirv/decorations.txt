@@ -1,8 +1,7 @@
-== the SPIR-V read of the attention module at the head 5b2683f88f80b4e90a42833a93f472c75b224e07 and at the control (Decoration 18) 2026-12-21T06:15:10Z
-host: $BOX; the head's harness $HOME/factory/item720-dec42-bin/nous-5b2683f88f80b4e90a42833a93f472c75b224e07 sha256 61c9f53f0c2b11110e6349da3862a442e45ed427dd2ae6e1d6bbcb981b8cd190
-the control's harness $HOME/factory/item720-dec42-bin/nous-dec18-5b2683f88f80b4e90a42833a93f472c75b224e07 sha256 55f39804b100d6a5bb0d33494b765818a8930a93ad2229c0cb7874302cb45534
-the head's module (Decoration 42): evidence/item720/dec42/spirv/attn_read_exact-dec42.spv sha256 1b550198ad3b4865dbfa39fd9af9c9dc289f143200967190b9b7b98f21501089
-head: 1704 words, version word 0x10300 (SPIR-V 1.1), generator 0x0, id bound 295
+== the SPIR-V read of the attention module at the head ae942ece66ee8afd2d553e60ed8c651b31e6e6d7, at Decoration 42 and at the control (Decoration 18) 2026-12-21T11:38:39Z
+host: $BOX; the harness $HOME/factory/item720-dec42-bin/nous-ae942ece66ee8afd2d553e60ed8c651b31e6e6d7 sha256 674bb89455c2b8a2af54506e84a578faa2a565987f21e416e3c17164f17f027d
+the head's module (Decoration 42): evidence/item720/dec42/spirv/attn_read_exact-dec42.spv sha256 565c34292c2aff8483c1aa601b8681235810079bc5f46a2d404308bc8c644631
+head: 2072 words, version word 0x10300 (SPIR-V 1.1), generator 0x0, id bound 360
   [    31] OpDecorate       %11         11 BuiltIn        28
   [    35] OpDecorate       %16          6 ArrayStride    4
   [    39] OpDecorate       %17          2 Block          
@@ -28,15 +27,38 @@ head: 1704 words, version word 0x10300 (SPIR-V 1.1), generator 0x0, id bound 295
   [   119] OpDecorate       %33         34 DescriptorSet  0
   [   123] OpDecorate       %33         33 Binding        6
   [   127] OpDecorate       %44         11 BuiltIn        29
-  [   131] OpDecorate       %92         42 NoContraction  
-  [   134] OpDecorate       %94         42 NoContraction  
-  [   137] OpDecorate       %98         42 NoContraction  
-  [   140] OpDecorate       %233        42 NoContraction  
-  [   143] OpDecorate       %284        42 NoContraction  
-  [   146] OpDecorate       %286        42 NoContraction  
-  Decoration 42 NoContraction: 6; Decoration 18 Invariant: 0; OpDecorate + OpMemberDecorate: 31
-the control's module (Decoration 18): evidence/item720/dec42/spirv/attn_read_exact-dec18.spv sha256 85ed18886df462ccc0cba158abaa52889cdab2b520413cc4ec3b7453d2ea0098
-control: 1704 words, version word 0x10300 (SPIR-V 1.1), generator 0x0, id bound 295
+  [   131] OpDecorate       %94         42 NoContraction  
+  [   134] OpDecorate       %96         42 NoContraction  
+  [   137] OpDecorate       %100        42 NoContraction  
+  [   140] OpDecorate       %212        42 NoContraction  
+  [   143] OpDecorate       %220        42 NoContraction  
+  [   146] OpDecorate       %222        42 NoContraction  
+  [   149] OpDecorate       %235        42 NoContraction  
+  [   152] OpDecorate       %236        42 NoContraction  
+  [   155] OpDecorate       %238        42 NoContraction  
+  [   158] OpDecorate       %239        42 NoContraction  
+  [   161] OpDecorate       %240        42 NoContraction  
+  [   164] OpDecorate       %242        42 NoContraction  
+  [   167] OpDecorate       %244        42 NoContraction  
+  [   170] OpDecorate       %245        42 NoContraction  
+  [   173] OpDecorate       %247        42 NoContraction  
+  [   176] OpDecorate       %248        42 NoContraction  
+  [   179] OpDecorate       %250        42 NoContraction  
+  [   182] OpDecorate       %251        42 NoContraction  
+  [   185] OpDecorate       %253        42 NoContraction  
+  [   188] OpDecorate       %254        42 NoContraction  
+  [   191] OpDecorate       %256        42 NoContraction  
+  [   194] OpDecorate       %258        42 NoContraction  
+  [   197] OpDecorate       %259        42 NoContraction  
+  [   200] OpDecorate       %260        42 NoContraction  
+  [   203] OpDecorate       %269        42 NoContraction  
+  [   206] OpDecorate       %270        42 NoContraction  
+  [   209] OpDecorate       %299        42 NoContraction  
+  [   212] OpDecorate       %349        42 NoContraction  
+  [   215] OpDecorate       %351        42 NoContraction  
+  Decoration 42 NoContraction: 29; Decoration 18 Invariant: 0; OpDecorate + OpMemberDecorate: 54
+the control's module (Decoration 18): evidence/item720/dec42/spirv/attn_read_exact-dec18.spv sha256 dd3fbaa25bc02e8ef60a6db11ad7b02720e775bc82c0b6bd043a504ec428812e
+control: 2072 words, version word 0x10300 (SPIR-V 1.1), generator 0x0, id bound 360
   [    31] OpDecorate       %11         11 BuiltIn        28
   [    35] OpDecorate       %16          6 ArrayStride    4
   [    39] OpDecorate       %17          2 Block          
@@ -62,20 +84,44 @@ control: 1704 words, version word 0x10300 (SPIR-V 1.1), generator 0x0, id bound 
   [   119] OpDecorate       %33         34 DescriptorSet  0
   [   123] OpDecorate       %33         33 Binding        6
   [   127] OpDecorate       %44         11 BuiltIn        29
-  [   131] OpDecorate       %92         18 Invariant      
-  [   134] OpDecorate       %94         18 Invariant      
-  [   137] OpDecorate       %98         18 Invariant      
-  [   140] OpDecorate       %233        18 Invariant      
-  [   143] OpDecorate       %284        18 Invariant      
-  [   146] OpDecorate       %286        18 Invariant      
-  Decoration 42 NoContraction: 0; Decoration 18 Invariant: 6; OpDecorate + OpMemberDecorate: 31
-word for word: 6 of 1704 words differ
+  [   131] OpDecorate       %94         18 Invariant      
+  [   134] OpDecorate       %96         18 Invariant      
+  [   137] OpDecorate       %100        18 Invariant      
+  [   140] OpDecorate       %212        18 Invariant      
+  [   143] OpDecorate       %220        42 NoContraction  
+  [   146] OpDecorate       %222        42 NoContraction  
+  [   149] OpDecorate       %235        42 NoContraction  
+  [   152] OpDecorate       %236        42 NoContraction  
+  [   155] OpDecorate       %238        42 NoContraction  
+  [   158] OpDecorate       %239        42 NoContraction  
+  [   161] OpDecorate       %240        42 NoContraction  
+  [   164] OpDecorate       %242        42 NoContraction  
+  [   167] OpDecorate       %244        42 NoContraction  
+  [   170] OpDecorate       %245        42 NoContraction  
+  [   173] OpDecorate       %247        42 NoContraction  
+  [   176] OpDecorate       %248        42 NoContraction  
+  [   179] OpDecorate       %250        42 NoContraction  
+  [   182] OpDecorate       %251        42 NoContraction  
+  [   185] OpDecorate       %253        42 NoContraction  
+  [   188] OpDecorate       %254        42 NoContraction  
+  [   191] OpDecorate       %256        42 NoContraction  
+  [   194] OpDecorate       %258        42 NoContraction  
+  [   197] OpDecorate       %259        42 NoContraction  
+  [   200] OpDecorate       %260        42 NoContraction  
+  [   203] OpDecorate       %269        42 NoContraction  
+  [   206] OpDecorate       %270        42 NoContraction  
+  [   209] OpDecorate       %299        18 Invariant      
+  [   212] OpDecorate       %349        18 Invariant      
+  [   215] OpDecorate       %351        18 Invariant      
+  Decoration 42 NoContraction: 22; Decoration 18 Invariant: 7; OpDecorate + OpMemberDecorate: 54
+word for word: 7 of 2072 words differ
   [   133] control  18 -> head  42: word 2 of the instruction at [131] (opcode 71 OpDecorate)
   [   136] control  18 -> head  42: word 2 of the instruction at [134] (opcode 71 OpDecorate)
   [   139] control  18 -> head  42: word 2 of the instruction at [137] (opcode 71 OpDecorate)
   [   142] control  18 -> head  42: word 2 of the instruction at [140] (opcode 71 OpDecorate)
-  [   145] control  18 -> head  42: word 2 of the instruction at [143] (opcode 71 OpDecorate)
-  [   148] control  18 -> head  42: word 2 of the instruction at [146] (opcode 71 OpDecorate)
+  [   211] control  18 -> head  42: word 2 of the instruction at [209] (opcode 71 OpDecorate)
+  [   214] control  18 -> head  42: word 2 of the instruction at [212] (opcode 71 OpDecorate)
+  [   217] control  18 -> head  42: word 2 of the instruction at [215] (opcode 71 OpDecorate)
 every differing word is the decoration operand of an OpDecorate, 18 -> 42: yes
-VERDICT: the head's module carries NoContraction as Decoration 42 on six results and Invariant (18) on none; the control's carries 18 on the same six and 42 on none; no other word differs
-rc=0 end=2026-12-21T06:15:10Z
+VERDICT: the head's module carries NoContraction as Decoration 42 on 29 results (7 of the attention kernel, 22 of the pinned exp) and Invariant (18) on none; the control's carries 18 on the attention kernel's 7 and 42 on the pinned exp's 22; no other word differs
+rc=0 end=2026-12-21T11:38:40Z

@@ -1515,6 +1515,30 @@ const OP_DECORATE: u32 = 71;
 const DEC_NO_CONTRACTION: u32 = 42;
 const DEC_INVARIANT: u32 = 18;
 
+/// The attention kernel's own decorated float results in [`attn_read_module_decorated`]'s body:
+/// the score dot's f64 product and sum, the scale product, the exp input's f64 difference, the z
+/// sum's f64 add, and the f32 output's product and sum. Seven `deco_f` calls, one per result.
+const ATTN_READ_DECORATIONS: usize = 7;
+/// The pinned exp's decorated float operations: 12 products, 8 sums and 2 differences
+/// (`exp_pinned`'s specification, pinned by its own `the_device_exp_is_the_spec_s_operations`).
+/// `exp_pinned_f` decorates them with `exp_pinned::Kb::no_contract`, which writes 42 whatever
+/// the attention builder's dial is.
+const EXP_PINNED_DECORATIONS: usize = 22;
+
+/// For each word of a module, the instruction it belongs to: (start, opcode, offset in it).
+fn instruction_owners(words: &[u32]) -> Vec<(usize, u32, usize)> {
+    let mut owner = vec![(0usize, 0u32, 0usize); words.len()];
+    let mut i = 5; // the header: magic, version, generator, bound, schema
+    while i < words.len() {
+        let wc = ((words[i] >> 16) as usize).max(1);
+        for j in i..i + wc {
+            owner[j] = (i, words[i] & 0xffff, j - i);
+        }
+        i += wc;
+    }
+    owner
+}
+
 /// The counts of `NoContraction` (42) and `Invariant` (18) `OpDecorate`s in a module's words.
 fn decoration_counts(words: &[u32]) -> (usize, usize) {
     let (mut pinned, mut invariant) = (0usize, 0usize);
@@ -1551,8 +1575,8 @@ fn the_read_pins_contraction_with_decoration_42() {
             "THE PIN: attn_read_exact hd={hd} nh={nh} nkv={nkv} wg={wg}: {pinned} NoContraction (42) sites, {invariant} Invariant (18)"
         );
         assert!(
-            pinned >= 6,
-            "hd={hd} nh={nh}: {pinned} NoContraction sites under the six pinned instructions"
+            pinned >= ATTN_READ_DECORATIONS,
+            "hd={hd} nh={nh}: {pinned} NoContraction sites under the law's seven decorated results"
         );
         assert_eq!(
             invariant, 0,
@@ -1601,12 +1625,14 @@ fn fed_parts(
 
 /// THE CONTROL for the `fed` count, kept runnable: the same rows and the same law through the same
 /// builder with the law's sites decorated 18 (`Invariant`, the first form's value) - a module word
-/// for word the head's except those operands, which [`the_read_pins_contraction_with_decoration_42`]
-/// reads. Under 18 the driver contracts the output chain's products into its sums, so fed the
-/// device's own exp values the host's arithmetic does not reproduce the device's output: the `fed`
-/// output count is asserted NON-ZERO, while the weights (a sum of exps and a cast: no product)
-/// still are the host's, asserted 0. Without this test the zero at the head is an unfalsifiable
-/// reading; with it, the mutation the oracle exists to catch is a run.
+/// for word the head's except those operands. The pin asserts the RELATIVE truth: the attention
+/// kernel's own seven decoration operands differ, 42 -> 18, and the pinned exp's twenty-two stay
+/// 42 (its `no_contract` writes the constant, not the dial). Under 18 the driver contracts the
+/// output chain's products into its sums, so fed the device's own exp values the host's
+/// arithmetic does not reproduce the device's output: the `fed` output count is asserted
+/// NON-ZERO, while the weights (a sum of exps and a cast: no product) still are the host's,
+/// asserted 0. Without this test the zero at the head is an unfalsifiable reading; with it, the
+/// mutation the oracle exists to catch is a run.
 #[test]
 #[ignore = "needs a Vulkan device with Float64 and the item 720 capture; the control at Decoration 18"]
 fn the_control_at_decoration_18_is_not_the_host_arithmetic() {
@@ -1638,18 +1664,45 @@ fn the_control_at_decoration_18_is_not_the_host_arithmetic() {
     let g = AttnRead::f32(hd as u32, nh as u32, nkv as u32, WG);
     let module42 = attn_read_module_decorated(&g, DEC_NO_CONTRACTION);
     let (pinned, invariant) = decoration_counts(&module42);
-    assert!(pinned >= 6, "the law's {pinned} NoContraction sites");
-    assert_eq!(invariant, 0, "18 is Invariant, not NoContraction");
+    assert_eq!(
+        (pinned, invariant),
+        (ATTN_READ_DECORATIONS + EXP_PINNED_DECORATIONS, 0),
+        "the law's seven decorated results and the pinned exp's twenty-two, 18 nowhere"
+    );
     let module = attn_read_module_decorated(&g, DEC_INVARIANT);
     let (pinned18, invariant18) = decoration_counts(&module);
     println!(
         "THE CONTROL: the dispatched module at Decoration 18: {pinned18} NoContraction (42) sites, {invariant18} Invariant (18) (at 42: {pinned} and {invariant})"
     );
+    // THE RELATIVE TRUTH: the same module word for word except the attention kernel's own seven
+    // decoration operands, 42 -> 18; the pinned exp's twenty-two stay 42 (its `no_contract`
+    // writes the constant, not the dial).
     assert_eq!(
         (pinned18, invariant18),
-        (0, pinned),
-        "the control's module carries 18 on the law's sites and 42 on none"
+        (EXP_PINNED_DECORATIONS, ATTN_READ_DECORATIONS),
+        "the control flips the attention kernel's seven and leaves the pinned exp's twenty-two at 42"
     );
+    assert_eq!(module.len(), module42.len(), "the module's length");
+    let owner42 = instruction_owners(&module42);
+    let owner18 = instruction_owners(&module);
+    assert_eq!(owner42, owner18, "the instruction stream is the head's");
+    let diff: Vec<usize> = (0..module42.len())
+        .filter(|&i| module42[i] != module[i])
+        .collect();
+    assert_eq!(diff.len(), ATTN_READ_DECORATIONS, "the differing words");
+    for &i in &diff {
+        assert_eq!(owner42[i].2, 2, "word {i} is a decoration operand");
+        assert_eq!(
+            module42[owner42[i].0] & 0xffff,
+            OP_DECORATE,
+            "word {i} is under an OpDecorate"
+        );
+        assert_eq!(
+            (module42[i], module[i]),
+            (DEC_NO_CONTRACTION, DEC_INVARIANT),
+            "word {i}: 42 at the head, 18 under the control"
+        );
+    }
     let (got, ex_dev, wa_dev, _run) = unsafe {
         run_read(
             &gpu,

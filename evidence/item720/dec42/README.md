@@ -2,7 +2,8 @@
 
 PR 128's attention read (`nous::gpu::nn::attn_read_exact`) decorated its six products and sums
 `NoContraction` with SPIR-V Decoration **18**, which is `Invariant`; `NoContraction` is Decoration
-**42**. The NVIDIA driver reads an `Invariant` id as no constraint and contracted every product
+**42**. (At the merged head the read has seven decorated results: the exp input's f64 difference
+joined them with the pinned exp.) The NVIDIA driver reads an `Invariant` id as no constraint and contracted every product
 feeding a sum into a fused multiply-add on both cards — the item 723 lane's probe (PR 132 at
 `ab69de5d`): 4,096 of 4,096 inputs where the separately rounded and the fused forms differ, in
 binary32 and in binary64 alike; under 42 both cards keep every rounding. So the first form's f64
@@ -24,19 +25,24 @@ under the lease.
 ## The SPIR-V read (`spirv/decorations.txt`)
 
 The attention module at the capture's shape (head_dim 256, 24 heads over 4 key heads, a workgroup
-of 256 — the dump test's) is written by the head's lib harness and by the control's harness (the
-kernel at 18), and `spv_decorations.py` walks both as words; read at `ba2e8c84` and again at
-`5b2683f8` (the builder's decoration parameter changes no word: the same sha256). The head's module (sha256
-`1b550198…`, 1,704 words): `OpDecorate … 42 NoContraction` on six results — `%92`, `%94`, `%98`
-(the score dot's multiply and add, the scale), `%233` (the z sum's add), `%284`, `%286` (the
-output's multiply and add) — and Decoration 18 on none; the other decorations are the builder's
-own (Block, ArrayStride, BuiltIn, Binding, DescriptorSet; Offset as `OpMemberDecorate`). The
-control's module (sha256 `85ed1888…`) carries 18 on the same six and 42 on none. Word for word,
-**6 of 1,704 words differ**, each the decoration operand of an `OpDecorate`, 18 → 42 [receipt:
+of 256) is written by the lib harness at Decoration 42 and at 18 (`attn_read_module_dump`,
+`ITEM720_SPV_OUT`), and `spv_decorations.py` walks both as words. At the merged head
+`ae942ece` (2,072 words, sha256 `565c3429…`): `OpDecorate … 42 NoContraction` on **29** results —
+the attention kernel's own **7** (the score dot's f64 product and sum, the scale product, the exp
+input's f64 difference, the z sum's add, the f32 output's product and add) and the pinned exp's
+**22** (12 products, 8 sums, 2 differences, decorated by `exp_pinned::Kb::no_contract` with the
+constant 42 whatever the builder's dial is) — and Decoration 18 on none; the other decorations are
+the builder's own (Block, ArrayStride, BuiltIn, Binding, DescriptorSet; Offset as
+`OpMemberDecorate`). The control's module (sha256 `dd3fbaa2…`) carries 18 on the attention
+kernel's 7 and 42 on the pinned exp's 22. Word for word, **7 of 2,072 words differ**, each the
+decoration operand of an `OpDecorate`, 42 → 18, no other word [receipt:
 evidence/item720/dec42/spirv/decorations.txt] [split
-1b550198ad3b4865dbfa39fd9af9c9dc289f143200967190b9b7b98f21501089, like-for-like on one split: the
-head's module against the control's, one source in one constant]. The lib pin
-`attn_read_exact_module_carries_no_contraction_as_42` asserts the same counts on every run.
+565c34292c2aff8483c1aa601b8681235810079bc5f46a2d404308bc8c644631, like-for-like on one split: the
+head's module against the control's, one source in one dial]. The pre-merge module (`5b2683f8`)
+was 1,704 words with six attention sites and no pinned exp; its 6-of-1,704 read is history. The
+lib pin `the_read_module_calls_no_library_but_fmax` asserts that every float operation is 42 and
+18 appears nowhere on every run, and the integration pin
+`the_read_pins_contraction_with_decoration_42` reads 29 of 42 and 0 of 18 on three geometries.
 
 ## The attention read under 42 (`3060/`, `3090ti/`)
 
@@ -91,13 +97,18 @@ under 18 on the same host — the separate roundings cost the read about 10 µs 
 
 **The control, committed and runnable** (`the_control_at_decoration_18_is_not_the_host_arithmetic`
 in the test file, `5b2683f8`; the receipt `3060/gpu_attn_read_exact.txt`, the hold 05:29:23Z): the
-same rows through the same builder with 18 on the six sites
-(`attn_read_exact_module_decorated`; the lib pin asserts the two modules differ in exactly those
-six words). The dispatched module reads 0 of 42 and 6 of 18; fed the device's exp values, the
-host's arithmetic against the device's: **the output differs in 2,010 of 6,144 words and the
-weights in 0 of 192** — the output chain (products feeding sums) is not the host's under 18,
-while the weights (a sum of exps and a cast: no product) are — asserted non-zero and zero. So the
-test can fail, the mutation the `fed` count exists to catch is a run, and the first refusal's
+same rows through the same builder with 18 on the attention sites
+(`attn_read_module_decorated`). At the merged head `ae942ece` the pin asserts the RELATIVE truth,
+derived from the module source: the attention kernel's 7 decoration operands differ (42 → 18), the
+pinned exp's 22 stay 42, and no other word differs (`3060/gpu_attn_read_exact-merged.txt`, the
+hold granted 12:04:50Z after the 900 s gap from the latest release 11:49:50Z, released 12:09:00Z,
+rc 0: 7 passed in 249.87 s). The dispatched module reads 22 of 42 and 7 of 18 (the head 29 and
+0); fed the device's exp values, the host's arithmetic against the device's: **the output differs
+in 2,044 of 6,144 words and the weights in 0 of 192** at n = 8 — the output chain (products
+feeding sums) is not the host's under 18, while the weights (a sum of exps and a cast: no
+product) are — asserted non-zero and zero. The pre-merge read (the module 0 of 42 and 6 of 18,
+the output 2,010 of 6,144) is the `5b2683f8` receipt. So
+the test can fail, the mutation the `fed` count exists to catch is a run, and the first refusal's
 "2 ulp" was the contraction and the exp together. Two scripted controls led to it, both on the
 3060: the pin control (`3060/gpu_attn_read_exact-dec18.txt`, `control.sh`, the hold 23:54:23Z —
 the head's test unmodified against the kernel at 18 stops at the device test's pin assertion
@@ -107,6 +118,15 @@ control (`3060/gpu_attn_read_exact-fed18.txt`, `control-fed18.sh`, the hold 05:1
 6,144 output words, 0 of 192 weights, the output against the libm read 2,500 of 6,144 at 2 ulp,
 the first commit's number digit for digit; the reviewer's note that a scripted control is not a
 reproducible test is what made it one).
+
+The merged head's gate at `ae942ece` (box `$BOX`, rustc 1.96.0): fmt 0,
+`check --workspace --all-features` 0 (the `Checking nous` line from this tree),
+`clippy --workspace --all-features --all-targets --locked -- -D warnings` 0, `check-claims.py` 0,
+`book-check.py` 0 (25 glossary entries, 0 findings), the lib pin 1 passed and the attention
+binary 7 passed on the RTX 3060. The gpu lib suite is not re-run in this round: the review ran it
+at `88b8f432` (883 passed, 16 failed, 74 ignored; every failure a name of PR 125's base list) and
+this change touches no kernel, only the dump test and the control's assertions. The validated set
+(`attn_read_spirv_val`) is NOT RUN: `spirv-val` is on none of the hosts (the box: absent).
 
 The int8 K carrier read's refusal stands unchanged (it is the host's own arithmetic over the
 quantized keys: 6,144 of 6,144 output words differ, max |int8 − host| 0.342 = 0.047 relative to max |out|, on both cards, the first commit's number). The read stays refused (the exp alone) and unwired: `attn_read_exact`
@@ -170,8 +190,9 @@ this round's test commits before and after the rebase onto `34e0d388` (an eviden
 `git diff 7e074a29 34e0d388 -- nous src tools` is empty; `git diff ba2e8c84 d5897060 -- nous src
 tools` is empty too). The attention read with its committed control and the gate name `5b2683f8`,
 the pushed head; `git diff d5897060 5b2683f8 --stat` touches `attn_read_exact.rs` and its test
-only — the builder's decoration parameter and the control test — and the module's words are the
-same (the SPIR-V read at both heads: sha256 `1b550198…`, six words from the control's).
+only — the builder's decoration parameter and the control test — and at those pre-merge heads
+the module's words are the same (the SPIR-V read at both: sha256 `1b550198…`, six words from the
+control's). The merged head's read is above (`565c3429…`, 7 of 2,072).
 
 Exposure: `evidence/item720/exposure.txt` (the scan of this directory, the diff and the commits:
 0 hits); DCO: the commits signed off by their author.

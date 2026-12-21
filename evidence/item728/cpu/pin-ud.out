@@ -1,0 +1,29 @@
+head uncommitted-source 2026-12-20T23:55:25Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), binaries: 6471fe239d59589c
+
+running 1 test
+test q5_k_through_the_chain_loader_expands_nothing ... 66 Q5_K tensors as 77 groups (89 tensor-slots) through pack_group (one per tensor and the chain's gate/up, shexp gate/up and attn q/k/v groups): all Carrier::Q5K, stored GGUF bytes 13133328384 (0.6875 B/w), carrier 16715145216 B (0.875 B/w: 6 words + dm per 32-block), weights 19103023104, f32 expansions 0
+  class attn_k: 2 tensors
+  class attn_output: 1 tensors
+  class attn_q: 2 tensors
+  class attn_v: 2 tensors
+  class ffn_down_exps: 33 tensors
+  class ffn_down_shexp: 1 tensors
+  class ffn_gate_exps: 18 tensors
+  class ffn_gate_shexp: 2 tensors
+  class ffn_up_exps: 18 tensors
+  class ffn_up_shexp: 2 tensors
+  class hc_attn_down_inject: 1 tensors
+  class hc_attn_up: 1 tensors
+  class hc_ffn_down_inject: 1 tensors
+  class hc_ffn_up: 1 tensors
+  class nextn.eh_proj: 1 tensors
+  class nextn.hc_head_down: 1 tensors
+  class nextn.hc_head_up: 1 tensors
+  class token_embd: 1 tensors
+mixed group [blk.32.ffn_gate_exps.weight, blk.0.ffn_gate_inp.weight] -> refused: ["blk.32.ffn_gate_exps.weight", "blk.0.ffn_gate_inp.weight"]: a Q5_K tensor (blk.32.ffn_gate_exps.weight) is served only as stored — whole 256-weight super-blocks of one type per group (k = 2048); pack_group refuses it rather than re-chart it
+ragged k = 2048 + 32 -> refused: ["blk.32.ffn_gate_exps.weight"]: a Q5_K tensor (blk.32.ffn_gate_exps.weight) is served only as stored — whole 256-weight super-blocks of one type per group (k = 2080); pack_group refuses it rather than re-chart it
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 79.03s
+
+rc=0

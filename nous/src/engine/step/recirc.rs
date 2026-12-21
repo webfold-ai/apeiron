@@ -98,6 +98,16 @@ impl Recirculation {
     }
 }
 
+/// Parse a non-negative decimal (`0.09`) into the Q32.32 `alpha`, rounded to nearest, at most
+/// nine fractional digits.
+///
+/// # Errors
+///
+/// Returns a message for a malformed decimal or one that leaves Q32.32.
+pub fn alpha_from_decimal(text: &str) -> Result<i64, String> {
+    parse_alpha(text)
+}
+
 /// Parse a non-negative decimal into Q32.32, rounded to nearest, at most nine fractional digits.
 fn parse_alpha(text: &str) -> Result<i64, String> {
     let t = text.trim();

@@ -364,12 +364,31 @@ pub fn f32_tensor(gguf: &nous::format::gguf::Gguf, name: &str) -> Vec<f32> {
         .unwrap_or_else(|e| panic!("{name}: {e:?}"))
 }
 
-/// The chain's attention read (`host_attention`, verbatim): scores in f64 against the cached keys,
-/// a global max, a global sum, keys ascending — the CPU forward's reduction order; heads here
-/// sequential (the chain's rayon split is over heads and does not change a head's arithmetic).
+/// The chain's attention read (`host_attention`), ADOPTING THE PIN (Orca item 723): scores in
+/// f64 against the cached keys, a global max, `f64::from(exp_pinned((s − mx) as f32))` in place
+/// of libm's `(s − mx).exp()`, the global sum in f64, keys ascending — the CPU forward's
+/// reduction order, every other operation the chain's; heads here sequential (the chain's rayon
+/// split is over heads and does not change a head's arithmetic). This is
+/// `nous::gpu::nn::attn_read_host`, the device read's safe twin; the chain's `host_attention`
+/// becomes it by that one line.
 pub const NEG_BIG: f64 = -1.0e30;
 
 pub fn host_attention(
+    kv_k: &[f32],
+    kv_v: &[f32],
+    q: &[f32],
+    nh: usize,
+    nkv: usize,
+    hd: usize,
+    pos: usize,
+) -> Vec<f32> {
+    nous::gpu::nn::attn_read_host(kv_k, kv_v, q, nh, nkv, hd, pos)
+}
+
+/// The chain's `host_attention` as it stood at PR 113 `0c16b3b7` / PR 115 `bee8c5a8` — libm's
+/// f64 `exp` — kept for the record: the item 720 refusal's host side, and the magnitude of the
+/// pin's change to the host reference.
+pub fn host_attention_libm(
     kv_k: &[f32],
     kv_v: &[f32],
     q: &[f32],

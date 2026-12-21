@@ -1,0 +1,3 @@
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+    Checking nous v0.1.0 ($HOME/factory/item723-pinned-exp/nous)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.24s

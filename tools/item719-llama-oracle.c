@@ -38,6 +38,8 @@ static uint32_t rd32(const unsigned char *p) { uint32_t v; memcpy(&v, p, 4); ret
 typedef void (*dequant_fn)(const void *, float *, int64_t);
 
 static const struct { uint32_t id; const char *name; const char *sym; int qk; int bb; } TYPES[] = {
+    // item 726: block_q5_K at af6528e (ggml-common.h) = f16 d, f16 dmin, scales[12], qh[32], qs[128] = 176 B
+    {13, "Q5_K", "dequantize_row_q5_K", 256, 176},
     {16, "IQ2_XXS", "dequantize_row_iq2_xxs", 256, 66},
     {17, "IQ2_XS", "dequantize_row_iq2_xs", 256, 74},
     {22, "IQ2_S", "dequantize_row_iq2_s", 256, 82},
@@ -49,6 +51,8 @@ static const struct { uint32_t id; const char *name; const char *sym; int qk; in
     {29, "IQ1_M", "dequantize_row_iq1_m", 256, 56},
     {20, "IQ4_NL", "dequantize_row_iq4_nl", 32, 18},
     {23, "IQ4_XS", "dequantize_row_iq4_xs", 256, 136},
+    // item 727: the as-stored Q8_0 carrier's oracle (the f16 scale times the 32 int8 codes)
+    {8, "Q8_0", "dequantize_row_q8_0", 32, 34},
 };
 
 int main(int argc, char **argv) {

@@ -1,6 +1,7 @@
+# receipt: build-box gate on talon bac9d67 (PR 56); home-directory paths redacted
 == lock: --locked accepted
 == cargo build --locked --lib --bins
-   Compiling talon v0.1.3 (/home/ctown-admin/factory/disclose-777/talon)
+   Compiling talon v0.1.3 (<lane>/talon)
 warning: constant `PERSISTENCE_THRESHOLD` is never used
   --> src/agentsec.rs:54:7
 warning: field `order` is never read

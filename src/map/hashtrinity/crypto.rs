@@ -5076,7 +5076,7 @@ pub mod chacha_poly {
     //! ChaCha20-Poly1305 (RFC 8439) — the framework-native AEAD. ChaCha20 is the ARX keystream fold;
     //! **Poly1305 is the Horner fold** (`HashTrinity.fuse` in information form: `h = (h+block)·r mod
     //! 2¹³⁰−5`, the Horner fold), and its tag check is `integrity_decided_at_the_cell` — the same object
-    //! as SangSec's one-time MAC. Encrypt-then-MAC; decrypt verifies before returning. Gated on RFC 8439.
+    //! as Talon's one-time MAC. Encrypt-then-MAC; decrypt verifies before returning. Gated on RFC 8439.
     #![allow(clippy::needless_range_loop)]
 
     // ── ChaCha20 (RFC 8439 §2.3): the ARX quarter-round fold ───────────────────────────────────────────

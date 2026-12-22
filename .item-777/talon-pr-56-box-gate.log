@@ -1,0 +1,80 @@
+== lock: --locked accepted
+== cargo build --locked --lib --bins
+   Compiling talon v0.1.3 (/home/ctown-admin/factory/disclose-777/talon)
+warning: constant `PERSISTENCE_THRESHOLD` is never used
+  --> src/agentsec.rs:54:7
+warning: field `order` is never read
+   --> src/agentsec.rs:157:5
+warning: methods `classify` and `deltas` are never used
+   --> src/agentsec.rs:163:8
+warning: `talon` (lib) generated 3 warnings
+    Finished `dev` profile [unoptimized] target(s) in 2.01s
+rc=0 t=2s
+== cargo test --locked --lib --no-fail-fast
+running 176 tests
+test result: ok. 171 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 29.07s
+rc=0 t=29s
+== cargo test --locked --test web_rules --test web_scan_cli --test talon_scan_cli --no-fail-fast
+running 8 tests
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 10 tests
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+running 16 tests
+test disclosure_contacts_join_the_lookup_cli_output_to_the_scanned_hosts ... ok
+test disclosure_contacts_are_off_unless_named_and_bad_lines_are_warnings ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+rc=0 t=3s
+== cargo clippy --locked --all-targets -- -D warnings
+error: unused import: `super::*`
+   --> src/agentsec.rs:934:9
+error: constant `PERSISTENCE_THRESHOLD` is never used
+  --> src/agentsec.rs:54:7
+error: field `order` is never read
+   --> src/agentsec.rs:157:5
+error: methods `classify` and `deltas` are never used
+   --> src/agentsec.rs:163:8
+error: doc list item without indentation
+ --> src/sigma_rule.rs:9:5
+error: using `contains()` instead of `iter().any()` is more efficient
+   --> src/sigma_rule.rs:331:15
+error: using `contains()` instead of `iter().any()` is more efficient
+   --> src/sigma_rule.rs:332:19
+error: manual implementation of `split_once`
+   --> src/sigma_rule.rs:586:25
+error: doc list item overindented
+  --> src/stix.rs:19:5
+error: this `if` has identical blocks
+   --> src/stix.rs:141:41
+   --> src/stix.rs:143:86
+error: this `if` has identical blocks
+   --> src/stix.rs:143:86
+   --> src/stix.rs:148:5
+error: this `if` has identical blocks
+   --> src/stix.rs:148:5
+   --> src/stix.rs:150:46
+error: this `if` has identical blocks
+   --> src/stix.rs:161:5
+   --> src/stix.rs:163:12
+error: doc list item without indentation
+   --> src/lib.rs:212:5
+error: doc list item without indentation
+   --> src/lib.rs:213:5
+error: function `malicious_skill_shell` is never used
+   --> src/agentsec.rs:907:8
+error: function `b64_payload_skill` is never used
+   --> src/agentsec.rs:921:8
+error: very complex type used. Consider factoring parts into `type` definitions
+    --> src/lib.rs:2099:45
+error: very complex type used. Consider factoring parts into `type` definitions
+    --> src/lib.rs:2127:6
+error: very complex type used. Consider factoring parts into `type` definitions
+    --> src/lib.rs:2138:18
+error: this `map_or` can be simplified
+    --> src/lib.rs:2304:25
+error: could not compile `talon` (lib) due to 18 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: items after a test module
+   --> src/stix.rs:220:1
+error: could not compile `talon` (lib test) due to 22 previous errors
+rc=101 t=2s
+== DONE

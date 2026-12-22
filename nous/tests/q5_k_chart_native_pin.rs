@@ -287,10 +287,11 @@ fn plan_for(x: &[i64], k: usize) -> ActPlan {
 }
 
 /// Both `chart_native` family tables carry `Q5_K` (the chain's two type-id probes answer something
-/// other than `UnsupportedType`, so its derivation does not refuse the type), while the DP4A pack
-/// table does not (`block_geom(13)` is `None`, no lattice carrier): the two tables' answers, pinned.
+/// other than `UnsupportedType`, so its derivation does not refuse the type), the DP4A pack table
+/// carries its stored geometry (`block_geom(13)` is `Some((256, 176))`, the affine carrier
+/// `Carrier::Q5K`) and no lattice carrier: the tables' answers, pinned.
 #[test]
-fn q5_k_is_served_by_both_chart_native_faces_and_by_no_dp4a_pack_form() {
+fn q5_k_is_served_by_both_chart_native_faces_and_carries_the_dp4a_geometry() {
     // The literal id: every probe below is by type id, so any type outside both tables would
     // answer as Q5_K does and a mutated constant would stay green.
     assert_eq!(GGML_TYPE_Q5_K, 13, "ggml Q5_K is type id 13");
@@ -317,15 +318,20 @@ fn q5_k_is_served_by_both_chart_native_faces_and_by_no_dp4a_pack_form() {
         ),
         "the control: an unknown type is refused as unsupported"
     );
+    // d4057b4d gave the DP4A pack table the Q5_K arm: `block_geom` answers the stored block's own
+    // geometry, 256 weights (`Q5_K_QK` = `QK_K`) by 176 bytes (`Q5_K_BLOCK_BYTES` =
+    // 2 + 2 + 12 + 32 + 128, `sizeof(block_q5_K)` at af6528e). The literals pin that pair the way
+    // `format::quant`'s own `block_geom` unit test does (`Some((256, 176))`), so a moved constant
+    // fails here too rather than moving both sides together.
     assert_eq!(
         nous::format::quant::block_geom(GGML_TYPE_Q5_K),
-        None,
-        "the DP4A pack table does not carry Q5_K"
+        Some((256, 176)),
+        "the DP4A pack table carries Q5_K's stored geometry"
     );
     assert_eq!(
         nous::gpu::simt::Carrier::lattice_of_ggml_type(GGML_TYPE_Q5_K),
         None,
-        "no lattice carrier for Q5_K"
+        "Q5_K is the affine carrier, not a lattice one"
     );
     let x = activation(2048);
     let plan = plan_for(&x, 2048);

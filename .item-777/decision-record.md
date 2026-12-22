@@ -103,3 +103,17 @@ JSON Lines fixture in 780's shape, and the eval corpus is frozen files.
   when 780 publishes its first output.
 - The licence of 780's port of an AGPL module is not decided here.
 - The publication half (776) is untouched.
+
+## Review (talon PR 56, independent)
+
+Verdict NOT MERGE-READY on two gating items, both addressed. (1) The PR body named an internal
+hostname and address on a public repository; patched to "the build box". (2) A byte that is not
+UTF-8 anywhere in the contacts file aborted the scan (exit 2, no report). Fixed in
+[talon PR 57](https://github.com/webfold-ai/talon/pull/57), commit `8e7d993`: the file is read
+as bytes and decoded per line, a bad line is `line N: not UTF-8`, a leading BOM is dropped; the
+module docs state that the later line wins for a duplicated host and that `raw` echoes unknown
+keys verbatim. Gate on `8e7d993` ([receipt](talon-pr-57-box-gate.log)): lib tests 175 passed /
+0 failed / 5 ignored (171 before), integration 8 + 10 + 17 passed (16 before), clippy unchanged
+from `main` outside the seam files. PR 56 was merged (`be29abf`) before the review posted, so
+the fix lands through PR 57. Open from the review, not addressed: no size bound on the contacts
+file (finding 3), IPv6 and trailing-dot host normalisation (6), adjacent-only route dedup (8).

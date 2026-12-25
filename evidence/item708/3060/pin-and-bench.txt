@@ -1,0 +1,113 @@
+# item 708 Q5_K batch: the pin on the real file rows + the bench rows (the RTX 3060)
+# run: 2026-12-24T23:06:51Z branch yokoszn/item708-q5k-batch head 5d25d4a8
+# load before: 5.66 5.03 4.42 4/1947 2389029
+    Finished `release` profile [optimized] target(s) in 0.05s
+     Running tests/q5_k_batch_pin.rs (the lane's target dir: q5_k_batch_pin-1d3d904b9e59a546)
+
+running 2 tests
+device: NVIDIA GeForce RTX 3060
+device: NVIDIA GeForce RTX 3060
+submit floor (empty command buffer, 10 reps): mean 70 us, min 56, max 87
+batch dp4a (2048x512, bt=8, 64 rows/chunk, 10 reps): mean 125 us, min 113, max 140
+row-moe vs batch over the 64x2048 face: max abs diff 0e0 (the two accumulation orders beside each other)
+row moe gemv (2048x512, n_used=64, 10 reps): mean 173 us, min 160, max 194
+real-ffn_gate_exps [512x2048, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.06 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-ffn_gate_exps float face (backend: NVIDIA GeForce RTX 3060): max abs 2.2890162654221058e-8, max rel 7.670269750944609e-4, cells off the exact value 8168 of 8192, worst epilogue bound 7.165710903749012e-6
+real-ffn_gate_exps integer face: bit-exact on all 8192 cells (peak running partial 8676453 < 2^24)
+real-ffn_gate_exps determinism: 0 differing cells of 8192 on the same input twice
+real-ffn_gate_exps mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+host fastrow (row_dot_native, 64x2048 row-dots, 10 reps): mean 22700 us, min 21094, max 25083
+derived: expert-rows/s batch 511807, row-moe 369752, host 2819 (a 64-row chunk)
+peak scratch: batch 1482752 B (chart 786432 + dm 131072 + act xq/sx/xs + out), row-moe 1483008 B (+ sel), host 0 B beyond the raw file bytes and the activation chart
+real-ffn_up_exps [512x2048, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.06 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+test q5_k_batch_bench_rows ... ok
+real-ffn_up_exps float face (backend: NVIDIA GeForce RTX 3060): max abs 2.2220774553716183e-8, max rel 1.4236322961155175e-3, cells off the exact value 8177 of 8192, worst epilogue bound 7.3966660980827326e-6
+real-ffn_up_exps integer face: bit-exact on all 8192 cells (peak running partial 9103800 < 2^24)
+real-ffn_up_exps determinism: 0 differing cells of 8192 on the same input twice
+real-ffn_up_exps mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-ffn_down_exps [512x512, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.02 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-ffn_down_exps float face (backend: NVIDIA GeForce RTX 3060): max abs 6.490154191851616e-9, max rel 1.8447896788553836e-4, cells off the exact value 8106 of 8192, worst epilogue bound 9.356076877617414e-7
+real-ffn_down_exps integer face: bit-exact on all 8192 cells (peak running partial 3517607 < 2^24)
+real-ffn_down_exps determinism: 0 differing cells of 8192 on the same input twice
+real-ffn_down_exps mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-attn_k [512x2048, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.06 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-attn_k float face (backend: NVIDIA GeForce RTX 3060): max abs 2.990418579429388e-8, max rel 6.050278368312083e-4, cells off the exact value 8176 of 8192, worst epilogue bound 1.1879613774492398e-5
+real-attn_k integer face: bit-exact on all 8192 cells (peak running partial 8140680 < 2^24)
+real-attn_k determinism: 0 differing cells of 8192 on the same input twice
+real-attn_k mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-attn_output [512x4096, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.11 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-attn_output float face (backend: NVIDIA GeForce RTX 3060): max abs 8.304778020828962e-8, max rel 7.544233566764776e-3, cells off the exact value 8186 of 8192, worst epilogue bound 6.766333594806356e-5
+real-attn_output integer face: bit-exact on all 8192 cells (peak running partial 11719518 < 2^24)
+real-attn_output determinism: 0 differing cells of 8192 on the same input twice
+real-attn_output mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-attn_q [512x2048, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.05 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-attn_q float face (backend: NVIDIA GeForce RTX 3060): max abs 4.126923158764839e-8, max rel 1.7968927378288087e-3, cells off the exact value 8174 of 8192, worst epilogue bound 2.2860940337141034e-5
+real-attn_q integer face: bit-exact on all 8192 cells (peak running partial 8842075 < 2^24)
+real-attn_q determinism: 0 differing cells of 8192 on the same input twice
+real-attn_q mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-attn_v [512x2048, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.06 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-attn_v float face (backend: NVIDIA GeForce RTX 3060): max abs 5.279434844851494e-8, max rel 4.145377422153668e-3, cells off the exact value 8180 of 8192, worst epilogue bound 2.1621241015401527e-5
+real-attn_v integer face: bit-exact on all 8192 cells (peak running partial 8550633 < 2^24)
+real-attn_v determinism: 0 differing cells of 8192 on the same input twice
+real-attn_v mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-ffn_down_shexp [512x512, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.01 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-ffn_down_shexp float face (backend: NVIDIA GeForce RTX 3060): max abs 9.546056389808655e-9, max rel 1.3595664925126732e-4, cells off the exact value 8091 of 8192, worst epilogue bound 1.8672040668632484e-6
+real-ffn_down_shexp integer face: bit-exact on all 8192 cells (peak running partial 3295795 < 2^24)
+real-ffn_down_shexp determinism: 0 differing cells of 8192 on the same input twice
+real-ffn_down_shexp mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-ffn_gate_shexp [512x2048, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.06 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-ffn_gate_shexp float face (backend: NVIDIA GeForce RTX 3060): max abs 2.274464350193739e-8, max rel 9.025050613459521e-4, cells off the exact value 8175 of 8192, worst epilogue bound 1.3484028063719122e-5
+real-ffn_gate_shexp integer face: bit-exact on all 8192 cells (peak running partial 7891994 < 2^24)
+real-ffn_gate_shexp determinism: 0 differing cells of 8192 on the same input twice
+real-ffn_gate_shexp mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-ffn_up_shexp [512x2048, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.05 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-ffn_up_shexp float face (backend: NVIDIA GeForce RTX 3060): max abs 3.0995579436421394e-8, max rel 5.902782362961692e-3, cells off the exact value 8177 of 8192, worst epilogue bound 1.5237380330178352e-5
+real-ffn_up_shexp integer face: bit-exact on all 8192 cells (peak running partial 7573690 < 2^24)
+real-ffn_up_shexp determinism: 0 differing cells of 8192 on the same input twice
+real-ffn_up_shexp mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-hc_attn_down_inject [260x8192, 16 cols, bt=8]: the exact fold over 16x260 cells in 0.13 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-hc_attn_down_inject float face (backend: NVIDIA GeForce RTX 3060): max abs 3.2325624488294125e-7, max rel 8.131913351034125e-4, cells off the exact value 4158 of 4160, worst epilogue bound 6.994690287732697e-4
+real-hc_attn_down_inject integer face: bit-exact on all 4160 cells (peak running partial 14093777 < 2^24)
+real-hc_attn_down_inject determinism: 0 differing cells of 4160 on the same input twice
+real-hc_attn_down_inject mutation control (spread constant zeroed): 4160 of 4160 cells differ — the pin turns red
+real-hc_attn_up [512x256, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.01 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-hc_attn_up float face (backend: NVIDIA GeForce RTX 3060): max abs 4.0978193283081055e-8, max rel 3.3898305084745765e-4, cells off the exact value 7817 of 8192, worst epilogue bound 2.34965933321174e-6
+real-hc_attn_up integer face: bit-exact on all 8192 cells (peak running partial 2512716 < 2^24)
+real-hc_attn_up determinism: 0 differing cells of 8192 on the same input twice
+real-hc_attn_up mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-hc_ffn_down_inject [260x8192, 16 cols, bt=8]: the exact fold over 16x260 cells in 0.12 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-hc_ffn_down_inject float face (backend: NVIDIA GeForce RTX 3060): max abs 3.018067218363285e-7, max rel 3.290140545498656e-4, cells off the exact value 4158 of 4160, worst epilogue bound 6.207402572558085e-4
+real-hc_ffn_down_inject integer face: bit-exact on all 4160 cells (peak running partial 12462057 < 2^24)
+real-hc_ffn_down_inject determinism: 0 differing cells of 4160 on the same input twice
+real-hc_ffn_down_inject mutation control (spread constant zeroed): 4160 of 4160 cells differ — the pin turns red
+real-hc_ffn_up [512x256, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.01 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-hc_ffn_up float face (backend: NVIDIA GeForce RTX 3060): max abs 3.306195139884949e-8, max rel 3.2603632976245926e-3, cells off the exact value 7828 of 8192, worst epilogue bound 1.7172041255619774e-6
+real-hc_ffn_up integer face: bit-exact on all 8192 cells (peak running partial 2239166 < 2^24)
+real-hc_ffn_up determinism: 0 differing cells of 8192 on the same input twice
+real-hc_ffn_up mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-nextn.eh_proj [512x4096, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.11 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-nextn.eh_proj float face (backend: NVIDIA GeForce RTX 3060): max abs 2.9060174711048603e-8, max rel 2.581060380052761e-4, cells off the exact value 8175 of 8192, worst epilogue bound 1.484117780956376e-5
+real-nextn.eh_proj integer face: bit-exact on all 8192 cells (peak running partial 15709204 < 2^24)
+real-nextn.eh_proj determinism: 0 differing cells of 8192 on the same input twice
+real-nextn.eh_proj mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-nextn.hc_head_down [256x8192, 16 cols, bt=8]: the exact fold over 16x256 cells in 0.11 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-nextn.hc_head_down float face (backend: NVIDIA GeForce RTX 3060): max abs 2.2392487153410912e-7, max rel 5.703955144996706e-4, cells off the exact value 4094 of 4096, worst epilogue bound 5.801416230632878e-4
+real-nextn.hc_head_down integer face: bit-exact on all 4096 cells (peak running partial 13375181 < 2^24)
+real-nextn.hc_head_down determinism: 0 differing cells of 4096 on the same input twice
+real-nextn.hc_head_down mutation control (spread constant zeroed): 4096 of 4096 cells differ — the pin turns red
+real-nextn.hc_head_up [512x256, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.01 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-nextn.hc_head_up float face (backend: NVIDIA GeForce RTX 3060): max abs 3.2247044146060944e-8, max rel 2.9906745330469535e-4, cells off the exact value 7835 of 8192, worst epilogue bound 2.400206585706499e-6
+real-nextn.hc_head_up integer face: bit-exact on all 8192 cells (peak running partial 2344720 < 2^24)
+real-nextn.hc_head_up determinism: 0 differing cells of 8192 on the same input twice
+real-nextn.hc_head_up mutation control (spread constant zeroed): 8192 of 8192 cells differ — the pin turns red
+real-token_embd [512x2048, 16 cols, bt=8]: the exact fold over 16x512 cells in 0.07 s; the CPU fastrow (chart_native::row_dot_native, avx=true) equals it bit for bit on 256 sampled rows
+real-token_embd float face (backend: NVIDIA GeForce RTX 3060): max abs 1.0652001947164536e-8, max rel 3.5116294707899674e-4, cells off the exact value 8106 of 8192, worst epilogue bound 3.5719615133732174e-6
+real-token_embd integer face: bit-exact on all 8192 cells (peak running partial 8482755 < 2^24)
+real-token_embd determinism: 0 differing cells of 8192 on the same input twice
+real-token_embd mutation control (spread constant zeroed): 8160 of 8192 cells differ — the pin turns red
+real-file classes pinned: 18
+test q5_k_batch_pins_the_real_file_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 3.88s
+
+== cargo rc=0 at 2026-12-24T23:06:55Z

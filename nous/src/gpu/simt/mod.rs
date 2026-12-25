@@ -530,9 +530,11 @@ and read the sub-scale byte as an f16 lo (a plausible wrong answer); the row DP4
 /// Its code words are six per 32-block and its `dm` word is the super-block's `(d, dmin)` f16 pair,
 /// so an emitter that walks Q4's four-word stride and reads `dm` as `(d, lo)` would decode four
 /// blocks of nibbles as one and apply the min as an offset: a plausible wrong number, not a crash.
-/// The two forms that carry the carrier are the row DP4A decode kernel
-/// ([`gemv_dp4a_dyn_bytes_sc`], the MoE form) and the scalar [`gemv_module`]; `GemvSpec::legalize`
-/// routes every other spec to `SpecError::Q5KNeedsRowDm32` before an emitter is reached.
+/// The three forms that carry the carrier are the row DP4A decode kernel
+/// ([`gemv_dp4a_dyn_bytes_sc`], the MoE form), the scalar [`gemv_module`] and the batch-tiled
+/// DP4A GEMM ([`gemv_dp4a_batch_bytes`], the Q5_K arm of Orca item 708 - the serving crate's
+/// expert pool); `GemvSpec::legalize` routes every other spec to `SpecError::Q5KNeedsRowDm32`
+/// before an emitter is reached.
 ///
 /// # Panics
 ///
@@ -541,9 +543,9 @@ pub fn refuse_q5_k(kernel: &str, carrier: Carrier) {
     assert!(
         carrier != Carrier::Q5K,
         "{kernel} has no Q5_K arm: the as-stored K-quant chart (six words and an (f16 d, f16 dmin) \
-pair per 32-block) is read by the row DP4A decode kernel (gemv_dp4a_dyn, the MoE form) and the \
-scalar gemv only; {} through this emitter would serve the low nibbles under the wrong scales (a \
-plausible wrong answer)",
+pair per 32-block) is read by the row DP4A decode kernel (gemv_dp4a_dyn, the MoE form), the \
+scalar gemv and the batch-tiled DP4A GEMM (gemv_dp4a_batch) only; {} through this emitter would \
+serve the low nibbles under the wrong scales (a plausible wrong answer)",
         carrier.name()
     );
 }

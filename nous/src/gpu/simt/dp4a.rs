@@ -2169,6 +2169,19 @@ pub fn gemv_dp4a_dyn_bytes_sc(
 /// SHARED), 4 = XS (f32 `Σ_block x`, `i·blocks + b`), 5 = SX (f32 per-block activation scale,
 /// `i·blocks + b`).
 ///
+/// **`Carrier::Q5K` rides this kernel as stored** (Orca item 708): the six-word chart
+/// `pack_q5_k_raw` writes — Q4's nibble plane (words `6b+0..=3`), the fifth-bit word (`6b+4`, bit
+/// `j` = code `j`'s) and the `(sc, m)` scale word (`6b+5`) — with the `(f16 d, f16 dmin)` pair per
+/// 32-block in DM. The phase loop is Q4's (the nibble plane IS Q4's, so the activation keeps the
+/// `dpw = 2` deinterleave), the fifth-bit extraction is the row kernel's Q5K arm verbatim (the
+/// phase's four bits compressed to 0..3 and spread to bit 4 of the byte lanes, beside the nibble),
+/// and the block epilogue is the row kernel's: the six-bit `sc` joins the integer sum in the
+/// integer ring BEFORE the f32 conversion (exact — `|Σ q·xq·sc| ≤ 32·31·127·63 < 2^23`), then
+/// `acc_j += d·sx·float(that) − (dmin·m)·xs` — the stored fields, nothing rounded, no
+/// dequantizing step and no re-chart of the stored face. The weight words sit at the SIX-word
+/// block stride (`W[(6·b + jj)·M + r]`) while the activation keeps Q4's four-chunk stride
+/// (`XQ[(4·b + jj)·2 + l]`) — the same pair of strides the row kernel's Q5K arm walks.
+///
 /// **Dispatch** `groups = (ceil(M/local), B/bt)`; `gl_GlobalInvocationId.x` = row, `.y` = tile, so
 /// batch element `i = tile·bt + j`. **The caller zero-pads B to a multiple of `bt`** (as
 /// [`coopmat_gemm_module`] pads to 16) — the kernel carries no batch guard, and a zero activation row
@@ -2183,11 +2196,17 @@ pub fn gemv_dp4a_batch_module(m: u32, k: u32, local: u32, carrier: Carrier, bt: 
 affine Q4 code (a plausible wrong tile); the coopmat batch form carries the lattice",
         carrier.name()
     );
-    crate::gpu::simt::refuse_q5_k("gemv_dp4a_batch (the batch-tiled DP4A GEMM)", carrier);
+    // Q5_K as stored rides the batch-tiled DP4A GEMM (Orca item 708): the six-word chart with the
+    // (f16 d, f16 dmin) dm pair per 32-block — the face `pack_q5_k_raw` writes and the row DP4A
+    // kernel reads — so `refuse_q5_k` no longer names this kernel. The two-plane Q5/Q6 and the
+    // superblock/RT forms still refuse by name: this is the PLAIN batch path the serving crate's
+    // expert pool consumes.
+    let q5k = carrier == Carrier::Q5K;
     assert!(bt >= 1, "batch tile must be >= 1");
-    let codes_per_word = carrier.pack(); //   Q8 → 4, Q4 → 8, Q2 → 16
-    let dots_per_word = codes_per_word / 4; // Q8 → 1, Q4 → 2, Q2 → 4
-    let cpb = 32 / codes_per_word; //          weight words per 32-block
+    let codes_per_word = carrier.pack(); //   Q8 → 4, Q4 → 8, Q2 → 16, Q5K → 8 (the Q4 plane)
+    let dots_per_word = codes_per_word / 4; // Q8 → 1, Q4/Q5K → 2, Q2 → 4
+    let cpb = 32 / codes_per_word; //          NIBBLE words per 32-block (the activation's stride)
+    let wpb = carrier.words_per_block(); //    W words per 32-block: Q5K → 6, the rest → cpb
     let wbits = 32 / codes_per_word; //        bits per code
     let byte_mask = 0x0101_0101u32 * ((1u32 << wbits) - 1);
     let split = dots_per_word > 1;
@@ -2249,6 +2268,36 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
     let c_m = uconst(m);
     let c_blocks = uconst(blocks);
     let c_cpb = uconst(cpb);
+    let c_wpb = uconst(wpb); // W words per 32-block: == cpb for the plain charts, 6 at Q5_K
+                             // the Q5_K arm's constants — dead (never referenced) when !q5k, so the other carriers' modules
+                             // keep their bytes
+    let (
+        c_q5k_3f,
+        c_q5k_4,
+        c_q5k_5,
+        c_q5k_8,
+        c_q5k_55,
+        c_q5k_33,
+        c_q5k_f,
+        c_q5k_spread,
+        c_q5k_himask,
+        c_two,
+    ) = if q5k {
+        (
+            uconst(0x3f),
+            uconst(4),
+            uconst(5),
+            uconst(8),
+            uconst(0x55),
+            uconst(0x33),
+            uconst(0xf),
+            uconst(0x0204_0810),
+            uconst(0x1010_1010),
+            uconst(2),
+        )
+    } else {
+        (0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    };
     let c_dots = uconst(dots_per_word);
     let c_mask = uconst(byte_mask);
     let c_xstride = uconst(xstride);
@@ -2278,6 +2327,13 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
     let jvar = id!();
     let acc: Vec<u32> = (0..bt).map(|_| id!()).collect();
     let accq: Vec<u32> = (0..bt).map(|_| id!()).collect();
+    // the Q5_K block face's ids — allocated ONLY at q5k (the ids are a running counter: an
+    // unconditional allocation would shift every later id and move the other carriers' modules)
+    let (hw, sw, sc, scs, mt, mm, mf) = if q5k {
+        (id!(), id!(), id!(), id!(), id!(), id!(), id!())
+    } else {
+        (0, 0, 0, 0, 0, 0, 0)
+    };
 
     let mut w: Vec<u32> = Vec::new();
     let mut body: Vec<u32> = Vec::new();
@@ -2347,7 +2403,9 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
     e!((2 << 16) | OP_LABEL, b_obody);
     let bb = id!();
     e!((4 << 16) | OP_LOAD, uint, bb, cvar);
-    // the block's (d, lo) — ONE f16-packed word, shared by every column in the tile
+    // the block's dm — ONE f16-packed word, shared by every column in the tile: `(d, lo)` for
+    // the plain charts, the K-quant `(d, dmin)` pair at Q5_K (pack_q5_k_raw writes it per
+    // 32-block, the super-block's pair replicated)
     let dm1 = id!();
     let dm2 = id!();
     let pd = id!();
@@ -2362,6 +2420,41 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
     e!((6 << 16) | OP_EXT_INST, vec2f, dmunp, glsl, 62, dmw); // UnpackHalf2x16
     e!((5 << 16) | OP_COMPOSITE_EXTRACT, float, dv, dmunp, 0);
     e!((5 << 16) | OP_COMPOSITE_EXTRACT, float, mv, dmunp, 1);
+    if q5k {
+        // ── the Q5_K face (Orca item 708): the block's fifth-bit word at `W[(wpb·b + 4)·M + r]`
+        // and its `(sc, m)` scale word at `W[(wpb·b + 5)·M + r]`, read ONCE per block beside the
+        // dm pair — the row kernel's Q5K block prelude, so the batch shares the same two loads
+        // across every column of the tile. `sc` joins the integer sum in the ring as SINT (0..63
+        // bitcasts to its own value); `m` converts to f32 for the intercept `−(dmin·m)`, exact
+        // (an f16 times a six-bit integer).
+        let (wb, i4, i5, w4, w5, w4r, w5r, ph, ps) = (
+            id!(),
+            id!(),
+            id!(),
+            id!(),
+            id!(),
+            id!(),
+            id!(),
+            id!(),
+            id!(),
+        );
+        e!((5 << 16) | OP_IMUL, uint, wb, bb, c_wpb);
+        e!((5 << 16) | OP_IADD, uint, i4, wb, c_q5k_4);
+        e!((5 << 16) | OP_IADD, uint, i5, wb, c_q5k_5);
+        e!((5 << 16) | OP_IMUL, uint, w4, i4, c_m);
+        e!((5 << 16) | OP_IMUL, uint, w5, i5, c_m);
+        e!((5 << 16) | OP_IADD, uint, w4r, w4, r);
+        e!((5 << 16) | OP_IADD, uint, w5r, w5, r);
+        e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_u, ph, v_w, c_u0, w4r);
+        e!((4 << 16) | OP_LOAD, uint, hw, ph);
+        e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_u, ps, v_w, c_u0, w5r);
+        e!((4 << 16) | OP_LOAD, uint, sw, ps);
+        e!((5 << 16) | OP_BITWISE_AND, uint, sc, sw, c_q5k_3f);
+        e!((4 << 16) | OP_BITCAST, sint, scs, sc);
+        e!((5 << 16) | OP_SHIFT_RIGHT_LOGICAL, uint, mt, sw, c_q5k_8);
+        e!((5 << 16) | OP_BITWISE_AND, uint, mm, mt, c_q5k_3f);
+        e!((4 << 16) | OP_CONVERT_U_TO_F, float, mf, mm);
+    }
     for a in &accq {
         e!((3 << 16) | OP_STORE, *a, sint_0);
     }
@@ -2380,7 +2473,9 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
     e!((2 << 16) | OP_LABEL, b_ibody);
     let cbase = id!();
     let cc = id!();
-    e!((5 << 16) | OP_IMUL, uint, cbase, bb, c_cpb);
+    // the weight chunk `jj` of block `b` sits at `(wpb·b + jj)·M + r` — six words a block at
+    // Q5_K (four nibble words, the fifth-bit word, the scale word), `cpb` words for the rest
+    e!((5 << 16) | OP_IMUL, uint, cbase, bb, c_wpb);
     e!((5 << 16) | OP_IADD, uint, cc, cbase, jj);
     let widx1 = id!();
     let widx = id!();
@@ -2390,12 +2485,23 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
     e!((5 << 16) | OP_IADD, uint, widx, widx1, r);
     e!((6 << 16) | OP_ACCESS_CHAIN, ptr_sb_u, pw, v_w, c_u0, widx);
     e!((4 << 16) | OP_LOAD, uint, wword, pw);
-    let cdots = if split {
+    // Q5_K: the ACTIVATION keeps Q4's four-chunk stride (`(4·b + jj)·dpw`) while the weight words
+    // sit at the six-word stride above — the row kernel's Q5K_CA/Q5K_CJ pair, term for term
+    let c_act = if q5k {
         let t = id!();
-        e!((5 << 16) | OP_IMUL, uint, t, cc, c_dots);
-        t
+        let t2 = id!();
+        e!((5 << 16) | OP_IMUL, uint, t, bb, c_cpb); // 4·bb (cpb == 4 at Q5_K)
+        e!((5 << 16) | OP_IADD, uint, t2, t, jj);
+        t2
     } else {
         cc
+    };
+    let cdots = if split {
+        let t = id!();
+        e!((5 << 16) | OP_IMUL, uint, t, c_act, c_dots);
+        t
+    } else {
+        c_act
     };
     // phase l: the codes at bit offset wbits·l, one per byte. THE WEIGHT WORD IS LOADED ONCE and
     // every phase/column below reuses it — that reuse is the whole kernel.
@@ -2428,6 +2534,50 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
             e!((5 << 16) | OP_BITWISE_AND, uint, t, sh, c_mask);
             t
         };
+        // Q5_K: the nibble phase l dots codes 8·jj + 2i + l (the Q4 deinterleave), so its four
+        // fifth bits are bits 8·jj + {2i + l} of the block's high word, not four contiguous ones.
+        // Take that byte, keep the even bits, compress the four to 0..3, then
+        // `· 0x0204_0810 & 0x1010_1010` puts bit i at bit 4 of byte lane i beside the phase's
+        // low nibbles — the row kernel's Q5K arm, verbatim. THE HIGH WORD IS LOADED ONCE per
+        // block and every phase/column below reuses it, exactly as the weight word is reused.
+        let src = if q5k {
+            let q8v = id!();
+            let (c0, c1, c2, c3, c4, c5, c6, c7, t8, t9, t10) = (
+                id!(),
+                id!(),
+                id!(),
+                id!(),
+                id!(),
+                id!(),
+                id!(),
+                id!(),
+                id!(),
+                id!(),
+                id!(),
+            );
+            e!((5 << 16) | OP_IMUL, uint, q8v, jj, c_q5k_8); // 8·jj
+            let sh = if l == 0 {
+                q8v
+            } else {
+                let t = id!();
+                e!((5 << 16) | OP_IADD, uint, t, q8v, c_u1); // + 1: the odd bits
+                t
+            };
+            e!((5 << 16) | OP_SHIFT_RIGHT_LOGICAL, uint, c0, hw, sh);
+            e!((5 << 16) | OP_BITWISE_AND, uint, c1, c0, c_q5k_55);
+            e!((5 << 16) | OP_SHIFT_RIGHT_LOGICAL, uint, c2, c1, c_u1);
+            e!((5 << 16) | OP_BITWISE_OR, uint, c3, c1, c2);
+            e!((5 << 16) | OP_BITWISE_AND, uint, c4, c3, c_q5k_33);
+            e!((5 << 16) | OP_SHIFT_RIGHT_LOGICAL, uint, c5, c4, c_two);
+            e!((5 << 16) | OP_BITWISE_OR, uint, c6, c4, c5);
+            e!((5 << 16) | OP_BITWISE_AND, uint, c7, c6, c_q5k_f);
+            e!((5 << 16) | OP_IMUL, uint, t8, c7, c_q5k_spread);
+            e!((5 << 16) | OP_BITWISE_AND, uint, t9, t8, c_q5k_himask);
+            e!((5 << 16) | OP_BITWISE_OR, uint, t10, src, t9);
+            t10
+        } else {
+            src
+        };
         for j in 0..bt as usize {
             let xi = id!();
             let px = id!();
@@ -2452,7 +2602,8 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
     e!((5 << 16) | OP_IADD, uint, jn, j2, c_u1);
     e!((3 << 16) | OP_STORE, jvar, jn);
     e!((2 << 16) | OP_BRANCH, b_ihdr);
-    // ── block epilogue, per column: acc_j += d·float(Σqx_j)·sx[i_j,b] + lo·XS[i_j,b] ──
+    // ── block epilogue, per column: acc_j += d·float(Σqx_j)·sx[i_j,b] + lo·XS[i_j,b] —
+    // at Q5_K: acc_j += d·sx·float(Σqx_j·sc) − (dmin·m)·XS[i_j,b], the row kernel's epilogue ──
     e!((2 << 16) | OP_LABEL, b_imerge);
     for j in 0..bt as usize {
         let (pxs, xsv, psx, sxv) = (id!(), id!(), id!(), id!());
@@ -2465,10 +2616,30 @@ affine Q4 code (a plausible wrong tile); the coopmat batch form carries the latt
         let (qs, qf, dq, dqs, mxs, sum2, ab0, ab1) =
             (id!(), id!(), id!(), id!(), id!(), id!(), id!(), id!());
         e!((4 << 16) | OP_LOAD, sint, qs, accq[j]);
-        e!((4 << 16) | OP_CONVERT_S_TO_F, float, qf, qs);
+        // Q5_K: the six-bit scale joins the integer sum in the integer ring FIRST —
+        // |Σ q·xq·sc| ≤ 32·31·127·63 < 2^23, so the conversion is exact — then
+        // `acc_j += d·sx·float(that) − (dmin·m)·xs`: the Q6_K slope and the Q4_K intercept,
+        // both from the stored fields (the row kernel's Q5K epilogue, term for term)
+        let qf_src = if q5k {
+            let accs = id!();
+            e!((5 << 16) | OP_IMUL, sint, accs, qs, scs);
+            accs
+        } else {
+            qs
+        };
+        e!((4 << 16) | OP_CONVERT_S_TO_F, float, qf, qf_src);
         e!((5 << 16) | OP_FMUL, float, dq, dv, qf);
         e!((5 << 16) | OP_FMUL, float, dqs, dq, sxv);
-        e!((5 << 16) | OP_FMUL, float, mxs, mv, xsv);
+        // the intercept: `lo·xs` for the plain charts; at Q5_K `−(dmin·m)·xs` (OpFNeg — `dmin·m`
+        // is an exact f32, an f16 times a six-bit integer)
+        if q5k {
+            let (mp, mn) = (id!(), id!());
+            e!((5 << 16) | OP_FMUL, float, mp, mv, mf); // dmin·m, exact
+            e!((4 << 16) | OP_FNEG, float, mn, mp);
+            e!((5 << 16) | OP_FMUL, float, mxs, mn, xsv);
+        } else {
+            e!((5 << 16) | OP_FMUL, float, mxs, mv, xsv);
+        }
         e!((5 << 16) | OP_FADD, float, sum2, dqs, mxs);
         e!((4 << 16) | OP_LOAD, float, ab0, acc[j]);
         e!((5 << 16) | OP_FADD, float, ab1, ab0, sum2);

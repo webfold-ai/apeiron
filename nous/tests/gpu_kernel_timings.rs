@@ -230,14 +230,10 @@ fn assert_finite(cell: &str, shape: &str, what: &str, v: &[f32]) {
     );
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }
 
 #[test]
@@ -249,12 +245,11 @@ fn gpu_training_dispatch_timings() {
             return;
         }
     };
-    // `nvidia-smi --query-gpu=name,driver_version` prints "name, driver" in that order.
     println!(
         "machine: device+driver [{}]; repeats {REPS} after {WARM} warmup; timestamp_period {} ns \
          ({}-bit); timed window = vkBeginCommandBuffer..vkQueueWaitIdle, device time = two \
          vkCmdWriteTimestamp2 around the dispatch; gpu lock ~/gpu.lock",
-        gpu_identity(),
+        gpu_identity(&vk),
         vk.timestamp_period,
         vk.timestamp_valid_bits
     );

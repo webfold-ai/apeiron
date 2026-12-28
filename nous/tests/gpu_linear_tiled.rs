@@ -159,14 +159,10 @@ fn assert_words(label: &str, got: &[f32], want: &[f32]) {
     }
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }
 
 #[test]
@@ -178,7 +174,7 @@ fn linear_gemm_words_identical() {
             return;
         }
     };
-    println!("device: {}", gpu_identity());
+    println!("device: {}", gpu_identity(&vk));
     let shapes = [
         ("1x1x1", 1usize, 1usize, 1usize),
         ("17x33x65", 17, 33, 65),
@@ -251,7 +247,7 @@ fn linear_gemm_timings() {
     println!(
         "machine: device+driver [{}]; 5 runs after 3 warmup; device time = two \
          vkCmdWriteTimestamp2 around the dispatch; timestamp_period {} ns",
-        gpu_identity(),
+        gpu_identity(&vk),
         vk.timestamp_period
     );
     let (g, _stage) = GpuCtx::new(&vk).expect("GpuCtx::new");

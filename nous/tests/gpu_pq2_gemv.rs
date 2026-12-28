@@ -321,17 +321,29 @@ fn quant_act(g: &GpuCtx<'_>, rng: &mut Rng, k: usize, n: usize) -> Act {
     }
 }
 
-/// The lossless chart: `x = c·2^-7`, one `|c| = 127` a block, `sx = 2^-7`, `xs = Σc·2^-7`.
-fn grid_act(g: &GpuCtx<'_>, rng: &mut Rng, k: usize, n: usize) -> Act {
-    let blocks = k / 32;
+/// The lossless chart's codes: every 32-block drawn in `-127..=127`, then one `|c| = 127`
+/// placed at a random position. The draw is `(next % 255) as i32 - 127`, narrowed to `i8`
+/// after the subtraction: as an `i8` expression (`(next % 255) as i8 - 127`, as it was) the
+/// cast wraps draws above 127 to negative and the subtraction overflows, which a debug build
+/// rejects with `attempt to subtract with overflow` (the VROOOM run's `gpu_pq2_gemv.rs:330`,
+/// read there as an `sm_count` defect; Orca item 909 defect 4) while a release build wraps
+/// into the intended value. `sm_count` itself is `Option<u32>` and handled where it is read.
+fn grid_codes(k: usize, n: usize, rng: &mut Rng) -> Vec<i8> {
     let mut codes = vec![0i8; n * k];
     for blk in codes.chunks_mut(32) {
         for c in blk.iter_mut() {
-            *c = (rng.next() % 255) as i8 - 127;
+            *c = ((rng.next() % 255) as i32 - 127) as i8;
         }
         let pos = rng.next() as usize % 32;
         blk[pos] = if rng.next() & 1 == 0 { 127 } else { -127 };
     }
+    codes
+}
+
+/// The lossless chart: `x = c·2^-7`, one `|c| = 127` a block, `sx = 2^-7`, `xs = Σc·2^-7`.
+fn grid_act(g: &GpuCtx<'_>, rng: &mut Rng, k: usize, n: usize) -> Act {
+    let blocks = k / 32;
+    let codes = grid_codes(k, n, rng);
     let mut sx = vec![0f32; n * blocks];
     let mut xs = vec![0f32; n * blocks];
     for i in 0..n * blocks {
@@ -520,6 +532,28 @@ fn bound(ch: &Chart, act: &Act, r: usize, t: usize) -> f64 {
 /// The dials the oracle and the measurement run, one at a time: the default dial (the dial
 /// emitter's own default), the workgroup sizes, the code read layout, the rows a thread, the
 /// K-split, the batch form, the staged chart, and the combinations the step's shape suggests.
+/// The lossless chart's codes are in range and the draw is the named one (Orca item 909
+/// defect 4): with `Rng(0x0749_c0de)` the first block reads `88, 69, |127| at position 2, 99, 89,
+/// ...`, and no code leaves `-127..=127`. Before the fix this expression overflowed `i8` in a
+/// debug build.
+#[test]
+fn grid_codes_stay_in_the_lossless_range() {
+    let mut rng = Rng(0x0749_c0de);
+    let codes = grid_codes(1024, 128, &mut rng);
+    assert_eq!(codes.len(), 128 * 1024);
+    assert!(
+        codes.iter().all(|&c| (-127..=127).contains(&c)),
+        "every code is a lossless ±127 chart value"
+    );
+    assert_eq!(&codes[..5], &[88, 69, -127, 99, 89], "the named draw");
+    for (i, blk) in codes.chunks(32).enumerate() {
+        assert!(
+            blk.iter().any(|&c| c.unsigned_abs() == 127),
+            "block {i} carries its placed |c| = 127 (a random draw may add more)"
+        );
+    }
+}
+
 fn the_dials() -> Vec<GemvPq2Dial> {
     let d = GemvPq2Dial::default();
     [

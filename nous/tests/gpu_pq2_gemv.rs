@@ -911,6 +911,13 @@ fn pq2_gemv_dial_modules_validate() {
         eprintln!("SKIP: spirv-val not installed");
         return;
     }
+    // the receipt names the validator (Orca item 909 defect 6): `tools/fetch-glslc.sh` pins it
+    if let Ok(out) = std::process::Command::new("spirv-val")
+        .arg("--version")
+        .output()
+    {
+        eprintln!("spirv-val: {}", String::from_utf8_lossy(&out.stdout).trim());
+    }
     let dir = std::env::temp_dir();
     for (i, dial) in the_dials().iter().enumerate() {
         let bytes = gemv_dp4a_pq2_dial_bytes(10240, 5120, dial);

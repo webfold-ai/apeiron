@@ -15,6 +15,10 @@
 # The fixture is found through `APEIRON_MODELS` (see `engine::testdata::model_path`); with
 # `--model` its directory and the tokenizer are staged under the layout the tests expect.
 #
+# The validator rows (`simt_spirv_val`, `attn_read_spirv_val`, the dial validation inside
+# `gpu_pq2_gemv`) need the pinned `spirv-val` beside the pinned `glslc` (`tools/fetch-glslc.sh`
+# puts both on PATH); without it the gate refuses to start too (Orca item 909 defect 6).
+#
 # Device discipline (AGENTS.md § Resource discipline): a timed row needs a quiet device, but a
 # correctness run only needs a device. This gate checks that a device is present and refuses while
 # another process holds >2048 MiB, because a test that fails for want of memory is not a verdict.
@@ -43,6 +47,14 @@ if [ -n "$MODEL" ]; then
   echo "fixture: $root -> $PWD/models (APEIRON_MODELS=$APEIRON_MODELS)"
 fi
 
+# The pinned validator, named: every emitted module is re-validated with it on every run.
+if ! command -v spirv-val >/dev/null 2>&1; then
+  echo "GPU correctness gate: FAILED before the build - spirv-val is not on PATH"
+  echo "  (tools/fetch-glslc.sh extracts the pinned glslc and spirv-val from the one SDK tarball)"
+  exit 1
+fi
+echo "== validator: $(spirv-val --version | head -1)"
+
 echo "== build"
 cargo build --release --locked -p nous --features gpu --tests || exit 1
 
@@ -65,7 +77,9 @@ TESTS=(
   gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64; the tail vs the padded 64-token tile
   gpu_fold_batch         # the fold's batch forms (item 720): one dispatch a kernel over the chunk vs the per-row dispatches, the Q32.32 words and the f32 out bit for bit
   gpu_gdn_tail_batch     # the GDN tail's row-batched kernels vs the per-row kernels, the readout, the state and the conv history bit for bit
-  gpu_pq2_gemv           # the PQ2_0 gemv's dials (Orca item 749): integer face bit for bit vs the default kernel on the real Bonsai rows, f32 face bit-identical or bounded; the occupancy measured
+  gpu_pq2_gemv           # the PQ2_0 gemv's dials (Orca item 749): integer face bit for bit vs the default kernel on the real Bonsai rows, f32 face bit-identical or bounded; the occupancy measured; the dial modules through spirv-val
+  simt_spirv_val         # every emitted simt module (the twelve ops, the carriers' GEMVs, the rmsnorm) through the pinned spirv-val; a corrupt module refused (Orca item 909 defect 6)
+  attn_read_spirv_val    # every emitted nn module (the attention read, the pinned exp, the Q32 glue, the deltanet rows) through the pinned spirv-val (Orca item 909 defect 6)
 )
 
 # Counting pins: the same device tests with the f32-expansion counter compiled in (feature
@@ -93,7 +107,7 @@ run_test() {
   # model", and the gate says so rather than hiding it.
   out=$(cargo test --release --locked -p nous --features "$features" --test "$t" -- --include-ignored --nocapture 2>&1)
   local rc=$?
-  echo "$out" | grep -E "test result|SKIP|panicked|assertion|MISMATCH|diverges" | sed 's/^/   /'
+  echo "$out" | grep -E "test result|SKIP|spirv-val:|panicked|assertion|MISMATCH|diverges" | sed 's/^/   /'
   if [ $rc -ne 0 ]; then
     echo "   FAIL: $t (exit $rc)"
     fail=1

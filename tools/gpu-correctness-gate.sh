@@ -10,10 +10,18 @@
 # The tests compare by relative error on the value (logit row, hidden row), never by token identity
 # (AGENTS.md § Gates, "Compare numerics with tolerances"): a differently-broken tie is expected.
 #
-#   tools/gpu-correctness-gate.sh [--model <gguf>] [--tokenizer <json>]
+#   tools/gpu-correctness-gate.sh [--model <gguf>] [--tokenizer <json>] [--allow-missing-model]
 #
 # The fixture is found through `APEIRON_MODELS` (see `engine::testdata::model_path`); with
 # `--model` its directory and the tokenizer are staged under the layout the tests expect.
+#
+# A missing model is a FAILURE of this gate, never a skip (Orca item 909 defect 9): every
+# model-gated test here prints `SKIP` and passes without its fixture, so a dangling fixture made
+# the suite green with `gpu_gemv_match`, `gpu_layer_match`, `gpu_prefill_match`,
+# `gpu_unroll_identity` and the decode-chart tests never running. The gate refuses to start
+# without `models/gguf/qwen05b-Q4_K_M.gguf`, and a `SKIP` that names the model fails its row.
+# `--allow-missing-model` turns the model-gated rows off for a host that has no fixture; the gate
+# then says so in its output, row by row.
 #
 # The validator rows (`simt_spirv_val`, `attn_read_spirv_val`, the dial validation inside
 # `gpu_pq2_gemv`) need the pinned `spirv-val` beside the pinned `glslc` (`tools/fetch-glslc.sh`
@@ -26,10 +34,12 @@ set -uo pipefail
 
 MODEL=""
 TOK=""
+ALLOW_MISSING_MODEL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --model) MODEL="$2"; shift 2 ;;
     --tokenizer) TOK="$2"; shift 2 ;;
+    --allow-missing-model) ALLOW_MISSING_MODEL=1; shift ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -45,6 +55,24 @@ if [ -n "$MODEL" ]; then
   fi
   export APEIRON_MODELS="$PWD"
   echo "fixture: $root -> $PWD/models (APEIRON_MODELS=$APEIRON_MODELS)"
+fi
+
+# The fixture the model-gated tests open (`engine::testdata::model_path`): `APEIRON_MODELS` or
+# `$HOME`, then `models/gguf/qwen05b-Q4_K_M.gguf`. Absent: the gate fails before it builds, unless
+# the row was turned off by name.
+MODELS_ROOT="${APEIRON_MODELS:-$HOME}"
+FIXTURE="$MODELS_ROOT/models/gguf/qwen05b-Q4_K_M.gguf"
+if [ ! -f "$FIXTURE" ]; then
+  if [ -n "$ALLOW_MISSING_MODEL" ]; then
+    echo "== fixture: MISSING ($FIXTURE) and --allow-missing-model given: the model-gated rows SKIP by request"
+  else
+    echo "GPU correctness gate: FAILED before the build - no model fixture at $FIXTURE"
+    echo "  (APEIRON_MODELS is ${APEIRON_MODELS:-unset}; pass --model <gguf> or stage the fixture;"
+    echo "   --allow-missing-model turns the model-gated rows off and says so)"
+    exit 1
+  fi
+else
+  echo "== fixture: $FIXTURE"
 fi
 
 # The pinned validator, named: every emitted module is re-validated with it on every run.
@@ -96,7 +124,7 @@ PINS=(
 
 fail=0
 run_test() {
-  local t=$1 features=$2
+  local t=$1 features=$2 needs_model=${3:-0}
   if [ ! -f "nous/tests/$t.rs" ]; then
     echo "-- $t: no such test file (skipped)"
     return 0
@@ -112,8 +140,17 @@ run_test() {
     echo "   FAIL: $t (exit $rc)"
     fail=1
   fi
+  # A skip that names the model is a failure of the gate, not a pass of the row (defect 9): the
+  # fixture is present (checked above), so a test that still cannot find it is broken. Only the
+  # oracle rows are held to it: the counting pins read other shards (GSQ_IQ_GGUF, Q5_K_GGUF) and
+  # keep their counted-as-a-pass skip when those are not set.
+  if [ "$needs_model" = 1 ] && [ -z "$ALLOW_MISSING_MODEL" ] &&
+     echo "$out" | grep -qE "SKIP.*([Mm]odel file|model not found|model or tokenizer|model fixture|decode walk)"; then
+    echo "   FAIL: $t skipped on a missing model (the fixture is staged; the test's lookup is broken)"
+    fail=1
+  fi
 }
-for t in "${TESTS[@]}"; do run_test "$t" gpu; done
+for t in "${TESTS[@]}"; do run_test "$t" gpu 1; done
 for t in "${PINS[@]}"; do run_test "$t" gpu,expand-count; done
 
 if [ $fail -ne 0 ]; then

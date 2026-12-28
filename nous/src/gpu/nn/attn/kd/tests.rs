@@ -417,6 +417,10 @@ fn attn_kd_face_matches_f64() {
             return;
         }
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     println!("device: {} max_shared {}", gpu_identity(), vk.max_shared);
     let shared = attn_kd_shared(ATTN_KD_KEYS, ATTN_KD_ROWS);
     assert!(
@@ -772,6 +776,10 @@ fn attn_kd_bwd_face_matches_f64() {
             return;
         }
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     println!("device: {} max_shared {}", gpu_identity(), vk.max_shared);
     let (g, _mem) = GpuCtx::new(&vk).expect("GpuCtx::new");
     bwd_case(&vk, &g, &KD_CASE_256);

@@ -109,6 +109,10 @@ fn block_tune_matches_host() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     let s = BlockShape {
         t: 24,
@@ -747,6 +751,10 @@ fn zero_residual_seeds_zero_gradient() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     let s = BlockShape {
         t: 24,
@@ -806,6 +814,10 @@ fn block_dense_matches_host() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     let s = BlockShape {
         t: 24,
@@ -1234,6 +1246,10 @@ fn set_t_matches_a_fresh_tuner() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     let wide = BlockShape {
         t: 16,
@@ -1320,6 +1336,10 @@ fn release_tape_then_set_t_matches_a_fresh_tuner() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     let wide = BlockShape {
         t: 16,

@@ -502,6 +502,10 @@ mod tests {
             println!("SKIP: no Vulkan device");
             return;
         };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
         // hd 128 / one chunk: the attention is the engine kernel's KD face (kd.rs); the fixture
         // moved here from hd 16 when that face replaced `attn_map`'s attend stage.

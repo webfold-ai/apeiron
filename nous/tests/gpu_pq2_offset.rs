@@ -168,9 +168,12 @@ fn the_pq2_module_spirv_is_unchanged() {
             "f32_to_q32",
             "9a7fb920dc23fb1297f8837825348e976487a8dc0eae132015231f5a2e986b9f",
         ),
+        // q32_to_f32: the base tree's words plus `OpCapability Int64` (Orca item 909 defect 6:
+        // the module's 64-bit type needs it and spirv-val rejects the module without it); the
+        // kernel body is unchanged. The four other digests are the base tree's.
         (
             "q32_to_f32",
-            "58dc26926e9e156e394c013ae65f012230a081e21f0b9538b15583611daa2b7a",
+            "37a9f0fe76f27f3514130e8f8fa48b67af90db743df0f12fdfeeaa45c804b307",
         ),
     ];
     let got: Vec<(&str, String)> = cases

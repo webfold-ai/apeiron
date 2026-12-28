@@ -1088,7 +1088,11 @@ mod tests {
         }
     }
 
-    /// Step 1: every `(A, B, C, Result, M, N, K, scope)` the device lists. Skips without Vulkan.
+    /// Step 1: every `(A, B, C, Result, M, N, K, scope)` the device lists. Skips without Vulkan,
+    /// and without `VK_KHR_cooperative_matrix` (Orca item 909 defect 1): the entry point is
+    /// undefined on a device without the extension, and the loader's stub for it aborts the
+    /// process, so the whole lib run died on a software driver. The gate is the same
+    /// `has_coopmat` the runtime reads; where the extension exists the test runs as before.
     #[cfg(feature = "gpu")]
     #[test]
     fn coopmat_properties() {

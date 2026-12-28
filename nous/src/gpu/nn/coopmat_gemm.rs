@@ -942,7 +942,7 @@ mod tests {
     fn fresh(args: &[&str], committed: &str, name: &str) {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/gpu/spirv");
         let out = std::env::temp_dir().join(format!("{name}_{}.spv", std::process::id()));
-        let version = glslc_version();
+        let version = super::glslc_version();
         println!("glslc: {version}");
         let st = std::process::Command::new("glslc")
             .args(args)
@@ -955,7 +955,11 @@ mod tests {
         let got = std::fs::read(&out).expect("glslc output");
         let _ = std::fs::remove_file(&out);
         let want = std::fs::read(dir.join(committed)).expect("committed spv");
-        assert!(got == want, "{}", stale_message(committed, args, &version));
+        assert!(
+            got == want,
+            "{}",
+            super::stale_message(committed, args, &version)
+        );
     }
 
     /// The tail is the one image with the `TOK` constant changed: the PQ2 tail at 32 tokens differs

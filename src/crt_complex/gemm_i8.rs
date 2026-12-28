@@ -473,6 +473,64 @@ unsafe fn dot_f32_avx2(a: *const f32, b: *const f32, k: usize) -> f32 {
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
 unsafe fn gemm_f32_nt_avx2_st(a: &[f32], b: &[f32], c: &mut [f32], m: usize, n: usize, k: usize) {
+    unsafe { gemm_f32_nt_avx2_st_plan(a, b, c, m, n, k, None, None, false) }
+}
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx512f,fma")]
+unsafe fn f32_6x16_avx512(
+    ap: *const f32,
+    bp: *const f32,
+    dst: *mut f32,
+    kc: usize,
+    n: usize,
+    mr: usize,
+    nr: usize,
+    first: bool,
+) {
+    unsafe {
+        let mut c0 = _mm512_setzero_ps();
+        let mut c1 = _mm512_setzero_ps();
+        let mut c2 = _mm512_setzero_ps();
+        let mut c3 = _mm512_setzero_ps();
+        let mut c4 = _mm512_setzero_ps();
+        let mut c5 = _mm512_setzero_ps();
+        for h in 0..kc {
+            let b = _mm512_loadu_ps(bp.add(h * 16));
+            let a = ap.add(h * 6);
+            c0 = _mm512_fmadd_ps(_mm512_set1_ps(*a), b, c0);
+            c1 = _mm512_fmadd_ps(_mm512_set1_ps(*a.add(1)), b, c1);
+            c2 = _mm512_fmadd_ps(_mm512_set1_ps(*a.add(2)), b, c2);
+            c3 = _mm512_fmadd_ps(_mm512_set1_ps(*a.add(3)), b, c3);
+            c4 = _mm512_fmadd_ps(_mm512_set1_ps(*a.add(4)), b, c4);
+            c5 = _mm512_fmadd_ps(_mm512_set1_ps(*a.add(5)), b, c5);
+        }
+        let accum = [c0, c1, c2, c3, c4, c5];
+        let mask = ((1u32 << nr) - 1) as u16;
+        for (r, &v) in accum.iter().take(mr).enumerate() {
+            let p = dst.add(r * n);
+            let z = if first {
+                v
+            } else {
+                _mm512_add_ps(_mm512_maskz_loadu_ps(mask, p), v)
+            };
+            _mm512_mask_storeu_ps(p, mask, z);
+        }
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn gemm_f32_nt_avx2_st_plan(
+    a: &[f32],
+    b: &[f32],
+    c: &mut [f32],
+    m: usize,
+    n: usize,
+    k: usize,
+    plan: Option<&F32PackedB>,
+    left: Option<(&F32PackedA, usize)>,
+    use512: bool,
+) {
     unsafe {
         if m <= 3 {
             for i in 0..m {
@@ -487,8 +545,16 @@ unsafe fn gemm_f32_nt_avx2_st(a: &[f32], b: &[f32], c: &mut [f32], m: usize, n: 
         const MC: usize = 96;
         const NC: usize = 128;
         const KC: usize = 256;
-        let mut pack_a = vec![0.0f32; MC.div_ceil(6) * 6 * KC];
-        let mut pack_b = vec![0.0f32; NC.div_ceil(16) * 16 * KC];
+        let mut pack_a = if left.is_none() {
+            vec![0.0f32; MC.div_ceil(6) * 6 * KC]
+        } else {
+            vec![]
+        };
+        let mut pack_b = if plan.is_none() {
+            vec![0.0f32; NC.div_ceil(16) * 16 * KC]
+        } else {
+            vec![]
+        };
 
         for j0 in (0..n).step_by(NC) {
             let nc = (n - j0).min(NC);
@@ -496,39 +562,55 @@ unsafe fn gemm_f32_nt_avx2_st(a: &[f32], b: &[f32], c: &mut [f32], m: usize, n: 
             for k0 in (0..k).step_by(KC) {
                 let kc = (k - k0).min(KC);
                 let first_k = k0 == 0;
-                pack_b[..nb * kc * 16].fill(0.0);
-                for jb in 0..nb {
-                    let col_base = j0 + jb * 16;
-                    let cnt = (j0 + nc).saturating_sub(col_base).min(16);
-                    let off = jb * kc * 16;
-                    for col in 0..cnt {
-                        let src = &b[(col_base + col) * k + k0..];
-                        for h in 0..kc {
-                            pack_b[off + h * 16 + col] = src[h];
-                        }
-                    }
-                }
-                for i0 in (0..m).step_by(MC) {
-                    let mc = (m - i0).min(MC);
-                    let mb = mc.div_ceil(6);
-                    pack_a[..mb * kc * 6].fill(0.0);
-                    for ib in 0..mb {
-                        let row_base = i0 + ib * 6;
-                        let cnt = (i0 + mc).saturating_sub(row_base).min(6);
-                        let off = ib * kc * 6;
-                        for r in 0..cnt {
-                            let src = &a[(row_base + r) * k + k0..];
+                let packed = if let Some(plan) = plan {
+                    &plan.tiles[(j0 / NC) * k.div_ceil(KC) + k0 / KC][..]
+                } else {
+                    pack_b[..nb * kc * 16].fill(0.0);
+                    for jb in 0..nb {
+                        let col_base = j0 + jb * 16;
+                        let cnt = (j0 + nc).saturating_sub(col_base).min(16);
+                        let off = jb * kc * 16;
+                        for col in 0..cnt {
+                            let src = &b[(col_base + col) * k + k0..];
                             for h in 0..kc {
-                                pack_a[off + h * 6 + r] = src[h];
+                                pack_b[off + h * 16 + col] = src[h];
                             }
                         }
                     }
+                    &pack_b[..nb * kc * 16]
+                };
+                for i0 in (0..m).step_by(MC) {
+                    let mc = (m - i0).min(MC);
+                    let mb = mc.div_ceil(6);
+                    let packed_a = if let Some((left, start)) = left {
+                        let i = ((start + i0) / 6) * kc * 6;
+                        &left.tiles[k0 / KC][i..i + mb * kc * 6]
+                    } else {
+                        pack_a[..mb * kc * 6].fill(0.0);
+                        for ib in 0..mb {
+                            let row_base = i0 + ib * 6;
+                            let cnt = (i0 + mc).saturating_sub(row_base).min(6);
+                            let off = ib * kc * 6;
+                            for r in 0..cnt {
+                                let src = &a[(row_base + r) * k + k0..];
+                                for h in 0..kc {
+                                    pack_a[off + h * 6 + r] = src[h];
+                                }
+                            }
+                        }
+                        &pack_a[..mb * kc * 6]
+                    };
                     for ib in 0..mb {
                         let mr_act = (mc - ib * 6).min(6);
-                        let ap = pack_a.as_ptr().add(ib * kc * 6);
+                        let ap = packed_a.as_ptr().add(ib * kc * 6);
                         for jb in 0..nb {
                             let nr_act = (nc - jb * 16).min(16);
-                            let bp = pack_b.as_ptr().add(jb * kc * 16);
+                            let bp = packed.as_ptr().add(jb * kc * 16);
+                            if use512 {
+                                let dst = c.as_mut_ptr().add((i0 + ib * 6) * n + j0 + jb * 16);
+                                f32_6x16_avx512(ap, bp, dst, kc, n, mr_act, nr_act, first_k);
+                                continue;
+                            }
                             let mut c00 = _mm256_setzero_ps();
                             let mut c01 = _mm256_setzero_ps();
                             let mut c10 = _mm256_setzero_ps();
@@ -606,6 +688,348 @@ unsafe fn gemm_f32_nt_avx2_st(a: &[f32], b: &[f32], c: &mut [f32], m: usize, n: 
                     }
                 }
             }
+        }
+    }
+}
+
+/// Six-row, K-block-major left operand in the exact existing F32 microkernel representation.
+/// Padding rows are zero and never exposed in result. Lowered source producers can populate
+/// these tiles directly without materializing an intermediate row-major matrix.
+pub struct F32PackedA {
+    m: usize,
+    k: usize,
+    tiles: Vec<Vec<f32>>,
+}
+impl F32PackedA {
+    /// Fill one block at a time; each block is [ceil(M/6), KC, 6] row-major.
+    pub fn from_tiles(m: usize, k: usize, mut fill: impl FnMut(usize, usize, &mut [f32])) -> Self {
+        m.checked_mul(k).expect("left operand extent");
+        if m == 0 || k == 0 {
+            return Self {
+                m,
+                k,
+                tiles: Vec::new(),
+            };
+        }
+        let mut tiles = Vec::new();
+        for k0 in (0..k).step_by(256) {
+            let kc = (k - k0).min(256);
+            let tile_len = m
+                .div_ceil(6)
+                .checked_mul(kc)
+                .and_then(|v| v.checked_mul(6))
+                .expect("left tile extent");
+            let mut z = vec![0.; tile_len];
+            fill(k0, kc, &mut z);
+            tiles.push(z)
+        }
+        Self { m, k, tiles }
+    }
+    /// Ordinary row-major source for independent comparisons and constant left operands.
+    pub fn new(a: &[f32], m: usize, k: usize) -> Self {
+        assert_eq!(a.len(), m.checked_mul(k).expect("left operand extent"));
+        Self::from_tiles(m, k, |k0, kc, out| {
+            for i in 0..m {
+                let pos = i / 6 * kc * 6 + i % 6;
+                for h in 0..kc {
+                    out[pos + h * 6] = a[i * k + k0 + h]
+                }
+            }
+        })
+    }
+    /// Recover exact unpadded source for portable and tiny-tail fallback.
+    pub fn rows(&self) -> Vec<f32> {
+        if self.m == 0 || self.k == 0 {
+            return Vec::new();
+        }
+        let mut a = vec![0.; self.m * self.k];
+        for k0 in (0..self.k).step_by(256) {
+            let kc = (self.k - k0).min(256);
+            let tile = &self.tiles[k0 / 256];
+            for i in 0..self.m {
+                let pos = i / 6 * kc * 6 + i % 6;
+                for h in 0..kc {
+                    a[i * self.k + k0 + h] = tile[pos + h * 6]
+                }
+            }
+        }
+        a
+    }
+}
+/// Explicit scheduling and CPU-kernel policy for reusable F32 contractions.
+/// The default retains the existing scoped-thread AVX2 implementation.
+/// A caller with its own work scheduler may choose one thread; this crate does
+/// not depend on the higher-level Nous engine. AVX512F is opt-in and only used
+/// on supported hosts. Both paths preserve the same per-lane K-block reduction.
+#[derive(Clone, Copy, Debug)]
+pub struct F32GemmPolicy {
+    /// Maximum number of worker threads, clamped to available parallelism (at least one).
+    pub threads: usize,
+    /// Permit the AVX512F tile when available.
+    pub avx512: bool,
+}
+impl Default for F32GemmPolicy {
+    fn default() -> Self {
+        Self {
+            threads: std::thread::available_parallelism()
+                .map(std::num::NonZeroUsize::get)
+                .unwrap_or(1),
+            avx512: false,
+        }
+    }
+}
+impl F32GemmPolicy {
+    fn width(self) -> usize {
+        self.threads.max(1).min(
+            std::thread::available_parallelism()
+                .map(std::num::NonZeroUsize::get)
+                .unwrap_or(1),
+        )
+    }
+}
+
+/// Immutable right-hand tile plan. The source row-major matrix remains intact.
+/// Tiles are in original NC/KC order, so all full microkernel reduction groups match.
+pub struct F32PackedB {
+    n: usize,
+    k: usize,
+    tiles: Vec<Vec<f32>>,
+    original: Vec<f32>,
+    transposed: bool,
+}
+impl F32PackedB {
+    /// Compile an immutable row-major N×K right operand.
+    ///
+    /// # Panics
+    /// Panics on mismatched source extent.
+    pub fn new(b: &[f32], n: usize, k: usize) -> Self {
+        assert_eq!(b.len(), n.checked_mul(k).expect("right operand extent"));
+        if n == 0 || k == 0 {
+            return Self {
+                n,
+                k,
+                tiles: Vec::new(),
+                original: Vec::new(),
+                transposed: false,
+            };
+        }
+        let mut tiles = Vec::new();
+        for j0 in (0..n).step_by(128) {
+            let nc = (n - j0).min(128);
+            let nb = nc.div_ceil(16);
+            for k0 in (0..k).step_by(256) {
+                let kc = (k - k0).min(256);
+                let mut tile = vec![0.; nb * kc * 16];
+                for jb in 0..nb {
+                    let col_base = j0 + jb * 16;
+                    let cnt = (j0 + nc - col_base).min(16);
+                    for col in 0..cnt {
+                        let src = &b[((col_base + col) * k + k0)..];
+                        for h in 0..kc {
+                            tile[jb * kc * 16 + h * 16 + col] = src[h];
+                        }
+                    }
+                }
+                tiles.push(tile);
+            }
+        }
+        Self {
+            n,
+            k,
+            tiles,
+            original: b.to_vec(),
+            transposed: false,
+        }
+    }
+    /// Compile a row-major K×N operand directly: no temporary N×K transpose.
+    pub fn from_kn(b: &[f32], n: usize, k: usize) -> Self {
+        assert_eq!(b.len(), n.checked_mul(k).expect("right operand extent"));
+        if n == 0 || k == 0 {
+            return Self {
+                n,
+                k,
+                tiles: Vec::new(),
+                original: Vec::new(),
+                transposed: true,
+            };
+        }
+        let mut tiles = Vec::new();
+        for j0 in (0..n).step_by(128) {
+            let nc = (n - j0).min(128);
+            let nb = nc.div_ceil(16);
+            for k0 in (0..k).step_by(256) {
+                let kc = (k - k0).min(256);
+                let mut tile = vec![0.; nb * kc * 16];
+                for jb in 0..nb {
+                    let col = j0 + jb * 16;
+                    let cnt = (j0 + nc - col).min(16);
+                    for h in 0..kc {
+                        let src = (k0 + h) * n + col;
+                        let dst = jb * kc * 16 + h * 16;
+                        tile[dst..dst + cnt].copy_from_slice(&b[src..src + cnt]);
+                    }
+                }
+                tiles.push(tile);
+            }
+        }
+        Self {
+            n,
+            k,
+            tiles,
+            original: b.to_vec(),
+            transposed: true,
+        }
+    }
+    /// Multiply two admitted tiled operands using the default scheduling policy.
+    pub fn multiply_packed_a(&self, a: &F32PackedA, c: &mut [f32]) {
+        self.multiply_packed_a_with_policy(a, c, F32GemmPolicy::default())
+    }
+    /// Multiply two admitted tiled operands with explicit scheduling/kernel policy.
+    ///
+    /// # Panics
+    /// Panics if the inner dimensions or result length do not match.
+    pub fn multiply_packed_a_with_policy(
+        &self,
+        a: &F32PackedA,
+        c: &mut [f32],
+        policy: F32GemmPolicy,
+    ) {
+        let (m, n, k) = (a.m, self.n, self.k);
+        assert_eq!(a.k, k);
+        assert_eq!(c.len(), m.checked_mul(n).expect("output extent"));
+        if m == 0 || n == 0 || k == 0 {
+            c.fill(0.0);
+            return;
+        }
+        let work = m.saturating_mul(n).saturating_mul(k);
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2")
+            && is_x86_feature_detected!("fma")
+            && work >= 4096
+            && m > 3
+        {
+            let threads = policy.width();
+            let use512 = policy.avx512 && is_x86_feature_detected!("avx512f");
+            if threads <= 1 || work < 131072 || m < 12 {
+                // Large-row microkernel never dereferences the empty row-major slices.
+                unsafe {
+                    gemm_f32_nt_avx2_st_plan(&[], &[], c, m, n, k, Some(self), Some((a, 0)), use512)
+                };
+                return;
+            }
+            let rows = m
+                .div_ceil(threads)
+                .div_ceil(6)
+                .checked_mul(6)
+                .expect("row chunk extent");
+            // Original small tail uses a distinct dot reduction; preserve it via row fallback.
+            if m % rows == 0 || m % rows > 3 {
+                std::thread::scope(|s| {
+                    for (ti, piece) in c
+                        .chunks_mut(rows.checked_mul(n).expect("output chunk extent"))
+                        .enumerate()
+                    {
+                        let start = ti * rows;
+                        let m_sub = piece.len() / n;
+                        s.spawn(move || {
+                            // SAFETY: feature checks above, disjoint result slices, start aligned to six.
+                            unsafe {
+                                gemm_f32_nt_avx2_st_plan(
+                                    &[],
+                                    &[],
+                                    piece,
+                                    m_sub,
+                                    n,
+                                    k,
+                                    Some(self),
+                                    Some((a, start)),
+                                    use512,
+                                )
+                            }
+                        });
+                    }
+                });
+                return;
+            }
+        }
+        self.multiply_with_policy(&a.rows(), c, m, policy)
+    }
+    /// Multiply against the immutable source represented by this plan.
+    pub fn multiply(&self, a: &[f32], c: &mut [f32], m: usize) {
+        self.multiply_with_policy(a, c, m, F32GemmPolicy::default())
+    }
+    /// Multiply against the immutable source with explicit scheduling/kernel policy.
+    ///
+    /// # Panics
+    /// Panics when the source/result extents do not match.
+    pub fn multiply_with_policy(&self, a: &[f32], c: &mut [f32], m: usize, policy: F32GemmPolicy) {
+        let b = &self.original;
+        let (n, k) = (self.n, self.k);
+        assert_eq!(a.len(), m.checked_mul(k).expect("left operand extent"));
+        assert_eq!(b.len(), n.checked_mul(k).expect("right operand extent"));
+        assert_eq!(c.len(), m.checked_mul(n).expect("output extent"));
+        if m == 0 || n == 0 || k == 0 {
+            c.fill(0.0);
+            return;
+        }
+        let work = m.saturating_mul(n).saturating_mul(k);
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2")
+            && is_x86_feature_detected!("fma")
+            && work >= 4096
+            && (!self.transposed || m > 3)
+        {
+            let threads = policy.width();
+            let use512 = policy.avx512 && is_x86_feature_detected!("avx512f");
+            let rows = m
+                .div_ceil(threads)
+                .div_ceil(6)
+                .checked_mul(6)
+                .expect("row chunk extent");
+            // The KN representation cannot use its row-major small-tail dot fallback.
+            if threads <= 1
+                || work < 131072
+                || m < 12
+                || (self.transposed && m % rows != 0 && m % rows <= 3)
+            {
+                unsafe { gemm_f32_nt_avx2_st_plan(a, b, c, m, n, k, Some(self), None, use512) };
+                return;
+            }
+            std::thread::scope(|s| {
+                for (ti, piece) in c
+                    .chunks_mut(rows.checked_mul(n).expect("output chunk extent"))
+                    .enumerate()
+                {
+                    let start = ti * rows;
+                    let m_sub = piece.len() / n;
+                    let a_sub = &a[start * k..(start + m_sub) * k];
+                    s.spawn(move || {
+                        // SAFETY: feature checks above, disjoint output rows.
+                        unsafe {
+                            gemm_f32_nt_avx2_st_plan(
+                                a_sub,
+                                b,
+                                piece,
+                                m_sub,
+                                n,
+                                k,
+                                Some(self),
+                                None,
+                                use512,
+                            )
+                        }
+                    });
+                }
+            });
+            return;
+        }
+        if self.transposed {
+            let bt = (0..n * k)
+                .map(|i| b[(i % k) * n + i / k])
+                .collect::<Vec<_>>();
+            gemm_f32_nt(a, &bt, c, m, n, k)
+        } else {
+            gemm_f32_nt(a, b, c, m, n, k)
         }
     }
 }

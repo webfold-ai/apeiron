@@ -198,11 +198,16 @@ unsafe fn out_buf(vk: &Vk, bytes: usize) -> Handle {
     .0
 }
 
-/// The committed SPIR-V is what `glslc` makes of the committed GLSL.
+/// The committed SPIR-V is what the PINNED `glslc` makes of the committed GLSL. The test names
+/// the compiler that ran and the one the repository pins (`tools/fetch-glslc.sh`, Vulkan SDK
+/// 1.4.321.1): a mismatch under another compiler is an environment finding, not a stale artefact
+/// (Orca item 909 defect 5 - the VROOOM run read it as stale under shaderc v2026.1).
 #[test]
 fn coopmat_spirv_is_the_glsl() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/gpu/spirv");
     let out = std::env::temp_dir().join(format!("coopmat_gemm_{}.spv", std::process::id()));
+    let version = nous::gpu::nn::glslc_version();
+    println!("glslc: {version}");
     let st = std::process::Command::new("glslc")
         .args(GLSLC_ARGS)
         .arg(dir.join("coopmat_gemm.comp"))
@@ -216,7 +221,8 @@ fn coopmat_spirv_is_the_glsl() {
     let committed = std::fs::read(dir.join("coopmat_gemm.spv")).expect("committed spv");
     assert!(
         fresh == committed,
-        "src/gpu/spirv/coopmat_gemm.spv is stale: recompile with glslc {GLSLC_ARGS:?}"
+        "{}",
+        nous::gpu::nn::stale_message("coopmat_gemm.spv", GLSLC_ARGS, &version)
     );
 }
 

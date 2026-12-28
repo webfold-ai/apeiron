@@ -904,9 +904,46 @@ mod tests {
 
     /// Compile `nous/src/gpu/spirv/coopmat_gemm.comp` with `args` and compare it to `committed`, whose
     /// path names the flag set: a stale `.spv` is the one failure this pins.
+    /// The compiler the committed SPIR-V is checked against, in its own words: the freshness
+    /// tests print it so a receipt names the compiler, and a byte mismatch says whether the
+    /// compiler on PATH is the one the repository pins (Orca item 909 defect 5: the VROOOM run
+    /// read a mismatch under a newer glslc as a stale artefact).
+    pub fn glslc_version() -> String {
+        std::process::Command::new("glslc")
+            .arg("--version")
+            .output()
+            .ok()
+            .map(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .to_string()
+            })
+            .unwrap_or_default()
+    }
+
+    /// The mismatch message, shared by every freshness test: the pin is named, the compiler that
+    /// ran is named, and the two routes (`tools/fetch-glslc.sh` on PATH, or a rebuild with the
+    /// pinned compiler committed) are stated - never both at once.
+    pub fn stale_message(committed: &str, args: &[&str], version: &str) -> String {
+        format!(
+            "src/gpu/spirv/{committed} is not what this glslc makes of the .comp (glslc {args:?}). \
+             The repository pins ONE compiler for the committed SPIR-V: tools/fetch-glslc.sh fetches \
+             LunarG's Vulkan SDK 1.4.321.1 and puts its glslc (glslang 15.4.0) on PATH; CI and the \
+             build box run it. glslc on PATH here reports: {version}. A different compiler's bytes \
+             differ with the source unchanged, so a mismatch under another compiler is an \
+             environment finding, not a stale artefact: put the pinned compiler on PATH, or rebuild \
+             the artefact WITH the pinned compiler and commit both - never both routes at once."
+        )
+    }
+
     fn fresh(args: &[&str], committed: &str, name: &str) {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/gpu/spirv");
         let out = std::env::temp_dir().join(format!("{name}_{}.spv", std::process::id()));
+        let version = glslc_version();
+        println!("glslc: {version}");
         let st = std::process::Command::new("glslc")
             .args(args)
             .arg(dir.join("coopmat_gemm.comp"))
@@ -918,10 +955,7 @@ mod tests {
         let got = std::fs::read(&out).expect("glslc output");
         let _ = std::fs::remove_file(&out);
         let want = std::fs::read(dir.join(committed)).expect("committed spv");
-        assert!(
-            got == want,
-            "src/gpu/spirv/{committed} is stale: recompile with glslc {args:?}"
-        );
+        assert!(got == want, "{}", stale_message(committed, args, &version));
     }
 
     /// The tail is the one image with the `TOK` constant changed: the PQ2 tail at 32 tokens differs
@@ -1103,6 +1137,14 @@ mod tests {
                 return;
             }
         };
+        if !vk.has_coopmat {
+            println!(
+                "SKIP coopmat_properties: no VK_KHR_cooperative_matrix on {}",
+                vk.device_name
+            );
+            return;
+        }
+        println!("device: {}", vk.identity());
         unsafe {
             use crate::gpu::vulkan::{GetProcAddr, PhysicalDevice};
             let lib = open_library("libvulkan.so.1");

@@ -20,13 +20,29 @@ fi
 [[ -f /sys/fs/cgroup/cgroup.controllers ]] || { echo "cgroup v2 required" >&2; exit 1; }
 group=/sys/fs/cgroup/apeiron-proof-$$
 sudo -n mkdir "$group"
+started=$SECONDS
 cleanup() {
+    status=$?
+    set +e
+    peak=$(cat "$group/memory.peak" 2>/dev/null || echo unavailable)
+    paged=$(cat "$group/memory.swap.peak" 2>/dev/null || echo unavailable)
+    kills=$(awk '$1=="oom_kill" {print $2}' "$group/memory.events")
+    if [[ $kills != 0 || $peak == unavailable ]]; then status=1; fi
+    if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
+        {
+            echo "| Phase | RAM peak (bytes) | Swap peak (bytes) | RAM cap (bytes) | OOM kills | Seconds | Exit |"
+            echo "|---|---:|---:|---:|---:|---:|---:|"
+            echo "| ${PROOF_PHASE:-build} | $peak | $paged | $max | $kills | $((SECONDS-started)) | $status |"
+            echo
+        } >>"$GITHUB_STEP_SUMMARY"
+    fi
     for key in memory.peak memory.swap.peak memory.events; do
         if [[ -r $group/$key ]]; then
             sed "s/^/$key: /" "$group/$key" >&2
         fi
     done
     sudo -n rmdir "$group" || echo "could not remove $group" >&2
+    exit "$status"
 }
 trap cleanup EXIT
 limit() {

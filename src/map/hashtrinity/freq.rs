@@ -1603,6 +1603,9 @@ mod count_par_regen {
     }
 }
 
+#[path = "join_kernel.rs"]
+mod join_kernel;
+
 /// Exact membership for a u64 semi-join. Duplicate build keys count once,
 /// duplicate probes each count. The representation is fixed after construction.
 #[derive(Debug)]
@@ -1612,7 +1615,7 @@ pub struct SemiJoinIndex(JoinKeys);
 enum JoinKeys {
     Run { first: u64, len: u64 },
     Bits { first: u64, words: Vec<u64> },
-    Sparse(FreqMap<u64, ()>),
+    Sparse(Box<FreqMap<u64, ()>>),
 }
 
 impl SemiJoinIndex {
@@ -1636,16 +1639,29 @@ impl SemiJoinIndex {
             .iter()
             .fold((first, first), |(lo, hi), &k| (lo.min(k), hi.max(k)));
         // Bound the bitmap to one word per input, even for extreme outliers.
-        let last = (hi - lo) / 64;
+        let last = join_kernel::word_index(hi, lo);
         if last < len {
             let mut words = vec![0u64; last as usize + 1];
             for &k in keys {
                 let d = k - lo;
-                words[(d / 64) as usize] |= 1 << (d % 64);
+                words[join_kernel::word_index(k, lo) as usize] |= 1 << (d % 64);
             }
             return Self(JoinKeys::Bits { first: lo, words });
         }
-        let mut map = FreqMap::with_capacity(keys.len());
+        // Repeated sparse keys can make a row-count reservation enormous.
+        // Sample only to size the table. Every key still takes the same insert
+        // path. Limit temporary storage to 8 KiB. A few repeated keys
+        // should not trigger repeated growth on mostly distinct inputs.
+        let mut reserve = keys.len();
+        if keys.len() > 1024 {
+            let mut prefix = keys[..1024].to_vec();
+            prefix.sort_unstable();
+            prefix.dedup();
+            if prefix.len() <= 512 {
+                reserve = prefix.len();
+            }
+        }
+        let mut map = Box::new(FreqMap::with_capacity(reserve));
         for k in keys {
             map.insert(k, ());
         }
@@ -1656,10 +1672,11 @@ impl SemiJoinIndex {
     #[inline]
     pub fn contains(&self, key: u64) -> bool {
         match &self.0 {
-            JoinKeys::Run { first, len } => key.wrapping_sub(*first) < *len,
+            JoinKeys::Run { first, len } => join_kernel::in_run(key, *first, *len),
             JoinKeys::Bits { first, words } => {
                 let d = key.wrapping_sub(*first);
-                d / 64 < words.len() as u64 && words[(d / 64) as usize] & (1 << (d % 64)) != 0
+                let j = join_kernel::word_index(key, *first);
+                j < words.len() as u64 && words[j as usize] & (1 << (d % 64)) != 0
             }
             JoinKeys::Sparse(map) => map.get(&key).is_some(),
         }
@@ -1671,7 +1688,7 @@ impl SemiJoinIndex {
         match &self.0 {
             JoinKeys::Run { first, len } => probes
                 .iter()
-                .filter(|&&k| k.wrapping_sub(*first) < *len)
+                .filter(|&&k| join_kernel::in_run(k, *first, *len))
                 .count(),
             _ => probes.iter().filter(|&&k| self.contains(k)).count(),
         }
@@ -1681,6 +1698,34 @@ impl SemiJoinIndex {
 #[cfg(test)]
 mod join_tests {
     use super::*;
+
+    #[test]
+    fn compact_sparse_duplicates_and_prefix_bias() {
+        assert!(std::mem::size_of::<SemiJoinIndex>() <= 5 * std::mem::size_of::<u64>());
+        let mut keys: Vec<_> = [0, u64::MAX].into_iter().cycle().take(100_000).collect();
+        let index = SemiJoinIndex::build(&keys);
+        let JoinKeys::Sparse(map) = &index.0 else {
+            panic!("extreme keys must use sparse storage");
+        };
+        assert_eq!(map.len(), 2);
+        assert!(map.capacity() <= 16);
+        assert_eq!(index.count_matches(&[0, 1, u64::MAX, 0]), 3);
+
+        let cycle: Vec<_> = (0..100_000u64).map(|i| (i % 128) << 40).collect();
+        let repeated = SemiJoinIndex::build(&cycle);
+        let JoinKeys::Sparse(map) = &repeated.0 else {
+            panic!("widely spaced keys must use sparse storage");
+        };
+        assert_eq!(map.len(), 128);
+        assert!(map.capacity() <= 256);
+        assert_eq!(repeated.count_matches(&cycle), cycle.len());
+
+        // A misleading sample must only affect capacity, even across growth.
+        keys.extend((1..4097).map(|i| i * 1009));
+        let grown = SemiJoinIndex::build(&keys);
+        assert_eq!(grown.count_matches(&keys), keys.len());
+        assert!(!grown.contains(1));
+    }
 
     #[test]
     fn exact_semi_join() {

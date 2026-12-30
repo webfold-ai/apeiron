@@ -208,7 +208,22 @@ theorems are stated against are byte-identical in the two files, which is why th
 statements still hold. The bridge must nevertheless be rebuilt against the regenerated file
 before this is merged; that build is not in this file's receipts.
 
-## The spinor circuit laws: the exact boundary
+## The Rust gates, measured on the same host
+
+The clippy and test gates ran on the build host against this pull request's head, with the
+repository's pinned toolchain (`nightly-2026-04-14`, the one the CI jobs use), the target tree on
+tmpfs and `VK_ICD_FILENAMES=/nonexistent`:
+
+| gate | result |
+|---|---|
+| `cargo clippy --workspace --all-features --all-targets --locked -- -D warnings` | exit 101; **11 lint errors**, all in `nous/src/numeric/register/spinor.rs`: 2 groups of single-character bindings, 4 doc items missing backticks, 3 functions returning `Result` missing an `# Errors` section, 1 function that may panic missing a `# Panics` section, 1 `allow` attribute without a reason |
+| `cargo test --workspace --all-features --locked` | exit 101; 34 result lines, **1,441 passed, 16 failed, 80 ignored**: 15 of the failures are the `*_spirv_is_the_glsl` freshness family, which needs the pinned `glslc` (this host carries the older 2023.8 one, so the committed SPIR-V does not match), and the sixteenth is `engine::tests::lm_head_and_argmax_through_the_real_tensor_table`, which needs a file-backed mapping |
+
+The hosted clippy job on `main` reports six of the same lints, in the `nous` crate's `spinor` test
+target: its warm target cache already holds the library's check, so only the fresh test target
+is re-linted. The two Rust gates are the correctness lane's; this lane ran them to carry the
+counts, and fixed nothing in the Rust tree.
+
 
 `proof/corpus/Numeric/Quantum/SpinorCircuit.lean` is the law map for the joint five-wire
 register. It states seventeen theorems and audits them against the closed cone

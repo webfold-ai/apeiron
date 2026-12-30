@@ -1519,6 +1519,27 @@ impl<K: Coord> FreqMap<K, i64> {
 }
 
 #[cfg(test)]
+mod capacity_tests {
+    use super::FreqMap;
+
+    #[test]
+    fn reserved_capacity_includes_last_lane_at_load_limit() {
+        for n in [14, 28, 56, 112, 224] {
+            let mut m = FreqMap::with_capacity(n);
+            let slots = m.capacity();
+            for k in 0..n as u64 {
+                m.add(&k, 1);
+            }
+            assert_eq!(m.capacity(), slots);
+            m.add(&(n as u64), 1);
+            for k in 0..=n as u64 {
+                assert_eq!(m.get(&k), Some(&1));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
 mod freqline_flood {
     //! Phase-4 gate: the ·PHI-collapse reads home/tag/descent from the fold's own bits, so an
     //! adversary who controls the fold's top window controls the home group directly. The probe bound
@@ -1599,27 +1620,6 @@ mod count_par_regen {
             let r: i64 = maps.iter().filter_map(|m| m.get(&k).copied()).sum();
             let f: i64 = fmaps.iter().filter_map(|m| m.get(&k).copied()).sum();
             assert_eq!((r, f), (c, c), "key {k}");
-        }
-    }
-}
-
-#[cfg(test)]
-mod capacity_tests {
-    use super::FreqMap;
-
-    #[test]
-    fn reserved_capacity_includes_last_lane_at_load_limit() {
-        for n in [14, 28, 56, 112, 224] {
-            let mut m = FreqMap::with_capacity(n);
-            let slots = m.capacity();
-            for k in 0..n as u64 {
-                m.add(&k, 1);
-            }
-            assert_eq!(m.capacity(), slots);
-            m.add(&(n as u64), 1);
-            for k in 0..=n as u64 {
-                assert_eq!(m.get(&k), Some(&1));
-            }
         }
     }
 }

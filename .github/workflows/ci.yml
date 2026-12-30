@@ -16,6 +16,7 @@ name: CI
 on:
   push:
     branches: [main]
+  workflow_dispatch:
   pull_request:
     branches: [main]
 
@@ -212,10 +213,16 @@ jobs:
 
   proof:
     name: Proof (extraction + Lean)
+    concurrency:
+      group: proof-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     env:
-      OPAMJOBS: "2"
+      CRANE_CACHE: /tmp/apeiron-crane
+      CARGO_BUILD_JOBS: "1"
+      RAYON_NUM_THREADS: "1"
+      OPAMJOBS: "1"
       LEAN_NUM_THREADS: "1"
       APEIRON_OPAMROOT: /tmp/apeiron-opam
       APEIRON_AENEAS_BUILD_ROOT: /home/runner/aeneas-build
@@ -269,6 +276,23 @@ jobs:
       - name: System packages
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends opam libgmp-dev pkg-config libzstd-dev binutils bubblewrap
 
+      - name: Restore locked Crane vendor sources
+        id: crane
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CRANE_CACHE }}
+          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock') }}
+
+      - name: Install Nix on a cold cache
+        if: steps.crane.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y --no-install-recommends nix-bin
+          sudo systemctl start nix-daemon.socket
+          echo NIX_REMOTE=daemon >> "$GITHUB_ENV"
+
+      - name: Validate offline proof inputs
+        run: tools/cloud-proof/vendor
+
       - name: Cache opam root and Aeneas build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -281,7 +305,7 @@ jobs:
         run: |
           if [ ! -d "$APEIRON_OPAMROOT/default" ]; then
             opam init --bare --disable-sandboxing --no-setup --yes --root "$APEIRON_OPAMROOT"
-            opam switch import proof/opam-switch.export --switch default --root "$APEIRON_OPAMROOT" --yes
+            PROOF_PHASE=opam tools/ci-memory.sh opam switch import proof/opam-switch.export --switch default --root "$APEIRON_OPAMROOT" --yes
           fi
 
       - name: Install elan (pinned digest)
@@ -299,17 +323,22 @@ jobs:
         run: python3 proof/tool-identity-test.py
 
       - name: Aeneas and Charon (pinned source, recorded receipt)
-        run: proof/bootstrap.sh --jobs 2 --step-timeout 3000
+        run: PROOF_PHASE=bootstrap tools/ci-memory.sh proof/bootstrap.sh --jobs 1 --step-timeout 3000
 
       - name: Extraction audit and freshness
         run: |
           python3 proof/audit-extraction-test.py
-          # regen runs Cargo offline. Populate the locked extraction dependencies first.
-          cargo fetch --locked --manifest-path proof/extract/Cargo.toml
-          OCAMLRUNPARAM=o=40 tools/ci-memory.sh /usr/bin/time -v proof/regen.sh --check
+          PROOF_PHASE=extraction OCAMLRUNPARAM=o=40 tools/ci-memory.sh /usr/bin/time -v tools/cloud-proof/vendor proof/extract/Cargo.toml proof/regen.sh --check
 
-      - name: Lean bridge (Mathlib cache, then build)
+      - name: Cache pinned Mathlib archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/mathlib
+          key: mathlib-v1-${{ runner.arch }}-${{ hashFiles('proof/lean-toolchain', 'proof/corpus/lake-manifest.json') }}
+
+      - name: Resolve Mathlib under the memory budget
         working-directory: proof/corpus
-        run: |
-          lake exe cache get
-          ../../tools/ci-memory.sh /usr/bin/time -v lake build
+        run: PROOF_PHASE=mathlib ../../tools/ci-memory.sh lake exe cache get
+
+      - name: Build the canonical corpus, extraction and every bridge library
+        run: tools/cloud-proof/corpus

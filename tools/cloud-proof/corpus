@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# One target per cgroup, so failed libraries cannot mask later diagnostics.
+set -euo pipefail
+cd "$(dirname "$0")/../../proof/corpus"
+mapfile -t libs < <(awk '$1 == "lean_lib" {print $2}' lakefile.lean)
+(( ${#libs[@]} >= 10 )) || { echo "incomplete corpus target list" >&2; exit 1; }
+targets=(Apeiron ApeironWord "${libs[@]}")
+if [[ ${1:-} == --list ]]; then printf '%s\n' "${targets[@]}"; exit; fi
+export LEAN_NUM_THREADS=1
+failed=()
+for lib in "${targets[@]}"; do
+    echo "::group::lake build $lib"
+    PROOF_PHASE="lean-$lib" ../../tools/ci-memory.sh /usr/bin/time -v lake build "$lib" || failed+=("$lib")
+    echo "::endgroup::"
+done
+if (( ${#failed[@]} )); then
+    echo "Failed Lean targets: ${failed[*]}" >&2
+    exit 1
+fi

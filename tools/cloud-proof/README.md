@@ -130,3 +130,21 @@ Lean version alone does not select a translator. Caretaker fleet-lease, Telos
 and h5i have their own translator or backend revisions. Linkfold depends on
 Song, and NanoFold's example pins Lean 4.15. A Cargo dependency on Apeiron
 alone does not warrant installing proof tools or changing the dependency pin.
+
+### Full CI run
+
+`tools/cloud-proof/corpus --list` enumerates the canonical library, the extraction
+package and the libraries declared in the bridge Lake file. CI runs each
+separately with one Lean thread after the pinned bootstrap, checked regeneration
+and Mathlib download. Each library gets a fresh cgroup. A failed target keeps
+the job red even if later targets succeed. The Actions summary reports peak
+resident cgroup memory (including charged page cache), swap peak when supported,
+OOM kills, elapsed time and status. The 6 GiB reclaim threshold, 8 GiB hard RAM
+limit and 12 GiB swap ceiling are budgets. The host must provide swap.
+
+Set `CRANE_CACHE` to an absolute writable directory and run
+`tools/cloud-proof/vendor` with Nix installed to populate a portable, locked
+crate cache. A warm run needs only Cargo. The cache contains unpacked sources
+for the extraction crate, with no compiler artifacts or Nix store imports.
+The pinned Charon compiler still runs the extraction. Mathlib archives
+and the pinned patched translator build have separate cache keys.

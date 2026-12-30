@@ -1,10 +1,11 @@
-//! cargo run --release --example semi_join
+//! `cargo run --release --example semi_join`
 //! O(n) input storage. Each repetition builds one index and probes 4n keys.
 use apeiron::map::hashtrinity::{FreqMap, SemiJoinIndex};
 use std::{hint::black_box, time::Instant};
 
 fn main() {
-    for n in [200_000usize, 1_000_000] {
+    for size in [200_000_u32, 1_000_000] {
+        let n = size as usize;
         let keys: Vec<_> = (0..n as u64).collect();
         let mut state = 0x101a_u64;
         // SplitMix64, matching the analytical semi-join input stream.
@@ -42,7 +43,9 @@ fn main() {
                 };
                 assert_eq!(hits, expected);
                 if rep != 0 {
-                    println!("n={n} rep={rep} indexed={indexed} build_ns={:.3} probe_ns={:.3} hits={hits}", build.as_secs_f64()*1e9/n as f64,probe.as_secs_f64()*1e9/probes.len() as f64);
+                    let build_ns = build.as_secs_f64() * 1e9 / f64::from(size);
+                    let probe_ns = probe.as_secs_f64() * 1e9 / f64::from(4 * size);
+                    println!("n={n} rep={rep} indexed={indexed} build_ns={build_ns:.3} probe_ns={probe_ns:.3} hits={hits}");
                 }
             }
         }

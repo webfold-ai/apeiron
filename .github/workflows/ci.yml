@@ -17,6 +17,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      stage:
+        description: "Which verification stage to run; 'all' runs every stage"
+        type: choice
+        default: all
+        options:
+          - all
+          - focused
+          - extraction
+          - corpus
   # Run against each parent in a release stack as well as main.
   pull_request: {}
 
@@ -24,12 +34,17 @@ permissions:
   contents: read
 
 # Cancel superseded PR builds, never an in-flight main verification.
+#
+# A push to main shares one group with the pushes before it, so a burst of merges
+# leaves the running verification alone and cancels the pending duplicates: GitHub
+# keeps the in-flight run and drops the queued ones. The newest main is still
+# verified in full; the superseded commits are not verified twice.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CRANE_CACHE: /tmp/apeiron-crane
+  APEIRON_VENDOR_CACHE: /tmp/apeiron-vendor
   CARGO_BUILD_JOBS: "1"
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
@@ -55,32 +70,41 @@ jobs:
         run: cargo fmt --all -- --check
 
   vendor:
-    name: Locked Nix and Crane inputs
+    name: Locked crate sources
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Restore locked Crane vendor sources
-        id: crane
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ${{ env.CRANE_CACHE }}
-          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
 
-      - name: Install Nix on a cold cache
-        if: steps.crane.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends nix-bin
-          sudo systemctl start nix-daemon.socket
-          echo NIX_REMOTE=daemon >> "$GITHUB_ENV"
+      - name: Install Rust toolchain (nightly-2026-04-14)
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: nightly-2026-04-14
+
+      - name: Restore locked crate sources
+        id: vendor
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.APEIRON_VENDOR_CACHE }}
+          key: vendor-v2-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor', 'Cargo.lock', 'proof/extract/Cargo.lock') }}
 
       - name: Validate locked workspace and proof inputs offline
+        id: vendor-check
         run: |
-          tools/cloud-proof/vendor Cargo.toml
-          tools/cloud-proof/vendor
+          PROOF_PHASE=vendor tools/ci-memory.sh tools/cloud-proof/vendor Cargo.toml
+          PROOF_PHASE=vendor tools/ci-memory.sh tools/cloud-proof/vendor
+
+      # Only a complete vendor directory is published: a partial one would leave
+      # a consumer without a crate and fail its offline fetch.
+      - name: Save locked crate sources
+        if: ${{ steps.vendor-check.outcome == 'success' && steps.vendor.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
+        with:
+          path: ${{ env.APEIRON_VENDOR_CACHE }}
+          key: vendor-v2-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor', 'Cargo.lock', 'proof/extract/Cargo.lock') }}
 
   clippy:
     needs: vendor
@@ -98,28 +122,44 @@ jobs:
           toolchain: nightly-2026-04-14
           components: clippy
 
-      - name: Restore locked Crane vendor sources
-        id: crane
+      - name: Restore locked crate sources
+        id: vendor
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: ${{ env.CRANE_CACHE }}
-          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
+          path: ${{ env.APEIRON_VENDOR_CACHE }}
+          key: vendor-v2-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor', 'Cargo.lock', 'proof/extract/Cargo.lock') }}
 
-      - name: Cache Cargo registry and target
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Cargo registry and target
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-cargo-clippy-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-clippy-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-clippy-
             ${{ runner.os }}-cargo-
 
       - name: Run clippy
         run: PROOF_PHASE=clippy tools/ci-memory.sh tools/cloud-proof/vendor Cargo.toml cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+
+      # The target cache is published even when the linter is red: a failing run
+      # still compiled the workspace, and the next run reuses those artefacts
+      # instead of rebuilding them from the registry.
+      - name: Save Cargo registry and target
+        if: ${{ always() && steps.cargo-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-clippy-${{ hashFiles('Cargo.lock') }}
 
   test:
     needs: vendor
@@ -141,22 +181,23 @@ jobs:
         with:
           toolchain: nightly-2026-04-14
 
-      - name: Restore locked Crane vendor sources
-        id: crane
+      - name: Restore locked crate sources
+        id: vendor
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: ${{ env.CRANE_CACHE }}
-          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
+          path: ${{ env.APEIRON_VENDOR_CACHE }}
+          key: vendor-v2-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor', 'Cargo.lock', 'proof/extract/Cargo.lock') }}
 
-      - name: Cache Cargo registry and target
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Cargo registry and target
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-cargo-test-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-test-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-test-
             ${{ runner.os }}-cargo-
@@ -174,6 +215,21 @@ jobs:
 
       - name: Run tests
         run: PROOF_PHASE=tests tools/ci-memory.sh tools/cloud-proof/vendor Cargo.toml cargo test --workspace --all-features --locked
+
+      # The target cache is published even when a test is red: the suite still
+      # compiled the workspace, and the next run reuses those artefacts instead
+      # of rebuilding the whole dependency tree from the registry.
+      - name: Save Cargo registry and target
+        if: ${{ always() && steps.cargo-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-test-${{ hashFiles('Cargo.lock') }}
 
   structure:
     name: Tree structure (the tree note.toml)
@@ -241,20 +297,59 @@ jobs:
       - name: Book statements
         run: python3 tools/book-check.py
 
+  release:
+    name: Release preconditions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Release checker controls
+        run: python3 tools/release-check.py --self-test
+
+      # The version the manifest declares, the lockfile it agrees with, the
+      # changelog section it carries and the tag it names. The steps only a
+      # human may take are listed, never taken.
+      - name: Version, lockfile, changelog and tag agree
+        run: python3 tools/release-check.py
+
   focused-proof:
     name: Focused arithmetic and translation consistency
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.stage == 'all' || inputs.stage == 'focused' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - name: Restore the focused tool cache
+        id: focus
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.cache/apeiron/focus
           key: ${{ runner.os }}-${{ runner.arch }}-focus-${{ hashFiles('tools/cloud-proof/focus', 'proof/patches/PINS', 'proof/lean-toolchain') }}
       - name: Check production join arithmetic and compare Aeneas outputs
+        id: focused
         run: |
-          proof/join/check.sh --install
-          tools/cloud-proof/focus numeric
+          PROOF_PHASE=focused tools/ci-memory.sh proof/join/check.sh --install
+          PROOF_PHASE=focused tools/ci-memory.sh tools/cloud-proof/focus numeric
+      # The focused tool cache holds unpacked archives; a partial one is not a cache.
+      - name: Save the focused tool cache
+        if: ${{ steps.focused.outcome == 'success' && steps.focus.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
+        with:
+          path: ~/.cache/apeiron/focus
+          key: ${{ runner.os }}-${{ runner.arch }}-focus-${{ hashFiles('tools/cloud-proof/focus', 'proof/patches/PINS', 'proof/lean-toolchain') }}
+      # The orchestration controls cover the verification path that runs outside
+      # Actions, on the box or in the OCI worker: a stale cache, a modified
+      # binary and a failed extraction are each refused there too.
+      - name: Cloud proof orchestration controls
+        run: tools/cloud-proof/test
 
   proof:
     needs: vendor
@@ -368,34 +463,43 @@ jobs:
       - name: Save opam root and Aeneas build
         if: steps.translator.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
         with:
           path: |
             ${{ env.APEIRON_OPAMROOT }}
             ${{ env.APEIRON_AENEAS_BUILD_ROOT }}
           key: ${{ runner.os }}-aeneas-${{ hashFiles('proof/opam-switch.export', 'proof/patches/PINS', 'proof/bootstrap.sh', 'proof/tool-identity.py') }}
 
-      - name: Extraction audit and freshness
-        run: |
-          python3 proof/audit-extraction-test.py
-          PROOF_PHASE=extraction OCAMLRUNPARAM=o=40 tools/ci-memory.sh /usr/bin/time -v tools/cloud-proof/vendor proof/extract/Cargo.toml proof/regen.sh --check
-
+      # The Mathlib archives are fetched and published before the extraction gate,
+      # so a stale extraction no longer keeps the corpus stage from a warm
+      # Mathlib cache: the next run starts the Lean build from the archives.
       - name: Cache pinned Mathlib archives
         id: mathlib
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.stage == 'all' || inputs.stage == 'corpus' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.cache/mathlib
           key: mathlib-v1-${{ runner.arch }}-${{ hashFiles('proof/lean-toolchain', 'proof/corpus/lake-manifest.json') }}
 
       - name: Resolve Mathlib under the memory budget
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.stage == 'all' || inputs.stage == 'corpus' }}
         working-directory: proof/corpus
         run: PROOF_PHASE=mathlib ../../tools/ci-memory.sh lake exe cache get
 
       - name: Save pinned Mathlib archives
-        if: steps.mathlib.outputs.cache-hit != 'true'
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.stage == 'all' || inputs.stage == 'corpus' }} && steps.mathlib.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        continue-on-error: true
         with:
           path: ~/.cache/mathlib
           key: mathlib-v1-${{ runner.arch }}-${{ hashFiles('proof/lean-toolchain', 'proof/corpus/lake-manifest.json') }}
 
+      - name: Extraction audit and freshness
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.stage == 'all' || inputs.stage == 'extraction' }}
+        run: |
+          python3 proof/audit-extraction-test.py
+          PROOF_PHASE=extraction OCAMLRUNPARAM=o=40 tools/ci-memory.sh /usr/bin/time -v tools/cloud-proof/vendor proof/extract/Cargo.toml proof/regen.sh --check
+
       - name: Build the canonical corpus, extraction and every bridge library
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.stage == 'all' || inputs.stage == 'corpus' }}
         run: tools/cloud-proof/corpus

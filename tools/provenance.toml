@@ -42,7 +42,7 @@ containment = 0.0
 
 # Every file matching one of these globs must match an `[[origin]]` glob.
 [coverage]
-globs = ["nous/fuzz/seeds/*/*", "nous/src/gpu/spirv/*.spv", "nous/src/gpu/spirv/*.comp", "fold-abi/*.md"]
+globs = ["nous/fuzz/seeds/*/*", "nous/src/gpu/spirv/**/*.spv", "nous/src/gpu/spirv/**/*.comp", "fold-abi/*.md"]
 
 # GGUF fuzz seeds: byte strings built for this repository. No upstream reproducer file is copied.
 [[origin]]
@@ -68,8 +68,28 @@ text = "GLSL source written for this repository."
 
 [[origin]]
 glob = "nous/src/gpu/spirv/*.spv"
-text = "glslc output of the same-named .comp."
+text = "glslc output of the adjacent source or a named specialization below."
 glslc = ["--target-env=vulkan1.1", "--target-spv=spv1.3", "-O", "-fshader-stage=compute"]
+
+[origin.variants."attn_coopmat_kd.spv"]
+source = "attn_coopmat.comp"
+defines = ["KDF=1"]
+
+[origin.variants."attn_coopmat_kd_bwd.spv"]
+source = "attn_coopmat.comp"
+defines = ["KDB=1"]
+
+[origin.variants."coopmat_gemm_bf16.spv"]
+source = "coopmat_gemm.comp"
+defines = ["OPF=1", "GUARD=0", "EPIMASK=0"]
+
+[origin.variants."coopmat_gemm_bf16_guarded.spv"]
+source = "coopmat_gemm.comp"
+defines = ["OPF=1"]
+
+[origin.variants."coopmat_gemm_bf16_bn128.spv"]
+source = "coopmat_gemm.comp"
+defines = ["OPF=1", "GUARD=0", "EPIMASK=0", "BN=128"]
 
 [[origin]]
 glob = "fold-abi/*.md"

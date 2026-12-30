@@ -66,6 +66,7 @@ mod gridsync;
 mod moe;
 mod norm;
 mod norm_bwd;
+mod parattt;
 mod pool;
 mod spec;
 #[cfg(test)]
@@ -89,6 +90,7 @@ pub use gridsync::*;
 pub use moe::*;
 pub use norm::*;
 pub use norm_bwd::*;
+pub use parattt::*;
 pub use pool::*;
 pub use spec::*;
 

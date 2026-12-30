@@ -36,7 +36,7 @@ pub mod register;
 /// and `nous/src/engine/ops/rope.rs` imports `crate::numeric::fixed_trig::fixed_sin_cos`, so the three
 /// `numeric::*` aliases name the modules above.
 pub mod numeric {
-    pub use super::{fixed_exp, fixed_ln, fixed_rsqrt, fixed_trig, register};
+    pub use super::{fixed_exp, fixed_ln, fixed_rsqrt, fixed_trig, parattt, register};
 }
 
 /// Mirror of `crate::format` for the extraction unit: the real `nous/src/engine/error.rs` imports
@@ -161,7 +161,7 @@ pub mod engine {
         matvec_fixed, row_dot_fixed, rms_norm_fixed, silu_fixed, top_p_fixed, FfnError, FfnStages,
         HadamardError, NormError, ProjWeights,
     };
-    pub use super::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
+    pub use super::loader::{AffineGeom, AffineVectors, Engine, MixerKind, ParaTttGeom, TensorEntry};
     pub use super::step::{DecodeState, KernelMode, MtpState, SpecStats, StepError, StepResult};
 
     /// Fractional bits of the executing fixed-point representation (Q32.32).
@@ -1193,7 +1193,7 @@ pub use f32_convert::{f32_to_fixed, F32Error};
 pub use ffn::{ffn_fixed, ffn_fixed_tapped, silu_fixed, FfnError, FfnStages, ProjWeights};
 pub use hadamard::{fwht_fixed, HadamardError};
 pub use lm_head::LmHeadError;
-pub use loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
+pub use loader::{AffineGeom, AffineVectors, Engine, MixerKind, ParaTttGeom, TensorEntry};
 pub use matvec::{matvec_fixed, row_dot_fixed};
 pub use mixer::AffineState;
 pub use moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
@@ -1504,3 +1504,7 @@ pub fn word_parabolic_push(st: &mut stream::Parabolic, k: i64, v: i64) -> Option
 pub fn word_parabolic_read(st: &stream::Parabolic, q: i64) -> Option<(i64, i64)> {
     st.read(q)
 }
+
+// The engine mixer calls the same numeric core as the standalone ParaTTT root.
+#[path = "../../nous/src/numeric/parattt.rs"]
+pub mod parattt;

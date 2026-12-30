@@ -1054,7 +1054,17 @@ pub(crate) mod tests {
         let p = ref_prep(&x);
         let d = device_inputs(&x, &p);
         let inp = as_in(&d);
-        let vk = unsafe { Vk::load() }.expect("vulkan");
+        let vk = match unsafe { Vk::load() } {
+            Ok(vk) => vk,
+            Err(e) => {
+                println!("SKIP: no Vulkan device: {e}");
+                return;
+            }
+        };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
         let bwd = unsafe { AttnBwd::new(&g, s, true) };
         let t0 = Instant::now();
@@ -1426,7 +1436,17 @@ pub(crate) mod tests {
         for d in &mut x.dy {
             *d = (*d * dy_scale) as f32 as f64;
         }
-        let vk = unsafe { Vk::load() }.expect("vulkan");
+        let vk = match unsafe { Vk::load() } {
+            Ok(vk) => vk,
+            Err(e) => {
+                println!("SKIP: no Vulkan device: {e}");
+                return;
+            }
+        };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
         let t0 = Instant::now();
         let f = device_forward(&g, s, &x);

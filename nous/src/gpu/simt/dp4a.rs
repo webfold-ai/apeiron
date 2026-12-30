@@ -3458,22 +3458,29 @@ impl Pg {
         self.put_ty(OP_TYPE_VECTOR, &[uvec3, uint, 3]);
         // the code and activation word types the dials read (Orca item 749): a `uvec{rows}` code
         // word spanning `rows` rows, a `uvec4` of the four activation words of one code word
-        let (w_elem, xq_elem) = (
-            if rows > 1 {
-                let v = self.id();
-                self.put_ty(OP_TYPE_VECTOR, &[v, uint, rows]);
-                v
+        // One declaration per (component, count): SPIR-V §2.8 forbids declaring a non-aggregate
+        // type twice, which spirv-val v2026.4 rejects ("Duplicate non-aggregate type declarations
+        // are not allowed"; Orca item 909 defect 6), so at `rows = 4` with `xq_vec` the code word
+        // and the activation word share the one `uvec4`. Every other `(rows, xq_vec)` keeps its
+        // ids and their order: the default kernel's words are unchanged.
+        let w_elem = if rows > 1 {
+            let v = self.id();
+            self.put_ty(OP_TYPE_VECTOR, &[v, uint, rows]);
+            v
+        } else {
+            uint
+        };
+        let xq_elem = if xq_vec {
+            if rows == 4 {
+                w_elem
             } else {
-                uint
-            },
-            if xq_vec {
                 let v = self.id();
                 self.put_ty(OP_TYPE_VECTOR, &[v, uint, 4]);
                 v
-            } else {
-                uint
-            },
-        );
+            }
+        } else {
+            uint
+        };
         self.w_elem = w_elem;
         self.xq_elem = xq_elem;
         self.uvec4 = xq_elem;

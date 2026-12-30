@@ -71,6 +71,7 @@ pub(crate) use std::error::Error;
 pub(crate) use std::fs::File;
 pub(crate) use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 pub(crate) use std::ops::Range;
+#[cfg(unix)]
 pub(crate) use std::os::unix::io::AsRawFd;
 pub(crate) use std::time::Instant;
 pub(crate) use story::{StoryRead, StoryView};

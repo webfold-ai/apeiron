@@ -149,6 +149,10 @@ const OP_RETURN: u32 = 253;
 const OP_FCONVERT: u32 = 115;
 const CAP_STORAGE_BUFFER_16BIT_ACCESS: u32 = 4433;
 const CAP_FLOAT64: u32 = 10;
+/// `Int64` gates every `OpTypeInt 64` (SPIR-V §3.31): the `int64` flag `slong_ty` / `ulong_ty`
+/// set on first use, emitted here since Orca item 909 defect 6 (spirv-val v2026.4 rejected the
+/// emitted `q32_to_f32` module for the missing capability; drivers do not validate).
+const CAP_INT64: u32 = 11;
 
 // enums (spirv.core.grammar.json operand_kinds)
 const CAP_SHADER: u32 = 1;
@@ -800,6 +804,9 @@ impl Kb {
                 &mut w,
                 &[(2 << 16) | OP_CAPABILITY, CAP_DOT_INPUT_4X8_PACKED],
             );
+        }
+        if self.int64 {
+            push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_INT64]);
         }
         if self.double != 0 {
             push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_FLOAT64]);

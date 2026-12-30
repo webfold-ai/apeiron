@@ -76,6 +76,20 @@ translator_version_check_aeneas() {
     _version=$1
     _commit=$2
     _output=$3
+    # The official archive prints the entire release tag. Accept that exact
+    # line only when the pinned suffix also agrees with the source commit.
+    # This checks identity only. Extraction and the Lean diff remain mandatory.
+    case "$_commit" in
+        *[!0-9a-f]*) echo "translator-version: invalid Aeneas source commit" >&2; return 1 ;;
+    esac
+    case "$_version" in
+        nightly-????.??.??-???????)
+            if [ "${#_commit}" -eq 40 ] && [ "$_output" = "aeneas $_version" ] &&
+               [ "${_version##*-}" = "$(printf '%.7s' "$_commit")" ]; then
+                return 0
+            fi
+            ;;
+    esac
     _token=$(printf '%s\n' "$_output" | awk 'NR == 1 { print $2 }')
     _token=${_token%-dirty}
     _why=""

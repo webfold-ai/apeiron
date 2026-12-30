@@ -1,0 +1,67 @@
+# Apeiron cloud proof worker
+
+Use a connected Linux x86-64 builder once per toolchain change. Run each job in a
+fresh writable checkout on a disposable worker. Budget 24 GiB RAM and 80 GiB free
+disk as starting estimates. The [measured extraction](../../proof/README.md#route-cost-measured)
+peaks at 13.7 GB and fails under a 12 GB cap. A cached compiler does not reduce that peak.
+
+## OCI worker
+
+From the repository root, with BuildKit and a checkout writable by UID 1000, run
+
+```sh
+image=apeiron-proof:$(tools/cloud-proof/run key)
+docker build --platform linux/amd64 -f tools/cloud-proof/Dockerfile -t "$image" .
+docker run --rm --network none -v "$PWD:/work" "$image" tools/cloud-proof/run check
+docker run --rm --network none -v "$PWD:/work" "$image"
+```
+
+Pass the resulting immutable image digest to each agent through the private OCI
+registry or a VM snapshot. Only promote a build after the disconnected run passes.
+The key selects proof inputs. The image digest also captures the OS, Cargo workspace
+dependencies and builder changes. Rebuild on Dockerfile or workspace lock changes.
+Use the Dockerfile-specific ignore file with BuildKit. Keep credentials out of the
+build context and never let a job publish its own cache to trusted workers.
+
+The separate workspace stage fetches Linux dependencies from Cargo.lock. Run
+`cargo check --locked --offline --workspace --lib` in the container for a Rust-only
+check. Other Webfold repositories can reuse the Rust base with their own manifests
+and lockfiles. They need their own proof cache if their proof inputs differ.
+
+## VM without Docker
+
+Install rustup with a default Rust toolchain, elan, and the system packages listed
+in the Dockerfile plus git, curl, make, GCC, G++, tar and gzip. Use a dedicated
+non-root account. Keep its Cargo, rustup, elan and proof caches together in the VM
+snapshot at their original absolute paths. Use a clean builder checkout.
+
+```sh
+export APEIRON_PROOF_CACHE="$HOME/.cache/apeiron/proof"
+tools/cloud-proof/run prepare
+cargo fetch --locked --target x86_64-unknown-linux-gnu
+tools/cloud-proof/run check
+# In a fresh checkout on a clone of the snapshot
+tools/cloud-proof/run verify
+```
+
+The container build disables opam sandboxing inside its isolated build stage.
+Native preparation keeps the sandbox. Use `tools/cloud-proof/run doctor` to inspect
+disk, memory, installed commands and cache location. A runtime image omits the
+OCaml switch and can pass `check` without being a builder.
+
+## What passes
+
+- `prepare` installs Charon's nightly components and the package's Lean version,
+  imports the opam export, runs the repository bootstrap, and warms Cargo, Miri
+  and the corpus Lake package cache. Interrupted builds without a ready marker
+  cannot run verification. Retry from a fresh checkout.
+- `check` validates the three translator binaries against the repository identity
+  checker and version checks, then probes the pinned Rust, Miri, Lean and Lake.
+  The receipt checks consistency. It cannot authenticate a malicious publisher.
+- `verify` checks the cache, stages private copies, applies the Lean model patch,
+  then requires both `proof/regen.sh --check` and `cd proof/corpus && lake build`.
+  A stale extraction fails. No generated source is automatically accepted.
+  The corpus default target covers its declared roots. A new index needs its own
+  linked refinement and inclusion in the build. Native Windows tests run separately.
+- `tools/cloud-proof/test` tests orchestration with stand-ins, including refusal of
+  a stale cache, modified binary, conflicting package directory and failed extraction.

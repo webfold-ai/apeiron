@@ -250,12 +250,11 @@ theorem insert_with_spec (inst : hashtrinity.algebra.Coord U64) (l : Line) (c : 
     obtain ⟨i3, hi3, h⟩ := bind_inv h
     obtain ⟨self1, hself1, h⟩ := bind_inv h
     have hS1 : LineBody self1 c ∧ Pot self1 ≤ Pot l := by
-      by_cases hge : i1 >= i3
-      · rw [if_pos hge] at hself1
-        obtain ⟨hgb, -, hgp⟩ := grow_spec l self1 c hB hP hself1
+      -- Both alternatives preserve the counts. Split on the extracted guard.
+      split at hself1
+      · obtain ⟨hgb, -, hgp⟩ := grow_spec l self1 c hB hP hself1
         exact ⟨hgb, hgp⟩
-      · rw [if_neg hge] at hself1
-        have := Result.ok_injective hself1
+      · have := Result.ok_injective hself1
         subst this
         exact ⟨hB, le_refl _⟩
     obtain ⟨hB1, hP1'⟩ := hS1

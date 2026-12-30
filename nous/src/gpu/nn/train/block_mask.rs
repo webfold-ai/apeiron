@@ -134,6 +134,10 @@ mod tests {
             println!("SKIP: no Vulkan device");
             return;
         };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
         let c = case();
         let imp: Vec<f32> = unit(c.s.d, 97)
@@ -238,6 +242,10 @@ mod tests {
             println!("SKIP: no Vulkan device");
             return;
         };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
         let c = case();
         unsafe {

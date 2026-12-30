@@ -1041,7 +1041,7 @@ impl<V> FreqLine<V> {
             }
             return;
         }
-        if (self.len + 1) * 8 >= self.slots.len() * 7 {
+        if (self.len + 1) * 8 > self.slots.len() * 7 {
             self.grow();
         }
         let (i, found, blocked, tag) = self.probe_tagged(f); // R2: the tag `probe` already computed
@@ -1515,6 +1515,27 @@ impl<K: Coord> FreqMap<K, i64> {
     pub fn add(&mut self, k: &K, v: i64) {
         self.inner
             .insert_with(Self::freq(k), v, |new, old| new + old);
+    }
+}
+
+#[cfg(test)]
+mod capacity_tests {
+    use super::FreqMap;
+
+    #[test]
+    fn reserved_capacity_includes_last_lane_at_load_limit() {
+        for n in [14, 28, 56, 112, 224] {
+            let mut m = FreqMap::with_capacity(n);
+            let slots = m.capacity();
+            for k in 0..n as u64 {
+                m.add(&k, 1);
+            }
+            assert_eq!(m.capacity(), slots);
+            m.add(&(n as u64), 1);
+            for k in 0..=n as u64 {
+                assert_eq!(m.get(&k), Some(&1));
+            }
+        }
     }
 }
 

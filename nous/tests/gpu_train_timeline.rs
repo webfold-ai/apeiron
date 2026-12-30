@@ -94,14 +94,10 @@ fn sum(v: &[f64]) -> f64 {
     v.iter().sum()
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }
 
 /// One campaign: `WARM` uncounted steps then `REPS` traced steps.
@@ -275,7 +271,7 @@ fn gpu_train_step_timeline() {
     println!(
         "machine: [{}]; timestamp_period {} ns ({} bit); instrument: one command buffer, a \
          timestamp before and after every dispatch; gpu lock ~/gpu.lock",
-        gpu_identity(),
+        gpu_identity(&vk),
         vk.timestamp_period,
         vk.timestamp_valid_bits
     );

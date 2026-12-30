@@ -49,8 +49,17 @@ fn spirv_val_env(bytes: &[u8], label: &str, target: &str) -> Option<bool> {
     Some(out.status.success())
 }
 
+/// The validator's own version line, printed once per test so a receipt names the validator
+/// (Orca item 909 defect 6: `tools/fetch-glslc.sh` pins the SDK's `spirv-val` beside `glslc`).
+fn validator_version() {
+    if let Ok(out) = Command::new("spirv-val").arg("--version").output() {
+        eprintln!("spirv-val: {}", String::from_utf8_lossy(&out.stdout).trim());
+    }
+}
+
 #[test]
 fn the_attention_read_modules_validate() {
+    validator_version();
     let mut checked = 0;
     let mut labels = Vec::new();
     for key in [KeyCarrier::F32, KeyCarrier::K8, KeyCarrier::K4] {

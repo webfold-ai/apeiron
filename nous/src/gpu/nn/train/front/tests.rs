@@ -199,6 +199,10 @@ fn front_tune_matches_host() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     // The chunked path is the KD tape's shape; run it with `APEIRON_FRONT_CHUNKS=4` as well as
     // the default single chunk.
@@ -458,6 +462,10 @@ fn front_dense_matches_host() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     let sh = FrontShape {
         chunks: 1,
@@ -592,6 +600,10 @@ fn set_t_matches_a_fresh_front() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     let wide = FrontShape {
         chunks: 2,
@@ -677,6 +689,10 @@ fn release_tape_then_set_t_matches_a_fresh_front() {
         println!("SKIP: no Vulkan device");
         return;
     };
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
     let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
     let wide = FrontShape {
         chunks: 2,

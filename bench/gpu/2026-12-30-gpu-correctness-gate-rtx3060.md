@@ -142,7 +142,8 @@ rows below are about.
 The KD port replaced the f32 register-tiled linear body with the cooperative-matrix bf16 face
 (`nous/src/gpu/spirv/coopmat_gemm.comp` with `-DOPF=1`): the operands are narrowed to bf16 once at
 the shared-tile store (`narrow()`) and the products are accumulated in f32. The rows' oracles still
-described the f32 body.
+described the f32 body. Both rows were re-run on the RTX 3060 under the item 523 bench lock after
+the change: `gpu_linear_tiled` 3 passed / 0 failed, `gpu_attn_step` 1 passed / 0 failed.
 
 - `gpu_linear_tiled` demanded **bit patterns** identical to an f32 `mul_add` reference. That is
   unsatisfiable by construction: a product of two f32 operands and a product of the same operands

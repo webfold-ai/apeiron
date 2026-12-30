@@ -9,10 +9,15 @@ use crate::*;
 /// reading the stream into a `Vec` would charge it twice against the same cap. A file mapping is
 /// reclaimable page cache, so the token bytes compete with the tables only while they are hot.
 pub(crate) struct MappedU32 {
+    #[cfg(unix)]
     pub(crate) ptr: *mut libc::c_void,
+    #[cfg(unix)]
     pub(crate) len: usize,
+    #[cfg(not(unix))]
+    owned: Vec<u32>,
 }
 
+#[cfg(unix)]
 impl MappedU32 {
     pub(crate) fn open(path: &str) -> Result<Self, Box<dyn Error>> {
         if cfg!(target_endian = "big") {
@@ -59,6 +64,20 @@ impl MappedU32 {
     }
 }
 
+#[cfg(not(unix))]
+impl MappedU32 {
+    pub(crate) fn open(path: &str) -> Result<Self, Box<dyn Error>> {
+        Ok(Self {
+            owned: read_u32s(path)?,
+        })
+    }
+
+    pub(crate) fn as_slice(&self) -> &[u32] {
+        &self.owned
+    }
+}
+
+#[cfg(unix)]
 impl Drop for MappedU32 {
     fn drop(&mut self) {
         if self.len > 0 {

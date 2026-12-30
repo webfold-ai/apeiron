@@ -58,8 +58,12 @@ fn main() {
             exit(2);
         }
     };
-    let tok_path = flag("--tokenizer")
-        .unwrap_or_else(|| concat!(env!("HOME"), "/models/qwen2.5-0.5b/tokenizer.json").into());
+    let tok_path = flag("--tokenizer").unwrap_or_else(|| {
+        let home = std::env::var("HOME")
+            .or_else(|_| std::env::var("USERPROFILE"))
+            .unwrap_or_default();
+        format!("{home}/models/qwen2.5-0.5b/tokenizer.json")
+    });
     let prof = args.iter().any(|a| a == "--prof");
 
     let gguf = Gguf::open(path).expect("gguf open");

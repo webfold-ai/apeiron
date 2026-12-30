@@ -54,8 +54,6 @@ mod win {
         unsafe { GetProcAddress(handle, symbol.as_ptr()) }
     }
 }
-#[cfg(windows)]
-use win::dlopen;
 
 /// `dlsym(handle, name)` on Unix; on Windows the same step through `GetProcAddress`. The symbol is
 /// the Unix name spelled with a trailing NUL, so one call site serves both hosts.
@@ -1015,6 +1013,7 @@ const ST_IMPORT_MEMORY_HOST_POINTER_INFO: u32 = 1000178000;
 // `mmap`/`munmap`, declared rather than pulled in as a dependency: this file is a hand-written
 // Vulkan loader and already speaks raw FFI, and two syscalls do not justify a new crate edge in
 // `modelfold`. Signatures from `mman.h`; the constants are the Linux ABI's and are stable.
+#[cfg(unix)]
 unsafe extern "C" {
     fn mmap(
         addr: *mut c_void,
@@ -1026,9 +1025,13 @@ unsafe extern "C" {
     ) -> *mut c_void;
     fn munmap(addr: *mut c_void, length: usize) -> i32;
 }
+#[cfg(unix)]
 const PROT_READ: i32 = 1;
+#[cfg(unix)]
 const PROT_WRITE: i32 = 2;
+#[cfg(unix)]
 const MAP_SHARED: i32 = 1;
+#[cfg(unix)]
 const MAP_SHARED_ANON: i32 = 1 | 0x20; // MAP_SHARED | MAP_ANONYMOUS
 
 /// The host mapping `buffer_from_mapping` adopts: `mmap(MAP_SHARED)` of the file, or
@@ -1051,16 +1054,6 @@ unsafe fn map_half(file: Option<&std::fs::File>, bytes: u64) -> Option<*mut c_vo
     Some(ptr)
 }
 
-/// Windows has no `mmap`: the import is refused by name, and the caller falls back to RAM.
-#[cfg(windows)]
-unsafe fn map_half(file: Option<&std::fs::File>, bytes: u64) -> Option<*mut c_void> {
-    let _ = file;
-    eprintln!(
-        "host-ptr: {bytes} bytes — the external-memory import takes a POSIX mmap on Unix only; \
-on Windows the buffer stays in RAM"
-    );
-    None
-}
 const ST_MEMORY_HOST_POINTER_PROPERTIES: u32 = 1000178001;
 const EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION: u32 = 1 << 7;
 
@@ -2722,6 +2715,19 @@ impl Vk {
 
     /// # Safety
     /// as [`Self::buffer_from_host_ptr`].
+    #[cfg(windows)]
+    unsafe fn buffer_from_mapping(
+        &self,
+        _path: Option<&std::path::Path>,
+        _size: u64,
+        _usage: u32,
+    ) -> Option<(Handle, Handle, *mut c_void)> {
+        // Decline before opening or truncating a backing file.
+        eprintln!("host-ptr: POSIX mapping unavailable on Windows, using RAM");
+        None
+    }
+
+    #[cfg(unix)]
     unsafe fn buffer_from_mapping(
         &self,
         path: Option<&std::path::Path>,

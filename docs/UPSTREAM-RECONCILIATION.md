@@ -12,7 +12,8 @@ changes the public surface is only a risk once a consumer names that surface.
 ## How to read this page
 
 - **measured** — a named command ran on the reading host and its output was read here. Every
-  number in sections 1-6 and 9 comes from such a command; the commands are listed in section 11.
+  number in sections 1-6, 9 and 10.1 comes from such a command; the commands are listed in
+  section 11.
 - **model** — a mapping or a design assumption. True as a mapping, not evidence of correctness.
 - **tested** — a named test ran the path and its boundary cases. Nothing in this document is
   graded `tested`: no Rust build ran, for the reason in section 10.
@@ -303,14 +304,33 @@ each needs a human sign-off.
 Step 3 is the one that carries the release risk, and the reason is mechanical: the `apeiron` types
 cross crate boundaries, so the four consumers can only move together.
 
-## 10. What this document does not establish
+## 10. What was checked here, and what this document does not establish
+
+### 10.1 The checks that ran
+
+These are the checks this lane could run without a Rust toolchain. They ran against the tree at
+this document's commit.
+
+| check | command | result |
+|---|---|---|
+| the extraction's axiom audit | `python3 proof/audit-extraction.py proof/ApeironWord.lean proof/boundary-axioms.txt` | exit 0 — "no sorry/admit; 0 unlisted axioms", 160 boundary items admitted |
+| the graded claims | `python3 tools/check-claims.py` | exit 0 — 31 graded claims checked, every one names a resolvable artifact, 0 failures |
+| the book's claims | `python3 tools/book-check.py` | exit 0 — 20 glossary entries, 0 findings |
+
+The axiom audit is a static audit of the **committed** extraction: it reads `proof/ApeironWord.lean`
+and the boundary list and reports every `sorry`, every `admit` and every `axiom` that the boundary
+list does not name. It is not a kernel check, and it does not establish that the extraction is
+fresh against the sources — that is `proof/regen.sh --check`, which needs the pinned translator.
+
+### 10.2 What this document does not establish
 
 - **No build and no test ran.** Every Rust build in this repository runs on the remote route; that
   route is not configured on the reading host (no `cargo remote`, and no remote-runner
   configuration), and the reading host's own policy forbids cargo work on it. So nothing here is
   graded `tested`, and the consumer proposals in section 9.5 are proposals, not verified bumps.
 - **No Lean build ran.** The proof-lane dispositions in section 8 name the gate each needs; they
-  are not claims that the gate passes.
+  are not claims that the gate passes. The static axiom audit in section 10.1 is not a substitute:
+  it reads the committed extraction, it does not elaborate it.
 - **No GPU execution ran**, and no physical Vulkan device was involved.
 - **The extraction was not regenerated.** `proof/ApeironWord.lean` is generated from this
   repository's own sources; the upstream copy is not a candidate.
@@ -348,6 +368,9 @@ gh api repos/sanguinehost/apeiron/commits/main --jq '.sha'
 gh api "repos/webfold-ai/<consumer>/contents/Cargo.toml?ref=main" --jq .content
 gh api "repos/webfold-ai/<consumer>/contents/Cargo.lock?ref=main" --jq .content
 gh run list --repo webfold-ai/<consumer> --limit 6 --json conclusion,workflowName,headSha
+python3 proof/audit-extraction.py proof/ApeironWord.lean proof/boundary-axioms.txt
+python3 tools/check-claims.py
+python3 tools/book-check.py
 ```
 
 The public API comparison of section 9.3 extracted the `pub` items of each consumed module at

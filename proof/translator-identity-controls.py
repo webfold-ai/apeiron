@@ -163,6 +163,11 @@ def main() -> int:
 
     print("the aeneas version")
     for output, accepted in [
+        (f"aeneas {aeneas_version}", True),
+        (f"aeneas {aeneas_version}-dirty", False),
+        (f"aeneas {aeneas_version} extra", False),
+        (f"other {aeneas_version}", False),
+        ("aeneas nightly-2026.09.08-505b6ca", False),
         ("aeneas 505b6ca3-dirty", True),
         ("aeneas 505b6ca", True),
         ("aeneas 505b6ca3", True),
@@ -183,6 +188,13 @@ def main() -> int:
             (rc == 0) == accepted,
             f"rc={rc} err={err!r}",
         )
+
+    for bad in ["0" * 40, aeneas_commit[:7], aeneas_commit[:7] + "z" * 33]:
+        rc, _, err = run_shell(
+            'translator_version_check_aeneas "$VERSION" "$COMMIT" "$OUTPUT"',
+            VERSION=aeneas_version, COMMIT=bad, OUTPUT=f"aeneas {aeneas_version}",
+        )
+        c.check(f"release tag with inconsistent pin {bad} refused", rc == 1, err)
 
     print("the charon version")
     for output, accepted in [

@@ -8,7 +8,7 @@ Every number below is a measurement of a **synthetic** workload (the build side 
 
 | | |
 |---|---|
-| host | `nervous-system-twn` (the shared build host), Linux 6.8.0-155-generic x86_64 |
+| host | a shared build host of the fleet, Linux 6.8.0-155-generic x86_64 (the host's name and address are not published here) |
 | cpu | AMD Ryzen 7 5700X, 8 cores; every run pinned to CPU 2 with `taskset` |
 | host RAM | the host's own total, as read from `/proc/meminfo` on the box (`MemTotal`) |
 | toolchain | rustc 1.96.0 (ac68faa20 2026-05-25), cargo 1.96.0 (30a34c682 2026-05-25) |

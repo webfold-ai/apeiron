@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Compare translation output on real numeric modules. This never updates the corpus.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work"/{default,compact}
+meter=()
+if [[ -n ${JOIN_METER:-} ]]; then meter=("$JOIN_METER"); fi
+"${meter[@]}" charon rustc --sysroot "$JOIN_SYSROOT" --preset aeneas \
+    --dest-file "$work/numeric.llbc" -- --crate-name numeric --crate-type lib \
+    --edition=2021 tools/cloud-proof/numeric.rs
+unset OCAMLRUNPARAM
+for mode in default compact; do
+    if [[ $mode == compact ]]; then export OCAMLRUNPARAM=o=40; fi
+    echo "numeric: $mode"
+    "${meter[@]}" aeneas -backend lean -no-progress-bar -dest "$work/$mode" "$work/numeric.llbc"
+    for name in fixed_exp fixed_ln fixed_rsqrt; do
+        grep -Eq "^def $name\\.$name([[:space:]]|$)" "$work/$mode/Numeric.lean"
+    done
+done
+cmp "$work/default/Numeric.lean" "$work/compact/Numeric.lean"
+wc -c "$work/numeric.llbc" "$work/default/Numeric.lean"
+echo 'numeric: byte-identical translations (no Lean refinement claim)'

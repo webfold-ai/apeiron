@@ -326,7 +326,10 @@ the per-op tolerance times the depth — and then by diffing the logit row or a 
 by staring at the argmax. Chasing a token mismatch that sits inside the tolerance is a non-issue
 and the cost of that chase is a defect in the investigation, not in the kernel.
 
-Cloud agents run `tools/cloud-proof/run doctor` first. On a prepared Linux worker,
+For focused arithmetic on a small Linux agent use `proof/join/check.sh --install`,
+then `proof/join/check.sh`. Use `tools/cloud-proof/focus numeric` to compare the
+default and compact translations. These checks cover a subset of the proof.
+For the full corpus run `tools/cloud-proof/run doctor` first. On a prepared Linux worker,
 `tools/cloud-proof/run verify` checks the translator receipt and runs the extraction freshness
 and corpus gates below. See [the builder and cache instructions](tools/cloud-proof/README.md).
 A cache check alone is never a proof result.

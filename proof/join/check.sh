@@ -3,6 +3,17 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
+# With no explicit installation, provision Lean, rustc and the translators together.
+# The focus launcher sets JOIN_TOOLS before re-entering this script.
+if [[ -z ${JOIN_TOOLS:-} && -z ${JOIN_SYSROOT:-} ]]; then
+    focus=$root/tools/cloud-proof/focus
+    if [[ ${1:-} == --install ]]; then
+        "$focus" install
+        exec "$focus" join
+    fi
+    cache=${APEIRON_FOCUS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/apeiron/focus}
+    if [[ -f $cache/$("$focus" key)/SHA256SUMS ]]; then exec "$focus" join; fi
+fi
 . "$root/proof/patches/PINS"
 tools=${JOIN_TOOLS:-"$root/target/join-tools/$AENEAS_VERSION"}
 tmp=$(mktemp -d)

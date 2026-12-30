@@ -1,0 +1,9 @@
+[package]
+name = "apeiron_parattt"
+version = "0.0.0"
+edition = "2021"
+
+[lib]
+path = "lib.rs"
+
+[workspace]

@@ -1,4 +1,4 @@
-//! Two Adam steps of a SwiGLU plus KL training composition on the device against the Q32.32 CPU
+//! Two Adam steps of a `SwiGLU` plus KL training composition on the device against the Q32.32 CPU
 //! oracles, one command buffer per step.
 //!
 //! The step is the composition the task names, in the order it executes:

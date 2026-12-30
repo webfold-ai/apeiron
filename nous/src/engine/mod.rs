@@ -218,7 +218,7 @@ pub use self::attn::{AttnError, KvState, PoolError};
 pub use self::error::{EngineError, TensorKey};
 pub use self::iq4_carrier::{iq4_rows, lattice_rows, Q8Activation};
 pub use self::kern::nq::NqError;
-pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
+pub use self::loader::{AffineGeom, AffineVectors, Engine, MixerKind, ParaTttGeom, TensorEntry};
 pub use self::mixer::{delta_head_chunk, delta_head_step_ref, AffineState};
 // The engine's software binary32 `exp` (the f32 attention core's and the SiLU's), reachable from
 // the GPU side so `gpu::nn::exp_pinned` can pin it bit for bit (Orca item 723).

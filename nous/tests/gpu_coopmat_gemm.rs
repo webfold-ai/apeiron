@@ -200,7 +200,7 @@ unsafe fn out_buf(vk: &Vk, bytes: usize) -> Handle {
 
 /// The committed SPIR-V is what the PINNED `glslc` makes of the committed GLSL. The test names
 /// the compiler that ran and the one the repository pins (`tools/fetch-glslc.sh`, Vulkan SDK
-/// 1.4.321.1): a mismatch under another compiler is an environment finding, not a stale artefact
+/// 1.4.363.1): a mismatch under another compiler is an environment finding, not a stale artefact
 /// (Orca item 909 defect 5 - the VROOOM run read it as stale under shaderc v2026.1).
 #[test]
 fn coopmat_spirv_is_the_glsl() {

@@ -17,8 +17,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  pull_request:
-    branches: [main]
+  # Run against each parent in a release stack as well as main.
+  pull_request: {}
 
 permissions:
   contents: read
@@ -130,6 +130,8 @@ jobs:
     env:
       # Without a physical GPU / Vulkan ICD, all GPU tests in nous::gpu must skip cleanly.
       VK_ICD_FILENAMES: /nonexistent
+      # Serialize compiler-heavy shader freshness tests within each harness.
+      RUST_TEST_THREADS: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -160,19 +162,15 @@ jobs:
             ${{ runner.os }}-cargo-
 
       - name: Install the pinned glslc (the committed SPIR-V is checked against it)
-        # The freshness tests recompile every committed `.comp` with the `glslc` on PATH and require
-        # byte identity with the committed `.spv`, so the compiler must be one fixed build:
-        # Ubuntu's `glslc` package floats with the runner image (24.04 shipped shaderc 2023.8,
-        # 26.04 ships shaderc 2026.1) and the committed bytes change with the compiler. This step
-        # pins LunarG's Vulkan SDK 1.4.321.1 tarball, verified against the SHA-256 LunarG publishes
-        # for it, and installs its glslc; the SDK's glslang is 15.4.0. The committed coopmat kernels
-        # (attn_coopmat.comp, coopmat_gemm.comp) use GL_EXT_integer_dot_product, which Ubuntu's
-        # shaderc 2023.8 refuses, so the distro package cannot compile those faces. The build box
-        # runs the same tools/fetch-glslc.sh, so CI and the box compile the SPIR-V with
-        # byte-identical compilers.
+        # Match the compiler and validator used for the committed shader images.
         run: |
           tools/fetch-glslc.sh "$RUNNER_TEMP/glslc"
           echo "$RUNNER_TEMP/glslc/bin" >> "$GITHUB_PATH"
+
+      - name: Recompile every Nous shader and check the GPU gate
+        run: |
+          python3 tools/check-provenance.py --recompile
+          tools/test-gpu-gate.sh
 
       - name: Run tests
         run: PROOF_PHASE=tests tools/ci-memory.sh tools/cloud-proof/vendor Cargo.toml cargo test --workspace --all-features --locked

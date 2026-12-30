@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 # Contain a proof phase and all of its children. Only the dedicated GitHub
 # runner creates a cgroup with sudo. The command always runs as the caller.
+#
+# The three limits are the phase budget. A phase that needs a different budget
+# sets it in the environment, so every stage is bounded and the bound it ran
+# under is recorded with it:
+#
+#   APEIRON_MEMORY_HIGH_BYTES     reclaim threshold   (default 6 GiB)
+#   APEIRON_MEMORY_MAX_BYTES      hard RAM limit      (default 8 GiB)
+#   APEIRON_MEMORY_SWAP_MAX_BYTES swap ceiling        (default 12 GiB)
 set -euo pipefail
 (( $# )) || { echo "usage: $0 command [args...]" >&2; exit 2; }
 gib=$((1024 * 1024 * 1024))
-high=$((6 * gib))
-max=$((8 * gib))
-swap=$((12 * gib))
+high=${APEIRON_MEMORY_HIGH_BYTES:-$((6 * gib))}
+max=${APEIRON_MEMORY_MAX_BYTES:-$((8 * gib))}
+swap=${APEIRON_MEMORY_SWAP_MAX_BYTES:-$((12 * gib))}
 
 # On other Linux hosts use delegated systemd user scopes. Never silently run
 # a large proof without the requested limits if delegation is unavailable.
@@ -33,6 +41,8 @@ cleanup() {
             echo "| Phase | RAM peak (bytes) | Swap peak (bytes) | RAM cap (bytes) | OOM kills | Seconds | Exit |"
             echo "|---|---:|---:|---:|---:|---:|---:|"
             echo "| ${PROOF_PHASE:-build} | $peak | $paged | $max | $kills | $((SECONDS-started)) | $status |"
+            echo
+            echo "RAM reclaim threshold: $high bytes; swap ceiling: $swap bytes."
             echo
         } >>"$GITHUB_STEP_SUMMARY"
     fi

@@ -182,8 +182,17 @@ sampler summing the resident set of the whole process tree every 200 ms:
 | phase | command | peak resident set | wall | exit |
 |---|---|---:|---:|---:|
 | format | `cargo fmt --all -- --check` | 206905344 B | 3.9 s | 0 |
-| linter | `cargo clippy --workspace --all-features --all-targets --locked -- -D warnings` | see below | | 1 |
-| tests | `cargo test --workspace --all-features --locked` | see below | | |
+| linter | `cargo clippy --workspace --all-features --all-targets --locked -- -D warnings` | 756334592 B | 73 s | 1 |
+| tests | `cargo test --workspace --all-features --locked` | 21642956800 B | 3569.8 s | 101 |
+
+The linter row is the pull request run; the format and test rows are the build
+host. The test phase peaks at 20.15 GiB in one `nous` test binary, on a host
+with room for it. The CI caps the same phase at 8 GiB of resident memory with
+12 GiB of swap, so there the suite runs under heavy reclaim: 915 passed, 10
+failed and 74 ignored in 997 s on the hosted runner, against 914 passed, 22
+failed and 78 ignored in 3199 s on the build host. The extra twelve failures
+on the host are the device gates: the host has a software Vulkan ICD, so they
+execute and fail, where the hosted runner has no ICD and skips them.
 
 The linter is red on `main`: eleven lints, all in
 `nous/src/numeric/register/spinor.rs`, the file the spinor register landed in
@@ -214,6 +223,10 @@ tools/cloud-proof/vendor Cargo.toml cargo check --locked --offline --workspace -
 The last line is the consumer path: the workspace builds offline from the
 vendored tree, so the cache the producer writes is the cache the other jobs
 read.
+
+The host was left as it was found: the toolchain this lane installed and the
+tree it copied are removed, and the host reports 8787 MiB free against the
+8000 MiB floor.
 
 ## 6. What only a human can do
 

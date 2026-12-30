@@ -104,6 +104,23 @@ mod tests {
             (0u64..130).prop_map(|x| u64::MAX - x)
         ]
     }
+    #[test]
+    fn sparse_reservation_boundaries() {
+        for distinct in [2u64, 128, 511, 512, 513, 1024] {
+            let mut build: Vec<_> = (0..1024).map(|i| (i % distinct) << 40).collect();
+            let probes = [0, 0, 1, (distinct - 1) << 40, distinct << 40, u64::MAX];
+            assert_eq!(check(&build, &probes), 3);
+            build.push(u64::MAX);
+            assert_eq!(check(&build, &probes), 4);
+            // Exercise growth after a low-cardinality prefix, then move all
+            // the distinct keys to the front and check order independence.
+            build.extend((1u64..4097).map(|i| i * 1009));
+            let hits = check(&build, &build);
+            build.reverse();
+            assert_eq!(check(&build, &build), hits);
+        }
+    }
+
     proptest! {
         #[test]
         fn membership(keys in prop::collection::vec(key(),0..150), probes in prop::collection::vec(key(),0..100)) {

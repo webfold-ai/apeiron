@@ -17,8 +17,10 @@
 //!   mapping, so a cloned state cannot overwrite the file the original reads.
 //! - Linux only. Other targets have no mapped variant, and [`KvMap::create`] refuses.
 
+#[cfg(target_os = "linux")]
 use core::marker::PhantomData;
 use core::ops::{Deref, DerefMut};
+#[cfg(target_os = "linux")]
 use std::sync::Arc;
 
 /// A refused file-backed plane.
@@ -191,6 +193,10 @@ pub(crate) struct KvMap {
 
 #[cfg(not(target_os = "linux"))]
 impl KvMap {
+    #[allow(
+        dead_code,
+        reason = "interface twin of the Linux KvMap; only non-Linux callers cannot construct it"
+    )]
     pub(crate) fn create(_path: &str, _len: usize) -> Result<Self, KvFileError> {
         Err(KvFileError::Unsupported)
     }
@@ -199,6 +205,10 @@ impl KvMap {
         self.len
     }
 
+    #[allow(
+        clippy::unused_self,
+        reason = "interface twin of the Linux KvMap::sync, which uses the mapping"
+    )]
     pub(crate) fn sync(&self) -> Result<(), KvFileError> {
         Err(KvFileError::Unsupported)
     }
@@ -325,6 +335,7 @@ impl<T: core::fmt::Debug> core::fmt::Debug for KvPlane<T> {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     fn temp_path(tag: &str) -> std::path::PathBuf {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

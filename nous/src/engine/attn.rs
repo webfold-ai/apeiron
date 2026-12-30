@@ -4891,6 +4891,7 @@ mod tests {
     }
 
     /// A unique path under the temp dir for a cache-file test.
+    #[cfg(target_os = "linux")]
     fn temp_path(tag: &str) -> std::path::PathBuf {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

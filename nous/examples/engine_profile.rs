@@ -62,8 +62,11 @@ struct Args {
 }
 
 fn parse_args() -> Result<Args, Box<dyn Error>> {
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_default();
     let mut a = Args {
-        model: concat!(env!("HOME"), "/models/qwen3.5-0.8b/Qwen3.5-0.8B-Q8_0.gguf").into(),
+        model: format!("{home}/models/qwen3.5-0.8b/Qwen3.5-0.8B-Q8_0.gguf"),
         ids: concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/tests/fixtures/qwen35-prompt2.ids"
@@ -190,6 +193,7 @@ fn mean_mhz() -> f64 {
 }
 
 /// This process's user plus system CPU seconds.
+#[cfg(unix)]
 fn cpu_seconds() -> f64 {
     // SAFETY: `getrusage` writes a zeroed `rusage` owned by this frame.
     let ru = unsafe {
@@ -200,6 +204,48 @@ fn cpu_seconds() -> f64 {
     #[allow(clippy::cast_precision_loss, reason = "second counts for a ratio")]
     let t = |tv: libc::timeval| tv.tv_sec as f64 + tv.tv_usec as f64 * 1e-6;
     t(ru.ru_utime) + t(ru.ru_stime)
+}
+
+/// This process's user plus system CPU seconds (`GetProcessTimes` on Windows).
+#[cfg(windows)]
+fn cpu_seconds() -> f64 {
+    #[repr(C)]
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> *mut core::ffi::c_void;
+        fn GetProcessTimes(
+            process: *mut core::ffi::c_void,
+            creation: *mut FileTime,
+            exit: *mut FileTime,
+            kernel: *mut FileTime,
+            user: *mut FileTime,
+        ) -> i32;
+    }
+    let mut creation = FileTime { low: 0, high: 0 };
+    let mut exit = FileTime { low: 0, high: 0 };
+    let mut kernel = FileTime { low: 0, high: 0 };
+    let mut user = FileTime { low: 0, high: 0 };
+    // SAFETY: the four pointers are valid locals written by the call, and the pseudo-handle needs
+    // no close.
+    let ok = unsafe {
+        GetProcessTimes(
+            GetCurrentProcess(),
+            &raw mut creation,
+            &raw mut exit,
+            &raw mut kernel,
+            &raw mut user,
+        )
+    };
+    if ok == 0 {
+        return f64::NAN;
+    }
+    #[allow(clippy::cast_precision_loss, reason = "100 ns ticks for a ratio")]
+    let seconds = |t: FileTime| ((u64::from(t.high) << 32) | u64::from(t.low)) as f64 * 1e-7;
+    seconds(kernel) + seconds(user)
 }
 
 /// The machine's streaming read ceiling: `threads` threads each summing a disjoint slice of a
@@ -624,10 +670,12 @@ fn run_llama(
         .args(["-r", "1", "-t", threads, "-o", "json"]);
     // The engine's pool pins this thread to one core and a child inherits the mask: unpinned,
     // `llama-bench` ran every thread on CPU 0 (tg 22 instead of 45 tok/s). Reset it in the child.
-    // SAFETY: `sched_setaffinity` is async-signal-safe; the set is a zeroed local with every CPU
-    // below `CPU_SETSIZE` added.
+    // sched_setaffinity is a Linux API.
+    #[cfg(target_os = "linux")]
     unsafe {
         use std::os::unix::process::CommandExt;
+        // SAFETY: `sched_setaffinity` is async-signal-safe; the set is a zeroed local with every
+        // CPU below `CPU_SETSIZE` added.
         cmd.pre_exec(|| {
             let mut set: libc::cpu_set_t = std::mem::zeroed();
             for cpu in 0..libc::CPU_SETSIZE as usize {

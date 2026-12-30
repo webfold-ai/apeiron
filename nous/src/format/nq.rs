@@ -45,6 +45,7 @@
 
 use core::fmt;
 use std::ops::{Deref, DerefMut};
+#[cfg(target_os = "linux")]
 use std::sync::Arc;
 
 /// The pack magic: `APNQPK01`.
@@ -1147,7 +1148,7 @@ pub fn open(path: &str) -> Result<NqPack, OpenError> {
 /// A read-only file mapping whose pages are file-backed and therefore reclaimable.
 /// Windows loads the whole pack instead of mapping it ([`open`]'s Windows arm), so the mapping type
 /// is only reachable on the target whose `open` makes one.
-#[cfg(any(target_os = "linux", doc))]
+#[cfg(target_os = "linux")]
 #[doc(hidden)]
 pub struct MappedFile {
     ptr: *mut libc::c_void,
@@ -1156,12 +1157,12 @@ pub struct MappedFile {
 
 // SAFETY: the mapping is immutable for its lifetime; `open` is the only constructor and it never
 // exposes a writable view. `munmap` runs once, when the last `Arc` drops.
-#[cfg(any(target_os = "linux", doc))]
+#[cfg(target_os = "linux")]
 unsafe impl Send for MappedFile {}
-#[cfg(any(target_os = "linux", doc))]
+#[cfg(target_os = "linux")]
 unsafe impl Sync for MappedFile {}
 
-#[cfg(any(target_os = "linux", doc))]
+#[cfg(target_os = "linux")]
 impl MappedFile {
     pub(crate) fn open(path: &str) -> std::io::Result<Self> {
         use std::os::unix::io::AsRawFd;
@@ -1198,7 +1199,7 @@ impl MappedFile {
     }
 }
 
-#[cfg(any(target_os = "linux", doc))]
+#[cfg(target_os = "linux")]
 impl fmt::Debug for MappedFile {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("MappedFile")
@@ -1208,7 +1209,7 @@ impl fmt::Debug for MappedFile {
     }
 }
 
-#[cfg(any(target_os = "linux", doc))]
+#[cfg(target_os = "linux")]
 impl Drop for MappedFile {
     fn drop(&mut self) {
         // SAFETY: `ptr` and `len` are the mapping made by `open`, unmapped once here.
@@ -1398,7 +1399,7 @@ mod tests {
 
     /// The file-backed path parses the same bytes to the same pack: each mapped plane resolves to
     /// its section's extent, and `Plane`'s equality compares the elements, not the storage.
-    #[cfg(any(target_os = "linux", doc))]
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_mapped_pack_equals_the_owned_parse() {
         let p = pack(2);

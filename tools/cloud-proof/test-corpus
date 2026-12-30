@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/tools/cloud-proof" "$tmp/proof/corpus"
+cp tools/cloud-proof/corpus "$tmp/tools/cloud-proof/"
+cp proof/corpus/lakefile.lean "$tmp/proof/corpus/"
+cat > "$tmp/tools/ci-memory.sh" <<'SH'
+#!/usr/bin/env bash
+set -eu
+[[ $LEAN_NUM_THREADS == 1 && $PROOF_PHASE == lean-$5 && $3 == lake && $4 == build ]]
+echo "$5" >>calls
+[[ $5 != "$FAIL" ]]
+SH
+chmod +x "$tmp/tools/ci-memory.sh"
+cd "$tmp"
+tools/cloud-proof/corpus --list >expected
+grep -Fxq ApeironWordBridge expected
+grep -Fxq Apeiron expected
+grep -Fxq Numeric expected
+[[ $(sort -u expected | wc -l) == $(wc -l <expected) ]]
+FAIL= tools/cloud-proof/corpus >/dev/null
+cmp expected proof/corpus/calls
+: >proof/corpus/calls
+if FAIL=Numeric tools/cloud-proof/corpus >/dev/null; then exit 1; fi
+cmp expected proof/corpus/calls

@@ -23,7 +23,7 @@ if [[ ! -f $dest/$key/config.toml ]]; then
     # vendored tree is pinned exactly as the build that reads it. The publisher
     # writes the directory it used; the consumer rewrites that path to the
     # cache it restored.
-    cargo vendor --locked --versioned-dirs "$tmp/vendor" > "$tmp/config.toml"
+    cargo vendor --locked --versioned-dirs --manifest-path "$manifest" "$tmp/vendor" > "$tmp/config.toml"
     chmod -R u+w "$tmp"
     sed -i "s|$tmp/vendor|@VENDOR@|g" "$tmp/config.toml"
     mv -T "$tmp" "$dest/$key"

@@ -1,15 +1,44 @@
 //! One oracle for generated inputs, line replay, and terminal exploration.
 use apeiron::map::hashtrinity::{FreqMap, SemiJoinIndex};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     io::{self, BufRead, Write},
 };
 
-fn check(build: &[u64], probes: &[u64]) -> usize {
+#[cfg(test)]
+mod differential;
+
+/// The multiset of the build keys: the count map's oracle.
+fn truth_counts(build: &[u64]) -> BTreeMap<u64, i64> {
     let mut truth = BTreeMap::new();
-    let mut m = FreqMap::with_capacity(0);
     for &k in build {
         *truth.entry(k).or_insert(0_i64) += 1;
+    }
+    truth
+}
+
+/// The set of the build keys: the index's oracle.
+fn truth_members(build: &[u64]) -> BTreeSet<u64> {
+    truth_counts(build).into_keys().collect()
+}
+
+/// The count map read back from the map, sorted by key, with the map's own length.
+fn map_counts(build: &[u64]) -> (usize, Vec<(u64, i64)>) {
+    let mut m = FreqMap::with_capacity(0);
+    for &k in build {
+        m.add(&k, 1);
+    }
+    let rows = truth_members(build)
+        .into_iter()
+        .map(|k| (k, *m.get(&k).expect("a build key must be in the count map")))
+        .collect();
+    (m.len(), rows)
+}
+
+fn check(build: &[u64], probes: &[u64]) -> usize {
+    let truth = truth_counts(build);
+    let mut m = FreqMap::with_capacity(0);
+    for &k in build {
         m.add(&k, 1);
     }
     let idx = SemiJoinIndex::build(build);
@@ -40,7 +69,10 @@ fn parse(s: &str) -> Vec<u64> {
 }
 
 fn main() {
-    let tty = std::env::args().nth(1).as_deref() == Some("--terminal");
+    let arg = std::env::args().nth(1);
+    let mode = arg.as_deref();
+    let tty = mode == Some("--terminal");
+    let counts = mode == Some("--counts");
     let mut build: Vec<u64> = vec![];
     let mut probes = vec![];
     if tty {
@@ -62,6 +94,12 @@ fn main() {
                         build.pop();
                     }
                     b's' => build.reverse(),
+                    b'c' => {
+                        if let Some(&last) = build.last() {
+                            build.push(last);
+                        }
+                    }
+                    b'x' => probes.clear(),
                     b'a' => build.push(build.last().copied().unwrap_or(0).wrapping_add(1)),
                     b'0'..=b'7' => build.push(
                         [0, 1, 63, 64, 127, 128, u64::MAX - 1, u64::MAX][(b - b'0') as usize],
@@ -79,15 +117,27 @@ fn main() {
             }
             let n = check(&build, &probes);
             print!(
-                "\x1b[2J\x1b[HOK step={} keys={} probes={} hits={}\r\n",
+                "\x1b[2J\x1b[HOK step={} keys={} probes={} hits={} members={}\r\n",
                 i + 1,
                 build.len(),
                 probes.len(),
-                n
+                n,
+                truth_members(&build).len()
             );
         } else {
             let (a, b) = line.split_once('|').expect("build | probes");
-            println!("{}", check(&parse(a), &parse(b)));
+            let build = parse(a);
+            let probes = parse(b);
+            if counts {
+                let (len, rows) = map_counts(&build);
+                let mut line = format!("len={len}");
+                for (k, v) in rows {
+                    line.push_str(&format!(" {k}:{v}"));
+                }
+                println!("{line}");
+            } else {
+                println!("{}", check(&build, &probes));
+            }
         }
         io::stdout().flush().unwrap();
     }

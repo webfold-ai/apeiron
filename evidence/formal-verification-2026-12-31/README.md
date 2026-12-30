@@ -112,17 +112,18 @@ The four merges the brief names carry no CI evidence, because the proof job neve
 * the repository has 915 workflow runs in total, and the `DCO` check (a GitHub App, not an
   Actions job) is the only one that completes.
 
-Since then the hosted runner has started dispatching, and the proof job's own failure says why it
-has never produced a result: it dies in seventeen seconds, at the cache step, with
+Since then the hosted runner has started dispatching, and `main` itself is red on three checks
+(`6a456e621`):
 
-```
-##[error]Input required and not supplied: path
-```
+| check | verdict | cause |
+|---|---|---|
+| Proof (extraction + Lean) | failure | the same stale cache reference: `##[error]Input required and not supplied: path`, in seventeen seconds, before a single proof command runs |
+| Clippy Linter | failure | six lints in the `nous` crate's `spinor` test target: five single-character bindings, three `usize` to `f64` precision casts, two strict `f32`/`f64` comparisons |
+| Test Suite | failure | `934 passed; 2 failed; 78 ignored`: `engine::attn::tests::mapped_cache_pages_are_file_backed` (panicked at `nous/src/engine/attn.rs:5390`) and `gpu::nn::train::mixer::tests::delta_bwd_device_matches_ref` (panicked at `nous/src/gpu/nn/train/mixer.rs:1379`) |
 
-The cause is in the workflow, not in the proof: PR #163 renamed the workflow-level cache
-directory from `CRANE_CACHE` to `APEIRON_VENDOR_CACHE` and left one reference stale, so the
-proof job's cache step is handed an empty `path` and the action refuses to start. This pull
-request repairs that reference; no check is disabled and no workflow behaviour is changed.
+This pull request repairs the proof job's stale reference; the clippy and test-suite failures are
+in the Rust tree and belong to the correctness lane, and are reported here rather than fixed.
+No check is disabled and no workflow behaviour is changed.
 
 So every correctness statement in this file comes from the off-host route, not from CI. Nothing
 in this pull request disables a check or changes a workflow.

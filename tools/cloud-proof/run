@@ -111,5 +111,5 @@ copy_cache "$seed/sysroot" "target/aeneas-sysroot/$nightly"
 copy_cache "$seed/packages" proof/corpus/.lake/packages
 proof/model-patches.sh
 export CARGO_NET_OFFLINE=true
-APEIRON_LAKE=0 proof/regen.sh --check
+OCAMLRUNPARAM=${OCAMLRUNPARAM:-o=40} APEIRON_LAKE=0 proof/regen.sh --check
 (cd proof/corpus && elan run "$lean" lake build)

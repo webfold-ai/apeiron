@@ -1,11 +1,10 @@
 # Focused semi-join arithmetic check
 
-On Linux x86-64 with rustup and Lean 4.31.0 on PATH, run
-`proof/join/check.sh --install` once, then `proof/join/check.sh`.
-The installer checks the release archive against proof/patches/PINS,
-extracts only Charon, charon-driver and Aeneas into target/join-tools,
-and requests the minimal nightly toolchain identified by Charon.
-Use JOIN_TOOLS and JOIN_SYSROOT for existing absolute installation paths.
+On Linux x86-64, run `proof/join/check.sh --install` once and
+`proof/join/check.sh` thereafter. The [compact agent installer](../../tools/cloud-proof/README.md)
+supplies the release translators, pinned Rust compiler and Lean Init without
+changing the global toolchain. For an existing installation, set JOIN_TOOLS
+and JOIN_SYSROOT to absolute paths and put Lean 4.31.0 on PATH.
 JOIN_METER can name an executable wrapper that measures a command and
 propagates its exit status.
 

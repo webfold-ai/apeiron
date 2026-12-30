@@ -195,13 +195,28 @@ jobs:
       - name: Book statements
         run: python3 tools/book-check.py
 
+  focused-proof:
+    name: Focused arithmetic and translation consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/apeiron/focus
+          key: ${{ runner.os }}-${{ runner.arch }}-focus-${{ hashFiles('tools/cloud-proof/focus', 'proof/patches/PINS', 'proof/lean-toolchain') }}
+      - name: Check production join arithmetic and compare Aeneas outputs
+        run: |
+          proof/join/check.sh --install
+          tools/cloud-proof/focus numeric
+
   proof:
     name: Proof (extraction + Lean)
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     env:
       OPAMJOBS: "2"
-      LEAN_NUM_THREADS: "2"
+      LEAN_NUM_THREADS: "1"
       APEIRON_OPAMROOT: /tmp/apeiron-opam
       APEIRON_AENEAS_BUILD_ROOT: /home/runner/aeneas-build
       ELAN_VERSION: v4.2.3
@@ -289,7 +304,9 @@ jobs:
       - name: Extraction audit and freshness
         run: |
           python3 proof/audit-extraction-test.py
-          tools/ci-memory.sh /usr/bin/time -v proof/regen.sh --check
+          # regen runs Cargo offline. Populate the locked extraction dependencies first.
+          cargo fetch --locked --manifest-path proof/extract/Cargo.toml
+          OCAMLRUNPARAM=o=40 tools/ci-memory.sh /usr/bin/time -v proof/regen.sh --check
 
       - name: Lean bridge (Mathlib cache, then build)
         working-directory: proof/corpus

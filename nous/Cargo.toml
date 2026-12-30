@@ -9,6 +9,10 @@ authors = ["Lucas 'Paperboy' Rose-Winters"]
 license = "Apache-2.0"
 rust-version = "1.89"
 
+[[test]]
+name = "spinor"
+required-features = ["engine"]
+
 [features]
 default = ["full"]
 full = ["count", "engine"]

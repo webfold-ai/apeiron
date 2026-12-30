@@ -102,3 +102,31 @@ OCaml switch and can pass `check` without being a builder.
   linked refinement and inclusion in the build. Native Windows tests run separately.
 - `tools/cloud-proof/test` tests orchestration with stand-ins, including refusal of
   a stale cache, modified binary, conflicting package directory and failed extraction.
+
+## Consumer repositories
+
+Set `APEIRON_HOME` to the absolute path of this checkout. From a different
+repository's directory containing `lean-toolchain`, run
+
+```sh
+"$APEIRON_HOME/tools/cloud-proof/core" --install lean --version
+"$APEIRON_HOME/tools/cloud-proof/core" lean -j1 Model.lean
+```
+
+The launcher preserves the caller's directory and selects the exact Init
+runtime. The 4.30.0-rc2 runtime is independent of the 4.31.0 release tools.
+Use the following commands from the respective consumer roots when their
+adapters are present. Append `--install` on first use.
+
+| Consumer | Command | Scope |
+| --- | --- | --- |
+| omnigenous | `proof/check-core.sh` | Quorum, serving and vendored core models |
+| modelfold | `proof/check-core.sh` | FoldExact, GramExact and WorkModel |
+| difffold | `proof/compact.sh` | Plain Lean models and comparisons with committed translations |
+| wirefold, iotadb | `proofs/compact.sh` | Rust runner with standalone Charon extraction and generated file comparison |
+
+Keep the normal Lake, Mathlib, axiom and receipt gates for full checks. A matching
+Lean version alone does not select a translator. Caretaker fleet-lease, Telos
+and h5i have their own translator or backend revisions. Linkfold depends on
+Song, and NanoFold's example pins Lean 4.15. A Cargo dependency on Apeiron
+alone does not warrant installing proof tools or changing the dependency pin.

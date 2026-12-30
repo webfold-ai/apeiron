@@ -314,6 +314,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::step::softmax::exact_scan_enabled' # process-flag: APEIRON_EXACT_SCAN (thread override)
     --opaque 'crate::step::softmax::attn_tile_enabled' # process-flag: APEIRON_ATTN_TILE
     --opaque 'crate::mixer::exact_scan' # process-flag: APEIRON_EXACT_SCAN
+    --opaque 'crate::mixer::parattt_stage1' # translator-rejected: the ParaTTT stage's loop structure (a `continue` to an outer loop); the ParaTTT numeric core has its own extraction root, proof/parattt_extract/
     --opaque 'crate::mixer::carrier_from_env' # process-flag: APEIRON_F32_CARRIER
     --opaque 'crate::attn::kv_bits' # process-flag: APEIRON_KV_BITS (the int4 K carrier's width dial, read once per process)
     --opaque 'crate::mixer::head_slices_setting' # process-flag: APEIRON_HEAD_SLICES

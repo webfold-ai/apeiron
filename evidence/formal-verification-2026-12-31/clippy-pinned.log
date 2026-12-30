@@ -1,0 +1,173 @@
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+    Checking typenum v1.20.1
+    Checking const-oid v0.10.3
+    Checking cfg-if v1.0.5
+    Checking cpufeatures v0.3.1
+   Compiling libc v0.2.191
+   Compiling rustversion v1.0.23
+    Checking hybrid-array v0.4.15
+   Compiling find-msvc-tools v0.1.16
+   Compiling syn v3.0.10
+   Compiling shlex v2.0.1
+   Compiling cc v1.12.0
+    Checking block-buffer v0.12.1
+    Checking crypto-common v0.2.2
+   Compiling constant_time_eq v0.6.2
+    Checking arrayvec v0.7.9
+    Checking digest v0.11.3
+    Checking sha2 v0.11.3
+   Compiling blake3 v1.8.9
+   Compiling apeiron-derive v0.1.0 ($HOME/factory/apeiron-formal/derive)
+    Checking apeiron v0.5.1 ($HOME/factory/apeiron-formal)
+    Checking nous v0.1.0 ($HOME/factory/apeiron-formal/nous)
+    Checking apeiron-spinor v0.1.0 ($HOME/factory/apeiron-formal/spinor)
+    Checking apeiron-fold-abi v0.0.0 ($HOME/factory/apeiron-formal/fold-abi)
+error: `allow` attribute without specifying a reason
+  --> nous/src/numeric/register/spinor.rs:36:5
+   |
+36 |     #[allow(clippy::cast_precision_loss)]
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: try adding a reason at the end with `, reason = ".."`
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#allow_attributes_without_reason
+   = note: `-D clippy::allow-attributes-without-reason` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::allow_attributes_without_reason)]`
+
+error: 6 bindings with single-character names in scope
+   --> nous/src/numeric/register/spinor.rs:297:25
+    |
+297 |                 Gate::Y(q, k) => {
+    |                         ^  ^
+298 |                     let (s, c) = (self.angles[k] * 0.5).sin_cos();
+    |                          ^  ^
+...
+305 |                         let a = tape[step][lo];
+    |                             ^
+306 |                         let b = tape[step][hi];
+    |                             ^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#many_single_char_names
+    = note: `-D clippy::many-single-char-names` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::many_single_char_names)]`
+
+error: 6 bindings with single-character names in scope
+   --> nous/src/numeric/register/spinor.rs:329:21
+    |
+329 |             Gate::Y(q, k) => {
+    |                     ^  ^
+330 |                 let (s, c) = (direction * self.angles[k] * 0.5).sin_cos();
+    |                      ^  ^
+...
+337 |                     let a = state[lo];
+    |                         ^
+338 |                     let b = state[hi];
+    |                         ^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#many_single_char_names
+
+error: docs for function returning `Result` missing `# Errors` section
+  --> nous/src/numeric/register/spinor.rs:83:1
+   |
+83 | pub fn normalize(input: &State) -> Result<(State, Normalization), &'static str> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#missing_errors_doc
+   = note: `-D clippy::missing-errors-doc` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::missing_errors_doc)]`
+
+error: docs for function returning `Result` missing `# Errors` section
+   --> nous/src/numeric/register/spinor.rs:145:1
+    |
+145 | / pub fn normalize_vjp(
+146 | |     unit: &State,
+147 | |     norm: Normalization,
+148 | |     grad: &State,
+149 | | ) -> Result<State, &'static str> {
+    | |________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#missing_errors_doc
+
+error: docs for function returning `Result` missing `# Errors` section
+   --> nous/src/numeric/register/spinor.rs:214:5
+    |
+214 |     pub fn new(angles: [f64; ANGLES]) -> Result<Self, &'static str> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#missing_errors_doc
+
+error: item in documentation is missing backticks
+   --> nous/src/numeric/register/spinor.rs:245:9
+    |
+245 |     /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+    |         ^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#doc_markdown
+    = note: `-D clippy::doc-markdown` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::doc_markdown)]`
+help: try
+    |
+245 -     /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+245 +     /// `Z_q` = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+    |
+
+error: item in documentation is missing backticks
+   --> nous/src/numeric/register/spinor.rs:245:15
+    |
+245 |     /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+    |               ^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#doc_markdown
+help: try
+    |
+245 -     /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+245 +     /// Z_q = `sum_i` (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+    |
+
+error: item in documentation is missing backticks
+   --> nous/src/numeric/register/spinor.rs:245:23
+    |
+245 |     /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+    |                       ^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#doc_markdown
+help: try
+    |
+245 -     /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+245 +     /// Z_q = sum_i (-`1)^bit_q(i`) |psi_i|^2, without renormalizing or dropping phase.
+    |
+
+error: item in documentation is missing backticks
+   --> nous/src/numeric/register/spinor.rs:245:36
+    |
+245 |     /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+    |                                    ^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#doc_markdown
+help: try
+    |
+245 -     /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+245 +     /// Z_q = sum_i (-1)^bit_q(i) |`psi_i|^2`, without renormalizing or dropping phase.
+    |
+
+error: docs for function which may panic missing `# Panics` section
+   --> nous/src/numeric/register/spinor.rs:268:5
+    |
+268 |     pub fn vjp(&self, input: &State, cotangent: &[f64; WIRES]) -> ([f64; ANGLES], State) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: first possible panic found here
+   --> nous/src/numeric/register/spinor.rs:272:29
+    |
+272 |             let mut next = *tape.last().expect("input on tape");
+    |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#missing_panics_doc
+    = note: `-D clippy::missing-panics-doc` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::missing_panics_doc)]`
+
+error: could not compile `nous` (lib) due to 11 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `nous` (lib test) due to 11 previous errors
+clippy rc=101

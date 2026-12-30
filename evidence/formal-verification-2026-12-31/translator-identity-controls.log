@@ -1,0 +1,49 @@
+  ok   PINS pins AENEAS_VERSION
+  ok   PINS pins CHARON_VERSION
+  ok   PINS pins TRANSLATOR_OPAM_PINS
+the record of historical builds
+  ok   the three historical translator digests are kept
+  ok   each record entry carries a stdlib path and an origin
+  ok   a recorded digest is printed as information
+the opam switch against proof/opam-switch.export
+  ok   the export records ocaml-base-compiler
+  ok   the export records ocaml-options-vanilla
+  ok   the export records dune
+  ok   the matching switch is accepted
+  ok   extra packages do not matter
+  ok   a wrong ocaml-base-compiler is refused and named
+  ok   a missing ocaml-base-compiler is refused and named
+  ok   a wrong ocaml-options-vanilla is refused and named
+  ok   a missing ocaml-options-vanilla is refused and named
+  ok   a wrong dune is refused and named
+  ok   a missing dune is refused and named
+  ok   an empty listing is refused
+the aeneas version
+  ok   aeneas 'aeneas nightly-2026.09.09-505b6ca' is accepted
+  ok   aeneas 'aeneas nightly-2026.09.09-505b6ca-dirty' is refused
+  ok   aeneas 'aeneas nightly-2026.09.09-505b6ca extra' is refused
+  ok   aeneas 'other nightly-2026.09.09-505b6ca' is refused
+  ok   aeneas 'aeneas nightly-2026.09.08-505b6ca' is refused
+  ok   aeneas 'aeneas 505b6ca3-dirty' is accepted
+  ok   aeneas 'aeneas 505b6ca' is accepted
+  ok   aeneas 'aeneas 505b6ca3' is accepted
+  ok   aeneas 'aeneas 505b6cabc' is refused
+  ok   aeneas 'aeneas 505b6ca-extra' is refused
+  ok   aeneas 'aeneas abcdef12-dirty' is refused
+  ok   aeneas 'aeneas nightly-2026.09.10-abcdef' is refused
+  ok   aeneas '' is refused
+  ok   release tag with inconsistent pin 0000000000000000000000000000000000000000 refused
+  ok   release tag with inconsistent pin 505b6ca refused
+  ok   release tag with inconsistent pin 505b6cazzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz refused
+the charon version
+  ok   charon '0.1.254 (b104e24fea7d721b71e6c39fd70f26ff20bc0980)' is accepted
+  ok   charon '0.1.2540 (b104e24fea7d721b71e6c39fd70f26ff20bc0980)' is refused
+  ok   charon '0.1.253 (b104e24fea7d721b71e6c39fd70f26ff20bc0980)' is refused
+  ok   charon '' is refused
+a digest is recorded, never compared
+  ok   00000000... is recorded without a refusal
+  ok   ffffffff... is recorded without a refusal
+  ok   93c997dd... is recorded without a refusal
+
+41 control(s) passed, 0 failed
+rc=0

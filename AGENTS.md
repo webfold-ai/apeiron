@@ -268,15 +268,18 @@ On this laptop run clippy with `-j 1` (the derived cap terminates `-j 2`). A mix
 `CARGO_TARGET_DIR` with `cargo build --lib --all-features --locked -p apeiron -p nous` and point `-L` at its
 `debug/deps`. Neither is a code defect; a receipt says which directory the result came from.
 
-On the box (§ Resource discipline) the same commands run under `~/bin/adg run --`. The box has no
-GPU and its `glslc` (shaderc 2023.8) does not reproduce the committed SPIR-V, so `--all-features`
-reports the GPU suite red there: 45 tests, 14 comparing `glslc` output byte-for-byte and 31 needing
-a device. The `coopmat` byte check also runs with `gpu` off, so `cargo test --workspace --locked`
-on the box is 668 passed, 1 failed, and the failure is that check. The CPU host that has the pinned
-compiler is the PC (§ Resource discipline): its guest's `glslc` v2026.4 reproduces all 20 committed
-images, which is the byte comparison on a host the GPU tier's compiler runs on, and it still has no
-Vulkan device, so the device tests run on Windows with a Vulkan SDK `glslc`. `mdbook test`
-needs its own target directory on the box, for the reason above:
+On the box (§ Resource discipline) the same commands run under `~/bin/adg run --`. The box's own
+`glslc` (shaderc 2023.8) does not reproduce the committed SPIR-V, so `--all-features` reports the
+GPU suite red there: 45 tests, 14 comparing `glslc` output byte-for-byte and 31 needing a device.
+The `coopmat` byte check also runs with `gpu` off, so `cargo test --workspace --locked`
+on the box is 668 passed, 1 failed, and the failure is that check. The pinned compiler is the one
+`tools/fetch-glslc.sh` fetches (Vulkan SDK 1.4.363.1: shaderc v2026.4, SPIRV-Tools ef96ed76,
+glslang e1b562a8, and `spirv-val` beside it), and it reproduces all 20 committed images byte for
+byte — measured on the box, where the extraction put it (`~/.cache/apeiron/glslc/bin`). The box also
+carries a Vulkan device (the RTX 3060, driver 580.196.07, Vulkan 1.4.312), so the device rows run
+there under the item 523 bench lock (§ Device correctness gate); the software Vulkan on the same
+host (`llvmpipe`, Mesa 25.2.8) is a separate reading and never a physical GPU result.
+`mdbook test` needs its own target directory on the box, for the reason above:
 
 ```sh
 CARGO_TARGET_DIR=$HOME/apeiron-mdbook cargo build --lib --all-features --locked -p apeiron -p nous
@@ -284,11 +287,20 @@ mdbook test book -L $HOME/apeiron-mdbook/debug/deps
 ```
 
 **Device correctness gate** (any change under `nous/src/gpu/` or `nous/src/engine/` that the Vulkan path runs;
-needs a Vulkan device, so it runs on Windows and not in CI):
+needs a Vulkan device, so it runs on the authorized physical runner and not in CI):
 
 ```sh
 tools/gpu-correctness-gate.sh --model <gguf> --tokenizer <tokenizer.json>
 ```
+
+The runner is the host that has both a Vulkan device and the pinned `glslc`/`spirv-val`
+(`tools/fetch-glslc.sh` on PATH), and the device is taken under the item 523 bench lock: every
+device run is a hold through `tools/item728-lease-run.sh` (`flock -w 900` on
+`~/.cache/item523-models/item523-bench.lock`, the 900 s gap, the release logged). Measured on the
+shared build host's RTX 3060 (driver 580.196.07, Vulkan 1.4.312): the gate runs 20 device rows and
+8 counting pins there, and the fixture is the named `qwen05b-Q4_K_M.gguf` (sha256 `74a4da8c…`),
+provisioned from the official publisher — the receipt is
+`bench/gpu/2026-12-30-gpu-correctness-gate-rtx3060.md`.
 
 The device tests that score a kernel against an oracle are `#[ignore]`d so the default suite runs
 without a device, and no CI job can run them. They are therefore routed through this one command and

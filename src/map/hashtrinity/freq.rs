@@ -777,6 +777,7 @@ impl<V> FreqLine<V> {
     /// Structured with flags and a single exit (no `return` inside the nested scan loop), the form
     /// the Aeneas fragment translates — the flag discipline `count_aggregate`'s extraction depends
     /// on.
+    #[inline(always)]
     fn probe_tagged(&self, f: u64) -> (usize, bool, bool, u8) {
         let p = f.wrapping_mul(PHI);
         let tag = ((p >> TAG_SHIFT) & 0x7F) as u8; // = tag(f), reusing p
@@ -1018,6 +1019,7 @@ impl<V> FreqLine<V> {
         acc
     }
 
+    #[inline(always)]
     fn insert_with(&mut self, f: u64, new: V, merge: impl FnOnce(V, V) -> V) {
         // A reserved frequency cannot live in a primary lane (`slots[i].0 == EMPTY` is the
         // occupancy flag); its count is held in the side store, exactly as the map face holds a
@@ -1041,7 +1043,7 @@ impl<V> FreqLine<V> {
             }
             return;
         }
-        if (self.len + 1) * 8 >= self.slots.len() * 7 {
+        if (self.len + 1) * 8 > self.slots.len() * 7 {
             self.grow();
         }
         let (i, found, blocked, tag) = self.probe_tagged(f); // R2: the tag `probe` already computed
@@ -1599,6 +1601,130 @@ mod count_par_regen {
             let r: i64 = maps.iter().filter_map(|m| m.get(&k).copied()).sum();
             let f: i64 = fmaps.iter().filter_map(|m| m.get(&k).copied()).sum();
             assert_eq!((r, f), (c, c), "key {k}");
+        }
+    }
+}
+
+/// Exact membership for a u64 semi-join. Duplicate build keys count once,
+/// duplicate probes each count. The representation is fixed after construction.
+#[derive(Debug)]
+pub struct SemiJoinIndex(JoinKeys);
+
+#[derive(Debug)]
+enum JoinKeys {
+    Run { first: u64, len: u64 },
+    Bits { first: u64, words: Vec<u64> },
+    Sparse(FreqMap<u64, ()>),
+}
+
+impl SemiJoinIndex {
+    /// O(n) scans and at most one insertion per input key. Storage is O(1)
+    /// for a consecutive run and O(n) otherwise. Sparse inserts inherit the
+    /// capped primary probe and overflow tree costs of FreqMap.
+    pub fn build(keys: &[u64]) -> Self {
+        let first = keys.first().copied().unwrap_or(0);
+        let len = keys.len() as u64;
+        // Validate every offset. Endpoints alone cannot exclude interior holes.
+        if first.checked_add(len.saturating_sub(1)).is_some()
+            && keys
+                .iter()
+                .enumerate()
+                .all(|(i, &k)| k == first.wrapping_add(i as u64))
+        {
+            return Self(JoinKeys::Run { first, len });
+        }
+
+        let (lo, hi) = keys
+            .iter()
+            .fold((first, first), |(lo, hi), &k| (lo.min(k), hi.max(k)));
+        // Bound the bitmap to one word per input, even for extreme outliers.
+        let last = (hi - lo) / 64;
+        if last < len {
+            let mut words = vec![0u64; last as usize + 1];
+            for &k in keys {
+                let d = k - lo;
+                words[(d / 64) as usize] |= 1 << (d % 64);
+            }
+            return Self(JoinKeys::Bits { first: lo, words });
+        }
+        let mut map = FreqMap::with_capacity(keys.len());
+        for k in keys {
+            map.insert(k, ());
+        }
+        Self(JoinKeys::Sparse(map))
+    }
+
+    /// A single exact membership check.
+    #[inline]
+    pub fn contains(&self, key: u64) -> bool {
+        match &self.0 {
+            JoinKeys::Run { first, len } => key.wrapping_sub(*first) < *len,
+            JoinKeys::Bits { first, words } => {
+                let d = key.wrapping_sub(*first);
+                d / 64 < words.len() as u64 && words[(d / 64) as usize] & (1 << (d % 64)) != 0
+            }
+            JoinKeys::Sparse(map) => map.get(&key).is_some(),
+        }
+    }
+
+    /// One check per probe, O(1) auxiliary space. Dispatch once for the
+    /// consecutive case so the comparison loop can vectorize.
+    pub fn count_matches(&self, probes: &[u64]) -> usize {
+        match &self.0 {
+            JoinKeys::Run { first, len } => probes
+                .iter()
+                .filter(|&&k| k.wrapping_sub(*first) < *len)
+                .count(),
+            _ => probes.iter().filter(|&&k| self.contains(k)).count(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod join_tests {
+    use super::*;
+
+    #[test]
+    fn exact_semi_join() {
+        let max = u64::MAX;
+        for keys in [
+            vec![],
+            vec![max],
+            vec![max - 2, max - 1, max],
+            vec![max, 0],
+            vec![3, 4, 4, 6],
+            vec![64, 0, 63, 127, 128],
+            vec![0, max - 1, max, 0],
+            (41..4096).collect(),
+            (0..4000).map(|i| i * 1009).collect(),
+        ] {
+            let oracle: std::collections::HashSet<_> = keys.iter().copied().collect();
+            let index = SemiJoinIndex::build(&keys);
+            let mut probes: Vec<_> = (0..5000).chain([max, max - 1, max - 2, 0, max]).collect();
+            probes.extend_from_slice(&keys);
+            for &k in &probes {
+                assert_eq!(index.contains(k), oracle.contains(&k));
+            }
+            assert_eq!(
+                index.count_matches(&probes),
+                probes.iter().filter(|k| oracle.contains(*k)).count()
+            );
+        }
+    }
+
+    #[test]
+    fn reserved_capacity_includes_last_lane_at_load_limit() {
+        for n in [14, 28, 56, 112, 224] {
+            let mut m = FreqMap::with_capacity(n);
+            let slots = m.capacity();
+            for k in 0..n as u64 {
+                m.add(&k, 1);
+            }
+            assert_eq!(m.capacity(), slots);
+            m.add(&(n as u64), 1);
+            for k in 0..=n as u64 {
+                assert_eq!(m.get(&k), Some(&1));
+            }
         }
     }
 }

@@ -8,7 +8,7 @@ scaffolding and their row laws (`dequant_pq2_0_row_spec`, `dequant_q1_0_row_spec
 formats.
 
 The Rust bodies are `dequant::lowbit::dequant_q1_0_row`, `dequant::lowbit::dequant_q2_0_row` and
-`dequant::lowbit::dequant_pq2_0_row` in `src/engine/dequant_lowbit.rs`; the decode is exact integer
+`dequant::lowbit::dequant_pq2_0_row` in `nous/src/engine/dequant_lowbit.rs`; the decode is exact integer
 arithmetic over Q32.32, with the block `d` a finite `f16` decoded by `f16_to_fixed_exact` and every
 weight an integer multiple of `d`. `Q1_0` (`ggml_type` 41, `Q1_0_QK` 128, 18-byte block) weight `i`
 is `bit(qs[(i%128)/8], (i%128)%8) ? d : -d`; `PQ2_0` (`ggml_type` 142, `PQ2_0_QK` 128, 34-byte

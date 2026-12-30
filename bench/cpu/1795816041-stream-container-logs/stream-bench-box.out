@@ -1,0 +1,41 @@
+agent-guard: available=30091MiB cap=16384MiB jobs=8
+    Finished `release` profile [optimized] target(s) in 12.96s
+5370303b969afa2d60bdcbb23762e23cbab67d35c9bff456aaf99b6b151cd1da  target/release/examples/stream_bench
+803972107affc61b3670466b0709a4f532e6a14ad3e4feb4582d250cf4eb2f58  examples/stream_bench.rs
+Model name:                              AMD EPYC-Milan Processor
+# stride 1, ordered
+  keys stride order      pairs scan pairs       cell ns/op      table ns/op     2probe ns/op       scan ns/op  table/cell 2probe/cell   scan/cell
+each ns/op cell is the mean [min,max] over --reps runs; one op is one push + one read
+    64      1   seq    2000000    2000000   4.300 [4.256,4.373]   6.661 [6.646,6.676]  10.311 [10.308,10.315]  11.922 [11.825,12.106]        1.55        2.40         2.8
+   512      1   seq    2000000     250000   4.512 [4.506,4.524]   7.400 [7.394,7.406]  10.514 [10.476,10.586]  83.944 [81.240,86.367]        1.64        2.33        18.6
+  4096      1   seq    2000000      31250   4.850 [4.840,4.869]   7.628 [7.606,7.641]  10.523 [10.505,10.561] 689.683 [683.629,694.541]        1.57        2.17       142.2
+# stride 1, random
+  keys stride order      pairs scan pairs       cell ns/op      table ns/op     2probe ns/op       scan ns/op  table/cell 2probe/cell   scan/cell
+each ns/op cell is the mean [min,max] over --reps runs; one op is one push + one read
+    64      1  rand    2000000    2000000   4.242 [4.222,4.277]   6.669 [6.664,6.673]  10.280 [10.280,10.281]  19.886 [19.858,19.917]        1.57        2.42         4.7
+   512      1  rand    2000000     250000   4.372 [4.364,4.377]   7.260 [7.256,7.269]  10.538 [10.537,10.540]  88.756 [88.422,89.049]        1.66        2.41        20.3
+  4096      1  rand    2000000      31250   5.291 [5.271,5.309]   7.734 [7.731,7.737]  11.127 [11.096,11.164] 724.354 [722.435,728.141]        1.46        2.10       136.9
+# stride 64, ordered
+  keys stride order      pairs scan pairs       cell ns/op      table ns/op     2probe ns/op       scan ns/op  table/cell 2probe/cell   scan/cell
+each ns/op cell is the mean [min,max] over --reps runs; one op is one push + one read
+    64     64   seq    2000000    2000000   5.015 [4.988,5.053]   6.743 [6.736,6.752]  10.650 [10.643,10.658]  12.108 [11.954,12.258]        1.34        2.12         2.4
+   512     64   seq    2000000     250000   5.202 [5.190,5.216]   7.326 [7.324,7.328]  10.995 [10.969,11.017]  84.372 [83.862,85.204]        1.41        2.11        16.2
+  4096     64   seq    2000000      31250   5.757 [5.715,5.835]  12.750 [12.561,13.017]  15.067 [15.016,15.093] 692.668 [692.277,692.995]        2.21        2.62       120.3
+# stride 64, random
+  keys stride order      pairs scan pairs       cell ns/op      table ns/op     2probe ns/op       scan ns/op  table/cell 2probe/cell   scan/cell
+each ns/op cell is the mean [min,max] over --reps runs; one op is one push + one read
+    64     64  rand    2000000    2000000   5.370 [5.336,5.397]   7.094 [7.089,7.098]  10.988 [10.981,10.997]  20.011 [19.951,20.072]        1.32        2.05         3.7
+   512     64  rand    2000000     250000   5.878 [5.855,5.890]   7.640 [7.626,7.659]  11.351 [11.343,11.364]  88.971 [87.269,90.618]        1.30        1.93        15.1
+  4096     64  rand    2000000      31250   7.367 [7.335,7.417]  13.949 [13.903,13.988]  20.085 [19.565,20.532] 720.748 [718.946,721.790]        1.89        2.73        97.8
+# stride 512, ordered
+  keys stride order      pairs scan pairs       cell ns/op      table ns/op     2probe ns/op       scan ns/op  table/cell 2probe/cell   scan/cell
+each ns/op cell is the mean [min,max] over --reps runs; one op is one push + one read
+    64    512   seq    2000000    2000000   6.247 [6.180,6.305]   7.673 [7.664,7.680]  12.348 [12.340,12.355]  11.942 [11.839,12.118]        1.23        1.98         1.9
+   512    512   seq    2000000     250000   6.438 [6.430,6.447]   7.287 [7.281,7.290]  10.949 [10.945,10.954]  82.976 [79.999,84.485]        1.13        1.70        12.9
+  4096    512   seq    2000000      31250   6.548 [6.511,6.604]  10.959 [10.939,10.978]  11.399 [11.388,11.419] 692.611 [691.464,693.581]        1.67        1.74       105.8
+# stride 512, random
+  keys stride order      pairs scan pairs       cell ns/op      table ns/op     2probe ns/op       scan ns/op  table/cell 2probe/cell   scan/cell
+each ns/op cell is the mean [min,max] over --reps runs; one op is one push + one read
+    64    512  rand    2000000    2000000   5.345 [5.310,5.368]  11.084 [11.070,11.106]  16.354 [16.292,16.437]  20.486 [19.183,21.557]        2.07        3.06         3.8
+   512    512  rand    2000000     250000   6.143 [6.130,6.160]   8.526 [8.471,8.635]  11.241 [11.203,11.284]  89.769 [86.979,91.797]        1.39        1.83        14.6
+  4096    512  rand    2000000      31250   9.948 [9.899,10.042]   8.626 [8.591,8.660]  12.105 [12.020,12.231] 766.879 [716.516,795.698]        0.87        1.22        77.1

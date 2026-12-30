@@ -1,0 +1,5 @@
+== check: cargo check -p nous --all-features
+    Checking apeiron v0.4.2 ($HOME/factory/item758-q5k)
+    Checking nous v0.1.0 ($HOME/factory/item758-q5k/nous)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.97s
+rc=0 check

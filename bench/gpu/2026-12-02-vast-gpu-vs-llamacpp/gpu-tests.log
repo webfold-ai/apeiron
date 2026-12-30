@@ -1,0 +1,67 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded arrayvec v0.7.9
+  Downloaded cfg-if v1.0.5
+  Downloaded block-buffer v0.12.1
+  Downloaded crypto-common v0.2.2
+  Downloaded shlex v2.0.1
+  Downloaded sha2 v0.11.3
+  Downloaded typenum v1.20.1
+  Downloaded hybrid-array v0.4.15
+  Downloaded const-oid v0.10.3
+  Downloaded find-msvc-tools v0.1.16
+  Downloaded digest v0.11.3
+  Downloaded constant_time_eq v0.6.2
+  Downloaded cc v1.12.0
+  Downloaded rustversion v1.0.23
+  Downloaded cpufeatures v0.3.1
+  Downloaded blake3 v1.8.9
+  Downloaded libc v0.2.191
+   Compiling rustversion v1.0.23
+   Compiling typenum v1.20.1
+   Compiling hybrid-array v0.4.15
+   Compiling find-msvc-tools v0.1.16
+   Compiling shlex v2.0.1
+   Compiling cc v1.12.0
+   Compiling constant_time_eq v0.6.2
+   Compiling libc v0.2.191
+   Compiling crypto-common v0.2.2
+   Compiling blake3 v1.8.9
+   Compiling block-buffer v0.12.1
+   Compiling cfg-if v1.0.5
+   Compiling cpufeatures v0.3.1
+   Compiling const-oid v0.10.3
+   Compiling digest v0.11.3
+   Compiling arrayvec v0.7.9
+   Compiling apeiron v0.1.0 (/root/apeiron)
+   Compiling sha2 v0.11.3
+    Finished `release` profile [optimized] target(s) in 33.68s
+     Running tests/gpu_gemv_match.rs (target/release/deps/gpu_gemv_match-301a1eb85fe5396b)
+
+running 4 tests
+test test_gpu_gemv_match ... ok
+test q5_chart_actq_gemv_matches_cpu ... ok
+test q5_chart_grid_exact_every_layer ... ok
+test q6_chart_actq_gemv_matches_cpu ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/gpu_splitk.rs (target/release/deps/gpu_splitk-6aaabe9dc8d5e2c6)
+
+running 1 test
+test splitk_down_gemm_sums_every_k_range_once ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/gpu_spv_check.rs (target/release/deps/gpu_spv_check-9b46541a9ae24a4a)
+
+running 6 tests
+test captured_module_carries_the_dot_product_opcode ... ok
+test captured_emitter_module_is_admitted ... ok
+test out_of_set_opcode_is_refused ... ok
+test duplicate_result_id_is_refused ... ok
+test zero_word_count_is_refused ... ok
+test overrun_word_count_is_refused ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

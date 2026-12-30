@@ -2,7 +2,7 @@
 Integer refinement of the extracted Q4_K and Q6_K code unpackers
 .
 
-The Rust bodies are `src/format/quant.rs`: `q4_k_codes` (block layout `f16 d; f16 dmin;
+The Rust bodies are `nous/src/format/quant.rs`: `q4_k_codes` (block layout `f16 d; f16 dmin;
 u8 scales[12]; u8 qs[128]`, 144 bytes) and `q6_k_codes` (`u8 ql[128]; u8 qh[64];
 i8 scales[16]; f16 d`, 210 bytes). Both are extracted into `ApeironWord` by `proof/regen.sh` as
 `quant.q4_k_codes` / `quant.q6_k_codes` and rooted as `word_q4_k_codes` / `word_q6_k_codes`.

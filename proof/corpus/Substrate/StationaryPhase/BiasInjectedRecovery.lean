@@ -196,7 +196,7 @@ theorem quadraticAtZero_target (n : ℕ) :
 -- ═══════════════════════════════════════════════════════════════════
 -- DONE (third face proven, not a hole). The collapse trinity: key (`Seed`,
 -- CollapseCore) · fold (`foldKey`/`streamFold`, Collapse) · residual (this
--- file = the B/U recovery face). §4 is not the missing third face — it is the
+-- file = the residual recovery face). §4 is not the missing third face — it is the
 -- arrow that completes the fuse of the residual face onto the key face.
 -- `Substrate/Collapse`'s docstring claims `Seed` is the most general of the
 -- collapse's faces and lists the residual face beside it as "the same idea".

@@ -1,7 +1,7 @@
 /-
 Refinement of the extracted fixed-point LM-head projection.
 
-The Rust body is `src/engine/lm_head.rs`; `i64` Q32.32. The public entry point is
+The Rust body is `nous/src/engine/lm_head.rs`; `i64` Q32.32. The public entry point is
 `apeiron_word.word_lm_head_fixed`, the extracted wrapper over `lm_head.lm_head_fixed`
 (`proof/ApeironWord.lean:19054`, `:7024`). The `lm_head` leaf is a guard-and-delegate wrapper:
 
@@ -43,7 +43,7 @@ The extracted body starts `let i := Slice.len x; if i != n_embd then Err (ShapeM
 The refusal is the exact `ShapeMismatch` payload with `x`'s length. -/
 
 /-- **Width refusal.** An activation length other than `n_embd` returns
-`Err (ShapeMismatch (Slice.len x) n_embd)` exactly (`src/engine/lm_head.rs:120-122`). -/
+`Err (ShapeMismatch (Slice.len x) n_embd)` exactly (`nous/src/engine/lm_head.rs:120-122`). -/
 theorem word_lm_head_fixed_shape_mismatch
     (ggml_type : U32) (raw : Slice U8) (vocab n_embd : Usize) (x : Slice I64)
     (h : x.val.length ≠ n_embd.val) :
@@ -67,7 +67,7 @@ With the widths equal the body reads `o ← quant.block_geom ggml_type`, tests
 
 /-- **Quant refusal.** With `x.len = n_embd` and no fixed-point reader for the family
 (`quant.block_geom ggml_type = ok none`), the body returns `Err (UnsupportedQuant ggml_type)`
-exactly (`src/engine/lm_head.rs:123-125`). -/
+exactly (`nous/src/engine/lm_head.rs:123-125`). -/
 theorem word_lm_head_fixed_unsupported_quant
     (ggml_type : U32) (raw : Slice U8) (vocab n_embd : Usize) (x : Slice I64)
     (hlen : x.val.length = n_embd.val)
@@ -94,7 +94,7 @@ wrapper. -/
 
 /-- **Delegation.** With `x.len = n_embd` and `quant.block_geom ggml_type = ok (some (qk, bb))` the
 head body is `word_matvec_fixed` composed with `Result.map_err` through
-`LmHeadError::Matvec.constructor`, the extracted delegation `src/engine/lm_head.rs:126`. -/
+`LmHeadError::Matvec.constructor`, the extracted delegation `nous/src/engine/lm_head.rs:126`. -/
 theorem word_lm_head_fixed_unfold
     (ggml_type : U32) (raw : Slice U8) (vocab n_embd : Usize) (x : Slice I64) (qk bb : Usize)
     (hlen : x.val.length = n_embd.val)

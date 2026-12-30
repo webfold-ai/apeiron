@@ -1,0 +1,13 @@
+head: 5b2683f88f80b4e90a42833a93f472c75b224e07; harness $HOME/factory/item720-dec42-bin/nous-5b2683f88f80b4e90a42833a93f472c75b224e07 sha256 61c9f53f0c2b11110e6349da3862a442e45ed427dd2ae6e1d6bbcb981b8cd190
+check rc=0
+fmt rc=0
+clippy rc=0
+claims rc=0
+bookcheck rc=0
+pins rc=0
+end (cpu) 2026-12-21T05:28:40Z
+loader-kv4 rc=1 tries=1 2026-12-21T05:55:54Z
+gpulib NOT RUN (try 1) 2026-12-21T06:25:54Z
+gpulib NOT RUN (try 2) 2026-12-21T06:41:54Z
+gpulib rc=101 tries=3 2026-12-21T07:12:31Z
+end 2026-12-21T07:12:31Z

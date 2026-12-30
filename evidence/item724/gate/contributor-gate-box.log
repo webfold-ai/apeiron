@@ -1,0 +1,40 @@
+head uncommitted+ 2026-12-20T17:19:04Z host: the box (8 threads), toolchain: cargo 1.96.0 (30a34c682 2026-05-25), clippy 0.1.96 (ac68faa20c 2026-05-25), no Vulkan device in this run (VK_ICD_FILENAMES=VK_DRIVER_FILES=/nonexistent)
+== fmt
+rc=0
+== clippy
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+rc=0
+== cargo check --workspace --all-features --locked
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.94s
+rc=0
+== nous lib: loader tests + kv4 suite
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 924 filtered out; finished in 0.01s
+rc=0
+== nous lib: engine + format suites (the IQ oracles without the staged fixtures)
+test result: ok. 522 passed; 0 failed; 58 ignored; 0 measured; 366 filtered out; finished in 992.71s
+rc=0
+== check-claims
+  OK   book/src/verification/extraction.md:7 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:9 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:46 grade=proved kind=structured
+
+OK: every graded claim names a resolvable artifact
+rc=0
+== book-check
+25 glossary entries, 0 findings
+rc=0
+GATE-DONE
+out; finished in 1333.07s
+rc=0
+== check-claims
+  OK   book/src/verification/extraction.md:7 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:9 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:46 grade=proved kind=structured
+
+OK: every graded claim names a resolvable artifact
+rc=0
+== book-check
+25 glossary entries, 0 findings
+rc=0
+GATE-DONE
+test result: ok. 522 passed; 0 failed; 58 ignored; 0 measured; 366 filtered out; finished in 1291.95s

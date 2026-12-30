@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "name": "m8-coding-20",
+  "description": "The GOAL.md I2 coding suite. Each task asks for one Rust function; a task is complete when the extracted function compiles with the check and the check exits zero.",
+  "tasks": [
+    {
+      "id": "add",
+      "instruction": "Write a Rust function `fn add(a: i32, b: i32) -> i32` that returns the sum. Output only the function.",
+      "check": "fn main() { assert_eq!(add(2, 3), 5); assert_eq!(add(-4, 1), -3); }"
+    },
+    {
+      "id": "fib",
+      "instruction": "Write a Rust function `fn fib(n: u32) -> u64` that returns the nth Fibonacci number, with fib(0) = 0 and fib(1) = 1, iteratively. Output only the function.",
+      "check": "fn main() { assert_eq!(fib(0), 0); assert_eq!(fib(1), 1); assert_eq!(fib(10), 55); }"
+    },
+    {
+      "id": "reverse",
+      "instruction": "Write a Rust function `fn reverse(s: &str) -> String` that returns the characters of s in reverse order. Output only the function.",
+      "check": "fn main() { assert_eq!(reverse(\"abc\"), \"cba\"); assert_eq!(reverse(\"\"), \"\"); }"
+    },
+    {
+      "id": "vowels",
+      "instruction": "Write a Rust function `fn count_vowels(s: &str) -> usize` that counts the vowels a, e, i, o, u case-insensitively. Output only the function.",
+      "check": "fn main() { assert_eq!(count_vowels(\"Hello\"), 2); assert_eq!(count_vowels(\"xyz\"), 0); }"
+    },
+    {
+      "id": "palindrome",
+      "instruction": "Write a Rust function `fn is_palindrome(s: &str) -> bool` that ignores case and non-alphanumeric characters. Output only the function.",
+      "check": "fn main() { assert!(is_palindrome(\"A man, a plan, a canal: Panama\")); assert!(!is_palindrome(\"abc\")); }"
+    },
+    {
+      "id": "max",
+      "instruction": "Write a Rust function `fn max_of(xs: &[i32]) -> Option<i32>` that returns the largest value, or None for an empty slice. Output only the function.",
+      "check": "fn main() { assert_eq!(max_of(&[3, 9, 2]), Some(9)); assert_eq!(max_of(&[]), None); }"
+    },
+    {
+      "id": "fizzbuzz",
+      "instruction": "Write a Rust function `fn fizzbuzz(n: u32) -> String` that returns \"FizzBuzz\" for multiples of 15, \"Fizz\" for 3, \"Buzz\" for 5, and the number otherwise. Output only the function.",
+      "check": "fn main() { assert_eq!(fizzbuzz(15), \"FizzBuzz\"); assert_eq!(fizzbuzz(3), \"Fizz\"); assert_eq!(fizzbuzz(5), \"Buzz\"); assert_eq!(fizzbuzz(7), \"7\"); }"
+    },
+    {
+      "id": "factorial",
+      "instruction": "Write a Rust function `fn factorial(n: u64) -> u64` that returns n! with factorial(0) = 1. Output only the function.",
+      "check": "fn main() { assert_eq!(factorial(0), 1); assert_eq!(factorial(5), 120); }"
+    },
+    {
+      "id": "binary_search",
+      "instruction": "Write a Rust function `fn search(xs: &[i32], target: i32) -> Option<usize>` that binary-searches a sorted slice and returns the index. Output only the function.",
+      "check": "fn main() { assert_eq!(search(&[1, 3, 5, 7], 5), Some(2)); assert_eq!(search(&[1, 3, 5, 7], 4), None); }"
+    },
+    {
+      "id": "gcd",
+      "instruction": "Write a Rust function `fn gcd(a: u64, b: u64) -> u64` using Euclid's algorithm. Output only the function.",
+      "check": "fn main() { assert_eq!(gcd(12, 18), 6); assert_eq!(gcd(7, 13), 1); }"
+    },
+    {
+      "id": "digit_sum",
+      "instruction": "Write a Rust function `fn digit_sum(mut n: u64) -> u64` that sums the decimal digits of n. Output only the function.",
+      "check": "fn main() { assert_eq!(digit_sum(1234), 10); assert_eq!(digit_sum(0), 0); }"
+    },
+    {
+      "id": "celsius",
+      "instruction": "Write a Rust function `fn celsius_to_fahrenheit(c: f64) -> f64` that converts Celsius to Fahrenheit. Output only the function.",
+      "check": "fn main() { assert!((celsius_to_fahrenheit(0.0) - 32.0).abs() < 1e-9); assert!((celsius_to_fahrenheit(100.0) - 212.0).abs() < 1e-9); }"
+    },
+    {
+      "id": "dedup",
+      "instruction": "Write a Rust function `fn dedup(xs: &[i32]) -> Vec<i32>` that removes duplicates and preserves first-occurrence order. Output only the function.",
+      "check": "fn main() { assert_eq!(dedup(&[1, 2, 1, 3, 2]), vec![1, 2, 3]); }"
+    },
+    {
+      "id": "word_count",
+      "instruction": "Write a Rust function `fn word_count(s: &str) -> std::collections::HashMap<&str, usize>` that counts whitespace-separated words. Output only the function.",
+      "check": "fn main() { let m = word_count(\"a b a\"); assert_eq!(m.get(\"a\"), Some(&2)); assert_eq!(m.get(\"b\"), Some(&1)); }"
+    },
+    {
+      "id": "flatten",
+      "instruction": "Write a Rust function `fn flatten(xs: &[Vec<i32>]) -> Vec<i32>` that concatenates the inner vectors. Output only the function.",
+      "check": "fn main() { assert_eq!(flatten(&[vec![1, 2], vec![], vec![3]]), vec![1, 2, 3]); }"
+    },
+    {
+      "id": "parse_ints",
+      "instruction": "Write a Rust function `fn parse_ints(s: &str) -> Vec<i64>` that parses comma-separated integers and skips empty fields. Output only the function.",
+      "check": "fn main() { assert_eq!(parse_ints(\"1,2,,3\"), vec![1, 2, 3]); }"
+    },
+    {
+      "id": "capitalize",
+      "instruction": "Write a Rust function `fn capitalize_words(s: &str) -> String` that uppercases the first letter of each whitespace-separated word and keeps the rest. Output only the function.",
+      "check": "fn main() { assert_eq!(capitalize_words(\"hello world\"), \"Hello World\"); }"
+    },
+    {
+      "id": "rle_encode",
+      "instruction": "Write a Rust function `fn rle_encode(s: &str) -> String` that run-length encodes characters, for example \"aaab\" becomes \"a3b1\". Output only the function.",
+      "check": "fn main() { assert_eq!(rle_encode(\"aaab\"), \"a3b1\"); assert_eq!(rle_encode(\"\"), \"\"); }"
+    },
+    {
+      "id": "rle_decode",
+      "instruction": "Write a Rust function `fn rle_decode(s: &str) -> String` that decodes a run-length string such as \"a3b1\" into \"aaab\". Output only the function.",
+      "check": "fn main() { assert_eq!(rle_decode(\"a3b1\"), \"aaab\"); }"
+    },
+    {
+      "id": "is_prime",
+      "instruction": "Write a Rust function `fn is_prime(n: u64) -> bool` that tests primality. Output only the function.",
+      "check": "fn main() { assert!(is_prime(2)); assert!(is_prime(97)); assert!(!is_prime(1)); assert!(!is_prime(91)); }"
+    }
+  ]
+}

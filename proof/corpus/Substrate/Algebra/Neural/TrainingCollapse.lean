@@ -23,7 +23,7 @@ import Mathlib.Tactic.Ring
 # Training Collapse — the micro-training pipeline, proven end to end
 @name Training Without the Grind
 @child "Training" a model usually means a long slow guessing loop. Here it's a single calculation you can write down in closed form — boundary divided by drag — and folding in more data is just adding the pieces up.
-@scientist Fitting a head Y ≈ X·W is one x = B/U inversion at the matrix applicative: B = XᵀY, U = XᵀX + λ·1, W = U⁻¹B; the streaming fold is exact because the normal-equations accumulator is a commutative monoid morphism, so stage order doesn't change the endpoint.
+@scientist Fitting a head Y ≈ X·W is one matrix solve: W = (XᵀX + λ·1)⁻¹(XᵀY); the streaming fold is exact because the normal-equations accumulator is a commutative monoid morphism, so stage order doesn't change the endpoint.
 @engineer `ridgeHead_solves`/`ridgeHead_unique` prove well-posedness and uniqueness (ridge λ > 0 ⟹ positive-definite drag, `drag_posDef`); the accumulate/merge laws make the streaming fold exact, and the forward-only second-order step uses `antithetic_recovers_gradient`/`stencil4_reconstructs_laplacian` — no backward pass.
 
 The reference implementation for the closed-form trainer. It is `../fold/modelfold/`:
@@ -36,8 +36,8 @@ A/B it read chance (18%, chance 17%) on 6-binding associative recall where softm
 commit of either repo (`git log --all -S`, `git log --all --name-only`, `find ~/Workspace`, all
 empty); those names are kept below only as the record of what each section was written against.
 "Training" a head `Y ≈ X·W` is **not** a
-search — it is one `x = B/U` inversion at the matrix applicative: `B = XᵀY` (the boundary),
-`U = XᵀX + λ•1` (the drag), `W = U⁻¹B`. Each section proves the law a Rust function currently
+search — it is one matrix solve: `W = G⁻¹B` with `G = XᵀX + λ•1` (the Gram matrix plus the ridge
+term) and `B = XᵀY` (the cross-moment). Each section proves the law a Rust function currently
 only cites:
 
 1. **Well-posedness** — `λ > 0` makes the drag positive-definite, hence invertible; the ridge
@@ -184,7 +184,8 @@ variable {n m d e w : ℕ}
 -- §1. WELL-POSEDNESS — the drag U = XᵀX + λ•1 is invertible; the head is unique
 -- ═══════════════════════════════════════════════════════════════════
 
-/-- The drag `U = XᵀX + λ•1` — the denominator of the training `x = B/U`. -/
+/-- The regularised Gram matrix `G = XᵀX + λ•1` — the matrix inverted by the training solve. The
+    name `drag` is historical; the object is the ridge Gram. -/
 def drag (X : Matrix (Fin n) (Fin d) ℝ) (lam : ℝ) : Matrix (Fin d) (Fin d) ℝ :=
   Xᵀ * X + lam • (1 : Matrix (Fin d) (Fin d) ℝ)
 
@@ -199,7 +200,7 @@ theorem drag_posDef (X : Matrix (Fin n) (Fin d) ℝ) {lam : ℝ} (hl : 0 < lam) 
     Matrix.PosDef.smul Matrix.PosDef.one hl
   exact Matrix.PosDef.posSemidef_add hgram hsm
 
-/-- **The drag is a unit** — the inversion `B/U` exists. -/
+/-- **The Gram matrix is a unit** — the solve `G⁻¹B` exists. -/
 theorem drag_isUnit (X : Matrix (Fin n) (Fin d) ℝ) {lam : ℝ} (hl : 0 < lam) :
     IsUnit (drag X lam) :=
   (drag_posDef X hl).isUnit
@@ -407,8 +408,8 @@ theorem micro_run :
     repetition (§3, `gram_replicate`); the rotor memory is stable by geometry with its adjoint
     carried forward (§4, `rotor_state_bounded`, `rotor_adjoint_forward`); the gate residual is
     the named λ-bias (§5, `ridge_bias`); and the forward-only Newton step lands the local
-    quadratic exactly (§6, `newton_step_lands`). Training is one `x = B/U` inversion — the
-    rest is folding. -/
+    quadratic exactly (§6, `newton_step_lands`). Training is one matrix solve — the rest is
+    folding. -/
 theorem training_collapse (X : Matrix (Fin n) (Fin d) ℝ) {lam : ℝ} (hl : 0 < lam) :
     -- §1 the drag inverts, and the head that solves is the only one
     IsUnit (drag X lam)
@@ -466,8 +467,7 @@ def rowsOf (X : Matrix (Fin n) (Fin d) ℝ) (Y : Matrix (Fin n) (Fin e) ℝ) :
 
 /-- **THE IDENTIFICATION — the normal equations ARE the root's `foldKey`.**
     Folding the per-row contributions over a dataset's rows is exactly the
-    matrix pair `(XᵀX, XᵀY)` — the drag and the boundary of the training
-    `x = B/U`. The trainer's accumulator is `Collapse.foldKey`, so the
+    matrix pair `(XᵀX, XᵀY)` — the Gram matrix and the cross-moment of the training solve. The trainer's accumulator is `Collapse.foldKey`, so the
     streaming law governs it verbatim. -/
 theorem normal_equations_are_foldKey (X : Matrix (Fin n) (Fin d) ℝ)
     (Y : Matrix (Fin n) (Fin e) ℝ) :
@@ -598,8 +598,8 @@ theorem weighted_drag_posDef (X : Matrix (Fin n) (Fin d) ℝ) (w : Fin n → ℝ
 -- it is the unique MINIMIZER of the least-squares OBJECTIVE — so least-squares is not a choice but
 -- the forced objective, and the closed-form solve IS its global minimum (no search, completion of
 -- square on the positive-definite drag). The softmax-CE metric (the harness label, §intro) is a
--- calibration READ over these same least-squares scores (`MLPrimitivesBridge.softmax_is_bulk`,
--- the B/U normalization), not a separate forced objective: one head, the metric a labeled choice.
+-- calibration READ over these same least-squares scores (`MLPrimitivesBridge.softmax_is_normalising`,
+-- the normalising division), not a separate forced objective: one head, the metric a labeled choice.
 
 /-- The least-squares quadratic `Q(W) = tr(Wᵀ U W) − 2·tr(Wᵀ B)` — the ridge objective minus the
     data-only constant `tr(YᵀY)` (`objective_eq_qform`); its minimizer is the training answer. -/
@@ -693,8 +693,8 @@ theorem qform_gt {U : Matrix (Fin d) (Fin d) ℝ} (hU : U.IsSymm) (hpd : U.PosDe
     (`qform_gt` on the positive-definite drag): the closed-form solve is the global minimum of
     `Q(W) = tr(Wᵀ U W) − 2·tr(Wᵀ XᵀY)` (the ridge objective up to `tr(YᵀY)`, `objective_eq_qform`)
     and the ONLY one. Least-squares is therefore not a tuning choice but the forced objective whose
-    unique minimizer `x = B/U` computes; the softmax-CE metric is a labeled read over these scores
-    (`MLPrimitivesBridge.softmax_is_bulk`), never a rival objective. -/
+    unique minimizer the Gram solve computes; the softmax-CE metric is a labeled read over these scores
+    (`MLPrimitivesBridge.softmax_is_normalising`), never a rival objective. -/
 theorem ridgeHead_minimizes (X : Matrix (Fin n) (Fin d) ℝ) (Y : Matrix (Fin n) (Fin e) ℝ)
     {lam : ℝ} (hl : 0 < lam) (W : Matrix (Fin d) (Fin e) ℝ) :
     qform (drag X lam) (Xᵀ * Y) (ridgeHead X Y lam) ≤ qform (drag X lam) (Xᵀ * Y) W
@@ -727,7 +727,7 @@ theorem objective_eq_qform (X : Matrix (Fin n) (Fin d) ℝ) (Y : Matrix (Fin n) 
 
 /-- **The ridge head uniquely minimizes the literal least-squares objective.**
     `‖X·(ridgeHead) − Y‖²_F + λ‖ridgeHead‖²_F ≤ ‖X·W − Y‖²_F + λ‖W‖²_F` for every `W`, strictly
-    for every `W` other than the head: the closed-form `x = B/U` solve is the global minimum of
+    for every `W` other than the head: the closed-form Gram solve is the global minimum of
     the actual ridge loss, and the only minimizer. Least-squares is forced, not chosen; CE is a
     labeled metric read over the same scores. -/
 theorem ridgeHead_minimizes_objective (X : Matrix (Fin n) (Fin d) ℝ) (Y : Matrix (Fin n) (Fin e) ℝ)
@@ -764,8 +764,8 @@ theorem training_is_a_collapse (X : Matrix (Fin n) (Fin d) ℝ) (Y : Matrix (Fin
 -- base-anchored objective ‖XW − Y‖² + λ‖W − W₀‖² becomes the PLAIN ridge
 -- objective (§10) fitting the RESIDUAL R = Y − X·W₀. So the optimal adapter is
 -- the ONE closed-form ΔW = ridgeHead(X, R) — no gradient — and λ is the anchor
--- (trust in the base vs the domain). x = B/U: W₀ the Being floor, ΔW the Null
--- drag the domain adds. The LOW-RANK restriction is ΔW's resonance truncation
+-- (trust in the base vs the domain): W₀ is the base the adapter is anchored to,
+-- ΔW the correction the domain adds. The LOW-RANK restriction is ΔW's resonance truncation
 -- (the top-r spectral modes, `SpectralWorld` / the seed's low-rank floor); the
 -- QUANTIZED base is the Seed floor (`Seed`, the τ-seal). qLoRA = Seed-floor(W₀)
 -- + rank-r-resonance(anchoredRidge). And by §8 `stage_removal_exact`, the fold
@@ -805,8 +805,8 @@ theorem anchoredObjective_shift (X : Matrix (Fin n) (Fin d) ℝ) (Y : Matrix (Fi
     The anchored head `W₀ + ridgeHead(X, Y − X·W₀)` is the UNIQUE global minimizer of
     `J(W) = ‖X·W − Y‖²_F + λ‖W − W₀‖²_F`. Freezing the base and closed-form-fitting the
     residual IS ridge-regularizing toward the base — the LoRA prior, solved not searched.
-    The adapter `ΔW` is one `x = B/U` inversion (`W₀` the Being floor, `ΔW` the Null drag
-    the domain adds); `λ` is the anchor. LoRA's low rank is `ΔW`'s resonance truncation;
+    The adapter `ΔW` is one regularised solve (`W₀` is the base it is anchored to, `ΔW` the
+    correction the domain adds); `λ` is the anchor. LoRA's low rank is `ΔW`'s resonance truncation;
     qLoRA's quantized base is the Seed floor. No gradient, and exact unlearning by §8.
     UNIQUE is the second conjunct: strictly worse off the anchored head, by `qform_gt`. -/
 theorem anchoredHead_minimizes (X : Matrix (Fin n) (Fin d) ℝ) (Y : Matrix (Fin n) (Fin e) ℝ)

@@ -2,7 +2,7 @@
 Refinement of the extracted fixed-point `SiLU` kernel (
 plan the model-algebra note , gap G3).
 
-The Rust body is `src/engine/silu.rs`: `i64` Q32.32. The public entry point is
+The Rust body is `nous/src/engine/silu.rs`: `i64` Q32.32. The public entry point is
 `apeiron_word.word_silu_fixed`, the extracted wrapper over `silu.silu_fixed`, which returns the
 three saturation/refusal arms
 
@@ -11,8 +11,8 @@ three saturation/refusal arms
 * `-21 · ONE < v < 16 · ONE` → the rounded quotient
   `round(|v| · 2^32 / (2^32 + fixed_exp (-v)))` with the sign of `v` reapplied.
 
-with `ONE = 1 <<< 32 = 2^32`, `fixed_exp.fixed_exp` the extracted `exp` body (`src/numeric/fixed_exp.rs`)
-and `value.div_round_nearest` the half-biased quotient of `src/engine/value.rs`.
+with `ONE = 1 <<< 32 = 2^32`, `fixed_exp.fixed_exp` the extracted `exp` body (`nous/src/numeric/fixed_exp.rs`)
+and `value.div_round_nearest` the half-biased quotient of `nous/src/engine/value.rs`.
 
 This module lands the two saturation facts exactly (`word_silu_fixed_high`,
 `word_silu_fixed_low`), evaluates the extracted `UPPER`/`LOWER`/`engine.ONE` constants, states the

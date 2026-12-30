@@ -2,8 +2,8 @@
 Refinement of the extracted `Q6_K` dequantizer.
 
 The Rust bodies are `dequant::q6_k_block` and `dequant::dequant_q6_k_row` in
-`src/engine/dequant.rs`; the block accessors `quant::q6_k_d`, `quant::q6_k_scales` and
-`quant::q6_k_codes` are in `src/format/quant.rs`. The decode is exact integer arithmetic over
+`nous/src/engine/dequant.rs`; the block accessors `quant::q6_k_d`, `quant::q6_k_scales` and
+`quant::q6_k_codes` are in `nous/src/format/quant.rs`. The decode is exact integer arithmetic over
 Q32.32: `d` is a finite `f16` decoded exactly by `f16_to_fixed_exact`, each of the sixteen signed
 8-bit sub-block scales and the 256 signed 6-bit codes (`q - 32`) is read as a signed byte, and each
 weight is the checked `i64` product `d·scale_{i/16}·q_i` with no rounding.

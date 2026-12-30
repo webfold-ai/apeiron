@@ -1,0 +1,33 @@
+# The 3090 Ti rows (item 704), host twn-desktop-liam, 2026-12-19
+Host     : liam@100.85.87.213 (SSH_AUTH_SOCK=/run/user/1000/gcr/ssh, the owner key in the GCR agent)
+Device   : NVIDIA GeForce RTX 3090 Ti, 24564 MiB, driver 550.163.01, 32 cores
+Lease    : the host lease ~/item676-iq4xs-gpu/gpu.lock (flock -w 900/1800; /proc/locks
+           showed no holder with the lease free before each hold; nvidia-smi first in every log)
+Tree     : rsync of the item-gemm-eff tip (fc3cabd1 for the sweep, then 9d327292 for the suite)
+           to ~/item704-gemm; CARGO_TARGET_DIR=~/item704-target; glslc shaderc v2023.8
+           (the same compiler as the box, and it reproduces the committed coopmat_gemm.spv)
+Stream   : ~/item676-iq4xs-gpu/iq4xs-row.raw, 31,195,136 B = the 229,376 IQ4_XS blocks the
+           m=4096 k=14336 row reads (the test asserts raw.len()/136 >= 229,376); iq4nl.raw 36,000,000 B
+Q4_K     : ~/item688-models/Qwen2.5-7B-Instruct-Q4_K_M.gguf (first Q4_K tensor,
+           whole 256-weight super-blocks tiled to 4096 x 14,336)
+
+The sweep variants are the same 17 glslc compiles of the one GLSL definition that the box
+compiled (variants2/), listed with their flags in the sweep log; @bn*bm is the compile's
+token and row tile:
+
+  glslc --target-env=vulkan1.1 --target-spv=spv1.3 -O -fshader-stage=compute coopmat_gemm.comp \
+    [-DBM=256] [-DKB=1] [-DBN=32|128|256] [-DSGM=4 -DSGN=1] [-DIQ4XS_ONEM=1] -o variants2/<name>.spv
+
+  IQ4_XS_VARIANTS="base=...:onem=...:bm256=...@64*256:bm256_kb1=...@64*256:bm256_sg41=...@64*256:\
+bm256_bn32=...@32*256:bm256_bn128_sg41=...@128*256:bn128=...@128:sg41=...:bn256=...@256:\
+bn256_sg14=...@256:bn128_onem_sg14=...@128:onem_bm256=...@64*256:\
+onem_bm256_bn128_sg41=...@128*256:onem_bn128=...@128:bm256_kb1_sg41=...@64*256:\
+bm256_kb1_bn128_sg41=...@128*256" \
+  IQ4_XS_RAW=... gpu_coopmat_gemm --nocapture --test-threads=1 \
+    coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks
+
+Holds (the support line of every run is in the logs):
+  2026-12-19T14:37:46Z  sweep, 17 variants, 4.44 s
+  2026-12-19T14:48:41Z  Q4_K row, 0.55 s
+  2026-12-19T14:49:06Z  the 9-test file at fc3cabd1, 1.26 s
+  2026-12-19T16:08:26Z  the 9-test file at the shipped head 9d327292, 1.37 s

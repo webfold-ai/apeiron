@@ -1,0 +1,3 @@
+IQ3_XXS type 18 blocks 65536 bytes 6422528 sha256 22fc4981d3bdf16448cf4e6bee4c224190b6edb21c9536125aedd8ed773461c7 grid-covered True codes 144
+IQ3_S type 21 blocks 65536 bytes 7208960 sha256 5e783adc97408e91b110a27c4916f9ba63c7a8135ae6f05bb0acdcb143f0c195 grid-covered True codes 16
+IQ1_M type 29 blocks 65536 bytes 3670016 sha256 020741f28197a60ae7ff51724849bb541f4649b88e9e82d6024b789059e6d7fc grid-covered True codes 10

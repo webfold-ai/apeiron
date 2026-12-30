@@ -48,7 +48,7 @@
 //!
 //! Two choices, every time: the **keystore** and the **face**. **Bulk work is parallel by default.**
 //!
-//! **Map (the trinity `x = B/U`), by what you need from a key:**
+//! **Map, by what you need from a key:**
 //!
 //! | map | face | when | confirm |
 //! |-----|------|------|---------|
@@ -187,7 +187,7 @@ pub mod crypto;
 // algebra — the trait vocabulary `Table<K, V, KS>` is parameterized by: how a key becomes an
 //   address (`Coord`/`CoordInv`/`KeyStore`/`Stored`/`Regen`, the golden-128 byte fold) and how two
 //   values merge (`Face`/`Species`/`keep`·`set`·`count`·`link`/`Monoid`/`FoldExt`).
-// freq — the NB face: `FreqMap` and its `FreqLine` group-probe engine, a whole separate structure
+// freq — the key-absent count map: `FreqMap` and its `FreqLine` group-probe engine, a separate structure
 //   (SwissTable control bytes, no key column) that shares nothing with `Table`'s probe.
 mod side;
 use side::SideStore;
@@ -605,8 +605,8 @@ impl<K: Eq + Coord, V, KS: KeyStore<K>> Table<K, V, KS> {
             // termination); `zero_offset_duplicates` proves the `+1` is required (offset 0 re-glances
             // the last digit's slot). Base carries the low product bits (the mirror of `pile_card`'s
             // residual) where keys that collide every high window still differ. The dense-block scan is
-            // routed away by construction: joins/counts/mixed keys go to the NB face (`FreqMap`), whose
-            // uniform fold has no identity-home block; this B-face serves dense coordinate keys whose
+            // routed away by construction: joins/counts/mixed keys go to `FreqMap`, whose
+            // uniform fold has no identity-home block; this coordinate map serves dense keys whose
             // misses hit EMPTY at their own slot and never reach here.
             let full = 64 / bits; // radix windows per product
             ((p >> (64 - bits * full)) as usize + (jj - full) as usize + 1) & mask

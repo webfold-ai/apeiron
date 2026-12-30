@@ -84,21 +84,22 @@ namespace IotaTermAlgebra
 /-- An Iota term at the bulk's applicative `/`. Three constructors
     name the combinator-theoretic reading of BulkTower's structure:
 
-    * `K B U` — the K-shape carrier (boundary B, drag U).
-    * `S_routeF prev outer` — S with the inner term in the f-slot.
-    * `S_routeG outer prev` — S with the inner term in the g-slot. -/
+    * `K A B C` — the leaf: a principal part with three coefficients.
+    * `S_routeF prev A_outer B_outer` — the level below lands in the `u_tt` slot.
+    * `S_routeG prev B_outer C_outer` — the level below lands in the `u_xx` slot. -/
 inductive IotaTerm : Type where
-  | K (B U : ℝ → ℝ) : IotaTerm
-  | S_routeF (prev : IotaTerm) (outer : ℝ → ℝ) : IotaTerm
-  | S_routeG (outer : ℝ → ℝ) (prev : IotaTerm) : IotaTerm
+  | K (A B C : ℝ → ℝ) : IotaTerm
+  | S_routeF (prev : IotaTerm) (A_outer B_outer : ℝ → ℝ) : IotaTerm
+  | S_routeG (prev : IotaTerm) (B_outer C_outer : ℝ → ℝ) : IotaTerm
 
-/-- Evaluation of an Iota term via the bulk's applicative `/`.
-    Each constructor reduces to a division at the corresponding
-    role-assignment. -/
+/-- Evaluation of an Iota term: the diagonal symbol of the principal part, with each routing
+    constructor placing the level below in its diagonal slot. -/
 def state : IotaTerm → ℝ → ℝ
-  | .K B U => fun p => B p / U p
-  | .S_routeF prev outer => fun p => state prev p / outer p
-  | .S_routeG outer prev => fun p => outer p / state prev p
+  | .K A B C => fun x => A x * x ^ 2 + 2 * B x * x * x + C x * x ^ 2
+  | .S_routeF prev A_outer B_outer => fun x =>
+      A_outer x * x ^ 2 + 2 * B_outer x * x * x + state prev x * x ^ 2
+  | .S_routeG prev B_outer C_outer => fun x =>
+      state prev x * x ^ 2 + 2 * B_outer x * x * x + C_outer x * x ^ 2
 
 -- ═══════════════════════════════════════════════════════════════════
 -- THE BIJECTION WITH BULKTOWER
@@ -107,16 +108,16 @@ def state : IotaTerm → ℝ → ℝ
 /-- Map a `BulkTower` to its Iota-term representation by renaming
     constructors. Structural recursion. -/
 def fromBulkTower : BulkTower → IotaTerm
-  | .base e => .K e.B e.U
-  | .stepB prev outer => .S_routeF (fromBulkTower prev) outer
-  | .stepU outer prev => .S_routeG outer (fromBulkTower prev)
+  | .base e => .K e.A e.B e.C
+  | .stepB prev A_outer B_outer => .S_routeF (fromBulkTower prev) A_outer B_outer
+  | .stepU prev B_outer C_outer => .S_routeG (fromBulkTower prev) B_outer C_outer
 
 /-- Map an Iota term back to a `BulkTower`. The inverse of
     `fromBulkTower`. -/
 def toBulkTower : IotaTerm → BulkTower
-  | .K B U => .base ⟨B, U⟩
-  | .S_routeF prev outer => .stepB (toBulkTower prev) outer
-  | .S_routeG outer prev => .stepU outer (toBulkTower prev)
+  | .K A B C => .base ⟨A, B, C⟩
+  | .S_routeF prev A_outer B_outer => .stepB (toBulkTower prev) A_outer B_outer
+  | .S_routeG prev B_outer C_outer => .stepU (toBulkTower prev) B_outer C_outer
 
 -- ═══════════════════════════════════════════════════════════════════
 -- INVERSE THEOREMS
@@ -127,10 +128,10 @@ def toBulkTower : IotaTerm → BulkTower
 theorem fromBulkTower_toBulkTower (t : IotaTerm) :
     fromBulkTower (toBulkTower t) = t := by
   induction t with
-  | K B U => rfl
-  | S_routeF prev outer ih =>
+  | K A B C => rfl
+  | S_routeF prev A_outer B_outer ih =>
       simp only [toBulkTower, fromBulkTower, ih]
-  | S_routeG outer prev ih =>
+  | S_routeG prev B_outer C_outer ih =>
       simp only [toBulkTower, fromBulkTower, ih]
 
 /-- `toBulkTower ∘ fromBulkTower = id` on `BulkTower`. Round-trip
@@ -139,9 +140,9 @@ theorem toBulkTower_fromBulkTower (t : BulkTower) :
     toBulkTower (fromBulkTower t) = t := by
   induction t with
   | base e => rfl
-  | stepB prev outer ih =>
+  | stepB prev A_outer B_outer ih =>
       simp only [fromBulkTower, toBulkTower, ih]
-  | stepU outer prev ih =>
+  | stepU prev B_outer C_outer ih =>
       simp only [fromBulkTower, toBulkTower, ih]
 
 -- ═══════════════════════════════════════════════════════════════════
@@ -155,13 +156,13 @@ theorem state_eq_BulkTower_state (t : BulkTower) (p : ℝ) :
     state (fromBulkTower t) p = BulkTower.state t p := by
   induction t with
   | base e => rfl
-  | stepB prev outer ih =>
-      show state (fromBulkTower prev) p / outer p =
-           BulkTower.state prev p / outer p
+  | stepB prev A_outer B_outer ih =>
+      show A_outer p * p ^ 2 + 2 * B_outer p * p * p + state (fromBulkTower prev) p * p ^ 2 =
+           A_outer p * p ^ 2 + 2 * B_outer p * p * p + BulkTower.state prev p * p ^ 2
       rw [ih]
-  | stepU outer prev ih =>
-      show outer p / state (fromBulkTower prev) p =
-           outer p / BulkTower.state prev p
+  | stepU prev B_outer C_outer ih =>
+      show state (fromBulkTower prev) p * p ^ 2 + 2 * B_outer p * p * p + C_outer p * p ^ 2 =
+           BulkTower.state prev p * p ^ 2 + 2 * B_outer p * p * p + C_outer p * p ^ 2
       rw [ih]
 
 /-- Symmetric: the BulkTower's state for `toBulkTower t` agrees
@@ -169,14 +170,14 @@ theorem state_eq_BulkTower_state (t : BulkTower) (p : ℝ) :
 theorem BulkTower_state_eq_state (t : IotaTerm) (p : ℝ) :
     BulkTower.state (toBulkTower t) p = state t p := by
   induction t with
-  | K B U => rfl
-  | S_routeF prev outer ih =>
-      show BulkTower.state (toBulkTower prev) p / outer p =
-           state prev p / outer p
+  | K A B C => rfl
+  | S_routeF prev A_outer B_outer ih =>
+      show A_outer p * p ^ 2 + 2 * B_outer p * p * p + BulkTower.state (toBulkTower prev) p * p ^ 2 =
+           A_outer p * p ^ 2 + 2 * B_outer p * p * p + state prev p * p ^ 2
       rw [ih]
-  | S_routeG outer prev ih =>
-      show outer p / BulkTower.state (toBulkTower prev) p =
-           outer p / state prev p
+  | S_routeG prev B_outer C_outer ih =>
+      show BulkTower.state (toBulkTower prev) p * p ^ 2 + 2 * B_outer p * p * p + C_outer p * p ^ 2 =
+           state prev p * p ^ 2 + 2 * B_outer p * p * p + C_outer p * p ^ 2
       rw [ih]
 
 end IotaTermAlgebra

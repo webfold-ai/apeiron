@@ -66,6 +66,11 @@ pub fn sym_mod_i64(x: i64, p: i32) -> i8 {
 
 /// Positive remainder of `2^exp mod p` via binary exponentiation.
 ///
+/// # Preconditions
+///
+/// Requires `1 <= p <= 65_536` (`p <= 2^16`) so the intermediate products `acc * base` and
+/// `base * base` (each at most `(p - 1)^2`) cannot overflow `u32`.
+///
 /// # Complexity
 ///
 /// `O(log(exp))` multiplications (at most ~11 steps for any IEEE-754 exponent).
@@ -89,8 +94,8 @@ pub fn pow2_mod_u32(mut exp: u32, p: u32) -> u32 {
 ///
 /// Extracts `(sign, mantissa_53, exp)` from `x.to_bits()`, forms `k = exp - 52 + sft`, and
 /// evaluates `(mantissa >> (-k)) mod p` for `k <= 0` or `(mantissa * 2^k) mod p` for `k > 0`.
-/// Returns `0` for `x == 0.0` and panics only if `x` is non-finite in debug builds (returns `0`
-/// safely otherwise — callers validate finiteness at API entry).
+/// Returns `0` for `x == 0.0` or any non-finite input (`NaN`, `±∞`) in all builds (callers
+/// validate finiteness at API entry).
 ///
 /// # Complexity
 ///

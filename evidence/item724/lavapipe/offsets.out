@@ -1,0 +1,20 @@
+head 1b33d95c 2026-12-20T20:49:03Z host: the box, lavapipe (VK_ICD_FILENAMES=VK_DRIVER_FILES=lvp_icd.json, DEC_PDL=0), binaries 891bc186e9f4b7f4 255e586618ce9dc2 31c5a8de4200068b , device asserted llvmpipe
+
+running 2 tests
+test a_row_chunk_through_offsets_equals_the_copied_chunk ... device: llvmpipe (LLVM 20.1.2, 256 bits)
+IQ3_XXS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ3_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ1_M: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+ok
+test zero_offset_matches_static ... device: llvmpipe (LLVM 20.1.2, 256 bits)
+IQ3_XXS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ3_XXS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 5.439598980439071e-5, bound 5.0927917458466254e-2
+IQ3_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ3_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 1.710419833979584e-5, bound 5.002137628616765e-2
+IQ1_M: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ1_M: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 5.181660792885988e-6, bound 2.412297770206351e-3
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+rc=0

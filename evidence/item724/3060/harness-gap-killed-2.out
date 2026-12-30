@@ -1,0 +1,7 @@
+head uncommitted-final 2026-12-20T17:39:04Z host: the box, device asserted RTX 3060 (APEIRON_EXPECT_DEVICE), binaries 96fa732c279ff0af 4ae66ca0564588b9 8fb1bd03ca05d5e2  real shard d7d93422
+2026-12-20T17:42:27Z gap: sleeping 900s to keep the 900s gap after 2026-12-20T17:42:27Z
+2026-12-20T17:57:27Z foreign holder pid 3299700 on inode 15001906: waiting for its release
+2026-12-20T17:58:48Z foreign holder released after 81s of this wait; gap 900s
+2026-12-20T18:22:27Z lease taken (flock inode 15001906, holder pid 3289860, verified in /proc/locks: 5 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness-real-gap binary: /home/user/factory/item724-bin/iq3_iq1m_gemv
+device: NVIDIA GeForce RTX 3060
+rc=124

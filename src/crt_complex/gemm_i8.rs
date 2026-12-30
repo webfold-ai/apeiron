@@ -43,6 +43,13 @@ pub fn gemm_i8_nt_scalar(a: &[i8], b: &[i8], c: &mut [i32], m: usize, n: usize, 
 /// Fast `C = A * B^T` over `i8` operands into `i32`, dispatching to AVX2 when available and
 /// beneficial.
 ///
+/// # Preconditions
+///
+/// For exact (non-wrapping) `i32` accumulation over arbitrary `i8` inputs in `[-128, 127]`,
+/// requires `k < 2^17` (`k <= MAX_K_INT8 = 131_071`), since each product is at most
+/// `128^2 = 16_384` and `131_071 * 16_384 = 2_147_467_264 < i32::MAX`. Larger `k` wraps modulo
+/// `2^32`.
+///
 /// # Panics
 ///
 /// Panics if slice lengths do not match `m * k`, `n * k`, and `m * n`.

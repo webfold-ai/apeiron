@@ -1,0 +1,28 @@
+head 02766fb3 2026-12-21T05:14:32Z host: the box (8 threads), toolchain: rustc 1.96.0 (ac68faa20 2026-05-25), no Vulkan device (VK_ICD_FILENAMES nonexistent), binaries 2953d6088e17dad1 864477eaa28f5129 
+
+running 1 test
+413 Q8_0 tensors as 463 groups through pack_group (one per tensor and the chain's shexp gate/up and attn q/k/v pairs): all Carrier::Q8, stored GGUF bytes 2690859008 (1.0625 B/w), carrier 2849144832 B (1.125 B/w: codes + dm), weights 2532573184, f32 expansions 0
+  class attn_k: 20 tensors
+  class attn_output: 10 tensors
+  class attn_q: 20 tensors
+  class attn_qkv_gate: 30 tensors
+  class attn_v: 20 tensors
+  class ffn_down_shexp: 40 tensors
+  class ffn_gate_shexp: 80 tensors
+  class ffn_up_shexp: 80 tensors
+  class hc_attn_down_inject: 40 tensors
+  class hc_attn_up: 40 tensors
+  class hc_ffn_down_inject: 40 tensors
+  class hc_ffn_up: 40 tensors
+  class output: 1 tensors
+  class output_hc_down: 1 tensors
+  class output_hc_up: 1 tensors
+  class ssm_beta_alpha: 30 tensors
+  class ssm_out: 30 tensors
+mixed group [blk.0.hc_attn_down_inject.weight, blk.0.hc_attn_norm.weight] -> refused: ["blk.0.hc_attn_down_inject.weight", "blk.0.hc_attn_norm.weight"]: a Q8_0 tensor (blk.0.hc_attn_down_inject.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 8192); pack_group refuses it rather than re-chart it
+ragged k -> refused: ["blk.0.hc_attn_down_inject.weight"]: a Q8_0 tensor (blk.0.hc_attn_down_inject.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 8208); pack_group refuses it rather than re-chart it
+test q8_0_through_the_chain_loader_expands_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 7.47s
+
+rc=0

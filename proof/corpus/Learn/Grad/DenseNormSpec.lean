@@ -1,7 +1,7 @@
 import Mathlib
 
 /-
-# The `ℤ` specification of the extracted `src/learn/grad/dense.rs` passes
+# The `ℤ` specification of the extracted `nous/src/learn/grad/dense.rs` passes
 
 This module states the `RMSNorm`/`SwiGLU` forward and backward maps of the W19 dense backward
 file as exact integer formulas over `ℤ` and `List ℤ`, independently of the extracted body

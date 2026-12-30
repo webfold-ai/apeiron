@@ -1,0 +1,977 @@
+
+running 1 test
+device: NVIDIA GeForce RTX 3060
+sm_count Some(0), warps_per_sm Some(0), subgroup 32, max_shared 49152 B, timestamp_period 1 ns
+Bonsai artifact (7492338944 B); sha256 computed over the file: ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+DEVICE NVIDIA GeForce RTX 3060 sm_count 0 warps_per_sm 0 (VK_NV_shader_sm_builtins)
+blk.0.attn_qkv.weight: rows 0..10240 of 10240, k = 5120: 3276800 code words, 204800 scale words (13926400 stored bytes)
+SHAPE attn_qkv blk.0.attn_qkv.weight: m=10240 k=5120; 13926400 stored bytes = 0.2656 B a weight (34 B per 128 weights); 40 scale groups, 160 32-blocks
+CEILING READ attn_qkv: 13107200 B of code words in 1849.3 us = 7.1 GB/s (a uvec4 streaming read, 262144 threads, spread 0.6%)
+  default[first]: Register Count = 26
+  default[first]: Binary Size = 2432
+  default[first]: Stack Size = 0
+  default[first]: Local Memory Size = 68719476736
+  default[first]: Shared Memory Size = 0
+  l128 r1 s1 t1: Register Count = 27
+  l128 r1 s1 t1: Binary Size = 2432
+  l128 r1 s1 t1: Stack Size = 0
+  l128 r1 s1 t1: Local Memory Size = 68719476736
+  l128 r1 s1 t1: Shared Memory Size = 0
+  l256 r1 s1 t1: Register Count = 27
+  l256 r1 s1 t1: Binary Size = 2432
+  l256 r1 s1 t1: Stack Size = 0
+  l256 r1 s1 t1: Local Memory Size = 68719476736
+  l256 r1 s1 t1: Shared Memory Size = 0
+  l64 r1 s1 t1: Register Count = 28
+  l64 r1 s1 t1: Binary Size = 2432
+  l64 r1 s1 t1: Stack Size = 0
+  l64 r1 s1 t1: Local Memory Size = 68719476736
+  l64 r1 s1 t1: Shared Memory Size = 0
+  l32 r1 s1 t1: Register Count = 27
+  l32 r1 s1 t1: Binary Size = 2432
+  l32 r1 s1 t1: Stack Size = 0
+  l32 r1 s1 t1: Local Memory Size = 68719476736
+  l32 r1 s1 t1: Shared Memory Size = 0
+  l128 r1 s1 t1 U: Register Count = 40
+  l128 r1 s1 t1 U: Binary Size = 6784
+  l128 r1 s1 t1 U: Stack Size = 0
+  l128 r1 s1 t1 U: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U: Shared Memory Size = 0
+  l128 r1 s1 t1 X: Register Count = 40
+  l128 r1 s1 t1 X: Binary Size = 5504
+  l128 r1 s1 t1 X: Stack Size = 0
+  l128 r1 s1 t1 X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 X: Shared Memory Size = 0
+  l128 r1 s1 t1 U X: Register Count = 40
+  l128 r1 s1 t1 U X: Binary Size = 4992
+  l128 r1 s1 t1 U X: Stack Size = 0
+  l128 r1 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X: Shared Memory Size = 0
+  l128 r2 s1 t1 U X: Register Count = 40
+  l128 r2 s1 t1 U X: Binary Size = 7040
+  l128 r2 s1 t1 U X: Stack Size = 0
+  l128 r2 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r2 s1 t1 U X: Shared Memory Size = 0
+  l128 r4 s1 t1 U X: Register Count = 40
+  l128 r4 s1 t1 U X: Binary Size = 11648
+  l128 r4 s1 t1 U X: Stack Size = 0
+  l128 r4 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r4 s1 t1 U X: Shared Memory Size = 0
+  l128 r1 s2 t1: Register Count = 30
+  l128 r1 s2 t1: Binary Size = 2688
+  l128 r1 s2 t1: Stack Size = 0
+  l128 r1 s2 t1: Local Memory Size = 68719476736
+  l128 r1 s2 t1: Shared Memory Size = 512
+  l128 r1 s4 t1: Register Count = 30
+  l128 r1 s4 t1: Binary Size = 2816
+  l128 r1 s4 t1: Stack Size = 0
+  l128 r1 s4 t1: Local Memory Size = 68719476736
+  l128 r1 s4 t1: Shared Memory Size = 512
+  l128 r1 s8 t1: Register Count = 30
+  l128 r1 s8 t1: Binary Size = 2944
+  l128 r1 s8 t1: Stack Size = 0
+  l128 r1 s8 t1: Local Memory Size = 68719476736
+  l128 r1 s8 t1: Shared Memory Size = 512
+  l128 r1 s2 t1 U X: Register Count = 40
+  l128 r1 s2 t1 U X: Binary Size = 5376
+  l128 r1 s2 t1 U X: Stack Size = 0
+  l128 r1 s2 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s2 t1 U X: Shared Memory Size = 512
+  l128 r1 s4 t1 U X: Register Count = 40
+  l128 r1 s4 t1 U X: Binary Size = 5376
+  l128 r1 s4 t1 U X: Stack Size = 0
+  l128 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t1 U X: Shared Memory Size = 512
+  l128 r1 s8 t1 U X: Register Count = 40
+  l128 r1 s8 t1 U X: Binary Size = 5504
+  l128 r1 s8 t1 U X: Stack Size = 0
+  l128 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s8 t1 U X: Shared Memory Size = 512
+  l64 r1 s4 t1 U X: Register Count = 64
+  l64 r1 s4 t1 U X: Binary Size = 5376
+  l64 r1 s4 t1 U X: Stack Size = 0
+  l64 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t1 U X: Shared Memory Size = 256
+  l32 r1 s8 t1 U X: Register Count = 64
+  l32 r1 s8 t1 U X: Binary Size = 5504
+  l32 r1 s8 t1 U X: Stack Size = 0
+  l32 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l32 r1 s8 t1 U X: Shared Memory Size = 128
+  l128 r1 s1 t2 U X: Register Count = 40
+  l128 r1 s1 t2 U X: Binary Size = 7552
+  l128 r1 s1 t2 U X: Stack Size = 0
+  l128 r1 s1 t2 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t2 U X: Shared Memory Size = 0
+  l128 r1 s1 t4 U X: Register Count = 55
+  l128 r1 s1 t4 U X: Binary Size = 12672
+  l128 r1 s1 t4 U X: Stack Size = 0
+  l128 r1 s1 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t4 U X: Shared Memory Size = 0
+  l128 r1 s1 t8 U X: Register Count = 72
+  l128 r1 s1 t8 U X: Binary Size = 23936
+  l128 r1 s1 t8 U X: Stack Size = 0
+  l128 r1 s1 t8 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t8 U X: Shared Memory Size = 4608
+  l128 r1 s1 t1 S: Register Count = 39
+  l128 r1 s1 t1 S: Binary Size = 7552
+  l128 r1 s1 t1 S: Stack Size = 0
+  l128 r1 s1 t1 S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 S: Shared Memory Size = 6400
+  l128 r1 s1 t1 U X S: Register Count = 35
+  l128 r1 s1 t1 U X S: Binary Size = 8448
+  l128 r1 s1 t1 U X S: Stack Size = 0
+  l128 r1 s1 t1 U X S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X S: Shared Memory Size = 6400
+  l128 r1 s4 t4 U X: Register Count = 56
+  l128 r1 s4 t4 U X: Binary Size = 13696
+  l128 r1 s4 t4 U X: Stack Size = 0
+  l128 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t4 U X: Shared Memory Size = 2048
+  l64 r1 s4 t4 U X: Register Count = 70
+  l64 r1 s4 t4 U X: Binary Size = 13568
+  l64 r1 s4 t4 U X: Stack Size = 0
+  l64 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t4 U X: Shared Memory Size = 1024
+  default[last]: Register Count = 26
+  default[last]: Binary Size = 2432
+  default[last]: Stack Size = 0
+  default[last]: Local Memory Size = 68719476736
+  default[last]: Shared Memory Size = 0
+ROWS attn_qkv (m=10240 k=5120, 13926400 stored bytes):
+ROW default[first]         m=10240 k=5120 tokens=1 : 1745.2 us (704 timer, spread 7.9%), device 1591.1 us (min 1571.8); 8.0 GB/s stored; 7.511e9 OpSUDot/s; 0.06 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 80; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1          m=10240 k=5120 tokens=1 : 154.8 us (704 timer, spread 4.3%), device 91.1 us (min 87.0); 90.0 GB/s stored; 8.468e10 OpSUDot/s; 0.68 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 80; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l256 r1 s1 t1          m=10240 k=5120 tokens=1 : 141.2 us (704 timer, spread 2.9%), device 90.5 us (min 90.1); 98.6 GB/s stored; 9.282e10 OpSUDot/s; 0.74 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s1 t1           m=10240 k=5120 tokens=1 : 144.8 us (704 timer, spread 4.4%), device 84.1 us (min 82.9); 96.2 GB/s stored; 9.053e10 OpSUDot/s; 0.72 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 160; regs Some(28), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s1 t1           m=10240 k=5120 tokens=1 : 168.8 us (704 timer, spread 9.2%), device 83.9 us (min 82.9); 82.5 GB/s stored; 7.765e10 OpSUDot/s; 0.62 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 320; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U        m=10240 k=5120 tokens=1 : 158.3 us (704 timer, spread 30.2%), device 68.3 us (min 66.6); 88.0 GB/s stored; 8.278e10 OpSUDot/s; 0.66 TFLOPS; vs the default kernel 9142 cells differ (worst 1.669e-6); groups 80; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 X        m=10240 k=5120 tokens=1 : 234.5 us (704 timer, spread 112.0%), device 65.9 us (min 64.5); 59.4 GB/s stored; 5.590e10 OpSUDot/s; 0.45 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 80; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X      m=10240 k=5120 tokens=1 : 159.1 us (704 timer, spread 20.3%), device 64.6 us (min 63.5); 87.6 GB/s stored; 8.240e10 OpSUDot/s; 0.66 TFLOPS; vs the default kernel 9142 cells differ (worst 1.669e-6); groups 80; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r2 s1 t1 U X      m=10240 k=5120 tokens=1 : 156.1 us (704 timer, spread 6.1%), device 72.6 us (min 70.7); 89.2 GB/s stored; 8.397e10 OpSUDot/s; 0.67 TFLOPS; vs the default kernel 9142 cells differ (worst 1.669e-6); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r4 s1 t1 U X      m=10240 k=5120 tokens=1 : 201.4 us (704 timer, spread 3.6%), device 119.1 us (min 117.8); 69.2 GB/s stored; 6.508e10 OpSUDot/s; 0.52 TFLOPS; vs the default kernel 9142 cells differ (worst 1.669e-6); groups 20; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1          m=10240 k=5120 tokens=1 : 148.3 us (704 timer, spread 8.4%), device 66.6 us (min 65.5); 93.9 GB/s stored; 8.839e10 OpSUDot/s; 0.71 TFLOPS; vs the default kernel 7413 cells differ (worst 4.768e-7); groups 160; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1          m=10240 k=5120 tokens=1 : 153.4 us (704 timer, spread 11.1%), device 64.8 us (min 64.5); 90.8 GB/s stored; 8.543e10 OpSUDot/s; 0.68 TFLOPS; vs the default kernel 7855 cells differ (worst 4.768e-7); groups 320; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1          m=10240 k=5120 tokens=1 : 166.8 us (704 timer, spread 5.1%), device 96.5 us (min 95.2); 83.5 GB/s stored; 7.859e10 OpSUDot/s; 0.63 TFLOPS; vs the default kernel 7979 cells differ (worst 5.960e-7); groups 640; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1 U X      m=10240 k=5120 tokens=1 : 143.6 us (704 timer, spread 6.6%), device 64.1 us (min 63.5); 97.0 GB/s stored; 9.129e10 OpSUDot/s; 0.73 TFLOPS; vs the default kernel 9489 cells differ (worst 1.788e-6); groups 160; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1 U X      m=10240 k=5120 tokens=1 : 233.0 us (704 timer, spread 111.3%), device 65.8 us (min 65.5); 59.8 GB/s stored; 5.626e10 OpSUDot/s; 0.45 TFLOPS; vs the default kernel 9474 cells differ (worst 1.788e-6); groups 320; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1 U X      m=10240 k=5120 tokens=1 : 162.5 us (704 timer, spread 2.8%), device 90.7 us (min 89.1); 85.7 GB/s stored; 8.064e10 OpSUDot/s; 0.65 TFLOPS; vs the default kernel 9458 cells differ (worst 2.027e-6); groups 640; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t1 U X       m=10240 k=5120 tokens=1 : 135.5 us (704 timer, spread 1.4%), device 71.3 us (min 69.6); 102.7 GB/s stored; 9.670e10 OpSUDot/s; 0.77 TFLOPS; vs the default kernel 9474 cells differ (worst 1.788e-6); groups 640; regs Some(64), shared Some(256) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s8 t1 U X       m=10240 k=5120 tokens=1 : 206.9 us (704 timer, spread 1.0%), device 130.8 us (min 129.0); 67.3 GB/s stored; 6.335e10 OpSUDot/s; 0.51 TFLOPS; vs the default kernel 9458 cells differ (worst 2.027e-6); groups 2560; regs Some(64), shared Some(128) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t2 U X      m=10240 k=5120 tokens=2 : 250.6 us (704 timer, spread 59.8%), device 97.8 us (min 96.3); 55.6 GB/s stored; 1.046e11 OpSUDot/s; 0.84 TFLOPS; vs the default kernel 18302 cells differ (worst 2.146e-6); groups 80; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t4 U X      m=10240 k=5120 tokens=4 : 248.1 us (704 timer, spread 4.8%), device 157.7 us (min 156.7); 56.1 GB/s stored; 2.113e11 OpSUDot/s; 1.69 TFLOPS; vs the default kernel 36549 cells differ (worst 2.146e-6); groups 80; regs Some(55), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t8 U X      m=10240 k=5120 tokens=8 : 355.7 us (704 timer, spread 3.1%), device 258.5 us (min 257.0); 39.2 GB/s stored; 2.948e11 OpSUDot/s; 2.36 TFLOPS; vs the default kernel 73168 cells differ (worst 2.146e-6); groups 80; regs Some(72), shared Some(4608) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 S        m=10240 k=5120 tokens=1 : 155.6 us (704 timer, spread 7.5%), device 64.6 us (min 63.5); 89.5 GB/s stored; 8.425e10 OpSUDot/s; 0.67 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 80; regs Some(39), shared Some(6400) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X S    m=10240 k=5120 tokens=1 : 233.8 us (704 timer, spread 116.3%), device 64.1 us (min 63.5); 59.6 GB/s stored; 5.605e10 OpSUDot/s; 0.45 TFLOPS; vs the default kernel 9142 cells differ (worst 1.669e-6); groups 80; regs Some(35), shared Some(6400) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t4 U X      m=10240 k=5120 tokens=4 : 260.5 us (704 timer, spread 7.9%), device 159.2 us (min 155.6); 53.5 GB/s stored; 2.012e11 OpSUDot/s; 1.61 TFLOPS; vs the default kernel 37775 cells differ (worst 2.146e-6); groups 320; regs Some(56), shared Some(2048) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t4 U X       m=10240 k=5120 tokens=4 : 242.4 us (704 timer, spread 3.2%), device 156.3 us (min 155.6); 57.5 GB/s stored; 2.163e11 OpSUDot/s; 1.73 TFLOPS; vs the default kernel 37775 cells differ (worst 2.146e-6); groups 640; regs Some(70), shared Some(1024) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW default[last]          m=10240 k=5120 tokens=1 : 166.2 us (704 timer, spread 0.5%), device 81.4 us (min 80.9); 83.8 GB/s stored; 7.888e10 OpSUDot/s; 0.63 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 80; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+BOUND attn_qkv: the default kernel 836.2 us (first 1591.1, last 81.4) = 16.7 GB/s of the stored block, 1.57e10 OpSUDot/s; the best dial l128 r1 s2 t1 U X at 64.1 us = 217.4 GB/s, 2.05e11 OpSUDot/s (13.06x the default); one token moves 13926400 B for 13107200 DP4A = 0.941 DP4A a stored byte, 1.062 B a DP4A
+blk.0.ffn_gate.weight: rows 0..17408 of 17408, k = 5120: 5570560 code words, 348160 scale words (23674880 stored bytes)
+SHAPE ffn_gate blk.0.ffn_gate.weight: m=17408 k=5120; 23674880 stored bytes = 0.2656 B a weight (34 B per 128 weights); 40 scale groups, 160 32-blocks
+CEILING READ ffn_gate: 22282240 B of code words in 209.5 us = 106.4 GB/s (a uvec4 streaming read, 262144 threads, spread 36.8%)
+  default[first]: Register Count = 26
+  default[first]: Binary Size = 2432
+  default[first]: Stack Size = 0
+  default[first]: Local Memory Size = 68719476736
+  default[first]: Shared Memory Size = 0
+  l128 r1 s1 t1: Register Count = 27
+  l128 r1 s1 t1: Binary Size = 2432
+  l128 r1 s1 t1: Stack Size = 0
+  l128 r1 s1 t1: Local Memory Size = 68719476736
+  l128 r1 s1 t1: Shared Memory Size = 0
+  l256 r1 s1 t1: Register Count = 27
+  l256 r1 s1 t1: Binary Size = 2432
+  l256 r1 s1 t1: Stack Size = 0
+  l256 r1 s1 t1: Local Memory Size = 68719476736
+  l256 r1 s1 t1: Shared Memory Size = 0
+  l64 r1 s1 t1: Register Count = 28
+  l64 r1 s1 t1: Binary Size = 2432
+  l64 r1 s1 t1: Stack Size = 0
+  l64 r1 s1 t1: Local Memory Size = 68719476736
+  l64 r1 s1 t1: Shared Memory Size = 0
+  l32 r1 s1 t1: Register Count = 27
+  l32 r1 s1 t1: Binary Size = 2432
+  l32 r1 s1 t1: Stack Size = 0
+  l32 r1 s1 t1: Local Memory Size = 68719476736
+  l32 r1 s1 t1: Shared Memory Size = 0
+  l128 r1 s1 t1 U: Register Count = 40
+  l128 r1 s1 t1 U: Binary Size = 6784
+  l128 r1 s1 t1 U: Stack Size = 0
+  l128 r1 s1 t1 U: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U: Shared Memory Size = 0
+  l128 r1 s1 t1 X: Register Count = 40
+  l128 r1 s1 t1 X: Binary Size = 5504
+  l128 r1 s1 t1 X: Stack Size = 0
+  l128 r1 s1 t1 X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 X: Shared Memory Size = 0
+  l128 r1 s1 t1 U X: Register Count = 40
+  l128 r1 s1 t1 U X: Binary Size = 4992
+  l128 r1 s1 t1 U X: Stack Size = 0
+  l128 r1 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X: Shared Memory Size = 0
+  l128 r2 s1 t1 U X: Register Count = 40
+  l128 r2 s1 t1 U X: Binary Size = 7040
+  l128 r2 s1 t1 U X: Stack Size = 0
+  l128 r2 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r2 s1 t1 U X: Shared Memory Size = 0
+  l128 r4 s1 t1 U X: Register Count = 40
+  l128 r4 s1 t1 U X: Binary Size = 11648
+  l128 r4 s1 t1 U X: Stack Size = 0
+  l128 r4 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r4 s1 t1 U X: Shared Memory Size = 0
+  l128 r1 s2 t1: Register Count = 30
+  l128 r1 s2 t1: Binary Size = 2688
+  l128 r1 s2 t1: Stack Size = 0
+  l128 r1 s2 t1: Local Memory Size = 68719476736
+  l128 r1 s2 t1: Shared Memory Size = 512
+  l128 r1 s4 t1: Register Count = 30
+  l128 r1 s4 t1: Binary Size = 2816
+  l128 r1 s4 t1: Stack Size = 0
+  l128 r1 s4 t1: Local Memory Size = 68719476736
+  l128 r1 s4 t1: Shared Memory Size = 512
+  l128 r1 s8 t1: Register Count = 30
+  l128 r1 s8 t1: Binary Size = 2944
+  l128 r1 s8 t1: Stack Size = 0
+  l128 r1 s8 t1: Local Memory Size = 68719476736
+  l128 r1 s8 t1: Shared Memory Size = 512
+  l128 r1 s2 t1 U X: Register Count = 40
+  l128 r1 s2 t1 U X: Binary Size = 5376
+  l128 r1 s2 t1 U X: Stack Size = 0
+  l128 r1 s2 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s2 t1 U X: Shared Memory Size = 512
+  l128 r1 s4 t1 U X: Register Count = 40
+  l128 r1 s4 t1 U X: Binary Size = 5376
+  l128 r1 s4 t1 U X: Stack Size = 0
+  l128 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t1 U X: Shared Memory Size = 512
+  l128 r1 s8 t1 U X: Register Count = 40
+  l128 r1 s8 t1 U X: Binary Size = 5504
+  l128 r1 s8 t1 U X: Stack Size = 0
+  l128 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s8 t1 U X: Shared Memory Size = 512
+  l64 r1 s4 t1 U X: Register Count = 64
+  l64 r1 s4 t1 U X: Binary Size = 5376
+  l64 r1 s4 t1 U X: Stack Size = 0
+  l64 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t1 U X: Shared Memory Size = 256
+  l32 r1 s8 t1 U X: Register Count = 64
+  l32 r1 s8 t1 U X: Binary Size = 5504
+  l32 r1 s8 t1 U X: Stack Size = 0
+  l32 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l32 r1 s8 t1 U X: Shared Memory Size = 128
+  l128 r1 s1 t2 U X: Register Count = 40
+  l128 r1 s1 t2 U X: Binary Size = 7552
+  l128 r1 s1 t2 U X: Stack Size = 0
+  l128 r1 s1 t2 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t2 U X: Shared Memory Size = 0
+  l128 r1 s1 t4 U X: Register Count = 55
+  l128 r1 s1 t4 U X: Binary Size = 12672
+  l128 r1 s1 t4 U X: Stack Size = 0
+  l128 r1 s1 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t4 U X: Shared Memory Size = 0
+  l128 r1 s1 t8 U X: Register Count = 72
+  l128 r1 s1 t8 U X: Binary Size = 23936
+  l128 r1 s1 t8 U X: Stack Size = 0
+  l128 r1 s1 t8 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t8 U X: Shared Memory Size = 4608
+  l128 r1 s1 t1 S: Register Count = 39
+  l128 r1 s1 t1 S: Binary Size = 7552
+  l128 r1 s1 t1 S: Stack Size = 0
+  l128 r1 s1 t1 S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 S: Shared Memory Size = 6400
+  l128 r1 s1 t1 U X S: Register Count = 35
+  l128 r1 s1 t1 U X S: Binary Size = 8448
+  l128 r1 s1 t1 U X S: Stack Size = 0
+  l128 r1 s1 t1 U X S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X S: Shared Memory Size = 6400
+  l128 r1 s4 t4 U X: Register Count = 56
+  l128 r1 s4 t4 U X: Binary Size = 13696
+  l128 r1 s4 t4 U X: Stack Size = 0
+  l128 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t4 U X: Shared Memory Size = 2048
+  l64 r1 s4 t4 U X: Register Count = 70
+  l64 r1 s4 t4 U X: Binary Size = 13568
+  l64 r1 s4 t4 U X: Stack Size = 0
+  l64 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t4 U X: Shared Memory Size = 1024
+  default[last]: Register Count = 26
+  default[last]: Binary Size = 2432
+  default[last]: Stack Size = 0
+  default[last]: Local Memory Size = 68719476736
+  default[last]: Shared Memory Size = 0
+ROWS ffn_gate (m=17408 k=5120, 23674880 stored bytes):
+ROW default[first]         m=17408 k=5120 tokens=1 : 192.2 us (704 timer, spread 2.1%), device 111.2 us (min 109.6); 123.2 GB/s stored; 1.159e11 OpSUDot/s; 0.93 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 136; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1          m=17408 k=5120 tokens=1 : 189.3 us (704 timer, spread 0.7%), device 111.4 us (min 109.7); 125.0 GB/s stored; 1.177e11 OpSUDot/s; 0.94 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 136; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l256 r1 s1 t1          m=17408 k=5120 tokens=1 : 193.9 us (704 timer, spread 4.3%), device 112.9 us (min 111.6); 122.1 GB/s stored; 1.149e11 OpSUDot/s; 0.92 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 68; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s1 t1           m=17408 k=5120 tokens=1 : 193.9 us (704 timer, spread 6.9%), device 111.1 us (min 109.6); 122.1 GB/s stored; 1.149e11 OpSUDot/s; 0.92 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 272; regs Some(28), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s1 t1           m=17408 k=5120 tokens=1 : 240.1 us (704 timer, spread 3.5%), device 157.1 us (min 155.6); 98.6 GB/s stored; 9.279e10 OpSUDot/s; 0.74 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 544; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U        m=17408 k=5120 tokens=1 : 188.2 us (704 timer, spread 14.1%), device 107.8 us (min 106.5); 125.8 GB/s stored; 1.184e11 OpSUDot/s; 0.95 TFLOPS; vs the default kernel 15628 cells differ (worst 7.749e-7); groups 136; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 X        m=17408 k=5120 tokens=1 : 175.2 us (704 timer, spread 2.1%), device 105.6 us (min 104.4); 135.1 GB/s stored; 1.272e11 OpSUDot/s; 1.02 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 136; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X      m=17408 k=5120 tokens=1 : 185.0 us (704 timer, spread 5.3%), device 105.8 us (min 104.4); 128.0 GB/s stored; 1.204e11 OpSUDot/s; 0.96 TFLOPS; vs the default kernel 15628 cells differ (worst 7.749e-7); groups 136; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r2 s1 t1 U X      m=17408 k=5120 tokens=1 : 174.9 us (704 timer, spread 2.2%), device 108.3 us (min 106.5); 135.3 GB/s stored; 1.274e11 OpSUDot/s; 1.02 TFLOPS; vs the default kernel 15628 cells differ (worst 7.749e-7); groups 68; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r4 s1 t1 U X      m=17408 k=5120 tokens=1 : 211.6 us (704 timer, spread 9.0%), device 125.9 us (min 124.9); 111.9 GB/s stored; 1.053e11 OpSUDot/s; 0.84 TFLOPS; vs the default kernel 15628 cells differ (worst 7.749e-7); groups 34; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1          m=17408 k=5120 tokens=1 : 187.0 us (704 timer, spread 4.6%), device 106.7 us (min 105.5); 126.6 GB/s stored; 1.191e11 OpSUDot/s; 0.95 TFLOPS; vs the default kernel 12554 cells differ (worst 4.768e-7); groups 272; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1          m=17408 k=5120 tokens=1 : 185.8 us (704 timer, spread 3.7%), device 113.6 us (min 110.6); 127.4 GB/s stored; 1.199e11 OpSUDot/s; 0.96 TFLOPS; vs the default kernel 13206 cells differ (worst 3.576e-7); groups 544; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1          m=17408 k=5120 tokens=1 : 231.5 us (704 timer, spread 2.2%), device 150.6 us (min 148.5); 102.3 GB/s stored; 9.625e10 OpSUDot/s; 0.77 TFLOPS; vs the default kernel 13502 cells differ (worst 3.576e-7); groups 1088; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1 U X      m=17408 k=5120 tokens=1 : 192.4 us (704 timer, spread 4.1%), device 105.5 us (min 104.4); 123.0 GB/s stored; 1.158e11 OpSUDot/s; 0.93 TFLOPS; vs the default kernel 16062 cells differ (worst 8.345e-7); groups 272; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1 U X      m=17408 k=5120 tokens=1 : 181.5 us (704 timer, spread 0.7%), device 111.2 us (min 109.6); 130.5 GB/s stored; 1.228e11 OpSUDot/s; 0.98 TFLOPS; vs the default kernel 16090 cells differ (worst 8.345e-7); groups 544; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1 U X      m=17408 k=5120 tokens=1 : 237.1 us (704 timer, spread 2.8%), device 155.8 us (min 152.8); 99.8 GB/s stored; 9.397e10 OpSUDot/s; 0.75 TFLOPS; vs the default kernel 16146 cells differ (worst 8.047e-7); groups 1088; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t1 U X       m=17408 k=5120 tokens=1 : 201.2 us (704 timer, spread 5.8%), device 120.1 us (min 117.8); 117.7 GB/s stored; 1.107e11 OpSUDot/s; 0.89 TFLOPS; vs the default kernel 16090 cells differ (worst 8.345e-7); groups 1088; regs Some(64), shared Some(256) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s8 t1 U X       m=17408 k=5120 tokens=1 : 311.0 us (704 timer, spread 6.5%), device 234.7 us (min 231.4); 76.1 GB/s stored; 7.165e10 OpSUDot/s; 0.57 TFLOPS; vs the default kernel 16146 cells differ (worst 8.047e-7); groups 4352; regs Some(64), shared Some(128) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t2 U X      m=17408 k=5120 tokens=2 : 203.6 us (704 timer, spread 10.3%), device 124.9 us (min 122.9); 116.3 GB/s stored; 2.188e11 OpSUDot/s; 1.75 TFLOPS; vs the default kernel 31256 cells differ (worst 7.749e-7); groups 136; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t4 U X      m=17408 k=5120 tokens=4 : 262.9 us (704 timer, spread 1.6%), device 183.1 us (min 182.3); 90.1 GB/s stored; 3.390e11 OpSUDot/s; 2.71 TFLOPS; vs the default kernel 62641 cells differ (worst 7.749e-7); groups 136; regs Some(55), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t8 U X      m=17408 k=5120 tokens=8 : 384.2 us (704 timer, spread 2.7%), device 296.8 us (min 294.9); 61.6 GB/s stored; 4.640e11 OpSUDot/s; 3.71 TFLOPS; vs the default kernel 125139 cells differ (worst 8.345e-7); groups 136; regs Some(72), shared Some(4608) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 S        m=17408 k=5120 tokens=1 : 194.4 us (704 timer, spread 2.8%), device 106.0 us (min 105.5); 121.8 GB/s stored; 1.146e11 OpSUDot/s; 0.92 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 136; regs Some(39), shared Some(6400) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X S    m=17408 k=5120 tokens=1 : 218.9 us (704 timer, spread 46.9%), device 105.8 us (min 104.4); 108.1 GB/s stored; 1.018e11 OpSUDot/s; 0.81 TFLOPS; vs the default kernel 15628 cells differ (worst 7.749e-7); groups 136; regs Some(35), shared Some(6400) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t4 U X      m=17408 k=5120 tokens=4 : 333.4 us (704 timer, spread 3.0%), device 256.5 us (min 256.0); 71.0 GB/s stored; 2.673e11 OpSUDot/s; 2.14 TFLOPS; vs the default kernel 64543 cells differ (worst 8.345e-7); groups 544; regs Some(56), shared Some(2048) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t4 U X       m=17408 k=5120 tokens=4 : 343.1 us (704 timer, spread 2.2%), device 256.1 us (min 255.0); 69.0 GB/s stored; 2.598e11 OpSUDot/s; 2.08 TFLOPS; vs the default kernel 64543 cells differ (worst 8.345e-7); groups 1088; regs Some(70), shared Some(1024) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW default[last]          m=17408 k=5120 tokens=1 : 191.0 us (704 timer, spread 1.6%), device 111.1 us (min 109.6); 123.9 GB/s stored; 1.166e11 OpSUDot/s; 0.93 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 136; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+BOUND ffn_gate: the default kernel 111.2 us (first 111.2, last 111.1) = 212.9 GB/s of the stored block, 2.00e11 OpSUDot/s; the best dial l128 r1 s2 t1 U X at 105.5 us = 224.3 GB/s, 2.11e11 OpSUDot/s (1.05x the default); one token moves 23674880 B for 22282240 DP4A = 0.941 DP4A a stored byte, 1.062 B a DP4A
+blk.0.ffn_down.weight: rows 0..5120 of 5120, k = 17408: 5570560 code words, 348160 scale words (23674880 stored bytes)
+SHAPE ffn_down blk.0.ffn_down.weight: m=5120 k=17408; 23674880 stored bytes = 0.2656 B a weight (34 B per 128 weights); 136 scale groups, 544 32-blocks
+CEILING READ ffn_down: 22282240 B of code words in 166.1 us = 134.2 GB/s (a uvec4 streaming read, 262144 threads, spread 7.2%)
+  default[first]: Register Count = 26
+  default[first]: Binary Size = 2432
+  default[first]: Stack Size = 0
+  default[first]: Local Memory Size = 68719476736
+  default[first]: Shared Memory Size = 0
+  l128 r1 s1 t1: Register Count = 27
+  l128 r1 s1 t1: Binary Size = 2432
+  l128 r1 s1 t1: Stack Size = 0
+  l128 r1 s1 t1: Local Memory Size = 68719476736
+  l128 r1 s1 t1: Shared Memory Size = 0
+  l256 r1 s1 t1: Register Count = 27
+  l256 r1 s1 t1: Binary Size = 2432
+  l256 r1 s1 t1: Stack Size = 0
+  l256 r1 s1 t1: Local Memory Size = 68719476736
+  l256 r1 s1 t1: Shared Memory Size = 0
+  l64 r1 s1 t1: Register Count = 28
+  l64 r1 s1 t1: Binary Size = 2432
+  l64 r1 s1 t1: Stack Size = 0
+  l64 r1 s1 t1: Local Memory Size = 68719476736
+  l64 r1 s1 t1: Shared Memory Size = 0
+  l32 r1 s1 t1: Register Count = 27
+  l32 r1 s1 t1: Binary Size = 2432
+  l32 r1 s1 t1: Stack Size = 0
+  l32 r1 s1 t1: Local Memory Size = 68719476736
+  l32 r1 s1 t1: Shared Memory Size = 0
+  l128 r1 s1 t1 U: Register Count = 40
+  l128 r1 s1 t1 U: Binary Size = 6784
+  l128 r1 s1 t1 U: Stack Size = 0
+  l128 r1 s1 t1 U: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U: Shared Memory Size = 0
+  l128 r1 s1 t1 X: Register Count = 40
+  l128 r1 s1 t1 X: Binary Size = 5504
+  l128 r1 s1 t1 X: Stack Size = 0
+  l128 r1 s1 t1 X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 X: Shared Memory Size = 0
+  l128 r1 s1 t1 U X: Register Count = 40
+  l128 r1 s1 t1 U X: Binary Size = 4992
+  l128 r1 s1 t1 U X: Stack Size = 0
+  l128 r1 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X: Shared Memory Size = 0
+  l128 r2 s1 t1 U X: Register Count = 40
+  l128 r2 s1 t1 U X: Binary Size = 7040
+  l128 r2 s1 t1 U X: Stack Size = 0
+  l128 r2 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r2 s1 t1 U X: Shared Memory Size = 0
+  l128 r4 s1 t1 U X: Register Count = 40
+  l128 r4 s1 t1 U X: Binary Size = 11648
+  l128 r4 s1 t1 U X: Stack Size = 0
+  l128 r4 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r4 s1 t1 U X: Shared Memory Size = 0
+  l128 r1 s2 t1: Register Count = 30
+  l128 r1 s2 t1: Binary Size = 2688
+  l128 r1 s2 t1: Stack Size = 0
+  l128 r1 s2 t1: Local Memory Size = 68719476736
+  l128 r1 s2 t1: Shared Memory Size = 512
+  l128 r1 s4 t1: Register Count = 30
+  l128 r1 s4 t1: Binary Size = 2816
+  l128 r1 s4 t1: Stack Size = 0
+  l128 r1 s4 t1: Local Memory Size = 68719476736
+  l128 r1 s4 t1: Shared Memory Size = 512
+  l128 r1 s8 t1: Register Count = 30
+  l128 r1 s8 t1: Binary Size = 2944
+  l128 r1 s8 t1: Stack Size = 0
+  l128 r1 s8 t1: Local Memory Size = 68719476736
+  l128 r1 s8 t1: Shared Memory Size = 512
+  l128 r1 s2 t1 U X: Register Count = 40
+  l128 r1 s2 t1 U X: Binary Size = 5376
+  l128 r1 s2 t1 U X: Stack Size = 0
+  l128 r1 s2 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s2 t1 U X: Shared Memory Size = 512
+  l128 r1 s4 t1 U X: Register Count = 40
+  l128 r1 s4 t1 U X: Binary Size = 5376
+  l128 r1 s4 t1 U X: Stack Size = 0
+  l128 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t1 U X: Shared Memory Size = 512
+  l128 r1 s8 t1 U X: Register Count = 40
+  l128 r1 s8 t1 U X: Binary Size = 5504
+  l128 r1 s8 t1 U X: Stack Size = 0
+  l128 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s8 t1 U X: Shared Memory Size = 512
+  l64 r1 s4 t1 U X: Register Count = 64
+  l64 r1 s4 t1 U X: Binary Size = 5376
+  l64 r1 s4 t1 U X: Stack Size = 0
+  l64 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t1 U X: Shared Memory Size = 256
+  l32 r1 s8 t1 U X: Register Count = 64
+  l32 r1 s8 t1 U X: Binary Size = 5504
+  l32 r1 s8 t1 U X: Stack Size = 0
+  l32 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l32 r1 s8 t1 U X: Shared Memory Size = 128
+  l128 r1 s1 t2 U X: Register Count = 40
+  l128 r1 s1 t2 U X: Binary Size = 7552
+  l128 r1 s1 t2 U X: Stack Size = 0
+  l128 r1 s1 t2 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t2 U X: Shared Memory Size = 0
+  l128 r1 s1 t4 U X: Register Count = 55
+  l128 r1 s1 t4 U X: Binary Size = 12672
+  l128 r1 s1 t4 U X: Stack Size = 0
+  l128 r1 s1 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t4 U X: Shared Memory Size = 0
+  l128 r1 s1 t8 U X: Register Count = 72
+  l128 r1 s1 t8 U X: Binary Size = 23936
+  l128 r1 s1 t8 U X: Stack Size = 0
+  l128 r1 s1 t8 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t8 U X: Shared Memory Size = 4608
+  l128 r1 s1 t1 S: Register Count = 41
+  l128 r1 s1 t1 S: Binary Size = 7552
+  l128 r1 s1 t1 S: Stack Size = 0
+  l128 r1 s1 t1 S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 S: Shared Memory Size = 21760
+  l128 r1 s1 t1 U X S: Register Count = 36
+  l128 r1 s1 t1 U X S: Binary Size = 8448
+  l128 r1 s1 t1 U X S: Stack Size = 0
+  l128 r1 s1 t1 U X S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X S: Shared Memory Size = 21760
+  l128 r1 s4 t4 U X: Register Count = 56
+  l128 r1 s4 t4 U X: Binary Size = 13696
+  l128 r1 s4 t4 U X: Stack Size = 0
+  l128 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t4 U X: Shared Memory Size = 2048
+  l64 r1 s4 t4 U X: Register Count = 70
+  l64 r1 s4 t4 U X: Binary Size = 13568
+  l64 r1 s4 t4 U X: Stack Size = 0
+  l64 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t4 U X: Shared Memory Size = 1024
+  default[last]: Register Count = 26
+  default[last]: Binary Size = 2432
+  default[last]: Stack Size = 0
+  default[last]: Local Memory Size = 68719476736
+  default[last]: Shared Memory Size = 0
+ROWS ffn_down (m=5120 k=17408, 23674880 stored bytes):
+ROW default[first]         m=5120 k=17408 tokens=1 : 316.9 us (704 timer, spread 2.6%), device 243.7 us (min 241.7); 74.7 GB/s stored; 7.032e10 OpSUDot/s; 0.56 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1          m=5120 k=17408 tokens=1 : 332.7 us (704 timer, spread 1.2%), device 243.5 us (min 241.7); 71.2 GB/s stored; 6.697e10 OpSUDot/s; 0.54 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l256 r1 s1 t1          m=5120 k=17408 tokens=1 : 323.2 us (704 timer, spread 5.0%), device 244.8 us (min 243.7); 73.3 GB/s stored; 6.895e10 OpSUDot/s; 0.55 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 20; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s1 t1           m=5120 k=17408 tokens=1 : 320.8 us (704 timer, spread 8.8%), device 243.1 us (min 240.6); 73.8 GB/s stored; 6.946e10 OpSUDot/s; 0.56 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 80; regs Some(28), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s1 t1           m=5120 k=17408 tokens=1 : 323.4 us (704 timer, spread 1.1%), device 242.3 us (min 240.6); 73.2 GB/s stored; 6.890e10 OpSUDot/s; 0.55 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 160; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U        m=5120 k=17408 tokens=1 : 230.2 us (704 timer, spread 5.0%), device 159.4 us (min 157.7); 102.8 GB/s stored; 9.680e10 OpSUDot/s; 0.77 TFLOPS; vs the default kernel 4693 cells differ (worst 1.222e-6); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 X        m=5120 k=17408 tokens=1 : 215.2 us (704 timer, spread 6.7%), device 131.4 us (min 130.0); 110.0 GB/s stored; 1.035e11 OpSUDot/s; 0.83 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X      m=5120 k=17408 tokens=1 : 185.2 us (704 timer, spread 7.2%), device 129.7 us (min 128.0); 127.9 GB/s stored; 1.203e11 OpSUDot/s; 0.96 TFLOPS; vs the default kernel 4693 cells differ (worst 1.222e-6); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r2 s1 t1 U X      m=5120 k=17408 tokens=1 : 257.4 us (704 timer, spread 1.1%), device 195.8 us (min 194.6); 92.0 GB/s stored; 8.658e10 OpSUDot/s; 0.69 TFLOPS; vs the default kernel 4693 cells differ (worst 1.222e-6); groups 20; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r4 s1 t1 U X      m=5120 k=17408 tokens=1 : 441.6 us (704 timer, spread 4.7%), device 372.6 us (min 371.7); 53.6 GB/s stored; 5.046e10 OpSUDot/s; 0.40 TFLOPS; vs the default kernel 4693 cells differ (worst 1.222e-6); groups 10; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1          m=5120 k=17408 tokens=1 : 203.3 us (704 timer, spread 1.0%), device 146.0 us (min 144.4); 116.5 GB/s stored; 1.096e11 OpSUDot/s; 0.88 TFLOPS; vs the default kernel 4328 cells differ (worst 1.431e-6); groups 80; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1          m=5120 k=17408 tokens=1 : 187.4 us (704 timer, spread 2.1%), device 112.0 us (min 109.6); 126.4 GB/s stored; 1.189e11 OpSUDot/s; 0.95 TFLOPS; vs the default kernel 4423 cells differ (worst 1.192e-6); groups 160; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1          m=5120 k=17408 tokens=1 : 255.4 us (704 timer, spread 1.8%), device 158.3 us (min 156.7); 92.7 GB/s stored; 8.726e10 OpSUDot/s; 0.70 TFLOPS; vs the default kernel 4433 cells differ (worst 1.907e-6); groups 320; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1 U X      m=5120 k=17408 tokens=1 : 218.8 us (704 timer, spread 4.4%), device 112.9 us (min 110.6); 108.2 GB/s stored; 1.019e11 OpSUDot/s; 0.81 TFLOPS; vs the default kernel 4784 cells differ (worst 1.431e-6); groups 80; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1 U X      m=5120 k=17408 tokens=1 : 213.2 us (704 timer, spread 8.0%), device 107.0 us (min 106.5); 111.0 GB/s stored; 1.045e11 OpSUDot/s; 0.84 TFLOPS; vs the default kernel 4824 cells differ (worst 1.192e-6); groups 160; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1 U X      m=5120 k=17408 tokens=1 : 254.8 us (704 timer, spread 10.0%), device 149.7 us (min 148.5); 92.9 GB/s stored; 8.743e10 OpSUDot/s; 0.70 TFLOPS; vs the default kernel 4826 cells differ (worst 1.192e-6); groups 320; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t1 U X       m=5120 k=17408 tokens=1 : 206.0 us (704 timer, spread 5.4%), device 107.2 us (min 105.8); 114.9 GB/s stored; 1.082e11 OpSUDot/s; 0.87 TFLOPS; vs the default kernel 4824 cells differ (worst 1.192e-6); groups 320; regs Some(64), shared Some(256) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s8 t1 U X       m=5120 k=17408 tokens=1 : 317.8 us (704 timer, spread 5.0%), device 226.2 us (min 217.1); 74.5 GB/s stored; 7.012e10 OpSUDot/s; 0.56 TFLOPS; vs the default kernel 4826 cells differ (worst 1.192e-6); groups 1280; regs Some(64), shared Some(128) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t2 U X      m=5120 k=17408 tokens=2 : 379.8 us (704 timer, spread 3.8%), device 287.5 us (min 285.7); 62.3 GB/s stored; 1.173e11 OpSUDot/s; 0.94 TFLOPS; vs the default kernel 9366 cells differ (worst 1.222e-6); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t4 U X      m=5120 k=17408 tokens=4 : 582.9 us (704 timer, spread 2.5%), device 460.4 us (min 458.8); 40.6 GB/s stored; 1.529e11 OpSUDot/s; 1.22 TFLOPS; vs the default kernel 18728 cells differ (worst 1.907e-6); groups 40; regs Some(55), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t8 U X      m=5120 k=17408 tokens=8 : 892.1 us (704 timer, spread 0.9%), device 786.4 us (min 784.4); 26.5 GB/s stored; 1.998e11 OpSUDot/s; 1.60 TFLOPS; vs the default kernel 37423 cells differ (worst 6.676e-6); groups 40; regs Some(72), shared Some(4608) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 S        m=5120 k=17408 tokens=1 : 200.0 us (704 timer, spread 6.9%), device 111.1 us (min 109.6); 118.4 GB/s stored; 1.114e11 OpSUDot/s; 0.89 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(41), shared Some(21760) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X S    m=5120 k=17408 tokens=1 : 219.9 us (704 timer, spread 35.2%), device 109.1 us (min 107.7); 107.7 GB/s stored; 1.013e11 OpSUDot/s; 0.81 TFLOPS; vs the default kernel 4693 cells differ (worst 1.222e-6); groups 40; regs Some(36), shared Some(21760) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t4 U X      m=5120 k=17408 tokens=4 : 429.5 us (704 timer, spread 55.8%), device 267.0 us (min 265.2); 55.1 GB/s stored; 2.075e11 OpSUDot/s; 1.66 TFLOPS; vs the default kernel 19174 cells differ (worst 2.861e-6); groups 160; regs Some(56), shared Some(2048) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t4 U X       m=5120 k=17408 tokens=4 : 354.6 us (704 timer, spread 2.5%), device 268.9 us (min 267.3); 66.8 GB/s stored; 2.513e11 OpSUDot/s; 2.01 TFLOPS; vs the default kernel 19174 cells differ (worst 2.861e-6); groups 320; regs Some(70), shared Some(1024) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW default[last]          m=5120 k=17408 tokens=1 : 336.2 us (704 timer, spread 4.1%), device 243.6 us (min 241.8); 70.4 GB/s stored; 6.628e10 OpSUDot/s; 0.53 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+BOUND ffn_down: the default kernel 243.7 us (first 243.7, last 243.6) = 97.2 GB/s of the stored block, 9.14e10 OpSUDot/s; the best dial l128 r1 s4 t1 U X at 107.0 us = 221.2 GB/s, 2.08e11 OpSUDot/s (2.28x the default); one token moves 23674880 B for 22282240 DP4A = 0.941 DP4A a stored byte, 1.062 B a DP4A
+blk.0.ssm_out.weight: rows 0..5120 of 5120, k = 6144: 1966080 code words, 122880 scale words (8355840 stored bytes)
+SHAPE ssm_out blk.0.ssm_out.weight: m=5120 k=6144; 8355840 stored bytes = 0.2656 B a weight (34 B per 128 weights); 48 scale groups, 192 32-blocks
+CEILING READ ssm_out: 7864320 B of code words in 96.7 us = 81.3 GB/s (a uvec4 streaming read, 262144 threads, spread 0.1%)
+  default[first]: Register Count = 26
+  default[first]: Binary Size = 2432
+  default[first]: Stack Size = 0
+  default[first]: Local Memory Size = 68719476736
+  default[first]: Shared Memory Size = 0
+  l128 r1 s1 t1: Register Count = 27
+  l128 r1 s1 t1: Binary Size = 2432
+  l128 r1 s1 t1: Stack Size = 0
+  l128 r1 s1 t1: Local Memory Size = 68719476736
+  l128 r1 s1 t1: Shared Memory Size = 0
+  l256 r1 s1 t1: Register Count = 27
+  l256 r1 s1 t1: Binary Size = 2432
+  l256 r1 s1 t1: Stack Size = 0
+  l256 r1 s1 t1: Local Memory Size = 68719476736
+  l256 r1 s1 t1: Shared Memory Size = 0
+  l64 r1 s1 t1: Register Count = 28
+  l64 r1 s1 t1: Binary Size = 2432
+  l64 r1 s1 t1: Stack Size = 0
+  l64 r1 s1 t1: Local Memory Size = 68719476736
+  l64 r1 s1 t1: Shared Memory Size = 0
+  l32 r1 s1 t1: Register Count = 27
+  l32 r1 s1 t1: Binary Size = 2432
+  l32 r1 s1 t1: Stack Size = 0
+  l32 r1 s1 t1: Local Memory Size = 68719476736
+  l32 r1 s1 t1: Shared Memory Size = 0
+  l128 r1 s1 t1 U: Register Count = 40
+  l128 r1 s1 t1 U: Binary Size = 6784
+  l128 r1 s1 t1 U: Stack Size = 0
+  l128 r1 s1 t1 U: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U: Shared Memory Size = 0
+  l128 r1 s1 t1 X: Register Count = 40
+  l128 r1 s1 t1 X: Binary Size = 5504
+  l128 r1 s1 t1 X: Stack Size = 0
+  l128 r1 s1 t1 X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 X: Shared Memory Size = 0
+  l128 r1 s1 t1 U X: Register Count = 40
+  l128 r1 s1 t1 U X: Binary Size = 4992
+  l128 r1 s1 t1 U X: Stack Size = 0
+  l128 r1 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X: Shared Memory Size = 0
+  l128 r2 s1 t1 U X: Register Count = 40
+  l128 r2 s1 t1 U X: Binary Size = 7040
+  l128 r2 s1 t1 U X: Stack Size = 0
+  l128 r2 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r2 s1 t1 U X: Shared Memory Size = 0
+  l128 r4 s1 t1 U X: Register Count = 40
+  l128 r4 s1 t1 U X: Binary Size = 11648
+  l128 r4 s1 t1 U X: Stack Size = 0
+  l128 r4 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r4 s1 t1 U X: Shared Memory Size = 0
+  l128 r1 s2 t1: Register Count = 30
+  l128 r1 s2 t1: Binary Size = 2688
+  l128 r1 s2 t1: Stack Size = 0
+  l128 r1 s2 t1: Local Memory Size = 68719476736
+  l128 r1 s2 t1: Shared Memory Size = 512
+  l128 r1 s4 t1: Register Count = 30
+  l128 r1 s4 t1: Binary Size = 2816
+  l128 r1 s4 t1: Stack Size = 0
+  l128 r1 s4 t1: Local Memory Size = 68719476736
+  l128 r1 s4 t1: Shared Memory Size = 512
+  l128 r1 s8 t1: Register Count = 30
+  l128 r1 s8 t1: Binary Size = 2944
+  l128 r1 s8 t1: Stack Size = 0
+  l128 r1 s8 t1: Local Memory Size = 68719476736
+  l128 r1 s8 t1: Shared Memory Size = 512
+  l128 r1 s2 t1 U X: Register Count = 40
+  l128 r1 s2 t1 U X: Binary Size = 5376
+  l128 r1 s2 t1 U X: Stack Size = 0
+  l128 r1 s2 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s2 t1 U X: Shared Memory Size = 512
+  l128 r1 s4 t1 U X: Register Count = 40
+  l128 r1 s4 t1 U X: Binary Size = 5376
+  l128 r1 s4 t1 U X: Stack Size = 0
+  l128 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t1 U X: Shared Memory Size = 512
+  l128 r1 s8 t1 U X: Register Count = 40
+  l128 r1 s8 t1 U X: Binary Size = 5504
+  l128 r1 s8 t1 U X: Stack Size = 0
+  l128 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s8 t1 U X: Shared Memory Size = 512
+  l64 r1 s4 t1 U X: Register Count = 64
+  l64 r1 s4 t1 U X: Binary Size = 5376
+  l64 r1 s4 t1 U X: Stack Size = 0
+  l64 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t1 U X: Shared Memory Size = 256
+  l32 r1 s8 t1 U X: Register Count = 64
+  l32 r1 s8 t1 U X: Binary Size = 5504
+  l32 r1 s8 t1 U X: Stack Size = 0
+  l32 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l32 r1 s8 t1 U X: Shared Memory Size = 128
+  l128 r1 s1 t2 U X: Register Count = 40
+  l128 r1 s1 t2 U X: Binary Size = 7552
+  l128 r1 s1 t2 U X: Stack Size = 0
+  l128 r1 s1 t2 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t2 U X: Shared Memory Size = 0
+  l128 r1 s1 t4 U X: Register Count = 55
+  l128 r1 s1 t4 U X: Binary Size = 12672
+  l128 r1 s1 t4 U X: Stack Size = 0
+  l128 r1 s1 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t4 U X: Shared Memory Size = 0
+  l128 r1 s1 t8 U X: Register Count = 72
+  l128 r1 s1 t8 U X: Binary Size = 23936
+  l128 r1 s1 t8 U X: Stack Size = 0
+  l128 r1 s1 t8 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t8 U X: Shared Memory Size = 4608
+  l128 r1 s1 t1 S: Register Count = 39
+  l128 r1 s1 t1 S: Binary Size = 7552
+  l128 r1 s1 t1 S: Stack Size = 0
+  l128 r1 s1 t1 S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 S: Shared Memory Size = 7680
+  l128 r1 s1 t1 U X S: Register Count = 35
+  l128 r1 s1 t1 U X S: Binary Size = 8448
+  l128 r1 s1 t1 U X S: Stack Size = 0
+  l128 r1 s1 t1 U X S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X S: Shared Memory Size = 7680
+  l128 r1 s4 t4 U X: Register Count = 56
+  l128 r1 s4 t4 U X: Binary Size = 13696
+  l128 r1 s4 t4 U X: Stack Size = 0
+  l128 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t4 U X: Shared Memory Size = 2048
+  l64 r1 s4 t4 U X: Register Count = 70
+  l64 r1 s4 t4 U X: Binary Size = 13568
+  l64 r1 s4 t4 U X: Stack Size = 0
+  l64 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t4 U X: Shared Memory Size = 1024
+  default[last]: Register Count = 26
+  default[last]: Binary Size = 2432
+  default[last]: Stack Size = 0
+  default[last]: Local Memory Size = 68719476736
+  default[last]: Shared Memory Size = 0
+ROWS ssm_out (m=5120 k=6144, 8355840 stored bytes):
+ROW default[first]         m=5120 k=6144 tokens=1 : 145.1 us (704 timer, spread 2.6%), device 87.5 us (min 86.0); 57.6 GB/s stored; 5.421e10 OpSUDot/s; 0.43 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1          m=5120 k=6144 tokens=1 : 142.7 us (704 timer, spread 0.8%), device 87.6 us (min 86.0); 58.6 GB/s stored; 5.513e10 OpSUDot/s; 0.44 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l256 r1 s1 t1          m=5120 k=6144 tokens=1 : 146.3 us (704 timer, spread 2.6%), device 88.1 us (min 87.0); 57.1 GB/s stored; 5.375e10 OpSUDot/s; 0.43 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 20; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s1 t1           m=5120 k=6144 tokens=1 : 142.3 us (704 timer, spread 2.6%), device 87.2 us (min 86.0); 58.7 GB/s stored; 5.526e10 OpSUDot/s; 0.44 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 80; regs Some(28), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s1 t1           m=5120 k=6144 tokens=1 : 233.7 us (704 timer, spread 116.1%), device 86.9 us (min 86.0); 35.8 GB/s stored; 3.365e10 OpSUDot/s; 0.27 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 160; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U        m=5120 k=6144 tokens=1 : 120.2 us (704 timer, spread 1.7%), device 58.2 us (min 57.3); 69.5 GB/s stored; 6.542e10 OpSUDot/s; 0.52 TFLOPS; vs the default kernel 4561 cells differ (worst 2.384e-6); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 X        m=5120 k=6144 tokens=1 : 111.3 us (704 timer, spread 6.3%), device 49.1 us (min 48.1); 75.1 GB/s stored; 7.065e10 OpSUDot/s; 0.57 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X      m=5120 k=6144 tokens=1 : 132.1 us (704 timer, spread 4.1%), device 48.1 us (min 47.1); 63.2 GB/s stored; 5.952e10 OpSUDot/s; 0.48 TFLOPS; vs the default kernel 4561 cells differ (worst 2.384e-6); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r2 s1 t1 U X      m=5120 k=6144 tokens=1 : 155.3 us (704 timer, spread 9.3%), device 71.2 us (min 70.7); 53.8 GB/s stored; 5.064e10 OpSUDot/s; 0.41 TFLOPS; vs the default kernel 4561 cells differ (worst 2.384e-6); groups 20; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r4 s1 t1 U X      m=5120 k=6144 tokens=1 : 218.0 us (704 timer, spread 6.0%), device 133.4 us (min 132.3); 38.3 GB/s stored; 3.608e10 OpSUDot/s; 0.29 TFLOPS; vs the default kernel 4561 cells differ (worst 2.384e-6); groups 10; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1          m=5120 k=6144 tokens=1 : 159.4 us (704 timer, spread 18.0%), device 52.7 us (min 52.2); 52.4 GB/s stored; 4.933e10 OpSUDot/s; 0.39 TFLOPS; vs the default kernel 3821 cells differ (worst 9.537e-7); groups 80; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1          m=5120 k=6144 tokens=1 : 156.9 us (704 timer, spread 2.1%), device 41.6 us (min 41.0); 53.2 GB/s stored; 5.011e10 OpSUDot/s; 0.40 TFLOPS; vs the default kernel 4035 cells differ (worst 4.768e-7); groups 160; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1          m=5120 k=6144 tokens=1 : 259.9 us (704 timer, spread 114.2%), device 59.6 us (min 58.4); 32.1 GB/s stored; 3.025e10 OpSUDot/s; 0.24 TFLOPS; vs the default kernel 4064 cells differ (worst 4.768e-7); groups 320; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1 U X      m=5120 k=6144 tokens=1 : 132.0 us (704 timer, spread 4.9%), device 41.3 us (min 39.9); 63.3 GB/s stored; 5.958e10 OpSUDot/s; 0.48 TFLOPS; vs the default kernel 4742 cells differ (worst 3.338e-6); groups 80; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1 U X      m=5120 k=6144 tokens=1 : 151.0 us (704 timer, spread 56.9%), device 40.1 us (min 38.9); 55.3 GB/s stored; 5.207e10 OpSUDot/s; 0.42 TFLOPS; vs the default kernel 4732 cells differ (worst 2.384e-6); groups 160; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1 U X      m=5120 k=6144 tokens=1 : 144.1 us (704 timer, spread 7.5%), device 56.1 us (min 55.3); 58.0 GB/s stored; 5.456e10 OpSUDot/s; 0.44 TFLOPS; vs the default kernel 4725 cells differ (worst 2.384e-6); groups 320; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t1 U X       m=5120 k=6144 tokens=1 : 123.2 us (704 timer, spread 4.3%), device 40.2 us (min 38.9); 67.8 GB/s stored; 6.384e10 OpSUDot/s; 0.51 TFLOPS; vs the default kernel 4732 cells differ (worst 2.384e-6); groups 320; regs Some(64), shared Some(256) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s8 t1 U X       m=5120 k=6144 tokens=1 : 156.3 us (704 timer, spread 10.2%), device 72.4 us (min 70.7); 53.5 GB/s stored; 5.032e10 OpSUDot/s; 0.40 TFLOPS; vs the default kernel 4725 cells differ (worst 2.384e-6); groups 1280; regs Some(64), shared Some(128) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t2 U X      m=5120 k=6144 tokens=2 : 184.7 us (704 timer, spread 1.8%), device 103.0 us (min 102.4); 45.2 GB/s stored; 8.514e10 OpSUDot/s; 0.68 TFLOPS; vs the default kernel 9130 cells differ (worst 2.384e-6); groups 40; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t4 U X      m=5120 k=6144 tokens=4 : 261.3 us (704 timer, spread 4.6%), device 164.8 us (min 163.8); 32.0 GB/s stored; 1.204e11 OpSUDot/s; 0.96 TFLOPS; vs the default kernel 18270 cells differ (worst 9.537e-6); groups 40; regs Some(55), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t8 U X      m=5120 k=6144 tokens=8 : 451.5 us (704 timer, spread 52.5%), device 280.3 us (min 278.5); 18.5 GB/s stored; 1.393e11 OpSUDot/s; 1.11 TFLOPS; vs the default kernel 36544 cells differ (worst 9.537e-6); groups 40; regs Some(72), shared Some(4608) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 S        m=5120 k=6144 tokens=1 : 129.2 us (704 timer, spread 7.6%), device 41.4 us (min 40.3); 64.7 GB/s stored; 6.089e10 OpSUDot/s; 0.49 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(39), shared Some(7680) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X S    m=5120 k=6144 tokens=1 : 168.4 us (704 timer, spread 72.7%), device 41.2 us (min 39.9); 49.6 GB/s stored; 4.669e10 OpSUDot/s; 0.37 TFLOPS; vs the default kernel 4561 cells differ (worst 2.384e-6); groups 40; regs Some(35), shared Some(7680) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t4 U X      m=5120 k=6144 tokens=4 : 187.6 us (704 timer, spread 9.7%), device 101.1 us (min 100.4); 44.5 GB/s stored; 1.677e11 OpSUDot/s; 1.34 TFLOPS; vs the default kernel 19026 cells differ (worst 8.583e-6); groups 160; regs Some(56), shared Some(2048) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t4 U X       m=5120 k=6144 tokens=4 : 188.9 us (704 timer, spread 7.9%), device 101.1 us (min 100.4); 44.2 GB/s stored; 1.665e11 OpSUDot/s; 1.33 TFLOPS; vs the default kernel 19026 cells differ (worst 8.583e-6); groups 320; regs Some(70), shared Some(1024) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW default[last]          m=5120 k=6144 tokens=1 : 187.8 us (704 timer, spread 3.7%), device 87.5 us (min 87.0); 44.5 GB/s stored; 4.187e10 OpSUDot/s; 0.33 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 40; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+BOUND ssm_out: the default kernel 87.5 us (first 87.5, last 87.5) = 95.5 GB/s of the stored block, 8.99e10 OpSUDot/s; the best dial l128 r1 s4 t1 U X at 40.1 us = 208.6 GB/s, 1.96e11 OpSUDot/s (2.18x the default); one token moves 8355840 B for 7864320 DP4A = 0.941 DP4A a stored byte, 1.062 B a DP4A
+blk.0.attn_gate.weight: rows 0..6144 of 6144, k = 5120: 1966080 code words, 122880 scale words (8355840 stored bytes)
+SHAPE attn_gate blk.0.attn_gate.weight: m=6144 k=5120; 8355840 stored bytes = 0.2656 B a weight (34 B per 128 weights); 40 scale groups, 160 32-blocks
+CEILING READ attn_gate: 7864320 B of code words in 94.4 us = 83.3 GB/s (a uvec4 streaming read, 262144 threads, spread 8.0%)
+  default[first]: Register Count = 26
+  default[first]: Binary Size = 2432
+  default[first]: Stack Size = 0
+  default[first]: Local Memory Size = 68719476736
+  default[first]: Shared Memory Size = 0
+  l128 r1 s1 t1: Register Count = 27
+  l128 r1 s1 t1: Binary Size = 2432
+  l128 r1 s1 t1: Stack Size = 0
+  l128 r1 s1 t1: Local Memory Size = 68719476736
+  l128 r1 s1 t1: Shared Memory Size = 0
+  l256 r1 s1 t1: Register Count = 27
+  l256 r1 s1 t1: Binary Size = 2432
+  l256 r1 s1 t1: Stack Size = 0
+  l256 r1 s1 t1: Local Memory Size = 68719476736
+  l256 r1 s1 t1: Shared Memory Size = 0
+  l64 r1 s1 t1: Register Count = 28
+  l64 r1 s1 t1: Binary Size = 2432
+  l64 r1 s1 t1: Stack Size = 0
+  l64 r1 s1 t1: Local Memory Size = 68719476736
+  l64 r1 s1 t1: Shared Memory Size = 0
+  l32 r1 s1 t1: Register Count = 27
+  l32 r1 s1 t1: Binary Size = 2432
+  l32 r1 s1 t1: Stack Size = 0
+  l32 r1 s1 t1: Local Memory Size = 68719476736
+  l32 r1 s1 t1: Shared Memory Size = 0
+  l128 r1 s1 t1 U: Register Count = 40
+  l128 r1 s1 t1 U: Binary Size = 6784
+  l128 r1 s1 t1 U: Stack Size = 0
+  l128 r1 s1 t1 U: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U: Shared Memory Size = 0
+  l128 r1 s1 t1 X: Register Count = 40
+  l128 r1 s1 t1 X: Binary Size = 5504
+  l128 r1 s1 t1 X: Stack Size = 0
+  l128 r1 s1 t1 X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 X: Shared Memory Size = 0
+  l128 r1 s1 t1 U X: Register Count = 40
+  l128 r1 s1 t1 U X: Binary Size = 4992
+  l128 r1 s1 t1 U X: Stack Size = 0
+  l128 r1 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X: Shared Memory Size = 0
+  l128 r2 s1 t1 U X: Register Count = 40
+  l128 r2 s1 t1 U X: Binary Size = 7040
+  l128 r2 s1 t1 U X: Stack Size = 0
+  l128 r2 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r2 s1 t1 U X: Shared Memory Size = 0
+  l128 r4 s1 t1 U X: Register Count = 40
+  l128 r4 s1 t1 U X: Binary Size = 11648
+  l128 r4 s1 t1 U X: Stack Size = 0
+  l128 r4 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r4 s1 t1 U X: Shared Memory Size = 0
+  l128 r1 s2 t1: Register Count = 30
+  l128 r1 s2 t1: Binary Size = 2688
+  l128 r1 s2 t1: Stack Size = 0
+  l128 r1 s2 t1: Local Memory Size = 68719476736
+  l128 r1 s2 t1: Shared Memory Size = 512
+  l128 r1 s4 t1: Register Count = 30
+  l128 r1 s4 t1: Binary Size = 2816
+  l128 r1 s4 t1: Stack Size = 0
+  l128 r1 s4 t1: Local Memory Size = 68719476736
+  l128 r1 s4 t1: Shared Memory Size = 512
+  l128 r1 s8 t1: Register Count = 30
+  l128 r1 s8 t1: Binary Size = 2944
+  l128 r1 s8 t1: Stack Size = 0
+  l128 r1 s8 t1: Local Memory Size = 68719476736
+  l128 r1 s8 t1: Shared Memory Size = 512
+  l128 r1 s2 t1 U X: Register Count = 40
+  l128 r1 s2 t1 U X: Binary Size = 5376
+  l128 r1 s2 t1 U X: Stack Size = 0
+  l128 r1 s2 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s2 t1 U X: Shared Memory Size = 512
+  l128 r1 s4 t1 U X: Register Count = 40
+  l128 r1 s4 t1 U X: Binary Size = 5376
+  l128 r1 s4 t1 U X: Stack Size = 0
+  l128 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t1 U X: Shared Memory Size = 512
+  l128 r1 s8 t1 U X: Register Count = 40
+  l128 r1 s8 t1 U X: Binary Size = 5504
+  l128 r1 s8 t1 U X: Stack Size = 0
+  l128 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s8 t1 U X: Shared Memory Size = 512
+  l64 r1 s4 t1 U X: Register Count = 64
+  l64 r1 s4 t1 U X: Binary Size = 5376
+  l64 r1 s4 t1 U X: Stack Size = 0
+  l64 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t1 U X: Shared Memory Size = 256
+  l32 r1 s8 t1 U X: Register Count = 64
+  l32 r1 s8 t1 U X: Binary Size = 5504
+  l32 r1 s8 t1 U X: Stack Size = 0
+  l32 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l32 r1 s8 t1 U X: Shared Memory Size = 128
+  l128 r1 s1 t2 U X: Register Count = 40
+  l128 r1 s1 t2 U X: Binary Size = 7552
+  l128 r1 s1 t2 U X: Stack Size = 0
+  l128 r1 s1 t2 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t2 U X: Shared Memory Size = 0
+  l128 r1 s1 t4 U X: Register Count = 55
+  l128 r1 s1 t4 U X: Binary Size = 12672
+  l128 r1 s1 t4 U X: Stack Size = 0
+  l128 r1 s1 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t4 U X: Shared Memory Size = 0
+  l128 r1 s1 t8 U X: Register Count = 72
+  l128 r1 s1 t8 U X: Binary Size = 23936
+  l128 r1 s1 t8 U X: Stack Size = 0
+  l128 r1 s1 t8 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t8 U X: Shared Memory Size = 4608
+  l128 r1 s1 t1 S: Register Count = 39
+  l128 r1 s1 t1 S: Binary Size = 7552
+  l128 r1 s1 t1 S: Stack Size = 0
+  l128 r1 s1 t1 S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 S: Shared Memory Size = 6400
+  l128 r1 s1 t1 U X S: Register Count = 35
+  l128 r1 s1 t1 U X S: Binary Size = 8448
+  l128 r1 s1 t1 U X S: Stack Size = 0
+  l128 r1 s1 t1 U X S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X S: Shared Memory Size = 6400
+  l128 r1 s4 t4 U X: Register Count = 56
+  l128 r1 s4 t4 U X: Binary Size = 13696
+  l128 r1 s4 t4 U X: Stack Size = 0
+  l128 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t4 U X: Shared Memory Size = 2048
+  l64 r1 s4 t4 U X: Register Count = 70
+  l64 r1 s4 t4 U X: Binary Size = 13568
+  l64 r1 s4 t4 U X: Stack Size = 0
+  l64 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t4 U X: Shared Memory Size = 1024
+  default[last]: Register Count = 26
+  default[last]: Binary Size = 2432
+  default[last]: Stack Size = 0
+  default[last]: Local Memory Size = 68719476736
+  default[last]: Shared Memory Size = 0
+ROWS attn_gate (m=6144 k=5120, 8355840 stored bytes):
+ROW default[first]         m=6144 k=5120 tokens=1 : 123.4 us (704 timer, spread 3.2%), device 74.4 us (min 73.7); 67.7 GB/s stored; 6.371e10 OpSUDot/s; 0.51 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 48; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1          m=6144 k=5120 tokens=1 : 130.1 us (704 timer, spread 6.9%), device 74.6 us (min 73.7); 64.2 GB/s stored; 6.046e10 OpSUDot/s; 0.48 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 48; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l256 r1 s1 t1          m=6144 k=5120 tokens=1 : 124.4 us (704 timer, spread 8.6%), device 75.2 us (min 73.7); 67.1 GB/s stored; 6.320e10 OpSUDot/s; 0.51 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 24; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s1 t1           m=6144 k=5120 tokens=1 : 155.6 us (704 timer, spread 3.7%), device 74.5 us (min 73.7); 53.7 GB/s stored; 5.056e10 OpSUDot/s; 0.40 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 96; regs Some(28), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s1 t1           m=6144 k=5120 tokens=1 : 156.4 us (704 timer, spread 8.7%), device 74.2 us (min 73.7); 53.4 GB/s stored; 5.030e10 OpSUDot/s; 0.40 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 192; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U        m=6144 k=5120 tokens=1 : 125.0 us (704 timer, spread 11.7%), device 50.6 us (min 48.1); 66.8 GB/s stored; 6.289e10 OpSUDot/s; 0.50 TFLOPS; vs the default kernel 5475 cells differ (worst 9.537e-7); groups 48; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 X        m=6144 k=5120 tokens=1 : 125.0 us (704 timer, spread 20.6%), device 45.3 us (min 43.0); 66.8 GB/s stored; 6.290e10 OpSUDot/s; 0.50 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 48; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X      m=6144 k=5120 tokens=1 : 120.8 us (704 timer, spread 7.3%), device 43.4 us (min 42.0); 69.2 GB/s stored; 6.510e10 OpSUDot/s; 0.52 TFLOPS; vs the default kernel 5475 cells differ (worst 9.537e-7); groups 48; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r2 s1 t1 U X      m=6144 k=5120 tokens=1 : 135.2 us (704 timer, spread 9.8%), device 61.0 us (min 59.4); 61.8 GB/s stored; 5.819e10 OpSUDot/s; 0.47 TFLOPS; vs the default kernel 5475 cells differ (worst 9.537e-7); groups 24; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r4 s1 t1 U X      m=6144 k=5120 tokens=1 : 194.4 us (704 timer, spread 9.0%), device 112.1 us (min 110.6); 43.0 GB/s stored; 4.046e10 OpSUDot/s; 0.32 TFLOPS; vs the default kernel 5475 cells differ (worst 9.537e-7); groups 12; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1          m=6144 k=5120 tokens=1 : 122.2 us (704 timer, spread 20.0%), device 47.6 us (min 47.1); 68.4 GB/s stored; 6.433e10 OpSUDot/s; 0.51 TFLOPS; vs the default kernel 4517 cells differ (worst 5.364e-7); groups 96; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1          m=6144 k=5120 tokens=1 : 105.1 us (704 timer, spread 1.5%), device 40.2 us (min 39.2); 79.5 GB/s stored; 7.484e10 OpSUDot/s; 0.60 TFLOPS; vs the default kernel 4759 cells differ (worst 5.960e-7); groups 192; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1          m=6144 k=5120 tokens=1 : 128.3 us (704 timer, spread 2.7%), device 62.7 us (min 59.4); 65.1 GB/s stored; 6.132e10 OpSUDot/s; 0.49 TFLOPS; vs the default kernel 4783 cells differ (worst 7.153e-7); groups 384; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1 U X      m=6144 k=5120 tokens=1 : 114.1 us (704 timer, spread 0.8%), device 40.4 us (min 39.1); 73.2 GB/s stored; 6.890e10 OpSUDot/s; 0.55 TFLOPS; vs the default kernel 5674 cells differ (worst 1.073e-6); groups 96; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1 U X      m=6144 k=5120 tokens=1 : 112.5 us (704 timer, spread 14.1%), device 40.2 us (min 38.9); 74.3 GB/s stored; 6.990e10 OpSUDot/s; 0.56 TFLOPS; vs the default kernel 5694 cells differ (worst 1.192e-6); groups 192; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1 U X      m=6144 k=5120 tokens=1 : 133.9 us (704 timer, spread 6.2%), device 59.0 us (min 56.3); 62.4 GB/s stored; 5.874e10 OpSUDot/s; 0.47 TFLOPS; vs the default kernel 5719 cells differ (worst 1.073e-6); groups 384; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t1 U X       m=6144 k=5120 tokens=1 : 106.9 us (704 timer, spread 4.1%), device 40.3 us (min 38.9); 78.2 GB/s stored; 7.356e10 OpSUDot/s; 0.59 TFLOPS; vs the default kernel 5694 cells differ (worst 1.192e-6); groups 384; regs Some(64), shared Some(256) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s8 t1 U X       m=6144 k=5120 tokens=1 : 161.3 us (704 timer, spread 14.3%), device 71.9 us (min 69.6); 51.8 GB/s stored; 4.876e10 OpSUDot/s; 0.39 TFLOPS; vs the default kernel 5719 cells differ (worst 1.073e-6); groups 1536; regs Some(64), shared Some(128) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t2 U X      m=6144 k=5120 tokens=2 : 196.1 us (704 timer, spread 53.4%), device 87.6 us (min 86.0); 42.6 GB/s stored; 8.023e10 OpSUDot/s; 0.64 TFLOPS; vs the default kernel 10977 cells differ (worst 1.043e-6); groups 48; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t4 U X      m=6144 k=5120 tokens=4 : 230.4 us (704 timer, spread 4.7%), device 136.5 us (min 135.2); 36.3 GB/s stored; 1.365e11 OpSUDot/s; 1.09 TFLOPS; vs the default kernel 21962 cells differ (worst 1.043e-6); groups 48; regs Some(55), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t8 U X      m=6144 k=5120 tokens=8 : 337.8 us (704 timer, spread 3.9%), device 234.4 us (min 232.4); 24.7 GB/s stored; 1.862e11 OpSUDot/s; 1.49 TFLOPS; vs the default kernel 43932 cells differ (worst 1.431e-6); groups 48; regs Some(72), shared Some(4608) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 S        m=6144 k=5120 tokens=1 : 121.2 us (704 timer, spread 2.8%), device 41.1 us (min 39.9); 69.0 GB/s stored; 6.490e10 OpSUDot/s; 0.52 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 48; regs Some(39), shared Some(6400) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X S    m=6144 k=5120 tokens=1 : 129.4 us (704 timer, spread 8.9%), device 40.9 us (min 39.9); 64.6 GB/s stored; 6.076e10 OpSUDot/s; 0.49 TFLOPS; vs the default kernel 5475 cells differ (worst 9.537e-7); groups 48; regs Some(35), shared Some(6400) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t4 U X      m=6144 k=5120 tokens=4 : 172.5 us (704 timer, spread 11.7%), device 94.8 us (min 94.2); 48.4 GB/s stored; 1.824e11 OpSUDot/s; 1.46 TFLOPS; vs the default kernel 22851 cells differ (worst 1.192e-6); groups 192; regs Some(56), shared Some(2048) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t4 U X       m=6144 k=5120 tokens=4 : 174.3 us (704 timer, spread 1.6%), device 94.5 us (min 93.2); 47.9 GB/s stored; 1.805e11 OpSUDot/s; 1.44 TFLOPS; vs the default kernel 22851 cells differ (worst 1.192e-6); groups 384; regs Some(70), shared Some(1024) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW default[last]          m=6144 k=5120 tokens=1 : 157.3 us (704 timer, spread 12.2%), device 74.6 us (min 73.7); 53.1 GB/s stored; 5.001e10 OpSUDot/s; 0.40 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 48; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+BOUND attn_gate: the default kernel 74.5 us (first 74.4, last 74.6) = 112.2 GB/s of the stored block, 1.06e11 OpSUDot/s; the best dial l128 r1 s4 t1 at 40.2 us = 207.9 GB/s, 1.96e11 OpSUDot/s (1.85x the default); one token moves 8355840 B for 7864320 DP4A = 0.941 DP4A a stored byte, 1.062 B a DP4A
+output.weight: rows 0..248320 of 248320, k = 5120: 79462400 code words, 4966400 scale words (337715200 stored bytes)
+SHAPE head output.weight: m=248320 k=5120; 337715200 stored bytes = 0.2656 B a weight (34 B per 128 weights); 40 scale groups, 160 32-blocks
+CEILING READ head: 317849600 B of code words in 1454.2 us = 218.6 GB/s (a uvec4 streaming read, 262144 threads, spread 0.3%)
+  default[first]: Register Count = 26
+  default[first]: Binary Size = 2432
+  default[first]: Stack Size = 0
+  default[first]: Local Memory Size = 68719476736
+  default[first]: Shared Memory Size = 0
+  l128 r1 s1 t1: Register Count = 27
+  l128 r1 s1 t1: Binary Size = 2432
+  l128 r1 s1 t1: Stack Size = 0
+  l128 r1 s1 t1: Local Memory Size = 68719476736
+  l128 r1 s1 t1: Shared Memory Size = 0
+  l256 r1 s1 t1: Register Count = 27
+  l256 r1 s1 t1: Binary Size = 2432
+  l256 r1 s1 t1: Stack Size = 0
+  l256 r1 s1 t1: Local Memory Size = 68719476736
+  l256 r1 s1 t1: Shared Memory Size = 0
+  l64 r1 s1 t1: Register Count = 28
+  l64 r1 s1 t1: Binary Size = 2432
+  l64 r1 s1 t1: Stack Size = 0
+  l64 r1 s1 t1: Local Memory Size = 68719476736
+  l64 r1 s1 t1: Shared Memory Size = 0
+  l32 r1 s1 t1: Register Count = 27
+  l32 r1 s1 t1: Binary Size = 2432
+  l32 r1 s1 t1: Stack Size = 0
+  l32 r1 s1 t1: Local Memory Size = 68719476736
+  l32 r1 s1 t1: Shared Memory Size = 0
+  l128 r1 s1 t1 U: Register Count = 40
+  l128 r1 s1 t1 U: Binary Size = 6784
+  l128 r1 s1 t1 U: Stack Size = 0
+  l128 r1 s1 t1 U: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U: Shared Memory Size = 0
+  l128 r1 s1 t1 X: Register Count = 40
+  l128 r1 s1 t1 X: Binary Size = 5504
+  l128 r1 s1 t1 X: Stack Size = 0
+  l128 r1 s1 t1 X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 X: Shared Memory Size = 0
+  l128 r1 s1 t1 U X: Register Count = 40
+  l128 r1 s1 t1 U X: Binary Size = 4992
+  l128 r1 s1 t1 U X: Stack Size = 0
+  l128 r1 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X: Shared Memory Size = 0
+  l128 r2 s1 t1 U X: Register Count = 40
+  l128 r2 s1 t1 U X: Binary Size = 7040
+  l128 r2 s1 t1 U X: Stack Size = 0
+  l128 r2 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r2 s1 t1 U X: Shared Memory Size = 0
+  l128 r4 s1 t1 U X: Register Count = 40
+  l128 r4 s1 t1 U X: Binary Size = 11648
+  l128 r4 s1 t1 U X: Stack Size = 0
+  l128 r4 s1 t1 U X: Local Memory Size = 68719476736
+  l128 r4 s1 t1 U X: Shared Memory Size = 0
+  l128 r1 s2 t1: Register Count = 30
+  l128 r1 s2 t1: Binary Size = 2688
+  l128 r1 s2 t1: Stack Size = 0
+  l128 r1 s2 t1: Local Memory Size = 68719476736
+  l128 r1 s2 t1: Shared Memory Size = 512
+  l128 r1 s4 t1: Register Count = 30
+  l128 r1 s4 t1: Binary Size = 2816
+  l128 r1 s4 t1: Stack Size = 0
+  l128 r1 s4 t1: Local Memory Size = 68719476736
+  l128 r1 s4 t1: Shared Memory Size = 512
+  l128 r1 s8 t1: Register Count = 30
+  l128 r1 s8 t1: Binary Size = 2944
+  l128 r1 s8 t1: Stack Size = 0
+  l128 r1 s8 t1: Local Memory Size = 68719476736
+  l128 r1 s8 t1: Shared Memory Size = 512
+  l128 r1 s2 t1 U X: Register Count = 40
+  l128 r1 s2 t1 U X: Binary Size = 5376
+  l128 r1 s2 t1 U X: Stack Size = 0
+  l128 r1 s2 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s2 t1 U X: Shared Memory Size = 512
+  l128 r1 s4 t1 U X: Register Count = 40
+  l128 r1 s4 t1 U X: Binary Size = 5376
+  l128 r1 s4 t1 U X: Stack Size = 0
+  l128 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t1 U X: Shared Memory Size = 512
+  l128 r1 s8 t1 U X: Register Count = 40
+  l128 r1 s8 t1 U X: Binary Size = 5504
+  l128 r1 s8 t1 U X: Stack Size = 0
+  l128 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l128 r1 s8 t1 U X: Shared Memory Size = 512
+  l64 r1 s4 t1 U X: Register Count = 64
+  l64 r1 s4 t1 U X: Binary Size = 5376
+  l64 r1 s4 t1 U X: Stack Size = 0
+  l64 r1 s4 t1 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t1 U X: Shared Memory Size = 256
+  l32 r1 s8 t1 U X: Register Count = 64
+  l32 r1 s8 t1 U X: Binary Size = 5504
+  l32 r1 s8 t1 U X: Stack Size = 0
+  l32 r1 s8 t1 U X: Local Memory Size = 68719476736
+  l32 r1 s8 t1 U X: Shared Memory Size = 128
+  l128 r1 s1 t2 U X: Register Count = 40
+  l128 r1 s1 t2 U X: Binary Size = 7552
+  l128 r1 s1 t2 U X: Stack Size = 0
+  l128 r1 s1 t2 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t2 U X: Shared Memory Size = 0
+  l128 r1 s1 t4 U X: Register Count = 55
+  l128 r1 s1 t4 U X: Binary Size = 12672
+  l128 r1 s1 t4 U X: Stack Size = 0
+  l128 r1 s1 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t4 U X: Shared Memory Size = 0
+  l128 r1 s1 t8 U X: Register Count = 72
+  l128 r1 s1 t8 U X: Binary Size = 23936
+  l128 r1 s1 t8 U X: Stack Size = 0
+  l128 r1 s1 t8 U X: Local Memory Size = 68719476736
+  l128 r1 s1 t8 U X: Shared Memory Size = 4608
+  l128 r1 s1 t1 S: Register Count = 39
+  l128 r1 s1 t1 S: Binary Size = 7552
+  l128 r1 s1 t1 S: Stack Size = 0
+  l128 r1 s1 t1 S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 S: Shared Memory Size = 6400
+  l128 r1 s1 t1 U X S: Register Count = 35
+  l128 r1 s1 t1 U X S: Binary Size = 8448
+  l128 r1 s1 t1 U X S: Stack Size = 0
+  l128 r1 s1 t1 U X S: Local Memory Size = 68719476736
+  l128 r1 s1 t1 U X S: Shared Memory Size = 6400
+  l128 r1 s4 t4 U X: Register Count = 56
+  l128 r1 s4 t4 U X: Binary Size = 13696
+  l128 r1 s4 t4 U X: Stack Size = 0
+  l128 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l128 r1 s4 t4 U X: Shared Memory Size = 2048
+  l64 r1 s4 t4 U X: Register Count = 70
+  l64 r1 s4 t4 U X: Binary Size = 13568
+  l64 r1 s4 t4 U X: Stack Size = 0
+  l64 r1 s4 t4 U X: Local Memory Size = 68719476736
+  l64 r1 s4 t4 U X: Shared Memory Size = 1024
+  default[last]: Register Count = 26
+  default[last]: Binary Size = 2432
+  default[last]: Stack Size = 0
+  default[last]: Local Memory Size = 68719476736
+  default[last]: Shared Memory Size = 0
+ROWS head (m=248320 k=5120, 337715200 stored bytes):
+ROW default[first]         m=248320 k=5120 tokens=1 : 1545.1 us (704 timer, spread 0.2%), device 1455.7 us (min 1454.1); 218.6 GB/s stored; 2.057e11 OpSUDot/s; 1.65 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 1940; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1          m=248320 k=5120 tokens=1 : 1534.7 us (704 timer, spread 1.0%), device 1456.2 us (min 1455.1); 220.1 GB/s stored; 2.071e11 OpSUDot/s; 1.66 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 1940; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l256 r1 s1 t1          m=248320 k=5120 tokens=1 : 1537.6 us (704 timer, spread 0.5%), device 1457.4 us (min 1455.1); 219.6 GB/s stored; 2.067e11 OpSUDot/s; 1.65 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 970; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s1 t1           m=248320 k=5120 tokens=1 : 1576.7 us (704 timer, spread 1.4%), device 1462.3 us (min 1461.2); 214.2 GB/s stored; 2.016e11 OpSUDot/s; 1.61 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 3880; regs Some(28), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s1 t1           m=248320 k=5120 tokens=1 : 1728.6 us (704 timer, spread 0.6%), device 1609.5 us (min 1607.7); 195.4 GB/s stored; 1.839e11 OpSUDot/s; 1.47 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 7760; regs Some(27), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U        m=248320 k=5120 tokens=1 : 1558.8 us (704 timer, spread 0.3%), device 1451.0 us (min 1448.2); 216.7 GB/s stored; 2.039e11 OpSUDot/s; 1.63 TFLOPS; vs the default kernel 221379 cells differ (worst 1.132e-6); groups 1940; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 X        m=248320 k=5120 tokens=1 : 1566.6 us (704 timer, spread 1.2%), device 1455.5 us (min 1453.1); 215.6 GB/s stored; 2.029e11 OpSUDot/s; 1.62 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 1940; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X      m=248320 k=5120 tokens=1 : 1558.0 us (704 timer, spread 0.6%), device 1454.1 us (min 1452.0); 216.8 GB/s stored; 2.040e11 OpSUDot/s; 1.63 TFLOPS; vs the default kernel 221379 cells differ (worst 1.132e-6); groups 1940; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r2 s1 t1 U X      m=248320 k=5120 tokens=1 : 1577.4 us (704 timer, spread 1.1%), device 1452.6 us (min 1451.0); 214.1 GB/s stored; 2.015e11 OpSUDot/s; 1.61 TFLOPS; vs the default kernel 221379 cells differ (worst 1.132e-6); groups 970; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r4 s1 t1 U X      m=248320 k=5120 tokens=1 : 1556.2 us (704 timer, spread 0.7%), device 1449.2 us (min 1446.9); 217.0 GB/s stored; 2.042e11 OpSUDot/s; 1.63 TFLOPS; vs the default kernel 221379 cells differ (worst 1.132e-6); groups 485; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1          m=248320 k=5120 tokens=1 : 1557.2 us (704 timer, spread 0.5%), device 1459.8 us (min 1458.2); 216.9 GB/s stored; 2.041e11 OpSUDot/s; 1.63 TFLOPS; vs the default kernel 182183 cells differ (worst 7.153e-7); groups 3880; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1          m=248320 k=5120 tokens=1 : 1566.8 us (704 timer, spread 0.4%), device 1472.1 us (min 1470.5); 215.5 GB/s stored; 2.029e11 OpSUDot/s; 1.62 TFLOPS; vs the default kernel 190761 cells differ (worst 7.153e-7); groups 7760; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1          m=248320 k=5120 tokens=1 : 2160.1 us (704 timer, spread 0.5%), device 2048.1 us (min 2044.9); 156.3 GB/s stored; 1.471e11 OpSUDot/s; 1.18 TFLOPS; vs the default kernel 193379 cells differ (worst 7.153e-7); groups 15520; regs Some(30), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s2 t1 U X      m=248320 k=5120 tokens=1 : 1572.8 us (704 timer, spread 0.4%), device 1462.9 us (min 1459.2); 214.7 GB/s stored; 2.021e11 OpSUDot/s; 1.62 TFLOPS; vs the default kernel 229813 cells differ (worst 1.132e-6); groups 3880; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t1 U X      m=248320 k=5120 tokens=1 : 1605.8 us (704 timer, spread 5.7%), device 1466.7 us (min 1464.3); 210.3 GB/s stored; 1.979e11 OpSUDot/s; 1.58 TFLOPS; vs the default kernel 230143 cells differ (worst 1.132e-6); groups 7760; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s8 t1 U X      m=248320 k=5120 tokens=1 : 2175.9 us (704 timer, spread 0.6%), device 2059.0 us (min 2051.5); 155.2 GB/s stored; 1.461e11 OpSUDot/s; 1.17 TFLOPS; vs the default kernel 230302 cells differ (worst 1.132e-6); groups 15520; regs Some(40), shared Some(512) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t1 U X       m=248320 k=5120 tokens=1 : 2618.6 us (704 timer, spread 2.3%), device 2500.0 us (min 2427.9); 129.0 GB/s stored; 1.214e11 OpSUDot/s; 0.97 TFLOPS; vs the default kernel 230143 cells differ (worst 1.132e-6); groups 15520; regs Some(64), shared Some(256) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l32 r1 s8 t1 U X       m=248320 k=5120 tokens=1 : 3732.2 us (704 timer, spread 0.4%), device 3613.6 us (min 3593.2); 90.5 GB/s stored; 8.517e10 OpSUDot/s; 0.68 TFLOPS; vs the default kernel 230302 cells differ (worst 1.132e-6); groups 62080; regs Some(64), shared Some(128) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t2 U X      m=248320 k=5120 tokens=2 : 1569.3 us (704 timer, spread 0.6%), device 1465.0 us (min 1463.3); 215.2 GB/s stored; 4.051e11 OpSUDot/s; 3.24 TFLOPS; vs the default kernel 443029 cells differ (worst 1.132e-6); groups 1940; regs Some(40), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t4 U X      m=248320 k=5120 tokens=4 : 1728.7 us (704 timer, spread 0.3%), device 1644.4 us (min 1631.2); 195.4 GB/s stored; 7.355e11 OpSUDot/s; 5.88 TFLOPS; vs the default kernel 887009 cells differ (worst 1.192e-6); groups 1940; regs Some(55), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t8 U X      m=248320 k=5120 tokens=8 : 3363.3 us (704 timer, spread 0.6%), device 3233.9 us (min 3220.5); 100.4 GB/s stored; 7.560e11 OpSUDot/s; 6.05 TFLOPS; vs the default kernel 1771987 cells differ (worst 1.431e-6); groups 1940; regs Some(72), shared Some(4608) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 S        m=248320 k=5120 tokens=1 : 1563.0 us (704 timer, spread 3.8%), device 1469.8 us (min 1467.4); 216.1 GB/s stored; 2.034e11 OpSUDot/s; 1.63 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 1940; regs Some(39), shared Some(6400) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s1 t1 U X S    m=248320 k=5120 tokens=1 : 1606.7 us (704 timer, spread 6.9%), device 1469.1 us (min 1467.4); 210.2 GB/s stored; 1.978e11 OpSUDot/s; 1.58 TFLOPS; vs the default kernel 221379 cells differ (worst 1.132e-6); groups 1940; regs Some(35), shared Some(6400) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l128 r1 s4 t4 U X      m=248320 k=5120 tokens=4 : 3581.3 us (704 timer, spread 0.1%), device 3489.5 us (min 3487.7); 94.3 GB/s stored; 3.550e11 OpSUDot/s; 2.84 TFLOPS; vs the default kernel 921522 cells differ (worst 1.192e-6); groups 7760; regs Some(56), shared Some(2048) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW l64 r1 s4 t4 U X       m=248320 k=5120 tokens=4 : 3581.6 us (704 timer, spread 0.3%), device 3490.4 us (min 3488.8); 94.3 GB/s stored; 3.550e11 OpSUDot/s; 2.84 TFLOPS; vs the default kernel 921522 cells differ (worst 1.192e-6); groups 15520; regs Some(70), shared Some(1024) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+ROW default[last]          m=248320 k=5120 tokens=1 : 1538.3 us (704 timer, spread 0.6%), device 1456.0 us (min 1454.1); 219.5 GB/s stored; 2.066e11 OpSUDot/s; 1.65 TFLOPS; vs the default kernel 0 cells differ (worst 0.000e0); groups 1940; regs Some(26), shared Some(0) B (the device reports no SM count: VK_NV_shader_sm_builtins gave Some((0, 0)))
+BOUND head: the default kernel 1455.8 us (first 1455.7, last 1456.0) = 232.0 GB/s of the stored block, 2.18e11 OpSUDot/s; the best dial l128 r4 s1 t1 U X at 1449.2 us = 233.0 GB/s, 2.19e11 OpSUDot/s (1.00x the default); one token moves 337715200 B for 317849600 DP4A = 0.941 DP4A a stored byte, 1.062 B a DP4A
+CEILING DP4A: 2.691e12 OpSUDot/s = 21.5 TOPS int8 (2 ops a MAC; unroll 64, a lower bound on the ceiling by unroll/(unroll+5) = 0.93); 65536 threads on 0 SMs; spread 0.3%
+test pq2_gemv_occupancy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 17.20s
+

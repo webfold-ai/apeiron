@@ -1,0 +1,31 @@
+=== 2026-12-19T16:08:26Z hold taken (host lease ~/item676-iq4xs-gpu/gpu.lock)
+NVIDIA GeForce RTX 3090 Ti, 30 MiB, 550.163.01
+
+running 9 tests
+test coopmat_chart_grid_exact_every_tensor ... SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+ok
+test coopmat_env_override_yields_false ... ok
+test coopmat_gemm_iq4_nl_matches_cpu_on_real_blocks ... IQ4_NL coopmat n=64 m=4096 k=14336: 0.113 us/row, 79.35 GB/s effective, 16.25 TFLOPS, max abs diff 4.057586193084717e-5 (max |ref| 6.3180356457829475e1)
+IQ4_NL coopmat n=256 m=4096 k=14336: 0.165 us/row, 54.18 GB/s effective, 44.38 TFLOPS, max abs diff 4.525482654571533e-5 (max |ref| 6.733769927918911e1)
+IQ4_NL coopmat n=512 m=4096 k=14336: 0.315 us/row, 28.43 GB/s effective, 46.59 TFLOPS, max abs diff 4.7653913497924805e-5 (max |ref| 6.033188512921333e1)
+ok
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... IQ4_XS coopmat n=64 m=4096 k=14336: 0.095 us/row, 94.29 GB/s effective, 19.31 TFLOPS, max abs diff 4.663597792387009e-6 (max |ref| 6.439854206983e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 0.137 us/row, 65.41 GB/s effective, 53.58 TFLOPS, max abs diff 5.445908755064011e-6 (max |ref| 6.936774151399732e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 0.258 us/row, 34.70 GB/s effective, 56.86 TFLOPS, max abs diff 5.352776497602463e-6 (max |ref| 7.589051814749837e0)
+ok
+test coopmat_gemm_matches_dp4a_on_qwen_layer0 ... SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+ok
+test coopmat_gemm_q4_k_batch_row ... Q4_K source token_embd.weight [152064 x 3584] (14 super-blocks a row)
+Q4_K coopmat n=64 m=4096 k=14336: 0.080 us/row, 22.95 TFLOPS, max abs diff 2.205371856689453e-6 (max |ref| 3.240033596754074e0)
+Q4_K coopmat n=256 m=4096 k=14336: 0.120 us/row, 61.23 TFLOPS, max abs diff 2.682209014892578e-6 (max |ref| 3.580005869269371e0)
+Q4_K coopmat n=512 m=4096 k=14336: 0.224 us/row, 65.56 TFLOPS, max abs diff 2.5480985641479492e-6 (max |ref| 3.8173364847898483e0)
+ok
+test coopmat_gemm_q5_matches_cpu_on_qwen_layer0 ... SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+ok
+test coopmat_gemm_q6_matches_cpu_on_qwen_ffn_down ... SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+ok
+test coopmat_spirv_is_the_glsl ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+
+=== 2026-12-19T16:08:27Z rc=0

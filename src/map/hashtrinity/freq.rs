@@ -1,4 +1,4 @@
-//! The NB face — `FreqMap` and the `FreqLine` group-probe engine it rides on. Split out of `lib.rs`,
+//! The key-absent count map — `FreqMap` and the `FreqLine` group-probe engine it rides on. Split out of `lib.rs`,
 //! re-exported from it, so every path is unchanged. A separate structure from `Table`: SwissTable
 //! control bytes, no key column, no deletions.
 
@@ -274,7 +274,7 @@ fn count_route<K: Coord + Copy + Sync>(
 }
 
 impl<K: Coord + Eq + Copy + Sync> FreqMap<K, i64> {
-    /// **The parallel two-level GROUP BY count**, on the group-probe (NB) engine (`GroupProbe.lean`:
+    /// **The parallel two-level GROUP BY count**, on the group-probe engine (`GroupProbe.lean`:
     /// uniform golden fold ⇒ no identity-home block, 16-wide tag glance ⇒ miss filter, bounded
     /// terminal sweep). Partition `keys` by home bucket (bits `[40,48)` of `k·PHI`, disjoint from
     /// the probe's home window — balanced, no hot bucket, `RadixDescent.home_balanced`), then aggregate each bucket into its own `FreqMap`
@@ -335,7 +335,7 @@ impl<K: Coord + Eq + Copy + Sync> FreqMap<K, i64> {
 }
 
 impl<K: CoordInv + Eq + Copy + Sync> Table<K, i64, Regen<K>> {
-    /// **The parallel two-level GROUP BY count, KEYS RETAINED** (the Regen face), on the group-probe (NB) engine (`GroupProbe.lean`:
+    /// **The parallel two-level GROUP BY count, KEYS RETAINED** (the `Regen` face), on the group-probe engine (`GroupProbe.lean`:
     /// uniform golden fold ⇒ no identity-home block, 16-wide tag glance ⇒ miss filter, bounded
     /// terminal sweep). Partition `keys` by home bucket (bits `[40,48)` of `k·PHI`, disjoint from
     /// the probe's home window — balanced, no hot bucket, `RadixDescent.home_balanced`), then aggregate each bucket into its own `FreqMap`
@@ -393,7 +393,7 @@ impl<K: CoordInv + Eq + Copy + Sync> Table<K, i64, Regen<K>> {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE NB FACE — the frequency map, on a control-filtered frequency line.
+// THE FREQUENCY MAP — the count face, on a control-filtered frequency line.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 /// The side store for reserved-frequency keys (`EMPTY`/`TOMB`) in the count face, the [`FreqLine`]
@@ -621,7 +621,7 @@ pub fn group_tag_mask(ctrl: &[u8], base: usize, tag: u8) -> u16 {
 /// `0xFF`-empty encoding, the reason the miss-deciding op is one instruction). Proven: the
 /// sentinel can never collide with a tag (`GroupProbe.sentinel_never_a_tag`) and the sign bit
 /// reads emptiness exactly (`flag_bit_reads_emptiness`) — the byte is the Null cell in 8 bits,
-/// one Being/Non-Being flag + the coarse flaw, and 7 is the byte's maximum tag width, the
+/// one presence flag plus a 7-bit tag, and 7 is the byte's maximum tag width, the
 /// minimum false-positive mass (`tag_width_is_maximal`), not a tuning.
 const EMPTY_CTRL: u8 = 0x80;
 /// `0x80` per byte (the SWAR-fallback sign-bit mask); only used off x86_64.
@@ -775,8 +775,8 @@ impl<V> FreqLine<V> {
     /// from every fresh insert, on the serial `add` path and on `count_par`'s phase 3 alike.
     /// Callers that do not place a lane (`get`, `grow`'s re-place probe) drop it.
     /// Structured with flags and a single exit (no `return` inside the nested scan loop), the form
-    /// the Aeneas fragment translates — the flag discipline `count_aggregate`'s extraction depends
-    /// on.
+    /// required for Aeneas extraction of `count_aggregate`.
+    #[inline(always)]
     fn probe_tagged(&self, f: u64) -> (usize, bool, bool, u8) {
         let p = f.wrapping_mul(PHI);
         let tag = ((p >> TAG_SHIFT) & 0x7F) as u8; // = tag(f), reusing p
@@ -1017,7 +1017,7 @@ impl<V> FreqLine<V> {
         }
         acc
     }
-
+    #[inline(always)]
     fn insert_with(&mut self, f: u64, new: V, merge: impl FnOnce(V, V) -> V) {
         // A reserved frequency cannot live in a primary lane (`slots[i].0 == EMPTY` is the
         // occupancy flag); its count is held in the side store, exactly as the map face holds a
@@ -1041,7 +1041,7 @@ impl<V> FreqLine<V> {
             }
             return;
         }
-        if (self.len + 1) * 8 >= self.slots.len() * 7 {
+        if (self.len + 1) * 8 > self.slots.len() * 7 {
             self.grow();
         }
         let (i, found, blocked, tag) = self.probe_tagged(f); // R2: the tag `probe` already computed
@@ -1225,7 +1225,7 @@ impl<V: Clone> Clone for FreqLine<V> {
     }
 }
 
-/// **The frequency map — the NB (Non-Being) face of the storage trinity.**
+/// **The frequency map — the count face: an opaque key routes by its fold and no key is kept.**
 ///
 /// The opaque golden router. An opaque key routes by its FOLD (its frequency, a `u64`); the map
 /// keeps no key at all — the frequency IS the address (`key_routes_iff_fold_distinguishes`). The
@@ -1233,11 +1233,11 @@ impl<V: Clone> Clone for FreqLine<V> {
 /// **independent of key length** (17 B/slot — 8-byte coord + 1-byte tag + value — whether the key
 /// is 8 bytes or a kilobyte).
 ///
-/// The three storage faces, the trinity `x = B/U`:
-/// * [`CoordMap`] / [`Regen`] — **B** (Being): coordinate keys, address round-trips, stores nothing.
-/// * [`Table`] / [`Stored`] — **B/U**: opaque keys, keeps the key to confirm exactly.
-/// * `FreqMap` — **NB** (Non-Being): opaque keys, the fold collapses the key, only the frequency
-///   survives; stores nothing, and rejects misses through the control — the Null cell's coarse
+/// The three storage faces, by what a key costs:
+/// * [`CoordMap`] / [`Regen`] — coordinate keys, address round-trips, stores nothing.
+/// * [`Table`] / [`Stored`] — opaque keys, keeps the key to confirm exactly.
+/// * `FreqMap` — opaque keys, the fold collapses the key, only the frequency
+///   survives; stores nothing, and rejects misses through the control
 ///   first reading (`golden_control_is_the_first_flaw`), whose cache-resident density is the
 ///   derived description — while the PHI-descent underneath is untouched (the filter adds no probe
 ///   surface; the descent's own worst case is the measured one, not a proved one).
@@ -1510,11 +1510,32 @@ impl<K: Coord, V> FreqMap<K, V> {
 }
 
 impl<K: Coord> FreqMap<K, i64> {
-    /// Count: add `v` to the running total at `k`'s frequency (the B/U accumulator face).
+    /// Count: add `v` to the running total at `k`'s frequency.
     #[inline]
     pub fn add(&mut self, k: &K, v: i64) {
         self.inner
             .insert_with(Self::freq(k), v, |new, old| new + old);
+    }
+}
+
+#[cfg(test)]
+mod capacity_tests {
+    use super::FreqMap;
+
+    #[test]
+    fn reserved_capacity_includes_last_lane_at_load_limit() {
+        for n in [14, 28, 56, 112, 224] {
+            let mut m = FreqMap::with_capacity(n);
+            let slots = m.capacity();
+            for k in 0..n as u64 {
+                m.add(&k, 1);
+            }
+            assert_eq!(m.capacity(), slots);
+            m.add(&(n as u64), 1);
+            for k in 0..=n as u64 {
+                assert_eq!(m.get(&k), Some(&1));
+            }
+        }
     }
 }
 
@@ -1599,6 +1620,197 @@ mod count_par_regen {
             let r: i64 = maps.iter().filter_map(|m| m.get(&k).copied()).sum();
             let f: i64 = fmaps.iter().filter_map(|m| m.get(&k).copied()).sum();
             assert_eq!((r, f), (c, c), "key {k}");
+        }
+    }
+}
+
+#[path = "join_kernel.rs"]
+mod join_kernel;
+
+/// Exact membership for a u64 semi-join. Duplicate build keys count once,
+/// duplicate probes each count. The representation is fixed after construction.
+#[derive(Debug)]
+pub struct SemiJoinIndex(JoinKeys);
+
+#[derive(Debug)]
+enum JoinKeys {
+    Run { first: u64, len: u64 },
+    Bits { first: u64, words: Vec<u64> },
+    Sparse(Box<FreqMap<u64, ()>>),
+}
+
+impl SemiJoinIndex {
+    /// O(n) scans and at most one insertion per input key. Storage is O(1)
+    /// for a consecutive run and O(n) otherwise. Sparse inserts inherit the
+    /// capped primary probe and overflow tree costs of FreqMap.
+    pub fn build(keys: &[u64]) -> Self {
+        let first = keys.first().copied().unwrap_or(0);
+        let len = keys.len() as u64;
+        // Validate every offset. Endpoints alone cannot exclude interior holes.
+        if first.checked_add(len.saturating_sub(1)).is_some()
+            && keys
+                .iter()
+                .enumerate()
+                .all(|(i, &k)| k == first.wrapping_add(i as u64))
+        {
+            return Self(JoinKeys::Run { first, len });
+        }
+
+        let (lo, hi) = keys
+            .iter()
+            .fold((first, first), |(lo, hi), &k| (lo.min(k), hi.max(k)));
+        // Bound the bitmap to one word per input, even for extreme outliers.
+        let last = join_kernel::word_index(hi, lo);
+        if last < len {
+            let mut words = vec![0u64; last as usize + 1];
+            for &k in keys {
+                let d = k - lo;
+                words[join_kernel::word_index(k, lo) as usize] |= 1 << (d % 64);
+            }
+            return Self(JoinKeys::Bits { first: lo, words });
+        }
+        // Repeated sparse keys can make a row-count reservation enormous.
+        // Sample only to size the table. Every key still takes the same insert
+        // path. Limit temporary storage to 8 KiB. A few repeated keys
+        // should not trigger repeated growth on mostly distinct inputs.
+        let mut reserve = keys.len();
+        if keys.len() > 1024 {
+            let mut prefix = keys[..1024].to_vec();
+            prefix.sort_unstable();
+            prefix.dedup();
+            if prefix.len() <= 512 {
+                reserve = prefix.len();
+            }
+        }
+        let mut map = Box::new(FreqMap::with_capacity(reserve));
+        for k in keys {
+            map.insert(k, ());
+        }
+        Self(JoinKeys::Sparse(map))
+    }
+
+    /// A single exact membership check.
+    #[inline]
+    pub fn contains(&self, key: u64) -> bool {
+        match &self.0 {
+            JoinKeys::Run { first, len } => join_kernel::in_run(key, *first, *len),
+            JoinKeys::Bits { first, words } => {
+                let d = key.wrapping_sub(*first);
+                let j = join_kernel::word_index(key, *first);
+                j < words.len() as u64 && words[j as usize] & (1 << (d % 64)) != 0
+            }
+            JoinKeys::Sparse(map) => map.get(&key).is_some(),
+        }
+    }
+
+    /// One check per probe, O(1) auxiliary space. Dispatch once for the
+    /// consecutive case so the comparison loop can vectorize.
+    pub fn count_matches(&self, probes: &[u64]) -> usize {
+        match &self.0 {
+            JoinKeys::Run { first, len } => probes
+                .iter()
+                .filter(|&&k| join_kernel::in_run(k, *first, *len))
+                .count(),
+            _ => probes.iter().filter(|&&k| self.contains(k)).count(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod join_tests {
+    use super::*;
+
+    #[test]
+    fn compact_sparse_duplicates_and_prefix_bias() {
+        assert!(std::mem::size_of::<SemiJoinIndex>() <= 5 * std::mem::size_of::<u64>());
+        let mut keys: Vec<_> = [0, u64::MAX].into_iter().cycle().take(100_000).collect();
+        let index = SemiJoinIndex::build(&keys);
+        let JoinKeys::Sparse(map) = &index.0 else {
+            panic!("extreme keys must use sparse storage");
+        };
+        assert_eq!(map.len(), 2);
+        assert!(map.capacity() <= 16);
+        assert_eq!(index.count_matches(&[0, 1, u64::MAX, 0]), 3);
+
+        let cycle: Vec<_> = (0..100_000u64).map(|i| (i % 128) << 40).collect();
+        let repeated = SemiJoinIndex::build(&cycle);
+        let JoinKeys::Sparse(map) = &repeated.0 else {
+            panic!("widely spaced keys must use sparse storage");
+        };
+        assert_eq!(map.len(), 128);
+        assert!(map.capacity() <= 256);
+        assert_eq!(repeated.count_matches(&cycle), cycle.len());
+
+        // A misleading sample must only affect capacity, even across growth.
+        keys.extend((1..4097).map(|i| i * 1009));
+        let grown = SemiJoinIndex::build(&keys);
+        assert_eq!(grown.count_matches(&keys), keys.len());
+        assert!(!grown.contains(1));
+    }
+
+    #[test]
+    fn exact_semi_join() {
+        let max = u64::MAX;
+        for keys in [
+            vec![],
+            vec![max],
+            vec![max - 2, max - 1, max],
+            vec![max, 0],
+            vec![3, 4, 4, 6],
+            vec![64, 0, 63, 127, 128],
+            vec![0, max - 1, max, 0],
+            (41..4096).collect(),
+            (0..4000).map(|i| i * 1009).collect(),
+        ] {
+            let oracle: std::collections::HashSet<_> = keys.iter().copied().collect();
+            let index = SemiJoinIndex::build(&keys);
+            let mut probes: Vec<_> = (0..5000).chain([max, max - 1, max - 2, 0, max]).collect();
+            probes.extend_from_slice(&keys);
+            for &k in &probes {
+                assert_eq!(index.contains(k), oracle.contains(&k));
+            }
+            assert_eq!(
+                index.count_matches(&probes),
+                probes.iter().filter(|k| oracle.contains(*k)).count()
+            );
+        }
+    }
+
+    #[test]
+    fn all_small_orderings_and_duplicates() {
+        let domain = [0_u64, 1, 63, 64, u64::MAX - 1, u64::MAX];
+        let probes = [
+            0,
+            0,
+            1,
+            2,
+            62,
+            63,
+            64,
+            65,
+            u64::MAX - 2,
+            u64::MAX - 1,
+            u64::MAX,
+        ];
+        // Enumerate every word of length 0..=5 over the six boundary values.
+        for n in 0..=5 {
+            for mut code in 0..domain.len().pow(n) {
+                let keys: Vec<_> = (0..n)
+                    .map(|_| {
+                        let key = domain[code % domain.len()];
+                        code /= domain.len();
+                        key
+                    })
+                    .collect();
+                let index = SemiJoinIndex::build(&keys);
+                for &k in &probes {
+                    assert_eq!(index.contains(k), keys.contains(&k));
+                }
+                assert_eq!(
+                    index.count_matches(&probes),
+                    probes.iter().filter(|k| keys.contains(k)).count()
+                );
+            }
         }
     }
 }

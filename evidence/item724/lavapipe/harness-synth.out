@@ -1,0 +1,12 @@
+head 1b33d95c 2026-12-20T20:49:03Z host: the box, lavapipe (VK_ICD_FILENAMES=VK_DRIVER_FILES=lvp_icd.json, DEC_PDL=0), binaries 891bc186e9f4b7f4 255e586618ce9dc2 31c5a8de4200068b , device asserted llvmpipe synthetic
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+iq3_xxs DP4A vs CPU carrier (Q8Act chart) [synthetic (512 rows x k=2048)]: max abs 3.7772903740406036e0, max rel 1.2719152255564406e-5, epilogue bound 8.067195299308491e1
+iq3_xxs scalar GEMV vs the exact f64 fold: max abs 2.339212590828538e0, max rel 2.4001071836134676e-5, bound 1.0860219444481387e4
+iq3_xxs decode shape m=512 k=2048: DP4A 0.534 us/row, scalar GEMV 2.744 us/row (median of 21)
+iq3_s DP4A vs CPU carrier (Q8Act chart) [synthetic (512 rows x k=2048)]: max abs 1.698195893317461e0, max rel 6.642742347304445e-6, epilogue bound 7.044893113559041e1
+iq3_s scalar GEMV vs the exact f64 fold: max abs 2.036544972099364e0, max rel 3.2229849006090514e-5, bound 1.025004858786522e4
+iq3_s decode shape m=512 k=2048: DP4A 0.527 us/row, scalar GEMV 2.403 us/row (median of 21)
+iq1_m DP4A vs CPU carrier (Q8Act chart) [synthetic (512 rows x k=2048)]: max abs 1.2591184745542705e-1, max rel 6.304432880769898e-6, epilogue bound 4.125539629710506e0
+iq1_m scalar GEMV vs the exact f64 fold: max abs 1.8364555528387427e-1, max rel 2.1728458576408713e-4, bound 5.468643627942764e2
+iq1_m decode shape m=512 k=2048: DP4A 0.481 us/row, scalar GEMV 2.543 us/row (median of 21)
+rc=0

@@ -1,6 +1,6 @@
-//! Extraction unit for the shared Q32.32 limb product (`src/engine/kern/limb.rs`).
+//! Extraction unit for the shared Q32.32 limb product (`nous/src/engine/kern/limb.rs`).
 //!
-//! `src/engine/kern/mod.rs` already declares the module in this unit
+//! `nous/src/engine/kern/mod.rs` already declares the module in this unit
 //! (`pub(crate) mod limb;`), so no `#[path]` declaration is needed here. Each wrapper below fixes
 //! the concrete word monomorphization and calls a real public entry point; no wrapper restates a
 //! formula, a placement or a digit.

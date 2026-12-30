@@ -1,6 +1,6 @@
 /-
   `Serve/Ffn.lean` — reference semantics for the integer/index kernels of
-  `src/engine/chart/ffn.rs`, group `chart.ffn`.
+  `nous/src/engine/chart/ffn.rs`, group `chart.ffn`.
 
   The extracted bodies are in `ApeironWord`: `chart.ffn.copy_i64_at(_loop)` and
   `chart.ffn.copy_i8_at(_loop)`. They are the layout layer of the Q8-activation FFN path
@@ -86,7 +86,7 @@ theorem usize_val_le_max (x : Std.Usize) : x.val ≤ Usize.max := by
 
 /-! ## §2 · The extracted bodies, step by step
 
-`chart.ffn.copy_i64_at_loop.body` (`ApeironWord.lean`, from `src/engine/chart/ffn.rs:68-74`) and
+`chart.ffn.copy_i64_at_loop.body` (`ApeironWord.lean`, from `nous/src/engine/chart/ffn.rs:68-74`) and
 `chart.ffn.copy_i8_at_loop.body` (`:77-83`) are the same loop over the same two model operations
 (`Slice.len`, `Slice.index_usize`, `Slice.update` and the checked `Usize.add`), at `Std.I64` and
 `Std.I8`; the two proofs are the same argument at those two carriers.

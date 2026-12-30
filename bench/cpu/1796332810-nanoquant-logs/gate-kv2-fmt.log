@@ -1,0 +1,2 @@
+$ cd serve && cargo fmt --all -- --check
+exit=0

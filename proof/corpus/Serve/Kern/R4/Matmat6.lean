@@ -15,7 +15,7 @@ open Aeneas Aeneas.Std Result ControlFlow
 /-!
 # Serving kernel group `kern.matmat` (part 6): `row_accs`, `pooled_rows`, `matmat_q8act`
 
-Helpers of the `matmat_q8act` route (`src/engine/kern/matmat.rs`):
+Helpers of the `matmat_q8act` route (`nous/src/engine/kern/matmat.rs`):
 
 * `row_accs` (`:482-528`) accumulates, per output column, the `i32` dot row against the live columns'
   scales (`:504-519`), bailing on the first `i64`/`i128` overflow.

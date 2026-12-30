@@ -1,0 +1,7 @@
+[GPU-DECODE] /root/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf | carrier q4 | construct 29.02 s | 146 dispatches/token | tmax 512
+  prompt "The capital of France is" -> " Paris, and the capital of the United States is Washington D.C. Given these facts, what is the capital of France"
+  SEQHASH fcae6a0581d6ad29 over 128 tokens; rep0 == check pass: true
+  device argmax vs host scan over 128 timed steps: 0 mismatches
+  reps in temporal order: [166.5, 166.7, 167.0]
+  BENCH carrier=q4 tg128: mean 166.7 tok/s min 166.5 max 167.0 over 3 reps
+  PDL overflow 0

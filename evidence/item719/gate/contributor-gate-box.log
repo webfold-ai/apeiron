@@ -1,0 +1,113 @@
+head 3c92f320+ 2026-12-20T13:46:43Z host: the box (8 threads), toolchain: cargo 1.96.0 (30a34c682 2026-05-25), clippy 0.1.96 (ac68faa20c 2026-05-25), no Vulkan device in this run
+== fmt
+rc=0
+== clippy
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+rc=0
+== cargo check --workspace --all-features --locked
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.93s
+rc=0
+== nous lib: kv4 suite + loader tests
+test engine::loader::tests::hadamard_meta_absent_version_leaves_config_unchanged ... ok
+test engine::loader::tests::config_refuses_more_layers_than_tensors ... ok
+test engine::loader::tests::config_interprets_float_metadata_at_the_boundary ... ok
+test engine::loader::tests::config_resolves_from_qwen2_metadata ... ok
+test engine::loader::tests::hadamard_meta_accepts_each_sign_mode ... ok
+test engine::loader::tests::table_records_checked_extent_and_quant_kind ... ok
+test engine::loader::tests::quant_kind_classifies_known_ids ... ok
+test engine::loader::tests::table_records_iq4_xs_as_stored ... ok
+test engine::loader::tests::table_refuses_a_tensor_past_eof ... ok
+test engine::loader::tests::table_records_iq2_iq1_as_stored ... ok
+test engine::loader::tests::table_records_iq4_nl_as_stored ... ok
+test engine::loader::tests::hadamard_meta_refuses_each_fork_rejection ... ok
+test engine::loader::tests::table_records_q5_0_geometry_and_checks_the_extent ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 921 filtered out; finished in 6.06s
+rc=101
+== nous lib: the gpu suite (device tests ignored; the coopmat byte check needs the pinned glslc)
+test gpu::limb::tests::admm_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::finish_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::inv_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::limb_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::place_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::plane_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::rank1_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::f64_maps_match_cpu ... FAILED
+test gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh ... FAILED
+test gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64 ... FAILED
+test gpu::nn::attn::kd::tests::attn_kd_face_matches_f64 ... FAILED
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::block_mask::tests::block_importance_loss_matches_host ... FAILED
+test gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::head::tests::kd_head_matches_f64 ... FAILED
+test gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy ... FAILED
+thread 'gpu::limb::tests::admm_map_spirv_is_the_glsl' (2863776) panicked at nous/src/gpu/limb/tests.rs:803:10:
+thread 'gpu::limb::tests::finish_spirv_is_the_glsl' (2863782) panicked at nous/src/gpu/limb/tests.rs:345:10:
+thread 'gpu::limb::tests::inv_map_spirv_is_the_glsl' (2863783) panicked at nous/src/gpu/limb/tests.rs:906:10:
+thread 'gpu::limb::tests::limb_spirv_is_the_glsl' (2863787) panicked at nous/src/gpu/limb/tests.rs:31:10:
+thread 'gpu::limb::tests::place_spirv_is_the_glsl' (2863790) panicked at nous/src/gpu/limb/tests.rs:158:10:
+thread 'gpu::limb::tests::plane_spirv_is_the_glsl' (2863793) panicked at nous/src/gpu/limb/tests.rs:52:10:
+thread 'gpu::limb::tests::rank1_map_spirv_is_the_glsl' (2863795) panicked at nous/src/gpu/limb/tests.rs:927:10:
+thread 'gpu::limb::tests::f64_maps_match_cpu' (2863779) panicked at nous/src/gpu/limb/tests.rs:678:10:
+thread 'gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh' (2863836) panicked at nous/src/gpu/nn/attn/kd.rs:398:14:
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl' (2863838) panicked at nous/src/gpu/nn/attn/kd/tests.rs:328:10:
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl' (2863840) panicked at nous/src/gpu/nn/attn/kd/tests.rs:350:10:
+thread 'gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64' (2863842) panicked at nous/src/gpu/nn/attn/kd/tests.rs:676:13:
+thread 'gpu::nn::attn::kd::tests::attn_kd_face_matches_f64' (2863843) panicked at nous/src/gpu/nn/attn/kd/tests.rs:1009:9:
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (2863857) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+thread 'gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl' (2863923) panicked at nous/src/gpu/nn/coopmat_gemm.rs:737:14:
+thread 'gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl' (2864308) panicked at nous/src/gpu/nn/train/attn_bwd.rs:418:14:
+thread 'gpu::nn::train::block_mask::tests::block_importance_loss_matches_host' (2864721) panicked at nous/src/gpu/nn/train/block_mask.rs:167:13:
+thread 'gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl' (2864744) panicked at nous/src/gpu/nn/train/block_mask.rs:38:14:
+rc=101
+== engine suite
+== nous lib: the gpu suite UNDER THE 3060 LEASE (binary /home/user/factory/.target/apeiron-shared/debug/deps/nous-ab58679b96e3309a sha256 0ec3a18623c32824dab5c6f72118264de82ac29b84e31e52b8354ff20bbc72e8)
+2026-12-20T14:10:39Z lease taken (flock inode 15001906, holder pid 2956760, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpu-suite binary: /home/user/factory/.target/apeiron-shared/debug/deps/nous-ab58679b96e3309a
+test gpu::decode::state::tests::qwen05b_upload_bytes_match_inventory ... ignored, reads the 397 MB qwen05b checkpoint; run in release with --ignored
+test gpu::limb::tests::admm_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::finish_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::inv_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::limb_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::place_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::plane_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::rank1_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::f64_maps_match_cpu ... FAILED
+test gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh ... FAILED
+test gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::rebind_releases_the_old_capacity ... ok
+test gpu::nn::attn::kd::tests::attn_kd_face_matches_f64 ... FAILED
+test gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64 ... FAILED
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::block::tests::release_tape_then_set_t_matches_a_fresh_tuner ... ok
+test gpu::nn::train::block_mask::tests::block_importance_loss_matches_host ... FAILED
+test gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::front::tests::release_tape_then_set_t_matches_a_fresh_front ... ok
+test gpu::nn::train::head::tests::kd_head_matches_f64 ... FAILED
+test gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy ... FAILED
+loss f64 8.706078283 device rc=16 8.704025129 (rel 2.36e-4) rc=48 8.704025129 (rel 2.36e-4); rc16 vs rc48 rel 0.00e0
+rc=16 loss 8.704025129477182 vs f64 8.70607828290212: over 1e-5 relative
+test result: FAILED. 100 passed; 22 failed; 11 ignored; 0 measured; 809 filtered out; finished in 650.12s
+2026-12-20T14:21:32Z rc=101 vram_used_end_mib=1
+2026-12-20T14:21:32Z released
+== nous lib: engine + format suites, no ICD (the device tests SKIP)
+test result: ok. 520 passed; 0 failed; 58 ignored; 0 measured; 364 filtered out; finished in 39.15s
+rc=0
+GATE-DONE

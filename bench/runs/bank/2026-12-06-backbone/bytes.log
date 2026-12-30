@@ -1,0 +1,10 @@
+# 2026-12-06, OVH box. `bytes-per-token.py` on the two `--ids-out` streams.
+$ python3 bytes-per-token.py /tmp/ids20k.u32 ~/models/qwen3-0.6b-base-e8/tokenizer.json 20000 512 1024 2048
+ids 20000
+ctx 512: windows 39, scored 19929, bytes 95649, B/token 4.7995
+ctx 1024: windows 19, scored 19437, bytes 93491, B/token 4.8100
+ctx 2048: windows 9, scored 18423, bytes 88633, B/token 4.8110
+
+$ python3 bytes-per-token.py /tmp/ids20k_34m.u32 ~/models/qwen3-0.6b-base-e8/tokenizer.json 20000 2048
+ids 20000
+ctx 2048: windows 9, scored 18423, bytes 87964, B/token 4.7747

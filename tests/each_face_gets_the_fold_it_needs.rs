@@ -1,3 +1,4 @@
+#![cfg(feature = "table")]
 //! Injectivity is required on one face, irrelevant on the second, impossible on the third.
 //!
 //! This test exists because "the collision rate" was measured once and reported as settled. It is

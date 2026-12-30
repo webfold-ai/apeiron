@@ -1,0 +1,6 @@
+2026-12-20T22:43:45Z lease taken (flock inode 13274123, holder pid 1617844, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: device-leg-gsq binary: /home/user/item727-bin/q8_0_chain_pin (fd 9 closed for it, run timeout 1800s)
+2026-12-20T22:43:46Z rc=0 vram_used_end_mib=30
+2026-12-20T22:43:46Z released
+2026-12-20T23:09:36Z lease taken (flock inode 13274056, holder pid 1620387, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: device-leg-gsq binary: /home/user/item727-bin/q8_0_chain_pin (fd 9 closed for it, run timeout 1800s)
+2026-12-20T23:09:36Z rc=0 vram_used_end_mib=30
+2026-12-20T23:09:36Z released

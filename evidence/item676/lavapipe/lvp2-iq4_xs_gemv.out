@@ -1,0 +1,14 @@
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+row 0: got 4.3e1 want 4.3e1
+row 1: got 9.94e2 want 9.94e2
+row 2: got 7.76e2 want 7.76e2
+row 3: got -1.99e2 want -1.99e2
+row 4: got -1.838e3 want -1.838e3
+row 5: got -1.8e2 want -1.8e2
+row 6: got 1.264e3 want 1.264e3
+row 7: got 1.784e3 want 1.784e3
+CPU/Vulkan identity: max abs diff 0e0 over 8 rows, k=256
+real blocks m=8 k=8192 (|d| <= 0.00005042552947998047, |sub| <= 31): 15.105 us/row, 0.407 GB/s effective, 0.001 TFLOPS, max abs 2.682209014892578e-6, max rel 4.2756608980671445e-7
+IQ4_NL real blocks m=8 k=256: CPU/Vulkan max abs diff 0e0
+shape m=8 k=8192: 15.855 us/row, 0.39 GB/s effective, max abs diff vs exact 0e0, vs llama.cpp dequant 0e0
+shape m=512 k=2048: 0.739 us/row, 2.08 GB/s effective, max abs diff vs exact 0e0, vs llama.cpp dequant 0e0

@@ -1,0 +1,3 @@
+train 2518408 ids; order 4; 2220191 mode entries; 51.4 MB; fit 1.48 s
+stream 512 ids; rounds 453; mean 1.130 ids/round; drafts 3624; accepted 59 (1.6% per draft); accepted/round 0.130; first-proposal hit 11.3%
+accepted-run histogram (0..=8): [402, 44, 6, 1, 0, 0, 0, 0, 0]

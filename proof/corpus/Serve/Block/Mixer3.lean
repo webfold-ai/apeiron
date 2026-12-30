@@ -1,5 +1,5 @@
 /-
-  `Serve/Mixer3.lean` — the positive refinement theorems for `src/engine/mixer.rs` that `Serve/Mixer.lean`
+  `Serve/Mixer3.lean` — the positive refinement theorems for `nous/src/engine/mixer.rs` that `Serve/Mixer.lean`
   and `Serve/Mixer2.lean` leave open: `mixer.div_q32` (the whole body, both arms), the
   `mixer.delta_head_row` value theorem with its `div_q32` leaf discharged, and `mixer.l2_normalize`
   (the `isqrt` scale and the two loops).

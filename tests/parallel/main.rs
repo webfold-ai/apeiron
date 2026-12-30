@@ -1,3 +1,4 @@
+#![cfg(feature = "table")]
 //! Parallel build/probe equivalence: the scoped executor must produce the same logical table as
 //! the ordered serial path on the same input, for every worker count and under a load skew.
 //!

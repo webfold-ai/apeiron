@@ -1,7 +1,7 @@
 import Learn.Solve.Wsyrk
 
 /-!
-# The extracted `src/learn/solve/syrk.rs`: branch witnesses
+# The extracted `nous/src/learn/solve/syrk.rs`: branch witnesses
 
 The refinements in `Learn.Solve.Wsyrk` are conditional on an explicit admissible domain
 (`wsyrkDomain`) or an explicit boundary law (`MapSome`). This module shows each **unconditional**

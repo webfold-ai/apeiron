@@ -1,3 +1,0 @@
-crate::word_delta_chunk_pair
-crate::word_delta_chunk_compose
-crate::word_delta_readout_correct

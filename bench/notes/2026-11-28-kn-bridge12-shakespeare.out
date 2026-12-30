@@ -1,0 +1,11 @@
+file /tmp/opencode/tinyshakespeare.txt: 1115394 B, V 65, fit 903469, calib 100385, test 111540
+base order 5, high levels [12], kept tables [2, 3, 4, 5, 12]
+discounts: {2: 0.465, 3: 0.4773, 4: 0.5369, 5: 0.5914, 12: 0.9}
+frozen tables: {2: 1380, 3: 11228, 4: 48539, 5: 133293, 12: 895535}
+
+  high     frozen   stream  f_unseen  s_unseen
+  12       2.4525   2.1765   16.3525    4.3802
+  unseen trigrams: 1553 of 111540 positions
+tables after test: {2: 1403, 3: 11556, 4: 50712, 5: 141021, 12: 991394}
+sparse entries: 1196086 (~36.50 MiB at 32 B/entry)
+wall: frozen 0.67 s, stream 1.33 s, total 13.10 s

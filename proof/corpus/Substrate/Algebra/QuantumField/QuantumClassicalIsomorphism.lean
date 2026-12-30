@@ -32,7 +32,7 @@ reproduces both, then closes the gap with **K = 4 branching** — and welds the 
 1. **Slotine–Lohmiller — the gap IS the quantum potential.** Reusing `MadelungCell.cellCurv_re`,
    the Madelung real channel `Re(ψ'')/R = R''/R − (φ')²` minus the *classical* Hamilton–Jacobi
    kinetic term `−(φ')²` is exactly `R''/R` (`quantum_potential_is_the_gap`). So the classical
-   action computes the wave up to one term, and that term is the bulk ratio `∇²R/R` — the
+   action computes the wave up to one term, and that term is the curvature ratio `∇²R/R` — the
    quantum potential of `MadelungCell`.
 
 2. **Vattay — one branch cannot.** A single classical branch carries the amplitude's *value and
@@ -47,8 +47,8 @@ reproduces both, then closes the gap with **K = 4 branching** — and welds the 
    cell `ℂ`. The 4-branch symmetric stencil over them reconstructs the Laplacian **exactly** for
    the local (quadratic) amplitude (`stencil4_reconstructs_laplacian`: `Δ₄R = ∇²R = p + q`, the
    linear and cross terms cancelling by the rotor symmetry). K=4 is the minimal symmetric stencil
-   that recovers the isotropic 2-D Laplacian — the same `K=4=ℍ` the framework's evaluator and
-   `DivisionAlgebraSubstrate` already force.
+   that recovers the isotropic 2-D Laplacian. Calling that `K=4=ℍ` is the reading below, not a
+   theorem here and not one in any file in this tree.
 
 ## The Wick weld (the `NullCell` basis)
 
@@ -108,10 +108,11 @@ of the proved stencil.
   (`proof/.lake/packages/mathlib/the bibliography), so `ref23`/`ref24` currently resolve to
   nothing.
 * **Anchor:** the K=1/2/4 tiers as spinor matrix sizes `1×1/2×2/4×4` and as
-  `{ℂ, ℍ, 𝕆}`. `spinor_subtrinity`'s own docstring already labels this a bridge, correctly; the
-  supporting artefacts `SpinorLoop.lean`, `TrinityCodex.division_face_trinity`,
-  `DivisionAlgebraSubstrate.lean` and `theory/THE_HASHMAP_PATH.md` all resolve. No statement here
-  relates a stencil to a matrix size.
+  `{ℂ, ℍ, 𝕆}`. `spinor_subtrinity`'s own docstring already labels this a bridge, correctly. Of the
+  artefacts this reading leans on, only `SpinorLoop.lean` and this file's own `spinor_subtrinity`
+  exist in the tree; `TrinityCodex.division_face_trinity`, `DivisionAlgebraSubstrate.lean` and
+  `theory/THE_HASHMAP_PATH.md` do not, and this bullet previously said they all resolve. No
+  statement here relates a stencil to a matrix size.
 * **Open:** exactness is exact for `quad` only. `stencil4_reconstructs_laplacian` is a polynomial
   identity on the quadratic model; the all-orders reconstruction as an `h → 0` limit is named in
   the header as cited and is proved nowhere. `classicalHJ` is a definition, not a derived classical
@@ -137,7 +138,8 @@ def classicalHJ (dφ : ℝ → ℝ) (y : ℝ) : ℝ := -(dφ y) ^ 2
 
 /-- **The quantum potential IS the quantum−classical gap (Slotine–Lohmiller).** The Madelung real
     channel (`MadelungCell.cellCurv_re`, normalized by `R`) minus the classical HJ kinetic term is
-    exactly the bulk ratio `R''/R` — the quantum potential. The classical action gets you the wave
+    exactly the curvature ratio `R''/R` — the quantum potential, a quotient of two curvature
+    quantities and not a `PrincipalForm` symbol. The classical action gets you the wave
     up to this one term, and the term is `∇²R/R`. -/
 theorem quantum_potential_is_the_gap (R dR ddR dφ ddφ : ℝ → ℝ) (y : ℝ) (hR : R y ≠ 0) :
     (Sanguine.MadelungCell.cellCurv R dR ddR dφ ddφ y).re / R y - classicalHJ dφ y
@@ -343,12 +345,11 @@ theorem quantum_classical_isomorphism
 -- ═══════════════════════════════════════════════════════════════════
 -- The dispersion merge IS the spinor sub-trinity: the rotor orbit `iᵏ` read at THREE tiers, the
 -- spinor's three matrix sizes — 1×1, 2×2, 4×4 (`SpinorLoop.AffineStep`/`AffineStepN n` at n=1,2,4 =
--- U(1)/SU(2)/Dirac) = `TrinityCodex.division_face_trinity` `{ℂ, ℍ, 𝕆}` (the three doublings where
--- `/` stays total). There is only ONE operator (`THE_HASHMAP_PATH`: the merge / the signed orbit
--- sum / the affine `compose`); the orbit GEOMETRY (the radius / how many branches) selects which
--- derivative order survives — value, gradient, curvature. This is how `x = B/U` was first found:
--- `∇²R/R` (the curvature tier over the value tier) IS the quantum potential, the bulk ratio
--- (`MadelungCell.quantum_potential_is_bulk_ratio`).
+-- U(1)/SU(2)/Dirac). There is only ONE operator (the merge / the signed orbit sum / the affine
+-- `compose`); the orbit GEOMETRY (the radius / how many branches) selects which
+-- derivative order survives — value, gradient, curvature. `∇²R/R` (the curvature tier over the
+-- value tier) is the quantum potential, a curvature ratio
+-- (`MadelungCell.quantum_potential_is_curvature_ratio`).
 
 /-- **The spinor sub-trinity — three tiers, one operator (headline).** The rotor orbit at K=1/2/4 is
     the three matrix tiers of the spinor, and the one merge reads off the derivative the orbit
@@ -362,11 +363,11 @@ theorem quantum_classical_isomorphism
        (`stencil4_reconstructs_laplacian`): `∇²f = p + q`, exact.
 
     One operator (the signed orbit sum, the affine `compose` — `SpinorLoop`), three tiers
-    (`{ℂ,ℍ,𝕆}` = `division_face_trinity`), the orbit geometry the only freedom; forward-only, no
-    backprop. And `∇²R/R = x = B/U` (`MadelungCell.quantum_potential_is_bulk_ratio`) — the curvature
-    tier over the value tier IS the bulk equation. *(Native: the three recoveries here. Bridge: the
+    (`{ℂ,ℍ,𝕆}`), the orbit geometry the only freedom; forward-only, no
+    backprop. And `∇²R/R` (`MadelungCell.quantum_potential_is_curvature_ratio`) — the curvature
+    tier over the value tier — is the quantum potential. *(Native: the three recoveries here. Bridge: the
     identification of the orbit tiers with the spinor matrix sizes `1×1/2×2/4×4` and with `{ℂ,ℍ,𝕆}`
-    — the reading `THE_HASHMAP_PATH` §the dispersion merge / §25 lays on these primitives.)* -/
+    — a reading this file records as an anchor; no file in this tree proves it.)* -/
 theorem spinor_subtrinity (R0 a b p q c x y h : ℝ) (hh : h ≠ 0) :
     -- K=1 (value): the orbit's mean is the value plus exactly the curvature it encloses — the
     -- value alone at radius 0, the monad tier

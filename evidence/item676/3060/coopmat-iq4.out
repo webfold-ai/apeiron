@@ -1,0 +1,13 @@
+
+running 2 tests
+test coopmat_gemm_iq4_nl_matches_cpu_on_real_blocks ... IQ4_NL coopmat n=64 m=4096 k=14336: 0.473 us/row, 18.94 GB/s effective, 3.88 TFLOPS, max abs diff 3.3974647521972656e-5 (max |ref| 5.615827967226505e1)
+IQ4_NL coopmat n=256 m=4096 k=14336: 1.203 us/row, 7.45 GB/s effective, 6.10 TFLOPS, max abs diff 4.0471553802490234e-5 (max |ref| 6.2025847747921944e1)
+IQ4_NL coopmat n=512 m=4096 k=14336: 2.287 us/row, 3.92 GB/s effective, 6.42 TFLOPS, max abs diff 4.374980926513672e-5 (max |ref| 6.3373591020703316e1)
+ok
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... IQ4_XS coopmat n=64 m=4096 k=14336: 0.462 us/row, 19.40 GB/s effective, 3.97 TFLOPS, max abs diff 4.663597792387009e-6 (max |ref| 6.439854206983e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 1.175 us/row, 7.62 GB/s effective, 6.25 TFLOPS, max abs diff 5.445908755064011e-6 (max |ref| 6.936774151399732e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 2.226 us/row, 4.02 GB/s effective, 6.59 TFLOPS, max abs diff 5.352776497602463e-6 (max |ref| 7.589051814749837e0)
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 3.49s
+

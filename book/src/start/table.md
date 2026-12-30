@@ -4,7 +4,9 @@
 address is a function of the key, so the layout is deterministic. The probe length is capped at
 `PROBE_CAP = 16`; a key that cannot be placed within the cap goes to an AVL overflow tree. A crafted
 key set therefore cannot drive a lookup into unbounded probing, but its keys are still public-fold
-aimed, so each lookup on them costs `O(log n)` in the overflow instead of `O(1)` (`tests/hashdos.rs`).
+aimed, so each lookup on them costs `O(log n)` in the overflow instead of `O(1)` (`tests/hashdos.rs`;
+the cap and the AVL height are proved for the `u64`/`i64` table in
+`proof/corpus/Security/HashDosCapped.lean`, where the examination count is the model `exams`).
 For keys an attacker chooses, `Table::with_random_seed()` keys every address with a secret.
 
 `insert_with(key, new, merge)` is the only mutator. When the key is absent, `new` is stored. When

@@ -1,0 +1,14 @@
+template      3827 bytes
+pack          112 linears, 1.117393 b/w
+loaded        16 layers, vocab 128256, 0.988 s
+kv            i8 17408 B/position, 34 MiB at 2048
+context       reserve 512 positions
+warmup        0.590 s
+listening     http://127.0.0.1:8174/v1  model=lin kernel=Q8Act max_tokens=48 think=false
+prefix        64 MiB, block 16 positions
+request       prompt 130 tok (2 messages)
+request       reserve 512 positions
+request       prompt 130 tok prefill 3.275 s, decode 2.273 s, 48 tok, length (8.65 tok/s end-to-end)
+request       prompt 194 tok (4 messages)
+request       reserve 512 positions
+request       prompt 194 tok prefill 1.515 s, decode 2.249 s, 48 tok, length (12.75 tok/s end-to-end)

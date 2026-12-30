@@ -23,17 +23,14 @@ rev ece963f41) and its PrismML fork (github.com/PrismML-Eng/llama.cpp, rev
 arithmetic. Both carry the MIT licence reproduced below, which applies to those
 portions.
 
-  src/format/gguf.rs           GGUF reader (llama.cpp ggml/src/gguf.cpp)
-  src/format/mod.rs            GGUF container and ggml block unpacking
-  src/format/quant.rs          ggml quant block geometry and dequantization
+  nous/src/format/gguf.rs           GGUF reader (llama.cpp ggml/src/gguf.cpp)
+  nous/src/format/mod.rs            GGUF container and ggml block unpacking
+  nous/src/format/quant.rs          ggml quant block geometry and dequantization
                                (ggml/src/ggml-quants.c)
-  src/engine/num/dequant_lowbit.rs Q1_0, Q2_0, PQ2_0, TQ1_0, TQ2_0, PTQ1_0 block
+  nous/src/engine/num/dequant_lowbit.rs Q1_0, Q2_0, PQ2_0, TQ1_0, TQ2_0, PTQ1_0 block
                                layouts (PrismML fork ggml-common.h, ggml-quants.c)
-  src/gpu/decode/pack.rs       Q4 nibble spread (ggml-cuda/vecdotq.cuh)
-  src/learn/gguf.rs            GGUF v3 writer (gguf-py/gguf/gguf_writer.py)
-  src/learn/imatrix.rs         importance-matrix reader (tools/imatrix,
-                               common/imatrix-loader.cpp)
-  src/learn/seal.rs            Q4_K block fit (ggml-quants.c quantize_row_q4_K_impl)
+  nous/src/gpu/decode/pack.rs       Q4 nibble spread (ggml-cuda/vecdotq.cuh)
+  nous/src/learn/gguf.rs            GGUF v3 writer (gguf-py/gguf/gguf_writer.py)
 
 MIT License
 

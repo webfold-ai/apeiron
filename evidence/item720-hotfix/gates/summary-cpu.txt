@@ -1,0 +1,5 @@
+check rc=0
+fmt rc=0
+clippy rc=0
+claims rc=0
+bookcheck rc=0

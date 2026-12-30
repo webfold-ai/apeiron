@@ -13,9 +13,18 @@
 # the distro package cannot compile those faces. The build box runs this script too, so CI and the
 # box compile with byte-identical compilers.
 #
+# The same tarball pins the validator (Orca item 909 defect 6): `x86_64/bin/spirv-val` is extracted
+# beside the compiler, and the validator tests (`tests/simt_spirv_val.rs`,
+# `tests/attn_read_spirv_val.rs`, `gpu_pq2_gemv`'s dial validation) print its version line, so a
+# receipt names the validator every emitted module was accepted by. A newer validator found two
+# emitted constructs the drivers never check (a duplicate `uvec4` type declaration in a PQ2 dial
+# module, a 64-bit type without the `Int64` capability in `q32_to_f32`); both are fixed in the
+# emitter, and this is the validator that keeps them fixed.
+#
 # Usage: fetch-glslc.sh [destination]
 #   destination defaults to "$HOME/.cache/apeiron/glslc"; the compiler lands at
-#   <destination>/bin/glslc and the tarball is kept beside it so a re-run needs no network.
+#   <destination>/bin/glslc, the validator at <destination>/bin/spirv-val, and the tarball is kept
+#   beside them so a re-run needs no network.
 set -euo pipefail
 
 GLSLC_VERSION=1.4.321.1
@@ -39,13 +48,15 @@ else
     mv "${tmp}" "${TARBALL}"
 fi
 
-# Extract only the compiler out of the SDK tarball (the member is `1.4.321.1/x86_64/bin/glslc`;
-# stripping its first three components leaves `glslc` at <destination>/bin/glslc). tar overwrites
-# a previous copy in place, so a re-run just replaces the binary.
+# Extract only the compiler and the validator out of the SDK tarball (the members are
+# `1.4.321.1/x86_64/bin/glslc` and `1.4.321.1/x86_64/bin/spirv-val`; stripping the first three
+# components leaves them at <destination>/bin/). tar overwrites a previous copy in place, so a
+# re-run just replaces the binaries.
 mkdir -p "${BIN_DIR}"
-tar -xJf "${TARBALL}" -C "${BIN_DIR}" --strip-components=3 --wildcards '*/x86_64/bin/glslc'
-chmod +x "${BIN_DIR}/glslc"
+tar -xJf "${TARBALL}" -C "${BIN_DIR}" --strip-components=3 --wildcards '*/x86_64/bin/glslc' '*/x86_64/bin/spirv-val'
+chmod +x "${BIN_DIR}/glslc" "${BIN_DIR}/spirv-val"
 
 "${BIN_DIR}/glslc" --version
+"${BIN_DIR}/spirv-val" --version
 
 echo "${BIN_DIR}"

@@ -1,0 +1,4 @@
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+    Checking nous v0.1.0 ($HOME/item749-apeiron/nous)
+    Checking apeiron-wasm v0.0.0 ($HOME/item749-apeiron/nous/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 36.50s

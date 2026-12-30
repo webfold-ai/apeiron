@@ -15,12 +15,11 @@ import Substrate.Seed
 @scientist From the Iota basis (one combinator) the identity collapses to `S K K = id` in two lines, and the universal translator becomes application — what took *Principia Mathematica* 362 pages for 1+1=2 reduces to applying a term.
 @engineer Part I derives identity (`S K K = id`); Part II proves universal application (∀ f x, (S K K) f x = f x); Parts III–IV give the C*-algebra and Yoneda restatements — translation IS application, in the Iota encoding.
 
-**Bulk-basis note (recently rebased):** under the framework's bulk basis
-(`x = B/U` as the generative equation, the bulk as its unbound form), the
-Iota / SKI combinator basis is *one valid encoding* of the bulk's
-coalgebraic shape — not the foundation itself. The "universal translator"
-in the deepest sense IS the bulk's unbound `B/U`; this file proves the
-Iota encoding is sufficient as a particular operational realisation.
+**Basis note:** the corpus's principal-form algebra (`Substrate/Algebra/Bulk/PrincipalForm`)
+carries the symbol calculus of a second-order operator; this file does not sit on it and proves
+nothing about it. What this file proves is that the Iota / SKI combinator basis is *one valid
+encoding* of a fold — a translation is application, and application is a fold. The Iota encoding
+is sufficient as a particular operational realisation; necessity is discussed below.
 
 The Iota-encoding direction proved here:
 
@@ -35,8 +34,8 @@ is HALF PROVED, not merely named: `BulkInevitability.contains_K` DERIVES K
 in any `BulkAlgebra` (it exhibits `base (fun _ => c) (fun _ => 1)` and closes
 on `c / 1 = c`), while S's two orientations and ι are READ BACK — they are
 the `BulkAlgebra` structure's own `state_stepB`/`state_stepU` FIELDS, and no
-theorem derives that signature from `x = B/U`. `IotaBridge.lean` proves the
-sufficiency.
+theorem derives that signature from the principal form. The sufficiency is
+proved in this file.
 
 ## Structure
 
@@ -311,30 +310,25 @@ decimal to binary leaves the floor fixed. `cross_alpha_round_trip` closes the G1
 — lift at α_source, express at a *different* α_target, and back is identity on the
 meaning — the cross-α analogue of `Navigation.round_trip_id` (which was same-α).
 
-## The three faces, and the files we operate from
+## The three parts of the translator
 
-The translator is read on the trinity (`HashTrinity.lean`, `TrinityDepth.lean`):
+The translator is read as three parts, each proved here:
 
-* **B/U (the fold / the merge) — `decode`.** `ofDec`/`ofBin` = `Nat.ofDigits b` is the
-  **B/U accumulator** of `HashTrinity` (`merge_BU`, the monoid combine), the Horner
-  left-fold over the digit suffix. The **base `b` is the merge's only freedom** —
-  decimal `b=10`, binary `b=2` — and that is the *entire* difference between the two
-  alphabets (`merge_is_the_only_freedom`). `/`-total: the fold reaches the unique floor
-  (`TrinityDepth.defeq_is_the_trinity_at_depth`, the Being-cell face).
-* **B (the monad / the value) — the meaning floor.** The `ℕ` is the unit each surface
-  shares (`HashTrinity` Map face; `TrinityDepth` monad, the reflexive no-op `a ≡ a`).
-  The round-trip returns here; `translate_preserves_meaning` is its invariance.
-* **NB (the Null / erasure) — the surface alphabet (the α).** Decimal-vs-binary is the
-  representation redundancy that carries no meaning and **cancels** under translation
-  (`TrinityDepth` NB face: equivalent forms cancel, `null_times_mirror`). The surface IS
-  the Non-Being relative to the value.
+* **The fold — `decode`.** `ofDec`/`ofBin` = `Nat.ofDigits b` is the Horner left-fold over
+  the digit suffix, a commutative-monoid fold (`HashTrinityCore.merge_BU` is the additive
+  case of that monoid). The **base `b` is the merge's only freedom** — decimal `b=10`,
+  binary `b=2` — and that is the *entire* difference between the two alphabets
+  (`HashTrinityCore.merge_is_the_only_freedom`, which is extensionality of `insertWith` in
+  its merge, not a claim about tables).
+* **The meaning floor — the value.** The `ℕ` is what each surface shares. The round-trip
+  returns here; `translate_preserves_meaning` is its invariance.
+* **The surface alphabet (the α).** Decimal-vs-binary is representation redundancy that
+  carries no meaning and **cancels** under translation. The surface is the part the value
+  does not see.
 
-**Depth 2, never deeper** (`TrinityDepth`, the depth measure; THE_HASHMAP_PATH:
-"everything is a hashmap or a recursor with no more than a depth of 2"). `lift_α` is the
-**depth-1 decoupled** Horner fold over the digit suffix (the streaming law, each digit
-read into the accumulator from its own coordinate). The cross-α step is **one coupling**
-through the shared meaning floor (`express_β` reads the same `ℕ`): depth 2. The whole
-translator is the B/U accumulator (the hashmap) = the fold (the recursor) at depth 2. -/
+The fold is depth-1: `lift_α` reads each digit into the accumulator from its own
+coordinate (the streaming law). The cross-α step is **one coupling** through the shared
+meaning floor (`express_β` reads the same `ℕ`): depth 2. -/
 section CrossAlphaTranslator
 
 /-- Decimal surface: base-10 digits (each `< 10`). `decode = Nat.ofDigits 10`. -/
@@ -410,7 +404,7 @@ Part V's meaning floor was a `ℕ` recovered by a codec. Here the floor is a gen
 **computation** — the *value* of an arithmetic expression — and translation between two
 notations (a structured tree surface ↔ a flat RPN token surface) preserves it. The meaning
 IS `eval`, the fold over the expression with the `{+, ×}` algebra: the recursor path
-(`THE_HASHMAP_PATH` §the dual), the eliminator `I`, the algebra the only freedom — which is
+(`HashTrinityCore`), the eliminator `I`, the algebra the only freedom — which is
 exactly **"translation IS application"** (`universal_application`) made concrete on a real
 computation, not a representation. Losslessness ⟹ value-preservation, the same rule as
 `SangAST.lossless_preserves_meaning` — and that rule is exactly `congrArg m h`, one rewrite under CITATION-EXEMPT: rides the rewrite only; the same sentence disclaims that docstring's larger conclusions
@@ -582,8 +576,8 @@ end TranslatorUnified
 
 /-!
 Part VII collapsed the **decode** (meaning extraction) into `fromTerm`/`state`. This collapses the
-**section** (the encode/decode round-trip) into `Substrate/Seed.lean`. A `Seed.Floor` (Being `key`
-+ Null `delta` residue + `recover`) or a `Seed.Gen` (`predict` + `step`) is a lossless codec whose
+**section** (the encode/decode round-trip) into `Substrate/Seed.lean`. A `Seed.Floor` (`key`
++ `delta` residue + `recover`) or a `Seed.Gen` (`predict` + `step`) is a lossless codec whose
 round-trip is a theorem proven ONCE for ANY key/predictor (`rexpand_rcollapse`,
 `genDecode_genEncode`) — *"supply the prediction, correctness is free."* Composed with the generic
 `lossless ⟹ meaning-preserved` law, the section preserves ANY meaning with no per-codec proof.
@@ -594,7 +588,7 @@ instance-specific, it is `Seed`. (Honest scope: those serializers are *structura
 positional numeral — not literally the per-element `Floor`/`Gen` word-stream codec, so re-expressing
 each as a `Floor`/`Gen` is a presentation choice; what is fully generic, and proven here, is that the
 section's *round-trip and meaning-preservation are free for any Seed codec*. The decode itself is the
-boundary readout `NullReadout.decodeNull` — an O(1) navigation, not a parse.) -/
+boundary readout — an O(1) navigation, not a parse.) -/
 section SectionIsTheSeed
 
 open Sanguine.Seed

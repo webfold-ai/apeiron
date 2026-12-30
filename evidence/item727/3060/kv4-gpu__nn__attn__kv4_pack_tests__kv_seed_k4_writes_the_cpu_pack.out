@@ -1,0 +1,4 @@
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (122390) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 950 filtered out; finished in 0.50s
+rc=101

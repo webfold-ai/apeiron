@@ -46,7 +46,7 @@ import Mathlib.Tactic.Ring
   refining the conditioning never raises the floor (`entropy_concave`, `entropy_refine_ge`,
   `refine_gap_nonneg`) and the coverage residual is capped by the far-attention entropy
   (`refine_gap_le_weight_entropy`); the reconstruction budget is the perplexity `exp H` and its token
-  count carries no `n` (`perplexity_eq_exp_entropy`, `seed_tokens_le_recon_budget`); the null-cell
+  count carries no `n` (`perplexity_eq_exp_entropy`, `seed_tokens_le_recon_budget`); the budget
   ratio is scale-invariant, equals the participation ratio on a distribution, and is bounded by the
   window (`bulk_budget_scale_invariant`, `bulk_budget_eq_PR`, `bulk_budget_le_card`); the far benefit
   is sparse and a selective gate captures all of it (`far_benefit_is_sparse`,
@@ -350,23 +350,22 @@ theorem sufficiency_needs_only_budget_tokens (p : Fin n → ℝ) (hp : ∀ i, 0 
   ⟨seed_tokens_le_recon_budget p hp hsum S hS hSpos heavy hh, recon_budget_eq_exp_entropy p⟩
 
 -- ═══════════════════════════════════════════════════════════════════
--- §7. THE ON-THE-FLY BUDGET — the null-cell ratio `x = B/U`, scale-covariant (the window
---     expands/contracts by ZOOM without changing shape), triangle-bounded (Cauchy–Schwarz).
+-- §7. THE ON-THE-FLY BUDGET — a scale-covariant ratio (the window expands/contracts by ZOOM
+--     without changing shape), triangle-bounded (Cauchy–Schwarz).
 -- ═══════════════════════════════════════════════════════════════════
 
-/-- **The on-the-fly budget as the null-cell ratio `x = B/U`.** `B = (∑ p)²` (square of the sum),
-    `U = ∑ p²` (the Born-norm — the "triangle", sum of squares). `bulkBudget p = B/U` is the
-    effective support size read straight off the LOCAL far-attention `p`, with NO normalization
-    assumed — the unnormalized affine ratio the null cell reads (`ObserverScale`'s `x = ∇²R/R`).
-    This is the budget derived per-position, on the fly, from the shape of the data at that point. -/
+/-- **The on-the-fly budget — a participation ratio.** `(∑ p)² / (∑ p²)`: the square of the sum
+    over the sum of squares. It is the effective support size read straight off the LOCAL
+    far-attention `p`, with NO normalisation assumed. This is the budget derived per-position, on
+    the fly, from the shape of the data at that point. -/
 def bulkBudget (p : Fin n → ℝ) : ℝ := (∑ i, p i) ^ 2 / (∑ i, (p i) ^ 2)
 
 /-- **Scale-covariance — expand/contract the window WITHOUT changing the budget's shape.** The zoom
-    `p ↦ r·p` (the observer's radial mode, `ObserverScale.density_scales_r_squared`: the Born density
-    scales by `r²`) multiplies BOTH `B` and `U` by `r²`, so their ratio — the budget — is INVARIANT
-    (`ObserverScale.bulk_ratio_scale_invariant`). The effective support depends only on the data's
-    shape, never the window's overall scale: so the sliding window may zoom in or out freely and the
-    budget it reads is stable — the expand/contract is a scale action the budget is covariant under. -/
+    `p ↦ r·p` (the observer's radial mode: a Born density scales by `r²`) multiplies the squared
+    sum by `r²` and the sum of squares by `r⁴`, and their quotient is INVARIANT
+    (`bulk_budget_scale_invariant`). The effective support depends only on the data's shape, never
+    the window's overall scale: the sliding window may zoom in or out freely and the budget it reads
+    is stable. -/
 theorem bulk_budget_scale_invariant (p : Fin n → ℝ) (r : ℝ) (hr : r ≠ 0) :
     bulkBudget (fun i => r * p i) = bulkBudget p := by
   unfold bulkBudget
@@ -375,7 +374,7 @@ theorem bulk_budget_scale_invariant (p : Fin n → ℝ) (r : ℝ) (hr : r ≠ 0)
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
   rw [hB, hU, mul_div_mul_left _ _ (pow_ne_zero 2 hr)]
 
-/-- **Recovers §6's budget on a distribution.** When `∑p = 1`, the null-cell ratio is exactly the
+/-- **Recovers §6's budget on a distribution.** When `∑p = 1`, the ratio is exactly the
     participation ratio: `bulkBudget = 1/∑p² = PR ≤ ⌈exp H⌉ = reconBudget`. The scale-invariant form
     GENERALIZES the fixed budget to the running, unnormalized read the sliding window actually uses. -/
 theorem bulk_budget_eq_PR (p : Fin n → ℝ) (hsum : ∑ i, p i = 1) :

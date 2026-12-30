@@ -1,0 +1,87 @@
+head d4c4cd10 (the merge of origin/main 16c65413) 2026-12-20T13:57:50Z host: the 3090 Ti host (32 threads), toolchain cargo 1.100.1 (3acc79c0c 2026-11-05) / clippy 0.1.100 (20ddd01716 2026-11-25), device NVIDIA GeForce RTX 3090 Ti, no pinned glslc
+== fmt
+rc=0
+== clippy
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+error: using `chunks_exact` with a constant chunk size
+   --> src/crt_complex/gpu_spv.rs:101:10
+error: could not compile `apeiron` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `apeiron` (lib test) due to 1 previous error
+rc=101
+== cargo check --workspace --all-features --locked
+warning: unused dependency `nous`
+warning: `apeiron-wasm` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.09s
+rc=0
+== nous lib: kv4 suite + loader tests
+test engine::loader::tests::hadamard_meta_absent_version_leaves_config_unchanged ... ok
+test engine::loader::tests::config_refuses_more_layers_than_tensors ... ok
+test engine::loader::tests::config_resolves_from_qwen2_metadata ... ok
+test engine::loader::tests::config_interprets_float_metadata_at_the_boundary ... ok
+test engine::loader::tests::hadamard_meta_accepts_each_sign_mode ... ok
+test engine::loader::tests::quant_kind_classifies_known_ids ... ok
+test engine::loader::tests::table_records_checked_extent_and_quant_kind ... ok
+test engine::loader::tests::table_records_iq4_nl_as_stored ... ok
+test engine::loader::tests::table_records_iq2_iq1_as_stored ... ok
+test engine::loader::tests::table_records_iq4_xs_as_stored ... ok
+test engine::loader::tests::hadamard_meta_refuses_each_fork_rejection ... ok
+test engine::loader::tests::table_records_q5_0_geometry_and_checks_the_extent ... ok
+test engine::loader::tests::table_refuses_a_tensor_past_eof ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 3.03s
+rc=101
+== nous lib: the gpu suite (device tests ignored; the coopmat byte check needs the pinned glslc)
+test gpu::limb::tests::admm_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::finish_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::inv_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::limb_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh ... FAILED
+test gpu::limb::tests::rank1_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::plane_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::place_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl ... FAILED
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl ... FAILED
+test gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::limb::tests::f64_maps_match_cpu ... FAILED
+test gpu::nn::train::mixer::tests::mixer_spirv_is_the_glsl ... FAILED
+test gpu::nn::attn::kd::tests::attn_kd_face_matches_f64 ... FAILED
+test gpu::nn::attn::kd::tests::attn_kd_bwd_face_matches_f64 ... FAILED
+test gpu::nn::train::mixer::tests::delta_bwd_device_matches_ref ... FAILED
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... FAILED
+test gpu::nn::train::head::tests::kd_head_full_vocab_wall ... FAILED
+test gpu::limb::tests::plane_build_matches_cpu ... FAILED
+test gpu::limb::tests::admm_rank1_matches_cpu ... FAILED
+test gpu::limb::tests::admm_x_update_matches_cpu ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated ... FAILED
+test gpu::nn::train::attn_bwd::tests::attn_bwd_device_matches_ref_ungated_small_dy ... FAILED
+thread 'gpu::limb::tests::admm_map_spirv_is_the_glsl' (1510058) panicked at nous/src/gpu/limb/tests.rs:803:10:
+thread 'gpu::limb::tests::finish_spirv_is_the_glsl' (1510064) panicked at nous/src/gpu/limb/tests.rs:345:10:
+thread 'gpu::limb::tests::inv_map_spirv_is_the_glsl' (1510065) panicked at nous/src/gpu/limb/tests.rs:906:10:
+thread 'gpu::limb::tests::limb_spirv_is_the_glsl' (1510068) panicked at nous/src/gpu/limb/tests.rs:31:10:
+thread 'gpu::nn::attn::kd::kdb_fresh::kdb_spv_is_fresh' (1510078) panicked at nous/src/gpu/nn/attn/kd.rs:398:14:
+thread 'gpu::limb::tests::rank1_map_spirv_is_the_glsl' (1510075) panicked at nous/src/gpu/limb/tests.rs:927:10:
+thread 'gpu::limb::tests::plane_spirv_is_the_glsl' (1510074) panicked at nous/src/gpu/limb/tests.rs:52:10:
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_kd_spirv_is_the_glsl' (1510079) panicked at nous/src/gpu/nn/attn/kd/tests.rs:328:10:
+thread 'gpu::limb::tests::place_spirv_is_the_glsl' (1510071) panicked at nous/src/gpu/limb/tests.rs:158:10:
+thread 'gpu::nn::attn::kd::tests::attn_coopmat_spirv_is_the_glsl' (1510080) panicked at nous/src/gpu/nn/attn/kd/tests.rs:350:10:
+thread 'gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl' (1510103) panicked at nous/src/gpu/nn/coopmat_gemm.rs:801:14:
+thread 'gpu::nn::train::attn_bwd::tests::attn_map_bwd_spirv_is_the_glsl' (1510131) panicked at nous/src/gpu/nn/train/attn_bwd.rs:418:14:
+thread 'gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl' (1510144) panicked at nous/src/gpu/nn/train/block_mask.rs:38:14:
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (1510087) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+rc=101
+== engine suite
+test engine::tests::qwen25_two_columns_equal_two_single_steps ... FAILED
+test result: FAILED. 519 passed; 1 failed; 58 ignored; 0 measured; 366 filtered out; finished in 4.30s
+rc=101
+GATE-DONE

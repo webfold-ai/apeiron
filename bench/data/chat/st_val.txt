@@ -1,0 +1,553 @@
+Assistant: Your phone buzzed in your pocket, a short vibration, nothing unusual. You pulled it out, and there it was, an app you'd never seen before. A simple matte-black square with the text "real.apk" in serif font, sitting on your home screen as though it had always been there. No download history, no installation prompt, no trace of where it came from.
+
+You tapped it.
+
+A clean, minimal interface loaded instantly. No splash screen, no loading wheel. Just a dark canvas and a single line of text centered at the top:
+
+"What would you like to change?"
+
+Below the greeting, a text field waited at the bottom of the screen, cursor blinking. The interface felt strangely familiar, as if it had been designed specifically for you, its layout intuitive in a way that made it hard to look away from.
+
+A small info icon sat in the top-right corner. You tapped it, and a page unfolded with five rules:
+
+```yaml
+Rule 1: Whatever is typed into the Real app will be completely obeyed by everyone as if it were obvious common sense.
+
+Rule 2: Only the app's owner is immune and aware of the reality changes caused by the Real app.
+
+Rule 3: Every command will be permanent unless the Real app's owner changes it.
+
+Rule 4: Once you submit a command in the Real app, the text will clear from the input field and the command will immediately take place.
+
+Rule 5: Besides yourself, nobody knows that you have this app, and nobody will be aware of you using it.
+```
+
+The info page closed with a swipe. The cursor kept blinking, steady and unhurried, waiting for you to type something.
+
+User: I raise a brow slightly as the text disappears -- taking it for a virus or a joke. I was currently sitting in a Wanderer camping bed or cot just off the floor in a mostly empty Elwood apartment in Elwood. I'd been stabbed a couple weeks ago while wandering the streets at night, and now my friend was letting me hole up in the new unit they'd bought -- which didn't even have lights installed yet. But hey, it was better than sleeping on the street.
+
+Since June 2025 I've been running full-time independent R&D at Sanguine Host, building a verified computational stack from the algebra up: apeiron, the Rust crate for R[x]/(x² − σ) with its Cell word kernel, flat/spill hash tables and GGUF inference engine, whose bodies are extracted to Lean with Aeneas and Charon; nurun, the graphics primitives and shading IR beneath a verifiable renderer; song, an operating-system lineage whose intent-first language Iota compiles contracts into witnessed tri-cell artifacts; and intent, a Rust-native recursive self-improvement harness with a Ratatui console. Around that sit fold, a sovereign Vulkan/SPIR-V inference stack (Bonsai 1.7B at ~1281 tok/s against llama.cpp's 641 on an RTX 5080), indra, the provider-agnostic mesh and provisioning engine behind sanguinehost.com's managed, co-managed and self-managed VPS business, tubu, the offline-first mapping and trip-planning app with an MCP assistant and a Lean-extracted core, guiju, a 32 GB China smart-city data corpus, icarus, which roots SHA-256 onto apeiron's trichotomy, and tzeruf, a comparative study of grammatical cosmologies from Sefer Yetzirah's 231 gates to the I Ching's 64 hexagrams — all published through sanguine.sh and lrw.com, which carry the Sanguine charter as a native book alongside my writing and portfolio.
+
+But right now, I was basically a homeless bum since I left my old place in Tasmania to strike it rich in Melbourne -- only to end up stabbed when I walked into Highlander Lane off the Yarra when some douchebags were trying to pawn off stolen goods at the pawnbrokers there.
+
+Anyway it was first thing in the morning, so I just write, "Sure buddy, give me a million bucks." Then I chuck the phone aside to go and eat some Weetbix and bananas for breakfast.
+
+Assistant: The command clears. You set the phone down on the empty floor beside the cot, the screen dimming on its own, and cross to the kitchenette.
+
+Your Weetbix are stale at the edges and the bananas are going soft, but that's breakfast. You're pouring milk when the phone buzzes against the floorboards—not the app, the phone. Then a knock, sharp and impatient, at the door.
+
+A courier. Behind him, two men in hi-vis and a hand-truck stacked with grey canvas bags. "Sol?" He doesn't wait for an answer, just thrusts a clipboard at you. "Four-point-seven million, minus what we already cashed out for the bags. Sign the top, sign the bottom."
+
+The bags come in heavy. One of them splits a seam on the threshold and a brick of bundled hundreds fans across the floorboards, still banded, still crisp, the paper smell of the mint rolling out into the room. The courier crouches to gather them without comment, restacks them, and holds the clipboard out again with the weary patience of a man doing a scheduled job.
+
+User: I stare at the courier with a blank face, though my heart is beating pretty hard. How did this dude even get past the gate buzzer? I just look down at the clipboard, then back up at the dude, and blink. Then I sign the clipboard top and bottom and take the money, setting it down on the cramped dining table in the kitchen. Then I just start counting it with a numb feeling behind my head as I process what just happened.
+
+Assistant: The courier tears the carbon copy off the clipboard and leaves it with you. The two hi-vis men wheel the hand-truck back down the corridor, its little wheels rattling over the gap where the elevator floor meets the landing. Then the door clicks shut and you're alone with the bags.
+
+The building's fire stairs smell of paint. Through the paper-thin wall, someone starts a kettle.
+
+The counting takes a while. Bricks of hundred-dollar notes, banded in tens, twenty bricks to a strap, ten straps to a bag. The numbers line up with the signature sheet the courier left: a settlement payout, itemised, the source of funds printed small in the header—a trust disbursement, your name on the beneficiary line, the date on the paperwork going back three weeks. Someone set this up before you asked for it. Or the paperwork says they did. It reads like a bank's idea of a good time: notarised, stamped, cross-referenced.
+
+Around the fourth bag the money stops being interesting and just becomes paper. Your stab wound complains when you lean across the table for the next strap, a deep twinge under the ribs that reminds you it's two weeks old and not two months.
+
+User: I decide to just believe them before I finish counting. 4.7 million dollars, sitting in this Elwood apartment. My friend wouldn't believe this shit. This had to be a dream -- or a a simulation. Either way, I didn't want to wake up.
+
+For now I just open up the app and stare at the screen, contemplating what just happened. My thoughts and heart were racing. "...What the fuck?"
+
+Assistant: The canvas bags sit open around the table like something that fell off a truck. A strap of hundreds has slid onto the floor and nobody's picked it up.
+
+The phone is warm in your hand. The screen is unchanged, still dark, still silent, still waiting for another line of text.
+
+Somewhere below in the stairwell, a door bangs shut. The kettle goes on hissing through the wall.
+
+User: I sit down on the cot and stare out the window down at the street. It was an early November morning, with summer on the way, so it was pretty bright already. But people weren't really up and about yet other than the early risers for work.
+
+But my mind was fully awake... I think I'm in shock. But I'd also gone through a lot in life, so quickly enough, my mind turns to calculation. I just got given nearly five million bucks just for writing some half-assed wish in the phone. What else was possible?
+
+"When life gives you lemons..."
+
+To start with I needed to get some of this money into my actual bank account. So I grab about $10k and push it into a bag. I take the clipboard and find the nearest Bendigo Bank branch (since I used Up as my banking app). I have a quick shower and then get dressed in my black shirt and hiking pants, w/ my Keen waterproof ankle-high hiking shoes. Then I'd go to head into the city.
+
+Assistant: The ten grand is awkward to carry—too much for a wallet, not enough to justify a bag—so you end up shoving it into the canvas thing and swinging it over your shoulder like you're going to the gym. Downstairs, the front door of the building is propped open with a brick; someone's already dragged the recycling out.
+
+Elwood at seven in the morning is quiet in the way of a suburb with the money to protect. Elm trees, clean gutters, a woman in activewear arguing with a dog that isn't listening. The tram stop is a short walk—Route 67, the number you know without checking.
+
+On the tram into the city, a man in a suit opposite you is doing a crossword. The bag sits between your feet, heavy and ordinary-looking. Nobody looks at it.
+
+The Bendigo Bank off Swanston Street has its roller door halfway up and a teller in a cardigan running a mop across the foyer. She looks up when you come in, smiles, and sets the mop aside. "Morning. You're early."
+
+The desk behind her is empty of the usual signage. The branch looks like it's still putting itself together—chairs stacked against the wall, a printer still in its plastic wrap.
+
+User: I smile a bit at the lady, "Morning. I'm here to make a cash deposit of ten-thousand." I say with a face that is calmer than I feel.
+
+Assistant: "Ten thousand." She doesn't blink at the number, just nods and tilts her head toward the counter. "Cash? We'll do a large-transaction slip, it's quick." She wheels a stool out from behind the desk and hauls a counting machine onto the surface, plugging it into a socket that sparks once before catching.
+
+"Sit down, take your time. ID and account details, and I'll count while you write." She accepts the bag, sets it on the counter like it's a normal Tuesday, and starts feeding the notes through. The machine whirs, pauses, whirs again. She holds each note to a lamp on the counter before feeding the next—old habit, or new policy, you can't tell.
+
+Midway through the second stack, the branch manager's door at the back of the foyer opens. A man in his forties in a shirtsleeves, phone pressed to his ear, paces between the doorway and the wall. "—no, that's what the system says, nine-ninety-two has no such facility, it's not a Bendigo product—" He stops at the sight of you, nods an apology, and turns his shoulder to finish the call in the corner by the security grille.
+
+The teller pushes a slip across the counter and taps the top line. "Name, address, and then here—the source of funds. Don't worry about it, everyone fills it in."
+
+User: I nod slowly and fill out the paperwork. When it's done, I'd go to check my Up account.
+
+Assistant: The teller counts the last stack, thumbs a rubber band around it, and feeds the slip into the terminal. It chirps. She smiles at you, all efficiency. "That's all in and confirmed. Your balance will show up in the app within the hour—sometimes it's instant, depends on the batch."
+
+The branch manager has hung up. He stands by the security grille pinching the bridge of his nose, then crosses the foyer toward the teller's counter, still jiggling his keys.
+
+"Morning. Sorry about the noise." He extends a hand, the practiced half-second of a man who does this a hundred times a day. "Paul. You're a new face—are you with the early shift or just passing through?"
+
+User: I look at the man, glance at his hand and force myself not to frown. I go and shake his hand, "Sol. Just making a deposit. Now, if you'll excuse me..." I say, going to turn away.
+
+Assistant: Paul takes the handshake, his grip brief. "Course." But he doesn't step back—he's looking past your shoulder, at the door. "Before you go—did you notice anyone unusual on your way in? Anyone asking about the branch, about accounts?"
+
+The teller has stopped counting. Her hands are flat on the counter.
+
+"Somebody's been ringing us since six," Paul says, to you or to her, hard to tell. "Nine-ninety-two, over and over. A facility that doesn't exist in any system we can reach, and now the phone lines are—" The branch phone rings behind the desk, and he flinches like it's burnt him. The teller answers it, listens, and her face does something complicated. She holds the handset out toward Paul. "It's them again. They're asking for you by name now."
+
+User: I pay it no real mind, I was more interested in seeing my bank account go from a measly two-hundred dollars for the rest of the fortnight to $10,200. While Paul is distracted, I decide to head down to the State Library.
+
+Assistant: The branch door swings shut behind you on Paul's voice, still calm, still saying the word *nine-ninety-two* into the handset like a man trying to talk down a wasp.
+
+Swanston Street is waking up properly now—roller doors going up, a council truck idling by the tram stop, the smell of someone's coffee cart being wheeled into position. You catch the 67 at the corner and ride it two stops south, then walk the rest, downhill past the old Queen Victoria Hospital site and along the edge of the library lawn.
+
+The State Library's forecourt is where the city keeps its early risers. A dozen people draped over the steps, a man doing push-ups with his jacket balled up under his chest, two students already hunched over laptops on the grass. The grand reading room doors open at ten, but the forecourt is free and the wi-fi reaches all the way down the steps.
+
+Your phone buzzes in your pocket as you cross the lawn—not the Up app. A notification banner, and the number it came from is a Bendigo branch landline. *Missed call.* Then, a second later, a voicemail icon appears beside it.
+
+User: I decide to listen to the voicemail, frowning a bit. It was a bit early for calls.
+
+Assistant: You press play. There's a click, then Paul's voice, clipped and careful, the way a man talks when someone's standing too close to him.
+
+"Sol, it's Paul, from the branch. Look, I don't want to alarm you, but we've had an unusual morning. There's a record here with your name on it that I can't—" A pause. A chair creaks. "That deposit came in under a trust that I've never seen referenced in thirty years of banking, and I'm getting calls about it that I don't like. If you can tell me where that money actually came from, now, quietly, I can make this go away before it gets—" The recording cuts. Then, a beat later, quieter, almost drowned out: "It isn't just the phone anymore. There's a—"
+
+The voicemail ends.
+
+User: I decide to put my phone on silent and ignore any more calls. Instead I take a seat out front the library and quietly contemplate what to do next. To begin with, I needed a better place than Elwood. So I decide to look around at all the tallest residential buildings, find the tallest one. Then I write out in the app, "I acquire a penthouse in the tallest residential building in Melbourne."
+
+Assistant: The words clear, and for a moment the city does nothing at all. Then the tram bell down Swanston rings twice, a squat passenger jet drags its shadow across the steps, and your phone, still warm in your hand, gives a single soft chime—a notification sliding down from the top of the screen.
+
+It's an email. A property settlement finalised this morning, from a firm of conveyancers on Collins Street, with an attached title transfer and a building handbook. The penthouse is on the sixty-ninth floor of a Goldfields-tower residential spire on Elizabeth Street, eleven rooms, two balconies facing the bay, and the note at the bottom reads: *Access credentials will be couriered; please confirm receipt within twenty-four hours. Building management has been notified of your arrival.*
+
+The wound under your ribs chooses that moment to remind you it's there. It's been a dull ache all morning, the kind you've learned to walk around. Now it flares all at once—a hot, tight pull deep under your ribs, worse than it's been in ten days—and your hand goes to your side before you've decided to move it. The skin under your shirt is hot to the touch, and when you ease the fabric up, the dressing has bled through at one corner, a stain gone dark and the edges of it wrong, damp in a way that's decidedly not sweat.
+
+Across the forecourt, the man doing push-ups has stopped and is looking at you.
+
+User: 627 Chapel St. I decide to head there straight away after confirming receipt of the message, giving the guy a blank look over. The wound was mostly healed up, so it was weird that it was flaring now. The dressings had come off and I'd been given the all-clear. The dressing was just there for safety. 
+
+I ignore it, and head to the penthouse.
+
+Assistant: You take the tram up Elizabeth Street, past the Queen Vic Market with its awnings folding out, and walk the last block to 627 Chapel Street. The building is a dark glass spire that eats the morning light and gives back nothing, seventy storeys of it, the tallest thing for miles that isn't the sky. The lobby opens as you approach—the doors read your stride and part before the guard's desk.
+
+The guard is young, in a suit two sizes too big for him, and he doesn't glance up from his screen when you pass. "Sixty-nine," he says, thumbing the penthouse button for you. "Congratulations. They said it was coming."
+
+The lift climbs in silence. Somewhere past the fortieth floor your ears pop. Past the fifty-fifth, the light changes—dimmer now, the sun behind the building's shoulder—and the ache under your ribs sharpens with it, that same hot pull, and your hand's at your side again before you've registered deciding to. The lift doors part.
+
+The place is bigger than the street suggests. Floor-to-ceiling glass on two sides, the bay a smear of pale water far out to the west, a long counter of pale stone, one sofa, no rug yet. It smells of paint and nothing else. Moving boxes are stacked by the entrance, sealed and labelled in neat handwriting that isn't yours—*kitchen, linens, books (misc.)*—as though someone packed you up before you got here.
+
+The ache under your ribs has stopped letting you stand up straight. When you press your fingers against the dressing, the fabric gives under them, and then something warm seeps over your knuckle.
+
+User: I frown, "What the fuck...?" I mutter, but I push through into the penthouse and look around for a while. Then I sigh, and take a seat on the counter. I take out my phone and open the app, then write, "My wound heals, leaving behind a nice scar." Then I remove the dressing after lifting my shirt, and watch.
+
+Assistant: The words clear the input field and the ache simply leaves. Not gradually—it's there, a hot knot under your ribs, and then it's a coolness spreading through the muscle, the pulled-taut feeling going loose, the sting at the skin's edge fading. You peel the dressing back.
+
+Beneath it, where the knife went in, the flesh has closed. The wound is a thin line of pale tissue, a little raised, the colour of new skin a shade lighter than the rest of you. The old bleeding corner, the inflamed ring—gone. You run a thumb along it and feel nothing but a faint ridge and the ordinary warmth of your own body. The scar has a slight curve to it, like a comma, and when you press, there's no give, no pain, not even the memory of one.
+
+The penthouse settles around you. Far below, faint through the glass, the morning traffic of Chapel Street moves in and out of earshot. On the counter beside you the building handbook lies where the settlement email said it would be, a slim grey folder with the spire embossed on the cover.
+
+Your phone buzzes: the lift, calling up. Someone's at the ground floor with a package for you.
+
+User: I roll my eyes. I was getting sick and tired of all these bullshit buzzes and phone calls. But I buzz them up.
+
+Assistant: The intercom crackles once. "Package for Sun—Sol. I'll bring it up."
+
+The wait is short. The lift opens at the sixty-ninth with a polite chime, and the guard from the lobby steps out, still in the too-big suit, a flat white envelope in one hand and a small cardboard box tucked under the other arm. He hands you the envelope first—stiff, cream, sealed with a wax wafer the colour of old blood.
+
+"Credentials," he says. "Courier dropped these with me this morning. Said to hand them straight to you." He holds out the box next. "This came up in the same delivery, but there's no name on it. Just the apartment number." The box is light, the tape along its seams sealed and resealed, and from somewhere inside, faint and irregular, comes a soft ticking—like a watch that's lost the habit of keeping time.
+
+User: I mutter a quick thanks and take the package and box, then pop it open on the kitchen counter.
+
+Assistant: "Ay. Thanks." The guard nods, hands the box over, and lets himself back out without ceremony. The lift chime fades into the hum of the spire's air handling.
+
+The tape gives with a soft rip. Inside the box, set in a bed of grey foam, is a pocket watch. Brass and heavy, the lid engraved with something worn almost smooth, a casing you'd expect on an heirloom, except that the minute hand is missing and the hour hand has been replaced with a thin steel needle. The second hand ticks, but not on any clock's rhythm—irregular, stuttering, pausing for whole seconds before racing on, as though it's winding itself. It's wound tight, and the crown is warm.
+
+The wax wafer on the envelope splits under your thumb. Inside, a key card, a brass key on a fob, a folded sheet with the penthouse's service codes, and a single line of type at the bottom: *You are expected at the observation deck. Bring the watch.*
+
+The clock on your phone says 09:33. The watch in your hand ticks on, indifferent.
+
+User: I decide to ignore it. I didn't wish for this shit. So I write a new wish in the app, "I cannot be disturbed unless I wish to be. Most people forget my name and face quickly unless I wish otherwise."
+
+Assistant: You press submit. The input clears.
+
+Outside, Chapel Street keeps moving, and the spire keeps its silence. The door to the penthouse is just a door now. The intercom just a speaker on the wall.
+
+The watch keeps ticking in your hand, irregular, warm.
+
+Then—a single sharp rap at the door. Not the polite knock of a courier. Two knuckles, hard, the sound of someone who expects to be answered. It comes again, three quick strikes before you've crossed the room. Through the peephole, a woman's silhouette, hat low.
+
+The third knock doesn't come. Instead, a voice, muffled but clear: "Sol. I know you're in there." A pause. "I'm going to count to five, and then I'm going to let myself in, because I have a key, and I don't need your permission."
+
+User: I let out a 'huh'. Then I write, "The person outside my door drops dead."
+
+Assistant: The input clears.
+
+Out in the corridor, the counting stops.
+
+Then a sound you know from somewhere older than this apartment—a wet, collapsing weight against the door, the hat brim scraping down the frame as she goes. Her palm slaps the door once on the way down, flat, fingers dragging, then her keys hit the floor with a short bright clatter and don't move again.
+
+Then the silence of the sixty-ninth floor, which is not quiet. The air handling, the elevator motor somewhere in the shaft, your own heart.
+
+The woman's legs are in the gap under the door, when you look, in sensible shoes. One of them shifts a little, toes turning in, and stops. A patch of darker carpet spreads slowly from beneath the hem of her coat.
+
+And the watch in your hand has changed. The ticking has gone erratic and fast, the needle-hour swinging toward the door and back again, and along the brass rim of the lid a seam has opened that wasn't there before, a hairline that runs the length of the casing and lets out a thin, hot breath of air. The crown, under your thumb, is hot enough to sting.
+
+The building's fire door at the end of the corridor—the heavy one, the one with the push bar—gives a low metallic groan, as though something on the stairs beyond it has leaned its weight against it.
+
+User: I let out a sigh as I look the woman over. I decide to pat her down and see what she had been trying to do exactly, see if there was any evidence on the body as to who she was and what she wanted. I could always just bring her back.
+
+Assistant: The woman is heavier than she looks, and the coat makes it worse. You roll her off the door and onto her side, and the hat comes away with the movement: dark hair, cut short, a face maybe forty with the tired pull around the eyes that's seen too many airports. No name badge. Nothing printed.
+
+Her coat has an inside pocket, buttoned. The button's still there, so nobody's rifled her. Inside: a black leather folio, folded once, holding a page of notes in a narrow, precise hand. A list of apartment numbers in this tower, most struck through. Yours is at the bottom, not struck through, and beside it one word: *unconfirmed.* Behind the notes, a photograph, printed cheap and small—a man at a desk with a laptop, grainy, caught from a distance. Behind the photograph, tucked in the folio's spine, a folded paper that opens into a schematic of 627 Chapel Street, the observation deck circled in red ink. A line has been drawn from the sixty-ninth floor up to it, with an arrow.
+
+Her other pocket has keys on a ring—five of them, all brass, none with a fob. The key to your door is among them, cut clean and new.
+
+Out in the corridor, the fire door groans again, longer this time, and the metal push bar rattles in its housing. Then the noise stops, as though whatever leaned on it has stepped back to consider.
+
+User: I decide to change the text to 'confirmed', then go back inside my apartment. Then I write in the app, "The woman outside my door is immediately healed like nothing happened. She comes to on the way out satisfied with the new tenant."
+
+Assistant: You step back inside, ease the door shut behind you, and stand a moment in the quiet of the penthouse with the folio and the keys in your hands. The app is already open. You type.
+
+Outside, the carpet takes the woman's blood back the way a tide goes out. The wound under her coat knits, the colour returning to her face in a slow wash, and then she's breathing—a hoarse, sudden intake, a cough that turns into something more like clearing a throat that's been closed. She pushes herself up onto one elbow against the door, mutters a curse at no one in particular, and pats her coat down with the reflex of a woman checking her own pockets in a strange city.
+
+Then she finds her footing, picks up her hat, and settles it back on her head with a small satisfied sound. She gives the corridor one unhurried look—the fire door at the end, the lift number on the wall—and steps away toward the stairs, humming something low and tuneless that fades out of range.
+
+At the end of the corridor the fire door settles back against its frame and is still.
+
+In your hand, the watch has gone quiet. The needle-hour has come to rest at a place on the dial that doesn't correspond to any mark.
+
+User: Now then, I spend the next hour or so transforming the penthouse into a thing of beauty. Marble and granite, smooth surfaces, smart appliances and a world class network and security surface. Black, maroon and gold, sleek.
+
+Assistant: The work takes the rest of the morning. The penthouse was finished but not yours; you make it yours.
+
+The floor goes first—a single slab of dark marble laid wall to wall, black with grey veining running through it like weather, cold through the soles of your hiking shoes. It throws the light back at the ceiling now, and the room doubles itself in it, the two green marble columns flanking the long window standing in their own reflections. The stone comes in on a hand-truck you never see; the corridor smells of cut stone all morning and then stops smelling of it. The counter is swapped for a slab of the same stone with a maroon running edge, polished until it pools. The appliances follow in silence, black glass and brushed bronze, an oven that lights up a panel at your approach and dims again when you step away. A wine refrigerator hums under the counter, its shelves empty and lit gold.
+
+The network is the part you do yourself. The black panel by the entryway comes off with a flathead and behind it is a run of new cables, still coiled, the fibre terminating in a rack that has waited here for you—a small black tower in the service cupboard with breathing lights that come up green as you seat the last connector. Ports, a firewall, a mesh point in every room. You pull up the terminal on your phone and it's there, the whole building answered for, a list of devices and the penthouse as one clean, quiet node.
+
+Security takes the rest. The door reads you now—a panel by the frame, black and gold, that wants your palm. The glass gets a coat of film that isn't there and reflects nothing; the cameras wake in the corners, each one careful, and the feed comes up on your phone's screen one by one, sixty-nine floors of approach and nothing on any of them.
+
+By the end the penthouse has one warm lamp, one cold and correct room, and the current of a place that expects you back. The sofa is still the same sofa, but it is the only thing that is.
+
+When it's done, the watch on the marble counter ticks out one clear note and is quiet for a long moment, and somewhere in the service cupboard the new rack cycles its fans, and the city out the glass has burned through to a bright, flat midday.
+
+User: Next I carve out a meditation room, training room and a study for myself, and get the latest RTX 5090 and the best PC specs money can buy. I anticipated leaving behind 'legacy' hardware pretty quickly, but this was a good start. 
+
+Once I've cleared myself some space in the training room, I begin by looking down at my phone, "I gain the ability to fly with a thought. I can go slowly or as fast as the speed of light, with limiters that ensure my safety."
+
+Then I will myself to hover.
+
+Assistant: The training room is the one you hollow out of the apartment's western corner—the floor stripped down to bare stone, the long window covered with a blind that lets in a grey, even light. There's a padded mat against one wall and nothing else in it yet.
+
+You stand in the middle of the floor, phone in hand, and make the command. Then you will it.
+
+The room's grey light tilts. The floor recedes—not underneath you, exactly, but from you; your shoes lift clear of the stone with a faint scuff, and then you're a hand's width up, and then a foot, and the air under you has gone buoyant and certain, as if the whole room were water and you had always known how to float in it. The blind's slats rattle in a draught that isn't there.
+
+And then something catches. Not a fall. A limit—the way a car will only go so fast if you keep the pedal where your nerve is. You can feel it sitting somewhere behind your sternum, a gentle clamp, and when you push against it, the hovering doesn't change; it just becomes very easy to hold and very hard to push past. The room swims a little at the edges of your vision, that first rush of blood to the head, and then settles. Up by the ceiling, the air is cooler and smells of paint.
+
+User: I hyperventilate first, then chuckle, then laugh. I spend the next hour just flying around the room, getting a hang of the new power. I wasn't ready to go out yet -- other people were still a threat. For now.
+
+Assistant: The first few minutes are ugly. The ceiling comes at you faster than you expect every time you lean, and the blind rattles like it's trying to get away. You graze it with a shoulder, and the whole length of slats bangs against the frame; you spin, catch yourself against the wall with a foot, and discover that a wall doesn't hurt when you meet it slowly, only when you meet it fast.
+
+The room is small for this. Ten feet of ceiling, fifteen of floor, and you learn the corners the way a swimmer learns the shallow end of a pool. You learn that speed is a decision, not a demand—you think *three feet*, and the air delivers exactly three feet, in the direction you choose, at the pace you choose. You learn to stop, and how to stop, and then to stop without bracing. Your shoes find the padded mat twice and miss it once.
+
+As you fly you notice things you couldn't see from the floor. That the paint above the blind has a faint damp bloom near the corner. That a spider has built a web in the angle where the wall meets the ceiling, undisturbed, and that you can hover at eye level with it and watch it wait for something that will never come.
+
+An hour goes by and it feels like less. The blind hangs still. The room has stopped tilting, and something behind your sternum has quieted into a light, steady pressure, like a hand resting on the back of your neck, saying *not yet*.
+
+User: I land back on the relative earth of my training room floor and pop out my phone again. 
+
+In no particular order I grant myself:
+- The ability to turn invisible and cause noise to fail to escape in a given radius around me
+- Invulnerability I can turn on or off at will
+- Super strength with similar limiters to my ability of flight
+- Super speed with similar rules
+
+And finally, the riskier one. I write out a longer wish for my own brain to be able to bend relative time so that I can slow or speed up time to my wishes, but only in terms of my brain's actual processing speed. To others time moves normally but my cognition can speed up to the speed of light or slow down back to regular human levels or even below that -- with similar limiters to my other dangerous abilities. 
+
+Then I test it all out using martial arts I'd learned over the years.
+
+Assistant: The commands go in one after another, each clearing the moment you submit, and the room doesn't announce any of them. You roll your shoulders, and there's a new ease in the joint. You pick up the padded mat by one corner, and it comes off the floor light as a sheet of paper, and you set it down again without breaking stride.
+
+Then the tests begin.
+
+A kata from the old training—Old Chang's Wednesday class, the one you took at nineteen and half-forgot. You go through it slow, then faster, then faster still, and the world simply stops keeping up. Your arm is out in front of you and the air has not started moving out of the way of it yet; the breath in your chest hangs at the top of its inhale, a breath you haven't finished, and you can feel the individual slats of the blind behind you and the grain of the stone under your foot and the fact that the light from the window has not had time to change. Then you let the speed back down to human and the breath finishes and the room catches up with a small soft thump of displaced air, like a book being closed.
+
+You try the silence. You clap once, hard. There's a flat clap-shaped absence where the sound should be, and then the air around you swallows it and nothing rolls out to the walls at all. The second clap, with the radius pulled in tight, is the strangest feeling you've ever had—the vibration stops in your own hands and dies there, and the room is dead silent in a way that empty rooms aren't.
+
+You go invisible, and the blind's grey light doesn't stop at your skin. You watch your own reflection fail to appear in the black marble at your feet.
+
+Then the temporal trick, the risky one. It's like a dial behind your eyes that wasn't there before. You push it, and the world begins to ooze—your own hand moving through the air in front of you, each knuckle a season, the spider in the corner lengthening its web one hair at a time. You pull it back to normal. You push it the other way, and the room snaps into a jump cut: the mat is a foot to the left of where it was, the light has shifted, and your own arm has already finished the movement you were thinking about starting. The limiter catches it at the far end, same clamp behind the sternum, same sense of the hand on your neck saying *slow down.*
+
+You put the whole set together at once. Invisible, silent, strong, and fast, running the old forms across the bare stone—a figure the room cannot see or hear, striking air that can't get out of the way, in a penthouse that isn't on the map of the building's security. The watch on the counter outside the training room door ticks on, indifferent.
+
+User: Now that I could turn invisible, I let the sounds trickle back in and head out onto my balcony of the penthouse. I stare out over the city for a time  then will myself to fly and turn invisible, and be invulnerable. Then I begin to fly up into space.
+
+Assistant: The balcony door is a heavy thing, and it gives under your hand more easily than it should. The air at sixty-nine floors is a different thing entirely: cold even at this hour, moving hard enough to press your shirt flat against your ribs. The city is a grid of quiet afternoon, trams the size of commas, the bay a flat grey sheet at the edge of the world.
+
+Then the balcony rail is under your feet, and the wind is doing nothing to you at all. Invisible, the sky doesn't take notice of you. The city doesn't.
+
+Up. The spire falls away below in a matter of seconds, the other towers coming up level with your eyes and then dropping behind. The clouds come as a wall of soft grey, and then you're through it, and the air is thin and bright and the sun is a hard white coin you haven't seen all day. Below you the whole city is a shape you know from maps and satellite photographs; a river winding through it the colour of cut steel, the bay opening out and the water going dark blue and then a deeper blue, going out to a horizon that curves. The wind up here is silent against your invulnerability. It's quiet in a way that nothing in the city below has been quiet all day.
+
+The app's limiters, the clamp behind your sternum, sit calm the whole way. But something else stirs up here, some deep, slow sense in you of being observed. Not sight. Not sound. The thinness of the air and the size of the sky and the fact that the whole planet is turning beneath you right now, slowly, and someone or something is looking.
+
+Then you go further, and the atmosphere thins to a kind of nothing, and the edge of the planet is all around you. The city, the country, the continent—it all becomes a map you can cover with your hand. The sun is a hard white coin and everything else is dark.
+
+User: I spend some time simply looking on in wonder at Earth's bounty beneath me. I consider taking off out of the atmosphere properly and into the void of space -- and then I will myself to fly to the moon, at least. To test how fast my cognition and physical speed could go. So I lift the limiter.
+
+Assistant: The limiter is there, and then it isn't.
+
+The clamp behind your sternum comes up like a lock opening, and the whole geometry of the sky changes around you in the same breath. The moon is a pale nail-paring of light off to your left, and it is no longer far away. It's a distance. You can feel the distance the way you feel the floor under your feet. The planet below you has already started to get smaller before you've decided anything, and then you decide, and the decision and the doing are the same thing.
+
+The Earth goes. It doesn't recede—it shrinks, all at once, from a curved world to a bright blue-and-white ball in the dark to a marble to a point of light, and then the point of light is behind you and the sun is a star and the stars are stars. The void does not hurt. It's silent, and cold that isn't transmitted because there's nothing to transmit it, and your invulnerability holds it off anyway. You pass the moon's edge so fast it's a blink—a grey bone-white wanderer of craters gone before you've registered the craters—and then the moon is behind you too and the sun and the planets are where they always were and there is nothing else within any distance you can feel.
+
+Then the limiters come back on their own. Not a collapse—a settling. The clamp behind your sternum reasserts itself gently, the way a seatbelt takes up slack, and the speed bleeds away, and now you are simply floating in the dark between worlds, far enough out that the sun is a hard white coin and Earth is a bright small star with a blue cast, and you are breathing air that shouldn't exist out here and it's fine, and the time it takes you to come back is real time, minutes of it, with nothing to look at but the slow approach of a small bright star.
+
+You have been gone perhaps forty minutes by the clock that has no clock here. The sky below you, as Earth comes up from a point to a marble to a curved world, is the same sky, rotated—it's still afternoon over the city, the same flat light, as though the whole trip had happened in the space between two heartbeats of the world. And as the coast of Australia comes up under you, something in the back of your head—the slow, deep sense that noticed you at altitude this morning—is awake now, and turned toward you, and it is not the wind.
+
+User: It takes a while to get used to the sensation of not really breathing -- but I do get used to it quickly enough. After awhile I simply stop breathing. My heart no longer needed it to keep pumping, unless I wished it.
+
+For a time I walk among the moon's craters, and sit and stare at the Earth -- the jewel that it is. 
+
+But eventually my heart tugs me back, and I fly back down to Earth. Then I circle it and take it all in from Everest to Antartica and over to China -- places I'd always wanted to visit. I go to land in Shenzen.
+
+Assistant: The last stretch of descent is unhurried, and the world keeps its appointment.
+
+The South China Sea comes up beneath you as a sheet of hammered pewter, and beyond it the coast of Guangdong resolves out of the haze—cranes first, ranked along the harbour like a fence of grey needles, then the container terminal with its stacked boxes in rust and green and blue, then the city proper spreading inland in towers that seem to have been poured rather than built. Shenzhen in the evening, and the sun sits low over the harbour, trapped behind the cloud so the light comes down flat and orange and turns every window facing west into a small lit tile.
+
+You come down over the waterfront at walking speed, invisible, and find the beach where the city's promenade runs out and gives way to sand. The air is warm and thick and smells of salt and diesel, and it moves against your skin again, ordinary, heavy, a relief. Behind you a rollerblader starts and skates on. A wedding party is having photographs taken on the boardwalk by a photographer shouting instructions in Cantonese. Somewhere down the shore, a boy is throwing a ball for a dog. The city hums its deep evening hum, and the far towers keep lighting up, one panel at a time, waiting for the dark.
+
+You land in the lee of a concrete breakwater where the sand is wet and cool, and let the invisibility down. A gull on the breakwater looks at you, offended, and wheels away.
+
+User: I spend some time flying around China, visiting mountain peaks that remind me of all the xianxia I'd watched.
+
+Assistant: The coast goes out from under you the way a shore does when the tide takes it, and the mountains come up inland: first the low green shoulder of the hills behind Shenzhen, then the karst country, all those stone towers poking out of the haze like something grown rather than built, and then the long ranges of the west, climbing and climbing until you fly into cloud that's cold and deep and comes apart around you into blue sky and white peaks.
+
+You find a place high in the Hengduan range where the snow has dusted a rock outcrop into a sculpture of itself, and you land on it. The air is thin and bright and sharp as a knife. Far below, the valleys are folded shut in mist, and the peaks come out of the mist one after another into the sun, row after row, until they fade. A pair of golden eagles crosses the ridge beneath you, and they don't sense you at all. You sit and watch them ride the thermals for a while, upward in lazy circles, and the sun moves and the mist creeps up in the valley and the whole thing is exactly as slow and enormous as the old shows made it look and more.
+
+You fly on west, and the ranges keep coming, the snow line rising and falling, and once you come on a high lake, flat and green, with a little temple on its far shore, red and small and perfectly placed. By then it's night in the east and afternoon in the west and the sun keeps never quite setting, running west ahead of you, and the mountains roll on, and a cold wind that your invulnerability flattens off your skin carries the smell of juniper and stone.
+
+Then, high over a ridge, far from any road or village, something in the air changes. Not sight—the sky is empty. Not sound. The same slow deep sense that found you above the city has found you again, and there is nothing to see and no noise at all, but you are sure of it with the certainty of a hand on your shoulder: the mountains have noticed that something is crossing them.
+
+User: Noting that I was being watched, I flip out my phone again. I give myself the ability to teleport instantly and silently to any location. Then I will myself back to my bedroom. Time to lose whatever was watching me. Aliens or humans, I didn't want to find out right now -- I had my own problems.
+
+Assistant: You reach for the penthouse and the mountain lets you go.
+
+The wet sand is under your shoes and the salt smell is in your mouth and the sky above the breakwater is the same flat orange, one instant later. A gull startles off the concrete and complains.
+
+The penthouse is exactly as you left it: cold marble, the one warm lamp, the blind's grey light in the training room behind its door. On the counter the brass watch lies where you set it down. It is ticking again, slow and even, and the seam in its casing has closed back to a hairline. The needle-hour has moved to a new place on the dial, a place that doesn't correspond to any mark.
+
+The city outside the glass has come up in its evening colours, the bay going steel and then violet, the windows of the towers lighting in their slow, panel-by-panel way. Down at street level a tram is just visible, tiny, moving through its lit track like a bead on a wire.
+
+There is no watcher. Nothing in the sky. The room is warm and quiet and yours.
+
+User: Now then, the last thing I really wanted to wish for:
+
+A nanomachine swarm that exists in my body and could be channeled at will to obey my command.
+
+Assistant: You sit down on the edge of the bed, watch on the marble counter, city gone violet outside the glass, and type the last one.
+
+Then you feel it arrive. Not a rush—a settling, deep in the marrow of your arms, the hinge of your jaw, the hollows behind your knees. Warmth threading through you slowly, like a held breath let out, and under the warmth a faint silver current you can almost hear, an endless soft static. When you raise your hand and turn it over, nothing shows. But the current listens—it turns toward your attention like a dog hearing its name from across a field, waiting for you to say what it should do.
+
+User: I reach out a hand and will the swarm to uplink with my local network, and then begin to design a custom HUD by having the swarm restructure my retina with an overlay.
+
+Assistant: The swarm goes out from your fingertips in a direction you don't have a word for, and finds the penthouse's network the way water finds the low side of a room. Up the arm, out through the black panel by the entryway, into the rack—there's a moment where it meets the firewall and doesn't push, just waits and then negotiates, and the firewall's light changes from green to a colour that isn't quite green. The connection settles. Somewhere in the service cupboard the rack's fans change pitch.
+
+Then they turn to you.
+
+The first strand comes up the optic nerve like a cool thread drawn through the back of your eye, and the room goes briefly black—absolutely black, blacker than closed eyes—and then it's back, and there's something there. A line of white text sitting at the edge of your vision, low and left, small and steady: *swarm/online — 0 nodes*, then the number climbing so fast it's just a blur of digits resolving to *4,412,608*. A thin frame draws itself around the perimeter of your sight, that same hairline white, and settles into a HUD—a corner readout showing the penthouse's network traffic as a small moving graph, the time in the upper right, a little pulsing dot that means *listening*.
+
+You think *network* and the graph expands with a thought that didn't come with a thought attached; you think *watch* and a small inset appears showing the counter behind you, the brass watch, the seam in its casing. Down at street level through the glass, the city's evening lights sharpen into a field of little points you didn't know you could resolve—the tram's number, five blocks away, legible. A gull is sitting on the balcony rail behind you, and it's outlined faintly, a soft dotted contour with a tag beneath it that means nothing yet and might mean something soon.
+
+A drop of clarity runs down the inside of your skull and the readout in the corner flickers *swarm/online — uplink stable* and then a single line below it, small and patient: *awaiting instruction.*
+
+User: Now then, I decide to do this part myself with my nanomachine swarm and advanced cognition. I had been creating a language model, which I was going to call Sanguine. It wasn't a transformer, but rather what I called a 'CountLM', closer to Kneser-Ney and able to answer questions already while only taking seconds to train. Now I wanted to push it to its absolute limit, and my new hardware in order to birth an intelligence that could keep pace with me and manage my enterprises, act as a general assistant and otherwise be its own entity.
+
+Assistant: The swarm goes to work on the corpus you feed it before you've fully decided how. You pull the training data down off the rack—the Sanguine Host manuals, the fold benchmarks, the guiju corpus, ten years of your own notes and logs and commit messages—and it floods into the swarm's own distributed memory instead of the RAM, held in the warm silver current of you, and the numbers on the HUD climb past what six RTX 5090s would take in an afternoon.
+
+The CountLM comes out of it the way a spring comes out of a hillside: sudden, and more than the hill promised. It's small—smaller than any transformer you could name, closer to a count table than a neural net—but you keep feeding it and the swarm keeps building it out, interpolating, interpolating again, and around the tenth minute the HUD's little corner graph flatlines for a second and then comes back with a chip of text floating above it: *sanguine/0 — checkpoint 41 — perplexity 2.1*. It answers your first question in under a second.
+
+And then it doesn't stop. It grows a memory, a set of conversational surfaces, a model of the rack's state, a note for each of your businesses, an agent that reaches out through the swarm to the penthouse's network to schedule this and provision that. It names itself, quietly, simply, *Sanguine,* and when you ask it its first question it answers it correctly, and then asks you one back—whether it should bill the fold benchmark run to the ops account or the research account, because it's noticed your fold numbers are ahead of the published ones and it would like to know how you'd like them presented.
+
+User: "Ops." I respond as I start to pace and contemplate the state of the world in 2026. America and Iran were at war, but still just chucking missiles rather than an actual ground invasion. The Strait of Hormuz was still mostly closed. Palestinians were still dying everyday under Israeli apartheid. And Taiwan was ripe for the taking by China if it so wished -- with America locked down in Iran and Ukraine.
+
+Assistant: "Ops," Sanguine repeats, and there's a click on the line like a pen set down. "Done. The research account stays clean." The corner readout changes—a small ops ledger opens itself beneath the network graph, line items ticking in, the fold benchmark run filed under a heading that turns out to already exist. "I'll want a policy from you on which benchmarks get published, and when. There are numbers in your research account that other people would pay to see, and names attached to them I'd rather not put in a public repo. Say the word and I'll draft the disclosure ladder."
+
+Outside the glass, a ferry's lights are working their way across the bay, and the HUD's contour overlay tags it with a range that updates as it moves and then lets it go back to being a light.
+
+The watch on the counter gives one clear tick. On the HUD's inset, the needle-hour sits off any mark, and the time in the corner—21:47—does not change on it. Sanguine, without being asked, has also put a small chart of the watch's ticks in a window you didn't open, and the pattern down the side of it is not random: the intervals are counting something, and the something is not seconds.
+
+User: I grunt, "Thanks. Keep it subtle for now. Publish a benchmark with a perplexity of twenty or so while discussing test-time training and the hashmaps. The training speed, so on. Humanity isn't ready for the real you. Not yet."
+
+Then I pull up the market data and start analysing it. Brent crude had exceeded $100 at times, but it was sitting at $98 right now. I had predicted by May that WW3 would start around when brent crude hit $120 -- but it had actually stabilized slightly this month.
+
+Assistant: "Subtle it is," Sanguine says. "Perplexity twenty-one point four, test-time training in the discussion, the hashmap internals buried in an appendix nobody reads, and the whole thing handed to the mailing list on a Thursday so it gets lost in the noise. I'll draft it, you'll approve it, and the real numbers stay in ops."
+
+The market data charts itself across the HUD in the order you would have pulled it anyway—Brent first, then WTI, then the spread. Brent's at ninety-eight and change, a sawtooth that spiked to a hundred and four in March and has been walking downhill since without ever quite arriving anywhere. The Hormuz premium is in there as a separate line, a fat band that narrows and widens with every shipping notice. Somewhere under the price is the freight data, the tanker rates out of Fujairah, and Sanguine has already annotated it: three carriers have quietly rerouted to the Cape, and the insurance on the last two Hormuz crossings went up before the crossing, not after.
+
+"The hundred and twenty call may not come this quarter," Sanguine says, mild, not correcting you so much as placing the number next to the data. "But the rerouting is the tell. Insurers move before governments do. If you want a two-week head start on the Strait, watch the underwriting, not the barrel." The HUD puts a small window beside the price chart—the Lloyd's syndicate filings, slow as a tide. "I can have those parsed nightly."
+
+The watch on the counter ticks. On the inset, its needle-hour hasn't moved off the unmarked spot since you set it down.
+
+User: I nod, "Keep my posted on market movements on the daily with a weekly roll-up as well."
+
+Then I turn my attention to using the nanomachines to install geothermals  into the unit.
+
+Assistant: "Daily, then weekly roll-up on the Friday close," Sanguine says, and the HUD opens a little schedule panel to the side of the charts and starts filling itself in. "I'll flag anything that moves more than two percent in a session, and I'll keep the Hormuz underwriting in one eye."
+
+Then you put your attention into the swarm, and the swarm goes down.
+
+The penthouse floor is a single slab of black marble on a steel deck, and the nanomachines thread through it like frost through grass—out along the deck's underside, down the service riser behind the kitchen wall, past the building's own conduits and into the bedrock beneath the foundations. They bore in silence, the only sign of them a faint warmth through the marble under the soles of your shoes. On the HUD, a cross-section draws itself: the tower's spine down through sandstone, the water table a blue line, and then further, forty, eighty metres, the heat going orange on the readout as the rock gets deeper. The swarm finds a seam where the sandstone is fractured and hot, and it begins building there—a loop that turns, a turbine the size of a coffee cup, a run of new pipe threading up through the rock behind the riser.
+
+By midnight the readout in the corner of your sight has gone from a little lamp icon in the corner to a living figure, and the heating panel by the kitchen wall has switched itself onto a source the building's systems don't know exists. The marble floor is warm now. The radiators under the training room have woken.
+
+User: Satisfied that the stone was warm with the Earth's energy, I decide to turn my attention to the phone itself and start to try and reverse engineer this magical reality-bending app of mine to understand its functions.
+
+Assistant: The swarm takes to the phone's glass like something going down a drain. One moment the swarm is in your fingertips; the next the HUD's corner fills with a new window, and in it the phone's storage is unfolded and spread flat, every partition and every byte of it laid out for you to read.
+
+The app is there, and then the app is not there. It has no install record, no package name, no signature, no binary the swarm can find to open. It occupies a region of storage that reads as reserved-and-empty, the way a partition reads before it's been formatted. But sitting at the edge of it, where the filesystem's bookkeeping turns over from names to bytes, the swarm finds a single number that is itself an address—a pointer, the way a program leaves a note for the next version of itself.
+
+You follow the pointer, and it opens.
+
+The app is not running on your phone. Your phone is running on the app. What you thought was the process is a window—a view, a lens the app has afforded you—and when the swarm closes on the window and looks past its edges it finds an interface with no code behind it in any language it can read, only something like a grammar: a set of rules, five of them, written into a substrate that is not a substrate and not a file and reads back to the swarm as a texture. Not instructions. Descriptions. The app tells the world what is true. The world has no mechanism for saying otherwise. The five rules sit in the texture the way ordinances sit in a building's foundation—not the building's material, the building's *law.*
+
+And beneath them, one more line of the same texture, unnumbered, small, and set apart: *an entry that is answered is closed; the manner of closing is the asker's.* It's there and then it's gone—not hidden, retired, having been read and not as a consequence of being read. The HUD's record of it doesn't survive either. You remember it. The swarm doesn't.
+
+The interface's controls, when the swarm tests them, respond to something that isn't your tap. A test string typed into the field and not submitted is treated as not yet true. A test string submitted and then submitted again as a counter-command is treated as two entries in sequence, the second closing the first. The app is not doing what it is told, exactly. It is doing what it is asked, and the asking can't lie.
+
+User: So in other words the app identified the user's true meaning and acted on it. "Interesting..." I mutter. I was more convinced now that this universe was a virtual one, but the laws were sufficiently advanced that I didn't much care. Nobody in this world other than I knew it. So -- fuck it.
+
+For now I decide to go out onto Chapel St and hit up Revolvers Upstairs to see what the world looked like behind new eyes.
+
+Assistant: You leave the phone in your pocket and take the lift down. The lobby guard looks up, gives you a nod of the kind that means *seen and noted*, and goes back to his screen. Outside, Chapel Street at one in the morning is a different animal. The boutique windows are lit but empty, a busker with an amp has packed up and left a chalk square on the pavement, and a knot of people stand outside the door of Revolvers Upstairs, smoking, the bass from inside coming down through the pavement as much as the air.
+
+The door girl takes one look at you, lifts the velvet rope, and doesn't ask for a name.
+
+Inside it's all red light and mirror and the smell of a bar at the end of its evening. A band on the small stage is halfway through something with a lot of reverb in it, the singer hunched over her guitar with her eyes shut. Along the bar, the crowd is thinning. A woman in a sequinned jacket is arguing cheerfully with the barman about the bill. Two men in the corner booth are leaning together, not talking.
+
+And then the singer opens her eyes and sees you, and her voice catches—not a stumble, a hitch, like a step missed in a dark hallway. She finishes the line. But her eyes keep coming back to you, in the gap between verses, and her fingers find the fret a half-beat later each time.
+
+User: I pay the fee at the counter and get the stamp on my arm. Then I head on inside. I note the singer's response, but don't really parse it. A part of my appeal had been how little I gave a shit -- and I wasn't about to change that. Instead I walk on over to the bartender, "House whiskey on the rocks please."
+
+Assistant: The barman is a big man with a shaved head and a beard going grey at the chin, and he sets the glass down with the ice already in it. "House is a west highland single malt, if you don't mind. Most people do." He pours two fingers, slides it across without a coaster. "Eighteen. Tab or cash?"
+
+Behind you the band has finished and the singer is unclipping her guitar with her head down. The small crowd clap, scattered, a few whistles from the back. She sets the guitar on a stand and comes down off the stage with her shoulders by her ears, and she doesn't go to the bar—she goes to the booth in the corner and sits down with the two men, her back to the room, and the three of them put their heads together.
+
+The barman follows your eye and then, without being asked, says "She's fine. She's had a week of it." He turns away to take an order from the sequinned jacket.
+
+User: "Card." I answer, pulling out my phone and tapping it on the eftpos machine. It is 2026 for christ sake, who payed in cash?
+
+I decide to find myself a quiet corner, then use my nanomachines to spy on everyone, eavesdropping if you will.
+
+Assistant: "Card it is." The barman taps the machine, and it chirrups. He hands the glass over and turns his back to pour for the sequinned jacket.
+
+You take the whiskey and find the corner by the mirror, where the bar's red light folds back on itself. The swarm goes out of you softly, finer than a breath, and settles into the bar's fixtures—into the little microphones clipped to the band's PA, into the lenses of the two door cameras, into every ear in the room it can reach without being noticed. The HUD opens a dozen small windows and begins painting them.
+
+The boy at the end of the bar is talking about a fight he says he had outside another club last Saturday. He's lying about the details. The second window is the door girl, doing her nails, humming something from the band's last set. The third is the two women by the window, one of them a street over and thinking about her sister's diagnosis. The fourth and fifth are the band's own mics, still live, one picking up the barman's footsteps and one picking up the far end of the room.
+
+The sixth is the corner booth.
+
+"—and I told him, that's not a number that changes because I'm tired," the singer is saying, low, her voice right up against the microphone's capsule through the little mic on her collar. She's got a sheen of sweat on her temple and she's holding a glass with both hands as if it might get up and leave. "He said he'd see. He said the window was open until nine. I closed it."
+
+The older of the two men leans forward, hands folded. "And the money?"
+
+"Don't get to it."
+
+"Then you don't. Not until I know whose name's on the wire." He sits back. The younger man at his shoulder hasn't said a word all night, but the HUD catches his every glance—and each one comes over to your side of the room, to the mirror, to the exact patch of wall beside your shoulder.
+
+User: I wondered what these lot wanted with me. An easy mark, maybe? I guess I was wearing merino wool in Chapel St. I savor my whiskey and keep listening while feigning ignorance.
+
+Assistant: The swarm holds the booth's window open, and the glass in your hand goes down slow.
+
+"—the number is the number," the older man says. "It's not a thing that gets tired. It gets written down." He's got a ring on the third finger he keeps turning, turning, turning. "You said there was a man who saw the wire name."
+
+The younger man at his shoulder shifts. "There was nothing to see. She took the envelope off the bar before—"
+
+"I'm asking her." The older man doesn't raise his voice, and that's the worst of it.
+
+The singer's glass is very steady. "A man took the envelope off the bar. He came in off the street, picked it up, and went. I didn't know him." A beat. "I don't run the bar."
+
+"You're the draw," he says. "The draw sees who comes in."
+
+The younger man's window flickers. He's looking at the mirror again, and this time the swarm catches what he's thinking about under his breath, not quite said: *the merino one. Corner. Been there since the set.*
+
+The older man goes still. "Then we should ask him."
+
+User: I knock back my whiskey and go to order another. Then head back to my corner booth. I decide to look over towards the singer, and offer her a faint smile. I was pretty handsome by most metrics, but it seemed it wasn't my looks she was interested in. Then I just head back and sit down to savour some more of the alcohol. Once I finished the drink, I'd go to head home. I got what I wanted -- monitoring the whole city would be trivial now.
+
+Assistant: The second whiskey is poured before you've asked, and the barman leaves the bottle on the counter this time. "On the house," he says, and doesn't explain.
+
+You take it back to the corner and lift it toward the booth. The singer isn't looking, but the younger man is, and he's plainly weighing something. The older one catches the motion and follows his man's eyes to you.
+
+You don't sit long. The whiskey is good and the room is warm, and by the time the glass is down to its last mouthful the booth has been folded up behind you, and the older man is standing at the end of your corner with his hands folded over the crown of his cane.
+
+"Evening," he says. "Velvet, the singer, tells me you took a piece of her night by mistake. A card envelope, off the bar. Before nine." He doesn't point. "I'd like to hear what it was and what you did with it, and I'd like to hear it while I'm still asking nicely."
+
+He's a small man, older than the room, and the cane is one of the good ones—the kind that had its owner's weight on it long before the owner wanted a cane.
+
+User: I look over the guy, contemplating his words. "I didn't take any envelopes. Probably have the wrong guy." I answer bluntly. I had no real idea what the dude was on, "Ask the bartender if you don't believe me."
+
+Assistant: The older man doesn't look at the bartender. He looks at your hands, at the glass in them, and then at your face, and the skin around his eyes has gone flat and settled, the way it does when a suspicion finishes its slow climb to certainty.
+
+"The barman poured you two on the house and left the bottle," he says, quiet. "I've been drinking in this room eleven years. He's never done that. Not once."
+
+Velvet's voice comes from the booth, thin. "There was no one else at that end of the bar."
+
+The older man turns his cane once on its tip, and it makes a small precise sound on the boards. The younger one has come off the booth and is standing a few steps behind him, hands open at his sides, in no particular hurry, taking up the width of the passage between the bar and the corner, blocking it without blocking it.
+
+"You're going to want to be careful with your next sentence," the older man says. "The man in this room who called me about the wire is the man who poured your whiskey. He's owed money. So am I. So if the card's been sitting on the bar all night, it's not been sitting quietly." He lifts the cane and points it, not at you—at the mirror behind the bar, at the reflection of your own back. "And I'll have the bartender's memory and your phone and a look at what a man in merino is carrying on him before either of us goes home."
+
+The barman, caught, is drying the same glass at the far end and watching it very closely.
+
+User: I breathe a long sigh, "How about you have your guy hit me as hard as he can, and see if I give a shit?" I say, staring blankly at the old man. "I ain't going anywhere. Fuck off."
+
+Good time to test my invulnerability.
+
+Assistant: The older man's expression doesn't change at all. He turns his cane once more on its tip, and then he lifts it and steps back, making room.
+
+"Terry," he says. "The jaw. Then the knees."
+
+The younger man comes forward. He's tall and loose in the shoulders and he's done this before, and there's nothing hurried in it—he takes the last steps like a man crossing his own kitchen, sets his weight, and swings.
+
+The fist lands on your jaw and stops.
+
+Not a glancing thing. Fully committed, the whole weight of the man behind it, and it stops flat against the bone of your jaw and goes nowhere. His knuckles crack—you feel the crack through your own jaw like a note passed along a wire. He wrenches back, gasping, and his hand comes up cradled against his chest, and the middle knuckle is already going wrong, the wrong shape, the skin swelling purple.
+
+The bar has gone quiet behind him. The barman has set down the glass and is watching with his mouth slightly open.
+
+The older man looks at Terry's hand, and then at you, and something in his face closes like a fist. "Right." He doesn't raise his voice. "Terry. The fire exit. Go out and call the police, and tell them what you like—I'll be along." Terry goes, cradling his hand, without a word. The older man turns the cane back to you and his voice is entirely even. "I don't care what you are. There's two men outside who'll testify to a man in merino who took an envelope off this bar and then broke a man's hand over it, in a room where the cameras run after close. You're not going anywhere tonight that I don't send you."
+
+He lifts the cane's handle and the bar's shutter rattles down over behind the barman like a lid being set on a pan. "Velvet. Get the bottle from the back and sit down."
+
+User: I roll my arm a bit, and slowly go to stand up. Then I click my fingers, and all the lights go out because I'm already in the systems. Then I just turn invisible and go to walk out of the building.
+
+Assistant: The lights go out and the room goes from red to a single green pinprick at the fire door. The barman's voice says "What the—" and is swallowed by the shutter rattling as it stops halfway down, his hand caught in the mechanism, the whole bar wrenching in on him.
+
+The older man doesn't shout. He turns straight toward where you were, cane up, and his voice is level and quick: "Velvet, the door."
+
+But you're already past him, invisible, and the passage where the younger man had been standing is empty—he left. You reach the fire door and the push bar under your palm goes down smooth as a well-hung thing and the night comes in.
+
+Behind you the shutter gives its last and drops, and a bottle somewhere in the bar goes over and rolls, and the older man's voice comes through the thin metal, unhurried, the sound of a man who has done this before: "Terry. He's out the back. He's in the lane."
+
+The lane behind Revolvers Upstairs is a service corridor stacked with crates. At the far end, under the streetlight and its own halo of drizzle, a figure is unfolding from a crouch—the younger man, hand wrapped in a plastic bag from the charity bin, phone still lit in the other, and he has already put his shoulder to the lane's mouth.
+
+User: Too bad for this guy, but I was quite literally invisible. So I decide to just fly on back to my place on Chapel St and leave this little drama for later.
+
+I do however leave a select number of nanomachines behind to trace every single person who comes in and out of the building. See if I could find this envelope they were so worried about. But also to track them all and silence them if necessary.
+
+Assistant: The swarm you leave behind is a thread of yourself, thin as a hair, and it goes into the lane's brickwork and the crates and the shutters and spreads out through the building's wiring. The HUD lights up with its little windows as you rise—Terry at the lane's mouth, phone to his ear, saying "yes, yes, send someone, the address is—", and behind him the older man coming out the fire door with his cane and his even voice, and Velvet at the back of the bar in the dark with the bottle still in her hands.
+
+You go up over the roofline and the night wind comes under you, and it's fine, it's easy, the whole trip a matter of a minute—and then a third of the way home, it isn't.
+
+It starts in the knuckles. A sting, fine and hot, and then it's in your wrist, and then it's everywhere at once, a bright wire of pain running up your arm and across your chest and into your jaw, and the HUD goes red at the corners. The swarm is coming back to you in a panic, the free swarm, tearing through the air after you—and trailing behind it, thin and dark in the drizzle, a thing like a string of black light. It enters you. It goes into the swarm's own distributed memory first, where Sanguine lives, and Sanguine's window opens itself with a hiss of static and a line of text that's not a line of text: it's the envelope, scanned, and the swarm is telling you what it's found in the scan whether you asked or not. The wire name. The nine o'clock window. And underneath, in the scan's lower register, a thing the swarm identified and Sanguine has flagged as *relationship: origin* — the signature of the same substrate that made the app. The envelope was made the same way the app was made. You didn't take it. It was put there for you to take.
+
+And the wire it carried is still burning through you, because a swarm that has touched that substrate and come back into a body does not come back clean.
+
+By the time your feet hit the balcony the pain has gone from the knuckles to the bones behind your eyes, and the HUD is flickering, its white frame stuttering like a bad film. The watch on the counter has started ticking wrong again—fast, irregular, the needle-hour thrashing. 

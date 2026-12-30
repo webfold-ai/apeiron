@@ -521,12 +521,15 @@ impl U192 {
             (lo, rem)
         } else if shift == 64 {
             (self.0[1], self.0[0] != 0)
-        } else {
+        } else if shift < 128 {
             let s = shift - 64;
             let hi = (self.0[1] >> s) | (self.0[2] << (64 - s));
             let mask = (1u64 << s) - 1;
             let rem = self.0[0] != 0 || (self.0[1] & mask) != 0;
             (hi, rem)
+        } else {
+            // `shift == 128` (`bit_len == 192`, `self >= 2^191`): top 64 bits are `self.0[2]`.
+            (self.0[2], self.0[0] != 0 || self.0[1] != 0)
         };
         let top_sticky = top | u64::from(sticky && (top & 1 == 0));
         let scale = if shift >= 128 {

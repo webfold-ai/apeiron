@@ -1,0 +1,3 @@
+command: ./oracle $LIB synth/Q5_K.synth.bin 13 --stream
+type 13 dequantize_row_q5_K tensors 0 blocks 65536 elems 16777216 nan 0 maxabs 127930176 sum 0x007f71120bebe3c7 xor 0x000000004e8cd0eb mix 0x463c263fcd341353
+rc=0

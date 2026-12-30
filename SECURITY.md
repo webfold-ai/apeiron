@@ -29,10 +29,10 @@ Before 1.0, fixes land on `main` and in the next `0.1.x` patch release; there ar
 
 In scope:
 
-- **GGUF input.** The GGUF reader (`src/format/`) and `Engine::open` (`src/engine/`) take untrusted
+- **GGUF input.** The GGUF reader (`nous/src/format/`) and `Engine::open` (`nous/src/engine/`) take untrusted
   model files. A crash, hang, unbounded allocation or out-of-bounds access from a crafted file is a
-  vulnerability. Both are fuzzed (`fuzz/`).
-- **`unsafe` code** in `src/engine/`, `src/gpu/`, `src/map/hashtrinity/` and `src/map/table/`. Undefined
+  vulnerability. Both are fuzzed (`nous/fuzz/`).
+- **`unsafe` code** in `nous/src/engine/`, `nous/src/gpu/`, `src/map/hashtrinity/` and `src/map/table/`. Undefined
   behaviour reachable from safe public API is a vulnerability.
 - **The hash tables** (`src/map/table.rs`, `src/map/hashtrinity/`): a key set that drives a lookup or insert
   into unbounded probing or allocation is a vulnerability.
@@ -49,6 +49,6 @@ Stated limits, reported as known rather than as vulnerabilities:
 
 ## No network listener
 
-The crate opens no socket: there is no network listener, server or client in `src/` or `examples/`.
+The libraries open no socket: there is no network listener, server or client in `src/`, `nous/src/`, `examples/` or `nous/examples/`.
 Any network exposure is the embedding application's. A change that adds one is a security-relevant
 change and is reviewed as such.

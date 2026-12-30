@@ -357,7 +357,7 @@ theorem lever_ceiling (keep cuts' : List Nat) (h : ∀ a ∈ keep, a ∈ cuts') 
 example : maxOf [(1 : Nat), 2, 5] ≤ maxOf [1, 2, 5, 3] :=
   lever_ceiling [1, 2, 5] [1, 2, 5, 3] (by decide)
 
-/-- `layer_cfg` (`src/gpu/decode/upload.rs`) reads two `F64` carriers (`rms_eps`, `rope_theta`) per layer
+/-- `layer_cfg` (`nous/src/gpu/decode/upload.rs`) reads two `F64` carriers (`rms_eps`, `rope_theta`) per layer
 at upload, so a load of `nLayer` layers performs `2 * nLayer` conversions and a decode of any token
 count performs none: the conversions are paid once at load, outside the per-token cost.
 Cost model only; no hardware timing is claimed. -/

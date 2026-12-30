@@ -6,11 +6,11 @@ import Mathlib.Data.List.Sort
 import Mathlib.Tactic
 
 /-!
-# The ML Primitives Bridge — libtorch's load-bearing ops are `x = B/U` operations
+# The ML Primitives Bridge — libtorch's load-bearing ops are folds and normalisations
 @name What PyTorch Is Really Doing
 @child The thousands of operations in a popular AI toolkit turn out to be a handful of moves wearing different hats. This shows the big ones are really the same one rule.
-@scientist libtorch's load-bearing ops (matmul, softmax, flash-attention, sort, Bellman, the quant floor) collapse onto x = B/U (state = Boundary over Undifferentiated-drag) and the accumulator fold; some rows are algebra, some are labelled readings.
-@engineer `contraction_is_fold` (matmul), `softmax_is_bulk`/`softmax_shift`, `osFuse_is_add` (flash-attention tiling), `sorted_is_unique_floor` (sort), `bellman_fixed_point_is_monad` (RL), `output_error_is_function_distortion`/`aware_scale_is_the_chart`/`weight_only_is_dual_blind` (quantization — the floor's lever is the dual's precision, α=½ forced).
+@scientist libtorch's load-bearing ops (matmul, softmax, flash-attention, sort, Bellman, the quant floor) collapse onto two shapes: the associative fold (a contraction, a tile merge, a sort key) and the normalising division (softmax's `e^{xᵢ}/Σ e^{xⱼ}`). These are folds and normalisations, not instances of the corpus's second-order principal form; some rows are algebra, some are labelled readings.
+@engineer `contraction_is_fold` (matmul), `softmax_is_normalising`/`softmax_shift`, `osFuse_is_add` (flash-attention tiling), `sorted_is_unique_floor` (sort), `bellman_fixed_point_is_monad` (RL), `output_error_is_function_distortion`/`aware_scale_is_the_chart`/`weight_only_is_dual_blind` (quantization — the floor's lever is the dual's precision, α=½ forced).
 
 The PyTorch/libtorch op surface (2,691 registry ops; 1,024 pure compositions with no kernel;
 546 pointwise + 103 reduction, all through ONE iterator + a lambda; every convolution lowered to
@@ -20,18 +20,18 @@ labels the ones that are readings.
 
 ## The rows
 
-1. **Contraction is the B/U accumulator fold.** A matmul entry is a commutative-monoid sum of
+1. **Contraction is an accumulator fold.** A matmul entry is a commutative-monoid sum of
    products (`contraction_is_fold`); the blocked form is `TrainingCollapse.gram_stack`.
-2. **Softmax is `x = B/U` at the drag `U = Σexp`** (`softmax_is_bulk`), it normalizes
+2. **Softmax is a normalising division by `Σexp`** (`softmax_is_normalising`), it normalizes
    (`softmax_sum_one`), and the max-shift is the monad cancelling, exact (`softmax_shift`).
 3. **Flash-attention tiling is the accumulator merge in a chart.** The online-softmax pair
    `(m, s)` is a chart on `s·e^m`; the tile merge read through it is plain `+` (`osFuse_is_add`),
    so regrouping is exact by ℝ's `add_assoc` (`osFuse_grouping_free`) — the
-   `HashTrinity.fusion_is_commutative_monoid` law at the log-sum-exp chart.
+   `HashTrinityCore.fusion_is_commutative_monoid` law at the log-sum-exp chart.
 4. **Sort is collapse to the canonical floor.** The sorted form is the canonical key of the
    permutation orbit (`sort_key_classifies`), its unique floor (`sorted_is_unique_floor`), and a
    `Collapse.Seed` instance (`sortSeed_decides_perm`). The Coord face's native gradient; topk =
-   the B/U accumulator at the max-monoid.
+   the max-monoid's fold.
 5. **The Bellman fixed point is the monad.** TD ≡ 0 iff the return field is conservative
    (`bellman_fixed_point_is_monad`), a converged value extracts nothing
    (`converged_extracts_nothing`), the advantage captured per loop equals the injected flaw
@@ -51,8 +51,8 @@ labels the ones that are readings.
   quadratic landing (`TrainingCollapse.newton_step_lands`);
 * the solve (`TrainingCollapse.ridgeHead_unique`), the streaming fold (`gram_stack`),
   weight-as-repetition (`gram_replicate`);
-* embedding/gather is the dictionary GET (`HashTrinity.map_lookup`), scatter-add the B/U merge
-  (`count_two`); dispatch (`HardwareProjectionDispatch.dispatchHP_eq_K_state`) and write
+* embedding/gather is the dictionary GET (`HashTrinityCore.map_lookup`), scatter-add the
+  additive merge (`HashTrinityCore.count_two`); dispatch (`HardwareProjectionDispatch.dispatchHP_eq_K_state`) and write
   reordering (`StateVectorMemoryModel.store_store_swap`).
 
 Proved (Mathlib): the sort row's `mergeSort` wrappers and the contraction row's matrix
@@ -62,11 +62,12 @@ marker table, the value function as the potential `ψ`; float's
 broken `add_assoc` is the genuine numerics residue — the chart law is exact over ℝ, fp rounding a
 lossy applicative whose residual Kahan-style carrying stores (the ③ Gen face).
 
-Operational forms in `Runtime/Model.lean §5d`; catalogue in `theory/THE_HASHMAP_PATH.md`.
+Operational forms in `Runtime/Model.lean §5d`. The `theory/THE_HASHMAP_PATH.md` catalogue this
+paragraph used to cite is not in this tree.
 
 ## Which rows are algebra and which are the reading
 
-* **Proved (native):** the algebra of every row — `softmax_is_bulk`, `softmax_sum_one`,
+* **Proved (native):** the algebra of every row — `softmax_is_normalising`, `softmax_sum_one`,
   `softmax_shift`; `osFuse_comm`, `osFuse_is_add`, `osFuse_grouping_free`; `sortSeed_decides_perm`;
   `bellman_fixed_point_is_monad`, `converged_extracts_nothing`; `output_error_is_function_distortion`,
   `aware_scale_is_the_chart`, `weight_only_is_dual_blind`; `kn_floor_refinement`; and the bundle
@@ -79,7 +80,7 @@ Operational forms in `Runtime/Model.lean §5d`; catalogue in `theory/THE_HASHMAP
   `Opportunity.captured_minus_drag`; the `Seed` correctness is `Collapse.Seed.seedEq_correct`; the
   reused solve/fold/dispatch are `TrainingCollapse.ridgeHead_unique`, `TrainingCollapse.gram_stack`,
   `TrainingCollapse.gram_replicate`, `TrainingCollapse.newton_step_lands`,
-  `HashTrinity.map_lookup`, `HashTrinity.count_two`,
+  `HashTrinityCore.map_lookup`, `HashTrinityCore.count_two`,
   `HardwareProjectionDispatch.dispatchHP_eq_K_state`, `StateVectorMemoryModel.store_store_swap`.
 * **Anchor:** that these theorems ARE libtorch. Nothing here reads the PyTorch
   registry, so "matmul", "flash-attention tiling", "sort", "Bellman", "AWQ" naming `contraction_is_fold`,
@@ -108,7 +109,7 @@ namespace MLPrimitivesBridge
 open Matrix
 
 -- ═══════════════════════════════════════════════════════════════════
--- §1. CONTRACTION IS THE B/U ACCUMULATOR FOLD
+-- §1. CONTRACTION IS AN ACCUMULATOR FOLD
 -- ═══════════════════════════════════════════════════════════════════
 
 /-- **A matmul entry is the accumulator fold** — a commutative-monoid sum of products. The
@@ -121,19 +122,19 @@ theorem contraction_is_fold {n m p : ℕ} (A : Matrix (Fin n) (Fin m) ℝ)
   Matrix.mul_apply
 
 -- ═══════════════════════════════════════════════════════════════════
--- §2. SOFTMAX IS `x = B/U` AT THE NAMED DRAG `U = Σexp`
+-- §2. SOFTMAX IS A NORMALISING DIVISION BY `Σexp`
 -- ═══════════════════════════════════════════════════════════════════
 
-/-- Softmax — the boundary `e^{xᵢ}` over the drag `U = Σⱼ e^{xⱼ}`. -/
+/-- Softmax — `e^{xᵢ}` over the normaliser `Σⱼ e^{xⱼ}`. -/
 def softmax {n : ℕ} (x : Fin n → ℝ) (i : Fin n) : ℝ :=
   Real.exp (x i) / ∑ j, Real.exp (x j)
 
-/-- **Softmax IS the bulk ratio** — definitionally `B/U` with the drag the reduction `Σexp`. -/
-theorem softmax_is_bulk {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
+/-- **Softmax is a normalising division** — definitionally `e^{xᵢ}` divided by the reduction
+    `Σexp`. -/
+theorem softmax_is_normalising {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
     softmax x i = Real.exp (x i) / ∑ j, Real.exp (x j) := rfl
 
-/-- **Softmax normalizes** — summing the boundary against its own drag is `U/U = 1`, the monad
-    `b/b = 1`. -/
+/-- **Softmax normalizes** — summing the numerator against its own normaliser is `U/U = 1`. -/
 theorem softmax_sum_one {n : ℕ} (hn : 0 < n) (x : Fin n → ℝ) :
     ∑ i, softmax x i = 1 := by
   haveI : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
@@ -143,8 +144,8 @@ theorem softmax_sum_one {n : ℕ} (hn : 0 < n) (x : Fin n → ℝ) :
   rw [← Finset.sum_div, div_self hpos.ne']
 
 /-- **The max-shift trick is exact** — shifting every logit by `c` changes nothing: the shift
-    enters boundary and drag as the same factor `e^c` and cancels, `B·g / U·g = B/U`. The bulk's
-    scale invariance, not an approximation. -/
+    enters numerator and normaliser as the same factor `e^c` and cancels. Scale invariance of
+    a normalised quotient, not an approximation. -/
 theorem softmax_shift {n : ℕ} (x : Fin n → ℝ) (c : ℝ) :
     softmax (fun i => x i + c) = softmax x := by
   funext i
@@ -156,7 +157,7 @@ theorem softmax_shift {n : ℕ} (x : Fin n → ℝ) (c : ℝ) :
 -- ═══════════════════════════════════════════════════════════════════
 
 /-- The online-softmax state: a pair `(m, s)` — running max and rescaled exp-sum. A chart on the
-    single number `s·e^m` (the un-normalized drag), chosen so `exp` never overflows. -/
+    single number `s·e^m` (the un-normalised sum), chosen so `exp` never overflows. -/
 def osFuse (a b : ℝ × ℝ) : ℝ × ℝ :=
   (max a.1 b.1,
    a.2 * Real.exp (a.1 - max a.1 b.1) + b.2 * Real.exp (b.1 - max a.1 b.1))
@@ -170,13 +171,13 @@ theorem osFuse_comm (a b : ℝ × ℝ) : osFuse a b = osFuse b a := by
 
 /-- **The tile merge IS addition, read through the chart.** The online-softmax recombination
     `(m₁,s₁) ⊕ (m₂,s₂) = (m, s₁e^{m₁−m}+s₂e^{m₂−m})` denotes exactly `s₁e^{m₁} + s₂e^{m₂}` — the
-    plain B/U accumulator `+`. The chart is data; the merge never left the monoid. -/
+    plain additive merge `+`. The chart is data; the merge never left the monoid. -/
 theorem osFuse_is_add (a b : ℝ × ℝ) : osVal (osFuse a b) = osVal a + osVal b := by
   simp only [osVal, osFuse, add_mul, mul_assoc, ← Real.exp_add]
   ring_nf
 
 /-- **Tiling is grouping-free** — any bracketing of tile merges denotes the same sum, by ℝ's
-    associativity through the chart. The `HashTrinity.fusion_is_commutative_monoid`
+    associativity through the chart. The `HashTrinityCore.fusion_is_commutative_monoid`
     "batch = sequential" law at the log-sum-exp chart: flash-attention's tiling exactness, as a
     theorem. -/
 theorem osFuse_grouping_free (a b c : ℝ × ℝ) :
@@ -242,8 +243,8 @@ def tdError (w : V → V → ℝ) (ψ : V → ℝ) (u v : V) : ℝ :=
   w u v - (ψ u - ψ v)
 
 /-- **The Bellman fixed point IS the monad.** A value function with TD error zero everywhere
-    exists iff the return field is conservative — the round trip telescopes, `B/(B/U) = U`,
-    nothing left to extract. TD convergence is arrival at `Opportunity.Conservative`. -/
+    exists iff the return field is conservative — every round trip telescopes back to the
+    starting edge, nothing left to extract. TD convergence is arrival at `Opportunity.Conservative`. -/
 theorem bellman_fixed_point_is_monad (w : V → V → ℝ) :
     (∃ ψ : V → ℝ, ∀ u v, tdError w ψ u v = 0) ↔ Opportunity.Conservative w := by
   constructor
@@ -288,7 +289,7 @@ end Dynamics
 -- ═══════════════════════════════════════════════════════════════════
 -- A quantized layer's model feels ‖X(W−Ŵ)‖², never ‖W−Ŵ‖². Three facts pin the
 -- AWQ phenomenon: the output error IS the precision-weighted residual (τ = the dual
--- stream's channel energy — the Kalman τ of `HashTrinity.mean_is_bulk_ratio`), √τ is
+-- stream's channel energy — the Kalman τ of `HashTrinityCore.mean_is_information_over_precision`), √τ is
 -- the chart that flattens it (α = ½ forced), and no function of W alone can read τ.
 -- The measured floor history (`theory/SEED_SPEC.md`: every weight-only floor loses to
 -- NF4; the activation-aware seal beats it, GATE B 3.914 < 3.9605) is this algebra.
@@ -367,7 +368,7 @@ theorem weight_only_is_dual_blind {n : ℕ} (r : Fin n → ℝ) :
 -- §6b. THE FINETUNE IS A MASS-CONSERVING TRANSFER ONTO THE EVIDENCE
 -- ═══════════════════════════════════════════════════════════════════
 -- Domain adaptation without gradients: fold the domain into a count table (the
--- B/U accumulator), then refine the BASE model's distribution by one KN
+-- additive merge), then refine the BASE model's distribution by one KN
 -- absolute-discount lane — the base is the zero-evidence FLOOR, the counts move
 -- exactly the discounted mass onto the seen continuations. The two-table merge
 -- (global ⊕ ledger) as one theorem. Measured (spinor-ttl finetune race, Qwen2.5
@@ -416,8 +417,8 @@ theorem kn_floor_refinement {V : ℕ} (p : Fin V → ℝ) (c : Fin V → ℕ) (D
 /-- **The ML primitives bridge (headline).** The load-bearing primitives of the ML stack are the
     framework's own operations:
 
-    1. **contraction** is the B/U accumulator fold (`contraction_is_fold`);
-    2. **softmax** is `x = B/U` at the drag `Σexp`, normalizing to `1`, shift exact
+    1. **contraction** is an accumulator fold (`contraction_is_fold`);
+    2. **softmax** is a normalising division by `Σexp`, normalizing to `1`, shift exact
        (`softmax_sum_one`, `softmax_shift`);
     3. **flash-attention tiling** is the accumulator `+` through the `(m, s)` chart, grouping-free
        (`osFuse_is_add`);

@@ -4,7 +4,7 @@ import Apeiron.Linter.Notation
 import Apeiron.Linter.Citation
 
 /-!
-# The `src/learn/grad/dense.rs` linear passes: branch witnesses
+# The `nous/src/learn/grad/dense.rs` linear passes: branch witnesses
 
 The refinements in `Learn.Grad.DenseLinear` are conditional on an explicit admissible domain. This
 module shows the domain and each refusal arm are inhabited, so neither the headline theorems nor the

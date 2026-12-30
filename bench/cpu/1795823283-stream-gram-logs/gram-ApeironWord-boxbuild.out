@@ -1,0 +1,7 @@
+file proof/ApeironWord.lean: 5930269 bytes, 5 reps
+rep 0: n 5930268 push 30.777 ms read 145.0 ns a 0.429383 b 45.583813 r2 0.184370
+rep 1: n 5930268 push 31.009 ms read 162.0 ns a 0.429383 b 45.583813 r2 0.184370
+rep 2: n 5930268 push 30.788 ms read 130.0 ns a 0.429383 b 45.583813 r2 0.184370
+rep 3: n 5930268 push 31.325 ms read 169.0 ns a 0.429383 b 45.583813 r2 0.184370
+rep 4: n 5930268 push 31.480 ms read 167.0 ns a 0.429383 b 45.583813 r2 0.184370
+mean push 31.076 ms [30.777, 31.480], read 154.6 ns [130.0, 169.0]

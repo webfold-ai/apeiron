@@ -9,7 +9,7 @@ import Mathlib.Tactic.Tauto
 /-!
 # IQ1_S: why the weighted three-level search is exact, and what it optimises
 
-`src/learn/iq1s.rs` is the port of llama.cpp `ece963f41` `quantize_row_iq1_s_impl`; it is byte-identical to
+`nous/src/learn/iq1s.rs` is the port of llama.cpp `ece963f41` `quantize_row_iq1_s_impl`; it is byte-identical to
 `llama-quantize` on 357504 blocks (`examples/iq1s_check.rs`). This module states, over `ℝ`, the facts that
 the quantizer rests on:
 

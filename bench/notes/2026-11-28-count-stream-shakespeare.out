@@ -1,0 +1,36 @@
+file /tmp/opencode/tinyshakespeare.txt: 1115394 B, fit 903469, calib 100385, test 111540, V 65
+derived discounts: D3 0.4773 (n1 1731, n2 948), D2 0.4650
+
+positions 111538; unseen trigram at prediction: static 1553, stream 328
+  arm                           all  seen_tri  unseen_tri  seen_ctx unseen_ctx
+  unigram                    4.8291    4.7926      7.4197    4.8253     7.1013
+  bigram a0.1                3.5834    3.5426      6.4777    3.5834     3.5808
+  trigram a0.1               2.9515    2.8497     10.1607    2.9463     6.0224
+  interp 0.6/0.3/0.1         3.0887    3.0360      6.8198    3.0864     4.4737
+  KN frozen                  2.9718    2.8424     12.1382    2.9708     3.5795
+  KN streaming               2.8314    2.7939      5.4837    2.8352     0.5682
+  trigram a0.1 streaming     2.8343    2.8007      5.2179    2.8368     1.3558
+
+== on the stream's own-unseen positions ==
+  arm                          bits
+  unigram                    6.4088   n=328
+  bigram a0.1                7.0314   n=328
+  trigram a0.1              10.6262   n=328
+  interp 0.6/0.3/0.1         7.2464   n=328
+  KN frozen                 12.1377   n=328
+  KN streaming              12.1598   n=328
+  trigram a0.1 streaming    10.7066   n=328
+
+== paired test-time gain (streaming - frozen) ==
+  KN             mean -0.1404 bits/byte, 95% CI [-0.1468, -0.1341], SE 0.00324
+  trigram a0.1   mean -0.1171 bits/byte, 95% CI [-0.1213, -0.1129], SE 0.00213
+
+== matched to the transformer's 64-byte evaluation grid ==
+  KN frozen                  2.9712   n=109796
+  KN streaming               2.8309   n=109796
+  trigram a0.1 streaming     2.8338   n=109796
+
+state after fit+calib: c1 nonzero 65, c2 1380, c3 11228 of 274625 cells
+state after test:      c1 nonzero 65, c2 1403, c3 11556
+dense i64 bytes: fit+calib 2.13 MiB; sparse (key+count 8 B): fit+calib 0.10 MiB
+wall: total 4.37 s, KN predict loop 1.91 s, add-a predict loop 0.52 s

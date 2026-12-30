@@ -1,9 +1,9 @@
 /-
 Refinement of the extracted MoE router selection (epic `moe-router`).
 
-The Rust body is `src/engine/moe.rs`. `moe.best_unchosen` (`src/engine/moe.rs:258-279`) scans for the
+The Rust body is `nous/src/engine/moe.rs`. `moe.best_unchosen` (`nous/src/engine/moe.rs:258-279`) scans for the
 unchosen index with the largest logit, ties broken to the lower index, and reports whether one
-exists. `moe.route_topk` (`src/engine/moe.rs:222-251`) runs that scan `k` times, marking each winner
+exists. `moe.route_topk` (`nous/src/engine/moe.rs:222-251`) runs that scan `k` times, marking each winner
 chosen, and appends the winners in selection order.
 
 ## Landed here

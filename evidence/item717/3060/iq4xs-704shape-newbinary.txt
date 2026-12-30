@@ -1,0 +1,9 @@
+
+running 1 test
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... IQ4_XS coopmat n=64 m=4096 k=14336: 0.155 us/row, 57.76 GB/s effective, 11.83 TFLOPS, max abs diff 4.663597792387009e-6 (max |ref| 6.439854206983e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 0.337 us/row, 26.61 GB/s effective, 21.80 TFLOPS, max abs diff 5.445908755064011e-6 (max |ref| 6.936774151399732e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 0.646 us/row, 13.87 GB/s effective, 22.73 TFLOPS, max abs diff 5.352776497602463e-6 (max |ref| 7.589051814749837e0)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.00s
+

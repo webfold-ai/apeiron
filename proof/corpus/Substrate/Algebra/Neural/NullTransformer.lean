@@ -12,8 +12,8 @@ import Substrate.Algebra.Neural.NullTransformer.Layers
 @scientist A Llama-class pre-norm transformer (RMSNorm · RoPE · causal multi-head attention ·
   SwiGLU · residual · tied-shape unembedding · mean next-token cross-entropy) defined over ℝ as a
   function of one flat parameter vector `θ : Fin P → ℝ`, with its two nonlinearities DERIVED from
-  the split-complex null cell: `exp` is the null-cell boost's `+`-lightcone channel, softmax is
-  `B/U` on that channel, and the sigmoid inside SiLU is the SAME ratio on one cell. The whole loss
+  the split-complex null cell: `exp` is the boost's `+`-lightcone channel, softmax normalises that
+  channel, and the sigmoid inside SiLU is the SAME normalised ratio on one cell. The whole loss
   is proved `Differentiable ℝ` in `θ` — so the gradient exists everywhere, backprop is the chain
   rule on it, and a small step down it strictly decreases the loss.
 @engineer `nExp`/`lPlus`/`lMinus` (the cell diagonalized); `softmax_is_boost_channel`,
@@ -28,7 +28,7 @@ import Substrate.Algebra.Neural.NullTransformer.Layers
   `netLoss_differentiable` (the headline — the whole pipeline is differentiable in θ);
   `crossEntropy_eq_logSumExp`; `grad`, `sgdStep`, `sgd_step_decreases`, `exists_decreasing_step`,
   `batchLoss`, `trainRun`, `trainRun_nonincreasing`; and §7's inference replacement —
-  `attnOut_is_bulk_ratio`, `attnOut_streams_in_O1_state` (exact, O(1) state),
+  `attnOut_is_normalised_sum`, `attnOut_streams_in_O1_state` (exact, O(1) state),
   `attnOut_budget_gap` / `budget_attention_gap_is_context_free` (the error is the dropped-mass
   fraction, with no `T` in it); and the bundle `transformer_from_the_null_cell`.
 
@@ -51,7 +51,7 @@ first (§1), before any layer is defined (§3).
   `lMinus_nmul`) and its norm is the product of the channels (`nNorm_eq_lPlus_mul_lMinus`) — the
   cell is two independent real channels. The boost `e^{jφ} = cosh φ + j sinh φ` has channels
   `L₊ = e^{φ}`, `L₋ = e^{−φ}` (`lPlus_nExp`, `lMinus_nExp`), is the one-parameter group
-  (`nExp_add`), and sits on the unit hyperbola (`nNorm_nExp`). Hence **softmax is `B/U` on the
+  (`nExp_add`), and sits on the unit hyperbola (`nNorm_nExp`). Hence **softmax normalises the
   boost's `+`-channel** (`softmax_is_boost_channel`) and **the sigmoid is that same ratio inside
   ONE cell** — `σ(x) = L₊/(L₊+L₋)` at `φ = x/2` (`sigmoid_is_cell_ratio`), equivalently the
   two-point softmax (`sigmoid_is_two_point_softmax`). The transformer's two nonlinearities are one
@@ -135,7 +135,7 @@ first (§1), before any layer is defined (§3).
   the instruction algebra of §2b and the circuit collapse of §3b, including the whole-head
   relative-score identity `RopeRelative` names as its own open "Next";
   `crossEntropy_eq_logSumExp`; `fderiv_eq_sum_grad`; `sgd_step_decreases`;
-  `exists_decreasing_step`; `trainRun_nonincreasing`; `attnOut_is_bulk_ratio`,
+  `exists_decreasing_step`; `trainRun_nonincreasing`; `attnOut_is_normalised_sum`,
   `attnOut_eq_softmax_weighted`, `att_maskedScore`; §3c's resolution law and its aliasing ceiling.
 * **Proved (riding):** §3b's per-pair rotor identity is `RopeRelative.rope_score_is_relative`
   (the head-level sum over cells and lanes is new here); §7's streaming exactness is `AttentionSpinor.softmax_attention_is_online_spinor`

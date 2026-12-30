@@ -1,0 +1,8 @@
+check rc=0
+fmt rc=0
+clippy rc=0
+loader rc=0
+kv4 rc=124
+claims rc=0
+bookcheck rc=0
+gpulib rc=101

@@ -22,11 +22,11 @@
 //!
 //! # There is no second enum, and there used to be
 //!
-//! This module carried a `Keystore` enum -- `Being`, `BeingOverUnbeing`, `NonBeing` -- with
+//! This module carried a `Keystore` enum -- `Being`, `BeingOverUnbeing`, `NonBeing` -- naming the
+//! three faces after hashtrinity's ontology, with
 //! `Keystore::of(sigma)` and `Keystore::sigma()` as its derivation, and a test proving those two
 //! were mutually inverse. A type isomorphic to [`Sigma`] is not a derivation from `Sigma`; it is
-//! `Sigma` under different nouns, and the nouns were **`hashtrinity`'s** -- its `freq.rs` names
-//! "the NB (Non-Being) face of the storage trinity". Importing the ontology of the crate whose
+//! `Sigma` under different nouns. Importing the ontology of the crate whose
 //! stated defect is that its trichotomy is vocabulary is the one mistake this crate cannot make.
 //!
 //! So the face *is* the discriminant. `Sigma` is what the operations take, the predicates below

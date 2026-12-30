@@ -1,0 +1,2 @@
+llama.cpp af6528e6df5d798f7f1363ec1141699be0f638e2
+6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c  /home/user/llama.cpp/build/bin/libggml-base.so

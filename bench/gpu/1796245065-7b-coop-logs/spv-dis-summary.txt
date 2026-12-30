@@ -1,0 +1,19 @@
+=== DISASSEMBLE & VALIDATE SPIR-V ===
+--- dn_q4_actq (11764 bytes) ---
+700 /root/logs/spv-dn_q4_actq.txt
+--- dn_q6_actq (12500 bytes) ---
+738 /root/logs/spv-dn_q6_actq.txt
+--- gu_q4_norm (137936 bytes) ---
+7278 /root/logs/spv-gu_q4_norm.txt
+--- lm_head_coop_r4_l128 (2932 bytes) ---
+195 /root/logs/spv-lm_head_coop_r4_l128.txt
+--- lm_head_coop_r4_l64 (3884 bytes) ---
+256 /root/logs/spv-lm_head_coop_r4_l64.txt
+--- lm_head_coop_r8_l256 (2932 bytes) ---
+195 /root/logs/spv-lm_head_coop_r8_l256.txt
+--- lm_head_row (2284 bytes) ---
+154 /root/logs/spv-lm_head_row.txt
+--- o_q4_actq (12764 bytes) ---
+769 /root/logs/spv-o_q4_actq.txt
+--- qkv_q8_norm (23432 bytes) ---
+1490 /root/logs/spv-qkv_q8_norm.txt

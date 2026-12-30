@@ -1,0 +1,38 @@
+vocab 65791, fit 173.9 MB / 43.5M tokens, val 34.8 MB / 8.7M tokens, heads 2, bits 16, tables 0.01 GB
+fit 1.8s, 24.11M tok/s, 2 threads
+kn order 3: 43476709 tokens, [52658, 5674290, 20895526] entries, discounts [Some(0.672), Some(0.787)], 18.2s
+base: token 3-gram Kneser-Ney
+kn base: 1.7039 b/B over 4.35M tokens (0.4s)
+tune base (lambda 0): 1.7117 b/B over 4.36M tokens (1.3s)
+tune equal: 1.9665 b/B over 4.36M tokens (2.5s)
+tune cache: 61.0 MB over 544923 sampled tokens (1.3s)
+  iter 1: eta 0.5000, sample 1.7119 b/B, lambda 0.020 0.008
+  iter 2: eta 0.5000, sample 1.7119 b/B, lambda 0.002 0.019
+  iter 3: eta 0.2500, sample 1.7118 b/B, lambda 0.014 0.018
+  iter 4: eta 0.5000, sample 1.7118 b/B, lambda 0.012 0.020
+  iter 5: eta 0.5000, sample 1.7118 b/B, lambda 0.015 0.020
+  iter 6: eta 0.2500, sample 1.7118 b/B, lambda 0.014 0.021
+  iter 7: eta 1.0000, sample 1.7118 b/B, lambda 0.014 0.022
+  iter 8: eta 0.2500, sample 1.7118 b/B, lambda 0.014 0.022
+fit: 544923 sampled tokens, lambda 0.014 0.022 (0.3s)
+tune fitted: 1.7115 b/B over 4.36M tokens (1.3s)
+score pass: 1.5s, 1.7037 b/B
+
+score: 4.3M tokens, 20.0 MB, coverage 0.343
+recall@8 0.298, 16 0.343, 32 0.343, 64 0.343
+
+b/B:
+  base          1.7039
+  bigram        1.9446
+  equal gate    1.9574
+  fitted gate   1.7037
+  best single   1.8072  (t1t2, 1/4 sample)
+
+rank over 372315 sampled tokens (2 gate directions):
+  opinion erank 1.44 (energy 1.09); e@1 0.88 e@2 1.00
+  signal  erank 1.72 (energy 1.33); e@1 0.77 e@2 1.00
+  opinion eigenvalues:
+ 0:77399429.943 1:10375588.492
+per-head (val coverage, fitted weight):
+  t1          covered  28.99%  lambda +0.0139
+  t1t2        covered  18.32%  lambda +0.0216

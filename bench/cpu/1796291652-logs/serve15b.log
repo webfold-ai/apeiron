@@ -1,0 +1,9 @@
+template      2507 bytes
+loaded        28 layers, vocab 151936, 0.418 s
+warmup        0.945 s
+listening     http://127.0.0.1:8100/v1  model=npc-qwen2.5-1.5b kernel=Q8Act max_tokens=96 think=false
+prefix        0 MiB, block 16 positions
+request       prompt 51 tok (2 messages)
+request       prompt 51 tok prefill 1.271 s, decode 1.460 s, 13 tok, stop (4.76 tok/s end-to-end)
+request       prompt 75 tok (4 messages)
+request       prompt 75 tok prefill 1.905 s, decode 2.001 s, 16 tok, stop (4.10 tok/s end-to-end)

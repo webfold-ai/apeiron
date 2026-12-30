@@ -16,13 +16,18 @@
 #
 # *_PATCH_SHA256 pin the patch files themselves, so an edit to a hunk that is not a deliberate
 # rebase is caught rather than silently changing the translator.
-# AENEAS_TRANSLATOR_SHA256 / CHARON_SHA256 / CHARON_DRIVER_SHA256 pin the installed
-# `$AENEAS_HOME/{aeneas,charon,charon-driver}`. Each is the digest of the pinned build after
-# `strip -R .note.gnu.build-id`: `strip` removes the symbol table and the debug sections, in which
-# OCaml records the build directory, and removing the note drops the content-derived build-id, so
-# the pinned digest is a function of the source and toolchain and not of the build root.
-# AENEAS_TRANSLATOR_SHA256 is the identity that translates this repository's `src/`; `regen.sh`
-# asserts it (fail-closed) and `bootstrap.sh` asserts all three before installing.
+# AENEAS_ARCHIVE_SHA256 pins the public `aeneas-linux-x86_64.tar.gz` release archive whose
+# `backends/lean` the model patch is taken against.
+# AENEAS_TRANSLATOR_SHA256 / CHARON_SHA256 / CHARON_DRIVER_SHA256 record installed
+# `$AENEAS_HOME/{aeneas,charon,charon-driver}` after `strip -R .note.gnu.build-id`: `strip` removes
+# the symbol table and debug sections (where OCaml records the build directory) and the
+# content-derived build-id note, so the digest does not depend on the build root. The host C
+# toolchain, libc and Rust startup objects still enter the stripped bytes, so these three sets are
+# historical receipts rather than a cross-host identity. The portable identity is the source pin
+# above plus `proof/opam-switch.export`; `bootstrap.sh` verifies it before building and records
+# `tool-identity.txt` beside the installed binaries. `bootstrap.sh --check`, `regen.sh` and
+# `extract.sh` accept a binary whose digest matches one of these sets or a receipt whose source
+# fields equal the current pin and opam switch export.
 #
 # REPINNED 2026-10-06 (path-independent): three build roots at different paths build the pinned sources to
 # three different raw `main.exe` digests (6fde1a4d…, acbfb9fa…, b8188aac…) that strip to one
@@ -47,47 +52,59 @@ AENEAS_BASE_SHA256="fb2f04f57b99b85cf6963912f0e0ee07ff47711d3b89757e6fcd514bc2ec
 a9006c2f3c7a4ac222a49d5d5c5828a5cccc5af0e6612f3fbce857b4ea5a1d70 src/interp/InterpStatements.ml
 ef66c299ccf1a87ae15af712484f86955b9d957a188f62c263fec752276b3fd7 src/llbc/FunsAnalysis.ml"
 AENEAS_PATCH_SHA256="35bc103b490d7f38609c70e202eed365ab4a67a31634c14aa06186032ea1fcb1 aeneas-array-repeat.patch"
+AENEAS_ARCHIVE_SHA256=d5ba53b1370d30866bcd86de5e34abfbadf09e76b3689a7f70f458cd0c133591
 AENEAS_TRANSLATOR_SHA256=7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df
 CHARON_SHA256=a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232
 CHARON_DRIVER_SHA256=3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1
 
-# Canonical identities: the digests the canonical build produces. The
-# `AENEAS_TRANSLATOR_SHA256` / `CHARON_SHA256` / `CHARON_DRIVER_SHA256` values above are the digests
-# of the original installation, whose OCaml root and Cargo home paths are embedded in the binaries
-# (the OCaml standard-library directory; dependency panic locations). The canonical build fixes the
-# OCaml root at /tmp/apeiron-opam and remaps CARGO_HOME and RUSTUP_HOME, so its digests do not
-# depend on the user's home; they still depend on the host toolchain, which is what the host set
-# and the identity table below record. `bootstrap.sh --check` and `regen.sh` accept any recorded
-# set; a fresh build produces the canonical or the host set.
+# Canonical receipts: the digests of the original CI runner build with OCaml 5.2.1 at
+# /tmp/apeiron-opam and CARGO_HOME/RUSTUP_HOME remapped. That build fixed the path under CI but
+# not the host: the stripped binaries still embed the runner image's C toolchain, libc and Rust
+# startup objects. These digests are accepted as one known receipt, not as a requirement that a
+# fresh build reproduce that image.
 AENEAS_TRANSLATOR_CANON_SHA256=93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce
 CHARON_CANON_SHA256=fe5a5a2caa3a20ee70c9d322752d983b823cf8688e0943a87770100a9a1b3809
 CHARON_DRIVER_CANON_SHA256=0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91b27904c3689
 
-# Host identities: the same pinned sources and opam closure built on a host whose toolchain the
-# strip cannot normalise away (the OCaml runtime and the Rust startup objects it keeps differ
-# between host images). `*_HOST_SHA256` records the GitHub Actions runner image (`ubuntu-24.04`);
-# the build box's charon and charon-driver digests equal it, and the box's aeneas is recorded as
-# its own entry of `AENEAS_TRANSLATOR_IDENTITIES` below. Host digests are per-host records, not
-# portable identities: the source commits, trees and patch digests above remain the portable
-# identity. `bootstrap.sh --check`, `regen.sh` and a fresh build accept any set and any table
-# entry.
+# Host receipts: the same pinned sources and opam closure built on Ubuntu 24.04.4 (gcc
+# 13.3.0-6ubuntu2~24.04.1, binutils 2.42, glibc 2.39-0ubuntu8.12) with OCaml 5.2.1 at
+# /tmp/apeiron-opam and CARGO_HOME/RUSTUP_HOME remapped. These name the binaries that produced the
+# committed `proof/TokenKn.lean`; a fresh build on another host records its own receipt in
+# `tool-identity.txt` instead of repinning these digests.
 AENEAS_TRANSLATOR_HOST_SHA256=b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635
 CHARON_HOST_SHA256=7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e
 CHARON_DRIVER_HOST_SHA256=a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c
 
-# The translator's identity is a function of the OCaml standard-library directory that its
-# compiler bakes into the binary (the runtime's CAML_LIBRARY_DIR and the stdlib's
-# `Config.standard_library`), so that absolute path is a build input of the identity and not an
-# incidental detail of where the build ran. `AENEAS_TRANSLATOR_IDENTITIES` is the acceptance
-# table: each entry is one reviewed build identity together with the stdlib path that produced
-# it, as `<sha256>:<ocaml stdlib path>`, and a build is accepted only when its digest is an
-# entry for its own stdlib path. Several entries may share one path, one per accepted build at
-# it; the first entry for a path is the canonical build, the one `AENEAS_TRANSLATOR_CANON_SHA256`
-# pins, and the lookup answers for a path with that entry. A build at an unrecorded path is
-# refused, and the refusal prints the measured digest and its path as a candidate for
-# investigation: adding an entry is a reviewed change to this file, never something the build
-# script does. One malformed entry refuses the whole table — there is no partial acceptance and
-# no fallback to another entry. `bootstrap.sh --check` and `regen.sh` accept any recorded
-# identity. The charon binaries carry no such path (their Cargo and rustup source paths are
-# remapped at build time), so they keep the digest sets above instead of table entries.
-AENEAS_TRANSLATOR_IDENTITIES="93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce:/tmp/apeiron-opam/default/lib/ocaml b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635:/tmp/apeiron-opam/default/lib/ocaml 9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53:/tmp/apeiron-opam/default/lib/ocaml"
+# --- Version pins: the acceptance identity ------------------------------------------------
+# The translator is identified by VERSION, not by the digest of a local build. The owner's
+# answer on item 618: "I don't fucking care for commit pins. Semver's". A digest names one
+# build; a version names what the build is. `proof/translator-version.sh` makes the check, and
+# `proof/bootstrap.sh --check` and `proof/regen.sh` use it. The merge moved neither source pin:
+# Aeneas stays 505b6ca3 and Charon stays b104e24f, so the versions below are unchanged.
+#
+# AENEAS_VERSION is the Aeneas release tag; the source's src/dune-project claims 0.1 and
+# `aeneas -version` prints the short commit (505b6ca3-dirty), so the tag's trailing commit is
+# what the binary can be checked against.
+AENEAS_VERSION=nightly-2026.09.09-505b6ca
+AENEAS_SOURCE_VERSION=0.1
+# CHARON_VERSION is charon/Cargo.toml's `version`; `charon version` prints `<version> (<commit>)`.
+CHARON_VERSION=0.1.254
+# The opam packages compared with proof/opam-switch.export (ocaml-base-compiler 5.2.1,
+# ocaml-options-vanilla 1, dune 3.24.2 as recorded there; the export is the single source).
+TRANSLATOR_OPAM_PINS="ocaml-base-compiler ocaml-options-vanilla dune"
+
+# --- Recorded builds: information, never acceptance ----------------------------------------
+# Each entry is `<sha256>:<origin>`. These are the digests of builds that produced receipts;
+# they are kept so a receipt can be matched to the build that made it, and no build is refused
+# or accepted by comparing against them. The *_SHA256 values above are records of the same kind.
+AENEAS_TRANSLATOR_RECORD="7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df:/tmp/apeiron-opam/default/lib/ocaml:upstream ebd90af5's recorded set
+d5e8a171748c729b5a6290bc4b14f886ee279e01b773c9878b0cf9c0cdad0df1:/tmp/apeiron-opam/default/lib/ocaml:the build box install
+b882c2f3a11f21ca337257453a287ce487c04e37a9111438590c63e2d423f635:/tmp/apeiron-opam/default/lib/ocaml:the CI runner image (ubuntu-24.04)
+93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce:/tmp/apeiron-opam/default/lib/ocaml:the canonical build
+9de90f1b4423d2b08bd674ca183263e2942b401765e01d225d1f1f8462da9e53:/tmp/apeiron-opam/default/lib/ocaml:the build box (PR 90's receipt)"
+CHARON_RECORD="a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232:/tmp/apeiron-opam/default/lib/ocaml:the original installation
+fe5a5a2caa3a20ee70c9d322752d983b823cf8688e0943a87770100a9a1b3809:/tmp/apeiron-opam/default/lib/ocaml:the canonical build
+7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e:/tmp/apeiron-opam/default/lib/ocaml:the CI runner image / the build box"
+CHARON_DRIVER_RECORD="3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1:/tmp/apeiron-opam/default/lib/ocaml:the original installation
+0aff2588f4978b0e77e8e2fe94295ba76219a5e04575dc0a02f91b27904c3689:/tmp/apeiron-opam/default/lib/ocaml:the canonical build
+a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c8:/tmp/apeiron-opam/default/lib/ocaml:the CI runner image / the build box"

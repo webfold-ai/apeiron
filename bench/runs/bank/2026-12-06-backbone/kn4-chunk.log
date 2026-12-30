@@ -1,0 +1,4 @@
+# 2026-12-06, OVH box. Program stdout, then the guard's kill; the systemd-run line is trimmed.
+$ target/release/examples/bench_bpb --fit ~/data/tok/train.tok --val /tmp/val_score_30m_full.tok --tokenizer ~/models/qwen3-0.6b-base-e8/tokenizer.json --kn 4 --threads 8
+fit: 1609728 docs, 1109029017 tokens, vocab 151646, order 4, threads 8
+agent-guard: Killed at MemoryMax=16384M, MemorySwapMax=0 (OOM before the first table completed)

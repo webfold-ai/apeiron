@@ -1,0 +1,24 @@
+agent-guard: waiting for another guarded job to finish...
+agent-guard: available=29900MiB cap=16384MiB jobs=8
+mutated: Channel::Upper checked_add -> checked_sub
+
+$ cargo test --lib --locked stream   # with the mutant
+test stream::tests::channel_agrees_with_the_cell_accessors ... FAILED
+test stream::tests::channel_product_is_the_norm_form ... FAILED
+test stream::tests::channel_reads_match_the_pairwise_channel_sums ... FAILED
+test stream::tests::channel_refuses_each_overflowing_lane ... FAILED
+test stream::tests::channel_roots_square_to_the_hyperbolic_sigma ... ok
+failures:
+failures:
+    stream::tests::channel_agrees_with_the_cell_accessors
+    stream::tests::channel_product_is_the_norm_form
+    stream::tests::channel_reads_match_the_pairwise_channel_sums
+    stream::tests::channel_refuses_each_overflowing_lane
+test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 767 filtered out; finished in 0.00s
+killed channel tests: 4 of 6
+
+$ cargo test --lib --locked stream   # restored
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 767 filtered out; finished in 0.00s
+
+restored exit 0

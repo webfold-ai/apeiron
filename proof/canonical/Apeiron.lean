@@ -21,6 +21,8 @@ import Apeiron.Doubling.Bott
 
 import Apeiron.Lattice.IntegralForm
 import Apeiron.Lattice.EvenUnimodular
+import Apeiron.Psephos.Shape
+import Apeiron.Psephos.Costs
 
 import Apeiron.Projective.Basic
 import Apeiron.Projective.Bulk

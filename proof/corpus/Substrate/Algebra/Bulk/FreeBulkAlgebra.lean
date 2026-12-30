@@ -25,7 +25,7 @@ whatever the inevitability framing is worth.
 
 A homomorphism from `BulkTower` to `A : BulkAlgebra` is a function
 that:
-1. Sends each `base e` to `A.base e.B e.U` (preserves the base
+1. Sends each `base e` to `A.base e.A e.B e.C` (preserves the base
    constructor).
 2. Sends each `stepB prev outer` to `A.stepB (image prev) outer`
    (preserves the stepB constructor).
@@ -58,7 +58,7 @@ state, and the uniqueness is of `toFun`, not of `h`.
   every `A : BulkAlgebra`. Read exactly: existence plus uniqueness **of the underlying function**.
   It is not stated as `h' = h`, and it is initiality in the category of state-preserving `Hom`s,
   not freeness over a named set of generators — there is no generator set in the statement, the
-  base constructor takes a whole `UniversalEquation`.
+  base constructor takes a whole `PrincipalForm`.
 * **Anchor:** that this makes `BulkTower` "the master blueprint every copy comes
   from" / "everything reduces to this". Uniqueness of a structure-respecting map to a target is not
   a statement that the target's meaning is forced; `Hom` already demands `state_preserve`, so the
@@ -84,12 +84,12 @@ namespace BulkAlgebra
     map preserving the three constructors and the state function. -/
 structure Hom (A : BulkAlgebra) where
   toFun : BulkTower → A.carrier
-  base_preserve : ∀ B U,
-    toFun (BulkTower.base ⟨B, U⟩) = A.base B U
-  stepB_preserve : ∀ prev outer,
-    toFun (BulkTower.stepB prev outer) = A.stepB (toFun prev) outer
-  stepU_preserve : ∀ outer prev,
-    toFun (BulkTower.stepU outer prev) = A.stepU outer (toFun prev)
+  base_preserve : ∀ A₀ B C,
+    toFun (BulkTower.base ⟨A₀, B, C⟩) = A.base A₀ B C
+  stepB_preserve : ∀ prev A_outer B_outer,
+    toFun (BulkTower.stepB prev A_outer B_outer) = A.stepB (toFun prev) A_outer B_outer
+  stepU_preserve : ∀ prev B_outer C_outer,
+    toFun (BulkTower.stepU prev B_outer C_outer) = A.stepU (toFun prev) B_outer C_outer
   state_preserve : ∀ t p,
     A.state (toFun t) p = BulkTower.state t p
 
@@ -101,9 +101,9 @@ structure Hom (A : BulkAlgebra) where
     recursion: each constructor is sent to the corresponding
     constructor of `A`. -/
 def canonical (A : BulkAlgebra) : BulkTower → A.carrier
-  | .base e => A.base e.B e.U
-  | .stepB prev outer => A.stepB (canonical A prev) outer
-  | .stepU outer prev => A.stepU outer (canonical A prev)
+  | .base e => A.base e.A e.B e.C
+  | .stepB prev A_outer B_outer => A.stepB (canonical A prev) A_outer B_outer
+  | .stepU prev B_outer C_outer => A.stepU (canonical A prev) B_outer C_outer
 
 /-- **State preservation.** The canonical map sends each
     BulkTower's state to the same state in `A`, pointwise. Proved
@@ -116,26 +116,26 @@ theorem canonical_preserves_state (A : BulkAlgebra) :
   induction t with
   | base e =>
       intro p
-      show A.state (A.base e.B e.U) p = e.B p / e.U p
-      exact A.state_base e.B e.U p
-  | stepB prev outer ih =>
+      show A.state (A.base e.A e.B e.C) p = e.A p * p ^ 2 + 2 * e.B p * p * p + e.C p * p ^ 2
+      exact A.state_base e.A e.B e.C p
+  | stepB prev A_outer B_outer ih =>
       intro p
-      show A.state (A.stepB (canonical A prev) outer) p =
-           BulkTower.state prev p / outer p
+      show A.state (A.stepB (canonical A prev) A_outer B_outer) p =
+           A_outer p * p ^ 2 + 2 * B_outer p * p * p + BulkTower.state prev p * p ^ 2
       rw [A.state_stepB, ih p]
-  | stepU outer prev ih =>
+  | stepU prev B_outer C_outer ih =>
       intro p
-      show A.state (A.stepU outer (canonical A prev)) p =
-           outer p / BulkTower.state prev p
+      show A.state (A.stepU (canonical A prev) B_outer C_outer) p =
+           BulkTower.state prev p * p ^ 2 + 2 * B_outer p * p * p + C_outer p * p ^ 2
       rw [A.state_stepU, ih p]
 
 /-- The canonical map IS a homomorphism. Existence half of
     universality. -/
 def canonicalHom (A : BulkAlgebra) : Hom A where
   toFun := canonical A
-  base_preserve _ _ := rfl
-  stepB_preserve _ _ := rfl
-  stepU_preserve _ _ := rfl
+  base_preserve _ _ _ := rfl
+  stepB_preserve _ _ _ := rfl
+  stepU_preserve _ _ _ := rfl
   state_preserve := canonical_preserves_state A
 
 -- ═══════════════════════════════════════════════════════════════════
@@ -151,13 +151,13 @@ theorem hom_toFun_unique (A : BulkAlgebra) (h : Hom A) :
   funext t
   induction t with
   | base e =>
-      show h.toFun (BulkTower.base ⟨e.B, e.U⟩) = A.base e.B e.U
-      exact h.base_preserve e.B e.U
-  | stepB prev outer ih =>
-      rw [h.stepB_preserve prev outer, ih]
+      show h.toFun (BulkTower.base ⟨e.A, e.B, e.C⟩) = A.base e.A e.B e.C
+      exact h.base_preserve e.A e.B e.C
+  | stepB prev A_outer B_outer ih =>
+      rw [h.stepB_preserve prev A_outer B_outer, ih]
       rfl
-  | stepU outer prev ih =>
-      rw [h.stepU_preserve outer prev, ih]
+  | stepU prev B_outer C_outer ih =>
+      rw [h.stepU_preserve prev B_outer C_outer, ih]
       rfl
 
 -- ═══════════════════════════════════════════════════════════════════

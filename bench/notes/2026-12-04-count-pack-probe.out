@@ -1,0 +1,29 @@
+bytes=1115394 vocab=65 order=5 fit=903469 cal=100385 test=111540
+fit 2.2 s; entries [1, 65, 1380, 11228, 48539]
+deepest-level pairs 133293 discounts [0.465, 0.4773, 0.5369, 0.5914]
+exact frozen   2.4657 b/B
+exact streaming 2.1954 b/B
+prune count 5% kept   6664/133293  3.2642 b/B
+prune cctx  5% kept   6664/133293  2.5749 b/B
+prune gain  5% kept   6664/133293  2.5234 b/B
+prune count 10% kept  13329/133293  3.0973 b/B
+prune cctx  10% kept  13329/133293  2.5628 b/B
+prune gain  10% kept  13329/133293  2.4969 b/B
+prune count 15% kept  19993/133293  2.9677 b/B
+prune cctx  15% kept  19993/133293  2.5502 b/B
+prune gain  15% kept  19993/133293  2.4838 b/B
+prune count 20% kept  26658/133293  2.8522 b/B
+prune cctx  20% kept  26658/133293  2.5420 b/B
+prune gain  20% kept  26658/133293  2.4756 b/B
+prune count 25% kept  33323/133293  2.7707 b/B
+prune cctx  25% kept  33323/133293  2.5310 b/B
+prune gain  25% kept  33323/133293  2.4711 b/B
+prune count 50% kept  66646/133293  2.5820 b/B
+prune cctx  50% kept  66646/133293  2.5026 b/B
+prune gain  50% kept  66646/133293  2.4673 b/B
+prune count 75% kept  99969/133293  2.5165 b/B
+prune cctx  75% kept  99969/133293  2.4756 b/B
+prune gain  75% kept  99969/133293  2.4753 b/B
+quant  8-bit   2.4659 b/B
+quant  4-bit   2.5023 b/B
+quant  2-bit   2.7741 b/B

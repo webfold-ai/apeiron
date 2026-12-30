@@ -1,0 +1,21 @@
+# Cool baseline on i5-10210U, 4 threads, F32 KV (captured prior to thermal soak)
+# Command: APEIRON_THREADS=4 APEIRON_KV_CARRIER=f32 target/release/examples/phase_split \
+#   --model ~/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf --prefix 128 --steps 16
+decode split: 16 steps after a 128 token prefix, 0.708 s wall, 44.25 ms/token
+| phase | ms/token | share | calls |
+|---|---:|---:|---:|
+| embed | 0.007 | 0.0% | 16 |
+| norm | 0.729 | 1.6% | 912 |
+| residual | 0.185 | 0.4% | 896 |
+| attn.proj_in | 7.817 | 17.7% | 448 |
+| attn.core | 4.515 | 10.2% | 448 |
+| attn.proj_out | 3.958 | 8.9% | 448 |
+| ffn | 16.690 | 37.7% | 448 |
+| head | 10.152 | 22.9% | 16 |
+| pass (encloses) | 34.096 | 77.1% | 16 |
+| pool.wait (overlay) | 4.078 | 9.2% | 4512 |
+| untraced | 0.196 | 0.4% | |
+dominant term: ffn at 37.7%, ceiling 1.61x
+pool.wait n=5-8    3616 calls  p50 < 2048 ns  p95 < 65536 ns  max 3668430 ns
+pool.wait n=9-16    448 calls  p50 < 1024 ns  p95 < 65536 ns  max 52518 ns
+pool.wait n=17-32   448 calls  p50 < 8192 ns  p95 < 131072 ns  max 122905 ns

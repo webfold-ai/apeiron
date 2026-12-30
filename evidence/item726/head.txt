@@ -1,0 +1,4 @@
+head 90055a50e35451b22e9c1b6b190a336f7363b8ac  test(chart_native): the Q5_K pin - already served by the exact and fast faces at main; the whole-file fact against both tables (Orca item 726)
+base ef192fb0 feat(gpu): the IQ2 and IQ1 as-stored carriers - IQ2_XXS, IQ2_XS, IQ2_S and IQ1_S with the lattice tables as format constants (Orca item 719)
+branch yokoszn/item726-q5k; the receipts in this directory ran at 90055a50 (the box tree is a copy: the six changed files' sha256 were compared equal before the runs [receipt: oracle/provenance.txt])
+Operately: orca-item-726-the-q5-k-as-GimHeT3paLPwE7IE8rmY7s

@@ -1,7 +1,7 @@
 /-
 Refinement of the extracted fixed-point projection kernel.
 
-The Rust body is `src/engine/matvec.rs`; `i64` Q32.32. The public entry point is
+The Rust body is `nous/src/engine/matvec.rs`; `i64` Q32.32. The public entry point is
 `apeiron_word.word_matvec_fixed`, the extracted wrapper over `matvec.matvec_fixed`. The kernel
 dequantizes each of `n_out` weight rows to Q32.32 and reduces it against the activation `x` by the
 row-dot helper `matvec.row_dot_fixed`, giving `y[o] = round(Σ_i W[o,i]·x_i / 2^32)`.

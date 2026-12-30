@@ -2,7 +2,7 @@
 Refinement of the fixed-point `exp` body against the real exponential
 .
 
-The Rust body is `src/numeric/fixed_exp.rs`: `i64` Q32.32, window `[-16, 21]`, degree-7 Horner
+The Rust body is `nous/src/numeric/fixed_exp.rs`: `i64` Q32.32, window `[-16, 21]`, degree-7 Horner
 after reduction by `ln 2`, `Result` refusal outside the window. It is extracted into `ApeironWord`
 by `proof/regen.sh`; the refinement statement, the representation relation and the error bound are
 built here under the closed axiom cone.
@@ -19,7 +19,7 @@ The full window carries the combined bound
 
   `|toReal v - exp (toReal x)| <= 2^-20 · exp (toReal x) + 4 / 2^32`,
 
-matching the Rust contract (`src/numeric/fixed_exp.rs` asserts `1e-8·exp + 4/2^32` on the whole
+matching the Rust contract (`nous/src/numeric/fixed_exp.rs` asserts `1e-8·exp + 4/2^32` on the whole
 window, with `1e-8 < 2^-20`). The pure relative target `2^-20` holds only for `x >= -8`, where the
 fixed-point grid does not dominate: at `x = -16` the output `483` units makes half a unit `6.9e-4`
 relative, so a statement with no absolute floor would be false at the window's lower edge. The

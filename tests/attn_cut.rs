@@ -1,3 +1,4 @@
+#![cfg(feature = "experiments")]
 //! `Apeiron.Numeric.AttentionCut` refinement, grade `tested`: `ratio_error`, `certified_read`,
 //! `dropped_mass_bound`, `partition_error` over `f64` arithmetic on `f32` data.
 //!

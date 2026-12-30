@@ -1,0 +1,8 @@
+-rw-r--r-- 1 root root 4.4G Dec  2 04:32 /root/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf
+-rw-r--r-- 1 root root 469M Dec  2 04:32 /root/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+-rw-r--r-- 1 root root 6.8M Dec  2 04:32 /root/models/qwen25-05b-tokenizer.json
+-rw-r--r-- 1 root root 6.8M Dec  2 04:32 /root/models/qwen25-7b-tokenizer.json
+65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423  /root/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf
+74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db  /root/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /root/models/qwen25-05b-tokenizer.json
+c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539  /root/models/qwen25-7b-tokenizer.json

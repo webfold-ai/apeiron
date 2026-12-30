@@ -1,0 +1,6 @@
+agent-guard: available=2230MiB cap=1206MiB jobs=2
+discounts: {2: 0.465, 3: 0.4773, 4: 0.5369, 5: 0.5914, 6: 0.6486, 7: 0.7078}
+
+KN tail: frozen 2.4657  stream 2.1954
+seen   2.2697/2.1643
+unseen 16.3483/4.4023  n=1553

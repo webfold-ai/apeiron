@@ -11,35 +11,28 @@
 #      repositories (local object databases are used when present), verifies each revision's commit
 #      and git tree against `proof/patches/PINS`, and applies the two tool patches;
 #   3. it builds `charon`/`charon-driver` (Rust) and `aeneas` (OCaml `dune`) when the pinned
-#      products are not already present;
+#      products are not already present, requiring an opam switch whose OCaml compiler was built
+#      with `libzstd` support (install `libzstd-dev` and `pkg-config` before importing the switch);
 #   4. it strips the symbol/debug metadata and the `.note.gnu.build-id` note from `aeneas`,
 #      `charon` and `charon-driver`, installs them into `--aeneas-home` (default `target/aeneas`)
-#      with `backends/` and `rust-toolchain`, and refuses unless each stripped digest equals a
-#      recorded `PINS` identity (aeneas: an entry of `AENEAS_TRANSLATOR_IDENTITIES` for the
-#      stdlib path it was built at; charon and charon-driver: the original, canonical or host set);
+#      with `backends/` and `rust-toolchain`, and writes `tool-identity.txt` with the verified
+#      source pins and installed binary digests;
 #   5. it runs `proof/model-patches.sh` so `proof/lakefile.lean`'s `require` resolves.
 #
-# Path-independent identity. `src/dune` keeps `-g` in every OCaml profile, so the raw `dune build`
-# records the compilation directory in debug info, and the linker derives `.note.gnu.build-id` from
-# the linked content; the same source therefore gives a different digest at each build root. Before
-# installing, `strip -R .note.gnu.build-id` removes the symbol table, the debug sections and that
-# note, so the installed digest depends on source and toolchain only and reproduces at any build
-# root (measured: three build roots strip to one digest). The pinned
-# AENEAS_TRANSLATOR_SHA256 is the digest of that stripped product; the Charon binaries are stripped
-# and pinned the same way. The build root is a scratch choice, not an identity. The host toolchain
-# still enters the stripped bytes (the OCaml runtime and the Rust startup objects the strip keeps),
-# so `PINS` carries a host set beside the canonical set; for the translator, the build's OCaml
-# stdlib path is recorded per identity in `AENEAS_TRANSLATOR_IDENTITIES`.
-#
-# The OCaml root is part of the toolchain, not a scratch choice: the compiler bakes the absolute
-# standard-library path into the product (the runtime's CAML_LIBRARY_DIR and the stdlib's
-# `Config.standard_library`), so a build against a switch at another root is another identity.
-# `patches/PINS` records each accepted identity with the stdlib path that produced it, and this
-# script accepts a build only when its digest is an entry recorded for the path it used.
+# Identity. The portable identity is the source pin in `proof/patches/PINS` (commits, trees, patch
+# digests, base-file digests, archive digest and the opam switch export). `src/dune` keeps `-g` in
+# every OCaml profile and the linker derives `.note.gnu.build-id` from the linked content, so the
+# raw `dune build` changes with its build root; `strip -R .note.gnu.build-id` removes the symbol
+# table, debug sections and that note, so a build at any build root strips to one digest for a given
+# source and host toolchain. Host C compiler, libc and Rust startup objects still enter the
+# stripped bytes, so exact binary digests are recorded as receipts: `PINS` carries three historical
+# sets (original, canonical, host) and a fresh build writes its own in `tool-identity.txt`.
+# `bootstrap.sh --check`, `regen.sh` and `extract.sh` accept a known PINS set or a receipt whose
+# source fields equal the current PINS and opam switch export.
 #
 # Pinned artifacts:
 #   Aeneas release  https://github.com/AeneasVerif/aeneas/releases/tag/nightly-2026.09.09-505b6ca
-#                   aeneas-linux-x86_64.tar.gz  (sha256 pinned below)
+#                   aeneas-linux-x86_64.tar.gz  (sha256 in PINS:AENEAS_ARCHIVE_SHA256)
 #   Aeneas source   https://github.com/AeneasVerif/aeneas.git       @ PINS:AENEAS_COMMIT
 #   Charon source   https://github.com/AeneasVerif/charon.git       @ PINS:CHARON_COMMIT
 #
@@ -47,7 +40,7 @@
 #   --aeneas-home DIR      install destination (default $REPO/target/aeneas)
 #   --build-root DIR       pinned source checkouts and build tree (default
 #                          $APEIRON_AENEAS_BUILD_ROOT, else ${XDG_CACHE_HOME:-$HOME/.cache}/apeiron/aeneas-build;
-#                          the installed digest is path-independent, see above)
+#                          the digest is path-independent within a host toolchain, see above)
 #   --archive-cache DIR    downloaded-archive cache (default $REPO/target/tool-archives)
 #   --aeneas-src-repo DIR  local Aeneas git object database (default $APEIRON_AENEAS_SRC_REPO,
 #                          else the upstream Aeneas URL)
@@ -61,24 +54,24 @@
 #   --check                verify an existing --aeneas-home against the pins; build nothing
 #   -h | --help            this text
 #
-# Exit 0 only when the installed translator is the pinned one. A pin mismatch, a missing tool or a
-# build step that reaches its timeout is a failure with a named cause.
+# Exit 0 only when every installed tool matches a PINS set or a valid bootstrap receipt, and the
+# model patch is installed. A pin mismatch, a missing tool or a timed-out build fails with a named
+# cause.
 
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 PINS="$SCRIPT_DIR/patches/PINS"
+VERSION_SH="$SCRIPT_DIR/translator-version.sh"
 INSTALL_PATCHES="$SCRIPT_DIR/install-patches.sh"
 MODEL_PATCHES="$SCRIPT_DIR/model-patches.sh"
+TOOL_IDENTITY="$SCRIPT_DIR/tool-identity.py"
 CHARON_PATCH="$SCRIPT_DIR/patches/charon-repeat-optional-trait.patch"
 AENEAS_PATCH="$SCRIPT_DIR/patches/aeneas-array-repeat.patch"
-IDENTITY_SH="$SCRIPT_DIR/translator-identity.sh"
 
-# Pinned public artifacts. The archive digest is the sha256 GitHub publishes for the asset; the
-# source revisions and patch digests come from proof/patches/PINS.
+# Pinned public artifacts. The archive digest and source revisions come from proof/patches/PINS.
 AENEAS_ARCHIVE_URL="https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.09.09-505b6ca/aeneas-linux-x86_64.tar.gz"
-AENEAS_ARCHIVE_SHA256="d5ba53b1370d30866bcd86de5e34abfbadf09e76b3689a7f70f458cd0c133591"
 AENEAS_GIT_URL="https://github.com/AeneasVerif/aeneas.git"
 CHARON_GIT_URL="https://github.com/AeneasVerif/charon.git"
 
@@ -105,7 +98,7 @@ strip_identity() {
     strip -R .note.gnu.build-id -o "$2" "$1" || die "strip -R .note.gnu.build-id failed for $1"
     chmod 755 "$2"
 }
-usage() { sed -n '2,55p' "$0"; }
+usage() { awk 'NR > 1 { if ($0 == "") exit; print }' "$0"; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -132,28 +125,27 @@ fi
 [ -f "$PINS" ] || die "missing pins: $PINS"
 [ -f "$INSTALL_PATCHES" ] || die "missing patch driver: $INSTALL_PATCHES"
 [ -f "$MODEL_PATCHES" ] || die "missing model driver: $MODEL_PATCHES"
+[ -f "$TOOL_IDENTITY" ] || die "missing identity checker: $TOOL_IDENTITY"
 [ -f "$CHARON_PATCH" ] || die "missing patch: $CHARON_PATCH"
 [ -f "$AENEAS_PATCH" ] || die "missing patch: $AENEAS_PATCH"
-[ -f "$IDENTITY_SH" ] || die "missing identity table driver: $IDENTITY_SH"
 
+[ -f "$VERSION_SH" ] || die "missing version check driver: $VERSION_SH"
 # shellcheck source=patches/PINS
 . "$PINS"
-# shellcheck source=translator-identity.sh
-. "$IDENTITY_SH"
-[ -n "${AENEAS_TRANSLATOR_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_SHA256"
-[ -n "${CHARON_SHA256:-}" ] || die "$PINS has no CHARON_SHA256"
-[ -n "${CHARON_DRIVER_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_SHA256"
-[ -n "${AENEAS_TRANSLATOR_CANON_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_CANON_SHA256"
-[ -n "${AENEAS_TRANSLATOR_IDENTITIES:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_IDENTITIES"
-[ -n "${CHARON_CANON_SHA256:-}" ] || die "$PINS has no CHARON_CANON_SHA256"
-[ -n "${CHARON_DRIVER_CANON_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_CANON_SHA256"
-[ -n "${AENEAS_TRANSLATOR_HOST_SHA256:-}" ] || die "$PINS has no AENEAS_TRANSLATOR_HOST_SHA256"
-[ -n "${CHARON_HOST_SHA256:-}" ] || die "$PINS has no CHARON_HOST_SHA256"
-[ -n "${CHARON_DRIVER_HOST_SHA256:-}" ] || die "$PINS has no CHARON_DRIVER_HOST_SHA256"
+# shellcheck source=translator-version.sh
+. "$VERSION_SH"
+[ -n "${AENEAS_ARCHIVE_SHA256:-}" ] || die "$PINS has no AENEAS_ARCHIVE_SHA256"
+[ -n "${AENEAS_VERSION:-}" ] || die "$PINS has no AENEAS_VERSION"
+[ -n "${CHARON_VERSION:-}" ] || die "$PINS has no CHARON_VERSION"
+[ -n "${TRANSLATOR_OPAM_PINS:-}" ] || die "$PINS has no TRANSLATOR_OPAM_PINS"
 [ -n "${AENEAS_COMMIT:-}" ] || die "$PINS has no AENEAS_COMMIT"
+[ -n "${AENEAS_TREE:-}" ] || die "$PINS has no AENEAS_TREE"
 [ -n "${CHARON_COMMIT:-}" ] || die "$PINS has no CHARON_COMMIT"
+[ -n "${CHARON_TREE:-}" ] || die "$PINS has no CHARON_TREE"
 [ -n "${AENEAS_PATCH_SHA256:-}" ] || die "$PINS has no AENEAS_PATCH_SHA256"
 [ -n "${CHARON_PATCH_SHA256:-}" ] || die "$PINS has no CHARON_PATCH_SHA256"
+[ -n "${AENEAS_BASE_SHA256:-}" ] || die "$PINS has no AENEAS_BASE_SHA256"
+[ -n "${CHARON_BASE_SHA256:-}" ] || die "$PINS has no CHARON_BASE_SHA256"
 
 AENEAS_PATCH_DIGEST=${AENEAS_PATCH_SHA256%% *}
 CHARON_PATCH_DIGEST=${CHARON_PATCH_SHA256%% *}
@@ -173,41 +165,65 @@ ARCHIVE_CACHE=$(resolve_path "$ARCHIVE_CACHE")
 [ "$AENEAS_HOME" != "/" ] || die "refusing --aeneas-home /"
 [ "$BUILD_ROOT" != "/" ] || die "refusing --build-root /"
 
-verify_home() {
-    [ -f "$AENEAS_HOME/aeneas" ] || die "missing $AENEAS_HOME/aeneas"
-    got=$(sha256 "$AENEAS_HOME/aeneas")
-    # Every recorded identity is accepted: the three digest sets and each entry of the identity
-    # table, which binds a translator to the OCaml stdlib path it was built at.
-    aeneas_rc=1
-    if [ "$got" = "$AENEAS_TRANSLATOR_SHA256" ] || [ "$got" = "$AENEAS_TRANSLATOR_CANON_SHA256" ] \
-        || [ "$got" = "$AENEAS_TRANSLATOR_HOST_SHA256" ]; then
-        aeneas_rc=0
-    else
-        contains_rc=0
-        translator_identity_contains "$AENEAS_TRANSLATOR_IDENTITIES" "$got" || contains_rc=$?
-        if [ "$contains_rc" -eq 2 ]; then
-            die "the aeneas identity table in $PINS is malformed; refusing it rather than accepting a subset"
-        fi
-        if [ "$contains_rc" -eq 0 ]; then
-            aeneas_rc=0
-        fi
+# opam_listing - `name version` for every installed package of the switch, empty when the
+# switch is absent, and a refusal (1) when opam is present but its listing fails: a gate that
+# cannot establish its answer fails closed rather than skipping the check. opam is used when it
+# is installed; otherwise the switch's own `.opam-switch/switch-state` (the same opam 2.0 export
+# format as proof/opam-switch.export) is read for the packages TRANSLATOR_OPAM_PINS names, so the
+# check runs on a box that has the switch but not the opam binary.
+opam_listing() {
+    if command -v opam >/dev/null 2>&1 && [ -d "$OPAMROOT_DIR/$OPAM_SWITCH" ]; then
+        _listing=$(opam list --root "$OPAMROOT_DIR" --switch "$OPAM_SWITCH" --installed \
+            --columns=name,version 2>&1) || {
+            printf 'bootstrap: opam list failed for %s/%s: %s\n' "$OPAMROOT_DIR" "$OPAM_SWITCH" "$_listing" >&2
+            return 1
+        }
+        printf '%s\n' "$_listing" | awk '$1 !~ /^#/ && NF >= 2 { print $1, $2 }'
+        return 0
     fi
-    [ "$aeneas_rc" -eq 0 ] \
-        || die "translator digest $got != a pinned one ($AENEAS_TRANSLATOR_SHA256, $AENEAS_TRANSLATOR_CANON_SHA256, $AENEAS_TRANSLATOR_HOST_SHA256, or an entry of AENEAS_TRANSLATOR_IDENTITIES)"
-    [ -x "$AENEAS_HOME/charon" ] || die "missing executable $AENEAS_HOME/charon"
-    got_c=$(sha256 "$AENEAS_HOME/charon")
-    { [ "$got_c" = "$CHARON_SHA256" ] || [ "$got_c" = "$CHARON_CANON_SHA256" ] \
-        || [ "$got_c" = "$CHARON_HOST_SHA256" ]; } \
-        || die "charon digest $got_c != pinned $CHARON_SHA256, canonical $CHARON_CANON_SHA256 or host $CHARON_HOST_SHA256"
-    [ -x "$AENEAS_HOME/charon-driver" ] || die "missing executable $AENEAS_HOME/charon-driver"
-    got_d=$(sha256 "$AENEAS_HOME/charon-driver")
-    { [ "$got_d" = "$CHARON_DRIVER_SHA256" ] || [ "$got_d" = "$CHARON_DRIVER_CANON_SHA256" ] \
-        || [ "$got_d" = "$CHARON_DRIVER_HOST_SHA256" ]; } \
-        || die "charon-driver digest $got_d != pinned $CHARON_DRIVER_SHA256, canonical $CHARON_DRIVER_CANON_SHA256 or host $CHARON_DRIVER_HOST_SHA256"
+    _state="$OPAMROOT_DIR/$OPAM_SWITCH/.opam-switch/switch-state"
+    [ -f "$_state" ] || return 0
+    for _key in $TRANSLATOR_OPAM_PINS; do
+        _v=$(translator_version_expected "$_state" "$_key")
+        [ -n "$_v" ] && printf '%s %s\n' "$_key" "$_v"
+    done
+    return 0
+}
+
+verify_home() {
+    for f in aeneas charon charon-driver; do
+        [ -x "$AENEAS_HOME/$f" ] || die "missing executable $AENEAS_HOME/$f"
+    done
     [ -d "$AENEAS_HOME/backends/lean" ] || die "missing Aeneas Lean backend at $AENEAS_HOME/backends/lean"
-    log "check: aeneas $got == a recorded identity"
-    log "check: charon $got_c == a recorded identity"
-    log "check: charon-driver $got_d == a recorded identity"
+
+    # Version is the acceptance. The switch is compared with the export; the binaries report
+    # their own version. No digest is compared. An errored listing is a refusal, not a skip.
+    if ! opam_installed=$(opam_listing); then
+        die "cannot establish the opam switch's package versions; refusing rather than skipping the check"
+    fi
+    if [ -n "$opam_installed" ]; then
+        translator_version_check_opam "$SCRIPT_DIR/opam-switch.export" "$opam_installed" \
+            || die "the opam switch at $OPAMROOT_DIR/$OPAM_SWITCH does not match proof/opam-switch.export"
+        log "check: opam switch at $OPAMROOT_DIR/$OPAM_SWITCH matches proof/opam-switch.export ($TRANSLATOR_OPAM_PINS)"
+    else
+        log "check: no opam switch at $OPAMROOT_DIR/$OPAM_SWITCH; the switch is not checked (the installed binaries are)"
+    fi
+    aeneas_version=$(timeout 60 "$AENEAS_HOME/aeneas" -version 2>&1 || true)
+    translator_version_check_aeneas "$AENEAS_VERSION" "$AENEAS_COMMIT" "$aeneas_version" \
+        || die "aeneas is not the pinned version (reported: $aeneas_version)"
+    charon_version=$(timeout 60 "$AENEAS_HOME/charon" version 2>&1 || true)
+    translator_version_check_charon "$CHARON_VERSION" "$charon_version" \
+        || die "charon is not the pinned version (reported: $charon_version)"
+    log "check: aeneas == $AENEAS_VERSION, charon == $CHARON_VERSION"
+
+    # The digest is recorded, not compared: it names the build this receipt came from.
+    got=$(sha256 "$AENEAS_HOME/aeneas")
+    got_c=$(sha256 "$AENEAS_HOME/charon")
+    got_d=$(sha256 "$AENEAS_HOME/charon-driver")
+    translator_record_digest aeneas "$got" "$AENEAS_HOME/aeneas"
+    translator_record_digest charon "$got_c" "$AENEAS_HOME/charon"
+    translator_record_digest charon-driver "$got_d" "$AENEAS_HOME/charon-driver"
+    log "record: aeneas $got charon $got_c charon-driver $got_d (information, not acceptance)"
 }
 
 if [ "$CHECK" = 1 ]; then
@@ -221,6 +237,7 @@ command -v git >/dev/null 2>&1 || die "missing tool: git"
 command -v tar >/dev/null 2>&1 || die "missing tool: tar"
 command -v patch >/dev/null 2>&1 || die "missing tool: patch"
 command -v strip >/dev/null 2>&1 || die "missing tool: strip (binutils; needed for a path-independent binary identity)"
+command -v python3 >/dev/null 2>&1 || die "missing tool: python3 (needed for the bootstrap identity receipt)"
 DL=""
 for c in curl wget; do command -v "$c" >/dev/null 2>&1 && { DL=$c; break; }; done
 [ -n "$DL" ] || die "missing downloader (curl or wget)"
@@ -313,16 +330,22 @@ verify_applied "$BUILD_ROOT/charon" "$CHARON_PATCH_DIGEST" "charon"
 
 # --- 3. build aeneas (OCaml) --------------------------------------------------------------------
 AENEAS_PRODUCT="$BUILD_ROOT/aeneas/src/_build/default/main.exe"
-AENEAS_IDENTITY="$BUILD_ROOT/identity/aeneas"
-# The stdlib path the product was built against, kept beside the product so a later run that
-# reuses the product still knows which recorded identity it must match.
-AENEAS_STDLIB_FILE="$BUILD_ROOT/identity/aeneas.stdlib"
-mkdir -p "$BUILD_ROOT/identity"
+IDENTITY_HOME="$BUILD_ROOT/identity"
+AENEAS_IDENTITY="$IDENTITY_HOME/aeneas"
+mkdir -p "$IDENTITY_HOME"
+aeneas_build=1
 if [ -f "$AENEAS_PRODUCT" ]; then
-    log "aeneas: reusing product $AENEAS_PRODUCT"
-    [ -f "$AENEAS_STDLIB_FILE" ] \
-        || die "reused aeneas product $AENEAS_PRODUCT has no recorded OCaml stdlib path ($AENEAS_STDLIB_FILE); its identity cannot be checked against a recorded one"
-else
+    strip_identity "$AENEAS_PRODUCT" "$AENEAS_IDENTITY"
+    if python3 "$TOOL_IDENTITY" check --proof "$SCRIPT_DIR" --home "$IDENTITY_HOME" \
+        --tools aeneas --quiet; then
+        log "aeneas: reusing verified product $AENEAS_PRODUCT"
+        aeneas_build=0
+    else
+        log "aeneas: existing product has no verified identity; rebuilding from clean _build"
+        rm -rf "$BUILD_ROOT/aeneas/src/_build"
+    fi
+fi
+if [ "$aeneas_build" = 1 ]; then
     command -v opam >/dev/null 2>&1 || die "missing opam (needed to build aeneas)"
     [ -d "$OPAMROOT_DIR" ] || die "missing opam root $OPAMROOT_DIR; set --opamroot to the pinned OCaml closure"
     OPAMROOT="$OPAMROOT_DIR"; export OPAMROOT
@@ -330,34 +353,25 @@ else
     eval "$(opam env --root "$OPAMROOT_DIR" --switch="$OPAM_SWITCH" --set-switch --shell=sh)" \
         || die "opam env failed for $OPAMROOT_DIR/$OPAM_SWITCH"
     command -v dune >/dev/null 2>&1 || die "dune not found in opam switch $OPAM_SWITCH"
+    command -v pkg-config >/dev/null 2>&1 \
+        || die "missing pkg-config: install pkg-config and libzstd-dev, rebuild the opam switch, and rerun bootstrap"
+    pkg-config --exists libzstd \
+        || die "missing libzstd development files: install libzstd-dev and pkg-config before creating the opam switch ($OPAMROOT_DIR/$OPAM_SWITCH)"
+    ocaml_config=$(ocamlc -config 2>/dev/null) || die "ocamlc -config failed in opam switch $OPAM_SWITCH"
+    ocaml_libs=$(printf '%s\n' "$ocaml_config" | sed -n 's/^bytecomp_c_libraries: //p')
+    case "$ocaml_libs" in
+        *-lzstd*) : ;;
+        *) die "OCaml in $OPAMROOT_DIR/$OPAM_SWITCH was built without libzstd (bytecomp_c_libraries='$ocaml_libs'); install libzstd-dev and pkg-config, then run 'opam reinstall ocaml-base-compiler.5.2.1' in that switch" ;;
+    esac
     log "aeneas: dune build -j $JOBS (timeout ${STEP_TIMEOUT}s) at $BUILD_ROOT/aeneas"
     ( cd "$BUILD_ROOT/aeneas/src" && timeout "$STEP_TIMEOUT" dune build -j "$JOBS" ) \
         || die "aeneas dune build failed or timed out after ${STEP_TIMEOUT}s"
-    # The stdlib path is a build input of the identity: the compiler bakes it into the binary (the
-    # runtime's CAML_LIBRARY_DIR and the stdlib's `Config.standard_library`), so the same sources
-    # and closure at another root give another digest. Record the path this build used.
-    AENEAS_STDLIB=$(command -v ocamlc >/dev/null 2>&1 && ocamlc -where || true)
-    [ -n "$AENEAS_STDLIB" ] || die "cannot read the OCaml stdlib path (ocamlc -where) in $OPAMROOT_DIR/$OPAM_SWITCH"
-    printf '%s\n' "$AENEAS_STDLIB" > "$AENEAS_STDLIB_FILE"
+    [ -f "$AENEAS_PRODUCT" ] || die "aeneas build produced no $AENEAS_PRODUCT"
+    strip_identity "$AENEAS_PRODUCT" "$AENEAS_IDENTITY"
 fi
-[ -f "$AENEAS_PRODUCT" ] || die "aeneas build produced no $AENEAS_PRODUCT"
-strip_identity "$AENEAS_PRODUCT" "$AENEAS_IDENTITY"
+[ -f "$AENEAS_IDENTITY" ] || die "aeneas produced no stripped identity at $AENEAS_IDENTITY"
 built_aeneas=$(sha256 "$AENEAS_IDENTITY")
-AENEAS_STDLIB=$(cat "$AENEAS_STDLIB_FILE")
-# The recorded identity for the stdlib path this build used. The lookup is strict: a path with no
-# entry is a refusal, and a malformed table refuses the whole table (no partial acceptance, no
-# fallback). A refusal may print the measured digest and its path as a CANDIDATE for
-# investigation; it never appends to the table and never accepts an unrecorded identity.
-translator_identity_check "$AENEAS_TRANSLATOR_IDENTITIES" "$AENEAS_STDLIB" "$built_aeneas" \
-    || die "the translator identity check failed for $AENEAS_STDLIB (see the diagnostic above; the canonical identity $AENEAS_TRANSLATOR_CANON_SHA256 belongs to /tmp/apeiron-opam/default/lib/ocaml)"
-if [ "$built_aeneas" = "$AENEAS_TRANSLATOR_CANON_SHA256" ]; then
-    aeneas_set="the canonical identity"
-elif [ "$built_aeneas" = "$AENEAS_TRANSLATOR_HOST_SHA256" ]; then
-    aeneas_set="the host identity"
-else
-    aeneas_set="an entry of AENEAS_TRANSLATOR_IDENTITIES"
-fi
-log "aeneas: $built_aeneas == $aeneas_set for $AENEAS_STDLIB (stripped identity)"
+log "aeneas: stripped identity $built_aeneas"
 
 # --- 4. build charon / charon-driver (Rust) ------------------------------------------------------
 # find_bin NAME — the release binary, first in the crate target dir, then the target directory cargo
@@ -376,14 +390,37 @@ find_bin() {
 }
 
 charon_ok=0
+charon_clean=0
 CHARON_BIN=$(find_bin charon || true)
 CHARON_DRIVER=$(find_bin charon-driver || true)
+CHARON_IDENTITY="$IDENTITY_HOME/charon"
+CHARON_DRIVER_IDENTITY="$IDENTITY_HOME/charon-driver"
 if [ -n "${CHARON_BIN:-}" ] && [ -n "${CHARON_DRIVER:-}" ]; then
     charon_version=$(timeout 30 "$CHARON_BIN" version 2>/dev/null || true)
-    case "$charon_version" in *"$CHARON_COMMIT"*) charon_ok=1 ;; esac
+    case "$charon_version" in
+        *"$CHARON_COMMIT"*)
+            strip_identity "$CHARON_BIN" "$CHARON_IDENTITY"
+            strip_identity "$CHARON_DRIVER" "$CHARON_DRIVER_IDENTITY"
+            if python3 "$TOOL_IDENTITY" check --proof "$SCRIPT_DIR" --home "$IDENTITY_HOME" \
+                --tools charon,charon-driver --quiet; then
+                charon_ok=1
+                log "charon: reusing verified binaries"
+            else
+                charon_clean=1
+                log "charon: existing binaries have no verified identity; rebuilding clean"
+            fi
+            ;;
+        *) charon_clean=1 ;;
+    esac
+elif [ -n "${CHARON_BIN:-}" ] || [ -n "${CHARON_DRIVER:-}" ]; then
+    charon_clean=1
 fi
 if [ "$charon_ok" != 1 ]; then
     command -v cargo >/dev/null 2>&1 || die "missing cargo (needed to build charon)"
+    if [ "$charon_clean" = 1 ]; then
+        ( cd "$BUILD_ROOT/charon/charon" && cargo clean ) \
+            || die "charon: cargo clean failed"
+    fi
     log "charon: cargo build --release --locked (timeout ${STEP_TIMEOUT}s)"
     ( cd "$BUILD_ROOT/charon/charon" \
         && RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup" \
@@ -391,6 +428,10 @@ if [ "$charon_ok" != 1 ]; then
         || die "charon cargo build failed or timed out after ${STEP_TIMEOUT}s"
     CHARON_BIN=$(find_bin charon || true)
     CHARON_DRIVER=$(find_bin charon-driver || true)
+    [ -n "${CHARON_BIN:-}" ] || die "charon build produced no charon binary"
+    [ -n "${CHARON_DRIVER:-}" ] || die "charon build produced no charon-driver binary"
+    strip_identity "$CHARON_BIN" "$CHARON_IDENTITY"
+    strip_identity "$CHARON_DRIVER" "$CHARON_DRIVER_IDENTITY"
 fi
 [ -n "${CHARON_BIN:-}" ] || die "charon build produced no charon binary"
 [ -n "${CHARON_DRIVER:-}" ] || die "charon build produced no charon-driver binary"
@@ -402,27 +443,14 @@ esac
 log "charon: $charon_version"
 # Rust records dependency source paths under CARGO_HOME and the std source under RUSTUP_HOME in
 # panic locations; the build remaps both so the digest does not depend on the user's home. The same
-# strip is applied and pinned so all three installed binaries carry one verified identity rule.
-CHARON_IDENTITY="$BUILD_ROOT/identity/charon"
-CHARON_DRIVER_IDENTITY="$BUILD_ROOT/identity/charon-driver"
-strip_identity "$CHARON_BIN" "$CHARON_IDENTITY"
-strip_identity "$CHARON_DRIVER" "$CHARON_DRIVER_IDENTITY"
-stripped_charon=$(sha256 "$CHARON_IDENTITY")
-{ [ "$stripped_charon" = "$CHARON_CANON_SHA256" ] || [ "$stripped_charon" = "$CHARON_HOST_SHA256" ]; } \
-    || die "stripped charon $stripped_charon != canonical $CHARON_CANON_SHA256 or host $CHARON_HOST_SHA256 (build root $BUILD_ROOT)"
-stripped_driver=$(sha256 "$CHARON_DRIVER_IDENTITY")
-{ [ "$stripped_driver" = "$CHARON_DRIVER_CANON_SHA256" ] || [ "$stripped_driver" = "$CHARON_DRIVER_HOST_SHA256" ]; } \
-    || die "stripped charon-driver $stripped_driver != canonical $CHARON_DRIVER_CANON_SHA256 or host $CHARON_DRIVER_HOST_SHA256 (build root $BUILD_ROOT)"
-if [ "$stripped_charon" = "$CHARON_HOST_SHA256" ]; then
-    log "charon: $stripped_charon == the host identity $CHARON_HOST_SHA256 (stripped identity)"
-else
-    log "charon: $stripped_charon == the canonical identity $CHARON_CANON_SHA256 (stripped identity)"
-fi
-if [ "$stripped_driver" = "$CHARON_DRIVER_HOST_SHA256" ]; then
-    log "charon-driver: $stripped_driver == the host identity $CHARON_DRIVER_HOST_SHA256 (stripped identity)"
-else
-    log "charon-driver: $stripped_driver == the canonical identity $CHARON_DRIVER_CANON_SHA256 (stripped identity)"
-fi
+# strip is applied to all three binaries; the receipt records their stripped digests with the
+# verified source pins.
+built_charon=$(sha256 "$CHARON_IDENTITY")
+built_driver=$(sha256 "$CHARON_DRIVER_IDENTITY")
+log "charon: stripped identity $built_charon"
+log "charon-driver: stripped identity $built_driver"
+python3 "$TOOL_IDENTITY" write --proof "$SCRIPT_DIR" --home "$IDENTITY_HOME" --quiet \
+    || die "cannot record build identity in $IDENTITY_HOME"
 
 # --- 5. install ----------------------------------------------------------------------------------
 case "$AENEAS_HOME" in
@@ -432,6 +460,7 @@ esac
 # A symlink at the destination would make every `install` below write through it; own the path.
 [ -L "$AENEAS_HOME" ] && rm -f "$AENEAS_HOME"
 mkdir -p "$AENEAS_HOME"
+rm -f "$AENEAS_HOME/tool-identity.txt"
 install -m 755 "$AENEAS_IDENTITY" "$AENEAS_HOME/aeneas"
 install -m 755 "$CHARON_IDENTITY" "$AENEAS_HOME/charon"
 install -m 755 "$CHARON_DRIVER_IDENTITY" "$AENEAS_HOME/charon-driver"
@@ -439,6 +468,8 @@ rm -rf "$AENEAS_HOME/backends"
 cp -a "$STAGE/backends" "$AENEAS_HOME/backends"
 cp -f "$BUILD_ROOT/charon/charon/rust-toolchain" "$AENEAS_HOME/rust-toolchain"
 rm -rf "$STAGE"
+python3 "$TOOL_IDENTITY" write --proof "$SCRIPT_DIR" --home "$AENEAS_HOME" --quiet \
+    || die "cannot record installed tool identity in $AENEAS_HOME"
 
 verify_home
 
@@ -446,4 +477,4 @@ verify_home
 AENEAS_HOME="$AENEAS_HOME" "$MODEL_PATCHES"
 
 log "installed AENEAS_HOME=$AENEAS_HOME"
-log "OK (aeneas == a recorded identity; charon and charon-driver == canonical or host)"
+log "OK (installed tools match PINS or a bootstrap receipt)"

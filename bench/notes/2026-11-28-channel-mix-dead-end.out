@@ -1,0 +1,29 @@
+== query a ==
+file: proof/ApeironWord.lean (5930269 B), train 5337242 B, held 593027 B, reps 3, query a
+rep 0: train 0.024 s, gate 0.001 s, score 0.027 s, all 5.0599 3.6832 3.7233 3.7259 2.5820
+  arm              all  seen_ctx unseen_ctx  seen_tri unseen_tri
+  unigram       5.0599    5.0604    4.6701    5.0464    6.0230
+  bigram        3.6832    3.6830    3.7786    3.6261    7.7562
+  parabolic     3.7233    3.7230    3.9473    3.6667    7.7613
+  mixture       3.7259    3.7255    4.0534    3.6692    7.7771
+  trigram       2.5820    2.5806    3.6464    2.5163    7.2719
+  positions     593025    592214       811    584832      8193
+rep 1: train 0.019 s, gate 0.001 s, score 0.027 s, all 5.0599 3.6832 3.7233 3.7259 2.5820
+rep 2: train 0.024 s, gate 0.002 s, score 0.031 s, all 5.0599 3.6832 3.7233 3.7259 2.5820
+gate α over 99 live q: mean 0.2525, min 0.0000, max 1.0000
+wall: train 0.019–0.024 s, gate 0.001–0.002 s, score 0.027–0.031 s
+
+== query b ==
+file: proof/ApeironWord.lean (5930269 B), train 5337242 B, held 593027 B, reps 3, query b
+rep 0: train 0.025 s, gate 0.001 s, score 0.030 s, all 5.0599 3.6832 3.6939 3.7279 2.5820
+  arm              all  seen_ctx unseen_ctx  seen_tri unseen_tri
+  unigram       5.0599    5.0604    4.6701    5.0464    6.0230
+  bigram        3.6832    3.6830    3.7786    3.6261    7.7562
+  parabolic     3.6939    3.6937    3.8882    3.6372    7.7470
+  mixture       3.7279    3.7275    4.0527    3.6712    7.7774
+  trigram       2.5820    2.5806    3.6464    2.5163    7.2719
+  positions     593025    592214       811    584832      8193
+rep 1: train 0.020 s, gate 0.001 s, score 0.027 s, all 5.0599 3.6832 3.6939 3.7279 2.5820
+rep 2: train 0.020 s, gate 0.002 s, score 0.027 s, all 5.0599 3.6832 3.6939 3.7279 2.5820
+gate α over 90 live q: mean 1.0000, min 1.0000, max 1.0000
+wall: train 0.020–0.025 s, gate 0.001–0.002 s, score 0.027–0.030 s

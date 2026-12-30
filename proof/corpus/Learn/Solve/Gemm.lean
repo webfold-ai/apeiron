@@ -5,7 +5,7 @@ import Apeiron.Linter.Notation
 import Apeiron.Linter.Citation
 
 /-!
-# The extracted `src/learn/solve/gemm.rs` products: refinement
+# The extracted `nous/src/learn/solve/gemm.rs` products: refinement
 
 `solve_port.word_solve_gemm_nn` / `_nt` are the extracted blocked Q32.32 products. This module
 refines the shared refusal path: the bound scan (`solve_port.syrk.all_below`, and its user

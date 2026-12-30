@@ -1,0 +1,24 @@
+===deepcuts-200M
+deepcuts: order 4, 291908 docs, 33024 symbols, 199708092 tokens
+cut   6: 4046567 contexts, 116531385 observations
+cut   8: 2897190 contexts, 109153044 observations
+cut  12: 1829233 contexts, 99300576 observations
+deepcuts: 6.7s
+===KN4-200M deep-cut 6
+pruned fit: first walk 6.2s
+pruned fit: 4046567 contexts at cut 6, 116531385 observations, mean 28.8
+pruned fit: filters 0.4s
+pruned fit: second walk done in 20.5s
+kn order 4: 199708093 tokens, [31060, 11569684, 63892717, 50657413] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9]), Some([0.758, 0.9, 0.9])], 27.3s
+kn level 3: 4046567 contexts (0 once, 0 twice, 4046567 more), 50657413 pairs; >=2: 4046567 ctx / 50657413 pairs, >=3: 4046567 ctx / 50657413 pairs, >=4: 4046567 ctx / 50657413 pairs
+score pass: 1.9s, 1.6149 b/B
+  fitted gate   1.6149
+===KN4-200M deep-cut 8
+pruned fit: first walk 6.4s
+pruned fit: 2897190 contexts at cut 8, 109153044 observations, mean 37.7
+pruned fit: filters 0.5s
+pruned fit: second walk done in 18.5s
+kn order 4: 199708093 tokens, [31060, 11569684, 63892717, 45530210] entries, discounts [Some([0.631, 0.9, 0.9]), Some([0.747, 0.9, 0.9]), Some([0.755, 0.9, 0.9])], 25.3s
+kn level 3: 2897190 contexts (0 once, 0 twice, 2897190 more), 45530210 pairs; >=2: 2897190 ctx / 45530210 pairs, >=3: 2897190 ctx / 45530210 pairs, >=4: 2897190 ctx / 45530210 pairs
+score pass: 1.6s, 1.6150 b/B
+  fitted gate   1.6150

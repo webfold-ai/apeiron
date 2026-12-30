@@ -1,0 +1,18 @@
+head 3c92f320  2026-12-20T13:14:18Z  host the-3090ti-host  binary /home/user/item719-target/release/build/nous/eec72cd3f32b6582/out/iq2_iq1_gemv sha256 ebf9bafc917c162dc0983a682abd32a42e5178bf73c2844366c44a849e05af73
+env IQ_ROWS=256 (synthetic)
+2026-12-20T13:14:18Z lease taken (flock inode 13274010, holder pid 1462131, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: harness-synth binary: /home/user/item719-target/release/build/nous/eec72cd3f32b6582/out/iq2_iq1_gemv
+device: NVIDIA GeForce RTX 3090 Ti
+iq2_xxs DP4A vs CPU carrier (Q8Act chart) [synthetic (256 rows x k=2048)]: max abs 6.547362338751554e-1, max rel 1.7929438369132843e-6, epilogue bound 2.1582152414399197e1
+iq2_xxs scalar GEMV vs the exact f64 fold: max abs 8.531845733523369e-1, max rel 1.2498431325187069e-5, bound 3.707567575019854e3
+iq2_xxs decode shape m=256 k=2048: DP4A 0.100 us/row, scalar GEMV 0.976 us/row (median of 21)
+iq2_xs DP4A vs CPU carrier (Q8Act chart) [synthetic (256 rows x k=2048)]: max abs 1.0060468707233667e0, max rel 2.3592639119468626e-6, epilogue bound 2.8126579486061896e1
+iq2_xs scalar GEMV vs the exact f64 fold: max abs 1.0568605451844633e0, max rel 3.952782103913526e-6, bound 3.7115597892562982e3
+iq2_xs decode shape m=256 k=2048: DP4A 0.104 us/row, scalar GEMV 1.068 us/row (median of 21)
+iq2_s DP4A vs CPU carrier (Q8Act chart) [synthetic (256 rows x k=2048)]: max abs 7.679573949426413e-1, max rel 4.965267124693143e-6, epilogue bound 2.2709399001300106e1
+iq2_s scalar GEMV vs the exact f64 fold: max abs 5.573169230483472e-1, max rel 9.141652948310128e-6, bound 4.0092561917899966e3
+iq2_s decode shape m=256 k=2048: DP4A 0.100 us/row, scalar GEMV 1.044 us/row (median of 21)
+iq1_s DP4A vs CPU carrier (Q8Act chart) [synthetic (256 rows x k=2048)]: max abs 8.774790540337563e-2, max rel 5.725434003984299e-6, epilogue bound 4.03068670809075e0
+iq1_s scalar GEMV vs the exact f64 fold: max abs 1.4378104615025222e-1, max rel 1.1546205345868948e-5, bound 5.382174157360091e2
+iq1_s decode shape m=256 k=2048: DP4A 0.104 us/row, scalar GEMV 0.908 us/row (median of 21)
+2026-12-20T13:14:18Z rc=0 vram_used_end_mib=30
+2026-12-20T13:14:18Z released

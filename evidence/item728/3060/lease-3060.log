@@ -1,0 +1,7 @@
+2026-12-21T00:12:13Z foreign holder pid 3815814 on inode 15001906: waiting for its release
+2026-12-21T01:07:07Z hold-open: inode 15001906, /proc/locks entries 5, granted holders [3862597 ], queued [3978421 3987098 3988317 3988351 ] device [NVIDIA GeForce RTX 3060, 6847 MiB, 72 %]
+2026-12-21T01:12:07Z waiting: granted holders [3862597 ] device [NVIDIA GeForce RTX 3060, 6847 MiB, 71 %]
+2026-12-21T01:17:07Z waiting: granted holders [3862597 ] device [NVIDIA GeForce RTX 3060, 6797 MiB, 21 %]
+2026-12-21T01:19:37Z lease taken: flock inode 15001906 verified in /proc/locks (2 entries, 3993029 ), holder pid 3992994, device [NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB] label q5k-device-all, binary ./inner-3060.sh (fd 9 closed for it, run timeout 5400s)
+2026-12-21T01:22:24Z rc=0 vram_used_end_mib=1
+2026-12-21T01:22:24Z released

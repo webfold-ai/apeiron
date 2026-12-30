@@ -1,5 +1,5 @@
 {
-  "model": "/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct-q8_0.gguf",
+  "model": "/home/user/models/roundtrip/qwen2.5-0.5b-instruct-q8_0.gguf",
   "arch": "qwen2",
   "gguf_tensors": 290,
   "gguf_2d_weights": 169,

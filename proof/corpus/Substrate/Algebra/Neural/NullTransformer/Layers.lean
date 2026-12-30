@@ -443,8 +443,8 @@ theorem model_head_aliases_at_common_period (bl : Block P H dp dff) (y z : Act P
 def ceAt {ι : Type} [Fintype ι] (z : ι → ℝ) (y : ι) : ℝ := -Real.log (softmax z y)
 
 /-- **Cross-entropy IS log-sum-exp minus the target logit.** The identity every trainer uses to
-    avoid the division — and it is exact, the drag's log subtracted once instead of divided in.
-    (`B/U` under `log` is `log B − log U`: the bulk ratio linearized.) -/
+    avoid the division — and it is exact, the normaliser's log subtracted once instead of divided
+    in. (The quotient under `log` is the difference of the logs.) -/
 theorem crossEntropy_eq_logSumExp {ι : Type} [Fintype ι] [Nonempty ι] (z : ι → ℝ) (y : ι) :
     ceAt z y = Real.log (∑ j, Real.exp (z j)) - z y := by
   have hpos : 0 < ∑ j, Real.exp (z j) :=
@@ -649,7 +649,8 @@ theorem trainRun_nonincreasing {P : ℕ} (f : Node P) (η : ℕ → ℝ) (θ : F
 -- ═══════════════════════════════════════════════════════════════════
 -- Training needs the exact `attnOut` above. Serving does not need to READ every key. Three
 -- statements, in the order they matter:
---   (a) the read is ONE bulk ratio — numerator and drag, not `T` divisions (`attnOut_is_bulk_ratio`);
+--   (a) the read is ONE normalised sum — numerator and normaliser, not `T` divisions
+--       (`attnOut_is_normalised_sum`);
 --   (b) that ratio is computed EXACTLY by an O(1)-state streaming scan — no `T²` table, no
 --       approximation (`attnOut_streams_in_O1_state`, riding `softmax_attention_is_online_spinor`);
 --   (c) restricting the read to a BUDGETED support and renormalizing on it deviates by at most
@@ -682,7 +683,7 @@ theorem attnOut_streams_in_O1_state (dp : ℕ) (q k v : Fin T → Act P (Dim H d
       = attnOut dp q k v t i θ := by
   obtain ⟨hnum, hden, _⟩ :=
     AttentionSpinor.softmax_attention_is_online_spinor (attnStream dp q k v t i θ)
-  rw [hnum, hden, attnOut_is_bulk_ratio]
+  rw [hnum, hden, attnOut_is_normalised_sum]
   congr 1 <;> · unfold attnStream; simp [List.map_map, Function.comp_def]
 
 /-- This position's attention scores, extended by zero off the causal prefix — the same read,
@@ -717,7 +718,7 @@ theorem att_maskedScore (dp : ℕ) (q k v : Fin T → Act P (Dim H dp)) (t : Fin
     AttentionSpinor.att (maskedScore dp q k t i.1 θ) (fun u => v u i θ)
       = attnOut dp q k v t i θ := by
   unfold AttentionSpinor.att
-  rw [attnOut_is_bulk_ratio, sum_maskedScore_univ]
+  rw [attnOut_is_normalised_sum, sum_maskedScore_univ]
   congr 1
   simpa using sum_maskedScore_univ dp q k t i.1 θ (fun _ => 1)
 
@@ -776,9 +777,9 @@ theorem budget_attention_gap_is_context_free {n : ℕ} (sc v : Fin n → ℝ) (S
 
 /-- **The transformer, from the null cell, end to end (headline).** For any shape and any depth:
 
-    1. **the nonlinearity is the cell** — softmax is `B/U` on the null-cell boost's `+`-lightcone
-       channel (`softmax_is_boost_channel`), and the SwiGLU gate is that same ratio inside one
-       cell (`sigmoid_is_cell_ratio`);
+    1. **the nonlinearity is the cell** — softmax normalises the boost's `+`-lightcone channel
+       (`softmax_is_boost_channel`), and the SwiGLU gate is that same ratio inside one cell
+       (`sigmoid_is_cell_ratio`);
     2. **the objective is cross-entropy** — `netLoss` is the mean next-token cross-entropy of the
        model's own logits (`netLoss_is_mean_cross_entropy`);
     3. **the whole pipeline is differentiable in θ** — embedding · RMSNorm · RoPE · causal MHA ·
@@ -793,7 +794,7 @@ theorem budget_attention_gap_is_context_free {n : ℕ} (sc v : Fin n → ℝ) (S
        `W_Qᵀ·R(u−t)·W_K` and the residual write one contraction against `W_O·W_V`
        (`attention_is_two_circuits`), so the factorization is a compute choice and the function is
        the circuits;
-    6. **and it serves without the `T²`** — the read is one bulk ratio computed exactly by an
+    6. **and it serves without the `T²`** — the read is one normalised sum computed exactly by an
        O(1)-state stream (`attnOut_streams_in_O1_state`), and a budgeted support deviates by at
        most the dropped-mass fraction, with no context length in the bound
        (`attnOut_budget_gap`).

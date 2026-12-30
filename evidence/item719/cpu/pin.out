@@ -1,0 +1,21 @@
+head 3c92f320+ (the CPU half; format::quant::tests::iq2_iq1_blocks_agree_with_llama_cpp, the aggregates printed)  2026-12-20T13:31:16Z  host the-box  binary /home/user/factory/.target/apeiron-shared/release/deps/nous-83090764991796ae sha256 a600d730070d12d2e8737af12b9f2cb9de5e8310409b4d1598a28db72d3369a2
+env GSQ_IQ_GGUF=/home/user/.cache/item523-models/qwen-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf sha256=d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11
+env IQ2_XXS_RAW=/home/user/factory/item719-synth/IQ2_XXS.synth.bin sha256=137c5ada6e36f05f3758434a3743031dd1eca87f0a243b707ecb1ad96513a89d
+env IQ2_XS_RAW=/home/user/factory/item719-synth/IQ2_XS.synth.bin sha256=11efb891dfe600eb72c01ff444b427ce5992cf51c982ea05aafe7a73d304e39c
+env IQ2_S_RAW=/home/user/factory/item719-synth/IQ2_S.synth.bin sha256=682a78a5abec9302753c518e7d6da943d4b63efdccaa2bda4ac1ae760c64adde
+env IQ1_S_RAW=/home/user/factory/item719-synth/IQ1_S.synth.bin sha256=aaf5951c34b2e70713cffccc3f6b6db3846d109126906803a254efd09685a76b
+
+running 1 test
+type 16 synthetic IQ2_XXS.synth.bin sha256 137c5ada6e36f05f3758434a3743031dd1eca87f0a243b707ecb1ad96513a89d: blocks 65536 nan 0 sum 0x008128e55762f0c0 xor 0x00000000084837a0 mix 0x569783ecef3abfc0 maxabs 10914604
+type 16 real: blocks 34603008 nan 0 sum 0x00dac36920471f7c xor 0x0000000007c12324 mix 0xe8eaed0bb6eda52c maxabs 1.5836878
+type 17 synthetic IQ2_XS.synth.bin sha256 11efb891dfe600eb72c01ff444b427ce5992cf51c982ea05aafe7a73d304e39c: blocks 65536 nan 0 sum 0x00813b11548a8700 xor 0x00000000076d0b00 mix 0xe213f5630ec11300 maxabs 10914604
+type 17 real: blocks 29360128 nan 0 sum 0xd9f2537a56185c64 xor 0x00000000033f8d0c mix 0x60251be12da80434 maxabs 1.3419456
+type 22 synthetic IQ2_S.synth.bin sha256 682a78a5abec9302753c518e7d6da943d4b63efdccaa2bda4ac1ae760c64adde: blocks 65536 nan 0 sum 0x0081341f0baf3b88 xor 0x000000007075fad8 mix 0x169aecac8385c228 maxabs 10914604
+type 22 real: blocks 15728640 nan 0 sum 0x74c4dfc1c4a971c8 xor 0x00000000807ac708 mix 0xd64de01c50d33568 maxabs 1.3600712
+type 19 synthetic IQ1_S.synth.bin sha256 aaf5951c34b2e70713cffccc3f6b6db3846d109126906803a254efd09685a76b: blocks 65536 nan 0 sum 0x007fb348549250e0 xor 0x000000007b0aca20 mix 0x804418304fed2260 maxabs 1105380
+type 19 real: blocks 6291456 nan 0 sum 0x2e9880f3eb472a80 xor 0x00000000059efc80 mix 0xc43741208e6c7c80 maxabs 1.5016937
+test format::quant::tests::iq2_iq1_blocks_agree_with_llama_cpp ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 941 filtered out; finished in 33.90s
+
+rc=0

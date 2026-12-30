@@ -2,7 +2,7 @@ import ApeironWord
 
 /-
   Cost model for the by-value builder receiver (`Kb::iff`, `Kb::loop_u`,
-  `src/gpu/nn/mod.rs`).
+  `nous/src/gpu/nn/mod.rs`).
 
   The extraction fix moves the builder out of the borrowed receiver with
   `core.mem.replace`, applies the closure by value and writes the result back.

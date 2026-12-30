@@ -1,5 +1,5 @@
 /-
-Refinement of the fixed-point `sin`/`cos` body `src/numeric/fixed_trig.rs` against the real
+Refinement of the fixed-point `sin`/`cos` body `nous/src/numeric/fixed_trig.rs` against the real
 trigonometric functions (statement in `Numeric.Rope.Part1`).
 
 The body is `t64 = x <<< 32` (`i128`), a nearest-even quotient `k = q_rne(t64, HALF_PI_Q64)`, the

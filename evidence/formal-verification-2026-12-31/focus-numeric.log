@@ -1,0 +1,15 @@
+numeric: default
+[[92mInfo[39m ] Imported: /tmp/tmp.cpFkeMXdrm/numeric.llbc
+[[92mInfo[39m ] Generated: /tmp/tmp.cpFkeMXdrm/default/Numeric.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.708713 seconds
+numeric: compact
+[[92mInfo[39m ] Imported: /tmp/tmp.cpFkeMXdrm/numeric.llbc
+[[92mInfo[39m ] Generated: /tmp/tmp.cpFkeMXdrm/compact/Numeric.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 0.872643 seconds
+852651 /tmp/tmp.cpFkeMXdrm/numeric.llbc
+ 32746 /tmp/tmp.cpFkeMXdrm/default/Numeric.lean
+885397 total
+numeric: byte-identical translations (no Lean refinement claim)
+rc=0

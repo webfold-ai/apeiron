@@ -1,0 +1,36 @@
+cache: /home/ctown-admin/.cache/apeiron/proof/ffd9ffed51fe3276a9a29d762824baf0c4333d8508962f64fdd39ed7bcf75572
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv  706G  665G   11G  99% /
+/dev/mapper/ubuntu--vg-ubuntu--lv  706G  665G   11G  99% /
+               total        used        free      shared  buff/cache   available
+Mem:            71Gi        23Gi        16Gi        17Gi        50Gi        47Gi
+Swap:          8.0Gi          0B       8.0Gi
+/home/ctown-admin/.cargo/bin/rustup
+/home/ctown-admin/.cargo/bin/cargo
+/home/ctown-admin/.elan/bin/elan
+/home/ctown-admin/.elan/bin/lake
+missing: opam
+/usr/bin/pkg-config
+/usr/bin/git
+/usr/bin/patch
+/usr/bin/strip
+/usr/bin/python3
+stable-x86_64-unknown-linux-gnu (active, default)
+nightly-x86_64-unknown-linux-gnu
+nightly-2026-04-14-x86_64-unknown-linux-gnu
+nightly-2026-08-12-x86_64-unknown-linux-gnu
+nightly-2026-08-18-x86_64-unknown-linux-gnu
+1.89.0-x86_64-unknown-linux-gnu
+1.94.0-x86_64-unknown-linux-gnu
+1.95.0-x86_64-unknown-linux-gnu
+1.96.0-x86_64-unknown-linux-gnu
+1.96.1-x86_64-unknown-linux-gnu
+1.97.0-x86_64-unknown-linux-gnu
+1.98.0-x86_64-unknown-linux-gnu
+1.99.0-x86_64-unknown-linux-gnu
+1.100.1-x86_64-unknown-linux-gnu
+leanprover/lean4:v4.15.0
+leanprover/lean4:v4.30.0-rc2
+leanprover/lean4:v4.31.0
+missing prepared cache
+rc=1

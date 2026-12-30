@@ -241,6 +241,7 @@ core.io.error.Error.Insts.CoreFmtDisplay.fmt	std operation with documented seman
 core.ptr.null_mut	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 core.result.Result.as_deref	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 core.str.Str.eq_ignore_ascii_case	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
+MutAVec.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter	std operation with documented semantics, absent from the pinned Aeneas model. Shrink-only: model it in the patched Lean backend or rewrite the call out of the extracted closure.
 
 ## source bodies outside the extraction
 # Bodies the pinned translator rejects. Each is named individually; the corpus proves the surrounding kernels and the serial or scalar twin where one exists. Grade: the generated axiom is the boundary, and no claim above it is made.
@@ -257,6 +258,7 @@ chart.kcols.Q6KRow.fill	source body the pinned translator rejects (binop in the 
 chart.kcols.pack_cols	source body the pinned translator rejects (continues to outer loops); the packing carrier is outside the corpus.
 kern.bitplane.BitplaneHead.argmax	source body the pinned translator rejects (the stage-1 slot merge contexts); `high_dot`/`low_dot` are separate extraction roots.
 mixer.range_q32	source body the pinned translator rejects (could not match the contexts); the range carrier is outside the corpus.
+mixer.parattt_stage1	source body the pinned translator rejects (a `continue` to an outer loop); the ParaTTT stage is outside the corpus, and the ParaTTT numeric core has its own extraction root, proof/parattt_extract/.
 step.Engine.step_qkv_sched	source body the pinned translator rejects (could not match the contexts); the scheduled QKV driver is outside the corpus.
 step.cols.Engine.ffn_cols_tap	source body the pinned translator rejects (the tap tape holds two mutable buffers); the fused kernel and `swiglu_cols` are separate roots.
 step.cols.Engine.proj_cols	source body the pinned translator rejects (loop fixed-point context mismatch); the projection dispatch is outside the corpus.

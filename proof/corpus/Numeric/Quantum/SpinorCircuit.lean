@@ -4,7 +4,7 @@ import Numeric.Quantum.Qubit
 /-!
 # Native five-wire circuit law map (item 120, arXiv:2508.17630 Fig.1 / §3.2)
 
-Source: `src/numeric/register/spinor.rs`, using `Cell::mul(Sigma::Elliptic, ...)`.
+Source: `nous/src/numeric/register/spinor.rs`, using `Cell::mul(Sigma::Elliptic, ...)`.
 This file checks the exact real/complex denotation of that multiplication, the two-coordinate
 Ry pair kernel, the Rz signs, Z-Y-Z chronological order, and a reversible ordered CNOT action
 on a JOINT five-bit register. It does not replace the register with five Bloch vectors.
@@ -13,6 +13,43 @@ This is a mathematical law map, NOT an extraction/refinement proof for f64, sin_
 loop, normalization, adjoint differentiation, optimizer, allocation or codegen. Those boundaries
 have independent executable numerical tests. In particular `RegisterRefinement`'s i64 theorem
 is not a theorem about this approximate scalar. Standard axiom cone only.
+
+## The exact boundary of these laws
+
+Proved here, over the exact reals and the exact complex numbers: the elliptic cell
+multiplication and its norm form denote the complex product and the complex norm squared; the
+two-coordinate Ry kernel, the Rz signs and the Z-Y-Z chronological order agree with the
+canonical unitaries `Numeric.Quantum.Qubit.ryU` and `Numeric.Quantum.Qubit.rzU`; the
+unnormalized pair norm is invariant under Ry, under Rz and under Z-Y-Z; the five-bit index
+carries 32 joint amplitudes; the two native control/target lists are the ones the register
+executes; the joint Z readout equals the Hilbert-space Z expectation; the CNOT action is an
+involution of the joint state that preserves the total norm; and the chronological fold order
+is the one the register applies.
+
+Not proved here, and not claimed anywhere else in this tree:
+
+* the floating-point path: the register computes in `f64` over the `Rounded` carrier, whose own
+  documentation says the canonical real/complex laws are not bit-exact laws of `f64`, and each
+  rotation angle comes from `sin_cos`. This file states the exact real functions, so nothing
+  here bounds the floating-point error of the executed circuit.
+* normalization: `nous/src/numeric/register/spinor.rs::normalize` returns the unit state and
+  its `Normalization` record, scaling by the largest component before the norm. No statement
+  here is about it.
+* adjoint differentiation: the analytic VJP of the five Z logits and the real-Euclidean VJP
+  of the normalization are Rust code with no Lean counterpart.
+* the optimizer: no statement here constrains any update rule.
+* the compiler: rustc and LLVM code generation are outside every claim in this file.
+
+The floating-point, normalization and adjoint boundaries are covered by the numerical tests in
+`nous/tests/spinor.rs` (the chronological dense parity, the angle and the complex-input
+gradients against independent dense finite differences, the normalization gradient and its
+rejections, and the normalization VJP's float domain), not by a proof; the optimizer and the
+compiler have neither a statement nor a test in this tree.
+
+The extracted register body is a different module: `nous/src/numeric/register.rs`, whose
+`word_stage_mul` root the bridge refines over `ZMod (2^64)` in exact integer arithmetic. No
+body of `nous/src/numeric/register/spinor.rs` is in the extraction, so no theorem in this file
+is a refinement of that Rust code.
 -/
 set_option linter.apeiron.notation false
 set_option linter.apeiron.citation false

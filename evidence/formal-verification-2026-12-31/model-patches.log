@@ -1,0 +1,18 @@
+patching file Aeneas/Std/Core/Cmp.lean
+patching file Aeneas/Std/Core/CoreOption.lean
+patching file Aeneas/Std/Core/CoreResult.lean
+patching file Aeneas/Std/Core/Default.lean
+patching file Aeneas/Std/Num2.lean
+patching file Aeneas/Std/RawPtr.lean
+Hunk #1 succeeded at 1 with fuzz 1.
+patching file Aeneas/Std/Scalar/Casts.lean
+patching file Aeneas/Std/Scalar/CoreConvertNum.lean
+patching file Aeneas/Std/Scalar/Ops.lean
+patching file Aeneas/Std/Scalar/WrappingOps/Shl.lean
+patching file Aeneas/Std/Simd.lean
+patching file Aeneas/Std/Slice.lean
+patching file Aeneas/Std/String.lean
+patching file Aeneas/Std/Vec.lean
+patching file Aeneas/Std.lean
+model-patches: patched backend at /home/ctown-admin/factory/apeiron-formal/target/aeneas-model/lean
+rc=0

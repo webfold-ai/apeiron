@@ -1,0 +1,1906 @@
+⚠ [2333/2344] Replayed Aeneas.Std.Num2
+warning: Aeneas/Std/Num2.lean:141:29: Variable name `cmpPartialOrdInst` is not explicitly referenced.
+
+The binding can be removed (if unused) or named `_` (if used implicitly).
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [2339/2344] Replayed Aeneas.Std.Vec
+warning: Aeneas/Std/Vec.lean:360:19: This simp argument is unused:
+  Vec.from
+
+Hint: Omit it from the simp argument list.
+  simp [Vec.set, V̵e̵c̵.̵f̵r̵o̵m̵,̵ ̵Slice.set, Slice.setAtNat]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ℹ [2449/2466] Replayed Numeric.Engine.Exp.Part4
+info: Numeric/Engine/Exp/Part4.lean:804:59: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+info: Numeric/Engine/Exp/Part4.lean:894:19: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+✖ [2459/2662] Building Numeric.Engine.Attn (3.6s)
+trace: .> LEAN_PATH=/dev/shm/apeiron-lake/packages/Cli/.lake/build/lib/lean:/home/ctown-admin/factory/apeiron-formal/target/aeneas-model/lean/.lake/build/lib/lean:/dev/shm/apeiron-lake/packages/batteries/.lake/build/lib/lean:/dev/shm/apeiron-lake/packages/Qq/.lake/build/lib/lean:/dev/shm/apeiron-lake/packages/aesop/.lake/build/lib/lean:/dev/shm/apeiron-lake/packages/proofwidgets/.lake/build/lib/lean:/dev/shm/apeiron-lake/packages/importGraph/.lake/build/lib/lean:/dev/shm/apeiron-lake/packages/LeanSearchClient/.lake/build/lib/lean:/dev/shm/apeiron-lake/packages/plausible/.lake/build/lib/lean:/home/ctown-admin/factory/apeiron-formal/proof/.lake/build/lib/lean:/home/ctown-admin/factory/apeiron-formal/proof/canonical/.lake/build/lib/lean:/dev/shm/apeiron-lake/packages/mathlib/.lake/build/lib/lean:/home/ctown-admin/factory/apeiron-formal/proof/corpus/.lake/build/lib/lean /home/ctown-admin/.elan/toolchains/leanprover--lean4---v4.31.0/bin/lean /home/ctown-admin/factory/apeiron-formal/proof/corpus/Numeric/Engine/Attn.lean -o /home/ctown-admin/factory/apeiron-formal/proof/corpus/.lake/build/lib/lean/Numeric/Engine/Attn.olean -i /home/ctown-admin/factory/apeiron-formal/proof/corpus/.lake/build/lib/lean/Numeric/Engine/Attn.ilean -c /home/ctown-admin/factory/apeiron-formal/proof/corpus/.lake/build/ir/Numeric/Engine/Attn.c --setup /home/ctown-admin/factory/apeiron-formal/proof/corpus/.lake/build/ir/Numeric/Engine/Attn.setup.json --json
+error: Numeric/Engine/Attn.lean:360:27: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  if layer ≥ state.n_layer then ?m.60 else ?m.61
+in the target expression
+  (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer state.n_layer), out)
+
+state : attn.KvState
+layer q_head : Usize
+q out : Slice I64
+pos : Usize
+hcar : carrierQ32 state
+h : layer ≥ state.n_layer
+⊢ (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer state.n_layer), out)
+error: Numeric/Engine/Attn.lean:373:27: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  if layer ≥ state.n_layer then ?m.62 else ?m.63
+in the target expression
+  (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+
+state : attn.KvState
+layer q_head : Usize
+q out : Slice I64
+pos : Usize
+hcar : carrierQ32 state
+hlayer : ¬layer ≥ state.n_layer
+h : q_head ≥ state.n_head
+⊢ (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+error: Numeric/Engine/Attn.lean:393:27: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  if layer ≥ state.n_layer then ?m.107 else ?m.108
+in the target expression
+  (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+
+state : attn.KvState
+layer q_head : Usize
+q out : Slice I64
+pos : Usize
+hcar : carrierQ32 state
+hlayer : ¬layer ≥ state.n_layer
+hhead : ¬q_head ≥ state.n_head
+h : (↑q).length ≠ ↑state.head_dim
+hne : q.len ≠ state.head_dim
+hcond : (q.len != state.head_dim) = true
+⊢ (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+error: Numeric/Engine/Attn.lean:414:27: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  if layer ≥ state.n_layer then ?m.111 else ?m.112
+in the target expression
+  (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+
+state : attn.KvState
+layer q_head : Usize
+q out : Slice I64
+pos : Usize
+hcar : carrierQ32 state
+hlayer : ¬layer ≥ state.n_layer
+hhead : ¬q_head ≥ state.n_head
+hq : (q.len != state.head_dim) = false
+h : (↑out).length ≠ ↑state.head_dim
+hne : out.len ≠ state.head_dim
+hcond : (out.len != state.head_dim) = true
+⊢ (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+error: Numeric/Engine/Attn.lean:433:27: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  if layer ≥ state.n_layer then ?m.77 else ?m.78
+in the target expression
+  (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+
+state : attn.KvState
+layer q_head : Usize
+q out : Slice I64
+pos : Usize
+hcar : carrierQ32 state
+hlayer : ¬layer ≥ state.n_layer
+hhead : ¬q_head ≥ state.n_head
+hq : (q.len != state.head_dim) = false
+hout : (out.len != state.head_dim) = false
+len : Usize
+hlen : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer = ok len
+hpos : pos ≥ len
+⊢ (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+error: Numeric/Engine/Attn.lean:536:27: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  if layer ≥ state.n_layer then ?m.409 else ?m.410
+in the target expression
+  (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    do
+    let group ← state.n_head / state.n_head_kv
+    let kvh ← q_head / group
+    match state.storage with
+      | attn.KvStorage.Q32 k v => do
+        let kplane ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k layer
+        let vplane ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v layer
+        let o ← lift (pos.checked_add 1#usize)
+        let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+          | core.ops.control_flow.ControlFlow.Continue val => do
+            let o1 ← lift (state.cap.checked_mul state.head_dim)
+            let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+            let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+            match cf1 with
+              | core.ops.control_flow.ControlFlow.Continue val1 => do
+                let o2 ← lift (Usize.checked_mul kvh val1)
+                let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                match cf2 with
+                  | core.ops.control_flow.ControlFlow.Continue val2 => do
+                    let (scores1, mx, err) ←
+                      attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                          (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                    match err with
+                      | none => do
+                        let (exps1, total, err1) ←
+                          attn.KvState.attn_head_loop1 pos scores1 mx (alloc.vec.Vec.with_capacity I64 val) 0#i128
+                              0#usize true none
+                        match err1 with
+                          | none =>
+                            if total ≤ 0#i128 then ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                            else do
+                              let recip ← attn.recip_u64 total
+                              let acc ← alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                              let (acc1, err2) ←
+                                attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1 total recip acc
+                                    0#usize true none
+                              match err2 with
+                                | none => do
+                                  let (out1, err3) ←
+                                    attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
+                                  match err3 with
+                                    | none => ok (core.result.Result.Ok (), out1)
+                                    | some e => ok (core.result.Result.Err e, out1)
+                                | some e => ok (core.result.Result.Err e, out)
+                          | some e => ok (core.result.Result.Err e, out)
+                      | some e => ok (core.result.Result.Err e, out)
+                  | core.ops.control_flow.ControlFlow.Break residual => do
+                    let r3 ←
+                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual Unit
+                          (core.convert.FromSame attn.AttnError) residual
+                    ok (r3, out)
+              | core.ops.control_flow.ControlFlow.Break residual => do
+                let r3 ←
+                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual Unit
+                      (core.convert.FromSame attn.AttnError) residual
+                ok (r3, out)
+          | core.ops.control_flow.ControlFlow.Break residual => do
+            let r3 ←
+              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual Unit
+                  (core.convert.FromSame attn.AttnError) residual
+            ok (r3, out)
+      | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+      | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+      | attn.KvStorage.I8 a a_1 a_2 a_3 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+      | attn.KvStorage.Q4 a a_1 a_2 a_3 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+
+state : attn.KvState
+layer q_head : Usize
+q out : Slice I64
+pos : Usize
+hcar : carrierQ32 state
+hlayer : ¬layer ≥ state.n_layer
+hhead : ¬q_head ≥ state.n_head
+hq : (q.len != state.head_dim) = false
+hout : (out.len != state.head_dim) = false
+len : Usize
+hlen : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer = ok len
+hpos : ¬pos ≥ len
+⊢ (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    do
+    let group ← state.n_head / state.n_head_kv
+    let kvh ← q_head / group
+    match state.storage with
+      | attn.KvStorage.Q32 k v => do
+        let kplane ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k layer
+        let vplane ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v layer
+        let o ← lift (pos.checked_add 1#usize)
+        let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+        let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+        match cf with
+          | core.ops.control_flow.ControlFlow.Continue val => do
+            let o1 ← lift (state.cap.checked_mul state.head_dim)
+            let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+            let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+            match cf1 with
+              | core.ops.control_flow.ControlFlow.Continue val1 => do
+                let o2 ← lift (Usize.checked_mul kvh val1)
+                let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                match cf2 with
+                  | core.ops.control_flow.ControlFlow.Continue val2 => do
+                    let (scores1, mx, err) ←
+                      attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                          (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                    match err with
+                      | none => do
+                        let (exps1, total, err1) ←
+                          attn.KvState.attn_head_loop1 pos scores1 mx (alloc.vec.Vec.with_capacity I64 val) 0#i128
+                              0#usize true none
+                        match err1 with
+                          | none =>
+                            if total ≤ 0#i128 then ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                            else do
+                              let recip ← attn.recip_u64 total
+                              let acc ← alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                              let (acc1, err2) ←
+                                attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1 total recip acc
+                                    0#usize true none
+                              match err2 with
+                                | none => do
+                                  let (out1, err3) ←
+                                    attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize true none
+                                  match err3 with
+                                    | none => ok (core.result.Result.Ok (), out1)
+                                    | some e => ok (core.result.Result.Err e, out1)
+                                | some e => ok (core.result.Result.Err e, out)
+                          | some e => ok (core.result.Result.Err e, out)
+                      | some e => ok (core.result.Result.Err e, out)
+                  | core.ops.control_flow.ControlFlow.Break residual => do
+                    let r3 ←
+                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual Unit
+                          (core.convert.FromSame attn.AttnError) residual
+                    ok (r3, out)
+              | core.ops.control_flow.ControlFlow.Break residual => do
+                let r3 ←
+                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual Unit
+                      (core.convert.FromSame attn.AttnError) residual
+                ok (r3, out)
+          | core.ops.control_flow.ControlFlow.Break residual => do
+            let r3 ←
+              core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual Unit
+                  (core.convert.FromSame attn.AttnError) residual
+            ok (r3, out)
+      | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+      | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+      | attn.KvStorage.I8 a a_1 a_2 a_3 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+      | attn.KvStorage.Q4 a a_1 a_2 a_3 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+
+Note: The target expression is not type-correct under the `instances` transparency level, which may have triggered the failure. This is usually caused by unfolding of semireducible definitions in prior tactic steps. Use `set_option linter.tacticCheckInstances true` to investigate the source of the issue.
+Full error:
+  Application type mismatch: The argument
+    Eq.refl true
+  has type
+    @Eq Bool true true
+  but is expected to have type
+    @Eq Bool (decide (1 ≤ UScalar.cMax UScalarTy.Usize)) true
+  in the application
+    id (Eq.refl true)
+error: Numeric/Engine/Attn.lean:581:27: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  if layer ≥ state.n_layer then ?m.105 else ?m.106
+in the target expression
+  (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err attn.AttnError.Overflow, out)
+
+state : attn.KvState
+layer q_head : Usize
+q out : Slice I64
+pos : Usize
+hcar : carrierQ32 state
+hlayer : ¬layer ≥ state.n_layer
+hhead : ¬q_head ≥ state.n_head
+hq : (q.len != state.head_dim) = false
+hout : (out.len != state.head_dim) = false
+len : Usize
+hlen : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer = ok len
+hpos : ¬pos ≥ len
+k v : alloc.vec.Vec (attn.kvplane.KvPlane I64)
+hstor : state.storage = attn.KvStorage.Q32 k v
+kplane vplane : attn.kvplane.KvPlane I64
+hkplane : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k layer = ok kplane
+hvplane : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v layer = ok vplane
+grp kvh1 : Usize
+hgroup : state.n_head / state.n_head_kv = ok grp
+hkvh : q_head / grp = ok kvh1
+hslots : pos.checked_add 1#usize = none
+⊢ (do
+      let layer1 ← state.slot layer
+      if layer1 ≥ state.n_layer then
+          ok (core.result.Result.Err (attn.AttnError.LayerOutOfRange layer1 state.n_layer), out)
+        else
+          if q_head ≥ state.n_head then
+            ok (core.result.Result.Err (attn.AttnError.HeadOutOfRange q_head state.n_head), out)
+          else
+            if (q.len != state.head_dim) = true then
+              ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim q.len), out)
+            else
+              if (out.len != state.head_dim) = true then
+                ok (core.result.Result.Err (attn.AttnError.RowLength state.head_dim out.len), out)
+              else do
+                let len ← alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Usize) state.occupied layer1
+                if pos ≥ len then ok (core.result.Result.Err (attn.AttnError.PositionOutOfRange pos len), out)
+                  else do
+                    let group ← state.n_head / state.n_head_kv
+                    let kvh ← q_head / group
+                    if decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true then
+                        state.attn_head_group_i8 layer1 kvh q pos out 1#usize state.head_dim
+                      else
+                        if decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true then
+                          state.attn_head_group_q4 layer1 kvh q pos out 1#usize state.head_dim
+                        else
+                          match state.storage with
+                          | attn.KvStorage.Q32 k v => do
+                            let kplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) k
+                                  layer1
+                            let vplane ←
+                              alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (attn.kvplane.KvPlane I64)) v
+                                  layer1
+                            let o ← lift (pos.checked_add 1#usize)
+                            let r ← core.option.Option.ok_or o attn.AttnError.Overflow
+                            let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+                            match cf with
+                              | core.ops.control_flow.ControlFlow.Continue val => do
+                                let o1 ← lift (state.cap.checked_mul state.head_dim)
+                                let r1 ← core.option.Option.ok_or o1 attn.AttnError.Overflow
+                                let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r1
+                                match cf1 with
+                                  | core.ops.control_flow.ControlFlow.Continue val1 => do
+                                    let o2 ← lift (Usize.checked_mul kvh val1)
+                                    let r2 ← core.option.Option.ok_or o2 attn.AttnError.Overflow
+                                    let cf2 ← core.result.Result.Insts.CoreOpsTry.branch r2
+                                    match cf2 with
+                                      | core.ops.control_flow.ControlFlow.Continue val2 => do
+                                        let (scores1, mx, err) ←
+                                          attn.KvState.attn_head_loop0 state.head_dim state.scale q pos kplane val2
+                                              (alloc.vec.Vec.with_capacity I64 val) core.num.I64.MIN 0#usize true none
+                                        match err with
+                                          | none => do
+                                            let (exps1, total, err1) ←
+                                              attn.KvState.attn_head_loop1 pos scores1 mx
+                                                  (alloc.vec.Vec.with_capacity I64 val) 0#i128 0#usize true none
+                                            match err1 with
+                                              | none =>
+                                                if total ≤ 0#i128 then
+                                                  ok (core.result.Result.Err attn.AttnError.ZeroSum, out)
+                                                else do
+                                                  let recip ← attn.recip_u64 total
+                                                  let acc ←
+                                                    alloc.vec.from_elem core.clone.CloneI128 0#i128 state.head_dim
+                                                  let (acc1, err2) ←
+                                                    attn.KvState.attn_head_loop2 state.head_dim pos vplane val2 exps1
+                                                        total recip acc 0#usize true none
+                                                  match err2 with
+                                                    | none => do
+                                                      let (out1, err3) ←
+                                                        attn.KvState.attn_head_loop3 state.head_dim out acc1 0#usize
+                                                            true none
+                                                      match err3 with
+                                                        | none => ok (core.result.Result.Ok (), out1)
+                                                        | some e => ok (core.result.Result.Err e, out1)
+                                                    | some e => ok (core.result.Result.Err e, out)
+                                              | some e => ok (core.result.Result.Err e, out)
+                                          | some e => ok (core.result.Result.Err e, out)
+                                      | core.ops.control_flow.ControlFlow.Break residual => do
+                                        let r3 ←
+                                          core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                              Unit (core.convert.FromSame attn.AttnError) residual
+                                        ok (r3, out)
+                                  | core.ops.control_flow.ControlFlow.Break residual => do
+                                    let r3 ←
+                                      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                          Unit (core.convert.FromSame attn.AttnError) residual
+                                    ok (r3, out)
+                              | core.ops.control_flow.ControlFlow.Break residual => do
+                                let r3 ←
+                                  core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual
+                                      Unit (core.convert.FromSame attn.AttnError) residual
+                                ok (r3, out)
+                          | attn.KvStorage.F32 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.F16 a a_1 => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.I8 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+                          | attn.KvStorage.Q4 a a_1 a_2 a_3 =>
+                            ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) =
+    ok (core.result.Result.Err attn.AttnError.Overflow, out)
+error: Lean exited with code 1
+ℹ [3403/3457] Replayed Serve.Block.Ffn2
+info: Serve/Block/Ffn2.lean:673:0: 'apeiron_word.word_act_quot_rem_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn2.lean:674:0: 'apeiron_word.word_proj_split_chart_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn2.lean:675:0: 'apeiron_word.word_proj_split_rows_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn2.lean:676:0: 'apeiron_word.word_proj_split_delegate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn2.lean:677:0: 'apeiron_word.word_swiglu_one_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn2.lean:678:0: 'apeiron_word.word_swiglu_one_round' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn2.lean:679:0: 'apeiron_word.word_swiglu_one_silu_err' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn2.lean:680:0: 'apeiron_word.word_swiglu_one_mul_err' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3404/3457] Replayed Serve.Block.Ffn3
+info: Serve/Block/Ffn3.lean:789:0: 'apeiron_word.word_quant_absmax_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn3.lean:790:0: 'apeiron_word.ffn3_absmax_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn3.lean:791:0: 'apeiron_word.word_act_scale_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn3.lean:792:0: 'apeiron_word.word_act_scale_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn3.lean:793:0: 'apeiron_word.word_act_scale_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn3.lean:794:0: 'apeiron_word.ffn3LaneCodeRef_snd_natAbs_le' depends on axioms: [propext, Quot.sound]
+info: Serve/Block/Ffn3.lean:795:0: 'apeiron_word.ffn3LaneCodeRef_fst_iff' depends on axioms: [propext]
+info: Serve/Block/Ffn3.lean:796:0: 'apeiron_word.ffn3_lane_body_done_lane' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn3.lean:797:0: 'apeiron_word.ffn3_lane_body_done_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn3.lean:798:0: 'apeiron_word.word_quantize_ok' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ chart.pool.width_global,
+ chart.pool.chunks.for_chunks]
+info: Serve/Block/Ffn3.lean:799:0: 'apeiron_word.word_swiglu_cols_refuses_up' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ chart.ffn.swiglu_f32_avx2_8_into,
+ chart.pool.width_global,
+ fp.prim.add,
+ fp.prim.div,
+ fp.prim.from_i64,
+ fp.prim.lt,
+ fp.prim.mul,
+ fp.prim.round_ties_even,
+ fp.prim.sub,
+ fp.prim.to_i32_sat,
+ core.fmt.Formatter,
+ chart.pool.chunks.for_vec_chunks]
+info: Serve/Block/Ffn3.lean:800:0: 'apeiron_word.word_swiglu_cols_refuses_out' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ chart.ffn.swiglu_f32_avx2_8_into,
+ chart.pool.width_global,
+ fp.prim.add,
+ fp.prim.div,
+ fp.prim.from_i64,
+ fp.prim.lt,
+ fp.prim.mul,
+ fp.prim.round_ties_even,
+ fp.prim.sub,
+ fp.prim.to_i32_sat,
+ core.fmt.Formatter,
+ chart.pool.chunks.for_vec_chunks]
+info: Serve/Block/Ffn3.lean:801:0: 'apeiron_word.ffn3_i64_ofInt_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn3.lean:802:0: 'apeiron_word.word_swiglu_one_ok_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3406/3457] Replayed Serve.Block.Ffn
+info: Serve/Block/Ffn.lean:377:0: 'apeiron_word.word_copy_i64_at_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn.lean:378:0: 'apeiron_word.word_copy_i8_at_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn.lean:379:0: 'apeiron_word.word_copy_i64_at_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Ffn.lean:380:0: 'apeiron_word.word_copy_i8_at_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3407/3457] Replayed Serve.Block.Cols
+info: Serve/Block/Cols.lean:642:0: 'apeiron_word.add_assign_fixed_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols.lean:643:0: 'apeiron_word.word_add_assign_fixed_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols.lean:644:0: 'apeiron_word.word_add_assign_fixed_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols.lean:645:0: 'apeiron_word.word_add_assign_fixed_width_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols.lean:646:0: 'apeiron_word.eps_fixed_ok' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ alloc.sync.Arc,
+ chart.pool.Excl,
+ fp.prim.eps_q32,
+ std.hash.random.RandomState,
+ std.sync.once_lock.OnceLock,
+ std.collections.hash.map.HashMap,
+ std.sync.poison.mutex.Mutex]
+info: Serve/Block/Cols.lean:647:0: 'apeiron_word.eps_fixed_refuses' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ alloc.sync.Arc,
+ chart.pool.Excl,
+ fp.prim.eps_q32,
+ std.hash.random.RandomState,
+ std.sync.once_lock.OnceLock,
+ std.collections.hash.map.HashMap,
+ std.sync.poison.mutex.Mutex]
+info: Serve/Block/Cols.lean:648:0: 'apeiron_word.qk_norm_head_continue' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols.lean:649:0: 'apeiron_word.qk_norm_head_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols.lean:650:0: 'apeiron_word.norm_cols_loop1_ok' depends on axioms: [propext, Classical.choice, Quot.sound, step.rms_root]
+info: Serve/Block/Cols.lean:651:0: 'apeiron_word.norm_cols_loop1_refuses' depends on axioms: [propext, Classical.choice, Quot.sound, step.rms_root]
+info: Serve/Block/Cols.lean:652:0: 'apeiron_word.norm_cols_loop1_stop' depends on axioms: [propext, Classical.choice, Quot.sound, step.rms_root]
+info: Serve/Block/Cols.lean:653:0: 'apeiron_word.norm_cols_loop1_done' depends on axioms: [propext, Classical.choice, Quot.sound, step.rms_root]
+info: Serve/Block/Cols.lean:654:0: 'apeiron_word.rms_with_gain_slice_width_refuses' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ step.rms_root]
+info: Serve/Block/Cols.lean:655:0: 'apeiron_word.rms_with_gain_slice_root_refuses' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ step.rms_root]
+info: Serve/Block/Cols.lean:656:0: 'apeiron_word.norm_gain_layer_missing' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ alloc.vec.Vec.as_slice]
+info: Serve/Block/Cols.lean:657:0: 'apeiron_word.norm_gain_column_missing' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ alloc.vec.Vec.as_slice]
+info: Serve/Block/Cols.lean:658:0: 'apeiron_word.norm_gain_ok' depends on axioms: [propext, Classical.choice, Quot.sound, alloc.vec.Vec.as_slice]
+ℹ [3408/3457] Replayed Serve.Block.Cols2
+info: Serve/Block/Cols2.lean:604:0: 'apeiron_word.cols2_add_cols_body_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols2.lean:605:0: 'apeiron_word.cols2_add_cols_body_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols2.lean:606:0: 'apeiron_word.cols2_add_cols_body_done' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols2.lean:607:0: 'apeiron_word.cols2_add_cols_loop_spec_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols2.lean:608:0: 'apeiron_word.word_add_cols_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols2.lean:609:0: 'apeiron_word.cols2_add_cols_loop_spec_refuse' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Cols2.lean:610:0: 'apeiron_word.word_add_cols_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3411/3457] Replayed Serve.Block.Mixer2
+info: Serve/Block/Mixer2.lean:361:0: 'apeiron_word.mixer2_try_from_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer2.lean:362:0: 'apeiron_word.mixer2_try_from_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer2.lean:363:0: 'apeiron_word.mixer2_try_from_refuse' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer2.lean:364:0: 'apeiron_word.mixer2_tryfrom_bind_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer2.lean:365:0: 'apeiron_word.mixer2_round_shift_32_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer2.lean:366:0: 'apeiron_word.mixer2_mul_q32_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer2.lean:367:0: 'apeiron_word.mixer2_mul_q32_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer2.lean:368:0: 'apeiron_word.mixer2_delta_head_row_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3412/3457] Replayed Serve.Block.Mixer3
+info: Serve/Block/Mixer3.lean:436:0: 'apeiron_word.mixer3_div_q32_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer3.lean:437:0: 'apeiron_word.mixer3_divQ32Ref_eq' does not depend on any axioms
+info: Serve/Block/Mixer3.lean:438:0: 'apeiron_word.mixer3_delta_head_row_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer3.lean:439:0: 'apeiron_word.mixer3_checked_sub_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer3.lean:440:0: 'apeiron_word.mixer3_checked_add_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3422/3457] Replayed Serve.Block.Mixer
+info: Serve/Block/Mixer.lean:332:0: 'apeiron_word.word_hist_q32_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer.lean:333:0: 'apeiron_word.word_div_q32_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer.lean:334:0: 'apeiron_word.word_chunked_route_ok' depends on axioms: [propext, Classical.choice, Quot.sound, mixer.exact_scan]
+info: Serve/Block/Mixer.lean:335:0: 'apeiron_word.word_delta_head_row_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer.lean:336:0: 'apeiron_word.word_l2_normalize_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer.lean:337:0: 'apeiron_word.word_norm_qk_q32_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer.lean:338:0: 'apeiron_word.word_head_gates_q32_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Block/Mixer.lean:339:0: 'apeiron_word.word_gate_norm_q32_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3432/3457] Replayed Serve.Kern.Matmat
+info: Serve/Kern/Matmat.lean:529:0: 'apeiron_word.word_portable_q5_0_dot_loop_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat.lean:530:0: 'apeiron_word.word_portable_q5_0_dot_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat.lean:531:0: 'apeiron_word.word_portable_q5_0_dot_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat.lean:532:0: 'apeiron_word.q5_dot_loop_body_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3433/3457] Replayed Serve.Kern.Matmat2
+info: Serve/Kern/Matmat2.lean:833:0: 'apeiron_word.word_portable_u8_i8_dot_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat2.lean:834:0: 'apeiron_word.word_q8_0_block_kdots_portable_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat2.lean:835:0: 'apeiron_word.word_q8_0_block_kdots_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat2.lean:836:0: 'apeiron_word.word_q5_0_block_kdots_portable_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat2.lean:837:0: 'apeiron_word.word_q5_0_block_kdots_ok' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ kern.matmat.q5_0_block_kdots_avx2]
+info: Serve/Kern/Matmat2.lean:838:0: 'apeiron_word.word_portable_u8_i8_dot_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat2.lean:839:0: 'apeiron_word.word_q8_0_block_kdots_portable_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat2.lean:840:0: 'apeiron_word.word_q8_0_block_kdots_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat2.lean:841:0: 'apeiron_word.word_q5_0_block_kdots_refuses' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ kern.matmat.q5_0_block_kdots_avx2]
+info: Serve/Kern/Matmat2.lean:842:0: 'apeiron_word.word_q5_0_block_kdots_portable_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3434/3457] Replayed Serve.Kern.Matmat3
+info: Serve/Kern/Matmat3.lean:193:0: 'apeiron_word.word_matmat3_fast_bound_ok_loop_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Matmat3.lean:194:0: 'apeiron_word.matmat3_fast_bound_ok_loop_body_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3436/3457] Replayed Serve.Kern.Gemm
+info: Serve/Kern/Gemm.lean:332:0: 'apeiron_word.word_task_rows_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm.lean:333:0: 'apeiron_word.word_spread_limit_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm.lean:334:0: 'apeiron_word.word_part_refused_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3437/3457] Replayed Serve.Kern.Gemm2
+info: Serve/Kern/Gemm2.lean:686:0: 'apeiron_word.empty_columns_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm2.lean:687:0: 'apeiron_word.word_empty_columns_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm2.lean:688:0: 'apeiron_word.split_part_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm2.lean:689:0: 'apeiron_word.word_split_part_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm2.lean:690:0: 'apeiron_word.part_row_starts_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm2.lean:691:0: 'apeiron_word.word_part_row_starts_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm2.lean:692:0: 'apeiron_word.word_part_row_starts_refuses' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3438/3457] Replayed Serve.Kern.Gemm3
+info: Serve/Kern/Gemm3.lean:403:0: 'apeiron_word.gemm3_part_refused_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm3.lean:404:0: 'apeiron_word.gemm3_gemm_q8_0_group_loop0_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm3.lean:405:0: 'apeiron_word.gemm3_gemm_q8_0_group_loop1_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm3.lean:406:0: 'apeiron_word.gemm3_split_part_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm3.lean:407:0: 'apeiron_word.gemm3_gemm_q8_0_group_loop2_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Gemm3.lean:408:0: 'apeiron_word.gemm3_pack_group_loop1_loop0_loop0_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3441/3457] Replayed Serve.Kern.Bitplane2
+info: Serve/Kern/Bitplane2.lean:149:0: 'apeiron_word.bp2_I128_add_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Bitplane2.lean:150:0: 'apeiron_word.bp2_value_round_shift_32_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Bitplane2.lean:151:0: 'apeiron_word.bp2_high_dot_portable_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Bitplane2.lean:152:0: 'apeiron_word.bp2_low_dot_portable_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3445/3457] Replayed Serve.Kern.Lut
+info: Serve/Kern/Lut.lean:416:0: 'apeiron_word.word_split_nibbles_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Lut.lean:417:0: 'apeiron_word.word_build_tables_range_loop0_loop1_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Serve/Kern/Lut.lean:418:0: 'apeiron_word.word_build_tables_range_loop0_loop0_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [3446/3457] Replayed Serve.Kern.Lut2
+info: Serve/Kern/Lut2.lean:640:0: 'apeiron_word.word_build_tables_range_loop0_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+Some required targets logged failures:
+- Numeric.Engine.Attn
+error: build failed
+Command exited with non-zero status 1
+	Command being timed: "lake build Serve"
+	User time (seconds): 7.98
+	System time (seconds): 1.93
+	Percent of CPU this job got: 173%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:05.73
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3245516
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 118032
+	Voluntary context switches: 27897
+	Involuntary context switches: 829
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 288
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1
+rc=1

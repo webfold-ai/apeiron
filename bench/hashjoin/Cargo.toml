@@ -1,0 +1,45 @@
+[package]
+name = "apeiron-hashjoin-bench"
+version = "0.0.0"
+edition = "2021"
+description = "The iotaDB hash-JOIN benchmark, reproduced against this crate's map faces."
+publish = false
+license = "Apache-2.0"
+
+# This crate is its own workspace: it measures the library from the outside, the way a consumer
+# does, and it must not become a member of the library's workspace (the library's ordinary build
+# carries no dependencies, and this harness carries two).
+[workspace]
+
+[dependencies]
+# The crate under test. The path is the repository root in this tree; the run harness rewrites it
+# to the checkout of the revision under measurement when it measures another revision.
+apeiron = { path = "../.." }
+# The structural baseline the iotaDB benchmark compares against, with the same fixed-state hasher.
+hashbrown = "0.15"
+foldhash = "0.1"
+
+[features]
+# The counting allocator. Off by default: it changes every allocation's cost, so the timed runs
+# are built without it and the memory runs are built with it.
+alloc-count = []
+# The read-path attribution counters of the library's own table (`apeiron::map::table::read_stats`).
+# Off by default: the counters are thread-local reads on the probe path.
+read-stats = ["apeiron/read-stats"]
+
+[[bin]]
+name = "hashjoin-bench"
+path = "src/main.rs"
+
+[[bin]]
+name = "cell-bench"
+path = "src/cell_bench.rs"
+
+# The timed runs measure the release profile of the library as a consumer gets it. `lto` and one
+# codegen unit keep the measurement from depending on the linker's layout choices; `debug = false`
+# keeps the binary small enough to page in without the noise.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = false

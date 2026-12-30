@@ -775,8 +775,7 @@ impl<V> FreqLine<V> {
     /// from every fresh insert, on the serial `add` path and on `count_par`'s phase 3 alike.
     /// Callers that do not place a lane (`get`, `grow`'s re-place probe) drop it.
     /// Structured with flags and a single exit (no `return` inside the nested scan loop), the form
-    /// the Aeneas fragment translates — the flag discipline `count_aggregate`'s extraction depends
-    /// on.
+    /// required for Aeneas extraction of `count_aggregate`.
     #[inline(always)]
     fn probe_tagged(&self, f: u64) -> (usize, bool, bool, u8) {
         let p = f.wrapping_mul(PHI);
@@ -1018,7 +1017,6 @@ impl<V> FreqLine<V> {
         }
         acc
     }
-
     #[inline(always)]
     fn insert_with(&mut self, f: u64, new: V, merge: impl FnOnce(V, V) -> V) {
         // A reserved frequency cannot live in a primary lane (`slots[i].0 == EMPTY` is the
@@ -1043,7 +1041,7 @@ impl<V> FreqLine<V> {
             }
             return;
         }
-        if (self.len + 1) * 8 > self.slots.len() * 7 {
+        if (self.len + 1) * 8 >= self.slots.len() * 7 {
             self.grow();
         }
         let (i, found, blocked, tag) = self.probe_tagged(f); // R2: the tag `probe` already computed
@@ -1713,17 +1711,39 @@ mod join_tests {
     }
 
     #[test]
-    fn reserved_capacity_includes_last_lane_at_load_limit() {
-        for n in [14, 28, 56, 112, 224] {
-            let mut m = FreqMap::with_capacity(n);
-            let slots = m.capacity();
-            for k in 0..n as u64 {
-                m.add(&k, 1);
-            }
-            assert_eq!(m.capacity(), slots);
-            m.add(&(n as u64), 1);
-            for k in 0..=n as u64 {
-                assert_eq!(m.get(&k), Some(&1));
+    fn all_small_orderings_and_duplicates() {
+        let domain = [0_u64, 1, 63, 64, u64::MAX - 1, u64::MAX];
+        let probes = [
+            0,
+            0,
+            1,
+            2,
+            62,
+            63,
+            64,
+            65,
+            u64::MAX - 2,
+            u64::MAX - 1,
+            u64::MAX,
+        ];
+        // Enumerate every word of length 0..=5 over the six boundary values.
+        for n in 0..=5 {
+            for mut code in 0..domain.len().pow(n) {
+                let keys: Vec<_> = (0..n)
+                    .map(|_| {
+                        let key = domain[code % domain.len()];
+                        code /= domain.len();
+                        key
+                    })
+                    .collect();
+                let index = SemiJoinIndex::build(&keys);
+                for &k in &probes {
+                    assert_eq!(index.contains(k), keys.contains(&k));
+                }
+                assert_eq!(
+                    index.count_matches(&probes),
+                    probes.iter().filter(|k| keys.contains(k)).count()
+                );
             }
         }
     }

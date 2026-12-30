@@ -1,14 +1,14 @@
-cache: /home/ctown-admin/.cache/apeiron/proof/ffd9ffed51fe3276a9a29d762824baf0c4333d8508962f64fdd39ed7bcf75572
+cache: $HOME/.cache/apeiron/proof/ffd9ffed51fe3276a9a29d762824baf0c4333d8508962f64fdd39ed7bcf75572
 Filesystem                         Size  Used Avail Use% Mounted on
 /dev/mapper/ubuntu--vg-ubuntu--lv  706G  665G   11G  99% /
 /dev/mapper/ubuntu--vg-ubuntu--lv  706G  665G   11G  99% /
                total        used        free      shared  buff/cache   available
 Mem:            71Gi        23Gi        16Gi        17Gi        50Gi        47Gi
 Swap:          8.0Gi          0B       8.0Gi
-/home/ctown-admin/.cargo/bin/rustup
-/home/ctown-admin/.cargo/bin/cargo
-/home/ctown-admin/.elan/bin/elan
-/home/ctown-admin/.elan/bin/lake
+$HOME/.cargo/bin/rustup
+$HOME/.cargo/bin/cargo
+$HOME/.elan/bin/elan
+$HOME/.elan/bin/lake
 missing: opam
 /usr/bin/pkg-config
 /usr/bin/git

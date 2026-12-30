@@ -1,15 +1,15 @@
 bootstrap: archive: fetching https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.09.09-505b6ca/aeneas-linux-x86_64.tar.gz
 bootstrap: archive: fetched sha256=d5ba53b1370d30866bcd86de5e34abfbadf09e76b3689a7f70f458cd0c133591 == pinned
-bootstrap: aeneas: materialised /dev/shm/apeiron-aeneas-build/aeneas @ 505b6ca35217e7be5c96c3e2f8045edfbdf47291
-bootstrap: charon: materialised /dev/shm/apeiron-aeneas-build/charon @ b104e24fea7d721b71e6c39fd70f26ff20bc0980
+bootstrap: aeneas: materialised <tmpfs>/apeiron-aeneas-build/aeneas @ 505b6ca35217e7be5c96c3e2f8045edfbdf47291
+bootstrap: charon: materialised <tmpfs>/apeiron-aeneas-build/charon @ b104e24fea7d721b71e6c39fd70f26ff20bc0980
 bootstrap: verifying pinned sources against PINS
-charon: /home/ctown-admin/factory/apeiron-formal/proof/patches/charon-repeat-optional-trait.patch applies to b104e24fea7d721b71e6c39fd70f26ff20bc0980
-aeneas: /home/ctown-admin/factory/apeiron-formal/proof/patches/aeneas-array-repeat.patch applies to 505b6ca35217e7be5c96c3e2f8045edfbdf47291
+charon: $HOME/factory/apeiron-formal/proof/patches/charon-repeat-optional-trait.patch applies to b104e24fea7d721b71e6c39fd70f26ff20bc0980
+aeneas: $HOME/factory/apeiron-formal/proof/patches/aeneas-array-repeat.patch applies to 505b6ca35217e7be5c96c3e2f8045edfbdf47291
 patches apply to pinned base
 charon: applied
 aeneas: applied
 pinned tool sources patched
-bootstrap: aeneas: dune build -j 1 (timeout 3000s) at /dev/shm/apeiron-aeneas-build/aeneas
+bootstrap: aeneas: dune build -j 1 (timeout 3000s) at <tmpfs>/apeiron-aeneas-build/aeneas
 bootstrap: aeneas: stripped identity 18043334677cfcff1a888edaf72f4525674f89608fbacf83cfeb2db2480d77a6
 bootstrap: charon: cargo build --release --locked (timeout 3000s)
    Compiling proc-macro2 v1.0.96
@@ -129,7 +129,7 @@ bootstrap: charon: cargo build --release --locked (timeout 3000s)
    Compiling serde_state_derive v1.0.0 (https://github.com/Nadrieril/serde_state?branch=main#78055e2f)
    Compiling vte v0.14.1
    Compiling jiff v0.2.15
-   Compiling charon v0.1.254 (/dev/shm/apeiron-aeneas-build/charon/charon)
+   Compiling charon v0.1.254 (<tmpfs>/apeiron-aeneas-build/charon/charon)
    Compiling ryu v1.0.20
    Compiling rustc-hash v2.1.2
    Compiling unicode-width v0.2.2
@@ -145,7 +145,7 @@ bootstrap: charon: cargo build --release --locked (timeout 3000s)
    Compiling which v7.0.3
    Compiling tracing-tree v0.4.0 (https://github.com/Nadrieril/tracing-tree#841286bf)
    Compiling annotate-snippets v0.12.12
-   Compiling rustc_trait_elaboration v0.1.0 (/dev/shm/apeiron-aeneas-build/charon/charon/rustc_trait_elaboration)
+   Compiling rustc_trait_elaboration v0.1.0 (<tmpfs>/apeiron-aeneas-build/charon/charon/rustc_trait_elaboration)
    Compiling serde_state v1.0.0 (https://github.com/Nadrieril/serde_state?branch=main#78055e2f)
    Compiling strip-ansi-escapes v0.2.1
    Compiling derive_generic_visitor v1.1.1
@@ -154,10 +154,10 @@ bootstrap: charon: cargo build --release --locked (timeout 3000s)
    Compiling num-bigint v0.4.6
    Compiling ustr v1.1.0
    Compiling extension-traits v1.0.1
-   Compiling hax-adt-into v0.3.5 (/dev/shm/apeiron-aeneas-build/charon/charon/adt-into)
+   Compiling hax-adt-into v0.3.5 (<tmpfs>/apeiron-aeneas-build/charon/charon/adt-into)
    Compiling clap v4.5.43
    Compiling toml v0.8.23
-   Compiling macros v0.1.0 (/dev/shm/apeiron-aeneas-build/charon/charon/macros)
+   Compiling macros v0.1.0 (<tmpfs>/apeiron-aeneas-build/charon/charon/macros)
    Compiling index_vec v0.1.4
    Compiling take_mut v0.2.2
    Compiling indoc v2.0.6
@@ -165,11 +165,11 @@ bootstrap: charon: cargo build --release --locked (timeout 3000s)
 bootstrap: charon: 0.1.254 (b104e24fea7d721b71e6c39fd70f26ff20bc0980)
 bootstrap: charon: stripped identity c4a1f107558b82e03d973ea390aab2c81d80608f69f4bd35b365147138a131e5
 bootstrap: charon-driver: stripped identity b0f1df5247189421e3284424ed1c2faf463f5b46e4051da356859b573889979c
-bootstrap: check: opam switch at /dev/shm/apeiron-opam/default matches proof/opam-switch.export (ocaml-base-compiler ocaml-options-vanilla dune)
+bootstrap: check: opam switch at <tmpfs>/apeiron-opam/default matches proof/opam-switch.export (ocaml-base-compiler ocaml-options-vanilla dune)
 bootstrap: check: aeneas == nightly-2026.09.09-505b6ca, charon == 0.1.254
-aeneas sha256=18043334677cfcff1a888edaf72f4525674f89608fbacf83cfeb2db2480d77a6 (/home/ctown-admin/factory/apeiron-formal/target/aeneas/aeneas)
-charon sha256=c4a1f107558b82e03d973ea390aab2c81d80608f69f4bd35b365147138a131e5 (/home/ctown-admin/factory/apeiron-formal/target/aeneas/charon)
-charon-driver sha256=b0f1df5247189421e3284424ed1c2faf463f5b46e4051da356859b573889979c (/home/ctown-admin/factory/apeiron-formal/target/aeneas/charon-driver)
+aeneas sha256=18043334677cfcff1a888edaf72f4525674f89608fbacf83cfeb2db2480d77a6 ($HOME/factory/apeiron-formal/target/aeneas/aeneas)
+charon sha256=c4a1f107558b82e03d973ea390aab2c81d80608f69f4bd35b365147138a131e5 ($HOME/factory/apeiron-formal/target/aeneas/charon)
+charon-driver sha256=b0f1df5247189421e3284424ed1c2faf463f5b46e4051da356859b573889979c ($HOME/factory/apeiron-formal/target/aeneas/charon-driver)
 bootstrap: record: aeneas 18043334677cfcff1a888edaf72f4525674f89608fbacf83cfeb2db2480d77a6 charon c4a1f107558b82e03d973ea390aab2c81d80608f69f4bd35b365147138a131e5 charon-driver b0f1df5247189421e3284424ed1c2faf463f5b46e4051da356859b573889979c (information, not acceptance)
 patching file Aeneas/Std/Core/Cmp.lean
 patching file Aeneas/Std/Core/CoreOption.lean
@@ -187,7 +187,7 @@ patching file Aeneas/Std/Slice.lean
 patching file Aeneas/Std/String.lean
 patching file Aeneas/Std/Vec.lean
 patching file Aeneas/Std.lean
-model-patches: patched backend at /home/ctown-admin/factory/apeiron-formal/target/aeneas-model/lean
-bootstrap: installed AENEAS_HOME=/home/ctown-admin/factory/apeiron-formal/target/aeneas
+model-patches: patched backend at $HOME/factory/apeiron-formal/target/aeneas-model/lean
+bootstrap: installed AENEAS_HOME=$HOME/factory/apeiron-formal/target/aeneas
 bootstrap: OK (installed tools match PINS or a bootstrap receipt)
 bootstrap rc=0

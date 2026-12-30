@@ -1,18 +1,18 @@
-/home/ctown-admin/.cache/apeiron/focus/.build.Z1Jwxua1/download: OK
+$HOME/.cache/apeiron/focus/.build.Z1Jwxua1/download: OK
 Lean unpacked
-/home/ctown-admin/.cache/apeiron/focus/.build.Z1Jwxua1/download: OK
-/home/ctown-admin/.cache/apeiron/focus/.build.Z1Jwxua1/download: OK
-/home/ctown-admin/.cache/apeiron/focus/.build.Z1Jwxua1/download: OK
+$HOME/.cache/apeiron/focus/.build.Z1Jwxua1/download: OK
+$HOME/.cache/apeiron/focus/.build.Z1Jwxua1/download: OK
+$HOME/.cache/apeiron/focus/.build.Z1Jwxua1/download: OK
 0.1.254 (b104e24fea7d721b71e6c39fd70f26ff20bc0980)
 aeneas nightly-2026.09.09-505b6ca
 Lean (version 4.31.0, x86_64-unknown-linux-gnu, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)
 rustc 1.100.0-nightly (8fa1c96cf 2026-08-17)
 Lean (version 4.31.0, x86_64-unknown-linux-gnu, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)
-[[92mInfo[39m ] Imported: /tmp/tmp.7jN9JOL8Qu/join_kernel.llbc
-[[92mInfo[39m ] Generated: /tmp/tmp.7jN9JOL8Qu/JoinKernel.lean
+[[92mInfo[39m ] Imported: /tmp/<run>.7jN9JOL8Qu/join_kernel.llbc
+[[92mInfo[39m ] Generated: /tmp/<run>.7jN9JOL8Qu/JoinKernel.lean
 [[92mInfo[39m ] Total execution time: 0.291855 seconds
-106017 /tmp/tmp.7jN9JOL8Qu/join_kernel.llbc
-  1120 /tmp/tmp.7jN9JOL8Qu/JoinKernel.lean
+106017 /tmp/<run>.7jN9JOL8Qu/join_kernel.llbc
+  1120 /tmp/<run>.7jN9JOL8Qu/JoinKernel.lean
 107137 total
 'NativeCheck.run_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
 'NativeCheck.word_exact' depends on axioms: [propext]

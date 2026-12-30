@@ -1,9 +1,9 @@
 Lean (version 4.31.0, x86_64-unknown-linux-gnu, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)
-[[92mInfo[39m ] Imported: /tmp/tmp.CSZEjXvVO2/join_kernel.llbc
-[[92mInfo[39m ] Generated: /tmp/tmp.CSZEjXvVO2/JoinKernel.lean
+[[92mInfo[39m ] Imported: /tmp/<run>.CSZEjXvVO2/join_kernel.llbc
+[[92mInfo[39m ] Generated: /tmp/<run>.CSZEjXvVO2/JoinKernel.lean
 [[92mInfo[39m ] Total execution time: 0.315668 seconds
-106017 /tmp/tmp.CSZEjXvVO2/join_kernel.llbc
-  1120 /tmp/tmp.CSZEjXvVO2/JoinKernel.lean
+106017 /tmp/<run>.CSZEjXvVO2/join_kernel.llbc
+  1120 /tmp/<run>.CSZEjXvVO2/JoinKernel.lean
 107137 total
 'NativeCheck.run_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
 'NativeCheck.word_exact' depends on axioms: [propext]

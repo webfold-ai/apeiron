@@ -14,5 +14,5 @@ patching file Aeneas/Std/Slice.lean
 patching file Aeneas/Std/String.lean
 patching file Aeneas/Std/Vec.lean
 patching file Aeneas/Std.lean
-model-patches: patched backend at /home/ctown-admin/factory/apeiron-formal/target/aeneas-model/lean
+model-patches: patched backend at $HOME/factory/apeiron-formal/target/aeneas-model/lean
 rc=0

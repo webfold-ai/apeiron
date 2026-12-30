@@ -61,7 +61,7 @@ fn decode_kernel_matches_cpu() {
             return;
         }
     };
-    println!("device: {}", gpu_identity());
+    println!("device: {}", vk.identity());
     let (dk, d, dv, heads) = (4usize, 3usize, 4usize, 1usize);
     let g = ParaGeom { dk, d, dv };
     let mut rng = Lcg(0x9e37_79b9_7f4a_7c15);
@@ -177,16 +177,6 @@ fn decode_kernel_matches_cpu() {
     assert!(max <= 20_000, "decode deviation {max} Q32.32 units");
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        _ => String::from("(no nvidia-smi; Vulkan device as loaded)"),
-    }
-}
-
 /// Decode throughput at the head geometry: the GPU kernel against the CPU step. Run in release
 /// on the 3060: `cargo test --release --features gpu --test parattt_decode -- --ignored --nocapture`.
 #[test]
@@ -200,7 +190,7 @@ fn decode_bench() {
             return;
         }
     };
-    println!("device: {}", gpu_identity());
+    println!("device: {}", vk.identity());
     let (dk, d, dv, heads) = (128usize, 128usize, 128usize, 8usize);
     let g = ParaGeom { dk, d, dv };
     let mut rng = Lcg(0x9e37_79b9_7f4a_7c15);

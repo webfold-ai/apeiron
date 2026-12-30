@@ -27,9 +27,8 @@
 # `gpu_pq2_gemv`) need the pinned `spirv-val` beside the pinned `glslc` (`tools/fetch-glslc.sh`
 # puts both on PATH); without it the gate refuses to start too (Orca item 909 defect 6).
 #
-# Device discipline (AGENTS.md § Resource discipline): a timed row needs a quiet device, but a
-# correctness run only needs a device. This gate checks that a device is present and refuses while
-# another process holds >2048 MiB, because a test that fails for want of memory is not a verdict.
+# ParaTTT reports the Vulkan device selected by the loader. A CPU driver can
+# check numerical parity locally, but it cannot satisfy the GPU release gate.
 set -uo pipefail
 
 MODEL=""
@@ -78,17 +77,19 @@ fi
 # The pinned validator, named: every emitted module is re-validated with it on every run.
 if ! command -v spirv-val >/dev/null 2>&1; then
   echo "GPU correctness gate: FAILED before the build - spirv-val is not on PATH"
-  echo "  (tools/fetch-glslc.sh extracts the pinned glslc and spirv-val from the one SDK tarball)"
+  echo "  (tools/fetch-glslc.sh extracts the pinned glslc and spirv-val from the pinned SDK)"
   exit 1
 fi
 echo "== validator: $(spirv-val --version | head -1)"
 
-echo "== build"
-cargo build --release --locked -p nous --features gpu --tests || exit 1
+# Compile only the named targets. A workspace-wide --tests build also links
+# unrelated integration tests and the full library test harness.
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}"
 
 # Every test that compares a device kernel with a CPU oracle. Add a test here when you add one; the
 # list is explicit so a new device test cannot be silently unrouted.
 TESTS=(
+  parattt_decode         # the ParaTTT decode kernel vs the Q32.32 CPU definition
   gpu_prefill_match      # whole-model prefill vs CPU exact, incl. the ordered-pair sweep
   gpu_unroll_identity    # the DEC_UNROLL fold unroll: u=1 vs u=2 logit rows, bit for bit
   gpu_layer_match        # one layer: device vs CPU dequantised reference
@@ -100,7 +101,7 @@ TESTS=(
   gpu_iq2_iq1_offset     # the IQ2/IQ1 as-stored carriers: dynamic offsets vs static, chunk vs copied chunk, both kernels
   gpu_iq3_iq1m_offset    # the IQ3_XXS / IQ3_S / IQ1_M as-stored carriers: the same item 714 entry
   gpu_q5_k_offset        # the Q5_K as-stored carrier: the same item 714 entry (item 728)
-  gpu_q5_k_moe_gemv      # the Q5_K MoE DP4A kernel on real expert rows: the exact fold, the CPU carrier, the dense kernel bit for bit (item 758)
+  q5_k_moe_gemv          # the Q5_K MoE DP4A kernel on real expert rows: the exact fold, the CPU carrier, the dense kernel bit for bit (item 758)
   gpu_attn_read_exact    # the pinned exp on the device vs the host over every binary32 pattern; the device attention read (the f32 carrier and the int8/int4/f16 device planes) bit-identical to the host twin with the pin on the real Bonsai rows, the differences localized (Orca item 720 / item 723)
   gpu_pq2_coopmat        # the PQ2_0 carrier through the cooperative-matrix int8 GEMM: integer face bit for bit vs the as-stored gemv, f32 face bounded vs f64; the tail vs the padded 64-token tile
   gpu_fold_batch         # the fold's batch forms (item 720): one dispatch a kernel over the chunk vs the per-row dispatches, the Q32.32 words and the f32 out bit for bit
@@ -120,25 +121,42 @@ PINS=(
   q5_k_whole_file_dp4a   # the whole-file fact on the DP4A table: every type of a chain file served as stored (item 728)
   q5_k_chart_native_pin  # the Q5_K tensors through both chart_native faces (CPU): bit-identical to llama.cpp's dequantize_row_q5_K, 0 f32 expansions (item 726)
   gpu_pq2_gemv           # the PQ2_0 gemv's dial modules and dispatches expand nothing (Orca item 749)
-  parattt_decode         # the ParaTTT decode kernel vs the Q32.32 CPU definition
 )
 
 fail=0
 run_test() {
   local t=$1 features=$2 needs_model=${3:-0}
   if [ ! -f "nous/tests/$t.rs" ]; then
-    echo "-- $t: no such test file (skipped)"
-    return 0
+    echo "   FAIL: missing test source nous/tests/$t.rs"
+    fail=1
+    return 1
   fi
   echo "== $t"
-  # `--include-ignored` runs the device tests that are gated out of the default suite; a test that
-  # is not ignored still runs. `SKIP` counts as a pass only when the reason is "no device" or "no
-  # model", and the gate says so rather than hiding it.
-  out=$(cargo test --release --locked -p nous --features "$features" --test "$t" -- --include-ignored --nocapture 2>&1)
+  # Include ignored oracle tests. A successful Cargo exit can still mean zero tests
+  # or a missing Vulkan device, so require evidence that this row actually ran.
+  local out
+  local selection=(--include-ignored)
+  if [ "$t" = parattt_decode ]; then
+    selection=(--exact decode_kernel_matches_cpu)
+  fi
+  out=$(cargo test --release --locked -p nous --features "$features" --test "$t" -- "${selection[@]}" --nocapture 2>&1)
   local rc=$?
-  echo "$out" | grep -E "test result|SKIP|spirv-val:|panicked|assertion|MISMATCH|diverges" | sed 's/^/   /'
+  echo "$out" | grep -E "test result|SKIP|device: |spirv-val:|panicked|assertion|MISMATCH|diverges" | sed 's/^/   /'
   if [ $rc -ne 0 ]; then
+    tail -n 20 <<<"$out"
     echo "   FAIL: $t (exit $rc)"
+    fail=1
+  fi
+  if ! grep -Eq 'test result: ok\. [1-9][0-9]* passed' <<<"$out"; then
+    echo "   FAIL: $t did not run any passing tests"
+    fail=1
+  fi
+  if grep -Eiq 'SKIP.*no Vulkan device' <<<"$out"; then
+    echo "   FAIL: $t skipped because Vulkan was unavailable"
+    fail=1
+  fi
+  if [ "$t" = parattt_decode ] && ! grep -Eq 'device: .*\[type (integrated|discrete|virtual),' <<<"$out"; then
+    echo "   FAIL: ParaTTT did not report a hardware Vulkan device"
     fail=1
   fi
   # A skip that names the model is a failure of the gate, not a pass of the row (defect 9): the
@@ -146,7 +164,7 @@ run_test() {
   # oracle rows are held to it: the counting pins read other shards (GSQ_IQ_GGUF, Q5_K_GGUF) and
   # keep their counted-as-a-pass skip when those are not set.
   if [ "$needs_model" = 1 ] && [ -z "$ALLOW_MISSING_MODEL" ] &&
-     echo "$out" | grep -qE "SKIP.*([Mm]odel file|model not found|model or tokenizer|model fixture|decode walk)"; then
+     grep -qE "SKIP.*([Mm]odel file|model not found|model or tokenizer|model fixture|decode walk|Failed to open GGUF)" <<<"$out"; then
     echo "   FAIL: $t skipped on a missing model (the fixture is staged; the test's lookup is broken)"
     fail=1
   fi
@@ -160,4 +178,8 @@ if [ $fail -ne 0 ]; then
   exit 1
 fi
 echo
-echo "GPU correctness gate: passed"
+if [ -n "$ALLOW_MISSING_MODEL" ] && [ ! -f "$FIXTURE" ]; then
+  echo "GPU correctness gate: partial run without the model fixture"
+else
+  echo "GPU correctness gate: passed"
+fi

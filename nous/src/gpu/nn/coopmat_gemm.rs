@@ -916,7 +916,7 @@ pub fn stale_message(committed: &str, args: &[&str], version: &str) -> String {
     format!(
         "src/gpu/spirv/{committed} is not what this glslc makes of the .comp (glslc {args:?}). \
          The repository pins ONE compiler for the committed SPIR-V: tools/fetch-glslc.sh fetches \
-         LunarG's Vulkan SDK 1.4.321.1 and puts its glslc (glslang 15.4.0) on PATH; CI and the \
+         LunarG's Vulkan SDK 1.4.363.1 and puts its glslc (shaderc v2026.4) on PATH; CI and the \
          build box run it. glslc on PATH here reports: {version}. A different compiler's bytes \
          differ with the source unchanged, so a mismatch under another compiler is an \
          environment finding, not a stale artefact: put the pinned compiler on PATH, or rebuild \

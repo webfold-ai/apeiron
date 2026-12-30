@@ -73,6 +73,9 @@ def structural(root, notice, cfg):
 
 
 def source_of(origin, path):
+    variant = origin.get("variants", {}).get(Path(path).name)
+    if variant:
+        return str(Path(path).with_name(variant["source"]))
     return origin.get("source") or str(Path(path).with_suffix(".comp"))
 
 
@@ -116,10 +119,12 @@ def recompile(root, cfg):
             for o in cfg["origin"]:
                 if "glslc" in o and fnmatch.fnmatch(f, o["glob"]):
                     out = Path(tmp) / Path(f).name
-                    r = subprocess.run(["glslc", *o["glslc"], str(root / source_of(o, f)), "-o", str(out)],
+                    variant = o.get("variants", {}).get(out.name, {})
+                    defines = ["-D" + d for d in variant.get("defines", [])]
+                    r = subprocess.run(["glslc", *o["glslc"], *defines, str(root / source_of(o, f)), "-o", str(out)],
                                        capture_output=True, text=True)
                     if r.returncode:
-                        bad.append(f"{f}: glslc failed: {r.stderr.strip()}")
+                        bad.append(f"{f}: glslc exited {r.returncode}: {r.stderr.strip()}")
                     elif out.read_bytes() != (root / f).read_bytes():
                         bad.append(f"{f}: not the glslc output of {source_of(o, f)}")
                     break
@@ -153,6 +158,10 @@ def self_test():
     same = "fn a() { let x = foo_bar(1, 2, 3) + baz; }"
     expect += [containment(same, [same]) == 1.0, containment(same, ["int q;"]) == 0.0]
     print(f"{'ok  ' if all(expect[-2:]) else 'FAIL'} control containment: identical 1.0, disjoint 0.0")
+    covered = covered_files(ROOT, cfg["coverage"]["globs"])
+    shaders = {str(p.relative_to(ROOT)) for p in (ROOT / "nous/src/gpu/spirv").rglob("*.spv")}
+    expect.append(bool(shaders) and shaders <= covered)
+    print(f"{'ok  ' if expect[-1] else 'FAIL'} coverage: {len(shaders & covered)}/{len(shaders)} shaders")
     if shutil.which("glslc"):
         with tempfile.TemporaryDirectory() as tmp:
             for g in covered_files(ROOT, cfg["coverage"]["globs"]):

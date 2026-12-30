@@ -8,6 +8,13 @@ dest=${CRANE_CACHE:?set CRANE_CACHE to an absolute cache directory}
 [[ $dest == /* && $dest != *' '* ]] || exit 2
 key=$(sha256sum < "$lock" | cut -d' ' -f1)-$(sha256sum < tools/cloud-proof/vendor.nix | cut -d' ' -f1)
 mkdir -p "$dest"
+if [[ ! -f $dest/$key/config.toml && ${GITHUB_ACTIONS:-} == true && ${GITHUB_JOB:-} != vendor ]]; then
+    # Keep the producer failure visible while independent checks still run.
+    echo "::warning::Crane cache unavailable, using locked Cargo fetch"
+    cargo fetch --locked --manifest-path "$manifest"
+    if (( $# > 1 )); then shift; "$@"; fi
+    exit 0
+fi
 if [[ ! -f $dest/$key/config.toml ]]; then
     path=$(nix-build tools/cloud-proof/vendor.nix --arg lock "$lock" --no-out-link --max-jobs 1 --cores 1)
     tmp=$(mktemp -d "$dest/.vendor.XXXXXXXX")

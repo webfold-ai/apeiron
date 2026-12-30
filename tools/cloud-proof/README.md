@@ -145,6 +145,12 @@ limit and 12 GiB swap ceiling are budgets. The host must provide swap.
 Set `CRANE_CACHE` to an absolute writable directory and run
 `tools/cloud-proof/vendor` with Nix installed to populate a portable, locked
 crate cache. A warm run needs only Cargo. The cache contains unpacked sources
-for the extraction crate, with no compiler artifacts or Nix store imports.
+for the extraction crate. Use `tools/cloud-proof/vendor Cargo.toml` for
+the root workspace. CI saves both source sets in one job and validates
+them offline before Clippy, tests and extraction. The normal Cargo target
+cache remains separate. On a miss in a consumer job, Cargo fetches the
+locked inputs directly and emits a warning. Failure of the cache producer
+still fails CI. Translator and Mathlib caches are saved before the proof
+checks so an unrelated theorem failure retains the completed setup.
 The pinned Charon compiler still runs the extraction. Mathlib archives
 and the pinned patched translator build have separate cache keys.

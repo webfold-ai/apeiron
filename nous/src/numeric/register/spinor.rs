@@ -33,7 +33,12 @@ impl Ring for Rounded {
     fn mul(self, other: Self) -> Self {
         Self(self.0 * other.0)
     }
-    #[allow(clippy::cast_precision_loss)]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "The trait's `i64` -> `Self` direction is the caller's declared intent; `Rounded` is an \
+                  approximate scalar with no exact ring-law claim, so the precision above 2^53 is \
+                  outside the claimed domain."
+    )]
     fn from_i64(value: i64) -> Self {
         Self(value as f64)
     }
@@ -80,6 +85,11 @@ pub struct Normalization {
 /// Scale before squaring. Every finite nonzero input has a representable direction,
 /// even when its scalar norm overflows or its squared components underflow.
 /// O(DIM) time/output space, with DIM=32 complex amplitudes. Only zero/nonfinite inputs fail.
+///
+/// # Errors
+///
+/// Returns `Err` when a component is not finite, and when every component is zero, so
+/// the norm has no direction to scale by.
 pub fn normalize(input: &State) -> Result<(State, Normalization), &'static str> {
     if input
         .iter()
@@ -142,6 +152,11 @@ fn compose_scaled(mantissa: f64, exponent: i32) -> f64 {
 /// Real-Euclidean VJP. `unit` and `norm` must come from the same `normalize` call.
 /// O(DIM) time/output space. Finite cotangents are scaled before the radial dot product;
 /// an unrepresentable f64 derivative is an explicit error, not NaN from 0*infinity.
+///
+/// # Errors
+///
+/// Returns `Err` when a component of `unit` or `grad` is not finite, and when the
+/// gradient does not fit a finite `f64`.
 pub fn normalize_vjp(
     unit: &State,
     norm: Normalization,
@@ -211,6 +226,10 @@ pub struct Circuit {
 
 impl Circuit {
     /// Build a circuit from finite angles, rejecting infinities and NaNs.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Err` when any angle is not finite.
     pub fn new(angles: [f64; ANGLES]) -> Result<Self, &'static str> {
         if angles.iter().any(|x| !x.is_finite()) {
             return Err("nonfinite circuit angle");
@@ -242,7 +261,7 @@ impl Circuit {
         state
     }
 
-    /// Z_q = sum_i (-1)^bit_q(i) |psi_i|^2, without renormalizing or dropping phase.
+    /// `Z_q` = `sum_i` `(-1)^bit_q(i)` `|psi_i|^2`, without renormalizing or dropping phase.
     /// O(WIRES*DIM) time, O(WIRES) output.
     #[must_use]
     pub fn read_z(state: &State) -> [f64; WIRES] {
@@ -264,7 +283,17 @@ impl Circuit {
     /// Analytic adjoint VJP of all five Z logits. Input need not be a product or real state.
     /// O(BLOCKS*WIRES*DIM) time/space (one state per elementary gate in the tape).
     /// Returned complex input gradient is (dL/dRe, dL/dIm), not a Wirtinger derivative.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the gate tape is empty. The tape holds the input before the first gate
+    /// is applied, so it never is.
     #[must_use]
+    #[expect(
+        clippy::many_single_char_names,
+        reason = "the wire and angle indices (`q`, `k`) and the amplitude letters are the circuit \
+                  notation; a longer name would hide the index it names"
+    )]
     pub fn vjp(&self, input: &State, cotangent: &[f64; WIRES]) -> ([f64; ANGLES], State) {
         let mut tape = Vec::with_capacity(BLOCKS * WIRES * 4 + 1);
         tape.push(*input);
@@ -317,6 +346,11 @@ impl Circuit {
         (gradient, adjoint.map(|z| scale(z, 2.0)))
     }
 
+    #[expect(
+        clippy::many_single_char_names,
+        reason = "the wire and angle indices (`q`, `k`) and the amplitude letters are the circuit \
+                  notation; a longer name would hide the index it names"
+    )]
     fn apply(&self, state: &mut State, gate: Gate, inverse: bool) {
         let direction = if inverse { -1.0 } else { 1.0 };
         match gate {

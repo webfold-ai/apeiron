@@ -72,7 +72,7 @@ fn random_payload(
             quant::GGML_TYPE_Q3_K => {
                 raw[o + 108..o + 110].copy_from_slice(&d.to_le_bytes());
             }
-            quant::GGML_TYPE_Q4_K => {
+            quant::GGML_TYPE_Q4_K | quant::GGML_TYPE_Q5_K => {
                 raw[o..o + 2].copy_from_slice(&d.to_le_bytes());
                 raw[o + 2..o + 4].copy_from_slice(&dmin.to_le_bytes());
             }
@@ -2042,5 +2042,83 @@ fn iq4_nl_carrier_equals_the_dequant_reference() {
             "matmat column {c} diverged"
         );
         c += 1;
+    }
+}
+
+/// The fast-vs-exact row bench: one row per family at the Qwen4 width 2048, the exact `q8act`
+/// plan kernel (`row_dot_plan`; `q8act_q2_k_row`, which the exact facade refuses, for `Q2_K`)
+/// against `chart_native::row_dot_fast`, ns per 1024 weights, minimum of 200 timed runs of 1000
+/// dots on the same row. Run on an idle core, release, `-C target-cpu=x86-64-v3`:
+///
+/// ```text
+/// taskset -c <idle> cargo test --release -p nous --lib bench_fast_rows_vs_exact -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore = "benchmark"]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "row-column counts fit f64 exactly"
+)]
+fn bench_fast_rows_vs_exact() {
+    use std::{hint::black_box, time::Instant};
+
+    use crate::engine::chart_native::{build_act_plan, row_dot_fast, row_dot_plan};
+    let reps = 200usize;
+    let inner = 1000usize;
+    let n_in = 2048usize;
+    println!(
+        "\n=== fast rows vs exact, ns per 1024 weights (min of {reps} runs of {inner} dots, one \
+         {n_in}-wide row) ==="
+    );
+    for (name, ty, seed) in [
+        ("q8_0", quant::GGML_TYPE_Q8_0, 0x9e37_79b9u64),
+        (
+            "q5_k",
+            crate::engine::chart_native::GGML_TYPE_Q5_K,
+            0x7f4a_7c15u64,
+        ),
+        ("q6_k", quant::GGML_TYPE_Q6_K, 0x85a3_08d3u64),
+        ("q2_k", quant::GGML_TYPE_Q2_K, 0x243f_6a88u64),
+    ] {
+        let blocks = n_in / if ty == quant::GGML_TYPE_Q8_0 { 32 } else { 256 };
+        let raw = random_payload(ty, 1, n_in, 0x3800, 0x3800, seed);
+        let x = random_x(n_in, seed ^ 0x1234);
+        let xf: Vec<f64> = x.iter().map(|&v| v as f64 / 4_294_967_296.0).collect();
+        let plan = build_act_plan(&xf).expect("quantize");
+        let q = quant_act(&x).expect("quantize");
+        let xabs = plan
+            .codes
+            .iter()
+            .fold(0i128, |a, &c| a.max(i128::from(i32::from(c).abs())));
+        let mut best_ex = f64::INFINITY;
+        let mut best_fa = f64::INFINITY;
+        for _ in 0..reps {
+            let t0 = Instant::now();
+            let mut i = 0usize;
+            while i < inner {
+                black_box(if ty == quant::GGML_TYPE_Q2_K {
+                    q8act_q2_k_row(black_box(&raw), n_in, &q, xabs).expect("valid Q2_K row")
+                } else {
+                    row_dot_plan(ty, black_box(&raw), blocks, &plan, true).expect("valid exact row")
+                });
+                i += 1;
+            }
+            best_ex = best_ex.min(t0.elapsed().as_secs_f64() / inner as f64 * 1e9);
+            let t1 = Instant::now();
+            let mut i = 0usize;
+            while i < inner {
+                let v =
+                    row_dot_fast(ty, black_box(&raw), blocks, &plan, true).expect("valid fast row");
+                black_box(v);
+                i += 1;
+            }
+            best_fa = best_fa.min(t1.elapsed().as_secs_f64() / inner as f64 * 1e9);
+        }
+        let per1024 = |ns: f64| ns * 1024.0 / n_in as f64;
+        println!(
+            "{name}: exact {:.1} ns, fast {:.1} ns per 1024 weights",
+            per1024(best_ex),
+            per1024(best_fa),
+        );
     }
 }

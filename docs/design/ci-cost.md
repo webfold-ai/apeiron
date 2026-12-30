@@ -98,23 +98,28 @@ runner without a Vulkan device cannot pass it.
 ## 3. What each phase costs
 
 The Proof job runs every phase in its own cgroup, under the budget
-`tools/ci-memory.sh` sets, and reports the peak in the job summary. Two runs
-of the extraction phase, both GitHub-hosted `ubuntu-24.04`:
+`tools/ci-memory.sh` sets, and reports the peak in the job summary. Three runs
+of the extraction phase, all GitHub-hosted `ubuntu-24.04`:
 
 | run | wall | cgroup peak | swap peak | reclaim events | exit |
 |---|---:|---:|---:|---:|---:|
 | 52799134074 | 693 s | 6443487232 B | 8460271616 B | 125913 | 1 |
 | 52799210100 | 3022 s | 6443499520 B | 9492865024 B | 192258 | 1 |
+| 52831536127 | 611 s | 6442975232 B | 2111062016 B | 4090 | 1 |
 
-The resident peak sits exactly on the reclaim threshold in both runs, so the
-phase spends its whole run in the reclaim path and most of its swap
-allowance. The wall differs by 4.4x between the two runs while the footprint
-does not: the phase is swap-bound, not CPU-bound. The 13.7 GB peak the route
-cost records in `proof/README.md` is the same total, split between resident
-memory and swap. The runner cannot give the phase that resident memory: the
-recorded run `28932ecf` died with "lost communication with the server" when the
-extraction starved the runner agent, so the 8 GiB cap with swap is the
-boundary that keeps the phase running at all.
+The resident peak sits exactly on the reclaim threshold in all three runs, so
+the phase spends its whole run in the reclaim path. The swap peak and the
+wall differ by 4.4x and 5x between runs while the footprint does not: the
+phase is swap-bound, not CPU-bound, and a busy host makes it swap more. The
+13.7 GB peak the route cost records in `proof/README.md` is the same total,
+split between resident memory and swap. The runner cannot give the phase that
+resident memory: the recorded run `28932ecf` died with "lost communication
+with the server" when the extraction starved the runner agent, so the 8 GiB
+cap with swap is the boundary that keeps the phase running at all.
+
+The other phases of the same run are cheap beside it: the OCaml closure
+peaked at 1209913344 B with no swap, and the Mathlib resolution at
+6444572672 B with no swap.
 
 ## 4. What changed
 
@@ -131,6 +136,20 @@ step that runs `if: always()`. A failing run still compiled the workspace, and
 the next run reuses those artefacts instead of rebuilding the dependency tree
 from the registry. Before this change the Test Suite cache never existed,
 because the job that writes it never succeeded.
+
+Measured on the repository's cache list, before and after:
+
+| cache | before | after | size |
+|---|---|---|---:|
+| `Linux-cargo-test-*` | absent | 1 | 271013161 B |
+| `mathlib-v1-*` | absent | 1 | 423647577 B |
+| `vendor-v2-*` | absent | 3 | 2897035 B |
+| `Linux-cargo-clippy-*` | 14 | 18 | 93587069 B |
+| `Linux-aeneas-*` | 2 | 2 | 1010122764 B |
+| `Linux-X64-focus-*` | 3 | 4 | 346491613 B |
+
+The crate-source cache is 2.7 MiB: the twenty-five crates the Nix path
+fetched a nixpkgs tarball to vendor.
 
 **The cache keys name the lockfile that the job actually reads.** The Clippy
 and Test Suite jobs build the root workspace, so their key hashes

@@ -142,15 +142,17 @@ resident cgroup memory (including charged page cache), swap peak when supported,
 OOM kills, elapsed time and status. The 6 GiB reclaim threshold, 8 GiB hard RAM
 limit and 12 GiB swap ceiling are budgets. The host must provide swap.
 
-Set `CRANE_CACHE` to an absolute writable directory and run
-`tools/cloud-proof/vendor` with Nix installed to populate a portable, locked
-crate cache. A warm run needs only Cargo. The cache contains unpacked sources
-for the extraction crate. Use `tools/cloud-proof/vendor Cargo.toml` for
-the root workspace. CI saves both source sets in one job and validates
-them offline before Clippy, tests and extraction. The normal Cargo target
-cache remains separate. On a miss in a consumer job, Cargo fetches the
-locked inputs directly and emits a warning. Failure of the cache producer
-still fails CI. Translator and Mathlib caches are saved before the proof
-checks so an unrelated theorem failure retains the completed setup.
+Set `APEIRON_VENDOR_CACHE` to an absolute writable directory and run
+`tools/cloud-proof/vendor` to populate a portable, locked crate cache. A warm
+run needs only Cargo. The cache holds the unpacked sources of every crate in
+the lockfile; Cargo checks each against the checksum in that lockfile, so the
+vendored tree is pinned exactly as the build that reads it. Use
+`tools/cloud-proof/vendor Cargo.toml` for the root workspace. CI saves both
+source sets in one job and validates them offline before Clippy, tests and
+extraction. The normal Cargo target cache remains separate. On a miss in a
+consumer job, Cargo fetches the locked inputs directly and emits a warning.
+Failure of the cache producer still fails CI. Translator and Mathlib caches are
+saved before the proof checks so an unrelated theorem failure retains the
+completed setup.
 The pinned Charon compiler still runs the extraction. Mathlib archives
 and the pinned patched translator build have separate cache keys.

@@ -13,6 +13,10 @@ impl C {
         Self(self.0 * x.0 - self.1 * x.1, self.0 * x.1 + self.1 * x.0)
     }
 }
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the index is below 2^53, so the conversion to f64 is exact"
+)]
 fn input() -> State {
     normalize(&std::array::from_fn(|i| {
         amplitude(((i * 17 + 3) as f64).sin(), ((i * 7 + 2) as f64).cos())
@@ -20,6 +24,10 @@ fn input() -> State {
     .unwrap()
     .0
 }
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the index is below 2^53, so the conversion to f64 is exact"
+)]
 fn angles() -> [f64; ANGLES] {
     std::array::from_fn(|k| (k as f64 * 0.37).cos() * 0.9)
 }
@@ -197,6 +205,10 @@ fn all_complex_input_gradients_against_independent_dense_finite_differences() {
 }
 
 #[test]
+#[expect(
+    clippy::many_single_char_names,
+    reason = "the test names the circuit's own symbols: the state, the norm, the weights"
+)]
 fn amplitude_normalization_gradient_and_rejections() {
     let raw = input().map(|z| amplitude(z.a.0 * 3.0, z.b.0 * 3.0));
     let (x, n) = normalize(&raw).unwrap();
@@ -284,8 +296,11 @@ fn normalizes_when_euclidean_norm_is_not_representable() {
     let mut raw = [amplitude(0.0, 0.0); DIM];
     raw[7] = amplitude(f64::from_bits(1), 0.0);
     let (unit, _) = normalize(&raw).expect("the smallest subnormal is nonzero");
-    assert_eq!(unit[7].a.0, 1.0);
-    assert_eq!(unit.iter().map(|&z| norm_sq(z)).sum::<f64>(), 1.0);
+    assert_eq!(unit[7].a.0.to_bits(), 1.0f64.to_bits());
+    assert_eq!(
+        unit.iter().map(|&z| norm_sq(z)).sum::<f64>().to_bits(),
+        1.0f64.to_bits()
+    );
 }
 
 #[test]

@@ -7,6 +7,10 @@
 # a failure of this script.
 #
 #   MUTATION_WORK   scratch directory (default: a fresh temporary directory)
+#
+# The script copies the whole tree once per mutation, so it needs about 1.5 GiB
+# of scratch for eight copies plus the build directory. Point MUTATION_WORK at
+# a scratch filesystem, not at a shared disk with a free-space floor.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)

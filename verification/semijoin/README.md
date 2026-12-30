@@ -110,7 +110,8 @@ sh mutation.sh
 `mutation.sh` copies the tree, changes the production source in the copy and requires the
 suite to fail; the unmutated copy must stay green. `mutate.py` holds the mutations and
 refuses to continue unless its pattern is found exactly once, so a drifted source is a loud
-failure rather than a silent no-op.
+failure rather than a silent no-op. The script copies the tree once per mutation and needs
+about 1.5 GiB of scratch; point `MUTATION_WORK` at a scratch filesystem.
 
 | mutation | the rule it breaks |
 |---|---|

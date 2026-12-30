@@ -38,7 +38,10 @@ all are named with their root cause.
 - tree: `main` at `54c523954aca9ba4a12109c8186f6343472c39f7` (tag `v0.5.1`), cloned on the host at
   that SHA. The section 1 merge facts were verified against live GitHub: PRs #73, #106, #43 and #149
   are `closed`/`merged` with the merge commits `e6b510145`, `6c0ea93af`, `b22402e18` and
-  `54c523954`, and `main` is `54c523954` (no later commit).
+  `54c523954`, and `main` was `54c523954` when the lane started. Main advanced afterwards — PRs
+  #160, #161, #162 and #163 merged, `main` now `6a456e621f5c6bb9d1d0ca2e69cca457d90dd649` — so this
+  branch merges that tree rather than rebasing onto it; the measurements below are against
+  `54c523954`.
 
 ## The fixtures
 

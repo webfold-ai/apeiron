@@ -97,6 +97,7 @@ pub fn rand_bytes(n: usize) -> Vec<u8> {
 
 /// Read from the OS CSPRNG. An unavailable provider or incomplete read
 /// returns an error. No partial buffer or weaker fallback is returned.
+/// Windows uses CNG. Other hosts retain the existing /dev/urandom path.
 pub fn try_rand_bytes(n: usize) -> std::io::Result<Vec<u8>> {
     let mut b = vec![0u8; n];
     #[cfg(windows)]

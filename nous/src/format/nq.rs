@@ -42,7 +42,6 @@
 //! GGUF type 30), not binary16: the smallest is 2.47e-6, below binary16's smallest normal
 //! (6.1e-5), where binary16 would keep about five significand bits. Both formats are 16 bits, so
 //! this costs no storage and no second decode path.
-
 use core::fmt;
 use std::ops::{Deref, DerefMut};
 #[cfg(target_os = "linux")]

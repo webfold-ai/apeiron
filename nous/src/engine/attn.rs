@@ -436,8 +436,8 @@ fn checked_geometry(
     Ok((plane, scale))
 }
 
-/// The byte offsets of the `(key, value)` planes of `layer` in a cache file whose planes are each
-/// `plane_bytes` wide, key then value per layer.
+/// File offsets of the key plane and the following value plane for one layer.
+#[cfg(target_os = "linux")]
 fn plane_offsets(plane_bytes: usize, layer: usize) -> Option<(usize, usize)> {
     let k = plane_bytes.checked_mul(layer.checked_mul(2)?)?;
     let v = k.checked_add(plane_bytes)?;

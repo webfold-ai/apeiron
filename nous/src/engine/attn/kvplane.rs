@@ -1,10 +1,8 @@
 //! Writable file-backed storage for the key/value planes.
 //!
-//! A [`KvState`](super::KvState) plane is normally an owned `Vec<T>`. [`KvPlane`] adds a second
-//! backing: a writable `MAP_SHARED` mapping of a fully allocated cache file. The words the
-//! attention path reads and writes are the same words; only the memory they live in changes. The
-//! mapping is file-backed, so the kernel can write a clean page back and evict it under memory
-//! pressure instead of OOM-killing the process, and the cache can be larger than RAM.
+//! A [`KvPlane`] holds an owned vector or a writable `MAP_SHARED` file range.
+//! The attention path reads and writes the same words in either representation.
+//! The kernel can evict clean mapped pages when the cache exceeds RAM.
 //!
 //! # Domain
 //!
@@ -190,13 +188,9 @@ impl Drop for KvMap {
 pub(crate) struct KvMap {
     len: usize,
 }
-
 #[cfg(not(target_os = "linux"))]
+#[allow(dead_code, clippy::unused_self)] // Linux interface on hosts without mapped planes.
 impl KvMap {
-    #[allow(
-        dead_code,
-        reason = "interface twin of the Linux KvMap; only non-Linux callers cannot construct it"
-    )]
     pub(crate) fn create(_path: &str, _len: usize) -> Result<Self, KvFileError> {
         Err(KvFileError::Unsupported)
     }
@@ -205,10 +199,6 @@ impl KvMap {
         self.len
     }
 
-    #[allow(
-        clippy::unused_self,
-        reason = "interface twin of the Linux KvMap::sync, which uses the mapping"
-    )]
     pub(crate) fn sync(&self) -> Result<(), KvFileError> {
         Err(KvFileError::Unsupported)
     }

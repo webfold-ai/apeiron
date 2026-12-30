@@ -59,7 +59,7 @@ pub mod kepler;
 /// Every `K -> V` map in the crate and the key addressing it rests on.
 #[cfg(any(feature = "hashtrinity", feature = "table"))]
 pub mod map;
-#[cfg(all(windows, feature = "hashtrinity"))]
+#[cfg(all(windows, any(feature = "hashtrinity", feature = "table")))]
 mod os_rand;
 #[cfg(feature = "experiments")]
 pub mod policy;

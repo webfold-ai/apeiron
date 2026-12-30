@@ -1,5 +1,38 @@
 # Apeiron cloud proof worker
 
+## Small Linux agents
+
+Run `proof/join/check.sh --install` on Linux x86-64 with Bash, GNU tar, xz,
+gzip, zstd, curl, coreutils, findutils and flock. Then run `proof/join/check.sh`
+offline in any checkout with the same pins. The install downloads four release
+archives sequentially, checks each SHA-256 before extraction and publishes the
+cache by rename under an exclusive lock. No root, rustup, elan or Docker required.
+
+```sh
+tools/cloud-proof/focus check
+tools/cloud-proof/focus exec lean --version
+tools/cloud-proof/focus numeric
+```
+
+The cache takes approximately 1.06 GiB installed. Set `APEIRON_FOCUS_CACHE` to
+an absolute path on a persistent volume. For disconnected installation, set
+`APEIRON_FOCUS_ARCHIVES` to the directory holding the four original archives
+named in `focus`. Cache hits recheck the installed manifest. Only restore from
+a trusted builder because a local manifest cannot authenticate its own origin.
+
+The compact rustc sysroot carries metadata for extraction. Keep the normal Cargo
+toolchain for building Rust binaries. The Lean subset carries Init and its runtime.
+The [join check](../../proof/join/README.md) verifies two arithmetic contracts
+under a native interpretation. It does not load Mathlib, Lake or the full backend.
+
+The numeric check runs Charon once on three production modules, then compares the
+default Aeneas output with a translation using `OCAMLRUNPARAM=o=40`. This lowers
+the OCaml heap space overhead target and can increase collection time. External
+definitions can still trigger translator warnings. Byte equality checks translation
+consistency only. The full job retains the extraction audit and corpus build.
+
+## Full verification
+
 Use a connected Linux x86-64 builder once per toolchain change. Run each job in a
 fresh writable checkout on a disposable worker. Budget 24 GiB RAM and 80 GiB free
 disk as starting estimates. The [measured extraction](../../proof/README.md#route-cost-measured)
@@ -13,8 +46,12 @@ From the repository root, with BuildKit and a checkout writable by UID 1000, run
 image=apeiron-proof:$(tools/cloud-proof/run key)
 docker build --platform linux/amd64 -f tools/cloud-proof/Dockerfile -t "$image" .
 docker run --rm --network none -v "$PWD:/work" "$image" tools/cloud-proof/run check
-docker run --rm --network none -v "$PWD:/work" "$image"
+docker run --rm --network none --memory=8g --memory-swap=20g -v "$PWD:/work" "$image"
 ```
+
+The full command allows 8 GiB of RAM plus up to 12 GiB of swap, matching the
+CI limits. The host needs actual swap space. The cap can still terminate the
+job if the working set exceeds available resources.
 
 Pass the resulting immutable image digest to each agent through the private OCI
 registry or a VM snapshot. Only promote a build after the disconnected run passes.

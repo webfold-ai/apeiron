@@ -1,0 +1,5 @@
+agent-guard: available=30168MiB cap=16384MiB jobs=8
+inference peak VmRSS 1224.9 MiB, RssAnon 1221.0 MiB; last 935.1/931.1; whole-run VmHWM 1529.7 MiB; wall 58.00 s; exit 0
+inference peak VmRSS 1155.6 MiB, RssAnon 1151.7 MiB; last 1078.8/1074.8; whole-run VmHWM 1522.5 MiB; wall 58.35 s; exit 0
+inference peak VmRSS 1152.5 MiB, RssAnon 1148.6 MiB; last 901.9/898.0; whole-run VmHWM 1545.5 MiB; wall 57.90 s; exit 0
+ALLDONE

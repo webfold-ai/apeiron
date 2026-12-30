@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 70
+Connection: close
+
+{"created":1796292684,"id":"q06i","object":"model","owned_by":"local"}

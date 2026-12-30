@@ -1,0 +1,20 @@
+head 2e7c1c141cd95855cf07eaa47502cb6a9c614185 2026-12-19T15:48:31Z
+cmd VK_ICD_FILENAMES=/nonexistent cargo test --release -p nous --features gpu,expand-count --lib --locked -- iq4
+test engine::chart::tests::iq4_nl_carrier_equals_the_dequant_reference ... ok
+test format::quant::tests::iq4_nl_block_is_18_bytes_and_reads_the_lattice ... ok
+test format::quant::tests::iq4_nl_lattice_is_the_llama_cpp_table ... ok
+test format::quant::tests::iq4_xs_dequant_reads_the_lattice ... ok
+test format::quant::tests::iq4_xs_scales_and_codes_unpack ... ok
+test engine::loader::tests::table_records_iq4_nl_as_stored ... ok
+test engine::loader::tests::table_records_iq4_xs_as_stored ... ok
+test format::quant::tests::iq4_xs_short_payload_is_refused ... ok
+test engine::chart::tests::iq4_xs_carrier_equals_the_dequant_reference ... ok
+test gpu::decode::pack::iq4_pack_tests::iq4_raw_packs_refuse_a_short_payload ... ok
+test gpu::decode::state::tests::iq4_group_tests_need_every_tensor ... ok
+test gpu::decode::pack::iq4_pack_tests::iq4_xs_raw_pack_is_the_oracle ... ok
+test gpu::decode::pack::iq4_pack_tests::iq4_nl_raw_pack_is_the_oracle ... ok
+test gpu::simt::tests::dp4a_iq4_module_walks ... ok
+test format::quant::tests::iq4_nl_real_blocks_agree_with_llama_cpp ... ok
+test engine::chart::tests::iq4_xs_real_tensor_rows_match_the_contract ... ok
+test format::quant::tests::iq4_xs_real_blocks_agree_with_llama_cpp ... ok
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 848 filtered out; finished in 6.97s

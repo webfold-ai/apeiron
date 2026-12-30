@@ -1,0 +1,10 @@
+2026-12-21T18:25:42Z gap: the latest release is 2026-12-21T07:04:30Z, 40872s ago (>= 900s)
+2026-12-21T18:25:42Z NOT RUN: no granted FLOCK for pid 1960507 on inode 13274056; /proc/locks: 11: FLOCK  ADVISORY  WRITE 1960527 fe:00:13274056 0 EOF;
+2026-12-21T18:26:03Z gap: the latest release is 2026-12-21T07:04:30Z, 40893s ago (>= 900s)
+2026-12-21T18:26:03Z lease taken (flock inode 13274056, holder pid 1960584, /proc/locks: 9: FLOCK  ADVISORY  WRITE 1960604 fe:00:13274056 0 EOF;) device: NVIDIA GeForce RTX 3090 Ti util=0 30% mem=0 30MiB host_avail_kib=13952332 label: gpu_pq2_gemv-3090ti binary: $HOME/item749-bin/gpu_pq2_gemv-merged (fd 9 closed for it)
+2026-12-21T18:26:14Z rc=0 vram_used_end_mib=30 clocks_sm_mhz=2040 temp_c=46
+2026-12-21T18:26:14Z released
+2026-12-21T18:31:34Z gap: sleeping 580s to keep the 900s gap after the latest release 2026-12-21T18:26:14Z (any lane)
+2026-12-21T18:41:14Z lease taken (flock inode 13274056, holder pid 1960808, /proc/locks: 1: FLOCK  ADVISORY  WRITE 1960992 fe:00:13274056 0 EOF;) device: NVIDIA GeForce RTX 3090 Ti util=0% mem=30MiB host_avail_kib=13937172 label: gpu_pq2_gemv-3090ti-r2 binary: $HOME/item749-bin/gpu_pq2_gemv-merged (fd 9 closed for it)
+2026-12-21T18:41:20Z rc=0 vram_used_end_mib=30 clocks_sm_mhz=2070 temp_c=46
+2026-12-21T18:41:20Z released

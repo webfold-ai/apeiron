@@ -16,7 +16,7 @@
   Group coverage:
   * §1 `ffn9CodeOf` (the per-block code as a function of the block's `i64` scale) and the block turn
     reference `ffn9BlockTurnOf`.
-  * §2 `ffn9_block_turn` — one `chart.quant_act_loop0.body` turn with the pushed scale and the
+  * §2 `ffn9_block_turn` — one `chart.quant_act_grouped_loop0.body` turn with the pushed scale and the
     value-indexed lane codes, no `hinner`.
   * §3 `word_quant_act_loop0_ok9` — the block loop denotes `ffn5Blocks (ffn9BlockTurnOf x scaleOf)`.
   * §4 `ffn9QuantActRef`, `word_quant_act_ok9`, `word_quant_act_refuses9` — the driver.
@@ -120,7 +120,7 @@ lemma ffn9BlockTurnOf_len2 (x : Slice Std.I64) (scaleOf : Nat → Std.I64) (b : 
   have htake : ffn5Take (Slice.len x).val (b * 32) ≤ 32 := Nat.min_le_left _ _
   omega
 
-/-! ## §2 · One `chart.quant_act_loop0.body` turn, value-indexed
+/-! ## §2 · One `chart.quant_act_grouped_loop0.body` turn, value-indexed
 
 The body computes, from the block's scale `s` (`scale = cast_signed s`), the magnitude
 `unsigned_abs scale`, its power-of-two flag and trailing zeros, and the mask `magnitude - 1`, then
@@ -129,20 +129,21 @@ runs the lane loop. `ffn8_lane_loop_ok_ffn7` resolves the loop to `ffn8LaneStep`
 `ffn9ShiftOf ⟨s.bv⟩`, `ffn9MaskOf ⟨s.bv⟩`. No `hinner` premise: the code is discharged from
 `ffn7_lane_code_eq`'s bounds, carried as hypotheses about the body's computed scale. -/
 
-/-- **One `chart.quant_act_loop0.body` turn, value-indexed.** Given the block's `base`, `i1`,
+/-- **One `chart.quant_act_grouped_loop0.body` turn, value-indexed.** Given the block's `base`, `i1`,
 `take`, absmax and scale `s` (the sub-values the body computes), `scaleOf block = ⟨s.bv⟩`, the three
 lane-loop bounds of `ffn7_lane_code_eq` about that scale, and room in both `Vec`s, the body takes the
 non-refusing branch, pushes the scale, runs the lane loop and advances. The result is exactly
 `ffn9BlockTurnOf x scaleOf block.val`'s contribution. No `hinner`. -/
 theorem ffn9_block_turn (x : Slice Std.I64) (blocks : Std.Usize)
     (scales : alloc.vec.Vec Std.I64) (codes : alloc.vec.Vec Std.I8) (block : Std.Usize)
-    (base i1 take : Std.Usize) (absmax : Std.U64) (s : Std.U64)
+    (base i1 take e : Std.Usize) (absmax : Std.U64) (s : Std.U64)
     (scaleOf : Nat → Std.I64)
     (hblock : block.val < blocks.val)
     (hbase : block * chart.ACT_QK = ok base)
     (hsub : Slice.len x - base = ok i1)
     (hmin : core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take)
-    (habsmax : chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok absmax)
+    (hev : e.val = Nat.min ((block.val + 1) * 32) (Slice.len x).val)
+    (habsmax : chart.quant_act_grouped_loop0_loop0 x e 0#u64 base = ok absmax)
     (hscale : kern.pow2.act_scale absmax = ok (some s))
     (hsof : scaleOf block.val = ⟨s.bv⟩)
     (hsle : s.val ≤ 2 ^ 63 - 1)
@@ -154,14 +155,33 @@ theorem ffn9_block_turn (x : Slice Std.I64) (blocks : Std.Usize)
     (hpush : scales.val.length < Usize.max)
     (hbound : base.val + take.val ≤ x.val.length)
     (hcap : codes.val.length + take.val < Usize.max)
-    (hadd : block.val + 1 ≤ Usize.max) :
+    (hadd : block.val + 1 ≤ Usize.max)
+    (hmul2 : (block.val + 1) * 32 ≤ Usize.max) :
     ∃ scales1 : alloc.vec.Vec Std.I64, ∃ codes1 : alloc.vec.Vec Std.I8,
       ∃ ok2 : Bool, ∃ block1 : Std.Usize,
-      chart.quant_act_loop0.body x blocks scales codes block true
+      chart.quant_act_grouped_loop0.body x blocks 1#usize scales codes block true
         = ok (ControlFlow.cont (scales1, codes1, block1, ok2)) ∧
       block1.val = block.val + 1 ∧
       (scales1.val, codes1.val, ok2)
         = ffn9BlockTurnOf x scaleOf block.val scales.val codes.val := by
+  -- `i = blocks - block`, `run = min 1 i = 1`
+  obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists
+    (Usize.sub_spec (x := blocks) (y := block) (le_of_lt hblock))
+  obtain ⟨run, hrun, hrunv⟩ := ordUsize_min_spec 1#usize i
+  have hrun1 : run.val = 1 := by
+    rw [hrunv, show (1#usize : Std.Usize).val = 1 from rfl, hiv.1]
+    exact Nat.min_eq_left (by omega)
+  -- `i1' = block + run`, `i2 = i1' · ACT_QK`, `e' = min i2 (len x) = e`
+  obtain ⟨i1', hi1', hi1'v⟩ := WP.spec_imp_exists
+    (Usize.add_spec (x := block) (y := run) (by rw [hrun1]; exact hadd))
+  have hi1'v' : i1'.val = block.val + 1 := by rw [hi1'v, hrun1]
+  obtain ⟨i2, hi2, hi2v⟩ := WP.spec_imp_exists
+    (Usize.mul_spec (x := i1') (y := chart.ACT_QK)
+      (by rw [hi1'v', ffn5_act_qk_val]; exact hmul2))
+  have hi2v' : i2.val = (block.val + 1) * 32 := by rw [hi2v, ffn5_act_qk_val, hi1'v']
+  obtain ⟨e', he', he'v⟩ := ordUsize_min_spec i2 (Slice.len x)
+  have he'v' : e'.val = e.val := by rw [he'v, hi2v', hev]
+  have he_eq : e' = e := UScalar.eq_of_val_eq he'v'
   obtain ⟨scales1, hpush1, hpush1v⟩ := WP.spec_imp_exists
     (alloc.vec.Vec.push_spec scales ⟨s.bv⟩ hpush)
   have hs2 : core.num.I64.unsigned_abs ⟨s.bv⟩ = ok (ffn9Uabs ⟨s.bv⟩) := rfl
@@ -170,19 +190,24 @@ theorem ffn9_block_turn (x : Slice Std.I64) (blocks : Std.Usize)
   have hmask_eq : core.num.U64.wrapping_sub (ffn9Uabs ⟨s.bv⟩) 1#u64 = ffn9MaskOf ⟨s.bv⟩ := rfl
   have hl0 : (0#usize : Std.Usize).val ≤ take.val := by
     rw [show (0#usize : Std.Usize).val = 0 from rfl]; exact Nat.zero_le _
-  obtain ⟨codes1, ok2, hlane, hlane1, hlane2⟩ :=
+  obtain ⟨codes1, ok2, hlane, hlane2, hlane1⟩ :=
     ffn8_lane_loop_ok_ffn7 x base take (ffn9Uabs ⟨s.bv⟩) (ffn9Pow2Of ⟨s.bv⟩)
       (ffn9ShiftOf ⟨s.bv⟩) (ffn9MaskOf ⟨s.bv⟩) codes 0#usize hbound hcap hl0 hshiftB hmaskB hsle2
-  obtain ⟨block1, hblock1, hblock1v⟩ := WP.spec_imp_exists
-    (Usize.add_spec (x := block) (y := 1#usize) hadd)
-  have hbody : chart.quant_act_loop0.body x blocks scales codes block true
-      = ok (ControlFlow.cont (scales1, codes1, block1, ok2)) := by
-    unfold chart.quant_act_loop0.body
+  have hloop1 := ffn5_loop1_single x scales1 scales codes codes1 block run ⟨s.bv⟩
+    (ffn9Uabs ⟨s.bv⟩) (ffn9Pow2Of ⟨s.bv⟩) (ffn9ShiftOf ⟨s.bv⟩) (ffn9MaskOf ⟨s.bv⟩)
+    base i1 take ok2 hrun1 hbase hsub hmin hpush1 hlane
+  have hbody : chart.quant_act_grouped_loop0.body x blocks 1#usize scales codes block true
+      = ok (ControlFlow.cont (scales1, codes1, i1', ok2)) := by
+    unfold chart.quant_act_grouped_loop0.body
     rw [if_pos (by rw [UScalar.lt_equiv]; exact hblock)]
     rw [if_pos rfl]
+    rw [hi]; simp only [bind_tc_ok]
+    rw [hrun]; simp only [bind_tc_ok]
     rw [hbase]; simp only [bind_tc_ok]
-    rw [hsub]; simp only [bind_tc_ok]
-    rw [hmin]; simp only [bind_tc_ok]
+    rw [hi1']; simp only [bind_tc_ok]
+    rw [hi2]; simp only [bind_tc_ok]
+    rw [he']; simp only [bind_tc_ok]
+    rw [he_eq]
     rw [habsmax]; simp only [bind_tc_ok]
     rw [hscale]; simp only [bind_tc_ok]
     simp only [core.option.Option.unwrap_or_some, lift, bind_tc_ok]
@@ -190,29 +215,27 @@ theorem ffn9_block_turn (x : Slice Std.I64) (blocks : Std.Usize)
     rw [if_neg (by rw [gt_iff_lt, UScalar.lt_equiv, ffn5_i64max_abs_val]; omega)]
     have hcast : core.num.U64.cast_signed s = ok ⟨s.bv⟩ := rfl
     rw [hcast]; simp only [bind_tc_ok]
-    rw [hpush1]; simp only [bind_tc_ok]
     rw [hs2]; simp only [bind_tc_ok]
     rw [hpow2]; simp only [bind_tc_ok]
     rw [hshift]; simp only [lift, bind_tc_ok]
     rw [hmask_eq]
-    rw [hlane]; simp only [bind_tc_ok]
-    rw [hblock1]; simp only [bind_tc_ok]
+    rw [hloop1]; simp only [bind_tc_ok]
     rfl
-  refine ⟨scales1, codes1, ok2, block1, hbody, ?_, ?_⟩
-  · rw [hblock1v]; rfl
+  refine ⟨scales1, codes1, ok2, i1', hbody, ?_, ?_⟩
+  · rw [hi1'v']
   · rw [ffn9BlockTurnOf_val]
     simp only [ffn9CodeOf]
     rw [hsof, hpush1v, hlane1, hlane2, hbasev, htakev]
     have h0 : (0#usize : Std.Usize).val = 0 := rfl
     simp only [h0, Nat.sub_zero]
 
-/-! ## §3 · The block loop `chart.quant_act_loop0`
+/-! ## §3 · The block loop `chart.quant_act_grouped_loop0`
 
 The per-block turn is `ffn9BlockTurnOf x scaleOf`, so the recursive reference
 `ffn5Blocks (ffn9BlockTurnOf x scaleOf)` names the pushed scales and the value-indexed lane codes by
 value. -/
 
-/-- **`chart.quant_act_loop0` denotes the value-indexed block reference.** The extracted block loop
+/-- **`chart.quant_act_grouped_loop0` denotes the value-indexed block reference.** The extracted block loop
 from `block0` with the flag `true` returns `ffn5Blocks (ffn9BlockTurnOf x scaleOf)` when the
 per-block sub-values are what `act_scale`, the absmax loop and the counter give, the two `Vec`s have
 room over the whole run, and the scale's magnitude satisfies the lane-loop bounds. Composed from
@@ -224,11 +247,12 @@ theorem word_quant_act_loop0_ok9 (x : Slice Std.I64) (blocks : Std.Usize)
     (hscap0 : scales0.val.length + blocks.val < Usize.max)
     (hccap0 : codes0.val.length + 32 * blocks.val < Usize.max)
     (hscale9 : ∀ block : Std.Usize, block.val < blocks.val →
-        ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+        ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
           block * chart.ACT_QK = ok base ∧
           Slice.len x - base = ok i1 ∧
           core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-          chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok absmax ∧
+          e.val = Nat.min ((block.val + 1) * 32) (Slice.len x).val ∧
+          chart.quant_act_grouped_loop0_loop0 x e 0#u64 base = ok absmax ∧
           kern.pow2.act_scale absmax = ok (some s) ∧
           s.val ≤ 2 ^ 63 - 1 ∧
           scaleOf block.val = ⟨s.bv⟩ ∧
@@ -239,14 +263,14 @@ theorem word_quant_act_loop0_ok9 (x : Slice Std.I64) (blocks : Std.Usize)
           (ffn9Uabs ⟨s.bv⟩).val ≤ 2 ^ 63 - 1 ∧
           (ffn9Pow2Of ⟨s.bv⟩ = true → (ffn9ShiftOf ⟨s.bv⟩).val < 64) ∧
           (ffn9Pow2Of ⟨s.bv⟩ = true → (ffn9MaskOf ⟨s.bv⟩).val ≤ 2 ^ 63 - 1)) :
-    chart.quant_act_loop0 x blocks scales0 codes0 block0 true ⦃ out =>
+    chart.quant_act_grouped_loop0 x blocks 1#usize scales0 codes0 block0 true ⦃ out =>
       out.1.val = (ffn5Blocks (ffn9BlockTurnOf x scaleOf) scales0.val codes0.val block0.val
         (blocks.val - block0.val)).1 ∧
       out.2.1.val = (ffn5Blocks (ffn9BlockTurnOf x scaleOf) scales0.val codes0.val block0.val
         (blocks.val - block0.val)).2.1 ∧
       out.2.2 = (ffn5Blocks (ffn9BlockTurnOf x scaleOf) scales0.val codes0.val block0.val
         (blocks.val - block0.val)).2.2 ⦄ := by
-  unfold chart.quant_act_loop0
+  unfold chart.quant_act_grouped_loop0
   apply loop.spec_decr_nat
     (measure := fun st : (alloc.vec.Vec Std.I64) × (alloc.vec.Vec Std.I8) × Std.Usize × Bool =>
       blocks.val - st.2.2.1.val)
@@ -282,14 +306,20 @@ theorem word_quant_act_loop0_ok9 (x : Slice Std.I64) (blocks : Std.Usize)
         · rw [hidx, hstab, hparts]
         · rw [hidx, hstab, hparts]
       · -- flag set: the block turn
-        obtain ⟨base, i1, take, absmax, s, hbase, hsub, hmin, habsmax, hscalev, hsle, hsof, hadd,
-          hbasev, htakev, hbound, hsle2, hshiftB, hmaskB⟩ := hscale9 block hlt
+        obtain ⟨base, i1, take, e, absmax, s, hbase, hsub, hmin, hev, habsmax, hscalev, hsle,
+          hsof, hadd, hbasev, htakev, hbound, hsle2, hshiftB, hmaskB⟩ := hscale9 block hlt
         have hsc : scales.val.length < Usize.max := by omega
         have htle : take.val ≤ 32 := by rw [htakev]; exact Nat.min_le_left _ _
         have hcc : codes.val.length + take.val < Usize.max := by omega
+        have hmul2 : (block.val + 1) * 32 ≤ Usize.max := by
+          have h1 : block.val + 1 ≤ blocks.val := by omega
+          have h2 : (block.val + 1) * 32 ≤ blocks.val * 32 := Nat.mul_le_mul_right 32 h1
+          have h3 : blocks.val * 32 = 32 * blocks.val := Nat.mul_comm _ _
+          omega
         obtain ⟨scales1, codes1, ok2, block1, hb, hb1, htov⟩ :=
-          ffn9_block_turn x blocks scales codes block base i1 take absmax s scaleOf hlt hbase hsub
-            hmin habsmax hscalev hsof hsle hbasev htakev hsle2 hshiftB hmaskB hsc hbound hcc hadd
+          ffn9_block_turn x blocks scales codes block base i1 take e absmax s scaleOf hlt hbase hsub
+            hmin hev habsmax hscalev hsof hsle hbasev htakev hsle2 hshiftB hmaskB hsc hbound hcc
+            hadd hmul2
         rw [hb, WP.spec_ok]
         dsimp only
         have hflag : (ffn5Blocks (ffn9BlockTurnOf x scaleOf) scales0.val codes0.val block0.val
@@ -366,11 +396,12 @@ theorem word_quant_act_ok9 (x : Slice Std.I64) (blocks : Std.Usize) (scaleOf : N
     (hdiv : core.num.Usize.div_ceil (Slice.len x) chart.ACT_QK = ok blocks)
     (hcap : 32 * blocks.val + 32 ≤ Usize.max)
     (hscale9 : ∀ block : Std.Usize, block.val < blocks.val →
-        ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+        ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
           block * chart.ACT_QK = ok base ∧
           Slice.len x - base = ok i1 ∧
           core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-          chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok absmax ∧
+          e.val = Nat.min ((block.val + 1) * 32) (Slice.len x).val ∧
+          chart.quant_act_grouped_loop0_loop0 x e 0#u64 base = ok absmax ∧
           kern.pow2.act_scale absmax = ok (some s) ∧
           s.val ≤ 2 ^ 63 - 1 ∧
           scaleOf block.val = ⟨s.bv⟩ ∧
@@ -428,8 +459,13 @@ theorem word_quant_act_ok9 (x : Slice Std.I64) (blocks : Std.Usize) (scaleOf : N
         exact absurd hp (by simp)
     · rw [if_neg h22] at hp
       exact absurd hp (by simp)
-  · unfold chart.quant_act
+  · unfold chart.quant_act chart.quant_act_grouped
     dsimp only
+    have hgroup : core.cmp.Ord.max.default core.cmp.OrdUsize 1#usize 1#usize = ok 1#usize := by
+      rw [ordUsize_max_eq]
+      simp
+    rw [hgroup]
+    simp only [bind_tc_ok]
     rw [hdiv]
     simp only [bind_tc_ok]
     rw [hout]
@@ -462,11 +498,12 @@ theorem word_quant_act_refuses9 (x : Slice Std.I64) (blocks : Std.Usize) (scaleO
     (hdiv : core.num.Usize.div_ceil (Slice.len x) chart.ACT_QK = ok blocks)
     (hcap : 32 * blocks.val + 32 ≤ Usize.max)
     (hscale9 : ∀ block : Std.Usize, block.val < blocks.val →
-        ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+        ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
           block * chart.ACT_QK = ok base ∧
           Slice.len x - base = ok i1 ∧
           core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-          chart.quant_act_loop0_loop0 x base take 0#u64 0#usize = ok absmax ∧
+          e.val = Nat.min ((block.val + 1) * 32) (Slice.len x).val ∧
+          chart.quant_act_grouped_loop0_loop0 x e 0#u64 base = ok absmax ∧
           kern.pow2.act_scale absmax = ok (some s) ∧
           s.val ≤ 2 ^ 63 - 1 ∧
           scaleOf block.val = ⟨s.bv⟩ ∧
@@ -519,11 +556,12 @@ private lemma ffn9ZeroSlice_len : (Slice.len ffn9ZeroSlice).val = 1 := by
 has `base = 0`, `i1 = 1`, `take = 1`, absmax `0` and scale `0`; every conjunct of the bundle holds. -/
 theorem ffn9_scale9_zero :
     ∀ block : Std.Usize, block.val < (1#usize).val →
-      ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+      ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
         block * chart.ACT_QK = ok base ∧
         Slice.len ffn9ZeroSlice - base = ok i1 ∧
         core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-        chart.quant_act_loop0_loop0 ffn9ZeroSlice base take 0#u64 0#usize = ok absmax ∧
+        e.val = Nat.min ((block.val + 1) * 32) (Slice.len ffn9ZeroSlice).val ∧
+        chart.quant_act_grouped_loop0_loop0 ffn9ZeroSlice e 0#u64 base = ok absmax ∧
         kern.pow2.act_scale absmax = ok (some s) ∧
         s.val ≤ 2 ^ 63 - 1 ∧
         (fun _ => 0#i64) block.val = ⟨s.bv⟩ ∧
@@ -554,6 +592,9 @@ theorem ffn9_scale9_zero :
   have htakeval : take.val = 1 := by rw [htakev, ffn5_act_qk_val, hi1val]; norm_num
   have htakev' : take.val = ffn5Take (Slice.len ffn9ZeroSlice).val (block.val * 32) := by
     rw [htakeval, hb0, hlen, ffn5Take]; norm_num
+  have hev : (1#usize : Std.Usize).val
+      = Nat.min ((block.val + 1) * 32) (Slice.len ffn9ZeroSlice).val := by
+    rw [show (1#usize : Std.Usize).val = 1 from rfl, hb0, hlen]; norm_num
   have hbound : base.val + take.val ≤ ffn9ZeroSlice.val.length := by
     have hmin : take.val ≤ (Slice.len ffn9ZeroSlice).val - base.val := by
       rw [htakev', ffn5Take, hbase32]; exact Nat.min_le_right 32 _
@@ -561,13 +602,15 @@ theorem ffn9_scale9_zero :
       Slice.len_val ffn9ZeroSlice
     omega
   obtain ⟨absmax, habsmax, habsmaxv⟩ :=
-    word_quant_absmax_ok ffn9ZeroSlice base take ffn5_unsigned_abs_ok hbound
+    word_quant_absmax_ok ffn9ZeroSlice base 1#usize ffn5_unsigned_abs_ok
+      (by rw [hbase0]; norm_num)
+      (by rw [show (1#usize : Std.Usize).val = 1 from rfl]; decide)
   have habsmax0 : absmax.val = 0 := by
-    rw [habsmaxv, ffn9ZeroSlice_val, hbase0, htakeval]; decide
+    rw [habsmaxv, ffn9ZeroSlice_val, hbase0]; decide
   have habsmax00 : absmax = 0#u64 := UScalar.eq_of_val_eq (by rw [habsmax0]; rfl)
   have hbig1 : block.val + 1 ≤ Usize.max := by
     rw [hb0]; have := ffn9_usize_max_ge; omega
-  refine ⟨base, i1, take, absmax, 0#u64, hbase, hi1, htake, habsmax, ?_,
+  refine ⟨base, i1, take, 1#usize, absmax, 0#u64, hbase, hi1, htake, hev, habsmax, ?_,
     by norm_num, ?_, hbig1, hbase32, htakev', ?_, ?_, ?_, ?_⟩
   · rw [habsmax00]; exact word_act_scale_zero
   · rw [hb0]; rfl
@@ -583,11 +626,12 @@ example :
     ([] : List Std.I64).length + (1#usize).val < Usize.max ∧
     ([] : List Std.I8).length + 32 * (1#usize).val < Usize.max ∧
     (∀ block : Std.Usize, block.val < (1#usize).val →
-      ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+      ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
         block * chart.ACT_QK = ok base ∧
         Slice.len ffn9ZeroSlice - base = ok i1 ∧
         core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-        chart.quant_act_loop0_loop0 ffn9ZeroSlice base take 0#u64 0#usize = ok absmax ∧
+        e.val = Nat.min ((block.val + 1) * 32) (Slice.len ffn9ZeroSlice).val ∧
+        chart.quant_act_grouped_loop0_loop0 ffn9ZeroSlice e 0#u64 base = ok absmax ∧
         kern.pow2.act_scale absmax = ok (some s) ∧
         s.val ≤ 2 ^ 63 - 1 ∧
         (fun _ => 0#i64) block.val = ⟨s.bv⟩ ∧
@@ -612,11 +656,12 @@ example :
       core.num.Usize.div_ceil (Slice.len ffn9ZeroSlice) chart.ACT_QK = ok blocks ∧
       32 * blocks.val + 32 ≤ Usize.max ∧
       (∀ block : Std.Usize, block.val < blocks.val →
-        ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+        ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
           block * chart.ACT_QK = ok base ∧
           Slice.len ffn9ZeroSlice - base = ok i1 ∧
           core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-          chart.quant_act_loop0_loop0 ffn9ZeroSlice base take 0#u64 0#usize = ok absmax ∧
+          e.val = Nat.min ((block.val + 1) * 32) (Slice.len ffn9ZeroSlice).val ∧
+          chart.quant_act_grouped_loop0_loop0 ffn9ZeroSlice e 0#u64 base = ok absmax ∧
           kern.pow2.act_scale absmax = ok (some s) ∧
           s.val ≤ 2 ^ 63 - 1 ∧
           (fun _ => 0#i64) block.val = ⟨s.bv⟩ ∧
@@ -776,11 +821,12 @@ private lemma ffn9_ref_big :
 `base = 0`, `i1 = 1`, `take = 1`, absmax `2^63 - 2` and scale `2^57`; every conjunct holds. -/
 theorem ffn9_scale9_big :
     ∀ block : Std.Usize, block.val < (1#usize).val →
-      ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+      ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
         block * chart.ACT_QK = ok base ∧
         Slice.len ffn9BigSlice - base = ok i1 ∧
         core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-        chart.quant_act_loop0_loop0 ffn9BigSlice base take 0#u64 0#usize = ok absmax ∧
+        e.val = Nat.min ((block.val + 1) * 32) (Slice.len ffn9BigSlice).val ∧
+        chart.quant_act_grouped_loop0_loop0 ffn9BigSlice e 0#u64 base = ok absmax ∧
         kern.pow2.act_scale absmax = ok (some s) ∧
         s.val ≤ 2 ^ 63 - 1 ∧
         (fun _ => 144115188075855872#i64) block.val = ⟨s.bv⟩ ∧
@@ -810,6 +856,9 @@ theorem ffn9_scale9_big :
   have htakeval : take.val = 1 := by rw [htakev, ffn5_act_qk_val, hi1val]; norm_num
   have htakev' : take.val = ffn5Take (Slice.len ffn9BigSlice).val (block.val * 32) := by
     rw [htakeval, hb0, hlen, ffn5Take]; norm_num
+  have hev : (1#usize : Std.Usize).val
+      = Nat.min ((block.val + 1) * 32) (Slice.len ffn9BigSlice).val := by
+    rw [show (1#usize : Std.Usize).val = 1 from rfl, hb0, hlen]; norm_num
   have hbound : base.val + take.val ≤ ffn9BigSlice.val.length := by
     have hmin : take.val ≤ (Slice.len ffn9BigSlice).val - base.val := by
       rw [htakev', ffn5Take, hbase32]; exact Nat.min_le_right 32 _
@@ -817,15 +866,17 @@ theorem ffn9_scale9_big :
       Slice.len_val ffn9BigSlice
     omega
   obtain ⟨absmax, habsmax, habsmaxv⟩ :=
-    word_quant_absmax_ok ffn9BigSlice base take ffn5_unsigned_abs_ok hbound
+    word_quant_absmax_ok ffn9BigSlice base 1#usize ffn5_unsigned_abs_ok
+      (by rw [hbase0]; norm_num)
+      (by rw [show (1#usize : Std.Usize).val = 1 from rfl]; decide)
   have habsmax0 : absmax.val = 9223372036854775806 := by
-    rw [habsmaxv, ffn9BigSlice_val, hbase0, htakeval]; decide
+    rw [habsmaxv, ffn9BigSlice_val, hbase0]; decide
   have habsmax_eq : absmax = 9223372036854775806#u64 :=
     UScalar.eq_of_val_eq (by rw [habsmax0]; rfl)
   have hbig1 : block.val + 1 ≤ Usize.max := by
     rw [hb0]; have := ffn9_usize_max_ge; omega
-  refine ⟨base, i1, take, absmax, 144115188075855872#u64, hbase, hi1, htake, habsmax, ?_,
-    ?_, ?_, hbig1, hbase32, htakev', ?_, ?_, ?_, ?_⟩
+  refine ⟨base, i1, take, 1#usize, absmax, 144115188075855872#u64, hbase, hi1, htake, hev,
+    habsmax, ?_, ?_, ?_, hbig1, hbase32, htakev', ?_, ?_, ?_, ?_⟩
   · rw [habsmax_eq]; exact ffn9_act_scale_big
   · norm_num
   · rw [hb0]; rfl
@@ -842,11 +893,12 @@ example :
       core.num.Usize.div_ceil (Slice.len ffn9BigSlice) chart.ACT_QK = ok blocks ∧
       32 * blocks.val + 32 ≤ Usize.max ∧
       (∀ block : Std.Usize, block.val < blocks.val →
-        ∃ base i1 take : Std.Usize, ∃ absmax s : Std.U64,
+        ∃ base i1 take e : Std.Usize, ∃ absmax s : Std.U64,
           block * chart.ACT_QK = ok base ∧
           Slice.len ffn9BigSlice - base = ok i1 ∧
           core.cmp.Ord.min.trait_default core.cmp.OrdUsize chart.ACT_QK i1 = ok take ∧
-          chart.quant_act_loop0_loop0 ffn9BigSlice base take 0#u64 0#usize = ok absmax ∧
+          e.val = Nat.min ((block.val + 1) * 32) (Slice.len ffn9BigSlice).val ∧
+          chart.quant_act_grouped_loop0_loop0 ffn9BigSlice e 0#u64 base = ok absmax ∧
           kern.pow2.act_scale absmax = ok (some s) ∧
           s.val ≤ 2 ^ 63 - 1 ∧
           (fun _ => 144115188075855872#i64) block.val = ⟨s.bv⟩ ∧

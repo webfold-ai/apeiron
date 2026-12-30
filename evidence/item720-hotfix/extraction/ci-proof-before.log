@@ -1,0 +1,14 @@
+26-12-20T16:01:48.6629019Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +ef192fb00d3c96f97db3bb2a246b2bc9fcf7ff5e:refs/remotes/origin/main
+26-12-20T16:01:52.1337354Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+26-12-20T16:01:52.1453850Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+26-12-20T16:02:30.3817986Z ##[group]Run /usr/bin/time -v proof/regen.sh --check
+26-12-20T16:08:17.7318394Z [Error] Early returns inside of loops are not supported yet
+26-12-20T16:08:17.7318817Z Source: '../../nous/src/engine/ops/fused.rs', lines 361:0-382:1
+26-12-20T16:08:17.7319519Z [Error] Ignoring the body of 'apeiron_word::fused::iq_fields' because of previous error
+26-12-20T16:08:17.7320110Z Source: '../../nous/src/engine/ops/fused.rs', lines 361:0-382:1
+26-12-20T16:08:17.7330175Z [Info ] Generated the partial file (because of 2 errors, including 2 unique errors): /tmp/tmp.6sJerteSnV/out/ApeironWord.lean
+26-12-20T16:08:17.7435355Z Command exited with non-zero status 1
+26-12-20T16:08:17.7437184Z 	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:47.35
+26-12-20T16:08:17.7438932Z 	Maximum resident set size (kbytes): 9791168
+26-12-20T16:08:17.7443230Z 	Exit status: 1
+26-12-20T16:08:17.7476664Z ##[error]Process completed with exit code 1.

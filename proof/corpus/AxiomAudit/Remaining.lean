@@ -4,6 +4,7 @@ import Nous.Model.HyperbolicAttention
 import Nous.Model.OneBitAttention
 import Numeric.OneBit.SigmaDelta
 import Numeric.Hadamard.HiddenPerm
+import Numeric.Hadamard.Involution
 import Numeric.OneBit.Units
 import Numeric.OneBit.SignPlanes
 
@@ -418,7 +419,10 @@ open apeiron_word
 #audit apeiron_word.attn_numerator_facts
 #audit apeiron_word.attn_stage_compose
 #audit apeiron_word.attn_stage_compose_closed
-#audit apeiron_word.attn_domain_v2_witness
+-- The witness is stated over `attnOneState : attn.KvState`, so its type names the record's
+-- `Option (Arc KvMap)` field and the two `Arc` model boundaries; `#audit_kvstate` admits exactly
+-- those three type-level names and no other axiom.
+#audit_kvstate apeiron_word.attn_domain_v2_witness
 -- Attention-downstream wave (lead-authorized): `Numeric.AttnLoopScore`, `Numeric.AttnLoopOutput`,
 -- `Numeric.AttnHeadWindowsScore`, `Numeric.AttnHeadWindowsValue` and `Numeric.AttnHeadRefines`
 -- moved to `work/wip/attn-downstream/`, so all of their rows below are dead and dropped:
@@ -654,6 +658,13 @@ open apeiron_word
 #audit apeiron_word.fwht_fixed_spec
 #audit apeiron_word.fwht_fixed_refines
 #audit apeiron_word.fwht_fixed_refines_sylvester
+-- Numeric.Hadamard.Involution (the exact involution the activation-side fold relies on)
+#audit apeiron_word.fwhtRef_involution_block
+#audit apeiron_word.fwhtRef_involution
+#audit apeiron_word.smulList_involution
+#audit apeiron_word.smulList_map_mul_left
+#audit apeiron_word.fwht_int_involution
+#audit apeiron_word.fwht_int_signed_orthogonal
 -- Numeric.KvReachable (attn_domain_v2 structural reachability)
 -- Moved to `work/wip/attn-downstream/`: `KvReachable_inv`, `attn_domain_v2_structural` and
 -- `attn_head_refines_reachable` are dropped with it (lead-authorized).
@@ -668,7 +679,9 @@ open apeiron_word
 #audit apeiron_word.rotate_refuses
 #audit apeiron_word.rope_two_head_witness
 -- Nous.Model.AttnStage
-#audit Nous.Model.attnRef_lipschitz
+-- Stated over `attn.KvState` (the `map`/`blocks` fields), so the type names the `Arc` boundaries;
+-- see `#audit_kvstate`.
+#audit_kvstate Nous.Model.attnRef_lipschitz
 -- `attnHeadStage_dom_witness` is dropped from `Nous.Model.AttnStage` with `attnHeadStage`
 -- (lead-authorized attention-downstream wave).
 -- Nous.Model.BlockGroundedWitness
@@ -1164,3 +1177,26 @@ open apeiron_word
 #audit Quantum.AmplitudeKL.kl_eq_amp_sq_add_h
 #audit Quantum.AmplitudeKL.kl_le_two_amp_sq_of_u_nonneg
 #audit Quantum.AmplitudeKL.kl_ge_two_amp_sq_of_u_nonpos
+
+-- Nous.Model.KvCarrierRead (the int4 K carrier's read, Orca item 673): the single-scale bound,
+-- the group-by-group form the per-32-group carrier takes, the ties-even rounding law and the
+-- quantiser's per-value premise; then the extracted roots themselves — the real
+-- `engine::attn::i8::{quantise_row_i4, dot_codes_i4, sign4, i4_nibble_slot}` bodies, whose cone
+-- must be the closed set once the modeled externals are stripped.
+#audit Nous.Model.KvCarrier.read_eq
+#audit Nous.Model.KvCarrier.dot_error
+#audit Nous.Model.KvCarrier.codeMax_four
+#audit Nous.Model.KvCarrier.codeMax_two
+#audit Nous.Model.KvCarrier.dot_error_groups
+#audit Nous.Model.KvCarrier.groups_length
+#audit Nous.Model.KvCarrier.groups_get
+#audit Nous.Model.KvCarrier.roundTiesEven_err
+#audit Nous.Model.KvCarrier.roundTiesEven_le_of_abs_le
+#audit Nous.Model.KvCarrier.quantise_i4_value_error
+-- The four extracted roots are declared in `proof/extract/lib.rs` (item 673) but the committed
+-- `ApeironWord.lean` does not carry them yet: item 673 regenerates the extraction over the merged
+-- source on its branch, and these four rows come back by uncommenting (Orca item 702).
+-- #audit apeiron_word.word_i4_quantise_row
+-- #audit apeiron_word.word_i4_dot_codes
+-- #audit apeiron_word.word_i4_sign4
+-- #audit apeiron_word.word_i4_nibble_slot

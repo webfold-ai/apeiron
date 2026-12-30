@@ -1,4 +1,5 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Box-side: the WHOLE-MODEL verification and the "not frozen" arm.
 #
 # 1. PyTorch reads our whole-model export and compares every tensor with the original
@@ -16,7 +17,7 @@ import json, torch, time, os
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from safetensors.torch import load_file
 
-SRC = "/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct"
+SRC = "$HOME_ROOT/models/roundtrip/qwen2.5-0.5b-instruct"
 EXP = os.environ.get("RT_EXPORT", "/dev/shm/rt_full/roundtrip.safetensors")
 EXP_EMB = "/dev/shm/rt_emb/roundtrip.safetensors"   # the embedding, re-solved on the scaled exact path
 EXP_EXTRA = "/dev/shm/rt_extra/roundtrip.safetensors"  # the 24 wide down_proj matrices
@@ -126,7 +127,7 @@ print(f"GREEDY TOKENS IDENTICAL: {same}/{total}")
 
 # 3. THE NOT-FROZEN ARM: train the round-tripped model for a few steps.
 import os
-corpus_paths = ["/home/ctown-admin/reso/prose_train.txt", "/home/ctown-admin/models/librispeech/test-clean.txt"]
+corpus_paths = ["$HOME_ROOT/reso/prose_train.txt", "$HOME_ROOT/models/librispeech/test-clean.txt"]
 text = ""
 for p in corpus_paths:
     if os.path.exists(p):

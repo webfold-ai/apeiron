@@ -32,7 +32,7 @@
 //! inverse silently stops being one.
 //!
 //! ```
-//! use hashtrinity::Dense;
+//! use apeiron::map::hashtrinity::Dense;
 //! let mut a = Dense::<u32>::zeros(4);
 //! a.add(1, 5);
 //! a.add(3, 2);

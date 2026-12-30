@@ -6,7 +6,7 @@ import Apeiron.Linter.Citation
 /-!
 # The block-floating limb-product error bound
 
-`src/engine/kern/limb.rs` `gemm_q32` splits each 32-word block of each operand into `limbs` balanced
+`nous/src/engine/kern/limb.rs` `gemm_q32` splits each 32-word block of each operand into `limbs` balanced
 signed-byte digits and carries every kept limb pair on `gemm_q8_0`. Its `# Error bound` section
 documents
 
@@ -18,7 +18,7 @@ with `P = L(L+1)/2` kept pairs and `B = ⌈n/32⌉` blocks; `bound_ulps` (`:1234
 This module proves the analytic bound `G` bounds, at the model of one block: the balanced digits
 `|d_s| ≤ 64` with residual `|ρ| ≤ 2^{e−7L}/2` that `split_digits` (`:448`) emits, the exact integer
 accumulation of the live kept pairs, and the single `round_shift_32`
-(`src/engine/num/value.rs:10`) narrowing. It specializes at `L = 5`, `B = 1` and the measured `Down`
+(`nous/src/engine/num/value.rs:10`) narrowing. It specializes at `L = 5`, `B = 1` and the measured `Down`
 peaks to the documented `1562` and `24842` word bounds.
 
 ## The model, and what it is not
@@ -71,7 +71,7 @@ namespace Learn.Limb
 
 /-! ## The limb step and its geometric series -/
 
-/-- One limb step, `2^{-7}`: `LIMB_BITS` in `src/engine/kern/limb.rs`. -/
+/-- One limb step, `2^{-7}`: `LIMB_BITS` in `nous/src/engine/kern/limb.rs`. -/
 def step : ℝ := 1 / 128
 
 lemma step_pos : (0 : ℝ) < step := by unfold step; norm_num
@@ -159,7 +159,7 @@ def exactPre (L ea eb : ℕ) (α β : ℕ → ℕ → ℤ) (ρa ρb : ℕ → �
 def limbPre (L ea eb : ℕ) (α β : ℕ → ℕ → ℤ) : ℝ :=
   (2 : ℝ) ^ (ea + eb) * ∑ i ∈ Finset.range 32, liveMass ea eb (α i) (β i) L
 
-/-- `round_shift_32` (`src/engine/num/value.rs:10`): `(v + 2^31) >> 32` on `i128`. -/
+/-- `round_shift_32` (`nous/src/engine/num/value.rs:10`): `(v + 2^31) >> 32` on `i128`. -/
 def rshift32 (v : ℤ) : ℤ := (v + 2 ^ 31) / 2 ^ 32
 
 lemma cast_abs_64 {z : ℤ} (h : |z| ≤ 64) : |((z : ℝ))| ≤ 64 := by
@@ -865,7 +865,7 @@ theorem cL_peak_values :
 
 /-! ## The two-call composition: `q_all` and `dots` end to end
 
-`block_quads_q` (`src/learn/fold/fit/icm.rs:785`) computes `q = nt_q(nt_q(codebook, H_rotᵀ), codebook)`
+`block_quads_q` (`nous/src/learn/fold/fit/icm.rs:785`) computes `q = nt_q(nt_q(codebook, H_rotᵀ), codebook)`
 and `sweep_rows` (`:904`) computes `dots = nt_q(f_blk, codebook)`. One `nt_q` entry is an eight-term
 inner product of Q32.32 values, so the end-to-end error of one entry is the last call's own bound plus
 the intermediate operand's word error carried through the codebook column. `dot8_comp_le` is that

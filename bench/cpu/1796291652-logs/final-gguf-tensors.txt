@@ -1,0 +1,4 @@
+Qwen3-0.6B-Q8_0.gguf token_embd.weight type 8 dims [1024, 151936]
+Qwen3-0.6B-Q8_0.gguf tensors 310 has_output.weight False
+Qwen2.5-1.5B-Instruct-Q4_K_M.gguf token_embd.weight type 14 dims [1536, 151936]
+Qwen2.5-1.5B-Instruct-Q4_K_M.gguf tensors 338 has_output.weight False

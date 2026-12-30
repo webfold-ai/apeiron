@@ -1,0 +1,6 @@
+   Compiling apeiron-derive v0.1.0 ($HOME/factory/item717-pq2-coopmat/derive)
+    Checking apeiron v0.4.2 ($HOME/factory/item717-pq2-coopmat)
+    Checking nous v0.1.0 ($HOME/factory/item717-pq2-coopmat/nous)
+    Checking apeiron-fold-abi v0.0.0 ($HOME/factory/item717-pq2-coopmat/fold-abi)
+    Checking apeiron-wasm v0.0.0 ($HOME/factory/item717-pq2-coopmat/nous/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.55s

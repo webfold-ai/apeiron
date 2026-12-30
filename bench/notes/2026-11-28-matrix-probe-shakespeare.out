@@ -1,0 +1,22 @@
+file /tmp/opencode/tinyshakespeare.txt: 1115394 B, train 1003854 B, held 111540 B, V 65
+active contexts n2>=5: 1201 / 1380
+interaction matrix energy by rank: {2: 0.7347, 4: 0.8175, 8: 0.8741, 16: 0.9254, 32: 0.9726, 64: 0.9999}
+positions 111538: seen_ctx 111351, unseen_ctx 187, seen_tri 109985, unseen_tri 1553
+
+  arm                    all  seen_ctx unseen_ctx  seen_tri unseen_tri
+  additive L0           3.4040    3.4030    4.0100    3.3576    6.6894
+  trigram table         2.9514    2.9463    6.0224    2.8498   10.1521
+  rank-2                3.7142    3.7137    4.0100    3.6535    8.0146
+  rank-4                3.6573    3.6567    4.0100    3.5963    7.9787
+  rank-8                3.5252    3.5244    4.0100    3.4617    8.0224
+  rank-16               3.3719    3.3708    4.0100    3.3073    7.9451
+  rank-32               3.1226    3.1211    4.0100    3.0530    8.0500
+  rank-64               2.9481    2.9463    4.0100    2.8504    9.8688
+
+== summary ==
+  rank-2   all 3.7142  unseen_tri 8.0146  params 2532 (10 KiB)
+  rank-4   all 3.6573  unseen_tri 7.9787  params 5064 (20 KiB)
+  rank-8   all 3.5252  unseen_tri 8.0224  params 10128 (40 KiB)
+  rank-16  all 3.3719  unseen_tri 7.9451  params 20256 (79 KiB)
+  rank-32  all 3.1226  unseen_tri 8.0500  params 40512 (158 KiB)
+  rank-64  all 2.9481  unseen_tri 9.8688  params 81024 (316 KiB)

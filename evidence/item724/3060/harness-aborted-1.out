@@ -1,0 +1,9 @@
+head uncommitted 2026-12-20T17:11:31Z host: the box, device asserted RTX 3060 (APEIRON_EXPECT_DEVICE), binaries 72b37b8d7899d346 a6b5a6e59dd283f4 f0a1dd2b2867821f , real shard d7d93422
+2026-12-20T17:11:31Z lease taken (flock inode 15001906, holder pid 3218452, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness-real binary: /home/user/factory/item724-bin/iq3_iq1m_gemv
+
+thread 'main' (3218472) panicked at nous/examples/iq3_iq1m_gemv.rs:272:24:
+a Vulkan device: "vkCreateInstance failed (no ICD?)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+2026-12-20T17:11:31Z rc=101 vram_used_end_mib=1
+2026-12-20T17:11:31Z released
+rc=101

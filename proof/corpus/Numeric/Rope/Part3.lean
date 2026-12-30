@@ -1,5 +1,5 @@
 /-
-Taylor-series refinement of the extracted `sin_cos_series` of `src/numeric/fixed_trig.rs`
+Taylor-series refinement of the extracted `sin_cos_series` of `nous/src/numeric/fixed_trig.rs`
 .
 
 The body is the series stage of the `Q32.32` trigonometric evaluation: twelve rounded products

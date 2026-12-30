@@ -1,0 +1,11 @@
+
+running 1 test
+test iq4_xs_moe_forms_read_each_experts_scale_face_at_the_carrier_stride ... device: llvmpipe (LLVM 20.1.2, 256 bits)
+DP4A MoE slot 0 (expert 1): max abs 1.3737007975578308e-8 against the CPU carrier, epilogue bound 6.730342861449579e-5
+DP4A MoE slot 1 (expert 0): max abs 1.5832483768463135e-8 against the CPU carrier, epilogue bound 6.889202894022617e-5
+scalar GEMV MoE (dm_per_expert = 32768 words, SEL = [1, 0]): max abs 1.619940803720965e-8 against the exact f64 fold over both slots
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.95s
+
+rc=0

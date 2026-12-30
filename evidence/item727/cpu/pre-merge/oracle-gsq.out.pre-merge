@@ -1,0 +1,9 @@
+head uncommitted 2026-12-20T21:35:09Z host: the box (8 threads), toolchain: rustc 1.96.0 (ac68faa20 2026-05-25), no Vulkan device (VK_ICD_FILENAMES nonexistent)
+
+running 1 test
+Q8_0 real d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11: blocks 14499840 nan 0 sum 0x0d47b9563eb29a40 xor 0x0000000001d38940 mix 0x8e6a6cd7fddda740 maxabs 1090297856 (7.8945313e0)
+test q8_0_blocks_agree_with_llama_cpp ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.79s
+
+rc=0

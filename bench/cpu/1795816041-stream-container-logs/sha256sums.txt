@@ -1,0 +1,9 @@
+08400f92ffefa3a3a5862442aaf7758dfe2eaa33870ea2cafb706fba8a2afd9b  stream-bench-box.out
+8d5b53f47f183a796bb95909f44f54348cb3e6593b4bd5e7341654a62607bdbd  stream-bench-laptop.out
+74840b507cb4219d073db09d7c6411b6c3f8895b489f053309273cbcc388741b  gate.out
+261c266a6ce71f1e6c1228ee254865f92876806d3bac1645678d908501514142  mutation.out
+803972107affc61b3670466b0709a4f532e6a14ad3e4feb4582d250cf4eb2f58  ../../../examples/stream_bench.rs
+776f025695d0ed650584f0fcf5552154dd8c8f143caa5a12d989b9b41f29753d  ../../../src/stream.rs
+38f2acb2d55e3685208c3ed590ada5749b08819ccd7d7180d5d9957c375cf5b9  ../../../src/streams.rs
+# binary built on the box, run on both hosts
+5370303b969afa2d60bdcbb23762e23cbab67d35c9bff456aaf99b6b151cd1da  /tmp/stream_bench-box

@@ -1,0 +1,7 @@
+[GPU-DECODE] /root/models/qwen2.5-0.5b-instruct-q4_k_m.gguf | carrier q4 | construct 4.83 s | 126 dispatches/token | tmax 512
+  prompt "The capital of France is" -> " Paris. It is the largest city in the world and the capital of France. It is located in the center of the"
+  SEQHASH b31c53b8e9dab7b2 over 128 tokens; rep0 == check pass: true
+  device argmax vs host scan over 128 timed steps: 0 mismatches
+  reps in temporal order: [561.4]
+  BENCH carrier=q4 tg128: mean 561.4 tok/s min 561.4 max 561.4 over 1 reps
+  PDL overflow 0

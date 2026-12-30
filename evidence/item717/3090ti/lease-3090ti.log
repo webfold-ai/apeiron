@@ -1,0 +1,14 @@
+lease hold device=NVIDIA GeForce RTX 3090 Ti util=0% mem=30MiB free_mib=13825300 start=2026-12-20T08:20:45Z cmd=env DEC_PDL=0 PQ2_BONSAI=$HOME/item688-models/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=RTX 3090 Ti --ignored --nocapture --test-threads=1 pq2_coopmat_integer_face pq2_coopmat_f32_face
+lease release end=2026-12-20T08:20:45Z rc=127
+lease hold device=NVIDIA GeForce RTX 3090 Ti util=0% mem=30MiB free_mib=13978520 start=2026-12-20T08:22:27Z cmd=env DEC_PDL=0 PQ2_BONSAI=$HOME/item688-models/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=RTX 3090 Ti $HOME/item717-target/release/build/nous/9804b796e7567bf6/out/gpu_pq2_coopmat-9804b796e7567bf6 --ignored --nocapture --test-threads=1 pq2_coopmat_integer_face pq2_coopmat_f32_face
+lease release end=2026-12-20T08:22:30Z rc=0
+lease hold device=NVIDIA GeForce RTX 3090 Ti util=0% mem=30MiB free_mib=13940516 start=2026-12-20T08:22:42Z cmd=env DEC_PDL=0 PQ2_BONSAI=$HOME/item688-models/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf Q4K_GGUF=$HOME/item688-models/Qwen2.5-7B-Instruct-Q4_K_M.gguf APEIRON_EXPECT_DEVICE=RTX 3090 Ti $HOME/item717-target/release/build/nous/9804b796e7567bf6/out/gpu_pq2_coopmat-9804b796e7567bf6 --ignored --nocapture --test-threads=1 pq2_coopmat_bonsai_rows
+lease release end=2026-12-20T08:22:49Z rc=0
+lease hold device=NVIDIA GeForce RTX 3090 Ti util=0% mem=30MiB free_mib=13687236 start=2026-12-20T09:18:56Z cmd=env DEC_PDL=0 PQ2_BONSAI=$HOME/item688-models/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf Q4K_GGUF=$HOME/item688-models/Qwen2.5-7B-Instruct-Q4_K_M.gguf APEIRON_EXPECT_DEVICE=RTX 3090 Ti $HOME/item717-target/release/build/nous/9804b796e7567bf6/out/gpu_pq2_coopmat-9804b796e7567bf6 --ignored --nocapture --test-threads=1 pq2_coopmat
+lease release end=2026-12-20T09:19:06Z rc=0
+lease hold device=NVIDIA GeForce RTX 3090 Ti util=0% mem=30MiB free_mib=13568404 start=2026-12-20T11:42:29Z cmd=env DEC_PDL=0 PQ2_BONSAI=$HOME/item688-models/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf Q4K_GGUF=$HOME/item688-models/Qwen2.5-7B-Instruct-Q4_K_M.gguf APEIRON_EXPECT_DEVICE=RTX 3090 Ti $HOME/item717-target/release/build/nous/7d5d3d76506f7b80/out/gpu_pq2_coopmat-7d5d3d76506f7b80 --ignored --nocapture --test-threads=1 pq2_coopmat
+lease release end=2026-12-20T11:42:46Z rc=0
+NVIDIA GeForce RTX 3090 Ti, 550.163.01
+Model name:                              AMD Ryzen 9 9950X3D 16-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           14889        1283        1720           0       12219       13605

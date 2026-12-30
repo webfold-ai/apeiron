@@ -1,5 +1,5 @@
 /-
-Refinement of `block_inners_portable` (`src/engine/kern/lut.rs` lines 357:0-390:1), group `kern.lut`,
+Refinement of `block_inners_portable` (`nous/src/engine/kern/lut.rs` lines 357:0-390:1), group `kern.lut`,
 continuing `Serve/Kern/R4/Lut4.lean` (the `tile_accs_portable` chain) and `Serve/Kern/R4/Lut3.lean`
 (`word_tile_accs_inner`, the innermost group loop).
 

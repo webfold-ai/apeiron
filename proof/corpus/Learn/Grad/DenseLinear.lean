@@ -4,7 +4,7 @@ import Apeiron.Linter.Notation
 import Apeiron.Linter.Citation
 
 /-!
-# The extracted `src/learn/grad/dense.rs` linear passes: refinement
+# The extracted `nous/src/learn/grad/dense.rs` linear passes: refinement
 
 `learn_port.dense.linear_fwd`, `linear_bwd_input` and `linear_bwd_weight` are the Q32.32 `i64`
 linear forward and its two adjoints, extracted from the real source (`proof/extract/learn_port.rs`

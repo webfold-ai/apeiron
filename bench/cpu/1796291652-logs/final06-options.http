@@ -1,0 +1,8 @@
+HTTP/1.1 204 No Content
+Content-Type: text/plain; charset=utf-8
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Content-Length: 0
+Connection: close
+

@@ -1,0 +1,11 @@
+apeiron=
+llama.cpp=049326a00025d00b08cc188ed716b681e984a3f8
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 24080 MiB):
+  Device 0: NVIDIA GeForce RTX 4090, compute capability 8.9, VMM: yes, VRAM: 24080 MiB
+Available devices:
+  CUDA0: NVIDIA GeForce RTX 4090 (24080 MiB, 23575 MiB free)
+--- vk devices ---
+ggml_vulkan: Found 1 Vulkan devices:
+ggml_vulkan: 0 = NVIDIA GeForce RTX 4090 (NVIDIA) | uma: 0 | fp16: 1 | bf16: 0 | warp size: 32 | shared memory: 49152 | int dot: 0 | matrix cores: KHR_coopmat
+Available devices:
+  Vulkan0: NVIDIA GeForce RTX 4090 (24564 MiB, 23953 MiB free)

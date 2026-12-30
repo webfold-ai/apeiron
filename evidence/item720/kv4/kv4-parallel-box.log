@@ -1,0 +1,50 @@
+start 2026-12-20T16:57:40Z
+== build merged 2026-12-20T16:57:40Z
+  Executable unittests src/lib.rs ($HOME/factory/.target/apeiron-shared/release/deps/nous-83090764991796ae)
+b8e79ca10671448b51ec1e05e7da47bc5b78a7845eba77a7a9e7fc8cf336d240  $HOME/item720-bin-merged
+== build main 2026-12-20T16:58:10Z
+  Executable unittests src/lib.rs ($HOME/factory/.target/apeiron-shared/release/deps/nous-83090764991796ae)
+64160c7e5f3bfc129f06203561209330808b2fe3070306793bb832913c8c85da  $HOME/item720-bin-main
+gap: waiting 169s from the last release 2026-12-20T16:46:26Z
+== hold 2026-12-20T17:01:26Z
+== merged parallel run 1 2026-12-20T17:01:26Z
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (3201298) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 945 filtered out; finished in 4.70s
+   rc=101 2026-12-20T17:01:31Z
+== merged parallel run 2 2026-12-20T17:01:31Z
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (3201363) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 945 filtered out; finished in 4.58s
+   rc=101 2026-12-20T17:01:35Z
+== main parallel run 1 2026-12-20T17:01:35Z
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+   rc=124 2026-12-20T17:06:36Z
+== main parallel run 2 2026-12-20T17:06:36Z
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (3210647) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 5.10s
+   rc=101 2026-12-20T17:06:41Z
+end 2026-12-20T17:06:41Z

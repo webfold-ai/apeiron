@@ -1,14 +1,14 @@
 -- Pure Lean core (zero Mathlib): the polymorphic bulk `Term` and its evaluation `state`. This is
 -- the free bulk algebra's carrier, used by the K=4 evaluator's HP dispatch, so it carries NO
 -- Mathlib — the OS spec stands on Lean core alone. The Mathlib-backed sibling
--- (`PolyIotaTermAlgebra`, the bulk's `ℝ → ℝ` applicative and the `BulkTower` bridge) re-imports this
--- and proves the parity (`Term.state pointwiseDiv = BulkTower.state`); it never sits under it.
+-- (`PolyIotaTermAlgebra`, the bulk's leaf carrier and the `BulkTower` embedding) re-imports this
+-- and proves the section law (`toBulkTower (fromBulkTower t) = t`); it never sits under it.
 
 /-!
 # The polymorphic bulk Term — `Term`, `state` (pure)
 @name The One Shape Everything Is Written In
 @child Every program, file, or message can be written as the same little tree of three pieces — and you read it by folding one rule over it. What it *means* is the rule you choose.
-@scientist `Term α` is the free bulk algebra's carrier over any carrier `α`; `state app` folds it under any binary applicative — the bulk is `α = (ℝ→ℝ)`, `app B U p := B p / U p`.
+@scientist `Term α` is the free bulk algebra's carrier over any carrier `α`; `state app` folds it under any binary applicative. The bulk's carrier is a leaf, a triple of coefficient functions, and its applicative is the diagonal read.
 @engineer The `inductive Term` has three constructors (`K`, `S_routeF`, `S_routeG`); `state` folds them and `map` is the functorial transport — pure Lean, zero Mathlib (the OS spec stands on this alone).
 
 A term over an arbitrary carrier `α`, named with the three combinator-theoretic constructors
@@ -22,8 +22,9 @@ applicative `app : α → α → α`. The bulk's setting is recovered by `α = (
 `UniverseSyntax.fromTerm`, its initiality is `UniverseSyntax.fromTerm_unique`, and the form the
 corpus actually uses is `UniverseSyntax.fromTerm_ext` (two structure-respecting maps into one
 algebra are equal). All three sit one import hop ABOVE this file, so the root cannot reach them:
-`state` is identified with the fold there (`state_eq_fromTerm_stateAlgebra`), `state_congr` and
-`map_state` are `fromTerm_ext` at the state- and transport-algebras, and `map` is fed to
+`state` is identified with the fold there (`state_eq_fromTerm_stateAlgebra`), applicative-
+parametricity is `UniverseSyntax.universe_syntax_evaluation_parametric` (the former
+`state_congr`), `map` is its functorial transport, and `map` is fed to
 `fromTerm_unique` from further up (`UniversalAdapter`). Nothing here is the floor of that descent
 — moving `AlgebraStructure` / `fromTerm` / `fromTerm_unique` down to this file, and defining
 `state` and `map` as the two instances, is the open consolidation (130 `fromTerm` + 51
@@ -41,11 +42,11 @@ algebra are equal). All three sit one import hop ABOVE this file, so the root ca
 * **Proved (riding):** that `state` IS the universal fold, and that the fold is unique —
   `UniverseSyntax.state_eq_fromTerm_stateAlgebra`, `UniverseSyntax.fromTerm_unique`,
   `UniverseSyntax.fromTerm_ext`, all one import hop ABOVE this file, so this root cannot reach
-  them. `state_congr` and `map_state` are `fromTerm_ext` at the state- and transport-algebras,
-  and live there too.
-* **Proved (riding):** the parity with the bulk's `ℝ → ℝ` applicative —
-  `PolyIotaTermAlgebra` proves `Term.state pointwiseDiv = BulkTower.state`. This file states no
-  bulk instance and no `ℝ`.
+  them. Applicative-parametricity (formerly `state_congr`) is
+  `UniverseSyntax.universe_syntax_evaluation_parametric`.
+* **Proved (riding):** the bulk embedding — `PolyIotaTermAlgebra` proves
+  `toBulkTower (fromBulkTower t) = t` over the leaf carrier. That is a section law, not a parity
+  of `state`; this file states no bulk instance and no `ℝ`.
 * **Open:** the consolidation — moving `AlgebraStructure` / `fromTerm` / `fromTerm_unique` down
   to this file and defining `state` and `map` as the two instances (130 `fromTerm` + 51
   `AlgebraStructure` references, and `AlgebraStructure.precompose` sits inside

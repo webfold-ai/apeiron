@@ -1,0 +1,2 @@
+type 8 dequantize_row_q8_0 tensors 0 blocks 0 elems 0 nan 0 maxabs 0 sum 0x0000000000000000 xor 0x0000000000000000 mix 0x0000000000000000
+filter: only tensor output.weight

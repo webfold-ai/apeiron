@@ -16,7 +16,8 @@ import Mathlib.Tactic.Ring
 @name How Many Knots To Pluck
 @child Pull one thread in a web and only a few knots really move. How many is not a guess —
   count how spread-out the pulling is and that IS the number to keep.
-@scientist Attention `p = softmax = x=B/U`. `PR = 1/∑pᵢ²` bounds the heavy-key count
+@scientist Attention weights are a normalised distribution `p = softmax`. `PR = 1/∑pᵢ²` bounds the
+  heavy-key count
   (`heavy_count_le_PR`) and `PR ≤ exp H(p)` (`PR_le_perplexity`, Rényi `R₂ ≤ R₁`), so
   `A = ⌈PPL⌉` is a valid budget read off one calibration pass. Sink/window detection is a
   heavy-cut on a derived distribution; any threshold in the separation gap picks the same set

@@ -1,0 +1,4 @@
+2026-12-20T17:11:31Z lease taken (flock inode 15001906, holder pid 3218452, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness-real binary: /home/user/factory/item724-bin/iq3_iq1m_gemv
+2026-12-20T17:11:31Z rc=101 vram_used_end_mib=1
+2026-12-20T17:11:31Z released
+2026-12-20T17:11:31Z gap: sleeping 900s to keep the 900s gap after 2026-12-20T17:11:31Z

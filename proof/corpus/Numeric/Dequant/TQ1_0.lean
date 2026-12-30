@@ -4,8 +4,8 @@ Refinement of the extracted ternary trit faces `TQ1_0` and `PTQ1_0`
 
 The Rust bodies are `dequant::lowbit::trit`, `dequant::lowbit::tq1_0_block`,
 `dequant::lowbit::ptq1_0_block`, `dequant::lowbit::dequant_tq1_0_row` and
-`dequant::lowbit::dequant_ptq1_0_row` in `src/engine/dequant_lowbit.rs`; the block lengths live in
-`src/format/quant.rs`. A weight is the checked `i64` product `d·(trit − 1)` of the block's exact
+`dequant::lowbit::dequant_ptq1_0_row` in `nous/src/engine/dequant_lowbit.rs`; the block lengths live in
+`nous/src/format/quant.rs`. A weight is the checked `i64` product `d·(trit − 1)` of the block's exact
 Q32.32 scale and a base-3 trit recovered from a packed byte.
 
 `trit(b, n) = (((b·3^n) mod 256)·3) >> 8` (the fork's `u8` wrap written in `u16` with an explicit

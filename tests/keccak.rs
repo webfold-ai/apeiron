@@ -1,3 +1,4 @@
+#![cfg(feature = "crypto")]
 //! NIST known-answer tests for the FIPS-202 port in `apeiron::crypto::keccak`.
 //!
 //! The five vectors are the FIPS-202 Appendix A examples (SHA3-256 of `""` and `"abc"`, SHA3-512 of

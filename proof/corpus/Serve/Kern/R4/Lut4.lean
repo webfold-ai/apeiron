@@ -1,5 +1,5 @@
 /-
-Refinement of the outer loops of `tile_accs_portable` (`src/engine/kern/lut.rs`), group `kern.lut`,
+Refinement of the outer loops of `tile_accs_portable` (`nous/src/engine/kern/lut.rs`), group `kern.lut`,
 continuing `Serve/Kern/R4/Lut3.lean` (which proves `word_tile_accs_inner`, the innermost group loop
 `tile_accs_portable_loop0_loop0_loop0_loop0`).
 

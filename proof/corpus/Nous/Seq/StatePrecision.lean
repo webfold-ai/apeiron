@@ -13,7 +13,7 @@ of the affine sequence mixer state recurrence:
 
 ## Mathematical Context & Profit Condition (c)
 
-In `src/engine/mixer.rs`, the DeltaNet recurrent state matrix `S` has dimension
+In `nous/src/engine/mixer.rs`, the DeltaNet recurrent state matrix `S` has dimension
 `18 layers × 16 heads × 128 × 128 = 4.72M` words.
 - In `i64` Q32.32, reading and writing `S` requires **72 MiB** of DRAM memory traffic per token.
 - Storing `S` in narrower `i32` (Q8.24 or Q16.16) cuts memory traffic by **50%** (saving 36 MiB/tok).

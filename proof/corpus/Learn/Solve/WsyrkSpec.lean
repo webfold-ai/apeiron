@@ -4,7 +4,7 @@ import Apeiron.Linter.Notation
 import Apeiron.Linter.Citation
 
 /-!
-# The extracted `src/learn/solve/syrk.rs`: independent spec
+# The extracted `nous/src/learn/solve/syrk.rs`: independent spec
 
 The independent `ℤ`/`List ℤ` denotation the extracted weighted SYRK fold and its elementwise
 Hadamard factor are refined against: the Q32.32 rounding by 2⁶⁴ (`rnd64`), the weighted exact

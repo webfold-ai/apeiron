@@ -38,7 +38,7 @@ loop equality for `epilogue_loop2` and `epilogue_loop1`. Not claimed here: the `
 
 Reaches the extracted `packing.Packing.epilogue_loop2(.body)` of `proof/ApeironWord.lean` at the
 revision `Numeric.PackingRefinement` binds to. Does not cover rustc/LLVM codegen of
-`src/format/packing.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe` container.
+`nous/src/format/packing.rs`, the kernel ABI, GPU/SPIR-V, or the `unsafe` container.
 -/
 import Numeric.Packing.Refinement
 

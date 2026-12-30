@@ -1,0 +1,5 @@
+command: ./oracle $LIB $UD 13
+shard Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433
+type 13 dequantize_row_q5_K tensors 66 blocks 55664896 elems 14250213376 nan 0 maxabs 13.4893341 sum 0x9cb737ce61670210 xor 0x00000000f20ec408 mix 0x82e3da786b12eb50
+rc=0
+ORACLE-DONE

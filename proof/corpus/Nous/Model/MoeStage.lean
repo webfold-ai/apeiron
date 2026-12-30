@@ -49,7 +49,7 @@ with each expert `f_e` `L_e`-Lipschitz and `‖f_e x‖ ≤ M_e`, and the linear
 The counterexample, the fixed-selection Lipschitz bound, the stable-region bound and the `Stage` are
 kernel-checked real-algebra statements (no `sorry`/`axiom`/`native_decide`). No Rust source, no
 extraction and no fixed-point rounding is modelled here; the connection to `route_topk`/`gate_weights`
-in `src/engine/moe.rs` and to the extracted bodies is the separate refinement obligation of the epic
+in `nous/src/engine/moe.rs` and to the extracted bodies is the separate refinement obligation of the epic
 . Nothing is claimed about rustc/LLVM codegen, the kernel ABI, GPU/SPIR-V
 or the `unsafe` container.
 -/

@@ -1,0 +1,9 @@
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+IQ4_XS staged stream: 2281701376 bytes, 16777216 blocks
+IQ4_XS real blocks (expert 0): m=512 k=2048 DP4A vs CPU carrier (Q8Act chart): max abs 1.5832483768463135e-8, max rel 6.286918928173957e-5, epilogue bound 6.889202894022617e-5
+IQ4_XS real blocks (expert 0): m=512 k=2048 decode shape (batch 1): DP4A 0.695 us/row (1.8 GB/s chart read), scalar GEMV 0.706 us/row (1.8 GB/s); median of 21
+IQ4_XS real blocks (experts 0-7): m=4096 k=2048 DP4A vs CPU carrier (Q8Act chart): max abs 2.2351741790771484e-8, max rel 6.006006006006006e-4, epilogue bound 5.56969376915406e-4
+IQ4_XS real blocks (experts 0-7): m=4096 k=2048 decode shape (batch 1): DP4A 0.359 us/row (3.6 GB/s chart read), scalar GEMV 0.997 us/row (1.3 GB/s); median of 21
+IQ4_NL staged stream: 36000000 bytes, 2000000 blocks
+IQ4_NL real blocks: m=512 k=2048 DP4A vs CPU carrier (Q8Act chart): max abs 1.708976924419403e-7, max rel 2.106539919485827e-5, epilogue bound 6.228436659583281e-4
+IQ4_NL real blocks: m=512 k=2048 decode shape (batch 1): DP4A 0.702 us/row (1.8 GB/s chart read), scalar GEMV 0.702 us/row (1.8 GB/s); median of 21

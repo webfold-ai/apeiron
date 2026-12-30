@@ -1,0 +1,8 @@
+head 90055a50 2026-12-20T21:06:08Z host: the box (8 threads, Ryzen 7 5700X), CPU only (VK_ICD_FILENAMES nonexistent), toolchain 1.96.0 (30a34c682 2026-05-25)
+llama.cpp af6528e6df5d798f7f1363ec1141699be0f638e2 libggml-base.so 6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c
+ggml-common.h 33667042e675da25d8ea0c6d5d0999506f1edfce2b7d97c2d78830ac5fb3fa46 ggml.h 36c1c93e440db4efd9f045685e5e15a074ce89ef7a07b7231cddc89b7107e156
+oracle binary built from tools/item719-llama-oracle.c 7dacea2d3e881aa4bf33a30d6d10e857bd5c598ee993864a35812171f3dfd90a : f702dafffef7b2607147f6dcf83688c6044d350aa2ee31efe0e3264890dff736
+shard Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11
+command: ./oracle $LIB $G 13
+type 13 dequantize_row_q5_K tensors 24 blocks 3264512 elems 835715072 nan 0 maxabs 2.9123764 sum 0x183669a40eb001f0 xor 0x00000000f1dab758 mix 0x9d0387d914c068b0
+rc=0

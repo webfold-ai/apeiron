@@ -11,7 +11,7 @@ open Aeneas Aeneas.Std Result
 /-!
 # Serving kernel group `kern.matmat`: the portable Q5_0 int8 dot
 
-`src/engine/kern/matmat.rs` holds the k-column int8-activation projection. Its portable integer
+`nous/src/engine/kern/matmat.rs` holds the k-column int8-activation projection. Its portable integer
 core is `portable_q5_0_dot`, the `Q5_0` block dot used by `q5_0_block_kdots_portable` (and through it
 by `q5_0_block_kdots`, `row_accs` and `matmat_q8act`). This module refines the extracted bodies of
 that core against a plain-`Nat`/`Int` reference over the packed block bytes.

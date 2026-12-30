@@ -1,0 +1,36 @@
+== host pins: the pinned exp and the read modules (lib tests, release) 2026-12-20T21:33:11Z
+host: $HOST nproc 8; rustc 1.96.0 (ac68faa20 2026-05-25); cargo 1.96.0 (30a34c682 2026-05-25)
+
+running 8 tests
+test gpu::nn::exp_pinned::tests::accuracy_against_libm ... exp_pinned against libm over 8740906 normal outputs of the sample: max relative 1.1911225604505893e-7 = 1.00 ulp of binary32, at x = 3.4540892e-4
+ok
+test gpu::nn::exp_pinned::tests::exp_one_is_within_two_ulp_of_e ... ok
+test gpu::nn::exp_pinned::tests::exp_pinned_is_the_engine_exp ... exp_pinned against the engine's exp_f32_scalar over 16777236 inputs: 342 differ, all 342 of them the device's flush of a subnormal output
+ok
+test gpu::nn::exp_pinned::tests::exp_pinned_module_dump ... ok
+test gpu::nn::exp_pinned::tests::the_device_exp_is_the_spec_s_operations ... 145 instructions, 12 products, 8 sums, 2 differences, 22 NoContraction, no OpExtInst
+ok
+test gpu::nn::exp_pinned::tests::the_edge_cases ... ok
+test gpu::nn::exp_pinned::tests::the_modules_operand_ids_are_defined ... ok
+test gpu::nn::exp_pinned::tests::the_reduction_rounds_like_round_ties_even ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 939 filtered out; finished in 0.48s
+
+    Blocking waiting for file lock on build directory
+
+running 8 tests
+test gpu::nn::attn_read_exact::tests::accum_probe_module_dump ... ok
+test gpu::nn::attn_read_exact::tests::attn_read_module_dump ... ok
+test gpu::nn::attn_read_exact::tests::attn_read_module_walks_with_float64 ... ok
+test gpu::nn::attn_read_exact::tests::attn_read_refuses_a_strange_workgroup - should panic ... 
+thread 'gpu::nn::attn_read_exact::tests::attn_read_refuses_a_strange_workgroup' (3593166) panicked at nous/src/gpu/nn/attn_read_exact.rs:222:5:
+the workgroup is a power of two of at least 2 lanes (the max tree)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+ok
+test gpu::nn::attn_read_exact::tests::the_host_twin_is_the_chain_read_with_the_pin ... ok
+test gpu::nn::attn_read_exact::tests::the_int4_plane_round_trips_within_half_a_scale ... ok
+test gpu::nn::attn_read_exact::tests::the_int8_plane_round_trips_within_half_a_scale ... ok
+test gpu::nn::attn_read_exact::tests::the_read_module_calls_no_library_but_fmax ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 939 filtered out; finished in 0.00s
+

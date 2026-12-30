@@ -13,7 +13,7 @@ open Aeneas Aeneas.Std Result
 /-!
 # Serving kernel group `kern.matmat` (part 2): the `Q8_0` and `Q5_0` block dots
 
-`src/engine/kern/matmat.rs` projects `k` quantised activation columns against one weight block. The
+`nous/src/engine/kern/matmat.rs` projects `k` quantised activation columns against one weight block. The
 portable integer core has three leaves and their drivers:
 
 * `portable_u8_i8_dot` — the `Q8_0` 32-lane window dot `Σ_l (codes[l] as i8)·xq[l]`.

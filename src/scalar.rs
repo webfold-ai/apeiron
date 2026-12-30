@@ -284,9 +284,268 @@ impl Halve for Dyadic {
     }
 }
 
+/// Deterministic Miller–Rabin for every `u64` (Miller 1976, Rabin 1980): the first twelve primes
+/// are a witness set below `2^64` (Sorenson and Webster 2015). This is the compile-time check of
+/// [`ZMod`]'s modulus.
+///
+/// # Complexity
+///
+/// `O(12 · 64)` modular multiplications, `O(1)` space.
+const fn is_prime_u64(candidate: u64) -> bool {
+    const WITNESSES: [u64; 12] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
+    if candidate < 2 {
+        return false;
+    }
+    let mut small = 0usize;
+    while small < WITNESSES.len() {
+        if candidate.is_multiple_of(WITNESSES[small]) {
+            return candidate == WITNESSES[small];
+        }
+        small += 1;
+    }
+    // Write `candidate - 1 = odd · 2^shifts`.
+    let mut odd = candidate - 1;
+    let mut shifts = 0u32;
+    while odd.is_multiple_of(2) {
+        odd /= 2;
+        shifts += 1;
+    }
+    let mut witness = 0usize;
+    while witness < WITNESSES.len() {
+        let mut power = pow_mod_u64(WITNESSES[witness], odd, candidate);
+        if power != 1 && power != candidate - 1 {
+            let mut round = 1u32;
+            let mut composite = true;
+            while round < shifts {
+                power = mul_mod_u64(power, power, candidate);
+                if power == candidate - 1 {
+                    composite = false;
+                    break;
+                }
+                round += 1;
+            }
+            if composite {
+                return false;
+            }
+        }
+        witness += 1;
+    }
+    true
+}
+
+/// `a · b mod m` through `u128`, so every `u64` pair is admitted.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the remainder is below m <= u64::MAX, so the narrowing loses nothing"
+)]
+const fn mul_mod_u64(a: u64, b: u64, m: u64) -> u64 {
+    ((a as u128 * b as u128) % (m as u128)) as u64
+}
+
+/// `base^e mod m` by binary exponentiation; `O(log e)` multiplications, `O(1)` space.
+const fn pow_mod_u64(mut base: u64, mut e: u64, m: u64) -> u64 {
+    let mut acc = 1 % m;
+    while e > 0 {
+        if e & 1 == 1 {
+            acc = mul_mod_u64(acc, base, m);
+        }
+        base = mul_mod_u64(base, base, m);
+        e >>= 1;
+    }
+    acc
+}
+
+/// `Z / pZ`, the integers modulo an odd prime `p = P`: the residue ring of the wide-prime CRT
+/// (`crt_complex::zmod_crt`).
+///
+/// A value is its canonical residue in `[0, P)`, so equality is structural. `P` is checked to be
+/// an odd prime when the type is instantiated (every constructor evaluates the check in a `const`
+/// block), and that is what makes the rest total: every non-zero value has an inverse (Fermat's
+/// little theorem) and two is invertible, so [`Halve`] is implemented. `i64` implements [`Ring`]
+/// and not [`Halve`]; `ZMod<P>` implements both, so the idempotent constructions compile over it.
+/// The arithmetic is exact and admits every `u64` prime: `mul` widens to `u128` before reducing.
+///
+/// A composite or even `P` does not compile:
+///
+/// ```compile_fail
+/// use apeiron::scalar::ZMod;
+/// let composite = ZMod::<4>::ONE;
+/// let even = ZMod::<2>::ONE;
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ZMod<const P: u64>(u64);
+
+/// `v mod P` for a `u128` product of two residues.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the remainder is below P <= u64::MAX, so the narrowing loses nothing"
+)]
+const fn rem_u128<const P: u64>(v: u128) -> u64 {
+    (v % (P as u128)) as u64
+}
+
+impl<const P: u64> ZMod<P> {
+    /// The modulus, an odd prime.
+    pub const MODULUS: u64 = P;
+
+    /// The value whose canonical residue is `r`.
+    ///
+    /// # Panics
+    ///
+    /// Panics at compile time when `P` is not an odd prime (the call is then never a program),
+    /// and at run time when `r >= P`.
+    #[must_use]
+    pub const fn from_residue(r: u64) -> Self {
+        const {
+            assert!(is_prime_u64(P), "ZMod<P>: P must be prime");
+            assert!(
+                P % 2 == 1,
+                "ZMod<P>: P must be odd, so that two is invertible"
+            );
+        }
+        assert!(r < P, "ZMod residue out of range");
+        Self(r)
+    }
+
+    /// `v mod P`, Euclidean: the value lies in `[0, P)` for every `v`, negative or not.
+    #[allow(
+        clippy::cast_sign_loss,
+        clippy::cast_possible_truncation,
+        reason = "rem_euclid by a positive P is non-negative and below P <= u64::MAX, so the cast \
+                  is exact"
+    )]
+    #[must_use]
+    pub const fn reduce_i128(v: i128) -> Self {
+        Self::from_residue(v.rem_euclid(P as i128) as u64)
+    }
+
+    /// The canonical residue, in `[0, P)`.
+    #[must_use]
+    pub const fn residue(self) -> u64 {
+        self.0
+    }
+
+    /// The centred lift, in `[-(P-1)/2, (P-1)/2]`.
+    #[must_use]
+    pub const fn centered(self) -> i128 {
+        let r = self.0 as i128;
+        let p = P as i128;
+        if r > (p - 1) / 2 {
+            r - p
+        } else {
+            r
+        }
+    }
+
+    /// `self^e`, by binary exponentiation.
+    ///
+    /// # Complexity
+    ///
+    /// `O(log e)` modular multiplications (one `u128` product and reduction each), `O(1)` space.
+    #[must_use]
+    pub const fn pow(self, mut e: u64) -> Self {
+        let m = P as u128;
+        let mut base = self.0 as u128;
+        let mut acc = 1 % m;
+        while e > 0 {
+            if e & 1 == 1 {
+                acc = acc * base % m;
+            }
+            base = base * base % m;
+            e >>= 1;
+        }
+        Self(rem_u128::<P>(acc))
+    }
+
+    /// The multiplicative inverse: `None` for zero, otherwise `self^(P-2)` (Fermat's little
+    /// theorem), total because `P` is prime.
+    ///
+    /// # Complexity
+    ///
+    /// `O(log P)` modular multiplications, `O(1)` space.
+    #[must_use]
+    pub const fn inverse(self) -> Option<Self> {
+        if self.0 == 0 {
+            None
+        } else {
+            Some(self.pow(P - 2))
+        }
+    }
+
+    /// A square root of `-1` modulo `P`: the principal one, in `[1, (P-1)/2]`. `None` when
+    /// `P ≡ 3 (mod 4)`, where `-1` is not a quadratic residue (Euler's criterion).
+    ///
+    /// Finds a quadratic non-residue `a` by Euler's criterion, `a^((P-1)/2) ≡ -1`, and returns
+    /// `±a^((P-1)/4)`, which squares to it. Half of `1..P-1` are non-residues, so the search is
+    /// expected to stop at its second candidate; `P - 1` is always a residue, so it is bounded by
+    /// `P - 2` candidates.
+    ///
+    /// # Complexity
+    ///
+    /// `O(log P)` modular multiplications per candidate, `O(1)` space.
+    #[must_use]
+    pub fn sqrt_minus_one() -> Option<Self> {
+        if P % 4 != 1 {
+            return None;
+        }
+        let minus_one = Self::from_residue(P - 1);
+        let mut a: u64 = 2;
+        while a < P - 1 {
+            let candidate = Self::from_residue(a);
+            if candidate.pow((P - 1) / 2) == minus_one {
+                let root = candidate.pow((P - 1) / 4);
+                let inverse = root.inverse()?;
+                return Some(if root.residue() <= inverse.residue() {
+                    root
+                } else {
+                    inverse
+                });
+            }
+            a += 1;
+        }
+        None
+    }
+}
+
+impl<const P: u64> Ring for ZMod<P> {
+    const ZERO: Self = Self::from_residue(0);
+    const ONE: Self = Self::from_residue(1);
+
+    fn add(self, other: Self) -> Self {
+        Self::from_residue(rem_u128::<P>(u128::from(self.0) + u128::from(other.0)))
+    }
+    fn sub(self, other: Self) -> Self {
+        Self::from_residue(rem_u128::<P>(
+            u128::from(self.0) + u128::from(P) - u128::from(other.0),
+        ))
+    }
+    fn mul(self, other: Self) -> Self {
+        Self::from_residue(rem_u128::<P>(u128::from(self.0) * u128::from(other.0)))
+    }
+    fn from_i64(v: i64) -> Self {
+        Self::reduce_i128(i128::from(v))
+    }
+}
+
+impl<const P: u64> Halve for ZMod<P> {
+    /// `self · (P + 1) / 2`, which doubles to `self`: `2 · (P + 1) / 2 = P + 1 ≡ 1 (mod P)`.
+    /// Exact, because `P` is odd; the operation `i64` cannot give.
+    fn halve(self) -> Self {
+        self.mul(Self::from_residue(P / 2 + 1))
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #![allow(
+        clippy::cast_sign_loss,
+        clippy::cast_possible_wrap,
+        reason = "the ZMod checks cast i128 residues that rem_euclid made non-negative, so the \
+                  unsigned result is the same integer, and reinterpret an LCG word's bits as i64 \
+                  to reach i64::MIN"
+    )]
     use super::*;
+    use crate::cell::{Cell, Sigma};
 
     #[test]
     fn a_half_is_exact_and_round_trips() {
@@ -361,5 +620,165 @@ mod tests {
     #[should_panic(expected = "dyadic addition overflow")]
     fn the_infallible_api_refuses_to_drop_bits() {
         let _ = Dyadic::new(1, 127).add(Dyadic::whole(2));
+    }
+
+    /// The 31-bit primes `p ≡ 1 (mod 4)` the wide-prime CRT tests use, largest first.
+    const Q_PRIMES_1_MOD_4: [u64; 5] = [
+        2_147_483_629,
+        2_147_483_549,
+        2_147_483_497,
+        2_147_483_489,
+        2_147_483_477,
+    ];
+
+    /// A deterministic 64-bit LCG word.
+    fn word(state: &mut u64) -> u64 {
+        *state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        *state
+    }
+
+    /// A deterministic `i64` word, `i64::MIN` included.
+    fn signed_word(state: &mut u64) -> i64 {
+        word(state) as i64
+    }
+
+    /// Every ring operation against the `u128` oracle, over primes from one digit to sixty-four
+    /// bits, with operands that reach `i64::MIN`.
+    fn check_zmod_ring<const P: u64>(state: &mut u64) {
+        type Z<const Q: u64> = ZMod<Q>;
+        assert_eq!(Z::<P>::MODULUS, P);
+        let modulus = u128::from(P);
+        for _ in 0..64 {
+            let left = signed_word(state);
+            let right = signed_word(state);
+            let (x, y) = (Z::<P>::from_i64(left), Z::<P>::from_i64(right));
+            let (rx, ry) = (
+                u128::try_from(i128::from(left).rem_euclid(i128::from(P))).unwrap(),
+                u128::try_from(i128::from(right).rem_euclid(i128::from(P))).unwrap(),
+            );
+            assert_eq!(u128::from(x.residue()), rx, "from_i64 {left}");
+            let centred = if rx > (modulus - 1) / 2 {
+                i128::try_from(rx).unwrap() - i128::from(P)
+            } else {
+                i128::try_from(rx).unwrap()
+            };
+            assert_eq!(x.centered(), centred, "centred lift of {left}");
+            assert_eq!(u128::from(x.add(y).residue()), (rx + ry) % modulus, "add");
+            assert_eq!(
+                u128::from(x.sub(y).residue()),
+                (rx + modulus - ry) % modulus,
+                "sub"
+            );
+            assert_eq!(u128::from(x.mul(y).residue()), rx * ry % modulus, "mul");
+            let half = Z::<P>::from_residue(P / 2 + 1);
+            assert_eq!(x.halve(), x.mul(half), "halve is the product by (P+1)/2");
+            let exponent = word(state) % 128;
+            let mut expected = 1 % modulus;
+            for _ in 0..exponent {
+                expected = expected * rx % modulus;
+            }
+            assert_eq!(
+                u128::from(x.pow(exponent).residue()),
+                expected,
+                "pow {exponent}"
+            );
+            match x.inverse() {
+                Some(inverse) => {
+                    assert_ne!(rx, 0);
+                    assert_eq!(x.mul(inverse), Z::<P>::ONE, "inverse of {left}");
+                }
+                None => assert_eq!(rx, 0, "only zero lacks an inverse"),
+            }
+        }
+        assert_eq!(Z::<P>::ZERO.add(Z::<P>::ONE), Z::<P>::ONE);
+        assert_eq!(
+            u128::from(Z::<P>::reduce_i128(i128::MIN).residue()),
+            u128::try_from(i128::MIN.rem_euclid(i128::from(P))).unwrap()
+        );
+    }
+
+    #[test]
+    fn zmod_ring_operations_match_the_i128_oracle() {
+        let mut state = 0x5eed_1234_9876_abcdu64;
+        check_zmod_ring::<5>(&mut state);
+        check_zmod_ring::<97>(&mut state);
+        check_zmod_ring::<241>(&mut state);
+        check_zmod_ring::<{ Q_PRIMES_1_MOD_4[0] }>(&mut state);
+        check_zmod_ring::<2_147_483_647>(&mut state);
+        check_zmod_ring::<2_305_843_009_213_693_951>(&mut state);
+        check_zmod_ring::<18_446_744_073_709_551_557>(&mut state);
+    }
+
+    /// Two is invertible, so halving is exact and idempotents exist over `ZMod<P>`: the
+    /// hyperbolic idempotent squares to itself and the elliptic one (the same formula on a face
+    /// with no channel) does not, which is `Idempotents.idemPlus` and
+    /// `idempotent_iff_trivial_of_disc_nonpos` over a scalar that has a half.
+    fn check_zmod_halves<const P: u64>(state: &mut u64) {
+        type Z<const Q: u64> = ZMod<Q>;
+        for _ in 0..64 {
+            let x = Z::<P>::from_i64(signed_word(state));
+            assert_eq!(x.halve().add(x.halve()), x);
+            assert_eq!(x.add(x).halve(), x);
+        }
+        let e_plus = Cell::<Z<P>>::idem_plus();
+        let e_minus = Cell::<Z<P>>::idem_minus();
+        assert_eq!(
+            e_plus.mul(Sigma::Hyperbolic, e_plus),
+            e_plus,
+            "(1+j)/2 is idempotent above zero"
+        );
+        assert_eq!(e_minus.mul(Sigma::Hyperbolic, e_minus), e_minus);
+        assert_eq!(
+            e_plus.mul(Sigma::Hyperbolic, e_minus),
+            Cell::<Z<P>>::zero(),
+            "the two idempotents are orthogonal"
+        );
+        assert_eq!(e_plus.add(e_minus), Cell::<Z<P>>::one(), "and sum to one");
+        assert_ne!(
+            e_plus.mul(Sigma::Elliptic, e_plus),
+            e_plus,
+            "the same formula is no idempotent on the elliptic face"
+        );
+    }
+
+    #[test]
+    fn zmod_halving_is_exact_and_the_idempotents_exist() {
+        let mut state = 0x0bad_f00d_dead_10ccu64;
+        check_zmod_halves::<5>(&mut state);
+        check_zmod_halves::<97>(&mut state);
+        check_zmod_halves::<{ Q_PRIMES_1_MOD_4[1] }>(&mut state);
+        check_zmod_halves::<2_147_483_647>(&mut state);
+        check_zmod_halves::<{ u64::MAX - 58 }>(&mut state);
+    }
+
+    /// The root of `-1` is principal and squares to `-1` above `p ≡ 1 (mod 4)`, and does not
+    /// exist below it (Euler's criterion: `-1` is a residue exactly when `p ≡ 1 (mod 4)`).
+    #[test]
+    fn zmod_root_of_minus_one_is_principal_or_absent() {
+        fn check<const P: u64>() {
+            let root = ZMod::<P>::sqrt_minus_one().expect("p = 1 mod 4 has a root of -1");
+            assert!((1..=(P - 1) / 2).contains(&root.residue()));
+            assert_eq!(root.mul(root).residue(), P - 1);
+        }
+        check::<{ Q_PRIMES_1_MOD_4[0] }>();
+        check::<{ Q_PRIMES_1_MOD_4[1] }>();
+        check::<{ Q_PRIMES_1_MOD_4[2] }>();
+        check::<{ Q_PRIMES_1_MOD_4[3] }>();
+        check::<{ Q_PRIMES_1_MOD_4[4] }>();
+        check::<5>();
+        check::<97>();
+        check::<241>();
+        check::<18_446_744_073_709_551_557>();
+        assert!(ZMod::<2_147_483_647>::sqrt_minus_one().is_none());
+        assert!(ZMod::<2_305_843_009_213_693_951>::sqrt_minus_one().is_none());
+        assert!(ZMod::<7>::sqrt_minus_one().is_none());
+    }
+
+    #[test]
+    #[should_panic(expected = "ZMod residue out of range")]
+    fn zmod_from_residue_refuses_a_residue_at_or_above_the_modulus() {
+        let _ = ZMod::<5>::from_residue(5);
     }
 }

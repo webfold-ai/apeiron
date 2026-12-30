@@ -1,0 +1,14 @@
+command: gpu_q5_k_offset --ignored --nocapture --test-threads 1
+rc=0
+
+running 2 tests
+test a_row_chunk_through_offsets_equals_the_copied_chunk ... device: NVIDIA GeForce RTX 3060
+Q5K: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs the exact fold max abs 4.3521642684936523e-1
+ok
+test zero_offset_matches_static ... device: NVIDIA GeForce RTX 3060
+Q5K: DP4A zero-offset identity bit for bit; vs the exact fold max abs 1.618896484375e0, worst floor 5.280459259324102e2
+Q5K: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max abs 3.264138236641884e0, bound 1.5012017387599137e4
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+

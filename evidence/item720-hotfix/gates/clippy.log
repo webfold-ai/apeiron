@@ -1,0 +1,2 @@
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s

@@ -4,7 +4,7 @@ import Apeiron.Linter.Notation
 import Apeiron.Linter.Citation
 
 /-!
-# The extracted `src/learn/solve/gemm.rs` Q32.32 matrix products: independent spec
+# The extracted `nous/src/learn/solve/gemm.rs` Q32.32 matrix products: independent spec
 
 The independent `ℤ`/`List ℤ` denotation the extracted blocked Q32.32 products `gemm_nn` and `gemm_nt`
 are refined against: entry `(i, j)` of the row-major `m × n` output is the Q32.32 rounding

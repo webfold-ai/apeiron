@@ -30,9 +30,9 @@ product rule `d(ab) = da·b + a·db` is the dual-number product over `R[x]/(x²)
   (`(u · 2^-16) · 2^16` executes to `0` for `|u| < 2^-17`, tape derivative `1`). Exact add/sub alone
   do not exclude phantoms from the crate; the crate's exclusion is structural (one seed `q - p` from
   executed values; zero seed gives zero gradient), graded `tested` by
-  `src/learn/grad/model/tests.rs` `zero_discrepancy_gives_zero_gradient`.
+  `nous/src/learn/grad/model/tests.rs` `zero_discrepancy_gives_zero_gradient`.
 * §E `extracted_mul_round_phantom`: the same boundary on the shipped body. The extracted
-  `learn_port.dense.mul_round` (`src/learn/grad/dense.rs:65`, the backward pass's Q32.32 multiply)
+  `learn_port.dense.mul_round` (`nous/src/learn/grad/dense.rs:65`, the backward pass's Q32.32 multiply)
   returns `some 0` for the word `b = 2^16` (real `2^-16`) and every `|u| < 2^15`, while the exact
   product `u·b` is nonzero for `u ≠ 0`.
 

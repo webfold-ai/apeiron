@@ -1,0 +1,15 @@
+# Box console output, run at 15:57:54Z-16:02:04Z on a user (name removed)@the build box
+# (box round-trip 4; the transient box-guard.log was overwritten by the next round-trip,
+#  so this is the captured console text, not a fetched file).
+# command:
+#   CARGO_BUILD_JOBS=2 APEIRON_PPL_MODEL=~/factory/peewee-models/models/gguf/qwen05b-Q4_K_M.gguf \
+#   sh box-test.sh timeout 1750 cargo test -p apeiron --release --test pool_perplexity -- --ignored --nocapture
+split: tests/fixtures/qwen05b-prompts.ids truncated to 128 tokens (the file's sha256 is recorded in the report)
+checkpoint: ~/factory/peewee-models/models/gguf/qwen05b-Q4_K_M.gguf n_layer=24 n_head=14 n_head_kv=2 head_dim=64
+k=L(baseline, no pool) ppl=35.187387 nll=452.207337 wall=49.544s per1000tok=387.060s
+k=24(identity control) bytes/pos=49190 cut=0.999x ppl=35.187387 delta=+0.0000% wall=50.474s per1000tok=394.325s
+k=1 bytes/pos=2051 cut=23.965x ppl=1133996.589405 delta=+3222635.9975% wall=42.221s per1000tok=329.853s
+k=2 bytes/pos=4101 cut=11.985x ppl=1297385.382292 delta=+3686975.0876% wall=39.761s per1000tok=310.629s
+k=4 bytes/pos=8200 cut=5.994x ppl=152333.520687 delta=+432820.8089% wall=41.067s per1000tok=320.839s
+k=8 bytes/pos=16398 cut=2.997x ppl=96413.881652 delta=+273901.2536% wall=41.055s per1000tok=320.746s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 264.25s

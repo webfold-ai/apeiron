@@ -6,7 +6,7 @@ import Apeiron.Linter.Citation
 /-!
 # The extracted vocabulary head: the row, `W_head`-backward and fill loops
 
-`src/learn/grad/head.rs` holds the head of the ported one-bit transfer. `Learn/Grad/Head.lean`
+`nous/src/learn/grad/head.rs` holds the head of the ported one-bit transfer. `Learn/Grad/Head.lean`
 refines its non-loop bodies against the `ℤ` specifications, `Learn/Grad/HeadLoop.lean` the first
 seven of its thirteen `_loop` bodies. This module refines the remaining ones: the `W_head`
 backward (`dh_entry`, `dh_fill`), the TV gradient (`tv_dz`), the student logits (`logits_row`), the

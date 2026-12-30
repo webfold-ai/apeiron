@@ -8,7 +8,7 @@ import Mathlib.Data.ZMod.Basic
 @name One Shape Runs Everything
 @child Every operation the framework does has the exact same skeleton — only what each step *means* (add, divide, XOR) changes. Swap the meaning-maker and the same skeleton becomes a different operation.
 @scientist For any carrier α and binary applicative app, `Polymorphic.Term α` under `state app` is the universal recursion; the constructors K/S_routeF/S_routeG are identical everywhere, only app's content (division, XOR, equality, field ops, affine compose) changes.
-@engineer `K_form_state_universal` states the K-form uniformly; `K_form_inversion_universal` solves x = B/U for U — exactly one solution, given a right-inverse and cancellativity — and `K_form_inversion_uniqueness` is its uniqueness half; no algebraic structure assumed on app.
+@engineer `K_form_state_universal` states the K-form uniformly; `K_form_inversion_universal` solves `app B U = y` for `U` — exactly one solution, given a right-inverse and cancellativity — and `K_form_inversion_uniqueness` is its uniqueness half; no algebraic structure assumed on app.
 
 **Every framework operation lifts as a `Polymorphic.Term` instance under its specific
 applicative.** Same K/S_routeF/S_routeG shape across all instances; only the binary applicative
@@ -24,15 +24,14 @@ recursion everywhere. Only `app`'s content changes:
 
 | Applicative | Carrier α | Operation | Domain |
 |---|---|---|---|
-| `pointwiseDiv` | `ℝ → ℝ` | `B p / U p` | The bulk (`UniversalEquation.state`) |
+| `pointwiseDiv` | `ℝ → ℝ` | `B p / U p` | Pointwise function division (a fold instance; not the bulk) |
 | `boolXor` | `Bool` | `B XOR U` | Boolean HP marker `BoolXor` |
 | `boolEq` | `Bool` | `B == U` | Boolean HP marker `BoolEq` |
 | `zmodDiv` | `ZMod p` | `B / U` (field) | Finite-field division (Axiom XV) |
 | `zmodSub` | `ZMod p` | `B - U` (field) | Finite-field subtraction (HP marker `ZmodSub`) |
 | `AffineStepN.compose` | `AffineStepN n` | matrix-affine composition | Spinor at any tier (`SpinorLoop §6`) |
 
-The universal algorithm — stationary-phase collapse via the bulk's recursion — is invariant; only
-each step's operational content is applicative-dependent.
+The recursion shape is invariant; only each step's operational content is applicative-dependent.
 
 ## What this file proves
 
@@ -41,8 +40,8 @@ each step's operational content is applicative-dependent.
 * `K_form_inversion_uniqueness` — under cancellativity (`app B U₁ = app B U₂ → U₁ = U₂`), the
   inverting `U` is unique.
 * `K_form_inversion_universal` — with a right-inverse `inv` (`app B (inv B y) = y`) AND
-  cancellativity, `∃! U, state app (K B U) = y`: "x = B/U solved for U", exactly one solution, at
-  every applicative at once.
+  cancellativity, `∃! U, state app (K B U) = y`: the K-form solved for `U`, exactly one solution,
+  at every applicative at once.
 
 The per-applicative theorems (`bool_K_inversion`, `zmod_K_inversion`, etc.) are instances.
 
@@ -53,20 +52,20 @@ structural: same recursion shape, same K-form inversion law given a right-invers
 instances inherit their own properties (`AffineStepN.compose` associative by `composeN_assoc`;
 `pointwiseDiv` not).
 
-## The universal lift is the `adapt` ingest (the trinity applied to incoming data)
+## The universal lift is the `adapt` ingest (three reads of incoming data)
 
-`Lift.lift` / `fromTerm` is the ontological ingest that forces raw, external, continuous data
-(float activations, byte logits) down into the discrete ternary seed space so the `fold` can
-evaluate it. Read as the trinity on the *incoming* vector, the lift is three applicative reads of
-the one Term, dispatched at runtime — rotor (Logos / Dao, the FWHT orthogonal divisor), scale
-(Monad / Taiji, the local `amax` unit), discretization (Apeiron / Wuji, the cone-gate clamp onto
-the ternary codebook). `K_form_inversion_universal` / `_uniqueness` are the rotor+scale legs
-(boundary fixes the interior up to one scalar); the Apeiron-clamp leg is the singular `/` on the
-null cone (`null_not_invertible`). At the metal these are one forced fold into the AVX2 algebra
-(`emit`, `Runtime/MetalEmit`): `adapt` / `rope` / `amax` are native `emit` primitives alongside
-`dot_product_bits_asm`, and fusing the Trinity out of the inner loop removes the OpenMP fork/join
-drag the per-token scalar ingest would otherwise pay (`CompilerIsDrag`) — the same `adapt`/`fold`
-the proofs name, realized at a target algebra, not a new code path (`emit_forced`).
+`Lift.lift` / `fromTerm` is the ingest that forces raw, external, continuous data (float
+activations, byte logits) down into the discrete ternary seed space so the `fold` can evaluate it.
+Read on the *incoming* vector, the lift is three applicative reads of the one Term, dispatched at
+runtime — a rotation (the FWHT orthogonal divisor), a scale (the local `amax` unit), and a
+discretisation (the cone-gate clamp onto the ternary codebook). `K_form_inversion_universal` /
+`_uniqueness` cover the rotation and scale legs (the boundary fixes the interior up to one
+scalar); the clamp leg is the singular `/` on the null cone (`null_not_invertible`). At the metal
+these are one forced fold into the AVX2 algebra (`emit`, `Runtime/MetalEmit`): `adapt` / `rope` /
+`amax` are native `emit` primitives alongside `dot_product_bits_asm`, and fusing the three reads
+out of the inner loop removes the OpenMP fork/join drag the per-token scalar ingest would
+otherwise pay (`CompilerIsDrag`) — the same `adapt`/`fold` the proofs name, realized at a target
+algebra, not a new code path (`emit_forced`).
 
 ## What is proved here, and how much each statement carries
 
@@ -92,15 +91,17 @@ the proofs name, realized at a target algebra, not a new code path (`emit_forced
   kept because the partial-applicative regime admits no ∃!: uniqueness there needs the extra
   `Q B U' (inv B y)` precondition, which is `K_form_inversion_conditional_uniqueness`'s job.
   Recorded under R11.
-* **Proved (riding):** `applicative_is_the_only_freedom` is `Polymorphic.state_congr` re-cited
-  under a new name; the file says so in its own docstring. There is no second induction here.
+* **Proved (riding):** `applicative_is_the_only_freedom` is
+  `UniverseSyntax.universe_syntax_evaluation_parametric` re-cited under a new name (the former
+  `Polymorphic.state_congr` is no longer declared); the file says so in its own docstring. There is
+  no second induction here.
 * **Proved (Mathlib):** the four `example` instantiations that discharge the catalogue —
   `boolXor`, `boolEq`, `zmodSub` unconditionally, `zmodDiv` under `B ≠ 0 ∧ y ≠ 0` — using
   `field_simp`, `div_mul_cancel₀` and `mul_left_cancel₀` over `ZMod p` with `Fact p.Prime`.
 * **Next:** the `AffineStepN.compose` row of the table above, and its
   `P s₂ y := ∃ s₁, compose s₂ s₁ = y` reading. Every other row has an `example` in §3; that one
   has none, here or elsewhere.
-* **Anchor:** the trinity reading of the lift — rotor, scale, discretization — and
+* **Anchor:** the three-reads reading of the lift — rotation, scale, discretisation — and
   its fusion into one AVX2 pass. No statement in this file mentions a transform, an `amax`, a
   codebook or a fork/join barrier; the evidence outside the Lean is `MetalEmit.emit_forced` plus
   the measured table in `papers/paper1/src/11-limits.md` (Intel Core i9-14900KF / RTX 5080), in
@@ -122,7 +123,7 @@ namespace Polymorphic
 
 /-- **The universal K-form state**. For any `α` and binary `app`, the K-form under `state app` is
     precisely `app B U` — the structural form of `x = op(B, U)` at every applicative (the bulk's
-    `x = B/U` and the spinor's `compose s_outer s_inner` are specialisations). -/
+    `zmodDiv` and the spinor's `compose s_outer s_inner` are specialisations). -/
 theorem K_form_state_universal {α : Type u} (app : α → α → α) (B U : α) :
     (Term.K (α := α) B U).state app = app B U := rfl
 
@@ -278,7 +279,7 @@ example {p : ℕ} [Fact p.Prime] (B y : ZMod p) (hB : B ≠ 0) (hy : y ≠ 0) :
 -- holds only inside the Q-regime.
 
 /-- ZMod p / field-division inversion-uniqueness as a CONDITIONAL universal-law instance. The
-    `B ≠ 0` plumbing (derivable from `B/U = y` when `y ≠ 0`) is discharged first, then §2.5
+    `B ≠ 0` plumbing (derivable from `B / U = y` when `y ≠ 0`) is discharged first, then §2.5
     conditional uniqueness applies with `P B y := B ≠ 0 ∧ y ≠ 0` and
     `Q B U₁ U₂ := B ≠ 0 ∧ U₁ ≠ 0 ∧ U₂ ≠ 0`. `DiscreteApplicative.lean`'s `zmod_K_inversion_unique`
     is now a corollary, proven via the universal law rather than direct algebra. -/
@@ -286,7 +287,7 @@ example {p : ℕ} [Fact p.Prime] (B U y : ZMod p)
     (hU : U ≠ 0) (hy : y ≠ 0) :
     (Term.K (α := ZMod p) B U).state zmodDiv = y → U = B / y := by
   intro h_state
-  -- Step 1: derive B ≠ 0. If B = 0, then B/U = 0/U = 0 = y, contradicting hy.
+  -- Step 1: derive B ≠ 0. If B = 0, then `B / U = 0 / U = 0 = y`, contradicting hy.
   have hB : B ≠ 0 := by
     intro hB0
     rw [K_state_zmod, hB0, zero_div] at h_state
@@ -301,8 +302,8 @@ example {p : ℕ} [Fact p.Prime] (B U y : ZMod p)
     (fun B U₁ U₂ => B ≠ 0 ∧ U₁ ≠ 0 ∧ U₂ ≠ 0)
     -- h_right_inv: B / (B/y) = y under non-degeneracy
     (fun _ _ ⟨_, _⟩ => by show _ / (_ / _) = _; field_simp)
-    -- h_cancel: B/U₁ = B/U₂ → U₁ = U₂ under non-degeneracy.
-    -- Strategy: show (B/U₂) * U₂ = (B/U₂) * U₁ = B'; cancel left.
+    -- h_cancel: `B / U₁ = B / U₂ → U₁ = U₂` under non-degeneracy.
+    -- Strategy: show `(B / U₂) * U₂ = (B / U₂) * U₁ = B'`; cancel left.
     (fun B' U₁ U₂ ⟨hB', hU₁, hU₂⟩ h => by
       unfold zmodDiv at h
       have hBdivU₂_ne : B' / U₂ ≠ 0 := div_ne_zero hB' hU₂
@@ -321,7 +322,8 @@ example {p : ℕ} [Fact p.Prime] (B U y : ZMod p)
 -- ═══════════════════════════════════════════════════════════════════
 
 /-- **Structural universality**: two applicatives agreeing pointwise on a Term's leaves give the
-    same state. This is `state_congr`, re-cited as the claim that the recursion SHAPE is the
+    same state. This is `UniverseSyntax.universe_syntax_evaluation_parametric` (`state_congr`),
+    re-cited as the claim that the recursion SHAPE is the
     universal invariant; the applicative is the only freedom. So the K=4 evaluator dispatches any
     operation by selecting the applicative at runtime — the same Term tree, different applicatives,
     the operational content. -/
@@ -330,7 +332,7 @@ theorem applicative_is_the_only_freedom {α : Type u}
     (h : ∀ x y, app₁ x y = app₂ x y)
     (t : Term α) :
     t.state app₁ = t.state app₂ :=
-  state_congr h t
+  UniverseSyntax.universe_syntax_evaluation_parametric t app₁ app₂ h
 
 end Polymorphic
 end Sanguine

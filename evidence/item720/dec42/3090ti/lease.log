@@ -1,0 +1,35 @@
+lease: NOT RUN: flock -w 900 timed out on $HOME/item720-gpu.lock (2026-12-20T22:08:11Z)
+lease: NOT RUN: flock -w 900 timed out on $HOME/item720-gpu.lock (2026-12-20T22:08:11Z)
+reading: 2026-12-20T22:25:10Z lock=$HOME/item720-gpu.lock inode=13274001 holders: 1606578 1606747 1614513 1614514 1614515 1614516 1614520 1614521 1614523 1614524 1614525 1614526 1614528
+reading: 2026-12-20T22:25:10Z lock=$HOME/item720-gpu.lock inode=13274001 holders: 1606578 1606747 1614513 1614514 1614515 1614516 1614520 1614521 1614523 1614524 1614526 1614528
+  holder pid 1606578: bash evidence/item720/dec42/hold-3090.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsa
+  holder pid 1606578: bash evidence/item720/dec42/hold-3090.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsa
+  holder pid 1606747: bash evidence/item720/dec42/hold-3090.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsa
+  holder pid 1606747: bash evidence/item720/dec42/hold-3090.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsa
+  holder pid 1614513: bash evidence/item720/dec42/hold-3090.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsa
+  holder pid 1614513: bash evidence/item720/dec42/hold-3090.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsa
+  holder pid 1614514: tee -a $HOME/item720-dec42-lease.log
+  holder pid 1614514: tee -a $HOME/item720-dec42-lease.log
+  holder pid 1614515: bash evidence/item720/dec42/hold-3090.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsa
+  holder pid 1614515: bash evidence/item720/dec42/hold-3090.sh env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsa
+  holder pid 1614516: tee -a $HOME/item720-dec42-lease.log
+  holder pid 1614516: tee -a $HOME/item720-dec42-lease.log
+  holder pid 1614520: 
+  holder pid 1614520: 
+  holder pid 1614521: 
+  holder pid 1614521: 
+  holder pid 1614523: 
+  holder pid 1614523: 
+  holder pid 1614524: 
+  holder pid 1614524: 
+  holder pid 1614525: 
+  holder pid 1614526: 
+  holder pid 1614526: 
+  holder pid 1614528: 
+  holder pid 1614528: 
+  latest release across the lease logs: 2026-12-20T21:33:05Z; device: NVIDIA GeForce RTX 3090 Ti, 0 %, 57 MiB
+  latest release across the lease logs: 2026-12-20T21:33:05Z; device: NVIDIA GeForce RTX 3090 Ti, 0 %, 57 MiB
+lease hold label=item720-dec42 inode=13274001 granted=2026-12-20T22:27:13Z flock='1: FLOCK  ADVISORY  WRITE 1616009 fe:00:13274001 0 EOF' device=NVIDIA GeForce RTX 3090 Ti util=0% mem=30MiB gap_from=2026-12-20T21:33:05Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$HOME/item688-models/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3090 Ti $HOME/item720-dec42-bin/gpu_attn_read_exact-9cf0a00029f61aa2d3fe2d2f7417fe85c163004f-dirty --include-ignored --nocapture --test-threads=1
+lease release inode=13274001 end=2026-12-20T22:27:19Z rc=0
+lease hold label=item720-dec42 inode=13274001 granted=2026-12-20T22:42:19Z flock='1: FLOCK  ADVISORY  WRITE 1617703 fe:00:13274001 0 EOF' device=NVIDIA GeForce RTX 3090 Ti util=0% mem=30MiB gap_from=2026-12-20T22:27:19Z cmd=env -u VK_ICD_FILENAMES DEC_PDL=0 ITEM720_CAPTURE=$HOME/item720-data/bonsai-capture-v1.bin ITEM720_CAPTURE_SHA256=9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8 PQ2_BONSAI=$HOME/item688-models/Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3090 Ti $HOME/item720-dec42-bin/gpu_attn_read_exact-c57c35c998c5157cfe480005fbb316a427564a2f --include-ignored --nocapture --test-threads=1
+lease release inode=13274001 end=2026-12-20T22:42:25Z rc=0

@@ -49,9 +49,23 @@ assert_eq!(signed, unsigned);
 | norm-form multiplicativity and the conjugate identity transfer to words | proved | `word_norm_mul`, `word_mul_conj` |
 | the carrier point density and flux, the scalar carrier step, the three-cell line, the exchange kernels | proved, with stated refusal branches | `proof/README.md` lists each theorem; `proof/corpus/AxiomAudit.lean` audits them |
 | the table contract on the historical fixed-shard layout | proved, revision-bound | `proof/corpus/TableRefinement.lean` |
-| the executed `freq::Table` body refines the canonical `Apeiron.Table` | open | the executed body is the refinement target; see [Refinement](refinement.md) |
-| the HashDoS bound | tested, not proved | `cargo test --test hashdos --locked` |
+| the executed `freq::Table` body (`Stored<u64>`, `Regen<u64>`) refines the canonical `Apeiron.Table` on the constructors, last-write insert, `execBuild` fold and reachable read path | proved | `new_mapRep`, `with_capacity_mapRep`, `coordinate_with_capacity_mapRep`, `build_refines`, `coord_build_refines`, `insert_refines`, `coord_insert_refines`, `executed_get_refines_canonical_get_total`, `coord_executed_get_refines_canonical_get_total` in `proof/corpus/Map/`; `Table::remove` is not extracted |
+| the HashDoS bound: the extracted probe limit is at most `PROBE_CAP`, the `CappedOK` step set stops below it, and the overflow height is `2·log2(n+1)+1` | proved | `extracted_probe_limit_le_cap`, `blocked_all_steps_pass`, `vacant_stop_below_cap`, `avl_height_le`, `capped_build_cost_le` in `proof/corpus/Security/HashDosCapped.lean`; `#audit` in `proof/corpus/AxiomAudit/Core.lean` |
+| the extracted capped probe's examination count | model | `exams` in `proof/corpus/Security/HashDosCapped.lean`; the extracted loop is the `CappedOK` contract of `probe_rest_spec` |
 | speed against `hashbrown` and llama.cpp | measured | `cargo bench --locked --bench map`, and the commands in [Results](../engine/results.md) |
+
+The executed-table row covers `new`, `with_capacity`, the last-write insert and the `execBuild` fold
+(a Lean `List.foldlM` of the extracted last-write insert over the stream) on `Stored<u64>` and
+`Regen<u64>`, plus the read on the reachable build states; it does not cover the generic `<K, V>`
+domain, `FreqMap`, the arbitrary-merge `insert_with`, or `Table::remove`, which is not extracted
+(`proof/extract/hashtrinity_port.rs`). The HashDoS row is the shipped capped probe, not the uncapped
+descent model: `extracted_probe_limit_le_cap` bounds the extracted `probe_limit` (for `0 < bits`),
+`blocked_all_steps_pass` and `vacant_stop_below_cap` read the `CappedOK` contract of the extracted
+loop, and `avl_height_le` bounds the overflow. The insert refinement is a partial-correctness
+statement; `stored_insert_total` and `coord_insert_ok` discharge its successful-return premise
+under the stated capacity and overflow domains. The count row is the model `exams`; a
+total-correctness variant that returns the extracted loop's iteration count is not stated, and the
+induction over a key stream that builds the per-step AVL list is open.
 
 ## Re-running
 

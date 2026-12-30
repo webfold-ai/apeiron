@@ -50,7 +50,7 @@ Each loop visits its `block`/`nbytes`/`groups` index once with `O(1)` work: `O(b
 ## Trust boundary
 
 Reaches the extracted `packing.Packing.decode_block_fields_loop{0..8}(.body)` of
-`proof/ApeironWord.lean`. Does not cover rustc/LLVM codegen of `src/format/packing.rs`, the kernel
+`proof/ApeironWord.lean`. Does not cover rustc/LLVM codegen of `nous/src/format/packing.rs`, the kernel
 ABI, GPU/SPIR-V, or the `unsafe` container.
 -/
 import Numeric.Packing.Unpack

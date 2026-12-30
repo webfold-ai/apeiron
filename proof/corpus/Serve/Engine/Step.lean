@@ -1,9 +1,9 @@
 /-
 Refinement of the extracted `step.attn_block.*` and `step.*` serving kernels (`SERVE3-step`).
 
-The Rust bodies are `src/engine/step/attn_block.rs` (`mul_round_2p32` 39-42, `recip_est` 68-79,
+The Rust bodies are `nous/src/engine/step/attn_block.rs` (`mul_round_2p32` 39-42, `recip_est` 68-79,
 `sigmoid_lanes` 104-159, `sigmoid_gate` 172-206, `gate_product` 213-215, `rotate_pair_prefixes`
-237-307) and `src/engine/step.rs` (`affine_slots` 442-454, `apply_sigmoid_gate` 516-518,
+237-307) and `nous/src/engine/step.rs` (`affine_slots` 442-454, `apply_sigmoid_gate` 516-518,
 `bytes_at` 686-699, `any_vec_len_ne` 706-715, `bytes_eq` 722-724). Every function here is on the
 serving path reachable from `Engine::next_token_state`.
 
@@ -79,7 +79,7 @@ theorem stp_attn_MAX_PAIRS_eq : step.attn_block.MAX_PAIRS = 128#usize := by
 
 /-! ## `mul_round_2p32`
 
-`src/engine/step/attn_block.rs:39-42`: `round(a · r / 2^32)`, ties away from zero, without a sign
+`nous/src/engine/step/attn_block.rs:39-42`: `round(a · r / 2^32)`, ties away from zero, without a sign
 branch: `(v + 2^31 + (v >> 127)) >> 32` with `v = a · r`, where `>>` is the arithmetic shift (floor
 division by the power of two). The reference below is the rounding itself, not the shift chain. -/
 
@@ -241,7 +241,7 @@ example : stp_mulRoundRef (-3) 2147483648 = -2 := by decide
 
 /-! ## `recip_est`
 
-`src/engine/step/attn_block.rs:68-79`: `floor(n_wide / den)` saturated to `u64` (`u64::MAX` for
+`nous/src/engine/step/attn_block.rs:68-79`: `floor(n_wide / den)` saturated to `u64` (`u64::MAX` for
 `den = 0` and for a quotient above `u64::MAX`). -/
 
 /-- `floor(n / d)` saturated to `u64::MAX`. -/
@@ -305,8 +305,8 @@ example : stp_recipRef (2 ^ 70) 1 = 2 ^ 64 - 1 := by decide
 
 /-! ## `value.mul_q32` and `gate_product`
 
-`src/engine/value.rs:31-33`: `mul_q32 a b = i64::try_from(round_shift_32 (a · b)).ok()`, the `None`
-arm when the rounded product leaves `i64`. `src/engine/step/attn_block.rs:213-215`: `gate_product a s`
+`nous/src/engine/value.rs:31-33`: `mul_q32 a b = i64::try_from(round_shift_32 (a · b)).ok()`, the `None`
+arm when the rounded product leaves `i64`. `nous/src/engine/step/attn_block.rs:213-215`: `gate_product a s`
 maps that `Option` to `Ok` / `Err Overflow`. The `i64` product is bounded by `2^126 < 2^127`, so the
 `i128` multiply and the biased sum never overflow; only the `i64` narrowing can refuse. -/
 
@@ -429,7 +429,7 @@ example : stp_gateProdRef (2 ^ 62) (2 ^ 62) =
 
 /-! ## `bytes_at` and `bytes_eq`
 
-`src/engine/step.rs:686-699`: `bytes_at hay at needle` is `true` iff the `needle.length` bytes at
+`nous/src/engine/step.rs:686-699`: `bytes_at hay at needle` is `true` iff the `needle.length` bytes at
 `hay[at..]` equal `needle`, guarded by `at + needle.length ≤ hay.length` (else `false`). The loop
 accumulates the byte comparisons with `&&`. `:722-724`: `bytes_eq a b` is `bytes_at a 0 b` when the
 lengths agree, `false` otherwise. -/
@@ -669,7 +669,7 @@ example : stp_bytesEq [1#u8] [1#u8, 2#u8] = false := by decide
 
 /-! ## `any_vec_len_ne`
 
-`src/engine/step.rs:706-715`: `true` iff some vector of `xs` has length other than `n`. The
+`nous/src/engine/step.rs:706-715`: `true` iff some vector of `xs` has length other than `n`. The
 reference scans the length list `stp_vecLens xs` for an entry `≠ n`. -/
 
 /-- The lengths of the vectors of `xs`. -/

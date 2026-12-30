@@ -2,7 +2,7 @@
 Refinement of the extracted `TQ2_0` dequantizer.
 
 The Rust bodies are `dequant::lowbit::tq2_0_block` and `dequant::lowbit::dequant_tq2_0_row` in
-`src/engine/dequant_lowbit.rs`. The decode is exact integer arithmetic over Q32.32: the block's `d`
+`nous/src/engine/dequant_lowbit.rs`. The decode is exact integer arithmetic over Q32.32: the block's `d`
 at byte 64 of the 66-byte block is a finite `f16` decoded exactly by `f16_to_fixed_exact`, and each
 weight is the checked `i64` product `(code − 1)·d` of the scale and one of the four-level codes.
 

@@ -1,0 +1,19 @@
+start 2026-12-20T19:47:44Z fused.rs 1b06d50ed38d27ec
+379:                    slopes[2 * ib + 1] = s[1];
+1189:            slopes[2 * ib + 1] = s[1];
+mutated: a843938ce9b602ed
+379:                    slopes[2 * ib + 1] = s[0];
+1189:            slopes[2 * ib + 1] = s[0];
+test engine::ops::fused::tests::iq_fields_is_bit_identical_to_the_item719_form_over_the_oracle_rows ... FAILED
+thread 'engine::ops::fused::tests::iq_fields_is_bit_identical_to_the_item719_form_over_the_oracle_rows' (3436487) panicked at nous/src/engine/ops/fused.rs:1238:29:
+  left: [6710886400, 6710886400]
+ right: [6710886400, 2415919104]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 944 filtered out; finished in 0.00s
+mutated run rc=101
+restored: 1b06d50ed38d27ec
+test engine::ops::fused::tests::iq_fields_is_bit_identical_to_the_item719_form_over_the_oracle_rows ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 944 filtered out; finished in 0.00s
+restored run rc=0
+f4d05fea15940ca9d3db424a0b6c933a1c9fdbe4138f21bf934b04ae60505f19  /tmp/hf-bin-re
+f4d05fea15940ca9d3db424a0b6c933a1c9fdbe4138f21bf934b04ae60505f19  $HOME
+end 2026-12-20T19:48:50Z

@@ -96,36 +96,46 @@ theorem push_spec (ss ss' : hashtrinity.side.SideStore U64 I64 KS) (c k : U64) (
     ss'.coords.val = ss.coords.val ++ [c] ∧ ss'.vals.val = ss.vals.val ++ [some v] := by
   unfold hashtrinity.side.SideStore.push at h
   dsimp only at h
-  obtain ⟨need, -, h⟩ := bind_inv h
-  by_cases hc : need > ss.cap
-  · rw [if_pos hc] at h
-    obtain ⟨i1, -, h⟩ := bind_inv h
-    obtain ⟨i2, -, h⟩ := bind_inv h
-    obtain ⟨nc, -, h⟩ := bind_inv h
-    obtain ⟨g, -, h⟩ := bind_inv h
-    obtain ⟨g1, -, h⟩ := bind_inv h
-    obtain ⟨g2, -, h⟩ := bind_inv h
-    obtain ⟨v1, hv1, h⟩ := bind_inv h
-    obtain ⟨mu, hmu, h⟩ := bind_inv h
-    obtain ⟨v2, hv2, h⟩ := bind_inv h
-    have := (Result.ok_injective h).symm
-    subst this
-    have hmu' : mu = some v := by
-      have := Result.ok_injective hmu; exact this.symm
-    subst hmu'
-    exact ⟨vec_push_ok _ _ _ hv1, vec_push_ok _ _ _ hv2⟩
-  · rw [if_neg hc] at h
-    obtain ⟨g, -, h⟩ := bind_inv h
-    obtain ⟨v1, hv1, h⟩ := bind_inv h
-    obtain ⟨mu, hmu, h⟩ := bind_inv h
-    obtain ⟨v2, hv2, h⟩ := bind_inv h
-    have := (Result.ok_injective h).symm
-    subst this
-    have hmu' : mu = some v := by
-      have := Result.ok_injective hmu; exact this.symm
-    subst hmu'
-    exact ⟨vec_push_ok _ _ _ hv1, vec_push_ok _ _ _ hv2⟩
-
+  obtain ⟨b, -, h⟩ := bind_inv h
+  revert h
+  cases hb : b with
+  | false =>
+    intro h
+    rw [massert, if_pos (by decide)] at h
+    simp only [bind_tc_ok] at h
+    obtain ⟨need, -, h⟩ := bind_inv h
+    by_cases hc : need > ss.cap
+    · rw [if_pos hc] at h
+      obtain ⟨i1, -, h⟩ := bind_inv h
+      obtain ⟨i2, -, h⟩ := bind_inv h
+      obtain ⟨nc, -, h⟩ := bind_inv h
+      obtain ⟨g, -, h⟩ := bind_inv h
+      obtain ⟨g1, -, h⟩ := bind_inv h
+      obtain ⟨g2, -, h⟩ := bind_inv h
+      obtain ⟨v1, hv1, h⟩ := bind_inv h
+      obtain ⟨mu, hmu, h⟩ := bind_inv h
+      obtain ⟨v2, hv2, h⟩ := bind_inv h
+      have := (Result.ok_injective h).symm
+      subst this
+      have hmu' : mu = some v := by
+        have := Result.ok_injective hmu; exact this.symm
+      subst hmu'
+      exact ⟨vec_push_ok _ _ _ hv1, vec_push_ok _ _ _ hv2⟩
+    · rw [if_neg hc] at h
+      obtain ⟨g, -, h⟩ := bind_inv h
+      obtain ⟨v1, hv1, h⟩ := bind_inv h
+      obtain ⟨mu, hmu, h⟩ := bind_inv h
+      obtain ⟨v2, hv2, h⟩ := bind_inv h
+      have := (Result.ok_injective h).symm
+      subst this
+      have hmu' : mu = some v := by
+        have := Result.ok_injective hmu; exact this.symm
+      subst hmu'
+      exact ⟨vec_push_ok _ _ _ hv1, vec_push_ok _ _ _ hv2⟩
+  | true =>
+    intro h
+    rw [massert, if_neg (by decide)] at h
+    simp at h
 theorem append_single_get {α : Type} (l : List α) (x c : α) (i : Nat) (h : (l ++ [x])[i]? = some c) :
     (i < l.length ∧ l[i]? = some c) ∨ (i = l.length ∧ c = x) := by
   rw [List.getElem?_append] at h
@@ -159,6 +169,7 @@ theorem vec_index_mut_ok {α : Type} (v : alloc.vec.Vec α) (i : Usize) (x : α)
 store unchanged.  `SideStore::find` enters only through `side_find_spec`. -/
 theorem insert_sent_rep (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
     {s : Tbl KS} {m : Apeiron.Table.HMap U64 I64} {live : U64 → Prop}
+    (hseed : s.seed = none)
     (hR : CoreRep ks s m live) (k : U64) (v : I64) (hk : IsSent k) (s' : Tbl KS)
     (h : hashtrinity.Table.insert_merge_last_write core.cmp.EqU64 CI ks s k v = ok s') :
     ∃ ss, s' = { s with side := ss } ∧
@@ -167,7 +178,7 @@ theorem insert_sent_rep (hm : ∀ keys i c k, ks.«matches» keys i c k = ok tru
   obtain ⟨⟨o, s1⟩, hic, h⟩ := bind_inv h
   unfold hashtrinity.Table.insert_core at hic
   obtain ⟨coord, hco, hic⟩ := bind_inv hic
-  rw [coord_of_ok] at hco
+  rw [coord_of_ok ks hseed] at hco
   have hco' := Result.ok_injective hco
   subst hco'
   obtain ⟨b, hb, hic⟩ := bind_inv hic
@@ -289,21 +300,23 @@ theorem insert_sent_rep (hm : ∀ keys i c k, ks.«matches» keys i c k = ok tru
 end
 
 /-- **`insert_side_refines` (`Stored<u64>`).**  `word_hashtrinity_insert` on a reserved key (`EMPTY` or
-`TOMB`) preserves `TableRep` and updates the canonical map by `insertWith (fun new _ => new)`. -/
+`TOMB`) preserves `TableRep` and updates the canonical map by `insertWith (fun new _ => new)`, at the
+unkeyed coordinate layout (`s.seed = none`). -/
 theorem insert_side_refines (s : Tbl (hashtrinity.algebra.Stored U64)) (m : Apeiron.Table.HMap U64 I64)
-    (live : U64 → Prop) (hR : TableRep s m live) (k : U64) (v : I64) (hk : IsSent k)
+    (live : U64 → Prop) (hseed : s.seed = none) (hR : TableRep s m live) (k : U64) (v : I64) (hk : IsSent k)
     (s' : Tbl (hashtrinity.algebra.Stored U64)) (h : word_hashtrinity_insert s k v = ok s') :
     TableRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) := by
-  obtain ⟨ss, hs, hc⟩ := insert_sent_rep SKS SKS_matches hR.1 k v hk s' h
+  obtain ⟨ss, hs, hc⟩ := insert_sent_rep SKS SKS_matches hseed hR.1 k v hk s' h
   subst hs
   exact ⟨hc, hR.2.1, hR.2.2⟩
 
-/-- **`coord_insert_side_refines` (`Regen<u64>`).**  The same for `word_coordmap_insert`. -/
+/-- **`coord_insert_side_refines` (`Regen<u64>`).**  The same for `word_coordmap_insert`, at the
+unkeyed coordinate layout. -/
 theorem coord_insert_side_refines (s : Tbl (hashtrinity.algebra.Regen U64)) (m : Apeiron.Table.HMap U64 I64)
-    (live : U64 → Prop) (hR : CoordRep s m live) (k : U64) (v : I64) (hk : IsSent k)
+    (live : U64 → Prop) (hseed : s.seed = none) (hR : CoordRep s m live) (k : U64) (v : I64) (hk : IsSent k)
     (s' : Tbl (hashtrinity.algebra.Regen U64)) (h : word_coordmap_insert s k v = ok s') :
     CoordRep s' (Apeiron.Table.insertWith (fun new _ => new) k v m) (fun c => live c ∨ c = k) := by
-  obtain ⟨ss, hs, hc⟩ := insert_sent_rep RKS RKS_matches hR k v hk s' h
+  obtain ⟨ss, hs, hc⟩ := insert_sent_rep RKS RKS_matches hseed hR k v hk s' h
   subst hs
   exact hc
 

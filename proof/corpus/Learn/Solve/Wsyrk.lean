@@ -5,7 +5,7 @@ import Apeiron.Linter.Notation
 import Apeiron.Linter.Citation
 
 /-!
-# The extracted `src/learn/solve/syrk.rs`: refinement
+# The extracted `nous/src/learn/solve/syrk.rs`: refinement
 
 `solve_port.syrk.{all_below, within_bound, round32, round64, hadamard_into, wsyrk}` and the shared
 `solve_port.q32.narrow` are

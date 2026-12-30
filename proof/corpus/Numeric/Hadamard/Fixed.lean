@@ -2,7 +2,7 @@
 Normalized exact-integer Walsh–Hadamard refinement (spec
 the ternary-hadamard note, contract "normalized FWHT").
 
-The Rust body is `src/engine/hadamard.rs`; the exact-integer core (`fwht_int_spec`,
+The Rust body is `nous/src/engine/hadamard.rs`; the exact-integer core (`fwht_int_spec`,
 `fwht_int_sylvester`) is in `Numeric.HadamardRefinement`. This module lands:
 
 * `round_q32_signed_spec`, the checked sign-magnitude `>> 32` rounding law of
@@ -30,7 +30,7 @@ noncomputable section
 
 /-! ## Item 1 · the checked sign-magnitude rounding
 
-`hadamard.round_q32_signed` (`src/engine/hadamard.rs:83`) rounds `num / 2^32` to nearest,
+`hadamard.round_q32_signed` (`nous/src/engine/hadamard.rs:83`) rounds `num / 2^32` to nearest,
 ties away from zero: it rounds `|num|` with `value.div_round_nearest` and reapplies the sign.
 The law is `div_round_nearest_abs_bound` (`Numeric.EngineSiluRefinement`) on the magnitude. -/
 
@@ -148,7 +148,7 @@ theorem round_q32_signed_spec (num : I128) (hnum : |num.val| < (2 : ℤ) ^ 126) 
 
 /-! ## Item 2 · the `C` table
 
-`hadamard.C` is the extracted `Array` literal (`src/engine/hadamard.rs:26`). `hadamard_C_val`
+`hadamard.C` is the extracted `Array` literal (`nous/src/engine/hadamard.rs:26`). `hadamard_C_val`
 unfolds it once; `C_val` reads entry `k`; `C_even` records the exact power of two at even `k`;
 `C_close` bounds the distance to `2^32/√(2^k)` by half a unit. -/
 

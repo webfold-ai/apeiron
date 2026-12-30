@@ -9,14 +9,14 @@ A vector of 64 `f64::MAX` real coordinates also has a valid normalized direction
 its scalar Euclidean norm is not representable. The three new forward fixtures failed on
 that source: [red receipt](receipts/normalize-red.log), exit 101.
 
-The corrected [source](../../src/numeric/register/spinor.rs) scales by the largest absolute
+The corrected [source](../../nous/src/numeric/register/spinor.rs) scales by the largest absolute
 real coordinate before squaring, retains a factored `Normalization`, and never forms an
 unrepresentable norm or reciprocal. The VJP scales cotangents before its radial dot product
 and combines binary exponents before rounding; an unrepresentable derivative is `Err`,
 not `0 * infinity`. Zero/nonfinite input states remain errors. IEEE-754 rounding, including
 unrepresentable tiny output coordinates, is not an exact-real refinement.
 
-[Test source](../../tests/spinor.rs): the original five phase/entanglement/gradient tests and
+[Test source](../../nous/tests/spinor.rs): the original five phase/entanglement/gradient tests and
 four normalization-domain tests pass. The last includes finite extreme VJPs, a radial VJP
 at the smallest subnormal, and explicit refusal of an overflowing orthogonal derivative.
 [Scoped fmt/Clippy/tests receipt](receipts/normalize-green-01.log): exit 0, 9 tests,

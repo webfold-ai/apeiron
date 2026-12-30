@@ -9,7 +9,8 @@ resolved as follows.
   * `Apeiron.A.B.name` must be a fully qualified Lean declaration in `proof/canonical/Apeiron/`
     (the namespace stack of the file plus the declared name).
   * `word_*` must be a declaration in the refinement package `proof/corpus/*.lean`.
-  * `Type::item` must name an item (`fn`, `struct`, `enum`, `const`, `type`, `trait`) in `src/`.
+  * `Type::item` must name an item (`fn`, `struct`, `enum`, `const`, `type`, `trait`) in `src/`
+    or `nous/src/`.
   * `none` entries must say `anchor` or `model`, so a glossary entry never carries a theorem
     claim without a declaration.
 
@@ -75,8 +76,11 @@ WORD = re.compile(r"^word_[A-Za-z0-9_]+$")
 
 def rust_items(root):
     items = set()
-    for path in sorted((root / "src").rglob("*.rs")):
-        items.update(RUST_ITEM.findall(path.read_text(encoding="utf-8", errors="replace")))
+    for base in (root / "src", root / "nous" / "src"):
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.rs")):
+            items.update(RUST_ITEM.findall(path.read_text(encoding="utf-8", errors="replace")))
     return items
 
 
@@ -145,12 +149,15 @@ def self_test():
         )
         (root / "src").mkdir()
         (root / "src/a.rs").write_text("pub fn mul() {}\n")
+        (root / "nous/src").mkdir(parents=True)
+        (root / "nous/src/b.rs").write_text("pub fn moved() {}\n")
         (root / "book/src").mkdir(parents=True)
         page = root / "book/src/p.md"
         cases = [
             ("- **apeiron:** `Apeiron.T.good`; Rust `Cell::mul`.\n", 0),
             ("- **apeiron:** `Apeiron.T.bad`.\n", 1),
             ("- **apeiron:** `Cell::nope`.\n", 1),
+            ("- **apeiron:** `Engine::moved`.\n", 0),
             ("- **apeiron:** none. `anchor`.\n", 0),
             ("- **apeiron:** none.\n", 1),
         ]

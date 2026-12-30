@@ -469,7 +469,7 @@ const PHI_HI: u64 = 0xF39C_C060_5CED_C835;
 /// of input where the `wrapping_mul(PHI)` chain consumed 64. The `hi ⊕ lo` reduction is EXACTLY
 /// `2^64`-to-one — a COUNTED balance (proven), not a hoped-for ARX distribution — and the full-width
 /// multiply admits no closed-form collision family (`golden128_breaks_the_exploit`). This is
-/// foldhash's core, here the proven-balanced boundary x = B/U always pointed at.
+/// foldhash's core, here the proven-balanced fold always pointed at.
 #[inline]
 fn folded_mul(a: u64, b: u64) -> u64 {
     let wide = (a as u128).wrapping_mul(b as u128);
@@ -656,17 +656,17 @@ pub enum Face {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Species {
     /// Commutative (Set, Count) — order-free, so tables can be split across threads and recombined.
-    Being,
+    Fusible,
     /// Directional (Map, Graph) — order matters, not fusible.
-    Null,
+    Directional,
 }
 
 impl Face {
     /// Commutative (fusible) vs directional (not).
     pub const fn species(self) -> Species {
         match self {
-            Face::Keep | Face::Count => Species::Being,
-            Face::Set | Face::Link => Species::Null,
+            Face::Keep | Face::Count => Species::Fusible,
+            Face::Set | Face::Link => Species::Directional,
         }
     }
 }

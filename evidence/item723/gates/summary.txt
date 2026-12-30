@@ -1,0 +1,9 @@
+check rc=0
+fmt rc=0
+clippy rc=0 (rustc 1.96.0, -D warnings)
+loader rc=0 (5 passed)
+kv4 rc=0 (8 passed, 0 failed)
+spirv-val rc=0 (13 modules accepted; the contract probe excluded)
+claims rc=0
+bookcheck rc=0
+gpulib rc=101 (872 passed, 16 failed, 74 ignored; every failure in item 717 base list)

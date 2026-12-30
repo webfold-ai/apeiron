@@ -51,6 +51,10 @@ pub enum CutError {
     NonFiniteBound,
 }
 
+/// The softmax floor in nats: a key whose shifted score is below `-16` has a zero numerator on
+/// the fixed-point path (`exp_at` in the attention read, `exp_shifted` in the `MoE` gate).
+pub const SOFTMAX_FLOOR_NATS: f64 = 16.0;
+
 /// A max-shifted partial softmax sum with its error budgets, all in frame `m`.
 ///
 /// `n[j] = Σ e^{sᵢ−m}·vᵢ[j]`, `z = Σ e^{sᵢ−m}` over the keys the part stands for; the true sums
@@ -140,6 +144,64 @@ impl Part {
             ez,
             m: mk,
         }
+    }
+
+    /// Summary of `count` dropped keys of value dimension `dim`, each with `|v| ≤ vmax` and
+    /// score `≤ mk − 16`, in frame `m = mk`: the mass the engine's `-16` softmax floor discards
+    /// (`exp_at`/`exp_shifted` return a zero numerator below `-16·ONE`).
+    ///
+    /// This is [`Part::dropped`] at `delta = 16`. The true denominator of the dropped keys is at
+    /// most `count·e^-16` and their numerator at most `vmax` times that, so `ez = count·e^-16`,
+    /// `en = vmax·ez`: the certified read's bound carries the discarded mass instead of the
+    /// weights being silently renormalised over the survivors.
+    ///
+    /// Complexity: `O(dim)` words, one `exp`.
+    #[must_use]
+    pub fn floor_dropped(dim: usize, count: usize, vmax: f64, mk: f64) -> Self {
+        Part::dropped(dim, count, SOFTMAX_FLOOR_NATS, vmax, mk)
+    }
+
+    /// The softmax read of `scores`/`values` under the engine's `-16` floor, as one accounted
+    /// [`Part`]: keys within `16` nats of the exact maximum `mk` are read exactly, and the keys
+    /// below it are accounted in `ez`/`en` by [`Part::floor_dropped`].
+    ///
+    /// `mk` is the exact maximum score (the engine's max shift). A key with `s − mk ≥ −16` keeps
+    /// its numerator (`exp_at`/`exp_shifted`); a key below it gets a zero numerator, and its true
+    /// mass is at most `e^-16`, which the dropped part bounds. This is the constructor that
+    /// applies the floor to a real score set: [`certified_read`] over the result certifies the
+    /// full softmax instead of silently renormalising over the survivors.
+    ///
+    /// Complexity: time `O(len·dim)` for the kept keys, space `O(dim)` words.
+    ///
+    /// # Panics
+    /// If `values.len() != scores.len() * dim`.
+    #[must_use]
+    pub fn floored_softmax(scores: &[f32], values: &[f32], dim: usize, mk: f64) -> Self {
+        assert_eq!(
+            values.len(),
+            scores.len() * dim,
+            "values must be scores.len() rows of dim"
+        );
+        let mut kept_scores: Vec<f32> = Vec::new();
+        let mut kept_values: Vec<f32> = Vec::new();
+        let mut dropped = 0usize;
+        let mut vmax = 0.0f64;
+        for (i, &s) in scores.iter().enumerate() {
+            if f64::from(s) - mk >= -SOFTMAX_FLOOR_NATS {
+                kept_scores.push(s);
+                kept_values.extend_from_slice(&values[i * dim..(i + 1) * dim]);
+            } else {
+                dropped += 1;
+                for &v in &values[i * dim..(i + 1) * dim] {
+                    let a = f64::from(v).abs();
+                    if a > vmax {
+                        vmax = a;
+                    }
+                }
+            }
+        }
+        let kept = Part::exact(&kept_scores, &kept_values, dim, mk);
+        kept.merge(&Part::floor_dropped(dim, dropped, vmax, mk))
     }
 
     /// Rebase to frame `big ≥ self.m`: scale all four sums by `e^{m−big}` (`≤ 1`).

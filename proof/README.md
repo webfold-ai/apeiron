@@ -107,6 +107,55 @@ slots in turn, so the acceptance obligation is decided by source-word equality; 
 below prove the exact acceptance/rejection behaviour without reading `ZMod (2^64)` equality back as
 word equality.
 
+### Count histogram extraction
+
+`token_extract/lib.rs` includes the real `nous/src/token_kn.rs` and calls the real
+`ContextStat::increment` and `TokenKn::read_exact_count_at`. `TokenKn.lean` is the generated body;
+`TokenKnRefine.lean` proves `increment_spec` and the exact-read specs over it, and
+`proof/corpus/Count/TokenKn.lean` bridges `increment_spec` to
+`Sanguine.ModifiedKneserNey.histogram_update`. The increment's domain is the no-overflow path; the
+`HashMap` read for counts `≥ 255` and `f64` rounding are outside. The token extraction uses the
+same bootstrap identity receipt; see `proof/token_extract/README.md`.
+
+`read_exact_count_at_spec` covers the extracted exact-row selection. For `token < vocab` and
+`depth_max < 8`, the extracted `min` starts the loop at `min(depth_max, cap)`; the loop returns the
+pair at the deepest level whose stored total reaches `min_total`, and the depth-zero
+`fallbackRead` supplies the pair when no level reaches the cut. `read_exact_count_at_oov` returns
+`none` for `token ≥ vocab`. The hash probe at the selected level and the fallback table read are
+hypotheses, because `PairTable::get` consults a `HashMap` for counts saturated at 255, which Aeneas
+does not model; the theorem proves the depth selection, the threshold and the fallback, not the
+probe.
+
+`ContextStat::increment` reaches the same count state under either order of two distinct
+observations (`increment_swap_of_ne`). That is the extracted demonstration that a count histogram
+cannot carry the order of its observations.
+
+`proof/corpus/Count/CountState.lean` states the consequence for the count model's conditioning
+state. `stateOf` is the suffix plus the bag; `stateOf_eq_of_perm` and `score_eq_of_perm` show every
+read of that state is invariant under a permutation of the earlier text; `witness_state` and
+`witness_plot` exhibit two texts with the same state and opposite successor plots;
+`no_state_decoder_is_coherent` and `no_state_function_outputs_both` prove no decoder from that state
+reproduces both, and `eventTape_separates` / `no_state_factors_eventTape` show the ordered tape is
+the separating state. `witness_state16` and `no_state_decoder_is_coherent16` repeat the witness with
+a shared sixteen-token tail, so the suffix-array base (order up to 16) is covered by the same
+impossibility: a longer surface suffix still does not carry the older event order. `SuffixRead` is
+the specification of the longest-match read: `prob_sum` proves the smoothed read is a distribution
+and `prob_eq_zero` proves it cannot invent an unseen successor. `PlanRead` is the same
+specification for the prompt-selected plan expert `(held + alpha * base) / (mass + alpha)`:
+`held_sum` counts each live plan at its cursor, `prob_sum` proves the read is a distribution, and
+`prob_eq_zero` proves it cannot invent an unseen successor. `exactRow_of_singleton` is the
+specification of the exact-row value; the extracted `read_exact_count_at` supplies the count and
+total, while `read_exact_view`'s `f64` division, `SuffixIndex::read` and `StoryRead::prob` are
+outside the extraction root, so those last three are specifications, not extracted bodies.
+`PairTable::get` consults a `HashMap` for counts saturated at 255, which Aeneas does not model; the
+extracted count histogram and exact-read selection are the integer core. The checked axioms are
+`{propext, Classical.choice, Quot.sound}`.
+
+```sh
+proof/token_extract/extract.sh
+cd proof/corpus && lake build AxiomAudit
+```
+
 ## Stage 2: refinement (`proof/corpus/`, alias `apeironWordBridge`)
 
 `WordRefinement.lean` proves, over `Apeiron.Trichotomy.AnyRing` instantiated at `ZMod (2^64)`:
@@ -261,6 +310,66 @@ All are total `ok` equalities for every full-width input and every dial value, w
 The acceptance proofs select the branch by source-word equality of the two `I64` slots
 (`word_cell_eq_eq`) and carry the result over with `word_elastic_exchange_denote`; they never infer
 word equality from `ZMod (2^64)` equality.
+
+### Executed map body and the capped probe
+
+`proof/corpus/Map/` links the extracted `freq::Table` body (`src/map/hashtrinity/`, extracted as
+`hashtrinity.Table` in `proof/ApeironWord.lean`) to the canonical
+`Apeiron.Table.{get,insertWith,build}`. The representation is `MapRep` for `Stored<u64>` and
+`CoordMapRep` for `Regen<u64>`.
+
+- `new_mapRep` / `with_capacity_mapRep` / `coordinate_with_capacity_mapRep`: the constructors
+  produce a `MapRep` (or `CoordMapRep`) representing the empty canonical map.
+- `build_refines` / `coord_build_refines`: the executed `execBuild` (the extracted `with_capacity`,
+  then one extracted last-write `insert` per pair in a Lean `List.foldlM`) represents the canonical
+  last-write build on the stream's keys, with the arena plus main count at most the stream length.
+- `map_insert_refines` / `coord_map_insert_refines`, and `insert_refines` / `coord_insert_refines`
+  for the overflow invariant: the executed insert on `Stored<u64>` / `Regen<u64>` refines
+  `insertWith (fun new _ => new)` and preserves `OvWF`.
+- `build_get_refines` / `coord_build_get_refines`, and `executed_get_refines_canonical_get_total`:
+  a read of a reachable build returns `some v` exactly at a key of the stream, with `v` the
+  canonical read, and `none` off it. `avx2_spec_holds` discharges the AVX2 branch premise.
+- `stored_insert_total` / `coord_insert_ok` discharge the successful-return premise of the insert
+  refinement under the stated representation and overflow domains. `Table::remove` /
+  `CoordMap::remove` are not rooted: their blocked-overflow path uses `alloc.vec.Vec.remove` and
+  `core.slice.Slice.last`, which the pinned Lean model does not define
+  (`proof/extract/hashtrinity_port.rs`).
+
+`proof/corpus/Security/HashDosCapped.lean` proves the bound by `extracted_probe_limit_le_cap`,
+which bounds the extracted `hashtrinity.overflow.Table.probe_limit` by `PROBE_CAP = 16` for every
+table state with `0 < bits`; `blocked_all_steps_pass` and `vacant_stop_below_cap` read the `CappedOK`
+contract that `probe_rest_spec` proves of the extracted loop; `exams_le_cap` bounds the walk's
+examination count by `limN b ≤ 16` for every address sequence and occupied set, with
+`cap_is_attained` showing the bound is tight; `avl_height_le` bounds an AVL overflow of `n` entries
+by `2·log2(n+1)+1`; and `capped_build_cost_le` sums `n` operations to `n·(16 + 2·log2(n+1) + 1)`.
+`capped_table_bounds` conjoins the three headlines. The count is the
+model `exams`, not a ghost counter on the extracted loop; the extracted loop is proved to satisfy
+`CappedOK`, and a total-correctness variant that returns its iteration count is not stated. The
+induction over a key stream that builds the per-step AVL list is open; `capped_build_cost_le` proves
+the arithmetic given that list.
+
+On the OVH box (8 vCPU EPYC Milan, 32 GiB, Lean 4.31.0, Mathlib `v4.31.0`), `lake build
+ApeironWord` in `proof` exited 0 with 1720 jobs, and `lake build` in `proof/corpus` exited 0 with
+9443 jobs. `AxiomAudit/Core.lean:791–804` printed the closed cone for `exams_le_cap`,
+`extracted_probe_limit_le_cap`, `blocked_all_steps_pass`, `vacant_stop_below_cap`, `avl_height_le`,
+`avl_height_le_of_len`, `capped_build_cost_le` and `capped_table_bounds`; `AxiomAudit.lean:239–361`
+audits the probe, constructor, insert and build headlines (`avx2_spec_holds` at `:275`); and the
+selected read, `stored_insert_total` and `coord_insert_ok` carry in-module rows
+(`Map/ExecutedSelected.lean:193–194`, `Map/ExecutedInsertStored.lean:938`,
+`Map/ExecutedInsertOk.lean:1445`).
+
+The box carries the `PINS` host toolchain set (`aeneas` `b882c2f3…`, `charon` `7175631…`). Its
+generation names the five `libc` externals `libc_1.*` (`libc#1` in the source comments) and the
+committed `ApeironWord.lean` and `boundary-axioms.txt` say `libc.*`: the extract unit reaches `libc`
+both as the crate dependency and as the `proof/extract` dev-dependency, and Charon's
+disambiguating `#1` suffix is part of the name it gives the crate. `regen.sh --check` removes that
+suffix from the fresh generation before it audits and diffs it; the audited extraction is the
+fresh one, and its rewritten bytes equal the committed file byte for byte (`sha256
+94566703bcc490b825b9aef52d9de50a27fc12328d901cd15de233d23e207736`), so the committed extraction is
+fresh for the current source. `audit-extraction.py` compares an allowlist name against the
+generated name with only that suffix removed and refuses every other difference, including two
+generated names that reduce to one entry; `proof/audit-extraction-test.py` pins the admitted names,
+the refusals, and the rewrite `regen.sh` applies. The corpus build is over the committed extraction.
 
 ### Historical fixed-shard table refinement
 
@@ -462,6 +571,17 @@ debug instance and the word and table theorems depend only on the standard axiom
 branch is a generated `if` on the generated componentwise equality, and the result correspondence
 is the existing `word_elastic_exchange_denote`.
 
+Six headlines stated over `attn.KvState` or `attn.kvplane.KvPlane` are audited with
+`#audit_kvstate` rather than `#audit`: `word_attn_head_ok_domain_witness`, `attn2_loop0_body_step`,
+`attn2_loop0_spec`, `attn3_loop2_spec`, `attn_domain_v2_witness` and `attnRef_lipschitz`. Their
+statements name four constants by type — `alloc.sync.Arc` (the record's `map : Option (Arc KvMap)`
+field), the `Arc` model's `core.sync.atomic.Atomic` and `core.sync.atomic.private.Align8`, and
+`attn.kvplane.KvPlane.Insts.CoreOpsDerefDerefSlice.deref` (the plane read the pinned translator
+rejects on the mapped arm). All four are rows of `proof/boundary-axioms.txt`; none is a proof term,
+and no rewrite can remove a constant a type mentions. The command admits exactly those four, so a
+`sorryAx` or any fifth axiom still fails the build. `deref_mut`, the append path's boundary, is not
+in the set because no audited headline reaches it.
+
 ### Mutation control
 
 For the table contract, a same-filesystem throwaway proof copy changes the generated fresh-write
@@ -519,6 +639,70 @@ copy of `Carrier/Derived/ScalarKernelAnyRing.lean` and elaborating it **fails** 
 longer matches), and the same swap breaks the downstream `scalarCarrierStep_total_mass`; the
 working file is not modified for the control.
 
+### The Attn/Sampler repair (Orca item 702), superseded by the item 663 sync
+
+Against the item-562 extraction - the cross-layer channel pool: `attn.KvState` with `pool` and
+`frozen`, `attn.KvState.slot` ahead of the `attn_head` guard chain - `Numeric/Engine/Attn.lean`
+and `Numeric/Engine/Sampler.lean` did not compile, so the rows registered in `AxiomAudit/Core.lean`
+were not evaluated by the corpus gate. PR 109 (a67ce76b and a95985d9 on b8d67044) repaired both
+at statement level - the slot bind carried as `hslot`, the two fields as `none` - with the whole
+corpus 9457 of 9457 jobs green and two mutation controls on `word_attn_head_layer_refuses` red,
+then green. The item 663 sync (d609fc20) then replaced the engine layer with upstream's
+`nous/src/engine/attn.rs`, which has no pool, no `frozen` and no `slot`, regenerated
+`ApeironWord.lean` from it, and took upstream's lineage of `Numeric/Engine/Attn.lean`,
+`Numeric/Engine/Sampler.lean`, `Numeric/Attn/SoftmaxPerturb.lean`, `Serve/Block/Attn.lean` and
+`Serve/Block/R4/Attn3.lean`; the merge of PR 109 into that main (5964ab87) keeps main's five
+modules, so the repair is superseded and the two modules compile on main as they stand. The fork's
+`word_kv_state_new_geometry` and `word_kv_append_ok` (with `stp_kplaneSetRows`) are dropped exactly
+as main has them.
+
+The same merge found the sync's last regeneration (b9ed01e3, from the merged root map) ahead of
+its proof tree: the eighteen `Map/Executed*.lean` modules it had taken from upstream unfold
+`hashtrinity.Table` and `hashtrinity.overflow` bodies that no longer match, the whole-corpus build
+was red at `Map/ExecutedProbe.lean:587` and `Map/ExecutedRead.lean:131`, and `AxiomAudit.Core` was
+never reached (the 9443-job record above predates that regeneration). 743d5285 and e5a9b799
+restore the b8d67044 files verbatim, the ones written against the committed bodies. On the build
+box at the merged head: whole corpus `lake build` 9446 of 9446 jobs green; `lake build
+AxiomAudit.Remaining AxiomAudit` 9281 jobs green; the five item-684 rows
+(`AxiomAudit/Core.lean:991-998`: `bounded_state_exact_implies_card`,
+`bounded_state_exact_implies_card_fin`, `not_exact_of_lt`, `abs_weighted_average_sub_le`,
+`attention_layer_error_le`) print within `[propext, Classical.choice, Quot.sound]`, and no row
+prints outside the cone. Mutation controls on main's `word_attn_head_layer_refuses`, `lake build
+Numeric.Engine.Attn` against e5a9b799: the `LayerOutOfRange` payload changed from `layer` to
+`layer + 1#usize` is red at `Attn.lean:353:41` (type mismatch), restored green; the hypothesis
+weakened to `layer ≥ state.n_layer ∨ True` is red at `Attn.lean:358:25` (the `if_pos` rewrite),
+restored green.
+
+**The sync's dropped proof modules (Orca item 702, round 2).** The item 663 sync deleted 28 corpus
+modules and nine extraction-side artifacts of the fork (`git diff --name-status --diff-filter=D
+6ffaba79 768fbfa7 -- proof/`). Eight modules that refine no extracted body are restored byte for
+byte from 6ffaba79 (60de025e): `Nous.Model.FaceOfClass`, `Nous.Model.FieldMerge`,
+`Nous.Model.ResidualGate`, `Numeric.Hadamard.Involution`, `Perf.FaceTypedE8`,
+`Substrate.Algebra.Bulk.UniversalEquation`, `Substrate.Algebra.Trinity.BeingMonism` and
+`Substrate.Algebra.Trinity.NonBeing`; `AxiomAudit/Remaining.lean` again imports the involution and
+audits its six headlines, `AxiomAudit.lean` again imports the E8 face module and audits its
+eleven, and the three `Nous` modules, on no build path at 6ffaba79, are imported by
+`AxiomAudit/Core.lean` so their in-module rows build. The other twenty stay out until their
+subjects return: `Learn/{Admission,E8Code,FitIcm,IcmCert,IcmCount,IcmError,Log2,QuantVerdicts,
+RateSpikes,SyrkExact,WaterFill}`, `Numeric/{Dequant/Pq2ChartFold,Engine/Q32Glue,LloydCodebook,
+Matvec/Dp4aPq2,MixerChunk,MixerChunkScan,OneBit/SigmaDeltaRefinement,Planner}` and
+`Perf/BitsRefine` refine `learn_port.e8`, `learn_port.lloyd`, `fit_port.*`,
+`fold_port.stats.basis.*`, `syrk_i8.*`, `dequant.lowbit.chart_fold_pq2_*`,
+`gpu.nn.glue_q32.word_f32_to_q32`/`word_q32_to_f32` (with the fork's `src/gpu/nn/glue_q32`),
+`sigma_delta.*`, `onebit_bits.*`, `mixer.delta_chunk_*` and `planner.*`, none of which origin/main's
+source or `ApeironWord.lean` carries, or import the deleted `Wave1TenRoots`/`ChunkScanRoots` libs;
+item 663 round 1 (PR 112) ports the absent symbols, and the modules return verbatim in a follow-up
+once the extraction is regenerated - `Numeric.Engine.Q32Glue` with its 63 rows and this
+README's "The Q32.32 glue laws" section among them. The same merge found main 768fbfa7's gate red
+on PR 108's unbuilt `Nous/Model/KvCarrierRead.lean` (module doc ahead of the imports, six tactic
+errors, four rows for roots the committed extraction lacks); aa921df5 builds it, no conclusion
+changed, and keeps those four rows as commented lines until item 673's regen. On the build box at
+aa921df5: whole corpus `lake build` 9455 of 9455 jobs green; `lake build AxiomAudit.Remaining
+AxiomAudit` 9287 jobs green, 0 rows outside the closed cone; the five item-684 rows, the six
+involution rows, the eleven E8-face rows, the thirty-one `Nous` rows and the ten `KvCarrier` rows
+print within the three; the two mutation controls on `word_attn_head_layer_refuses` red at
+`Attn.lean:353:41` and `:358:25`, green restored.
+
 ## Toolchain
 
 - Lean `4.31.0` (`lean-toolchain`).
@@ -544,7 +728,7 @@ populated, `target/aeneas-sysroot/nightly-2026-08-18` built), 32 threads, each p
 
 | phase | wall (s) | exit |
 | --- | ---: | ---: |
-| Charon `cargo --preset aeneas` (511 `--start-from` roots at that measurement; the script has 508 now, after `7531c28d` removed three roots), warm `target/apeiron-extract` | 6.9 | 0 |
+| Charon `cargo --preset aeneas` (511 `--start-from` roots), warm `target/apeiron-extract` | 6.9 | 0 |
 | Aeneas `-backend lean` on the 250 MB `.llbc` | 510 (peak RSS 13.7 GB) | 0 |
 | audit + `diff -u` | < 1 | 0 |
 | full `--check`, run 1 | 537.2 | 1 |
@@ -562,8 +746,8 @@ pinned at 11.5 GB. The cap must exceed the 13.7 GB peak.
 
 Current state of the gate at `6c724104`: both runs exit 1 on
 `stale: ApeironWord.lean does not match regeneration from current source` (415 diff hunks). The
-committed file predates the extracted-source changes in `src/engine/kern/gemm.rs` (`9b290304`) and
-`src/engine/kern/limb.rs` (`c5dcb0b0`): 37 trailing-blank lines, shifted `Source:` spans, and the
+committed file predates the extracted-source changes in `nous/src/engine/kern/gemm.rs` (`9b290304`) and
+`nous/src/engine/kern/limb.rs` (`c5dcb0b0`): 37 trailing-blank lines, shifted `Source:` spans, and the
 `kern::limb::Prepared::syrk` loop decomposition differ. Regenerating `ApeironWord.lean` and
 re-elaborating `proof/corpus` is a separate task; the budget is not what holds the gate red.
 
@@ -579,95 +763,79 @@ The opaque boundary item is admitted in `proof/boundary-axioms.txt`.
 The audit admitted 159 items and rejected 13 unlisted intrinsics before the entry was added.
 Board .
 
+The `Q8_0`/`Q5_0`/`Q4_K`/`Q6_K` AVX2 row cores of `chart::kcols` and `kern::matmat`, and
+`kern::nq::sign_dot_avx2`, have no extracted body: Charon has no translation for `core::arch`
+intrinsics, so the bodies that call them are outside the translation unit. What is extracted is the
+caller's control flow (`matmat::pooled_rows`, `matmat_q8act`), not the arithmetic of a core. The
+equality of each core to a safe definition is a Rust test, not a refinement theorem:
+`the_vector_source_equals_the_scalar_source` for `sign_dot_avx2` against `sign_dot_i64`, and
+`pooled_q4_k_matches_per_column` for the `Q4_K` lane against the per-column `matvec_q8act` oracle.
+`sign_dot_i64` is a safe twin but is not a root of `proof/extract/lib.rs`, so no refinement theorem
+covers it yet; the `Q4_K` lane has no safe twin at all, only the oracle equality. Both are unverified
+debt under the `## Unsafe` rule in `AGENTS.md`.
+
+The prefill tile's AVX2 bodies (`attn_core_tile_avx2_inner`, `gemm_tile`, the
+const-generic `gemm_ukernel`, twin `attn_core_tile_scalar` over the `f32` and `i8` row sources) and
+the NQ blocked reader's bodies
+(`code_select_block_avx2`, `code_select_rows_avx2`, `code_select_block2_avx2`,
+`code_select_rows2_avx2`, `code_select_row8_avx2`, the `lane_sum` helper, twins
+`code_select_rows_twin` and `code_select_twin`) are in the same
+class: opaque in `SERVING_OPAQUE`, twin in the crate and equal under the equality tests
+(`test_attn_core_tiled_equals_scalar_on_tile_edges`,
+`the_blocked_code_source_equals_the_per_row_source`,
+`the_two_column_source_equals_two_per_row_sources`,
+`the_wide_source_equals_eight_per_column_sources`), neither twin a `--start-from` root, so no
+refinement theorem. The tile's per-tile rescale is deliberately not equal to the per-column oracle;
+that relation is `tested` as a bound, not an equality. `proof/regen.sh --check` has not run on
+either host since these changes; the extractor's acceptance of the new `--opaque` entries, the
+const-generic name, and the remaining process-flag entry (`attn_tile_enabled`) is unverified.
+
 Board .
 
 A fresh clone `git clone`d from the published repository, with the changed `proof/` files added, ran
 `proof/bootstrap.sh && proof/regen.sh --check` to `extraction is fresh` (exit 0, 89 s wall clock)
 against `ApeironWord.lean`, with `APEIRON_AENEAS_BUILD_ROOT` set to a build root other than the one
 step 1 recorded. That receipt is revision-bound to that clone; the measured route above supersedes it
-as the current cost. `bootstrap.sh` fetches the archive above, verifies its sha256 and refuses on
-mismatch, materialises both pinned revisions (local object databases when present, otherwise the
-public upstream repositories by commit), runs `proof/install-patches.sh` (which checks the commit,
-the git tree and every base file digest in `PINS`), builds `charon`/`charon-driver` (Rust) and
-`aeneas` (OCaml `dune`) when the pinned products are absent, strips each binary with
-`strip -R .note.gnu.build-id` before installing it, installs `target/aeneas`, and asserts the three
-stripped digests equal `PINS:AENEAS_TRANSLATOR_SHA256`, `PINS:CHARON_SHA256` and
-`PINS:CHARON_DRIVER_SHA256`. `--check` re-verifies an existing install without building.
+as the current cost. `bootstrap.sh` fetches the archive above, verifies
+`PINS:AENEAS_ARCHIVE_SHA256` and refuses on mismatch, materialises both pinned revisions (local
+object databases when present, otherwise the public upstream repositories by commit), runs
+`proof/install-patches.sh` (which checks the commit, the git tree and every base file digest in
+`PINS`), builds `charon`/`charon-driver` (Rust) and `aeneas` (OCaml `dune`) when the pinned products
+are absent, strips each binary with `strip -R .note.gnu.build-id` before installing it, installs
+`target/aeneas`, and records the three stripped digests with the verified source pin in
+`target/aeneas/tool-identity.txt`. `bootstrap.sh --check`, `regen.sh` and `extract.sh` accept a
+binary when its digest matches a known `PINS` set (the original installation, the canonical runner
+build, or the recorded host build) or matches a receipt whose source fields equal the current `PINS`
+and opam switch export. `--check` re-verifies an existing install without building.
 
 The fixed-shard table constructor extraction requires the patched Charon/Aeneas: Charon's `Repeat`
 carries an `Option<TraitRef>` so a `const` element operand needs no `Copy` clause, and Aeneas lowers
-native `Repeat` to `Array.repeat`. The installed binaries are pinned in `PINS` after the strip below:
-`aeneas` `7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df`, `charon`
+native `Repeat` to `Array.repeat`. The installed binaries are stripped and accepted as the original
+`PINS` set: `aeneas` `7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df`, `charon`
 `a96627e90aac379f70edd093d7dabdee5fa79dca77012a94029bad5bdef2a232`, `charon-driver`
-`3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1`. `regen.sh` asserts the
-translator digest; `bootstrap.sh` asserts all three before installing.
+`3e1ae2c1e444c2f3d0a80bfb312cc650d5993198d5e9ea174f7f8677b1cc75a1`. `regen.sh` asserts translator
+identity; `bootstrap.sh` verifies all three before installing.
 
-The identity is **path-independent**. `aeneas/src/dune` keeps `-g` in every OCaml profile, so the raw
-`dune build` records the compilation directory in debug info and the linker derives
-`.note.gnu.build-id` from the linked content; the raw product therefore differs at each build root.
-`bootstrap.sh` removes the symbol table, the debug sections and that note with
-`strip -R .note.gnu.build-id`, so the installed digest depends on source and toolchain only. Measured
-across three build roots at different paths the
-raw products give three digests (`6fde1a4dc7708d2f71d66da782bc9c21cfa6193a1d16900fddabfb59240d19de`,
+The strip is **path-independent within a host toolchain**. `aeneas/src/dune` keeps `-g` in every
+OCaml profile, so the raw `dune build` records the compilation directory in debug info and the linker
+derives `.note.gnu.build-id` from the linked content; the raw product therefore differs at each build
+root. `bootstrap.sh` removes the symbol table, the debug sections and that note with
+`strip -R .note.gnu.build-id`, so the installed digest depends on source and host toolchain only.
+Measured across three build roots at different paths the raw products give three digests
+(`6fde1a4dc7708d2f71d66da782bc9c21cfa6193a1d16900fddabfb59240d19de`,
 `acbfb9fada0bb5c1624675f72a1eff3e441c2dafe989cddec806c7f5af88bc2c`,
-`b8188aac4a63482a863b30f6b7408698b6b0c869e6abdaf7d36cf5dd9b231463`) and strip to the one pinned
+`b8188aac4a63482a863b30f6b7408698b6b0c869e6abdaf7d36cf5dd9b231463`) and strip to one
 `7b6982382aee623b3e02965031bcce3736bf58222ed822b11a94599fef82b1df`. The two Charon binaries are
-already path-independent (Rust records crate paths relative to the workspace root and the release
-profile carries no debug sections): a build at `ti-rootB` equals the `aeneas-build` build at
-`a96627e9…` / `3e1ae2c1…`.
+already path-independent within that host (Rust records crate paths relative to the workspace root
+and the release profile carries no debug sections): a build at `ti-rootB` equals the `aeneas-build`
+build at `a96627e9…` / `3e1ae2c1…`. The host C toolchain, libc and Rust startup objects survive the
+strip, so the digest is a host receipt, not a cross-host constant; `PINS` carries the original,
+canonical and host sets and a fresh build writes its own receipt.
 
 A rebuild from the same pinned bases with the current patch (`patches/aeneas-array-repeat.patch`,
-`cd src && dune build -j 16`, ≈42 s from an empty `_build`) plus the strip reproduces the pinned
-translator at any build root; without the strip it reproduces only at the root that built it.
-
-### The OCaml root is part of the identity
-
-The path independence above is about the **build root** (the `dune` `_build` directory): three
-build roots at different paths strip to one digest. The **OCaml root** is a separate input and it
-is *not* removed by the strip. The OCaml compiler bakes the absolute path of its standard library
-into the product twice: once as the runtime's `CAML_LIBRARY_DIR` (a C string constant in
-`libasmrun.a`, linked into every native binary) and once as `Config.standard_library` in the stdlib
-(`stdlib/config.ml`, compiled into `config.cmx`). Both are `.rodata` strings, not debug info, so
-`strip -R .note.gnu.build-id` leaves them in place. The same sources and the same closure built
-against an OCaml switch at another root therefore produce a different stripped digest, and the
-canonical identity `AENEAS_TRANSLATOR_CANON_SHA256` (`93c997dd…`) belongs to the switch at
-`/tmp/apeiron-opam`.
-
-`proof/patches/PINS` records that binding in `AENEAS_TRANSLATOR_IDENTITIES`, one entry per accepted
-translator as `<sha256>:<ocaml stdlib path>`:
-
-| digest | OCaml stdlib path | origin |
-| --- | --- | --- |
-| `93c997dd4fec76bd1c26dbc10acd7796582d681ead5467c2db2124df621530ce` | `/tmp/apeiron-opam/default/lib/ocaml` | the canonical build |
-
-`proof/translator-identity.sh` holds the lookup, and `proof/bootstrap.sh` and `proof/regen.sh` use
-it. The rules are strict in the direction that matters:
-
-* a path with no recorded entry is **refused**; the refusal prints the measured digest and its path
-  as a *candidate for investigation*, and nothing appends to the table;
-* a digest that does not match the entry recorded for the path in use is **refused**;
-* one malformed entry refuses the whole table (no partial acceptance, no fallback to another
-  entry);
-* the same digest under a different path is a different identity, and the lookup does not answer
-  for one path with the entry of another.
-
-There is no override flag. `proof/translator-identity-controls.py` exercises those refusals against
-the shipped helper and the shipped table; the CI `proof` job runs it before the toolchain build.
-
-A build at a root that has no entry follows this order, cheapest check first:
-
-1. measure the stripped digest at that root and compare it with the canonical one. If they are
-   equal, the canonical identity is reproduced from that root and **no new entry is needed** — the
-   canonical entry stays the only one and CI trust is unchanged;
-2. if they differ, rebuild the OCaml closure with the embedded stdlib path mapped to the canonical
-   one (a deterministic path mapping of the compiler's own `config`), and compare again. A match
-   keeps one identity and no allowlist;
-3. if it still differs, a second entry is a **reviewed** change to `PINS` carrying the measured
-   digest, the stdlib path, the opam version and its binary digest, the closure file's digest, the
-   Aeneas and Charon commits, and the two patch digests. Where the canonical route cannot be run at
-   all (the canonical build needs `/tmp/apeiron-opam`), the cross-check is recorded as **unrun**
-   and the identity gate stays pending review; a locally measured digest is a candidate, not a
-   self-authenticating verification.
+`cd src && dune build -j 16`, ≈42 s from an empty `_build`) plus the strip reproduces the host
+receipt at any build root on that host; without the strip it reproduces only at the root that built
+it.
 
 ### Patched tool sources
 
@@ -724,7 +892,7 @@ order is fixed:
 
 | step | command | what performs it |
 | --- | --- | --- |
-| 1. install the pinned tools | `proof/bootstrap.sh` | fetches the sha256-pinned Aeneas archive, materialises the pinned Aeneas/Charon revisions, applies `patches/*`, builds when the pinned products are absent, strips each binary (`strip -R .note.gnu.build-id`), installs `target/aeneas`, runs `model-patches.sh` and asserts `PINS:AENEAS_TRANSLATOR_SHA256` plus `CHARON_SHA256` and `CHARON_DRIVER_SHA256`; `regen.sh` defaults `AENEAS_HOME` to `target/aeneas` and symlinks `target/aeneas` to an installation named elsewhere |
+| 1. install the pinned tools | `proof/bootstrap.sh` | fetches the sha256-pinned Aeneas archive, materialises the pinned Aeneas/Charon revisions, applies `patches/*`, builds when the pinned products are absent, strips each binary (`strip -R .note.gnu.build-id`), installs `target/aeneas`, writes `target/aeneas/tool-identity.txt`, runs `model-patches.sh` and checks each binary against a `PINS` set or the receipt; `regen.sh` defaults `AENEAS_HOME` to `target/aeneas` and symlinks `target/aeneas` to an installation named elsewhere |
 | 2. materialise the patched Lean model | `proof/model-patches.sh` | copies `${AENEAS_HOME:-$REPO_DIR/target/aeneas}/backends/lean` to `target/aeneas-model/lean` and applies `patches/aeneas-lean-model.patch` with `patch -p1 --forward` (step 1 runs it) |
 | 3. extract, audit and build `proof/` | `proof/regen.sh`, or `proof/regen.sh --check` | extraction reads `LEAN_BACKEND="$AENEAS_HOME/backends/lean"`, the unpatched installed backend; its `lake build` resolves the `aeneas` path dependency from step 2 |
 | 4. build the bridge | `cd proof/corpus && lake build` | `proof/corpus/lakefile.lean`; still requires the private corpus below |
@@ -741,7 +909,22 @@ and carries no `Vec` capacity: `proof/lakefile.lean:14-18` lists them (`Vec` cap
 `Option::{as_ref,Try::branch,Try::from_residual}` / `Result::is_err`). Extraction runs against the
 unpatched backend and the model supplies the missing Lean definitions, so step 2 changes the built
 package, not the generated file. `proof/strip-modeled-axioms.py`, run by `regen.sh` after generation,
-removes the axiom stubs the model now supplies.
+removes the axiom stubs the model now supplies. `proof/opaque-tables.py`, run right after it, turns
+the format tables of `LEAN_OPAQUE_TABLES` in `regen.sh` (the IQ lattice tables, Orca items 719
+and 725) into `axiom`s: Aeneas emits a Rust array constant as `Array.make n [..]`, and the Lean
+elaborator fails a literal of 512 or more entries with "maximum recursion depth has been
+reached" at any `maxRecDepth`, so `lake build ApeironWord` fails on them. The audit admits each
+by name in `boundary-axioms.txt` (the lattice family), and the script exits 1 on a name with no
+`def`, so a renamed table cannot leave the boundary silently.
+
+The item 725 regen at the merged pre-tag head added five axioms and removed none. Three are the
+`IQ3_XXS`, `IQ3_S` and `IQ1_M` `FastBlockDecoder::decode_step_avx2` twins (the `## SIMD twins`
+family; each has its `decode_step_portable` twin and the
+`avx2_fast_row_cores_match_the_portable_twins` row equality). `quant.iq_grids.IQ3_S_GRID` is the
+lattice family above (512 entries). `step.cols.Engine.compose_cols_recirculated` is the
+Recirculation dial's two-pass driver, named opaque in `regen.sh` because the pinned translator
+rejects returns inside nested loops; its callee `mix_l2` is named opaque with it but is outside
+the extracted closure, so it declares no axiom.
 
 Run Lean from the package directory, as `cd proof/corpus && lake build`; never `lake -d` from a
 directory without that package's `lean-toolchain` (`AGENTS.md` §10).
@@ -760,24 +943,38 @@ proof/regen.sh --check          # prints: extraction is fresh
   of which the aeneas `dune build` from an empty `_build` is ≈42 s, and regen 40 s). Revision-bound
   to that clone; the measured route cost above is the current figure. `bootstrap.sh`
   reuses pinned products already present at `--build-root`, so a machine that already holds the
-  toolchain does not rebuild it; a machine that does not needs `opam` with the OCaml closure of `proof/opam-switch.export` at
-  `/tmp/apeiron-opam` (`opam init --bare --disable-sandboxing --root /tmp/apeiron-opam`, then
-  `opam switch import proof/opam-switch.export --switch default --root /tmp/apeiron-opam`), the
-  `nightly-2026-08-18` Rust toolchain carrying `rustc-dev` and `miri`, and binutils `strip`.
-- Canonical identity: `proof/patches/PINS` carries `*_CANON_SHA256` for Aeneas, Charon and
-  charon-driver. The OCaml standard-library directory and the Cargo/rustup source paths are embedded
-  in the binaries, so the canonical build fixes the OCaml root at `/tmp/apeiron-opam` and remaps
-  `CARGO_HOME`/`RUSTUP_HOME`. Measured: three builds (two build roots, two `HOME` values) strip to one
-  digest per binary. `bootstrap.sh --check` and `regen.sh` accept the canonical or the original set.
-- CI: the `proof` job in `.github/workflows/ci.yml` runs `proof/bootstrap.sh`, `proof/regen.sh --check`
-  and `cd proof/corpus && lake exe cache get && lake build` on a clean runner. Its steps, run
+  toolchain does not rebuild it; a machine that does not needs `opam`, `libgmp-dev`, `pkg-config`,
+  `libzstd-dev`, `binutils` and `bubblewrap` installed before the OCaml closure of
+  `proof/opam-switch.export` is created at `/tmp/apeiron-opam` (`opam init --bare
+  --disable-sandboxing --root /tmp/apeiron-opam`, then `opam switch import
+  proof/opam-switch.export --switch default --root /tmp/apeiron-opam`), the `nightly-2026-08-18`
+  Rust toolchain carrying `rustc-dev` and `miri`, and binutils `strip`. The OCaml compiler detects
+  `libzstd` through `pkg-config` at configure time; install the system packages before creating the
+  switch. Bootstrap checks `ocamlc -config` for `-lzstd` before building and names the
+  `opam reinstall ocaml-base-compiler.5.2.1` repair if the switch was built without it.
+- Tool identity: the portable identity is the source pin in `proof/patches/PINS` (commits, trees,
+  patch digests, base-file digests, archive digest) plus `proof/opam-switch.export`. The OCaml
+  standard-library directory and Cargo/rustup source paths are embedded in the binaries, so a build
+  fixes the OCaml root at `/tmp/apeiron-opam` and remaps `CARGO_HOME`/`RUSTUP_HOME`; the host C
+  compiler, libc and Rust startup objects also enter the stripped bytes, so exact binary digests are
+  host receipts. `PINS` records three historical sets (original `*_SHA256`, canonical runner
+  `*_CANON_SHA256`, host `*_HOST_SHA256`). A fresh `bootstrap.sh` verifies the source pin, writes
+  `tool-identity.txt` beside the installed binaries with that pin and the stripped digests, and
+  `bootstrap.sh --check`, `regen.sh` and `extract.sh` accept a binary whose digest matches one of the
+  PINS sets or a receipt whose source fields equal the current `PINS` and opam switch export. A
+  fresh build on another host therefore passes without repinning its host-bound bytes, while a
+  changed source commit, tree, patch, archive or opam export is refused.
+- CI: the `proof` job in `.github/workflows/ci.yml` installs `libzstd-dev` and `pkg-config` before
+  importing the opam switch, runs `python3 proof/tool-identity-test.py`, `proof/bootstrap.sh`,
+  `python3 proof/audit-extraction-test.py`, `proof/regen.sh --check` and
+  `cd proof/corpus && lake exe cache get && lake build` on a clean runner. Its steps, run
   verbatim in a fresh clone under a clean `HOME`, exit 0; editing `proof/ApeironWord.lean` makes
   `regen.sh --check` exit 1 (`stale: ApeironWord.lean does not match regeneration from current
   source`), and restoring it exits 0.
 - An exported `AENEAS_HOME` that names no installation (for example a source checkout) is ignored:
   `regen.sh` falls back to `target/aeneas` and says so. An `AENEAS_HOME` that contains `aeneas` is
   still authoritative.
-- `cd proof/corpus && lake build` runs from a clone with no route to any private host: the corpus is `proof/canonical/`. A cold build is 9302 jobs and exceeds one 580 s window; `lake build` resumes.
+- `cd proof/corpus && lake build` runs from a clone with no route to any private host: the corpus is `proof/canonical/`. A cold build is 9455 jobs and exceeds one 580 s window; `lake build` resumes.
 
 ## What this does not establish
 
@@ -799,6 +996,9 @@ proof/regen.sh --check          # prints: extraction is fresh
   hypotheses, and the refusal witnesses (`word_diffusive_line3_step_odd_refusal`,
   `word_diffusive_line3_step_unrepresentable_refusal`) show the partiality is real while
   `word_diffusive_line3_step_zero_success` shows the success branch is inhabited.
+- The count-histogram refinement covers the no-overflow bucket update and the `< 255`
+  successor-count path; the `HashMap` path for counts `≥ 255`, the caller's saturation policy, and
+  the `f64` rounding of the modified-KN weights are outside it.
 - That every integer state is iterable, or that an updated value remains a norm-form square.
 - Any property of rustc/LLVM code generation, the generated machine code or a GPU backend.
 - That the finite conservation theorem is a physical mass law: `word_conservative_total_mass` is

@@ -1,0 +1,34 @@
+A run 1 rc=0 elapsed=5s ran ok. 7 passed; 0 failed; 0 ignored; 0 measured; 937 filtered out; finished in 4.30s
+A run 2 rc=124 elapsed=60s STALL NO RESULT LINE
+A run 3 rc=124 elapsed=61s STALL NO RESULT LINE
+A run 4 rc=0 elapsed=4s ran ok. 7 passed; 0 failed; 0 ignored; 0 measured; 937 filtered out; finished in 4.28s
+A run 5 rc=0 elapsed=5s ran ok. 7 passed; 0 failed; 0 ignored; 0 measured; 937 filtered out; finished in 4.32s
+A run 6 rc=124 elapsed=60s STALL NO RESULT LINE
+A run 7 rc=0 elapsed=5s ran ok. 7 passed; 0 failed; 0 ignored; 0 measured; 937 filtered out; finished in 4.34s
+A run 8 rc=0 elapsed=4s ran ok. 7 passed; 0 failed; 0 ignored; 0 measured; 937 filtered out; finished in 4.40s
+A run 9 rc=0 elapsed=4s ran ok. 7 passed; 0 failed; 0 ignored; 0 measured; 937 filtered out; finished in 4.33s
+A run 10 rc=0 elapsed=4s ran ok. 7 passed; 0 failed; 0 ignored; 0 measured; 937 filtered out; finished in 4.32s
+A TOTAL runs=10 ran=7 stalls=3 other=0
+B run 1 rc=101 elapsed=4s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.51s
+B run 2 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.55s
+B run 3 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.51s
+B run 4 rc=101 elapsed=4s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.53s
+B run 5 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.49s
+B run 6 rc=124 elapsed=60s STALL NO RESULT LINE
+B run 7 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.52s
+B run 8 rc=101 elapsed=4s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.51s
+B run 9 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.48s
+B run 10 rc=101 elapsed=4s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.52s
+B TOTAL runs=10 ran=9 stalls=1 other=0
+C run 1 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.72s
+C run 2 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.54s
+C run 3 rc=124 elapsed=61s STALL NO RESULT LINE
+C run 4 rc=124 elapsed=60s STALL NO RESULT LINE
+C run 5 rc=124 elapsed=61s STALL NO RESULT LINE
+C run 6 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.52s
+C run 7 rc=101 elapsed=4s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.53s
+C run 8 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.54s
+C run 9 rc=101 elapsed=4s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.52s
+C run 10 rc=101 elapsed=5s ran FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.52s
+C TOTAL runs=10 ran=7 stalls=3 other=0
+end 2026-12-20T18:22:27Z out=$HOME/item-hotfix/attr-20261220T181338Z

@@ -1,0 +1,29 @@
+== run 1 (plain) 2026-12-20T17:51:52Z
+   rc=101 elapsed=5s reported=8 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.72s
+== run 2 (strace) 2026-12-20T17:51:57Z
+   rc=101 elapsed=6s reported=8 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 6.09s
+== run 3 (plain) 2026-12-20T17:52:03Z
+   rc=124 elapsed=91s reported=4 NO RESULT LINE
+   STALL (timeout)
+== run 4 (strace) 2026-12-20T17:53:34Z
+   rc=101 elapsed=6s reported=7 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 6.09s
+== run 5 (plain) 2026-12-20T17:53:40Z
+   rc=101 elapsed=4s reported=8 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.49s
+== run 6 (strace) 2026-12-20T17:53:44Z
+   rc=124 elapsed=91s reported=4 NO RESULT LINE
+   STALL (timeout)
+== run 7 (plain) 2026-12-20T17:55:15Z
+   rc=101 elapsed=5s reported=8 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.53s
+== run 8 (strace) 2026-12-20T17:55:20Z
+   rc=124 elapsed=91s reported=2 NO RESULT LINE
+   STALL (timeout)
+== run 9 (plain) 2026-12-20T17:56:51Z
+   rc=101 elapsed=4s reported=8 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 4.54s
+== run 10 (strace) 2026-12-20T17:56:55Z
+   rc=101 elapsed=6s reported=7 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 6.05s
+== run 11 (plain) 2026-12-20T17:57:02Z
+   rc=124 elapsed=90s reported=2 NO RESULT LINE
+   STALL (timeout)
+== run 12 (strace) 2026-12-20T17:58:32Z
+   rc=101 elapsed=6s reported=7 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 936 filtered out; finished in 5.97s
+end 2026-12-20T17:58:38Z runs=12 stalls=4 out=$HOME/item-hotfix/diag-main-20261220T175152Z

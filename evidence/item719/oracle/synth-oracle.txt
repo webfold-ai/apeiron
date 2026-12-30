@@ -1,0 +1,4 @@
+type 16 dequantize_row_iq2_xxs tensors 0 blocks 65536 elems 16777216 nan 0 maxabs 10914604 sum 0x008128e55762f0c0 xor 0x00000000084837a0 mix 0x569783ecef3abfc0
+type 17 dequantize_row_iq2_xs tensors 0 blocks 65536 elems 16777216 nan 0 maxabs 10914604 sum 0x00813b11548a8700 xor 0x00000000076d0b00 mix 0xe213f5630ec11300
+type 22 dequantize_row_iq2_s tensors 0 blocks 65536 elems 16777216 nan 0 maxabs 10914604 sum 0x0081341f0baf3b88 xor 0x000000007075fad8 mix 0x169aecac8385c228
+type 19 dequantize_row_iq1_s tensors 0 blocks 65536 elems 16777216 nan 0 maxabs 1105380 sum 0x007fb348549250e0 xor 0x000000007b0aca20 mix 0x804418304fed2260

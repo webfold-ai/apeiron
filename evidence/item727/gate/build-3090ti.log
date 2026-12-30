@@ -1,0 +1,6 @@
+head 688d8513 (the tree rsynced from the author worktree at 688d8513) 2026-12-20T22:36:29Z host: the 3090 Ti host, toolchain: cargo 1.100.1 (3acc79c0c 2026-11-05), rustc 1.100.1 (20ddd0171 2026-11-25), -j 16
+    Finished `release` profile [optimized] target(s) in 10.60s
+  Executable tests/q8_0_chain_pin.rs (/home/user/item727-target/release/build/nous/0abef106d646e4c1/out/q8_0_chain_pin-0abef106d646e4c1)
+rc=0
+86ac02b01599591542261bae0920beff60b26f3032374bb28941515a5a747680  /home/user/item727-bin/q8_0_chain_pin
+BUILD-DONE

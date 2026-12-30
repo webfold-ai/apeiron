@@ -2,7 +2,7 @@
 Refinement of the extracted fixed-point `RMSNorm` kernel (
 plan the model-algebra note , gap G3).
 
-The Rust body is `src/engine/norm.rs`; `i64` Q32.32. The public entry point is
+The Rust body is `nous/src/engine/norm.rs`; `i64` Q32.32. The public entry point is
 `apeiron_word.word_rms_norm_fixed`, the extracted wrapper over `norm.rms_norm_fixed`.
 The documented specification (`norm.rs:23-44`) is
 

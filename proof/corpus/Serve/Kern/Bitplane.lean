@@ -1,5 +1,5 @@
 /-
-Refinement of the extracted two-stage bit-plane argmax kernels (`src/engine/kern/bitplane.rs`,
+Refinement of the extracted two-stage bit-plane argmax kernels (`nous/src/engine/kern/bitplane.rs`,
 `BitplaneHead`) to stated Lean references. The extracted bodies are `apeiron_word.kern.bitplane.*`
 in `proof/ApeironWord.lean`.
 

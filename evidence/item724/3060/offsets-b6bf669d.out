@@ -1,0 +1,24 @@
+head uncommitted-final 2026-12-20T17:39:04Z host: the box, device asserted RTX 3060 (APEIRON_EXPECT_DEVICE), binaries 96fa732c279ff0af 4ae66ca0564588b9 8fb1bd03ca05d5e2 
+2026-12-20T17:39:04Z gap: sleeping 202s to keep the 900s gap after 2026-12-20T17:27:26Z
+2026-12-20T17:42:26Z lease taken (flock inode 15001906, holder pid 3282003, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: offsets binary: /home/user/factory/item724-bin/gpu_iq3_iq1m_offset
+
+running 2 tests
+test a_row_chunk_through_offsets_equals_the_copied_chunk ... device: NVIDIA GeForce RTX 3060
+IQ3_XXS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ3_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ1_M: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+ok
+test zero_offset_matches_static ... device: NVIDIA GeForce RTX 3060
+IQ3_XXS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ3_XXS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 7.331633408417878e-5, bound 5.0927917458466254e-2
+IQ3_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ3_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 1.710419833979584e-5, bound 5.002137628616765e-2
+IQ1_M: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ1_M: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 5.181660792885988e-6, bound 2.412297770206351e-3
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+2026-12-20T17:42:27Z rc=0 vram_used_end_mib=1
+2026-12-20T17:42:27Z released
+rc=0

@@ -1,0 +1,7 @@
+shaderc 2023.8-1build1
+spirv-tools 2023.6~rc1-2
+glslang 14.0.0-2
+
+Target: SPIR-V 1.0
+SPIRV-Tools v2025.1 unknown hash, 2026-05-13T06:03:38+00:00
+Target: SPIR-V 1.5

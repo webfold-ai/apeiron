@@ -6,23 +6,23 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
--- Pure Lean core (zero Mathlib for the table itself): the hashmap trinity — the
--- dictionary-as-applicative and its one operation `insertWith`, with the four merge faces
--- (Set/Map/Accumulator/Graph) and the four-face parity theorems. This is the NATIVE
--- implementation the execution path stands on. This file also carries the Mathlib-backed `ℝ`
--- estimation instantiation (§ Kalman below) — the parity/application layer, never under the
--- execution path.
+-- Pure Lean core (zero Mathlib for the table itself): the observable map — the
+-- dictionary-as-applicative and its one operation `insertWith`, instantiated at four merge
+-- functions (union / replace / addition / append) with their worked instance theorems. This is
+-- the NATIVE implementation the execution path stands on. This file also carries the
+-- Mathlib-backed `ℝ` estimation instantiation (§ Kalman below) — the parity/application layer,
+-- never under the execution path.
 
 /-!
-# The hashmap trinity — `insertWith`, the four merges, the four faces (+ the Kalman parity)
+# The observable map — `insertWith`, four merges, their worked instances (+ the Kalman parity)
 @name One Table, Four Jobs, One Knob
 @child A lookup table does four different jobs — a set, a dictionary, a counter, a network of links — and the *only* thing you change between them is the little rule for how two values combine.
-@scientist One structure (`K → V`) and one operation (`insertWith f`) give four faces (Set/Map/Accumulator/Graph); the merge `f` is the sole freedom — `applicative_is_the_only_freedom` for the hashmap. Applied to `ℝ` estimation, the B/U accumulator face IS the (extended) Kalman filter.
-@engineer `insertWith` with `merge_is_the_only_freedom`; the four merges `merge_NB`/`merge_B`/`merge_BU`/`merge_loop` and their face theorems (e.g. `set_member`) — pure Lean, the native execution path. `mean_is_bulk_ratio`/`fusion_is_commutative_monoid`/`kalman_update_from_merge` recover the textbook Kalman gain from one merge.
+@scientist One structure (`K → V`) and one operation (`insertWith f`) give four instances (union / replace / addition / append); the merge `f` is the parameter. `merge_is_the_only_freedom` is the extensionality of `insertWith` in `f`, not a claim that `f` is the only degree of freedom of a table. Applied to `ℝ` estimation in information form `(η, τ)`, the additive merge is a commutative monoid, and the scalar Kalman update identity follows from it.
+@engineer `insertWith` with `merge_is_the_only_freedom`; the four merges `merge_NB`/`merge_B`/`merge_BU`/`merge_loop` and their instance theorems (e.g. `set_member`) — pure Lean, the native execution path. `mean_is_information_over_precision`/`fusion_is_commutative_monoid`/`kalman_update_from_merge` recover the scalar Kalman gain identity from the additive merge.
 
-One structure (the table `K → V`), one operation (`insertWith f`, the merge `f` the only freedom),
-four faces (Set/Map/Accumulator/Graph). The four-face theorems below ARE the parity: each merge is
-proven to do its job. Native rung of `theory/THE_HASHMAP_PATH.md`.
+One structure (the table `K → V`), one operation (`insertWith f`), four instances of `f`
+(union `∨` / replace / addition `+` / append `++`). The instance theorems below are worked
+examples at each merge, not characterisations of the structures they are named after.
 
 ## What the table warrants
 
@@ -33,13 +33,14 @@ proven to do its job. Native rung of `theory/THE_HASHMAP_PATH.md`.
 * **Proved (native):** `set_member`, `map_lookup`, `count_two`, `graph_edge`. Each is one `simp`
   over `insertWith` at a chosen merge, on a single key against a constant map — a worked instance,
   not a characterisation of a Set, Map, Accumulator, or Graph. `count_two` is literally
-  `1 + (1 + 0) = 2`. `hashmap_trinity` conjoins those four with `merge_is_the_only_freedom` and adds
-  nothing beyond the conjunction.
+  `1 + (1 + 0) = 2`. `hashmap_trinity` (name kept for its call sites; it is a conjunction, not a
+  trinity theorem) conjoins those four with `merge_is_the_only_freedom` and adds nothing beyond the
+  conjunction.
 * **Proved (native):** `get_build_acc` and `build_gauge_invariance` — the substance of the file's
   first half. Reading a built table at `x` is a fold over that key's values, and for a commutative
   associative merge any permutation of the insertion stream builds the SAME function. This is a real
   theorem with a real hypothesis, and the gauge/schedule licence it states is exactly what it says.
-* **Proved (Mathlib):** the `ℝ` estimation layer. `mean_is_bulk_ratio` is `rfl`;
+* **Proved (Mathlib):** the `ℝ` estimation layer. `mean_is_information_over_precision` is `rfl`;
   `fusion_is_commutative_monoid` is `add_comm`/`add_assoc` componentwise;
   `kalman_update_from_merge` is `field_simp; ring`. The Kalman gain `τ₂/(τ₁+τ₂)` is recovered as an
   algebraic identity under `τ₁, τ₂, τ₁+τ₂ ≠ 0`.
@@ -100,44 +101,45 @@ theorem merge_is_the_only_freedom {f g : V → V → V} (h : ∀ a b, f a b = g 
   funext x; by_cases hx : x = k <;> simp [insertWith, hx, h]
 
 -- ═══════════════════════════════════════════════════════════════════
--- THE FOUR FACES — one `insertWith`, the trinity of merges (+ the loop)
+-- THE FOUR INSTANCES — one `insertWith`, four merges
 -- ═══════════════════════════════════════════════════════════════════
 
-/-- **NB (0): the idempotent merge** — presence. Merging is `∨`: once in, in. → **Set**. -/
+/-- **The idempotent merge** — union. `∨`: once in, in. Named `NB` for the `false` default it
+    joins against; the name is a historical label, not a classification. -/
 def merge_NB : Bool → Bool → Bool := (· || ·)
-/-- **B (1): replace** — take the new value (last write). → **Map**. -/
+/-- **The replace merge** — take the new value (last write). Named `B` for the `1`-slot it reads;
+    the name is a historical label, not a classification. -/
 def merge_B {A : Type} : A → A → A := fun new _ => new
-/-- **B/U (/): a monoid merge** — combine. Here `ℕ, +` (a counter). → **Accumulator**. -/
+/-- **The additive merge** — combine. Here `ℕ, +` (a counter). Named `BU` for the two slots it
+    reads; the name is a historical label, not a classification. -/
 def merge_BU : Nat → Nat → Nat := (· + ·)
-/-- **The 4th: the `/` on the keys** — `V = List K`, merge `++`. → **Graph / adjacency**. -/
+/-- **The append merge** — `V = List K`, merge `++`, read as an adjacency list. -/
 def merge_loop {A : Type} : List A → List A → List A := (· ++ ·)
 
-/-- **Set (NB).** Insert marks presence; `get` tests membership. -/
+/-- **Union, membership.** Insert marks presence; `get` tests membership. -/
 theorem set_member (k : K) :
     get (insertWith merge_NB k true (fun _ => false)) k = true := by
   simp [get, insertWith, merge_NB]
 
-/-- **Map (B).** Insert stores a value; `get` looks it up (last write wins). -/
+/-- **Replace, lookup.** Insert stores a value; `get` looks it up (last write wins). -/
 theorem map_lookup (k : K) (v d : V) :
     get (insertWith merge_B k v (fun _ => d)) k = v := by
   simp [get, insertWith, merge_B]
 
-/-- **Accumulator (B/U).** Inserting `1` twice at a key counts to `2`. -/
+/-- **Addition, count.** Inserting `1` twice at a key counts to `2`. -/
 theorem count_two (k : K) :
     get (insertWith merge_BU k 1 (insertWith merge_BU k 1 (fun _ => 0))) k = 2 := by
   simp [get, insertWith, merge_BU]
 
-/-- **Graph (the 4th).** Inserting an edge `k → t` records `t` in `k`'s adjacency list. -/
+/-- **Append, adjacency.** Inserting an edge `k → t` records `t` in `k`'s adjacency list. -/
 theorem graph_edge (k t : K) :
     get (insertWith merge_loop k [t] (fun _ => [])) k = [t] := by
   simp [get, insertWith, merge_loop]
 
-/-- **The headline — one structure, the merge is the trinity.** The hashmap is fixed (the
-    dictionary-as-applicative); the merge `f` is the only freedom (`merge_is_the_only_freedom`);
-    and the four standard structures are `insertWith` at the trinity of merges (+ the
-    self-referential loop): Set at the idempotent `∨` (NB), Map at replace (B), Accumulator at
-    a monoid (`B/U`), Graph at `++` over keys (the `/` on itself). Learn this; the rest is a
-    choice of `f`. -/
+/-- **The headline — one structure, four merges.** The table is fixed (the
+    dictionary-as-applicative) and the merge `f` is a parameter, extensional in `f`
+    (`merge_is_the_only_freedom`). The four instances are `insertWith` at union `∨`, replace,
+    addition `+`, and append `++` over keys. -/
 theorem hashmap_trinity (k t : K) (v d : V) :
     (∀ {f g : V → V → V}, (∀ a b, f a b = g a b) → ∀ (kk : K) (vv : V) (m : HMap K V),
         insertWith f kk vv m = insertWith g kk vv m)
@@ -207,27 +209,26 @@ theorem build_gauge_invariance {f : V → V → V}
     _
 
 -- ═══════════════════════════════════════════════════════════════════
--- THE ACCUMULATOR IS THE KALMAN FILTER — what the B/U merge solves (estimation)
+-- THE ADDITIVE MERGE AND THE SCALAR KALMAN IDENTITY (estimation)
 -- ═══════════════════════════════════════════════════════════════════
-/-! The B/U **accumulator** face (the monoid merge — `merge_BU` above) is, applied to estimation,
-the **(extended) Kalman filter** — orbit determination, GPS/INS fusion (`theory/NAVIGATION_REDERIVATION.md`,
-absorbed here from the former `KalmanMerge`). Carry an estimate in **information form** `(η, τ)` =
-(information `η = τ·μ`, precision `τ = 1/σ²`); then the **estimate is `μ = η/τ = B/U`** (literally the
-bulk ratio — information over precision), and **fusion is the accumulator merge** (componentwise `+`):
-a commutative monoid (order-free, batchable — *why* a filter works), with the uninformative prior
-`(0,0)` the unit. The textbook update `x̂ = x̄ + K(y−x̄)` (gain `K = τ₂/(τ₁+τ₂)`) is recovered from
-the merge. One merge, specialised by the applicative — the hashmap path on estimation. -/
+/-! The additive merge (`merge_BU` above), applied to estimation, gives the scalar Kalman update
+identity. Carry an estimate in **information form** `(η, τ)` = (information `η = τ·μ`, precision
+`τ = 1/σ²`); then the **estimate is `μ = η/τ`** (information over precision), and **fusion is the
+additive merge** (componentwise `+`): a commutative monoid with the uninformative prior `(0,0)` the
+unit. The scalar update `x̂ = x̄ + K(y−x̄)` (gain `K = τ₂/(τ₁+τ₂)`) is an algebraic consequence of
+the merge. Nothing here has a state transition, a covariance or a prediction step, so "extended
+Kalman filter" is not what this file proves. -/
 
 noncomputable section
 
-/-- **The estimate (mean)** of an information-form pair — `μ = η/τ = B/U`, information over precision. -/
+/-- **The estimate (mean)** of an information-form pair — `μ = η/τ`, information over precision. -/
 def mean (e : ℝ × ℝ) : ℝ := e.1 / e.2
 
-/-- **The estimate is a bulk ratio** `μ = η/τ`. -/
-theorem mean_is_bulk_ratio (η τ : ℝ) : mean (η, τ) = η / τ := rfl
+/-- **The estimate is information over precision** `μ = η/τ`. -/
+theorem mean_is_information_over_precision (η τ : ℝ) : mean (η, τ) = η / τ := rfl
 
 /-- **The fusion merge** — componentwise addition in information form (information adds, precision
-    adds). The B/U accumulator (`merge_BU`/`merge_loop`'s monoid face) on `ℝ × ℝ`. -/
+    adds). The additive merge (`merge_BU`) on `ℝ × ℝ`. -/
 def fuse (a b : ℝ × ℝ) : ℝ × ℝ := (a.1 + b.1, a.2 + b.2)
 
 /-- **Fusion is a commutative monoid** — commutative (measurement order irrelevant), associative
@@ -310,7 +311,7 @@ theorem blup_is_countWeight {τ2 σ2 n : ℝ} (hτ : 0 < τ2) (hσ : 0 < σ2) (h
   ring
 
 /-- **The BLUP posterior mean IS the accumulator merge.** Fusing the prior `(μ, 1/τ²)` with the
-    cell mean `(ȳ, n/σ²)` in information form and reading `B/U` gives
+    cell mean `(ȳ, n/σ²)` in information form and reading `η/τ` gives
     `μ + w·(ȳ − μ)` with `w = n/(n+α)` exactly. The shrinkage estimator is not bolted onto the
     counter; it is what `fuse` already does (`fusion_is_commutative_monoid`, so it is also
     order-free and shardable). -/

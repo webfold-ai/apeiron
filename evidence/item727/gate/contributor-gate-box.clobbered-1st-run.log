@@ -1,0 +1,58 @@
+head uncommitted 2026-12-20T21:46:53Z host: the box (8 threads), toolchain: cargo 1.96.0 (30a34c682 2026-05-25), rustc 1.96.0 (ac68faa20 2026-05-25), clippy 0.1.96, no Vulkan device in this run (VK_ICD_FILENAMES nonexistent)
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 651935     39695  95% /
+== fmt
+rc=0
+== clippy
+    Checking nous v0.1.0 (/home/user/factory/item727-q8/nous)
+error[E0432]: unresolved import `nous::gpu::decode::pack::pack_q8_0_raw`
+  --> nous/tests/q8_0_chain_pin.rs:53:54
+   |
+53 | use nous::gpu::decode::pack::{dmf_of, pack_proj_f32, pack_q8_0_raw};
+   |                                                      ^^^^^^^^^^^^^ no `pack_q8_0_raw` in `gpu::decode::pack`
+   |
+help: a similar name exists in the module
+   |
+53 - use nous::gpu::decode::pack::{dmf_of, pack_proj_f32, pack_q8_0_raw};
+53 + use nous::gpu::decode::pack::{dmf_of, pack_proj_f32, pack_q5_0_raw};
+   |
+
+error[E0425]: cannot find function `q8_0_synthetic_stream` in module `nous::gpu::decode::pack`
+   --> nous/tests/q8_0_chain_pin.rs:414:51
+    |
+414 |         let (built, _) = nous::gpu::decode::pack::q8_0_synthetic_stream();
+    |                                                   ^^^^^^^^^^^^^^^^^^^^^ not found in `nous::gpu::decode::pack`
+
+Some errors have detailed explanations: E0425, E0432.
+For more information about an error, try `rustc --explain E0425`.
+error: could not compile `nous` (test "q8_0_chain_pin") due to 2 previous errors
+rc=101
+== check
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+rc=0
+== nous lib: loader tests
+test engine::loader::tests::config_interprets_float_metadata_at_the_boundary ... ok
+test engine::loader::tests::config_refuses_more_layers_than_tensors ... ok
+test engine::loader::tests::config_resolves_from_qwen2_metadata ... ok
+test engine::loader::tests::hadamard_meta_absent_version_leaves_config_unchanged ... ok
+test engine::loader::tests::quant_kind_classifies_known_ids ... ok
+test engine::loader::tests::table_records_iq4_nl_as_stored ... ok
+test engine::loader::tests::hadamard_meta_accepts_each_sign_mode ... ok
+test engine::loader::tests::table_records_iq4_xs_as_stored ... ok
+test engine::loader::tests::table_records_checked_extent_and_quant_kind ... ok
+test engine::loader::tests::table_records_iq2_iq1_as_stored ... ok
+test engine::loader::tests::table_refuses_a_tensor_past_eof ... ok
+test engine::loader::tests::table_records_q5_0_geometry_and_checks_the_extent ... ok
+test engine::loader::tests::hadamard_meta_refuses_each_fork_rejection ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 931 filtered out; finished in 0.00s
+rc=0
+== nous lib: the new unit tests (CPU only)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 944 filtered out; finished in 0.00s
+rc=0
+== check-claims / book-check (python3, on the box tree)
+
+OK: every graded claim names a resolvable artifact
+rc=0
+25 glossary entries, 0 findings
+rc=0
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 651938     39692  95% /
+GATE-DONE

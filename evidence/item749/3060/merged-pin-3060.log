@@ -1,0 +1,15 @@
+2026-12-21T18:07:10Z gap: sleeping 850s to keep the 900s gap after the latest release 2026-12-21T18:06:20Z (any lane)
+2026-12-21T18:21:20Z lease taken (flock inode 15001906, holder pid 2456557, /proc/locks: 53: FLOCK  ADVISORY  WRITE 2475422 fc:00:15001906 0 EOF;) device: NVIDIA GeForce RTX 3060, 0 %, 1 MiB label: gpu_pq2_gemv-pin binary: $HOME/item749-bin/gpu_pq2_gemv-pin (fd 9 closed for it)
+
+running 1 test
+Bonsai artifact (7492338944 B); sha256 computed over the file: ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23 (= the chain's record)
+blk.0.attn_qkv.weight: rows 0..128 of 10240, k = 5120: 40960 code words, 2560 scale words (174080 stored bytes)
+device: NVIDIA GeForce RTX 3060
+sm_count Some(0), warps_per_sm Some(0), subgroup 32, max_shared 49152 B, timestamp_period 1 ns
+THE PIN: Bonsai blk.0.attn_qkv rows 0..128 -> chart -> 24 dial modules -> 5248 dispatch cells -> readback; f32 expansions 0
+test pq2_gemv_expands_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 9.10s
+
+2026-12-21T18:21:29Z rc=0 vram_used_end_mib=1 clocks_sm_mhz=1777 temp_c=53
+2026-12-21T18:21:29Z released

@@ -1,11 +1,11 @@
-//! Extraction roots for the format layer's import/encode side (`src/format/{packing,bpe}.rs`).
+//! Extraction roots for the format layer's import/encode side (`nous/src/format/{packing,bpe}.rs`).
 //!
 //! `packing` and `quant` are declared in `lib.rs`; the wrappers below root their public bodies so
 //! Charon translates the real functions. The `bpe` module is declared here because `lib.rs`'s
-//! `format` mirror needs the real `src/format/bpe.rs` under a name the crate root does not already
+//! `format` mirror needs the real `nous/src/format/bpe.rs` under a name the crate root does not already
 //! carry. Every wrapper calls the real body and restates no formula.
 
-#[path = "../../../src/format/bpe.rs"]
+#[path = "../../../nous/src/format/bpe.rs"]
 pub mod bpe;
 
 /// `PackingError::from(QuantError)`, the real `From` impl body.

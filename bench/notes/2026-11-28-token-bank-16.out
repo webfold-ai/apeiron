@@ -1,0 +1,47 @@
+vocab 33024, fit 184.8 MB / 46.2M tokens, val 37.0 MB / 9.3M tokens, heads 16, bits 21, tables 2.15 GB
+fit 71.4s, 0.65M tok/s; head-0 miss share: 0.687
+tune unigram: 2.5257 b/B over 4.63M tokens
+tune equal: 2.8671 b/B over 4.63M tokens
+  iter 1: eta 0.2500, sample 2.2371 b/B, lambda 0.013 0.358 0.219 0.094 0.043 0.198 0.120 0.092 -0.102 -0.115 -0.188 0.126 0.061 0.003 0.056 0.051
+  iter 2: eta 0.2500, sample 2.2369 b/B, lambda -0.142 0.414 0.235 0.093 0.045 0.153 0.065 0.048 -0.148 -0.151 -0.242 0.124 0.053 0.017 0.059 0.054
+  iter 3: eta 0.1250, sample 2.2228 b/B, lambda -0.001 0.406 0.228 0.094 0.049 0.151 0.087 0.082 -0.123 -0.121 -0.218 0.129 0.060 0.040 0.064 0.060
+  iter 4: eta 0.1250, sample 2.2162 b/B, lambda -0.058 0.423 0.233 0.094 0.050 0.134 0.068 0.066 -0.135 -0.132 -0.234 0.128 0.057 0.048 0.064 0.061
+  iter 5: eta 0.5000, sample 2.2157 b/B, lambda -0.008 0.458 0.237 0.093 0.056 0.103 0.059 0.075 -0.130 -0.120 -0.238 0.132 0.057 0.095 0.070 0.071
+  iter 6: eta 0.1250, sample 2.2136 b/B, lambda -0.046 0.462 0.236 0.090 0.055 0.094 0.048 0.064 -0.137 -0.126 -0.245 0.130 0.053 0.099 0.068 0.070
+  iter 7: eta 0.1250, sample 2.2133 b/B, lambda -0.034 0.462 0.235 0.090 0.055 0.095 0.051 0.067 -0.135 -0.125 -0.243 0.130 0.053 0.106 0.068 0.071
+  iter 8: eta 0.2500, sample 2.2132 b/B, lambda -0.043 0.465 0.235 0.088 0.055 0.093 0.048 0.065 -0.136 -0.128 -0.246 0.129 0.050 0.117 0.065 0.071
+fit: 578830 sampled tokens, lambda -0.043 0.465 0.235 0.088 0.055 0.093 0.048 0.065 -0.136 -0.128 -0.246 0.129 0.050 0.117 0.065 0.071
+tune fitted: 2.2130 b/B over 4.63M tokens
+
+score: 4.6M tokens, 20.0 MB, coverage 0.526
+recall@8 0.384, 16 0.464, 32 0.516, 64 0.526
+
+b/B:
+  unigram       2.5173
+  bigram        2.9031
+  equal gate    2.8645
+  fitted gate   2.2076
+  best single   2.3269  (t1t2, 1/8 sample)
+
+rank over 303800 sampled tokens (15 gate directions):
+  opinion erank 10.02 (energy 5.09); e@1 0.26 e@2 0.40 e@4 0.58 e@8 0.88 e@12 0.98 e@16 1.00
+  signal  erank 6.55 (energy 1.94); e@1 0.47 e@2 0.62 e@4 0.77 e@8 0.91 e@12 0.98 e@16 1.00
+  opinion eigenvalues:
+ 0:305136378.794 1:166133535.592 2:109404511.095 3:103752897.858 4:94113253.933 5:89742399.278 6:81853311.225 7:77169785.267 8:41866393.940 9:31145957.927 10:27061540.679 11:19107415.872 12:10333806.764 13:7915262.245 14:4142583.397 15:2008494.750
+per-head (fit coverage, unique share, fitted weight):
+  t1          covered  31.31%  unique      -  lambda -0.0427
+  t1t2        covered  34.51%  unique  26.30%  lambda +0.4653
+  t1t2t3      covered  20.51%  unique   8.40%  lambda +0.2353
+  t1t2t3t4    covered  10.25%  unique   2.51%  lambda +0.0879
+  t1..t5      covered   5.65%  unique   1.02%  lambda +0.0547
+  t1t3        covered  25.15%  unique  17.39%  lambda +0.0925
+  t1t4        covered  20.01%  unique   8.06%  lambda +0.0482
+  t1t5        covered  17.64%  unique   4.41%  lambda +0.0649
+  t2t4        covered  13.34%  unique   9.06%  lambda -0.1365
+  t2t5        covered  10.73%  unique   5.18%  lambda -0.1283
+  t3t5        covered   9.21%  unique   8.44%  lambda -0.2463
+  t1t2t4      covered  13.47%  unique   2.88%  lambda +0.1293
+  t1t3t5      covered   8.48%  unique   1.64%  lambda +0.0499
+  t2t3t5      covered   7.80%  unique   2.50%  lambda +0.1173
+  t1t2t3t5    covered   6.86%  unique   1.11%  lambda +0.0653
+  t1t2t4t5    covered   6.51%  unique   1.09%  lambda +0.0715

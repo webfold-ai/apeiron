@@ -1,0 +1,1 @@
+{"model":"q06i","messages":[{"role":"system","content":"You are Old Marek, a fisherman. Reply in one short sentence, in character, with no reasoning."},{"role":"user","content":"Where should I cast?"}],"max_tokens":48,"stop":["\n"],"stream":true}

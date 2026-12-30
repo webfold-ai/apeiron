@@ -1,0 +1,23 @@
+agent-guard: available=2379MiB cap=1355MiB jobs=2
+test bytes 111540, params 10,770,048
+  6450 / 111540 bytes, 13.5 s
+  12900 / 111540 bytes, 27.7 s
+  19350 / 111540 bytes, 41.1 s
+  25800 / 111540 bytes, 54.8 s
+  32250 / 111540 bytes, 68.9 s
+  38700 / 111540 bytes, 83.2 s
+  45150 / 111540 bytes, 98.1 s
+  51600 / 111540 bytes, 113.2 s
+  58050 / 111540 bytes, 128.3 s
+  64500 / 111540 bytes, 143.2 s
+  70950 / 111540 bytes, 157.5 s
+  77400 / 111540 bytes, 171.0 s
+  83850 / 111540 bytes, 184.5 s
+  90300 / 111540 bytes, 198.2 s
+  96750 / 111540 bytes, 212.6 s
+  103200 / 111540 bytes, 226.4 s
+  109650 / 111540 bytes, 240.0 s
+
+overall 2.1051 bits/B  (1.4591 nats/B), 111540 positions, 244.0 s
+seen trigram    2.0016 bits/B  n=109987
+unseen trigram  9.4351 bits/B  n=1553

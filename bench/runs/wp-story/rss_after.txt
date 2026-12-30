@@ -1,0 +1,14 @@
+# Inference footprint, story plan fixed at weight one.
+# Host: ubuntu@139.99.223.161, 8 vCPU EPYC Milan, 32 GiB, 2026-11-30.
+cd ~/Workspace/apeiron-nq
+python3 bench/tools/rss_after.py /tmp/rss_story.log target/release/examples/token_bank convex \
+  --fit ~/corpus/wp_train.tok --val ~/corpus/wp_val.tok \
+  --tokenizer ~/models/qwen3-0.6b-base-e8/tokenizer.json \
+  --kn 4 --kn-deep-min-total 1 --decay 64,512 --doc-discount 0.5 --alpha 0.5 --sample 4 \
+  --threads 8 --exact-base --gen 200 --top-k 50 --no-abstain --block-role --temp 0.7 \
+  --drop 1,2,3 --retrieval-sparse --retrieval-k 1 --story --story-span 400 --story-alpha 0.05 \
+  --story-weight 1.0 --prompt-file ~/corpus/wp20dev.txt --seed 1 \
+  --out ~/corpus/wp_storyw1_rss.jsonl
+
+result: inference peak VmRSS 1764.0 MiB, RssAnon 1760.2 MiB; last 356.9/353.1;
+        whole-run VmHWM 2242.5 MiB; exit 0

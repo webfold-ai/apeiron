@@ -8,7 +8,7 @@ the group loop, `push_prefix`, the raw-window bridge and the row law `dequant_q4
 Refinement of the extracted `Q4_K` dequantizer.
 
 The Rust body is `dequant::q4_k_block` and `dequant::dequant_q4_k_row` in
-`src/engine/dequant.rs`: the `f16` scale `d` and minimum `dmin` decode exactly to Q32.32
+`nous/src/engine/dequant.rs`: the `f16` scale `d` and minimum `dmin` decode exactly to Q32.32
 (`f16_to_fixed_exact`), the 12-byte packed 6-bit scale/min table is unpacked by
 `quant::q4_k_scale_min` (ggml `get_scale_min_k4`), and each weight is `d·sc_j·q_i − dmin·m_j`
 with checked `i64` multiply and subtract, so the law is an `ℤ` equality, not an error bound.

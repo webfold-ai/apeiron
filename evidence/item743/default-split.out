@@ -1,0 +1,10 @@
+# the default midpoint split on a 2000-byte slice (the code path, not a result)
+# 24 layers, ctx 32, kernel Q8Act, data /dev/shm/item743/logs/small.txt
+# split: the record rule: the corpus cut at its midpoint, the first half tuning, the second half held-out; tuning 167 tokens, held-out 167 tokens of 334
+# grid 1 cells, sources [14], dests [2]
+# cell 0.0900 14 2
+# tuning dial off: ppl 77.844070 in 8.4 s
+0.0900 14 2 80.487442 +3.3957% 19.0s
+# selected alpha 0.0900 source 14 dest 2: tuning ppl 80.487442 in 19.0 s
+# held-out dial off ppl 126.047513; dial on ppl 126.795689; reduction -0.5936% (per-window -1.0702%..+1.1531%)
+# threshold 0.09%: NOT ESTABLISHED

@@ -15,7 +15,7 @@ open Aeneas Aeneas.Std Result ControlFlow
 /-!
 # Serving kernel group `kern.matmat` (part 8): the `row_accs` bail law
 
-`src/engine/kern/matmat.rs:504-519` is `row_accs`' inner loop. `Matmat7` refines the `Live`-column
+`nous/src/engine/kern/matmat.rs:504-519` is `row_accs`' inner loop. `Matmat7` refines the `Live`-column
 step and the all-`Live` accumulation law; `Matmat6` refines the non-`Live` skip. This file states the
 remaining behaviour of the same extracted body:
 

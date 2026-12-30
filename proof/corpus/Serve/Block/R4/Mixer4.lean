@@ -1,6 +1,6 @@
 /-
   `Serve/Block/R4/Mixer4.lean` — the extraction-level refinement of `mixer.l2_normalize`
-  (`src/engine/mixer.rs:1194-1235`), the Q32.32 L2 normalisation used by the serving path.  It
+  (`nous/src/engine/mixer.rs:1194-1235`), the Q32.32 L2 normalisation used by the serving path.  It
   continues `Serve/Block/Mixer.lean` (refusal propagation), `Serve/Block/Mixer2.lean` (the Q32.32
   leaf specs) and `Serve/Block/Mixer3.lean` (the `div_q32` value theorem and the `delta_head_row`
   discharge); the two loops and the driver are closed here.

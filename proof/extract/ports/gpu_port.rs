@@ -1,6 +1,6 @@
 //! The `word_gpu_*` extraction roots for the real GPU module tree.
 //!
-//! `lib.rs` declares the real `src/gpu/mod.rs` as the crate-root `gpu` module, so this port file
+//! `lib.rs` declares the real `nous/src/gpu/mod.rs` as the crate-root `gpu` module, so this port file
 //! only carries the monomorphic roots. Every wrapper calls the real builder body and restates no
 //! SPIR-V word; the wrappers fix the concrete `u32` argument and `Vec<u32>` return types.
 

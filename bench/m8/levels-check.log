@@ -1,0 +1,25 @@
+vocab 33024, fit 48.9M tokens, val 0.3M tokens, experts 12 (["base", "doc", "decay 64", "decay 512", "doc 0", "doc 0+1", "doc 0+1+2", "doc 0+2", "doc 0+3", "doc 0+1+3", "kn depth 0", "kn depth 1"]), alpha 0.5
+pruned fit: first walk 1.8s
+pruned fit: 167656 contexts at cut 12, 5700613 observations, mean 34.0
+pruned fit: filters 0.3s
+pruned fit: second walk done in 7.8s
+kn tables: [839161, 59716872, 231710040, 430762248, 32262596] bytes, [(29090, 13951), (5047270, 22275), (21134860, 6490), (35252675, 1577), (2482899, 527)] live/head pairs
+kn order 5: 48892119 tokens, [29090, 5047270, 21134860, 35252675, 2482899] entries, discounts [Some([0.651, 1.107, 1.455]), Some([0.767, 1.172, 1.426]), Some([0.858, 1.286, 1.45]), Some([0.762, 1.146, 1.4])], local 0, 10.0s
+tune: 37808 tokens (1/4 stride), uniform 1.5129, em 1.4737 b/B, w [0.0973, 0.0372, 0.0368, 0.0370, 0.1242, 0.1129, 0.1065, 0.1064, 0.1044, 0.1045, 0.0524, 0.0805]
+  position bucket 0: w [0.0973, 0.0372, 0.0368, 0.0370, 0.1242, 0.1129, 0.1065, 0.1064, 0.1044, 0.1045, 0.0524, 0.0805]
+score: 151187 tokens, 0.6 MB
+  kn base     1.6821
+  convex mix  1.4540
+  base sole -1.6821, coverage 1.000
+  doc sole -2.6197, coverage 0.476
+  decay 64 sole -2.5045, coverage 0.476
+  decay 512 sole -2.5935, coverage 0.476
+  doc 0 sole -1.5280, coverage 0.212
+  doc 0+1 sole -1.5406, coverage 0.137
+  doc 0+1+2 sole -1.5638, coverage 0.099
+  doc 0+2 sole -1.5583, coverage 0.112
+  doc 0+3 sole -1.5735, coverage 0.094
+  doc 0+1+3 sole -1.5748, coverage 0.082
+  kn depth 0 sole -2.9643, coverage 1.000
+  kn depth 1 sole -1.9342, coverage 1.000
+  doc-covered 72031 tokens: base 5.8024, mix 3.7535

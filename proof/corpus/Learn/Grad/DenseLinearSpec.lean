@@ -3,9 +3,9 @@ import Apeiron.Linter.Notation
 import Apeiron.Linter.Citation
 
 /-!
-# The extracted `src/learn/grad/dense.rs` linear passes: independent spec
+# The extracted `nous/src/learn/grad/dense.rs` linear passes: independent spec
 
-The independent `ℤ`/`List ℤ` denotation the extracted `src/learn/grad/dense.rs` linear passes are
+The independent `ℤ`/`List ℤ` denotation the extracted `nous/src/learn/grad/dense.rs` linear passes are
 refined against: the Q32.32 rounding `(v + 2³¹) >>> 32` (`rnd32`), the exact `i128` accumulation
 `dsum`, the row-major output shapes (`pushN`, `fwdCols`, `fwdRows`, `rndAll`), and the checked
 `i64 → i128` / `usize` arithmetic lemmas the refinement proofs consume. No extracted definition is

@@ -1,6 +1,6 @@
 /-
 Integer refinement of the innermost group-accumulation loop of the `PQ2_0` lookup-table kernels
-(`src/engine/kern/lut.rs`), group `kern.lut`, continuing `Serve/Lut.lean` and `Serve/Lut2.lean`
+(`nous/src/engine/kern/lut.rs`), group `kern.lut`, continuing `Serve/Lut.lean` and `Serve/Lut2.lean`
 (which prove `split_nibbles`, `build_tables_range`, and the subset-sum table).
 
 `tile_accs_portable` walks the (lane, block, sub-block, group) nest, looks the two nibble planes of

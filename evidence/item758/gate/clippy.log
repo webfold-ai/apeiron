@@ -1,0 +1,6 @@
+== clippy: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+    Checking nous v0.1.0 ($HOME/factory/item758-q5k/nous)
+    Checking apeiron-wasm v0.0.0 ($HOME/factory/item758-q5k/nous/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.68s
+rc=0 clippy

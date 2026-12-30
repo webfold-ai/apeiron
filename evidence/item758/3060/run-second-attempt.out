@@ -1,0 +1,5 @@
+2026-12-21T11:52:56Z gap: latest release 2026-12-21T11:52:33Z (23s ago, across $HOME/factory/*lease*.log $HOME/factory/item*/evidence/*/3060/lease.log); sleeping 877s of the 900s gap
+2026-12-21T12:07:33Z foreign holder pid 1531133 on inode 15001906: waiting for its release
+2026-12-21T12:12:54Z foreign holder released after 321s of this wait; gap 900s
+2026-12-21T12:42:54Z lease: flock -w 900 timed out — NOT RUN
+rc=75

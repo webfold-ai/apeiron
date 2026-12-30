@@ -1,6 +1,6 @@
 /-
   `Serve/Block/R4/Mixer5.lean` — the extraction-level refinement of `mixer.norm_qk_q32`
-  (`src/engine/mixer.rs:4111-4155`), the Q32.32 Q·K normalisation on the serving path.  It continues
+  (`nous/src/engine/mixer.rs:4111-4155`), the Q32.32 Q·K normalisation on the serving path.  It continues
   `Serve/Block/R4/Mixer4.lean` (the `l2_normalize` refinement, its `mixer4_*` references and the
   refusal of a non-positive scale); the column loop, its per-row scaling loop and the driver are
   closed here.

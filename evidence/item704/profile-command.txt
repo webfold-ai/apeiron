@@ -1,0 +1,42 @@
+The profile run behind the phase table (PR body). Raw output: profile-rows.txt.
+
+Device   : NVIDIA GeForce RTX 3060, 8192 MiB, driver 580.196.07
+Host     : the OVH box (EPYC Milan), one binary under the item523 GPU lease
+Source   : commit 1ae17784 (PR #105's head, the pre-change base)
+Shape    : m=4096, k=14336, n=512 (the real staged IQ4_XS block stream,
+           IQ4_XS_RAW = factory/item676-iq4xs-data/iq4xs.raw)
+Timer    : the test's own 5-rep mean around one dispatch (std::time::Instant)
+
+Every variant is one glslc compile of that commit's
+nous/src/gpu/spirv/coopmat_gemm.comp with one face changed, then
+specialized to the same shape by coopmat_gemm_module_from:
+
+  base        (no flag)                          the committed kernel
+  onem        -DIQ4XS_ONEM=1                     one MMA for the 32-block (sa == sb)
+  lutsh       -DIQ4XS_LUTSH=1                    the IQ4_NL lattice in workgroup shared memory
+  nolut       -DIQ4XS_NOLUT=1                    the lattice lookup removed (ablation)
+  bn128       -DBN=128                           wider token tile
+  onem_bn128  -DIQ4XS_ONEM=1 -DBN=128             both
+  onem_kb4    -DIQ4XS_ONEM=1 -DKB=4               more blocks per shared stage
+  noepi       -DNOEPI=1                          the epilogue's scale math removed (ablation)
+  nomma       -DNOMMA=1                          the MMA and epilogue removed (ablation)
+  nostage     -DNOSTAGE=1                        the per-stage staging removed (ablation)
+
+The run command (from the box):
+
+  cd ~/factory/item704-gemm && . ./env.sh
+  IQ4_XS_VARIANTS="base=.../base.spv:onem=.../onem.spv:lutsh=.../lutsh.spv:nolut=.../nolut.spv:\
+bn128=.../bn128.spv@128:onem_bn128=.../onem_bn128.spv@128:onem_kb4=.../onem_kb4.spv:\
+noepi=.../noepi.spv:nomma=.../nomma.spv:nostage=.../nostage.spv" \
+  ./leased.sh prof <gpu_coopmat_gemm test binary> --nocapture \
+    coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks
+
+The variant .spv files are not committed (they are profile faces, not images the
+crate loads); they are regenerated from the named commit and the flags above with
+the pinned glslc (glslc-version.txt), and spirv-val.txt lists the modules the
+current tree's variants validate as.
+
+The three `IQ4_XS coopmat n=...` lines are the committed kernel at n=64/256/512
+with the correctness reference (the f64 chart fold on 8 sampled rows); the
+`VARIANT` lines are the faces, with the max abs diff against `base`'s output
+(0e0 = bit-identical).

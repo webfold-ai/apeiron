@@ -1,0 +1,37 @@
+
+running 2 tests
+test test_gpu_decode_step_q4 ... carrier Q4: GpuDecode::new 9.39 s, 126 dispatches per token
+prompt "The capital of France is" ids [785, 6722, 315, 9625, 374]
+  first token gpu=0 cpu=12095 match=false
+  agreement 0/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  gpu ids [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  cpu ids [12095]
+  tie: gap 10.6850 (cpu_tok 12095 - gpu_tok 0) rel L2 NaN admitted no
+
+thread 'test_gpu_decode_step_q4' (2868480) panicked at nous/tests/gpu_decode_step.rs:181:13:
+GPU text lacks Paris: "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test test_gpu_decode_step_q8 ... carrier Q8: GpuDecode::new 9.32 s, 126 dispatches per token
+prompt "The capital of France is" ids [785, 6722, 315, 9625, 374]
+  first token gpu=0 cpu=12095 match=false
+  agreement 0/1 (cpu tokens decoded; gpu decoded 32)
+  gpu text "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  gpu ids [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  cpu ids [12095]
+  tie: gap 10.6850 (cpu_tok 12095 - gpu_tok 0) rel L2 NaN admitted no
+
+thread 'test_gpu_decode_step_q8' (2918953) panicked at nous/tests/gpu_decode_step.rs:181:13:
+GPU text lacks Paris: "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+FAILED
+
+failures:
+
+failures:
+    test_gpu_decode_step_q4
+    test_gpu_decode_step_q8
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 71.62s
+
+rc=101

@@ -1,0 +1,131 @@
+head 3c92f320+ 2026-12-20T13:38:51Z host: the 3090 Ti host (32 threads), device NVIDIA GeForce RTX 3090 Ti, no pinned glslc
+32
+               total        used        free      shared  buff/cache   available
+Mem:           14889        1499        5436           0        8548       13389
+== fmt
+rc=0
+== clippy
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+error: using `chunks_exact` with a constant chunk size
+   --> src/crt_complex/gpu_spv.rs:101:10
+error: could not compile `apeiron` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `apeiron` (lib test) due to 1 previous error
+rc=101
+== check-claims
+  OK   book/src/verification/extraction.md:7 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:9 grade=proved kind=prose
+  OK   book/src/verification/refinement.md:46 grade=proved kind=structured
+
+OK: every graded claim names a resolvable artifact
+rc=0
+== book-check
+25 glossary entries, 0 findings
+rc=0
+== cargo test --workspace --all-features --locked
+     Running unittests src/lib.rs (/home/user/item719-target/debug/build/apeiron/0d993d5e27b87444/out/apeiron-0d993d5e27b87444)
+test kepler::tests::error_bound_covers_the_exact_real_quotient ... ok
+test result: ok. 222 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 22.18s
+     Running tests/attn_cut.rs (/home/user/item719-target/debug/build/apeiron/bc4cbd8a3f8c53d4/out/attn_cut-bc4cbd8a3f8c53d4)
+test bound_dominates_realised_error ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/chacha.rs (/home/user/item719-target/debug/build/apeiron/adb6cfd2971202ee/out/chacha-adb6cfd2971202ee)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/coord_is_injective.rs (/home/user/item719-target/debug/build/apeiron/d951bce39a9b7174/out/coord_is_injective-d951bce39a9b7174)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+     Running tests/count_seq.rs (/home/user/item719-target/debug/build/apeiron/99cf317c17c09a8b/out/count_seq-99cf317c17c09a8b)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.15s
+     Running tests/each_face_gets_the_fold_it_needs.rs (/home/user/item719-target/debug/build/apeiron/88b87e5d2568b34f/out/each_face_gets_the_fold_it_needs-88b87e5d2568b34f)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests/ed25519_rfc8032.rs (/home/user/item719-target/debug/build/apeiron/d8385c99a9317b97/out/ed25519_rfc8032-d8385c99a9317b97)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/hashdos.rs (/home/user/item719-target/debug/build/apeiron/14649d8e0e5081e7/out/hashdos-14649d8e0e5081e7)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+     Running tests/hashdos_count.rs (/home/user/item719-target/debug/build/apeiron/e67373046cb1ec19/out/hashdos_count-e67373046cb1ec19)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/ht_identity.rs (/home/user/item719-target/debug/build/apeiron/d373b45a280302c8/out/ht_identity-d373b45a280302c8)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/ht_panic.rs (/home/user/item719-target/debug/build/apeiron/48e059070b7f2bd1/out/ht_panic-48e059070b7f2bd1)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/ht_seeded.rs (/home/user/item719-target/debug/build/apeiron/44e936f4c8e5be9d/out/ht_seeded-44e936f4c8e5be9d)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/idempotents_over_a_ring_with_halves.rs (/home/user/item719-target/debug/build/apeiron/c3a734ea99b67cd5/out/idempotents_over_a_ring_with_halves-c3a734ea99b67cd5)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/keccak.rs (/home/user/item719-target/debug/build/apeiron/5f65443565da8f96/out/keccak-5f65443565da8f96)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/kepler.rs (/home/user/item719-target/debug/build/apeiron/98dde04ee3038191/out/kepler-98dde04ee3038191)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/native_address/main.rs (/home/user/item719-target/debug/build/apeiron/88fef8aa72c40c9f/out/native_address-88fef8aa72c40c9f)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/native_locator/main.rs (/home/user/item719-target/debug/build/apeiron/d4955c244426cfd8/out/native_locator-d4955c244426cfd8)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/parallel/main.rs (/home/user/item719-target/debug/build/apeiron/bf9cf50ebfe0cb09/out/parallel-bf9cf50ebfe0cb09)
+test injected_finalize_unconsumed_handle_refuses_with_allocation_failed ... ok
+test injected_finalize_missing_handle_refuses_with_allocation_failed ... ok
+test injected_finalize_link_out_of_range_refuses_with_allocation_failed ... ok
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.12s
+     Running tests/sha256.rs (/home/user/item719-target/debug/build/apeiron/f5b36bb8681ed7d3/out/sha256-f5b36bb8681ed7d3)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/table.rs (/home/user/item719-target/debug/build/apeiron/5d06a6d5f0874e10/out/table-5d06a6d5f0874e10)
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+     Running tests/the_address_is_the_pair.rs (/home/user/item719-target/debug/build/apeiron/8978347ec306361a/out/the_address_is_the_pair-8978347ec306361a)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/the_carrier_readout_is_generic.rs (/home/user/item719-target/debug/build/apeiron/d8abf176fa9050a8/out/the_carrier_readout_is_generic-d8abf176fa9050a8)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/the_carrier_step_is_conservative.rs (/home/user/item719-target/debug/build/apeiron/fa4c5838e075452f/out/the_carrier_step_is_conservative-fa4c5838e075452f)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/the_dial_is_real.rs (/home/user/item719-target/debug/build/apeiron/7e367177ba50f0c5/out/the_dial_is_real-7e367177ba50f0c5)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/the_diffusive_line3_step_is_exact.rs (/home/user/item719-target/debug/build/apeiron/e3d07ee2716fb259/out/the_diffusive_line3_step_is_exact-e3d07ee2716fb259)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/the_exchange_is_a_swap.rs (/home/user/item719-target/debug/build/apeiron/f39313444ecc546b/out/the_exchange_is_a_swap-f39313444ecc546b)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/the_ring_laws.rs (/home/user/item719-target/debug/build/apeiron/23d8dcdcc16ff0ea/out/the_ring_laws-23d8dcdcc16ff0ea)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/three_and_one.rs (/home/user/item719-target/debug/build/apeiron/33b61010f1cf00c8/out/three_and_one-33b61010f1cf00c8)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/user/item719-target/debug/build/apeiron-derive/fa302019139da8f6/out/apeiron_derive-fa302019139da8f6)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/user/item719-target/debug/build/apeiron-fold-abi/df088cfc036bc11d/out/apeiron_fold_abi-df088cfc036bc11d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/user/item719-target/debug/build/apeiron-wasm/177a4a5bba2fb843/out/apeiron_wasm-177a4a5bba2fb843)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/user/item719-target/debug/build/nous/5ef5048bda65d433/out/nous-5ef5048bda65d433)
+test engine::attn::i8::tests::the_quantiser_bounds_the_row_error ... ok
+test engine::attn::tests::int4_group_quantiser_bounds_the_row_error ... ok
+test engine::ops::par::tests::row_chunked_matvec_returns_the_first_chunk_error_in_row_order ... ok
+test engine::ops::planner::tests::planner_choose_format_admits_an_error_equal_to_the_bound ... ok
+test engine::step::cols::fold_order::first_error_is_by_key_not_by_task ... ok
+test gpu::limb::tests::admm_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::finish_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::inv_map_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::limb_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::place_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::plane_spirv_is_the_glsl ... FAILED
+test gpu::limb::tests::rank1_map_spirv_is_the_glsl ... FAILED
+rc=101
+== nous lib: kv4 suite + loader tests
+test engine::loader::tests::hadamard_meta_absent_version_leaves_config_unchanged ... ok
+test engine::loader::tests::config_refuses_more_layers_than_tensors ... ok
+test engine::loader::tests::config_resolves_from_qwen2_metadata ... ok
+test engine::loader::tests::config_interprets_float_metadata_at_the_boundary ... ok
+test engine::loader::tests::hadamard_meta_accepts_each_sign_mode ... ok
+test engine::loader::tests::quant_kind_classifies_known_ids ... ok
+test engine::loader::tests::hadamard_meta_refuses_each_fork_rejection ... ok
+test engine::loader::tests::table_records_checked_extent_and_quant_kind ... ok
+test engine::loader::tests::table_records_iq4_nl_as_stored ... ok
+test engine::loader::tests::table_records_iq2_iq1_as_stored ... ok
+test engine::loader::tests::table_records_iq4_xs_as_stored ... ok
+test engine::loader::tests::table_records_q5_0_geometry_and_checks_the_extent ... ok
+test engine::loader::tests::table_refuses_a_tensor_past_eof ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier ... ok
+test gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier ... ok
+test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 921 filtered out; finished in 3.38s
+rc=101
+GATE-DONE

@@ -90,23 +90,23 @@ macro_rules! ct_probe {
 /// this crate touches the OS for randomness (salts, nonces, key generation), shared rather than
 /// duplicated per-module (`age.rs` had its own private copy before this). `pub`, not `pub(crate)`,
 /// since sibling crates (`hashtrinity-webauthn`'s challenge generation) need it too — one RNG read
-/// site for the whole ecosystem, not a re-duplicated `/dev/urandom` open per crate.
+/// site for the whole ecosystem.
 pub fn rand_bytes(n: usize) -> Vec<u8> {
-    try_rand_bytes(n).expect("kernel CSPRNG (/dev/urandom) unavailable")
+    try_rand_bytes(n).expect("kernel CSPRNG unavailable")
 }
 
-/// Like [`rand_bytes`], but a missing or unreadable `/dev/urandom` (a sandbox or container without
-/// `/dev`, a restrictive Landlock policy, file-descriptor exhaustion) is an error the caller can
-/// handle or report, not a panic. Key material must never be silently weakened to get past it:
-/// there is no fallback source, and a short read is an error.
-///
-/// There is deliberately no dependency here: `std::random` is unstable, this module is
-/// `forbid(unsafe_code)` so it cannot call `getrandom(2)` itself, and the kernel CSPRNG is
-/// reachable through the one file read below.
+/// Read from the OS CSPRNG. An unavailable provider or incomplete read
+/// returns an error. No partial buffer or weaker fallback is returned.
+/// Windows uses CNG. Other hosts retain the existing /dev/urandom path.
 pub fn try_rand_bytes(n: usize) -> std::io::Result<Vec<u8>> {
-    use std::io::Read;
     let mut b = vec![0u8; n];
-    std::fs::File::open("/dev/urandom")?.read_exact(&mut b)?;
+    #[cfg(windows)]
+    crate::os_rand::fill(&mut b)?;
+    #[cfg(not(windows))]
+    {
+        use std::io::Read;
+        std::fs::File::open("/dev/urandom")?.read_exact(&mut b)?;
+    }
     Ok(b)
 }
 
@@ -1289,6 +1289,32 @@ mod ecdsa {
         (t as u64, (t >> 64) as u64)
     }
 
+    /// The reduction half of one CIOS round: one `q·m` mac chain with its carry entering by a
+    /// `.1` projection, the modulus travelling as a parameter. Both are extraction shapes: the
+    /// chain reading `self.m[j]` through `&self` and a destructuring `(t[j - 1], c) = mac(...)`
+    /// assignment inside the nested loop are shapes Aeneas leaves unimplemented.
+    fn mul_reduce(t0: [u64; 6], q: u64, m: &U, s: u128) -> [u64; 6] {
+        let mut t = t0;
+        let t4 = s as u64;
+        let t5 = (s >> 64) as u64;
+        let mut c = 0u64;
+        let mut j = 0usize;
+        while j < 4 {
+            let p = mac(t[j], q, m[j], c);
+            c = p.1;
+            if j > 0 {
+                t[j - 1] = p.0;
+            }
+            j += 1;
+        }
+        t[4] = t4;
+        t[5] = t5;
+        let s = t[4] as u128 + c as u128;
+        t[3] = s as u64;
+        t[4] = t5 + (s >> 64) as u64;
+        t
+    }
+
     /// An odd 256-bit modulus `m` > 2^255 with its Montgomery constants (R = 2^256).
     struct Modulus {
         m: U,
@@ -1332,8 +1358,10 @@ mod ecdsa {
             ct_probe!();
             let (d, br) = sub4(a, b);
             let mut corr = self.m;
-            for l in &mut corr {
-                *l &= mask(br);
+            let mut i = 0;
+            while i < corr.len() {
+                corr[i] &= mask(br);
+                i += 1;
             }
             add4(&d, &corr).0
         }
@@ -1344,8 +1372,12 @@ mod ecdsa {
             select(&d, a, mask(br))
         }
         /// Montgomery product `a·b·R⁻¹ mod m` (CIOS) for `a, b < m`; the final subtraction is masked.
+        ///
+        /// One shape here exists only for the extraction: the reduction half lives in
+        /// [`Self::mul_reduce`] with the modulus as a parameter — the mac chain reading
+        /// `self.m[j]` through `&self` inside the nested loop is a shape Aeneas leaves
+        /// unimplemented.
         fn mul(&self, a: &U, b: &U) -> U {
-            let m = &self.m;
             let mut t = [0u64; 6];
             for i in 0..4 {
                 let mut c = 0u64;
@@ -1353,21 +1385,13 @@ mod ecdsa {
                     (t[j], c) = mac(t[j], a[j], b[i], c);
                 }
                 let s = t[4] as u128 + c as u128;
-                t[4] = s as u64;
-                t[5] = (s >> 64) as u64;
                 let q = t[0].wrapping_mul(self.m0inv);
-                let (_, mut c) = mac(t[0], q, m[0], 0);
-                for j in 1..4 {
-                    (t[j - 1], c) = mac(t[j], q, m[j], c);
-                }
-                let s = t[4] as u128 + c as u128;
-                t[3] = s as u64;
-                t[4] = t[5] + (s >> 64) as u64;
+                t = mul_reduce(t, q, &self.m, s);
             }
             // t < 2m: subtract m once if t ≥ m (t[4] is the 2^256 bit).
             ct_probe!();
             let r = [t[0], t[1], t[2], t[3]];
-            let (d, br) = sub4(&r, m);
+            let (d, br) = sub4(&r, &self.m);
             select(&r, &d, mask(t[4] | (br ^ 1)))
         }
         fn to_mont(&self, a: &U) -> U {
@@ -1378,9 +1402,13 @@ mod ecdsa {
         }
         /// Inverse in Montgomery form: `(aR)⁻¹·R² = a⁻¹R`, as `aR^(m−2)` (Fermat). The exponent is
         /// the public modulus, so branching on its bits does not depend on `a`. Maps 0 to 0.
+        ///
+        /// The exponent is built as one array expression rather than `let mut e = self.m; e[0] -= 2`:
+        /// an index assignment followed by reads of the array inside the loop is a shape Aeneas
+        /// leaves unimplemented. `m[0] > 2` for both moduli, so `- 2` cannot underflow, exactly as
+        /// the previous in-place subtraction could not.
         fn inv(&self, a: &U) -> U {
-            let mut e = self.m;
-            e[0] -= 2; // m[0] > 2 for both moduli: no borrow
+            let e = [self.m[0] - 2, self.m[1], self.m[2], self.m[3]];
             let mut r = self.to_mont(&[1, 0, 0, 0]);
             for i in (0..256).rev() {
                 r = self.mul(&r, &r);
@@ -5046,9 +5074,9 @@ pub mod argon2 {
 }
 pub mod chacha_poly {
     //! ChaCha20-Poly1305 (RFC 8439) — the framework-native AEAD. ChaCha20 is the ARX keystream fold;
-    //! **Poly1305 is the B/U accumulator** (`HashTrinity.fuse` in information form: `h = (h+block)·r mod
+    //! **Poly1305 is the Horner fold** (`HashTrinity.fuse` in information form: `h = (h+block)·r mod
     //! 2¹³⁰−5`, the Horner fold), and its tag check is `integrity_decided_at_the_cell` — the same object
-    //! as SangSec's one-time MAC. Encrypt-then-MAC; decrypt verifies before returning. Gated on RFC 8439.
+    //! as Talon's one-time MAC. Encrypt-then-MAC; decrypt verifies before returning. Gated on RFC 8439.
     #![allow(clippy::needless_range_loop)]
 
     // ── ChaCha20 (RFC 8439 §2.3): the ARX quarter-round fold ───────────────────────────────────────────
@@ -5107,7 +5135,7 @@ pub mod chacha_poly {
         out
     }
 
-    // ── Poly1305 (RFC 8439 §2.5): the B/U ACCUMULATOR — `h = (h+block)·r mod 2¹³⁰−5`, Horner ────────────
+    // ── Poly1305 (RFC 8439 §2.5): the Horner fold — `h = (h+block)·r mod 2¹³⁰−5`, Horner ────────────
     fn poly1305(key: &[u8; 32], m: &[u8]) -> [u8; 16] {
         let ld = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
         let (t0, t1, t2, t3) = (ld(&key[0..]), ld(&key[4..]), ld(&key[8..]), ld(&key[12..]));
@@ -5701,7 +5729,7 @@ pub mod pwhash {
     //! sequential, data-dependent fill IS the security — it must NEVER be parallelized into an order-free
     //! merge, or a GPU attacker parallelizes it and the memory-hardness is gone), but it runs at the CLIENT
     //! coordinate, once per login; the SERVER hot path is an O(1) verify (the HashTrinity keep/get face).
-    //! `x = B/U` positioned: the drag `U` (the fold) at the edge, the boundary `B` (the O(1) verify) at the
+    //! The costly fold sits at the edge; the O(1) verify sits at the
     //! center. An attacker who steals the DB STILL pays the full fold per guess — brute-force resistance
     //! kept, server fast. (The fold below is the argon2-family SHAPE, not RFC 9106 byte-exact; argon2id is
     //! the drop-in for it — the architecture is the point.)

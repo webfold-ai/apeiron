@@ -1,7 +1,7 @@
 //! The `word_gpu_runtime_*` extraction roots for the pure handoff arithmetic of
-//! `src/gpu/runtime.rs`.
+//! `nous/src/gpu/runtime.rs`.
 //!
-//! `lib.rs` declares the real `src/gpu/mod.rs` as the crate-root `gpu` module; its `runtime`
+//! `lib.rs` declares the real `nous/src/gpu/mod.rs` as the crate-root `gpu` module; its `runtime`
 //! child is unconditional, and the Vulkan half of `runtime.rs` is behind `cfg(feature = "gpu")`,
 //! which this unit does not enable. So only the pure functions below are in the unit. Every
 //! wrapper calls the real body and restates no arithmetic. `bar_mode` is not rooted: it reads the

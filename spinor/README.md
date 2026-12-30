@@ -1,13 +1,12 @@
 # Native joint spinor register (item 120)
 
-`apeiron-spinor` is a narrow CPU build lane. `src/lib.rs` includes the **actual parent**
-`src/cell.rs`, `src/scalar.rs` and `src/numeric/register.rs`, not copies. Its internal cell/scalar
-modules are private; callers use `numeric::register::spinor::{State, amplitude, Circuit}`.
-Do not pass its amplitude type to a separately compiled `apeiron::Cell`.
+The CPU package compiles `nous/src/numeric/register.rs` directly. It depends on
+the workspace Apeiron crate with the algebra feature, so both paths use the
+same Cell and scalar types. The full engine exposes `nous::numeric::register::spinor`.
+The CPU package exposes `apeiron_spinor::numeric::register::spinor`.
 
-The main `apeiron` crate exports the same new register module. A worker-observed first gate on
-base `1bca457` failed with 19 GPU `Kb`/`()` type errors before reaching the tests. This package
-avoids that unrelated stack without changing default features or claiming a clean-base reproduction.
+Receipts under `docs/spinor-qgat-120` refer to the original layout and revision.
+The original review hold remains in effect.
 
 - 32 **joint complex** amplitudes, five little-endian wires (wire 0 = span 1).
 - Existing elliptic cell product executes both complex multiplication and the real/imaginary Ry pairs.
@@ -22,7 +21,7 @@ avoids that unrelated stack without changing default features or claiming a clea
 cargo test --locked -j1 -p apeiron-spinor --test spinor
 ```
 
-One shared test source (`tests/spinor.rs`) also belongs to the main crate. Its independent
+One shared test source (`nous/tests/spinor.rs`) also runs in Nous with the engine feature. Its independent
 32x32 tensor-product matrix control checks phases, final state, Z outputs, chronological CNOT order,
 entanglement from a product input, all 30 angle derivatives, all 64 real/imaginary input derivatives
 and normalization derivatives. The norm alone is not the parity criterion. Tolerances are 2e-14

@@ -84,7 +84,7 @@ lean_lib ApeironWordBridge where
     -- The live-entry
     -- counter `Hlive` and the per-`place_capped` joint bound for the linear fold.
     `Map.ExecutedInsertLinear,
-        `Count.Rep, `Count.Read, `Count.Helpers, `Count.FreqRep, `Count.OverflowOps, `Count.FreqAdd, `Count.FreqSideOv, `Count.FreqGrow, `Count.FreqInsert, `Count.Aggregate, `Count.TokenKn, `Count.CountState,
+        `Count.Rep, `Count.Read, `Count.Helpers, `Count.FreqRep, `Count.OverflowOps, `Count.FreqAdd, `Count.FreqSideOv, `Count.FreqGrow, `Count.FreqInsert, `Count.Aggregate, `Count.SemiJoin, `Count.TokenKn, `Count.CountState,
     -- `Flux.Discrete` is imported by the registered root `AxiomAudit` (`AxiomAudit.lean:3`) and
     -- `#audit`-ed by it (`:6`), but no `lean_lib` globbed it, so `lake build AxiomAudit` failed
     -- with `unknown module prefix 'Flux'` and that audit row was never evaluated. Registered.

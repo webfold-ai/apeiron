@@ -9,6 +9,7 @@ import Count.FreqSideOv
 import Count.FreqGrow
 import Count.FreqInsert
 import Count.Aggregate
+import Count.SemiJoin
 import Map.PrefixMasks
 import Map.ExecutedRead
 import Map.ExecutedReadUncond
@@ -160,6 +161,16 @@ import Gpu.Handoff
 #audit Apeiron.CountAggregate.cntI_key
 #audit Apeiron.CountAggregate.build_count
 #audit Apeiron.CountAggregate.count_aggregate_canonical
+
+-- Semi-join model laws. Extraction of the new index is a separate obligation.
+#audit Apeiron.SemiJoin.fits
+#audit Apeiron.SemiJoin.run
+#audit Apeiron.SemiJoin.run_mem
+#audit Apeiron.SemiJoin.word_mem
+#audit Apeiron.SemiJoin.packed
+#audit Apeiron.SemiJoin.bitmap
+#audit Apeiron.SemiJoin.sparse
+#audit Apeiron.SemiJoin.count
 #audit Apeiron.CountAggregate.home_group_spec
 #audit Apeiron.CountAggregate.descend_group_spec
 #audit Apeiron.CountAggregate.match_tag_spec

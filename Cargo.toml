@@ -77,6 +77,10 @@ apeiron-derive = { path = "derive", version = "0.1.0", optional = true }
 
 # The hash comparison example needs the table face and is skipped by a minimal build.
 [[example]]
+name = "semi_join"
+required-features = ["hashtrinity"]
+
+[[example]]
 name = "hashdos"
 required-features = ["hashtrinity"]
 

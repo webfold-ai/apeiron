@@ -8,9 +8,13 @@
 use apeiron::cell::{Cell, Sigma};
 use apeiron::scalar::Ring;
 
+/// Number of wires in the register.
 pub const WIRES: usize = 5;
+/// Number of joint computational basis states.
 pub const DIM: usize = 1 << WIRES;
+/// Number of rotation and entanglement blocks.
 pub const BLOCKS: usize = 2;
+/// Three angles per wire per block.
 pub const ANGLES: usize = BLOCKS * WIRES * 3;
 
 /// Approximate scalar for the existing cell API; no exact ring-law claim.
@@ -35,9 +39,12 @@ impl Ring for Rounded {
     }
 }
 
+/// Real and imaginary components of one basis amplitude.
 pub type Amplitude = Cell<Rounded>;
+/// Joint amplitudes indexed by the little-endian wire bits.
 pub type State = [Amplitude; DIM];
 
+/// Create a complex amplitude from its real and imaginary components.
 #[must_use]
 pub const fn amplitude(re: f64, im: f64) -> Amplitude {
     Cell {
@@ -45,10 +52,12 @@ pub const fn amplitude(re: f64, im: f64) -> Amplitude {
         b: Rounded(im),
     }
 }
+/// Multiply both components by a real scalar.
 #[must_use]
 pub fn scale(z: Amplitude, s: f64) -> Amplitude {
     amplitude(z.a.0 * s, z.b.0 * s)
 }
+/// Squared magnitude in the elliptic algebra.
 #[must_use]
 pub fn norm_sq(z: Amplitude) -> f64 {
     z.norm_form(Sigma::Elliptic).0
@@ -191,15 +200,17 @@ enum Gate {
 }
 
 /// Fixed Fig.1-style circuit: two blocks, ranges [1,2], one execution, five Z outputs.
-/// `angles[block*15+wire*3+mu]` names [mu1,mu2,mu3] in Rz(mu1) Ry(mu2) Rz(mu3).
+/// `angles[block*15+wire*3+mu]` names `[mu1,mu2,mu3]` in Rz(mu1) Ry(mu2) Rz(mu3).
 /// Each wire therefore executes mu3, mu2, mu1; then chronological CNOT controls 0..4.
 /// Wire 0 is the least significant bit (span 1), unlike some reference libraries' wire labels.
 #[derive(Debug, Clone)]
 pub struct Circuit {
+    /// Rotation angles in block, wire and Euler angle order.
     pub angles: [f64; ANGLES],
 }
 
 impl Circuit {
+    /// Build a circuit from finite angles, rejecting infinities and NaNs.
     pub fn new(angles: [f64; ANGLES]) -> Result<Self, &'static str> {
         if angles.iter().any(|x| !x.is_finite()) {
             return Err("nonfinite circuit angle");

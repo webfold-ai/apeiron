@@ -33,7 +33,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nous::engine::loader::Engine;
 use nous::engine::prefix::{prefill_with_cache_mode, PrefixCache};
-use nous::engine::KernelMode;
+use nous::engine::{KernelMode, Recirculation};
 use nous::format::bpe::Bpe;
 use nous::format::nq;
 use serde_json::{json, Value};
@@ -100,6 +100,10 @@ struct Args {
     /// `APEIRON_KV_CARRIER`; this flag sets it before the first allocation so the prefix pin and
     /// the live state agree. `--kv-file` supports only `q32`/`f32` and refuses the other values.
     kv_carrier: String,
+    /// The opt-in Recirculation dial: `alpha,source,dest` (e.g. `0.09,15,8`). OFF by default.
+    /// Prefill becomes token-at-a-time when it is on, so it is a research dial, not a serving
+    /// default; the KV block index and the prefix cache are refused with it.
+    recirc: Option<String>,
 }
 
 fn parse_args() -> Result<Args, Box<dyn Error>> {
@@ -128,6 +132,7 @@ fn parse_args_from<I: IntoIterator<Item = String>>(args: I) -> Result<Args, Box<
         prefix_ctx: 0,
         context: 0,
         kv_carrier: "i8".to_string(),
+        recirc: None,
     };
     let mut it = args.into_iter();
     while let Some(flag) = it.next() {
@@ -159,6 +164,7 @@ fn parse_args_from<I: IntoIterator<Item = String>>(args: I) -> Result<Args, Box<
             "--prefix-ctx" => a.prefix_ctx = val()?.parse()?,
             "--context" => a.context = val()?.parse()?,
             "--kv-carrier" => a.kv_carrier = val()?,
+            "--recirc" => a.recirc = Some(val()?),
             "-h" | "--help" => {
                 println!(
                     "nq-serve --model <gguf> [--pack <nqp>] [--tokenizer <json>] \
@@ -167,7 +173,7 @@ fn parse_args_from<I: IntoIterator<Item = String>>(args: I) -> Result<Args, Box<
                      [--chat-template PATH] [--threads N] \
                      [--drop-system] [--stop-at-sentence] [--system TEXT] \
                      [--kv-file PATH] [--kv-block N] [--prefix-mb N] [--prefix-ctx N] \
-                     [--context N] [--kv-carrier i8|f16|f32|q32]"
+                     [--context N] [--kv-carrier i8|f16|f32|q32] [--recirc alpha,source,dest]"
                 );
                 std::process::exit(0);
             }
@@ -184,6 +190,9 @@ fn parse_args_from<I: IntoIterator<Item = String>>(args: I) -> Result<Args, Box<
         return Err("--threads must be positive".into());
     }
     check_kv_carrier(&a.kv_carrier, a.kv_file.as_deref())?;
+    if a.recirc.is_some() && (a.kv_block > 0 || a.prefix_mb > 0) {
+        return Err("--recirc is not served with --kv-block or a prefix cache".into());
+    }
     Ok(a)
 }
 
@@ -235,7 +244,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     eprintln!("template      {} bytes", chat.source.len());
     let t0 = Instant::now();
     let bpe = tokenizer::load(&args.model, args.tokenizer.as_deref())?;
-    let engine = match &args.pack {
+    let mut engine = match &args.pack {
         Some(path) => {
             let pack = nq::open(path).map_err(|e| e.to_string())?;
             eprintln!(
@@ -247,6 +256,17 @@ fn run() -> Result<(), Box<dyn Error>> {
         }
         None => Engine::open(&args.model)?,
     };
+    if let Some(spec) = &args.recirc {
+        let r = Recirculation::from_spec(spec)?;
+        eprintln!(
+            "recirculation alpha {:.6} source {} dest {} block {} (blockwise prefill)",
+            r.alpha as f64 / 4_294_967_296.0,
+            r.source,
+            r.dest,
+            r.block
+        );
+        engine.config.recirculation = Some(r);
+    }
     eprintln!(
         "loaded        {} layers, vocab {}, {:.3} s",
         engine.config.n_layer,

@@ -271,18 +271,15 @@ fn oracle(
 }
 
 /// One dispatch, its device time in microseconds, and its wall time.
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }
 
 unsafe fn run_once(vk: &Vk, step: &Step) -> (f64, f64) {
     assert!(prof_arm(vk, 1), "the device reports no usable timestamps");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     rec_step(vk, cb, step);
@@ -367,6 +364,7 @@ unsafe fn read_f32(vk: &Vk, buf: Handle, n: usize) -> Vec<f32> {
         )
         .expect("readback buffer");
     let p = vk.map(mem).cast::<f32>();
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     vk.barrier(
@@ -415,7 +413,11 @@ fn attn_kd_face_matches_f64() {
             return;
         }
     };
-    println!("device: {} max_shared {}", gpu_identity(), vk.max_shared);
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
+    println!("device: {} max_shared {}", gpu_identity(&vk), vk.max_shared);
     let shared = attn_kd_shared(ATTN_KD_KEYS, ATTN_KD_ROWS);
     assert!(
         vk.max_shared >= shared,
@@ -641,6 +643,8 @@ fn bwd_case(vk: &Vk, g: &GpuCtx, c: &Case) {
                 t.div_ceil(ATTN_KDB_KEYS as usize) as u32,
                 "attn_kd_bwd",
             );
+            // One-shot test work: one command buffer from the device pool, never freed (Orca item
+            // 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             rec_step(vk, cb, &step);
@@ -768,7 +772,11 @@ fn attn_kd_bwd_face_matches_f64() {
             return;
         }
     };
-    println!("device: {} max_shared {}", gpu_identity(), vk.max_shared);
+    if !vk.has_coopmat {
+        println!("SKIP: no cooperative matrix on {}", vk.device_name);
+        return;
+    }
+    println!("device: {} max_shared {}", gpu_identity(&vk), vk.max_shared);
     let (g, _mem) = GpuCtx::new(&vk).expect("GpuCtx::new");
     bwd_case(&vk, &g, &KD_CASE_256);
     // The unit band: the same face where the softmax is not a single-key spike, so P's own
@@ -801,7 +809,7 @@ fn kdb_profile() {
             return;
         }
     };
-    println!("device: {}", gpu_identity());
+    println!("device: {}", gpu_identity(&vk));
     let (g, _mem) = GpuCtx::new(&vk).expect("GpuCtx::new");
     let hd = ATTN_KD_HD as usize;
     let (t, nh, nkv) = (2048usize, 16usize, 8usize);
@@ -918,6 +926,7 @@ fn run_case(vk: &Vk, g: &GpuCtx, c: &Case) {
             scale as f32,
             c.gated,
         );
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         rec_step(vk, cb, &step);
@@ -1065,7 +1074,7 @@ fn attn_kd_face_speed() {
     let (t, nh, nkv) = (c.t, c.nh, c.nkv);
     let scale = 1.0 / (hd as f64).sqrt();
     let (q, k, v, _) = fixture(c);
-    println!("device: {} max_shared {}", gpu_identity(), vk.max_shared);
+    println!("device: {} max_shared {}", gpu_identity(&vk), vk.max_shared);
     unsafe {
         let qb = g.up_f32(&q);
         let kb = g.up_f32(&k);
@@ -1276,6 +1285,8 @@ fn attn_kd_negative_controls() {
                     (t as u32).div_ceil(ATTN_KD_ROWS),
                     name,
                 );
+                // One-shot test work: one command buffer from the device pool, never freed (Orca
+                // item 662).
                 let cb = vk.command_buffer();
                 vk.begin(cb);
                 rec_step(&vk, cb, &step);

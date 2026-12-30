@@ -4,7 +4,7 @@ prompt 265 ids; prefix 19.601 s = 19600.556 ms/token; first ids: [220]
 greedy wall 0.000 s = 0.000 ms/token
 lookup wall 19.925 s = 19924.961 ms/token; rounds 0 accepted 0 drafted 0
 lookup ids equal the greedy stream; exact
-	Command being timed: "./target/release/examples/lookup_accept --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --ngram 3 --draft 8 --prompt-file /tmp/opencode/count-p1.txt --n 1"
+	Command being timed: "./target/release/examples/lookup_accept --model /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/user/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/user/models/arelath/nq8b/tokenizer.json --ngram 3 --draft 8 --prompt-file /tmp/opencode/count-p1.txt --n 1"
 	User time (seconds): 147.19
 	System time (seconds): 0.29
 	Percent of CPU this job got: 371%

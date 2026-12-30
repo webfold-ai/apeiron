@@ -5,4 +5,4 @@ refused: wanted 'post differs', exit 1
   section 1: post differs
   1 findings
 refused: wanted None, exit 1
-  /home/lucas/models/arelath/verify-mut.nqp: section 245 has layer 35 kind 0
+  /home/user/models/arelath/verify-mut.nqp: section 245 has layer 35 kind 0

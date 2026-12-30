@@ -294,3 +294,106 @@ pub fn silu_mul_q_slot_bytes(dff: u32, dpw: u32) -> Vec<u8> {
         .flat_map(|w| w.to_le_bytes())
         .collect()
 }
+
+pub fn silu_mul_q_slot_fold_bytes(dff: u32, dpw: u32, segs: u32) -> Vec<u8> {
+    silu_mul_q_slot_fold_module(dff, dpw, segs)
+        .iter()
+        .flat_map(|w| w.to_le_bytes())
+        .collect()
+}
+
+pub fn silu_mul_q_slot_fold_module(dff: u32, dpw: u32, segs: u32) -> Vec<u32> {
+    const WG: u32 = 256;
+    let mut k = Kb::new();
+    let g = k.ssbo_f(0);
+    let u = k.ssbo_f(1);
+    let xq = k.ssbo_u(2);
+    let scales = k.ssbo_f(3);
+    let xs = k.ssbo_f(4);
+    let (nrm, nrmp) = k.shared_f32(dff);
+    let sint = k.sint_ty();
+
+    let tid = k.gid_comp(0);
+    let slot = k.gid_comp(1);
+
+    // the three strides this slot owns. The partial rows of slot `s` start at `s·segs·2·dff`
+    // (row `r` at `(s·segs + r)·2·dff`): the gemv wrote `segs` partial rows per slot, so a
+    // slot's stride is its whole partial block — `slot·2·dff` addressed slot 1's row 0 onto
+    // slot 0's row 1 whenever `segs > 1`. `segs = 1` keeps the existing kernel's address.
+    let c_in = k.cu(segs * 2 * dff); // the gemv writes [slot · segs · 2·dff]
+    let in_base = k.imul(slot, c_in);
+    let c_q = k.cu(dff / 4); //    one u32 per 4 codes
+    let q_base = k.imul(slot, c_q);
+    let c_b = k.cu(dff / 32); //   one scale + one sum per 32-block
+    let b_base = k.imul(slot, c_b);
+
+    let cwg = k.cu(WG);
+    let cn = k.cu(dff);
+    let cuo = k.cu(dff); //        u sits one dff past g within the same slot
+    let c0 = k.cu(0);
+    let zf = k.cf(0.0);
+    let crow = k.cu(2 * dff);
+    let csegs = k.cu(segs);
+    // the two fold accumulators: declared here, outside the element loop (this builder's
+    // variables live where they are declared), rewritten before every read
+    let gacc = k.fvar_f();
+    let uacc = k.fvar_f();
+    k.loop_step(tid, cn, cwg, |k, i| {
+        let gi = k.iadd(in_base, i);
+        let gv = if segs == 1 {
+            k.load_f(g, gi)
+        } else {
+            k.store_var(gacc, zf);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, crow);
+                let vi = k.iadd(ro, gi);
+                let t = k.load_f(g, vi);
+                let a0 = k.load_var_f(gacc);
+                let a1 = k.fadd(a0, t);
+                k.store_var(gacc, a1);
+                k
+            });
+            k.load_var_f(gacc)
+        };
+        let ui0 = k.iadd(i, cuo);
+        let ui = k.iadd(in_base, ui0);
+        let uv = if segs == 1 {
+            k.load_f(u, ui)
+        } else {
+            k.store_var(uacc, zf);
+            k.loop_u(c0, csegs, |mut k, r| {
+                let ro = k.imul(r, crow);
+                let vi = k.iadd(ro, ui);
+                let t = k.load_f(u, vi);
+                let a0 = k.load_var_f(uacc);
+                let a1 = k.fadd(a0, t);
+                k.store_var(uacc, a1);
+                k
+            });
+            k.load_var_f(uacc)
+        };
+        let f = k.float;
+        let ng = k.e(OP_FNEG, f, &[gv]);
+        let eg = k.ext1(GLSL_EXP, ng);
+        let one = k.cf(1.0);
+        let den = k.fadd(one, eg);
+        let sil = k.fdiv(gv, den);
+        let ov = k.fmul(sil, uv);
+        k.shared_store(nrm, nrmp, i, ov);
+    });
+    k.wg_barrier();
+    k.emit_quantize_from_shared(
+        nrm,
+        nrmp,
+        xq,
+        scales,
+        xs,
+        dff,
+        dpw,
+        sint,
+        tid,
+        WG,
+        Some((q_base, b_base)),
+    );
+    k.finish(WG)
+}

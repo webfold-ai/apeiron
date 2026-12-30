@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Overnight queue for bench/cpu/1794912865-nq8b-overnight.md.
 #
 # One heavy job at a time. Builds run through agent-guard; measurements run in a 3.2 GiB
@@ -7,21 +8,21 @@
 # status.txt and the logs. A red build/gate is evidence, not a reason to lose the night.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-late-v4/model.nqp
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
-DATA=/home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-late-v4/model.nqp
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
+DATA=$HOME_ROOT/models/wikitext2/wikitext-2-raw/wiki.test.raw
 PPL="$ROOT/target/release/examples/ppl"
 SPLIT="$ROOT/target/release/examples/phase_split"
 HEAD="$ROOT/target/release/examples/head_time"
 GEN="$ROOT/target/release/examples/generate"
-GUARD=/home/lucas/Workspace/tools/agent-guard
+GUARD=$HOME_ROOT/Workspace/tools/agent-guard
 SCOPE=(systemd-run --user --scope -q -p MemoryMax=3200M -p MemorySwapMax=0 --)
 
 mkdir -p "$DONE" "$LOGS"
@@ -79,8 +80,8 @@ log_status "driver start epoch=$(date +%s) model=$MODEL pack=$PACK"
 
 # J0: the state of the second-window route, recorded before anything is changed.
 run_job J0-q4-probe 300 bash -c '
-    df -h /home/lucas | tail -1
-    ls -l /home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf 2>/dev/null || echo "no full Q4 file"
+    df -h $HOME_ROOT | tail -1
+    ls -l $HOME_ROOT/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf 2>/dev/null || echo "no full Q4 file"
     vastai show instances 2>&1 | tail -3
 '
 

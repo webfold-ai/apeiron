@@ -58,3 +58,33 @@ pub mod vulkan;
 pub use runtime::{Buffer, DescriptorSet, Dispatch, Gpu, Pipeline};
 #[cfg(feature = "gpu")]
 pub use vulkan::*;
+// The PQ2 as-stored family at the crate root's `gpu` face, so a consumer that imported the bare
+// names from the pre-split `apeiron::gpu` keeps them (the chain migration, item 710). The glue's
+// real items are the module/bytes pair in each direction, not a bare `f32_to_q32`.
+pub use nn::{f32_to_q32_bytes, f32_to_q32_module, q32_to_f32_bytes, q32_to_f32_module};
+pub use nn::{word_f32_to_q32, word_q32_to_f32};
+pub use simt::dp4a::gemv_dp4a_pq2_module;
+// The PQ2_0 gemv's dials and their grid (Orca item 749) at the root's face: the chain binds a
+// dial's module beside the default kernel's and dispatches it by `gemv_dp4a_pq2_dial_groups`.
+pub use simt::dp4a::{
+    gemv_dp4a_pq2_dial_bytes, gemv_dp4a_pq2_dial_groups, gemv_dp4a_pq2_dial_module, GemvPq2Dial,
+};
+pub use simt::hadamard::fwht_fixed_module;
+// The lattice carriers at the crate root's `gpu` face, for the chain's REFUSED_AS_STORED
+// derivation and its IQ wiring (items 710, 719, 724): `Carrier::lattice_of_ggml_type` is the
+// served table (a ggml type with a carrier here is served as stored; every other type is refused),
+// the two FORMAT-constant buffers the IQ kernels bind beside the chart (`Carrier::lattice_words`,
+// `Carrier::ksigns_words`, from `format::quant::iq_grids`), and the two module builders that
+// carry the lattice arm (the row DP4A decode kernel, dense and MoE; the scalar GEMV).
+pub use crate::format::quant::iq_grids;
+pub use simt::dp4a::{gemv_dp4a_dyn_bytes_sc, gemv_dp4a_moe_bytes};
+pub use simt::gemv_bytes;
+pub use simt::Carrier;
+// The PQ2_0 carrier's cooperative-matrix batch GEMM (Orca item 717) at the root's face too, with its
+// grid: the chain binds it by tag beside `gemv_dp4a_pq2_module` and the batch module.
+pub use nn::{
+    coopmat_gemm_groups, coopmat_gemm_pq2_bytes, coopmat_gemm_pq2_module, TILE_BM, TILE_BN,
+};
+// The tail of that GEMM (Orca item 720): the real-token count a narrow chunk dispatches, so a
+// 32-row chunk is not padded to the 64-token tile's work; and the fold's batch geometry.
+pub use nn::{coopmat_gemm_pq2_tail_bytes, coopmat_gemm_pq2_tail_module, FoldBatch, TOK_FRAG};

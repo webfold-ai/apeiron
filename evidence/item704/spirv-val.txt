@@ -1,0 +1,21 @@
+$ spirv-val --version
+SPIRV-Tools v2025.3 v2025.3.rc1-0-g33e02568
+Targets:
+
+base_old.spv           VALID
+base.spv               VALID
+bn128.spv              VALID
+lutsh_bn128.spv        VALID
+lutsh_onem_bn128.spv   VALID
+lutsh_onem.spv         VALID
+lutsh_sg14.spv         VALID
+lutsh.spv              VALID
+merged.spv             VALID
+noepi.spv              VALID
+nolut.spv              VALID
+nomma.spv              VALID
+nostage.spv            VALID
+onem_bn128.spv         VALID
+onem_kb4.spv           VALID
+onem.spv               VALID
+coopmat_gemm.spv       VALID

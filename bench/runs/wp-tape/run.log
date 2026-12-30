@@ -46,7 +46,7 @@ ledger 16: ["The man", "The world"]
 ledger 17: ["Empire", "The landing", "The emerges"]
 ledger 18: ["The year", "The world", "The ability", "The sense"]
 ledger 19: ["The story"]
-prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt
+prompt-file: 20 generations from /home/user/corpus/wp20dev.txt
 
 == seed 2
 vocab 33024, fit 48.4M tokens, val 11.9M tokens, experts 5 (["base", "doc", "decay 64", "decay 512", "tape 2"]), alpha 0.5
@@ -96,7 +96,7 @@ ledger 16: ["The man", "The world"]
 ledger 17: ["Empire", "The landing", "The emerges"]
 ledger 18: ["The year", "The world", "The ability", "The sense"]
 ledger 19: ["The story"]
-prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt
+prompt-file: 20 generations from /home/user/corpus/wp20dev.txt
 
 == seed 3
 vocab 33024, fit 48.4M tokens, val 11.9M tokens, experts 5 (["base", "doc", "decay 64", "decay 512", "tape 2"]), alpha 0.5
@@ -146,4 +146,4 @@ ledger 16: ["The man", "The world"]
 ledger 17: ["Empire", "The landing", "The emerges"]
 ledger 18: ["The year", "The world", "The ability", "The sense"]
 ledger 19: ["The story"]
-prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt
+prompt-file: 20 generations from /home/user/corpus/wp20dev.txt

@@ -50,18 +50,24 @@
 
 pub mod act;
 mod attn;
+mod attn_read_exact;
 mod batch;
 mod bwd;
 mod coop;
 mod coopmat_gemm;
 mod deltanet;
+mod deltanet_rows;
+pub mod exp_pinned;
+mod fold_batch;
 pub mod fwd;
 mod glue;
+mod glue_q32;
 mod gridsync;
 mod moe;
 mod norm;
 mod norm_bwd;
 mod parattt;
+mod pool;
 mod spec;
 #[cfg(test)]
 mod tests;
@@ -69,17 +75,23 @@ mod tests;
 pub mod train;
 
 pub use attn::*;
+pub use attn_read_exact::*;
 pub use batch::*;
 pub use bwd::*;
 pub use coop::*;
 pub use coopmat_gemm::*;
 pub use deltanet::*;
+pub use deltanet_rows::*;
+pub use exp_pinned::*;
+pub use fold_batch::*;
 pub use glue::*;
+pub use glue_q32::*;
 pub use gridsync::*;
 pub use moe::*;
 pub use norm::*;
 pub use norm_bwd::*;
 pub use parattt::*;
+pub use pool::*;
 pub use spec::*;
 
 use crate::gpu::simt::{SPV_MAGIC, SPV_VERSION_1_3};
@@ -115,7 +127,7 @@ const OP_CONVERT_U_TO_F: u32 = 112;
 const OP_IADD: u32 = 128;
 const OP_FADD: u32 = 129;
 const OP_ISUB: u32 = 130;
-const OP_FSUB: u32 = 131;
+pub(crate) const OP_FSUB: u32 = 131;
 const OP_IMUL: u32 = 132;
 const OP_FMUL: u32 = 133;
 const OP_UDIV: u32 = 134;
@@ -138,6 +150,11 @@ const OP_BRANCH_CONDITIONAL: u32 = 250;
 const OP_RETURN: u32 = 253;
 const OP_FCONVERT: u32 = 115;
 const CAP_STORAGE_BUFFER_16BIT_ACCESS: u32 = 4433;
+const CAP_FLOAT64: u32 = 10;
+/// `Int64` gates every `OpTypeInt 64` (SPIR-V §3.31): the `int64` flag `slong_ty` / `ulong_ty`
+/// set on first use, emitted here since Orca item 909 defect 6 (spirv-val v2026.4 rejected the
+/// emitted `q32_to_f32` module for the missing capability; drivers do not validate).
+const CAP_INT64: u32 = 11;
 
 // enums (spirv.core.grammar.json operand_kinds)
 const CAP_SHADER: u32 = 1;
@@ -235,6 +252,10 @@ pub(crate) struct Kb {
     lii: u32,       // LocalInvocationIndex builtin var, lazily made (0 = unused)
     wgid: u32,      // WorkgroupId builtin var, lazily made (0 = unused)
     sg_arith: bool, // uses OpGroupNonUniformFAdd -> emit the subgroup-arithmetic capabilities
+    slong: u32,     // signed 64-bit type, lazily made (0 = unused)
+    ulong: u32,     // unsigned 64-bit type, lazily made (0 = unused)
+    int64: bool,    // uses a 64-bit integer type -> emit the int64 capability
+    double: u32,    // the f64 type, lazily made (0 = unused; emits the Float64 capability)
 }
 
 impl Kb {
@@ -273,6 +294,10 @@ impl Kb {
             lii: 0,
             wgid: 0,
             sg_arith: false,
+            slong: 0,
+            ulong: 0,
+            int64: false,
+            double: 0,
         };
         k.glsl = k.id();
         k.main_id = k.id();
@@ -610,6 +635,60 @@ impl Kb {
         self.ins(OP_BRANCH, &[end_l]);
         self.ins(OP_LABEL, &[end_l]);
     }
+    /// `if cond { then(self) } else { els(self) }` - the two-arm selection. Closures and receiver
+    /// threaded as in [`Kb::iff`].
+    fn iff_else(&mut self, cond: u32, then: impl FnOnce(Kb) -> Kb, els: impl FnOnce(Kb) -> Kb) {
+        let (then_l, else_l, end_l) = (self.id(), self.id(), self.id());
+        self.ins(OP_SELECTION_MERGE, &[end_l, 0]);
+        self.ins(OP_BRANCH_CONDITIONAL, &[cond, then_l, else_l]);
+        self.ins(OP_LABEL, &[then_l]);
+        let k = core::mem::replace(self, Kb::new());
+        *self = then(k);
+        self.ins(OP_BRANCH, &[end_l]);
+        self.ins(OP_LABEL, &[else_l]);
+        let k = core::mem::replace(self, Kb::new());
+        *self = els(k);
+        self.ins(OP_BRANCH, &[end_l]);
+        self.ins(OP_LABEL, &[end_l]);
+    }
+    /// The signed 64-bit type, created on first use.
+    pub(crate) fn slong_ty(&mut self) -> u32 {
+        if self.slong == 0 {
+            let id = self.id();
+            self.ty(OP_TYPE_INT, &[id, 64, 1]);
+            self.slong = id;
+            self.int64 = true;
+        }
+        self.slong
+    }
+    /// The unsigned 64-bit type, created on first use.
+    pub(crate) fn ulong_ty(&mut self) -> u32 {
+        if self.ulong == 0 {
+            let id = self.id();
+            self.ty(OP_TYPE_INT, &[id, 64, 0]);
+            self.ulong = id;
+            self.int64 = true;
+        }
+        self.ulong
+    }
+    /// An unsigned 64-bit constant (two operand words: low, high).
+    pub(crate) fn cu64(&mut self, v: u64) -> u32 {
+        let t = self.ulong_ty();
+        let id = self.id();
+        let lo = v as u32;
+        let hi = (v >> 32) as u32;
+        self.ty(OP_CONSTANT, &[t, id, lo, hi]);
+        id
+    }
+    /// The f64 type, created on first use; the module then carries the `Float64` capability.
+    pub(crate) fn double_ty(&mut self) -> u32 {
+        if self.double == 0 {
+            let id = self.id();
+            self.ty(OP_TYPE_FLOAT, &[id, 64]);
+            self.double = id;
+        }
+        self.double
+    }
     /// `for c in start..bound { body(self, c) }` — a structured loop; `c` is the loaded counter.
     /// Closure and receiver threaded as in [`Kb::iff`].
     pub(crate) fn loop_u(&mut self, start: u32, bound: u32, body: impl FnOnce(Kb, u32) -> Kb) {
@@ -727,6 +806,12 @@ impl Kb {
                 &mut w,
                 &[(2 << 16) | OP_CAPABILITY, CAP_DOT_INPUT_4X8_PACKED],
             );
+        }
+        if self.int64 {
+            push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_INT64]);
+        }
+        if self.double != 0 {
+            push_all(&mut w, &[(2 << 16) | OP_CAPABILITY, CAP_FLOAT64]);
         }
         // OpExtension follows ALL capabilities, precedes ext-inst imports (logical layout).
         if self.dp4a {

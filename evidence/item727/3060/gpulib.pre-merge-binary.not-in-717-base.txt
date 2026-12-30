@@ -1,0 +1,6 @@
+gpu::limb::tests::f64_maps_match_cpu
+gpu::limb::tests::finish_spirv_is_the_glsl
+gpu::limb::tests::inv_map_spirv_is_the_glsl
+gpu::limb::tests::place_spirv_is_the_glsl
+gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl
+gpu::nn::train::block_mask::tests::block_map_spirv_is_the_glsl

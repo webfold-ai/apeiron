@@ -1,6 +1,6 @@
-captured with: python3 /tmp/opencode/gguf_gain.py /home/lucas/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf
+captured with: python3 /tmp/opencode/gguf_gain.py /home/user/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf
 
-# /home/lucas/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf
+# /home/user/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf
 # gguf v3, 310 tensors, 33 kv, alignment 32
 # tensor                                    shape          type        rms    absmax
   blk.0.attn_norm.weight                    (1024,)        F32      0.1927    1.0469

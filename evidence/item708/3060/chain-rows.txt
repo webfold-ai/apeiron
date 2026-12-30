@@ -1,0 +1,16 @@
+2026-12-24T23:52:24Z hand-off: 1490s must pass after this lane's last release
+2026-12-25T00:17:14Z lease taken (rows: the chain B2 rows (fixed)): MemAvailable 42684 MiB, root 19218 MB, load 3.27 3.91 4.64
+== 2026-12-25T00:17:14Z the chain rows (the local override: the Q5_K batch through the [patch])
+== binary 82d9c0b5e4b0908c; tree 75976a72 + local
+== PR 111's rows beside: B2-2k-64 8.441 prefill tok/s (244283 ms TTFT); B2-256-64 6.1099 (43208 ms)
+-- 2026-12-25T00:17:14Z B2q5k-256-64: np=256 arms=64 prompts=arithmetic pool=1 batch=1 rows=0; load 3.27 3.91 4.64; MemAvailable 42684 MiB; vram free 7839 MiB
+   rc=0 at 2026-12-25T00:19:18Z; rows 1, vram used max 7199 MiB; chunk lines 5; pool lines 3
+   load 59.31 s, RSS 23704.2 MiB, vram free after load 5566 MiB, pool {"bytes": "5000000000", "profile": null, "report": "256", "upload_share": null}
+   arithmetic~256 64: ttft 46165 ms, prefill 5.7187 tok/s, decode 3.6543 tok/s, out 51, eos True, strict False, first16 [40, 2688, 1167, 16451, 11, 7633, 539, 52540], answer "I'm Qwen, developed by Alibaba Cloud. I'm happy to help you with whate"
+-- 2026-12-25T00:19:18Z B2q5k-2k-64: np=2048 arms=64 prompts=arithmetic pool=1 batch=1 rows=0; load 4.94 4.07 4.59; MemAvailable 44033 MiB; vram free 7839 MiB
+   rc=0 at 2026-12-25T00:24:54Z; rows 1, vram used max 7200 MiB; chunk lines 33; pool lines 3
+   load 59.37 s, RSS 23704.4 MiB, vram free after load 5566 MiB, pool {"bytes": "5000000000", "profile": null, "report": "256", "upload_share": null}
+   arithmetic~2048 64: ttft 241407 ms, prefill 8.5416 tok/s, decode 4.0416 tok/s, out 128, eos False, strict False, first16 [760, 3296, 16561, 364, 279, 2542, 314, 220], answer 'The question asks for the sum of 17 and 34, which is 43.\n\n**Answer:** '
+== 2026-12-25T00:24:54Z done
+2026-12-25T00:24:54Z job (rows: the chain B2 rows (fixed)) rc=0
+2026-12-25T00:24:54Z lease released (rows: the chain B2 rows (fixed))

@@ -786,6 +786,14 @@ impl Gguf {
 
     /// Dequantize the first `max` elements (rounded down to whole blocks) of a tensor by name.
     pub fn dequant_prefix(&self, name: &str, max: usize) -> Result<Vec<f32>, GgufError> {
+        let out = self.dequant_prefix_inner(name, max)?;
+        #[cfg(feature = "expand-count")]
+        crate::format::expand_count::note(out.len() as u64);
+        Ok(out)
+    }
+
+    /// [`Self::dequant_prefix`]'s body; the public entry counts what it forms.
+    fn dequant_prefix_inner(&self, name: &str, max: usize) -> Result<Vec<f32>, GgufError> {
         let t = self
             .header
             .tensor(name)

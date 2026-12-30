@@ -4,7 +4,7 @@ prompt 1795 ids; prefix 142.822 s = 142822.465 ms/token; first ids: [279, 315, 3
 greedy wall 135.043 s = 263.756 ms/token
 lookup_accept: lookup ids differ from greedy: 512 ids, first mismatch at Some(30)
 Command exited with non-zero status 1
-	Command being timed: "target/release/examples/lookup_accept --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --prompt-file /tmp/opencode/prompt-2k.txt --n 512 --ngram 3 --draft 8"
+	Command being timed: "target/release/examples/lookup_accept --model /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/user/models/arelath/nq8b-v4-s0/model.nqp --tokenizer /home/user/models/arelath/nq8b/tokenizer.json --prompt-file /tmp/opencode/prompt-2k.txt --n 512 --ngram 3 --draft 8"
 	User time (seconds): 2006.26
 	System time (seconds): 21.07
 	Percent of CPU this job got: 388%

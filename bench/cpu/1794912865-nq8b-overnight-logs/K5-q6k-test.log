@@ -1,5 +1,5 @@
 agent-guard: available=3746MiB cap=2048MiB jobs=2
-   Compiling apeiron v0.1.0 (/home/lucas/Workspace/apeiron-nq)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
     Finished `release` profile [optimized] target(s) in 1m 18s
      Running unittests src/lib.rs (target/release/deps/apeiron-947ff21c07d159c8)
 

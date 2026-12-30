@@ -61,14 +61,10 @@ fn to_q32(v: f32) -> i64 {
     }
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }
 
 /// One shape and its pinned bounds in Q32.32 units (about twice the measured maximum).
@@ -89,7 +85,7 @@ fn kl_head_matches_cpu() {
             return;
         }
     };
-    println!("device: {}", gpu_identity());
+    println!("device: {}", gpu_identity(&vk));
     let fixtures = [
         Fixture {
             label: "rows=1 v=8",
@@ -162,6 +158,7 @@ fn run_fixture(vk: &Vk, f: &Fixture) {
     };
     let (rb_loss, rb_loss_p) = host(rows);
     let (rb_dz, rb_dz_p) = host(rows * v);
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);

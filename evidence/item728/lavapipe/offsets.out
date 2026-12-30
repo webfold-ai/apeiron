@@ -1,0 +1,15 @@
+head uncommitted-source 2026-12-21T00:16:18Z host: the box (8 threads), llvmpipe (lavapipe: VK_ICD_FILENAMES=VK_DRIVER_FILES=lvp_icd.json, DEC_PDL=0), CPU only, device asserted llvmpipe (APEIRON_EXPECT_DEVICE), binary gpu_q5_k_offset 1b406c597b54b54f
+command: gpu_q5_k_offset --ignored --nocapture --test-threads 1
+
+running 2 tests
+test a_row_chunk_through_offsets_equals_the_copied_chunk ... device: llvmpipe (LLVM 20.1.2, 256 bits)
+Q5K: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs the exact fold max abs 4.3521642684936523e-1
+ok
+test zero_offset_matches_static ... device: llvmpipe (LLVM 20.1.2, 256 bits)
+Q5K: DP4A zero-offset identity bit for bit; vs the exact fold max abs 1.6149364858865738e0, worst floor 5.280459259324102e2
+Q5K: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max abs 4.264138236641884e0, bound 1.5012017387599137e4
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+rc=0

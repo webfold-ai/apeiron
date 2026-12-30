@@ -106,6 +106,8 @@ fn plane_build_matches_cpu() {
             let (bf, mf) = vk.buffer(4, usage, host).expect("flag");
             std::ptr::copy_nonoverlapping(x.as_ptr(), vk.map(mx).cast(), x.len());
             let pb = plane::PlaneBuild::new(&vk, [bx, be, bd, bf], rows, n, limbs);
+            // One-shot test work: one command buffer from the device pool, never freed (Orca item
+            // 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             pb.record(&vk, cb);
@@ -273,6 +275,8 @@ fn place_matches_host_meta() {
             std::ptr::copy_nonoverlapping(head.as_ptr(), pm, head.len());
             std::ptr::write_bytes(vk.map(mo).cast::<u32>(), 0xA5, 2 + ngroups);
             let pl = place::Place::new(&vk, [bea, beb, bm, bo], ngroups as u32);
+            // One-shot test work: one command buffer from the device pool, never freed (Orca item
+            // 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             pl.record(&vk, cb);
@@ -378,6 +382,7 @@ fn finish_on_device(
         // The products start as a pattern the kernel must overwrite.
         std::ptr::write_bytes(vk.map(mx).cast::<i64>(), 0xA5, plane);
         let fin = finish::Finish::new(vk, [bo, bm, bp, bx], plane);
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         fin.record(vk, cb);
@@ -731,6 +736,7 @@ void main() {
         *vk.map(mm).cast::<u32>() = n as u32;
         let (layout, dset) = vk.ssbo_set(&[bi, bo, bm]);
         let pipe = vk.pipeline(&code, layout);
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         (vk.bind_pipe)(cb, PIPELINE_BIND_POINT_COMPUTE, pipe);
@@ -1000,6 +1006,7 @@ fn device_unit_costs() {
     }
     let limbs = 3u32;
     unsafe {
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         check((vk.end_cb)(cb), "vkEndCommandBuffer");
@@ -1051,6 +1058,8 @@ fn device_unit_costs() {
                 .buffer(total.max(16) as u64, BUFFER_USAGE_TRANSFER_SRC, host)
                 .expect("stage");
             let sp_ptr = vk.map(sm).cast::<u8>();
+            // One-shot test work: one command buffer from the device pool, never freed (Orca item
+            // 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             (vk.fill_buffer)(cb, pl[2], 0, WHOLE_SIZE, 0);
@@ -1068,6 +1077,8 @@ fn device_unit_costs() {
                 ("two planes", true, false),
                 ("product", false, true),
             ] {
+                // Bounded test loop (3 tags): one command buffer from the device pool per
+                // iteration, never freed (Orca item 662).
                 let cb = vk.command_buffer();
                 vk.begin(cb);
                 for _ in 0..reps {

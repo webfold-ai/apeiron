@@ -508,6 +508,8 @@ fn host_meta(ops: &DeviceOperands<'_>) -> Option<(Vec<u32>, Vec<u32>)> {
 /// `O(1)` recorded commands.
 unsafe fn record(vk: &Vk, s: &Bound, key: [usize; 7]) -> CommandBuffer {
     let [a_bytes, b_bytes, meta_bytes, o_bytes, gx, gy, gz] = key;
+    // Cold: one command buffer from the device pool, never freed; recorded once per shape key
+    // and cached in `cbs` (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     let copy = |src: Handle, src_offset: usize, dst: Handle, size: usize| {

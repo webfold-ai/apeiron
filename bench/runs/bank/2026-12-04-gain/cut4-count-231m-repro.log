@@ -42,7 +42,7 @@ layers (read stopped at each depth; base and mix):
   cap 2: base 1.5422, mix 1.3938 (+0.0420, +3.1%)
   cap 3: base 1.5080, mix 1.3518 (+0.0000, +0.0%)
 convex wall 9.5s
-	Command being timed: "./target/release/examples/token_bank convex --fit /home/ubuntu/data/tok/train.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --kn 4 --kn-deep-min-total 4 --kn-gain-pairs 231203669 --kn-deep-rank count --decay 64,512 --patterns 0;0+1;0+1+2;0+2;0+3;0+1+3 --doc-discount 0.5 --depth-experts 2 --alpha 0.5 --sample 4 --threads 8 --mle-unigram --oracle"
+	Command being timed: "./target/release/examples/token_bank convex --fit /home/user/data/tok/train.tok --val /home/user/data/tok/val40.tok --tokenizer /home/user/models/qwen3-0.6b-base-e8/tokenizer.json --kn 4 --kn-deep-min-total 4 --kn-gain-pairs 231203669 --kn-deep-rank count --decay 64,512 --patterns 0;0+1;0+1+2;0+2;0+3;0+1+3 --doc-discount 0.5 --depth-experts 2 --alpha 0.5 --sample 4 --threads 8 --mle-unigram --oracle"
 	User time (seconds): 1867.41
 	System time (seconds): 23.17
 	Percent of CPU this job got: 596%

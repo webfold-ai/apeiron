@@ -312,15 +312,15 @@ row is new.
 ~/Workspace/tools/agent-guard run -- cargo build --release --locked --example ppl
 
 ~/Workspace/tools/agent-guard run -- target/release/examples/ppl \
-  --model /home/lucas/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf \
-  --tokenizer /home/lucas/models/qwen3-0.6b-base-e8/tokenizer.json \
-  --data /home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw \
+  --model /home/user/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf \
+  --tokenizer /home/user/models/qwen3-0.6b-base-e8/tokenizer.json \
+  --data /home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw \
   --tokens <2048|8192> --skip 0 --ctx 512 --head-batch 16 --kernel q8act
 
 ~/Workspace/tools/agent-guard run -- target/release/examples/ppl \
-  --model /home/lucas/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf \
-  --pack /tmp/opencode/nq06-v3.nqp --tokenizer /home/lucas/models/qwen3-0.6b-base-e8/tokenizer.json \
-  --data /home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw \
+  --model /home/user/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf \
+  --pack /tmp/opencode/nq06-v3.nqp --tokenizer /home/user/models/qwen3-0.6b-base-e8/tokenizer.json \
+  --data /home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw \
   --tokens <2048|8192> --skip 0 --ctx 512 --head-batch 16 --kernel <q8act|ternary>
 ```
 

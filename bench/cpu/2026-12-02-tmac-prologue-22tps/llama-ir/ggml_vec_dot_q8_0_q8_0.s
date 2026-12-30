@@ -1,5 +1,5 @@
 
-/home/ubuntu/llama-src/build/bin/libggml-cpu.so:     file format elf64-x86-64
+/home/user/llama-src/build/bin/libggml-cpu.so:     file format elf64-x86-64
 
 
 Disassembly of section .init:

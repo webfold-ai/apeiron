@@ -17,7 +17,7 @@ pool.wait n=3-4    8064 calls  p50 < 4096 ns  p95 < 262144 ns  max 627223 ns
 pool.wait n=5-8    1760 calls  p50 < 2048 ns  p95 < 524288 ns  max 7204383 ns
 pool.wait n=17-32   576 calls  p50 < 4096 ns  p95 < 131072 ns  max 157152 ns
 TARGET ffn: share 44.2%, ceiling 1.79x
-	Command being timed: "env APEIRON_THREADS=4 target/release/examples/phase_split --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-v4-s0/model.nqp --prefix 2048 --steps 16 --target ffn"
+	Command being timed: "env APEIRON_THREADS=4 target/release/examples/phase_split --model /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/user/models/arelath/nq8b-v4-s0/model.nqp --prefix 2048 --steps 16 --target ffn"
 	User time (seconds): 2219.35
 	System time (seconds): 1.18
 	Percent of CPU this job got: 397%

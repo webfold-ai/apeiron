@@ -998,6 +998,34 @@ fn sg_fmax(k: &mut Kb, v: u32) -> u32 {
     k.e(OP_GROUP_NON_UNIFORM_FMAX, f, &[sc, 0, v])
 }
 
+/// The maximum of `v` over a row's `half` lanes, through the row's shared slice `red[rbase..]`:
+/// `log2(half)` halving steps, one barrier each. `fmax` is exactly associative and commutative, so
+/// the tree is the value at any device subgroup width (no subgroup op). Time: `O(log half)` steps
+/// per lane; space: the row slice already allocated.
+fn row_max_tree(k: &mut Kb, red: u32, redp: u32, rbase: u32, lane: u32, half: u32, v: u32) -> u32 {
+    let rl = k.iadd(rbase, lane);
+    k.shared_store(red, redp, rl, v);
+    k.wg_barrier();
+    let mut stride = half / 2;
+    while stride >= 1 {
+        let cs = k.cu(stride);
+        let lt = k.ult(lane, cs);
+        k.iff(lt, |mut k| {
+            let x = k.shared_load(red, redp, rl);
+            let ti = k.iadd(rl, cs);
+            let y = k.shared_load(red, redp, ti);
+            let z = k.ext2(GLSL_FMAX, x, y);
+            k.shared_store(red, redp, rl, z);
+            k
+        });
+        k.wg_barrier();
+        stride /= 2;
+    }
+    let m = k.shared_load(red, redp, rbase);
+    k.wg_barrier(); // the K scale staging below reuses `red`
+    m
+}
+
 /// **Batched QKV epilogue — bias, QK-norm, RoPE and the KV append, one workgroup per (head-slot,
 /// position).** The whole per-position tail of the attention block that used to sit on the host
 /// between the QKV projection and the o-projection.
@@ -1047,16 +1075,79 @@ pub fn qkv_rope_batch_module(
     qknorm: bool,
     nplanes: u32,
     rows: u32,
+    subgroup: u32,
+) -> Vec<u32> {
+    qkv_rope_batch_impl(
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, false, subgroup,
+    )
+}
+
+/// [`qkv_rope_batch_module`] with the decode K plane at int4 (Orca item 673, `APEIRON_KV_BITS = 4`):
+/// bindings 13–14 become `kcq[(kvh·(hd/8)+w)·tmax + s]` (8 codes per word, the DP4A phase order)
+/// and `sk[(kvh·tmax + s)·G + g]`, `G = hd/32`, quantised from the roped K VALUES by the CPU
+/// `KvCarrier::Q4` chart ([`Kb::i4_scales_shared`] / [`Kb::pack_int4_shared`]). The prefill
+/// attention's own cache (bindings 4–7) and every other binding are the int8 kernel's.
+#[allow(clippy::too_many_arguments)]
+pub fn qkv_rope_batch_k4_module(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    qkvm: u32,
+    tmax: u32,
+    theta: f32,
+    eps: f32,
+    bias: bool,
+    qknorm: bool,
+    nplanes: u32,
+    rows: u32,
+    subgroup: u32,
+) -> Vec<u32> {
+    qkv_rope_batch_impl(
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, nplanes, rows, true, subgroup,
+    )
+}
+
+/// One body for both decode K planes; `k4 = false` emits [`qkv_rope_batch_module`]'s module word
+/// for word.
+#[allow(clippy::too_many_arguments)]
+fn qkv_rope_batch_impl(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    qkvm: u32,
+    tmax: u32,
+    theta: f32,
+    eps: f32,
+    bias: bool,
+    qknorm: bool,
+    nplanes: u32,
+    rows: u32,
+    k4: bool,
+    subgroup: u32,
 ) -> Vec<u32> {
     const SPLITK_BN: u32 = 64; // `coopmat_gemm.comp` BN: the split kernel pads tokens to this
+    assert!(
+        !k4 || hd % I4_GROUP == 0,
+        "the int4 K plane needs a head width in whole {I4_GROUP}s, got {hd}"
+    );
     assert!(nplanes >= 1, "at least one plane");
     assert!(rows >= 1, "at least one row per workgroup");
     assert!(
         hd % 64 == 0,
-        "a lane owns the RoPE pair (d, d + hd/2); hd/2 is a whole number of 32-lane subgroups"
+        "a lane owns the RoPE pair (d, d + hd/2); hd/2 must be a whole number of 8-lane folds"
     );
+    assert!(subgroup >= 1, "a subgroup holds at least one lane");
     let half = hd / 2;
-    let nsg = half / 32; // subgroups per row
+    // The row's absmax spans `half` lanes. On a 32-lane device a row is `half/32` whole
+    // subgroups, and one `subgroupMax` per subgroup plus a fold over them is exact (max is
+    // associative and commutative). On any other width the shared tree is exact instead: the
+    // folded form was measured WRONG on llvmpipe (subgroup 8), and a subgroup wider than the row
+    // would mix rows outright.
+    let sg32 = subgroup == 32 && half % 32 == 0;
+    let nsg = if sg32 { half / 32 } else { 1 };
+    // 8-blocks in the row's low half (`hd/8` blocks per row, half of them each side of `hd/2`);
+    // the K scale planes are indexed by it, and it is a lane count, not a subgroup count.
+    let nblk = half / 8;
     let mut k = Kb::new();
     let qkv = k.ssbo_f(0);
     let bias_b = k.ssbo_f(1);
@@ -1076,7 +1167,15 @@ pub fn qkv_rope_batch_module(
     let vdec = k.ssbo_f16(15);
     let planes = (nplanes > 1).then(|| k.ssbo_f(16));
     let (red, redp) = k.shared_f32(hd * rows);
-    let (smax, smaxp) = k.shared_f32(rows * nsg); // per-(row, subgroup) |v| maxima, nsg > 1 only
+    // per-(row, subgroup) |v| maxima, nsg > 1 only (a 32-lane device with hd > 64); sized as the
+    // fold indexes it at every width, so the 32-lane module is the pre-change one word for word
+    let (smax, smaxp) = k.shared_f32(rows * nsg);
+    // the int4 decode K's per-(row, group) scales, `rows·G` floats (k4 only)
+    let (sg, sgp) = if k4 {
+        k.shared_f32(rows * (hd / I4_GROUP))
+    } else {
+        (0, 0)
+    };
     let chd = k.cu(hd);
     let chalf = k.cu(half);
     let cloc = k.cu(half * rows);
@@ -1240,15 +1339,18 @@ pub fn qkv_rope_batch_module(
         let f = k.float;
         let gl = k.glsl;
         let c0b = k.cu(0);
-        // absmax: |lo|, |hi| in the lane, then `subgroupMax` over the row's 32-lane subgroups.
+        // absmax: |lo|, |hi| in the lane, then either `subgroupMax` over the row's whole 32-lane
+        // subgroups plus a fold (the 32-lane device), or the row's shared tree (any width).
         // `fmax` is exactly associative and commutative, so the value is the shared tree's.
         let al = k.e(OP_EXT_INST, f, &[gl, GLSL_FABS, lo_f]);
         let ah = k.e(OP_EXT_INST, f, &[gl, GLSL_FABS, hi_f]);
         let am = k.ext2(GLSL_FMAX, al, ah);
-        let sgm = sg_fmax(&mut k, am);
-        let amax = if nsg == 1 {
-            sgm
+        let amax = if !sg32 {
+            row_max_tree(&mut k, red, redp, rbase, lane, half, am)
+        } else if nsg == 1 {
+            sg_fmax(&mut k, am)
         } else {
+            let sgm = sg_fmax(&mut k, am);
             let c32 = k.cu(32);
             let sgi = k.udiv(local, c32);
             let sgl = k.umod(local, c32);
@@ -1353,14 +1455,14 @@ pub fn qkv_rope_batch_module(
                 k.store_f(kc, kidx_hi, code_hi);
                 k.store_f(kout, ocidx_hi, code_hi);
                 // 8-block leaders publish their two blocks' scales: ks/ksout slot
-                // `((pos·nkv)+kvh)·NB + b`, b = lane/8 (lo) and lane/8 + 4·nsg (hi)
+                // `((pos·nkv)+kvh)·NB + b`, b = lane/8 (lo) and lane/8 + half/8 (hi)
                 let c8k = k.cu(8);
                 let sgik = k.udiv(lane, c8k);
                 let sglk = k.umod(lane, c8k);
                 let isleadk = k.e(OP_IEQ, k.bool_t, &[sglk, c0b]);
                 k.iff(isleadk, |mut k| {
                     let cnb = k.cu(nb);
-                    let cnsg = k.cu(4 * nsg);
+                    let cnsg = k.cu(nblk);
                     let base = k.imul(sidx, cnb);
                     let blo = k.iadd(base, sgik);
                     let bhi = k.iadd(blo, cnsg);
@@ -1378,60 +1480,126 @@ pub fn qkv_rope_batch_module(
             // ── decode K: pack 4 int8 codes/word along the dim axis — `kv_seed_module`'s map, with
             //    this lane's two `code`s staged in `red` for the cross-lane gather. The branch is
             //    workgroup-uniform (`slot` is), so the barrier is uniform.
+            //    At int4 the VALUES (`lo_f`, `hi_f`) are staged instead, each row's `G = hd/32`
+            //    group scales are taken from `red` (the CPU quantiser's rule) into `sg[r·G + g]`
+            //    and binding 14, and lanes `< hd/8` pack 8 codes/word in the DP4A phase order.
             let rl = k.iadd(rbase, lane);
             let rh = k.iadd(rl, chalf_off);
-            k.shared_store(red, redp, rl, code_lo);
-            k.shared_store(red, redp, rh, code_hi);
+            if k4 {
+                k.shared_store(red, redp, rl, lo_f);
+                k.shared_store(red, redp, rh, hi_f);
+            } else {
+                k.shared_store(red, redp, rl, code_lo);
+                k.shared_store(red, redp, rh, code_hi);
+            }
             k.wg_barrier();
-            let chd4 = k.cu(hd / 4);
-            let packer = k.ult(lane, chd4);
-            k.iff(active, |mut k| {
-                k.iff(packer, |mut k| {
-                    let u = k.uint;
-                    let one = k.cf(1.0);
-                    let mut word = k.cu(0);
-                    for j in 0..4u32 {
-                        let c4 = k.cu(4);
-                        let l4 = k.imul(lane, c4);
-                        let cj = k.cu(j);
-                        let d0 = k.iadd(l4, cj);
-                        let d = k.iadd(rbase, d0);
-                        let cv = k.shared_load(red, redp, d);
-                        let byte = k.int8_code(cv, one);
-                        let csh = k.cu(8 * j);
-                        let sh = k.e(OP_SHIFT_LEFT_LOGICAL, u, &[byte, csh]);
-                        word = k.e(OP_BITWISE_OR, u, &[word, sh]);
-                    }
-                    let wr0 = k.imul(kvh, chd4);
-                    let wr1 = k.iadd(wr0, lane);
-                    let wr2 = k.imul(wr1, ct);
-                    let dst = k.iadd(wr2, pos);
-                    k.store_u(kcq, dst, word);
+            if k4 {
+                let cgroups = k.cu(hd / I4_GROUP);
+                let ing = k.ult(lane, cgroups);
+                // one lane per group of this row: max |k| over the 32 dims in `red`
+                k.iff(ing, |mut k| {
+                    let c32 = k.cu(I4_GROUP);
+                    let base = k.imul(rl, c32);
+                    let mxv = k.fvar_f();
+                    let z = k.cf(0.0);
+                    k.store_var(mxv, z);
+                    let c0 = k.cu(0);
+                    k.loop_u(c0, c32, |mut k, j| {
+                        let idx = k.iadd(base, j);
+                        let v = k.shared_load(red, redp, idx);
+                        let f = k.float;
+                        let g = k.glsl;
+                        let av = k.e(OP_EXT_INST, f, &[g, GLSL_FABS, v]);
+                        let m0 = k.load_var_f(mxv);
+                        let m1 = k.ext2(GLSL_FMAX, m0, av);
+                        k.store_var(mxv, m1);
+                        k
+                    });
+                    let mx = k.load_var_f(mxv);
+                    let scale = k.i4_scale_rule(mx);
+                    let sgbase = k.imul(r, cgroups);
+                    let sgi = k.iadd(sgbase, lane);
+                    k.shared_store(sg, sgp, sgi, scale);
+                    k.iff(active, |mut k| {
+                        let srow0 = k.iadd(kvt, pos);
+                        let srow = k.imul(srow0, cgroups);
+                        let sidx = k.iadd(srow, lane);
+                        k.store_f(sk, sidx, scale);
+                        k
+                    });
                     k
                 });
-                // decode K scales, transposed `[((kvh·NB)+b)·tmax + s]` (8-block leaders;
-                // `sc_lo`/`sc_hi` are block-uniform)
-                let c8d = k.cu(8);
-                let sgid = k.udiv(lane, c8d);
-                let sgld = k.umod(lane, c8d);
-                let islead_d = k.e(OP_IEQ, k.bool_t, &[sgld, c0b]);
-                k.iff(islead_d, |mut k| {
-                    let cnb = k.cu(nb);
-                    let cnsg = k.cu(4 * nsg);
-                    let base = k.imul(kvt, cnb);
-                    let lot0 = k.imul(sgid, ct);
-                    let lot = k.iadd(lot0, pos);
-                    let lo = k.iadd(base, lot);
-                    let sghi = k.iadd(sgid, cnsg);
-                    let hit0 = k.imul(sghi, ct);
-                    let hit = k.iadd(hit0, pos);
-                    let hi = k.iadd(base, hit);
-                    k.store_f(sk, lo, sc_lo);
-                    k.store_f(sk, hi, sc_hi);
+            }
+            k.wg_barrier();
+            if k4 {
+                let chd8 = k.cu(hd / 8);
+                let packer = k.ult(lane, chd8);
+                k.iff(active, |mut k| {
+                    k.iff(packer, |mut k| {
+                        let c8 = k.cu(8);
+                        let l8 = k.imul(lane, c8);
+                        let base = k.iadd(rbase, l8);
+                        let word = k.pack_int4_shared(red, redp, base, sg, sgp);
+                        let wr0 = k.imul(kvh, chd8);
+                        let wr1 = k.iadd(wr0, lane);
+                        let wr2 = k.imul(wr1, ct);
+                        let dst = k.iadd(wr2, pos);
+                        k.store_u(kcq, dst, word);
+                        k
+                    });
                     k
                 });
-                k
-            });
+            } else {
+                let chd4 = k.cu(hd / 4);
+                let packer = k.ult(lane, chd4);
+                k.iff(active, |mut k| {
+                    k.iff(packer, |mut k| {
+                        let u = k.uint;
+                        let one = k.cf(1.0);
+                        let mut word = k.cu(0);
+                        for j in 0..4u32 {
+                            let c4 = k.cu(4);
+                            let l4 = k.imul(lane, c4);
+                            let cj = k.cu(j);
+                            let d0 = k.iadd(l4, cj);
+                            let d = k.iadd(rbase, d0);
+                            let cv = k.shared_load(red, redp, d);
+                            let byte = k.int8_code(cv, one);
+                            let csh = k.cu(8 * j);
+                            let sh = k.e(OP_SHIFT_LEFT_LOGICAL, u, &[byte, csh]);
+                            word = k.e(OP_BITWISE_OR, u, &[word, sh]);
+                        }
+                        let wr0 = k.imul(kvh, chd4);
+                        let wr1 = k.iadd(wr0, lane);
+                        let wr2 = k.imul(wr1, ct);
+                        let dst = k.iadd(wr2, pos);
+                        k.store_u(kcq, dst, word);
+                        k
+                    });
+                    // decode K scales, transposed `[((kvh·NB)+b)·tmax + s]` (8-block leaders;
+                    // `sc_lo`/`sc_hi` are block-uniform)
+                    let c8d = k.cu(8);
+                    let sgid = k.udiv(lane, c8d);
+                    let sgld = k.umod(lane, c8d);
+                    let islead_d = k.e(OP_IEQ, k.bool_t, &[sgld, c0b]);
+                    k.iff(islead_d, |mut k| {
+                        let cnb = k.cu(nb);
+                        let cnsg = k.cu(nblk);
+                        let base = k.imul(kvt, cnb);
+                        let lot0 = k.imul(sgid, ct);
+                        let lot = k.iadd(lot0, pos);
+                        let lo = k.iadd(base, lot);
+                        let sghi = k.iadd(sgid, cnsg);
+                        let hit0 = k.imul(sghi, ct);
+                        let hit = k.iadd(hit0, pos);
+                        let hi = k.iadd(base, hit);
+                        k.store_f(sk, lo, sc_lo);
+                        k.store_f(sk, hi, sc_hi);
+                        k
+                    });
+                    k
+                });
+            }
             k
         });
         k.iff(is_v, |mut k| {
@@ -1495,8 +1663,63 @@ pub fn qkv_rope_batch_bytes(
     qknorm: bool,
     ks: u32,
     rows: u32,
+    subgroup: u32,
 ) -> Vec<u8> {
     bytes(qkv_rope_batch_module(
-        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows,
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows, subgroup,
     ))
+}
+
+/// [`qkv_rope_batch_k4_module`] as bytes.
+#[allow(clippy::too_many_arguments)]
+pub fn qkv_rope_batch_k4_bytes(
+    nh: u32,
+    nkv: u32,
+    hd: u32,
+    qkvm: u32,
+    tmax: u32,
+    theta: f32,
+    eps: f32,
+    bias: bool,
+    qknorm: bool,
+    ks: u32,
+    rows: u32,
+    subgroup: u32,
+) -> Vec<u8> {
+    bytes(qkv_rope_batch_k4_module(
+        nh, nkv, hd, qkvm, tmax, theta, eps, bias, qknorm, ks, rows, subgroup,
+    ))
+}
+
+pub fn swiglu_batch_bytes(dff: u32) -> Vec<u8> {
+    bytes(swiglu_batch_module(dff))
+}
+
+pub fn swiglu_batch_module(dff: u32) -> Vec<u32> {
+    const WG: u32 = 256;
+    let mut k = Kb::new();
+    let gu = k.ssbo_f(0);
+    let acts = k.ssbo_f(1);
+    let tid = k.gid_comp(0);
+    let i = k.gid_comp(1);
+    let cd = k.cu(dff);
+    let c2d = k.cu(2 * dff);
+    let gbase = k.imul(i, c2d);
+    let abase = k.imul(i, cd);
+    let cwg = k.cu(WG);
+    k.loop_step(tid, cd, cwg, |k, j| {
+        let gi = k.iadd(gbase, j);
+        let g = k.load_f(gu, gi);
+        let ui0 = k.iadd(gi, cd);
+        let u = k.load_f(gu, ui0);
+        let ng = k.e(OP_FNEG, k.float, &[g]);
+        let ex = k.ext1(GLSL_EXP, ng);
+        let one = k.cf(1.0);
+        let den = k.fadd(one, ex);
+        let sil = k.fdiv(g, den);
+        let v = k.fmul(sil, u);
+        let ai = k.iadd(abase, j);
+        k.store_f(acts, ai, v);
+    });
+    k.finish(WG)
 }

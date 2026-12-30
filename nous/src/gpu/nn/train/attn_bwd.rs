@@ -292,6 +292,8 @@ impl AttnBwd {
         let stage = host_buffer(g, t * nh * 2 * hd, BUFFER_USAGE_TRANSFER_SRC);
         let rb = host_buffer(g, t * nh * 2 * hd, BUFFER_USAGE_TRANSFER_DST);
         let xfer = g.vk.reusable_command_buffer();
+        // Cold: one command buffer from the device pool, never freed: the backward tape, recorded
+        // once and re-submitted per call (Orca item 662).
         let cb = g.vk.command_buffer();
         g.vk.begin(cb);
         for st in &steps {
@@ -1052,7 +1054,17 @@ pub(crate) mod tests {
         let p = ref_prep(&x);
         let d = device_inputs(&x, &p);
         let inp = as_in(&d);
-        let vk = unsafe { Vk::load() }.expect("vulkan");
+        let vk = match unsafe { Vk::load() } {
+            Ok(vk) => vk,
+            Err(e) => {
+                println!("SKIP: no Vulkan device: {e}");
+                return;
+            }
+        };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
         let bwd = unsafe { AttnBwd::new(&g, s, true) };
         let t0 = Instant::now();
@@ -1128,6 +1140,7 @@ pub(crate) mod tests {
         ];
         let klse = unsafe { g.dev(t * nh * 4) };
         let fsteps = fwd_steps(&g, s, bufs, klse, true);
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let fcb = unsafe { g.vk.command_buffer() };
         unsafe {
             g.vk.begin(fcb);
@@ -1177,6 +1190,8 @@ pub(crate) mod tests {
     unsafe fn time_ms(vk: &Vk, steps: &[&Step], pool: &QueryPool, n: usize) -> (f64, f64, f64) {
         let mut devs = Vec::with_capacity(n);
         for _ in 0..n {
+            // Bounded test loop (n, 5 at its call sites): one command buffer from the device pool
+            // per iteration, never freed (Orca item 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             vk.cmd_reset_timestamps(cb, pool);
@@ -1293,6 +1308,7 @@ pub(crate) mod tests {
         let klse = dev(t * nh);
         let steps = fwd_steps(g, s, bufs, klse, x.gated);
         let attended = steps.len() == 2;
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = unsafe { g.vk.command_buffer() };
         unsafe {
             g.vk.begin(cb);
@@ -1420,7 +1436,17 @@ pub(crate) mod tests {
         for d in &mut x.dy {
             *d = (*d * dy_scale) as f32 as f64;
         }
-        let vk = unsafe { Vk::load() }.expect("vulkan");
+        let vk = match unsafe { Vk::load() } {
+            Ok(vk) => vk,
+            Err(e) => {
+                println!("SKIP: no Vulkan device: {e}");
+                return;
+            }
+        };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         let (g, _) = GpuCtx::new(&vk).expect("gpu ctx");
         let t0 = Instant::now();
         let f = device_forward(&g, s, &x);

@@ -1,0 +1,24 @@
+head 3c92f320+ (the offsets test scored as the harness)  2026-12-20T13:29:55Z  host the-box  binary /home/user/factory/.target/apeiron-shared/release/deps/gpu_iq2_iq1_offset-f28a3403d373c9ef sha256 72f031f602b3f6bc3e98486509d37be45ba6fa83d522926575908b249f341d08
+env VK_ICD_FILENAMES=lvp_icd.json DEC_PDL=0 APEIRON_EXPECT_DEVICE=llvmpipe --ignored --nocapture
+
+running 2 tests
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+IQ2_XXS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_XXS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 8.482414598791587e-6, bound 2.2041930562409107e-2
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+IQ2_XS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_XXS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ2_XS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 1.7863248837678895e-5, bound 1.8069583718897775e-2
+IQ2_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 3.307714950990644e-5, bound 1.9541411496902583e-2
+IQ2_XS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ1_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ1_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 2.8100571120782362e-5, bound 2.636687087942846e-3
+test zero_offset_matches_static ... ok
+IQ2_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ1_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+test a_row_chunk_through_offsets_equals_the_copied_chunk ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+rc=0

@@ -53,10 +53,10 @@ L0 attn/ffn, L13 attn/ffn, L27 attn/ffn; the captured rows are 0.214, 0.445, 1.5
 
 ```sh
 ~/Workspace/tools/agent-guard run -- cargo run --release --locked --example act_dump -- \
-  --model /home/lucas/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf \
-  --tokenizer /home/lucas/models/qwen3-0.6b-base-e8/tokenizer.json \
-  --data /home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw \
-  --tokens 512 --chunk 32 --out /home/lucas/Workspace/apeiron-nq/target/act-dump
+  --model /home/user/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf \
+  --tokenizer /home/user/models/qwen3-0.6b-base-e8/tokenizer.json \
+  --data /home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw \
+  --tokens 512 --chunk 32 --out /home/user/Workspace/apeiron-nq/target/act-dump
 ```
 
 512 tokens, `KernelMode::Q8Act`, tap on, 16 calls of 32 tokens over one `DecodeState`; the tap

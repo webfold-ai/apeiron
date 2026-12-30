@@ -1,0 +1,6 @@
+head 90055a50 2026-12-20T21:06:08Z host: the box (8 threads, Ryzen 7 5700X), CPU only (VK_ICD_FILENAMES nonexistent), toolchain 1.96.0 (30a34c682 2026-05-25)
+llama.cpp af6528e6df5d798f7f1363ec1141699be0f638e2 libggml-base.so 6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c
+synthetic stream 6aa7f6a6f60b6b29406cf150783114d70051db2f81074b4bc7453f3d53b5bab1 11534336 bytes, tools/item726-q5k-synth.py b7c869f850854189323c9379649c0e282b2a986d2681352a6bceb94e3be7c06d
+command: ./oracle $LIB synth/Q5_K.synth.bin 13 --stream
+type 13 dequantize_row_q5_K tensors 0 blocks 65536 elems 16777216 nan 0 maxabs 127930176 sum 0x007f71120bebe3c7 xor 0x000000004e8cd0eb mix 0x463c263fcd341353
+rc=0

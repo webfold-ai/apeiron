@@ -1,6 +1,6 @@
-== fit /home/ctown-admin/factory/vrampool-desktop/trace/chatx.bin: 1622 tokens [1622]
+== fit /home/user/factory/vrampool-desktop/trace/chatx.bin: 1622 tokens [1622]
    ridge lambda (holdout 100 rows of pair 0->1, recall@8): 0.1: 65.1%, 1.0: 65.0%, 10.0: 65.1% -> 0.1
-== score /home/ctown-admin/factory/vrampool-desktop/trace/code.bin: 12315 tokens, k=8; decode window from 0: 12315 tokens
+== score /home/user/factory/vrampool-desktop/trace/code.bin: 12315 tokens, k=8; decode window from 0: 12315 tokens
   pair     @8    @16    @32   carried  recency
     0->1     29.7    37.5    45.8       2.4     31.8
     1->2     33.5    44.5    56.0       3.2     34.6

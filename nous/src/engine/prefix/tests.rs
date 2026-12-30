@@ -91,9 +91,9 @@ fn synth_gguf_bytes() -> Vec<u8> {
     const NL: usize = 2;
     const NE: usize = 32;
     const NF: usize = 32;
-    const NH: usize = 4;
-    const NKV: usize = 2;
-    const HD: usize = 8;
+    const NH: usize = 1;
+    const NKV: usize = 1;
+    const HD: usize = 32;
     const V: usize = 16;
     const Q_OUT: usize = NH * HD;
     const KV_OUT: usize = NKV * HD;

@@ -1,4 +1,4 @@
-Partial packs kept outside the repository at /home/lucas/models/vast/q7b-results/t2-partials/.
+Partial packs kept outside the repository at /home/user/models/vast/q7b-results/t2-partials/.
 All are APNQPK01 version 2, 28 layers, 7 kinds, written by the atomic per-linear patch.
 
 file              bytes      sections  b/w (log)  sha256

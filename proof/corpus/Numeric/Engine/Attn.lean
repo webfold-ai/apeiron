@@ -238,13 +238,15 @@ def scoreErr (hdim dotAbs scaleAbs : ℝ) : ℝ :=
 /-- **The `attn_head` early-return guards, taken false.** The extracted body opens with the derived
 `PartialEq` instance on `attn.KvCarrier`, which compares `read_discriminant`s and dispatches to
 `attn_head_f32` on `F32` and `attn_head_f16` on `F16`; it then takes the certified block-store
-branch when `state.blocks` is `some`. `read_discriminant` is not reducible in this bridge, so all
-four guards are carried as one explicit hypothesis: not `F32`, not `F16`, not `I8`, and no
-block store. -/
+branch when `state.blocks` is `some`, and past the geometry guards dispatches again on the carrier,
+`attn_head_group_i8` on `I8` and `attn_head_group_q4` on `Q4`. `read_discriminant` is not reducible
+in this bridge, so all five guards are carried as one explicit hypothesis: not `F32`, not `F16`,
+not `I8`, not `Q4`, and no block store. -/
 def carrierQ32 (state : attn.KvState) : Prop :=
   ¬ (decide (state.carrier.read_discriminant = attn.KvCarrier.F32.read_discriminant) = true) ∧
   ¬ (decide (state.carrier.read_discriminant = attn.KvCarrier.F16.read_discriminant) = true) ∧
   ¬ (decide (state.carrier.read_discriminant = attn.KvCarrier.I8.read_discriminant) = true) ∧
+  ¬ (decide (state.carrier.read_discriminant = attn.KvCarrier.Q4.read_discriminant) = true) ∧
   ¬ (core.option.Option.is_some state.blocks = true)
 
 /-- A `Bool` width test decided `false` does not decide `true`. -/
@@ -355,7 +357,7 @@ theorem word_attn_head_layer_refuses (state : attn.KvState) (layer q_head : Usiz
   simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg hcar.1]
   rw [if_neg hcar.2.1]
-  rw [if_neg hcar.2.2.2, if_pos h]
+  rw [if_neg hcar.2.2.2.2, if_pos h]
 
 /-- **Query-head refusal.** `q_head ≥ n_head` returns `Err HeadOutOfRange` exactly. -/
 theorem word_attn_head_head_refuses (state : attn.KvState) (layer q_head : Usize)
@@ -368,7 +370,7 @@ theorem word_attn_head_head_refuses (state : attn.KvState) (layer q_head : Usize
   simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg hcar.1]
   rw [if_neg hcar.2.1]
-  rw [if_neg hcar.2.2.2, if_neg hlayer, if_pos h]
+  rw [if_neg hcar.2.2.2.2, if_neg hlayer, if_pos h]
 
 /-- **Query width refusal.** A query row not `head_dim` wide returns `Err RowLength` exactly. -/
 theorem word_attn_head_q_len_refuses (state : attn.KvState) (layer q_head : Usize)
@@ -388,7 +390,7 @@ theorem word_attn_head_q_len_refuses (state : attn.KvState) (layer q_head : Usiz
   simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg hcar.1]
   rw [if_neg hcar.2.1]
-  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_pos hcond]
+  rw [if_neg hcar.2.2.2.2, if_neg hlayer, if_neg hhead, if_pos hcond]
 
 /-- **Output width refusal.** An output row not `head_dim` wide returns `Err RowLength` exactly. -/
 theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Usize)
@@ -409,7 +411,7 @@ theorem word_attn_head_out_len_refuses (state : attn.KvState) (layer q_head : Us
   simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg hcar.1]
   rw [if_neg hcar.2.1]
-  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq), if_pos hcond]
+  rw [if_neg hcar.2.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq), if_pos hcond]
 
 /-- **Position refusal.** A position at or past the layer's appended count returns
 `Err PositionOutOfRange` exactly. -/
@@ -428,7 +430,7 @@ theorem word_attn_head_pos_refuses (state : attn.KvState) (layer q_head : Usize)
   simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg hcar.1]
   rw [if_neg hcar.2.1]
-  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
+  rw [if_neg hcar.2.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
     if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
@@ -437,7 +439,8 @@ theorem word_attn_head_pos_refuses (state : attn.KvState) (layer q_head : Usize)
 /-! ## Structural unfold -/
 
 /-- **Structural unfold.** Past the carrier test, the block-store test and the four guard tests the
-body forms the GQA mapping, takes the `I8`-carrier early return false, matches `state.storage`, reads
+body forms the GQA mapping, takes the `I8` and `Q4` carrier early returns false, matches
+`state.storage`, reads
 the two layer planes, then checks `pos + 1`, `cap · head_dim` and `kvh · (cap · head_dim)` before the
 score/softmax/weight/output loops with their refusal arms. The non-`Q32` storage arms return
 `Err BadGeometry` and are out of the `Q32` reach. -/
@@ -524,17 +527,19 @@ theorem word_attn_head_unfold (state : attn.KvState) (layer q_head : Usize)
             ok (r, out)
         | attn.KvStorage.F32 _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
         | attn.KvStorage.F16 _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
-        | attn.KvStorage.I8 _ _ _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) := by
+        | attn.KvStorage.I8 _ _ _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)
+        | attn.KvStorage.Q4 _ _ _ _ => ok (core.result.Result.Err attn.AttnError.BadGeometry, out)) := by
   rw [word_attn_head, attn.KvState.attn_head]
   simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg hcar.1]
   rw [if_neg hcar.2.1]
-  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
+  rw [if_neg hcar.2.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
     if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
   rw [if_neg hpos]
   simp only [if_neg hcar.2.2.1]
+  simp only [if_neg hcar.2.2.2.1]
   rfl
 
 /-! ## The `slots` guard -/
@@ -573,13 +578,14 @@ theorem word_attn_head_slots_overflow (state : attn.KvState) (layer q_head : Usi
   simp only [attn.KvCarrier.Insts.CoreCmpPartialEqKvCarrier.eq, bind_tc_ok]
   rw [if_neg hcar.1]
   rw [if_neg hcar.2.1]
-  rw [if_neg hcar.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
+  rw [if_neg hcar.2.2.2.2, if_neg hlayer, if_neg hhead, if_neg (ne_true_of_eq_false hq),
     if_neg (ne_true_of_eq_false hout)]
   rw [hlen]
   simp only [bind_tc_ok]
   rw [if_neg hpos]
   simp only [lift, bind_tc_ok, hgroup, hkvh]
   simp only [if_neg hcar.2.2.1]
+  simp only [if_neg hcar.2.2.2.1]
   simp only [hstor, bind_tc_ok, hkplane, hvplane]
   rw [hslots]
   simp only [bind_tc_ok, core.option.Option.ok_or_none]

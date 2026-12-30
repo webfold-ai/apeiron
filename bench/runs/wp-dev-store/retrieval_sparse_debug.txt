@@ -147,4 +147,4 @@ retrieval 19:
   2: User: [WP] Write out the most recent dream/nightmare you had. Embellish it or flesh it out if you have to, just get it out there!  Assistant: There I was with my brethren. Sitting ever so silently in our " 4-Pak". Us light
   3: User: [WP] Turn your last dream/nightmare into a story  Assistant: The door was locked. Nothing a little blunt force wouldn’t fix. After a few hacks with an axe, that decaying door came crashing down.  The world ended some time ago. How, I’ll
   4: User: [WP] You live a world where once you turn 20 your biggest fear, manifests itself into to a physical being and tries to kill you. You just turned 20 and are standing at your countries arena and are currently waiting to see what forms and what you are afraid of.  Assistant
-prompt-file: 20 generations from /home/ubuntu/corpus/wp20dev.txt
+prompt-file: 20 generations from /home/user/corpus/wp20dev.txt

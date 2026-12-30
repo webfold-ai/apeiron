@@ -1,0 +1,10 @@
+error: Numeric/Engine/Attn.lean:360:27: Tactic `rewrite` failed: Did not find an
+error: Numeric/Engine/Attn.lean:373:27: Tactic `rewrite` failed: Did not find an
+error: Numeric/Engine/Attn.lean:393:27: Tactic `rewrite` failed: Did not find an
+error: Numeric/Engine/Attn.lean:414:27: Tactic `rewrite` failed: Did not find an
+error: Numeric/Engine/Attn.lean:433:27: Tactic `rewrite` failed: Did not find an
+error: Numeric/Engine/Attn.lean:536:27: Tactic `rewrite` failed: Did not find an
+error: Numeric/Engine/Attn.lean:581:27: Tactic `rewrite` failed: Did not find an
+error: Numeric/Engine/Sampler.lean:400:91: unsolved goals
+error: Numeric/Engine/Sampler.lean:417:91: unsolved goals
+error: Numeric/Engine/Sampler.lean:452:6: Tactic `rewrite` failed: Did not find an

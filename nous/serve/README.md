@@ -37,7 +37,7 @@ template, read from the GGUF; three threads leave one core for the renderer, and
 
 ```sh
 ./target/release/nq-serve \
-  --model     /home/lucas/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf \
+  --model     /home/user/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf \
   --threads 3 \
   --bind 127.0.0.1:8080 --model-name npc-qwen2.5-1.5b \
   --max-tokens 128 --prefix-mb 0
@@ -77,8 +77,8 @@ same reader without a `--tokenizer`, because the skeleton has the tables:
 
 ```sh
 ./target/release/nq-serve \
-  --model     /home/lucas/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf \
-  --pack      /home/lucas/models/nq-scratch/nq06-v3.nqp \
+  --model     /home/user/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf \
+  --pack      /home/user/models/nq-scratch/nq06-v3.nqp \
   --bind 127.0.0.1:8080 --model-name qwen3-0.6b-nq \
   --max-tokens 64 --prefix-mb 0 --threads 3
 ```
@@ -87,8 +87,8 @@ The 8B v3 comparison pack (0.09 tok/s on this CPU, so not a serving path):
 
 ```sh
 ./target/release/nq-serve \
-  --model     /home/lucas/models/arelath/nq8b-v4-s0/skeleton.gguf \
-  --pack      /home/lucas/models/arelath/nq8b-v4-s0/model.nqp \
+  --model     /home/user/models/arelath/nq8b-v4-s0/skeleton.gguf \
+  --pack      /home/user/models/arelath/nq8b-v4-s0/model.nqp \
   --bind 127.0.0.1:8080 --model-name nq-qwen3-8b \
   --max-tokens 32 --kernel q8act \
   --drop-system --system "You are a helpful assistant." --stop-at-sentence

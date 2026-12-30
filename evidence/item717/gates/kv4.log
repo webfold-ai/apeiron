@@ -1,0 +1,9 @@
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running unittests src/lib.rs ($HOME/factory/.target/apeiron-shared/release/deps/nous-83090764991796ae)
+
+running 8 tests
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width ... ok
+test gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack ... ok
+test gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack ... FAILED
+test gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy ... ok

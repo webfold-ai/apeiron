@@ -54,8 +54,6 @@ mod win {
         unsafe { GetProcAddress(handle, symbol.as_ptr()) }
     }
 }
-#[cfg(windows)]
-use win::dlopen;
 
 /// `dlsym(handle, name)` on Unix; on Windows the same step through `GetProcAddress`. The symbol is
 /// the Unix name spelled with a trailing NUL, so one call site serves both hosts.
@@ -78,16 +76,35 @@ pub(crate) fn open_library(soname: &'static str) -> *mut c_void {
     load_lib(soname)
 }
 
+/// The names a device entry point resolves under, in order: the core name, then its
+/// `KHR` and `EXT` aliases. An instance created at 1.1 (before [`instance_api_version`], or on
+/// a loader that enumerates no version) gets NULL from `vkGetDeviceProcAddr` for a core 1.3
+/// name such as `vkCmdWriteTimestamp2`, and the device's `VK_KHR_synchronization2` entry point
+/// is the one that resolves (measured on lavapipe: the bare name alone panicked at
+/// `vkCmdWriteTimestamp2`; the loader that took the aliases ran every device row of Orca items
+/// 578 and 673 on lavapipe and the 3060).
+fn device_entry_names(name: &str) -> [std::ffi::CString; 3] {
+    [
+        c_name(name),
+        c_name(&format!("{name}KHR")),
+        c_name(&format!("{name}EXT")),
+    ]
+}
+
+/// The NUL-terminated name `dlopen` takes. A `&str` literal carries no terminator: passing its
+/// `as_ptr()` hands the loader every byte up to the next NUL in the binary's rodata, and the
+/// open fails or opens something else by layout (measured on the build box: `strace` showed
+/// `openat("libvulkan.so.1libvulkan.so.1 not foundvkGetInstanceProcAddr...") = ENOENT`, and
+/// every Vulkan test SKIPped; the pre-merge binary, whose rodata happened to end the literal,
+/// loaded).
+fn c_name(unix: &str) -> std::ffi::CString {
+    std::ffi::CString::new(unix).expect("a soname carries no NUL")
+}
+
 /// `dlopen(name, RTLD_NOW)` on Unix; on Windows the same step over the DLL name.
 #[cfg(unix)]
 fn load_lib(unix: &'static str) -> *mut c_void {
-    // `dlopen` reads a C string: the soname must be NUL-terminated. A `&str` is not, and the
-    // bytes after it in .rodata are whatever the linker placed there, so passing its pointer
-    // makes the loader search for a name longer than the soname (observed as a skip on the
-    // build box, whose layout has no NUL after "libvulkan.so.1").
-    let Ok(name) = std::ffi::CString::new(unix) else {
-        return std::ptr::null_mut();
-    };
+    let name = c_name(unix);
     unsafe { dlopen(name.as_ptr(), RTLD_NOW) }
 }
 #[cfg(windows)]
@@ -119,8 +136,32 @@ pub type CommandBuffer = *mut c_void;
 pub type Handle = u64;
 
 pub const VK_SUCCESS: i32 = 0;
-// VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. 1.1 for SPIR-V 1.3.
+// VK_MAKE_API_VERSION(v, M, m, p) = (v<<29)|(M<<22)|(m<<12)|p — vk.xml macro. The instance floor:
+// 1.1 for SPIR-V 1.3.
 pub const API_VERSION_1_1: u32 = 1 << 22 | 1 << 12;
+/// Vulkan 1.3: the version the instance asks for at most ([`instance_api_version`]).
+pub const API_VERSION_1_3: u32 = 1 << 22 | 3 << 12;
+/// Vulkan 1.2: `VK_KHR_driver_properties` is core from here, so the driver's own name and
+/// version are read through `vkGetPhysicalDeviceProperties2` with no extension enabled.
+pub const API_VERSION_1_2: u32 = 1 << 22 | 2 << 12;
+
+/// `vkEnumerateInstanceVersion`'s type: the loader's own API version, or a `VkResult`.
+type EnumerateInstanceVersion = unsafe extern "C" fn(*mut u32) -> u32;
+
+/// The API version the instance asks for: the loader's version capped at 1.3, or 1.1 when the
+/// loader does not enumerate one (Vulkan 1.0 loaders). The loader gates a core command behind
+/// the INSTANCE version, so an instance created at 1.1 gets NULL from `vkGetDeviceProcAddr` for
+/// the core 1.3 names the device path loads (`vkCmdWriteTimestamp2`, `vkCmdPipelineBarrier2`);
+/// the 676 lane's ctypes probe over libvulkan 1.3.275 and mesa 25.2.8 reads NULL at 1.1 and
+/// resolved at 1.3 (the NVIDIA ICD answers regardless). The cap keeps the request inside what
+/// this code was written against; [`device_entry_names`] keeps the `KHR`/`EXT` aliases for a
+/// loader that still answers NULL.
+pub(crate) fn instance_api_version(loader_version: Option<u32>) -> u32 {
+    match loader_version {
+        Some(v) => v.min(API_VERSION_1_3),
+        None => API_VERSION_1_1,
+    }
+}
 // sType values (vk.xml VkStructureType):
 pub const ST_APPLICATION_INFO: u32 = 0;
 pub const ST_INSTANCE_CREATE_INFO: u32 = 1;
@@ -178,6 +219,11 @@ pub const BUFFER_USAGE_SHADER_DEVICE_ADDRESS: u32 = 1 << 17;
 pub const SHARING_EXCLUSIVE: u32 = 0;
 pub const SHADER_STAGE_COMPUTE: u32 = 1 << 5;
 pub const DESCRIPTOR_TYPE_STORAGE_BUFFER: u32 = 7;
+/// `VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC` (vk.xml: 9; 8 is the UNIFORM-buffer dynamic
+/// type) - the same SSBO, whose byte offset is
+/// supplied at bind time (`vkCmdBindDescriptorSets`'s `pDynamicOffsets`) instead of being frozen
+/// into the descriptor. One set then addresses many sub-ranges of the same allocation.
+pub const DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC: u32 = 9;
 pub const PIPELINE_BIND_POINT_COMPUTE: u32 = 1;
 pub const COMMAND_BUFFER_LEVEL_PRIMARY: u32 = 0;
 pub const WHOLE_SIZE: u64 = !0;
@@ -588,6 +634,59 @@ pub struct PhysicalDeviceProperties {
     pub limits: PhysicalDeviceLimits,
 }
 
+/// `VkPhysicalDeviceSubgroupProperties` (Vulkan 1.1): the pNext of
+/// `VkPhysicalDeviceProperties2` that carries the device's SUBGROUP WIDTH. `subgroup_size` is the
+/// lane count `OpGroupNonUniform*` reduces over and the unit every kernel layout that pairs lanes
+/// into a subgroup is counted in; the fields after it are the stage/operation masks.
+#[repr(C)]
+struct PhysicalDeviceSubgroupProperties {
+    s_type: u32,
+    p_next: *mut c_void,
+    subgroup_size: u32,
+    supported_stages: u32,
+    supported_operations: u32,
+    quad_operations_in_all_stages: u32,
+    subgroup_size_control: u32,
+    max_compute_workgroup_subgroups: u32,
+    required_subgroup_size_stages: u32,
+}
+const ST_PHYSICAL_DEVICE_PROPERTIES2: u32 = 1_000_059_000;
+const ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES: u32 = 1_000_094_000;
+/// `VkPhysicalDeviceProperties` is 824 bytes: the 292-byte header (`apiVersion` through
+/// `pipelineCacheUUID`) and the 8-aligned 532-byte `limits`. `VkPhysicalDeviceProperties2` is 840:
+/// `sType` at 0, `pNext` at 8, the properties at 16.
+const PHYSICAL_DEVICE_PROPERTIES_BYTES: usize = 824;
+
+/// `VkPhysicalDeviceShaderSMBuiltinsPropertiesNV` (VK_NV_shader_sm_builtins, extension 155): the
+/// pNext of `VkPhysicalDeviceProperties2` that carries the device's SM COUNT and the warps an SM
+/// holds — the two numbers an occupancy is counted against, read from the device (Orca item 749).
+/// `returnedonly`; the sType values are extnumber 155 → base 1000155000 (vk.xml).
+#[repr(C)]
+struct PhysicalDeviceShaderSMBuiltinsPropertiesNV {
+    s_type: u32,
+    p_next: *mut c_void,
+    shader_sm_count: u32,
+    shader_warps_per_sm: u32,
+}
+const ST_PHYSICAL_DEVICE_SHADER_SM_BUILTINS_PROPERTIES_NV: u32 = 1_000_155_001;
+
+/// `VkPhysicalDeviceProperties2`: the head (`sType`, `pNext`) and the properties the driver fills.
+///
+/// `repr(C)` gives the 8-byte alignment the `pNext` pointer needs - a `[u8]` scratch buffer has
+/// alignment 1 and a pointer written into it is a misaligned dereference. The properties member is
+/// its FULL 824-byte extent, kept opaque because the driver writes all of it: [`PhysicalDeviceProperties`]
+/// stops at `timestamp_period` (the only limit this runtime reads), and a short typed member after
+/// it is a stack overwrite the compiler cannot see. [`the_subgroup_query_writes_only_its_struct`]
+/// guards it with a canary.
+#[repr(C)]
+struct PhysicalDeviceProperties2 {
+    s_type: u32,
+    p_next: *mut c_void,
+    properties: [u8; PHYSICAL_DEVICE_PROPERTIES_BYTES],
+}
+/// `vkGetPhysicalDeviceProperties2`: the one query that reaches the subgroup properties.
+type GetDeviceProps2 = unsafe extern "C" fn(PhysicalDevice, *mut PhysicalDeviceProperties2);
+
 // ── function pointer types (C ABI, linux/x86_64) ────────────────────────────────────────────────
 pub type GetProcAddr = unsafe extern "C" fn(Instance, *const c_char) -> *const c_void;
 pub type GetDeviceProcAddr = unsafe extern "C" fn(Device, *const c_char) -> *const c_void;
@@ -681,6 +780,8 @@ type DestroyFence = unsafe extern "C" fn(Device, Handle, *const c_void);
 type DestroyBuffer = unsafe extern "C" fn(Device, Handle, *const c_void);
 type FreeMemory = unsafe extern "C" fn(Device, Handle, *const c_void);
 type UnmapMemory = unsafe extern "C" fn(Device, Handle);
+type DestroyDevice = unsafe extern "C" fn(Device, *const c_void);
+type DestroyInstance = unsafe extern "C" fn(Instance, *const c_void);
 
 /// One live buffer allocation: the handle, the memory bound to it, and whether [`Vk`] allocated the
 /// memory (an imported host pointer's memory is the host's, so only the buffer is destroyed).
@@ -804,6 +905,21 @@ struct CooperativeMatrixPropertiesKHR {
     scope: u32,
 }
 const ST_COOPERATIVE_MATRIX_PROPERTIES: u32 = 1000506001;
+/// `VkPhysicalDeviceDriverProperties` (VK_KHR_driver_properties, core in Vulkan 1.2): the
+/// driver's own `driverID`, `driverName` and `driverInfo` for the device under test. The identity
+/// line a test prints comes from here (Orca item 909 defect 3): a host query such as `nvidia-smi`
+/// names the host's GPU whether or not it is the device that ran the kernel.
+#[repr(C)]
+struct PhysicalDeviceDriverProperties {
+    s_type: u32,
+    p_next: *mut c_void,
+    driver_id: u32,
+    driver_name: [c_char; 256],
+    driver_info: [c_char; 256],
+}
+const ST_PHYSICAL_DEVICE_DRIVER_PROPERTIES: u32 = 1000196000;
+/// `VK_PHYSICAL_DEVICE_TYPE_CPU`: a software Vulkan device (Lavapipe, VROOOM).
+pub const DEVICE_TYPE_CPU: u32 = 4;
 const VK_COMPONENT_TYPE_SINT8_KHR: u32 = 3;
 const VK_COMPONENT_TYPE_SINT32_KHR: u32 = 5;
 const VK_SCOPE_SUBGROUP_KHR: u32 = 3;
@@ -897,6 +1013,7 @@ const ST_IMPORT_MEMORY_HOST_POINTER_INFO: u32 = 1000178000;
 // `mmap`/`munmap`, declared rather than pulled in as a dependency: this file is a hand-written
 // Vulkan loader and already speaks raw FFI, and two syscalls do not justify a new crate edge in
 // `modelfold`. Signatures from `mman.h`; the constants are the Linux ABI's and are stable.
+#[cfg(unix)]
 unsafe extern "C" {
     fn mmap(
         addr: *mut c_void,
@@ -908,9 +1025,13 @@ unsafe extern "C" {
     ) -> *mut c_void;
     fn munmap(addr: *mut c_void, length: usize) -> i32;
 }
+#[cfg(unix)]
 const PROT_READ: i32 = 1;
+#[cfg(unix)]
 const PROT_WRITE: i32 = 2;
+#[cfg(unix)]
 const MAP_SHARED: i32 = 1;
+#[cfg(unix)]
 const MAP_SHARED_ANON: i32 = 1 | 0x20; // MAP_SHARED | MAP_ANONYMOUS
 
 /// The host mapping `buffer_from_mapping` adopts: `mmap(MAP_SHARED)` of the file, or
@@ -933,16 +1054,6 @@ unsafe fn map_half(file: Option<&std::fs::File>, bytes: u64) -> Option<*mut c_vo
     Some(ptr)
 }
 
-/// Windows has no `mmap`: the import is refused by name, and the caller falls back to RAM.
-#[cfg(windows)]
-unsafe fn map_half(file: Option<&std::fs::File>, bytes: u64) -> Option<*mut c_void> {
-    let _ = file;
-    eprintln!(
-        "host-ptr: {bytes} bytes — the external-memory import takes a POSIX mmap on Unix only; \
-on Windows the buffer stays in RAM"
-    );
-    None
-}
 const ST_MEMORY_HOST_POINTER_PROPERTIES: u32 = 1000178001;
 const EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION: u32 = 1 << 7;
 
@@ -1200,8 +1311,41 @@ pub struct Vk {
     pub queue: Queue,
     pub family: u32,
     pub device_name: String,
+    /// The device's own identity as the loader reports it (Orca item 909 defect 3): `vendorID`,
+    /// `deviceID`, `deviceType` and `driverVersion` from `VkPhysicalDeviceProperties`, and the
+    /// driver's `driverName` / `driverInfo` (`VK_KHR_driver_properties`; empty strings when the
+    /// device does not expose it). [`Vk::identity`] renders the line a test prints.
+    pub vendor_id: u32,
+    pub device_id: u32,
+    pub device_type: u32,
+    pub driver_version: u32,
+    pub driver_name: String,
+    pub driver_info: String,
     /// `maxComputeSharedMemorySize` — the ceiling a workgroup may declare. See `max_shared`'s read.
     pub max_shared: u32,
+    /// `minStorageBufferOffsetAlignment` — every storage-buffer byte offset (a descriptor's own
+    /// offset or a dynamic offset bound per dispatch) is a multiple of this. Read from the device:
+    /// it is 32 or 64 on the GPUs here and larger on some CPUs' Vulkan drivers, so an offset a
+    /// caller computes from a row stride is checked against the device's number, never assumed.
+    pub min_storage_buffer_offset_alignment: u64,
+    /// `maxDescriptorSetStorageBuffersDynamic` — how many DYNAMIC storage descriptors one
+    /// descriptor set may hold. The offset-capable layout takes one per binding, so this bounds
+    /// the binding count of a kernel run through it.
+    pub max_dynamic_storage_buffers: u32,
+    /// **The device's SUBGROUP WIDTH** (`VkPhysicalDeviceSubgroupProperties::subgroupSize`): the
+    /// lane count `OpGroupNonUniform*` reduces over, read from the device and never assumed. A
+    /// kernel whose layout pairs lanes into a subgroup takes it as a parameter; one that needs a
+    /// fixed width refuses by name on a device that does not have it.
+    pub subgroup_size: u32,
+    /// **The device's SM count and the warps one SM holds**
+    /// (`VkPhysicalDeviceShaderSMBuiltinsPropertiesNV::{shaderSMCount, shaderWarpsPerSM}`), read
+    /// through `VK_NV_shader_sm_builtins` when the device has it; `None` on a device without the
+    /// extension. A driver that advertises the extension but fills neither field (the RTX 3060's
+    /// 580.196.07 returns `Some(0), Some(0)`) is a zero the consumer treats as not reported, never
+    /// as an SM count. A workgroup count is stated against `sm_count` and a residency against
+    /// `warps_per_sm` only where both are nonzero, never an assumed SKU figure.
+    pub sm_count: Option<u32>,
+    pub warps_per_sm: Option<u32>,
     pub mem: PhysicalDeviceMemoryProperties,
     // entry points
     pub create_buffer: CreateBuffer,
@@ -1236,6 +1380,8 @@ pub struct Vk {
     pub destroy_buffer: DestroyBuffer,
     pub free_memory: FreeMemory,
     unmap: UnmapMemory,
+    destroy_device: DestroyDevice,
+    destroy_instance: DestroyInstance,
     // GPU timestamps: the tick period (ns) and the compute queue's valid-bit width (0 = unsupported)
     pub timestamp_period: f32,
     pub timestamp_valid_bits: u32,
@@ -1272,9 +1418,79 @@ pub struct Vk {
     /// Every allocation currently mapped through [`Vk::map`]. `vkFreeMemory` requires the memory
     /// not be mapped, so a release unmaps its entries first.
     mapped: Mutex<Vec<Handle>>,
+    /// **The allocation high-water mark** (Orca item 578): bytes of device-local memory this
+    /// runtime has allocated through [`Vk::buffer`] and still holds (this runtime never frees), and
+    /// the peak of that sum. Interior-mutable counters on `&self`: every allocation path takes
+    /// `&self`, and the serving chain reads the peak at each stage boundary (the per-stage table's
+    /// `dev_peak_MiB` is THIS process's share, where `nvidia-smi` is the card's total). Host-memory
+    /// imports ([`Vk::buffer_from_mapping`]) are not device-local and do not count.
+    alloc_bytes: std::sync::atomic::AtomicU64,
+    alloc_peak: std::sync::atomic::AtomicU64,
+    /// The device's one command pool (Orca item 662), created by the first command-buffer
+    /// allocation with `VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT` and never reset or
+    /// destroyed: this runtime resolves no `vkDestroyCommandPool`, `vkFreeCommandBuffers` or
+    /// `vkDestroyDevice`, so a command buffer lives until the process exits. `None` until the
+    /// first allocation. Guarded, because the spec makes command-pool access externally
+    /// synchronized and a `&Vk` shared under a wrapper's `Sync` stays as safe as the per-call
+    /// pools were.
+    cpool: std::sync::Mutex<Option<Handle>>,
+    /// Monotonic since [`Vk::load`]: the command pools created and the command buffers allocated
+    /// through this runtime, read by the leak assertion of Orca item 662. Nothing frees a buffer,
+    /// so [`Vk::command_buffers_allocated`] is also the live count.
+    cpool_count: std::sync::atomic::AtomicU64,
+    cbuf_count: std::sync::atomic::AtomicU64,
 }
 
 impl Vk {
+    /// Refuse a kernel whose arithmetic is defined over a fixed subgroup width. A device that
+    /// reports another width gets an error that NAMES the kernel, never a silently wrong result.
+    ///
+    /// # Errors
+    /// The device's width is not `width`.
+    pub fn require_subgroup(&self, kernel: &str, width: u32) -> Result<(), String> {
+        if self.subgroup_size == width {
+            Ok(())
+        } else {
+            Err(format!(
+                "{kernel} requires a {width}-lane subgroup; device '{}' reports {}",
+                self.device_name, self.subgroup_size
+            ))
+        }
+    }
+
+    /// The identity line a test prints: the DEVICE that ran, in the device's own words. One line,
+    /// every field from `VkPhysicalDeviceProperties` and `VkPhysicalDeviceDriverProperties`, so a
+    /// software driver reads as itself and never as the host's GPU. `driverVersion` is printed as
+    /// the raw `u32`: its packing is vendor-defined (NVIDIA packs 10.8.8, Mesa and the spec's
+    /// `VK_MAKE_VERSION` differ), so the driver's own `driverInfo` string is the version of record.
+    pub fn identity(&self) -> String {
+        let kind = match self.device_type {
+            0 => "other",
+            1 => "integrated",
+            2 => "discrete",
+            3 => "virtual",
+            DEVICE_TYPE_CPU => "cpu",
+            _ => "unknown",
+        };
+        let driver = if self.driver_name.is_empty() {
+            "driver unknown (no VK_KHR_driver_properties)".to_string()
+        } else if self.driver_info.is_empty() {
+            format!("driver {}", self.driver_name)
+        } else {
+            format!("driver {}: {}", self.driver_name, self.driver_info)
+        };
+        format!(
+            "{} [type {kind}, vendor {:#06x} device {:#06x}, {driver}, driver_version {:#010x}]",
+            self.device_name, self.vendor_id, self.device_id, self.driver_version
+        )
+    }
+
+    /// `true` when the device is a software Vulkan device (`VK_PHYSICAL_DEVICE_TYPE_CPU`): the
+    /// value a host-GPU query would misname.
+    pub fn is_software_device(&self) -> bool {
+        self.device_type == DEVICE_TYPE_CPU
+    }
+
     /// Load the loader, create an instance/device on the first compute-capable physical device.
     /// `Err(msg)` = honest skip (no loader / no device), never a hard failure.
     pub unsafe fn load() -> Result<Vk, String> {
@@ -1287,6 +1503,16 @@ impl Vk {
             return Err("vkGetInstanceProcAddr not found".into());
         }
         let gipa: GetProcAddr = std::mem::transmute(gipa_ptr);
+        let loader_version = {
+            let p = dlsym_step(lib, b"vkEnumerateInstanceVersion\0");
+            if p.is_null() {
+                None
+            } else {
+                let enumerate: EnumerateInstanceVersion = std::mem::transmute(p);
+                let mut v = 0u32;
+                (enumerate(&mut v) == VK_SUCCESS as u32).then_some(v)
+            }
+        };
 
         let app = ApplicationInfo {
             s_type: ST_APPLICATION_INFO,
@@ -1295,7 +1521,7 @@ impl Vk {
             application_version: 0,
             p_engine_name: std::ptr::null(),
             engine_version: 0,
-            api_version: API_VERSION_1_1,
+            api_version: instance_api_version(loader_version),
         };
         let ici = InstanceCreateInfo {
             s_type: ST_INSTANCE_CREATE_INFO,
@@ -1402,6 +1628,12 @@ impl Vk {
         let name_bytes = &props[20..20 + 256];
         let name_len = name_bytes.iter().position(|&b| b == 0).unwrap_or(0);
         let device_name = String::from_utf8_lossy(&name_bytes[..name_len]).into_owned();
+        // The device's own identity words (the same properties block): vendor, device, type and
+        // the vendor-packed driver version.
+        let (vendor_id, device_id, device_type, driver_version) = {
+            let p = &*(props.as_ptr() as *const PhysicalDeviceProperties);
+            (p.vendor_id, p.device_id, p.device_type, p.driver_version)
+        };
         // the timestamp tick period (ns): read via the typed layout so the compiler owns the offset
         let timestamp_period = (*(props.as_ptr() as *const PhysicalDeviceProperties))
             .limits
@@ -1414,6 +1646,60 @@ impl Vk {
         let max_shared = (*(props.as_ptr() as *const PhysicalDeviceProperties))
             .limits
             .max_compute_shared_memory_size;
+        // The alignment a storage-buffer offset must satisfy, and how many dynamic storage
+        // descriptors one set holds: both device numbers, read from the same properties block.
+        let min_storage_buffer_offset_alignment = (*(props.as_ptr()
+            as *const PhysicalDeviceProperties))
+            .limits
+            .min_storage_buffer_offset_alignment;
+        let max_dynamic_storage_buffers = (*(props.as_ptr() as *const PhysicalDeviceProperties))
+            .limits
+            .max_descriptor_set_storage_buffers_dynamic;
+        // **The device's SUBGROUP WIDTH.** Not in `VkPhysicalDeviceProperties`: it rides the pNext
+        // chain of `VkPhysicalDeviceProperties2` (Vulkan 1.1 core, or
+        // `VK_KHR_get_physical_device_properties2`). A hardcoded 32 is a portability defect: an
+        // 8-lane device (llvmpipe) executes a `subgroupMax` over 8 lanes and every layout that
+        // assumed the reduction spanned 32 reads lanes it never reduced.
+        let get_props2 = {
+            // The core name only: the KHR alias is legal only with the extension enabled at
+            // instance creation, and this loader never enables it.
+            let c = std::ffi::CString::new("vkGetPhysicalDeviceProperties2").unwrap();
+            let p = gipa(instance, c.as_ptr());
+            if p.is_null() {
+                return Err(
+                    "the device exposes no VkPhysicalDeviceSubgroupProperties query \
+                     (needs a Vulkan 1.1 instance); the subgroup width is a device query, not an \
+                     assumption"
+                        .into(),
+                );
+            }
+            std::mem::transmute::<*const c_void, GetDeviceProps2>(p)
+        };
+        let mut sub = PhysicalDeviceSubgroupProperties {
+            s_type: ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES,
+            p_next: std::ptr::null_mut(),
+            subgroup_size: 0,
+            supported_stages: 0,
+            supported_operations: 0,
+            quad_operations_in_all_stages: 0,
+            subgroup_size_control: 0,
+            max_compute_workgroup_subgroups: 0,
+            required_subgroup_size_stages: 0,
+        };
+        // The head is typed and aligned; the driver writes `properties` and fills `sub` through
+        // the pNext chain it was handed.
+        let mut props2: PhysicalDeviceProperties2 = std::mem::zeroed();
+        props2.s_type = ST_PHYSICAL_DEVICE_PROPERTIES2;
+        props2.p_next = (&mut sub as *mut PhysicalDeviceSubgroupProperties).cast();
+        get_props2(pd, &mut props2);
+        let subgroup_size = sub.subgroup_size;
+        if subgroup_size == 0 || !subgroup_size.is_power_of_two() {
+            return Err(format!(
+                "the device reports subgroup size {subgroup_size}: a Vulkan subgroup is a \
+                 nonzero power of two lanes"
+            )
+            .into());
+        }
 
         // Does this device expose the pipeline-executable readout? Enumerate its extensions.
         let enum_dext = vk_fn!(
@@ -1442,6 +1728,48 @@ impl Vk {
             }
             println!("EXT_TOTAL: {}", names.len());
         }
+        // The SM count and the warps per SM: a second properties2 query chained through the
+        // device's `VK_NV_shader_sm_builtins` struct when the extension is present (Orca item 749).
+        let has_sm_builtins = exts
+            .iter()
+            .any(|e| cstr(&e.extension_name) == "VK_NV_shader_sm_builtins");
+        let (sm_count, warps_per_sm) = if has_sm_builtins {
+            let mut sm = PhysicalDeviceShaderSMBuiltinsPropertiesNV {
+                s_type: ST_PHYSICAL_DEVICE_SHADER_SM_BUILTINS_PROPERTIES_NV,
+                p_next: std::ptr::null_mut(),
+                shader_sm_count: 0,
+                shader_warps_per_sm: 0,
+            };
+            sub.p_next = (&mut sm as *mut PhysicalDeviceShaderSMBuiltinsPropertiesNV).cast();
+            let mut props2: PhysicalDeviceProperties2 = std::mem::zeroed();
+            props2.s_type = ST_PHYSICAL_DEVICE_PROPERTIES2;
+            props2.p_next = (&mut sub as *mut PhysicalDeviceSubgroupProperties).cast();
+            get_props2(pd, &mut props2);
+            (Some(sm.shader_sm_count), Some(sm.shader_warps_per_sm))
+        } else {
+            (None, None)
+        };
+        // The driver's own name and version (Orca item 909 defect 3): `VK_KHR_driver_properties`
+        // is core from Vulkan 1.2, so on a 1.2+ instance the struct rides the properties2 chain
+        // with no extension enabled; an older instance leaves the strings empty and the identity
+        // line says so.
+        let (driver_name, driver_info) = if instance_api_version(loader_version) >= API_VERSION_1_2
+        {
+            let mut driver = PhysicalDeviceDriverProperties {
+                s_type: ST_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
+                p_next: std::ptr::null_mut(),
+                driver_id: 0,
+                driver_name: [0; 256],
+                driver_info: [0; 256],
+            };
+            let mut props2: PhysicalDeviceProperties2 = std::mem::zeroed();
+            props2.s_type = ST_PHYSICAL_DEVICE_PROPERTIES2;
+            props2.p_next = (&mut driver as *mut PhysicalDeviceDriverProperties).cast();
+            get_props2(pd, &mut props2);
+            (cstr(&driver.driver_name), cstr(&driver.driver_info))
+        } else {
+            (String::new(), String::new())
+        };
         let has_exec = exts
             .iter()
             .any(|e| cstr(&e.extension_name) == "VK_KHR_pipeline_executable_properties");
@@ -1744,23 +2072,48 @@ impl Vk {
         // query availability but never captures the counter on this driver → reads back 0)
         let gdpa: GetDeviceProcAddr =
             std::mem::transmute(load_fn(gipa, instance, "vkGetDeviceProcAddr"));
+        let dpa_alias = |name: &str| -> *const c_void {
+            for cand in device_entry_names(name) {
+                let p = gdpa(device, cand.as_ptr());
+                if !p.is_null() {
+                    return p;
+                }
+            }
+            std::ptr::null()
+        };
         let dpa = |name: &str| -> *const c_void {
-            let c = std::ffi::CString::new(name).unwrap();
-            let p = gdpa(device, c.as_ptr());
-            assert!(!p.is_null(), "{name} not found via vkGetDeviceProcAddr");
+            let p = dpa_alias(name);
+            assert!(
+                !p.is_null(),
+                "{name} (or its KHR/EXT alias) not found via vkGetDeviceProcAddr"
+            );
             p
+        };
+        // Vulkan 1.3 promoted entry points: an ICD may export them only as the instance
+        // trampoline (lavapipe has no device-level vkCmdWriteTimestamp2). The trampoline issues
+        // the same command; on such a device the timestamp counter may read 0 - the reason the
+        // device form is preferred above - and every row is still computed.
+        let dpa13 = |name: &str| -> *const c_void {
+            let p = dpa_alias(name);
+            if !p.is_null() {
+                return p;
+            }
+            let c = std::ffi::CString::new(name).unwrap();
+            let q = gipa(instance, c.as_ptr());
+            assert!(!q.is_null(), "{name} not found via either proc-addr");
+            q
         };
         let create_query_pool: CreateQueryPool = std::mem::transmute(dpa("vkCreateQueryPool"));
         let cmd_reset_query_pool: CmdResetQueryPool =
             std::mem::transmute(dpa("vkCmdResetQueryPool"));
         let cmd_write_timestamp2_f: CmdWriteTimestamp2 =
-            std::mem::transmute(dpa("vkCmdWriteTimestamp2"));
+            std::mem::transmute(dpa13("vkCmdWriteTimestamp2"));
         let cmd_pipeline_barrier2_f: CmdPipelineBarrier2 =
-            std::mem::transmute(dpa("vkCmdPipelineBarrier2"));
+            std::mem::transmute(dpa13("vkCmdPipelineBarrier2"));
         let get_query_results: GetQueryPoolResults =
             std::mem::transmute(dpa("vkGetQueryPoolResults"));
         let reset_query_pool_host: Option<ResetQueryPool> =
-            has_hqr.then(|| std::mem::transmute::<_, ResetQueryPool>(dpa("vkResetQueryPool")));
+            has_hqr.then(|| std::mem::transmute::<_, ResetQueryPool>(dpa13("vkResetQueryPool")));
 
         // a persistent pipeline cache; the driver stores its compiled cubin in the serialized blob
         let create_cache = vk_fn!(gipa, instance, "vkCreatePipelineCache", CreatePipelineCache);
@@ -1792,7 +2145,16 @@ impl Vk {
             queue,
             family,
             device_name,
+            vendor_id,
+            device_id,
+            device_type,
+            driver_version,
+            driver_name,
+            driver_info,
             max_shared,
+            min_storage_buffer_offset_alignment,
+            max_dynamic_storage_buffers,
+            subgroup_size,
             mem,
             create_buffer: vk_fn!(gipa, instance, "vkCreateBuffer", CreateBuffer),
             buf_req: vk_fn!(
@@ -1871,6 +2233,8 @@ impl Vk {
             destroy_buffer: vk_fn!(gipa, instance, "vkDestroyBuffer", DestroyBuffer),
             free_memory: vk_fn!(gipa, instance, "vkFreeMemory", FreeMemory),
             unmap: vk_fn!(gipa, instance, "vkUnmapMemory", UnmapMemory),
+            destroy_device: vk_fn!(gipa, instance, "vkDestroyDevice", DestroyDevice),
+            destroy_instance: vk_fn!(gipa, instance, "vkDestroyInstance", DestroyInstance),
             timestamp_period,
             timestamp_valid_bits,
             create_query_pool,
@@ -1932,8 +2296,15 @@ impl Vk {
             }),
             has_coopmat,
             has_f64,
+            sm_count,
+            warps_per_sm,
             allocs: Mutex::new(Vec::new()),
             mapped: Mutex::new(Vec::new()),
+            alloc_bytes: std::sync::atomic::AtomicU64::new(0),
+            alloc_peak: std::sync::atomic::AtomicU64::new(0),
+            cpool: std::sync::Mutex::new(None),
+            cpool_count: std::sync::atomic::AtomicU64::new(0),
+            cbuf_count: std::sync::atomic::AtomicU64::new(0),
         })
     }
 
@@ -2236,6 +2607,7 @@ impl Vk {
             (self.alloc_mem)(self.device, &mai, std::ptr::null(), &mut memory),
             "vkAllocateMemory",
         );
+        self.account_alloc(req.size, index);
         check(
             (self.bind_buf)(self.device, buffer, memory, 0),
             "vkBindBufferMemory",
@@ -2271,6 +2643,47 @@ impl Vk {
     /// The mapping is leaked deliberately: the imported allocation must outlive every submit that
     /// reads it, and this buffer lives for the process. `size` is rounded UP to a page, which the
     /// import alignment requires (`minImportedHostPointerAlignment`, 4 KB on this device).
+    /// Count one successful `vkAllocateMemory` of `bytes` at memory type `index` into the
+    /// allocation high-water mark when the type's heap is device-local (Orca item 578).
+    fn account_alloc(&self, bytes: u64, index: u32) {
+        let heap = self.mem.memory_types[index as usize].heap_index as usize;
+        let device_local = heap < self.mem.memory_heap_count as usize
+            && self.mem.memory_heaps[heap].flags & MEMORY_DEVICE_LOCAL != 0;
+        if !device_local {
+            return;
+        }
+        let total = self
+            .alloc_bytes
+            .fetch_add(bytes, std::sync::atomic::Ordering::Relaxed)
+            + bytes;
+        self.alloc_peak
+            .fetch_max(total, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Bytes of device-local memory this runtime holds (the allocation high-water mark's level;
+    /// Orca item 578).
+    pub fn allocation_bytes(&self) -> u64 {
+        self.alloc_bytes.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// The peak of [`Vk::allocation_bytes`] since [`Vk::load`] or the last [`Vk::reset_allocation_peak`].
+    pub fn allocation_peak_bytes(&self) -> u64 {
+        self.alloc_peak.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Re-arm the peak at the current level (a stage-boundary instrument resets it per stage).
+    ///
+    /// Not atomic against a concurrent allocation on another thread: a `Vk::buffer` landing
+    /// between the level load and the peak store leaves the peak below the level until the next
+    /// allocation bumps it. The instrument's reader runs on the chain's own thread, between
+    /// stages, where no allocation races it; a multi-threaded caller re-arms after its threads
+    /// join.
+    pub fn reset_allocation_peak(&self) {
+        let now = self.allocation_bytes();
+        self.alloc_peak
+            .store(now, std::sync::atomic::Ordering::Relaxed);
+    }
+
     pub unsafe fn buffer_from_host_ptr(
         &self,
         path: &std::path::Path,
@@ -2302,6 +2715,19 @@ impl Vk {
 
     /// # Safety
     /// as [`Self::buffer_from_host_ptr`].
+    #[cfg(windows)]
+    unsafe fn buffer_from_mapping(
+        &self,
+        _path: Option<&std::path::Path>,
+        _size: u64,
+        _usage: u32,
+    ) -> Option<(Handle, Handle, *mut c_void)> {
+        // Decline before opening or truncating a backing file.
+        eprintln!("host-ptr: POSIX mapping unavailable on Windows, using RAM");
+        None
+    }
+
+    #[cfg(unix)]
     unsafe fn buffer_from_mapping(
         &self,
         path: Option<&std::path::Path>,
@@ -2576,6 +3002,84 @@ impl Vk {
         self.ssbo_set_at(&at)
     }
 
+    /// The count of distinct storage-buffer bindings a SPIR-V module declares: the highest
+    /// `OpDecorate Binding` over its `StorageBuffer` variables, plus one (0 when the module
+    /// declares none, or is not SPIR-V). [`Vk::ssbo_set_checked`] refuses a handle list that
+    /// under-covers this count, so a step can no longer bind four handles to a six-binding
+    /// module and silently renumber every later binding. Ported from the serving crate's vendored
+    /// copy of this runtime (Orca item 578); the serving chain's device tests audit every recorded
+    /// step's handle count against it.
+    pub fn storage_binding_count(code: &[u8]) -> u32 {
+        // OpVariable is 59 in this stack's own encoding table (`gpu::nn::Kb` - the same table every
+        // module here is built from); 43 is OpConstant.
+        const OP_VARIABLE: u16 = 59;
+        const OP_DECORATE: u16 = 71;
+        const STORAGE_BUFFER_CLASS: u32 = 12;
+        const DECORATION_BINDING: u32 = 33;
+        if code.len() % 4 != 0 {
+            return 0;
+        }
+        let words: Vec<u32> = code
+            .chunks_exact(4)
+            .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        if words.first() != Some(&0x0723_0203) {
+            return 0;
+        }
+        // two passes: decorations may precede their target's OpVariable in the stream
+        let mut ssbos: Vec<u32> = Vec::new();
+        let mut i = 5; // the five header words
+        while i < words.len() {
+            let (wc, op) = ((words[i] >> 16) as usize, (words[i] & 0xffff) as u16);
+            if wc == 0 {
+                break; // a zero word count cannot advance; refuse to spin
+            }
+            // OpVariable: result type, result id, storage class
+            if op == OP_VARIABLE && i + 3 < words.len() && words[i + 3] == STORAGE_BUFFER_CLASS {
+                ssbos.push(words[i + 2]);
+            }
+            i += wc;
+        }
+        let mut best: Option<u32> = None;
+        let mut i = 5;
+        while i < words.len() {
+            let (wc, op) = ((words[i] >> 16) as usize, (words[i] & 0xffff) as u16);
+            if wc == 0 {
+                break;
+            }
+            // OpDecorate: target, decoration, operand - Binding keeps the bound value at +3
+            if op == OP_DECORATE && i + 3 < words.len() && words[i + 2] == DECORATION_BINDING {
+                if ssbos.contains(&words[i + 1]) {
+                    best = Some(best.map_or(words[i + 3], |b| b.max(words[i + 3])));
+                }
+            }
+            i += wc;
+        }
+        best.map_or(0, |b| b + 1)
+    }
+
+    /// [`Vk::ssbo_set`] with the module's declared binding count as a floor: a handle list that
+    /// under-covers it is refused at RECORD time, by name, instead of renumbering every later
+    /// binding at dispatch (Orca item 578).
+    ///
+    /// # Safety
+    /// as [`Vk::ssbo_set`].
+    pub unsafe fn ssbo_set_checked(
+        &self,
+        code: &[u8],
+        buffers: &[Handle],
+        step: &str,
+    ) -> (Handle, Handle) {
+        let declared = Self::storage_binding_count(code);
+        assert!(
+            buffers.len() as u32 >= declared,
+            "gpu::vulkan::ssbo_set_checked: step '{step}' under-binds {} handles against a module \
+             declaring {declared} storage-buffer bindings - refusing at record time",
+            buffers.len(),
+        );
+        self.ssbo_set(buffers)
+    }
+
     /// [`Self::ssbo_set`] with a byte offset per buffer: the descriptor points `offset` bytes into
     /// the buffer, so one allocation can serve several chunk-local views (the KD attention face's
     /// per-chunk dispatch).
@@ -2734,27 +3238,87 @@ impl Vk {
         pipeline
     }
 
-    /// Allocate one primary command buffer from a pool created with the RESET_COMMAND_BUFFER flag
-    /// (bit 1, vk.xml) so the single buffer can be re-recorded every submit — the persistent-command
-    /// buffer that kills the per-dispatch `vkCreateCommandPool` (MILESTONE 3: a training step fires
-    /// dozens of dispatches; a fresh pool each was the bench's dominant host cost). Reset with
-    /// [`Vk::reset_cb`] before each re-begin.
+    /// Allocate one primary command buffer from the device's pool.
+    ///
+    /// # Cost
+    ///
+    /// One `VkCommandBuffer`, never freed: `Vk` has no `Drop` and resolves no
+    /// `vkFreeCommandBuffers`, `vkDestroyCommandPool` or `vkDestroyDevice`, so the buffer lives
+    /// until the process exits. Until Orca item 662 this call also created a `VkCommandPool` per
+    /// call and dropped the handle: the item 579 lane read 1-3 MB of host memory per pool on its
+    /// device, so a caller on a per-step path (that lane's chain called it twice per attention
+    /// layer every four positions) leaked about 2.5 pools per position. The pool is now the
+    /// device's one; the buffer still costs one allocation that nothing reclaims, so a per-step,
+    /// per-position or per-layer caller holds one [`Vk::reusable_command_buffer`] and re-records
+    /// it with [`Vk::reset_cb`]. This form is for construction and one-shot work;
+    /// [`Vk::command_buffers_allocated`] counts the calls. `tests/gpu_command_pool_walk.rs` holds
+    /// the walks that read the counters flat.
+    pub unsafe fn command_buffer(&self) -> CommandBuffer {
+        self.alloc_command_buffer()
+    }
+
+    /// Allocate the one primary command buffer a per-step caller keeps: reset it with
+    /// [`Vk::reset_cb`] once its last submission has completed ([`Vk::submit_wait`] drains the
+    /// queue), then `begin` again. The pool carries
+    /// `VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT` for exactly this reset.
+    ///
+    /// # Cost
+    ///
+    /// As [`Vk::command_buffer`]: one allocation, once per caller and not once per step. Before
+    /// Orca item 662 this call also created a pool per call; one per layer was bounded, one per
+    /// step was not.
     pub unsafe fn reusable_command_buffer(&self) -> CommandBuffer {
-        let cpci = CommandPoolCreateInfo {
-            s_type: ST_COMMAND_POOL_CREATE_INFO,
-            p_next: std::ptr::null(),
-            flags: 0x2, // VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT
-            queue_family_index: self.family,
+        self.alloc_command_buffer()
+    }
+
+    /// Command pools created through this runtime since [`Vk::load`]: 0 before the first
+    /// command-buffer allocation, 1 after it.
+    pub fn command_pools_created(&self) -> u64 {
+        self.cpool_count.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Command buffers allocated through this runtime since [`Vk::load`]. Nothing frees one, so
+    /// a walk that allocates nothing reads this flat.
+    pub fn command_buffers_allocated(&self) -> u64 {
+        self.cbuf_count.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// One primary command buffer from the device's pool, creating the pool on the first call.
+    /// The pool lock spans both: `vkAllocateCommandBuffers` makes pool access externally
+    /// synchronized. A `check` panic inside the guard poisons it; the next caller takes the guard
+    /// anyway, because a failed create leaves `None` and a failed allocate leaves the pool intact.
+    ///
+    /// Complexity: O(1) time and space on the host after the first call; one `VkCommandBuffer` of
+    /// driver memory per call.
+    unsafe fn alloc_command_buffer(&self) -> CommandBuffer {
+        let mut cpool = self
+            .cpool
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let pool = match *cpool {
+            Some(pool) => pool,
+            None => {
+                let cpci = CommandPoolCreateInfo {
+                    s_type: ST_COMMAND_POOL_CREATE_INFO,
+                    p_next: std::ptr::null(),
+                    flags: 0x2, // VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT
+                    queue_family_index: self.family,
+                };
+                let mut pool: Handle = 0;
+                check(
+                    (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut pool),
+                    "vkCreateCommandPool",
+                );
+                self.cpool_count
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                *cpool = Some(pool);
+                pool
+            }
         };
-        let mut cpool: Handle = 0;
-        check(
-            (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut cpool),
-            "vkCreateCommandPool",
-        );
         let cbai = CommandBufferAllocateInfo {
             s_type: ST_COMMAND_BUFFER_ALLOCATE_INFO,
             p_next: std::ptr::null(),
-            command_pool: cpool,
+            command_pool: pool,
             level: COMMAND_BUFFER_LEVEL_PRIMARY,
             command_buffer_count: 1,
         };
@@ -2763,40 +3327,14 @@ impl Vk {
             (self.alloc_cbufs)(self.device, &cbai, &mut cb),
             "vkAllocateCommandBuffers",
         );
+        self.cbuf_count
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         cb
     }
 
     /// Reset a command buffer for re-recording (the pool must allow individual resets).
     pub unsafe fn reset_cb(&self, cb: CommandBuffer) {
         check((self.reset_cb)(cb, 0), "vkResetCommandBuffer");
-    }
-
-    /// Allocate one primary command buffer from a fresh pool.
-    pub unsafe fn command_buffer(&self) -> CommandBuffer {
-        let cpci = CommandPoolCreateInfo {
-            s_type: ST_COMMAND_POOL_CREATE_INFO,
-            p_next: std::ptr::null(),
-            flags: 0,
-            queue_family_index: self.family,
-        };
-        let mut cpool: Handle = 0;
-        check(
-            (self.create_cpool)(self.device, &cpci, std::ptr::null(), &mut cpool),
-            "vkCreateCommandPool",
-        );
-        let cbai = CommandBufferAllocateInfo {
-            s_type: ST_COMMAND_BUFFER_ALLOCATE_INFO,
-            p_next: std::ptr::null(),
-            command_pool: cpool,
-            level: COMMAND_BUFFER_LEVEL_PRIMARY,
-            command_buffer_count: 1,
-        };
-        let mut cb: CommandBuffer = std::ptr::null_mut();
-        check(
-            (self.alloc_cbufs)(self.device, &cbai, &mut cb),
-            "vkAllocateCommandBuffers",
-        );
-        cb
     }
 
     pub unsafe fn begin(&self, cb: CommandBuffer) {
@@ -2995,6 +3533,143 @@ impl Vk {
         } else {
             // VK_TIMEOUT (or error): the kernel is still in flight — leak the fence, signal deadlock.
             false
+        }
+    }
+}
+
+/// Unmap every host mapping and destroy the device and instance.
+///
+/// `vkFreeMemory` already requires its memory to be unmapped, and nothing else unmaps the
+/// persistent staging/readback mappings at exit. The RTX 3060 driver tolerates a live device at
+/// process exit; the RTX 3090 Ti (550.163.01) faults, so the runtime tears its own objects down in
+/// the order Vulkan requires: idle queue, unmapped host memory, device, instance.
+impl Drop for Vk {
+    fn drop(&mut self) {
+        let Ok(mut mapped) = self.mapped.lock() else {
+            return;
+        };
+        for h in mapped.drain(..) {
+            unsafe { (self.unmap)(self.device, h) };
+        }
+        drop(mapped);
+        unsafe {
+            if !self.device.is_null() {
+                (self.destroy_device)(self.device, std::ptr::null());
+            }
+            if !self.instance.is_null() {
+                (self.destroy_instance)(self.instance, std::ptr::null());
+            }
+        }
+    }
+}
+
+#[cfg(all(test, unix, target_os = "linux"))]
+mod loader_tests {
+    use super::*;
+
+    /// The name handed to `dlopen` is the soname and one NUL: nothing after it. The bug this
+    /// pins passed a `&str` literal's `as_ptr()`, and the loader read on into the next literal.
+    #[test]
+    fn the_loader_name_is_the_soname_and_one_nul() {
+        let name = c_name("libvulkan.so.1");
+        assert_eq!(name.to_bytes(), b"libvulkan.so.1");
+        assert_eq!(name.as_bytes_with_nul().last(), Some(&0));
+        assert_eq!(&name.as_bytes_with_nul()[..9], b"libvulkan");
+    }
+
+    /// The real path opens a library every Linux host carries; the unterminated name read past
+    /// the literal and this returned NULL on the box.
+    #[test]
+    fn open_library_loads_a_present_soname() {
+        assert!(
+            !open_library("libm.so.6").is_null(),
+            "dlopen(libm.so.6) failed"
+        );
+    }
+
+    /// The instance asks for the loader's version, capped at 1.3; no enumerated version is 1.1.
+    #[test]
+    fn the_instance_version_is_the_loader_capped_at_1_3() {
+        assert_eq!(
+            instance_api_version(Some(1 << 22 | 4 << 12)),
+            API_VERSION_1_3
+        );
+        assert_eq!(instance_api_version(Some(API_VERSION_1_3)), API_VERSION_1_3);
+        assert_eq!(
+            instance_api_version(Some(1 << 22 | 2 << 12)),
+            1 << 22 | 2 << 12
+        );
+        assert_eq!(instance_api_version(None), API_VERSION_1_1);
+    }
+
+    /// Every device entry point is tried under its core name and both aliases.
+    #[test]
+    fn device_entry_names_take_the_core_khr_and_ext_names() {
+        let names = device_entry_names("vkCmdWriteTimestamp2");
+        let spelled: Vec<&[u8]> = names.iter().map(|c| c.to_bytes()).collect();
+        assert_eq!(
+            spelled,
+            [
+                &b"vkCmdWriteTimestamp2"[..],
+                b"vkCmdWriteTimestamp2KHR",
+                b"vkCmdWriteTimestamp2EXT"
+            ]
+        );
+    }
+
+    /// **The subgroup query writes `VkPhysicalDeviceProperties2` and no more.** The driver writes
+    /// the full 824-byte properties member at offset 16; a struct that stopped short of that is a
+    /// stack overwrite the compiler cannot see (the first round's `[u8; 4096]` was the mirror
+    /// defect, a misaligned head). A 32-byte canary behind the struct must survive the call.
+    #[test]
+    fn the_subgroup_query_writes_only_its_struct() {
+        let vk = match unsafe { Vk::load() } {
+            Ok(vk) => vk,
+            Err(e) => {
+                println!("SKIP: no Vulkan device: {e}");
+                return;
+            }
+        };
+        unsafe {
+            let lib = load_lib("libvulkan.so.1");
+            assert!(!lib.is_null());
+            let gipa: GetProcAddr =
+                std::mem::transmute(dlsym_step(lib, b"vkGetInstanceProcAddr\0"));
+            let c = std::ffi::CString::new("vkGetPhysicalDeviceProperties2").unwrap();
+            let p = gipa(vk.instance, c.as_ptr());
+            if p.is_null() {
+                println!("SKIP: no vkGetPhysicalDeviceProperties2");
+                return;
+            }
+            let f: GetDeviceProps2 = std::mem::transmute(p);
+            #[repr(C)]
+            struct Guarded {
+                props: PhysicalDeviceProperties2,
+                canary: [u64; 4],
+            }
+            const CANARY: [u64; 4] = [0xA5A5_A5A5_A5A5_A5A5; 4];
+            let mut g: Guarded = std::mem::zeroed();
+            g.canary = CANARY;
+            let mut sub = PhysicalDeviceSubgroupProperties {
+                s_type: ST_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES,
+                p_next: std::ptr::null_mut(),
+                subgroup_size: 0,
+                supported_stages: 0,
+                supported_operations: 0,
+                quad_operations_in_all_stages: 0,
+                subgroup_size_control: 0,
+                max_compute_workgroup_subgroups: 0,
+                required_subgroup_size_stages: 0,
+            };
+            g.props.s_type = ST_PHYSICAL_DEVICE_PROPERTIES2;
+            g.props.p_next = (&mut sub as *mut PhysicalDeviceSubgroupProperties).cast();
+            f(vk.pd, &mut g.props);
+            assert_eq!(
+                g.canary, CANARY,
+                "the driver wrote past VkPhysicalDeviceProperties2"
+            );
+            assert_eq!(sub.subgroup_size, vk.subgroup_size);
+            println!("canary intact, subgroup {}", sub.subgroup_size);
         }
     }
 }

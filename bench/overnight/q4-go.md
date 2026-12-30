@@ -82,7 +82,7 @@ owner; nothing was launched.**
 ## 5. Morning sequence (local route)
 
 ```sh
-cd /home/lucas/models/qwen3-8b
+cd /home/user/models/qwen3-8b
 curl -L -C - --retry 5 --retry-delay 5 -o Qwen3-8B-Q4_K_M.gguf \
   https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q4_K_M.gguf
 stat -c %s Qwen3-8B-Q4_K_M.gguf          # 5027783488
@@ -94,17 +94,17 @@ The URL is the stock repo: HEAD reports `x-linked-size: 5027783488` and
 means the prefix is not the official head: delete it and re-download from 0.
 
 ```sh
-cd /home/lucas/Workspace/apeiron-nq
-DATA=/home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
+cd /home/user/Workspace/apeiron-nq
+DATA=/home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw
+TOK=/home/user/models/arelath/nq8b/tokenizer.json
 S="systemd-run --user --scope -q -p MemoryMax=3600M -p MemorySwapMax=0 --"
 APEIRON_THREADS=4 timeout 10800 $S target/release/examples/ppl \
-  --model /home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf \
+  --model /home/user/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf \
   --tokenizer $TOK --data $DATA --tokens 2048 --skip 2048 --ctx 2048 \
   --head-batch 16 --kernel q8act --second-half        # Q4 window 2
 APEIRON_THREADS=4 timeout 10800 $S target/release/examples/ppl \
-  --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf \
-  --pack /home/lucas/models/arelath/nq8b-late-v4/model.nqp \
+  --model /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf \
+  --pack /home/user/models/arelath/nq8b-late-v4/model.nqp \
   --tokenizer $TOK --data $DATA --tokens 2048 --skip 2048 --ctx 2048 \
   --head-batch 16 --kernel q8act --second-half        # NQ window 2
 ```

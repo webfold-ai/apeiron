@@ -162,6 +162,7 @@ $REPO_DIR/nous/src/engine/num/f32_convert.rs
 $REPO_DIR/nous/src/engine/num/dequant.rs
 $REPO_DIR/nous/src/engine/ops/matvec.rs
 $REPO_DIR/nous/src/engine/attn.rs
+$REPO_DIR/nous/src/engine/attn/i8.rs
 $REPO_DIR/nous/src/engine/mixer.rs
 $REPO_DIR/nous/src/engine/ops/lm_head.rs
 $REPO_DIR/nous/src/engine/ops/sampler.rs
@@ -267,7 +268,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::kern::bitplane::x86' # simd-twin: AVX2 bitplane interval, twin = the scalar bitplane path
     --opaque 'crate::kern::matmat::q5_0_block_kdots_avx2' # simd-twin
     --opaque 'crate::chart::q8_0_row_kcols_avx2' # simd-twin
-    --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable
+    --opaque 'crate::chart::_::decode_step_avx2' # simd-twin: twin = decode_step_portable; the wildcard covers every FastBlockDecoder's AVX2 step, the IQ4_XS and IQ4_NL decoders included (a `{impl _ for _}` form is not a pattern Charon parses)
     --opaque 'crate::mixer::f32_carrier::stage2_gated_norm_f32_avx2_inner' # simd-twin: twin = stage2_gated_norm_f32_scalar
     --opaque 'crate::mixer::conv_f32::range_avx2' # simd-twin: twin = range_scalar
     --opaque 'crate::attn::f32_core::attn_tile8_avx2' # simd-twin: tile of attn_core_f32_strided_scalar
@@ -314,6 +315,7 @@ SERVING_OPAQUE=(
     --opaque 'crate::step::softmax::attn_tile_enabled' # process-flag: APEIRON_ATTN_TILE
     --opaque 'crate::mixer::exact_scan' # process-flag: APEIRON_EXACT_SCAN
     --opaque 'crate::mixer::carrier_from_env' # process-flag: APEIRON_F32_CARRIER
+    --opaque 'crate::attn::kv_bits' # process-flag: APEIRON_KV_BITS (the int4 K carrier's width dial, read once per process)
     --opaque 'crate::mixer::head_slices_setting' # process-flag: APEIRON_HEAD_SLICES
     --opaque 'crate::trace' # instrumentation: counters and APEIRON_TRACE; no effect on computed values
     --opaque 'crate::loader::optional_f64' # load-config: GGUF float metadata (f32/f64/int widening)
@@ -348,9 +350,15 @@ SERVING_OPAQUE=(
     --opaque 'crate::loader::nq::_::nq_proj_pooled' # unsupported: Vec::as_slice function item
     --opaque 'crate::loader::nq::_::nq_qkv_shared' # unsupported: early returns inside loops
     --opaque 'crate::loader::nq::_::nq_ffn_single' # unsupported: early returns inside loops
+    --opaque 'crate::format::quant::iq_grids::IQ2_XXS_GRID' # format table: the IQ2_XXS lattice (the lattice family)
+    --opaque 'crate::format::quant::iq_grids::IQ2_XS_GRID' # format table: the IQ2_XS lattice (the lattice family)
+    --opaque 'crate::format::quant::iq_grids::IQ2_S_GRID' # format table: the IQ2_S lattice (the lattice family)
+    --opaque 'crate::format::quant::iq_grids::IQ1_S_GRID' # format table: the IQ1_S lattice (the lattice family)
     --opaque 'crate::mixer::range_q32' # unsupported: could not match the contexts
     --opaque 'crate::step::_::step_qkv_sched' # unsupported: could not match the contexts
     --opaque 'crate::step::cols::_::proj_cols' # unsupported: loop fixed-point context mismatch
+    --opaque 'crate::step::cols::_::compose_cols_recirculated' # unsupported: returns inside nested loops
+    --opaque 'crate::step::recirc::mix_l2' # unsupported: early returns inside loops
     --opaque 'crate::step::cols::_::ffn_cols_tap' # unsupported: the tap tape's two mutable buffers
     --opaque 'crate::step::cols::_::run' # unsupported: the pool task bodies' match contexts
     --opaque 'crate::step::cols::lowest_key' # unsupported: could not match the contexts
@@ -363,6 +371,21 @@ SERVING_OPAQUE=(
     --opaque 'crate::step::softmax::TILE_SCRATCH' # host: thread-local RefCell buffer
     --opaque 'crate::step::softmax::take_scratch' # host: thread-local RefCell buffer
     --opaque 'crate::step::softmax::put_scratch' # host: thread-local RefCell buffer
+)
+# Format constants the generated Lean cannot elaborate (Orca items 719 and 725): the IQ lattice
+# tables, transcribed by tools/item719-iq-grids.py from ggml-common.h. Aeneas emits each as
+# `Array.make n [..]`, and the Lean elaborator fails a literal of 512+ entries with "maximum
+# recursion depth has been reached" at any `maxRecDepth` (measured on the pinned lean4: 512, 1024
+# and 2048 fail, 256 elaborates), so `lake build ApeironWord` fails on them. Charon's `--opaque`
+# does not reach constants; `opaque-tables.py` turns the `def`s into `axiom`s after generation,
+# and `boundary-axioms.txt` admits them as one family (the lattice a code indexes). The short
+# sign/mask tables and the delta stay transparent.
+LEAN_OPAQUE_TABLES=(
+    quant.iq_grids.IQ2_XXS_GRID
+    quant.iq_grids.IQ2_XS_GRID
+    quant.iq_grids.IQ2_S_GRID
+    quant.iq_grids.IQ1_S_GRID
+    quant.iq_grids.IQ3_S_GRID
 )
 
 run_extract() {
@@ -638,6 +661,10 @@ run_extract() {
         --start-from crate::word_kv_state_new \
         --start-from crate::word_kv_append \
         --start-from crate::word_attn_head \
+        --start-from crate::word_i4_quantise_row \
+        --start-from crate::word_i4_dot_codes \
+        --start-from crate::word_i4_sign4 \
+        --start-from crate::word_i4_nibble_slot \
         --start-from crate::word_parabolic_push \
         --start-from crate::word_parabolic_read \
         --start-from crate::word_argmax_fixed \
@@ -858,6 +885,8 @@ run_extract() {
     # The patched model defines the externals in `strip-modeled-axioms.py`; drop their stubs so the
     # generated bodies resolve to the model. Any other axiom stays for `audit` to reject.
     python3 "$PROOF_DIR/strip-modeled-axioms.py" "$dest_dir/$GENERATED"
+    # The format tables Lean cannot elaborate become axioms the audit admits by name.
+    python3 "$PROOF_DIR/opaque-tables.py" "$dest_dir/$GENERATED" "${LEAN_OPAQUE_TABLES[@]}"
 }
 
 # Fail-closed audit. `sorry`/`admit` are never admissible and any `axiom` outside

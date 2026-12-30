@@ -21,7 +21,7 @@ The source carries one binary sign-rank linear per `attn_qkv`, `attn_output`, `f
 
 Both writes stream: the source and the outputs are never all resident. Usage:
 
-  nq_convert.py --source qwen3-8b-nanoquant.gguf --out-dir /home/lucas/models/arelath/nq8b
+  nq_convert.py --source qwen3-8b-nanoquant.gguf --out-dir /home/user/models/arelath/nq8b
   nq_convert.py --source ... --out-dir ... --dense-ref Qwen3-8B.Q8_0.gguf --residual 1
   nq_convert.py --source ... --out-dir ... --dense-ref Qwen3-8B.Q8_0.gguf \
                 --keep-dense 0:q --keep-dense 0:up

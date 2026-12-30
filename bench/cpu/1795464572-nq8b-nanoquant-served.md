@@ -42,9 +42,9 @@ BF16, the embedding and head as Q8_0. No dense reference and no residual plane.
 ```
 systemd-run --user --unit=nq-serve -p MemoryMax=2600M -p MemorySwapMax=0 -- \
   ./serve/target/release/nq-serve \
-    --model /home/lucas/models/arelath/nq8b-nq/skeleton.gguf \
-    --pack /home/lucas/models/arelath/nq8b-nq/model.nqp \
-    --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json \
+    --model /home/user/models/arelath/nq8b-nq/skeleton.gguf \
+    --pack /home/user/models/arelath/nq8b-nq/model.nqp \
+    --tokenizer /home/user/models/arelath/nq8b/tokenizer.json \
     --bind 127.0.0.1:8080 --model-name nq-qwen3-8b \
     --max-tokens 64 --kernel q8act \
     --drop-system --system "You are a helpful assistant." --stop-at-sentence

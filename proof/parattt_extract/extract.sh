@@ -44,5 +44,14 @@ mkdir -p "$HERE/gen"
 
 python3 "$PROOF_DIR/strip-modeled-axioms.py" "$HERE/gen/ParaTTT.lean"
 sed -i 's/[[:blank:]]*$//' "$HERE/gen/ParaTTT.lean"
-cp "$HERE/gen/ParaTTT.lean" "$PROOF_DIR/ParaTTT.lean"
+# This root only needs externals supplied by the pinned Lean model. Do not
+# replace a previously checked file with a stub or a partial translation.
+out="$HERE/gen/ParaTTT.lean"
+if ! grep -Eq '^def word_delta_step([[:space:]]|$)' "$out" ||
+   ! grep -Eq '^def parattt[.]delta_step([[:space:]]|$)' "$out" ||
+   grep -Eq '(^|[[:space:]])(axiom|sorry|admit|opaque)([[:space:]]|$)' "$out"; then
+    echo "extract: incomplete ParaTTT translation or unmodeled external" >&2
+    exit 1
+fi
+cp "$out" "$PROOF_DIR/ParaTTT.lean"
 echo "wrote $PROOF_DIR/ParaTTT.lean"

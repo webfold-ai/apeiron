@@ -11,7 +11,7 @@ use crate::engine::EngineError;
 // resolves to the same `nous/src/engine/num/dequant_lowbit.rs` whether this module is `crate::engine::num::dequant`
 // or the extraction unit's `#[path]`-declared root module.
 #[path = "dequant_lowbit.rs"]
-mod lowbit;
+pub(crate) mod lowbit;
 
 /// Decode an `f16` bit pattern into Q32.32 exactly.
 ///
@@ -89,7 +89,8 @@ fn push_prefix(out: &mut Vec<i64>, vals: &[i64; QK_K], take: usize) {
 /// Every supported product is exact integer arithmetic: the `f16` scale decodes exactly to Q32.32
 /// and the integer code multiplies it, with no intermediate shift and no rounding. Supported:
 /// `F16`, `BF16`, `Q8_0`, `Q5_0`, `Q4_K`, `Q6_K`, `Q2_K`, `Q3_K`, `Q1_0`, `Q2_0`, `PQ2_0`,
-/// `TQ2_0`, `TQ1_0`, `PTQ1_0`.
+/// `TQ2_0`, `TQ1_0`, `PTQ1_0`, `IQ4_XS`, `IQ4_NL` and the seven IQ lattice carriers (`IQ2_XXS`,
+/// `IQ2_XS`, `IQ2_S`, `IQ1_S`, `IQ3_XXS`, `IQ3_S`, `IQ1_M`).
 ///
 /// # Errors
 ///
@@ -109,6 +110,9 @@ pub fn dequant_row_fixed(
         quant::GGML_TYPE_Q5_0 => dequant_q5_0_row(raw, n_elems, out),
         quant::GGML_TYPE_Q4_K => dequant_q4_k_row(raw, n_elems, out),
         quant::GGML_TYPE_Q6_K => dequant_q6_k_row(raw, n_elems, out),
+        quant::GGML_TYPE_IQ4_XS => dequant_iq4_xs_row(raw, n_elems, out),
+        quant::GGML_TYPE_IQ4_NL => dequant_iq4_nl_row(raw, n_elems, out),
+        t if crate::engine::ops::fused::iq_lattice_type(t) => dequant_iq_row(t, raw, n_elems, out),
         quant::GGML_TYPE_Q2_K => dequant_q2_k_row(raw, n_elems, out),
         quant::GGML_TYPE_Q3_K => dequant_q3_k_row(raw, n_elems, out),
         quant::GGML_TYPE_Q1_0 => lowbit::dequant_q1_0_row(raw, n_elems, out),
@@ -606,6 +610,214 @@ fn dequant_q4_k_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<()
             Err(e) => {
                 err = Some(e);
                 ok = false;
+            }
+        }
+        block += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok(())
+}
+
+/// `IQ4_XS` block `block`'s `f16` scale (Q32.32), its eight signed sub-block scales and its 256
+/// four-bit codes.
+fn iq4_xs_block(
+    raw: &[u8],
+    block: usize,
+) -> Result<(i64, [i32; quant::IQ4_XS_GROUPS], [u8; QK_K]), EngineError> {
+    let blk = block_slice(raw, block, quant::IQ4_XS_BLOCK_BYTES)?;
+    let d = f16_to_fixed(quant::iq4_xs_d(blk)?)?;
+    let scales = quant::iq4_xs_scales(blk)?;
+    let codes = quant::iq4_xs_codes(blk)?;
+    Ok((d, scales, codes))
+}
+
+/// `IQ4_XS` row: `w = d·(ls − 32)·lattice[code]`, eight 32-weight groups per 256-weight block,
+/// the code looked up in the fixed `IQ4_NL` int8 lattice.
+///
+/// The group and lane loops carry a `bool` failure flag and stop on the first refusal, so no `?`
+/// and no early `return` appears inside either loop.
+fn dequant_iq4_xs_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<(), EngineError> {
+    let blocks = n_elems.div_ceil(QK_K);
+    let mut block = 0usize;
+    let mut ok = true;
+    let mut err: Option<EngineError> = None;
+    while block < blocks && ok {
+        match iq4_xs_block(raw, block) {
+            Ok((d, scales, codes)) => {
+                let take = QK_K.min(n_elems - block * QK_K);
+                let mut vals = [0i64; QK_K];
+                let mut group = 0usize;
+                while group < quant::IQ4_XS_GROUPS && ok {
+                    let slope = match mul(d, i64::from(scales[group])) {
+                        Ok(slope) => slope,
+                        Err(e) => {
+                            err = Some(e);
+                            ok = false;
+                            0
+                        }
+                    };
+                    let mut lane = 0usize;
+                    while lane < 32 && ok {
+                        let lattice =
+                            i64::from(quant::KVALUES_IQ4NL[usize::from(codes[32 * group + lane])]);
+                        match mul(slope, lattice) {
+                            Ok(v) => vals[32 * group + lane] = v,
+                            Err(e) => {
+                                err = Some(e);
+                                ok = false;
+                            }
+                        }
+                        lane += 1;
+                    }
+                    group += 1;
+                }
+                if ok {
+                    push_prefix(out, &vals, take);
+                }
+            }
+            Err(e) => {
+                err = Some(e);
+                ok = false;
+            }
+        }
+        block += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok(())
+}
+
+/// `IQ4_NL` block `block`'s `f16` scale (Q32.32) and its 32 four-bit codes.
+fn iq4_nl_block(raw: &[u8], block: usize) -> Result<(i64, [u8; quant::IQ4_NL_QK]), EngineError> {
+    let blk = block_slice(raw, block, quant::IQ4_NL_BLOCK_BYTES)?;
+    let d = f16_to_fixed(quant::iq4_nl_d(blk)?)?;
+    let codes = quant::iq4_nl_codes(blk)?;
+    Ok((d, codes))
+}
+
+/// `IQ4_NL` row: `w = d·lattice[code]`, one 32-weight group per 18-byte block, the code looked
+/// up in the fixed `IQ4_NL` int8 lattice. The lane loop carries a `bool` failure flag and stops on
+/// the first refusal, so no `?` and no early `return` appears inside it.
+fn dequant_iq4_nl_row(raw: &[u8], n_elems: usize, out: &mut Vec<i64>) -> Result<(), EngineError> {
+    let blocks = n_elems.div_ceil(quant::IQ4_NL_QK);
+    let mut block = 0usize;
+    let mut ok = true;
+    let mut err: Option<EngineError> = None;
+    while block < blocks && ok {
+        match iq4_nl_block(raw, block) {
+            Ok((d, codes)) => {
+                let take = quant::IQ4_NL_QK.min(n_elems - block * quant::IQ4_NL_QK);
+                let mut vals = [0i64; quant::IQ4_NL_QK];
+                let mut lane = 0usize;
+                while lane < quant::IQ4_NL_QK && ok {
+                    let lattice = i64::from(quant::KVALUES_IQ4NL[usize::from(codes[lane])]);
+                    match mul(d, lattice) {
+                        Ok(v) => vals[lane] = v,
+                        Err(e) => {
+                            err = Some(e);
+                            ok = false;
+                        }
+                    }
+                    lane += 1;
+                }
+                if ok {
+                    let mut l = 0usize;
+                    while l < take {
+                        out.push(vals[l]);
+                        l += 1;
+                    }
+                }
+            }
+            Err(e) => {
+                err = Some(e);
+                ok = false;
+            }
+        }
+        block += 1;
+    }
+    if let Some(e) = err {
+        return Err(e);
+    }
+    Ok(())
+}
+
+/// The seven IQ lattice carriers' row: `w = d·(2·sub[j/16] + 1)/2^slope_shift · lattice[j]` over
+/// the carrier view of each 32-lane sub-block (`quant::iq_group`: the int8 lattice value with its
+/// sign, the two scale codes, the slope's shift), exactly in Q32.32. The slope
+/// `d·(2·sub + 1) >> slope_shift` is a whole number for every finite `f16` `d`
+/// (`IqGroup::slopes_q32` checks it), so no weight is rounded.
+///
+/// The block and lane loops carry a `bool` failure flag and stop on the first refusal, so no `?`
+/// and no early `return` appears inside either loop.
+fn dequant_iq_row(
+    ggml_type: u32,
+    raw: &[u8],
+    n_elems: usize,
+    out: &mut Vec<i64>,
+) -> Result<(), EngineError> {
+    let (_, bb) =
+        quant::block_geom(ggml_type).ok_or(EngineError::UnsupportedEmbeddingQuant { ggml_type })?;
+    let blocks = n_elems.div_ceil(QK_K);
+    let mut block = 0usize;
+    let mut ok = true;
+    let mut err: Option<EngineError> = None;
+    while block < blocks && ok {
+        let blk = match block_slice(raw, block, bb) {
+            Ok(b) => b,
+            Err(e) => {
+                err = Some(e);
+                ok = false;
+                &[][..]
+            }
+        };
+        if ok {
+            match quant::iq_d(ggml_type, blk)
+                .map_err(EngineError::Quant)
+                .and_then(f16_to_fixed)
+            {
+                Ok(d) => {
+                    let take = QK_K.min(n_elems - block * QK_K);
+                    let mut vals = [0i64; QK_K];
+                    let mut ib = 0usize;
+                    while ib < quant::IQ3_GROUPS && ok {
+                        match quant::iq_group(ggml_type, blk, ib)
+                            .map_err(EngineError::Quant)
+                            .and_then(|g| {
+                                g.slopes_q32(d)
+                                    .ok_or(EngineError::FixedOverflow)
+                                    .map(|s| (g, s))
+                            }) {
+                            Ok((g, slopes)) => {
+                                let mut lane = 0usize;
+                                while lane < 32 && ok {
+                                    match mul(slopes[lane / 16], i64::from(g.lattice[lane])) {
+                                        Ok(v) => vals[32 * ib + lane] = v,
+                                        Err(e) => {
+                                            err = Some(e);
+                                            ok = false;
+                                        }
+                                    }
+                                    lane += 1;
+                                }
+                            }
+                            Err(e) => {
+                                err = Some(e);
+                                ok = false;
+                            }
+                        }
+                        ib += 1;
+                    }
+                    if ok {
+                        push_prefix(out, &vals, take);
+                    }
+                }
+                Err(e) => {
+                    err = Some(e);
+                    ok = false;
+                }
             }
         }
         block += 1;

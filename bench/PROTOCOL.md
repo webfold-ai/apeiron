@@ -43,14 +43,14 @@ is run on this checkpoint.
 
 | input | path | sha256 |
 |---|---|---|
-| text | `/home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw` | `173c87a53759e020…` |
-| tokenizer | `/home/lucas/models/arelath/nq8b/tokenizer.json` | recorded in the run log |
+| text | `/home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw` | `173c87a53759e020…` |
+| tokenizer | `/home/user/models/arelath/nq8b/tokenizer.json` | recorded in the run log |
 | items | `bench/quality/items/<task>-100.jsonl` (screen), `<task>-200.jsonl` (confirm) | `bench/quality/items/SHA256SUMS` |
 | bar | `Qwen3-8B-Q4_K_M.gguf` | `d98cdcbd03e17ce4…` |
 | standard bar | `Qwen_Qwen3-8B-Q4_K_M.gguf` (bartowski) | `54fffa050078e984…` |
 | near-lossless | `Qwen3-8B-Q8_0.gguf` | recorded in the run log |
-| skeleton | `/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf` | recorded in the run log |
-| pack | `/home/lucas/models/arelath/nq8b-late-v4/model.nqp` | `271fd5a7…` |
+| skeleton | `/home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf` | recorded in the run log |
+| pack | `/home/user/models/arelath/nq8b-late-v4/model.nqp` | `271fd5a7…` |
 
 The bar files are the two Q4_K_M images because GOAL Q2 names one Q4_K_M and the standard image is
 3.2 % better in PPL than the official one. A receipt that quotes only one says which.

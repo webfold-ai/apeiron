@@ -310,6 +310,7 @@ unsafe fn dispatch(
             MEMORY_HOST_VISIBLE | MEMORY_HOST_COHERENT,
         )
         .expect("readback buffer");
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     rec_gemv(vk, cb, &gemv);

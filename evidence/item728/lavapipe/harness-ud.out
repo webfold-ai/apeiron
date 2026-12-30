@@ -1,0 +1,60 @@
+head uncommitted-source 2026-12-21T00:19:08Z host: the box (8 threads), llvmpipe (lavapipe: VK_ICD_FILENAMES=VK_DRIVER_FILES=lvp_icd.json, DEC_PDL=0), CPU only, device asserted llvmpipe (APEIRON_EXPECT_DEVICE), binary q5_k_gemv 74655bddd2c29bff
+command: q5_k_gemv 
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+q5_k DP4A vs the exact fold [real blk.32.ffn_gate_exps.weight (ffn_gate_exps, 512 rows x k=2048)]: max abs 2.561137080192566e-8, max rel 1.90945891389977e-5, epilogue bound 6.656721902718876e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.6641308775433572e-8, bound 2.0651722183716303e-4
+q5_k decode shape m=512 k=2048: DP4A 0.386 us/row, scalar GEMV 1.037 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.32.ffn_up_exps.weight (ffn_up_exps, 512 rows x k=2048)]: max abs 3.14321368932724e-8, max rel 2.71290107776161e-4, epilogue bound 7.090385641471408e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.743256916597602e-8, bound 2.1994392778799943e-4
+q5_k decode shape m=512 k=2048: DP4A 0.374 us/row, scalar GEMV 1.042 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.0.ffn_down_exps.weight (ffn_down_exps, 512 rows x k=512)]: max abs 5.3551048040390015e-9, max rel 4.3385106226763936e-5, epilogue bound 5.741179384399775e-7
+q5_k scalar GEMV vs the exact f64 fold: max abs 5.542915459955111e-9, bound 1.63265242403704e-5
+q5_k decode shape m=512 k=512: DP4A 0.182 us/row, scalar GEMV 0.330 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.attn_k.weight (attn_k, 512 rows x k=2048)]: max abs 2.2118911147117615e-8, max rel 5.5192206860391314e-5, epilogue bound 5.7054070754201935e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 2.057169012914528e-8, bound 1.7699581142424647e-4
+q5_k decode shape m=512 k=2048: DP4A 0.383 us/row, scalar GEMV 1.035 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.attn_output.weight (attn_output, 512 rows x k=4096)]: max abs 7.916241884231567e-8, max rel 5.145444566410538e-5, epilogue bound 4.7975111163462564e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 6.044672318239463e-8, bound 1.5113831584548931e-3
+q5_k decode shape m=512 k=4096: DP4A 0.633 us/row, scalar GEMV 1.978 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.attn_q.weight (attn_q, 512 rows x k=2048)]: max abs 3.585591912269592e-8, max rel 2.8162327656612714e-5, epilogue bound 1.5787246248372133e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 2.4460860004182905e-8, bound 4.898048021942936e-4
+q5_k decode shape m=512 k=2048: DP4A 0.371 us/row, scalar GEMV 1.028 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.attn_v.weight (attn_v, 512 rows x k=2048)]: max abs 4.959292709827423e-8, max rel 1.761007766044248e-5, epilogue bound 1.0924734726067142e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 3.692775862873532e-8, bound 3.389119075060121e-4
+q5_k decode shape m=512 k=2048: DP4A 0.382 us/row, scalar GEMV 1.032 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.ffn_down_shexp.weight (ffn_down_shexp, 512 rows x k=512)]: max abs 1.30385160446167e-8, max rel 1.216234295374661e-5, epilogue bound 9.481046647774605e-7
+q5_k scalar GEMV vs the exact f64 fold: max abs 6.2104845710564405e-9, bound 2.695710081884739e-5
+q5_k decode shape m=512 k=512: DP4A 0.185 us/row, scalar GEMV 0.335 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.ffn_gate_shexp.weight (ffn_gate_shexp, 512 rows x k=2048)]: max abs 2.3050233721733093e-8, max rel 7.332168812404304e-5, epilogue bound 7.260573462911091e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.874468580354005e-8, bound 2.251890265074219e-4
+q5_k decode shape m=512 k=2048: DP4A 0.366 us/row, scalar GEMV 1.031 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.ffn_up_shexp.weight (ffn_up_shexp, 512 rows x k=2048)]: max abs 1.7229467630386353e-8, max rel 5.2940865053734975e-5, epilogue bound 1.1989608649898287e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.5120008356461767e-8, bound 3.7198489388512446e-4
+q5_k decode shape m=512 k=2048: DP4A 0.376 us/row, scalar GEMV 1.030 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.hc_attn_down_inject.weight (hc_attn_down_inject, 260 rows x k=8192)]: max abs 1.771841198205948e-7, max rel 1.3661538922283492e-5, epilogue bound 6.067397800725571e-4
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.3566591405833606e-7, bound 1.925799181150456e-2
+q5_k decode shape m=260 k=8192: DP4A 2.174 us/row, scalar GEMV 4.566 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.hc_attn_up.weight (hc_attn_up, 512 rows x k=256)]: max abs 1.932494342327118e-8, max rel 6.9065423949471735e-6, epilogue bound 1.549108255005649e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 3.7306563172023743e-8, bound 3.960507375297406e-5
+q5_k decode shape m=512 k=256: DP4A 0.141 us/row, scalar GEMV 0.201 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.hc_ffn_down_inject.weight (hc_ffn_down_inject, 260 rows x k=8192)]: max abs 1.601874828338623e-7, max rel 8.646719261777696e-5, epilogue bound 4.571907628576066e-4
+q5_k scalar GEMV vs the exact f64 fold: max abs 8.972597242973279e-8, bound 1.4511602597681028e-2
+q5_k decode shape m=260 k=8192: DP4A 2.112 us/row, scalar GEMV 4.216 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.hc_ffn_up.weight (hc_ffn_up, 512 rows x k=256)]: max abs 2.1653249859809875e-8, max rel 2.104130407990886e-5, epilogue bound 9.127641784067997e-7
+q5_k scalar GEMV vs the exact f64 fold: max abs 2.1680534700863063e-8, bound 2.3347693352326893e-5
+q5_k decode shape m=512 k=256: DP4A 0.132 us/row, scalar GEMV 0.201 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.nextn.eh_proj.weight (nextn.eh_proj, 512 rows x k=4096)]: max abs 3.3760443329811096e-8, max rel 5.864567585883334e-5, epilogue bound 1.1981565241053066e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.656798076510313e-8, bound 3.77406844845829e-4
+q5_k decode shape m=512 k=4096: DP4A 0.632 us/row, scalar GEMV 1.629 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.nextn.hc_head_down.weight (nextn.hc_head_down, 256 rows x k=8192)]: max abs 3.206077963113785e-7, max rel 6.378399459111726e-5, epilogue bound 5.638937634638297e-4
+q5_k scalar GEMV vs the exact f64 fold: max abs 8.85079316503834e-8, bound 1.789844009393149e-2
+q5_k decode shape m=256 k=8192: DP4A 2.391 us/row, scalar GEMV 5.569 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.40.nextn.hc_head_up.weight (nextn.hc_head_up, 512 rows x k=256)]: max abs 1.1408701539039612e-8, max rel 1.2856775520699409e-4, epilogue bound 1.0204206254971204e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 1.727858034428209e-8, bound 2.6128173601536187e-5
+q5_k decode shape m=512 k=256: DP4A 0.153 us/row, scalar GEMV 0.206 us/row (median of 21)
+q5_k DP4A vs the exact fold [real token_embd.weight (token_embd, 512 rows x k=2048)]: max abs 7.916241884231567e-9, max rel 1.2455516014234875e-4, epilogue bound 3.3621344429461686e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 6.298307653196389e-9, bound 1.0429367230876951e-4
+q5_k decode shape m=512 k=2048: DP4A 0.359 us/row, scalar GEMV 1.009 us/row (median of 21)
+q5_k all classes: DP4A worst max abs 3.206077963113785e-7 (rel 2.71290107776161e-4), scalar worst max abs 1.3566591405833606e-7 (bound 1.925799181150456e-2); the chart face == dequantize_row_q5_K on every probed block
+rc=0
+LAVAPIPE-DONE

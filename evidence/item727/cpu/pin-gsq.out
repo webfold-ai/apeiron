@@ -1,0 +1,18 @@
+head 02766fb3 2026-12-21T05:14:32Z host: the box (8 threads), toolchain: rustc 1.96.0 (ac68faa20 2026-05-25), no Vulkan device (VK_ICD_FILENAMES nonexistent), binaries 2953d6088e17dad1 864477eaa28f5129 
+
+running 1 test
+280 Q8_0 tensors as 320 groups through pack_group (one per tensor and the chain's shexp gate/up and attn q/k/v pairs): all Carrier::Q8, stored GGUF bytes 582123520 (1.0625 B/w), carrier 616366080 B (1.125 B/w: codes + dm), weights 547880960, f32 expansions 0
+  class ffn_down_shexp: 40 tensors
+  class ffn_gate_shexp: 80 tensors
+  class ffn_up_shexp: 80 tensors
+  class hc_attn_down_inject: 40 tensors
+  class hc_attn_up: 40 tensors
+  class hc_ffn_down_inject: 40 tensors
+  class hc_ffn_up: 40 tensors
+mixed group [blk.0.ffn_down_shexp.weight, blk.40.ffn_down_exps.weight] -> refused: ["blk.0.ffn_down_shexp.weight", "blk.40.ffn_down_exps.weight"]: a Q8_0 tensor (blk.0.ffn_down_shexp.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 512); pack_group refuses it rather than re-chart it
+ragged k -> refused: ["blk.0.ffn_down_shexp.weight"]: a Q8_0 tensor (blk.0.ffn_down_shexp.weight) is served only as stored — whole 32-weight blocks of one type per group (k = 528); pack_group refuses it rather than re-chart it
+test q8_0_through_the_chain_loader_expands_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 1.26s
+
+rc=0

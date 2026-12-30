@@ -1,0 +1,22 @@
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running unittests src/lib.rs ($HOME/factory/.target/apeiron-shared/release/deps/nous-83090764991796ae)
+
+running 15 tests
+test engine::loader::tests::config_interprets_float_metadata_at_the_boundary ... ok
+test engine::loader::tests::config_refuses_more_layers_than_tensors ... ok
+test engine::loader::tests::config_resolves_from_qwen2_metadata ... ok
+test engine::loader::tests::hadamard_meta_absent_version_leaves_config_unchanged ... ok
+test engine::loader::tests::hadamard_meta_accepts_each_sign_mode ... ok
+test engine::loader::tests::hadamard_meta_refuses_each_fork_rejection ... ok
+test engine::loader::tests::quant_kind_classifies_known_ids ... ok
+test engine::loader::tests::table_records_checked_extent_and_quant_kind ... ok
+test engine::loader::tests::table_records_iq2_iq1_as_stored ... ok
+test engine::loader::tests::table_records_iq3_iq1m_as_stored ... ok
+test engine::loader::tests::table_records_iq4_nl_as_stored ... ok
+test engine::loader::tests::table_records_iq4_xs_as_stored ... ok
+test engine::loader::tests::table_records_q5_0_geometry_and_checks_the_extent ... ok
+test engine::loader::tests::table_records_q5_k_as_stored ... ok
+test engine::loader::tests::table_refuses_a_tensor_past_eof ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 961 filtered out; finished in 0.00s
+

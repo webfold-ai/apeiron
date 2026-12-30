@@ -1,0 +1,16 @@
+# Repeat runs: the spread the rows carry (the same committed image fa1e1422 on both cards)
+# Each row is one hold, and inside it the mean of 5 dispatches. The RTX 3060 rows are
+# single runs (one hold per configuration); the RTX 3090 Ti rows below are three runs.
+
+# RTX 3090 Ti, m=4096 k=14336, n=512 (us/row, TFLOPS)
+# head       IQ4_XS            Q4_K              IQ4_NL
+# 9d327292   0.258 / 56.86     0.224 / 65.56     0.315 / 46.59
+# 3e43ad29   0.259 / 56.73     0.223 / 65.92     0.316 / 46.52
+# 3e43ad29+  0.259 / 56.63     0.225 / 65.21     0.316 / 46.48
+# spread     +-0.4%            +-0.6%            +-0.1%
+# (the kernel image is the same in all three; only the test file differs)
+
+# RTX 3060, the committed image, one hold (committed-rows.txt): single runs
+# IQ4_XS 0.155 / 0.335 / 0.644 us/row = 11.87 / 21.90 / 22.80 TFLOPS at n=64/256/512
+# Q4_K   0.121 / 0.290 / 0.533 = 15.21 / 25.34 / 27.52
+# IQ4_NL 0.164 / 0.390 / 0.740 = 11.16 / 18.81 / 19.84

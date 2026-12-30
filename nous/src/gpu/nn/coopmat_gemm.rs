@@ -29,6 +29,12 @@
 //! activation chart (XQ, XS, SX) and OUT to a multiple of [`TILE_BN`] rows, as the DP4A path pads to
 //! its `bt`; the kernel carries no token guard. `m % 16 == 0`; rows past `m` in the last row tile are
 //! clamped on load and not stored; `k % (32·TILE_KB) == 0`.
+//!
+//! **The tail (Orca item 720).** [`coopmat_gemm_tail_module`] / [`coopmat_gemm_pq2_tail_module`] take
+//! the dispatch's real token count: fragments whose first token is at or past it (rounded up to a
+//! [`TOK_FRAG`]-token fragment) are padding and do no work, so a 32-row chunk runs one column of
+//! fragments instead of the two the 64-token tile pads it to. Same image, one constant ([`SPEC_TOK`]);
+//! the live fragments' arithmetic is the untailed kernel's, bit for bit.
 
 use crate::gpu::simt::Carrier;
 
@@ -38,6 +44,9 @@ pub const TILE_BM: u32 = 128;
 pub const TILE_BN: u32 = 64;
 /// Chart blocks per shared-memory stage (the shader's `KB`): `k` must be a multiple of `32·TILE_KB`.
 pub const TILE_KB: u32 = 2;
+/// The tail's granularity: a fragment is 16 tokens wide, so a real-token count is rounded up to
+/// this before it reaches the kernel ([`coopmat_gemm_tail_module`]).
+pub const TOK_FRAG: u32 = 16;
 
 /// The `glslc` invocation that produced [`COOPMAT_GEMM_SPV`] from `nous/src/gpu/spirv/coopmat_gemm.comp`
 /// (append `<source> -o <output>`).
@@ -63,6 +72,13 @@ const SPEC_SMOFF: u32 = 5;
 const SPEC_KSPLIT: u32 = 6;
 const SPEC_PLANEB: u32 = 7;
 const SPEC_Q6: u32 = 8;
+const SPEC_IQ4XS: u32 = 9;
+const SPEC_IQ4NL: u32 = 10;
+const SPEC_PQ2: u32 = 11;
+/// The tail's real-token count (the shader's `TOK`); [`TOK_NONE`] is the untailed kernel.
+const SPEC_TOK: u32 = 12;
+/// `TOK`'s default: every fragment of every tile is live.
+const TOK_NONE: u32 = u32::MAX;
 
 /// Rewrite the default value of every 32-bit `OpSpecConstant` whose `SpecId` is a key of `vals`.
 /// Panics when a requested `SpecId` is absent: a constant left at its default is a different kernel.
@@ -111,11 +127,136 @@ pub fn coopmat_gemm_module(m: u32, k: u32, carrier: Carrier) -> Vec<u32> {
     coopmat_gemm_module_from(COOPMAT_GEMM_SPV, m, k, carrier)
 }
 
+/// [`coopmat_gemm_module`] as bytes.
+pub fn coopmat_gemm_bytes(m: u32, k: u32, carrier: Carrier) -> Vec<u8> {
+    to_bytes(&coopmat_gemm_module(m, k, carrier))
+}
+
+/// **The PQ2_0 carrier as stored, through the cooperative-matrix int8 GEMM** (Orca item 717).
+///
+/// The chart is `crate::engine::pq2_0_chart_layout`'s pair, nothing else: binding 0 = the k-packed
+/// code words `W[c·m + r]` (16 two-bit codes, weights `16c..16c+15`, the file's bytes), binding 3 =
+/// the STORED scale face `DM[g·⌈m/2⌉ + r/2]` (the file's `f16 d` of 128-group `g`, the even row in the
+/// low half and the odd row in the high). The kernel widens each 2-bit code to s8 by the phase mask
+/// (the raw code `q ∈ 0..3`, no table, no weight value formed), forms `lo = -d` in the kernel, and
+/// applies the per-32-block epilogue `(d·q)·sx + lo·xs` — `gemv_dp4a_pq2_module`'s law
+/// `d·(Σ_j sx_j·Σ q·xq_j − Σ_j xs_j)`, the `-d·xs` term carrying the `-1` of `w = d·(q-1)` over the
+/// block's true activation sum. The s32 accumulator of each K32 MMA is the DP4A gemv's `Σ q·xq` bit
+/// for bit; the f32 face differs from that gemv's only by the reassociation of `d` (inside the four
+/// sub-block terms instead of outside their sum), the class `gpu_pq2_offset`'s DM32 pin bounds.
+///
+/// No `dm32` scratch is built: the four 32-blocks of a group read the one stored word. The
+/// carrier bytes are the stored bytes (`m·(k/128)·34` for even `m`).
+///
+/// Bindings as every chart GEMM: 0 = W, 1 = XQ (`uvec4`, 16 int8 a token per 16 k), 2 = OUT (f32,
+/// `t·m + r`, rows padded to a multiple of [`TILE_BN`]), 3 = DM (the stored face), 4 = XS, 5 = SX.
+/// Dispatch [`coopmat_gemm_groups`]`(m, tokens)`.
+///
+/// # Panics
+///
+/// Unless `k % 128 == 0` (PQ2_0 groups are 128 weights), `m` is a positive multiple of 16 and `k` a
+/// multiple of `32·TILE_KB`.
+pub fn coopmat_gemm_pq2_module(m: u32, k: u32) -> Vec<u32> {
+    assert!(
+        k % 128 == 0,
+        "PQ2_0 scale groups are 128 weights: k % 128 == 0, k = {k}"
+    );
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        Carrier::Q2,
+        0,
+        0,
+        0,
+        1,
+        true,
+        TOK_NONE,
+    )
+}
+
+/// [`coopmat_gemm_pq2_module`] as bytes.
+pub fn coopmat_gemm_pq2_bytes(m: u32, k: u32) -> Vec<u8> {
+    to_bytes(&coopmat_gemm_pq2_module(m, k))
+}
+
+/// **The PQ2_0 coopmat GEMM with the tail** (Orca item 720): [`coopmat_gemm_pq2_module`] over the
+/// first `tokens` token rows only, `tokens` rounded up to [`TOK_FRAG`]. A 16-token fragment whose
+/// first token is at or past that count is the caller's padding: it runs no MMA, fetches no
+/// activation and stores nothing, while its workgroup still stages the weight tile and reaches
+/// every barrier. The live fragments' arithmetic is the untailed kernel's, bit for bit; OUT's
+/// padding rows are left as the caller wrote them. The dispatch is [`coopmat_gemm_groups`]`(m, tokens)`
+/// — the same grid — and the chart is padded to [`TILE_BN`] rows as before.
+///
+/// # Panics
+///
+/// As [`coopmat_gemm_pq2_module`], and on `tokens == 0`.
+pub fn coopmat_gemm_pq2_tail_module(m: u32, k: u32, tokens: u32) -> Vec<u32> {
+    assert!(
+        k % 128 == 0,
+        "PQ2_0 scale groups are 128 weights: k % 128 == 0, k = {k}"
+    );
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        Carrier::Q2,
+        0,
+        0,
+        0,
+        1,
+        true,
+        tok_constant(tokens),
+    )
+}
+
+/// [`coopmat_gemm_pq2_tail_module`] as bytes.
+pub fn coopmat_gemm_pq2_tail_bytes(m: u32, k: u32, tokens: u32) -> Vec<u8> {
+    to_bytes(&coopmat_gemm_pq2_tail_module(m, k, tokens))
+}
+
+/// [`coopmat_gemm_module`] with the tail: the plain (unfused, unsplit) chart GEMM over the first
+/// `tokens` token rows, `tokens` rounded up to [`TOK_FRAG`] — the shape the chain's narrow chunk
+/// dispatches (item 720). Dispatch [`coopmat_gemm_groups`]`(m, tokens)`.
+///
+/// # Panics
+///
+/// As [`coopmat_gemm_module`], and on `tokens == 0`.
+pub fn coopmat_gemm_tail_module(m: u32, k: u32, carrier: Carrier, tokens: u32) -> Vec<u32> {
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        carrier,
+        0,
+        0,
+        0,
+        1,
+        false,
+        tok_constant(tokens),
+    )
+}
+
+/// [`coopmat_gemm_tail_module`] as bytes.
+pub fn coopmat_gemm_tail_bytes(m: u32, k: u32, carrier: Carrier, tokens: u32) -> Vec<u8> {
+    to_bytes(&coopmat_gemm_tail_module(m, k, carrier, tokens))
+}
+
+/// The `TOK` constant of a tail at `tokens`: the count rounded up to a fragment's 16 tokens.
+///
+/// # Panics
+///
+/// On `tokens == 0` or a count that rounds past `u32::MAX - 15`.
+fn tok_constant(tokens: u32) -> u32 {
+    assert!(tokens > 0, "the tail carries at least one real token row");
+    tokens.div_ceil(TOK_FRAG) * TOK_FRAG
+}
+
 /// [`coopmat_gemm_module`] over another compile of `nous/src/gpu/spirv/coopmat_gemm.comp` (a tile variant
 /// built with `-DBM= -DBN= -DSGM= -DSGN= -DKB=`; `examples/gemm_bench.rs --variants` sweeps them).
 /// The `k` check here is the committed `TILE_KB`'s; a variant with a larger `KB` needs its own.
 pub fn coopmat_gemm_module_from(spv: &[u8], m: u32, k: u32, carrier: Carrier) -> Vec<u32> {
-    coopmat_gemm_specialized(spv, m, k, carrier, 0, 0, 0, 1)
+    coopmat_gemm_specialized(spv, m, k, carrier, 0, 0, 0, 1, false, TOK_NONE)
 }
 
 /// The kernel as [`coopmat_gemm_module`] with the chart's sum stream at float offset `smoff` and its
@@ -128,7 +269,18 @@ pub fn coopmat_gemm_chart_module(
     scoff: u32,
     smoff: u32,
 ) -> Vec<u32> {
-    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, carrier, 0, scoff, smoff, 1)
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        carrier,
+        0,
+        scoff,
+        smoff,
+        1,
+        false,
+        TOK_NONE,
+    )
 }
 
 /// [`coopmat_gemm_chart_module`] as bytes.
@@ -164,7 +316,18 @@ pub fn coopmat_gemm_swiglu_module(
         matches!(dpw_out, 1 | 2 | 4),
         "the down chart's dpw is 1, 2 or 4, not {dpw_out}"
     );
-    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, carrier, dpw_out, scoff, smoff, 1)
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        carrier,
+        dpw_out,
+        scoff,
+        smoff,
+        1,
+        false,
+        TOK_NONE,
+    )
 }
 
 /// [`coopmat_gemm_swiglu_module`] as bytes.
@@ -190,10 +353,20 @@ fn coopmat_gemm_specialized(
     scoff: u32,
     smoff: u32,
     ksplit: u32,
+    pq2: bool,
+    tok: u32,
 ) -> Vec<u32> {
     assert!(
         ksplit >= 1 && (fuse == 0 || ksplit == 1),
         "ksplit is at least 1 and the SwiGLU epilogue does not split"
+    );
+    assert!(
+        tok == TOK_NONE || (fuse == 0 && tok % TOK_FRAG == 0),
+        "the tail is the plain GEMM's (no SwiGLU epilogue) and its token count is a multiple of {TOK_FRAG}: fuse = {fuse}, tok = {tok}"
+    );
+    assert!(
+        !pq2 || (fuse == 0 && carrier == Carrier::Q2 && ksplit == 1),
+        "the PQ2_0 face is the plain GEMM over Q2's code plane: no fusion, no split, carrier {carrier:?}"
     );
     assert!(
         k % (32 * TILE_KB) == 0 && (k / 32 / TILE_KB) >= ksplit,
@@ -202,9 +375,15 @@ fn coopmat_gemm_specialized(
     assert!(
         matches!(
             carrier,
-            Carrier::Q8 | Carrier::Q4 | Carrier::Q2 | Carrier::Q5 | Carrier::Q6
+            Carrier::Q8
+                | Carrier::Q4
+                | Carrier::Q2
+                | Carrier::Q5
+                | Carrier::Q6
+                | Carrier::IQ4_XS
+                | Carrier::IQ4_NL
         ),
-        "coopmat GEMM serves the chart carriers Q8/Q4/Q2 and the two-plane Q5/Q6, not {carrier:?}"
+        "coopmat GEMM serves the chart carriers Q8/Q4/Q2, the two-plane Q5/Q6 and IQ4_XS, not {carrier:?}"
     );
     assert!(
         k % (32 * TILE_KB) == 0,
@@ -230,6 +409,10 @@ fn coopmat_gemm_specialized(
             (SPEC_KSPLIT, ksplit),
             (SPEC_PLANEB, carrier.plane_b_off(m, k)),
             (SPEC_Q6, u32::from(carrier == Carrier::Q6)),
+            (SPEC_IQ4XS, u32::from(carrier == Carrier::IQ4_XS)),
+            (SPEC_IQ4NL, u32::from(carrier == Carrier::IQ4_NL)),
+            (SPEC_PQ2, u32::from(pq2)),
+            (SPEC_TOK, tok),
         ],
     )
 }
@@ -250,7 +433,18 @@ pub fn coopmat_gemm_split_module(
     smoff: u32,
     ksplit: u32,
 ) -> Vec<u32> {
-    coopmat_gemm_specialized(COOPMAT_GEMM_SPV, m, k, carrier, 0, scoff, smoff, ksplit)
+    coopmat_gemm_specialized(
+        COOPMAT_GEMM_SPV,
+        m,
+        k,
+        carrier,
+        0,
+        scoff,
+        smoff,
+        ksplit,
+        false,
+        TOK_NONE,
+    )
 }
 
 /// [`coopmat_gemm_split_module`] as bytes.
@@ -299,11 +493,6 @@ pub fn splitk_reduce_bytes(m: u32, ksplit: u32) -> Vec<u8> {
 
 fn to_bytes(module: &[u32]) -> Vec<u8> {
     module.iter().flat_map(|w| w.to_le_bytes()).collect()
-}
-
-/// [`coopmat_gemm_module`] as bytes.
-pub fn coopmat_gemm_bytes(m: u32, k: u32, carrier: Carrier) -> Vec<u8> {
-    to_bytes(&coopmat_gemm_module(m, k, carrier))
 }
 
 /// Workgroup grid `(x, y)` for `m` rows and `tokens` tokens.
@@ -700,6 +889,41 @@ pub unsafe fn linear_bwd_weight_dispatch(
     lin_bf16_step(g, x, dy, dw, &d, tile_for(d.rows), "linear_bwd_weight")
 }
 
+/// The compiler the committed SPIR-V is checked against, in its own words: the freshness
+/// tests print it so a receipt names the compiler, and a byte mismatch says whether the
+/// compiler on PATH is the one the repository pins (Orca item 909 defect 5: the VROOOM run
+/// read a mismatch under a newer glslc as a stale artefact).
+pub fn glslc_version() -> String {
+    std::process::Command::new("glslc")
+        .arg("--version")
+        .output()
+        .ok()
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string()
+        })
+        .unwrap_or_default()
+}
+
+/// The mismatch message, shared by every freshness test: the pin is named, the compiler that
+/// ran is named, and the two routes (`tools/fetch-glslc.sh` on PATH, or a rebuild with the
+/// pinned compiler committed) are stated - never both at once.
+pub fn stale_message(committed: &str, args: &[&str], version: &str) -> String {
+    format!(
+        "src/gpu/spirv/{committed} is not what this glslc makes of the .comp (glslc {args:?}). \
+         The repository pins ONE compiler for the committed SPIR-V: tools/fetch-glslc.sh fetches \
+         LunarG's Vulkan SDK 1.4.321.1 and puts its glslc (glslang 15.4.0) on PATH; CI and the \
+         build box run it. glslc on PATH here reports: {version}. A different compiler's bytes \
+         differ with the source unchanged, so a mismatch under another compiler is an \
+         environment finding, not a stale artefact: put the pinned compiler on PATH, or rebuild \
+         the artefact WITH the pinned compiler and commit both - never both routes at once."
+    )
+}
+
 #[cfg(test)]
 mod tests {
     //! The capability probe and the freshness pins of the two committed faces. The bf16 face's
@@ -718,6 +942,8 @@ mod tests {
     fn fresh(args: &[&str], committed: &str, name: &str) {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/gpu/spirv");
         let out = std::env::temp_dir().join(format!("{name}_{}.spv", std::process::id()));
+        let version = super::glslc_version();
+        println!("glslc: {version}");
         let st = std::process::Command::new("glslc")
             .args(args)
             .arg(dir.join("coopmat_gemm.comp"))
@@ -731,8 +957,71 @@ mod tests {
         let want = std::fs::read(dir.join(committed)).expect("committed spv");
         assert!(
             got == want,
-            "src/gpu/spirv/{committed} is stale: recompile with glslc {args:?}"
+            "{}",
+            super::stale_message(committed, args, &version)
         );
+    }
+
+    /// The tail is the one image with the `TOK` constant changed: the PQ2 tail at 32 tokens differs
+    /// from the untailed PQ2 module in exactly one `OpSpecConstant`'s value (0xFFFFFFFF → 32), and
+    /// the count is rounded to a fragment (33 → 48); a zero count and a fused tail are refused.
+    #[test]
+    fn coopmat_tail_module_is_the_one_image_with_the_token_constant() {
+        use super::{DEC_SPEC_ID, OP_DECORATE, OP_SPEC_CONSTANT};
+        let (m, k) = (10240u32, 5120u32);
+        let full = super::coopmat_gemm_pq2_module(m, k);
+        let tail = super::coopmat_gemm_pq2_tail_module(m, k, 32);
+        assert_eq!(full.len(), tail.len(), "one image, one constant");
+        let diffs: Vec<usize> = full
+            .iter()
+            .zip(&tail)
+            .enumerate()
+            .filter(|(_, (a, b))| a != b)
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(diffs.len(), 1, "exactly the TOK SpecId's default differs");
+        let i = diffs[0];
+        assert_eq!(
+            (full[i - 3] & 0xffff, full[i], tail[i]),
+            (OP_SPEC_CONSTANT, super::TOK_NONE, 32)
+        );
+        let id = tail[i - 1];
+        let mut walk = 5;
+        let mut decorated = false;
+        while walk + 4 <= tail.len() {
+            let (len, op) = ((tail[walk] >> 16) as usize, tail[walk] & 0xffff);
+            if op == OP_DECORATE
+                && len == 4
+                && tail[walk + 1] == id
+                && tail[walk + 2] == DEC_SPEC_ID
+                && tail[walk + 3] == super::SPEC_TOK
+            {
+                decorated = true;
+            }
+            walk += len.max(1);
+        }
+        assert!(
+            decorated,
+            "the flipped constant carries SpecId {}",
+            super::SPEC_TOK
+        );
+        // the fragment rounding: 33 real tokens are three fragments
+        let t33 = super::coopmat_gemm_pq2_tail_module(m, k, 33);
+        assert_eq!(t33[i], 48);
+        // every carrier's tail differs from its untailed module in that one constant only
+        let q4 = super::coopmat_gemm_module(256, 512, crate::gpu::simt::Carrier::Q4);
+        let q4t = super::coopmat_gemm_tail_module(256, 512, crate::gpu::simt::Carrier::Q4, 16);
+        assert_eq!(
+            q4.iter().zip(&q4t).filter(|(a, b)| a != b).count(),
+            1,
+            "the tail is carrier-independent"
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "at least one real token")]
+    fn coopmat_tail_refuses_zero_tokens() {
+        let _ = super::coopmat_gemm_pq2_tail_module(256, 512, 0);
     }
 
     /// The chart face — the int8 path prefill runs — is the one committed `coopmat_gemm.spv`: the
@@ -745,6 +1034,60 @@ mod tests {
     /// The bf16 face's two committed compiles.
     #[test]
     fn coopmat_bf16_spirv_is_the_glsl() {}
+
+    /// The PQ2_0 face is the one committed image with one constant flipped: at the same shape the
+    /// module equals the Q2 chart GEMM's except at the `PQ2` SpecId's default (0 → 1), a 32-bit
+    /// `OpSpecConstant` decorated with that id; and a `k` outside the 128-weight group is refused.
+    /// CPU-only: it builds SPIR-V words.
+    #[test]
+    fn coopmat_pq2_module_is_the_q2_face_with_the_stored_scale_switch() {
+        use super::{DEC_SPEC_ID, OP_DECORATE, OP_SPEC_CONSTANT};
+        let (m, k) = (256u32, 512u32);
+        let q2 = super::coopmat_gemm_module(m, k, crate::gpu::simt::Carrier::Q2);
+        let pq2 = super::coopmat_gemm_pq2_module(m, k);
+        assert_eq!(q2.len(), pq2.len(), "one image, one constant");
+        let diffs: Vec<usize> = q2
+            .iter()
+            .zip(&pq2)
+            .enumerate()
+            .filter(|(_, (a, b))| a != b)
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(diffs.len(), 1, "exactly the PQ2 SpecId's default differs");
+        let i = diffs[0];
+        assert_eq!(
+            (q2[i - 3] & 0xffff, q2[i], pq2[i]),
+            (OP_SPEC_CONSTANT, 0, 1)
+        );
+        let id = pq2[i - 1];
+        let mut walk = 5;
+        let mut decorated = false;
+        while walk + 4 <= pq2.len() {
+            let (len, op) = ((pq2[walk] >> 16) as usize, pq2[walk] & 0xffff);
+            if op == OP_DECORATE
+                && len == 4
+                && pq2[walk + 1] == id
+                && pq2[walk + 2] == DEC_SPEC_ID
+                && pq2[walk + 3] == super::SPEC_PQ2
+            {
+                decorated = true;
+            }
+            walk += len.max(1);
+        }
+        assert!(
+            decorated,
+            "the flipped constant carries SpecId {}",
+            super::SPEC_PQ2
+        );
+    }
+
+    /// PQ2_0 groups are 128 weights: a `k` that is a multiple of the 64-weight stage but not of the
+    /// group has no stored scale word for its last blocks, and the builder says so.
+    #[test]
+    #[should_panic(expected = "PQ2_0 scale groups are 128 weights")]
+    fn coopmat_pq2_module_refuses_a_k_outside_the_group() {
+        let _ = super::coopmat_gemm_pq2_module(256, 5152);
+    }
 
     #[cfg(feature = "gpu")]
     #[repr(C)]
@@ -783,7 +1126,11 @@ mod tests {
         }
     }
 
-    /// Step 1: every `(A, B, C, Result, M, N, K, scope)` the device lists. Skips without Vulkan.
+    /// Step 1: every `(A, B, C, Result, M, N, K, scope)` the device lists. Skips without Vulkan,
+    /// and without `VK_KHR_cooperative_matrix` (Orca item 909 defect 1): the entry point is
+    /// undefined on a device without the extension, and the loader's stub for it aborts the
+    /// process, so the whole lib run died on a software driver. The gate is the same
+    /// `has_coopmat` the runtime reads; where the extension exists the test runs as before.
     #[cfg(feature = "gpu")]
     #[test]
     fn coopmat_properties() {
@@ -794,6 +1141,14 @@ mod tests {
                 return;
             }
         };
+        if !vk.has_coopmat {
+            println!(
+                "SKIP coopmat_properties: no VK_KHR_cooperative_matrix on {}",
+                vk.device_name
+            );
+            return;
+        }
+        println!("device: {}", vk.identity());
         unsafe {
             use crate::gpu::vulkan::{GetProcAddr, PhysicalDevice};
             let lib = open_library("libvulkan.so.1");

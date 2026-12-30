@@ -1,0 +1,12 @@
+    Checking nous v0.1.0 ($HOME/item720-apeiron/nous)
+    Checking apeiron-wasm v0.0.0 ($HOME/item720-apeiron/nous/wasm)
+warning: unused dependency `nous`
+  --> nous/wasm/Cargo.toml:15:1
+   |
+15 | nous = { path = "..", default-features = false, features = ["engine"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `nous`
+warning: `apeiron-wasm` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.93s

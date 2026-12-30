@@ -94,7 +94,7 @@ fn attn_backward_matches_cpu() {
             return;
         }
     };
-    println!("device: {}", gpu_identity());
+    println!("device: {}", gpu_identity(&vk));
     let fixtures = [
         Fixture {
             label: "t=1 nh=2 nkv=1 hd=8",
@@ -223,6 +223,7 @@ fn run_fixture(vk: &Vk, f: &Fixture) {
     let (rb_dq, rb_dq_p) = host(t * nh * hd);
     let (rb_dk, rb_dk_p) = host(t * nkv * hd);
     let (rb_dv, rb_dv_p) = host(t * nkv * hd);
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);
@@ -304,12 +305,8 @@ fn max_err(gpu: &[f32], cpu: &[i64], cols: usize) -> (i128, (usize, usize)) {
     (max, at)
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }

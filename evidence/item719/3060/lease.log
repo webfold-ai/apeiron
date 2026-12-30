@@ -1,0 +1,20 @@
+2026-12-20T12:56:44Z lease taken (flock inode 15001906, holder pid 2570461, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: harness-iq2_iq1_gemv binary: /home/user/factory/.target/apeiron-shared/release/examples/iq2_iq1_gemv
+2026-12-20T12:56:45Z rc=0 vram_used_end_mib=1
+2026-12-20T12:56:45Z released
+2026-12-20T12:57:10Z gap: sleeping 875s to keep the 900 s gap after 2026-12-20T12:56:45Z
+2026-12-20T13:13:23Z foreign holder pid 2696059 on inode 15001906: waiting for its release
+2026-12-20T13:17:23Z foreign holder released after 240s of this wait; gap 900s
+2026-12-20T13:37:35Z lease taken (flock inode 15001906, holder pid 2723872, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: chain-pin binary: /home/user/factory/.target/apeiron-shared/release/deps/iq2_iq1_chain_pin-239e030d46ffa6d1
+2026-12-20T13:38:06Z rc=0 vram_used_end_mib=1
+2026-12-20T13:38:06Z released
+2026-12-20T13:45:25Z gap: sleeping 461s to keep the 900s gap after 2026-12-20T13:38:06Z
+2026-12-20T13:53:06Z lease taken (flock inode 15001906, holder pid 2855996, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 4993 MiB label: offsets binary: /home/user/factory/.target/apeiron-shared/release/deps/gpu_iq2_iq1_offset-f28a3403d373c9ef
+2026-12-20T13:53:07Z rc=0 vram_used_end_mib=4993
+2026-12-20T13:53:07Z released
+2026-12-20T14:10:39Z lease taken (flock inode 15001906, holder pid 2956760, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: gpu-suite binary: /home/user/factory/.target/apeiron-shared/debug/deps/nous-ab58679b96e3309a
+2026-12-20T14:21:32Z rc=101 vram_used_end_mib=1
+2026-12-20T14:21:32Z released
+2026-12-20T14:29:56Z gap: sleeping 396s to keep the 900s gap after 2026-12-20T14:21:32Z
+2026-12-20T14:36:32Z lease taken (flock inode 15001906, holder pid 2983687, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 1 MiB label: limb-probe binary: /home/user/factory/.target/apeiron-shared/debug/deps/nous-ab58679b96e3309a
+2026-12-20T14:36:32Z rc=101 vram_used_end_mib=1
+2026-12-20T14:36:32Z released

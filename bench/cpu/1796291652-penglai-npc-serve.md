@@ -82,7 +82,7 @@ Both GGUFs are tied (`output.weight` absent; `token_embd.weight` is the head): Q
 ## The game
 
 ```sh
-cd /home/lucas/Workspace/penglai
+cd /home/user/Workspace/penglai
 /usr/bin/time -v env PENGLAI_FRAMES=900 ./target/debug/penglai
 ```
 
@@ -99,12 +99,12 @@ Server (the table runs; `final-smoke.http` repeats turn 1 on the final binary):
 ```sh
 # 0.6B instruct, 4 threads
 APEIRON_THREADS=4 taskset -c 0-3 nice -n 10 ./serve/target/release/nq-serve \
-  --model /home/lucas/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf \
+  --model /home/user/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf \
   --bind 127.0.0.1:8107 --model-name q06b --max-tokens 64 --prefix-mb 0
 
 # 1.5B Q4_K_M, 3 threads
 APEIRON_THREADS=3 taskset -c 0-2 nice -n 10 ./serve/target/release/nq-serve \
-  --model /home/lucas/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf \
+  --model /home/user/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf \
   --bind 127.0.0.1:8108 --model-name q15b --max-tokens 64 --prefix-mb 0
 ```
 
@@ -154,7 +154,7 @@ The I1 acceptance run: full assembled prompt, no `--drop-system`, no `--system`:
 
 ```sh
 APEIRON_THREADS=3 taskset -c 0-2 nice -n 10 ./serve/target/release/nq-serve \
-  --model /home/lucas/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf \
+  --model /home/user/models/qwen15b/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf \
   --bind 127.0.0.1:8113 --model-name npc15 --max-tokens 192 --prefix-mb 0
 
 # Reproduce: starts the server, tees the request body, runs Intent, archives the events.

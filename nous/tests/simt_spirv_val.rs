@@ -34,8 +34,18 @@ fn spirv_val(bytes: &[u8], label: &str) -> Option<bool> {
     Some(out.status.success())
 }
 
+/// The validator's own version line, printed once per test so a receipt names the validator
+/// (Orca item 909 defect 6: `tools/fetch-glslc.sh` pins the SDK's `spirv-val` beside `glslc`).
+fn validator_version() -> Option<String> {
+    let out = Command::new("spirv-val").arg("--version").output().ok()?;
+    let line = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    eprintln!("spirv-val: {line}");
+    Some(line)
+}
+
 #[test]
 fn every_op_module_validates() {
+    validator_version();
     let mut checked = 0;
     for op in Op::ALL {
         match spirv_val(&spv_bytes(op), op.name()) {
@@ -53,7 +63,15 @@ fn every_op_module_validates() {
 /// Every carrier's GEMV module validates, plain and split-K.
 #[test]
 fn gemv_module_validates() {
-    for carrier in [Carrier::F32, Carrier::F16, Carrier::Q8, Carrier::Q4] {
+    validator_version();
+    for carrier in [
+        Carrier::F32,
+        Carrier::F16,
+        Carrier::Q8,
+        Carrier::Q4,
+        Carrier::IQ4_XS,
+        Carrier::IQ4_NL,
+    ] {
         for (m, k, l, sg) in [
             (64u32, 64u32, 64u32, 1u32),
             (8192, 8192, 256, 1),
@@ -77,6 +95,7 @@ fn gemv_module_validates() {
 /// The integer-dot (DP4A) GEMV module validates for every chart carrier, plain and split-K.
 #[test]
 fn dp4a_module_validates() {
+    validator_version();
     for carrier in [Carrier::Q8, Carrier::Q4, Carrier::Q2] {
         for (m, k, l, sg) in [
             (64u32, 64u32, 64u32, 1u32),
@@ -98,6 +117,7 @@ fn dp4a_module_validates() {
 /// The `RMSNorm` glue kernel validates (hand-emitted SPIR-V, the forward's per-token norm).
 #[test]
 fn rmsnorm_module_validates() {
+    validator_version();
     for (n, eps) in [(576u32, 1e-5f32), (896, 1e-6), (4096, 1e-5)] {
         match spirv_val(&rmsnorm_bytes(n, eps), &format!("rmsnorm_{n}")) {
             None => {
@@ -112,6 +132,7 @@ fn rmsnorm_module_validates() {
 /// Negative control: flip one opcode word — the validator must reject, or it validates nothing.
 #[test]
 fn corrupted_module_is_rejected() {
+    validator_version();
     let mut bytes = spv_bytes(Op::AAdd);
     // Word 5 is the first instruction (OpCapability); zeroing it breaks the stream.
     bytes[20] = 0xFF;

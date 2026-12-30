@@ -8,7 +8,7 @@
 - The **bit allocation is inverted**: embedding/head are 1,322 MB (57.3% of served bytes) at 8.5 b/w, k/v are 115 MB at 3.05 b/w for 2.1% of the error, and the FFN is 691.5 MB at 1.02 b/w for 78.1% of the error. Rebalance first, then fit the FFN through SwiGLU.
 - **Target:** 1.5× is plausible with a block-wise FFN refit at fixed bits plus a modest bit reallocation. **1.15× is not reachable by FFN work alone**: with attention unchanged, zero FFN error floors the ratio at 1.20×.
 
-All tables below are `measured` from `/home/lucas/models/arelath/analysis/layers8b-poly-0-35.csv`, except the target arithmetic, which is a first-order `model`.
+All tables below are `measured` from `/home/user/models/arelath/analysis/layers8b-poly-0-35.csv`, except the target arithmetic, which is a first-order `model`.
 
 ## Pack allocation
 

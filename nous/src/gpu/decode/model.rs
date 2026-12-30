@@ -253,6 +253,8 @@ impl GpuDecode {
                 let logits_map = vk.map(rb_mem).cast::<f32>();
 
                 let dec_prof = envu("DEC_PROF", 0);
+                // Cold: one command buffer from the device pool, never freed: the decode tape,
+                // recorded here once and re-submitted per position (Orca item 662).
                 let cb = vk.command_buffer();
                 vk.begin(cb);
                 let (prof_pool, prof_labels, n_disp) = if dec_prof >= 2 {
@@ -523,6 +525,14 @@ impl GpuDecode {
                 prof_labels,
             })
         }
+    }
+
+    /// The decoder's Vulkan context: the runtime's counters ([`Vk::command_buffers_allocated`])
+    /// and device facts, for a walk that asserts the decode path allocates nothing per position
+    /// (Orca item 662).
+    #[must_use]
+    pub fn vk(&self) -> &Vk {
+        &self.vk
     }
 
     /// One decode step: write `(pos, tok)`, replay the recorded chain, return the full logit row

@@ -1623,13 +1623,14 @@ theorem probe_capped_cold_loop_total_weak {KS : Type} (ks : hashtrinity.algebra.
     (hm : ∀ keys i c k, ∃ b, ks.«matches» keys i c k = ok b)
     (s : Slice U64) (s1 : Slice (core.mem.maybe_uninit.MaybeUninit I64)) (t : KS)
     (ss : hashtrinity.side.SideStore U64 I64 KS) (o : Option Ov) (i : U32) (i1 i2 : Usize)
+    (o1 : Option hashtrinity.algebra.FoldKey)
     (pd : core.marker.PhantomData U64) (coord : U64) (home : Usize)
     (q : hashtrinity.overflow.ByKey U64) (limit : U32)
     (hbits : 0 < i.val) (hlen : s.length = 2 ^ i.val) (hhome8 : home.val + 8 ≤ s.length)
     (hlim8 : 8 ≤ limit.val) (hlim : limit.val ≤ limN i.val)
     (hits empties : U32) (hhits : hits.val < 256) (hemp : empties.val < 256) :
     ∃ r, hashtrinity.overflow.Table.probe_capped_cold_loop core.cmp.EqU64 CI ks (ConfI ks)
-      s s1 t ss o i i1 i2 pd coord home q limit hits empties = ok r := by
+      s s1 t ss o i i1 i2 o1 pd coord home q limit hits empties = ok r := by
   unfold hashtrinity.overflow.Table.probe_capped_cold_loop
   refine loop_tot_inv _ (fun h => h.val < 256) (fun h => h.val) ?_ ?_ hits hhits
   · intro h1 hlt256
@@ -1677,7 +1678,7 @@ theorem probe_capped_cold_loop_total_weak {KS : Type} (ks : hashtrinity.algebra.
           rcases System.Platform.numBits_eq with h | h <;> omega
         obtain ⟨r, hr⟩ := probe_rest_with_total_weak ks hm
           { coords := s, vals := s1, keys := t, side := ss, overflow := o, bits := i,
-            len := i1, tombs := i2, _k := pd } coord hashtrinity.LINEAR_G limit q
+            len := i1, tombs := i2, seed := o1, _k := pd } coord hashtrinity.LINEAR_G limit q
           hbits hb64 hlen (by rw [LINEAR_G_val]; exact hlim8) hlim
         rw [hr]
         simp only [bind_tc_ok]
@@ -1759,7 +1760,7 @@ theorem probe_capped_cold_total_weak {KS : Type} (ks : hashtrinity.algebra.KeySt
       rw [hpm]
       simp only [bind_tc_ok]
       obtain ⟨r, hr⟩ := probe_capped_cold_loop_total_weak ks hm s.coords s.vals s.keys s.side s.overflow
-        s.bits s.len s.tombs s._k c home q lim hbits hlen hle'
+        s.bits s.len s.tombs s.seed s._k c home q lim hbits hlen hle'
         (by rw [hlimv]; exact hlim8) (by rw [hlimv]) hits empties hh256 he256
       exact ⟨r, hr⟩
     · rw [if_neg hle]
@@ -1895,7 +1896,8 @@ theorem probe_capped_cold_loop_slot_weak {KS : Type} (ks : hashtrinity.algebra.K
       ∃ x, s.coords.val[home.val + k]? = some x ∧ x.val = EMPTYN)
     (r : hashtrinity.Capped)
     (h : hashtrinity.overflow.Table.probe_capped_cold_loop core.cmp.EqU64 CI ks (ConfI ks)
-      s.coords s.vals s.keys s.side s.overflow s.bits s.len s.tombs s._k c home q lim hits empties
+      s.coords s.vals s.keys s.side s.overflow s.bits s.len s.tombs s.seed s._k c home q lim
+      hits empties
       = ok r) :
     SlotBelow s c r := by
   unfold hashtrinity.overflow.Table.probe_capped_cold_loop at h

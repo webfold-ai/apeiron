@@ -1,0 +1,27 @@
+head 3c92f320+ (the offsets test scored as the harness)  2026-12-20T13:45:25Z  host the-box  binary /home/user/factory/.target/apeiron-shared/release/deps/gpu_iq2_iq1_offset-f28a3403d373c9ef sha256 72f031f602b3f6bc3e98486509d37be45ba6fa83d522926575908b249f341d08
+env APEIRON_EXPECT_DEVICE=NVIDIA GeForce RTX 3060 --ignored --nocapture
+2026-12-20T13:45:25Z gap: sleeping 461s to keep the 900s gap after 2026-12-20T13:38:06Z
+2026-12-20T13:53:06Z lease taken (flock inode 15001906, holder pid 2855996, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3060, 580.196.07, 4993 MiB label: offsets binary: /home/user/factory/.target/apeiron-shared/release/deps/gpu_iq2_iq1_offset-f28a3403d373c9ef
+
+running 2 tests
+device: NVIDIA GeForce RTX 3060
+device: NVIDIA GeForce RTX 3060
+IQ2_XXS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_XXS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 8.482414598791587e-6, bound 2.2041930562409107e-2
+IQ2_XXS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ2_XS: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_XS: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 4.739230992106074e-5, bound 1.8069583718897775e-2
+IQ2_XS: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ2_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ2_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 3.115252614632361e-5, bound 1.9541411496902583e-2
+IQ2_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+IQ1_S: DP4A zero-offset identity bit for bit; vs CPU carrier max rel 0e0
+IQ1_S: scalar GEMV zero-offset identity bit for bit; vs the exact f64 fold max rel 2.8100571120782362e-5, bound 2.636687087942846e-3
+test zero_offset_matches_static ... ok
+IQ1_S: rows [4, 36) through offsets == the copied chunk, bit for bit (DP4A and scalar); vs CPU carrier max rel 0e0
+test a_row_chunk_through_offsets_equals_the_copied_chunk ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+2026-12-20T13:53:07Z rc=0 vram_used_end_mib=4993
+2026-12-20T13:53:07Z released

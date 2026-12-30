@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Offline orchestration controls. Stand-ins never translate or prove a theorem.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp --parents tools/cloud-proof/run proof/{bootstrap,model-patches,install-patches,translator-version}.sh \
+    proof/tool-identity.py proof/patches/{PINS,*.patch} proof/opam-switch.export \
+    proof/{,canonical/,corpus/}{lean-toolchain,lake-manifest.json,lakefile.lean} \
+    proof/{extract,token_extract}/Cargo.{toml,lock} "$tmp"
+cd "$tmp"
+export APEIRON_PROOF_CACHE="$tmp/cache" ELAN_HOME="$tmp/mock" LOG="$tmp/log"
+mkdir -p mock/bin
+refuse() { if "$@" >failure 2>&1; then echo "unexpected success: $*"; exit 1; fi; }
+run=tools/cloud-proof/run
+key=$("$run" key)
+refuse "$run" verify
+grep -q 'no prepared cache' failure
+echo change >> proof/opam-switch.export
+[[ $("$run" key) != "$key" ]]
+sed -i '$d' proof/opam-switch.export
+echo wrong > proof/corpus/lean-toolchain
+refuse "$run" key
+cp proof/lean-toolchain proof/corpus/
+[[ $("$run" key) == "$key" ]]
+seed=$APEIRON_PROOF_CACHE/$key
+home=$seed/aeneas
+mkdir -p "$home/backends/lean" "$seed/sysroot/lib/rustlib" "$seed/packages/mathlib"
+echo "$key" > "$seed/ready"
+echo fixture > "$home/backends/lean/lakefile.lean"
+cat > "$home/charon" <<'SCRIPT'
+#!/bin/sh
+if [ "$1" = version ]; then echo '0.1.254'; else echo nightly-2026-08-18; fi
+SCRIPT
+printf '#!/bin/sh\necho aeneas 505b6ca3-dirty\n' > "$home/aeneas"
+cp "$home/charon" "$home/charon-driver"
+chmod +x "$home"/{aeneas,charon,charon-driver}
+python3 proof/tool-identity.py write --proof proof --home "$home" --quiet
+for tool in elan rustup cargo; do
+    printf '#!/bin/sh\necho "$PWD $*" >> "$LOG"\n' > "mock/bin/$tool"
+    chmod +x "mock/bin/$tool"
+done
+printf '#!/bin/sh\necho regen "$@" >> "$LOG"\nexit "${REGEN_EXIT:-0}"\n' > proof/regen.sh
+chmod +x proof/regen.sh
+# Use a tiny applicable model patch and recalculate the key before staging.
+printf '%s\n' '--- a/lakefile.lean' '+++ b/lakefile.lean' '@@ -1 +1 @@' '-fixture' '+patched' > proof/patches/aeneas-lean-model.patch
+new=$("$run" key)
+mv "$seed" "$APEIRON_PROOF_CACHE/$new"
+seed=$APEIRON_PROOF_CACHE/$new
+echo "$new" > "$seed/ready"
+refuse env REGEN_EXIT=1 "$run" verify
+grep -q '^regen --check$' "$LOG"
+! grep -q 'lake build' "$LOG" || exit 1
+"$run" verify > /dev/null
+grep -q 'proof/corpus run .* lake build$' "$LOG"
+grep -qx patched target/aeneas-model/lean/lakefile.lean
+echo foreign > proof/corpus/.lake/packages/.apeiron-key
+refuse "$run" verify
+grep -q 'foreign cache' failure
+echo tamper >> "$seed/aeneas/charon-driver"
+refuse "$run" check
+grep -q 'charon-driver' failure
+echo 'Cloud proof controls passed'

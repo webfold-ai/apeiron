@@ -1,0 +1,9 @@
+2026-12-20T20:50:12Z lease taken (flock inode 13274072, holder pid 1572294) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB idle before: 0, 30 label: harness binary: /home/user/item724-bin/iq3_iq1m_gemv
+2026-12-20T20:50:12Z rc=0 vram_used_end_mib=30
+2026-12-20T20:50:12Z released
+2026-12-20T20:50:12Z lease taken (flock inode 13274072, holder pid 1572294) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB idle before: 2, 30 label: offsets binary: /home/user/item724-bin/gpu_iq3_iq1m_offset
+2026-12-20T20:50:13Z rc=0 vram_used_end_mib=30
+2026-12-20T20:50:13Z released
+2026-12-20T20:50:13Z lease taken (flock inode 13274072, holder pid 1572294) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB idle before: 6, 30 label: chain-pin binary: /home/user/item724-bin/iq3_iq1m_chain_pin
+2026-12-20T20:50:22Z rc=0 vram_used_end_mib=30
+2026-12-20T20:50:22Z released

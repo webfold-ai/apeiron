@@ -1,4 +1,4 @@
-/home/lucas/models/arelath/nq8b-v4-s0/skeleton.gguf
+/home/user/models/arelath/nq8b-v4-s0/skeleton.gguf
   qwen3.block_count = 36
   qwen3.attention.head_count_kv = 8
   qwen3.attention.key_length = 128
@@ -9,7 +9,7 @@
   head               output.weight
   decode weights     662458368
   tensors            147
-/home/lucas/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf
+/home/user/models/qwen3-0.6b-q8/Qwen3-0.6B-Q8_0.gguf
   qwen3.block_count = 28
   qwen3.attention.head_count_kv = 8
   qwen3.attention.key_length = 128
@@ -20,7 +20,7 @@
   head               tied (token_embd is read as the head)
   decode weights     633495552
   tensors            310
-/home/lucas/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base.f16.gguf
+/home/user/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base.f16.gguf
   qwen3.block_count = 28
   qwen3.attention.head_count_kv = 8
   qwen3.attention.key_length = 128

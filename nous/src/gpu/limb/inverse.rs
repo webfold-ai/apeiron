@@ -170,6 +170,8 @@ impl Rec<'_> {
     /// Opens a segment that first copies the staged leaf inverse (`order²` words) to `dst`.
     unsafe fn open(&mut self, dst: Option<(Handle, usize)>) {
         let vk = self.vk;
+        // Cold: one command buffer from the device pool, never freed, per segment; the segments
+        // are cut once in `build` and re-submitted (Orca item 662).
         self.cb = vk.command_buffer();
         vk.begin(self.cb);
         if let Some((d, n)) = dst {
@@ -333,6 +335,8 @@ impl Inverse {
         let up_bytes: usize = rec.ups.iter().map(|u| u.1.len()).sum();
         let (ups, ups_mem) = vk.buffer(up_bytes.max(16) as u64, BUFFER_USAGE_TRANSFER_SRC, host)?;
         let at0: *mut u8 = vk.map(ups_mem).cast();
+        // Cold: one command buffer from the device pool, never freed: the build's initialisation
+        // tape, recorded once (Orca item 662).
         let cb = vk.command_buffer();
         vk.begin(cb);
         for d in &rec.digs {

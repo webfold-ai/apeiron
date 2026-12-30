@@ -1,0 +1,23 @@
+gap: latest release across the lease logs 2026-12-21T05:29:31Z; now 2026-12-21T05:29:31Z; 900s remain of 900
+gap: a release landed during the wait (2026-12-21T05:40:47Z); holding the lock 676s more
+== the loader tests: $HOME/factory/item720-dec42-bin/nous-5b2683f88f80b4e90a42833a93f472c75b224e07 gpu::vulkan
+test gpu::vulkan::loader_tests::the_instance_version_is_the_loader_capped_at_1_3 ... ok
+test gpu::vulkan::loader_tests::open_library_loads_a_present_soname ... ok
+test gpu::vulkan::loader_tests::the_loader_name_is_the_soname_and_one_nul ... ok
+test gpu::vulkan::loader_tests::device_entry_names_take_the_core_khr_and_ext_names ... ok
+test gpu::vulkan::loader_tests::the_subgroup_query_writes_only_its_struct ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 951 filtered out; finished in 0.26s
+== the kv4 suite, each test alone
+the kv4 tests, each alone: 8
+== gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 955 filtered out; finished in 0.99s
+== gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack rc=101 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 955 filtered out; finished in 0.36s
+   thread 'gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack' (216694) panicked at nous/src/gpu/nn/attn/kv4_pack_tests.rs:234:5:
+   assertion `left == right` failed: kv_seed_k4: 3 code words differ from the CPU pack
+     left: 3
+    right: 0
+== gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 955 filtered out; finished in 0.46s
+== gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 955 filtered out; finished in 0.00s
+== gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 955 filtered out; finished in 0.35s
+== gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 955 filtered out; finished in 0.34s
+== gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 955 filtered out; finished in 0.56s
+== gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier rc=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 955 filtered out; finished in 3.14s

@@ -1,0 +1,10 @@
+
+running 5 tests
+test gpu::nn::attn_read_exact::tests::attn_read_exact_module_carries_no_contraction_as_42 ... ok
+test gpu::nn::attn_read_exact::tests::attn_read_exact_module_dump ... ok
+test gpu::nn::attn_read_exact::tests::attn_read_exact_module_walks_with_float64 ... ok
+test gpu::nn::attn_read_exact::tests::attn_read_exact_refuses_a_strange_workgroup - should panic ... ok
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 951 filtered out; finished in 0.18s
+

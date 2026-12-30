@@ -1,0 +1,30 @@
+run 1 rc=101 elapsed=4s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.53s 
+run 2 rc=101 elapsed=5s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.54s 
+run 3 rc=101 elapsed=4s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.54s 
+run 4 rc=124 elapsed=121s STALL NO RESULT LINE 
+run 5 rc=124 elapsed=121s STALL NO RESULT LINE 
+run 6 rc=101 elapsed=5s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.55s 
+run 7 rc=101 elapsed=4s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.57s 
+run 8 rc=101 elapsed=5s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.59s 
+run 9 rc=101 elapsed=4s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.52s 
+run 10 rc=124 elapsed=121s STALL NO RESULT LINE 
+run 11 rc=101 elapsed=5s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.48s 
+run 12 rc=101 elapsed=4s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.54s 
+run 13 rc=124 elapsed=121s STALL NO RESULT LINE 
+run 14 rc=101 elapsed=4s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.57s 
+run 15 rc=124 elapsed=121s STALL NO RESULT LINE 
+run 16 rc=101 elapsed=5s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.55s 
+run 17 rc=124 elapsed=120s STALL NO RESULT LINE 
+run 18 rc=101 elapsed=5s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.48s 
+run 19 rc=124 elapsed=121s STALL NO RESULT LINE 
+run 20 rc=101 elapsed=4s CLEAN FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 923 filtered out; finished in 4.57s 
+-- each test alone
+alone gpu::nn::attn::kv4_pack_tests::fused_rope_kv_fold_k4_writes_the_cpu_pack rc=0 ok. 1 passed; 0 failed in in 0.98s
+alone gpu::nn::attn::kv4_pack_tests::kv_seed_k4_writes_the_cpu_pack rc=101 FAILED. 0 passed; 1 failed in in 0.34s
+alone gpu::nn::attn::kv4_pack_tests::pool_fill_v8_k4_is_a_copy rc=0 ok. 1 passed; 0 failed in in 0.46s
+alone gpu::nn::attn::kv4_pack_tests::qkv_rope_absmax_layout_follows_the_subgroup_width rc=0 ok. 1 passed; 0 failed in in 0.00s
+alone gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_k4_seeds_the_cpu_pack rc=0 ok. 1 passed; 0 failed in in 0.34s
+alone gpu::nn::attn::kv4_pack_tests::qkv_rope_batch_v_absmax_is_the_row_at_the_device_width rc=0 ok. 1 passed; 0 failed in in 0.35s
+alone gpu::nn::attn::kv4_read_tests::flash_partial_fold_k4_writes_and_reads_the_cpu_carrier rc=0 ok. 1 passed; 0 failed in in 0.51s
+alone gpu::nn::attn::kv4_read_tests::flash_partial_k4_reads_the_cpu_carrier rc=0 ok. 1 passed; 0 failed in in 2.71s
+end 2026-12-20T20:17:36Z runs=20 clean=13 stalls=7 other=0 out=$HOME/item-hotfix/loop-pre-20261220T200226Z

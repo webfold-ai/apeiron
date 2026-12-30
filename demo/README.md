@@ -76,7 +76,7 @@ checked row, so V1 is open with the failure localized to the first dispatch. The
 
 **0:00–1:30 — Frame.** Show `free -m`, `lscpu | grep -E "Model name|^CPU\(s\)"` (4 cores /
 8 threads, no discrete GPU), and `lspci | grep -i vga`. Point at the model file:
-`ls -lh /home/lucas/models/qwen2.5-0.5b/*.gguf` — 491 MB. Say: "This is the whole model on disk.
+`ls -lh /home/user/models/qwen2.5-0.5b/*.gguf` — 491 MB. Say: "This is the whole model on disk.
 It runs on the CPU. The Wi-Fi is off."
 
 **1:30–3:30 — Ask it something.** Start with the note summary, because it is the clinical case:

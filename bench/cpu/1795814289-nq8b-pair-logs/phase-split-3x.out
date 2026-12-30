@@ -113,11 +113,11 @@ dominant term: ffn at 36.1%, ceiling 1.57x
 pool.wait n=5-8   10800 calls  p50 < 2048 ns  p95 < 4096 ns  max 1045029 ns
 pool.wait n=9-16   1368 calls  p50 < 2048 ns  p95 < 4096 ns  max 5700 ns
 === hashes
-d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/ubuntu/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
-4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/ubuntu/models/qwen3-8b/skeleton-q6k-q4kembed.gguf
-271fd5a7862b1559c9cdc3338bc5dc5d0e8f50a5ec52fcd2a1bf18342b0dfea3  /home/ubuntu/models/qwen3-8b/model.nqp
-107c8edde5125ff7bbcfa6d9e0b65f7b43adbd08938109fc4b1a166049a9531f  /home/ubuntu/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf
-2e4670a4351fe0ad210c19e1ffd62123762bd2e01c0135de5fd96d58f7bc36e6  /home/ubuntu/models/nq-scratch/nq06-v3.nqp
+d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  /home/user/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+4a1978ceca0424ca37d244b1909f4eb6dcfc1748dc1447db923a49ea95eec59b  /home/user/models/qwen3-8b/skeleton-q6k-q4kembed.gguf
+271fd5a7862b1559c9cdc3338bc5dc5d0e8f50a5ec52fcd2a1bf18342b0dfea3  /home/user/models/qwen3-8b/model.nqp
+107c8edde5125ff7bbcfa6d9e0b65f7b43adbd08938109fc4b1a166049a9531f  /home/user/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf
+2e4670a4351fe0ad210c19e1ffd62123762bd2e01c0135de5fd96d58f7bc36e6  /home/user/models/nq-scratch/nq06-v3.nqp
 0ff3ab8a25597b72be0b35edb6e91a24e27ba81280a917c1007de8acf0514179  target/release/examples/prefill_width
 ad7006b85bc3be0066db6b9d1b89e8678a1fd2d35e3e7c74ab10bcd7b8c1333d  target/release/examples/generate
 b1ce21f71429727c60189e23697dca9e99e24c51d0c9e25f037fd97a709b4c35  target/release/examples/phase_split

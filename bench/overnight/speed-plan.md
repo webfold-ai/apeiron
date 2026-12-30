@@ -116,13 +116,13 @@ Every command below is the gate for its step. Builds through `agent-guard`, mode
 | T+ | step | command | gate |
 |---:|---|---|---|
 | 0:00 | rebuild the two examples (fixes J5/J6's `BadVersion`) | `agent-guard run -- cargo build --release --locked --example phase_split --example head_time` | exit 0; then `phase_split … --steps 1 --json` exits 0 |
-| 0:30 | the split | `systemd-run --user --scope -q -p MemoryMax=3200M -p MemorySwapMax=0 -- target/release/examples/phase_split --model /home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/lucas/models/arelath/nq8b-late-v4/model.nqp --steps 24 --json` | log's `dominant_share`; if `untraced` wins, `--target untraced` and instrument first |
+| 0:30 | the split | `systemd-run --user --scope -q -p MemoryMax=3200M -p MemorySwapMax=0 -- target/release/examples/phase_split --model /home/user/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf --pack /home/user/models/arelath/nq8b-late-v4/model.nqp --steps 24 --json` | log's `dominant_share`; if `untraced` wins, `--target untraced` and instrument first |
 | 1:00 | the gate on the hypothesis | same, `--target head`; then `--target ffn` | exactly one exits 0. `head` 0 → lever 2 first; `ffn` 0 → lever 1 first |
 | 1:30 | head vs trunk on the shipped reader | `systemd-run … target/release/examples/head_time <model> <pack>` | `head best … G weight/s` and `step Q8Act … tok/s` both present; head ms / step ms within a few points of the split's head share |
 | 2:00 | the chosen phase's equality test, extended first | `agent-guard run -- cargo test -j 1 --release --lib --all-features --locked chart::` (head) or `kern::nq` (dot) | green before the kernel changes; a mutation of the constant/table turns it red |
 | 3:00–14:00 | the kernel change, one branch only | edit the named function; `touch src/lib.rs`; rebuild `--release --example phase_split --example generate` | `cargo test … chart::` / `kern::nq` green; `cargo clippy -j 1 … -D warnings`; `cargo fmt --check` |
 | 14:00 | re-split and re-gate | the T+1:00 pair again | `--target <changed phase>` exits 0 **after**; the post-change share is printed |
-| 15:00 | timed protocol, mean of ≥3 | `for i in 1 2 3; do systemd-run … target/release/examples/generate --model <model> --pack <pack> --tokenizer /home/lucas/models/arelath/nq8b/tokenizer.json --prompt "$(cat /tmp/opencode/nq8b-2k-prompt.txt)" --n 32 --kernel q8act; done` | mean and spread; a change inside the spread is not a change |
+| 15:00 | timed protocol, mean of ≥3 | `for i in 1 2 3; do systemd-run … target/release/examples/generate --model <model> --pack <pack> --tokenizer /home/user/models/arelath/nq8b/tokenizer.json --prompt "$(cat /tmp/opencode/nq8b-2k-prompt.txt)" --n 32 --kernel q8act; done` | mean and spread; a change inside the spread is not a change |
 | 17:00 | the receipt | `bench/cpu/<epoch>-nq8b-<lever>.md` | criterion id, grade, command, machine, before/after split, both bounds, what it does not cover |
 | 20:00 | remaining hours | lever 3 preflight only: size the head section and the Q2 fit cost; do not start a format change | a written go/no-go; the v5 format change is a separate 1–2 day item |
 

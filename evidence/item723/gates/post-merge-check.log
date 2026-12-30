@@ -1,0 +1,3 @@
+== post-merge check at b09a7cbf 2026-12-21T00:12:02Z rustc 1.96.0
+rc=0
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 946 filtered out; finished in 0.48s

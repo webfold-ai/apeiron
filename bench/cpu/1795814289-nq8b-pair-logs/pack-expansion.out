@@ -1,4 +1,4 @@
-pack /home/ubuntu/models/qwen3-8b/model.nqp
+pack /home/user/models/qwen3-8b/model.nqp
 sha256 271fd5a7862b1559c9cdc3338bc5dc5d0e8f50a5ec52fcd2a1bf18342b0dfea3
 version 4 layers 36 linears 252 members 72 bytes 1023456080
 s_pre        7962624 B     7.963 MB

@@ -64,31 +64,43 @@ theorem resize_ok {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
   obtain ⟨bigger, hwb, hbitsb, hlenbb, hslbb, hlenb0, hovnone, hBigb, hHov0b, hszbb⟩ :=
     with_bits_ex ks sz halloc new_bits hbits
   rw [hwb]; simp only [bind_tc_ok]
-  have hb0C : CoreRep ks bigger m (fun _ => False) :=
-    rep_map_congr ks (m' := m) (with_bits_rep ks new_bits hpos bigger hwb) (fun _ h => h.elim)
-  have hb0 : RepW ks bigger m (LowMain s 0) := by
-    refine repW_live_congr ks ⟨hb0C, by unfold OvWF; rw [hovnone]; trivial⟩ (fun c => ?_)
+  -- the extraction feeds the loop the seed-updated fresh table; with `bigger` case-split the
+  -- update is the literal constructor `b0s` below.  `RepW`, `arenaLen`, `mainCount` and the size
+  -- carrier never read `seed`, so the fresh-table facts transfer field-wise (as in `resize_rep`).
+  obtain ⟨bc0, bv0, bk0, bs0, bo0, bbt0, bl0, btm0, bse0, bkk0⟩ := bigger
+  let b0s : Tbl KS := hashtrinity.Table.mk bc0 bv0 bk0 bs0 bo0 bbt0 bl0 btm0 s.seed bkk0
+  have hovnones : b0s.overflow = none := hovnone
+  have hszbbs : b0s.coords.val.length ≤ sz b0s.keys := hszbb
+  have hb0C : CoreRep ks b0s m (fun _ => False) := by
+    obtain ⟨f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12⟩ :=
+      rep_map_congr ks (m' := m)
+        (with_bits_rep ks new_bits hpos
+          ({ coords := bc0, vals := bv0, keys := bk0, side := bs0, overflow := bo0, bits := bbt0,
+              len := bl0, tombs := btm0, seed := bse0, _k := bkk0 } : Tbl KS) hwb)
+        (fun _ h => h.elim)
+    exact ⟨f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12⟩
+  have hb0 : RepW ks b0s m (LowMain s 0) := by
+    refine repW_live_congr ks ⟨hb0C, by unfold OvWF; rw [hovnones]; trivial⟩ (fun c => ?_)
     exact ⟨False.elim, fun ⟨_, d, hd, _⟩ => absurd hd (Nat.not_lt_zero d)⟩
-  have hcb0 : arenaLen bigger + mainCount bigger = 0 := by
-    have h1 : arenaLen bigger = 0 := by unfold arenaLen; rw [hovnone]
+  have hcb0 : arenaLen b0s + mainCount b0s = 0 := by
+    have h1 : arenaLen b0s = 0 := by unfold arenaLen; rw [hovnones]
     rw [h1, mainCount_zero ks hb0C]
-  obtain ⟨r, hr, hbr, hcr, hvr, hBigr, hlenr, hHovr, -, hside, hovf, hszr⟩ :=
-    resize_loop0_ok_hov_strong ks sz hm hA hset KC hTK hR hK hcap bigger hb0 hcb0 hovnone 0
-      (Hent_none hovnone) hsz_s hszbb
+  obtain ⟨r, hr, hbr, hcr, hvr, hBigr, hlenr, hHovr, -, hszr⟩ :=
+    resize_loop0_ok_hov_strong ks sz hm hA hset KC hTK hR hK hcap b0s hb0 hcb0 hovnones 0
+      (Hent_none hovnones) hsz_s hszbbs
   rw [hr]; simp only [bind_tc_ok]
   obtain ⟨ss1, hss1⟩ := side_empty_ex ks sz halloc
   rw [hss1]; simp only [bind_tc_ok]
-  rcases r with ⟨ss0, o, b1⟩
   simp only [core.mem.replace, core.option.Option.take]
-  cases o with
+  cases hov0 : s.overflow with
   | none => exact ⟨_, rfl⟩
   | some ov =>
+    have hso : s.overflow = some ov := hov0
     change ∃ t, (do
       let v ← hashtrinity.overflow.Overflow.into_entries CI ov
       let iter ← alloc.vec.IntoIteratorVec.into_iter v
       hashtrinity.Table.resize_loop1 core.cmp.EqU64 CI ks iter
-        { b1 with side := ss0 }) = ok t
-    have hso : s.overflow = some ov := hovf.symm
+        { r with side := s.side }) = ok t
     obtain ⟨T, hF, -⟩ := ov_full_of_some ks hR hso
     obtain ⟨hI, hall⟩ := hF
     have hEmb : Emb ov.nodes.val ov.root T := hI.1
@@ -110,7 +122,7 @@ theorem resize_ok {KS : Type} (ks : hashtrinity.algebra.KeyStore KS U64)
     unfold alloc.vec.IntoIteratorVec.into_iter; simp only [bind_tc_ok]
     have hcap1 : mainCount s + es.val.length + 4 ≤ nilN := by
       have := hvcap ov T hso hI; omega
-    exact resize_loop1_ok ks sz hm hA hset es.val hes (t0 := { b1 with side := ss0 }) (mainCount s)
+    exact resize_loop1_ok ks sz hm hA hset es.val hes (t0 := { r with side := s.side }) (mainCount s)
       hbr hcr hvr hBigr hlenr hHovr hcap1 (by simpa using hszr) es rfl
 
 /-- **`resize_ok_hov`.**  `resize_ok` with its two caller-supplied overflow-entry bounds replaced by
@@ -276,7 +288,7 @@ theorem grow_pow_bound (b : Nat) (hb : b + 3 ≤ UScalarTy.Usize.numBits) :
 theorem with_bits1_RKS_ex' :
     ∃ t : Tbl (hashtrinity.algebra.Regen U64),
       hashtrinity.Table.with_bits I64 core.cmp.EqU64 CI RKS 1#u32 = ok t ∧
-      t.bits = 1#u32 ∧ t.len.val = 0 ∧ t.tombs.val = 0 := by
+      t.bits = 1#u32 ∧ t.len.val = 0 ∧ t.tombs.val = 0 ∧ t.seed = none := by
   unfold hashtrinity.Table.with_bits
   rw [shl_1_1]
   simp only [bind_tc_ok]
@@ -291,7 +303,7 @@ theorem with_bits1_RKS_ex' :
   unfold hashtrinity.side.SideStore.empty
   simp only [hashtrinity.algebra.Regen.Insts.Apeiron_wordHashtrinityAlgebraKeyStore.alloc,
     bind_tc_ok]
-  exact ⟨_, rfl, rfl, rfl, rfl⟩
+  exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- **`grow_for_one_ok`.**  `Table::grow_for_one` returns `ok`.  Its body reads the occupancy
 `len + tombs` and compares `(len + tombs + 1)·LOAD_DEN` with `cap·LOAD_NUM`; with three bits of
@@ -384,8 +396,9 @@ theorem grow_witness :
       Hov s n ∧ mainCount s ≤ n ∧ n * n + n + 4 ≤ nilN ∧
       s.bits.val + 3 ≤ UScalarTy.Usize.numBits ∧
       s.len.val + s.tombs.val ≤ s.coords.length ∧
-      hashtrinity.Table.grow_for_one core.cmp.EqU64 CI RKS s = ok s1 := by
-  obtain ⟨t0, hwb, hbits0, hlen0, htombs0⟩ := with_bits1_RKS_ex'
+      hashtrinity.Table.grow_for_one core.cmp.EqU64 CI RKS s = ok s1 ∧
+      s.seed = none := by
+  obtain ⟨t0, hwb, hbits0, hlen0, htombs0, ht0s⟩ := with_bits1_RKS_ex'
   have hR0 : RepW RKS t0 (fun _ => 0#i64) (fun _ => False) :=
     ⟨with_bits_rep RKS 1#u32 (by decide) t0 hwb, by
       unfold OvWF; rw [with_bits_overflow RKS 1#u32 t0 hwb]; trivial⟩
@@ -414,7 +427,7 @@ theorem grow_witness :
     (fun _ _ => True) regen_takeKeyOK
     hR0 trivial hcap0 0 hHov0 (by omega) (by omega) hbits3 hocc0 (regen_sz_inv t0)
   exact ⟨t0, (fun _ => 0#i64), (fun _ => False), 0, s1, hR0, hcap0, hHov0,
-    by omega, by omega, hbits3, hocc0, hs1⟩
+    by omega, by omega, hbits3, hocc0, hs1, ht0s⟩
 
 end Apeiron.MapExecuted
 

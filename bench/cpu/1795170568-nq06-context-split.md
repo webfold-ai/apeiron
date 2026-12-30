@@ -16,15 +16,15 @@ the target at 2k, not the head.
 ```sh
 # rate, three runs each
 target/release/examples/generate \
-  --model /home/lucas/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf \
-  --pack /home/lucas/models/nq-scratch/nq06-v3.nqp \
-  --tokenizer /home/lucas/models/qwen3-0.6b-base-e8/tokenizer.json \
+  --model /home/user/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf \
+  --pack /home/user/models/nq-scratch/nq06-v3.nqp \
+  --tokenizer /home/user/models/qwen3-0.6b-base-e8/tokenizer.json \
   --prompt "<5 tokens | 1,827 tokens>" --n 32
 
 # split, 8 traced steps after the prefix
 target/release/examples/phase_split \
-  --model /home/lucas/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf \
-  --pack /home/lucas/models/nq-scratch/nq06-v3.nqp \
+  --model /home/user/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf \
+  --pack /home/user/models/nq-scratch/nq06-v3.nqp \
   --steps 8 --prefix 1827
 ```
 

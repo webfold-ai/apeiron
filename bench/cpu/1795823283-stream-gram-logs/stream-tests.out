@@ -1,5 +1,5 @@
 agent-guard: available=29971MiB cap=16384MiB jobs=8
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
 warning: unused import: `place::pin_beside_worker`
   --> src/engine/chart/pool.rs:70:16
    |
@@ -74,7 +74,7 @@ test streams::tests::the_decode_step_matches_push_then_read ... ok
 
 test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 767 filtered out; finished in 0.00s
 
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
 warning: unused import: `place::pin_beside_worker`
   --> src/engine/chart/pool.rs:70:16
    |

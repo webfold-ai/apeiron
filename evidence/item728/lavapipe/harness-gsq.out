@@ -1,0 +1,20 @@
+head uncommitted-source 2026-12-21T00:19:08Z host: the box (8 threads), llvmpipe (lavapipe: VK_ICD_FILENAMES=VK_DRIVER_FILES=lvp_icd.json, DEC_PDL=0), CPU only, device asserted llvmpipe (APEIRON_EXPECT_DEVICE), binary q5_k_gemv 74655bddd2c29bff
+command: q5_k_gemv 
+device: llvmpipe (LLVM 20.1.2, 256 bits)
+q5_k DP4A vs the exact fold [real output.weight (output, 512 rows x k=2048)]: max abs 1.3969838619232178e-8, max rel 9.293209198587432e-5, epilogue bound 7.1769260407243685e-6
+q5_k scalar GEMV vs the exact f64 fold: max abs 9.89183490673895e-9, bound 2.226872320455764e-4
+q5_k decode shape m=512 k=2048: DP4A 0.386 us/row, scalar GEMV 1.030 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.0.ssm_out.weight (ssm_out, 512 rows x k=4096)]: max abs 3.91155481338501e-8, max rel 6.182032764773654e-5, epilogue bound 2.230113478638579e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 2.6564919153315714e-8, bound 7.024893854092606e-4
+q5_k decode shape m=512 k=4096: DP4A 0.638 us/row, scalar GEMV 2.040 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.11.attn_output.weight (attn_output, 512 rows x k=4096)]: max abs 6.402842700481415e-8, max rel 3.723444515793509e-5, epilogue bound 2.8331322415673516e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 3.008210569532821e-8, bound 8.926657537596805e-4
+q5_k decode shape m=512 k=4096: DP4A 0.602 us/row, scalar GEMV 2.008 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.14.attn_qkv_gate.weight (attn_qkv_gate, 512 rows x k=2048)]: max abs 3.14321368932724e-8, max rel 4.1024070189449155e-5, epilogue bound 1.0234572123249408e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 2.9169143545004772e-8, bound 3.174275440460117e-4
+q5_k decode shape m=512 k=2048: DP4A 0.386 us/row, scalar GEMV 1.032 us/row (median of 21)
+q5_k DP4A vs the exact fold [real blk.15.attn_q.weight (attn_q, 512 rows x k=2048)]: max abs 2.3050233721733093e-8, max rel 4.1557961812850646e-5, epilogue bound 1.3118923502905555e-5
+q5_k scalar GEMV vs the exact f64 fold: max abs 2.3651864466955885e-8, bound 4.069467942875715e-4
+q5_k decode shape m=512 k=2048: DP4A 0.446 us/row, scalar GEMV 1.040 us/row (median of 21)
+q5_k all classes: DP4A worst max abs 6.402842700481415e-8 (rel 9.293209198587432e-5), scalar worst max abs 3.008210569532821e-8 (bound 8.926657537596805e-4); the chart face == dequantize_row_q5_K on every probed block
+rc=0

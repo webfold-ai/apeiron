@@ -504,6 +504,10 @@ mod tests {
                 return;
             }
         };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         // Qwen3-0.6B-Base: hidden 1024, vocabulary 151936, T = 2048, rc = 512 (two 512×151936 f32
         // logit tiles, 622 MB).
         let (t, d, v, rc) = (2048usize, 1024usize, 151_936usize, 512u32);
@@ -605,6 +609,8 @@ mod tests {
         let step =
             unsafe { ce_row_dispatch(&g, zs_b, zt_b, loss_b, zs_b, rows as u32, v as u32, inv_t) };
         unsafe {
+            // One-shot test work: one command buffer from the device pool, never freed (Orca item
+            // 662).
             let cb = vk.command_buffer();
             vk.begin(cb);
             rec_step(&vk, cb, &step);
@@ -660,6 +666,10 @@ mod tests {
                 return;
             }
         };
+        if !vk.has_coopmat {
+            println!("SKIP: no cooperative matrix on {}", vk.device_name);
+            return;
+        }
         let (t, d, v) = (48usize, 64usize, 5003usize);
         let mut rng = Lcg(0x2025_1025_0bad_c0de);
         let h_s: Vec<f32> = (0..t * d).map(|_| rng.sym(1.732) as f32).collect();

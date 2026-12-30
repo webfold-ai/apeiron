@@ -1,0 +1,14 @@
+head uncommitted 2026-12-20T21:35:09Z host: the box (8 threads), toolchain: rustc 1.96.0 (ac68faa20 2026-05-25), no Vulkan device (VK_ICD_FILENAMES nonexistent)
+test engine::kern::gemm::tests::bench_q8_0_gemm_shapes ... ignored, release-only microbench: cargo test --release --lib bench_q8_0_gemm_shapes -- --ignored --nocapture
+test engine::kern::matmat::tests::pooled_against_gemm_q8_0 ... ignored, measurement: release run, three interleaved passes per arm
+test engine::tests::q8_0_block_is_scale_times_code ... ok
+test format::quant::tests::q8_0_dequant_matches_the_reference ... ok
+test format::packing::tests::q8_0_conversion_matches_the_quant_decoder ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_refuses ... ok
+test gpu::decode::state::tests::all_q8_0_needs_every_tensor ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_is_the_stored_block ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_offset_bits_table ... ok
+test engine::chart::fastrows::tests::q8_0_fast_rows_serve_within_bound ... ok
+test gpu::decode::pack::q8_0_pack_tests::q8_0_raw_pack_is_the_stored_block_on_the_synthetic_stream ... ok
+test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 938 filtered out; finished in 0.01s
+rc=0

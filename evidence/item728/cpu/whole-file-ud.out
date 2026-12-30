@@ -1,0 +1,24 @@
+head uncommitted-source 2026-12-20T23:56:45Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), binaries: 466b47b85dae85a4
+
+running 1 test
+test every_type_the_chain_file_carries_is_served_as_stored ... the whole-file fact at this head: 911 tensors, 8 types, Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+      type   id  tensors  chart_native (CPU)     DP4A table (pack_group)            served as stored by
+       F32    0      335  float row face         float row face: read as f32 as stored, charted at "q8" (131072 words, 16384 dm) the chain's float row faces  [lattice: -, geom 1/4]
+
+thread 'every_type_the_chain_file_carries_is_served_as_stored' (3828011) panicked at nous/src/gpu/decode/pack.rs:120:5:
+chart carriers need k % 32 == 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+       F16    1        1  float row face         refused: pack_group panics: a k that is not a whole 32-weigh… the chain's float row faces  [lattice: -, geom 1/2]
+      Q8_0    8      413  exact                  RE-CHARTED at "q8" through 4259840 f32 weights               chart_native only (the DP4A carrier is item 727's PR)  [lattice: -, geom 32/34]
+      Q4_K   12       48  exact                  served at "q4" (33554432 words, 8388608 dm)                  both tables  [lattice: -, geom 256/144]
+      Q5_K   13       66  exact                  served at "q5_k" (50331648 words, 8388608 dm)                both tables  [lattice: -, geom 256/176]
+      Q6_K   14        8  exact                  served at "q6" (50331648 words, 8388608 dm)                  both tables  [lattice: -, geom 256/210]
+    IQ4_XS   23       16  refused                served at "iq4_xs" (33554432 words, 8388608 dm)              the DP4A table (pack_group)  [lattice: lattice iq4_xs, geom 256/136]
+      BF16   30       24  float row face         float row face: read as f32 as stored, charted at "q8" (4194304 words, 524288 dm) the chain's float row faces  [lattice: -, geom 1/2]
+f32 weights formed by the probe's own pack_group calls (a re-chart's, if any): 0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.28s
+
+rc=0
+CPU-DONE

@@ -489,6 +489,10 @@ pub fn gemv_norm_module_ks(
     rows: u32,
     ks: u32,
 ) -> Vec<u32> {
+    crate::gpu::simt::refuse_lattice("gemv_norm (the fused-norm DP4A gemv)", carrier);
+    // Q5_K as stored (Orca item 728) has no fused arm yet: `GemvSpec::legalize` refuses the spec
+    // by name before this emitter, and the refusal here is the second door
+    crate::gpu::simt::refuse_q5_k("gemv_norm (the fused-norm DP4A gemv)", carrier);
     assert!(
         (rows == 256 && ks == 1)
             || (segments == 1
@@ -711,16 +715,6 @@ pub fn gemv_norm_module_ks(
     } else {
         crate::gpu::nn::ChartScale::dm(dm)
     };
-    let fold_span = if segments > 1 {
-        let sl = span.div_ceil(segments);
-        if span % sl == 0 {
-            sl
-        } else {
-            0
-        }
-    } else {
-        span
-    };
     if ks > 1 {
         // slice 0 keeps its running sum across the barrier in this variable
         let acc0 = kb.fvar_f();
@@ -814,7 +808,6 @@ pub fn gemv_norm_module_ks(
                     true,
                     None,
                     carrier.plane_b_off(m, k),
-                    fold_span,
                 )
             } else {
                 kb.direct_fold(w, r, start, bound, nrm, nrmp, m, carrier)
@@ -1250,6 +1243,14 @@ pub fn gemv_actq_module_sc(
     act: ActQ,
     two_level: bool,
 ) -> Vec<u32> {
+    crate::gpu::simt::refuse_lattice(
+        "gemv_actq (the fused activation-quantize DP4A gemv)",
+        carrier,
+    );
+    crate::gpu::simt::refuse_q5_k(
+        "gemv_actq (the fused activation-quantize DP4A gemv)",
+        carrier,
+    );
     let chart = carrier.is_chart();
     assert!(
         chart,
@@ -1444,18 +1445,6 @@ pub fn gemv_actq_module_sc(
 
     // ── the gemv fold over that same window ──
     let in_range = kb.ult(r, cm);
-    // `DEC_UNROLL` needs the block count as a Rust value; a clamped last split-K window cannot be
-    // stated, so an uneven split falls back to the one-block loop.
-    let fold_span = if segments > 1 {
-        let sl = blocks.div_ceil(segments);
-        if blocks % sl == 0 {
-            sl
-        } else {
-            0
-        }
-    } else {
-        blocks
-    };
     kb.iff(in_range, |mut kb| {
         let sc = if two_level {
             crate::gpu::nn::ChartScale::two_level(dm, m, blocks)
@@ -1479,7 +1468,6 @@ pub fn gemv_actq_module_sc(
             true,
             (segments > 1).then_some(start),
             carrier.plane_b_off(m, k),
-            fold_span,
         );
         kb.store_f(out, out_idx, outv);
         kb

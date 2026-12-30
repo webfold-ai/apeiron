@@ -61,8 +61,8 @@ The 8B server ran
 
 ```sh
 /tmp/opencode/nq-serve-i8 \
-  --model /home/lucas/models/arelath/nq8b-nq/skeleton.gguf \
-  --pack /home/lucas/models/arelath/nq8b-nq/qwen3-8b-nanoquant.nqp \
+  --model /home/user/models/arelath/nq8b-nq/skeleton.gguf \
+  --pack /home/user/models/arelath/nq8b-nq/qwen3-8b-nanoquant.nqp \
   --bind 127.0.0.1:8179 --model-name lin --max-tokens 32 --threads 3 \
   --prefix-mb 64 --prefix-ctx 512 --context 512 --kv-carrier i8 --no-warmup
 ```

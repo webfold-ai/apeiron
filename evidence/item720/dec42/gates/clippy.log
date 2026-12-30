@@ -1,0 +1,7 @@
+warning: invalid feature `gpu` in required-features of target `gpu_decode_bench`: `gpu` is not present in [features] section
+   Compiling apeiron-derive v0.1.0 ($HOME/factory/item720-dec42/derive)
+    Checking apeiron v0.4.2 ($HOME/factory/item720-dec42)
+    Checking nous v0.1.0 ($HOME/factory/item720-dec42/nous)
+    Checking apeiron-fold-abi v0.0.0 ($HOME/factory/item720-dec42/fold-abi)
+    Checking apeiron-wasm v0.0.0 ($HOME/factory/item720-dec42/nous/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.94s

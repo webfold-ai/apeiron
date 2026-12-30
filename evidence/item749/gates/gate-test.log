@@ -1,0 +1,27 @@
+== cargo test --workspace --locked
+test learn::nanoquant::tests::admm_loss_on_a_sign_factor_matches_the_reference_band ... ok
+test learn::nanoquant::tests::spd_inverse_matches_serial ... ok
+test engine::chart::pool::tests::heterogeneous_stress_100k_dispatches_checksum ... ok
+test engine::chart::pool::tests::stress_100k_random_dispatches_checksum ... ok
+
+failures:
+
+---- gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl stdout ----
+
+thread 'gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl' (1934303) panicked at nous/src/gpu/nn/coopmat_gemm.rs:801:14:
+glslc must be on PATH: the committed SPIR-V is checked against it: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- session::tests::one_hundred_thousand_cells_load_under_one_second stdout ----
+
+thread 'session::tests::one_hundred_thousand_cells_load_under_one_second' (1946122) panicked at nous/src/session.rs:899:9:
+load took 1.907333656s
+
+
+failures:
+    gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl
+    session::tests::one_hundred_thousand_cells_load_under_one_second
+
+test result: FAILED. 810 passed; 2 failed; 63 ignored; 0 measured; 0 filtered out; finished in 2188.16s
+
+error: test failed, to rerun pass `-p nous --lib`
+test rc=0

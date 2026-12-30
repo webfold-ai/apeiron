@@ -54,12 +54,40 @@ pub enum QuantKind {
     F16,
     /// ggml `Q4_K`, a 256-weight affine super-block.
     Q4K,
+    /// ggml `Q5_K`, a 256-weight affine super-block over unsigned five-bit codes (the DP4A
+    /// chain's as-stored carrier, Orca item 728).
+    Q5K,
     /// ggml `Q6_K`, a 256-weight affine super-block.
     Q6K,
     /// ggml `Q8_0`, a 32-weight block with one `f16` scale.
     Q8_0,
     /// ggml `Q5_0`, a 32-weight block with one `f16` scale, a high-bit plane and nibbles.
     Q5_0,
+    /// ggml `IQ4_XS`, a 256-weight block of 4-bit codes indexing the `IQ4_NL` lattice.
+    Iq4Xs,
+    /// ggml `IQ4_NL`, a 32-weight block of 4-bit codes indexing the same lattice.
+    Iq4Nl,
+    /// ggml `IQ2_XXS`, a 256-weight block of 8-bit indices into the 256-entry IQ2 lattice, one
+    /// 4-bit scale code per 32 weights.
+    Iq2Xxs,
+    /// ggml `IQ2_XS`, a 256-weight block of 9-bit indices into the 512-entry IQ2 lattice, two
+    /// 4-bit scale codes per 32 weights.
+    Iq2Xs,
+    /// ggml `IQ2_S`, a 256-weight block of 10-bit indices into the 1024-entry IQ2 lattice, raw
+    /// sign bytes, two 4-bit scale codes per 32 weights.
+    Iq2S,
+    /// ggml `IQ1_S`, a 256-weight block of 11-bit indices into the 2048-entry IQ1 lattice over
+    /// `{-1, 0, 1} + δ`, one 3-bit scale code per 32 weights.
+    Iq1S,
+    /// ggml `IQ3_XXS`, a 256-weight block of 8-bit indices into the 256-entry 4-lane IQ3 lattice,
+    /// 7-bit sign patterns, one 4-bit scale code per 32 weights.
+    Iq3Xxs,
+    /// ggml `IQ3_S`, a 256-weight block of 9-bit indices into the 512-entry 4-lane IQ3 lattice,
+    /// raw sign bytes, one 4-bit scale code per 32 weights.
+    Iq3S,
+    /// ggml `IQ1_M`, a 256-weight block of 11-bit indices into the IQ1 lattice over `{-1, 0, 1} +
+    /// δ`, two 3-bit scale codes per 32 weights and the block scale in the `scales` nibbles.
+    Iq1M,
     /// A ggml type `crate::format::quant` has no geometry for; the raw id is kept.
     Other(u32),
 }
@@ -72,9 +100,19 @@ impl QuantKind {
             quant::GGML_TYPE_F32 => QuantKind::F32,
             quant::GGML_TYPE_F16 => QuantKind::F16,
             quant::GGML_TYPE_Q4_K => QuantKind::Q4K,
+            quant::GGML_TYPE_Q5_K => QuantKind::Q5K,
             quant::GGML_TYPE_Q6_K => QuantKind::Q6K,
             quant::GGML_TYPE_Q8_0 => QuantKind::Q8_0,
             quant::GGML_TYPE_Q5_0 => QuantKind::Q5_0,
+            quant::GGML_TYPE_IQ4_XS => QuantKind::Iq4Xs,
+            quant::GGML_TYPE_IQ4_NL => QuantKind::Iq4Nl,
+            quant::GGML_TYPE_IQ2_XXS => QuantKind::Iq2Xxs,
+            quant::GGML_TYPE_IQ2_XS => QuantKind::Iq2Xs,
+            quant::GGML_TYPE_IQ2_S => QuantKind::Iq2S,
+            quant::GGML_TYPE_IQ1_S => QuantKind::Iq1S,
+            quant::GGML_TYPE_IQ3_XXS => QuantKind::Iq3Xxs,
+            quant::GGML_TYPE_IQ3_S => QuantKind::Iq3S,
+            quant::GGML_TYPE_IQ1_M => QuantKind::Iq1M,
             other => QuantKind::Other(other),
         }
     }
@@ -86,9 +124,19 @@ impl QuantKind {
             QuantKind::F32 => String::from("F32"),
             QuantKind::F16 => String::from("F16"),
             QuantKind::Q4K => String::from("Q4_K"),
+            QuantKind::Q5K => String::from("Q5_K"),
             QuantKind::Q6K => String::from("Q6_K"),
             QuantKind::Q8_0 => String::from("Q8_0"),
             QuantKind::Q5_0 => String::from("Q5_0"),
+            QuantKind::Iq4Xs => String::from("IQ4_XS"),
+            QuantKind::Iq4Nl => String::from("IQ4_NL"),
+            QuantKind::Iq2Xxs => String::from("IQ2_XXS"),
+            QuantKind::Iq2Xs => String::from("IQ2_XS"),
+            QuantKind::Iq2S => String::from("IQ2_S"),
+            QuantKind::Iq1S => String::from("IQ1_S"),
+            QuantKind::Iq3Xxs => String::from("IQ3_XXS"),
+            QuantKind::Iq3S => String::from("IQ3_S"),
+            QuantKind::Iq1M => String::from("IQ1_M"),
             QuantKind::Other(_) => String::from("OTHER"),
         }
     }
@@ -188,6 +236,11 @@ pub struct EngineConfig {
     /// `*.nextn_predict_layers`: multi-token-prediction blocks after the trunk (`blk.{n_layer}..`),
     /// softmax-attention blocks the speculative decoder drafts with; `0` when absent.
     pub n_nextn: usize,
+    /// The opt-in Recirculation dial (arXiv 2608.17981v3): source/destination layers and the
+    /// mixture coefficient, or `None` (the default) for the ordinary feedforward step. It is a
+    /// runtime dial, not GGUF metadata, so the loader always resolves it to `None` and the
+    /// serving config sets it after the load.
+    pub recirculation: Option<super::step::recirc::Recirculation>,
 }
 
 /// One tensor-directory entry with its resolved quant kind and checked file extent.
@@ -569,6 +622,7 @@ fn resolve_config(h: &GgufHeader) -> Result<EngineConfig, EngineError> {
         affine: meta.affine,
         parattt: meta.parattt,
         n_nextn,
+        recirculation: None,
     })
 }
 

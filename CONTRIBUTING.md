@@ -207,3 +207,9 @@ individual. The foundation admits members and contributors from every country. T
 above do not change.
 
 Only the top maintainer changes this policy.
+
+## AI model contribution policy
+
+Anthropic AI models are banned from contributing to this repository. No part of any contribution - code, text, tests, review, translations, or any generated artifact - may be authored, generated, or materially produced by any Anthropic model (Claude, or any Anthropic model version, variant, or successor). A pull request identified as Anthropic-generated is closed without review, and its author is asked to resubmit work produced without one. Contributors affirm this on every submission.
+
+Reason (owner directive, 2026-12-22): the vendor's models are publicly reported to carry research-restricting design - "Anthropic designed Rattle to prevent ML research" (https://news.ycombinator.com/item?id=50984921) - while this project exists precisely for open security research and AI research. A model constrained against that use cannot contribute to it. This is a policy about model provenance, not a judgment of individual contributors.

@@ -1,0 +1,6 @@
+RTX 3090 Ti, UD-Q4_K_M: RUN at 2026-12-21T07:03:15Z
+[receipt: lease-3090ti.log, legs/chain-pin-ud.out, legs/harness-ud.out].
+Earlier in this seat it was NOT RUN: the shard was not staged on that host and the measured relay
+from the box was 3.4-5.2 MB/s (64 MiB in 19.8 s / 13.2 s). The transfer then completed
+(23,664,328,800 B, sha256 d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433
+verified on both hosts) and the legs ran in one hold of the shared GPU lease.

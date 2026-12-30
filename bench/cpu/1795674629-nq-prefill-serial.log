@@ -6,14 +6,14 @@
 # every job under ~/bin/adg run -- (16 GiB cap, 8 jobs, swap zero)
 
 ### provenance
-$ git -C /home/lucas/Workspace/apeiron-nq log -1 --format='%H %s'
+$ git -C /home/user/Workspace/apeiron-nq log -1 --format='%H %s'
 f736877a16bf5690006a1f35568e698d34f45cd6 engine/chart: one mask per eight lanes in the SwiGLU Q32 conversion
 
 $ sha256sum
-57476450f79a8aae1cb2106749a90552ef754f90daaae4835d3f0e78690ea3fa  /home/ubuntu/bin/prefix_solve.cleanfin
-2e4670a4351fe0ad210c19e1ffd62123762bd2e01c0135de5fd96d58f7bc36e6  /home/ubuntu/models/nq-scratch/nq06-v3.nqp
-107c8edde5125ff7bbcfa6d9e0b65f7b43adbd08938109fc4b1a166049a9531f  /home/ubuntu/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf
-a33dce6906fe21b08592902555da7b2100c3bb2271bab7966d4b6bf4d1a9c39d  /home/ubuntu/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base.f16.gguf
+57476450f79a8aae1cb2106749a90552ef754f90daaae4835d3f0e78690ea3fa  /home/user/bin/prefix_solve.cleanfin
+2e4670a4351fe0ad210c19e1ffd62123762bd2e01c0135de5fd96d58f7bc36e6  /home/user/models/nq-scratch/nq06-v3.nqp
+107c8edde5125ff7bbcfa6d9e0b65f7b43adbd08938109fc4b1a166049a9531f  /home/user/models/qwen3-0.6b-base-nq/nq-pack/skeleton-q8head.gguf
+a33dce6906fe21b08592902555da7b2100c3bb2271bab7966d4b6bf4d1a9c39d  /home/user/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base.f16.gguf
 
 # prefix_solve.cleanfin is 1795667807's treatment binary, built from a private clean
 # copy of HEAD 0b294ba7 with f736877a's diff; repo HEAD is f736877a.

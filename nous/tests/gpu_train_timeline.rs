@@ -5,7 +5,7 @@
 //! after every one of the 56 dispatches, and after the readback barriers, so the device figure is
 //! the buffer's own execution and not two submissions queue-ordered around `step()`; that
 //! cross-submission instrument measured host wall plus queue wait and is the defect this test
-//! replaces. The step's host split is `[bias write, pool, record, submit+idle]`.
+//! replaces. The step's host split is `[bias write, reset, record, submit+idle]`.
 //!
 //! The Adam pipelines are built in `Trainer::new` and replayed at every step, so the bias-write
 //! phase is two f32 stores: the gate asserts it is below 100 µs, the step's whole host wall below
@@ -94,14 +94,10 @@ fn sum(v: &[f64]) -> f64 {
     v.iter().sum()
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }
 
 /// One campaign: `WARM` uncounted steps then `REPS` traced steps.
@@ -163,7 +159,7 @@ fn campaign(trainer: &mut Trainer, g: &GpuCtx, pool: &QueryPool, label: &str) ->
         out.labels = p.labels.clone();
         println!(
             "campaign {label} rep {r}: wall {wall:.1} µs; device {:.1} µs; dispatch sum {:.1}; \
-             gap sum {:.1}; host [bias {:.1}, pool {:.1}, record {:.1}, submit {:.1}]",
+             gap sum {:.1}; host [bias {:.1}, reset {:.1}, record {:.1}, submit {:.1}]",
             p.total_us,
             sum(&p.dispatch_us),
             sum(&p.gap_us),
@@ -193,7 +189,7 @@ fn report(label: &str, c: &Campaign) {
     println!(" readback tail         {}", fmt_stats(&c.tail));
     let mean_of = |f: fn(&[f64; 4]) -> f64| -> Vec<f64> { c.host.iter().map(|h| f(h)).collect() };
     println!(" host bias write       {}", fmt_stats(&mean_of(|h| h[0])));
-    println!(" host pool             {}", fmt_stats(&mean_of(|h| h[1])));
+    println!(" host reset             {}", fmt_stats(&mean_of(|h| h[1])));
     println!(" host record           {}", fmt_stats(&mean_of(|h| h[2])));
     println!(" host submit+idle      {}", fmt_stats(&mean_of(|h| h[3])));
     let host_total: Vec<f64> = c.host.iter().map(|h| h.iter().sum::<f64>()).collect();
@@ -275,7 +271,7 @@ fn gpu_train_step_timeline() {
     println!(
         "machine: [{}]; timestamp_period {} ns ({} bit); instrument: one command buffer, a \
          timestamp before and after every dispatch; gpu lock ~/gpu.lock",
-        gpu_identity(),
+        gpu_identity(&vk),
         vk.timestamp_period,
         vk.timestamp_valid_bits
     );

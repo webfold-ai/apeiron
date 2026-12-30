@@ -52,7 +52,7 @@ warning: function `beside_worker` is never used
    |    ^^^^^^^^^^^^^
 
 warning: `apeiron` (lib) generated 8 warnings (run `cargo fix --lib -p apeiron` to apply 4 suggestions)
-   Compiling apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
+   Compiling apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
     Finished `release` profile [optimized] target(s) in 1.72s
 === round 1 21:04:13
 --- llama prefill

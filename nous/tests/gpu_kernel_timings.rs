@@ -141,6 +141,8 @@ fn stats(v: &[f64]) -> (f64, f64, f64) {
 /// # Safety
 /// Vulkan submission over caller-owned handles; the steps' buffers must outlive the call.
 unsafe fn timed(vk: &Vk, steps: &[&Step], pool: &QueryPool) -> (f64, f64) {
+    // Bounded test loop (WARM + REPS = 10): one command buffer from the device pool per iteration,
+    // never freed (Orca item 662).
     let cb = vk.command_buffer();
     let t0 = Instant::now();
     vk.begin(cb);
@@ -191,6 +193,7 @@ unsafe fn read_f32(vk: &Vk, src: Handle, count: usize) -> Vec<f32> {
         )
         .expect("readback buffer");
     let p = vk.map(m).cast::<f32>();
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = vk.command_buffer();
     vk.begin(cb);
     vk.barrier(
@@ -227,14 +230,10 @@ fn assert_finite(cell: &str, shape: &str, what: &str, v: &[f32]) {
     );
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }
 
 #[test]
@@ -246,12 +245,11 @@ fn gpu_training_dispatch_timings() {
             return;
         }
     };
-    // `nvidia-smi --query-gpu=name,driver_version` prints "name, driver" in that order.
     println!(
         "machine: device+driver [{}]; repeats {REPS} after {WARM} warmup; timestamp_period {} ns \
          ({}-bit); timed window = vkBeginCommandBuffer..vkQueueWaitIdle, device time = two \
          vkCmdWriteTimestamp2 around the dispatch; gpu lock ~/gpu.lock",
-        gpu_identity(),
+        gpu_identity(&vk),
         vk.timestamp_period,
         vk.timestamp_valid_bits
     );

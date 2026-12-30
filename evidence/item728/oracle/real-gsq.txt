@@ -1,0 +1,4 @@
+command: ./oracle $LIB $GSQ 13
+shard Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11
+type 13 dequantize_row_q5_K tensors 24 blocks 3264512 elems 835715072 nan 0 maxabs 2.9123764 sum 0x183669a40eb001f0 xor 0x00000000f1dab758 mix 0x9d0387d914c068b0
+rc=0

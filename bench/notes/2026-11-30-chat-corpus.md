@@ -7,7 +7,7 @@ replies.
 ## 1. Sources and live check
 
 SillyTavern runs at `http://127.0.0.1:8420` (node pid 34003, working directory
-`/home/lucas/Workspace/SillyTavern`). Its CSRF-protected `/api/characters/all` and
+`/home/user/Workspace/SillyTavern`). Its CSRF-protected `/api/characters/all` and
 `/api/characters/chats` return exactly three chat files, and the set matches
 `data/default-user/chats`:
 

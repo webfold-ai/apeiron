@@ -1,0 +1,5 @@
+llama.cpp af6528e6df5d798f7f1363ec1141699be0f638e2
+6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c  llama.cpp/build/bin/libggml-base.so
+33667042e675da25d8ea0c6d5d0999506f1edfce2b7d97c2d78830ac5fb3fa46  ggml/src/ggml-common.h
+36c1c93e440db4efd9f045685e5e15a074ce89ef7a07b7231cddc89b7107e156  ggml/include/ggml.h
+d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11  .cache/item523-models/qwen-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf

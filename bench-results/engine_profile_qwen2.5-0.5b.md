@@ -1,7 +1,7 @@
 # Engine benchmark `Qwen2.5-0.5B-Instruct, HF safetensors -> GGUF, 10.0.63.10`
 
-- model `/home/ctown-admin/models/roundtrip/qwen2.5-0.5b-instruct-q8_0.gguf` (sha256 `1d5e3ec337c3c42c309670532c07d806be2d00583481774f1e032110248b57f4`)
-- prompt ids `/home/ctown-admin/factory/apeiron-rt/.box/prompt.ids` (sha256 `3b7fe1e5050ed1433e5d7ec58b3b828c06fe5ae0cd317bc606470b64ce79f9a9`), pp 200, tg 64, 3 rounds
+- model `/home/user/models/roundtrip/qwen2.5-0.5b-instruct-q8_0.gguf` (sha256 `1d5e3ec337c3c42c309670532c07d806be2d00583481774f1e032110248b57f4`)
+- prompt ids `/home/user/factory/apeiron-rt/.box/prompt.ids` (sha256 `3b7fe1e5050ed1433e5d7ec58b3b828c06fe5ae0cd317bc606470b64ce79f9a9`), pp 200, tg 64, 3 rounds
 - git `` with 0 dirty paths; src sha256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
 - AMD Ryzen 7 5700X 8-Core Processor; governor ; 8 CPUs; rustc 1.96.0 (ac68faa20 2026-05-25)
 - read ceiling (1 GiB sum, best of 3): 36.1 / 34.3 / 33.9 GB/s at 8 / 16 / 32 threads

@@ -456,7 +456,10 @@ mod tests {
         let mut index = KvBlockIndex::new(1, n_head_kv, keys, hd, block);
         let kplane = match &kv.storage {
             KvStorage::Q32 { k, .. } => &k[0],
-            KvStorage::F32 { .. } | KvStorage::F16 { .. } | KvStorage::I8 { .. } => unreachable!(),
+            KvStorage::F32 { .. }
+            | KvStorage::F16 { .. }
+            | KvStorage::I8 { .. }
+            | KvStorage::Q4 { .. } => unreachable!(),
         };
         index.rebuild_layer(0, kplane, keys);
 

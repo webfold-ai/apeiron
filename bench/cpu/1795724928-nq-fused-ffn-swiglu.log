@@ -3791,9 +3791,9 @@ OK: every graded claim names a resolvable artifact
 ## gate: cargo fmt --all -- --check
 exit 0
 ## gate: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
-    Checking apeiron v0.1.0 (/home/ubuntu/Workspace/apeiron-nq)
-    Checking apeiron-wasm v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/wasm)
-    Checking apeiron-fold-abi v0.0.0 (/home/ubuntu/Workspace/apeiron-nq/fold-abi)
+    Checking apeiron v0.1.0 (/home/user/Workspace/apeiron-nq)
+    Checking apeiron-wasm v0.0.0 (/home/user/Workspace/apeiron-nq/wasm)
+    Checking apeiron-fold-abi v0.0.0 (/home/user/Workspace/apeiron-nq/fold-abi)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.86s
 exit 0
 ## gate: cargo test --workspace --locked -- --skip coopmat_spirv_is_the_glsl

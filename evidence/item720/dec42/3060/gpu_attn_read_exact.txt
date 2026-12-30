@@ -1,0 +1,64 @@
+== gpu_attn_read_exact (all) on 3060 2026-12-21T05:28:40Z
+head: 5b2683f88f80b4e90a42833a93f472c75b224e07
+host: $BOX nproc 8 
+NVIDIA GeForce RTX 3060, 0 %, 1 MiB, 8192 MiB, 580.196.07, 210 MHz, 405 MHz, 2100 MHz
+capture: 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8  $HOME/item720-data/bonsai-capture-v1.bin
+capture sha256 (recomputed): 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+binary: $HOME/factory/item720-dec42-bin/gpu_attn_read_exact-5b2683f88f80b4e90a42833a93f472c75b224e07 sha256 77ec88f07dca2955a8ac207c78555f6b1cb605dc2efae536fb51988728084719
+gap: latest release across the lease logs 2026-12-21T05:14:23Z; now 2026-12-21T05:28:40Z; 43s remain of 900
+
+running 3 tests
+test the_control_at_decoration_18_is_not_the_host_arithmetic ... device: NVIDIA GeForce RTX 3060
+capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
+THE CONTROL: the dispatched module at Decoration 18: 0 NoContraction (42) sites, 6 Invariant (18)
+CONTROL at Decoration 18 (Invariant) n=8: fed the device's exp values, the host's arithmetic against the device's: f32 weights differing 0 of 192, output words differing 2010 of 6144 — the output chain is not the host's under 18 (its products contracted into its sums); the weights, with no product, are
+ok
+test the_device_attention_read_is_the_host_read ... device: NVIDIA GeForce RTX 3060
+THE PIN: the dispatched module attn_read_exact hd=128 nh=48 nkv=16: 6 NoContraction (42) sites, 0 Invariant (18)
+capture $HOME/item720-data/bonsai-capture-v1.bin (11268775 B): sha256 9b4490db3a8ac106f7185c70a5c5caa7a7d4266d635675c404092f45d8d646a8
+capture: artifact ededc9fc0a8a6a8dd30914d107b2d2ce7674d789f1d05a1a481f240609aa6c23; 8 tokens, 64 layers, hidden 5120, dff 17408, 24/4 x 256, GDN 48/16 d_conv 4; recorded layers [0, 1, 2, 3, 4]
+  FED the device's exp values, the host's arithmetic against the device's: f32 weights differing 0 of 192, output words differing 0 of 6144 (the sum, the cast and the f32 accumulation: the host's bit for bit under NoContraction = Decoration 42)
+attention read: n=8 positions, 24 heads: f64 exp values differing 168 of 192, f32 weights differing 69 of 192, output words differing 1678 of 6144 (max |dev - host| 4.7683716e-7 = 1.00 ulp of max |out| 7.218375e0)
+  head 0 position 0: device exp 1e0, host exp 1e0; device weight 1.817902e-1, host weight 1.817902e-1
+  head 0 position 1: device exp 7.616720795631409e-1, host exp 7.616720941103932e-1; device weight 1.3846453e-1, host weight 1.3846453e-1
+  head 0 position 2: device exp 7.412615418434143e-1, host exp 7.412615416859961e-1; device weight 1.3475409e-1, host weight 1.3475409e-1
+  head 0 position 3: device exp 5.777668356895447e-1, host exp 5.77766878141268e-1; device weight 1.05032355e-1, host weight 1.0503236e-1
+  head 0: device out [-0.4116524, -0.057846244, 0.49807465, 0.38345543] host out [-0.4116524, -0.057846244, 0.49807465, 0.38345543]
+  the differing exp values are at most 1163566811.0 f64 ulp apart (the host libm's exp against the device's)
+  the device exp's relative error against libm's over the capture's values: max 1.4622860436692146e-7 (binary32 class); the worst output cell (5, 58) is 0.171 of the bound (2·delta + 2^-23 + 2n·2^-24)·Σ|a·v|
+  VERDICT attention read n=8: BOUNDED, not bit-identical (the driver's f64 exp against libm's): 1678 of 6144 output words differ, max |dev - host| 4.7683716e-7 = 1 ulp of max |out| 7.218375e0; the residual is the exp alone (fed the device's exps, 0 of 192 weights and 0 of 6144 output words differ); refused by name, the remedy a pinned software exp on both sides
+  REFUSED by name: the int8 K carrier's read (items 646/673's per-32-block chart, the exact int8 dot scaled) is not the host's f64 read over f32 keys: 6144 of 6144 output words differ, max |int8 - host| 3.4184098e-1 = 0.047 relative to max |out|
+  FED the device's exp values, the host's arithmetic against the device's: f32 weights differing 0 of 3072, output words differing 0 of 6144 (the sum, the cast and the f32 accumulation: the host's bit for bit under NoContraction = Decoration 42)
+attention read: n=128 positions, 24 heads: f64 exp values differing 2688 of 3072, f32 weights differing 1104 of 3072, output words differing 1152 of 6144 (max |dev - host| 1.66893e-6 = 3.50 ulp of max |out| 7.2183723e0)
+  head 0 position 0: device exp 1e0, host exp 1e0; device weight 1.1361888e-2, host weight 1.1361888e-2
+  head 0 position 1: device exp 7.616720795631409e-1, host exp 7.616720941103932e-1; device weight 8.654033e-3, host weight 8.654033e-3
+  head 0 position 2: device exp 7.412615418434143e-1, host exp 7.412615416859961e-1; device weight 8.422131e-3, host weight 8.422131e-3
+  head 0 position 3: device exp 5.777668356895447e-1, host exp 5.77766878141268e-1; device weight 6.564522e-3, host weight 6.5645226e-3
+  head 0: device out [-0.41165233, -0.057846244, 0.4980748, 0.38345546] host out [-0.41165233, -0.057846244, 0.4980748, 0.38345546]
+  the differing exp values are at most 1163566811.0 f64 ulp apart (the host libm's exp against the device's)
+  the device exp's relative error against libm's over the capture's values: max 1.4622860436692146e-7 (binary32 class); the worst output cell (17, 240) is 0.053 of the bound (2·delta + 2^-23 + 2n·2^-24)·Σ|a·v|
+  VERDICT attention read n=128: BOUNDED, not bit-identical (the driver's f64 exp against libm's): 1152 of 6144 output words differ, max |dev - host| 1.66893e-6 = 4 ulp of max |out| 7.2183723e0; the residual is the exp alone (fed the device's exps, 0 of 3072 weights and 0 of 6144 output words differ); refused by name, the remedy a pinned software exp on both sides
+ROW attn read n=128: device 125.0 us (one dispatch, 24 workgroups of 256; spread 1.2%), host read (sequential over heads) 887.1 us
+  REFUSED by name: the int8 K carrier's read (items 646/673's per-32-block chart, the exact int8 dot scaled) is not the host's f64 read over f32 keys: 6144 of 6144 output words differ, max |int8 - host| 3.418455e-1 = 0.047 relative to max |out|
+  FED the device's exp values, the host's arithmetic against the device's: f32 weights differing 0 of 49488, output words differing 0 of 6144 (the sum, the cast and the f32 accumulation: the host's bit for bit under NoContraction = Decoration 42)
+attention read: n=2062 positions, 24 heads: f64 exp values differing 43302 of 49488, f32 weights differing 17273 of 49488, output words differing 378 of 6144 (max |dev - host| 1.168251e-5 = 24.50 ulp of max |out| 7.21758e0)
+  head 0 position 0: device exp 1e0, host exp 1e0; device weight 7.051301e-4, host weight 7.051301e-4
+  head 0 position 1: device exp 7.616720795631409e-1, host exp 7.616720941103932e-1; device weight 5.3707795e-4, host weight 5.3707795e-4
+  head 0 position 2: device exp 7.412615418434143e-1, host exp 7.412615416859961e-1; device weight 5.226858e-4, host weight 5.226858e-4
+  head 0 position 3: device exp 5.777668356895447e-1, host exp 5.77766878141268e-1; device weight 4.074008e-4, host weight 4.0740083e-4
+  head 0: device out [-0.41158324, -0.057850737, 0.4980965, 0.38338518] host out [-0.41158324, -0.057850737, 0.4980965, 0.38338518]
+  the differing exp values are at most 1163566811.0 f64 ulp apart (the host libm's exp against the device's)
+  the device exp's relative error against libm's over the capture's values: max 1.4622860436692146e-7 (binary32 class); the worst output cell (4, 197) is 0.030 of the bound (2·delta + 2^-23 + 2n·2^-24)·Σ|a·v|
+  VERDICT attention read n=2062: BOUNDED, not bit-identical (the driver's f64 exp against libm's): 378 of 6144 output words differ, max |dev - host| 1.168251e-5 = 24 ulp of max |out| 7.21758e0; the residual is the exp alone (fed the device's exps, 0 of 49488 weights and 0 of 6144 output words differ); refused by name, the remedy a pinned software exp on both sides
+ROW attn read n=2062: device 1045.4 us (one dispatch, 24 workgroups of 256; spread 0.8%), host read (sequential over heads) 22174.3 us
+  REFUSED by name: the int8 K carrier's read (items 646/673's per-32-block chart, the exact int8 dot scaled) is not the host's f64 read over f32 keys: 6144 of 6144 output words differ, max |int8 - host| 3.4190297e-1 = 0.047 relative to max |out|
+ok
+test the_read_pins_contraction_with_decoration_42 ... THE PIN: attn_read_exact hd=128 nh=48 nkv=16 wg=256: 6 NoContraction (42) sites, 0 Invariant (18)
+THE PIN: attn_read_exact hd=256 nh=24 nkv=4 wg=256: 6 NoContraction (42) sites, 0 Invariant (18)
+THE PIN: attn_read_exact hd=64 nh=8 nkv=2 wg=128: 6 NoContraction (42) sites, 0 Invariant (18)
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.39s
+
+rc=0 end=2026-12-21T05:29:31Z

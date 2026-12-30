@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Thirteenth queue: the reproducibility control the five-window Q2 numbers need.
 #
 # The per-window ratios spread 1.467-1.646, and the window-1 margin that was called a pass is 0.0517 %
@@ -12,17 +13,17 @@
 # Both arms' window 1 and the Q4 window 3 are rerun with the identical command, under new names.
 set -u
 
-ROOT=/home/lucas/Workspace/apeiron-nq
+ROOT=$HOME_ROOT/Workspace/apeiron-nq
 cd "$ROOT" || exit 1
 TS=1794912865
 LOGS="bench/cpu/$TS-nq8b-overnight-logs"
 DONE="bench/overnight/done"
 STATUS="bench/overnight/status.txt"
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-late-v4/model.nqp
-Q4=/home/lucas/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
-DATA=/home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-late-v4/model.nqp
+Q4=$HOME_ROOT/models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
+DATA=$HOME_ROOT/models/wikitext2/wikitext-2-raw/wiki.test.raw
 PPL="$ROOT/target/release/examples/ppl"
 SCOPE=(systemd-run --user --scope -q -p MemoryMax=3600M -p MemorySwapMax=0 --)
 

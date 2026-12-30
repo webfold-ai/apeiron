@@ -36,7 +36,7 @@ pub mod register;
 /// and `nous/src/engine/ops/rope.rs` imports `crate::numeric::fixed_trig::fixed_sin_cos`, so the three
 /// `numeric::*` aliases name the modules above.
 pub mod numeric {
-    pub use super::{fixed_exp, fixed_ln, fixed_rsqrt, fixed_trig, register};
+    pub use super::{fixed_exp, fixed_ln, fixed_rsqrt, fixed_trig, parattt, register};
 }
 
 /// Mirror of `crate::format` for the extraction unit: the real `nous/src/engine/error.rs` imports
@@ -116,13 +116,18 @@ pub mod pow2;
 /// under the engine mirror.
 pub mod engine {
     pub use super::{
-        attn, chart, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
+        attn, chart, chart_native, error, f32_convert, ffn, fp, fused, hadamard, kern, lm_head, loader, matvec, mixer,
         moe, norm, par, rope, sampler, silu, step, trace, value,
     };
     pub use super::rope::{RopeError, RopeTable};
     /// `nous/src/learn/grad/model.rs` names `crate::engine::dequant_row_fixed`, the real crate's
     /// re-export; mirror it over the extracted `dequant` module.
     pub use super::dequant::dequant_row_fixed;
+    /// `nous/src/gpu/nn/glue_q32.rs` names `crate::engine::F32Error`, the real crate's re-export.
+    pub use super::f32_convert::F32Error;
+    /// `nous/src/gpu/nn/attn_read_exact.rs` names `crate::engine::F32`, the real crate's re-export
+    /// of `num::fp::F32` (`nous/src/engine/mod.rs:230`).
+    pub use super::fp::{F32, F64};
 
     /// The real `nous/src/engine/num/` and `nous/src/engine/ops/` parents, mirrored over the crate-root
     /// modules so the absolute `crate::engine::{num,ops}::*` paths in the mirrored files resolve.
@@ -156,7 +161,7 @@ pub mod engine {
         matvec_fixed, row_dot_fixed, rms_norm_fixed, silu_fixed, top_p_fixed, FfnError, FfnStages,
         HadamardError, NormError, ProjWeights,
     };
-    pub use super::loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
+    pub use super::loader::{AffineGeom, AffineVectors, Engine, MixerKind, ParaTttGeom, TensorEntry};
     pub use super::step::{DecodeState, KernelMode, MtpState, SpecStats, StepError, StepResult};
 
     /// Fractional bits of the executing fixed-point representation (Q32.32).
@@ -1059,6 +1064,39 @@ pub fn word_attn_head(
     state.attn_head(layer, q_head, q, pos, out)
 }
 
+/// The real `engine::attn::i8::quantise_row_i4`, the int4 K carrier's pack (Orca item 673; one
+/// layout host and device, `engine::attn::i8::i4_nibble_slot`), rooted at the concrete Q32.32
+/// `i64` word and the software binary32 `F32`.
+///
+/// This calls the real `src/engine/attn/i8.rs` body: the per-32-code group scale `max |x| / 7`
+/// (the unit scale where that is not positive and finite), the code `round_ties_even(x / scale)`
+/// clamped to `-8..=7`, two codes per byte at `i4_nibble_slot`. It does not restate the geometry
+/// guard, the scale rule, the rounding or the clamp. The wrapper only fixes the row types.
+pub fn word_i4_quantise_row(
+    row: &[i64],
+    packed: &mut [u8],
+    scales: &mut [fp::F32],
+) -> Result<(), attn::AttnError> {
+    attn::i8::quantise_row_i4(row, packed, scales)
+}
+
+/// The real `engine::attn::i8::dot_codes_i4`, the int4 K carrier's read:
+/// `Σ_g kg_g · Σ_{i∈g} q_i · code_i` in binary32, the codes decoded in place through
+/// [`word_i4_sign4`] at [`word_i4_nibble_slot`]. Calls the real body; restates nothing.
+pub fn word_i4_dot_codes(q: &[fp::F32], packed: &[u8], kgs: &[fp::F32], hd: usize) -> fp::F32 {
+    attn::i8::dot_codes_i4(q, packed, kgs, hd)
+}
+
+/// The real `engine::attn::i8::sign4`: the signed value of a two's-complement nibble.
+pub fn word_i4_sign4(nib: u8) -> i8 {
+    attn::i8::sign4(nib)
+}
+
+/// The one int4 K layout's nibble slot of code `i`: the real `engine::attn::i8::i4_nibble_slot`.
+pub fn word_i4_nibble_slot(i: usize) -> (usize, u8) {
+    attn::i8::i4_nibble_slot(i)
+}
+
 /// The real greedy `argmax_fixed` sampler, rooted at the concrete Q32.32 `i64` word.
 ///
 /// This calls the real `nous/src/engine/ops/sampler.rs` body; it does not restate the strict-`>` tie rule or
@@ -1137,6 +1175,8 @@ pub mod loader;
 pub mod step;
 #[path = "../../nous/src/engine/chart/mod.rs"]
 pub mod chart;
+#[path = "../../nous/src/engine/chart_native.rs"]
+pub mod chart_native;
 #[path = "../../nous/src/engine/kern/mod.rs"]
 pub mod kern;
 #[path = "../../nous/src/engine/trace.rs"]
@@ -1153,7 +1193,7 @@ pub use f32_convert::{f32_to_fixed, F32Error};
 pub use ffn::{ffn_fixed, ffn_fixed_tapped, silu_fixed, FfnError, FfnStages, ProjWeights};
 pub use hadamard::{fwht_fixed, HadamardError};
 pub use lm_head::LmHeadError;
-pub use loader::{AffineGeom, AffineVectors, Engine, MixerKind, TensorEntry};
+pub use loader::{AffineGeom, AffineVectors, Engine, MixerKind, ParaTttGeom, TensorEntry};
 pub use matvec::{matvec_fixed, row_dot_fixed};
 pub use mixer::AffineState;
 pub use moe::{gate_weights, moe_ffn_fixed, route_topk, ExpertWeights, MoeError};
@@ -1464,3 +1504,7 @@ pub fn word_parabolic_push(st: &mut stream::Parabolic, k: i64, v: i64) -> Option
 pub fn word_parabolic_read(st: &stream::Parabolic, q: i64) -> Option<(i64, i64)> {
     st.read(q)
 }
+
+// The engine mixer calls the same numeric core as the standalone ParaTTT root.
+#[path = "../../nous/src/numeric/parattt.rs"]
+pub mod parattt;

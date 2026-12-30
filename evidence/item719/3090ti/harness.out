@@ -1,0 +1,21 @@
+head 3c92f320  2026-12-20T13:14:17Z  host the-3090ti-host  binary /home/user/item719-target/release/build/nous/eec72cd3f32b6582/out/iq2_iq1_gemv sha256 ebf9bafc917c162dc0983a682abd32a42e5178bf73c2844366c44a849e05af73
+env GSQ_IQ_GGUF=/home/user/item719-models/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf sha256=d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11 IQ_ROWS=512
+NVIDIA GeForce RTX 3090 Ti, 550.163.01, 24564 MiB
+               total        used        free      shared  buff/cache   available
+Mem:           14889        1240         196           0       13786       13648
+2026-12-20T13:14:17Z lease taken (flock inode 13274010, holder pid 1462091, verified in /proc/locks: 1 entry) device: NVIDIA GeForce RTX 3090 Ti, 550.163.01, 30 MiB label: harness-real binary: /home/user/item719-target/release/build/nous/eec72cd3f32b6582/out/iq2_iq1_gemv
+device: NVIDIA GeForce RTX 3090 Ti
+iq2_xxs DP4A vs CPU carrier (Q8Act chart) [real blk.1.ffn_down_exps.weight (512 rows x k=512)]: max abs 3.026798367500305e-9, max rel 1.4391567036786347e-5, epilogue bound 6.171519853492846e-8
+iq2_xxs scalar GEMV vs the exact f64 fold: max abs 5.250740287010558e-9, max rel 1.0379325254807983e-3, bound 1.57434349288485e-5
+iq2_xxs decode shape m=512 k=512: DP4A 0.020 us/row, scalar GEMV 0.130 us/row (median of 21)
+iq2_xs DP4A vs CPU carrier (Q8Act chart) [real blk.0.ffn_down_exps.weight (512 rows x k=512)]: max abs 3.725290298461914e-9, max rel 1.7548949706591386e-5, epilogue bound 6.32643571973901e-8
+iq2_xs scalar GEMV vs the exact f64 fold: max abs 5.697017968486762e-9, max rel 2.9521913766144277e-5, bound 1.709546226447145e-5
+iq2_xs decode shape m=512 k=512: DP4A 0.022 us/row, scalar GEMV 0.142 us/row (median of 21)
+iq2_s DP4A vs CPU carrier (Q8Act chart) [real blk.4.ffn_down_exps.weight (512 rows x k=512)]: max abs 5.587935447692871e-9, max rel 1.587870181649899e-5, epilogue bound 9.788660620957401e-8
+iq2_s scalar GEMV vs the exact f64 fold: max abs 5.322590368450619e-9, max rel 7.458498140491319e-5, bound 2.1551236066598423e-5
+iq2_s decode shape m=512 k=512: DP4A 0.020 us/row, scalar GEMV 0.140 us/row (median of 21)
+iq1_s DP4A vs CPU carrier (Q8Act chart) [real blk.1.ffn_gate_exps.weight (512 rows x k=2048)]: max abs 1.5599653124809265e-8, max rel 1.2461867464425575e-5, epilogue bound 5.701735612539949e-7
+iq1_s scalar GEMV vs the exact f64 fold: max abs 1.5052364688017406e-8, max rel 2.5758868640219012e-5, bound 1.8118893017915472e-4
+iq1_s decode shape m=512 k=2048: DP4A 0.052 us/row, scalar GEMV 0.452 us/row (median of 21)
+2026-12-20T13:14:18Z rc=0 vram_used_end_mib=30
+2026-12-20T13:14:18Z released

@@ -13,14 +13,14 @@ d3af6a12e3088ea847850a0bbf938fb46f7f42ee9c4a9d74dbb3fd48efd364c6  src/learn/nano
 # uncompiled files removed from the clean copy: src/engine/ffn.rs, src/engine/nq.rs
 
 ### clean binary hashes
-2998343b79834b4a89fec3095250d3172bd720393cd34872e90ef14382a715ce  /home/ubuntu/bin/prefix_solve.cleanctl
-57476450f79a8aae1cb2106749a90552ef754f90daaae4835d3f0e78690ea3fa  /home/ubuntu/bin/prefix_solve.cleanfin
-0c7c99136c6e3f0b50969d5aa61090651600702ffd1a5450008a7b9e573fc15e  /home/ubuntu/bin/ppl.cleanctl
-5612d8552de730d9a2f99752afcbf952173df05b358cea053a502dd57199a41a  /home/ubuntu/bin/ppl.cleanfin
+2998343b79834b4a89fec3095250d3172bd720393cd34872e90ef14382a715ce  /home/user/bin/prefix_solve.cleanctl
+57476450f79a8aae1cb2106749a90552ef754f90daaae4835d3f0e78690ea3fa  /home/user/bin/prefix_solve.cleanfin
+0c7c99136c6e3f0b50969d5aa61090651600702ffd1a5450008a7b9e573fc15e  /home/user/bin/ppl.cleanctl
+5612d8552de730d9a2f99752afcbf952173df05b358cea053a502dd57199a41a  /home/user/bin/ppl.cleanfin
 ### pack header
 $ python3 - <<'PY'
 import struct
-p = "/home/lucas/models/nq-scratch/nq06-v3.nqp"
+p = "/home/user/models/nq-scratch/nq06-v3.nqp"
 f = open(p, "rb")
 magic, version, at, layers, kinds, linears, extra = struct.unpack("<8sIIIIII", f.read(32))
 hist, fulls = {}, {}
@@ -40,7 +40,7 @@ print("k,res_layers histogram:", hist)
 print("full=inn/32 by kind:", dict(sorted(fulls.items())))
 print("end offset", at)
 PY
-pack /home/lucas/models/nq-scratch/nq06-v3.nqp
+pack /home/user/models/nq-scratch/nq06-v3.nqp
 magic APNQPK01 version 3 layers 28 kinds 7 linears 196
 k,res_layers histogram: {(0, 0): 196}
 full=inn/32 by kind: {(32, 0): 28, (32, 1): 28, (32, 2): 28, (32, 4): 28, (32, 5): 28, (64, 3): 28, (96, 6): 28}
@@ -135,7 +135,7 @@ cleanfin   code_select_row8_avx2      0xbee B
 ### swiglu full disassembly
 -- cleanctl
 
-/home/ubuntu/bin/prefix_solve.cleanctl:     file format elf64-x86-64
+/home/user/bin/prefix_solve.cleanctl:     file format elf64-x86-64
 
 
 Disassembly of section .text:
@@ -350,7 +350,7 @@ Disassembly of section .fini:
 Disassembly of section .plt:
 -- cleanfin
 
-/home/ubuntu/bin/prefix_solve.cleanfin:     file format elf64-x86-64
+/home/user/bin/prefix_solve.cleanfin:     file format elf64-x86-64
 
 
 Disassembly of section .text:
@@ -862,7 +862,7 @@ DONE
 
 ### gate on the clean tree
 full lib suite:
-test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... /home/ubuntu/Workspace/apeiron-nq-clean/src/gpu/spirv/coopmat_gemm.comp:9: error: '#extension' : extension not supported: GL_EXT_integer_dot_product
+test gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl ... /home/user/Workspace/apeiron-nq-clean/src/gpu/spirv/coopmat_gemm.comp:9: error: '#extension' : extension not supported: GL_EXT_integer_dot_product
 failures:
 ---- gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl stdout ----
 thread 'gpu::nn::coopmat_gemm::tests::coopmat_spirv_is_the_glsl' (2691834) panicked at src/gpu/nn/coopmat_gemm.rs:734:9:

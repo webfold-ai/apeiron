@@ -122,7 +122,7 @@ fn attention_block_training_steps_match_cpu() {
             return;
         }
     };
-    println!("device: {}", gpu_identity());
+    println!("device: {}", gpu_identity(&vk));
     // Pinned at about twice the measured maximum: step 1 / step 2.
     // Observed |gpu-cpu| in Q32.32 units (RTX 5080, driver 615.78.08), bit-identical over three
     // runs: step 1 loss 1752, Wq 167077, Wk 1325918, Wv 168, U 295; step 2 loss 687, Wq 194833,
@@ -312,6 +312,7 @@ fn run(vk: &Vk, pins: &[Pins; 2]) {
             adam_update_dispatch(&g, u_buf, du_buf, mu_buf, vu_buf, tv * tq, LR_Q32, step)
         };
 
+        // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
         let cb = unsafe { vk.command_buffer() };
         unsafe {
             vk.begin(cb);
@@ -454,12 +455,8 @@ fn max_err(gpu: &[f32], cpu: &[i64], cols: usize) -> (i128, (usize, usize)) {
     (max, at)
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }

@@ -4,11 +4,12 @@
 
 pub(super) mod ffn;
 pub(super) mod fused;
-pub(super) mod hadamard;
+pub(crate) mod hadamard;
 pub(super) mod lm_head;
 pub(super) mod matvec;
 pub(super) mod moe;
 pub(super) mod norm;
 pub(super) mod par;
+pub mod planner;
 pub(super) mod rope;
 pub(super) mod sampler;

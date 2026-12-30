@@ -3,7 +3,8 @@
 //! Run:
 //! `cargo run --release --locked --example ppl -- --model <gguf> --tokenizer <tokenizer.json>
 //!  --data <wiki.test.raw> [--pack <model.nqp>] [--tokens 8192] [--skip 0] [--ctx 512]
-//!  [--head-batch 16] [--kernel q8act|ternary|exact] [--trace] [--dump] [--dump-argmax]`
+//!  [--head-batch 16] [--kernel q8act|ternary|exact] [--trace] [--dump] [--dump-argmax]
+//!  [--recirc alpha,source,dest]`
 //!
 //! The text is tokenized once, `--skip` tokens are dropped, the rest is truncated to `--tokens`
 //! (`0` = the whole file), and scored in consecutive whole windows of `--ctx` tokens: each window
@@ -62,6 +63,10 @@ struct Args {
     second_half: bool,
     partial_window: bool,
     ids_out: Option<String>,
+    recirc: Option<String>,
+    count_only: bool,
+    /// A GGUF name resolved under `APEIRON_MODELS` (else `$HOME`) instead of a path.
+    fixture: Option<String>,
 }
 
 fn parse_args() -> Result<Args, Box<dyn Error>> {
@@ -81,6 +86,9 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
         second_half: false,
         partial_window: false,
         ids_out: None,
+        recirc: None,
+        count_only: false,
+        fixture: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -100,6 +108,9 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             "--second-half" => a.second_half = true,
             "--partial-window" => a.partial_window = true,
             "--ids-out" => a.ids_out = Some(val()?),
+            "--recirc" => a.recirc = Some(val()?),
+            "--count-only" => a.count_only = true,
+            "--fixture" => a.fixture = Some(val()?),
             "--kernel" => {
                 a.mode = match val()?.as_str() {
                     "exact" => KernelMode::Exact,
@@ -112,6 +123,10 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
             }
             other => return Err(format!("unknown argument {other:?}").into()),
         }
+    }
+    if let Some(name) = &a.fixture {
+        a.model = fixture_path(name)
+            .ok_or_else(|| format!("{name} not found under APEIRON_MODELS/$HOME"))?;
     }
     if a.model.is_empty() || a.tokenizer.is_empty() || a.data.is_empty() {
         return Err("--model, --tokenizer and --data are required".into());
@@ -157,6 +172,15 @@ fn peak_rss_kib() -> Option<u64> {
     })
 }
 
+/// Resolve a named fixture under `APEIRON_MODELS`, else `$HOME`; `None` when absent.
+fn fixture_path(name: &str) -> Option<String> {
+    let root = std::env::var_os("APEIRON_MODELS").or_else(|| std::env::var_os("HOME"))?;
+    let candidate = std::path::PathBuf::from(root).join(name);
+    candidate
+        .exists()
+        .then(|| candidate.to_string_lossy().into_owned())
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "the window loop, the dump modes and the report read as one scoring pass"
@@ -165,6 +189,10 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     let text = std::fs::read_to_string(&a.data)?;
     let bpe = Bpe::from_tokenizer_json(&a.tokenizer)?;
     let ids = bpe.encode(&text)?;
+    if a.count_only {
+        println!("tokens {}", ids.len());
+        return Ok(());
+    }
     if a.skip >= ids.len().saturating_sub(1) {
         return Err(format!("--skip {} leaves fewer than two tokens", a.skip).into());
     }
@@ -183,7 +211,7 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
         std::fs::write(path, bytes)?;
     }
 
-    let engine = match &a.pack {
+    let mut engine = match &a.pack {
         Some(path) => {
             let pack = nq::open(path).map_err(|e| e.to_string())?;
             println!(
@@ -196,6 +224,17 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
         }
         None => Engine::open(&a.model)?,
     };
+    if let Some(spec) = &a.recirc {
+        let r = nous::engine::Recirculation::from_spec(spec)?;
+        println!(
+            "recirculation: alpha {:.6} source {} dest {} block {} (one iteration)",
+            r.alpha as f64 / 4_294_967_296.0,
+            r.source,
+            r.dest,
+            r.block
+        );
+        engine.config.recirculation = Some(r);
+    }
     if let Some(&bad) = ids
         .iter()
         .find(|&&id| id as usize >= engine.config.vocab_size)

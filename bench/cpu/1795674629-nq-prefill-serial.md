@@ -26,7 +26,7 @@ name — is **not measured**. Times UTC; every job under `~/bin/adg run --` (16 
 zero). The box is shared; the pair is the graded wall, the trace run is the split.
 
 **Base.** Repo HEAD `f736877a16bf5690006a1f35568e698d34f45cd6`; binary
-`/home/ubuntu/bin/prefix_solve.cleanfin`, sha256 `57476450f79a8aae1cb2106749a90552ef754f90daaae4835d3f0e78690ea3fa`,
+`/home/user/bin/prefix_solve.cleanfin`, sha256 `57476450f79a8aae1cb2106749a90552ef754f90daaae4835d3f0e78690ea3fa`,
 the treatment of `1795667807-nq-swiglu-q32-branch.md` built from a private clean copy of HEAD
 `0b294ba7`. Pack `nq06-v3.nqp` `2e4670a4…`, skeleton `107c8edd…`, llama model `a33dce69…`. llama.cpp
 `049326a00`. The per-thread, profile and trace windows differ; each table names its own.

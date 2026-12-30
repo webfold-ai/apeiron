@@ -1,0 +1,5 @@
+head uncommitted 2026-12-20T22:58:31Z host: the box (8 threads), CPU only (VK_ICD_FILENAMES nonexistent), toolchain: cargo 1.96.0 (30a34c682 2026-05-25), rustc 1.96.0 (ac68faa20 2026-05-25)
+llama.cpp af6528e6df5d798f7f1363ec1141699be0f638e2 libggml-base.so 6cd815a4cd8faaf94495e0e1ac50ce3885936d0050fa26d32b5a52401437587c
+ggml-common.h 33667042e675da25d8ea0c6d5d0999506f1edfce2b7d97c2d78830ac5fb3fa46 ggml.h 36c1c93e440db4efd9f045685e5e15a074ce89ef7a07b7231cddc89b7107e156
+oracle source tools/item719-llama-oracle.c 1b14c7bcda58d7b1a039b6dcb40203eed7f496d458d48d23515be37a99df3fe3 built with cc -O2 -Wall: cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+oracle binary 59a1f76f1141c46063d5b92e9871dfd3195f5114fff5cbf363931930c3d60bbb

@@ -117,7 +117,7 @@ library change), T=10, column-RMS preconditioner (the activation `diag(H)` cache
 laptop; `nq_fit`'s path needs `~/kld08`, which does not exist here):
 
 ```sh
-/home/lucas/Workspace/tools/agent-guard run -- cargo run --release --locked --example nq_fit -- \
+/home/user/Workspace/tools/agent-guard run -- cargo run --release --locked --example nq_fit -- \
   --model ~/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-F16.gguf --layers 0 \
   --kinds q,k,v,o,gate,up,down --iters 10 \
   --ranks q:800,k:608,v:608,o:800,gate:864,up:864,down:864 \

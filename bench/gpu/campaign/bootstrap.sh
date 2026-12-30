@@ -1,11 +1,12 @@
 #!/bin/bash
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # The L4 campaign's boot step: kernel, Vulkan, Rust, the tree at the tested commit, a build,
 # and the 8B inputs. Idempotent; every log is on the boot disk and the status goes to the bucket.
 # Started by the instance's startup metadata; the run cap is the instance's max-run-duration.
 exec >> /var/log/nq-bootstrap.log 2>&1
 set -x
 # The startup runner does not guarantee root's HOME; pin the rustup roots so the build finds the
-# toolchain that `sudo -EH` uses (a boot with HOME=/home/lucas exits 127).
+# toolchain that `sudo -EH` uses (a boot with HOME=$HOME_ROOT exits 127).
 export HOME=/root
 export CARGO_HOME=/root/.cargo
 export RUSTUP_HOME=/root/.rustup

@@ -335,19 +335,19 @@ fn modules() -> Vec<(&'static str, Vec<u32>)> {
         ("swiglu_quant_batch", swiglu_quant_batch_module(4864, 2)),
         (
             "qkv_rope_batch",
-            qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, false, false, 1, 1),
+            qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, false, false, 1, 1, 32),
         ),
         (
             "qkv_rope_batch_bias",
-            qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, true, false, 1, 1),
+            qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, true, false, 1, 1, 32),
         ),
         (
             "qkv_rope_batch_bias_ks2",
-            qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, true, false, 2, 2),
+            qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, true, false, 2, 2, 32),
         ),
         (
             "qkv_rope_batch_qkn",
-            qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, false, true, 1, 1),
+            qkv_rope_batch_module(14, 2, 64, 1152, 2048, 1e6, 1e-6, false, true, 1, 1, 32),
         ),
         // prefill attention + glue
         (
@@ -356,25 +356,25 @@ fn modules() -> Vec<(&'static str, Vec<u32>)> {
         ),
         (
             "attn_prefill_tiled",
-            attn_prefill_tiled_module(14, 2, 64, 1152, 2048, 0.125, 128, 4, 4, false),
+            attn_prefill_tiled_module(14, 2, 64, 1152, 2048, 0.125, 128, 4, 4, false, 32),
         ),
         // the production tile (`ATTN_TILE_*`) in each scheduling/arithmetic mode: three-walk,
         // reverse-tile, one-walk online softmax, and both
         (
             "attn_tiled_m0",
-            attn_prefill_tiled_module_m(14, 2, 64, 1152, 2048, 0.125, 32, 4, 2, 1, false, 0),
+            attn_prefill_tiled_module_m(14, 2, 64, 1152, 2048, 0.125, 32, 4, 2, 1, false, 0, 32),
         ),
         (
             "attn_tiled_m1",
-            attn_prefill_tiled_module_m(14, 2, 64, 1152, 2048, 0.125, 32, 4, 2, 1, false, 1),
+            attn_prefill_tiled_module_m(14, 2, 64, 1152, 2048, 0.125, 32, 4, 2, 1, false, 1, 32),
         ),
         (
             "attn_tiled_m2",
-            attn_prefill_tiled_module_m(14, 2, 64, 1152, 2048, 0.125, 32, 4, 2, 1, false, 2),
+            attn_prefill_tiled_module_m(14, 2, 64, 1152, 2048, 0.125, 32, 4, 2, 1, false, 2, 32),
         ),
         (
             "attn_tiled_m3",
-            attn_prefill_tiled_module_m(14, 2, 64, 1152, 2048, 0.125, 32, 4, 2, 1, false, 3),
+            attn_prefill_tiled_module_m(14, 2, 64, 1152, 2048, 0.125, 32, 4, 2, 1, false, 3, 32),
         ),
         // the cooperative-matrix attention `prefill.rs` selects at `has_coopmat`, hd = 64
         (
@@ -385,7 +385,7 @@ fn modules() -> Vec<(&'static str, Vec<u32>)> {
         // slab is staged and scored in four 32-dim chunks through the same workgroup buffers
         (
             "attn_tiled_hd128",
-            attn_prefill_tiled_module_m(12, 2, 128, 2048, 528, 0.08839, 16, 4, 4, 4, false, 3),
+            attn_prefill_tiled_module_m(12, 2, 128, 2048, 528, 0.08839, 16, 4, 4, 4, false, 3, 32),
         ),
         (
             "embed_chart_batch",

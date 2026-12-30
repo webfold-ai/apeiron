@@ -48,7 +48,7 @@ warning: function `beside_worker` is never used
 
 warning: `apeiron` (lib) generated 7 warnings (run `cargo fix --lib -p apeiron` to apply 3 suggestions)
     Finished `release` profile [optimized] target(s) in 0.03s
-     Running `target/release/examples/act_dump --model /home/lucas/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf --tokenizer /home/lucas/models/qwen3-0.6b-base-e8/tokenizer.json --data /home/lucas/models/wikitext2/wikitext-2-raw/wiki.test.raw --tokens 512 --chunk 32 --out /home/lucas/Workspace/apeiron-nq/target/act-dump`
+     Running `target/release/examples/act_dump --model /home/user/models/qwen3-0.6b-base-f16/Qwen3-0.6B-Base-Q4_K_M.gguf --tokenizer /home/user/models/qwen3-0.6b-base-e8/tokenizer.json --data /home/user/models/wikitext2/wikitext-2-raw/wiki.test.raw --tokens 512 --chunk 32 --out /home/user/Workspace/apeiron-nq/target/act-dump`
 model: 28 layers, width 1024, n_ff 3072, chunk 32, tokens 512
 block 0: 32/512 columns
 block 1: 64/512 columns
@@ -66,11 +66,11 @@ block 12: 416/512 columns
 block 13: 448/512 columns
 block 14: 480/512 columns
 block 15: 512/512 columns
-wrote /home/lucas/Workspace/apeiron-nq/target/act-dump/layer0-attn_norm.i64: 512 columns of 1024 i64
-wrote /home/lucas/Workspace/apeiron-nq/target/act-dump/layer0-ffn_norm.i64: 512 columns of 1024 i64
-wrote /home/lucas/Workspace/apeiron-nq/target/act-dump/layer13-attn_norm.i64: 512 columns of 1024 i64
-wrote /home/lucas/Workspace/apeiron-nq/target/act-dump/layer13-ffn_norm.i64: 512 columns of 1024 i64
-wrote /home/lucas/Workspace/apeiron-nq/target/act-dump/layer27-attn_norm.i64: 512 columns of 1024 i64
-wrote /home/lucas/Workspace/apeiron-nq/target/act-dump/layer27-ffn_norm.i64: 512 columns of 1024 i64
+wrote /home/user/Workspace/apeiron-nq/target/act-dump/layer0-attn_norm.i64: 512 columns of 1024 i64
+wrote /home/user/Workspace/apeiron-nq/target/act-dump/layer0-ffn_norm.i64: 512 columns of 1024 i64
+wrote /home/user/Workspace/apeiron-nq/target/act-dump/layer13-attn_norm.i64: 512 columns of 1024 i64
+wrote /home/user/Workspace/apeiron-nq/target/act-dump/layer13-ffn_norm.i64: 512 columns of 1024 i64
+wrote /home/user/Workspace/apeiron-nq/target/act-dump/layer27-attn_norm.i64: 512 columns of 1024 i64
+wrote /home/user/Workspace/apeiron-nq/target/act-dump/layer27-ffn_norm.i64: 512 columns of 1024 i64
 capture: 11.1 s, 45.99 tok/s
 peak rss 723.8 MiB

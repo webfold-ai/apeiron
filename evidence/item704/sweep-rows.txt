@@ -1,0 +1,47 @@
+
+running 9 tests
+test coopmat_env_override_yields_false ... ok
+test coopmat_spirv_is_the_glsl ... ok
+SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+test coopmat_chart_grid_exact_every_tensor ... ok
+SKIP: IQ4_NL_RAW not staged
+test coopmat_gemm_iq4_nl_matches_cpu_on_real_blocks ... ok
+SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+test coopmat_gemm_matches_dp4a_on_qwen_layer0 ... ok
+SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+test coopmat_gemm_q5_matches_cpu_on_qwen_layer0 ... ok
+SKIP: Model file models/gguf/qwen05b-Q4_K_M.gguf not found
+test coopmat_gemm_q6_matches_cpu_on_qwen_ffn_down ... ok
+Q4_K source blk.10.ffn_gate_exps.weight [512 x 2048] (8 super-blocks a row)
+Q4_K coopmat n=64 m=4096 k=14336: 0.132 us/row, 13.95 TFLOPS, max abs diff 3.993511199951172e-6 (max |ref| 6.194849401712418e0)
+Q4_K coopmat n=256 m=4096 k=14336: 0.273 us/row, 26.91 TFLOPS, max abs diff 4.500150680541992e-6 (max |ref| 7.142656326293945e0)
+Q4_K coopmat n=512 m=4096 k=14336: 0.539 us/row, 27.26 TFLOPS, max abs diff 4.172325134277344e-6 (max |ref| 7.5181340873241425e0)
+test coopmat_gemm_q4_k_batch_row ... ok
+IQ4_XS coopmat n=64 m=4096 k=14336: 0.174 us/row, 51.59 GB/s effective, 10.56 TFLOPS, max abs diff 4.663597792387009e-6 (max |ref| 6.439854206983e0)
+IQ4_XS coopmat n=256 m=4096 k=14336: 0.407 us/row, 22.01 GB/s effective, 18.03 TFLOPS, max abs diff 5.445908755064011e-6 (max |ref| 6.936774151399732e0)
+IQ4_XS coopmat n=512 m=4096 k=14336: 0.793 us/row, 11.30 GB/s effective, 18.51 TFLOPS, max abs diff 5.352776497602463e-6 (max |ref| 7.589051814749837e0)
+VARIANT base bm=128 bn=64 n=512 m=4096 k=14336: 0.767 us/row, 19.13 TFLOPS, max abs diff vs base n/a
+VARIANT onem bm=128 bn=64 n=512 m=4096 k=14336: 0.639 us/row, 22.97 TFLOPS, max abs diff vs base 0e0
+VARIANT bn128 bm=128 bn=128 n=512 m=4096 k=14336: 0.904 us/row, 16.25 TFLOPS, max abs diff vs base 0e0
+VARIANT onem_bn128 bm=128 bn=128 n=512 m=4096 k=14336: 0.666 us/row, 22.05 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256 bm=256 bn=64 n=512 m=4096 k=14336: 0.812 us/row, 18.07 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_kb1 bm=256 bn=64 n=512 m=4096 k=14336: 0.764 us/row, 19.22 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_sg41 bm=256 bn=64 n=512 m=4096 k=14336: 1.349 us/row, 10.88 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_bn32 bm=256 bn=32 n=512 m=4096 k=14336: 2.676 us/row, 5.49 TFLOPS, max abs diff vs base 0e0
+VARIANT bm256_bn128_sg41 bm=256 bn=128 n=512 m=4096 k=14336: 6.883 us/row, 2.13 TFLOPS, max abs diff vs base 0e0
+VARIANT bn256 bm=128 bn=256 n=512 m=4096 k=14336: 7.236 us/row, 2.03 TFLOPS, max abs diff vs base 0e0
+VARIANT bn256_sg14 bm=128 bn=256 n=512 m=4096 k=14336: 6.731 us/row, 2.18 TFLOPS, max abs diff vs base 0e0
+VARIANT sg14 bm=128 bn=64 n=512 m=4096 k=14336: 0.781 us/row, 18.80 TFLOPS, max abs diff vs base 0e0
+VARIANT sg41 bm=128 bn=64 n=512 m=4096 k=14336: 0.707 us/row, 20.77 TFLOPS, max abs diff vs base 0e0
+VARIANT nolut bm=128 bn=64 n=512 m=4096 k=14336: 0.658 us/row, 22.29 TFLOPS, max abs diff vs base 9.489953994750977e0
+VARIANT noepi bm=128 bn=64 n=512 m=4096 k=14336: 0.607 us/row, 24.20 TFLOPS, max abs diff vs base 2.391001e6
+VARIANT nomma bm=128 bn=64 n=512 m=4096 k=14336: 0.415 us/row, 35.36 TFLOPS, max abs diff vs base 1.0281278610229492e1
+VARIANT nostage bm=128 bn=64 n=512 m=4096 k=14336: 0.504 us/row, 29.10 TFLOPS, max abs diff vs base 1.7104226684570313e2
+test coopmat_gemm_iq4_xs_matches_cpu_on_real_blocks ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.83s
+
+=== lease hold:
+2026-12-19T15:28:08Z hold taken: lease_wait_s=0 flock_pid=3895921 lease_inode=15001906 device=NVIDIA GeForce RTX 3060
+pre: vram_used_mib=1 mem_avail_mib=68827 load=2.62 4.31 5.87 root_free_mib=28757
+2026-12-19T15:28:18Z rc=0 wall_s=10 device=NVIDIA GeForce RTX 3060 vram_used_end_mib=1 mem_avail_end_mib=68737

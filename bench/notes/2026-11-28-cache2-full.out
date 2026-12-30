@@ -37,7 +37,7 @@ per-head (val coverage, fitted weight):
   t1          covered  29.77%  lambda -0.0534
   t1t2        covered  20.48%  lambda -0.0280
   doc cache   covered  59.24%  lambda +0.1946
-	Command being timed: "target/release/examples/token_bank run --fit /home/ubuntu/data/tok/train.tok --val /home/ubuntu/data/tok/val40.tok --tokenizer /home/ubuntu/models/qwen3-0.6b-base-e8/tokenizer.json --heads 2 --bits 16 --sample 4 --threads 8 --kn 3 --cache"
+	Command being timed: "target/release/examples/token_bank run --fit /home/user/data/tok/train.tok --val /home/user/data/tok/val40.tok --tokenizer /home/user/models/qwen3-0.6b-base-e8/tokenizer.json --heads 2 --bits 16 --sample 4 --threads 8 --kn 3 --cache"
 	User time (seconds): 1282.29
 	System time (seconds): 11.13
 	Percent of CPU this job got: 552%

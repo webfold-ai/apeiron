@@ -78,7 +78,14 @@ const PAIRS: usize = 5;
 
 #[test]
 fn gpu_train_baseline() {
-    println!("device: {}", gpu_identity());
+    let vk = match unsafe { Vk::load() } {
+        Ok(vk) => vk,
+        Err(e) => {
+            println!("SKIP: No Vulkan device present: {e}");
+            return;
+        }
+    };
+    println!("device: {}", gpu_identity(&vk));
     println!(
         "load: {} (host shared with other build lanes; microbench, not a G1 claim)",
         std::fs::read_to_string("/proc/loadavg")
@@ -86,7 +93,10 @@ fn gpu_train_baseline() {
             .trim()
     );
     let Some(model) = model_path(MODEL) else {
-        panic!("model fixture {MODEL} not found (set APEIRON_MODELS)");
+        // The fixture gates this test; without it the test skips, as `gpu_decode_step` does. A
+        // panic here stopped CI's fail-fast suite at this binary (Orca item 662).
+        println!("SKIP: model fixture {MODEL} not found (set APEIRON_MODELS)");
+        return;
     };
 
     small_shape(&model);
@@ -181,6 +191,7 @@ fn small_shape(model: &str) {
     };
     let (rb_norm, rb_norm_p) = host(h);
     let (rb_hid, rb_hid_p) = host(h);
+    // One-shot test work: one command buffer from the device pool, never freed (Orca item 662).
     let cb = unsafe { vk.command_buffer() };
     unsafe {
         vk.begin(cb);
@@ -355,12 +366,8 @@ fn time_ms(f: impl FnOnce()) -> f64 {
     t.elapsed().as_secs_f64() * 1e3
 }
 
-fn gpu_identity() -> String {
-    let out = std::process::Command::new("nvidia-smi")
-        .args(["--query-gpu=name,driver_version", "--format=csv,noheader"])
-        .output();
-    match out {
-        Ok(o) => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-        Err(_) => "device name/driver unavailable (nvidia-smi absent)".to_string(),
-    }
+/// The device that ran, in the device's own words (Orca item 909 defect 3): read from the `Vk`
+/// under test, never from `nvidia-smi`, which names the host's GPU whether or not it is the device.
+fn gpu_identity(vk: &Vk) -> String {
+    vk.identity()
 }

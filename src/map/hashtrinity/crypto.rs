@@ -90,23 +90,23 @@ macro_rules! ct_probe {
 /// this crate touches the OS for randomness (salts, nonces, key generation), shared rather than
 /// duplicated per-module (`age.rs` had its own private copy before this). `pub`, not `pub(crate)`,
 /// since sibling crates (`hashtrinity-webauthn`'s challenge generation) need it too — one RNG read
-/// site for the whole ecosystem, not a re-duplicated `/dev/urandom` open per crate.
+/// site for the whole ecosystem.
 pub fn rand_bytes(n: usize) -> Vec<u8> {
-    try_rand_bytes(n).expect("kernel CSPRNG (/dev/urandom) unavailable")
+    try_rand_bytes(n).expect("kernel CSPRNG unavailable")
 }
 
-/// Like [`rand_bytes`], but a missing or unreadable `/dev/urandom` (a sandbox or container without
-/// `/dev`, a restrictive Landlock policy, file-descriptor exhaustion) is an error the caller can
-/// handle or report, not a panic. Key material must never be silently weakened to get past it:
-/// there is no fallback source, and a short read is an error.
-///
-/// There is deliberately no dependency here: `std::random` is unstable, this module is
-/// `forbid(unsafe_code)` so it cannot call `getrandom(2)` itself, and the kernel CSPRNG is
-/// reachable through the one file read below.
+/// Read from the OS CSPRNG. An unavailable provider or incomplete read
+/// returns an error. No partial buffer or weaker fallback is returned.
+/// Windows uses CNG. Other hosts retain the existing /dev/urandom path.
 pub fn try_rand_bytes(n: usize) -> std::io::Result<Vec<u8>> {
-    use std::io::Read;
     let mut b = vec![0u8; n];
-    std::fs::File::open("/dev/urandom")?.read_exact(&mut b)?;
+    #[cfg(windows)]
+    crate::os_rand::fill(&mut b)?;
+    #[cfg(not(windows))]
+    {
+        use std::io::Read;
+        std::fs::File::open("/dev/urandom")?.read_exact(&mut b)?;
+    }
     Ok(b)
 }
 
@@ -1358,8 +1358,10 @@ mod ecdsa {
             ct_probe!();
             let (d, br) = sub4(a, b);
             let mut corr = self.m;
-            for l in &mut corr {
-                *l &= mask(br);
+            let mut i = 0;
+            while i < corr.len() {
+                corr[i] &= mask(br);
+                i += 1;
             }
             add4(&d, &corr).0
         }
@@ -5074,7 +5076,7 @@ pub mod chacha_poly {
     //! ChaCha20-Poly1305 (RFC 8439) — the framework-native AEAD. ChaCha20 is the ARX keystream fold;
     //! **Poly1305 is the Horner fold** (`HashTrinity.fuse` in information form: `h = (h+block)·r mod
     //! 2¹³⁰−5`, the Horner fold), and its tag check is `integrity_decided_at_the_cell` — the same object
-    //! as SangSec's one-time MAC. Encrypt-then-MAC; decrypt verifies before returning. Gated on RFC 8439.
+    //! as Talon's one-time MAC. Encrypt-then-MAC; decrypt verifies before returning. Gated on RFC 8439.
     #![allow(clippy::needless_range_loop)]
 
     // ── ChaCha20 (RFC 8439 §2.3): the ARX quarter-round fold ───────────────────────────────────────────

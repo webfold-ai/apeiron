@@ -4,7 +4,7 @@ Criterion: **T2** (turn latency), partial. Grade: `measured` for the timing, `te
 equality. Machine: ThinkPad L13 Yoga 20R6, i5-10210U (4 cores / 8 threads, AVX2, no AVX-VNNI),
 6.6 GiB, Ubuntu 24.04, `APEIRON_THREADS=4`, governor `powersave`. State: the box carried another
 workspace lane's `cargo clippy --workspace` and `cargo test` throughout
-(`/home/lucas/oc-tmp/lanes/w77-compact-clear`), load average 2.9-7.5 at the start/end markers in
+(`/home/user/oc-tmp/lanes/w77-compact-clear`), load average 2.9-7.5 at the start/end markers in
 `/tmp/opencode/nq-attn-*.log`, 89 °C (`/sys/class/thermal/thermal_zone0/temp`), `/proc/cpuinfo`
 reporting 3000.043 MHz under the `powersave` governor. That state inflates every absolute number on
 both sides; the paired ratios and the same-window llama.cpp comparison are the evidence, and the

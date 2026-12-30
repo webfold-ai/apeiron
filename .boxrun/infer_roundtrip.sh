@@ -1,4 +1,5 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # Box-side: the INFERENCE roundtrip, like-for-like.
 #
 # Ours: apeiron's engine (examples/engine_profile) on a real checkpoint.
@@ -6,14 +7,14 @@
 # The harness (examples/engine_profile.rs) already does the interleaving, the
 # warm-ups and the quiet-host wait; this script only builds and runs it.
 #
-# One job. The build is cached in /home/ctown-admin/factory/.target/<mirror>/.
+# One job. The build is cached in $HOME_ROOT/factory/.target/<mirror>/.
 set -u
 export PATH=$HOME/.cargo/bin:$PATH
 
 say() { echo "=== $* ==="; }
 
-MODEL=${MODEL:-/home/ctown-admin/models/lfm2.5-8b-a1b/LFM2.5-8B-A1B-Q4_K_M.gguf}
-LLAMA=${LLAMA:-/home/ctown-admin/llama.cpp}
+MODEL=${MODEL:-$HOME_ROOT/models/lfm2.5-8b-a1b/LFM2.5-8B-A1B-Q4_K_M.gguf}
+LLAMA=${LLAMA:-$HOME_ROOT/llama.cpp}
 REPS=${REPS:-3}
 PP=${PP:-200}
 TG=${TG:-64}

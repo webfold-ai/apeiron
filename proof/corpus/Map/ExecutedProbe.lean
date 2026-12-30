@@ -584,7 +584,7 @@ theorem pcc_loop_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
     (hlanes : ∀ k : U32, k.val < 8 → ∃ i, Desc ks s c k i ∧ i.val = home.val + k.val)
     (hits empties : U32) (hmask : MaskSpec s.coords home c hits empties) (r : hashtrinity.Capped)
     (h : hashtrinity.overflow.Table.probe_capped_cold_loop core.cmp.EqU64 CI ks (ConfI ks)
-      s.coords s.vals s.keys s.side s.overflow s.bits s.len s.tombs s._k c home q lim hits empties
+      s.coords s.vals s.keys s.side s.overflow s.bits s.len s.tombs s.seed s._k c home q lim hits empties
       = ok r) :
     CappedOK ks s c r := by
   have hlane_some : ∀ k : Nat, k < 8 → ∃ x, s.coords.val[home.val + k]? = some x := by
@@ -706,7 +706,7 @@ theorem pcw_loop_spec (hm : ∀ keys i c k, ks.«matches» keys i c k = ok true)
     (hlanes : ∀ k : U32, k.val < 8 → ∃ i, Desc ks s c k i ∧ i.val = home.val + k.val)
     (hits empties : U32) (hmask : MaskSpec s.coords home c hits empties) (r : hashtrinity.Capped)
     (h : hashtrinity.overflow.Table.probe_capped_with_loop core.cmp.EqU64 CI ks (ConfI ks)
-      s.coords s.vals s.keys s.side s.overflow s.bits s.len s.tombs s._k c home q hits empties
+      s.coords s.vals s.keys s.side s.overflow s.bits s.len s.tombs s.seed s._k c home q hits empties
       = ok r) :
     CappedOK ks s c r := by
   -- `s.coords.length = 2 ^ bits` and a slice length below `2 ^ numBits` bound `bits` by 64, so

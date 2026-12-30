@@ -1,11 +1,12 @@
 #!/bin/sh
+HOME_ROOT=${HOME_ROOT:-$HOME}
 # The exactness A/B and the round slope. `--n 1` is the prefill probe: the same call, stopped after
 # the first emitted id, so `(wall(n) - wall(1)) / (rounds(n) - 1)` is the per-round cost.
-cd /home/lucas/Workspace/apeiron
+cd $HOME_ROOT/Workspace/apeiron
 LOG=bench/cpu/2026-12-01-20tps-logs
-MODEL=/home/lucas/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
-PACK=/home/lucas/models/arelath/nq8b-v4-s0/model.nqp
-TOK=/home/lucas/models/arelath/nq8b/tokenizer.json
+MODEL=$HOME_ROOT/models/arelath/nq8b/skeleton-q6k-q4kembed.gguf
+PACK=$HOME_ROOT/models/arelath/nq8b-v4-s0/model.nqp
+TOK=$HOME_ROOT/models/arelath/nq8b/tokenizer.json
 export APEIRON_THREADS=4
 RUN=./target/release/examples/lookup_accept
 COMMON="--model $MODEL --pack $PACK --tokenizer $TOK --ngram 3 --draft 8"

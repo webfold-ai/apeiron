@@ -1,0 +1,1844 @@
+start 2026-12-20T16:16:10Z
+/dev/mapper/ubuntu--vg-ubuntu--lv    722051 682907      8723  99% /
+== check 2026-12-20T16:16:10Z
+   rc=0 
+== fmt 2026-12-20T16:16:16Z
+   rc=0 
+== clippy 2026-12-20T16:16:18Z
+   rc=0 
+== claims 2026-12-20T16:16:41Z
+   rc=0 
+== bookcheck 2026-12-20T16:16:42Z
+   rc=0 
+== loader 2026-12-20T16:16:42Z
+   rc=0 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 948 filtered out; finished in 0.26s
+gap: waiting 900s from the last release 2026-12-20T16:17:12Z
+== kv4 2026-12-20T16:32:12Z
+   rc=101 
+gap: waiting 900s from the last release 2026-12-20T16:45:20Z
+== regen 2026-12-20T16:45:32Z
+== tools ==
+charon:  0.1.254 (b104e24fea7d721b71e6c39fd70f26ff20bc0980)
+aeneas:  aeneas 505b6ca3-dirty
+rust:    nightly-2026-08-18
+sysroot: $HOME/factory/item720-perrow/target/aeneas-sysroot/nightly-2026-08-18
+lean:    leanprover/lean4:v4.31.0
+sha256:
+7175631addbbf48f759c7de45998e589b6bc58d182b228516cfddd1a4dd1218e  $HOME/.cache/apeiron/aeneas-home/charon
+a18e39f6960b1886670db6563521109a003755a50d04304af1f0de396fe2d95c  $HOME/.cache/apeiron/aeneas-home/charon-driver
+d5e8a171748c729b5a6290bc4b14f886ee279e01b773c9878b0cf9c0cdad0df1  $HOME/.cache/apeiron/aeneas-home/aeneas
+tool-identity: aeneas sha256=d5e8a171748c729b5a6290bc4b14f886ee279e01b773c9878b0cf9c0cdad0df1 (recorded, not compared)
+tool-identity: OK aeneas nightly-2026.09.09-505b6ca charon 0.1.254
+== source ==
+5cb1061b6b21a1aca405b5508e20a2ac7f3ab3d62f413582a2112b8eabd7c0bf  $HOME/factory/item720-perrow/src/scalar.rs
+ce62065e81f360671774517bad26851acf6113761ab62cec59ca7e828f0f693f  $HOME/factory/item720-perrow/src/cell.rs
+8fab086c48e1850f56e3eaa3dbb4dce30842b38a4efcf0e77876fe4f882f3fad  $HOME/factory/item720-perrow/nous/src/stream.rs
+0da6dffc8318cea0179d2e99b20192d63a1b6b7800e36bbd9fedf8f46e3336c6  $HOME/factory/item720-perrow/src/exchange.rs
+f00d8fcf7194c435b6dcbfc1064c426f912f8f6f5fb14e55002a91cff3dd8dbb  $HOME/factory/item720-perrow/src/carrier.rs
+2c286f8394fb67e548c46b59a95054168016c5119e800667dd531bfc30317ebd  $HOME/factory/item720-perrow/src/map/table.rs
+795e41513c1a6217d613d5a472c5ab8414cc6b9bc0db7b29e5722a7597f9570e  $HOME/factory/item720-perrow/src/map/table/state.rs
+7266a635bc5c74a14262bde0be5c04b540b1616ab369a0f6ef1090901a0acf53  $HOME/factory/item720-perrow/src/map/table/locator.rs
+00126f45ade814f8c25c2639f75fbcda4650e9256ada1783e3b0c959d3272665  $HOME/factory/item720-perrow/src/map/table/prepared.rs
+77ac9f9ac734ccfb1cf81f82aab56c065d3f9e2a0a3b358432becaac5e1c829d  $HOME/factory/item720-perrow/src/map/table/probe.rs
+beb560bbcdae56bb437915917ca42ad94a3c5da62a74fdac5f9d0cf83e760ea6  $HOME/factory/item720-perrow/src/map/coord.rs
+400623ada33eebf0182a1cd04eef28363270e3b0476c60b6a31f2dfa7aedd4dc  $HOME/factory/item720-perrow/src/map/coord/address.rs
+8ac7a445693fee10e547b4554c8c81e097a28020b517678c60dd576351221a01  $HOME/factory/item720-perrow/src/map/coord/locator.rs
+f9413c6ce795ff1bb28d7746a1386cadb1ea3841d662733703ce1e6209331af4  $HOME/factory/item720-perrow/src/map/coord/locator_core.rs
+3f4cd6da5a9baad87b48ade6e75caff1494969503988da52035a4585ef9d418a  $HOME/factory/item720-perrow/src/map/table/keyrep.rs
+bc64838d50e37a45ebdb3428c87a996f90e581ce0e394db7e3b34a6e702429a1  $HOME/factory/item720-perrow/src/map/table/partition.rs
+770882eb9844118d54862cba0c367fe4c29785b4923a2046c33d799724a86450  $HOME/factory/item720-perrow/src/map/table/resources.rs
+18defe124b97f26571a81517966a1576879c6c48b2ef837bbb7dc5b4aaed5a3d  $HOME/factory/item720-perrow/src/map/table/parallel.rs
+e3dc208abfd5dd4cbb8b24d23eab26bb6526a33b29fed499b8169fd7bfb17c73  $HOME/factory/item720-perrow/nous/src/numeric/fixed_exp.rs
+b44d045110504d464bfb0e3584b1bb04ca0cabc72323ccfb6acac1b42a708ef0  $HOME/factory/item720-perrow/nous/src/numeric/register.rs
+b58ce6c91ccae432a8401d1948c7f8098571af98dda2e82dcb2882a3b6638a96  $HOME/factory/item720-perrow/nous/src/numeric/fixed_rsqrt.rs
+ab9a4ead79821c5bab34baf0bb1d5e2b815a5975cddf3a35da54766864d3d8b4  $HOME/factory/item720-perrow/nous/src/numeric/fixed_trig.rs
+bd8e26ed22ad5533d42a89310234d95c7ea583796e2b303c86fa892e7143c6e5  $HOME/factory/item720-perrow/nous/src/format/gguf.rs
+740d3bc1c79856db206f619a841429b5aa46d51d64ce68d87e887a6e9c282e6d  $HOME/factory/item720-perrow/nous/src/format/quant.rs
+fbe6d0fd6a59b69de0d62ea68f2d48de0d584ec2fc99c1d2ce81db2256ed37f8  $HOME/factory/item720-perrow/nous/src/format/packing.rs
+9b18a7b4c81306a9ef34798d7cc13b06f8e884b63f91dbfba6825996e5e46ae3  $HOME/factory/item720-perrow/nous/src/format/nq.rs
+774ee613b72039e361d78170c541bbafe4464daabe1b65473a0c2a602361031e  $HOME/factory/item720-perrow/nous/src/engine/mod.rs
+1fe984e0fc016782ebdfda8a50b13609d908c4815096f44c28138564c0f9b775  $HOME/factory/item720-perrow/nous/src/engine/num/value.rs
+fa94762bf78afd9079053ebf934d9a95726c27e9a7e24cbb64c3157e4a286733  $HOME/factory/item720-perrow/nous/src/engine/ops/silu.rs
+44e0cb5ec75e4d63fb4562efb78630004cdf785be1ca63c1c01a9d2de800daf1  $HOME/factory/item720-perrow/nous/src/engine/ops/norm.rs
+00b8c39a2e154293aee93f0b5912e8d8f1eb750fd31400f75cab1f8b3e87dd86  $HOME/factory/item720-perrow/nous/src/engine/ops/rope.rs
+bd2350b23db596c02a12e5a610f00bd27aefb0e0df647d4b8b4f4aa8bc0799e1  $HOME/factory/item720-perrow/nous/src/engine/error.rs
+f5764cacc3bdddcfcd7cbd5b9c2babd157f33529c4eede4bde77827231f2b747  $HOME/factory/item720-perrow/nous/src/engine/num/f32_convert.rs
+3a7b7806806cab4968f3aa1f74a735d4b3096b9108d657de07b9eef188e628ab  $HOME/factory/item720-perrow/nous/src/engine/num/dequant.rs
+80f2a1ad216742fe29d7bb233db8b00336fa5cc60470c4df992a80b9b67e8245  $HOME/factory/item720-perrow/nous/src/engine/ops/matvec.rs
+710532e700793dc874a100b0ccbe3257bc3debba433a40261ba31999d3825068  $HOME/factory/item720-perrow/nous/src/engine/attn.rs
+e6a14653bd17988ce8f193d501182a604ec78f20a397697e0c389f7343ca8fc0  $HOME/factory/item720-perrow/nous/src/engine/attn/i8.rs
+f9efaaf1c77fd2cab6f751ef30926be027cff1a2f1d3728507d48cbb7a92d466  $HOME/factory/item720-perrow/nous/src/engine/mixer.rs
+c23f38fa8edb0f0f6899397418e1cfd9daf26522041494205d539af8d8b81351  $HOME/factory/item720-perrow/nous/src/engine/ops/lm_head.rs
+ddaaf57630ec9e453d5c055c44f3cead55601ed782117319eb225e49da1c9e16  $HOME/factory/item720-perrow/nous/src/engine/ops/sampler.rs
+976d0ce069261e3ce156d6497bc7ce3cedb86509399dadf2c8a9a83f5ae11eb1  $HOME/factory/item720-perrow/nous/src/engine/ops/hadamard.rs
+bf62bfb24f1de6ab1bd0fff0dbace85c9c53ae6155e15503e71e2da6b421cf87  $HOME/factory/item720-perrow/nous/src/engine/ops/ffn.rs
+ad564c4f6807190c1355bd24e737dd300ba934a2c6c9bf54883f6e7ad527587e  $HOME/factory/item720-perrow/nous/src/engine/ops/moe.rs
+054deed96e58f167704d9d76e7ee7ee017dc0abb1fab994a29e4679897232a3e  $HOME/factory/item720-perrow/nous/src/engine/ops/fused.rs
+3d7560155a0aa70875178f9c913056a1fe0faffa7662eb612b0ea77b7db796e4  $HOME/factory/item720-perrow/nous/src/engine/ops/par.rs
+431789f0e0b5ff8bf1c3f399a6e3916be911cd7203dcbc4cd66a0314715b8394  $HOME/factory/item720-perrow/nous/src/engine/kern/pow2.rs
+0e8101754b5052355f7a18202c125fac130240e92697651fb6cc8a3b0f3316cf  $HOME/factory/item720-perrow/nous/src/engine/kern/nq.rs
+06fe99ce406e99797c617660f8afcada284ce3a30dae636598d1b6b798ef9ade  $HOME/factory/item720-perrow/nous/src/engine/kern/nq/code.rs
+7d7ef9134f3e539ad8f0f8cede1390d055f42b41e0e9afbad52fd5008880cd0d  $HOME/factory/item720-perrow/nous/src/engine/kern/nq/dot.rs
+9db8624cb2acce086516252b561e64310300957df72ec18b6030424759bf655d  $HOME/factory/item720-perrow/nous/src/engine/kern/nq/ffn_fused.rs
+f3efea4108585e9802eb9f7b3b2b95c129896100193faa09da4bfea6ea896208  $HOME/factory/item720-perrow/nous/src/engine/kern/nq/lut.rs
+0c95c4665b50bd388e3d1eddfc6d5ba73aec59fd3283ec4515eea1ea37fee241  $HOME/factory/item720-perrow/nous/src/engine/kern/nq/pooled.rs
+edc0640e01f72b3c2cc0d8f940aae9c13369a18b1ae24a5f7888e6f4a15e7e10  $HOME/factory/item720-perrow/nous/src/engine/kern/nq/prologue.rs
+37f63273a1a6c059e8f20464e23d511cd5082efac0d2c68a373b6816af89b109  $HOME/factory/item720-perrow/nous/src/engine/kern/nq/tile.rs
+8ee911398275e1f8f9269d48ef801fb27ccd63a9e216f9869634ca56de50282d  $HOME/factory/item720-perrow/nous/src/gpu/spirv/mod.rs
+93c35fe6bf14c5068bee6287f4f8c5c7338d9591e11ee20d5accc96e8aed5f13  $HOME/factory/item720-perrow/nous/src/gpu/spirv/check.rs
+628de00fc85d7bf67fc581a462f09efad5697894134ceea5c3db122009d3366e  $HOME/factory/item720-perrow/src/policy/mod.rs
+4f7eace2c475c9ebd982c0038c2463a236807526df644d32b6af216bc7c77de3  $HOME/factory/item720-perrow/src/policy/decide.rs
+72bd74a5e17d4a3eff0dc34e9c851d93c97c4e23ff8ec82d52217ff925fcc613  $HOME/factory/item720-perrow/nous/src/engine/loader.rs
+67b5a03dce29bf61106843cbc73e6a5c5b2c26c84482f0f30d4f338a80dba2ce  $HOME/factory/item720-perrow/nous/src/engine/step.rs
+a0a474350789b7291c04589fb07ac07d407a62e39d655e052cdb4743e0854f22  $HOME/factory/item720-perrow/nous/src/engine/chart/mod.rs
+a289fd8670b29a178f0ae16f28ea46bca146e8852e6f4ecddb680f9a490523db  $HOME/factory/item720-perrow/nous/src/engine/kern/mod.rs
+beca825cbbd02549459b8902359792ed4d133e5016b4ed95084f0df78c5efcfd  $HOME/factory/item720-perrow/nous/src/engine/trace.rs
+4663bf4c1e8b7691ad3a37e726299041a762f364ec228af1791eac33d9a121db  $HOME/factory/item720-perrow/nous/src/numeric/fixed_ln.rs
+16bd3f9ffd20dc250957be25718446ee0ddcaa1cae349b33896b92aef428aa94  $HOME/factory/item720-perrow/src/crypto/keccak.rs
+b53cae684af81eb85b97d13d7a05ae18a72608d0fbd772ed403bc3bf7c58548a  $HOME/factory/item720-perrow/src/crypto/sha256.rs
+73f815842ea97701fce3817bbdb85dd094e51b185788209499a83faed1ecd0d8  $HOME/factory/item720-perrow/src/crypto/chacha.rs
+3182bc3adbe55c6c9f71413c72ed88fd72092c73cb60811df30bdd9bf91f466b  $HOME/factory/item720-perrow/src/crypto/aes.rs
+9715670674e6c926a0851d5d04b5eec78d1687747b488d9c1374f3b8f625eaf7  $HOME/factory/item720-perrow/src/map/hashtrinity/mod.rs
+263cb787ffaed78066f7896bef5970aee27806751d62ef5b8d1513ee72577e98  $HOME/factory/item720-perrow/src/map/hashtrinity/algebra.rs
+3edd46a8dbb7be42051e49faf480866ee0eff2dcfe677f8d0e8983e60f7aeba3  $HOME/factory/item720-perrow/src/map/hashtrinity/freq.rs
+03ac0d319cf0d6cc2c5cfa79c9c1f9c7be053b34a4214ab6086c5ea36e4b6a75  $HOME/factory/item720-perrow/src/map/hashtrinity/hex.rs
+17bc38608d8531b2093789adb47d9af6c0945d80d7e4be29686df584b457da9f  $HOME/factory/item720-perrow/src/map/hashtrinity/base64.rs
+015d9147f691699629a318767a84b9335866f5f797b776edd7d6f8489b4e90f2  $HOME/factory/item720-perrow/src/map/hashtrinity/seed.rs
+50001ade17cb2edfae7c25395b7e049f4c41c7ec0ecd3d86279e48e6bf0d314e  $HOME/factory/item720-perrow/src/map/hashtrinity/tregex.rs
+5c6531c1f2084cc62a2ba8e57f7740a65671bcebedacfcf6bc798c9e3ec40aca  $HOME/factory/item720-perrow/src/map/hashtrinity/par.rs
+9c2341712c4e56e0324e13cca8760bbdc24fc6e2fcf9c94961ddae482641d74a  $HOME/factory/item720-perrow/src/map/hashtrinity/face.rs
+7680397075d0ac56da9c2f82c4db6e0437522eca8bd4b10dc01f8da78fdf08ac  $HOME/factory/item720-perrow/src/map/hashtrinity/crypto.rs
+b7c3e1538df73784fe7c466d98ade3438c78e877a714a090c795396545344b39  $HOME/factory/item720-perrow/nous/src/learn/grad/dense.rs
+c7a8399bf0a9ace0c98e754dcf8fd0e7712bc1cf37c1cccf963d7b20e2e6047f  $HOME/factory/item720-perrow/nous/src/learn/grad/attn.rs
+b1d25dfc14cb54b05b3ff4d9b780ea26b4454aff1c31d42fc73633f6e6d149eb  $HOME/factory/item720-perrow/nous/src/learn/grad/head.rs
+752ab789ca405f27778c433c4ac6a7eff2dee56d11f2b889c17ecab84deca0a0  $HOME/factory/item720-perrow/nous/src/learn/grad/model.rs
+7a14b9eb78cc4c974ea62096387313a9fa6d84c81599ea6b2f2ea6a748be272b  $HOME/factory/item720-perrow/nous/src/learn/gguf.rs
+f594263d5d8fb33cb8f4fdcb0bb66e1c65855cd37a102eb775625737ab62b0b4  $HOME/factory/item720-perrow/nous/src/learn/solve/q32.rs
+5e3772f84a68c778bbe54644dd90d5b10eae9359c4373395d0a249bc7be3d68b  $HOME/factory/item720-perrow/nous/src/learn/solve/syrk.rs
+3720f9049d5785f6dc52afb9b6aa4c2298687d5e2be325fb4126a8c0bd200bd7  $HOME/factory/item720-perrow/nous/src/learn/solve/gemm.rs
+bfe8daf027ce6f1a1ad8da9231c6099ead0141512e3aef28c715d4e381b29a9d  $HOME/factory/item720-perrow/nous/src/learn/solve/chol.rs
+e6b148d2e16befa82efeaf7a935694f5d2825e48bcbba9846b6370b59f811b74  $HOME/factory/item720-perrow/nous/src/learn/solve/inv.rs
+ae293ce065a52708a948e26b51c0f962060fb914019f24528c78ca54a843d208  $HOME/factory/item720-perrow/nous/src/learn/solve/eig.rs
+8fbc26e6bea9b9720d4b5dc90ac6e54f1b9a63b3c79d732f32a4a45a170f479d  $HOME/factory/item720-perrow/nous/src/learn/fold/stats/mod.rs
+27a0f8365f5bcbf96686da1c32c5cba54cc706ccff4fab19ed77f040a365283b  $HOME/factory/item720-perrow/nous/src/learn/fold/stats/capture.rs
+37c6b0efd0fb8ca8d17d91f75d38b54490a0f38009e9650ae1e739c01882cf67  $HOME/factory/item720-perrow/nous/src/learn/fold/stats/heldout.rs
+f222dbf2efcf59128e71e83280cb363917338afb2200608a91731565bda326aa  $HOME/factory/item720-perrow/nous/src/learn/fold/stats/hocapture.rs
+f97bfa84b839d6734383540977fab39af7368bbfef3fc7fa6e6b3ea75bff1f29  $HOME/factory/item720-perrow/nous/src/learn/fold/stats/kldbase.rs
+4ad66c276b62d4c6a9e664dbcd85bc9efd7bd54195cb3f9622175ed1d5f7782e  $HOME/factory/item720-perrow/nous/src/learn/fold/stats/parts.rs
+d7c2683178cedf2cb8a63eedc1520b26c57d889cbce5f57514943d7eb32907eb  $HOME/factory/item720-perrow/nous/src/learn/fold/fit/mod.rs
+bff9ad4d81f4dba116aaba58e5de4b8e86dac42d11208e190e3960b1bfb6952f  $HOME/factory/item720-perrow/nous/src/learn/fold/fit/corrector.rs
+b33ac7e51e940cabb2274f680f2e6ff10eb467e978cfdd0fb5d7e7d334b3145c  $HOME/factory/item720-perrow/nous/src/learn/fold/fit/eigh.rs
+ea0a5e1b4a79355b94db4810c11a2ca1a3647da68da4f3dc8f2fe5bf920fed30  $HOME/factory/item720-perrow/nous/src/learn/fold/fit/quant.rs
+3ffa9c0d7bd4c44d87580a43aaa7f6da7628b124f35bb1025aec75230e28e498  $HOME/factory/item720-perrow/proof/extract/fold_port.rs
+db679cee3582083df2283f79212e1c003b3e7898f73af055eac136ae1ec09bca  $HOME/factory/item720-perrow/proof/extract/learn_port.rs
+71ee42f77a49b2497f439291a48682b16ca712f1e18a4f87e1408ab6ce4f8b84  $HOME/factory/item720-perrow/proof/extract/solve_port.rs
+53df1eade7680697502226ed9501897ffd3395b344e252102451df0a85c082b3  $HOME/factory/item720-perrow/proof/extract/grad_solve_port.rs
+4018000c005a5a8c519a85f0a56e94d79a17a4311dcb77fd8a478c9043812a45  $HOME/factory/item720-perrow/proof/extract/hashtrinity_port.rs
+e6372104d25e95d173ca1af9febfe0956b422229c00b8a14670263d30c50c70d  $HOME/factory/item720-perrow/proof/extract/ports/format_port.rs
+458fd47c41801cb17eb76049e4bdf6ba5bb09a76bbab4174f484a2644f795567  $HOME/factory/item720-perrow/proof/extract/coord_port.rs
+6feab723fa710f0d11982cdc0ad8ac62f4a19ef5a9decf72f6763a90b068875d  $HOME/factory/item720-perrow/proof/extract/ports/crypto_port.rs
+cab1b5107797425091f6a9611617bfad7908983c73470dab8c532f80ef9a0c87  $HOME/factory/item720-perrow/proof/extract/ports/fold_finish_port.rs
+4d342f9febd6d8ea54eaa48e8843a2d8775381a7f6b5f319b6036e149a18e646  $HOME/factory/item720-perrow/nous/src/learn/fold/run/convert.rs
+61891f11aa9505c3ff927445404a0e5c90318f1b073039f365088d4b566daf6d  $HOME/factory/item720-perrow/proof/extract/ports/table_port.rs
+e4a194186e2480b59e9a5455aed2ee89cb2b37b3e047ee89c9f363b8ae567159  $HOME/factory/item720-perrow/nous/src/engine/kern/limb.rs
+8bbca42554164eb6b6f2332bac1b938bd4324fb789acd10580f710755a5058a6  $HOME/factory/item720-perrow/proof/extract/ports/limb_port.rs
+388be8328ba5ca297a8ed520988cabf8aa5aee568021c6f4a5c60b34561b21f3  $HOME/factory/item720-perrow/nous/src/gpu/mod.rs
+ad4bbc29fe3accdbb2ae7b07f5b81437507975ea6d830ca79d3defeb59b97ec0  $HOME/factory/item720-perrow/nous/src/gpu/simt/mod.rs
+f97b15f2912b01621dc65d7fe4063f0f7b4cf82e40d6f81b4831a32afbe9b516  $HOME/factory/item720-perrow/nous/src/gpu/nn/mod.rs
+11b51b5a1bd227175c50fa81508f6db4b88d4328264bd63b059c886099bd6b0a  $HOME/factory/item720-perrow/nous/src/gpu/nn/glue.rs
+ca6cc50ca853a08fbee11184980fec1d5ccd58decd921711046360ada076d007  $HOME/factory/item720-perrow/proof/extract/ports/gpu_port.rs
+11348086546dd123b6c4faa13950822736896adb33ccc89a7ebf2064703c27e3  $HOME/factory/item720-perrow/proof/extract/ports/gpu_nn_port.rs
+9031e91904d70a3276ccf89e3139ac508a14c8e8cfc611eb1eaaf5f74412bfe0  $HOME/factory/item720-perrow/nous/src/gpu/runtime.rs
+9a3b1da2a2de0499763f59610e89bcdf4e369a7272afe911698cbc54ea876674  $HOME/factory/item720-perrow/proof/extract/ports/gpu_runtime_port.rs
+1329af72d6d09063221e3f53423ba0291504b47fb3f71125630006eebe10ccf5  $HOME/factory/item720-perrow/src/map/hashtrinity/side.rs
+e4915cd739d95b0d3676ecd7e7aebdeceae302f308c8344c13e942b92d3c816a  $HOME/factory/item720-perrow/src/map/hashtrinity/overflow.rs
+0f70addd50caa4f70fbee6f82a81f5a653b5d8130dc45d4229597ffc9cad8f31  $HOME/factory/item720-perrow/proof/extract/Cargo.toml
+d81f151b4f5bbf8b40a803d04471e391ddc9071b6a53f91c7a4ac49824e466f1  $HOME/factory/item720-perrow/proof/extract/Cargo.lock
+45e10027f43e79298e08b08302560de32030dee5a2433abf5fcee9b6e9f2b12f  $HOME/factory/item720-perrow/proof/extract/lib.rs
+   Compiling libc v0.2.189
+   Compiling apeiron_word v0.0.0 ($HOME/factory/item720-perrow/proof/extract)
+warning: unexpected `cfg` condition value: `expand-count`
+   --> ../../nous/src/format/gguf.rs:790:15
+    |
+790 |         #[cfg(feature = "expand-count")]
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `expand-count` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition value: `expand-count`
+   --> ../../nous/src/format/quant.rs:454:11
+    |
+454 |     #[cfg(feature = "expand-count")]
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `expand-count` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+   --> ../../nous/src/format/quant.rs:550:11
+    |
+550 |     #[cfg(feature = "expand-count")]
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `expand-count` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+   --> ../../nous/src/format/quant.rs:619:11
+    |
+619 |     #[cfg(feature = "expand-count")]
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `expand-count` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+   --> ../../nous/src/format/quant.rs:695:11
+    |
+695 |     #[cfg(feature = "expand-count")]
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `expand-count` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+   --> ../../nous/src/format/quant.rs:759:11
+    |
+759 |     #[cfg(feature = "expand-count")]
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `expand-count` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+   --> ../../nous/src/format/quant.rs:796:11
+    |
+796 |     #[cfg(feature = "expand-count")]
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `expand-count` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+    --> ../../nous/src/format/quant.rs:1152:11
+     |
+1152 |     #[cfg(feature = "expand-count")]
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+     = help: consider adding `expand-count` as a feature in `Cargo.toml`
+     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+    --> ../../nous/src/format/quant.rs:1184:11
+     |
+1184 |     #[cfg(feature = "expand-count")]
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+     = help: consider adding `expand-count` as a feature in `Cargo.toml`
+     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+    --> ../../nous/src/format/quant.rs:1222:11
+     |
+1222 |     #[cfg(feature = "expand-count")]
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+     = help: consider adding `expand-count` as a feature in `Cargo.toml`
+     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `expand-count`
+    --> ../../nous/src/format/quant.rs:1260:11
+     |
+1260 |     #[cfg(feature = "expand-count")]
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+     = help: consider adding `expand-count` as a feature in `Cargo.toml`
+     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:208:7
+    |
+208 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:239:7
+    |
+239 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:286:17
+    |
+286 | #[cfg(all(test, feature = "gpu"))]
+    |                 ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:306:17
+    |
+306 | #[cfg(all(test, feature = "gpu"))]
+    |                 ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:316:17
+    |
+316 | #[cfg(all(test, feature = "gpu"))]
+    |                 ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:334:17
+    |
+334 | #[cfg(all(test, feature = "gpu"))]
+    |                 ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:351:7
+    |
+351 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:369:7
+    |
+369 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:275:11
+    |
+275 |     #[cfg(feature = "gpu")]
+    |           ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/engine/kern/limb.rs:441:15
+    |
+441 |         #[cfg(feature = "gpu")]
+    |               ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/mod.rs:37:7
+   |
+37 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/mod.rs:39:7
+   |
+39 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/mod.rs:44:7
+   |
+44 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/mod.rs:54:7
+   |
+54 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/mod.rs:57:7
+   |
+57 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/mod.rs:59:7
+   |
+59 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/mod.rs:72:7
+   |
+72 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/act/swiglu.rs:59:7
+   |
+59 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/act/swiglu.rs:138:7
+    |
+138 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/attn/mod.rs:11:7
+   |
+11 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/attn/mod.rs:13:17
+   |
+13 | #[cfg(all(test, feature = "gpu"))]
+   |                 ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/attn/mod.rs:15:17
+   |
+15 | #[cfg(all(test, feature = "gpu"))]
+   |                 ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/attn/mod.rs:17:17
+   |
+17 | #[cfg(all(test, feature = "gpu"))]
+   |                 ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/attn/mod.rs:26:7
+   |
+26 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/attn/bwd.rs:683:7
+    |
+683 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/attn/bwd.rs:711:7
+    |
+711 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/attn/bwd.rs:735:7
+    |
+735 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/attn/bwd.rs:765:7
+    |
+765 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/attn/bwd.rs:792:7
+    |
+792 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/attn/fwd.rs:200:7
+    |
+200 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/bwd/opt.rs:311:7
+    |
+311 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/bwd/opt.rs:338:7
+    |
+338 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/bwd/opt.rs:359:7
+    |
+359 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/bwd/opt.rs:387:7
+    |
+387 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/bwd/opt.rs:402:17
+    |
+402 | #[cfg(all(test, feature = "gpu"))]
+    |                 ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/coopmat_gemm.rs:809:7
+    |
+809 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/coopmat_gemm.rs:830:7
+    |
+830 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/coopmat_gemm.rs:858:7
+    |
+858 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/coopmat_gemm.rs:878:7
+    |
+878 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/fwd/head.rs:163:7
+    |
+163 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/fwd/head.rs:343:7
+    |
+343 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/fwd/lin.rs:32:7
+   |
+32 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/fwd/norm.rs:125:7
+    |
+125 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/nn/fwd/rope.rs:91:7
+   |
+91 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/fwd/rope.rs:178:7
+    |
+178 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/glue_q32.rs:488:7
+    |
+488 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/norm_bwd.rs:188:7
+    |
+188 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/nn/norm_bwd.rs:213:7
+    |
+213 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/simt/hadamard.rs:35:7
+   |
+35 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/simt/hadamard.rs:38:7
+   |
+38 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/simt/hadamard.rs:736:7
+    |
+736 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/simt/hadamard.rs:761:7
+    |
+761 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:10:7
+   |
+10 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:13:7
+   |
+13 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:27:16
+   |
+27 | #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:33:16
+   |
+33 | #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:39:16
+   |
+39 | #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:45:16
+   |
+45 | #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:51:16
+   |
+51 | #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:57:16
+   |
+57 | #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:68:16
+   |
+68 | #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:75:7
+   |
+75 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+  --> ../../nous/src/gpu/runtime.rs:88:7
+   |
+88 | #[cfg(feature = "gpu")]
+   |       ^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+   = help: consider adding `gpu` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/runtime.rs:100:7
+    |
+100 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/runtime.rs:118:7
+    |
+118 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/runtime.rs:126:7
+    |
+126 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/runtime.rs:146:7
+    |
+146 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/runtime.rs:161:7
+    |
+161 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `gpu`
+   --> ../../nous/src/gpu/runtime.rs:172:7
+    |
+172 | #[cfg(feature = "gpu")]
+    |       ^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `default`, `injection`, and `read-stats`
+    = help: consider adding `gpu` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: type `table::RebuildPlan` is more private than the item `word_stored_relocate_entry`
+   --> lib.rs:588:1
+    |
+588 | / pub fn word_stored_relocate_entry(
+589 | |     mut state: WordStoredTable,
+590 | |     plan: &table::RebuildPlan,
+591 | |     mut reserved: table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+...   |
+595 | |     table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+596 | | ) {
+    | |_^ function `word_stored_relocate_entry` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildPlan` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:731:1
+    |
+731 | pub(crate) struct RebuildPlan {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `table::RebuildReserved<table::keyrep::Stored<i64>, i64>` is more private than the item `word_stored_relocate_entry`
+   --> lib.rs:588:1
+    |
+588 | / pub fn word_stored_relocate_entry(
+589 | |     mut state: WordStoredTable,
+590 | |     plan: &table::RebuildPlan,
+591 | |     mut reserved: table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+...   |
+595 | |     table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+596 | | ) {
+    | |_^ function `word_stored_relocate_entry` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildReserved<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:737:1
+    |
+737 | pub(crate) struct RebuildReserved<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildPlan` is more private than the item `word_regen_relocate_entry`
+   --> lib.rs:605:1
+    |
+605 | / pub fn word_regen_relocate_entry(
+606 | |     mut state: WordRegenTable,
+607 | |     plan: &table::RebuildPlan,
+608 | |     mut reserved: table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+...   |
+612 | |     table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+613 | | ) {
+    | |_^ function `word_regen_relocate_entry` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildPlan` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:731:1
+    |
+731 | pub(crate) struct RebuildPlan {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is more private than the item `word_regen_relocate_entry`
+   --> lib.rs:605:1
+    |
+605 | / pub fn word_regen_relocate_entry(
+606 | |     mut state: WordRegenTable,
+607 | |     plan: &table::RebuildPlan,
+608 | |     mut reserved: table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+...   |
+612 | |     table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+613 | | ) {
+    | |_^ function `word_regen_relocate_entry` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:737:1
+    |
+737 | pub(crate) struct RebuildReserved<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildPlan` is more private than the item `word_stored_relocate_all`
+   --> lib.rs:624:1
+    |
+624 | / pub fn word_stored_relocate_all(
+625 | |     mut state: WordStoredTable,
+626 | |     plan: &table::RebuildPlan,
+627 | |     mut reserved: table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+...   |
+630 | |     table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+631 | | ) {
+    | |_^ function `word_stored_relocate_all` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildPlan` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:731:1
+    |
+731 | pub(crate) struct RebuildPlan {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildReserved<table::keyrep::Stored<i64>, i64>` is more private than the item `word_stored_relocate_all`
+   --> lib.rs:624:1
+    |
+624 | / pub fn word_stored_relocate_all(
+625 | |     mut state: WordStoredTable,
+626 | |     plan: &table::RebuildPlan,
+627 | |     mut reserved: table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+...   |
+630 | |     table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+631 | | ) {
+    | |_^ function `word_stored_relocate_all` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildReserved<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:737:1
+    |
+737 | pub(crate) struct RebuildReserved<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildPlan` is more private than the item `word_regen_relocate_all`
+   --> lib.rs:639:1
+    |
+639 | / pub fn word_regen_relocate_all(
+640 | |     mut state: WordRegenTable,
+641 | |     plan: &table::RebuildPlan,
+642 | |     mut reserved: table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+...   |
+645 | |     table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+646 | | ) {
+    | |_^ function `word_regen_relocate_all` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildPlan` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:731:1
+    |
+731 | pub(crate) struct RebuildPlan {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is more private than the item `word_regen_relocate_all`
+   --> lib.rs:639:1
+    |
+639 | / pub fn word_regen_relocate_all(
+640 | |     mut state: WordRegenTable,
+641 | |     plan: &table::RebuildPlan,
+642 | |     mut reserved: table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+...   |
+645 | |     table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+646 | | ) {
+    | |_^ function `word_regen_relocate_all` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:737:1
+    |
+737 | pub(crate) struct RebuildReserved<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildReserved<table::keyrep::Stored<i64>, i64>` is more private than the item `word_stored_apply_pending_and_commit`
+   --> lib.rs:658:1
+    |
+658 | / pub fn word_stored_apply_pending_and_commit(
+659 | |     mut state: WordStoredTable,
+660 | |     reserved: table::RebuildReserved<table::keyrep::Stored<i64>, i64>,
+661 | |     decision: table::SearchDecision,
+...   |
+665 | |     address: table::TableAddress,
+666 | | ) -> WordStoredTable {
+    | |____________________^ function `word_stored_apply_pending_and_commit` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildReserved<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:737:1
+    |
+737 | pub(crate) struct RebuildReserved<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is more private than the item `word_regen_apply_pending_and_commit`
+   --> lib.rs:683:1
+    |
+683 | / pub fn word_regen_apply_pending_and_commit(
+684 | |     mut state: WordRegenTable,
+685 | |     reserved: table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+686 | |     decision: table::SearchDecision,
+...   |
+690 | |     address: table::TableAddress,
+691 | | ) -> WordRegenTable {
+    | |___________________^ function `word_regen_apply_pending_and_commit` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:737:1
+    |
+737 | pub(crate) struct RebuildReserved<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildPlan` is more private than the item `word_stored_publish_prepared`
+   --> lib.rs:710:1
+    |
+710 | / pub fn word_stored_publish_prepared(
+711 | |     result: Result<
+712 | |         table::resources::PreparedEnvelope<table::keyrep::Stored<i64>, i64>,
+713 | |         table::StorageError,
+714 | |     >,
+715 | | ) -> table::resources::PreparedResult<table::keyrep::Stored<i64>, i64> {
+    | |______________________________________________________________________^ function `word_stored_publish_prepared` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildPlan` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:731:1
+    |
+731 | pub(crate) struct RebuildPlan {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildReserved<table::keyrep::Stored<i64>, i64>` is more private than the item `word_stored_publish_prepared`
+   --> lib.rs:710:1
+    |
+710 | / pub fn word_stored_publish_prepared(
+711 | |     result: Result<
+712 | |         table::resources::PreparedEnvelope<table::keyrep::Stored<i64>, i64>,
+713 | |         table::StorageError,
+714 | |     >,
+715 | | ) -> table::resources::PreparedResult<table::keyrep::Stored<i64>, i64> {
+    | |______________________________________________________________________^ function `word_stored_publish_prepared` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildReserved<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:737:1
+    |
+737 | pub(crate) struct RebuildReserved<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::resources::PreparedOutcome<table::keyrep::Stored<i64>>` is more private than the item `word_stored_publish_prepared`
+   --> lib.rs:710:1
+    |
+710 | / pub fn word_stored_publish_prepared(
+711 | |     result: Result<
+712 | |         table::resources::PreparedEnvelope<table::keyrep::Stored<i64>, i64>,
+713 | |         table::StorageError,
+714 | |     >,
+715 | | ) -> table::resources::PreparedResult<table::keyrep::Stored<i64>, i64> {
+    | |______________________________________________________________________^ function `word_stored_publish_prepared` is reachable at visibility `pub`
+    |
+note: but type `table::resources::PreparedOutcome<table::keyrep::Stored<i64>>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/resources.rs:162:1
+    |
+162 | pub(crate) struct PreparedOutcome<R> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::resources::PreparedResult<table::keyrep::Stored<i64>, i64>` is more private than the item `word_stored_publish_prepared`
+   --> lib.rs:710:1
+    |
+710 | / pub fn word_stored_publish_prepared(
+711 | |     result: Result<
+712 | |         table::resources::PreparedEnvelope<table::keyrep::Stored<i64>, i64>,
+713 | |         table::StorageError,
+714 | |     >,
+715 | | ) -> table::resources::PreparedResult<table::keyrep::Stored<i64>, i64> {
+    | |______________________________________________________________________^ function `word_stored_publish_prepared` is reachable at visibility `pub`
+    |
+note: but type `table::resources::PreparedResult<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/resources.rs:179:1
+    |
+179 | pub(crate) enum PreparedResult<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildPlan` is more private than the item `word_regen_publish_prepared`
+   --> lib.rs:723:1
+    |
+723 | / pub fn word_regen_publish_prepared(
+724 | |     result: Result<
+725 | |         table::resources::PreparedEnvelope<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+726 | |         table::StorageError,
+727 | |     >,
+728 | | ) -> table::resources::PreparedResult<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64> {
+    | |_____________________________________________________________________________________________^ function `word_regen_publish_prepared` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildPlan` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:731:1
+    |
+731 | pub(crate) struct RebuildPlan {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is more private than the item `word_regen_publish_prepared`
+   --> lib.rs:723:1
+    |
+723 | / pub fn word_regen_publish_prepared(
+724 | |     result: Result<
+725 | |         table::resources::PreparedEnvelope<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+726 | |         table::StorageError,
+727 | |     >,
+728 | | ) -> table::resources::PreparedResult<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64> {
+    | |_____________________________________________________________________________________________^ function `word_regen_publish_prepared` is reachable at visibility `pub`
+    |
+note: but type `table::RebuildReserved<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:737:1
+    |
+737 | pub(crate) struct RebuildReserved<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::resources::PreparedOutcome<table::keyrep::Regen<table::keyrep::I64WordCodec>>` is more private than the item `word_regen_publish_prepared`
+   --> lib.rs:723:1
+    |
+723 | / pub fn word_regen_publish_prepared(
+724 | |     result: Result<
+725 | |         table::resources::PreparedEnvelope<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+726 | |         table::StorageError,
+727 | |     >,
+728 | | ) -> table::resources::PreparedResult<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64> {
+    | |_____________________________________________________________________________________________^ function `word_regen_publish_prepared` is reachable at visibility `pub`
+    |
+note: but type `table::resources::PreparedOutcome<table::keyrep::Regen<table::keyrep::I64WordCodec>>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/resources.rs:162:1
+    |
+162 | pub(crate) struct PreparedOutcome<R> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::resources::PreparedResult<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is more private than the item `word_regen_publish_prepared`
+   --> lib.rs:723:1
+    |
+723 | / pub fn word_regen_publish_prepared(
+724 | |     result: Result<
+725 | |         table::resources::PreparedEnvelope<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>,
+726 | |         table::StorageError,
+727 | |     >,
+728 | | ) -> table::resources::PreparedResult<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64> {
+    | |_____________________________________________________________________________________________^ function `word_regen_publish_prepared` is reachable at visibility `pub`
+    |
+note: but type `table::resources::PreparedResult<table::keyrep::Regen<table::keyrep::I64WordCodec>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/resources.rs:179:1
+    |
+179 | pub(crate) enum PreparedResult<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `mixer::Carrier` is more private than the item `mixer::AffineHead::with_carrier`
+   --> ../../nous/src/engine/mixer.rs:123:5
+    |
+123 |     pub fn with_carrier(len: usize, carrier: Carrier) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ associated function `mixer::AffineHead::with_carrier` is reachable at visibility `pub`
+    |
+note: but type `mixer::Carrier` is only usable at visibility `pub(crate)`
+   --> ../../nous/src/engine/mixer.rs:314:1
+    |
+314 | pub(crate) enum Carrier {
+    | ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `chart::pool::Excl<mixer::AffineHead>` is more private than the item `mixer::AffineLayer::heads`
+   --> ../../nous/src/engine/mixer.rs:268:5
+    |
+268 |     pub heads: Vec<Excl<AffineHead>>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `mixer::AffineLayer::heads` is reachable at visibility `pub`
+    |
+note: but type `chart::pool::Excl<mixer::AffineHead>` is only usable at visibility `pub(crate)`
+   --> ../../nous/src/engine/chart/pool.rs:964:1
+    |
+964 | pub(crate) struct Excl<T> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::Directory` is more private than the item `coord_port::word_directory_new`
+   --> coord_port.rs:429:1
+    |
+429 | pub fn word_directory_new() -> Directory {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_directory_new` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::Directory` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:671:1
+    |
+671 | pub(crate) struct Directory {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::Directory` is more private than the item `coord_port::word_directory_arena_len_residue`
+   --> coord_port.rs:434:1
+    |
+434 | pub fn word_directory_arena_len_residue(directory: &Directory) -> usize {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_directory_arena_len_residue` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::Directory` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:671:1
+    |
+671 | pub(crate) struct Directory {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::Directory` is more private than the item `coord_port::word_directory_arena_len_parabolic`
+   --> coord_port.rs:439:1
+    |
+439 | pub fn word_directory_arena_len_parabolic(directory: &Directory) -> usize {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_directory_arena_len_parabolic` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::Directory` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:671:1
+    |
+671 | pub(crate) struct Directory {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::Directory` is more private than the item `coord_port::word_directory_max_identity_fanout`
+   --> coord_port.rs:444:1
+    |
+444 | pub fn word_directory_max_identity_fanout(directory: &Directory) -> usize {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_directory_max_identity_fanout` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::Directory` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:671:1
+    |
+671 | pub(crate) struct Directory {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::Directory` is more private than the item `coord_port::word_directory_identity_nodes_get`
+   --> coord_port.rs:449:1
+    |
+449 | / pub fn word_directory_identity_nodes_get(
+450 | |     directory: &Directory,
+451 | |     index: usize,
+452 | | ) -> Option<IdentityNode<'_>> {
+    | |_____________________________^ function `coord_port::word_directory_identity_nodes_get` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::Directory` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:671:1
+    |
+671 | pub(crate) struct Directory {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNode<'_>` is more private than the item `coord_port::word_directory_identity_nodes_get`
+   --> coord_port.rs:449:1
+    |
+449 | / pub fn word_directory_identity_nodes_get(
+450 | |     directory: &Directory,
+451 | |     index: usize,
+452 | | ) -> Option<IdentityNode<'_>> {
+    | |_____________________________^ function `coord_port::word_directory_identity_nodes_get` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNode<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:540:1
+    |
+540 | pub(crate) struct IdentityNode<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::Directory` is more private than the item `coord_port::word_directory_representative_terminal_residue`
+   --> coord_port.rs:457:1
+    |
+457 | / pub fn word_directory_representative_terminal_residue(
+458 | |     directory: &Directory,
+459 | |     index: Residue,
+460 | |     identity: u64,
+461 | | ) -> Option<u32> {
+    | |________________^ function `coord_port::word_directory_representative_terminal_residue` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::Directory` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:671:1
+    |
+671 | pub(crate) struct Directory {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::Directory` is more private than the item `coord_port::word_directory_reserve_or_linked_residue`
+   --> coord_port.rs:466:1
+    |
+466 | / pub fn word_directory_reserve_or_linked_residue(
+467 | |     directory: &mut Directory,
+468 | |     index: Residue,
+469 | |     key: u64,
+470 | | ) -> Result<FoundOrStaged<((), StagedPath)>, Refusal> {
+    | |_____________________________________________________^ function `coord_port::word_directory_reserve_or_linked_residue` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::Directory` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:671:1
+    |
+671 | pub(crate) struct Directory {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::FoundOrStaged<((), coord::locator::locator_core::StagedPath)>` is more private than the item `coord_port::word_directory_reserve_or_linked_residue`
+   --> coord_port.rs:466:1
+    |
+466 | / pub fn word_directory_reserve_or_linked_residue(
+467 | |     directory: &mut Directory,
+468 | |     index: Residue,
+469 | |     key: u64,
+470 | | ) -> Result<FoundOrStaged<((), StagedPath)>, Refusal> {
+    | |_____________________________________________________^ function `coord_port::word_directory_reserve_or_linked_residue` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::FoundOrStaged<((), coord::locator::locator_core::StagedPath)>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:652:1
+    |
+652 | pub(crate) enum FoundOrStaged<R> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::StagedPath` is more private than the item `coord_port::word_directory_reserve_or_linked_residue`
+   --> coord_port.rs:466:1
+    |
+466 | / pub fn word_directory_reserve_or_linked_residue(
+467 | |     directory: &mut Directory,
+468 | |     index: Residue,
+469 | |     key: u64,
+470 | | ) -> Result<FoundOrStaged<((), StagedPath)>, Refusal> {
+    | |_____________________________________________________^ function `coord_port::word_directory_reserve_or_linked_residue` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::StagedPath` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:613:1
+    |
+613 | pub(crate) struct StagedPath {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::EdgeList<'_>` is more private than the item `coord_port::word_edge_list_len`
+   --> coord_port.rs:475:1
+    |
+475 | pub fn word_edge_list_len(edges: EdgeList<'_>) -> usize {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_edge_list_len` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::EdgeList<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:475:1
+    |
+475 | pub(crate) struct EdgeList<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::EdgeList<'a>` is more private than the item `coord_port::word_edge_list_windows`
+   --> coord_port.rs:480:1
+    |
+480 | pub fn word_edge_list_windows<'a>(edges: &'a EdgeList<'a>, width: usize) -> EdgeWindows<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_edge_list_windows` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::EdgeList<'a>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:475:1
+    |
+475 | pub(crate) struct EdgeList<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::EdgeWindows<'a>` is more private than the item `coord_port::word_edge_list_windows`
+   --> coord_port.rs:480:1
+    |
+480 | pub fn word_edge_list_windows<'a>(edges: &'a EdgeList<'a>, width: usize) -> EdgeWindows<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_edge_list_windows` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::EdgeWindows<'a>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:504:1
+    |
+504 | pub(crate) struct EdgeWindows<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::EdgeWindows<'_>` is more private than the item `coord_port::word_edge_windows_next`
+   --> coord_port.rs:485:1
+    |
+485 | pub fn word_edge_windows_next(windows: &mut EdgeWindows<'_>) -> Option<[Edge; 2]> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_edge_windows_next` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::EdgeWindows<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:504:1
+    |
+504 | pub(crate) struct EdgeWindows<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::Edge` is more private than the item `coord_port::word_edge_windows_next`
+   --> coord_port.rs:485:1
+    |
+485 | pub fn word_edge_windows_next(windows: &mut EdgeWindows<'_>) -> Option<[Edge; 2]> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_edge_windows_next` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::Edge` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:455:1
+    |
+455 | pub(crate) struct Edge {
+    | ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNodes<'_>` is more private than the item `coord_port::word_identity_nodes_get`
+   --> coord_port.rs:490:1
+    |
+490 | / pub fn word_identity_nodes_get(
+491 | |     nodes: IdentityNodes<'_>,
+492 | |     index: usize,
+493 | | ) -> Option<IdentityNode<'_>> {
+    | |_____________________________^ function `coord_port::word_identity_nodes_get` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNodes<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:552:1
+    |
+552 | pub(crate) struct IdentityNodes<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNode<'_>` is more private than the item `coord_port::word_identity_nodes_get`
+   --> coord_port.rs:490:1
+    |
+490 | / pub fn word_identity_nodes_get(
+491 | |     nodes: IdentityNodes<'_>,
+492 | |     index: usize,
+493 | | ) -> Option<IdentityNode<'_>> {
+    | |_____________________________^ function `coord_port::word_identity_nodes_get` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNode<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:540:1
+    |
+540 | pub(crate) struct IdentityNode<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNodes<'_>` is more private than the item `coord_port::word_identity_nodes_iter`
+   --> coord_port.rs:498:1
+    |
+498 | pub fn word_identity_nodes_iter(nodes: IdentityNodes<'_>) -> IdentityNodeIter<'_> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_identity_nodes_iter` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNodes<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:552:1
+    |
+552 | pub(crate) struct IdentityNodes<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNodeIter<'_>` is more private than the item `coord_port::word_identity_nodes_iter`
+   --> coord_port.rs:498:1
+    |
+498 | pub fn word_identity_nodes_iter(nodes: IdentityNodes<'_>) -> IdentityNodeIter<'_> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_identity_nodes_iter` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNodeIter<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:582:1
+    |
+582 | pub(crate) struct IdentityNodeIter<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNodes<'_>` is more private than the item `coord_port::word_identity_nodes_into_iter`
+   --> coord_port.rs:503:1
+    |
+503 | pub fn word_identity_nodes_into_iter(nodes: IdentityNodes<'_>) -> IdentityNodeIter<'_> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_identity_nodes_into_iter` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNodes<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:552:1
+    |
+552 | pub(crate) struct IdentityNodes<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNodeIter<'_>` is more private than the item `coord_port::word_identity_nodes_into_iter`
+   --> coord_port.rs:503:1
+    |
+503 | pub fn word_identity_nodes_into_iter(nodes: IdentityNodes<'_>) -> IdentityNodeIter<'_> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `coord_port::word_identity_nodes_into_iter` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNodeIter<'_>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:582:1
+    |
+582 | pub(crate) struct IdentityNodeIter<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNodeIter<'a>` is more private than the item `coord_port::word_identity_node_iter_next`
+   --> coord_port.rs:508:1
+    |
+508 | / pub fn word_identity_node_iter_next<'a>(
+509 | |     iter: &mut IdentityNodeIter<'a>,
+510 | | ) -> Option<IdentityNode<'a>> {
+    | |_____________________________^ function `coord_port::word_identity_node_iter_next` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNodeIter<'a>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:582:1
+    |
+582 | pub(crate) struct IdentityNodeIter<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `coord::locator::locator_core::IdentityNode<'a>` is more private than the item `coord_port::word_identity_node_iter_next`
+   --> coord_port.rs:508:1
+    |
+508 | / pub fn word_identity_node_iter_next<'a>(
+509 | |     iter: &mut IdentityNodeIter<'a>,
+510 | | ) -> Option<IdentityNode<'a>> {
+    | |_____________________________^ function `coord_port::word_identity_node_iter_next` is reachable at visibility `pub`
+    |
+note: but type `coord::locator::locator_core::IdentityNode<'a>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/coord/locator_core.rs:540:1
+    |
+540 | pub(crate) struct IdentityNode<'a> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::Region<table::keyrep::Stored<i64>, i64>` is more private than the item `table_port::word_table_parallel_reserve_all_shards`
+   --> ports/table_port.rs:86:1
+    |
+ 86 | / pub fn word_table_parallel_reserve_all_shards(
+ 87 | |     loads: &[usize; SHARDS],
+ 88 | | ) -> Result<Vec<ReservedRegion>, StorageError> {
+    | |______________________________________________^ function `table_port::word_table_parallel_reserve_all_shards` is reachable at visibility `pub`
+    |
+note: but type `table::Region<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:339:1
+    |
+339 | pub(crate) struct Region<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::Region<table::keyrep::Stored<i64>, i64>` is more private than the item `table_port::word_table_parallel_schedule_bins_with_regions`
+   --> ports/table_port.rs:100:1
+    |
+100 | / pub fn word_table_parallel_schedule_bins_with_regions(
+101 | |     loads: &[usize; SHARDS],
+102 | |     tasks: usize,
+103 | |     reserved: &mut [ReservedRegion],
+104 | |     record_bufs: &mut [ShardRecords],
+105 | | ) -> Result<Vec<WorkerRegions>, StorageError> {
+    | |_____________________________________________^ function `table_port::word_table_parallel_schedule_bins_with_regions` is reachable at visibility `pub`
+    |
+note: but type `table::Region<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:339:1
+    |
+339 | pub(crate) struct Region<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::Region<table::keyrep::Stored<i64>, i64>` is more private than the item `table_port::word_table_parallel_reserve_worker_outcomes`
+   --> ports/table_port.rs:110:1
+    |
+110 | / pub fn word_table_parallel_reserve_worker_outcomes(
+111 | |     bins_with_regions: &[WorkerRegions],
+112 | | ) -> Result<WorkerStorage, StorageError> {
+    | |________________________________________^ function `table_port::word_table_parallel_reserve_worker_outcomes` is reachable at visibility `pub`
+    |
+note: but type `table::Region<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:339:1
+    |
+339 | pub(crate) struct Region<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `table::Region<table::keyrep::Stored<i64>, i64>` is more private than the item `table_port::word_table_parallel_distribute_regions`
+   --> ports/table_port.rs:117:1
+    |
+117 | / pub fn word_table_parallel_distribute_regions(
+118 | |     bins: Vec<Vec<usize>>,
+119 | |     reserved: &mut [ReservedRegion],
+120 | |     record_bufs: &mut [ShardRecords],
+121 | | ) -> Vec<WorkerRegions> {
+    | |_______________________^ function `table_port::word_table_parallel_distribute_regions` is reachable at visibility `pub`
+    |
+note: but type `table::Region<table::keyrep::Stored<i64>, i64>` is only usable at visibility `pub(crate)`
+   --> ../../src/map/table/state.rs:339:1
+    |
+339 | pub(crate) struct Region<R, V> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `kern::limb::LimbError` is more private than the item `limb_port::word_limb_gemm_q32`
+   --> ports/limb_port.rs:20:1
+    |
+ 20 | / pub fn word_limb_gemm_q32(
+ 21 | |     a: &[i64],
+ 22 | |     m: usize,
+ 23 | |     b: &[i64],
+...   |
+ 26 | |     limbs: u32,
+ 27 | | ) -> Result<Vec<i64>, LimbError> {
+    | |________________________________^ function `limb_port::word_limb_gemm_q32` is reachable at visibility `pub`
+    |
+note: but type `kern::limb::LimbError` is only usable at visibility `pub(crate)`
+   --> ../../nous/src/engine/kern/limb.rs:108:1
+    |
+108 | pub(crate) enum LimbError {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `kern::limb::LimbError` is more private than the item `limb_port::word_limb_syrk_q32`
+   --> ports/limb_port.rs:32:1
+    |
+ 32 | / pub fn word_limb_syrk_q32(
+ 33 | |     a: &[i64],
+ 34 | |     m: usize,
+ 35 | |     n: usize,
+ 36 | |     limbs: u32,
+ 37 | | ) -> Result<Vec<i64>, LimbError> {
+    | |________________________________^ function `limb_port::word_limb_syrk_q32` is reachable at visibility `pub`
+    |
+note: but type `kern::limb::LimbError` is only usable at visibility `pub(crate)`
+   --> ../../nous/src/engine/kern/limb.rs:108:1
+    |
+108 | pub(crate) enum LimbError {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `kern::limb::LimbError` is more private than the item `limb_port::word_limb_gemv_q32`
+   --> ports/limb_port.rs:42:1
+    |
+ 42 | / pub fn word_limb_gemv_q32(
+ 43 | |     x: &[i64],
+ 44 | |     b: &[i64],
+ 45 | |     p: usize,
+ 46 | |     n: usize,
+ 47 | |     limbs: u32,
+ 48 | | ) -> Result<Vec<i64>, LimbError> {
+    | |________________________________^ function `limb_port::word_limb_gemv_q32` is reachable at visibility `pub`
+    |
+note: but type `kern::limb::LimbError` is only usable at visibility `pub(crate)`
+   --> ../../nous/src/engine/kern/limb.rs:108:1
+    |
+108 | pub(crate) enum LimbError {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type `kern::limb::LimbError` is more private than the item `limb_port::word_limb_rowdot_q32`
+   --> ports/limb_port.rs:53:1
+    |
+ 53 | / pub fn word_limb_rowdot_q32(
+ 54 | |     a: &[i64],
+ 55 | |     b: &[i64],
+ 56 | |     m: usize,
+ 57 | |     n: usize,
+ 58 | |     limbs: u32,
+ 59 | | ) -> Result<Vec<i64>, LimbError> {
+    | |________________________________^ function `limb_port::word_limb_rowdot_q32` is reachable at visibility `pub`
+    |
+note: but type `kern::limb::LimbError` is only usable at visibility `pub(crate)`
+   --> ../../nous/src/engine/kern/limb.rs:108:1
+    |
+108 | pub(crate) enum LimbError {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `chart_fold_pq2_row` is never used
+   --> ../../nous/src/engine/num/dequant_lowbit.rs:538:8
+    |
+538 | pub fn chart_fold_pq2_row(row: &[u8], x: &[i64], k: usize) -> i64 {
+    |        ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `pq2_0_chart_layout` is never used
+   --> ../../nous/src/engine/num/dequant_lowbit.rs:594:8
+    |
+594 | pub fn pq2_0_chart_layout(
+    |        ^^^^^^^^^^^^^^^^^^
+
+warning: methods `min_occupied`, `clone_planes_parallel`, and `clone_for_snapshot` are never used
+    --> ../../nous/src/engine/attn.rs:1387:19
+     |
+ 875 | impl KvState {
+     | ------------ methods in this implementation
+...
+1387 |     pub(crate) fn min_occupied(&self) -> Result<usize, AttnError> {
+     |                   ^^^^^^^^^^^^
+...
+3744 |     pub(crate) fn clone_planes_parallel(&self) -> Self {
+     |                   ^^^^^^^^^^^^^^^^^^^^^
+...
+3809 |     pub(crate) fn clone_for_snapshot(&self) -> Self {
+     |                   ^^^^^^^^^^^^^^^^^^
+
+warning: function `clone_plane_pair_chunk` is never used
+    --> ../../nous/src/engine/attn.rs:3820:4
+     |
+3820 | fn clone_plane_pair_chunk<T: Clone>(
+     |    ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `clone_plane_pair_parallel` is never used
+    --> ../../nous/src/engine/attn.rs:3839:4
+     |
+3839 | fn clone_plane_pair_parallel<T: Clone + Send + Sync>(
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `Hot` is never constructed
+  --> ../../nous/src/engine/chart/pool.rs:96:19
+   |
+96 | pub(crate) struct Hot(());
+   |                   ^^^
+
+warning: function `hot` is never used
+  --> ../../nous/src/engine/chart/pool.rs:99:15
+   |
+99 | pub(crate) fn hot() -> Hot {
+   |               ^^^
+
+warning: struct `Inline` is never constructed
+   --> ../../nous/src/engine/chart/pool.rs:831:19
+    |
+831 | pub(crate) struct Inline(bool);
+    |                   ^^^^^^
+
+warning: function `inline` is never used
+   --> ../../nous/src/engine/chart/pool.rs:834:15
+    |
+834 | pub(crate) fn inline() -> Inline {
+    |               ^^^^^^
+
+warning: function `pin_beside_worker` is never used
+  --> ../../nous/src/engine/chart/pool/place.rs:23:15
+   |
+23 | pub(crate) fn pin_beside_worker() {
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: function `beside_worker` is never used
+  --> ../../nous/src/engine/chart/pool/place.rs:45:4
+   |
+45 | fn beside_worker(p_cpus: &[usize], siblings: impl Fn(usize) -> Option<String>) -> Option<usize> {
+   |    ^^^^^^^^^^^^^
+
+warning: `apeiron_word` (lib) generated 142 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.62s
+[[92mInfo[39m ] Imported: $HOME/factory/item720-perrow/proof/apeiron_word.llbc
+[[91mError[39m] Early returns inside of loops are not supported yet
+Source: '../../nous/src/engine/ops/fused.rs', lines 361:0-382:1
+[[91mError[39m] Ignoring the body of 'apeiron_word::fused::iq_fields' because of previous error
+Source: '../../nous/src/engine/ops/fused.rs', lines 361:0-382:1
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'zip'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2866
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::traits::iterator::Iterator', could not find the information for item 'rev'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 42:0-42:24
+Compiler source: extract/Extract.ml, line 2866
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'forward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2866
+
+[[93mWarn[39m ] When retrieving the builtin information for trait decl 'core::iter::range::Step', could not find the information for item 'backward_overflowing'. The model defined in the Lean library seems to be missing the corresponding field.
+Source: '/rustc/library/core/src/iter/range.rs', lines 34:0-34:64
+Compiler source: extract/Extract.ml, line 2866
+
+[[92mInfo[39m ] Generated the partial file (because of 2 errors, including 2 unique errors): $HOME/factory/item720-perrow/proof/ApeironWord.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
+[[92mInfo[39m ] Total execution time: 287.427432 seconds

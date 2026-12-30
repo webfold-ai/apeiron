@@ -54,8 +54,6 @@ mod win {
         unsafe { GetProcAddress(handle, symbol.as_ptr()) }
     }
 }
-#[cfg(windows)]
-use win::dlopen;
 
 /// `dlsym(handle, name)` on Unix; on Windows the same step through `GetProcAddress`. The symbol is
 /// the Unix name spelled with a trailing NUL, so one call site serves both hosts.
@@ -143,6 +141,9 @@ pub const VK_SUCCESS: i32 = 0;
 pub const API_VERSION_1_1: u32 = 1 << 22 | 1 << 12;
 /// Vulkan 1.3: the version the instance asks for at most ([`instance_api_version`]).
 pub const API_VERSION_1_3: u32 = 1 << 22 | 3 << 12;
+/// Vulkan 1.2: `VK_KHR_driver_properties` is core from here, so the driver's own name and
+/// version are read through `vkGetPhysicalDeviceProperties2` with no extension enabled.
+pub const API_VERSION_1_2: u32 = 1 << 22 | 2 << 12;
 
 /// `vkEnumerateInstanceVersion`'s type: the loader's own API version, or a `VkResult`.
 type EnumerateInstanceVersion = unsafe extern "C" fn(*mut u32) -> u32;
@@ -904,6 +905,21 @@ struct CooperativeMatrixPropertiesKHR {
     scope: u32,
 }
 const ST_COOPERATIVE_MATRIX_PROPERTIES: u32 = 1000506001;
+/// `VkPhysicalDeviceDriverProperties` (VK_KHR_driver_properties, core in Vulkan 1.2): the
+/// driver's own `driverID`, `driverName` and `driverInfo` for the device under test. The identity
+/// line a test prints comes from here (Orca item 909 defect 3): a host query such as `nvidia-smi`
+/// names the host's GPU whether or not it is the device that ran the kernel.
+#[repr(C)]
+struct PhysicalDeviceDriverProperties {
+    s_type: u32,
+    p_next: *mut c_void,
+    driver_id: u32,
+    driver_name: [c_char; 256],
+    driver_info: [c_char; 256],
+}
+const ST_PHYSICAL_DEVICE_DRIVER_PROPERTIES: u32 = 1000196000;
+/// `VK_PHYSICAL_DEVICE_TYPE_CPU`: a software Vulkan device (Lavapipe, VROOOM).
+pub const DEVICE_TYPE_CPU: u32 = 4;
 const VK_COMPONENT_TYPE_SINT8_KHR: u32 = 3;
 const VK_COMPONENT_TYPE_SINT32_KHR: u32 = 5;
 const VK_SCOPE_SUBGROUP_KHR: u32 = 3;
@@ -997,6 +1013,7 @@ const ST_IMPORT_MEMORY_HOST_POINTER_INFO: u32 = 1000178000;
 // `mmap`/`munmap`, declared rather than pulled in as a dependency: this file is a hand-written
 // Vulkan loader and already speaks raw FFI, and two syscalls do not justify a new crate edge in
 // `modelfold`. Signatures from `mman.h`; the constants are the Linux ABI's and are stable.
+#[cfg(unix)]
 unsafe extern "C" {
     fn mmap(
         addr: *mut c_void,
@@ -1008,9 +1025,13 @@ unsafe extern "C" {
     ) -> *mut c_void;
     fn munmap(addr: *mut c_void, length: usize) -> i32;
 }
+#[cfg(unix)]
 const PROT_READ: i32 = 1;
+#[cfg(unix)]
 const PROT_WRITE: i32 = 2;
+#[cfg(unix)]
 const MAP_SHARED: i32 = 1;
+#[cfg(unix)]
 const MAP_SHARED_ANON: i32 = 1 | 0x20; // MAP_SHARED | MAP_ANONYMOUS
 
 /// The host mapping `buffer_from_mapping` adopts: `mmap(MAP_SHARED)` of the file, or
@@ -1033,16 +1054,6 @@ unsafe fn map_half(file: Option<&std::fs::File>, bytes: u64) -> Option<*mut c_vo
     Some(ptr)
 }
 
-/// Windows has no `mmap`: the import is refused by name, and the caller falls back to RAM.
-#[cfg(windows)]
-unsafe fn map_half(file: Option<&std::fs::File>, bytes: u64) -> Option<*mut c_void> {
-    let _ = file;
-    eprintln!(
-        "host-ptr: {bytes} bytes — the external-memory import takes a POSIX mmap on Unix only; \
-on Windows the buffer stays in RAM"
-    );
-    None
-}
 const ST_MEMORY_HOST_POINTER_PROPERTIES: u32 = 1000178001;
 const EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION: u32 = 1 << 7;
 
@@ -1300,6 +1311,16 @@ pub struct Vk {
     pub queue: Queue,
     pub family: u32,
     pub device_name: String,
+    /// The device's own identity as the loader reports it (Orca item 909 defect 3): `vendorID`,
+    /// `deviceID`, `deviceType` and `driverVersion` from `VkPhysicalDeviceProperties`, and the
+    /// driver's `driverName` / `driverInfo` (`VK_KHR_driver_properties`; empty strings when the
+    /// device does not expose it). [`Vk::identity`] renders the line a test prints.
+    pub vendor_id: u32,
+    pub device_id: u32,
+    pub device_type: u32,
+    pub driver_version: u32,
+    pub driver_name: String,
+    pub driver_info: String,
     /// `maxComputeSharedMemorySize` — the ceiling a workgroup may declare. See `max_shared`'s read.
     pub max_shared: u32,
     /// `minStorageBufferOffsetAlignment` — every storage-buffer byte offset (a descriptor's own
@@ -1435,6 +1456,39 @@ impl Vk {
                 self.device_name, self.subgroup_size
             ))
         }
+    }
+
+    /// The identity line a test prints: the DEVICE that ran, in the device's own words. One line,
+    /// every field from `VkPhysicalDeviceProperties` and `VkPhysicalDeviceDriverProperties`, so a
+    /// software driver reads as itself and never as the host's GPU. `driverVersion` is printed as
+    /// the raw `u32`: its packing is vendor-defined (NVIDIA packs 10.8.8, Mesa and the spec's
+    /// `VK_MAKE_VERSION` differ), so the driver's own `driverInfo` string is the version of record.
+    pub fn identity(&self) -> String {
+        let kind = match self.device_type {
+            0 => "other",
+            1 => "integrated",
+            2 => "discrete",
+            3 => "virtual",
+            DEVICE_TYPE_CPU => "cpu",
+            _ => "unknown",
+        };
+        let driver = if self.driver_name.is_empty() {
+            "driver unknown (no VK_KHR_driver_properties)".to_string()
+        } else if self.driver_info.is_empty() {
+            format!("driver {}", self.driver_name)
+        } else {
+            format!("driver {}: {}", self.driver_name, self.driver_info)
+        };
+        format!(
+            "{} [type {kind}, vendor {:#06x} device {:#06x}, {driver}, driver_version {:#010x}]",
+            self.device_name, self.vendor_id, self.device_id, self.driver_version
+        )
+    }
+
+    /// `true` when the device is a software Vulkan device (`VK_PHYSICAL_DEVICE_TYPE_CPU`): the
+    /// value a host-GPU query would misname.
+    pub fn is_software_device(&self) -> bool {
+        self.device_type == DEVICE_TYPE_CPU
     }
 
     /// Load the loader, create an instance/device on the first compute-capable physical device.
@@ -1574,6 +1628,12 @@ impl Vk {
         let name_bytes = &props[20..20 + 256];
         let name_len = name_bytes.iter().position(|&b| b == 0).unwrap_or(0);
         let device_name = String::from_utf8_lossy(&name_bytes[..name_len]).into_owned();
+        // The device's own identity words (the same properties block): vendor, device, type and
+        // the vendor-packed driver version.
+        let (vendor_id, device_id, device_type, driver_version) = {
+            let p = &*(props.as_ptr() as *const PhysicalDeviceProperties);
+            (p.vendor_id, p.device_id, p.device_type, p.driver_version)
+        };
         // the timestamp tick period (ns): read via the typed layout so the compiler owns the offset
         let timestamp_period = (*(props.as_ptr() as *const PhysicalDeviceProperties))
             .limits
@@ -1688,6 +1748,27 @@ impl Vk {
             (Some(sm.shader_sm_count), Some(sm.shader_warps_per_sm))
         } else {
             (None, None)
+        };
+        // The driver's own name and version (Orca item 909 defect 3): `VK_KHR_driver_properties`
+        // is core from Vulkan 1.2, so on a 1.2+ instance the struct rides the properties2 chain
+        // with no extension enabled; an older instance leaves the strings empty and the identity
+        // line says so.
+        let (driver_name, driver_info) = if instance_api_version(loader_version) >= API_VERSION_1_2
+        {
+            let mut driver = PhysicalDeviceDriverProperties {
+                s_type: ST_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
+                p_next: std::ptr::null_mut(),
+                driver_id: 0,
+                driver_name: [0; 256],
+                driver_info: [0; 256],
+            };
+            let mut props2: PhysicalDeviceProperties2 = std::mem::zeroed();
+            props2.s_type = ST_PHYSICAL_DEVICE_PROPERTIES2;
+            props2.p_next = (&mut driver as *mut PhysicalDeviceDriverProperties).cast();
+            get_props2(pd, &mut props2);
+            (cstr(&driver.driver_name), cstr(&driver.driver_info))
+        } else {
+            (String::new(), String::new())
         };
         let has_exec = exts
             .iter()
@@ -2064,6 +2145,12 @@ impl Vk {
             queue,
             family,
             device_name,
+            vendor_id,
+            device_id,
+            device_type,
+            driver_version,
+            driver_name,
+            driver_info,
             max_shared,
             min_storage_buffer_offset_alignment,
             max_dynamic_storage_buffers,
@@ -2628,6 +2715,19 @@ impl Vk {
 
     /// # Safety
     /// as [`Self::buffer_from_host_ptr`].
+    #[cfg(windows)]
+    unsafe fn buffer_from_mapping(
+        &self,
+        _path: Option<&std::path::Path>,
+        _size: u64,
+        _usage: u32,
+    ) -> Option<(Handle, Handle, *mut c_void)> {
+        // Decline before opening or truncating a backing file.
+        eprintln!("host-ptr: POSIX mapping unavailable on Windows, using RAM");
+        None
+    }
+
+    #[cfg(unix)]
     unsafe fn buffer_from_mapping(
         &self,
         path: Option<&std::path::Path>,

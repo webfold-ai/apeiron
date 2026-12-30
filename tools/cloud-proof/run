@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Linux x86_64. Prepare once on a connected builder, verify in disposable checkouts.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+die() { echo "cloud-proof: $*" >&2; exit 1; }
+nightly=nightly-2026-08-18
+lean=$(<proof/lean-toolchain)
+for pkg in canonical corpus; do
+    [[ $(<proof/$pkg/lean-toolchain) == "$lean" ]] || die "Lean pin mismatch in $pkg"
+done
+key=$(sha256sum tools/cloud-proof/run proof/{bootstrap,install-patches,model-patches,translator-version}.sh \
+    proof/tool-identity.py proof/patches/{PINS,*.patch} proof/opam-switch.export \
+    proof/{,canonical/,corpus/}{lean-toolchain,lake-manifest.json,lakefile.lean} \
+    proof/{extract,token_extract}/Cargo.{toml,lock} | sha256sum | cut -d' ' -f1)
+case ${1:-} in
+    key) echo "$key"; exit ;;
+    prepare|check|verify|doctor) ;;
+    *) die "usage: $0 key|doctor|prepare|check|verify" ;;
+esac
+[[ $(uname -sm) == 'Linux x86_64' ]] || die "requires Linux x86_64"
+cache=${APEIRON_PROOF_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/apeiron/proof}
+[[ $cache == /* ]] || die "use an absolute cache path"
+seed=$cache/$key
+export AENEAS_HOME=$seed/aeneas APEIRON_OPAMROOT=$seed/opam
+export APEIRON_AENEAS_BUILD_ROOT=$seed/build APEIRON_TOOL_ARCHIVE_CACHE=$cache/archives
+export LEAN_NUM_THREADS=1 CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-2}
+unset RUSTUP_TOOLCHAIN ELAN_TOOLCHAIN CARGO_TARGET_DIR MIRI_SYSROOT CHARON_MIRI_SYSROOT CHARON_MIRI_SYSROOTS
+export PATH="${ELAN_HOME:-$HOME/.elan}/bin:$PATH"
+
+if [[ $1 == doctor ]]; then
+    echo "cache: $seed"
+    df -h . "${TMPDIR:-/tmp}"
+    free -h
+    if [[ -r /sys/fs/cgroup/memory.max ]]; then cat /sys/fs/cgroup/memory.max; fi
+    failed=0
+    for tool in rustup cargo elan lake opam pkg-config git patch strip python3; do
+        command -v "$tool" || { echo "missing: $tool"; failed=1; }
+    done
+    rustup toolchain list || failed=1
+    elan toolchain list || failed=1
+    [[ -f $seed/ready ]] || { echo 'missing prepared cache'; failed=1; }
+    exit "$failed"
+fi
+
+check_tools() {
+    python3 proof/tool-identity.py check --proof proof --home "$AENEAS_HOME"
+    proof/bootstrap.sh --check --aeneas-home "$AENEAS_HOME"
+    [[ $("$AENEAS_HOME/charon" toolchain-version) == "$nightly" ]] || die 'Charon nightly mismatch'
+    rustup run "$nightly" rustc -Vv
+    cargo +"$nightly" miri --version
+    (cd proof/corpus && elan run "$lean" lean --version && elan run "$lean" lake --version)
+}
+
+if [[ $1 == prepare ]]; then
+    mkdir -p "$seed"
+    exec 9>"$seed/lock"
+    flock 9
+    if [[ ! -f $seed/ready ]]; then
+        pkg-config --exists libzstd gmp || die 'install libzstd-dev and libgmp-dev before opam'
+        rustup toolchain install "$nightly" --no-self-update --profile minimal --component rustc-dev,llvm-tools,rust-src,miri
+        elan toolchain install "$lean"
+        if [[ ! -f $APEIRON_OPAMROOT/config ]]; then
+            opam_flags=()
+            if [[ ${APEIRON_ISOLATED_BUILD:-0} == 1 ]]; then opam_flags+=(--disable-sandboxing); fi
+            opam init --bare --no-setup --yes --root "$APEIRON_OPAMROOT" "${opam_flags[@]}"
+        fi
+        if [[ ! -f $seed/imported ]]; then
+            opam switch import proof/opam-switch.export --root "$APEIRON_OPAMROOT" \
+                --switch default --yes --jobs "$CARGO_BUILD_JOBS"
+            touch "$seed/imported"
+        fi
+        proof/bootstrap.sh --aeneas-home "$AENEAS_HOME" --jobs "$CARGO_BUILD_JOBS" --step-timeout 3000
+        check_tools
+        for pkg in extract token_extract; do
+            cargo +"$nightly" fetch --locked --manifest-path "proof/$pkg/Cargo.toml"
+        done
+        sysroot=$(cargo +"$nightly" miri setup --print-sysroot)
+        [[ -d $sysroot/lib/rustlib ]] || die 'missing Miri sysroot'
+        mkdir -p "$seed/sysroot"
+        cp -a "$sysroot/." "$seed/sysroot/"
+        [[ ! -e proof/corpus/.lake/packages ]] || die "prepare in a clean checkout"
+        (cd proof/corpus && elan run "$lean" lake exe cache get)
+        mkdir -p "$seed/packages"
+        cp -a proof/corpus/.lake/packages/. "$seed/packages/"
+        echo "$key" > proof/corpus/.lake/packages/.apeiron-key
+        echo "$key" > "$seed/ready"
+    fi
+fi
+
+[[ -f $seed/ready && $(<"$seed/ready") == "$key" ]] || die "no prepared cache for $key; run prepare"
+[[ -d $seed/packages/mathlib && -d $seed/sysroot/lib/rustlib ]] || die 'incomplete cache'
+check_tools
+[[ $1 == verify ]] || exit 0
+
+# Do not let a job mutate shared dependencies or overwrite an unrelated checkout's caches.
+copy_cache() {
+    local src=$1 dst=$2
+    if [[ -e $dst || -L $dst ]]; then
+        [[ ! -L $dst && -f $dst/.apeiron-key && $(<"$dst/.apeiron-key") == "$key" ]] ||
+            die "foreign cache at $dst; use a fresh checkout"
+        return
+    fi
+    mkdir -p "$(dirname "$dst")"
+    local stage
+    stage=$(mktemp -d "$dst.tmp.XXXXXX")
+    cp -a --reflink=auto "$src/." "$stage/"
+    echo "$key" > "$stage/.apeiron-key"
+    mv -T "$stage" "$dst"
+}
+copy_cache "$seed/sysroot" "target/aeneas-sysroot/$nightly"
+copy_cache "$seed/packages" proof/corpus/.lake/packages
+proof/model-patches.sh
+export CARGO_NET_OFFLINE=true
+APEIRON_LAKE=0 proof/regen.sh --check
+(cd proof/corpus && elan run "$lean" lake build)

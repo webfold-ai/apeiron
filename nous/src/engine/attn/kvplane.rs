@@ -1,10 +1,8 @@
 //! Writable file-backed storage for the key/value planes.
 //!
-//! A [`KvState`](super::KvState) plane is normally an owned `Vec<T>`. [`KvPlane`] adds a second
-//! backing: a writable `MAP_SHARED` mapping of a fully allocated cache file. The words the
-//! attention path reads and writes are the same words; only the memory they live in changes. The
-//! mapping is file-backed, so the kernel can write a clean page back and evict it under memory
-//! pressure instead of OOM-killing the process, and the cache can be larger than RAM.
+//! A [`KvPlane`] holds an owned vector or a writable `MAP_SHARED` file range.
+//! The attention path reads and writes the same words in either representation.
+//! The kernel can evict clean mapped pages when the cache exceeds RAM.
 //!
 //! # Domain
 //!
@@ -17,8 +15,10 @@
 //!   mapping, so a cloned state cannot overwrite the file the original reads.
 //! - Linux only. Other targets have no mapped variant, and [`KvMap::create`] refuses.
 
+#[cfg(target_os = "linux")]
 use core::marker::PhantomData;
 use core::ops::{Deref, DerefMut};
+#[cfg(target_os = "linux")]
 use std::sync::Arc;
 
 /// A refused file-backed plane.
@@ -188,8 +188,8 @@ impl Drop for KvMap {
 pub(crate) struct KvMap {
     len: usize,
 }
-
 #[cfg(not(target_os = "linux"))]
+#[allow(dead_code, clippy::unused_self)] // Linux interface on hosts without mapped planes.
 impl KvMap {
     pub(crate) fn create(_path: &str, _len: usize) -> Result<Self, KvFileError> {
         Err(KvFileError::Unsupported)
@@ -325,6 +325,7 @@ impl<T: core::fmt::Debug> core::fmt::Debug for KvPlane<T> {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     fn temp_path(tag: &str) -> std::path::PathBuf {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

@@ -90,23 +90,23 @@ macro_rules! ct_probe {
 /// this crate touches the OS for randomness (salts, nonces, key generation), shared rather than
 /// duplicated per-module (`age.rs` had its own private copy before this). `pub`, not `pub(crate)`,
 /// since sibling crates (`hashtrinity-webauthn`'s challenge generation) need it too — one RNG read
-/// site for the whole ecosystem, not a re-duplicated `/dev/urandom` open per crate.
+/// site for the whole ecosystem.
 pub fn rand_bytes(n: usize) -> Vec<u8> {
-    try_rand_bytes(n).expect("kernel CSPRNG (/dev/urandom) unavailable")
+    try_rand_bytes(n).expect("kernel CSPRNG unavailable")
 }
 
-/// Like [`rand_bytes`], but a missing or unreadable `/dev/urandom` (a sandbox or container without
-/// `/dev`, a restrictive Landlock policy, file-descriptor exhaustion) is an error the caller can
-/// handle or report, not a panic. Key material must never be silently weakened to get past it:
-/// there is no fallback source, and a short read is an error.
-///
-/// There is deliberately no dependency here: `std::random` is unstable, this module is
-/// `forbid(unsafe_code)` so it cannot call `getrandom(2)` itself, and the kernel CSPRNG is
-/// reachable through the one file read below.
+/// Read from the OS CSPRNG. An unavailable provider or incomplete read
+/// returns an error. No partial buffer or weaker fallback is returned.
+/// Windows uses CNG. Other hosts retain the existing /dev/urandom path.
 pub fn try_rand_bytes(n: usize) -> std::io::Result<Vec<u8>> {
-    use std::io::Read;
     let mut b = vec![0u8; n];
-    std::fs::File::open("/dev/urandom")?.read_exact(&mut b)?;
+    #[cfg(windows)]
+    crate::os_rand::fill(&mut b)?;
+    #[cfg(not(windows))]
+    {
+        use std::io::Read;
+        std::fs::File::open("/dev/urandom")?.read_exact(&mut b)?;
+    }
     Ok(b)
 }
 

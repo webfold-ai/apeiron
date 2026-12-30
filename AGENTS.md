@@ -326,6 +326,11 @@ the per-op tolerance times the depth — and then by diffing the logit row or a 
 by staring at the argmax. Chasing a token mismatch that sits inside the tolerance is a non-issue
 and the cost of that chase is a defect in the investigation, not in the kernel.
 
+Cloud agents run `tools/cloud-proof/run doctor` first. On a prepared Linux worker,
+`tools/cloud-proof/run verify` checks the translator receipt and runs the extraction freshness
+and corpus gates below. See [the builder and cache instructions](tools/cloud-proof/README.md).
+A cache check alone is never a proof result.
+
 **Maintainer gate** (a change under `proof/` or to a Rust file the extraction includes; needs the
 pinned Aeneas, Charon and Lean, and a Lean build of several GB):
 

@@ -7,6 +7,13 @@ forwarded agent; no Rust build or test ran on the workstation. The Lean build tr
 OCaml closure live on the host's tmpfs, so the shared root filesystem keeps its free-disk
 floor.
 
+`main` advanced to `6a456e621` while this lane ran (PRs #160 to #163). The four new commits
+touch the release ledger, the CI workflow, the semi-join verification suite and
+`nous/src/numeric/register/spinor.rs`; none of them changes an input of the extraction, and
+`nous/src/numeric/register/spinor.rs` is not one (the generated file carries no spinor symbol,
+and `proof/regen.sh` names no spinor source). The extraction's freshness therefore carries over
+the advance unchanged.
+
 ## Pins
 
 | pin | value | source |
@@ -95,7 +102,7 @@ layer; the corpus is stale against its own extraction.
 
 ## The hosted CI has produced no result
 
-The four merges the brief names carry no CI evidence, because no CI job has run:
+The four merges the brief names carry no CI evidence, because the proof job never runs:
 
 * the six check-runs on `main`'s head `54c5239` (Format Check, Locked Nix and Crane inputs,
   Claims and citations, Tree structure, Focused arithmetic and translation consistency, and the
@@ -104,6 +111,18 @@ The four merges the brief names carry no CI evidence, because no CI job has run:
   the last three hundred concluded `success`;
 * the repository has 915 workflow runs in total, and the `DCO` check (a GitHub App, not an
   Actions job) is the only one that completes.
+
+Since then the hosted runner has started dispatching, and the proof job's own failure says why it
+has never produced a result: it dies in seventeen seconds, at the cache step, with
+
+```
+##[error]Input required and not supplied: path
+```
+
+The cause is in the workflow, not in the proof: PR #163 renamed the workflow-level cache
+directory from `CRANE_CACHE` to `APEIRON_VENDOR_CACHE` and left one reference stale, so the
+proof job's cache step is handed an empty `path` and the action refuses to start. This pull
+request repairs that reference; no check is disabled and no workflow behaviour is changed.
 
 So every correctness statement in this file comes from the off-host route, not from CI. Nothing
 in this pull request disables a check or changes a workflow.

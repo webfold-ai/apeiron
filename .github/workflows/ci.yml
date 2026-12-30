@@ -421,7 +421,7 @@ jobs:
         id: crane
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: ${{ env.CRANE_CACHE }}
+          path: ${{ env.APEIRON_VENDOR_CACHE }}
           key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
 
       - name: Cache opam root and Aeneas build

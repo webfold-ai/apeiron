@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Standalone Linux tools for checks that import only Lean Init.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+die() { echo "focus: $*" >&2; exit 1; }
+[[ $(uname -sm) == 'Linux x86_64' ]] || die 'requires Linux x86_64'
+. proof/patches/PINS
+[[ $(<proof/lean-toolchain) == leanprover/lean4:v4.31.0 ]] || die 'refresh Lean archive pin'
+key=$(sha256sum tools/cloud-proof/focus proof/patches/PINS proof/lean-toolchain | sha256sum | cut -d' ' -f1)
+cache=${APEIRON_FOCUS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/apeiron/focus}
+[[ $cache = /* ]] || die 'use an absolute cache path'
+dir=$cache/$key
+triple=x86_64-unknown-linux-gnu
+
+unpack() {
+    local url=$1 digest=$2 file
+    shift 2
+    if [[ -n ${APEIRON_FOCUS_ARCHIVES:-} ]]; then
+        file=$APEIRON_FOCUS_ARCHIVES/${url##*/}
+    else
+        file=$stage/download
+        curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$url" -o "$file"
+    fi
+    echo "$digest  $file" | sha256sum -c -
+    tar --no-same-owner -xf "$file" "$@"
+    rm -f "$stage/download"
+}
+
+install_tools() {
+    mkdir -p "$cache"
+    exec 9>"$cache/$key.lock"
+    flock 9
+    if [[ ! -d $dir ]]; then
+        stage=$(mktemp -d "$cache/.build.XXXXXXXX")
+        trap 'rm -rf "$stage"' EXIT
+        mkdir "$stage"/{lean,rust,bin}
+        unpack https://github.com/leanprover/lean4/releases/download/v4.31.0/lean-4.31.0-linux.tar.zst \
+            07a633cc8d9151cbc08825ea4cdda50d4b02a2c9cb852c0131b13046f49cad7f \
+            -C "$stage/lean" --strip-components=1 --wildcards \
+            '*/bin/lean' '*/lib/lean/Init' '*/lib/lean/Init.*' '*/lib/lean/lib*.so'
+        echo 'Lean unpacked'
+        unpack "https://github.com/AeneasVerif/aeneas/releases/download/$AENEAS_VERSION/aeneas-linux-x86_64.tar.gz" \
+            "$AENEAS_ARCHIVE_SHA256" -C "$stage/bin" aeneas charon charon-driver
+        dist=https://static.rust-lang.org/dist/2026-08-18
+        unpack "$dist/rustc-nightly-$triple.tar.xz" \
+            d363d6d9d78e0a65c91763866f54baa2a9d59f4f48fae07697c450b715326685 \
+            -C "$stage/rust" --strip-components=2 --wildcards \
+            '*/rustc/bin/rustc' '*/rustc/lib/libLLVM*' '*/rustc/lib/librustc_driver*'
+        unpack "$dist/rust-std-nightly-$triple.tar.xz" \
+            ebb658d0826d4c749216330ab6b871564c1940fd3031da59bf34af7b216f95f5 \
+            -C "$stage/rust" --strip-components=2 --wildcards \
+            "*/lib/rustlib/$triple/lib/*.rmeta" "*/lib/rustlib/$triple/lib/*.so"
+        (cd "$stage" && find bin rust lean -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+        mv -T "$stage" "$dir"
+        trap - EXIT
+    fi
+    flock -u 9
+}
+case ${1:-} in
+    key) echo "$key"; exit ;;
+    install) install_tools ;;
+    check|join|numeric|exec) ;;
+    *) die "usage: $0 key|install|check|join|numeric|exec COMMAND..." ;;
+esac
+[[ -f $dir/SHA256SUMS ]] || die 'run tools/cloud-proof/focus install'
+(cd "$dir" && sha256sum --quiet -c SHA256SUMS)
+export JOIN_TOOLS=$dir/bin JOIN_SYSROOT=$dir/rust CHARON_TOOLCHAIN_IS_IN_PATH=1
+export PATH="$dir/bin:$dir/lean/bin:$dir/rust/bin:$PATH"
+export LD_LIBRARY_PATH="$dir/rust/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export MALLOC_ARENA_MAX=1 RAYON_NUM_THREADS=1 LEAN_NUM_THREADS=1
+unset LEAN_PATH LEAN_SYSROOT
+[[ $(charon version) == "$CHARON_VERSION ($CHARON_COMMIT)" ]] || die 'wrong Charon'
+[[ $(charon toolchain-version) == nightly-2026-08-18 ]] || die 'wrong nightly'
+[[ $(aeneas -version 2>&1) == "aeneas $AENEAS_VERSION" ]] || die 'wrong Aeneas'
+[[ $(lean -v) == 'Lean (version 4.31.0,'* ]] || die 'wrong Lean'
+[[ $(rustc -V) == *8fa1c96cf* ]] || die 'wrong rustc'
+case $1 in
+    install|check) charon version; aeneas -version; lean -v; rustc -V ;;
+    join) [[ -f proof/join/check.sh ]] || die 'checkout lacks proof/join/check.sh'
+          exec bash proof/join/check.sh ;;
+    exec) shift; (( $# )) || die 'command required'; exec "$@" ;;
+    numeric) exec tools/cloud-proof/numeric ;;
+esac

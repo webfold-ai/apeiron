@@ -28,6 +28,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "apeiron-spinor"
+version = "0.1.0"
+dependencies = [
+ "apeiron",
+]
+
+[[package]]
 name = "apeiron-wasm"
 version = "0.0.0"
 dependencies = [

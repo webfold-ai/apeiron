@@ -98,7 +98,7 @@ name = "gpu_decode_bench"
 required-features = ["gpu"]
 
 [workspace]
-members = ["derive", "fold-abi", "nous", "nous/wasm"]
+members = ["derive", "fold-abi", "nous", "nous/wasm", "spinor"]
 # `fuzz` builds under a sanitizer with its own flags and its own lockfile; `serve` has its own
 # workspace and lockfile; both are sibling projects under `nous/`, not members of this one.
 # `mlperf/sut` links the MLPerf LoadGen C++ library and the `mlshim` shim, both outside the

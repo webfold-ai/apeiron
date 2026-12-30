@@ -96,6 +96,10 @@ fn stage_block(
     err
 }
 
+/// Five-wire complex register and its derivatives.
+#[path = "register/spinor.rs"]
+pub mod spinor;
+
 #[cfg(test)]
 mod tests {
     use super::{stage_mul, RegisterError};

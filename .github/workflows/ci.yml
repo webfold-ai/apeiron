@@ -16,6 +16,7 @@ name: CI
 on:
   push:
     branches: [main]
+  workflow_dispatch:
   pull_request:
     branches: [main]
 
@@ -28,7 +29,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CARGO_BUILD_JOBS: "2"
+  CRANE_CACHE: /tmp/apeiron-crane
+  CARGO_BUILD_JOBS: "1"
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
@@ -52,7 +54,37 @@ jobs:
       - name: Check code formatting
         run: cargo fmt --all -- --check
 
+  vendor:
+    name: Locked Nix and Crane inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Restore locked Crane vendor sources
+        id: crane
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CRANE_CACHE }}
+          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
+
+      - name: Install Nix on a cold cache
+        if: steps.crane.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nix-bin
+          sudo systemctl start nix-daemon.socket
+          echo NIX_REMOTE=daemon >> "$GITHUB_ENV"
+
+      - name: Validate locked workspace and proof inputs offline
+        run: |
+          tools/cloud-proof/vendor Cargo.toml
+          tools/cloud-proof/vendor
+
   clippy:
+    needs: vendor
+    if: ${{ !cancelled() }}
     name: Clippy Linter
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -65,6 +97,13 @@ jobs:
         with:
           toolchain: nightly-2026-04-14
           components: clippy
+
+      - name: Restore locked Crane vendor sources
+        id: crane
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CRANE_CACHE }}
+          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
 
       - name: Cache Cargo registry and target
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -80,9 +119,11 @@ jobs:
             ${{ runner.os }}-cargo-
 
       - name: Run clippy
-        run: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+        run: PROOF_PHASE=clippy tools/ci-memory.sh tools/cloud-proof/vendor Cargo.toml cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
 
   test:
+    needs: vendor
+    if: ${{ !cancelled() }}
     name: Test Suite
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -97,6 +138,13 @@ jobs:
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: nightly-2026-04-14
+
+      - name: Restore locked Crane vendor sources
+        id: crane
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CRANE_CACHE }}
+          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
 
       - name: Cache Cargo registry and target
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -127,7 +175,7 @@ jobs:
           echo "$RUNNER_TEMP/glslc/bin" >> "$GITHUB_PATH"
 
       - name: Run tests
-        run: cargo test --workspace --all-features --locked
+        run: PROOF_PHASE=tests tools/ci-memory.sh tools/cloud-proof/vendor Cargo.toml cargo test --workspace --all-features --locked
 
   structure:
     name: Tree structure (the tree note.toml)
@@ -195,13 +243,35 @@ jobs:
       - name: Book statements
         run: python3 tools/book-check.py
 
+  focused-proof:
+    name: Focused arithmetic and translation consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/apeiron/focus
+          key: ${{ runner.os }}-${{ runner.arch }}-focus-${{ hashFiles('tools/cloud-proof/focus', 'proof/patches/PINS', 'proof/lean-toolchain') }}
+      - name: Check production join arithmetic and compare Aeneas outputs
+        run: |
+          proof/join/check.sh --install
+          tools/cloud-proof/focus numeric
+
   proof:
+    needs: vendor
+    if: ${{ !cancelled() }}
     name: Proof (extraction + Lean)
+    concurrency:
+      group: proof-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     env:
-      OPAMJOBS: "2"
-      LEAN_NUM_THREADS: "2"
+      CARGO_BUILD_JOBS: "1"
+      RAYON_NUM_THREADS: "1"
+      OPAMJOBS: "1"
+      LEAN_NUM_THREADS: "1"
       APEIRON_OPAMROOT: /tmp/apeiron-opam
       APEIRON_AENEAS_BUILD_ROOT: /home/runner/aeneas-build
       ELAN_VERSION: v4.2.3
@@ -254,8 +324,16 @@ jobs:
       - name: System packages
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends opam libgmp-dev pkg-config libzstd-dev binutils bubblewrap
 
+      - name: Restore locked Crane vendor sources
+        id: crane
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.CRANE_CACHE }}
+          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
+
       - name: Cache opam root and Aeneas build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: translator
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ env.APEIRON_OPAMROOT }}
@@ -266,7 +344,7 @@ jobs:
         run: |
           if [ ! -d "$APEIRON_OPAMROOT/default" ]; then
             opam init --bare --disable-sandboxing --no-setup --yes --root "$APEIRON_OPAMROOT"
-            opam switch import proof/opam-switch.export --switch default --root "$APEIRON_OPAMROOT" --yes
+            PROOF_PHASE=opam tools/ci-memory.sh opam switch import proof/opam-switch.export --switch default --root "$APEIRON_OPAMROOT" --yes
           fi
 
       - name: Install elan (pinned digest)
@@ -277,6 +355,9 @@ jobs:
           "$RUNNER_TEMP/elan-init" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
+      - name: Test corpus enumeration and failure propagation
+        run: tools/cloud-proof/test-corpus
+
       - name: Translator identity controls
         run: python3 proof/translator-identity-controls.py
 
@@ -284,15 +365,39 @@ jobs:
         run: python3 proof/tool-identity-test.py
 
       - name: Aeneas and Charon (pinned source, recorded receipt)
-        run: proof/bootstrap.sh --jobs 2 --step-timeout 3000
+        run: PROOF_PHASE=bootstrap tools/ci-memory.sh proof/bootstrap.sh --jobs 1 --step-timeout 3000
+
+      - name: Save opam root and Aeneas build
+        if: steps.translator.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.APEIRON_OPAMROOT }}
+            ${{ env.APEIRON_AENEAS_BUILD_ROOT }}
+          key: ${{ runner.os }}-aeneas-${{ hashFiles('proof/opam-switch.export', 'proof/patches/PINS', 'proof/bootstrap.sh', 'proof/tool-identity.py') }}
 
       - name: Extraction audit and freshness
         run: |
           python3 proof/audit-extraction-test.py
-          tools/ci-memory.sh /usr/bin/time -v proof/regen.sh --check
+          PROOF_PHASE=extraction OCAMLRUNPARAM=o=40 tools/ci-memory.sh /usr/bin/time -v tools/cloud-proof/vendor proof/extract/Cargo.toml proof/regen.sh --check
 
-      - name: Lean bridge (Mathlib cache, then build)
+      - name: Cache pinned Mathlib archives
+        id: mathlib
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/mathlib
+          key: mathlib-v1-${{ runner.arch }}-${{ hashFiles('proof/lean-toolchain', 'proof/corpus/lake-manifest.json') }}
+
+      - name: Resolve Mathlib under the memory budget
         working-directory: proof/corpus
-        run: |
-          lake exe cache get
-          ../../tools/ci-memory.sh /usr/bin/time -v lake build
+        run: PROOF_PHASE=mathlib ../../tools/ci-memory.sh lake exe cache get
+
+      - name: Save pinned Mathlib archives
+        if: steps.mathlib.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/mathlib
+          key: mathlib-v1-${{ runner.arch }}-${{ hashFiles('proof/lean-toolchain', 'proof/corpus/lake-manifest.json') }}
+
+      - name: Build the canonical corpus, extraction and every bridge library
+        run: tools/cloud-proof/corpus

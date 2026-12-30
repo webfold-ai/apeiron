@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Cache portable crate sources. Never import an unsigned Nix closure from CI.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+manifest=${1:-proof/extract/Cargo.toml}
+lock=$(realpath "$(dirname "$manifest")/Cargo.lock")
+dest=${CRANE_CACHE:?set CRANE_CACHE to an absolute cache directory}
+[[ $dest == /* && $dest != *' '* ]] || exit 2
+key=$(sha256sum < "$lock" | cut -d' ' -f1)-$(sha256sum < tools/cloud-proof/vendor.nix | cut -d' ' -f1)
+mkdir -p "$dest"
+if [[ ! -f $dest/$key/config.toml && ${GITHUB_ACTIONS:-} == true && ${GITHUB_JOB:-} != vendor ]]; then
+    # Keep the producer failure visible while independent checks still run.
+    echo "::warning::Crane cache unavailable, using locked Cargo fetch"
+    cargo fetch --locked --manifest-path "$manifest"
+    if (( $# > 1 )); then shift; "$@"; fi
+    exit 0
+fi
+if [[ ! -f $dest/$key/config.toml ]]; then
+    path=$(nix-build tools/cloud-proof/vendor.nix --arg lock "$lock" --no-out-link --max-jobs 1 --cores 1)
+    tmp=$(mktemp -d "$dest/.vendor.XXXXXXXX")
+    trap 'rm -rf "$tmp"' EXIT
+    cp -RL "$path/." "$tmp/"
+    chmod -R u+w "$tmp"
+    sed -i "s|$path/|@VENDOR@/|g" "$tmp/config.toml"
+    mv -T "$tmp" "$dest/$key"
+    trap - EXIT
+fi
+home=$(mktemp -d)
+trap 'rm -rf "$home"' EXIT
+sed "s|@VENDOR@/|$dest/$key/|g" "$dest/$key/config.toml" >"$home/config.toml"
+export CARGO_HOME="$home"
+cargo fetch --locked --offline --manifest-path "$manifest"
+shift "$(( $# > 0 ? 1 : 0 ))"
+if (( $# )); then "$@"; fi

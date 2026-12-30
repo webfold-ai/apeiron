@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Execute a project's Lean Init checks under its own lean-toolchain pin.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+[[ $(uname -sm) == 'Linux x86_64' ]] || exit 2
+pin=$(<lean-toolchain)
+install=0
+if [[ ${1:-} == --install ]]; then install=1; shift; fi
+(( $# )) || { echo 'usage: core [--install] COMMAND [ARGS...]' >&2; exit 2; }
+case "$pin" in
+    leanprover/lean4:v4.31.0)
+        if (( install )); then "$here/focus" install; fi
+        exec "$here/focus" exec bash -c 'cd "$1" && shift && exec "$@"' _ "$PWD" "$@" ;;
+    leanprover/lean4:v4.30.0-rc2) ;;
+    *) echo "Unsupported compact Lean pin: $pin" >&2; exit 2 ;;
+esac
+name=lean-4.30.0-rc2-linux
+sha=5b51625f154f0a13b37bd892f1d95f79e9fd5b9f0d095b4126215ee2bc8dbe86
+base=${XDG_CACHE_HOME:-$HOME/.cache}/apeiron/core
+dir=$base/$sha
+if (( install )); then
+    mkdir -p "$base"
+    exec 9>"$dir.lock"
+    flock 9
+    if [[ ! -d $dir ]]; then
+        tmp=$(mktemp -d "$base/.build.XXXXXXXX")
+        trap 'rm -rf "$tmp"' EXIT
+        if [[ -n ${APEIRON_FOCUS_ARCHIVES:-} ]]; then
+            archive=$APEIRON_FOCUS_ARCHIVES/$name.tar.zst
+        else
+            archive=$tmp/archive
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+                "https://github.com/leanprover/lean4/releases/download/v4.30.0-rc2/$name.tar.zst" -o "$archive"
+        fi
+        echo "$sha  $archive" | sha256sum -c -
+        tar --no-same-owner -xf "$archive" -C "$tmp" --strip-components=1 --wildcards \
+            "$name/bin/lean" "$name/lib/lean/Init" "$name/lib/lean/Init.*" "$name/lib/lean/lib*.so"
+        rm -f "$tmp/archive"
+        (cd "$tmp" && find bin lib -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+        mv -T "$tmp" "$dir"
+        trap - EXIT
+    fi
+    flock -u 9
+fi
+[[ -f $dir/SHA256SUMS ]] || { echo "Run $0 --install lean --version first" >&2; exit 1; }
+(cd "$dir" && sha256sum --quiet -c SHA256SUMS)
+unset LEAN_PATH LEAN_SYSROOT
+export LEAN_NUM_THREADS=1 MALLOC_ARENA_MAX=1 PATH="$dir/bin:$PATH"
+lean --version | grep -Fq 'version 4.30.0-rc2,'
+exec "$@"

@@ -120,6 +120,7 @@ PINS=(
   q5_k_whole_file_dp4a   # the whole-file fact on the DP4A table: every type of a chain file served as stored (item 728)
   q5_k_chart_native_pin  # the Q5_K tensors through both chart_native faces (CPU): bit-identical to llama.cpp's dequantize_row_q5_K, 0 f32 expansions (item 726)
   gpu_pq2_gemv           # the PQ2_0 gemv's dial modules and dispatches expand nothing (Orca item 749)
+  parattt_decode         # the ParaTTT decode kernel vs the Q32.32 CPU definition
 )
 
 fail=0

@@ -4,6 +4,14 @@
 ### Features
 
 - **gpu:** the batched Q5_K expert GEMM on the device - the as-stored fold over the 5-bit face (item 708) (`ba46b08`)
+- **nous:** Add the ParaTTT token mixer, GPU decode path and reference tests (#106).
+- **numeric:** Add a five-wire spinor register and an unpublished CPU test package (#43).
+
+### Benchmarks and verification
+
+- Restore the fast versus exact row benchmarks (#73).
+- Add semi-join property tests and a bounded model, and limit concurrent proof builds.
+- Add focused Charon, Aeneas and Lean checks for join helpers.
 
 **Diff vs 0.5.0:** see the compare view, e.g. `git diff v0.5.0...v0.5.1`.
 

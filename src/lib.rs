@@ -63,6 +63,8 @@ pub mod map;
 mod os_rand;
 #[cfg(feature = "experiments")]
 pub mod policy;
+pub mod reconcile;
+mod reconcile_word;
 #[cfg(feature = "algebra")]
 pub mod scalar;
 

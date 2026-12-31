@@ -62,3 +62,5 @@ pub mod streams;
 pub mod token_bank;
 #[cfg(feature = "count")]
 pub mod token_kn;
+
+pub mod speech;

@@ -49,6 +49,7 @@ pub mod carrier;
 #[cfg(feature = "algebra")]
 pub mod cell;
 pub mod crt_complex;
+pub mod gram;
 /// AES-128, ChaCha20-Poly1305, SHA-3/SHAKE and SHA-256. Unaudited; see each module.
 #[cfg(feature = "crypto")]
 pub mod crypto;

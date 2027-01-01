@@ -64,3 +64,5 @@ pub mod token_bank;
 pub mod token_kn;
 
 pub mod speech;
+
+pub mod tzf;

@@ -1,17 +1,4 @@
-name: Tag the release main declares
-
-# A merge becomes a release with no human and no private dependency: read the version the default branch
-# declares, and if nothing on the remote carries it, tag that commit. Where the repository has a
-# tag-triggered `release.yml`, that job then packages and signs it.
-#
-# This is the tag half of the release, not the bump half. Bumping is a pull request, which is where the
-# version is decided and reviewed; this makes the tag appear so dependents have a semver to pin instead of
-# `rev = "<sha>"`, and so `caretaker-pins --prefer-tags` has a tag to move to.
-#
-# It deliberately does not fetch `caretakers-bump`: that tool lives in a private repository and a public
-# repository's runner cannot install it (measured: every push to main failed at that step, and no
-# RELEASE_TOKEN secret exists). The scheduled fleet job runs the same step from the box, where the token and
-# the tool both exist; this is the variant that works with nothing but the repository itself.
+name: Propose a hardware-signed release
 
 on:
   push:
@@ -19,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-on-main
@@ -27,7 +14,7 @@ concurrency:
 
 jobs:
   tag:
-    name: tag the declared version
+    name: Report release candidate
     runs-on: ubuntu-latest
     steps:
       - name: Check out main with tags
@@ -35,11 +22,9 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          persist-credentials: false
 
-      - name: Tag the version the manifest declares, once
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - name: Record candidate for top maintainer review
         run: |
           set -euo pipefail
           # `[package] version = "..."`, or `[workspace.package]` when the package inherits it.
@@ -57,23 +42,9 @@ jobs:
             exit 1
           fi
           tag="v$version"
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
-            echo "$tag is already on the remote: nothing to release"
+          git check-ref-format "refs/tags/$tag"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "Existing tag. No automatic replacement."
             exit 0
           fi
-          git config user.name "caretakers-bump"
-          git config user.email "caretakers-bump@twn.systems"
-          git tag -a "$tag" -m "$tag"
-          git push origin "refs/tags/$tag"
-          echo "tagged $(git rev-parse --short HEAD) as $tag"
-          # A tag pushed with GITHUB_TOKEN does not start a workflow, so start the packaging job here — but
-          # only if it can be started. A `release.yml` that triggers on push rather than on tags (several
-          # fleet repositories do) has no workflow_dispatch, and dispatching it would fail this job for no
-          # reason: the tag is still the release.
-          if [ ! -f .github/workflows/release.yml ]; then
-            echo "no release.yml: the tag is the release"
-          elif grep -qE '^[[:space:]]*workflow_dispatch:' .github/workflows/release.yml; then
-            gh workflow run release.yml --ref "$tag"
-          else
-            echo "release.yml does not offer workflow_dispatch: the tag is the release"
-          fi
+          echo "Candidate $tag at $(git rev-parse HEAD). Top maintainer hardware signature required."

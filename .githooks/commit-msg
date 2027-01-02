@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
-# commit-msg: require a Developer Certificate of Origin sign-off (`git commit -s`), as
-# CONTRIBUTING.md states. Merge and revert messages git generates are exempt.
-
-set -uo pipefail
-
-msg=$1
-first=$(grep -v '^#' "$msg" | sed -n '1p')
-case "$first" in
-  "Merge "* | "Revert "*) exit 0 ;;
-esac
-
-if ! grep -Eq '^Signed-off-by: .+ <.+@.+>$' "$msg"; then
-  echo "commit-msg: FAIL no 'Signed-off-by: Name <email>' line; commit with 'git commit -s'" >&2
+# A trailer is a personal declaration. Only inspect it. Never manufacture it.
+set -euo pipefail
+author=$(git var GIT_AUTHOR_IDENT)
+author=${author% *}
+author=${author% *}
+trailers=$(git interpret-trailers --parse <"$1")
+if ! grep -Fxiq -- "Signed-off-by: $author" <<<"$trailers" ||
+   ! grep -Fxq -- "$author" < <(sed -n 's/^Signed-off-by: //Ip' <<<"$trailers"); then
+  echo 'commit-msg: missing exact human author sign-off. Hold for contributor review.' >&2
   exit 1
 fi
-echo "commit-msg: sign-off present"

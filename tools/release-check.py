@@ -34,10 +34,11 @@ VERSION_FIELD = re.compile(r'^\s*version\s*=\s*"([^"]+)"\s*$')
 SECTION = re.compile(r"^##\s+\[([^\]]+)\]")
 
 HUMAN_STEPS = (
-    "Sign the commit with a `Signed-off-by:` trailer for its author "
+    "Certify the contribution with a `Signed-off-by:` trailer for its author "
     "(only a human may provide the legal sign-off).",
     "Obtain the review the repository's contribution rules require.",
-    "Merge the pull request; the tag workflow tags the declared version on main.",
+    "A human merges the reviewed pull request. The workflow only reports a candidate.",
+    "The top maintainer signs the exact release tag on hardware and verifies signer and target.",
     "Publish the package to the authorized registry and confirm a consumer "
     "resolves the released version.",
     "Record the release evidence: the gates that ran, the memory each stage "

@@ -15,13 +15,14 @@ impl C {
 }
 fn input() -> State {
     normalize(&std::array::from_fn(|i| {
-        amplitude(((i * 17 + 3) as f64).sin(), ((i * 7 + 2) as f64).cos())
+        let i = u32::try_from(i).unwrap();
+        amplitude(f64::from(i * 17 + 3).sin(), f64::from(i * 7 + 2).cos())
     }))
     .unwrap()
     .0
 }
 fn angles() -> [f64; ANGLES] {
-    std::array::from_fn(|k| (k as f64 * 0.37).cos() * 0.9)
+    std::array::from_fn(|k| (f64::from(u32::try_from(k).unwrap()) * 0.37).cos() * 0.9)
 }
 fn close(a: f64, b: f64, tolerance: f64) {
     assert!((a - b).abs() < tolerance, "{a} != {b} (tol {tolerance})");
@@ -199,11 +200,11 @@ fn all_complex_input_gradients_against_independent_dense_finite_differences() {
 #[test]
 fn amplitude_normalization_gradient_and_rejections() {
     let raw = input().map(|z| amplitude(z.a.0 * 3.0, z.b.0 * 3.0));
-    let (x, n) = normalize(&raw).unwrap();
+    let (unit, norm) = normalize(&raw).unwrap();
     let theta = angles();
-    let w = [0.2, 0.1, -0.3, 0.6, 0.4];
-    let (_, grad) = Circuit::new(theta).unwrap().vjp(&x, &w);
-    let grad = normalize_vjp(&x, n, &grad).unwrap();
+    let weights = [0.2, 0.1, -0.3, 0.6, 0.4];
+    let (_, grad) = Circuit::new(theta).unwrap().vjp(&unit, &weights);
+    let grad = normalize_vjp(&unit, norm, &grad).unwrap();
     let eps = 1e-6;
     for i in 0..DIM {
         for im in [false, true] {
@@ -220,7 +221,7 @@ fn amplitude_normalization_gradient_and_rejections() {
             let m = normalize(&minus).unwrap().0;
             close(
                 if im { grad[i].b.0 } else { grad[i].a.0 },
-                (objective(&p, &theta, &w) - objective(&m, &theta, &w)) / (2.0 * eps),
+                (objective(&p, &theta, &weights) - objective(&m, &theta, &weights)) / (2.0 * eps),
                 2e-9,
             );
         }
@@ -284,8 +285,10 @@ fn normalizes_when_euclidean_norm_is_not_representable() {
     let mut raw = [amplitude(0.0, 0.0); DIM];
     raw[7] = amplitude(f64::from_bits(1), 0.0);
     let (unit, _) = normalize(&raw).expect("the smallest subnormal is nonzero");
-    assert_eq!(unit[7].a.0, 1.0);
-    assert_eq!(unit.iter().map(|&z| norm_sq(z)).sum::<f64>(), 1.0);
+    // A single nonzero component must normalize to exactly one, even for a subnormal.
+    assert_eq!(unit[7].a.0.to_bits(), 1.0_f64.to_bits());
+    let squared_norm: f64 = unit.iter().map(|&z| norm_sq(z)).sum();
+    assert_eq!(squared_norm.to_bits(), 1.0_f64.to_bits());
 }
 
 #[test]

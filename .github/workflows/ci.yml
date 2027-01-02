@@ -166,10 +166,9 @@ jobs:
     if: ${{ !cancelled() }}
     name: Test Suite
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Lavapipe also runs the device comparisons on CPU-only runners.
+    timeout-minutes: 60
     env:
-      # Without a physical GPU / Vulkan ICD, all GPU tests in nous::gpu must skip cleanly.
-      VK_ICD_FILENAMES: /nonexistent
       # Serialize compiler-heavy shader freshness tests within each harness.
       RUST_TEST_THREADS: "1"
     steps:
@@ -212,6 +211,15 @@ jobs:
         run: |
           python3 tools/check-provenance.py --recompile
           tools/test-gpu-gate.sh
+
+      - name: Provision software Vulkan for the device reference checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          # Mesa has shipped both lvp_icd.json and lvp_icd.x86_64.json.
+          icd=$(dpkg-query -L mesa-vulkan-drivers | grep -E '/icd[.]d/lvp_icd(\.x86_64)?\.json$')
+          test -r "$icd"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
 
       - name: Run tests
         run: PROOF_PHASE=tests tools/ci-memory.sh tools/cloud-proof/vendor Cargo.toml cargo test --workspace --all-features --locked
@@ -417,12 +425,12 @@ jobs:
       - name: System packages
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends opam libgmp-dev pkg-config libzstd-dev binutils bubblewrap
 
-      - name: Restore locked Crane vendor sources
-        id: crane
+      - name: Restore locked crate sources
+        id: vendor
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: ${{ env.CRANE_CACHE }}
-          key: crane-v1-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor*', 'proof/extract/Cargo.lock', 'Cargo.lock') }}
+          path: ${{ env.APEIRON_VENDOR_CACHE }}
+          key: vendor-v2-${{ runner.arch }}-${{ hashFiles('tools/cloud-proof/vendor', 'Cargo.lock', 'proof/extract/Cargo.lock') }}
 
       - name: Cache opam root and Aeneas build
         id: translator

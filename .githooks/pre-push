@@ -10,6 +10,11 @@
 
 set -uo pipefail
 
+# A repository-local hooksPath shadows Fleetsec's global hook.
+# Run both controls even when this hook is installed directly.
+fleetsec gate git-push --on-error deny </dev/null || exit 1
+/usr/local/bin/fleet-commit-guard pre-push "$@" || exit 1
+
 root=$(git rev-parse --show-toplevel 2>/dev/null) || {
   echo "pre-push: not inside a git work tree" >&2
   exit 1

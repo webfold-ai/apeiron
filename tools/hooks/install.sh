@@ -83,9 +83,9 @@ report
 cat <<'TXT'
 install: tiers enforced
   pre-commit  cargo fmt --all -- --check; python3 tools/check-claims.py
-  commit-msg  Signed-off-by line (git commit -s)
-  pre-push    clippy -D warnings; cargo test --lib --test table
+  commit-msg  exact personal author declaration (human contributors only)
+  pre-push    Fleetsec, publication approval, verified objects, clippy -D warnings; cargo test --lib --test table
   CI / barrier  cargo test --workspace --all-features --locked, proof/regen.sh --check,
                 cd proof/corpus && lake build
-install: `git commit --no-verify` bypasses every hook; CI runs the same gates.
+install: Local hooks require a trusted Fleetsec installation. CI checks trailers and GitHub verification separately.
 TXT

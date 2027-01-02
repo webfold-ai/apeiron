@@ -26,12 +26,39 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
+          set -euo pipefail
+          commits=$(git rev-list "$BASE..$HEAD")
+          test -n "$commits"
           fail=0
-          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+          for c in $commits; do
             author=$(git show -s --format='%an <%ae>' "$c")
             if ! git show -s --format='%(trailers:key=Signed-off-by,valueonly)' "$c" | grep -Fxq "$author"; then
-              echo "::error::$c has no 'Signed-off-by: $author' line"
+              echo "::error::$c has no exact author sign-off"
               fail=1
             fi
           done
           exit "$fail"
+
+  verified:
+    name: Verified contribution range
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check each exact object, including merge parents
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          commits=$(git rev-list "$BASE..$HEAD")
+          test -n "$commits"
+          for sha in $commits; do
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$sha" |
+              jq -e --arg sha "$sha" '.sha == $sha and .verification.verified == true and .verification.reason == "valid"' >/dev/null ||
+              { echo "::error::$sha missing verified signature"; exit 1; }
+          done
